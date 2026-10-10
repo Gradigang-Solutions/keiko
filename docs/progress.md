@@ -12,7 +12,7 @@ Full plan for the current milestone: steps below; details live in the task that 
 |---|---|---|
 | 0 | Progress & decisions file (this file), referenced from `CLAUDE.md` | done |
 | 1 | Scaffold: pnpm workspace, shared config, CI, empty `core` / `commands` / `data` packages | done: lint, typecheck, test and build all pass on empty packages; CI runs the same four. |
-| 2 | Core foundations: ids, HLC clock, event envelope + catalog, `Store` interface, projections, in-memory store | planned |
+| 2 | Core foundations: ids, HLC clock, event envelope + catalog, `Store` interface, projections, in-memory store | done: `SettingChanged` is the first event and `settings` the first table; the in-memory store passes the shared store contract suite. |
 | 3 | Command bus: registry, typed command map, middleware, undo/redo, preview; settings + shortcut commands | planned |
 | 4 | Decks, cards, topics: commands, projections, Browse query parser, related queries | planned |
 | 5 | Scheduling & review: FSRS + SM-2, queue builder, `review.*` commands, review and stats queries | planned |
@@ -37,10 +37,17 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-10 | Workspace packages export their `src` under a `@keiko/source` condition, and `dist` otherwise. | Typecheck and tests run on source with no prebuild; builds stay available for MCP, server and mobile. |
 | 2026-10-10 | Prettier style: no semicolons, single quotes, trailing commas, 100 columns. `docs/` is excluded from prettier. | Matches the code samples in the docs; the hand-written docs and mockups shouldn't be reformatted. |
 
+| 2026-10-10 | Ids are plain `string`s, not branded types. | Params arrive as zod-parsed plain data and events are JSON; branding would mean casts everywhere for little safety. |
+| 2026-10-10 | One HLC timestamp per command run, shared by all its events (`meta.hlc`). Ids handed out during a run are recorded, and a replay gets them back in order. | Replaying a pending command during rebase then only needs its stored timestamp and id list to be deterministic. |
+| 2026-10-10 | Events have `seq: null` until the server accepts them. | Local and server-accepted events share one envelope; sync fills in `seq`. |
+| 2026-10-10 | Transactions write only by appending events; projections are the only code that touches tables. A projection may read and write any table, but only from the event and current rows. | Keeps "every write is an event" enforced by the API, while allowing derived tables (e.g. counts) later. |
+| 2026-10-10 | `core` stays on the plain ES library: no DOM or Node types. Web Crypto is reached through `globalThis` with an injectable fallback; stores copy rows with a JSON round-trip. | The same code has to run in browsers, Node and React Native. |
+| 2026-10-10 | Vitest resolves workspace packages to source through both `resolve.conditions` and `ssr.resolve.conditions`. | Vite resolves Node-side imports with the SSR conditions; without them, tests silently used stale `dist` builds. |
+
 ## Open questions
 
 - **Notes vs cards:** `basicReverse` and cloze create several cards from one source, but the catalog has no note entity. Proposed: a `noteId` shared by sibling cards, with `card.update` editing the shared fields. Touches `docs/architecture/data.md`, so it needs approval first.
 
 ## Next
 
-Step 2 — Core foundations.
+Step 3 — Command bus.

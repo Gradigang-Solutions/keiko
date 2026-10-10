@@ -1,9 +1,11 @@
 import { defineConfig } from 'vitest/config'
 
+// Resolve workspace packages to their TypeScript source (see `@keiko/source` in package exports).
+const conditions = ['@keiko/source', 'module', 'node', 'development|production']
+
 export default defineConfig({
-  resolve: {
-    conditions: ['@keiko/source'],
-  },
+  resolve: { conditions },
+  ssr: { resolve: { conditions, externalConditions: ['@keiko/source'] } },
   test: {
     include: ['packages/*/src/**/*.test.ts', 'packages/*/test/**/*.test.ts'],
     passWithNoTests: true,

@@ -1,0 +1,5 @@
+import type { Projection } from './define.ts'
+import { settingsProjection } from './settings.ts'
+
+/** Every projection, in the order they apply to an event. */
+export const projections: readonly Projection[] = [settingsProjection]

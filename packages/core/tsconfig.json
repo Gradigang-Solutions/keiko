@@ -1,8 +1,8 @@
 {
   "extends": "@keiko/config/tsconfig.base.json",
   "compilerOptions": {
-    "rootDir": "src",
+    "rootDir": ".",
     "outDir": ".tsbuild"
   },
-  "include": ["src"]
+  "include": ["src", "test"]
 }

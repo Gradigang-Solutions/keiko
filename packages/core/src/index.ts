@@ -1,2 +1,10 @@
-// oxlint-disable-next-line unicorn/require-module-specifiers -- placeholder module until the package gets its public API (step 2+)
-export {}
+export type { JsonValue } from './json.ts'
+export * from './ids.ts'
+export * from './hlc.ts'
+export * from './events/define.ts'
+export * from './events/catalog.ts'
+export { SettingChanged } from './events/settings.ts'
+export type * from './projections/tables.ts'
+export * from './projections/define.ts'
+export { projections } from './projections/index.ts'
+export type * from './store.ts'
