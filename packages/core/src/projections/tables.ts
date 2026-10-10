@@ -1,3 +1,4 @@
+import type { CardSnapshot, DeckSnapshot, TopicSnapshot } from '../events/content.ts'
 import type { JsonValue } from '../json.ts'
 
 /** Current value of one setting. `id` is the setting key, e.g. `appearance.theme`. */
@@ -12,10 +13,21 @@ export interface ShortcutRow {
   keys: string
 }
 
+/**
+ * Deleted entities stay as tombstones (`deleted: true`) so sync can propagate the delete; card
+ * tombstones drop their content (review history stays in the log).
+ */
+export type CardRow = { id: string; deleted: boolean } & CardSnapshot
+export type DeckRow = { id: string; deleted: boolean } & DeckSnapshot
+export type TopicRow = { id: string; deleted: boolean } & TopicSnapshot
+
 /** Every projection table and its row type. Every row has a string `id`. */
 export interface TableRows {
   settings: SettingRow
   shortcuts: ShortcutRow
+  cards: CardRow
+  decks: DeckRow
+  topics: TopicRow
 }
 
 export type TableName = keyof TableRows

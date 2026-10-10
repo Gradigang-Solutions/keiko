@@ -1,5 +1,9 @@
 import { appRedo, appUndo } from './app/commands.ts'
 import { commandList } from './command/queries.ts'
+import * as cards from './content/cards.ts'
+import * as decks from './content/decks.ts'
+import * as contentQueries from './content/queries.ts'
+import * as topics from './content/topics.ts'
 import type {
   AnyCommand,
   AnyQuery,
@@ -12,13 +16,55 @@ import { settingsGet } from './settings/queries.ts'
 import { shortcutReset, shortcutUpdate } from './shortcut/commands.ts'
 
 /** Commands defined one by one. Add new ones here; the typed map below follows. */
-const definedCommands = [appUndo, appRedo, shortcutUpdate, shortcutReset] as const
+const definedCommands = [
+  appUndo,
+  appRedo,
+  shortcutUpdate,
+  shortcutReset,
+  cards.cardCreate,
+  cards.cardUpdate,
+  cards.cardTagsUpdate,
+  cards.cardMove,
+  cards.cardDelete,
+  cards.cardSuspend,
+  cards.cardUnsuspend,
+  cards.cardBury,
+  cards.cardFlag,
+  cards.cardDeckSet,
+  decks.deckCreate,
+  decks.deckRename,
+  decks.deckColorSet,
+  decks.deckMove,
+  decks.deckDelete,
+  decks.deckSettingsUpdate,
+  decks.deckSettingsReset,
+  topics.topicCreate,
+  topics.topicUpdate,
+  topics.topicRename,
+  topics.topicMerge,
+  topics.topicDelete,
+  topics.topicSummaryUpdate,
+  topics.topicPin,
+  topics.topicUnpin,
+] as const
 
 /** Every registered command. */
 export const commands: readonly AnyCommand[] = [...definedCommands, ...settingsCommands]
 
 /** Every registered query. */
-const definedQueries = [commandList, settingsGet] as const
+const definedQueries = [
+  commandList,
+  settingsGet,
+  contentQueries.cardGet,
+  contentQueries.cardSearch,
+  contentQueries.cardCount,
+  contentQueries.deckList,
+  contentQueries.deckGet,
+  contentQueries.topicTreeGet,
+  contentQueries.topicList,
+  contentQueries.topicGet,
+  contentQueries.searchResultsGet,
+] as const
 export const queries: readonly AnyQuery[] = definedQueries
 
 type EntryOf<C> =

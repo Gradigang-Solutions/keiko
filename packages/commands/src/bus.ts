@@ -66,8 +66,9 @@ export interface RunRecord {
   target: Target
   status: 'ok' | 'rejected' | 'failed'
   error?: { code: string; message: string }
-  /** HLC timestamp of the run; absent when it was rejected before running. */
+  /** HLC timestamp and time zone of the run; absent when it was rejected before running. */
   hlc?: string
+  timeZone?: string
   /** Ids the run took from `ctx.ids`, in order, so a replay can reuse them. */
   ids: readonly string[]
   events: readonly KeikoEvent[]
@@ -91,6 +92,8 @@ export interface BusOptions {
   epoch?: () => string
   /** Wall clock for durations and query time; never reaches commands. */
   now?: () => number
+  /** IANA time zone of the device. Read once per run and recorded, so replays use the same one. */
+  timeZone?: () => string
   syncLock?: SyncLock
   /** Asks the user to confirm a destructive (D) command. Without it, D commands need `confirmed`. */
   confirm?: (request: ConfirmationRequest) => Promise<boolean>
@@ -144,6 +147,7 @@ interface Run {
   runId: string
   actor: Actor
   hlc: string
+  timeZone: string
   ids: ReturnType<typeof createRecordingIds>
   target: Target
   tx: Transaction | null
@@ -183,6 +187,7 @@ export function createBus(options: BusOptions): Bus {
   const commandInfo: ReadonlyMap<string, CommandInfo> = commandsById
   const now = options.now ?? (() => Date.now())
   const epoch = options.epoch ?? (() => 'epoch-0')
+  const timeZone = options.timeZone ?? (() => Intl.DateTimeFormat().resolvedOptions().timeZone)
   const syncLock = options.syncLock ?? { isLocked: () => false }
   const services = options.services ?? {}
   const undoLimit = options.undoLimit ?? 100
@@ -265,6 +270,7 @@ export function createBus(options: BusOptions): Bus {
       runId: options.eventIds.next(),
       actor,
       hlc: options.clock.tick(),
+      timeZone: timeZone(),
       ids: createRecordingIds(options.ids),
       target,
       tx: null,
@@ -289,6 +295,7 @@ export function createBus(options: BusOptions): Bus {
       target: run.target,
       status: 'ok',
       hlc: run.hlc,
+      timeZone: run.timeZone,
       ids: [...run.ids.issued],
       events,
       durationMs: now() - startedAt,
@@ -341,7 +348,7 @@ export function createBus(options: BusOptions): Bus {
     return {
       store: commandStore(run, commandId, own),
       settings,
-      clock: { now: () => ms, hlc: run.hlc },
+      clock: { now: () => ms, hlc: run.hlc, timeZone: run.timeZone },
       ids: run.ids,
       actor: run.actor,
       execute: (id, params) => runNested(run, id, params),
@@ -449,7 +456,7 @@ export function createBus(options: BusOptions): Bus {
           target: run?.target ?? 'none',
           status: run ? 'failed' : 'rejected',
           error: { code: failure.code, message: failure.message },
-          ...(run ? { hlc: run.hlc } : {}),
+          ...(run ? { hlc: run.hlc, timeZone: run.timeZone } : {}),
           ids: run ? [...run.ids.issued] : [],
           events: [],
           durationMs: now() - startedAt,
@@ -482,6 +489,7 @@ export function createBus(options: BusOptions): Bus {
         actor,
         commands: commandList,
         now: now(),
+        timeZone: timeZone(),
       }
       return def.run(parse(def, params), ctx) as never
     },

@@ -57,8 +57,8 @@ export interface CommandContext {
   /** The synced store for S commands, the device-local store for L commands. */
   readonly store: CommandStore
   readonly settings: SettingsReader
-  /** Fixed for the whole run: one HLC timestamp per command run. */
-  readonly clock: { now(): number; readonly hlc: string }
+  /** Fixed for the whole run: one HLC timestamp and one time zone per command run. */
+  readonly clock: { now(): number; readonly hlc: string; readonly timeZone: string }
   readonly ids: IdGenerator
   readonly actor: Actor
   /** Runs another command in the same transaction and undo step. */
@@ -90,6 +90,8 @@ export interface QueryContext {
   readonly commands: readonly AnyCommand[]
   /** Wall-clock time of the query, for "due today"-style reads. */
   readonly now: number
+  /** IANA time zone of the device, for study-day boundaries. */
+  readonly timeZone: string
 }
 
 export interface RunEvents {
@@ -112,7 +114,12 @@ export interface CommandDefinition<Id extends string, S extends Schema, R> {
   readonly writes?: 'none'
   isEnabled?(ctx: AvailabilityContext): boolean | Promise<boolean>
   execute(params: ParamsOut<S>, ctx: CommandContext): Promise<R>
-  undo?(params: ParamsOut<S>, result: R, ctx: CommandContext, run: RunEvents): Promise<void>
+  undo?(
+    params: ParamsOut<S>,
+    result: NoInfer<R>,
+    ctx: CommandContext,
+    run: RunEvents,
+  ): Promise<void>
   /** Current value for the palette (settings). */
   value?(ctx: QueryContext): Promise<JsonValue>
 }

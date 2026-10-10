@@ -2,26 +2,87 @@ import type { KeikoEvent } from '@keiko/core'
 import type { CommandContext, RunEvents } from './define.ts'
 
 /**
- * Appends the compensating event for each event of a run, newest first. Works for events that
- * carry their `previous` value; history is never rewritten.
+ * Appends the compensating event for each event of a run, newest first. Every event type has an
+ * inverse: value changes carry `previous`, deletions carry a snapshot. History is never rewritten.
  */
 export async function revertEvents(ctx: CommandContext, run: RunEvents): Promise<void> {
   for (const event of run.events.toReversed()) await revert(ctx, event)
 }
 
+function swap<D extends { previous: object }>(data: D) {
+  const { previous, ...current } = data
+  return { ...previous, previous: current }
+}
+
 async function revert(ctx: CommandContext, event: KeikoEvent): Promise<void> {
+  const id = event.entity.id
+  const { emit } = ctx.store
   switch (event.type) {
     case 'SettingChanged': {
       const { key, value, previous } = event.data
-      return ctx.store.emit('SettingChanged', key, { key, value: previous, previous: value })
+      return emit('SettingChanged', key, { key, value: previous, previous: value })
     }
     case 'ShortcutChanged': {
       const { commandId, keys, previous } = event.data
-      return ctx.store.emit('ShortcutChanged', commandId, {
-        commandId,
-        keys: previous,
-        previous: keys,
-      })
+      return emit('ShortcutChanged', commandId, { commandId, keys: previous, previous: keys })
     }
+    case 'CardCreated':
+    case 'CardRestored':
+      return emit('CardDeleted', id, event.data)
+    case 'CardDeleted':
+      return emit('CardRestored', id, event.data)
+    case 'CardFieldsUpdated':
+      return emit('CardFieldsUpdated', id, swap(event.data))
+    case 'CardTagsChanged':
+      return emit('CardTagsChanged', id, { add: event.data.remove, remove: event.data.add })
+    case 'CardMoved':
+      return emit('CardMoved', id, { deckId: event.data.previous, previous: event.data.deckId })
+    case 'CardSuspended':
+      return emit('CardSuspended', id, { suspended: !event.data.suspended })
+    case 'CardBuried':
+      return emit('CardBuried', id, {
+        buriedUntil: event.data.previous,
+        previous: event.data.buriedUntil,
+      })
+    case 'CardFlagged':
+      return emit('CardFlagged', id, { flagged: !event.data.flagged })
+    case 'DeckCreated':
+    case 'DeckRestored':
+      return emit('DeckDeleted', id, event.data)
+    case 'DeckDeleted':
+      return emit('DeckRestored', id, event.data)
+    case 'DeckRenamed':
+      return emit('DeckRenamed', id, { name: event.data.previous, previous: event.data.name })
+    case 'DeckColorChanged':
+      return emit('DeckColorChanged', id, {
+        color: event.data.previous,
+        previous: event.data.color,
+      })
+    case 'DeckMoved':
+      return emit('DeckMoved', id, { parentId: event.data.previous, previous: event.data.parentId })
+    case 'DeckSettingsUpdated':
+      return emit('DeckSettingsUpdated', id, {
+        settings: event.data.previous,
+        previous: event.data.settings,
+      })
+    case 'TopicCreated':
+    case 'TopicRestored':
+      return emit('TopicDeleted', id, event.data)
+    case 'TopicDeleted':
+      return emit('TopicRestored', id, event.data)
+    case 'TopicUpdated':
+      return emit('TopicUpdated', id, swap(event.data))
+    case 'TopicRenamed':
+      return emit('TopicRenamed', id, { path: event.data.previous, previous: event.data.path })
+    case 'TopicPinned':
+      return emit('TopicPinned', id, { pinned: !event.data.pinned })
   }
 }
+
+/** `undo` for commands whose events fully describe the change. */
+export const undoByRevert = async (
+  _params: unknown,
+  _result: unknown,
+  ctx: CommandContext,
+  run: RunEvents,
+) => revertEvents(ctx, run)

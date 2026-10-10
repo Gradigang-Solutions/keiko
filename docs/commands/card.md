@@ -19,3 +19,6 @@ Notes:
 - `card.delete` keeps review history in a tombstone so stats stay correct and sync can propagate the delete.
 - `card.create` with type `basicReverse` returns two card ids; `cloze` returns one per cloze number.
 - AI rewrites that keep history use `card.update`; AI splits use `card.create` + `card.suspend` on the original (see `ai.proposal.apply`).
+- Cards made from the same source (the two sides of `basicReverse`, every cloze number) share a `noteId`. `card.update` edits the content of every card of the note, and adds or removes cards when the type or the cloze numbers change. Tags, deck, flag and suspension stay per card.
+- Tags are normalized topic paths (`Biology :: Krebs Cycle` → `biology::krebs-cycle`). New tags create their topic and its missing ancestors, in the same undo step.
+- `card.bury` hides cards until the next study day starts (`settings.general.dayStart`, in the device's time zone).

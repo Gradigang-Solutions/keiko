@@ -1,4 +1,4 @@
-import type { EventType, KeikoEvent, KeikoEventOf } from '../events/catalog.ts'
+import type { EventType, KeikoEvent } from '../events/catalog.ts'
 import type { WriteTables } from './tables.ts'
 
 /**
@@ -15,7 +15,7 @@ export interface Projection {
 export function defineProjection<const E extends EventType>(definition: {
   name: string
   handles: readonly E[]
-  apply(event: KeikoEventOf<E>, tables: WriteTables): Promise<void>
+  apply(event: Extract<KeikoEvent, { type: E }>, tables: WriteTables): Promise<void>
 }): Projection {
   return definition as Projection
 }

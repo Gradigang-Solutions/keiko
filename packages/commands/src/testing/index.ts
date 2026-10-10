@@ -17,6 +17,8 @@ export interface TestAppOptions {
   /** Wall-clock start, ms. Defaults to Monday 5 January 2026, 09:00 UTC. */
   start?: number
   confirm?: (request: ConfirmationRequest) => Promise<boolean>
+  /** Defaults to Europe/Paris. */
+  timeZone?: string
 }
 
 /** The real bus over in-memory stores, with a manual clock and sequential ids. */
@@ -35,6 +37,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     eventIds: createSequentialIds('ev'),
     epoch: () => 'epoch-test',
     now,
+    timeZone: () => options.timeZone ?? 'Europe/Paris',
     syncLock,
     ...(options.confirm ? { confirm: options.confirm } : {}),
   })

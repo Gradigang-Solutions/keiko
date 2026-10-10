@@ -1,0 +1,92 @@
+/**
+ * Study-day arithmetic. A study day starts at `dayStart` (`HH:MM`, local time) in the user's time
+ * zone, so a review at 01:00 still counts for the previous day when the day starts at 04:00.
+ * Pure: the time zone is an input (recorded per command run), never read from the device here.
+ */
+
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
+function formatter(timeZone: string): Intl.DateTimeFormat {
+  let format = formatters.get(timeZone)
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+    })
+    formatters.set(timeZone, format)
+  }
+  return format
+}
+
+interface LocalTime {
+  year: number
+  month: number
+  day: number
+  hour: number
+  minute: number
+}
+
+function localTime(ms: number, timeZone: string): LocalTime & { second: number } {
+  const parts: Record<string, number> = {}
+  for (const part of formatter(timeZone).formatToParts(ms)) {
+    if (part.type !== 'literal') parts[part.type] = Number(part.value)
+  }
+  return {
+    year: parts.year!,
+    month: parts.month!,
+    day: parts.day!,
+    hour: parts.hour!,
+    minute: parts.minute!,
+    second: parts.second!,
+  }
+}
+
+/** Offset of `timeZone` from UTC at instant `ms`, in milliseconds. */
+function offsetAt(ms: number, timeZone: string): number {
+  const t = localTime(ms, timeZone)
+  const asUtc = Date.UTC(t.year, t.month - 1, t.day, t.hour, t.minute, t.second)
+  return asUtc - Math.floor(ms / 1000) * 1000
+}
+
+/** The instant a local wall-clock time happens in `timeZone`. */
+function instantOf(local: LocalTime, timeZone: string): number {
+  const guess = Date.UTC(local.year, local.month - 1, local.day, local.hour, local.minute)
+  const first = guess - offsetAt(guess, timeZone)
+  const second = guess - offsetAt(first, timeZone)
+  return second
+}
+
+function parseDayStart(dayStart: string): { hour: number; minute: number } {
+  const [hour, minute] = dayStart.split(':').map(Number)
+  return { hour: hour ?? 0, minute: minute ?? 0 }
+}
+
+/** `YYYY-MM-DD` of the study day containing `ms`. */
+export function studyDay(ms: number, timeZone: string, dayStart: string): string {
+  const start = parseDayStart(dayStart)
+  const t = localTime(ms, timeZone)
+  const beforeStart = t.hour * 60 + t.minute < start.hour * 60 + start.minute
+  const date = new Date(Date.UTC(t.year, t.month - 1, t.day - (beforeStart ? 1 : 0)))
+  return date.toISOString().slice(0, 10)
+}
+
+/** The instant the study day after the one containing `ms` begins. */
+export function nextStudyDayStart(ms: number, timeZone: string, dayStart: string): number {
+  const [year, month, day] = studyDay(ms, timeZone, dayStart).split('-').map(Number)
+  const next = new Date(Date.UTC(year!, month! - 1, day! + 1))
+  return instantOf(
+    {
+      year: next.getUTCFullYear(),
+      month: next.getUTCMonth() + 1,
+      day: next.getUTCDate(),
+      ...parseDayStart(dayStart),
+    },
+    timeZone,
+  )
+}

@@ -1,0 +1,245 @@
+import {
+  isWithinTopic,
+  rebaseTopicPath,
+  topicLineage,
+  type CardRow,
+  type TopicRow,
+} from '@keiko/core'
+import { z } from 'zod'
+import type { CommandContext } from '../define.ts'
+import { defineCommand } from '../define.ts'
+import { CommandError } from '../errors.ts'
+import { undoByRevert } from '../undo.ts'
+import {
+  entityId,
+  liveCards,
+  liveTopics,
+  requireTopic,
+  topicAt,
+  topicPath,
+  topicSnapshotOf,
+} from './lookup.ts'
+
+/**
+ * Makes sure a topic exists for every path (and its ancestors), creating the missing ones through
+ * `topic.create` so they're part of the caller's undo step. Returns the ids it created.
+ */
+export async function ensureTopics(
+  ctx: CommandContext,
+  paths: readonly string[],
+): Promise<string[]> {
+  const existing = new Set((await liveTopics(ctx.store)).map((topic) => topic.path))
+  const created: string[] = []
+  for (const path of paths) {
+    for (const lineage of topicLineage(path)) {
+      if (existing.has(lineage)) continue
+      const { topicId } = (await ctx.execute('topic.create', { path: lineage })) as {
+        topicId: string
+      }
+      existing.add(lineage)
+      created.push(topicId)
+    }
+  }
+  return created
+}
+
+/** Topics at or under `root`, shallowest first. */
+function subtree(topics: readonly TopicRow[], root: string): TopicRow[] {
+  return topics
+    .filter((topic) => isWithinTopic(topic.path, root))
+    .toSorted((a, b) => a.path.length - b.path.length)
+}
+
+/** Rewrites every card tag under `from` to sit under `to`. Returns how many cards changed. */
+async function retag(
+  ctx: CommandContext,
+  cards: readonly CardRow[],
+  from: string,
+  to: string | null,
+) {
+  let retagged = 0
+  for (const card of cards) {
+    const remove = card.tags.filter((tag) => isWithinTopic(tag, from))
+    if (remove.length === 0) continue
+    const add =
+      to === null
+        ? []
+        : remove
+            .map((tag) => rebaseTopicPath(tag, from, to))
+            .filter((tag, i, all) => !card.tags.includes(tag) && all.indexOf(tag) === i)
+    await ctx.store.emit('CardTagsChanged', card.id, { add, remove })
+    retagged++
+  }
+  return retagged
+}
+
+const optionalText = z
+  .string()
+  .transform((value) => value.trim() || null)
+  .optional()
+
+export const topicCreate = defineCommand({
+  id: 'topic.create',
+  title: 'New topic',
+  schema: z.object({ path: topicPath, title: optionalText, summary: z.string().optional() }),
+  flags: ['S', 'U', 'P'],
+  async execute({ path, title, summary }, ctx) {
+    if (await topicAt(ctx.store, path))
+      throw new CommandError('failed', `Topic ${path} already exists`)
+    const lineage = topicLineage(path)
+    const existing = new Set((await liveTopics(ctx.store)).map((topic) => topic.path))
+    let topicId = ''
+    for (const ancestor of lineage) {
+      if (existing.has(ancestor)) continue
+      topicId = ctx.ids.next()
+      const isLeaf = ancestor === path
+      await ctx.store.emit('TopicCreated', topicId, {
+        topic: {
+          path: ancestor,
+          title: isLeaf ? (title ?? null) : null,
+          description: null,
+          summary: isLeaf ? (summary ?? null) : null,
+          pinned: false,
+          createdAt: ctx.clock.now(),
+        },
+      })
+    }
+    return { topicId }
+  },
+  undo: undoByRevert,
+})
+
+export const topicUpdate = defineCommand({
+  id: 'topic.update',
+  title: 'Edit topic details',
+  schema: z
+    .object({ topicId: entityId, title: optionalText, description: optionalText })
+    .refine((p) => p.title !== undefined || p.description !== undefined, 'Nothing to update'),
+  flags: ['S', 'U', 'P'],
+  async execute({ topicId, title, description }, ctx) {
+    const topic = await requireTopic(ctx.store, topicId)
+    const changes: { title?: string | null; description?: string | null } = {}
+    const previous: typeof changes = {}
+    if (title !== undefined && title !== topic.title) {
+      changes.title = title
+      previous.title = topic.title
+    }
+    if (description !== undefined && description !== topic.description) {
+      changes.description = description
+      previous.description = topic.description
+    }
+    if (Object.keys(changes).length > 0) {
+      await ctx.store.emit('TopicUpdated', topicId, { ...changes, previous })
+    }
+  },
+  undo: undoByRevert,
+})
+
+export const topicSummaryUpdate = defineCommand({
+  id: 'topic.summary.update',
+  title: 'Edit summary',
+  schema: z.object({ topicId: entityId, markdown: z.string() }),
+  flags: ['S', 'U', 'P'],
+  async execute({ topicId, markdown }, ctx) {
+    const topic = await requireTopic(ctx.store, topicId)
+    const summary = markdown.trim() ? markdown : null
+    if (summary === topic.summary) return
+    await ctx.store.emit('TopicUpdated', topicId, { summary, previous: { summary: topic.summary } })
+  },
+  undo: undoByRevert,
+})
+
+export const topicRename = defineCommand({
+  id: 'topic.rename',
+  title: 'Rename / re-parent topic',
+  schema: z.object({ topicId: entityId, path: topicPath }),
+  flags: ['S', 'U', 'P'],
+  async execute({ topicId, path }, ctx) {
+    const topic = await requireTopic(ctx.store, topicId)
+    if (path === topic.path) return { retaggedCards: 0 }
+    if (isWithinTopic(path, topic.path)) {
+      throw new CommandError('failed', `Can't move ${topic.path} inside itself`)
+    }
+    const topics = await liveTopics(ctx.store)
+    const moving = subtree(topics, topic.path)
+    for (const t of moving) {
+      const target = rebaseTopicPath(t.path, topic.path, path)
+      if (topics.some((other) => other.path === target)) {
+        throw new CommandError('failed', `Topic ${target} already exists; merge the topics instead`)
+      }
+    }
+    const lineage = topicLineage(path)
+    await ensureTopics(ctx, lineage.length > 1 ? [lineage.at(-2)!] : [])
+    for (const t of moving) {
+      const target = rebaseTopicPath(t.path, topic.path, path)
+      await ctx.store.emit('TopicRenamed', t.id, { path: target, previous: t.path })
+    }
+    const retaggedCards = await retag(ctx, await liveCards(ctx.store), topic.path, path)
+    return { retaggedCards }
+  },
+  undo: undoByRevert,
+})
+
+export const topicMerge = defineCommand({
+  id: 'topic.merge',
+  title: 'Merge topics',
+  schema: z.object({ sourceId: entityId, targetId: entityId }),
+  flags: ['S', 'U', 'D'],
+  async execute({ sourceId, targetId }, ctx) {
+    const source = await requireTopic(ctx.store, sourceId)
+    const target = await requireTopic(ctx.store, targetId)
+    if (isWithinTopic(target.path, source.path)) {
+      throw new CommandError('failed', `Can't merge ${source.path} into itself or a subtopic`)
+    }
+    const topics = await liveTopics(ctx.store)
+    for (const t of subtree(topics, source.path)) {
+      const path = rebaseTopicPath(t.path, source.path, target.path)
+      if (topics.some((other) => other.path === path)) {
+        await ctx.store.emit('TopicDeleted', t.id, { topic: topicSnapshotOf(t) })
+      } else {
+        await ctx.store.emit('TopicRenamed', t.id, { path, previous: t.path })
+      }
+    }
+    const retaggedCards = await retag(ctx, await liveCards(ctx.store), source.path, target.path)
+    return { retaggedCards }
+  },
+  undo: undoByRevert,
+})
+
+export const topicDelete = defineCommand({
+  id: 'topic.delete',
+  title: 'Delete topic',
+  schema: z.object({ topicId: entityId, untagCards: z.boolean() }),
+  flags: ['S', 'U', 'D'],
+  async execute({ topicId, untagCards }, ctx) {
+    const topic = await requireTopic(ctx.store, topicId)
+    for (const t of subtree(await liveTopics(ctx.store), topic.path).toReversed()) {
+      await ctx.store.emit('TopicDeleted', t.id, { topic: topicSnapshotOf(t) })
+    }
+    if (untagCards) await retag(ctx, await liveCards(ctx.store), topic.path, null)
+  },
+  undo: undoByRevert,
+})
+
+async function setPinned(ctx: CommandContext, topicId: string, pinned: boolean) {
+  const topic = await requireTopic(ctx.store, topicId)
+  if (topic.pinned !== pinned) await ctx.store.emit('TopicPinned', topicId, { pinned })
+}
+
+export const topicPin = defineCommand({
+  id: 'topic.pin',
+  title: 'Pin topic',
+  schema: z.object({ topicId: entityId }),
+  flags: ['S', 'U'],
+  execute: ({ topicId }, ctx) => setPinned(ctx, topicId, true),
+  undo: undoByRevert,
+})
+
+export const topicUnpin = defineCommand({
+  id: 'topic.unpin',
+  title: 'Unpin topic',
+  schema: z.object({ topicId: entityId }),
+  flags: ['S', 'U'],
+  execute: ({ topicId }, ctx) => setPinned(ctx, topicId, false),
+  undo: undoByRevert,
+})

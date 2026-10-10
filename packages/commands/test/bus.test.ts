@@ -72,3 +72,19 @@ describe('bus', () => {
     expect(forAi.some((item) => item.flags.includes('H'))).toBe(false)
   })
 })
+
+describe('bus with content', () => {
+  test('a data change from the AI must be proposed and is never applied directly', async () => {
+    const { bus } = createTestApp()
+    const { deckId } = await bus.execute('deck.create', { name: 'Physics', color: 'blue' })
+
+    await expect(
+      bus.execute(
+        'card.create',
+        { deckId, type: 'basic', front: 'Q', back: 'A', tags: [] },
+        { actor: 'ai' },
+      ),
+    ).rejects.toMatchObject({ code: 'proposalRequired' })
+    expect(await bus.query('card.count', { query: '' })).toBe(0)
+  })
+})

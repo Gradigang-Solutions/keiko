@@ -17,3 +17,6 @@ Decks hold cards and study settings. Course material lives on topics.
 Notes:
 - `deck.create` with `start: 'import'` or `'ai'` creates the deck, then the UI continues with `import.run` or `ai.deck.draft` scoped to it.
 - A new subdeck inherits its parent's colour and study settings by default.
+- Deck names are unique among siblings (case-insensitive). A deck can't move inside itself.
+- `deck.delete` also deletes its subdecks; their cards are deleted or moved to `targetDeckId` along with the deck's own.
+- Study settings are overrides: a `null` field inherits from the parent deck (when `inheritFromParent`) or from the Review settings. `deck.settings.reset` clears every override.

@@ -14,7 +14,7 @@ Full plan for the current milestone: steps below; details live in the task that 
 | 1 | Scaffold: pnpm workspace, shared config, CI, empty `core` / `commands` / `data` packages | done: lint, typecheck, test and build all pass on empty packages; CI runs the same four. |
 | 2 | Core foundations: ids, HLC clock, event envelope + catalog, `Store` interface, projections, in-memory store | done: `SettingChanged` is the first event and `settings` the first table; the in-memory store passes the shared store contract suite. |
 | 3 | Command bus: registry, typed command map, middleware, undo/redo, preview; settings + shortcut commands | done: the bus runs all 31 settings commands, `shortcut.*`, `app.undo` / `app.redo`, `command.list` and `settings.get`; `pnpm check:catalog` keeps ids and docs in step. P→proposal, D confirmation and nested runs are built but wait for the first commands that use them. |
-| 4 | Decks, cards, topics: commands, projections, Browse query parser, related queries | planned |
+| 4 | Decks, cards, topics: commands, projections, Browse query parser, related queries | done: every `card.*`, `deck.*` and `topic.*` command except material, with their queries and `search.results.get`. A property test checks that any sequence of them is fully undone. Scheduling fields (due, learning, mastery) arrive with step 5. |
 | 5 | Scheduling & review: FSRS + SM-2, queue builder, `review.*` commands, review and stats queries | planned |
 | 6 | Material, highlights, AI proposals (accept / reject / apply) | planned |
 | 7 | Sync: outbox, fake server, rebase engine, conflicts, epochs, `sync.*` commands | planned |
@@ -52,10 +52,17 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-10 | Setting defaults where the docs are silent: AI features off, bury related on, max interval 36 500 days, models unset, reminders off (09:00 / 20:00). | Need a value; easy to change in the settings catalog. |
 | 2026-10-10 | Shortcut format is `Mod+Shift+Z` (modifiers Mod, Ctrl, Alt, Shift in that order; Mod = ⌘ / Ctrl), normalized on save. Conflicts are checked across all commands for now. | Comparable strings; per-screen scopes (Space on Home vs Review) come with step 5. |
 
+| 2026-10-10 | Sibling cards (reverse, cloze) share a `noteId`; each card row keeps the content, and `card.update` edits every sibling and adds/removes cards when the type or cloze numbers change. | No new projection table, so `data.md` is unchanged; tags and deck stay per card as the catalog says. |
+| 2026-10-10 | Deleting appends an event carrying a snapshot; undo appends a `…Restored` event. Projections keep tombstones (`deleted: true`), dropping card content. | Undo never rewrites history, and sync can propagate deletes. |
+| 2026-10-10 | Card tags are stored sorted. | Tags are a set; sorting makes the state independent of the order of tag changes (and of undo). |
+| 2026-10-10 | Each command run records the device's time zone next to its HLC timestamp; study-day maths (`dayStart`, bury) uses it. | Day boundaries depend on the time zone, and replays must compute the same ones. |
+| 2026-10-10 | Refusals that depend only on params are schema rules (`invalidParams`); refusals that depend on state are `failed`. | Callers can tell a malformed call from one that doesn't fit the current data. |
+| 2026-10-10 | Undo is tested by one property test over every content command (random sequences, then undo all) instead of one undo test per command. | Stronger than ~25 near-identical tests, and in line with the "one property test" rule in CLAUDE.md. |
+
 ## Open questions
 
-- **Notes vs cards:** `basicReverse` and cloze create several cards from one source, but the catalog has no note entity. Proposed: a `noteId` shared by sibling cards, with `card.update` editing the shared fields. Touches `docs/architecture/data.md`, so it needs approval first.
+None right now.
 
 ## Next
 
-Step 4 — Decks, cards, topics. It also brings the first P, D and nested commands, with tests for confirmation and one-step undo of nested runs.
+Step 5 — Scheduling & review.

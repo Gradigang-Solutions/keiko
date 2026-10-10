@@ -1,0 +1,115 @@
+import { describe, expect, test } from 'vitest'
+import { seededApp } from './fixture.ts'
+
+describe('content queries', () => {
+  test('card.get returns a card with its deck', async () => {
+    const { bus, ids } = await seededApp()
+
+    expect(await bus.query('card.get', { cardId: ids.cards.krebs })).toMatchObject({
+      type: 'basic',
+      deckName: 'Molecular',
+      deckPath: 'Biology::Molecular',
+      tags: ['biology::krebs-cycle'],
+      buried: false,
+    })
+  })
+
+  test('card.search understands the Browse syntax and pages through results', async () => {
+    const { bus } = await seededApp()
+    const count = async (query: string) => (await bus.query('card.search', { query })).total
+
+    expect(await count('tag:biology')).toBe(3)
+    expect(await count('tag:biology::k*')).toBe(1)
+    expect(await count('deck:biology')).toBe(3)
+    expect(await count('deck:"Biology::Molecular" -tag:biology::cell')).toBe(1)
+    expect(await count('mitochondrion is:new')).toBe(2)
+    await expect(count('is:nonsense')).rejects.toMatchObject({ code: 'invalidParams' })
+
+    const first = await bus.query('card.search', { query: '', limit: 3 })
+    const second = await bus.query('card.search', {
+      query: '',
+      limit: 3,
+      cursor: first.nextCursor!,
+    })
+    expect(second.nextCursor).toBeNull()
+    expect(new Set([...first.cards, ...second.cards].map((card) => card.id)).size).toBe(5)
+  })
+
+  test('card.count counts matching cards', async () => {
+    const { bus } = await seededApp()
+
+    expect(await bus.query('card.count', { query: 'deck:chemistry' })).toBe(2)
+  })
+
+  test('deck.list returns the deck tree with counts that include subdecks', async () => {
+    const { bus } = await seededApp()
+
+    expect(await bus.query('deck.list')).toMatchObject([
+      { name: 'Biology', total: 3, new: 3, children: [{ name: 'Molecular', total: 3 }] },
+      { name: 'Chemistry', total: 2, children: [] },
+    ])
+  })
+
+  test('deck.get returns details, settings and top topics', async () => {
+    const { bus, ids } = await seededApp()
+
+    expect(await bus.query('deck.get', { deckId: ids.decks.molecular })).toMatchObject({
+      path: 'Biology::Molecular',
+      parentId: ids.decks.biology,
+      total: 3,
+      topTopics: [
+        { path: 'biology::cell', cards: 2 },
+        { path: 'biology::krebs-cycle', cards: 1 },
+      ],
+    })
+  })
+
+  test('topic.tree.get nests topics and counts cards under each', async () => {
+    const { bus, ids } = await seededApp()
+
+    expect(await bus.query('topic.tree.get', { rootId: ids.topics.biology })).toMatchObject([
+      {
+        path: 'biology',
+        cards: 3,
+        children: [
+          { path: 'biology::cell', name: 'cell', cards: 2 },
+          { path: 'biology::krebs-cycle', name: 'krebs-cycle', cards: 1 },
+        ],
+      },
+    ])
+  })
+
+  test('topic.list filters and sorts topics', async () => {
+    const { bus } = await seededApp()
+
+    const byCards = await bus.query('topic.list', { sort: 'cards', query: 'bio' })
+    expect(byCards.map((topic) => [topic.path, topic.cards])).toEqual([
+      ['biology', 3],
+      ['biology::cell', 2],
+      ['biology::krebs-cycle', 1],
+    ])
+    expect(await bus.query('topic.list', { filter: 'with' })).toEqual([])
+  })
+
+  test('topic.get returns a topic with its subtopics and decks', async () => {
+    const { bus, ids } = await seededApp()
+
+    expect(await bus.query('topic.get', { topicId: ids.topics.biology })).toMatchObject({
+      path: 'biology',
+      cards: 3,
+      subtopics: [{ path: 'biology::cell' }, { path: 'biology::krebs-cycle' }],
+      decks: [{ id: ids.decks.molecular, name: 'Molecular', cards: 3 }],
+    })
+  })
+
+  test('search.results.get groups cards, topics and decks', async () => {
+    const { bus } = await seededApp()
+
+    const results = await bus.query('search.results.get', { query: 'chem' })
+    expect(results.decks).toMatchObject([{ name: 'Chemistry' }])
+    expect(results.topics.map((topic) => topic.path)).toEqual(['chemistry', 'chemistry::acids'])
+    expect(
+      (await bus.query('search.results.get', { query: 'krebs', filter: 'cards' })).topics,
+    ).toEqual([])
+  })
+})

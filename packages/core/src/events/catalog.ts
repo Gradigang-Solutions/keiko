@@ -1,11 +1,34 @@
 import type { z } from 'zod'
 import type { EntityKind } from './define.ts'
+import * as content from './content.ts'
 import { SettingChanged, ShortcutChanged } from './settings.ts'
 
 /** Every event type Keiko stores. Add new definitions here. */
 export const eventCatalog = {
   SettingChanged,
   ShortcutChanged,
+  CardCreated: content.CardCreated,
+  CardDeleted: content.CardDeleted,
+  CardRestored: content.CardRestored,
+  CardFieldsUpdated: content.CardFieldsUpdated,
+  CardTagsChanged: content.CardTagsChanged,
+  CardMoved: content.CardMoved,
+  CardSuspended: content.CardSuspended,
+  CardBuried: content.CardBuried,
+  CardFlagged: content.CardFlagged,
+  DeckCreated: content.DeckCreated,
+  DeckDeleted: content.DeckDeleted,
+  DeckRestored: content.DeckRestored,
+  DeckRenamed: content.DeckRenamed,
+  DeckColorChanged: content.DeckColorChanged,
+  DeckMoved: content.DeckMoved,
+  DeckSettingsUpdated: content.DeckSettingsUpdated,
+  TopicCreated: content.TopicCreated,
+  TopicDeleted: content.TopicDeleted,
+  TopicRestored: content.TopicRestored,
+  TopicUpdated: content.TopicUpdated,
+  TopicRenamed: content.TopicRenamed,
+  TopicPinned: content.TopicPinned,
 } as const
 
 export type EventType = keyof typeof eventCatalog

@@ -1,0 +1,42 @@
+/**
+ * Topic paths. A topic is a tag; tags nest with `::` (`biology::krebs-cycle::yield`).
+ * Paths are normalized: segments trimmed, lower-cased, inner whitespace turned into `-`.
+ */
+export const TOPIC_SEPARATOR = '::'
+
+const SEGMENT = /^[\p{L}\p{N}][\p{L}\p{N}_.-]*$/u
+
+/** Normalized path, or null if it isn't a valid topic path. */
+export function normalizeTopicPath(path: string): string | null {
+  const segments = path
+    .split(TOPIC_SEPARATOR)
+    .map((s) => s.trim().toLowerCase().replace(/\s+/g, '-'))
+  if (segments.some((segment) => !SEGMENT.test(segment))) return null
+  return segments.join(TOPIC_SEPARATOR)
+}
+
+/** `a::b::c` → `['a', 'a::b', 'a::b::c']`. */
+export function topicLineage(path: string): string[] {
+  const segments = path.split(TOPIC_SEPARATOR)
+  return segments.map((_, i) => segments.slice(0, i + 1).join(TOPIC_SEPARATOR))
+}
+
+export function parentTopicPath(path: string): string | null {
+  const i = path.lastIndexOf(TOPIC_SEPARATOR)
+  return i === -1 ? null : path.slice(0, i)
+}
+
+export function topicName(path: string): string {
+  const i = path.lastIndexOf(TOPIC_SEPARATOR)
+  return i === -1 ? path : path.slice(i + TOPIC_SEPARATOR.length)
+}
+
+/** True when `path` is `root` or nested under it. */
+export function isWithinTopic(path: string, root: string): boolean {
+  return path === root || path.startsWith(root + TOPIC_SEPARATOR)
+}
+
+/** Moves `path` from under `from` to under `to` (`from` must contain it). */
+export function rebaseTopicPath(path: string, from: string, to: string): string {
+  return to + path.slice(from.length)
+}
