@@ -215,6 +215,53 @@ describe('proposal', () => {
     expect(cards).toMatchObject([{ deckId: ids.decks.chemistry }])
   })
 
+  test('proposal.apply refuses an item whose command the AI may not propose', async () => {
+    const { bus, store, ids } = await seededApp()
+    // A proposal arriving through sync with a destructive item (written by a faulty client).
+    const meta = {
+      commandId: 'test',
+      commandRunId: 'run-x',
+      actor: 'mcp',
+      deviceId: 'other',
+      hlc: '000000000000001:00000:other',
+    } as const
+    await store.transaction(async (tx) => {
+      await tx.append({
+        id: 'p1',
+        seq: null,
+        epoch: 'e',
+        type: 'ProposalCreated',
+        version: 1,
+        entity: { kind: 'proposal', id: 'prop-1' },
+        data: { source: { actor: 'mcp', chatId: null }, createdAt: 0 },
+        meta,
+      })
+      await tx.append({
+        id: 'p2',
+        seq: null,
+        epoch: 'e',
+        type: 'ProposalItemAdded',
+        version: 1,
+        entity: { kind: 'proposal', id: 'prop-1' },
+        data: {
+          item: {
+            itemId: 'item-1',
+            commandId: 'card.delete',
+            params: { cardIds: [ids.cards.krebs] },
+            status: 'accepted',
+            preview: [],
+          },
+        },
+        meta,
+      })
+    })
+
+    await expect(bus.execute('proposal.apply', { proposalId: 'prop-1' })).rejects.toMatchObject({
+      code: 'failed',
+    })
+    expect(await bus.query('card.count', { query: '' })).toBe(5)
+  })
+
   test('proposal.discard rejects the whole proposal', async () => {
     const { bus, proposalId } = await proposedCards()
 

@@ -15,8 +15,8 @@ const snapshotOf = ({ id: _id, deleted: _deleted, ...material }: MaterialRow) =>
 
 /** Removes material and its highlights (used by topic deletion too). */
 export async function removeMaterial(ctx: CommandContext, material: MaterialRow) {
-  for (const highlight of await ctx.store.all('highlights')) {
-    if (highlight.materialId !== material.id || highlight.deleted) continue
+  for (const highlight of await ctx.store.where('highlights', 'materialId', material.id)) {
+    if (highlight.deleted) continue
     const { id, deleted: _deleted, cardIds: _cardIds, ...snapshot } = highlight
     await ctx.store.emit('HighlightDeleted', id, { highlight: snapshot })
   }

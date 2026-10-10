@@ -11,8 +11,8 @@ export const materialList = defineQuery({
   schema: z.object({ topicId: entityId }),
   async run({ topicId }, ctx) {
     const highlights = (await ctx.store.all('highlights')).filter((h) => !h.deleted)
-    return (await ctx.store.all('materials'))
-      .filter((m) => m.topicId === topicId && !m.deleted)
+    return (await ctx.store.where('materials', 'topicId', topicId))
+      .filter((m) => !m.deleted)
       .toSorted((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))
       .map((m) => ({
         id: m.id,
@@ -62,8 +62,8 @@ export const highlightList = defineQuery({
   title: 'Highlights',
   schema: z.object({ materialId: entityId }),
   async run({ materialId }, ctx) {
-    return (await ctx.store.all('highlights'))
-      .filter((h) => h.materialId === materialId && !h.deleted)
+    return (await ctx.store.where('highlights', 'materialId', materialId))
+      .filter((h) => !h.deleted)
       .toSorted((a, b) => a.page - b.page || a.range.start - b.range.start)
       .map(({ deleted: _deleted, materialId: _materialId, ...highlight }) => highlight)
   },

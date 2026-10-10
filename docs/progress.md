@@ -22,7 +22,7 @@ Full plan for the current milestone: steps below; details live in the task that 
 | 9 | Persistence contracts: sync state behind the storage interface, one contract suite for every backend | done: `Store` (every backend) and `DeviceStore` (devices: outbox written in the run's own transaction, versioned sync metadata, atomic rebuild, backups); `createDevice()` boots or restarts a device from its stores; `storeContract` and `deviceStoreContract` define a correct backend. |
 | 10 | Review fixes A (PR): undo entries and as-sent params in the outbox and redo; sync lock released on any failure; server events from a newer app block sync; commands committed during a rebase are kept | done |
 | 11 | Review fixes B (PR): an undo follows the run it undid; conflicts from replayed effects; things created on both devices merge; accurate "also drops"; server rejection rebases; MCP retry key | done: pending change + undo cancel out; `widened` conflicts list extra deletions / untaggings; topics and decks created on both devices merge and later local references are redirected; a server-refused change becomes a conflict to drop; `bus.call` request ids; the convergence property also checks that every change reached the server or was dropped for a reason. |
-| 12 | Review fixes C (PR): upcasting on rebuild and pull; incremental device operations instead of full rebuilds; indexed reads; per-card schedule cache; `proposal.apply` re-checks item flags; a restore overwriting tags added elsewhere (tags are set operations, so a restore records no tag value to conflict with) | planned |
+| 12 | Review fixes C (PR): upcasting on rebuild and pull; incremental device operations instead of full rebuilds; indexed reads; per-card schedule cache; `proposal.apply` re-checks item flags; restore vs remote tags | done: stores append through the upcasters (deck snapshot events are v2); pushes call `acceptPushed` (no rebuild) and a rebase hands its scratch tables over (one replay); `where` on declared indexes, used on hot paths; memoized schedules; `proposal.apply` refuses items that aren't P; restores conflict with tag changes, and tag changes on a remotely deleted card are "changed vs deleted" conflicts. |
 
 Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / export / backup, account / device, MCP, mobile, markdown, tokens.
 
@@ -114,6 +114,10 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-10 | A server-refused push names the event; the next rebase turns its change into an `invalid` conflict with the server's reason. `bus.call` takes a request id; retries return the item already proposed. The engine records every dropped run with its reason (`dropped()`). | sync.md §9 ("rebases again") without an endless failing sync; no duplicate proposals; nothing lost silently. |
 | 2026-10-11 | A proposal item whose create returns another id (the deck already existed) redirects later items, in the preview and in `proposal.apply`. Restoring a deleted copy counts as a change to all its fields for conflicts. Tags moved by a topic rename / merge aren't "untagged". A cancelled change-and-undo also drops later changes that fail only because of it. | Found in PR B review: proposals into an existing deck failed, an undo of a pushed delete overwrote a remote edit, renames raised false conflicts. |
 | 2026-10-11 | Known limits: refused pushes and the dropped-runs list live in memory, so after a restart a refused push fails once more before it becomes a conflict, and `dropped()` grows for the session. | Acceptable until device stores persist more sync state. |
+| 2026-10-11 | Stores keep every event as written (its original version) and project it through the upcasters; `Store.events()` returns stored events, and sync upcasts pulled events only to analyse them. Deck snapshot events are version 2 (per-deck scheduling settings), with an upcaster from v1 instead of zod defaults. | data.md §5: history is never rewritten, also when a force push sends a device's log to the server. |
+| 2026-10-11 | `DeviceStore.acceptPushed` stamps pushed events and clears their outbox entries without reprojecting; `rebuild({ projected })` takes over a store's tables when its log is exactly the new one (the rebase's scratch store). `Store.where` reads by declared indexes (`tableIndexes`). Base snapshots (rebase without any replay) stay under Later. | Years of reviews can't be replayed on every sync; Dexie and SQLite get a contract they can implement efficiently. |
+| 2026-10-11 | Schedules are memoized with one entry per card, holding its inputs (scheduler settings, review ids) and the schedule; an entry is replaced when its inputs change, never cleared wholesale. A property test compares cached and fresh schedules. | Reads and grades don't replay every card's history; memory follows the collection, including large imports. |
+| 2026-10-11 | `proposal.apply` refuses items whose command isn't P (or is H / D). Restoring a copy conflicts with tag changes made elsewhere; tag changes on a card deleted remotely are "changed vs deleted" conflicts, so "Mine" can restore the card with them. | Proposals are synced data; tags are set operations with no field value to compare. |
 
 ## Open questions
 
@@ -122,6 +126,7 @@ None right now.
 ## Later (not scheduled)
 
 - **Sync, deferred from step 7:** snapshots (rebuilds replay the whole server log), the 30-day divergence rule, the "update Keiko" rule for a server event schema newer than the app, removed devices (`device.remove`), and restoring a backup (`backup.restore`).
+- **Web milestone (performance):** each grade still reads every card and review (`review.grade` builds the study view twice); a rebase still replays the whole remote log in the scratch store and copies every table (base snapshots fix this). Check both on IndexedDB.
 - **Web milestone (app shell):** automatic sync triggers (after a session, on start and resume, on reconnect, every 10 minutes); showing the blocked sync state ("Update Keiko to keep syncing") where idle sync status lives (open question in `14-sync.md`).
 
 - **Web milestone:** the Dexie (IndexedDB) store and sync-state storage, passing the shared contract suite.
@@ -133,4 +138,4 @@ None right now.
 
 ## Next
 
-PR C: storage contract work (upcasting, incremental device operations, indexed reads, schedule cache, `proposal.apply` re-check), then plan milestone 2.
+Plan milestone 2 (web app: Dexie store package, app shell, screens).

@@ -1,4 +1,4 @@
-import type { KeikoEvent, Store } from '@keiko/core'
+import type { KeikoEvent, Store, StoredEvent } from '@keiko/core'
 import { createMemoryStore } from '../memory/memoryStore.ts'
 import type { PullResult, PushResult, SyncServer } from './types.ts'
 
@@ -7,7 +7,8 @@ const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
 interface Stream {
   epoch: string
-  events: KeikoEvent[]
+  /** As written: a server never rewrites history. */
+  events: StoredEvent[]
   /** Server-side projection, used to validate pushed events. */
   projection: Store
 }
@@ -36,7 +37,7 @@ export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = 
     return s
   }
 
-  function sequence(s: Stream, events: readonly KeikoEvent[], from: number): KeikoEvent[] {
+  function sequence<E extends StoredEvent>(s: Stream, events: readonly E[], from: number): E[] {
     return events.map((event, i) => ({ ...event, seq: from + i + 1, epoch: s.epoch }))
   }
 
@@ -101,7 +102,7 @@ export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = 
      * Test-only: appends events as another (newer) app would have pushed them, without the
      * server's validation, to simulate history this app can't read.
      */
-    appendUnchecked(userId: string, events: readonly KeikoEvent[]) {
+    appendUnchecked(userId: string, events: readonly StoredEvent[]) {
       const s = stream(userId)
       s.events.push(...sequence(s, events, s.events.length))
     },

@@ -77,7 +77,7 @@ export async function requireTopic(store: ReadTables, id: string): Promise<Topic
 }
 
 export async function topicAt(store: ReadTables, path: string): Promise<TopicRow | undefined> {
-  return (await liveTopics(store)).find((topic) => topic.path === path)
+  return (await store.where('topics', 'path', path)).find((topic) => !topic.deleted)
 }
 
 export function cardSnapshotOf({

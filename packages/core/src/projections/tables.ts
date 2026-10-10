@@ -83,10 +83,44 @@ export interface TableRows {
 export type TableName = keyof TableRows
 export type Row<T extends TableName> = TableRows[T]
 
+export const tableNames: readonly TableName[] = [
+  'settings',
+  'shortcuts',
+  'cards',
+  'decks',
+  'topics',
+  'reviews',
+  'interactions',
+  'sessions',
+  'materials',
+  'highlights',
+  'proposals',
+]
+
+/** The fields backends index, for `where` lookups (every backend must support exactly these). */
+export const tableIndexes = {
+  cards: ['deckId', 'noteId'],
+  decks: ['parentId'],
+  topics: ['path'],
+  reviews: ['cardId', 'sessionId'],
+  interactions: ['sessionId', 'cardId'],
+  materials: ['topicId'],
+  highlights: ['materialId'],
+} as const satisfies { [T in TableName]?: readonly (keyof Row<T> & string)[] }
+
+export type IndexedTable = keyof typeof tableIndexes
+export type IndexedField<T extends IndexedTable> = (typeof tableIndexes)[T][number]
+
 /** Read access to projection tables. Shared by every storage backend. */
 export interface ReadTables {
   get<T extends TableName>(table: T, id: string): Promise<Row<T> | undefined>
   all<T extends TableName>(table: T): Promise<Row<T>[]>
+  /** Rows whose indexed `field` equals `value` (tombstones included), without a table scan. */
+  where<T extends IndexedTable>(
+    table: T,
+    field: IndexedField<T>,
+    value: string | null,
+  ): Promise<Row<T>[]>
 }
 
 /** Write access, only ever handed to projections while they apply an event. */

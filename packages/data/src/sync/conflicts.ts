@@ -95,6 +95,8 @@ const same = (a: JsonValue, b: JsonValue) => JSON.stringify(a) === JSON.stringif
 /** What remote events did since the base, per entity. */
 function indexRemote(remote: readonly KeikoEvent[]) {
   const values = new Map<string, { value: JsonValue; event: KeikoEvent }>()
+  /** Tag changes are set operations with no field value: tracked per card to catch restores. */
+  const tagged = new Map<string, KeikoEvent>()
   const deleted = new Map<string, KeikoEvent>()
   const changed = new Map<string, KeikoEvent>()
   for (const event of remote) {
@@ -106,7 +108,10 @@ function indexRemote(remote: readonly KeikoEvent[]) {
       for (const [field, value] of Object.entries(touch.fields))
         values.set(`${key}|${field}`, { value, event })
     }
-    if (event.type === 'CardTagsChanged') changed.set(key, event)
+    if (event.type === 'CardTagsChanged') {
+      changed.set(key, event)
+      tagged.set(key, event)
+    }
     if (event.type.endsWith('Restored')) {
       deleted.delete(key)
       changed.set(key, event)
@@ -116,7 +121,7 @@ function indexRemote(remote: readonly KeikoEvent[]) {
       }
     }
   }
-  return { values, deleted, changed }
+  return { values, deleted, changed, tagged }
 }
 
 const theirsOf = (event: KeikoEvent) => ({
@@ -152,7 +157,7 @@ export function detectConflicts(
   pending: readonly PendingCommand[],
   remote: readonly KeikoEvent[],
 ): Conflict[] {
-  const { values, deleted, changed } = indexRemote(remote)
+  const { values, deleted, changed, tagged } = indexRemote(remote)
   const conflicts: Conflict[] = []
   for (const command of pending) {
     let found: Conflict | null = null
@@ -160,13 +165,25 @@ export function detectConflicts(
       const key = entityKey(event)
       const touch = touchOf(event)
       const entity = { kind: event.entity.kind, id: event.entity.id }
+      // Any change to something deleted remotely, tag changes included (sync.md §4).
+      const deletion = deleted.get(key)
+      if (deletion && (touch.kind === 'fields' || event.type === 'CardTagsChanged')) {
+        found = conflict(command, { kind: 'remoteDeleted', entity, theirs: theirsOf(deletion) })
+        break
+      }
       if (touch.kind === 'fields') {
-        const deletion = deleted.get(key)
-        if (deletion) {
-          found = conflict(command, { kind: 'remoteDeleted', entity, theirs: theirsOf(deletion) })
-          break
+        // A restore sets the whole tag list; tags changed elsewhere since would be overwritten.
+        const tagChange = 'tags' in touch.fields ? tagged.get(key) : undefined
+        if (tagChange && tagChange.type === 'CardTagsChanged') {
+          found ??= conflict(command, { kind: 'field', entity, theirs: theirsOf(tagChange) })
+          found.fields.push({
+            field: 'tags',
+            mine: touch.fields.tags!,
+            theirs: { add: tagChange.data.add, remove: tagChange.data.remove },
+          })
         }
         for (const [field, mine] of Object.entries(touch.fields)) {
+          if (field === 'tags' && tagChange) continue
           const theirs = values.get(`${key}|${field}`)
           if (!theirs || same(theirs.value, mine)) continue
           found ??= conflict(command, { kind: 'field', entity, theirs: theirsOf(theirs.event) })

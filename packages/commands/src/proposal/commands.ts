@@ -161,6 +161,11 @@ export const proposalApply = defineCommand({
     // Later items follow ids an earlier create resolved differently (a deck that already existed).
     const redirects = new Map<string, string>()
     for (const item of proposal.items.filter((i) => i.status === 'accepted')) {
+      // Items come from synced data: check each is still something the AI may propose.
+      const flags = ctx.commands.get(item.commandId)?.flags ?? []
+      if (!flags.includes('P') || flags.includes('H') || flags.includes('D')) {
+        throw new CommandError('failed', `${item.commandId} can't be applied from a proposal`)
+      }
       const params = redirectIds(item.params, redirects)
       const result = await ctx.execute(item.commandId, params, {
         proposalId,
