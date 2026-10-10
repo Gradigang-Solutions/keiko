@@ -156,8 +156,8 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
           else target.set(id, row)
         }
       }
-      log.push(...written)
-      outbox.push(...enqueued)
+      for (const item of written) log.push(item)
+      for (const item of enqueued) outbox.push(item)
       if (notify && appended.length > 0) {
         const change: StoreChange = { events: [...appended], tables: changed }
         for (const listener of listeners) listener(change)
@@ -201,7 +201,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
               const rows = await source.all(name)
               if (rows.length > 0) tables[name] = new Map(rows.map((row) => [row.id, row])) as never
             }
-            log.push(...sourceEvents.map(clone))
+            for (const item of sourceEvents.map(clone)) log.push(item)
           } else {
             await run(
               async (tx) => {
@@ -214,11 +214,11 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
           for (const name of Object.keys(tables) as TableName[]) delete tables[name]
           Object.assign(tables, saved.tables)
           log.length = 0
-          log.push(...saved.log)
+          for (const item of saved.log) log.push(item)
           throw error
         }
         outbox.length = 0
-        outbox.push(...contents.outbox.map(clone))
+        for (const item of contents.outbox.map(clone)) outbox.push(item)
         meta.clear()
         for (const [key, value] of Object.entries(contents.meta)) meta.set(key, clone(value))
         if (rebuildOptions.backup) saveBackup(rebuildOptions.backup, saved)
@@ -240,7 +240,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
         const done = new Set(runIds)
         const kept = outbox.filter((entry) => !done.has((entry as { runId?: string }).runId ?? ''))
         outbox.length = 0
-        outbox.push(...kept)
+        for (const item of kept) outbox.push(item)
         for (const [key, value] of Object.entries(metaPatch)) meta.set(key, clone(value))
       })
     },

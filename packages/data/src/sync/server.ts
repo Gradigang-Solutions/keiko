@@ -1,6 +1,6 @@
-import type { KeikoEvent, Store, StoredEvent } from '@keiko/core'
+import { parseHlc, type KeikoEvent, type Store, type StoredEvent } from '@keiko/core'
 import { createMemoryStore } from '../memory/memoryStore.ts'
-import type { PullResult, PushResult, SyncServer } from './types.ts'
+import type { OverwriteResult, PullResult, PushResult, SyncServer } from './types.ts'
 
 /** Events are plain JSON: a round-trip is a full copy (no shared references with the client). */
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
@@ -9,6 +9,8 @@ interface Stream {
   epoch: string
   /** As written: a server never rewrites history. */
   events: StoredEvent[]
+  /** Every stored event id, to refuse an event stored already. */
+  ids: Set<string>
   /** Server-side projection, used to validate pushed events. */
   projection: Store
 }
@@ -23,17 +25,45 @@ export interface MemorySyncServerOptions {
    * real server enforces beyond what the device checks.
    */
   refuse?: (event: KeikoEvent) => string | null
+  /** The server's clock, for refusing events timed too far in the future. Defaults to `Date.now`. */
+  now?: () => number
 }
+
+/** How far ahead of the server's clock an event's time may be (device clocks drift). */
+const MAX_AHEAD_MS = 24 * 60 * 60 * 1000
 
 export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = {}) {
   const streams = new Map<string, Stream>()
   let epochs = 0
   const newEpoch = () => `epoch-${++epochs}`
+  const now = serverOptions.now ?? (() => Date.now())
+
+  const emptyStream = (): Stream => ({
+    epoch: newEpoch(),
+    events: [],
+    ids: new Set(),
+    projection: createMemoryStore(),
+  })
+
+  function store(s: Stream, events: readonly StoredEvent[]) {
+    for (const event of events) {
+      s.ids.add(event.id)
+      s.events.push(event)
+    }
+  }
+
+  /** Why the server refuses an event before projecting it, if it does. */
+  function refusal(event: KeikoEvent, s: Stream): string | null {
+    if (s.ids.has(event.id)) return `Event ${event.id} is already stored`
+    if (parseHlc(event.meta.hlc).ms - now() > MAX_AHEAD_MS) {
+      return 'Its time is more than a day ahead of the server: check the device clock'
+    }
+    return serverOptions.refuse?.(event) ?? null
+  }
 
   function stream(userId: string): Stream {
     let s = streams.get(userId)
-    if (!s)
-      streams.set(userId, (s = { epoch: newEpoch(), events: [], projection: createMemoryStore() }))
+    if (!s) streams.set(userId, (s = emptyStream()))
     return s
   }
 
@@ -61,8 +91,8 @@ export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = 
           await s.projection.transaction(async (tx) => {
             for (const event of accepted) {
               current = event
-              const refusal = serverOptions.refuse?.(event)
-              if (refusal) throw new Error(refusal)
+              const refused = refusal(event, s)
+              if (refused) throw new Error(refused)
               await tx.append(event)
             }
           })
@@ -78,20 +108,24 @@ export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = 
             ...(eventId ? { eventId } : {}),
           }
         }
-        s.events.push(...accepted)
+        store(s, accepted)
         return { ok: true, head: s.events.length, events: clone(accepted) }
       },
-      async overwrite(events) {
-        const s = stream(userId)
-        s.epoch = newEpoch()
-        s.events = []
-        s.projection = createMemoryStore()
+      async overwrite(events, replaces): Promise<OverwriteResult> {
+        const current = stream(userId)
+        const epoch = replaces.epoch ?? current.epoch // never synced: only an empty server matches
+        if (epoch !== current.epoch || replaces.head !== current.events.length) {
+          // Someone pushed since this device last pulled: replacing would lose it unseen.
+          return { ok: false, epoch: current.epoch, head: current.events.length }
+        }
+        const s = emptyStream()
         const accepted = sequence(s, events, 0)
         await s.projection.transaction(async (tx) => {
           for (const event of accepted) await tx.append(event)
         })
-        s.events = accepted
-        return { epoch: s.epoch, head: accepted.length, events: clone(accepted) }
+        store(s, accepted)
+        streams.set(userId, s)
+        return { ok: true, epoch: s.epoch, head: accepted.length, events: clone(accepted) }
       },
     }
   }
@@ -104,7 +138,7 @@ export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = 
      */
     appendUnchecked(userId: string, events: readonly StoredEvent[]) {
       const s = stream(userId)
-      s.events.push(...sequence(s, events, s.events.length))
+      store(s, sequence(s, events, s.events.length))
     },
     /** The server's projection of a user's stream, for tests to compare devices against. */
     projection: (userId: string) => stream(userId).projection,

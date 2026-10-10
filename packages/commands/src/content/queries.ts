@@ -215,10 +215,15 @@ export const deckList = defineQuery({
       const mature =
         states.filter((st) => st?.state === 'review' && st.interval >= 21).length +
         sum((c) => Math.round((c.maturity * c.total) / 100))
-      const lastStudied = Math.max(
-        ...own.flatMap((card) => (view.reviewsByCard.get(card.id) ?? []).map((r) => r.at)),
-        ...children.map((c) => c.lastStudied ?? -Infinity),
-      )
+      // A loop, not Math.max(...): a big deck's reviews would overflow the argument list.
+      let lastStudied = -Infinity
+      for (const card of own) {
+        for (const review of view.reviewsByCard.get(card.id) ?? []) {
+          lastStudied = Math.max(lastStudied, review.at)
+        }
+      }
+      for (const child of children)
+        lastStudied = Math.max(lastStudied, child.lastStudied ?? -Infinity)
       return {
         id: deck.id,
         name: deck.name,

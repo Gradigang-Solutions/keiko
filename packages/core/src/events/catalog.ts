@@ -1,4 +1,5 @@
-import type { z } from 'zod'
+import { z } from 'zod'
+import { parseHlc } from '../hlc.ts'
 import type { EntityKind } from './define.ts'
 import * as content from './content.ts'
 import * as material from './material.ts'
@@ -107,7 +108,37 @@ export function isEventType(type: string): type is EventType {
   return Object.hasOwn(eventCatalog, type)
 }
 
-/** Checks a new event against its definition: known type, current version, valid data. */
+const nonEmpty = z.string().min(1)
+
+/**
+ * The envelope every event carries, whatever its type. Checked on every write, so one damaged or
+ * hostile event can't reach the server and stop other devices from reading the stream.
+ */
+const envelope = z.object({
+  id: nonEmpty,
+  seq: z.number().int().min(1).nullable(),
+  epoch: z.string(),
+  type: nonEmpty,
+  version: z.number().int().min(1),
+  entity: z.object({ kind: nonEmpty, id: nonEmpty }),
+  meta: z.object({
+    commandId: nonEmpty,
+    commandRunId: nonEmpty,
+    actor: z.enum(actors),
+    deviceId: nonEmpty,
+    hlc: z.string().refine((value) => {
+      try {
+        parseHlc(value)
+        return true
+      } catch {
+        return false
+      }
+    }, 'Invalid HLC timestamp'),
+    proposalId: nonEmpty.optional(),
+  }),
+})
+
+/** Checks a new event against its definition: valid envelope, known type, current version, valid data. */
 export function validateEvent(event: StoredEvent): KeikoEvent {
   if (!isEventType(event.type)) throw new EventValidationError(`Unknown event type: ${event.type}`)
   const definition = eventCatalog[event.type]
@@ -124,6 +155,10 @@ export function validateEvent(event: StoredEvent): KeikoEvent {
   const parsed = definition.schema.safeParse(event.data)
   if (!parsed.success) {
     throw new EventValidationError(`Invalid ${event.type} data: ${parsed.error.message}`)
+  }
+  const checked = envelope.safeParse(event)
+  if (!checked.success) {
+    throw new EventValidationError(`Invalid event envelope: ${checked.error.message}`)
   }
   return { ...event, data: parsed.data } as KeikoEvent
 }

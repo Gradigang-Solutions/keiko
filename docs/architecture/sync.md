@@ -52,7 +52,7 @@ After a review session ends · on app start and resume · on reconnect · every 
 
 - Each pending command is re-executed through the bus with its **original** `ctx.clock` time and its **original ids, by key**: a command asks for each id by what it's for (`note`, `card:1`, `topic:lang::verbs`), and a replay gets back the id recorded for that key. A review done offline keeps its original timestamp; a card created offline keeps its id, so later local commands that reference it still work, even when the replay takes a different branch (a topic it used to create now exists).
 - Commands are replayed **in their original order**.
-- **One exception: undo.** An undo has no params; its intent is "revert that run", so it's replayed as the compensating events it produced rather than re-executed.
+- **One exception: undo.** An undo has no params; its intent is "revert that run", so it's replayed as the compensating events it produced rather than re-executed. It's still checked against the new state: an undo that would leave something another device added since inside what it deletes (a card in the deck it removes, a highlight on the document) is a conflict to drop.
 - **A change undone before it was pushed** cancels out with its undo: neither is replayed. An undo whose original change is dropped is dropped too.
 - **Things created on both devices:** a topic (by path) or deck (by name within its parent) that a replayed command would create but already exists remotely is the same thing. The local copy merges into it, and later pending commands that refer to the local id are redirected to the existing one.
 - **Dependency chains:** commands touching the same entity, or an entity created by an earlier pending command, form a chain. If a command in a chain is dropped (the user kept theirs), every later command in that chain is re-checked: it's kept if it still succeeds on its own, otherwise it's dropped with it, and the user is told as part of the same decision ("also drops: tag 12 cards with `biology::krebs`").
@@ -74,6 +74,7 @@ Only these. Everything else applies automatically.
 | Replayed command would delete or untag more than it did | Added a card to the deleted deck, a tag the local "set" would remove | **Conflict** listing the extra effects (apply as it now is / drop) |
 | Created topic / deck | Same path / same name in the same parent created | No conflict — merged into one |
 | Restored X (undo of a delete) | Changed X since | **Conflict** per field, like any other change |
+| Deleted X (undo of a create) | Added something to X since | **Conflict** (shown with the reason; drop the undo) |
 | Different fields of the same entity | — | No conflict |
 | Review of a card | Review of the same card | No conflict — both reviews are facts; scheduling is recomputed from all reviews in time order |
 | Tag added / removed | Other tags added / removed | No conflict — set operations |
@@ -98,7 +99,7 @@ Behind "More options" on the conflict screen and in Settings → Sync & account 
 | Action | Git analogue | Effect |
 |---|---|---|
 | **Discard local changes** | `reset --hard origin` | Drops all pending commands; local state is rebuilt from the server. Shows exactly what will be lost; backs up first. |
-| **Overwrite server with this device** | `push --force` | Starts a **new epoch** whose starting point is this device's state. The previous epoch stays restorable for 30 days. Other devices replay their own pending commands against the new epoch through the normal rebase. |
+| **Overwrite server with this device** | `push --force` | Starts a **new epoch** whose starting point is this device's state. The previous epoch stays restorable for 30 days. Other devices replay their own pending commands against the new epoch through the normal rebase. It names the epoch and head it replaces: if another device pushed since this one last fetched, the server refuses and the user syncs first. Never allowed while sync is blocked by a newer app's history, including after a restart. |
 
 Both require typed confirmation.
 
@@ -140,7 +141,8 @@ Both require typed confirmation.
 ## 9. Server rules
 
 - Accept a push only if `basedOn == head` (and the epoch matches); otherwise reject with the current head.
-- Validate pushed events against the server projection; reject the batch if any event is invalid (the device rebases again).
+- Validate pushed events against the server projection; reject the batch if any event is invalid (the device rebases again). Invalid includes a malformed envelope (ids, actor, HLC), an event id already stored, and an HLC more than a day ahead of the server's clock: one bad event must never stop other devices from reading the stream.
+- A force push is accepted only if the epoch and head it names are still current.
 - Optionally re-execute the originating command server-side for authority (commands are deterministic: no wall clock, no random ids — §3).
 - Projections are updated in the same transaction as the event insert.
 
@@ -155,3 +157,6 @@ Both require typed confirmation.
 | Very long divergence (> 30 days) | Skip automatic rebase; present all pending commands for review. |
 | Sync interrupted mid-rebase | The rebase is one local transaction; on failure it rolls back to the pre-sync state. |
 | Two devices pushing at once | One fast-forwards; the other is rejected and rebases again. |
+| Push accepted but the reply lost | The device's next fetch brings its own events back; it recognises them (same event ids) and counts those commands as pushed, not as remote changes. |
+| Two sync operations on one device at once (automatic sync and Sync now, discard during a sync) | They queue: one fetch–rebase–push at a time. |
+| A remote HLC far ahead of this device's clock | Not followed (local timestamps would run ahead with it); servers refuse such events anyway. |
