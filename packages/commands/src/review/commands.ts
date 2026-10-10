@@ -18,7 +18,13 @@ import { undoByRevert } from '../undo.ts'
 import { cardsInScope, loadStudyView, reviewsInSession } from './load.ts'
 
 function view(ctx: CommandContext): Promise<StudyView> {
-  return loadStudyView(ctx.synced, ctx.settings, ctx.clock.now(), ctx.clock.timeZone)
+  return loadStudyView(
+    ctx.synced,
+    ctx.settings,
+    ctx.clock.now(),
+    ctx.clock.timeZone,
+    ctx.scheduleCache,
+  )
 }
 
 const sessionId = entityId

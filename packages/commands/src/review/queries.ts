@@ -16,7 +16,7 @@ import { CommandError } from '../errors.ts'
 import { activeSession, cardsInScope, loadStudyView } from './load.ts'
 
 export function studyView(ctx: QueryContext): Promise<StudyView> {
-  return loadStudyView(ctx.store, ctx.settings, ctx.now, ctx.timeZone)
+  return loadStudyView(ctx.store, ctx.settings, ctx.now, ctx.timeZone, ctx.scheduleCache)
 }
 
 const deckScope = z.object({ deckId: entityId.optional() }).optional()

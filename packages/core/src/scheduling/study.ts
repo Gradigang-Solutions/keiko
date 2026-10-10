@@ -93,6 +93,8 @@ export function createStudyView(input: {
   decks: readonly DeckRow[]
   cards: readonly CardRow[]
   reviews: readonly ReviewRow[]
+  /** The store's schedule cache; without one, every schedule is computed. */
+  cache?: ScheduleCache
 }): StudyView {
   const { now, defaults } = input
   const decks = new Map(input.decks.map((deck) => [deck.id, deck]))
@@ -132,9 +134,10 @@ export function createStudyView(input: {
   const stateFor = (card: CardRow) => {
     const scheduler = schedulerOf(card.deckId)
     const reviews = reviewsSinceCreation(card, reviewsByCard)
-    return cachedSchedule(schedulerKeys.get(scheduler)!, card.id, reviews, () =>
-      replayReviews(scheduler, reviews),
-    )
+    const compute = () => replayReviews(scheduler, reviews)
+    if (!input.cache) return compute()
+    const key = `${schedulerKeys.get(scheduler)!}|${reviews.map((review) => review.id).join(',')}`
+    return input.cache.schedule(card.id, key, compute)
   }
   const states = new Map<string, SchedulingState | null>()
   for (const card of input.cards) states.set(card.id, stateFor(card))
@@ -168,31 +171,39 @@ export function reviewsSinceCreation(
   return (reviewsByCard.get(card.id) ?? []).filter((review) => review.hlc > card.createdHlc)
 }
 
-/** One entry per card: the inputs it was computed from, and the schedule. */
-const scheduleCache = new Map<string, { key: string; state: SchedulingState | null }>()
-
 /**
  * Memoized schedules: a card's schedule is a pure function of its scheduler settings and its
  * reviews, so it's reused while both are unchanged (same review ids, in order). One entry per
- * card, replaced when its inputs change: memory follows the collection, never cleared wholesale.
+ * card, replaced when its inputs change. Each store gets its own cache (a device shares one
+ * between its bus and its rebase buses).
  */
-function cachedSchedule(
-  schedulerKey: string,
-  cardId: string,
-  reviews: readonly ReviewRow[],
-  compute: () => SchedulingState | null,
-): SchedulingState | null {
-  const key = `${schedulerKey}|${reviews.map((review) => review.id).join(',')}`
-  const cached = scheduleCache.get(cardId)
-  if (cached?.key === key) return cached.state
-  const state = compute()
-  scheduleCache.set(cardId, { key, state })
-  return state
+export interface ScheduleCache {
+  schedule(
+    cardId: string,
+    key: string,
+    compute: () => SchedulingState | null,
+  ): SchedulingState | null
 }
 
-/** Empties the schedule cache (tests compare cached and fresh schedules). */
-export function clearScheduleCache() {
-  scheduleCache.clear()
+/**
+ * `limit` drops the least recently used cards past that many. Unlimited by default: on a device
+ * the cache costs about as much as the card rows a study view loads anyway. A server sets a limit
+ * per user. Study views walk every card in the same order, so a collection bigger than the limit
+ * gets no reuse at all: set it above the largest collection, not as a target size.
+ */
+export function createScheduleCache(limit = Infinity): ScheduleCache {
+  const entries = new Map<string, { key: string; state: SchedulingState | null }>()
+  return {
+    schedule(cardId, key, compute) {
+      const cached = entries.get(cardId)
+      entries.delete(cardId)
+      const entry = cached?.key === key ? cached : { key, state: compute() }
+      // Re-inserting keeps the Map ordered from least to most recently used.
+      entries.set(cardId, entry)
+      if (entries.size > limit) entries.delete(entries.keys().next().value!)
+      return entry.state
+    },
+  }
 }
 
 export type QueueKind = 'new' | 'learning' | 'review'

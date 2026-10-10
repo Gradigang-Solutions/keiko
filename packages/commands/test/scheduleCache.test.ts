@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
-import { clearScheduleCache, ratings } from '@keiko/core'
+import { ratings } from '@keiko/core'
+import { restart } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
 import { DAY, grade, endSession } from './study.ts'
 
@@ -27,9 +28,8 @@ describe('schedule cache', () => {
   test('cached schedules always equal a fresh computation', async () => {
     await fc.assert(
       fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 10 }), async (steps) => {
-        clearScheduleCache()
         const app = await seededApp()
-        // Every live card with its schedule (an undo may remove some).
+        // Every live card with its schedule, from this device's cache (an undo may remove some).
         const schedules = async () =>
           (await app.bus.query('card.search', { query: '', limit: 500 })).cards
         for (const s of steps) {
@@ -55,9 +55,10 @@ describe('schedule cache', () => {
           } else {
             await app.bus.execute('app.undo').catch(() => undefined)
           }
-          const cached = await schedules()
-          clearScheduleCache()
-          expect(cached).toEqual(await schedules())
+          // A device started fresh on the same stores has an empty cache: compare with it.
+          const fresh = await restart(app)
+          const search = await fresh.bus.query('card.search', { query: '', limit: 500 })
+          expect(await schedules()).toEqual(search.cards)
         }
       }),
       { numRuns: 60 },
