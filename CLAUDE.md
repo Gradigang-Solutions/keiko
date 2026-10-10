@@ -6,6 +6,8 @@ Keiko is an offline-first spaced repetition app (Anki-like core) with a course l
 
 pnpm monorepo.
 
+Work on a branch per task; changes reach `main` through a pull request (`gh pr create`). Never push to `main` directly or force-push it.
+
 ```
 apps/
   web/            web app (current focus)

@@ -128,6 +128,14 @@ export function validateEvent(event: StoredEvent): KeikoEvent {
   return { ...event, data: parsed.data } as KeikoEvent
 }
 
+/**
+ * Whether this app can read a stored event: a known type at a version it has (older versions
+ * are upcast). A newer one means the app needs an update.
+ */
+export function isReadableEvent(event: Pick<StoredEvent, 'type' | 'version'>): boolean {
+  return isEventType(event.type) && event.version <= eventCatalog[event.type].version
+}
+
 /** Brings a stored event up to its current version, then validates it. History is never rewritten. */
 export function upcastEvent(event: StoredEvent): KeikoEvent {
   if (!isEventType(event.type)) throw new EventValidationError(`Unknown event type: ${event.type}`)

@@ -335,11 +335,7 @@ export function createBus(options: BusOptions): Bus {
           const ctx = contextFor(run, 'app.undo', [])
           await step.def.undo(step.params, step.result, ctx, { events: step.events })
         }
-        enqueuePending(tx, queue, run, {
-          commandId: 'app.undo',
-          params: undefined,
-          undoOf: entry.runId,
-        })
+        enqueuePending(tx, queue, run, { commandId: 'app.undo', params: null, undoOf: entry.runId })
       })
       undoStack.pop()
       redoStack.push(entry)
@@ -741,7 +737,9 @@ export function createBus(options: BusOptions): Bus {
           async (tx, queue) => {
             current.tx = tx
             const result = await invoke(current, def, parsed)
-            enqueuePending(tx, queue, current, { commandId: id, params: parsed })
+            // The params as the caller sent them: parsing again must see the original input
+            // (a schema's cleaned-up output isn't always valid input).
+            enqueuePending(tx, queue, current, { commandId: id, params })
             return result
           },
           { dryRun: mode.preview },
@@ -754,7 +752,8 @@ export function createBus(options: BusOptions): Bus {
           undoStack.push({
             runId: current.runId,
             commandId: id,
-            params: parsed,
+            // As sent, for redo (see the outbox entry above).
+            params,
             target,
             steps: current.steps,
             ids: { ...current.ids.issued },

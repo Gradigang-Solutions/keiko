@@ -47,6 +47,19 @@ describe('topic', () => {
     })
   })
 
+  test('redo replays a change as it was sent, even when the schema cleaned it up', async () => {
+    const { bus, ids } = await seededApp()
+    await bus.execute('topic.update', { topicId: ids.topics.krebs, title: 'Krebs' })
+    await bus.execute('topic.update', { topicId: ids.topics.krebs, title: '' })
+
+    await bus.execute('app.undo')
+    await bus.execute('app.redo')
+
+    expect(await bus.query('topic.get', { topicId: ids.topics.krebs })).toMatchObject({
+      title: null,
+    })
+  })
+
   test('topic.summary.update edits the summary note', async () => {
     const { bus, ids } = await seededApp()
 

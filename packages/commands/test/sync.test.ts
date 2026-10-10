@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import type { DeviceStore } from '@keiko/core'
 import { createMemorySyncServer } from '@keiko/data'
 import { createTestApp, restart, type TestApp } from '../src/testing/index.ts'
 import { seed } from './fixture.ts'
@@ -417,6 +418,74 @@ describe('sync', () => {
       state: 'blocked',
       reason: expect.stringContaining('Update Keiko'),
     })
+  })
+
+  test('an undo made offline syncs like any other change', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    await phone.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flagged: true })
+    await phone.bus.execute('sync.run')
+    await phone.bus.execute('app.undo')
+
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    await mac.bus.execute('sync.run')
+    expect(await mac.bus.query('card.count', { query: 'is:flagged' })).toBe(0)
+  })
+
+  test('changes from a newer app version block sync and never leave editing locked', async () => {
+    const { mac, phone, server, ids } = await twoDevices()
+    const [event] = (await mac.store.events())
+      .filter((e) => e.type === 'SettingChanged')
+      .slice(0, 1)
+    const future = { ...(event ?? (await mac.store.events())[0]!), id: 'from-v2', version: 2 }
+    server.appendUnchecked('user-test', [future])
+
+    await expect(phone.bus.execute('sync.run')).rejects.toMatchObject({
+      message: expect.stringContaining('Update Keiko'),
+    })
+    expect(await phone.bus.query('sync.status.get')).toMatchObject({ state: 'blocked' })
+    await expect(
+      phone.bus.execute(
+        'sync.remote.overwrite',
+        { confirmation: 'overwrite' },
+        { confirmed: true },
+      ),
+    ).rejects.toMatchObject({ message: expect.stringContaining('Update Keiko') })
+    await phone.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flagged: true })
+  })
+
+  test('a command that commits as a rebase finishes is checked like the others, not pushed as it was', async () => {
+    const { mac, phone, server, ids } = await twoDevices()
+    await mac.bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Chem (Mac)' })
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('card.suspend', { cardIds: [ids.cards.krebs] })
+
+    // The phone's store, wrapped so that a rename commits right before sync's first rebuild: like
+    // a command that passed the lock check just before the rebase took the lock.
+    let late: (() => Promise<void>) | null = null
+    const store = Object.create(phone.store) as DeviceStore
+    store.rebuild = async (build, options) => {
+      const commit = late
+      late = null
+      await commit?.()
+      return phone.store.rebuild(build, options)
+    }
+    const device = createTestApp({
+      server,
+      deviceId: 'phone',
+      idPrefix: 'phone-late-',
+      stores: { store, localStore: phone.localStore },
+    })
+    late = async () => {
+      device.syncLock.unlock()
+      await device.bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Chem (phone)' })
+      device.syncLock.lock()
+    }
+
+    // Its rename meets the Mac's: a conflict, not a silent overwrite.
+    expect(await device.bus.execute('sync.run')).toMatchObject({ status: 'conflicts' })
+    expect(await conflicts(device)).toMatchObject([
+      { kind: 'field', fields: [{ field: 'name', mine: 'Chem (phone)', theirs: 'Chem (Mac)' }] },
+    ])
   })
 
   test('a sync never starts during a review session', async () => {

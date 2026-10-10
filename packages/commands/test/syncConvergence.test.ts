@@ -9,9 +9,11 @@ import { seed } from './fixture.ts'
 type Ids = Awaited<ReturnType<typeof seed>>
 type Step =
   | { device: number; kind: 'sync' }
+  | { device: number; kind: 'undo' }
   | { device: number; kind: 'command'; id: string; params: unknown }
 
-const text = fc.constantFrom('one', 'two', 'three')
+// '' covers params a schema cleans up (an empty title becomes null).
+const text = fc.constantFrom('one', 'two', 'three', '')
 
 const call = (id: string, params: fc.Arbitrary<unknown>) => params.map((p) => ({ id, params: p }))
 
@@ -43,6 +45,7 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
     call('deck.color.set', fc.record({ deckId: deck, color: fc.constantFrom('rose', 'teal') })),
     call('deck.delete', fc.record({ deckId: deck, cards: fc.constant('delete') })),
     call('topic.update', fc.record({ topicId: topic, title: text })),
+    call('topic.summary.update', fc.record({ topicId: topic, markdown: text })),
     call(
       'topic.rename',
       fc.record({ topicId: topic, path: fc.constantFrom('science', 'chemistry::bases') }),
@@ -97,6 +100,7 @@ describe('sync convergence', () => {
     const ids = await seed(createTestApp({ server, deviceId: 'mac' }))
     const step: fc.Arbitrary<Step> = fc.oneof(
       fc.record({ device: fc.integer({ min: 0, max: 2 }), kind: fc.constant('sync' as const) }),
+      fc.record({ device: fc.integer({ min: 0, max: 2 }), kind: fc.constant('undo' as const) }),
       fc
         .tuple(fc.integer({ min: 0, max: 2 }), commands(ids))
         .map(([device, command]) => ({ device, kind: 'command' as const, ...command })),
@@ -123,6 +127,13 @@ describe('sync convergence', () => {
             const device = devices[s.device]!
             if (s.kind === 'sync') {
               await sync(device, policy)
+              continue
+            }
+            if (s.kind === 'undo') {
+              // Nothing to undo (or the sync lock) is a refusal, not a failure.
+              await device.bus.execute('app.undo').catch((error) => {
+                if (!(error instanceof CommandError)) throw error
+              })
               continue
             }
             try {
