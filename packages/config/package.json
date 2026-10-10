@@ -1,0 +1,10 @@
+{
+  "name": "@keiko/config",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./oxlint.json": "./oxlint.json",
+    "./prettier": "./prettier.json"
+  }
+}

@@ -11,7 +11,7 @@ Full plan for the current milestone: steps below; details live in the task that 
 | Step | What | State |
 |---|---|---|
 | 0 | Progress & decisions file (this file), referenced from `CLAUDE.md` | done |
-| 1 | Scaffold: pnpm workspace, shared config, CI, empty `core` / `commands` / `data` packages | planned |
+| 1 | Scaffold: pnpm workspace, shared config, CI, empty `core` / `commands` / `data` packages | done: lint, typecheck, test and build all pass on empty packages; CI runs the same four. |
 | 2 | Core foundations: ids, HLC clock, event envelope + catalog, `Store` interface, projections, in-memory store | planned |
 | 3 | Command bus: registry, typed command map, middleware, undo/redo, preview; settings + shortcut commands | planned |
 | 4 | Decks, cards, topics: commands, projections, Browse query parser, related queries | planned |
@@ -33,6 +33,9 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-10 | Events carry field-level data; tag changes are add / remove sets. | Sync conflicts are detected per field, and tag edits never conflict (sync.md §4). |
 | 2026-10-10 | Web UI components are built on shadcn/ui, themed with our design tokens; the `shadcn` MCP server is configured in `.mcp.json`. | Accessible, owned component source we can restyle to the design system, and the MCP lets Claude find and add components directly. |
 | 2026-10-10 | `nav.*` / `ui.*` commands and AI generator commands are deferred. | They need the web app and `packages/ai`; nothing in the core depends on them. |
+| 2026-10-10 | Latest majors: TypeScript 7 (native compiler), Vitest 5, pnpm 12. tsdown warns that TS 7's API is experimental when emitting `.d.ts`; accepted. | Start on current versions rather than migrate soon after; builds work despite the warning. |
+| 2026-10-10 | Workspace packages export their `src` under a `@keiko/source` condition, and `dist` otherwise. | Typecheck and tests run on source with no prebuild; builds stay available for MCP, server and mobile. |
+| 2026-10-10 | Prettier style: no semicolons, single quotes, trailing commas, 100 columns. `docs/` is excluded from prettier. | Matches the code samples in the docs; the hand-written docs and mockups shouldn't be reformatted. |
 
 ## Open questions
 
@@ -40,4 +43,4 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 
 ## Next
 
-Step 1 — Scaffold.
+Step 2 — Core foundations.

@@ -19,8 +19,18 @@ packages/
   markdown/       Markdown + KaTeX + HTML rendering and sanitising
   tokens/         design tokens for CSS and React Native
   ui-web/         React components for web
-  config/         shared tsconfig, eslint, prettier
+  config/         shared tsconfig, oxlint, prettier
 ```
+
+Commands (Node ≥ 24, pnpm 12; use `pnpm run <script>`, pnpm 12 has no `-s`):
+
+- `pnpm install` — install the workspace.
+- `pnpm test` — Vitest, run once (`pnpm test:watch` to watch). Tests live in `packages/*/test/` or next to source as `*.test.ts`.
+- `pnpm typecheck` — `tsc -b` over the project references.
+- `pnpm lint` — oxlint + prettier check; `pnpm format` to fix formatting.
+- `pnpm build` — tsdown builds each package to `dist/`.
+
+Packages import each other's TypeScript source in dev and tests through the `@keiko/source` export condition (`customConditions` in tsconfig, `resolve.conditions` in Vitest), so no build is needed before typechecking or testing.
 
 `core` and `commands` must stay framework-free: they run in the browser, in Node (MCP, server) and in React Native. Share tokens and logic between web and mobile, not UI components.
 
@@ -29,6 +39,7 @@ packages/
 All app behavior goes through commands. The command bus is the engine of the app; every interface (UI, keyboard shortcuts, command palette, API, MCP, AI agent) is a thin adapter that calls it.
 
 Rules:
+
 - Every action that changes state (settings, cards, notes, etc.) is a command registered in the command registry. Never change state directly from a component, hook, route handler, or keybinding.
 - A command is defined in `packages/commands/src/<namespace>/` with:
   - `id`: `<namespace>.<object>.<verb>` — camelCase segments, **verb last**, singular namespace (e.g. `card.create`, `card.tags.update`, `settings.appearance.fontSize.set`). Local UI state uses `ui.*`, navigation uses `nav.*`. Ids are a public API; don't rename them without asking me.
@@ -58,6 +69,7 @@ Rules:
 The command bus is the surface we test. Keep the test suite small and stable; tests should survive refactors.
 
 What to write:
+
 - Command tests: execute commands through the real bus with an in-memory store (`createTestApp()`, backed by the in-memory implementation in `packages/data`), then assert on resulting state. This is the main test layer.
 - One test per new command for the happy path, plus one for invalid params only if the schema has non-trivial rules. Add an undo test if the command defines `undo`.
 - Queries are tested the same way, through the bus.
@@ -66,6 +78,7 @@ What to write:
 - End-to-end tests only for the few critical flows listed in `tests/e2e/`. Do not add new ones unless I ask.
 
 What not to do:
+
 - Don't test UI components, handlers, or helpers in isolation; test through the bus.
 - Don't test framework behavior, types the compiler already checks, or trivial code.
 - Don't write multiple tests that check the same behavior with slightly different inputs. Use one property-based test instead if it really matters.
