@@ -74,8 +74,8 @@ Chats list (M12a) with filter and Today / This week groups; chat (M12b, M12d) wi
 | Send message | `ai.chat.send` |
 | Add / remove context | `ai.context.add`, `ai.context.remove` |
 | Attach file | `ai.context.add` |
-| Accept / reject / edit a proposal item | `ai.proposal.item.accept`, `ai.proposal.item.reject`, `ai.proposal.item.update` |
-| Apply all / reject all | `ai.proposal.apply`, `ai.proposal.discard` |
+| Accept / reject / edit a proposal item | `proposal.item.accept`, `proposal.item.reject`, `proposal.item.update` |
+| Apply all / reject all | `proposal.apply`, `proposal.discard` |
 | Analyze session | `ai.session.analyze` |
 | Toggle chat list | `ui.sidePanel.toggle` |
 
@@ -93,3 +93,4 @@ Every change the AI proposes is a list of **commands** (`card.update`, `card.cre
 - Context only via + Context; "opened from" header chip and Esc/close removed.
 - Chat list toggle added to the top bar.
 - Session analysis added (tool calls visible; proposals for rewrites and new cards).
+- Proposal review commands renamed from `ai.proposal.*` to `proposal.*`: they're the user's actions on changes proposed by the AI or MCP, not AI features.

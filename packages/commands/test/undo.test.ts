@@ -4,7 +4,7 @@ import { CommandError } from '../src/index.ts'
 import type { TestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
 
-type Ids = Awaited<ReturnType<typeof seededApp>>['ids']
+type Ids = Awaited<ReturnType<typeof seededApp>>['ids'] & { material: string; highlight: string }
 interface Call {
   id: string
   params: unknown
@@ -107,24 +107,79 @@ function calls(ids: Ids): fc.Arbitrary<Call> {
     call('topic.delete', fc.record({ topicId: topic, untagCards: fc.boolean() })),
     call('topic.pin', fc.record({ topicId: topic })),
     call('topic.unpin', fc.record({ topicId: topic })),
+    call(
+      'topic.material.add',
+      fc.record({ topicId: topic, kind: fc.constant('note'), markdown: text }),
+    ),
+    call(
+      'topic.material.update',
+      fc.record({ materialId: fc.constant(ids.material), markdown: text }),
+    ),
+    call(
+      'topic.material.rename',
+      fc.record({ materialId: fc.constant(ids.material), title: text }),
+    ),
+    call(
+      'topic.material.move',
+      fc.record({ materialId: fc.constant(ids.material), topicId: topic }),
+    ),
+    call('topic.material.remove', fc.record({ materialId: fc.constant(ids.material) })),
+    call(
+      'doc.highlight.create',
+      fc.record({
+        materialId: fc.constant(ids.material),
+        page: fc.integer({ min: 1, max: 3 }),
+        range: fc.constant({ start: 0, end: 5 }),
+        text: text,
+      }),
+    ),
+    call(
+      'doc.highlight.update',
+      fc.record({ highlightId: fc.constant(ids.highlight), note: text }),
+    ),
+    call('doc.highlight.delete', fc.record({ highlightId: fc.constant(ids.highlight) })),
   )
 }
 
 /** Everything a user can see: live rows of every synced table, sorted by id. */
 async function visibleState({ store }: TestApp) {
-  const live = async (table: 'cards' | 'decks' | 'topics') =>
+  const live = async (table: 'cards' | 'decks' | 'topics' | 'materials' | 'highlights') =>
     (await store.all(table))
       .filter((row) => !row.deleted)
       .toSorted((a, b) => (a.id < b.id ? -1 : 1))
-  return { cards: await live('cards'), decks: await live('decks'), topics: await live('topics') }
+  return {
+    cards: await live('cards'),
+    decks: await live('decks'),
+    topics: await live('topics'),
+    materials: await live('materials'),
+    highlights: await live('highlights'),
+  }
+}
+
+/** The seeded library plus a document with one highlight. */
+async function libraryApp() {
+  const app = await seededApp()
+  app.files.upload('blob-1', ['one', 'two', 'three'])
+  const { materialId } = await app.bus.execute('topic.material.add', {
+    topicId: app.ids.topics.krebs,
+    kind: 'document',
+    blobId: 'blob-1',
+  })
+  const { highlightId } = await app.bus.execute('doc.highlight.create', {
+    materialId,
+    page: 1,
+    range: { start: 0, end: 3 },
+    text: 'one',
+  })
+  return { ...app, ids: { ...app.ids, material: materialId, highlight: highlightId } }
 }
 
 describe('undo', () => {
   test('any sequence of content commands leaves state unchanged on failure and is fully undone', async () => {
-    const { ids } = await seededApp()
+    const { ids } = await libraryApp()
     await fc.assert(
       fc.asyncProperty(fc.array(calls(ids), { minLength: 1, maxLength: 4 }), async (sequence) => {
-        const app = await seededApp()
+        const app = await libraryApp()
         const initial = await visibleState(app)
         let succeeded = 0
         const changedOnFailure: string[] = []

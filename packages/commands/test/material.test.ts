@@ -1,0 +1,235 @@
+import { describe, expect, test } from 'vitest'
+import { seededApp } from './fixture.ts'
+
+async function withDocument() {
+  const app = await seededApp()
+  app.files.upload('blob-krebs', [
+    'Page one: glycolysis.',
+    'Page two: acetyl-CoA.',
+    'Page three: the cycle.',
+  ])
+  const { materialId } = await app.bus.execute('topic.material.add', {
+    topicId: app.ids.topics.krebs,
+    kind: 'document',
+    title: 'Lehninger ch. 16',
+    blobId: 'blob-krebs',
+  })
+  return { ...app, materialId }
+}
+
+describe('material', () => {
+  test('topic.material.add attaches notes, links and uploaded documents to a topic', async () => {
+    const { bus, ids, materialId } = await withDocument()
+
+    await bus.execute('topic.material.add', {
+      topicId: ids.topics.krebs,
+      kind: 'note',
+      markdown: '# Yield',
+    })
+    await bus.execute('topic.material.add', {
+      topicId: ids.topics.krebs,
+      kind: 'link',
+      url: 'https://example.org/krebs',
+    })
+
+    expect(
+      (await bus.query('topic.material.list', { topicId: ids.topics.krebs })).map((m) => [
+        m.kind,
+        m.title,
+      ]),
+    ).toEqual([
+      ['document', 'Lehninger ch. 16'],
+      ['note', 'Note'],
+      ['link', 'https://example.org/krebs'],
+    ])
+    expect(materialId).toBeTruthy()
+    expect(await bus.query('topic.list', { filter: 'with' })).toMatchObject([
+      { path: 'biology::krebs-cycle', materials: 3 },
+    ])
+  })
+
+  test('topic.material.add refuses a document that was never uploaded', async () => {
+    const { bus, ids } = await seededApp()
+
+    await expect(
+      bus.execute('topic.material.add', { topicId: ids.topics.krebs, kind: 'document' }),
+    ).rejects.toMatchObject({ code: 'invalidParams' })
+    await expect(
+      bus.execute('topic.material.add', {
+        topicId: ids.topics.krebs,
+        kind: 'document',
+        blobId: 'missing',
+      }),
+    ).rejects.toMatchObject({ code: 'failed' })
+  })
+
+  test('topic.material.update edits a note', async () => {
+    const { bus, ids } = await seededApp()
+    const { materialId } = await bus.execute('topic.material.add', {
+      topicId: ids.topics.cell,
+      kind: 'note',
+      markdown: 'v1',
+    })
+
+    await bus.execute('topic.material.update', { materialId, markdown: 'v2' })
+
+    expect(await bus.query('topic.material.get', { materialId })).toMatchObject({ markdown: 'v2' })
+  })
+
+  test('topic.material.rename renames material', async () => {
+    const { bus, ids, materialId } = await withDocument()
+
+    await bus.execute('topic.material.rename', { materialId, title: 'Chapter 16' })
+
+    expect(await bus.query('topic.material.list', { topicId: ids.topics.krebs })).toMatchObject([
+      { title: 'Chapter 16' },
+    ])
+  })
+
+  test('topic.material.move moves material to another topic', async () => {
+    const { bus, ids, materialId } = await withDocument()
+
+    await bus.execute('topic.material.move', { materialId, topicId: ids.topics.cell })
+
+    expect(await bus.query('topic.material.list', { topicId: ids.topics.krebs })).toEqual([])
+    expect(await bus.query('topic.material.list', { topicId: ids.topics.cell })).toMatchObject([
+      { id: materialId },
+    ])
+  })
+
+  test('topic.material.remove removes material with its highlights', async () => {
+    const { bus, ids, materialId } = await withDocument()
+    await bus.execute('doc.highlight.create', {
+      materialId,
+      page: 1,
+      range: { start: 0, end: 4 },
+      text: 'Page',
+    })
+
+    await bus.execute('topic.material.remove', { materialId }, { confirmed: true })
+
+    expect(await bus.query('topic.material.list', { topicId: ids.topics.krebs })).toEqual([])
+    expect(await bus.query('doc.highlight.list', { materialId })).toEqual([])
+  })
+
+  test('doc.highlight.create highlights text on a page', async () => {
+    const { bus, materialId } = await withDocument()
+
+    const { highlightId } = await bus.execute('doc.highlight.create', {
+      materialId,
+      page: 2,
+      range: { start: 10, end: 20 },
+      text: 'acetyl-CoA',
+    })
+
+    expect(await bus.query('doc.highlight.list', { materialId })).toEqual([
+      expect.objectContaining({
+        id: highlightId,
+        page: 2,
+        text: 'acetyl-CoA',
+        note: null,
+        cardIds: [],
+      }),
+    ])
+  })
+
+  test('doc.highlight.update adds a note to a highlight', async () => {
+    const { bus, materialId } = await withDocument()
+    const { highlightId } = await bus.execute('doc.highlight.create', {
+      materialId,
+      page: 1,
+      range: { start: 0, end: 4 },
+      text: 'Page',
+    })
+
+    await bus.execute('doc.highlight.update', { highlightId, note: 'Check this' })
+
+    expect(await bus.query('doc.highlight.list', { materialId })).toMatchObject([
+      { note: 'Check this' },
+    ])
+  })
+
+  test('doc.highlight.delete removes a highlight', async () => {
+    const { bus, materialId } = await withDocument()
+    const { highlightId } = await bus.execute('doc.highlight.create', {
+      materialId,
+      page: 1,
+      range: { start: 0, end: 4 },
+      text: 'Page',
+    })
+
+    await bus.execute('doc.highlight.delete', { highlightId })
+
+    expect(await bus.query('doc.highlight.list', { materialId })).toEqual([])
+  })
+
+  test('doc.position.set remembers the last page read', async () => {
+    const { bus, ids, materialId } = await withDocument()
+
+    await bus.execute('doc.position.set', { materialId, page: 3 })
+
+    expect(await bus.query('topic.material.list', { topicId: ids.topics.krebs })).toMatchObject([
+      { lastPage: 3 },
+    ])
+  })
+
+  test('topic.material.get returns a document’s text for a page range', async () => {
+    const { bus, materialId } = await withDocument()
+
+    expect(await bus.query('topic.material.get', { materialId, pages: [2, 3] })).toMatchObject({
+      pageCount: 3,
+      pages: [
+        { page: 2, text: 'Page two: acetyl-CoA.' },
+        { page: 3, text: 'Page three: the cycle.' },
+      ],
+    })
+  })
+
+  test('doc.highlight.list marks the cards made from each highlight', async () => {
+    const { bus, ids, materialId } = await withDocument()
+    const { highlightId } = await bus.execute('doc.highlight.create', {
+      materialId,
+      page: 2,
+      range: { start: 10, end: 20 },
+      text: 'acetyl-CoA',
+    })
+
+    const { cardIds } = await bus.execute('card.create', {
+      deckId: ids.decks.molecular,
+      type: 'basic',
+      front: 'What enters the Krebs cycle?',
+      back: 'Acetyl-CoA',
+      tags: ['biology::krebs-cycle'],
+      source: { highlightId },
+    })
+
+    expect(await bus.query('doc.highlight.list', { materialId })).toMatchObject([
+      { id: highlightId, cardIds },
+    ])
+  })
+
+  test('material follows its topic through a merge and goes with it on delete', async () => {
+    const { bus, ids, materialId } = await withDocument()
+    await bus.execute('topic.create', { path: 'chemistry::krebs-cycle' })
+    const moved = (await bus.query('topic.list', { query: 'chemistry::krebs' }))[0]!
+    await bus.execute('topic.material.move', { materialId, topicId: moved.id })
+
+    await bus.execute(
+      'topic.merge',
+      { sourceId: ids.topics.chemistry, targetId: ids.topics.biology },
+      { confirmed: true },
+    )
+    expect(await bus.query('topic.material.list', { topicId: ids.topics.krebs })).toMatchObject([
+      { id: materialId },
+    ])
+
+    await bus.execute(
+      'topic.delete',
+      { topicId: ids.topics.biology, untagCards: false },
+      { confirmed: true },
+    )
+    await expect(bus.query('topic.material.get', { materialId })).rejects.toMatchObject({
+      code: 'notFound',
+    })
+  })
+})

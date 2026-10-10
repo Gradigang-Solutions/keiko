@@ -1,0 +1,70 @@
+import { z } from 'zod'
+import { defineQuery } from '../define.ts'
+import { CommandError } from '../errors.ts'
+import { entityId } from './lookup.ts'
+
+const EXCERPT = 280
+
+export const materialList = defineQuery({
+  id: 'topic.material.list',
+  title: 'Topic material',
+  schema: z.object({ topicId: entityId }),
+  async run({ topicId }, ctx) {
+    const highlights = (await ctx.store.all('highlights')).filter((h) => !h.deleted)
+    return (await ctx.store.all('materials'))
+      .filter((m) => m.topicId === topicId && !m.deleted)
+      .toSorted((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))
+      .map((m) => ({
+        id: m.id,
+        kind: m.kind,
+        title: m.title,
+        blobId: m.blobId,
+        url: m.url,
+        lastPage: m.lastPage,
+        highlights: highlights.filter((h) => h.materialId === m.id).length,
+        excerpt: m.markdown === null ? null : m.markdown.slice(0, EXCERPT),
+        createdAt: m.createdAt,
+      }))
+  },
+})
+
+export const materialGet = defineQuery({
+  id: 'topic.material.get',
+  title: 'Material content',
+  schema: z.object({
+    materialId: entityId,
+    /** 1-based, inclusive. */
+    pages: z.tuple([z.number().int().min(1), z.number().int().min(1)]).optional(),
+  }),
+  async run({ materialId, pages }, ctx) {
+    const material = await ctx.store.get('materials', materialId)
+    if (!material || material.deleted)
+      throw new CommandError('notFound', `No material ${materialId}`)
+    const base = { id: material.id, kind: material.kind, title: material.title }
+    if (material.kind === 'note') return { ...base, markdown: material.markdown ?? '' }
+    if (material.kind === 'link') return { ...base, url: material.url }
+    if (material.kind === 'image' || !material.blobId || !ctx.services.documents) {
+      return { ...base, blobId: material.blobId }
+    }
+    const text = await ctx.services.documents.pages(material.blobId)
+    const [from, to] = pages ?? [1, text.length]
+    return {
+      ...base,
+      blobId: material.blobId,
+      pageCount: text.length,
+      pages: text.slice(from - 1, to).map((pageText, i) => ({ page: from + i, text: pageText })),
+    }
+  },
+})
+
+export const highlightList = defineQuery({
+  id: 'doc.highlight.list',
+  title: 'Highlights',
+  schema: z.object({ materialId: entityId }),
+  async run({ materialId }, ctx) {
+    return (await ctx.store.all('highlights'))
+      .filter((h) => h.materialId === materialId && !h.deleted)
+      .toSorted((a, b) => a.page - b.page || a.range.start - b.range.start)
+      .map(({ deleted: _deleted, materialId: _materialId, ...highlight }) => highlight)
+  },
+})

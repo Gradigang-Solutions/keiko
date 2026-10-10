@@ -13,7 +13,8 @@ This catalog covers every behaviour described in the screen inventories (`docs/s
 | [card.md](card.md) | `card` | 10 |
 | [deck.md](deck.md) | `deck` | 7 |
 | [topic.md](topic.md) | `topic`, `doc` | 18 |
-| [ai.md](ai.md) | `ai` | 27 |
+| [ai.md](ai.md) | `ai` | 22 |
+| [proposal.md](proposal.md) | `proposal` | 5 |
 | [settings.md](settings.md) | `settings`, `shortcut` | 33 |
 | [data.md](data.md) | `account`, `device`, `sync`, `import`, `export`, `backup`, `stats`, `onboarding` | 19 |
 | [queries.md](queries.md) | read-only queries | 40 |
@@ -42,7 +43,7 @@ Each command row has flags. They're metadata on the command definition, read by 
 | **L** | Changes **local** state only (UI, device). Never synced. | — |
 | **U** | Defines `undo`; recorded in undo history. | undo middleware |
 | **D** | Destructive. Needs explicit user confirmation from **any** caller. | confirmation middleware |
-| **P** | When called by AI or MCP, becomes a **proposal** instead of running. | actor middleware |
+| **P** | When called by AI or MCP, becomes a **proposal** instead of running (see [proposal.md](proposal.md)). | actor middleware |
 | **H** | Hidden from AI and MCP (not exposed as a tool). | tool registry |
 | **A** | Async / long-running. Reports progress via `ctx.progress`, cancellable via `ctx.signal`. | — |
 

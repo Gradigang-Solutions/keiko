@@ -70,12 +70,14 @@ export const cardCreate = defineCommand({
       front: z.string().trim().min(1),
       back: z.string(),
       tags: tagList,
+      /** Where the card came from, e.g. "Make card" on a document highlight. */
+      source: z.object({ highlightId: entityId }).optional(),
     })
     .refine((p) => hasCloze(p.type, p.front), { message: NO_CLOZE, path: ['front'] }),
   flags: ['S', 'U', 'P'],
   keys: 'Mod+Enter',
   keysScope: 'cardForm',
-  async execute({ deckId, type, front, back, tags }, ctx) {
+  async execute({ deckId, type, front, back, tags, source }, ctx) {
     await requireDeck(ctx.store, deckId)
     const cardTags = unique(tags).toSorted()
     const createdTopicIds = await ensureTopics(ctx, cardTags)
@@ -99,6 +101,15 @@ export const cardCreate = defineCommand({
           createdAt: ctx.clock.now(),
         },
       })
+    }
+    if (source) {
+      const highlight = await ctx.store.get('highlights', source.highlightId)
+      if (!highlight || highlight.deleted) {
+        throw new CommandError('failed', `No highlight ${source.highlightId}`)
+      }
+      for (const cardId of cardIds) {
+        await ctx.store.emit('HighlightCardLinked', source.highlightId, { cardId, linked: true })
+      }
     }
     return { cardIds, createdTopicIds }
   },

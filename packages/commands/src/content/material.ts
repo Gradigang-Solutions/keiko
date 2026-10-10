@@ -1,0 +1,213 @@
+import { materialKinds, type MaterialRow } from '@keiko/core'
+import { z } from 'zod'
+import { defineCommand, type CommandContext } from '../define.ts'
+import { CommandError } from '../errors.ts'
+import { undoByRevert } from '../undo.ts'
+import { entityId, requireTopic } from './lookup.ts'
+
+export async function requireMaterial(ctx: CommandContext, id: string): Promise<MaterialRow> {
+  const material = await ctx.store.get('materials', id)
+  if (!material || material.deleted) throw new CommandError('failed', `No material ${id}`)
+  return material
+}
+
+const snapshotOf = ({ id: _id, deleted: _deleted, ...material }: MaterialRow) => material
+
+/** Removes material and its highlights (used by topic deletion too). */
+export async function removeMaterial(ctx: CommandContext, material: MaterialRow) {
+  for (const highlight of await ctx.store.all('highlights')) {
+    if (highlight.materialId !== material.id || highlight.deleted) continue
+    const { id, deleted: _deleted, cardIds: _cardIds, ...snapshot } = highlight
+    await ctx.store.emit('HighlightDeleted', id, { highlight: snapshot })
+  }
+  await ctx.store.emit('MaterialRemoved', material.id, { material: snapshotOf(material) })
+}
+
+const defaultTitles = { document: 'Document', note: 'Note', image: 'Image', link: 'Link' } as const
+
+export const materialAdd = defineCommand({
+  id: 'topic.material.add',
+  title: 'Add material',
+  schema: z
+    .object({
+      topicId: entityId,
+      kind: z.enum(materialKinds),
+      title: z.string().trim().min(1).optional(),
+      blobId: entityId.optional(),
+      url: z.url().optional(),
+      markdown: z.string().optional(),
+    })
+    .refine((p) => !['document', 'image'].includes(p.kind) || p.blobId !== undefined, {
+      message: 'Documents and images need an uploaded blob',
+      path: ['blobId'],
+    })
+    .refine((p) => p.kind !== 'link' || p.url !== undefined, {
+      message: 'A link needs a url',
+      path: ['url'],
+    })
+    .refine((p) => p.kind !== 'note' || p.markdown !== undefined, {
+      message: 'A note needs its markdown',
+      path: ['markdown'],
+    }),
+  flags: ['S', 'U', 'P', 'A'],
+  async execute({ topicId, kind, title, blobId, url, markdown }, ctx) {
+    await requireTopic(ctx.store, topicId)
+    if (blobId && ctx.services.blobs && !(await ctx.services.blobs.has(blobId))) {
+      throw new CommandError('failed', `Blob ${blobId} hasn't been uploaded`)
+    }
+    const materialId = ctx.ids.next()
+    await ctx.store.emit('MaterialAdded', materialId, {
+      material: {
+        topicId,
+        kind,
+        title: title ?? (kind === 'link' && url ? url : defaultTitles[kind]),
+        blobId: blobId ?? null,
+        url: url ?? null,
+        markdown: kind === 'note' ? (markdown ?? '') : null,
+        lastPage: null,
+        createdAt: ctx.clock.now(),
+      },
+    })
+    return { materialId }
+  },
+  undo: undoByRevert,
+})
+
+export const materialUpdate = defineCommand({
+  id: 'topic.material.update',
+  title: 'Edit note',
+  schema: z.object({ materialId: entityId, markdown: z.string() }),
+  flags: ['S', 'U', 'P'],
+  async execute({ materialId, markdown }, ctx) {
+    const material = await requireMaterial(ctx, materialId)
+    if (material.kind !== 'note') throw new CommandError('failed', 'Only notes can be edited')
+    if (material.markdown === markdown) return
+    await ctx.store.emit('MaterialUpdated', materialId, {
+      markdown,
+      previous: { markdown: material.markdown },
+    })
+  },
+  undo: undoByRevert,
+})
+
+export const materialRename = defineCommand({
+  id: 'topic.material.rename',
+  title: 'Rename material',
+  schema: z.object({ materialId: entityId, title: z.string().trim().min(1) }),
+  flags: ['S', 'U', 'P'],
+  async execute({ materialId, title }, ctx) {
+    const material = await requireMaterial(ctx, materialId)
+    if (material.title === title) return
+    await ctx.store.emit('MaterialUpdated', materialId, {
+      title,
+      previous: { title: material.title },
+    })
+  },
+  undo: undoByRevert,
+})
+
+export const materialMove = defineCommand({
+  id: 'topic.material.move',
+  title: 'Move material to topic',
+  schema: z.object({ materialId: entityId, topicId: entityId }),
+  flags: ['S', 'U', 'P'],
+  async execute({ materialId, topicId }, ctx) {
+    const material = await requireMaterial(ctx, materialId)
+    await requireTopic(ctx.store, topicId)
+    if (material.topicId === topicId) return
+    await ctx.store.emit('MaterialUpdated', materialId, {
+      topicId,
+      previous: { topicId: material.topicId },
+    })
+  },
+  undo: undoByRevert,
+})
+
+export const materialRemove = defineCommand({
+  id: 'topic.material.remove',
+  title: 'Remove material',
+  schema: z.object({ materialId: entityId }),
+  flags: ['S', 'U', 'D'],
+  async execute({ materialId }, ctx) {
+    await removeMaterial(ctx, await requireMaterial(ctx, materialId))
+  },
+  undo: undoByRevert,
+})
+
+async function requireHighlight(ctx: CommandContext, id: string) {
+  const highlight = await ctx.store.get('highlights', id)
+  if (!highlight || highlight.deleted) throw new CommandError('failed', `No highlight ${id}`)
+  return highlight
+}
+
+export const highlightCreate = defineCommand({
+  id: 'doc.highlight.create',
+  title: 'Highlight',
+  schema: z
+    .object({
+      materialId: entityId,
+      page: z.number().int().min(1),
+      range: z.object({ start: z.number().int().min(0), end: z.number().int().min(0) }),
+      text: z.string().min(1),
+    })
+    .refine((p) => p.range.end > p.range.start, { message: 'Empty selection', path: ['range'] }),
+  flags: ['S', 'U'],
+  keys: 'H',
+  async execute({ materialId, page, range, text }, ctx) {
+    const material = await requireMaterial(ctx, materialId)
+    if (material.kind !== 'document')
+      throw new CommandError('failed', 'Only documents have highlights')
+    const highlightId = ctx.ids.next()
+    await ctx.store.emit('HighlightCreated', highlightId, {
+      highlight: { materialId, page, range, text, note: null, createdAt: ctx.clock.now() },
+    })
+    return { highlightId }
+  },
+  undo: undoByRevert,
+})
+
+export const highlightUpdate = defineCommand({
+  id: 'doc.highlight.update',
+  title: 'Edit highlight note',
+  schema: z.object({ highlightId: entityId, note: z.string() }),
+  flags: ['S', 'U'],
+  async execute({ highlightId, note }, ctx) {
+    const highlight = await requireHighlight(ctx, highlightId)
+    const next = note.trim() ? note : null
+    if (next === highlight.note) return
+    await ctx.store.emit('HighlightNoteUpdated', highlightId, {
+      note: next,
+      previous: highlight.note,
+    })
+  },
+  undo: undoByRevert,
+})
+
+export const highlightDelete = defineCommand({
+  id: 'doc.highlight.delete',
+  title: 'Remove highlight',
+  schema: z.object({ highlightId: entityId }),
+  flags: ['S', 'U'],
+  async execute({ highlightId }, ctx) {
+    const {
+      id: _id,
+      deleted: _deleted,
+      cardIds: _cardIds,
+      ...snapshot
+    } = await requireHighlight(ctx, highlightId)
+    await ctx.store.emit('HighlightDeleted', highlightId, { highlight: snapshot })
+  },
+  undo: undoByRevert,
+})
+
+export const positionSet = defineCommand({
+  id: 'doc.position.set',
+  title: 'Remember reading position',
+  schema: z.object({ materialId: entityId, page: z.number().int().min(1) }),
+  flags: ['S', 'H'],
+  async execute({ materialId, page }, ctx) {
+    const material = await requireMaterial(ctx, materialId)
+    if (material.lastPage === page) return
+    await ctx.store.emit('ReadingPositionSet', materialId, { page, previous: material.lastPage })
+  },
+})

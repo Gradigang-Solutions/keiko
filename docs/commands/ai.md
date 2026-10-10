@@ -1,6 +1,6 @@
 # ai
 
-AI commands generate explanations, analyses and **proposals**. A proposal is a stored list of domain commands (`card.update`, `card.create`, `topic.create`, …) shown for review; applying it runs them through the bus. Proposals sync, so a proposal made via MCP on one device can be reviewed on another.
+AI commands generate explanations, analyses and **proposals**. A proposal is a stored list of domain commands (`card.update`, `card.create`, `topic.create`, …) shown for review; applying it runs them through the bus (see [proposal.md](proposal.md)).
 
 All `ai.*` commands require `settings.ai.enabled` (via `isEnabled`).
 
@@ -42,15 +42,7 @@ All `ai.*` commands require `settings.ai.enabled` (via `isEnabled`).
 
 ## Proposals
 
-| Command | Title | Params | Returns | Flags | Keys | Screens |
-|---|---|---|---|---|---|---|
-| `ai.proposal.item.accept` | Include change | `{ proposalId, itemId }` | — | S | | 09 |
-| `ai.proposal.item.reject` | Exclude change | `{ proposalId, itemId }` | — | S | | 09 |
-| `ai.proposal.item.update` | Edit proposed change | `{ proposalId, itemId, patch: Record<string, unknown> }` | — | S | | 09 |
-| `ai.proposal.apply` | Apply changes | `{ proposalId }` | `{ applied: number, results: CommandResult[] }` | S U H | | 09, M12 |
-| `ai.proposal.discard` | Reject all | `{ proposalId }` | — | S | | 09 |
-
-`ai.proposal.apply` is **H**: only a person can apply a proposal. It runs every accepted item through `ctx.execute` as a single undo step.
+Reviewing and applying proposals are user commands in [proposal.md](proposal.md). The AI never calls them: it calls regular commands, and **P** ones become proposals.
 
 ## Providers & usage
 

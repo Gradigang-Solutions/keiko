@@ -63,10 +63,15 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 |---|---|---|---|
 | `ai.chat.list` | Chats | `{ query? }` | chats grouped by date |
 | `ai.chat.get` | Chat | `{ chatId }` | messages, tool calls, context, proposals |
-| `ai.proposal.get` | Proposal | `{ proposalId }` | items (command id + params + preview), status |
-| `ai.proposal.list` | Pending proposals | `{ status?: 'pending' \| 'applied' \| 'discarded' }` | proposals (for the cross-device inbox) |
 | `ai.usage.get` | AI usage | `{ range }` | cost, tokens, requests, by feature, limit — **H** |
 | `ai.request.list` | Request log | `{ range, feature?, model?, query?, cursor? }` | requests — **H** |
+
+## Proposals
+
+| Query | Title | Params | Returns |
+|---|---|---|---|
+| `proposal.get` | Proposal | `{ proposalId }` | items (command id + params + preview), status |
+| `proposal.list` | Pending proposals | `{ status?: 'pending' \| 'applied' \| 'discarded' }` | proposals (for the cross-device inbox) |
 
 ## App
 

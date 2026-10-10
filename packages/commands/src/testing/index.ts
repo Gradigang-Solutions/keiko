@@ -3,6 +3,19 @@ import { createMemoryStore } from '@keiko/data'
 import { createBus, type Bus, type ConfirmationRequest, type RunRecord } from '../bus.ts'
 import { createSyncLock } from '../syncLock.ts'
 
+/** In-memory stand-ins for blob storage and PDF text extraction. */
+export function createFakeFiles() {
+  const documents = new Map<string, string[]>()
+  return {
+    /** "Uploads" a document: its blob id and the text of each page. */
+    upload(blobId: string, pages: string[] = []) {
+      documents.set(blobId, pages)
+    },
+    blobs: { has: async (blobId: string) => documents.has(blobId) },
+    documents: { pages: async (blobId: string) => documents.get(blobId) ?? [] },
+  }
+}
+
 export interface TestApp {
   bus: Bus
   store: Store
@@ -11,6 +24,7 @@ export interface TestApp {
   clock: { now(): number; advance(ms: number): void }
   /** Every run reported by the bus, in order. */
   runs: RunRecord[]
+  files: ReturnType<typeof createFakeFiles>
 }
 
 export interface TestAppOptions {
@@ -28,6 +42,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   const store = createMemoryStore()
   const localStore = createMemoryStore()
   const syncLock = createSyncLock()
+  const files = createFakeFiles()
   const bus = createBus({
     store,
     localStore,
@@ -39,6 +54,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     now,
     timeZone: () => options.timeZone ?? 'Europe/Paris',
     syncLock,
+    services: { blobs: files.blobs, documents: files.documents },
     ...(options.confirm ? { confirm: options.confirm } : {}),
   })
   const runs: RunRecord[] = []
@@ -55,5 +71,6 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
       },
     },
     runs,
+    files,
   }
 }

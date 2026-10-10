@@ -10,6 +10,7 @@ import type { CommandContext } from '../define.ts'
 import { defineCommand } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { undoByRevert } from '../undo.ts'
+import { removeMaterial } from './material.ts'
 import {
   entityId,
   liveCards,
@@ -194,7 +195,15 @@ export const topicMerge = defineCommand({
     const topics = await liveTopics(ctx.store)
     for (const t of subtree(topics, source.path)) {
       const path = rebaseTopicPath(t.path, source.path, target.path)
-      if (topics.some((other) => other.path === path)) {
+      const existing = topics.find((other) => other.path === path)
+      if (existing) {
+        for (const material of await ctx.store.all('materials')) {
+          if (material.topicId !== t.id || material.deleted) continue
+          await ctx.store.emit('MaterialUpdated', material.id, {
+            topicId: existing.id,
+            previous: { topicId: t.id },
+          })
+        }
         await ctx.store.emit('TopicDeleted', t.id, { topic: topicSnapshotOf(t) })
       } else {
         await ctx.store.emit('TopicRenamed', t.id, { path, previous: t.path })
@@ -213,7 +222,12 @@ export const topicDelete = defineCommand({
   flags: ['S', 'U', 'D'],
   async execute({ topicId, untagCards }, ctx) {
     const topic = await requireTopic(ctx.store, topicId)
-    for (const t of subtree(await liveTopics(ctx.store), topic.path).toReversed()) {
+    const doomed = subtree(await liveTopics(ctx.store), topic.path).toReversed()
+    const doomedIds = new Set(doomed.map((t) => t.id))
+    for (const material of await ctx.store.all('materials')) {
+      if (doomedIds.has(material.topicId) && !material.deleted) await removeMaterial(ctx, material)
+    }
+    for (const t of doomed) {
       await ctx.store.emit('TopicDeleted', t.id, { topic: topicSnapshotOf(t) })
     }
     if (untagCards) await retag(ctx, await liveCards(ctx.store), topic.path, null)

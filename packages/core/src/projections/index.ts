@@ -1,5 +1,6 @@
 import type { Projection } from './define.ts'
 import { cardsProjection, decksProjection, topicsProjection } from './content.ts'
+import { highlightsProjection, materialsProjection, proposalsProjection } from './material.ts'
 import { reviewsProjection, sessionsProjection } from './review.ts'
 import { settingsProjection, shortcutsProjection } from './settings.ts'
 
@@ -12,4 +13,7 @@ export const projections: readonly Projection[] = [
   cardsProjection,
   reviewsProjection,
   sessionsProjection,
+  materialsProjection,
+  highlightsProjection,
+  proposalsProjection,
 ]

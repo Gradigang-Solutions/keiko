@@ -80,7 +80,46 @@ async function revert(ctx: CommandContext, event: KeikoEvent): Promise<void> {
       return emit('ReviewUndone', id, { review: event.data })
     case 'ReviewUndone':
       return emit('ReviewRecorded', id, event.data.review)
-    // Interactions and session state are records of what happened, not undoable changes.
+    case 'MaterialAdded':
+    case 'MaterialRestored':
+      return emit('MaterialRemoved', id, event.data)
+    case 'MaterialRemoved':
+      return emit('MaterialRestored', id, event.data)
+    case 'MaterialUpdated':
+      return emit('MaterialUpdated', id, swap(event.data))
+    case 'HighlightCreated':
+    case 'HighlightRestored':
+      return emit('HighlightDeleted', id, event.data)
+    case 'HighlightDeleted':
+      return emit('HighlightRestored', id, event.data)
+    case 'HighlightNoteUpdated':
+      return emit('HighlightNoteUpdated', id, {
+        note: event.data.previous,
+        previous: event.data.note,
+      })
+    case 'HighlightCardLinked':
+      return emit('HighlightCardLinked', id, {
+        cardId: event.data.cardId,
+        linked: !event.data.linked,
+      })
+    case 'ProposalStatusChanged':
+      return emit('ProposalStatusChanged', id, {
+        status: event.data.previous,
+        previous: event.data.status,
+        at: event.data.at,
+      })
+    case 'ProposalItemStatusChanged':
+      return emit('ProposalItemStatusChanged', id, {
+        itemId: event.data.itemId,
+        status: event.data.previous,
+        previous: event.data.status,
+      })
+    // Records of what happened, not undoable changes: interactions, session state, reading
+    // position, and how a proposal was created or edited.
+    case 'ReadingPositionSet':
+    case 'ProposalCreated':
+    case 'ProposalItemAdded':
+    case 'ProposalItemUpdated':
     case 'ReviewInteractionRecorded':
     case 'SessionStarted':
     case 'SessionRevealed':

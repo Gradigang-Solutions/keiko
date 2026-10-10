@@ -16,7 +16,7 @@ Full plan for the current milestone: steps below; details live in the task that 
 | 3 | Command bus: registry, typed command map, middleware, undo/redo, preview; settings + shortcut commands | done: the bus runs all 31 settings commands, `shortcut.*`, `app.undo` / `app.redo`, `command.list` and `settings.get`; `pnpm check:catalog` keeps ids and docs in step. P→proposal, D confirmation and nested runs are built but wait for the first commands that use them. |
 | 4 | Decks, cards, topics: commands, projections, Browse query parser, related queries | done: every `card.*`, `deck.*` and `topic.*` command except material, with their queries and `search.results.get`. A property test checks that any sequence of them is fully undone. Scheduling fields (due, learning, mastery) arrive with step 5. |
 | 5 | Scheduling & review: FSRS + SM-2, queue builder, `review.*` commands, review and stats queries | done: FSRS (`ts-fsrs`) and SM-2 behind one interface; daily queue with limits, order and burying; full review sessions with undo; every review and stats query plus `topic.weakSpots.get`; search, decks and topics now show scheduling state and mastery. |
-| 6 | Material, highlights, AI proposals (accept / reject / apply) | planned |
+| 6 | Material, highlights, AI proposals (accept / reject / apply) | done: topic material (notes, links, documents, images), highlights with "card made" links and reading position; AI/MCP calls through `bus.call`, where P commands become proposals the user includes, edits, applies (one undo step) or discards with `proposal.*`. |
 | 7 | Sync: outbox, fake server, rebase engine, conflicts, epochs, `sync.*` commands | planned |
 | 8 | Per-deck scheduling configuration: learning / relearning steps, maximum interval and FSRS parameters as deck overrides (deck → parent → global) | planned |
 | 9 | Dexie store behind the same `Store` interface, shared contract suite | planned |
@@ -70,6 +70,12 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-10 | Daily limits apply to each deck's own cards (parents don't cap their subdecks yet). Learn-ahead is 20 minutes. | Simplest rule that matches the screens; Anki-style parent caps can come later. |
 | 2026-10-10 | Mastery = mean probability of recall now (new cards count 0). | One measure for topics, decks and stats, matching the 70 / 50 colour bands. |
 
+| 2026-10-10 | The AI and MCP only call regular commands, through `bus.call(actor, id, params)`. A P command's run records the proposal (`ProposalCreated` / `ProposalItemAdded`) under its own command id and actor instead of applying the change. `bus.execute` keeps its typed results and refuses P calls from AI/MCP. Supersedes the step 3 stopgap that rejected them. | No AI-specific write commands; the run record replays like any other during sync. |
+| 2026-10-10 | Proposal review commands are `proposal.*` (`proposal.item.accept`, `.reject`, `.update`, `proposal.apply`, `proposal.discard`; queries `proposal.get`, `proposal.list`), renamed from `ai.proposal.*`. Not gated by `settings.ai.enabled`. | They're the user's actions on changes from the AI or MCP, not AI features. |
+| 2026-10-10 | `proposal.apply` is all or nothing. Previews are stored when proposed and cleared when an item is edited (interfaces re-render with `bus.preview`). | A half-applied proposal is hard to reason about; a command can't dry-run another inside its own transaction. |
+| 2026-10-10 | Blob storage and PDF text extraction are services behind interfaces (`blobs.has`, `documents.pages`). Commands only reference blobs; text is extracted when `topic.material.get` reads it. | Commands stay deterministic for replay; tests use in-memory fakes. |
+| 2026-10-10 | `card.create` takes an optional `source: { highlightId }` that links the new cards to the highlight ("card made"). Topic merge moves the material of merged topics; topic delete removes material and highlights with it. `doc.card.create` waits for the web app with the other interface commands. | The topic page shows these links, and material must never be left on a deleted topic. |
+
 ## Open questions
 
 None right now.
@@ -80,4 +86,4 @@ None right now.
 
 ## Next
 
-Step 6 — Material, highlights, proposals.
+Step 7 — Sync.

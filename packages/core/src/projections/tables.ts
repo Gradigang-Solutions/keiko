@@ -1,4 +1,6 @@
 import type { CardSnapshot, DeckSnapshot, TopicSnapshot } from '../events/content.ts'
+import type { HighlightSnapshot, MaterialSnapshot } from '../events/material.ts'
+import type { ProposalItem } from '../events/proposal.ts'
 import type { ReviewData, ReviewScope } from '../events/review.ts'
 import type { JsonValue } from '../json.ts'
 
@@ -45,6 +47,19 @@ export interface SessionRow {
   revealed: { cardId: string; position: number; at: number } | null
 }
 
+export type MaterialRow = { id: string; deleted: boolean } & MaterialSnapshot
+export type HighlightRow = { id: string; deleted: boolean; cardIds: string[] } & HighlightSnapshot
+
+export interface ProposalRow {
+  id: string
+  status: 'pending' | 'applied' | 'discarded'
+  source: { actor: 'ai' | 'mcp'; chatId: string | null }
+  items: ProposalItem[]
+  createdAt: number
+  /** When it was applied or discarded. */
+  closedAt: number | null
+}
+
 /** Every projection table and its row type. Every row has a string `id`. */
 export interface TableRows {
   settings: SettingRow
@@ -55,6 +70,9 @@ export interface TableRows {
   reviews: ReviewRow
   interactions: InteractionRow
   sessions: SessionRow
+  materials: MaterialRow
+  highlights: HighlightRow
+  proposals: ProposalRow
 }
 
 export type TableName = keyof TableRows

@@ -1,6 +1,8 @@
 import type { z } from 'zod'
 import type { EntityKind } from './define.ts'
 import * as content from './content.ts'
+import * as material from './material.ts'
+import * as proposal from './proposal.ts'
 import * as review from './review.ts'
 import { SettingChanged, ShortcutChanged } from './settings.ts'
 
@@ -36,6 +38,21 @@ export const eventCatalog = {
   SessionStarted: review.SessionStarted,
   SessionRevealed: review.SessionRevealed,
   SessionEnded: review.SessionEnded,
+  MaterialAdded: material.MaterialAdded,
+  MaterialRemoved: material.MaterialRemoved,
+  MaterialRestored: material.MaterialRestored,
+  MaterialUpdated: material.MaterialUpdated,
+  ReadingPositionSet: material.ReadingPositionSet,
+  HighlightCreated: material.HighlightCreated,
+  HighlightDeleted: material.HighlightDeleted,
+  HighlightRestored: material.HighlightRestored,
+  HighlightNoteUpdated: material.HighlightNoteUpdated,
+  HighlightCardLinked: material.HighlightCardLinked,
+  ProposalCreated: proposal.ProposalCreated,
+  ProposalItemAdded: proposal.ProposalItemAdded,
+  ProposalItemStatusChanged: proposal.ProposalItemStatusChanged,
+  ProposalItemUpdated: proposal.ProposalItemUpdated,
+  ProposalStatusChanged: proposal.ProposalStatusChanged,
 } as const
 
 export type EventType = keyof typeof eventCatalog

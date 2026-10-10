@@ -3,7 +3,10 @@ import { commandList } from './command/queries.ts'
 import * as cards from './content/cards.ts'
 import * as decks from './content/decks.ts'
 import * as contentQueries from './content/queries.ts'
+import * as materialQueries from './content/materialQueries.ts'
+import * as material from './content/material.ts'
 import * as topics from './content/topics.ts'
+import * as proposals from './proposal/commands.ts'
 import * as review from './review/commands.ts'
 import * as reviewQueries from './review/queries.ts'
 import * as stats from './stats/queries.ts'
@@ -54,6 +57,20 @@ const definedCommands = [
   review.reviewGrade,
   review.reviewEnd,
   review.reviewEventRecord,
+  material.materialAdd,
+  material.materialUpdate,
+  material.materialRename,
+  material.materialMove,
+  material.materialRemove,
+  material.highlightCreate,
+  material.highlightUpdate,
+  material.highlightDelete,
+  material.positionSet,
+  proposals.proposalItemAccept,
+  proposals.proposalItemReject,
+  proposals.proposalItemUpdate,
+  proposals.proposalApply,
+  proposals.proposalDiscard,
 ] as const
 
 /** Every registered command. */
@@ -88,6 +105,11 @@ const definedQueries = [
   stats.statsByDeckGet,
   stats.statsByTopicGet,
   stats.topicWeakSpotsGet,
+  materialQueries.materialList,
+  materialQueries.materialGet,
+  materialQueries.highlightList,
+  proposals.proposalGet,
+  proposals.proposalList,
 ] as const
 export const queries: readonly AnyQuery[] = definedQueries
 

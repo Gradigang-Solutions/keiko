@@ -25,11 +25,23 @@ interface Content {
   decks: ReadonlyMap<string, DeckRow>
   topics: TopicRow[]
   view: StudyView
+  /** Live material per topic id. */
+  materials: ReadonlyMap<string, number>
 }
 
 async function load(ctx: QueryContext): Promise<Content> {
   const view = await studyView(ctx)
-  return { cards: view.cards, decks: view.decks, topics: await liveTopics(ctx.store), view }
+  const materials = new Map<string, number>()
+  for (const m of await ctx.store.all('materials')) {
+    if (!m.deleted) materials.set(m.topicId, (materials.get(m.topicId) ?? 0) + 1)
+  }
+  return {
+    cards: view.cards,
+    decks: view.decks,
+    topics: await liveTopics(ctx.store),
+    view,
+    materials,
+  }
 }
 
 function statusesOf(view: StudyView, card: CardRow): Set<CardStatus> {
@@ -266,7 +278,6 @@ export interface TopicNode {
   cards: number
   /** 0–100, see `masteryOf`. */
   mastery: number
-  /** Whether the topic has reference material (arrives with step 6). */
   hasMaterial: boolean
   children: TopicNode[]
 }
@@ -286,7 +297,7 @@ export const topicTreeGet = defineQuery({
       pinned: topic.pinned,
       cards: cardsTaggedWithin(content.cards, topic.path).length,
       mastery: masteryOf(content.view, cardsTaggedWithin(content.cards, topic.path)),
-      hasMaterial: false,
+      hasMaterial: (content.materials.get(topic.id) ?? 0) > 0,
       children: byPath
         .filter(
           (t) =>
@@ -316,7 +327,10 @@ export const topicList = defineQuery({
     const content = await load(ctx)
     const needle = query?.trim().toLowerCase()
     const rows = content.topics
-      .filter(() => filter !== 'with')
+      .filter((topic) => {
+        const has = (content.materials.get(topic.id) ?? 0) > 0
+        return filter === 'all' || (filter === 'with') === has
+      })
       .filter(
         (topic) => !needle || `${topic.path} ${topic.title ?? ''}`.toLowerCase().includes(needle),
       )
@@ -331,7 +345,7 @@ export const topicList = defineQuery({
           cards: cards.length,
           mastery: masteryOf(content.view, cards),
           decks: new Set(cards.map((card) => card.deckId)).size,
-          materials: 0,
+          materials: content.materials.get(topic.id) ?? 0,
           createdAt: topic.createdAt,
         }
       })

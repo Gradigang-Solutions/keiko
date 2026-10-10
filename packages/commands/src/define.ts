@@ -54,6 +54,8 @@ export interface CommandInfo {
   readonly flags: readonly Flag[]
   readonly keys?: string
   readonly keysScope?: KeysScope
+  /** Params schema, for commands that check another command's params (proposals). */
+  readonly schema?: z.ZodType | undefined
 }
 
 /** Everything a command may use. Nothing else: no wall clock, no randomness, no UI. */
@@ -70,7 +72,7 @@ export interface CommandContext {
   readonly ids: IdGenerator
   readonly actor: Actor
   /** Runs another command in the same transaction and undo step. */
-  execute(id: string, params?: unknown): Promise<unknown>
+  execute(id: string, params?: unknown, options?: { proposalId?: string }): Promise<unknown>
   progress(progress: Progress): void
   readonly signal: Signal
   readonly history: UndoHistory
@@ -78,9 +80,21 @@ export interface CommandContext {
   readonly services: Services
 }
 
-/** External services (AI, blobs, …). Filled in as packages arrive; tests pass fakes. */
-// oxlint-disable-next-line typescript/no-empty-interface -- extended by later steps
-export interface Services {}
+/** Content-addressed file storage (documents, images, imports). Blobs upload before the events that use them. */
+export interface BlobService {
+  has(blobId: string): Promise<boolean>
+}
+
+/** Text of an uploaded document, page by page (PDF extraction). */
+export interface DocumentService {
+  pages(blobId: string): Promise<string[]>
+}
+
+/** External services. Tests pass in-memory fakes; packages add more (AI) as they arrive. */
+export interface Services {
+  blobs?: BlobService
+  documents?: DocumentService
+}
 
 /** What `isEnabled` gets: committed reads only. */
 export interface AvailabilityContext {
@@ -92,6 +106,7 @@ export interface AvailabilityContext {
 }
 
 export interface QueryContext {
+  readonly services: Services
   readonly store: ReadTables
   readonly local: ReadTables
   readonly settings: SettingsReader

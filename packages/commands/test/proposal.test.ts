@@ -1,0 +1,170 @@
+import { describe, expect, test } from 'vitest'
+import { seededApp } from './fixture.ts'
+
+async function proposedCards() {
+  const app = await seededApp()
+  const card = (front: string) => ({
+    deckId: app.ids.decks.chemistry,
+    type: 'basic',
+    front,
+    back: 'A',
+    tags: ['chemistry::bases'],
+  })
+  const first = await app.bus.call('ai', 'card.create', card('What is a base?'), {
+    chatId: 'chat-1',
+  })
+  if (first.status !== 'proposed') throw new Error('expected a proposal')
+  const second = await app.bus.call('ai', 'card.create', card('pH of a base?'), {
+    proposalId: first.proposalId,
+  })
+  if (second.status !== 'proposed') throw new Error('expected a proposal')
+  return { ...app, proposalId: first.proposalId, itemIds: [first.itemId, second.itemId] }
+}
+
+describe('proposal', () => {
+  test('the AI calls regular commands, and its data changes become a proposal', async () => {
+    const app = await seededApp()
+
+    const outcome = await app.bus.call('ai', 'card.create', {
+      deckId: app.ids.decks.chemistry,
+      type: 'basic',
+      front: 'What is a base?',
+      back: 'A proton acceptor',
+      tags: [],
+    })
+
+    expect(outcome).toMatchObject({ status: 'proposed' })
+    expect(await app.bus.query('card.count', { query: '' })).toBe(5)
+    const { proposalId } = outcome as { proposalId: string }
+    expect(await app.bus.query('proposal.get', { proposalId })).toMatchObject({
+      status: 'pending',
+      source: { actor: 'ai' },
+      items: [{ commandId: 'card.create', status: 'accepted', preview: [{ type: 'CardCreated' }] }],
+    })
+    expect(app.runs.at(-1)).toMatchObject({ commandId: 'card.create', actor: 'ai', status: 'ok' })
+  })
+
+  test('bus.call groups a turn’s changes and runs commands that don’t need review directly', async () => {
+    const { bus, proposalId } = await proposedCards()
+
+    expect(await bus.call('ai', 'settings.appearance.theme.set', { value: 'dark' })).toEqual({
+      status: 'done',
+      result: undefined,
+    })
+    expect((await bus.query('proposal.get', { proposalId })).items).toHaveLength(2)
+  })
+
+  test('bus.call refuses hidden commands and changes that would fail, without proposing them', async () => {
+    const { bus, ids } = await seededApp()
+
+    await expect(
+      bus.call('ai', 'card.delete', { cardIds: [ids.cards.krebs] }),
+    ).rejects.toMatchObject({
+      code: 'forbidden',
+    })
+    await expect(
+      bus.call('ai', 'card.create', {
+        deckId: 'nope',
+        type: 'basic',
+        front: 'Q',
+        back: 'A',
+        tags: [],
+      }),
+    ).rejects.toMatchObject({ code: 'failed' })
+    expect(await bus.query('proposal.list', {})).toEqual([])
+  })
+
+  test('proposal.item.reject excludes a change', async () => {
+    const { bus, proposalId, itemIds } = await proposedCards()
+
+    await bus.execute('proposal.item.reject', { proposalId, itemId: itemIds[0]! })
+
+    expect((await bus.query('proposal.get', { proposalId })).items.map((i) => i.status)).toEqual([
+      'rejected',
+      'accepted',
+    ])
+  })
+
+  test('proposal.item.accept includes an excluded change again', async () => {
+    const { bus, proposalId, itemIds } = await proposedCards()
+    await bus.execute('proposal.item.reject', { proposalId, itemId: itemIds[0]! })
+
+    await bus.execute('proposal.item.accept', { proposalId, itemId: itemIds[0]! })
+
+    expect((await bus.query('proposal.get', { proposalId })).items[0]).toMatchObject({
+      status: 'accepted',
+    })
+  })
+
+  test('proposal.item.update edits a change but keeps it valid', async () => {
+    const { bus, proposalId, itemIds } = await proposedCards()
+
+    await bus.execute('proposal.item.update', {
+      proposalId,
+      itemId: itemIds[1]!,
+      patch: { back: '> 7' },
+    })
+    await expect(
+      bus.execute('proposal.item.update', {
+        proposalId,
+        itemId: itemIds[1]!,
+        patch: { type: 'nonsense' },
+      }),
+    ).rejects.toMatchObject({ code: 'invalidParams' })
+
+    expect((await bus.query('proposal.get', { proposalId })).items[1]).toMatchObject({
+      params: { front: 'pH of a base?', back: '> 7' },
+      preview: [],
+    })
+  })
+
+  test('proposal.apply runs the included changes as one undo step', async () => {
+    const { bus, store, proposalId, itemIds } = await proposedCards()
+    await bus.execute('proposal.item.reject', { proposalId, itemId: itemIds[0]! })
+
+    expect(await bus.execute('proposal.apply', { proposalId })).toMatchObject({ applied: 1 })
+    expect(await bus.query('card.count', { query: 'tag:chemistry::bases' })).toBe(1)
+    const created = (await store.events()).filter((event) => event.type === 'CardCreated').at(-1)!
+    expect(created.meta).toMatchObject({ actor: 'user', proposalId })
+    expect(await bus.query('proposal.get', { proposalId })).toMatchObject({ status: 'applied' })
+
+    await bus.execute('app.undo')
+    expect(await bus.query('card.count', { query: 'tag:chemistry::bases' })).toBe(0)
+    expect(await bus.query('proposal.get', { proposalId })).toMatchObject({ status: 'pending' })
+  })
+
+  test('proposal.apply is all or nothing', async () => {
+    const { bus, ids, proposalId } = await proposedCards()
+    await bus.execute(
+      'deck.delete',
+      { deckId: ids.decks.chemistry, cards: 'moveTo', targetDeckId: ids.decks.biology },
+      { confirmed: true },
+    )
+
+    await expect(bus.execute('proposal.apply', { proposalId })).rejects.toMatchObject({
+      code: 'failed',
+    })
+    expect(await bus.query('card.count', { query: 'tag:chemistry::bases' })).toBe(0)
+    expect(await bus.query('proposal.get', { proposalId })).toMatchObject({ status: 'pending' })
+  })
+
+  test('proposal.discard rejects the whole proposal', async () => {
+    const { bus, proposalId } = await proposedCards()
+
+    await bus.execute('proposal.discard', { proposalId })
+
+    expect(await bus.query('proposal.get', { proposalId })).toMatchObject({ status: 'discarded' })
+    await expect(bus.execute('proposal.apply', { proposalId })).rejects.toMatchObject({
+      code: 'failed',
+    })
+  })
+
+  test('proposal.list lists proposals by status for the cross-device inbox', async () => {
+    const { bus, proposalId } = await proposedCards()
+
+    expect(await bus.query('proposal.list', {})).toEqual([
+      expect.objectContaining({ id: proposalId, status: 'pending', items: 2, accepted: 2 }),
+    ])
+    expect(await bus.query('proposal.list', { status: 'applied' })).toEqual([])
+  })
+})

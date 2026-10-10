@@ -5,6 +5,7 @@ import {
   type Actor,
   type HlcClock,
   type IdGenerator,
+  type JsonValue,
   type KeikoEvent,
   type Store,
   type Transaction,
@@ -32,6 +33,7 @@ import {
   type QueryId,
   type QueryMap,
 } from './registry.ts'
+import { writeProposal } from './proposal/commands.ts'
 import { createSettingsReader } from './settings/read.ts'
 import { lockedWhileSyncing, type SyncLock } from './syncLock.ts'
 
@@ -75,6 +77,8 @@ export interface RunRecord {
   durationMs: number
   /** For an undo: the run it reverted. */
   undoOf?: string
+  /** For an AI/MCP call that became a proposal: the call's options, so a replay does the same. */
+  proposal?: CallOptions
 }
 
 export interface BusOptions {
@@ -110,6 +114,18 @@ type QueryArgs<P> = undefined extends P
   ? [params?: P, options?: QueryOptions]
   : [params: P, options?: QueryOptions]
 
+/** What AI and MCP adapters get back from `bus.call`. */
+export type CallOutcome =
+  | { status: 'done'; result: unknown }
+  /** A P command from AI/MCP: stored as a proposal item for the user to accept. */
+  | { status: 'proposed'; proposalId: string; itemId: string }
+
+export interface CallOptions {
+  /** Add to this pending proposal instead of starting a new one (one proposal per AI turn). */
+  proposalId?: string
+  chatId?: string
+}
+
 export interface Bus {
   execute<K extends CommandId>(
     id: K,
@@ -124,6 +140,16 @@ export interface Bus {
     id: K,
     ...args: QueryArgs<QueryMap[K]['params']>
   ): Promise<QueryMap[K]['result']>
+  /**
+   * For AI and MCP adapters, which call commands by id with untyped params. Data-changing (P)
+   * commands are validated and previewed, then proposed to the user rather than run.
+   */
+  call(
+    actor: 'ai' | 'mcp',
+    id: string,
+    params: unknown,
+    options?: CallOptions,
+  ): Promise<CallOutcome>
   onRun(listener: (record: RunRecord) => void): () => void
 }
 
@@ -309,7 +335,12 @@ export function createBus(options: BusOptions): Bus {
   }
 
   /** The store a command sees. Events it emits are collected in `own` (for its undo). */
-  function commandStore(run: Run, commandId: string, own: KeikoEvent[]): CommandStore {
+  function commandStore(
+    run: Run,
+    commandId: string,
+    own: KeikoEvent[],
+    proposalId?: string,
+  ): CommandStore {
     const tx = run.tx
     if (!tx) {
       const refuse = (): never => {
@@ -336,6 +367,7 @@ export function createBus(options: BusOptions): Bus {
             actor: run.actor,
             deviceId: options.deviceId,
             hlc: run.hlc,
+            ...(proposalId ? { proposalId } : {}),
           },
         } as KeikoEvent
         await tx.append(event)
@@ -344,20 +376,25 @@ export function createBus(options: BusOptions): Bus {
     }
   }
 
-  function contextFor(run: Run, commandId: string, own: KeikoEvent[]): CommandContext {
+  function contextFor(
+    run: Run,
+    commandId: string,
+    own: KeikoEvent[],
+    proposalId?: string,
+  ): CommandContext {
     const synced = run.target === 'synced' && run.tx ? run.tx : options.store
     const local = run.target === 'local' && run.tx ? run.tx : options.localStore
     const settings = createSettingsReader(synced, local)
     const ms = parseHlc(run.hlc).ms
     return {
-      store: commandStore(run, commandId, own),
+      store: commandStore(run, commandId, own, proposalId),
       synced,
       local,
       settings,
       clock: { now: () => ms, hlc: run.hlc, timeZone: run.timeZone },
       ids: run.ids,
       actor: run.actor,
-      execute: (id, params) => runNested(run, id, params),
+      execute: (id, params, nested) => runNested(run, id, params, nested?.proposalId ?? proposalId),
       progress: run.onProgress,
       signal: run.signal,
       history,
@@ -366,14 +403,24 @@ export function createBus(options: BusOptions): Bus {
     }
   }
 
-  async function invoke(run: Run, def: AnyCommand, params: unknown): Promise<unknown> {
+  async function invoke(
+    run: Run,
+    def: AnyCommand,
+    params: unknown,
+    proposalId?: string,
+  ): Promise<unknown> {
     const own: KeikoEvent[] = []
-    const result = await def.execute(params, contextFor(run, def.id, own))
+    const result = await def.execute(params, contextFor(run, def.id, own, proposalId))
     if (def.flags.includes('U')) run.steps.push({ def, params, result, events: own })
     return result
   }
 
-  async function runNested(run: Run, id: string, params: unknown): Promise<unknown> {
+  async function runNested(
+    run: Run,
+    id: string,
+    params: unknown,
+    proposalId?: string,
+  ): Promise<unknown> {
     const def = lookup(id)
     const parsed = parse(def, params)
     if (def.isEnabled && !(await def.isEnabled(availability(run.actor)))) {
@@ -382,15 +429,63 @@ export function createBus(options: BusOptions): Bus {
     if (targetOf(def) !== run.target) {
       throw new CommandError('failed', `${id} can't run inside a command that writes elsewhere`)
     }
-    return invoke(run, def, parsed)
+    return invoke(run, def, parsed, proposalId)
+  }
+
+  /**
+   * An AI/MCP call to a P command: dry-runs it for the preview, then stores it as a proposal item
+   * instead of applying it. Same run (id, HLC, ids), same command id and actor as a direct call.
+   */
+  async function propose(
+    def: AnyCommand,
+    params: unknown,
+    parsed: unknown,
+    actor: 'ai' | 'mcp',
+    execute: ExecuteOptions,
+    call: CallOptions,
+    startedAt: number,
+    track: (run: Run) => void,
+  ) {
+    if (targetOf(def) !== 'synced') throw new CommandError('failed', `${def.id} can't be proposed`)
+    const current = newRun(actor, 'synced', execute)
+    track(current)
+    const { events: preview } = await options.store.transaction(
+      async (tx) => {
+        current.tx = tx
+        await invoke(current, def, parsed)
+      },
+      { dryRun: true },
+    )
+    current.steps = []
+    const { result, events } = await options.store.transaction(async (tx) => {
+      current.tx = tx
+      return writeProposal(
+        commandStore(current, def.id, []),
+        current.ids,
+        parseHlc(current.hlc).ms,
+        {
+          proposalId: call.proposalId,
+          source: { actor, chatId: call.chatId ?? null },
+          commandId: def.id,
+          params: params as JsonValue,
+          preview: preview.map(({ type, entity, data }) => ({
+            type,
+            entity,
+            data: data as JsonValue,
+          })),
+        },
+      )
+    })
+    emitRecord({ ...recordOf(current, def.id, params, startedAt, events), proposal: call })
+    return { result, events, runId: current.runId }
   }
 
   async function runTop(
     id: string,
     params: unknown,
     execute: ExecuteOptions,
-    mode: { preview: boolean; fromRedo?: boolean },
-  ): Promise<{ result: unknown; events: KeikoEvent[]; runId: string }> {
+    mode: { preview: boolean; fromRedo?: boolean; propose?: CallOptions },
+  ): Promise<{ result: unknown; events: KeikoEvent[]; runId: string; proposed?: boolean }> {
     const actor = execute.actor ?? 'user'
     const startedAt = now()
     let run: Run | null = null
@@ -400,18 +495,35 @@ export function createBus(options: BusOptions): Bus {
       if (def.isEnabled && !(await def.isEnabled(availability(actor)))) {
         throw new CommandError('unavailable', `${id} is not available right now`)
       }
+      const proposing = isExternal(actor) && def.flags.includes('P')
       if (isExternal(actor)) {
-        if (isHiddenFrom(def.flags))
+        if (isHiddenFrom(def.flags)) {
           throw new CommandError('forbidden', `${id} is not available to ${actor}`)
-        if (def.flags.includes('P')) {
+        }
+        if (proposing && !mode.propose) {
           throw new CommandError(
             'proposalRequired',
-            `${id} from ${actor} must be proposed to the user`,
+            `${id} from ${actor} must be proposed to the user (use bus.call)`,
           )
         }
       }
       const target = targetOf(def)
       assertUnlocked(id, target)
+      if (proposing && mode.propose && isExternal(actor)) {
+        const proposed = await propose(
+          def,
+          params,
+          parsed,
+          actor,
+          execute,
+          mode.propose,
+          startedAt,
+          (r) => {
+            run = r
+          },
+        )
+        return { ...proposed, proposed: true }
+      }
       if (!mode.preview && def.flags.includes('D')) {
         const confirmed =
           (execute.confirmed === true && !isExternal(actor)) ||
@@ -489,6 +601,7 @@ export function createBus(options: BusOptions): Bus {
         throw new CommandError('forbidden', `${id} is not available to ${actor}`)
       }
       const ctx: QueryContext = {
+        services,
         store: options.store,
         local: options.localStore,
         settings: committedSettings,
@@ -498,6 +611,17 @@ export function createBus(options: BusOptions): Bus {
         timeZone: timeZone(),
       }
       return def.run(parse(def, params), ctx) as never
+    },
+    async call(actor, id, params, callOptions = {}) {
+      const { result, proposed } = await runTop(
+        id,
+        params,
+        { actor },
+        { preview: false, propose: callOptions },
+      )
+      if (!proposed) return { status: 'done', result }
+      const { proposalId, itemId } = result as { proposalId: string; itemId: string }
+      return { status: 'proposed', proposalId, itemId }
     },
     onRun(listener) {
       listeners.add(listener)
