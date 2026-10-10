@@ -174,8 +174,8 @@ export function reviewsSinceCreation(
 /**
  * Memoized schedules: a card's schedule is a pure function of its scheduler settings and its
  * reviews, so it's reused while both are unchanged (same review ids, in order). One entry per
- * card, replaced when its inputs change. Each store gets its own cache (`createBus` makes one),
- * with a least-recently-used limit so a long-running server stays bounded.
+ * card, replaced when its inputs change. Each store gets its own cache (a device shares one
+ * between its bus and its rebase buses).
  */
 export interface ScheduleCache {
   schedule(
@@ -185,7 +185,13 @@ export interface ScheduleCache {
   ): SchedulingState | null
 }
 
-export function createScheduleCache(limit = 100_000): ScheduleCache {
+/**
+ * `limit` drops the least recently used cards past that many. Unlimited by default: on a device
+ * the cache costs about as much as the card rows a study view loads anyway. A server sets a limit
+ * per user. Study views walk every card in the same order, so a collection bigger than the limit
+ * gets no reuse at all: set it above the largest collection, not as a target size.
+ */
+export function createScheduleCache(limit = Infinity): ScheduleCache {
   const entries = new Map<string, { key: string; state: SchedulingState | null }>()
   return {
     schedule(cardId, key, compute) {

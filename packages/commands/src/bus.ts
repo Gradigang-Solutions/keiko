@@ -4,6 +4,7 @@ import {
   redirectIds,
   returnedIdRedirects,
   type KeyedIds,
+  type ScheduleCache,
   eventCatalog,
   parseHlc,
   type Actor,
@@ -111,6 +112,8 @@ export interface BusOptions {
   commands?: readonly AnyCommand[]
   queries?: readonly AnyQuery[]
   undoLimit?: number
+  /** Schedule cache for this store. Defaults to a new unlimited one; a server passes one with a limit. */
+  scheduleCache?: ScheduleCache
 }
 
 type ExecuteArgs<P> = undefined extends P
@@ -295,8 +298,8 @@ export function createBus(options: BusOptions): Bus {
   const redoStack: HistoryEntry[] = []
 
   const committedSettings = createSettingsReader(options.store, options.localStore)
-  /** One per bus, so per store: a server serving many users keeps their caches apart. */
-  const scheduleCache = createScheduleCache()
+  /** Per store, never per process: a server serving many users keeps their caches apart. */
+  const scheduleCache = options.scheduleCache ?? createScheduleCache()
 
   /** A transaction on the store a target writes to; synced ones can queue an outbox entry. */
   function transact<R>(

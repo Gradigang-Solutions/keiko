@@ -1,4 +1,10 @@
-import { createHlcClock, type DeviceStore, type IdGenerator, type Store } from '@keiko/core'
+import {
+  createHlcClock,
+  createScheduleCache,
+  type DeviceStore,
+  type IdGenerator,
+  type Store,
+} from '@keiko/core'
 import { createSyncEngine, type SyncEngine, type SyncServer } from '@keiko/data'
 import { createBus, type Bus, type ConfirmationRequest } from './bus.ts'
 import type { Services } from './define.ts'
@@ -68,6 +74,9 @@ export function createDevice(options: DeviceOptions): Device {
     timeZone,
     syncLock,
     services,
+    // Shared with the rebase buses: replaying grades reuses the device's warm schedules, which
+    // stay valid because a schedule depends only on its cache key.
+    scheduleCache: createScheduleCache(),
     ...(options.confirm ? { confirm: options.confirm } : {}),
   }
   const bus = createBus(busOptions)
