@@ -127,14 +127,16 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-11 | A replayed undo is checked for what it would leave behind (a card added elsewhere to a deck it deletes, a highlight on a document it removes): an `invalid` conflict to drop. Amends the 2026-10-10 undo-replay decision. | Its events are replayed as they were, so the extra-deletions check can't see the problem; the result was a live card in a deleted deck. |
 | 2026-10-11 | Every stored event's envelope is validated (ids, actor, HLC format). The server refuses events more than a day ahead of its clock; a device doesn't follow a remote HLC that far ahead, and an HLC counter overflow moves to the next millisecond instead of throwing. | One bad event used to stop every other device's pull. |
 | 2026-10-11 | Each run records the device's wall-clock time (`at`), which `ctx.clock.now()` returns and replays reuse. The HLC only orders. Outbox format 2; format-1 entries are upgraded with their HLC's time. Sync meta has its own format number. | The HLC follows the fastest clock among devices: this device's work was dated up to a day in the future. |
-| 2026-10-11 | Commands and queries refuse top-level param keys their schema doesn't declare (checked in the validation middleware). | A misspelt param silently did nothing and was stored that way in the outbox. |
+| 2026-10-11 | Commands and queries refuse param keys their schema doesn't declare, at any depth (checked in the validation middleware). | A misspelt param silently did nothing and was stored that way in the outbox. |
 | 2026-10-11 | Settings that reschedule every card (scheduler, retention, learning steps, maximum interval, day start) are P: AI/MCP propose them. | One assistant call shouldn't silently move every due date. |
 | 2026-10-11 | Planned `ui.*.toggle` commands became `ui.*.set` with a value; toggling shortcuts send the opposite of the current state. | A toggle isn't idempotent: a retried call undoes itself. |
 | 2026-10-11 | The user-driven `ai.*` commands (chat, drafting, analysis) are H. | The assistant doesn't drive its own chat; every S command must be P, H or D. |
+| 2026-10-11 | Replaying a card's reviews never moves time backwards: each review counts as made at the later of its own time and the previous review's. | Reviews replay in HLC order but are dated by each device's own clock; with skewed clocks a later review could be dated earlier, giving the scheduler a negative elapsed time. |
+| 2026-10-11 | Error codes: `unknownCommand` for a command or query id the bus doesn't have; `notFound` for a missing (or deleted) card, deck, topic, session… named in the params, in commands as in queries; `failed` for refusals by the current state. Amends the 2026-10-10 refusal decision. | An AI or MCP caller can tell a misspelt command from a missing card. Approved, with the five test assertions that expected `failed`. |
 
 ## Open questions
 
-- Should commands report a missing entity as `notFound`, like queries, instead of `failed`? It's a small consistency fix, but five existing tests assert `failed` (two property tests treat it as "refused by the data"), so it waits for a decision.
+None right now.
 
 ## Later (not scheduled)
 

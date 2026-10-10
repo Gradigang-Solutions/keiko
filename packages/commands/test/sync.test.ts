@@ -3,7 +3,7 @@ import type { DeviceStore, JsonValue } from '@keiko/core'
 import { createMemorySyncServer, type MemorySyncServer } from '@keiko/data'
 import { createTestApp, restart, type TestApp } from '../src/testing/index.ts'
 import { seed } from './fixture.ts'
-import { DAY, endSession, grade, HOUR } from './study.ts'
+import { DAY, endSession, grade, HOUR, nextReviewId } from './study.ts'
 
 /** A Mac and a phone of the same user, both synced to the seeded library. */
 async function twoDevices() {
@@ -847,5 +847,33 @@ describe('sync', () => {
     await phone.bus.execute('sync.run')
     await mac.bus.execute('sync.run')
     expect(await mac.bus.query('card.count', { query: 'is:flagged' })).toBe(1)
+  })
+
+  test('reviews from devices with skewed clocks never schedule a card back in time', async () => {
+    // 23:00 UTC: the Mac's clock is 3 h fast, so its review is dated the next day.
+    const real = Date.UTC(2026, 0, 5, 23)
+    const server = createMemorySyncServer({ now: () => real })
+    const mac = createTestApp({ server, deviceId: 'mac', start: real + 3 * HOUR })
+    const phone = createTestApp({ server, deviceId: 'phone', start: real })
+    const ids = await seed(mac)
+    const gradeKrebs = (app: TestApp) =>
+      app.bus.execute('review.grade', {
+        sessionId: nextReviewId(),
+        cardId: ids.cards.krebs,
+        rating: 'good',
+        durationMs: 1000,
+        revealMs: 500,
+        reviewId: nextReviewId(),
+      })
+    await gradeKrebs(mac)
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('sync.run')
+
+    // Half an hour later the phone grades it too: after the Mac's review, dated before it.
+    phone.clock.advance(HOUR / 2)
+    await gradeKrebs(phone)
+    const card = await phone.bus.query('card.get', { cardId: ids.cards.krebs })
+    expect(card.stability).toBeGreaterThan(0)
+    expect(card.due).toBeGreaterThan(real + 3 * HOUR)
   })
 })

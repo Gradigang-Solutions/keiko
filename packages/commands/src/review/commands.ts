@@ -32,7 +32,7 @@ const sessionId = entityId
 /** A session of this device (sessions are device-local; a grade names its session). */
 async function requireSession(ctx: CommandContext, id: string) {
   const session = await ctx.local.get('sessions', id)
-  if (!session) throw new CommandError('failed', `No review session ${id}`)
+  if (!session) throw new CommandError('notFound', `No review session ${id}`)
   return session
 }
 
@@ -106,7 +106,7 @@ export const reviewReveal = defineCommand({
  */
 async function requireKnownCard(store: ReadTables, cardId: string): Promise<CardRow> {
   const card = await store.get('cards', cardId)
-  if (!card) throw new CommandError('failed', `No card ${cardId}`)
+  if (!card) throw new CommandError('notFound', `No card ${cardId}`)
   return card
 }
 

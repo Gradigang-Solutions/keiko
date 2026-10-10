@@ -174,6 +174,9 @@ async function libraryApp() {
   return { ...app, ids: { ...app.ids, material: materialId, highlight: highlightId } }
 }
 
+/** Refusals by the data (a name clash, a deleted target): outcomes, not failures. */
+const refusals = new Set(['failed', 'notFound'])
+
 describe('undo', () => {
   test('any sequence of content commands leaves state unchanged on failure and is fully undone', async () => {
     const { ids } = await libraryApp()
@@ -190,7 +193,7 @@ describe('undo', () => {
             // Only runs that changed something are undo steps.
             if (app.runs.at(-1)!.events.length > 0) succeeded++
           } catch (error) {
-            if (!(error instanceof CommandError) || error.code !== 'failed') throw error
+            if (!(error instanceof CommandError) || !refusals.has(error.code)) throw error
             const after = await visibleState(app)
             if (JSON.stringify(after) !== JSON.stringify(before)) changedOnFailure.push(id)
           }

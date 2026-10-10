@@ -87,7 +87,7 @@ describe('proposal', () => {
         back: 'A',
         tags: [],
       }),
-    ).rejects.toMatchObject({ code: 'failed' })
+    ).rejects.toMatchObject({ code: 'notFound' })
     expect(await bus.query('proposal.list', {})).toEqual([])
   })
 
@@ -171,7 +171,7 @@ describe('proposal', () => {
     )
 
     await expect(bus.execute('proposal.apply', { proposalId })).rejects.toMatchObject({
-      code: 'failed',
+      code: 'notFound',
     })
     expect(await bus.query('card.count', { query: 'tag:chemistry::bases' })).toBe(0)
     expect(await bus.query('proposal.get', { proposalId })).toMatchObject({ status: 'pending' })

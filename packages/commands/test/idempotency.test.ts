@@ -3,7 +3,23 @@ import * as fc from 'fast-check'
 import { CommandError } from '../src/index.ts'
 import { seededApp } from './fixture.ts'
 
-type Ids = Awaited<ReturnType<typeof seededApp>>['ids']
+/** The seeded library, a document's blob and a pending AI proposal of one card. */
+async function setUp() {
+  const app = await seededApp()
+  app.files.upload(BLOB, ['Krebs cycle'])
+  const proposed = await app.bus.call('ai', 'card.create', {
+    deckId: app.ids.decks.chemistry,
+    type: 'basic',
+    front: 'What is a base?',
+    back: 'A proton acceptor',
+    tags: [],
+  })
+  if (proposed.status !== 'proposed') throw new Error('expected a proposal')
+  const proposal = { proposalId: proposed.proposalId, itemId: proposed.itemId }
+  return { ...app, ids: { ...app.ids, proposal } }
+}
+
+type Ids = Awaited<ReturnType<typeof setUp>>['ids']
 const call = (id: string, params: fc.Arbitrary<unknown>) => params.map((p) => ({ id, params: p }))
 const uuid = fc.uuid({ version: 7 })
 
@@ -150,22 +166,30 @@ function repeatable(ids: Ids) {
       }),
     ),
     call('review.end', fc.constant({ sessionId: SESSION })),
+    call('proposal.item.accept', fc.constant(ids.proposal)),
+    call('proposal.item.reject', fc.constant(ids.proposal)),
+    call('proposal.item.update', fc.constant({ ...ids.proposal, patch: { front: 'A base?' } })),
+    call('proposal.apply', fc.constant({ proposalId: ids.proposal.proposalId })),
+    call('proposal.discard', fc.constant({ proposalId: ids.proposal.proposalId })),
   )
 }
 
+/** Refusals by the data (a name clash, a deleted target): outcomes, not failures. */
+const refusals = new Set(['failed', 'notFound'])
+
 describe('idempotency', () => {
   test('a repeated call is accepted and changes nothing the second time', async () => {
-    const { ids } = await seededApp()
+    // Setting up is deterministic: every run's app has these same ids.
+    const { ids } = await setUp()
     await fc.assert(
       fc.asyncProperty(fc.array(repeatable(ids), { minLength: 1, maxLength: 5 }), async (calls) => {
-        const app = await seededApp()
-        app.files.upload(BLOB, ['Krebs cycle'])
+        const app = await setUp()
         for (const { id, params } of calls) {
           try {
             await app.bus.execute(id as never, params as never, { confirmed: true })
           } catch (error) {
             // A first call may be refused by the data (a name clash, a deleted target).
-            if (error instanceof CommandError && error.code === 'failed') continue
+            if (error instanceof CommandError && refusals.has(error.code)) continue
             throw error
           }
           await app.bus.execute(id as never, params as never, { confirmed: true })

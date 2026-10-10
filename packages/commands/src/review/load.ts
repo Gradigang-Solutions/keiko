@@ -51,7 +51,7 @@ export function sessionCards(view: StudyView, scope: ReviewScope): CardRow[] {
 /** Cards a scope covers: all cards, or a deck with (by default) its subdecks. */
 export function cardsInScope(view: StudyView, scope: ReviewScope): CardRow[] {
   if (scope.kind === 'all') return [...view.cards]
-  if (!view.decks.has(scope.deckId)) throw new CommandError('failed', `No deck ${scope.deckId}`)
+  if (!view.decks.has(scope.deckId)) throw new CommandError('notFound', `No deck ${scope.deckId}`)
   const deckIds = new Set(
     scope.includeSubdecks === false
       ? [scope.deckId]

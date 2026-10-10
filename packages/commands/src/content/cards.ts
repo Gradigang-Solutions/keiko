@@ -131,7 +131,7 @@ export const cardCreate = defineCommand({
     if (source) {
       const highlight = await ctx.store.get('highlights', source.highlightId)
       if (!highlight || highlight.deleted) {
-        throw new CommandError('failed', `No highlight ${source.highlightId}`)
+        throw new CommandError('notFound', `No highlight ${source.highlightId}`)
       }
       for (const cardId of cardIds) {
         await ctx.store.emit('HighlightCardLinked', source.highlightId, { cardId, linked: true })

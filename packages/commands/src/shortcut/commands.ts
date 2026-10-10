@@ -55,7 +55,7 @@ export const shortcutUpdate = defineCommand({
   location: 'Settings › Keyboard shortcuts',
   async execute({ commandId, keys }, ctx) {
     if (!ctx.commands.has(commandId)) {
-      throw new CommandError('failed', `No command ${commandId} to bind`)
+      throw new CommandError('notFound', `No command ${commandId} to bind`)
     }
     const normalized = normalizeKeys(keys)!
     const bindings = await effectiveShortcuts(ctx.store, ctx.commands.values())

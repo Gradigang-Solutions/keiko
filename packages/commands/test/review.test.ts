@@ -179,7 +179,7 @@ describe('review', () => {
 
     await expect(
       app.bus.execute('review.event.record', { sessionId, cardId: 'nope', type: 'panelOpened' }),
-    ).rejects.toMatchObject({ code: 'failed' })
+    ).rejects.toMatchObject({ code: 'notFound' })
   })
 
   test('a review can’t start while a sync holds the lock', async () => {
