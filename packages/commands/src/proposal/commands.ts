@@ -1,4 +1,10 @@
-import type { JsonValue, KeyedIds, ProposalRow } from '@keiko/core'
+import {
+  redirectIds,
+  returnedIdRedirects,
+  type JsonValue,
+  type KeyedIds,
+  type ProposalRow,
+} from '@keiko/core'
 import { z } from 'zod'
 import { entityId } from '../content/lookup.ts'
 import { defineCommand, defineQuery, type CommandContext, type CommandStore } from '../define.ts'
@@ -30,6 +36,7 @@ export interface ProposedChange {
   commandId: string
   params: JsonValue
   preview: { type: string; entity: { kind: string; id: string }; data: JsonValue }[]
+  requestId?: string | undefined
 }
 
 /**
@@ -43,6 +50,13 @@ export async function writeProposal(
   now: number,
   change: ProposedChange,
 ) {
+  // A retried call (same request id) returns what it proposed the first time.
+  if (change.requestId) {
+    for (const proposal of await store.all('proposals')) {
+      const item = proposal.items.find((i) => i.requestId === change.requestId)
+      if (item) return { proposalId: proposal.id, itemId: item.itemId }
+    }
+  }
   let proposalId = change.proposalId
   if (proposalId) {
     const proposal = await store.get('proposals', proposalId)
@@ -57,6 +71,7 @@ export async function writeProposal(
   await store.emit('ProposalItemAdded', proposalId, {
     item: {
       itemId,
+      ...(change.requestId ? { requestId: change.requestId } : {}),
       commandId: change.commandId,
       params: change.params,
       status: 'accepted',
@@ -143,11 +158,15 @@ export const proposalApply = defineCommand({
       throw new CommandError('failed', `Proposal ${proposalId} was discarded`)
     }
     // All or nothing: a failing item fails the whole apply and nothing changes.
+    // Later items follow ids an earlier create resolved differently (a deck that already existed).
+    const redirects = new Map<string, string>()
     for (const item of proposal.items.filter((i) => i.status === 'accepted')) {
-      const result = await ctx.execute(item.commandId, item.params, {
+      const params = redirectIds(item.params, redirects)
+      const result = await ctx.execute(item.commandId, params, {
         proposalId,
         idScope: `item:${item.itemId}`,
       })
+      for (const [from, to] of returnedIdRedirects(params, result)) redirects.set(from, to)
       results.push({ itemId: item.itemId, commandId: item.commandId, result: result ?? null })
     }
     await ctx.store.emit('ProposalStatusChanged', proposalId, {

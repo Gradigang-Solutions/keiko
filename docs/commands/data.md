@@ -54,3 +54,10 @@ Sync notes:
 - Conflict resolution continues by itself once every conflict has a decision (the interface collects the choices and sends them on **Apply and sync**). A change that still fails after "Mine" comes back as a conflict with the reason. A change that no longer applies can only be dropped: both choices drop it, so the screen offers just "Drop".
 - "Mine" on a change to something deleted remotely restores everything that change touched; when its deck, topic or document is gone too, it becomes a conflict with that reason.
 - The incoming summary groups changes by device, and by proposal for changes applied from one.
+- A change undone before it was pushed cancels out with its undo: neither is replayed nor pushed.
+- Replayed on the new state, a change that would delete or untag more than it did (deleting a deck that now holds a card added elsewhere, setting tags that would remove one added elsewhere) is a conflict listing the extra effects: "Mine" applies it as it now is, "Theirs" drops it.
+- A topic (by path) or deck (by name within its parent) created on both devices becomes one: the local copy merges into the existing one, and later local changes that referred to it land on the merged one.
+- A change the server refuses becomes a conflict with the server's reason, to drop; the rest still syncs.
+- "Also drops" lists the later changes that touch what a dropped change touched; the ones that still apply on their own are kept.
+- Restoring a deleted copy (undoing a delete, or "Mine" on one) counts as a change to every field of it, so it conflicts with edits made elsewhere since instead of overwriting them.
+- Renaming or merging a topic moves tags to the new path; that's not an untagging, so it doesn't raise a "does more now" conflict.

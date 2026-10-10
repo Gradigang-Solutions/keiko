@@ -369,7 +369,7 @@ describe('sync', () => {
     })
   })
 
-  test('a change to something the replay no longer creates is a conflict, never a change to something else', async () => {
+  test('a topic created on both devices is one topic, and changes to the local copy land on it', async () => {
     const { mac, phone } = await twoDevices()
     await mac.bus.execute('topic.create', { path: 'lang' })
     await phone.bus.execute('topic.create', { path: 'lang::verbs' })
@@ -377,10 +377,35 @@ describe('sync', () => {
     await phone.bus.execute('topic.pin', { topicId: phoneLang.id })
     await mac.bus.execute('sync.run')
 
-    await phone.bus.execute('sync.run')
-    expect(await conflicts(phone)).toMatchObject([{ commandId: 'topic.pin', kind: 'invalid' }])
-    await phone.bus.execute('sync.conflict.resolveAll', { keep: 'theirs' })
-    expect((await phone.bus.query('topic.list', {})).filter((t) => t.pinned)).toEqual([])
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    await mac.bus.execute('sync.run')
+    for (const app of [mac, phone]) {
+      const topics = await app.bus.query('topic.list', { query: 'lang' })
+      expect(topics.map((t) => [t.path, t.pinned])).toEqual([
+        ['lang', true],
+        ['lang::verbs', false],
+      ])
+    }
+  })
+
+  test('a deck created on both devices is one deck, with the cards made in either copy', async () => {
+    const { mac, phone } = await twoDevices()
+    for (const [app, front] of [
+      [mac, 'hola'],
+      [phone, 'adiós'],
+    ] as const) {
+      const { deckId } = await app.bus.execute('deck.create', { name: 'Spanish', color: 'rose' })
+      await app.bus.execute('card.create', { deckId, type: 'basic', front, back: 'A', tags: [] })
+    }
+    await mac.bus.execute('sync.run')
+
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    await mac.bus.execute('sync.run')
+    for (const app of [mac, phone]) {
+      expect((await app.bus.query('deck.list')).filter((d) => d.name === 'Spanish')).toMatchObject([
+        { total: 2 },
+      ])
+    }
   })
 
   test('a device that restarts keeps its pending changes and syncs them', async () => {
@@ -486,6 +511,157 @@ describe('sync', () => {
     expect(await conflicts(device)).toMatchObject([
       { kind: 'field', fields: [{ field: 'name', mine: 'Chem (phone)', theirs: 'Chem (Mac)' }] },
     ])
+  })
+
+  test('a change undone before it was pushed is neither replayed nor pushed', async () => {
+    const { mac, phone, server, ids } = await twoDevices()
+    await mac.bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Chem' })
+    await mac.bus.execute('sync.run')
+    const before = server.head('user-test')
+    await phone.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flagged: true })
+    await phone.bus.execute('app.undo')
+
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced', reapplied: 0 })
+    expect(server.head('user-test')).toBe(before)
+    expect(phone.sync.dropped().map((d) => d.reason)).toEqual(['cancelled', 'cancelled'])
+  })
+
+  test('a delete undone offline never restores a stale copy over a remote edit', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    await phone.bus.execute('card.delete', { cardIds: [ids.cards.krebs] }, { confirmed: true })
+    await phone.bus.execute('app.undo')
+    await mac.bus.execute('card.update', { cardId: ids.cards.krebs, back: 'Mac edit' })
+    await mac.bus.execute('sync.run')
+
+    // The delete and its undo cancel out: no conflict, and the Mac's edit stands everywhere.
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    await mac.bus.execute('sync.run')
+    for (const app of [mac, phone]) {
+      expect(await app.bus.query('card.get', { cardId: ids.cards.krebs })).toMatchObject({
+        back: 'Mac edit',
+      })
+    }
+  })
+
+  test('deleting a deck that now holds a card added elsewhere is a conflict naming the card', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    const { cardIds } = await mac.bus.execute('card.create', {
+      deckId: ids.decks.chemistry,
+      type: 'basic',
+      front: 'Added on the Mac',
+      back: 'A',
+      tags: [],
+    })
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute(
+      'deck.delete',
+      { deckId: ids.decks.chemistry, cards: 'delete' },
+      { confirmed: true },
+    )
+
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'conflicts' })
+    expect(await conflicts(phone)).toMatchObject([
+      {
+        kind: 'widened',
+        extraEffects: [{ entity: { kind: 'card', id: cardIds[0] }, effect: 'deleted' }],
+      },
+    ])
+    await phone.bus.execute('sync.conflict.resolveAll', { keep: 'theirs' })
+    expect(await phone.bus.query('card.get', { cardId: cardIds[0]! })).toMatchObject({
+      front: 'Added on the Mac',
+    })
+  })
+
+  test('setting tags that would remove a tag added elsewhere is a conflict', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    await mac.bus.execute('card.tags.update', { cardIds: [ids.cards.krebs], add: ['exam'] })
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('card.tags.update', { cardIds: [ids.cards.krebs], set: ['metabolism'] })
+
+    await phone.bus.execute('sync.run')
+    expect(await conflicts(phone)).toMatchObject([
+      { kind: 'widened', extraEffects: [{ effect: 'untagged', tag: 'exam' }] },
+    ])
+    await phone.bus.execute('sync.conflict.resolveAll', { keep: 'mine' })
+    expect(await phone.bus.query('card.get', { cardId: ids.cards.krebs })).toMatchObject({
+      tags: ['metabolism'],
+    })
+  })
+
+  test('a change the server refuses becomes a conflict to drop, not a sync that keeps failing', async () => {
+    const server = createMemorySyncServer({
+      refuse: (event) =>
+        event.type === 'DeckRenamed' && event.data.name === 'Forbidden' ? 'Name not allowed' : null,
+    })
+    const phone = createTestApp({ server, deviceId: 'phone' })
+    const ids = await seed(phone)
+    await phone.bus.execute('sync.run')
+    await phone.bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Forbidden' })
+    await phone.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flagged: true })
+
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'conflicts' })
+    expect(await conflicts(phone)).toMatchObject([
+      {
+        commandId: 'deck.rename',
+        kind: 'invalid',
+        reason: expect.stringContaining('Name not allowed'),
+      },
+    ])
+    await phone.bus.execute('sync.conflict.resolveAll', { keep: 'theirs' })
+    expect(await phone.bus.query('sync.status.get')).toMatchObject({ state: 'idle', pending: 0 })
+    expect(server.head('user-test')).toBeGreaterThan(0)
+  })
+
+  test('undoing a pushed delete conflicts with an edit made elsewhere since, never overwriting it', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    await phone.bus.execute('card.delete', { cardIds: [ids.cards.krebs] }, { confirmed: true })
+    await phone.bus.execute('sync.run')
+    await mac.bus.execute('card.update', { cardId: ids.cards.krebs, back: 'Mac edit' })
+    await mac.bus.execute('sync.run')
+    await mac.bus.execute('sync.conflict.resolveAll', { keep: 'mine' })
+
+    await phone.bus.execute('app.undo')
+    await phone.bus.execute('sync.run')
+    expect(await conflicts(phone)).toMatchObject([{ commandId: 'app.undo', kind: 'field' }])
+    await phone.bus.execute('sync.conflict.resolveAll', { keep: 'theirs' })
+    await mac.bus.execute('sync.run')
+    for (const app of [mac, phone]) {
+      expect(await app.bus.query('card.get', { cardId: ids.cards.krebs })).toMatchObject({
+        back: 'Mac edit',
+      })
+    }
+  })
+
+  test('renaming a topic moves tags added elsewhere to the new path, with no conflict', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    await mac.bus.execute('card.tags.update', {
+      cardIds: [ids.cards.krebs],
+      add: ['biology::cell'],
+    })
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('topic.rename', { topicId: ids.topics.cell, path: 'biology::cells' })
+
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    expect(await phone.bus.query('card.get', { cardId: ids.cards.krebs })).toMatchObject({
+      tags: ['biology::cells', 'biology::krebs-cycle'],
+    })
+  })
+
+  test('merging into a topic the card already has is a move, with no conflict', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    const card = ids.cards.acid[0]!
+    await mac.bus.execute('card.tags.update', { cardIds: [card], add: ['biology::cell'] })
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute(
+      'topic.merge',
+      { sourceId: ids.topics.cell, targetId: ids.topics.acids },
+      { confirmed: true },
+    )
+
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    expect(await phone.bus.query('card.get', { cardId: card })).toMatchObject({
+      tags: ['chemistry::acids'],
+    })
   })
 
   test('a sync never starts during a review session', async () => {

@@ -62,9 +62,10 @@ Blocking dialog (720 px).
 | Header | Amber flag, "3 changes conflict", how many remote and local changes applied cleanly, "editing resumes once they're resolved". |
 | Bulk row | "For all": **Keep all theirs** · **Keep all mine** · More options ▾ (Discard local changes · Overwrite server). |
 | Conflict item | Title (card front or entity), field chip, two option cards **Theirs** (device, date, value) and **Mine** (device, date, value). Values in serif for content, mono for tags. |
-| Dependent changes | Amber note when "Theirs" would also drop a later local change ("tag 12 cards with `biology::tca-yield`"). |
+| Dependent changes | Amber note when "Theirs" may also drop later local changes ("tag 12 cards with `biology::tca-yield`"): those touching what it touched; any that still apply are kept. |
 | Edit vs delete | Badge "DELETED ON MACBOOK"; Theirs = card deleted, Mine = keep the card with your edit. |
-| No longer applies | A change that fails on the new state (e.g. a card added to a deck deleted elsewhere): the reason, and a single **Drop** instead of Theirs / Mine. |
+| No longer applies | A change that fails on the new state, or that the server refused: the reason, and a single **Drop** instead of Theirs / Mine. |
+| Does more now | A change that would now also delete or untag things ("also deletes 1 card added on MacBook"): the extra effects listed; **Mine** applies it as it now is, **Theirs** drops it. |
 | Footer | "'Theirs' drops your change · 'Mine' reapplies it on top" · **Apply and sync**. |
 
 ## 6. Mobile (MY3)
@@ -93,3 +94,4 @@ Full screen: nav bar "3 conflicts" + More; summary sentence; Keep all theirs / K
 ## 9. Decisions log
 
 - A change that no longer applies offers only **Drop**: keeping it can't succeed.
+- "Does more now" conflicts list extra deletions and untaggings a replay would cause; a change undone before syncing never shows up (it cancels out).

@@ -1,5 +1,7 @@
 import {
   createKeyedIds,
+  redirectIds,
+  returnedIdRedirects,
   type KeyedIds,
   eventCatalog,
   parseHlc,
@@ -145,6 +147,8 @@ export interface CallOptions {
   /** Add to this pending proposal instead of starting a new one (one proposal per AI turn). */
   proposalId?: string
   chatId?: string
+  /** The caller's id for this call: a retry with the same one doesn't propose the change twice. */
+  requestId?: string
 }
 
 export interface Bus {
@@ -551,17 +555,23 @@ export function createBus(options: BusOptions): Bus {
         // gives the preview the same ids again.
         const scratch = current.ids.scope('preview')
         const earlier = call.proposalId ? await tx.get('proposals', call.proposalId) : undefined
+        // Items refer to what earlier ones created; a create that found the thing already there
+        // (a deck by name) returns another id, and later items follow it.
+        const redirects = new Map<string, string>()
         for (const item of earlier?.items ?? []) {
           const itemDef = item.status === 'accepted' ? commandsById.get(item.commandId) : undefined
           if (!itemDef) continue
           try {
-            await invoke(
+            const itemParams = redirectIds(item.params, redirects)
+            const result = await invoke(
               current,
               itemDef,
-              parse(itemDef, item.params),
+              parse(itemDef, itemParams),
               undefined,
               scratch.scope(`item:${item.itemId}`),
             )
+            for (const [from, to] of returnedIdRedirects(itemParams, result))
+              redirects.set(from, to)
           } catch (error) {
             if (!(error instanceof CommandError)) throw error
             throw new CommandError(
@@ -572,7 +582,8 @@ export function createBus(options: BusOptions): Bus {
           }
         }
         const before = tx.appended.length
-        await invoke(current, def, parsed, undefined, scratch.scope('new'))
+        const redirected = redirects.size ? parse(def, redirectIds(params, redirects)) : parsed
+        await invoke(current, def, redirected, undefined, scratch.scope('new'))
         return tx.appended.slice(before)
       },
       { dryRun: true },
@@ -586,6 +597,7 @@ export function createBus(options: BusOptions): Bus {
         parseHlc(current.hlc).ms,
         {
           proposalId: call.proposalId,
+          requestId: call.requestId,
           source: { actor, chatId: call.chatId ?? null },
           commandId: def.id,
           params: params as JsonValue,

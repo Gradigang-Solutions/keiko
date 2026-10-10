@@ -147,6 +147,21 @@ describe('sync convergence', () => {
             for (const device of devices) await sync(device, policy)
           }
 
+          // Nothing is lost silently: every synced change each device made reached the server,
+          // or that device dropped it for a reason (the user's choice, a dependency, an undo).
+          const pushed = new Set(
+            (await shared.projection('user-test').events()).map((event) => event.meta.commandRunId),
+          )
+          for (const device of devices) {
+            const accounted = new Set([...pushed, ...device.sync.dropped().map((d) => d.runId)])
+            const made = device.runs.filter(
+              (run) => run.status === 'ok' && run.target === 'synced' && run.events.length > 0,
+            )
+            expect(
+              made.filter((run) => !accounted.has(run.runId)).map((run) => run.commandId),
+            ).toEqual([])
+          }
+
           const expected = await contents(shared.projection('user-test'))
           for (const device of devices) {
             expect(await device.sync.status()).toMatchObject({

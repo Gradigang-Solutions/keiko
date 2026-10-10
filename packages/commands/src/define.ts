@@ -181,6 +181,11 @@ export interface CommandDefinition<Id extends string, S extends Schema, R> {
   /** `none`: the command writes nothing itself (e.g. `app.undo`); no transaction is opened. */
   readonly writes?: 'none'
   isEnabled?(ctx: AvailabilityContext): boolean | Promise<boolean>
+  /**
+   * A create that accepts a caller-chosen id (`deckId`, `noteId`…) and may return an existing
+   * item instead must return its id under the same key: proposals redirect later items by
+   * comparing the chosen id with the returned one (`returnedIdRedirects`).
+   */
   execute(params: ParamsOut<S>, ctx: CommandContext): Promise<R>
   undo?(
     params: ParamsOut<S>,

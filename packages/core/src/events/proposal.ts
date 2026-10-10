@@ -11,6 +11,8 @@ export const previewEvent = z.object({
 })
 
 export const proposalItem = z.object({
+  /** The AI/MCP caller's id for the call that proposed it (retries reuse it). */
+  requestId: z.string().optional(),
   itemId: z.string().min(1),
   commandId: z.string().min(1),
   params: z.json(),

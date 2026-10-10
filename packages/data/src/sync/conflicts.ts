@@ -58,6 +58,18 @@ export function touchOf(event: KeikoEvent): Touch {
       return { kind: 'fields', fields: { [`item.${event.data.itemId}.params`]: event.data.params } }
     case 'ProposalStatusChanged':
       return { kind: 'fields', fields: { status: event.data.status } }
+    // Restoring a deleted copy sets every field of it: an undo of a delete (or "Mine" on one)
+    // must meet the normal conflict check, not silently overwrite edits made since.
+    case 'CardRestored':
+      return { kind: 'fields', fields: fieldsOf(event.data.card) }
+    case 'DeckRestored':
+      return { kind: 'fields', fields: fieldsOf(event.data.deck) }
+    case 'TopicRestored':
+      return { kind: 'fields', fields: fieldsOf(event.data.topic) }
+    case 'MaterialRestored':
+      return { kind: 'fields', fields: fieldsOf(event.data.material) }
+    case 'HighlightRestored':
+      return { kind: 'fields', fields: fieldsOf(event.data.highlight) }
     case 'CardDeleted':
     case 'DeckDeleted':
     case 'TopicDeleted':
@@ -95,7 +107,14 @@ function indexRemote(remote: readonly KeikoEvent[]) {
         values.set(`${key}|${field}`, { value, event })
     }
     if (event.type === 'CardTagsChanged') changed.set(key, event)
-    if (event.type.endsWith('Restored')) deleted.delete(key)
+    if (event.type.endsWith('Restored')) {
+      deleted.delete(key)
+      changed.set(key, event)
+      if (touch.kind === 'fields') {
+        for (const [field, value] of Object.entries(touch.fields))
+          values.set(`${key}|${field}`, { value, event })
+      }
+    }
   }
   return { values, deleted, changed }
 }
@@ -177,24 +196,110 @@ export function epochConflicts(pending: readonly PendingCommand[]): Conflict[] {
   return conflicts
 }
 
-/** Entities a command created. */
-function created(command: PendingCommand): Set<string> {
-  return new Set(command.events.filter((e) => touchOf(e).kind === 'created').map(entityKey))
-}
-
-/** Later pending commands that touch something `runId` (or one of them) created. */
+/**
+ * Later pending commands that "Theirs" on `runId` may drop with it: those touching something it
+ * (or one of them) touched, and undos of it. The replay drops the ones that then fail; the
+ * others are kept.
+ */
 export function dependentsOf(pending: readonly PendingCommand[], runId: string): string[] {
   const start = pending.findIndex((command) => command.runId === runId)
   if (start === -1) return []
-  const reach = created(pending[start]!)
+  const reach = entitiesOf(pending[start]!)
+  const runs = new Set([runId])
   const dependents: string[] = []
   for (const command of pending.slice(start + 1)) {
-    if (command.events.some((event) => reach.has(entityKey(event)))) {
+    const undoesOne = command.undoOf !== undefined && runs.has(command.undoOf)
+    if (undoesOne || command.events.some((event) => reach.has(entityKey(event)))) {
       dependents.push(command.runId)
-      for (const key of created(command)) reach.add(key)
+      runs.add(command.runId)
+      for (const key of entitiesOf(command)) reach.add(key)
     }
   }
   return dependents
+}
+
+/**
+ * Changes undone before they were ever pushed: each such run and its undo cancel out, so
+ * neither is replayed (an undo would otherwise restore a stale copy over remote changes).
+ */
+export function cancelledPairs(pending: readonly PendingCommand[]): Set<string> {
+  const pendingRuns = new Set(pending.map((p) => p.runId))
+  const cancelled = new Set<string>()
+  for (const command of pending) {
+    if (command.undoOf !== undefined && pendingRuns.has(command.undoOf)) {
+      cancelled.add(command.undoOf)
+      cancelled.add(command.runId)
+    }
+  }
+  return cancelled
+}
+
+export interface ExtraEffect {
+  entity: { kind: string; id: string }
+  effect: 'deleted' | 'untagged'
+  tag?: string
+}
+
+/**
+ * Deletions and tag removals the replay does that the original run didn't (sync.md §4). With
+ * `tagsMove` (topic rename / merge), removals are never untaggings: those commands only remove
+ * tags under the source path and always leave the card with the tag at the new path (added, or
+ * already there).
+ */
+export function widenedEffects(
+  original: readonly KeikoEvent[],
+  replayed: readonly KeikoEvent[],
+  { tagsMove = false }: { tagsMove?: boolean } = {},
+): ExtraEffect[] {
+  const deleted = new Set(original.filter((e) => touchOf(e).kind === 'deleted').map(entityKey))
+  const untagged = new Set(
+    original.flatMap((e) =>
+      e.type === 'CardTagsChanged' ? e.data.remove.map((tag) => `${entityKey(e)}|${tag}`) : [],
+    ),
+  )
+  const extra: ExtraEffect[] = []
+  for (const event of replayed) {
+    const entity = { kind: event.entity.kind, id: event.entity.id }
+    if (touchOf(event).kind === 'deleted' && !deleted.has(entityKey(event))) {
+      extra.push({ entity, effect: 'deleted' })
+    }
+    if (event.type === 'CardTagsChanged') {
+      if (tagsMove) continue
+      for (const tag of event.data.remove) {
+        if (!untagged.has(`${entityKey(event)}|${tag}`))
+          extra.push({ entity, effect: 'untagged', tag })
+      }
+    }
+  }
+  return extra
+}
+
+/** What makes two creations the same thing: a topic's path; a deck's name within its parent. */
+export type NaturalKey =
+  { kind: 'topic'; path: string } | { kind: 'deck'; name: string; parentId: string | null }
+
+/**
+ * Things a run created that its replay didn't: the same thing already exists (made on another
+ * device). Returns the local id with its natural key, so the replay can redirect to the
+ * existing one.
+ */
+export function unmadeCreations(
+  original: readonly KeikoEvent[],
+  replayed: readonly KeikoEvent[],
+): { id: string; key: NaturalKey }[] {
+  const made = new Set(replayed.filter((e) => touchOf(e).kind === 'created').map(entityKey))
+  const unmade: { id: string; key: NaturalKey }[] = []
+  for (const event of original) {
+    if (made.has(entityKey(event))) continue
+    if (event.type === 'TopicCreated') {
+      unmade.push({ id: event.entity.id, key: { kind: 'topic', path: event.data.topic.path } })
+    }
+    if (event.type === 'DeckCreated') {
+      const { name, parentId } = event.data.deck
+      unmade.push({ id: event.entity.id, key: { kind: 'deck', name, parentId } })
+    }
+  }
+  return unmade
 }
 
 /** Entities a command touched, for "is this failure caused by a dropped command?". */
