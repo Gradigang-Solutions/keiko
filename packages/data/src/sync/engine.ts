@@ -153,6 +153,9 @@ void outboxMatchesPending
 const asOutbox = (pending: readonly PendingCommand[]) =>
   pending.map((p) => ({ v: OUTBOX_FORMAT, ...p })) as unknown as JsonValue[]
 
+/** Aborts a rebuild that found commands the rebase didn't plan for (see `startOver`). */
+class LateCommands extends Error {}
+
 const META = 'sync'
 const NO_META: SyncMeta = { v: OUTBOX_FORMAT, epoch: null, base: 0, head: null, lastSyncedAt: null }
 const BACKUP_DAYS = 30
@@ -186,7 +189,13 @@ export function createSyncEngine(options: SyncEngineOptions) {
   /** Why sync can't go on (the server has events this app can't read), until the app updates. */
   let blocked: string | null = null
   /** A rebase waiting for the user: conflicts to resolve, or incoming changes to review. */
-  let waiting: { pulled: PullResult; conflicts: Conflict[]; attempts: number } | null = null
+  let waiting: {
+    pulled: PullResult
+    conflicts: Conflict[]
+    attempts: number
+    /** The pending commands the rebase was planned for. */
+    planned: ReadonlySet<string>
+  } | null = null
   const summaries: IncomingSummary[] = []
   /** Last known epoch, for the bus to stamp events with (informational until the server assigns it). */
   let epoch: string | null = null
@@ -237,14 +246,18 @@ export function createSyncEngine(options: SyncEngineOptions) {
     }
     if (!applyIncoming && !(await options.autoRebase())) {
       phase = 'awaitingReview'
-      waiting = { pulled, conflicts: [], attempts }
+      waiting = { pulled, conflicts: [], attempts, planned: new Set() }
       await summarize(pulled.events, 0)
       return { status: 'awaitingReview', incoming: pulled.events.length, reapplied: 0 }
     }
     return rebase(pulled, attempts)
   }
 
-  async function rebase(pulled: PullResult, attempts: number): Promise<SyncResult> {
+  async function rebase(
+    pulled: PullResult,
+    attempts: number,
+    decided: ReadonlyMap<string, Conflict['decision']> = new Map(),
+  ): Promise<SyncResult> {
     options.lock.lock()
     phase = 'rebasing'
     const meta = await readMeta()
@@ -253,12 +266,27 @@ export function createSyncEngine(options: SyncEngineOptions) {
     const conflicts = epochChanged
       ? epochConflicts(pending)
       : detectConflicts(pending, pulled.events)
-    waiting = { pulled, conflicts, attempts }
-    if (conflicts.length > 0) {
+    // When starting over (see `startOver`), what the user already decided still holds.
+    for (const conflict of conflicts) conflict.decision = decided.get(conflict.id) ?? null
+    waiting = { pulled, conflicts, attempts, planned: new Set(pending.map((p) => p.runId)) }
+    if (conflicts.some((c) => c.decision === null)) {
       phase = 'conflicts'
       return { status: 'conflicts', incoming: pulled.events.length, reapplied: 0 }
     }
     return finish()
+  }
+
+  /**
+   * A command that passed the lock check just before the lock committed after the rebase read
+   * the outbox. Rebase again over everything pending, so its events are replayed on the new
+   * state like the others, never pushed as they were computed on the old one.
+   */
+  async function startOver(): Promise<SyncResult> {
+    const { pulled, conflicts, attempts } = waiting!
+    if (attempts + 1 >= MAX_ATTEMPTS) {
+      throw new SyncError('Changes kept arriving during sync; try again')
+    }
+    return rebase(pulled, attempts + 1, new Map(conflicts.map((c) => [c.id, c.decision])))
   }
 
   /**
@@ -305,15 +333,15 @@ export function createSyncEngine(options: SyncEngineOptions) {
 
   /** Replays pending commands on the remote state per the decisions, then commits and pushes. */
   async function finish(): Promise<SyncResult> {
-    const { pulled, conflicts, attempts } = waiting!
+    const { pulled, conflicts, attempts, planned } = waiting!
     const serverLog = serverLogOf(await store.events())
     const remoteLog = [...(pulled.fromScratch ? [] : serverLog), ...pulled.events]
     const decisions = new Map(conflicts.map((c) => [c.id, c]))
     const scratch = createMemoryStore()
     await scratch.rebuild(() => ({ events: remoteLog, outbox: [], meta: {} }))
     const replayer = options.replayerFor(scratch)
-    // Commands can't run while locked, so the outbox doesn't change during the rebase.
     const pending = await pendingOf()
+    if (pending.some((p) => !planned.has(p.runId))) return startOver()
     const kept: PendingCommand[] = []
     const droppedEntities = new Set<string>()
     const failures: { command: PendingCommand; message: string }[] = []
@@ -373,25 +401,32 @@ export function createSyncEngine(options: SyncEngineOptions) {
     }
 
     const meta = await readMeta()
-    const replayed = new Set(pending.map((p) => p.runId))
-    await store.rebuild((current) => {
-      // A command that committed just before the lock took effect wasn't replayed: it stays
-      // pending on top (as during a push) rather than being lost.
-      const late = readOutbox(current.outbox).filter((p) => !replayed.has(p.runId))
-      return {
-        events: [...remoteLog, ...eventsOf(kept), ...eventsOf(late)],
-        outbox: asOutbox([...kept, ...late]),
-        meta: {
-          ...current.meta,
-          [META]: {
-            ...meta,
-            epoch: pulled.epoch,
-            base: pulled.head,
-            head: pulled.head,
-          } as unknown as JsonValue,
-        },
-      }
-    })
+    // Checked again inside the rebuild, which runs after any transaction already queued.
+    let late = false
+    try {
+      await store.rebuild((current) => {
+        if (readOutbox(current.outbox).some((p) => !planned.has(p.runId))) {
+          late = true
+          throw new LateCommands()
+        }
+        return {
+          events: [...remoteLog, ...eventsOf(kept)],
+          outbox: asOutbox(kept),
+          meta: {
+            ...current.meta,
+            [META]: {
+              ...meta,
+              epoch: pulled.epoch,
+              base: pulled.head,
+              head: pulled.head,
+            } as unknown as JsonValue,
+          },
+        }
+      })
+    } catch (error) {
+      if (!late) throw error
+      return startOver()
+    }
     epoch = pulled.epoch
     options.onRebased?.()
     await summarize(pulled.events, kept.length)
@@ -555,6 +590,8 @@ export function createSyncEngine(options: SyncEngineOptions) {
 
     /** "Push --force": this device's state becomes a new server epoch. */
     async overwriteRemote() {
+      // The server holds history this app can't read: replacing it would lose it.
+      if (blocked) throw new SyncError(blocked)
       const backup = await newBackup()
       await store.backup(backup)
       // One read: the events sent and the runs marked as sent can't disagree.
