@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
-import { createMemorySyncServer } from '@keiko/data'
+import { createMemorySyncServer, type MemorySyncServer } from '@keiko/data'
 import type { Store, TableName } from '@keiko/core'
 import { CommandError } from '../src/index.ts'
 import { createTestApp, type TestApp } from '../src/testing/index.ts'
@@ -11,6 +11,8 @@ type Step =
   | { device: number; kind: 'sync' }
   | { device: number; kind: 'undo' }
   | { device: number; kind: 'command'; id: string; params: unknown }
+  /** A sync, an overwrite and a command started together, as automatic sync and the user can. */
+  | { device: number; kind: 'together'; id: string; params: unknown }
 
 // '' covers params a schema cleans up (an empty title becomes null).
 const text = fc.constantFrom('one', 'two', 'three', '')
@@ -75,17 +77,61 @@ async function contents(store: Store) {
   return result
 }
 
+const LOST = 'The connection dropped before the server replied'
+
+/**
+ * The server as a flaky network shows it: some replies to pushes and overwrites never arrive,
+ * although the server did the work.
+ */
+function losingReplies(server: MemorySyncServer, lose: () => boolean): MemorySyncServer {
+  return {
+    ...server,
+    forUser(userId) {
+      const inner = server.forUser(userId)
+      return {
+        ...inner,
+        async push(request) {
+          const result = await inner.push(request)
+          if (lose()) throw new Error(LOST)
+          return result
+        },
+        async overwrite(events, replaces) {
+          const result = await inner.overwrite(events, replaces)
+          if (lose()) throw new Error(LOST)
+          return result
+        },
+      }
+    },
+  }
+}
+
+/** A refusal (a `CommandError`) or a lost reply is an outcome, not a failure of the test. */
+const tolerate = (error: unknown) => {
+  if (!(error instanceof CommandError) && !(error instanceof Error && error.message === LOST))
+    throw error
+}
+
 /** Syncs, resolving any conflicts with the next decisions from `policy`. */
 async function sync(app: TestApp, policy: () => 'mine' | 'theirs') {
-  let result = (await app.bus.execute('sync.run')) as { status: string }
+  let result = (await app.bus.execute('sync.run').catch((error) => {
+    tolerate(error)
+    return { status: 'failed' }
+  })) as { status: string }
   for (let i = 0; i < 20 && result.status === 'conflicts'; i++) {
     const list = (await app.bus.query('sync.conflict.list')) as {
       id: string
       decision: string | null
+      theirs: { deviceId: string } | null
     }[]
+    // Its own changes coming back (a push whose reply was lost) are never "theirs".
+    expect(list.filter((c) => c.theirs?.deviceId === app.restartOptions.deviceId)).toEqual([])
     const conflict = list.find((c) => c.decision === null)
     if (!conflict) break
-    await app.bus.execute('sync.conflict.resolve', { conflictId: conflict.id, keep: policy() })
+    // Resolving pushes (its reply can be lost), and an overwrite started together may have
+    // already settled the conflicts.
+    await app.bus
+      .execute('sync.conflict.resolve', { conflictId: conflict.id, keep: policy() })
+      .catch(tolerate)
     result =
       (await app.sync.status()).state === 'conflicts'
         ? { status: 'conflicts' }
@@ -104,6 +150,9 @@ describe('sync convergence', () => {
       fc
         .tuple(fc.integer({ min: 0, max: 2 }), commands(ids))
         .map(([device, command]) => ({ device, kind: 'command' as const, ...command })),
+      fc
+        .tuple(fc.integer({ min: 0, max: 2 }), commands(ids))
+        .map(([device, command]) => ({ device, kind: 'together' as const, ...command })),
     )
 
     await fc.assert(
@@ -113,12 +162,17 @@ describe('sync convergence', () => {
           minLength: 1,
           maxLength: 8,
         }),
-        async (steps, decisions) => {
+        fc.array(fc.boolean(), { minLength: 1, maxLength: 10 }),
+        async (steps, decisions, losses) => {
           let next = 0
           const policy = () => decisions[next++ % decisions.length]!
+          let flaky = true
+          let lost = 0
+          const lose = () => flaky && losses[lost++ % losses.length]!
           const shared = createMemorySyncServer()
+          const network = losingReplies(shared, lose)
           const devices = ['mac', 'phone', 'tablet'].map((deviceId) =>
-            createTestApp({ server: shared, deviceId }),
+            createTestApp({ server: network, deviceId }),
           )
           await seed(devices[0]!)
           for (const device of devices) await sync(device, policy)
@@ -127,6 +181,22 @@ describe('sync convergence', () => {
             const device = devices[s.device]!
             if (s.kind === 'sync') {
               await sync(device, policy)
+              continue
+            }
+            if (s.kind === 'together') {
+              await Promise.all([
+                sync(device, policy),
+                device.bus
+                  .execute(
+                    'sync.remote.overwrite',
+                    { confirmation: 'overwrite' },
+                    { confirmed: true },
+                  )
+                  .catch(tolerate),
+                device.bus
+                  .execute(s.id as never, s.params as never, { confirmed: true })
+                  .catch(tolerate),
+              ])
               continue
             }
             if (s.kind === 'undo') {
@@ -143,15 +213,17 @@ describe('sync convergence', () => {
             }
           }
 
+          flaky = false
           for (let round = 0; round < 5; round++) {
             for (const device of devices) await sync(device, policy)
           }
 
           // Nothing is lost silently: every synced change each device made reached the server,
           // or that device dropped it for a reason (the user's choice, a dependency, an undo).
-          const pushed = new Set(
-            (await shared.projection('user-test').events()).map((event) => event.meta.commandRunId),
-          )
+          const log = await shared.projection('user-test').events()
+          // Each change is stored once, however often its push was retried.
+          expect(new Set(log.map((event) => event.id)).size).toBe(log.length)
+          const pushed = new Set(log.map((event) => event.meta.commandRunId))
           for (const device of devices) {
             const accounted = new Set([...pushed, ...device.sync.dropped().map((d) => d.runId)])
             const made = device.runs.filter(

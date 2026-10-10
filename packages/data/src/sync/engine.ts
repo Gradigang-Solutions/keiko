@@ -125,6 +125,8 @@ const syncMeta = z.object({
   base: z.number().int().min(0),
   head: z.number().int().min(0).nullable(),
   lastSyncedAt: z.number().nullable(),
+  /** Why sync stopped: the server has history this app can't read. Kept across restarts. */
+  blocked: z.string().nullable().optional(),
 })
 type SyncMeta = z.infer<typeof syncMeta>
 
@@ -197,6 +199,59 @@ const serverLogOf = <E extends StoredEvent>(events: readonly E[]) =>
 const upcastAll = (events: readonly StoredEvent[]) => events.map(upcastEvent)
 const eventsOf = (pending: readonly PendingCommand[]) => pending.flatMap((p) => p.events)
 
+/**
+ * Pending runs the server already has: a push it accepted whose reply never arrived. Their own
+ * events come back in the pull, so they count as pushed, not as remote changes to rebase onto.
+ */
+function acknowledged(pending: readonly PendingCommand[], pulled: PullResult): Set<string> {
+  const ids = new Set(pulled.events.map((event) => event.id))
+  return new Set(
+    pending
+      .filter((p) => p.events.length > 0 && p.events.every((event) => ids.has(event.id)))
+      .map((p) => p.runId),
+  )
+}
+
+/** Pulled events other devices made (without this device's own, see `acknowledged`). */
+function remoteOnly(pending: readonly PendingCommand[], pulled: PullResult): StoredEvent[] {
+  const acked = acknowledged(pending, pulled)
+  const own = new Set(
+    pending.filter((p) => acked.has(p.runId)).flatMap((p) => p.events.map((e) => e.id)),
+  )
+  return pulled.events.filter((event) => !own.has(event.id))
+}
+
+/**
+ * What undoing would leave behind, replayed on the new state: things another device put in a
+ * deck or document this undo deletes. Undo events are replayed as they were, so this is the
+ * only way they can do more than they did.
+ */
+async function orphansOf(events: readonly KeikoEvent[], rebased: Store): Promise<string | null> {
+  for (const event of events) {
+    if (event.type === 'DeckDeleted') {
+      const cards = (await rebased.where('cards', 'deckId', event.entity.id)).filter(
+        (c) => !c.deleted,
+      )
+      const decks = (await rebased.where('decks', 'parentId', event.entity.id)).filter(
+        (d) => !d.deleted,
+      )
+      if (cards.length > 0)
+        return `Undoing it would leave ${cards.length} card(s) in a deleted deck`
+      if (decks.length > 0)
+        return `Undoing it would leave ${decks.length} deck(s) in a deleted deck`
+    }
+    if (event.type === 'MaterialRemoved') {
+      const highlights = (await rebased.where('highlights', 'materialId', event.entity.id)).filter(
+        (h) => !h.deleted,
+      )
+      if (highlights.length > 0) {
+        return `Undoing it would leave ${highlights.length} highlight(s) on a removed document`
+      }
+    }
+  }
+  return null
+}
+
 /** The id of a live topic (by path) or deck (by name within its parent) in `rebased`. */
 async function findByNaturalKey(
   rebased: DeviceStore,
@@ -220,7 +275,10 @@ async function findByNaturalKey(
 export function createSyncEngine(options: SyncEngineOptions) {
   const { store, server } = options
   let phase: SyncPhase = 'idle'
-  /** Why sync can't go on (the server has events this app can't read), until the app updates. */
+  /**
+   * Why sync can't go on (the server has events this app can't read), until the app updates.
+   * Saved in the sync meta, so a restart doesn't forget it (and allow overwriting that history).
+   */
   let blocked: string | null = null
   /** A rebase waiting for the user: conflicts to resolve, or incoming changes to review. */
   let waiting: {
@@ -248,6 +306,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
       stored === undefined ? { success: true as const, data: NO_META } : syncMeta.safeParse(stored)
     if (!parsed.success) throw unreadable('sync state')
     epoch = parsed.data.epoch
+    blocked = parsed.data.blocked ?? null
     return parsed.data
   }
 
@@ -275,22 +334,39 @@ export function createSyncEngine(options: SyncEngineOptions) {
     const meta = await readMeta()
     const pulled = await server.pull(meta.base, meta.epoch)
     if (pulled.events.some((event) => !isReadableEvent(event))) {
-      blocked =
+      const reason =
         'The server has changes from a newer version of Keiko. Update Keiko to keep syncing.'
-      throw new SyncError(blocked)
+      await updateMeta({ blocked: reason })
+      throw new SyncError(reason)
     }
-    await updateMeta({ head: pulled.head })
+    await updateMeta({ head: pulled.head, blocked: null })
     for (const event of pulled.events) options.clock.receive(event.meta.hlc)
     const epochChanged = meta.epoch !== null && pulled.fromScratch
-    if (pulled.events.length === 0 && !epochChanged && refused.size === 0) {
-      if (meta.epoch === null) await updateMeta({ epoch: pulled.epoch })
+    const pending = await pendingOf()
+    const incoming = remoteOnly(pending, pulled)
+    if (incoming.length === 0 && !epochChanged && refused.size === 0) {
+      const acked = acknowledged(pending, pulled)
+      if (acked.size > 0) {
+        // Only this device's own push came back: it was accepted, so it's done.
+        await store.acceptPushed(upcastAll(pulled.events), {
+          runIds: [...acked],
+          meta: {
+            [META]: {
+              ...(await readMeta()),
+              epoch: pulled.epoch,
+              base: pulled.head,
+            } as unknown as JsonValue,
+          },
+        })
+        epoch = pulled.epoch
+      } else if (meta.epoch === null) await updateMeta({ epoch: pulled.epoch })
       return push(0, 0, attempts)
     }
     if (!applyIncoming && !(await options.autoRebase())) {
       phase = 'awaitingReview'
       waiting = { pulled, conflicts: [], attempts, planned: new Set() }
-      await summarize(upcastAll(pulled.events), 0)
-      return { status: 'awaitingReview', incoming: pulled.events.length, reapplied: 0 }
+      await summarize(upcastAll(incoming), 0)
+      return { status: 'awaitingReview', incoming: incoming.length, reapplied: 0 }
     }
     return rebase(pulled, attempts)
   }
@@ -303,19 +379,22 @@ export function createSyncEngine(options: SyncEngineOptions) {
     options.lock.lock()
     phase = 'rebasing'
     const meta = await readMeta()
-    const pending = await pendingOf()
+    const all = await pendingOf()
+    const acked = acknowledged(all, pulled)
+    const pending = all.filter((p) => !acked.has(p.runId))
+    const incoming = remoteOnly(all, pulled)
     const cancelled = cancelledPairs(pending)
     const live = pending.filter((p) => !cancelled.has(p.runId))
     const epochChanged = meta.epoch !== null && pulled.fromScratch
     const conflicts = epochChanged
       ? epochConflicts(live)
-      : detectConflicts(live, upcastAll(pulled.events))
+      : detectConflicts(live, upcastAll(incoming))
     // When starting over (see `startOver`), what the user already decided still holds.
     for (const conflict of conflicts) conflict.decision = decided.get(conflict.id) ?? null
-    waiting = { pulled, conflicts, attempts, planned: new Set(pending.map((p) => p.runId)) }
+    waiting = { pulled, conflicts, attempts, planned: new Set(all.map((p) => p.runId)) }
     if (conflicts.some((c) => c.decision === null)) {
       phase = 'conflicts'
-      return { status: 'conflicts', incoming: pulled.events.length, reapplied: 0 }
+      return { status: 'conflicts', incoming: incoming.length, reapplied: 0 }
     }
     return finish()
   }
@@ -384,8 +463,12 @@ export function createSyncEngine(options: SyncEngineOptions) {
     const scratch = createMemoryStore()
     await scratch.rebuild(() => ({ events: remoteLog, outbox: [], meta: {} }))
     const replayer = options.replayerFor(scratch)
-    const pending = await pendingOf()
-    if (pending.some((p) => !planned.has(p.runId))) return startOver()
+    const all = await pendingOf()
+    if (all.some((p) => !planned.has(p.runId))) return startOver()
+    // Runs the server already has are in the remote log: neither replayed nor kept pending.
+    const acked = acknowledged(all, pulled)
+    const pending = all.filter((p) => !acked.has(p.runId))
+    const incoming = remoteOnly(all, pulled)
     const kept: PendingCommand[] = []
     const droppedEntities = new Set<string>()
     const dropped = new Map<string, (typeof droppedRuns)[number]['reason']>()
@@ -437,7 +520,11 @@ export function createSyncEngine(options: SyncEngineOptions) {
         })
       }
       const outcome = await replayer.replay(command)
-      if (outcome.ok) {
+      const orphans =
+        outcome.ok && command.undoOf !== undefined ? await orphansOf(outcome.events, scratch) : null
+      if (orphans) {
+        failures.push({ command, message: orphans })
+      } else if (outcome.ok) {
         // Replayed on the new state, it may delete or untag more than the user did.
         const tagsMove = command.commandId === 'topic.rename' || command.commandId === 'topic.merge'
         const extra =
@@ -491,7 +578,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
         })
       }
       phase = 'conflicts'
-      return { status: 'conflicts', incoming: pulled.events.length, reapplied: 0 }
+      return { status: 'conflicts', incoming: incoming.length, reapplied: 0 }
     }
 
     const meta = await readMeta()
@@ -528,10 +615,10 @@ export function createSyncEngine(options: SyncEngineOptions) {
     for (const [runId, reason] of dropped) droppedRuns.push({ runId, reason })
     for (const runId of dropped.keys()) refused.delete(runId)
     options.onRebased?.()
-    await summarize(upcastAll(pulled.events), kept.length)
+    await summarize(upcastAll(incoming), kept.length)
     waiting = null
     options.lock.unlock()
-    return push(pulled.events.length, kept.length, attempts)
+    return push(incoming.length, kept.length, attempts)
   }
 
   async function push(incoming: number, reapplied: number, attempts: number): Promise<SyncResult> {
@@ -588,6 +675,17 @@ export function createSyncEngine(options: SyncEngineOptions) {
   }
 
   /**
+   * One sync operation at a time: an automatic sync, "Sync now", discard and overwrite queue up
+   * instead of interleaving (two pushes of the same events, a discard mid-rebase).
+   */
+  let running: Promise<unknown> = Promise.resolve()
+  function exclusive<T>(operation: () => Promise<T>): Promise<T> {
+    const next = running.then(operation)
+    running = next.catch(() => undefined)
+    return next
+  }
+
+  /**
    * Runs a step that may rebase. On any failure the sync lock is released and sync goes back to
    * idle, so a failed rebase can't leave the device unable to change anything.
    */
@@ -616,120 +714,140 @@ export function createSyncEngine(options: SyncEngineOptions) {
     return { id: options.ids.next(), at }
   }
 
+  async function discardLocal() {
+    const backup = await newBackup()
+    const meta = await readMeta()
+    const pulled = waiting?.pulled
+    let discarded = 0
+    // One step: the backup holds exactly what's discarded, even if a command just committed.
+    await store.rebuild(
+      (current: DeviceContents) => {
+        discarded = current.outbox.length
+        const serverLog = serverLogOf(current.events)
+        const events = pulled
+          ? [...(pulled.fromScratch ? [] : serverLog), ...pulled.events]
+          : serverLog
+        const sync = pulled ? { ...meta, epoch: pulled.epoch, base: pulled.head } : meta
+        return {
+          events,
+          outbox: [],
+          meta: { ...current.meta, [META]: sync as unknown as JsonValue },
+        }
+      },
+      { backup },
+    )
+    if (pulled) epoch = pulled.epoch
+    waiting = null
+    options.onRebased?.()
+    if (phase === 'conflicts' || phase === 'rebasing') options.lock.unlock()
+    phase = 'idle'
+    return { discarded, backupId: backup.id }
+  }
+
+  async function overwriteRemote() {
+    const meta = await readMeta()
+    // The server holds history this app can't read: replacing it would lose it.
+    if (blocked) throw new SyncError(blocked)
+    const backup = await newBackup()
+    await store.backup(backup)
+    // One read: the events sent and the runs marked as sent can't disagree.
+    const contents = await store.contents()
+    const sent = new Set(readOutbox(contents.outbox).map((p) => p.runId))
+    const local = contents.events.map((event) => ({ ...event, seq: null }))
+    // Only the history this device has seen: anything pushed since makes the server refuse.
+    const result = await server.overwrite(local, {
+      epoch: meta.epoch,
+      head: meta.head ?? meta.base,
+    })
+    if (!result.ok) {
+      throw new SyncError('Another device synced since this one last did. Sync, then decide again.')
+    }
+    // Commands committed while the server was busy weren't sent: they stay pending.
+    await store.rebuild((current) => {
+      const remaining = readOutbox(current.outbox).filter((p) => !sent.has(p.runId))
+      return {
+        events: [...result.events, ...eventsOf(remaining)],
+        outbox: asOutbox(remaining),
+        meta: {
+          ...current.meta,
+          [META]: {
+            v: OUTBOX_FORMAT,
+            epoch: result.epoch,
+            base: result.head,
+            head: result.head,
+            lastSyncedAt: options.now(),
+          },
+        },
+      }
+    })
+    epoch = result.epoch
+    options.onRebased?.()
+    if (phase === 'conflicts' || phase === 'rebasing') options.lock.unlock()
+    waiting = null
+    phase = 'idle'
+    return { epochId: result.epoch, backupId: backup.id }
+  }
+
   return {
-    async run(): Promise<SyncResult> {
-      if (phase === 'conflicts' && waiting) {
-        return { status: 'conflicts', incoming: waiting.pulled.events.length, reapplied: 0 }
-      }
-      if (phase === 'awaitingReview' && waiting) {
-        return { status: 'awaitingReview', incoming: waiting.pulled.events.length, reapplied: 0 }
-      }
-      if (phase !== 'idle') throw new SyncError('A sync is already running')
-      if (await options.isReviewing())
-        throw new SyncError('Sync waits for the review session to end')
-      if (blocked) throw new SyncError(blocked)
-      return guarded(() => cycle(false, 0))
+    run(): Promise<SyncResult> {
+      return exclusive(async () => {
+        if ((phase === 'conflicts' || phase === 'awaitingReview') && waiting) {
+          const incoming = remoteOnly(await pendingOf(), waiting.pulled).length
+          return { status: phase, incoming, reapplied: 0 }
+        }
+        if (await options.isReviewing())
+          throw new SyncError('Sync waits for the review session to end')
+        // A blocked sync tries again: the app may have been updated since.
+        return guarded(() => cycle(false, 0))
+      })
     },
 
     /** "Apply and reapply mine" on incoming changes held for review. */
-    async applyIncoming() {
-      const { pulled, attempts } = requireWaiting('awaitingReview')
-      const result = await guarded(() => rebase(pulled, attempts))
-      return {
-        incoming: result.incoming,
-        reapplied: result.reapplied,
-        conflicts: result.status === 'conflicts' ? (waiting?.conflicts.length ?? 0) : 0,
-      }
+    applyIncoming() {
+      return exclusive(async () => {
+        const { pulled, attempts } = requireWaiting('awaitingReview')
+        const result = await guarded(() => rebase(pulled, attempts))
+        return {
+          incoming: result.incoming,
+          reapplied: result.reapplied,
+          conflicts: result.status === 'conflicts' ? (waiting?.conflicts.length ?? 0) : 0,
+        }
+      })
     },
 
-    async resolve(conflictId: string, keep: 'mine' | 'theirs') {
-      const { conflicts } = requireWaiting('conflicts')
-      const conflict = conflicts.find((c) => c.id === conflictId)
-      if (!conflict) throw new SyncError(`No conflict ${conflictId}`)
-      conflict.decision = keep
-      const alsoDropped = keep === 'theirs' ? conflict.alsoDrops : []
-      if (conflicts.every((c) => c.decision !== null)) await guarded(finish)
-      return { alsoDropped }
+    resolve(conflictId: string, keep: 'mine' | 'theirs') {
+      return exclusive(async () => {
+        const { conflicts } = requireWaiting('conflicts')
+        const conflict = conflicts.find((c) => c.id === conflictId)
+        if (!conflict) throw new SyncError(`No conflict ${conflictId}`)
+        conflict.decision = keep
+        const alsoDropped = keep === 'theirs' ? conflict.alsoDrops : []
+        if (conflicts.every((c) => c.decision !== null)) await guarded(finish)
+        return { alsoDropped }
+      })
     },
 
-    async resolveAll(keep: 'mine' | 'theirs') {
-      const { conflicts } = requireWaiting('conflicts')
-      for (const conflict of conflicts) conflict.decision ??= keep
-      await guarded(finish)
+    resolveAll(keep: 'mine' | 'theirs') {
+      return exclusive(async () => {
+        const { conflicts } = requireWaiting('conflicts')
+        for (const conflict of conflicts) conflict.decision ??= keep
+        await guarded(finish)
+      })
     },
 
     /** "Reset --hard origin": drops every pending change; local state becomes the server's. */
-    async discardLocal() {
-      const backup = await newBackup()
-      const meta = await readMeta()
-      const pulled = waiting?.pulled
-      let discarded = 0
-      // One step: the backup holds exactly what's discarded, even if a command just committed.
-      await store.rebuild(
-        (current: DeviceContents) => {
-          discarded = current.outbox.length
-          const serverLog = serverLogOf(current.events)
-          const events = pulled
-            ? [...(pulled.fromScratch ? [] : serverLog), ...pulled.events]
-            : serverLog
-          const sync = pulled ? { ...meta, epoch: pulled.epoch, base: pulled.head } : meta
-          return {
-            events,
-            outbox: [],
-            meta: { ...current.meta, [META]: sync as unknown as JsonValue },
-          }
-        },
-        { backup },
-      )
-      if (pulled) epoch = pulled.epoch
-      waiting = null
-      options.onRebased?.()
-      if (phase === 'conflicts' || phase === 'rebasing') options.lock.unlock()
-      phase = 'idle'
-      return { discarded, backupId: backup.id }
+    discardLocal() {
+      return exclusive(discardLocal)
     },
 
     /** "Push --force": this device's state becomes a new server epoch. */
-    async overwriteRemote() {
-      // The server holds history this app can't read: replacing it would lose it.
-      if (blocked) throw new SyncError(blocked)
-      const backup = await newBackup()
-      await store.backup(backup)
-      // One read: the events sent and the runs marked as sent can't disagree.
-      const contents = await store.contents()
-      const sent = new Set(readOutbox(contents.outbox).map((p) => p.runId))
-      const local = contents.events.map((event) => ({ ...event, seq: null }))
-      const result = await server.overwrite(local)
-      // Commands committed while the server was busy weren't sent: they stay pending.
-      await store.rebuild((current) => {
-        const remaining = readOutbox(current.outbox).filter((p) => !sent.has(p.runId))
-        return {
-          events: [...result.events, ...eventsOf(remaining)],
-          outbox: asOutbox(remaining),
-          meta: {
-            ...current.meta,
-            [META]: {
-              v: OUTBOX_FORMAT,
-              epoch: result.epoch,
-              base: result.head,
-              head: result.head,
-              lastSyncedAt: options.now(),
-            },
-          },
-        }
-      })
-      epoch = result.epoch
-      options.onRebased?.()
-      if (phase === 'conflicts' || phase === 'rebasing') options.lock.unlock()
-      waiting = null
-      phase = 'idle'
-      return { epochId: result.epoch, backupId: backup.id }
+    overwriteRemote() {
+      return exclusive(overwriteRemote)
     },
-
     async status(): Promise<SyncStatus> {
       try {
-        if (blocked) throw new SyncError(blocked)
         const meta = await readMeta()
+        if (blocked) throw new SyncError(blocked)
         return {
           state: phase,
           epoch: meta.epoch,

@@ -50,17 +50,30 @@ export type PushResult =
 /** The server, as one user's device sees it. */
 export interface SyncServer {
   pull(after: number, epoch: string | null): Promise<PullResult>
-  /** Fast-forward only: accepted when `basedOn` is still the head of `epoch`. */
+  /**
+   * Fast-forward only: accepted when `basedOn` is still the head of `epoch`. An event id the
+   * server already has is refused. When a reply is lost, the device's next pull brings its own
+   * events back, and the engine counts them as pushed.
+   */
   push(request: {
     epoch: string | null
     basedOn: number
     events: readonly KeikoEvent[]
   }): Promise<PushResult>
-  /** Force push: starts a new epoch whose history is `events`. */
+  /**
+   * Force push: starts a new epoch whose history is `events`. Refused unless `replaces` is still
+   * the server's epoch and head, so nothing pushed since this device last pulled is lost unseen.
+   */
   overwrite(
     events: readonly StoredEvent[],
-  ): Promise<{ epoch: string; head: number; events: StoredEvent[] }>
+    replaces: { epoch: string | null; head: number },
+  ): Promise<OverwriteResult>
 }
+
+export type OverwriteResult =
+  | { ok: true; epoch: string; head: number; events: StoredEvent[] }
+  /** The server moved on (`epoch` and `head` are its current ones). */
+  | { ok: false; epoch: string; head: number }
 
 export type ConflictKind =
   /** Both sides set the same field to different values. */

@@ -19,6 +19,8 @@ async function twoDevices() {
 
 const deckName = async (app: TestApp, deckId: string) =>
   (await app.bus.query('deck.get', { deckId })).name
+const overwrite = (app: TestApp) =>
+  app.bus.execute('sync.remote.overwrite', { confirmation: 'overwrite' }, { confirmed: true })
 const conflicts = (app: TestApp) =>
   app.bus.query('sync.conflict.list') as Promise<Record<string, unknown>[]>
 
@@ -691,5 +693,61 @@ describe('sync', () => {
     await phone.bus.execute('review.start', { scope: { kind: 'all' } })
 
     await expect(phone.bus.execute('sync.run')).rejects.toMatchObject({ code: 'unavailable' })
+  })
+
+  test('overwriting never replaces history this device hasn’t seen, even after a restart', async () => {
+    const { mac, phone, server, ids } = await twoDevices()
+    await mac.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flagged: true })
+    await mac.bus.execute('sync.run')
+
+    await expect(overwrite(phone)).rejects.toMatchObject({
+      message: expect.stringContaining('Another device synced'),
+    })
+    expect(await server.projection('user-test').get('cards', ids.cards.krebs)).toMatchObject({
+      flagged: true,
+    })
+
+    const [event] = await mac.store.events()
+    server.appendUnchecked('user-test', [{ ...event!, id: 'from-the-future', version: 99 }])
+    await expect(phone.bus.execute('sync.run')).rejects.toThrow('Update Keiko')
+    const restarted = await restart(phone)
+    expect(await restarted.bus.query('sync.status.get')).toMatchObject({ state: 'blocked' })
+    await expect(overwrite(restarted)).rejects.toThrow('Update Keiko')
+  })
+
+  test('undoing a pushed deck.create after a card was added to it elsewhere is a conflict', async () => {
+    const { mac, phone } = await twoDevices()
+    const { deckId } = await phone.bus.execute('deck.create', { name: 'Physics', color: 'blue' })
+    await phone.bus.execute('sync.run')
+    await mac.bus.execute('sync.run')
+    await mac.bus.execute('card.create', {
+      deckId,
+      type: 'basic',
+      front: 'F = ?',
+      back: 'ma',
+      tags: [],
+    })
+    await mac.bus.execute('sync.run')
+
+    await phone.bus.execute('app.undo')
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'conflicts' })
+    expect(await conflicts(phone)).toMatchObject([
+      { commandId: 'app.undo', kind: 'invalid', reason: expect.stringContaining('deleted deck') },
+    ])
+    await phone.bus.execute('sync.conflict.resolveAll', { keep: 'theirs' })
+    expect(await phone.bus.query('card.count', { query: 'deck:Physics' })).toBe(1)
+  })
+
+  test('a device whose clock is days ahead can’t push; the change waits as a conflict', async () => {
+    const start = Date.UTC(2026, 0, 5, 9)
+    const server = createMemorySyncServer({ now: () => start })
+    const phone = createTestApp({ server, deviceId: 'phone', start: start + 3 * DAY })
+    await phone.bus.execute('settings.appearance.theme.set', { value: 'dark' })
+
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'conflicts' })
+    expect(await conflicts(phone)).toMatchObject([
+      { kind: 'invalid', reason: expect.stringContaining('device clock') },
+    ])
+    expect(server.head('user-test')).toBe(0)
   })
 })

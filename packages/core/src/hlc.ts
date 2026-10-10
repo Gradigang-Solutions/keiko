@@ -36,9 +36,9 @@ export function hlcReceive(
   physicalMs: number,
   maxDriftMs = 24 * 60 * 60 * 1000,
 ): Hlc {
-  if (remote.ms - physicalMs > maxDriftMs) {
-    throw new HlcError(`Remote clock is ${remote.ms - physicalMs} ms ahead of this device`)
-  }
+  // A remote clock too far ahead isn't followed: local timestamps would run ahead with it.
+  // Servers refuse such events, so this only happens when this device's clock is far behind.
+  if (remote.ms - physicalMs > maxDriftMs) return hlcTick(last, physicalMs)
   const ms = Math.max(last.ms, remote.ms, physicalMs)
   if (ms === last.ms && ms === remote.ms) {
     return bump(ms, Math.max(last.counter, remote.counter) + 1, last.node)
@@ -48,8 +48,9 @@ export function hlcReceive(
   return { ms, counter: 0, node: last.node }
 }
 
+/** Past the counter's range, the timestamp moves to the next millisecond: still later, still unique. */
 function bump(ms: number, counter: number, node: string): Hlc {
-  if (counter > MAX_COUNTER) throw new HlcError('HLC counter overflow')
+  if (counter > MAX_COUNTER) return { ms: ms + 1, counter: 0, node }
   return { ms, counter, node }
 }
 
@@ -63,7 +64,12 @@ export function parseHlc(value: string): Hlc {
   const ms = Number(value.slice(0, first))
   const counter = Number(value.slice(first + 1, second))
   const node = value.slice(second + 1)
-  if (first !== MS_DIGITS || second !== MS_DIGITS + COUNTER_DIGITS + 1 || !node) {
+  if (
+    first !== MS_DIGITS ||
+    second !== MS_DIGITS + COUNTER_DIGITS + 1 ||
+    !node ||
+    !/^\d+$/.test(value.slice(0, second).replace(':', ''))
+  ) {
     throw new HlcError(`Invalid HLC timestamp: ${value}`)
   }
   return { ms, counter, node }
