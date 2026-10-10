@@ -1,0 +1,77 @@
+# 10 · Create modals
+
+One modal per "New …" button: **New card**, **New topic**, **New deck**. They share a layout so they feel like one family.
+
+Mockups — desktop: [New card](../design/mockups/10-create/desktop/10a-new-card.html) · [New topic](../design/mockups/10-create/desktop/10b-new-topic.html) · [New deck](../design/mockups/10-create/desktop/10c-new-deck.html). Mobile: [New card](../design/mockups/10-create/mobile/M13-new-card.html) · [New topic](../design/mockups/10-create/mobile/M14-new-topic.html) · [New deck](../design/mockups/10-create/mobile/M15-new-deck.html).
+
+---
+
+## 1. Shared layout
+
+| Region | Behaviour |
+|---|---|
+| Backdrop | The screen it was opened from, dimmed and lightly blurred. |
+| Dialog | Centred horizontally, 56 px from the top; width 720 / 600 / 560 px; 16 px radius; strong shadow. Height comes from its fields only — **dropdowns and comboboxes float above it** and never resize it. |
+| Header | Title + one-line description · `Esc` hint · close. |
+| Body | Fields stacked with 18 px gaps; labels in small caps. |
+| Footer | Left: a helpful note. Right: Cancel (ghost) + primary action. |
+
+## 2. New card (10a)
+
+Opens from **every** screen (top bar on most, `⌘N`).
+
+| Field | Behaviour |
+|---|---|
+| Deck | First field. Prefilled with the last-used deck ("last used"). |
+| Card type | Basic · Basic + reverse · Cloze. |
+| Front | Markdown field (Write). |
+| Back | Markdown field (Split: source + serif preview). |
+| Topics | Chip input. Typing filters existing topics in a floating list; pressing Enter on text that isn't a topic **creates it on save** (no "Create topic…" option in the list). |
+| Footer | "Markdown · KaTeX · HTML" · Keep open after adding · Cancel · **Add card ⌘↵**. |
+
+## 3. New topic (10b)
+
+| Field | Behaviour |
+|---|---|
+| Parent | Dropdown of existing topics (mono). |
+| Name | Mono; joined with `::`. Live preview of the full tag chip and "0 cards use it yet". |
+| Title | Display title (serif) shown on the topic page. |
+| Summary | Optional Markdown field. |
+| Material | Optional: drop zone (PDFs, images, notes) + "Paste a link…" + Add link. "Shared by every deck using this tag". |
+| Footer | "Topics can also be created by tagging a card" · Cancel · **Create topic**. |
+
+## 4. New deck (10c)
+
+| Field | Behaviour |
+|---|---|
+| Name | Text input with a **colour dropdown at the end of the row** (closed: soft swatch with a darker dot + chevron). Opens a small grid of 9 deck colours; defaults to the parent deck's colour. |
+| Inside | Optional parent deck. |
+| Start with | Empty deck · Import (.apkg, CSV, Markdown) · Build with AI (opens Ask AI with the deck as context). |
+| Study settings | Inherited from the parent: preset, new cards/day, desired retention. |
+| Footer | "Settings can be changed later" · Cancel · **Create deck**. |
+
+## 5. Mobile
+
+- **New card (M13):** full screen; Cancel / New card / Add; Deck row; card type; Front (Write) and Back (Preview) with Write/Preview toggles; Topics chips.
+- **New topic (M14) / New deck (M15):** bottom sheets over their screens with Create in the sheet header; same fields, stacked; deck colour button at the end of the name row.
+
+## 6. Actions
+
+| Action | Candidate command |
+|---|---|
+| Create card | `card.create` |
+| Create topic | `topic.create` |
+| Create deck | `deck.create` |
+| Set deck colour | `deck.color.set` |
+| Start deck from import / AI | `import.run`, `ai.deck.draft` |
+
+## 7. Open questions
+
+1. Cloze editing affordance (how `{{c1::…}}` is inserted and previewed).
+2. Duplicate-card detection on add.
+3. Visual "new topic" mark on chips created by typing.
+
+## 8. Decisions log
+
+- Topic suggestions are a floating combobox; no "Create topic" option.
+- Deck colour: subtle dropdown at the end of the name row, no initials.

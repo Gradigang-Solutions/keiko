@@ -1,0 +1,126 @@
+# 04 · Topic page
+
+The "course" view of a single tag — here `biology::krebs-cycle`. It gathers the topic's reference material, its place in the topic tree, the cards that use it, the decks it appears in, and how well it's known. It's primarily a **reading** page.
+
+Mockups — desktop: [Topic page](../design/mockups/04-topic/desktop/04-topic.html) · [Document viewer](../design/mockups/04-topic/desktop/04b-document-viewer.html). Mobile: [Topic page](../design/mockups/04-topic/mobile/M05-topic.html) · [Document reader](../design/mockups/04-topic/mobile/M05b-document-reader.html).
+
+---
+
+## 1. Layout
+
+| Region | Size | Behaviour |
+|---|---|---|
+| App shell | Sidebar 232 px + top bar 52 px | Standard. |
+| Topic tree pane | 264 px, full height, `#F7F7F4`, hairline right border | Structural navigation, not a card. Toggleable from the top bar. |
+| Content | Max 1240 px, 28 px padding | Header, stats strip, then main column + right rail. |
+| Main column | Grows 2×, min 560 px | Summary, Documents, Links, Images, Cards. |
+| Right rail | Grows 1×, min 300 px | Weak spots, In decks, Reviews. |
+
+When the tree is hidden, the content takes the full width; the reading column stays readable because it's capped.
+
+---
+
+## 2. Top bar
+
+| Element | Behaviour |
+|---|---|
+| Tree toggle | Panel icon, no background, left of the breadcrumb, separated by a hairline. Shows/hides the tree pane. |
+| Breadcrumb | Topics / biology / krebs-cycle. Each level is a link. |
+| Global search | `⌘K`. |
+| New topic | 112 px → 10b. |
+
+No topic-level actions in the top bar; each section carries its own.
+
+## 3. Topic tree pane
+
+| Element | Behaviour |
+|---|---|
+| Filter | "Filter topics…" + `/`. |
+| Tree | Whole library. Ancestors of the current topic expanded; current topic highlighted as a white pill; its children expanded. Other roots collapsed. |
+| Row | Chevron (if children), mono name, 📄 if it has material, mastery % coloured by threshold. Guide lines show depth. |
+
+## 4. Header
+
+| Element | Content |
+|---|---|
+| Tag chip | `biology::krebs-cycle` + "3 subtopics · updated 3 days ago" |
+| Title | "Citric acid cycle" (Newsreader 42 px) |
+| Lead | One-paragraph description (Newsreader 18 px). |
+
+No study button: topics aren't study queues.
+
+## 5. Stats strip
+
+One card, five cells: **Mastery** 48% (−6 this week) with a stacked bar Mature/Young/Learning/New · **Retention** 79% (goal 90%) · **Cards** 38 (in 2 decks) · **Due today** 9 (~4 min, informational) · **Time studied** 2h 10m.
+
+## 6. Main column
+
+| Section | Content | Actions |
+|---|---|---|
+| Summary | Note card, "AI draft, edited by you", Newsreader 17 px, max 640 px line length. | Edit |
+| Documents | PDF card with page thumbnail, "29 pages · 12 highlights", "Last read p. 634". Dashed drop zone: "Drop PDFs, slides or notes · Shared by every card using this tag". | Upload |
+| Links | 4 rows: icon, title, host, meta (video length, article…), external icon. | Add link |
+| Images | Figure with caption (placeholder). | — |
+| Cards | Mini table: Front (serif), Status, Due, Lapses (amber ≥ 3). First 5 of 38. | Open in Browse |
+
+## 7. Right rail
+
+| Section | Content |
+|---|---|
+| Weak spots | AI/stats insight in serif ("6 of your 9 lapses this week are yield questions…"), top 3 lapsing items with counts, "✦ Ask AI why ⌘J". Hidden when AI is off (falls back to the lapse list). |
+| In decks | Decks containing cards with this tag, with card counts. Opens Decks. |
+| Reviews | 30-day bar chart of reviews on this topic; last week in accent. |
+
+## 8. Document viewer (04b)
+
+Replaces the content area; tree pane stays.
+
+| Element | Behaviour |
+|---|---|
+| Toolbar | ← Topic · PDF icon + title · page `16 / 29` · zoom − 100% + · search in document · open original. |
+| Page | Rendered PDF page on a grey reading surface, centred, max 600 px. |
+| Highlights | Yellow highlights on the page. |
+| Selection menu | On text selection: **Highlight**, **Make card** (opens New card prefilled, tagged with the topic), **✦ Explain**. |
+| Highlights panel | 300 px right: list of highlights with page, note, and "card made" marker; footer "✦ Draft cards from highlights" (proposal). |
+| Breadcrumb | Topics / biology / krebs-cycle / Lehninger — Ch. 16. |
+
+## 9. Shortcuts
+
+`/` tree filter · `⌘\` toggle side panel (tree) · `⌘K` · `⌘P` · in the viewer: `←/→` pages, `⌘F` search in document.
+
+## 10. Mobile
+
+- Back to parent topic; tree icon opens the tree as a sheet.
+- Header, horizontally scrolling stats chips, **Subtopics** list (tree as drill-down), Summary excerpt + "Read full note", **Material** list, "38 cards → Open in Browse".
+- Reader (M05b): full-screen page in serif, floating dark selection menu (Highlight / Make card / Explain), bottom bar with page, highlight count and ✦.
+
+## 11. Actions
+
+| Action | Candidate command |
+|---|---|
+| Toggle tree | `ui.sidePanel.toggle` |
+| Edit summary | `topic.summary.update` |
+| Upload document / add link / add image | `topic.material.add` |
+| Remove / rename material | `topic.material.remove`, `topic.material.rename` |
+| Open document | `nav.material.open` |
+| Highlight text | `doc.highlight.create` |
+| Make card from selection | `card.create` (prefilled) |
+| Explain selection | `ai.selection.explain` |
+| Draft cards from highlights | `ai.card.draftFromHighlights` |
+| Ask AI about weak spots | `ai.topic.analyze` |
+| Create subtopic | `topic.create` (with parent) |
+| Rename / merge / delete topic | `topic.rename`, `topic.merge`, `topic.delete` |
+| Open cards in Browse | `nav.browse.open` (filter `tag:`) |
+
+## 12. Open questions
+
+1. Where do rename / merge / delete live now that the top-bar ⋯ is gone (right-click on the tree, on the tag chip)?
+2. "Due today" in the stats strip: keep as information, or replace with last reviewed?
+3. Note editor: same Markdown field as cards, or a richer block editor?
+
+## 13. Decisions log
+
+- "Study this topic" and the tag practice popover removed.
+- Top-bar Add material and ⋯ removed; sections have their own actions.
+- Tree is a structural pane (not a card) with a top-bar toggle.
+- New topic moved out of the tree into the top bar.

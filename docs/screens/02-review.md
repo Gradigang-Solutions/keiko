@@ -1,0 +1,198 @@
+# 02 · Review
+
+The study session. It is a full-screen **focus mode**: no app sidebar, no top-bar search, nothing that competes with the card. Everything a learner needs mid-session (explanation, reference material, grading) is reachable without leaving it.
+
+Mockups — desktop: [Question](../design/mockups/02-review/desktop/02a-question.html) · [Answer + Explain](../design/mockups/02-review/desktop/02b-answer-explain.html) · [Session complete](../design/mockups/02-review/desktop/02e-session-complete.html) · [Nothing due](../design/mockups/02-review/desktop/02f-nothing-due.html). Mobile: [Question](../design/mockups/02-review/mobile/M02a-question.html) · [Answer](../design/mockups/02-review/mobile/M02b-answer.html) · [Explain sheet](../design/mockups/02-review/mobile/M02c-explain-sheet.html) · [Material sheet](../design/mockups/02-review/mobile/M02d-material-sheet.html) · [Session complete](../design/mockups/02-review/mobile/M02e-session-complete.html) · [Nothing due](../design/mockups/02-review/mobile/M02f-nothing-due.html).
+
+---
+
+## 1. Layout
+
+### 1.1 Shell
+
+| Region | Size | Behaviour |
+|---|---|---|
+| Session bar | 56 px tall, full width | Hairline bottom border. Left: exit. Centre: deck + progress, absolutely centred on the window. Right: panel toggles. |
+| Stage | Fills the rest | Holds the reading column. |
+| Reading column | 640 px max, centred on the **full window width** | Card on top, answer bar pinned to the bottom of the same column. |
+| Side panel | 392 px wide, full height under the session bar | **Overlay**, anchored to the right edge, with a soft left shadow. |
+
+### 1.2 The no-reflow rule
+
+This is the defining rule of the screen:
+
+- The column is centred on the window, not on "the space left over", so opening or closing the side panel **never moves or resizes the card or the grade buttons**.
+- At 1440 px the column spans x 400–1040 and the panel x 1048–1440: they don't overlap.
+- On narrower windows the panel slides **over** the right margin (and, if needed, over the card) rather than pushing it.
+- The answer bar is absolutely positioned 32 px from the bottom inside the same 640 px column, so it also never moves.
+- The card keeps a 560 px minimum height so revealing the answer grows content downward without shifting the question.
+
+### 1.3 Surfaces
+
+- Paper background. Card: white, 1 px border, 16 px radius, soft two-layer shadow.
+- Question in Newsreader 30 px; answer in Newsreader 20 px; tables and meta in Geist.
+
+---
+
+## 2. Session bar
+
+| Element | Content | Behaviour |
+|---|---|---|
+| End session | ← "End session" + `Esc` | Ends the session (progress is saved after every grade) and returns to Home. |
+| Deck name | "Molecular Biology" | Deck of the current card (sessions can span decks). |
+| Progress bar | 160 px thin bar | Fraction of the session completed. |
+| Counter | `38 / 219` | Cards done / cards in session. Learning cards that come back increase the total. |
+| Material toggle | 📖 "Material" + `R` | Opens/closes the side panel on Material. Shows pressed state (accent tint + accent text) when open. |
+| Explain toggle | ✦ "Explain" + `E` | Opens/closes the side panel on Explain. Same pressed state. |
+| More | ⋯ | Card-level actions not shown elsewhere (suspend, bury, flag, edit, undo). |
+
+The two toggles are the **only** switch between panel contents; the panel itself has no tabs and no title.
+
+---
+
+## 3. Card
+
+| Element | Content | Behaviour |
+|---|---|---|
+| Meta line | `REVIEW · LAST SEEN 6D AGO` | Mono, muted. Card state (New / Learning / Review / Relearning) + time since last review. |
+| Question | Rendered Markdown (KaTeX, HTML) | Newsreader 30 px. |
+| Hint (question side) | "Answer in your head first. Reveal when ready." | Bottom of the card, muted. |
+| Divider | "ANSWER" | Appears on reveal. |
+| Answer | Rendered Markdown | Newsreader 20 px. Example contains a small comparison table. |
+| Explain with AI | ✦ button + `E` | Same as the toolbar toggle; placed where the eye is after reading the answer. |
+| Topic material | 📖 button + `R` | Same as the toolbar toggle. |
+| Edit | ✎ icon | Opens the card in the editor (mid-session edit; returns to the same card). |
+| Flag | ⚑ icon | Marks the card for later attention. |
+
+Topics are **not** shown on the card. They're reached through Material.
+
+---
+
+## 4. Answer bar
+
+| State | Content | Behaviour |
+|---|---|---|
+| Question | Full-width "Show answer" button, accent fill, `Space` | Reveals the answer. |
+| Answer | Four buttons in a row: Again `1` <10m · Hard `2` 2d · Good `3` 6d · Easy `4` 14d | Grades the card and shows the next one. Label colour per grade (red / brown / accent / green); next interval in mono under each label (setting: *Show next interval*). |
+
+---
+
+## 5. Side panel
+
+Overlay, 392 px, white, close button floating top-right (`×`). No header, no tabs.
+
+### 5.1 Explain
+
+| Element | Behaviour |
+|---|---|
+| Provenance line | "Explanation · grounded in your topic material". |
+| Explanation | Newsreader 16 px, 1.6 line height. Generated for the current card. |
+| Memory hook | Accent-tinted callout. |
+| Sources | Links to the topic documents/notes used. Open the doc viewer (04b). |
+| Follow-up thread | User bubble (right, grey) + AI answer (serif). |
+| Quick follow-ups | "Simpler", "Give an analogy", "+ Propose a card". Proposing a card produces a proposal, never a saved card. |
+| Input | "Ask a follow-up…" + send button. |
+
+### 5.2 Material
+
+| Element | Behaviour |
+|---|---|
+| Per-topic section | One section per tag on the card: tag chip + "Topic page ↗". |
+| Material rows | Icon (PDF, note, image, link), title, meta (pages, highlights, last edit, domain). Open the doc viewer or the link. |
+| Preview | Excerpt of the first note, readable inline. |
+
+---
+
+## 6. End states
+
+### 6.1 Session complete (02e)
+
+| Element | Behaviour |
+|---|---|
+| Session bar | Only "← Home" + `Esc` and the scope ("All decks"). |
+| Header | Accent check circle, "Session complete", "219 cards in 41 minutes. That's everything due today." |
+| Summary card | Retention for the session (vs goal), new cards learned (+ still learning), streak (+1 today). |
+| Grade split | Bar + legend: Again / Hard / Good / Easy percentages. |
+| Slipped today | Topics with the most lapses this session; each opens its topic page. |
+| This week | Streak week strip + "Tomorrow: 98 cards · ~17 min". |
+| Analyze with AI | The only action. Opens Ask AI on "Analyze my latest session" with the session as context. |
+
+### 6.2 Nothing due (02f)
+
+| Element | Behaviour |
+|---|---|
+| Header | Soft accent check, "You're all caught up", time until the next card is due. |
+| Coming up | 7-day forecast, tomorrow highlighted, "~17 min tomorrow". |
+| Suggestions | "Read: Yield bookkeeping" (note in the weakest topic) and "Add new cards" (with a note that today's new-card limit is used). |
+
+---
+
+## 7. Interactions & shortcuts
+
+| Input | Result |
+|---|---|
+| `Space` | Show answer. |
+| `1` `2` `3` `4` | Again / Hard / Good / Easy (answer side only). |
+| `E` | Toggle Explain panel. |
+| `R` | Toggle Material panel. |
+| `⌘E` | Edit current card. |
+| `⌘Z` | Undo last grade. |
+| `Esc` | Close panel if open, otherwise end session. |
+
+---
+
+## 8. States
+
+| State | What changes |
+|---|---|
+| Question side | Show answer button; card hint visible. |
+| Answer side | Divider, answer, card actions, four grade buttons. |
+| Panel open | Toggle pressed; panel overlays the right side. Card unchanged. |
+| AI off | Explain toggle, "Explain with AI" button and Sources disappear. Material stays. |
+| Learning card returns | Counter total increases; meta line shows "LEARNING". |
+| Session complete / nothing due | See §6. |
+
+---
+
+## 9. Mobile
+
+- No tab bar during a session. Top bar: × (end), counter + thin progress, Material and Explain icons.
+- Card is 500 px tall, 20 px radius. **Tap anywhere** reveals the answer (no Show answer button).
+- Four grade buttons span the bottom (62 px tall).
+- Explain and Material open as **bottom sheets** over the dimmed screen; the card underneath doesn't move.
+- Session complete: summary, "Slipped today", "Analyze with AI", full-width "Done".
+
+---
+
+## 10. Actions
+
+| Action | Candidate command |
+|---|---|
+| Reveal answer | `review.reveal` |
+| Grade card (again/hard/good/easy) | `review.grade` |
+| Undo last grade | `app.undo` (bus undo history) |
+| End session | `review.end` |
+| Toggle Explain / Material panel | `ui.review.panel.toggle` |
+| Ask a follow-up | `ai.explanation.followUp` |
+| Propose a card from the explanation | `ai.card.propose` |
+| Edit current card | `ui.cardEditor.open` |
+| Flag / suspend / bury card | `card.flag`, `card.suspend`, `card.bury` |
+| Open a material item | `nav.material.open` |
+| Analyze session | `ai.session.analyze` |
+
+---
+
+## 11. Open questions
+
+1. Contents of the ⋯ menu in the session bar.
+2. Does flagging have a meaning elsewhere (a Browse filter, a colour)?
+3. Undo depth: last grade only, or several?
+4. Should the session bar show elapsed time?
+
+## 12. Decisions log
+
+- Panel overlays the margin; the card never moves.
+- No tabs or title in the side panel; the session-bar toggles switch content.
+- Topic chips removed from the card.
+- Mobile: tap-to-reveal, card height 500 px.
+- Session complete keeps only "Analyze with AI".

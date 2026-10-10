@@ -1,0 +1,96 @@
+# 03 · Topics
+
+The library of every tag. A tag is a topic; a topic can hold reference material (PDFs, notes, links, images) shared by every card that uses it. This screen answers *what topics do I have, which have material, and how well do I know them*.
+
+Mockups — desktop: [Topics library](../design/mockups/03-topics/desktop/03-topics.html) · [Topics — none yet](../design/mockups/03-topics/desktop/E2-topics-empty.html). Mobile: [Topics](../design/mockups/03-topics/mobile/M04-topics.html).
+
+---
+
+## 1. Layout
+
+| Region | Size | Behaviour |
+|---|---|---|
+| App shell | Sidebar 232 px + top bar 52 px | Same as every app screen. |
+| Content | Max 1240 px, 28 px padding | Header, filter row, then two columns. |
+| Tree column | 220–260 px | Library tree with its filter. |
+| Grid | Fills the rest | Cards in an auto-fill grid, min 280 px per card; 3 columns at 1440 px. |
+
+The tree and grid wrap when the window can't fit both (tree on top).
+
+---
+
+## 2. Top bar
+
+Breadcrumb "Topics", global search `⌘K`, **New topic** (112 px) → New topic modal (10b).
+
+## 3. Header
+
+| Element | Content |
+|---|---|
+| Title | "Topics" (Newsreader 34 px) |
+| Subtitle | "Every tag is a topic. Reference material lives here, so any deck using the tag shares it." |
+| Counts | 142 topics · 61 with material |
+
+## 4. Filter row
+
+| Element | Behaviour |
+|---|---|
+| Segmented filter | All (142) · With material (61) · No material (81). |
+| Sort | "Sort: Mastery, low first" dropdown. |
+| View toggle | Grid / list. |
+
+## 5. Tree
+
+| Element | Behaviour |
+|---|---|
+| Filter | "Filter topics…" + `/` hint. Filters the tree. |
+| Root tags | biology, spanish, japanese, law, rust, art — bold, chevron to expand, count of topics. |
+| Children | Indented 16 px per level, mono, card count, 📄 icon if the topic has material. |
+| Row click | Opens the topic page (04). |
+
+## 6. Topic cards
+
+| Element | Behaviour |
+|---|---|
+| Colour dot + tag path | Mono, muted. Colour from the root tag. |
+| Title | Display title in Newsreader 20 px. |
+| Summary | One line from the topic's summary note (only if it has material). |
+| Material counts | PDF / note / link / image counts with icons. |
+| No-material state | Dashed box "No material yet" + "✦ Draft with AI" (creates a proposal in Ask AI). |
+| Mastery | Bar + %; green ≥ 70, grey 50–69, amber < 50. |
+| Meta | "38 cards · 2 decks · 9 due" or "nothing due". |
+| Card click | Opens the topic page. |
+
+## 7. Empty state (E2)
+
+"No topics yet" with an explanation that topics appear as soon as a card has a tag, an example nesting chain (`biology` → `biology::krebs-cycle` → `…::yield`), and two actions: **New topic**, **Tag cards in Browse**.
+
+## 8. Shortcuts
+
+`/` focus the tree filter · `⌘K` search · `⌘P` commands.
+
+## 9. Mobile
+
+Large title + "+"; search field; segmented filter; "Continue" (two recent topic cards); **Library** list of root topics with counts and mastery. Drilling into a root shows its children (the tree becomes navigation).
+
+## 10. Actions
+
+| Action | Candidate command |
+|---|---|
+| Create topic | `topic.create` |
+| Open topic | `nav.topic.open` |
+| Filter / sort topics | `ui.topics.filter.set`, `ui.topics.sort.set` |
+| Switch grid/list | `ui.topics.view.set` |
+| Draft material with AI | `ai.topic.material.draft` |
+| Expand/collapse tree node | `ui.topicTree.node.toggle` |
+
+## 11. Open questions
+
+1. Should the tree also exist as a collapsible pane here (as in 04) so library → topic doesn't shift layout?
+2. Is the subtitle needed, or is it design commentary? (It was removed on Decks.)
+3. List view content and columns.
+
+## 12. Decisions log
+
+- "Needs work" badge, filter and stat removed.
+- Filter moved into the tree (with `/`); New topic lives only in the top bar.

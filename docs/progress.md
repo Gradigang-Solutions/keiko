@@ -1,0 +1,43 @@
+# Progress
+
+What has been built, at a surface level, and the decisions made along the way. Update it at the end of every task: Status, any new Decisions (with the reason), and Next.
+
+Full plan for the current milestone: steps below; details live in the task that implements each step.
+
+## Status
+
+### Milestone 1 — Shared core (core + bus + sync + Dexie, before the web app)
+
+| Step | What | State |
+|---|---|---|
+| 0 | Progress & decisions file (this file), referenced from `CLAUDE.md` | done |
+| 1 | Scaffold: pnpm workspace, shared config, CI, empty `core` / `commands` / `data` packages | planned |
+| 2 | Core foundations: ids, HLC clock, event envelope + catalog, `Store` interface, projections, in-memory store | planned |
+| 3 | Command bus: registry, typed command map, middleware, undo/redo, preview; settings + shortcut commands | planned |
+| 4 | Decks, cards, topics: commands, projections, Browse query parser, related queries | planned |
+| 5 | Scheduling & review: FSRS + SM-2, queue builder, `review.*` commands, review and stats queries | planned |
+| 6 | Material, highlights, AI proposals (accept / reject / apply) | planned |
+| 7 | Sync: outbox, fake server, rebase engine, conflicts, epochs, `sync.*` commands | planned |
+| 8 | Dexie store behind the same `Store` interface, shared contract suite | planned |
+
+Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / export / backup, account / device, MCP, mobile, markdown, tokens.
+
+## Decisions
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-10-10 | Milestone 1 covers core, bus, sync and the Dexie store before any web UI. | The web app should only be thin adapters over a finished, tested engine. |
+| 2026-10-10 | Scheduling wraps `ts-fsrs` behind a `Scheduler` interface in `core`; SM-2 is our own implementation. A card's state is always recomputed from its `ReviewRecorded` events. | Proven FSRS without maintaining it ourselves; SM-2 is exposed in settings; recomputing means scheduler upgrades need no migration. |
+| 2026-10-10 | Toolchain: TypeScript strict with project references, Vitest + fast-check, oxlint + prettier, tsdown for package builds, Node 24 / pnpm. | Fast, framework-free, works for browser, Node and React Native targets. |
+| 2026-10-10 | The `Store` interface lives in `core`; the sync engine lives in `data` and gets command replay injected. | `commands` never depends on a storage implementation, and there's no `data → commands` cycle. |
+| 2026-10-10 | Events carry field-level data; tag changes are add / remove sets. | Sync conflicts are detected per field, and tag edits never conflict (sync.md §4). |
+| 2026-10-10 | Web UI components are built on shadcn/ui, themed with our design tokens; the `shadcn` MCP server is configured in `.mcp.json`. | Accessible, owned component source we can restyle to the design system, and the MCP lets Claude find and add components directly. |
+| 2026-10-10 | `nav.*` / `ui.*` commands and AI generator commands are deferred. | They need the web app and `packages/ai`; nothing in the core depends on them. |
+
+## Open questions
+
+- **Notes vs cards:** `basicReverse` and cloze create several cards from one source, but the catalog has no note entity. Proposed: a `noteId` shared by sibling cards, with `card.update` editing the shared fields. Touches `docs/architecture/data.md`, so it needs approval first.
+
+## Next
+
+Step 1 — Scaffold.

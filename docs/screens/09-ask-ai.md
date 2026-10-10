@@ -1,0 +1,95 @@
+# 09 · Ask AI
+
+A full app page for conversations with the assistant. The AI can explain, analyse and **propose** changes; every change is a preview the user accepts, edits or rejects. Context (cards, topics, decks, files, a review session) is added explicitly.
+
+Mockups — desktop: [New chat](../design/mockups/09-ask-ai/desktop/E4-new-chat.html) · [Editing cards](../design/mockups/09-ask-ai/desktop/09a-editing-cards.html) · [Proposed deck](../design/mockups/09-ask-ai/desktop/09b-proposed-deck.html) · [Session analysis](../design/mockups/09-ask-ai/desktop/09c-session-analysis.html). Mobile: [Chats](../design/mockups/09-ask-ai/mobile/M12a-chats.html) · [Proposal in chat](../design/mockups/09-ask-ai/mobile/M12b-proposal-in-chat.html) · [Proposed deck](../design/mockups/09-ask-ai/mobile/M12c-proposed-deck.html) · [Session analysis](../design/mockups/09-ask-ai/mobile/M12d-session-analysis.html).
+
+---
+
+## 1. Layout
+
+| Region | Size | Behaviour |
+|---|---|---|
+| App shell | Sidebar (Ask AI active) + top bar | Standard. |
+| Chat list | 248 px, `#F7F7F4`, hairline border | Toggleable from the top bar. |
+| Chat | Fills the rest; messages max 760 px centred | Messages anchored to the bottom; composer pinned at the bottom. |
+| Proposal panel (09b) | 500 px, white, right | Appears for proposals large enough to need their own surface (a whole deck). |
+
+## 2. Top bar
+
+| Element | Behaviour |
+|---|---|
+| Chat list toggle | Panel icon, no background, hairline after it. |
+| Breadcrumb | Ask AI / *chat title*. |
+| Global search | `⌘K`. |
+| New chat | 112 px. |
+
+## 3. Chat list
+
+"Filter chats…" with `/`; groups Today / This week / Earlier; current chat as a white pill.
+
+## 4. New chat (E4)
+
+Centred: ✦ mark, "What do you want to learn?", note that nothing is saved without acceptance.
+**Featured:** "Analyze my latest session" (accent card with session time, cards, duration, lapses).
+**Suggestions:** Build a deck from a PDF · Create a course on a topic · Why do I keep failing these? · Clean up my tags.
+
+## 5. Messages
+
+| Element | Behaviour |
+|---|---|
+| User message | Right-aligned grey bubble. |
+| AI message | ✦ avatar + serif text (Newsreader 16.5 px). |
+| Tool calls | Compact expandable rows: mono call `get_review_session(latest)` + green result ("219 events · 09:12–09:53"). Always visible so the user sees what data was read. |
+| Status steps | Checklist rows ("Read 46 pages", "Compared with 90 days of reviews"…). |
+| Inline chart | Small chart inside the message (lapses per 20 cards). |
+| Quick replies | Chips ("Fewer, harder cards", "Add cloze versions"…). |
+
+## 6. Proposals
+
+| Element | Behaviour |
+|---|---|
+| Header | "Proposed changes" + summary ("3 cards → 6 cards") + **NOT APPLIED** pill. |
+| Item | Number, kind tag (SPLIT / REWRITE / NEW / RETAG), note, Edit, Reject. Old version struck through; new cards marked NEW/EDIT with a checkbox each. |
+| Footer | Safety note ("Originals are suspended, not deleted"; "Rewritten cards keep their review history") · Reject all · **Apply N changes**. |
+| Deck proposal panel (09b) | NOT SAVED; deck name; parent deck; Topics (existing / NEW TOPIC, with what material they receive); Cards (All / Unchecked filter, checkbox, front, back, tag, edit); footer count + Discard / **Create deck**. |
+
+## 7. Composer
+
+Context chips ("3 selected cards", `biology::krebs-cycle`, a PDF, "Session · today 09:12"), each removable; input "Ask, or tell me what to change…"; 📎 attach; **+ Context** (the only way to add cards, topics, decks, files or sessions); "Changes are always previewed"; send.
+
+## 8. Shortcuts
+
+`⌘J` open Ask AI · `/` filter chats · `⌘↵` send · `Esc` stop generation.
+
+## 9. Mobile
+
+Chats list (M12a) with filter and Today / This week groups; chat (M12b, M12d) with compact proposal cards (Review / Apply) and a composer with "+" context and chips; full-screen deck proposal (M12c) with sticky "Create deck".
+
+## 10. Actions
+
+| Action | Candidate command |
+|---|---|
+| New chat / open chat / rename / delete chat | `ai.chat.new`, `nav.ai.open` (with `chatId`), `ai.chat.rename`, `ai.chat.delete` |
+| Send message | `ai.chat.send` |
+| Add / remove context | `ai.context.add`, `ai.context.remove` |
+| Attach file | `ai.context.add` |
+| Accept / reject / edit a proposal item | `ai.proposal.item.accept`, `ai.proposal.item.reject`, `ai.proposal.item.update` |
+| Apply all / reject all | `ai.proposal.apply`, `ai.proposal.discard` |
+| Analyze session | `ai.session.analyze` |
+| Toggle chat list | `ui.sidePanel.toggle` |
+
+Every change the AI proposes is a list of **commands** (`card.update`, `card.create`, `card.tags.update`, `topic.create`, `deck.create`…) shown for confirmation; applying runs them.
+
+## 11. Open questions
+
+1. + Context picker design.
+2. Undo after Apply (one step per proposal?).
+3. Chat-level ⋯ menu (rename, delete, view usage for this chat).
+
+## 12. Decisions log
+
+- Ask AI is a page, not a global modal; floating AI button removed.
+- Context only via + Context; "opened from" header chip and Esc/close removed.
+- Chat list toggle added to the top bar.
+- Session analysis added (tool calls visible; proposals for rewrites and new cards).

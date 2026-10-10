@@ -1,0 +1,111 @@
+# 06 · Browse
+
+The card browser: search, filter and edit cards in bulk. A dense **table + editor** layout for power use.
+
+Mockups — desktop: [Card browser](../design/mockups/06-browse/desktop/06-browse.html) · [No results](../design/mockups/06-browse/desktop/E3-browse-no-results.html). Mobile: [Browse — selecting](../design/mockups/06-browse/mobile/M08-browse-selecting.html) · [Edit card](../design/mockups/06-browse/mobile/M09-edit-card.html).
+
+---
+
+## 1. Layout
+
+| Region | Size | Behaviour |
+|---|---|---|
+| App shell | Sidebar 232 px + top bar 52 px | Standard. |
+| Table area | Fills remaining width | Query field, filter row, table card. 88 px bottom padding for the bulk bar. |
+| Card editor | 440 px default, white, hairline left border | Docked (this is a management screen, so it may take width). **Resizable** via the left-edge grip (suggested min 360 px, max ~60% of window), **closable** (`Esc`), can open **full screen**. Closed → table uses full width. |
+
+While the editor is open the table drops the Deck and Interval columns; they return when it's closed.
+
+## 2. Top bar
+
+Breadcrumb "Browse", global search `⌘K`, **New card** (112 px).
+
+## 3. Query & filters
+
+| Element | Behaviour |
+|---|---|
+| Query field | Mono, full width: `tag:biology::krebs-cycle* deck:"Molecular Biology"`; `/` to focus. Filters the table (unlike `⌘K`, which navigates). |
+| Filter pills | Deck · Tag · Status · Due; × to remove, ▾ to change. |
+| Add filter | Dashed button. |
+| Count | "38 cards". |
+| Columns | Gear button to choose columns. |
+
+## 4. Table
+
+Columns (editor open): ☐ · Front · Tags · Status · Due ▾ · Lapses. Editor closed adds Deck and Interval.
+
+| Element | Behaviour |
+|---|---|
+| Header checkbox | Select all / mixed state. |
+| Sort | Click a header; "Due" currently sorted. |
+| Row | 44 px. Checkbox, front (truncated), first tag + "+1", status coloured (New accent, Learning amber, Suspended muted), due, lapses (amber ≥ 3). |
+| Selected rows | Accent tint. |
+| Active row | Bold front + 2 px accent bar; shown in the editor. |
+
+## 5. Bulk action bar
+
+Floating light bar centred at the bottom of the table area, shown when ≥ 1 card is selected.
+
+| Element | Behaviour |
+|---|---|
+| Count | Accent badge "3" + "selected". |
+| Retag · Move · Suspend | Quiet buttons. |
+| Delete | Red. Asks for confirmation. |
+| ✦ Edit with AI | Accent tint. Opens Ask AI with the selection as context. |
+| × | Clear selection (`Esc`). |
+
+## 6. Card editor
+
+| Element | Behaviour |
+|---|---|
+| Header | "Card · 2 of 38", previous / next, preview as in review, full screen, close (`Esc`). Resize grip on the left edge. |
+| Front / Back | **Markdown source fields** (Markdown, KaTeX, HTML), mono with light syntax colouring, line numbers on multi-line fields. Write / Split / Preview per field; Split shows a serif preview below. |
+| Footer note | "Markdown · KaTeX · HTML", "Toggle preview" shortcut, "Syntax help". |
+| Tags · Topics | Chip input; typing a non-existent topic creates it on save. "Inherits material from N topics". |
+| Deck | Dropdown. |
+| Card info | Reviews, lapses, interval, difficulty, stability, created. |
+| History | Coloured squares per review (grade colours). |
+| Footer | "Unsaved changes", Discard, Save. |
+
+## 7. Empty state (E3)
+
+Query and pills stay; the table card shows "No cards match", context ("No cards tagged `rust::lifetimes` are due. 41 cards have this tag in total.") and **Clear filters** / **Remove "Due"**. Editor hidden.
+
+## 8. Shortcuts
+
+`/` query · `↑/↓` move · `Space` toggle selection · `⌘A` select all · `Esc` close editor / clear selection · `⌘S` save · preview toggle (see Settings → Keyboard shortcuts).
+
+## 9. Mobile
+
+- **M08:** selection mode — nav bar "3 selected" with Select all / Done; mono query field; filter chips; card list (serif front, tag, status, lapses) with round checkboxes; the tab bar is replaced by a light action bar: Retag · Move · Suspend · Delete · Edit with AI.
+- **M09:** full-screen editor — Cancel / Edit card / Save; deck row; Front and Back Markdown fields with Write / Preview (no Split); a Markdown key bar above the keyboard (`** * $ $$ […] </> #`).
+
+## 10. Actions
+
+| Action | Candidate command |
+|---|---|
+| Search / filter cards | `ui.browse.query.set`, `ui.browse.filter.add`, `ui.browse.filter.remove` |
+| Sort / choose columns | `ui.browse.sort.set`, `ui.browse.columns.set` |
+| Select cards | `ui.browse.selection.set` |
+| Edit card fields | `card.update` |
+| Retag cards | `card.tags.update` |
+| Move cards | `card.move` |
+| Suspend / unsuspend | `card.suspend` |
+| Delete cards | `card.delete` |
+| Edit with AI | `ai.card.edit` |
+| Toggle / resize / maximise editor | `ui.browse.editor.toggle`, `ui.browse.editor.resize`, `ui.browse.editor.maximize` |
+| Toggle field preview | `ui.editor.preview.set` |
+
+## 11. Open questions
+
+1. Final shortcut for preview toggle (`⌘⇧P` vs `⌘/`), given `⌘P` is now the command palette.
+2. Saved searches were removed — needed later?
+3. Flag filter and "Reschedule / reset" bulk actions?
+
+## 12. Decisions log
+
+- Rich text replaced by Markdown source fields.
+- "Why GTP?" `<details>` example removed.
+- Editor: docked, resizable, closable, 440 px default.
+- Bulk bar redesigned in the light theme; ⌘J hint removed from Edit with AI.
+- Saved searches button removed.

@@ -1,0 +1,63 @@
+# 07 · Stats
+
+Long-range progress: volume, retention, workload and where knowledge is weak.
+
+Mockups — desktop: [Stats](../design/mockups/07-stats/desktop/07-stats.html). Mobile: [Stats](../design/mockups/07-stats/mobile/M10-stats.html).
+
+---
+
+## 1. Layout
+
+| Region | Size | Behaviour |
+|---|---|---|
+| App shell | Sidebar + top bar | Standard. |
+| Content | Max 1240 px, 28 px padding, 16 px between sections | Header, KPI row, heatmap, then three rows of paired cards. |
+| Paired rows | Two cards, each min 420 px | Wrap to one column on narrow widths. |
+
+## 2. Top bar
+
+Breadcrumb "Stats", global search `⌘K`, New card.
+
+## 3. Header
+
+Title "Stats" + summary sentence ("Last 12 months, all decks. Retention is above your 90% goal for the sixth week running."). Right side: **scope** (All decks ▾, All topics ▾) and **range** (1M · 3M · 1Y · All).
+
+## 4. Sections
+
+| Section | Content |
+|---|---|
+| KPIs | Reviews 48,210 (+8%) · Retention 91.4% (goal 90%) · Time studied 231h (38 min/day) · Cards learned 3,912 (4,108 mature) · Streak 37 days (best 61). |
+| Review history | 53-week heatmap, Mon/Wed/Fri labels, month labels, 5-level accent scale, tooltip "N reviews". |
+| Retention by week | Line chart with dashed 90% goal, 85–95 axis. |
+| Forecast · next 30 days | Bars, today in accent, next 7 days darker; "2,926 reviews · 98 / day". |
+| Time studied · 14 days | Bars, average label. |
+| Answer buttons | Again / Hard / Good / Easy share for mature cards. |
+| By deck | Deck · Reviews · Retention (amber < 90%) · Time · Mature. |
+| By topic · weakest first | Topic · Retention · Lapses · Mastery; rows open the topic; "All topics". |
+
+## 5. Interactions
+
+Scope and range re-compute every section. Hover shows exact values. Deck and topic rows navigate.
+
+## 6. Mobile
+
+Back to More; range segmented control; KPI 2×2; 26-week heatmap; 14-day forecast; Weakest topics list.
+
+## 7. Actions
+
+| Action | Candidate command |
+|---|---|
+| Change range | `ui.stats.range.set` |
+| Change scope (deck / topic) | `ui.stats.scope.set` |
+| Open a deck / topic from a table | `nav.deck.open`, `nav.topic.open` |
+| Explain a trend with AI | `ai.stats.explain` |
+| Export stats | `stats.export` |
+
+## 8. Open questions
+
+1. Should KPIs and charts be clickable into filtered Browse views (e.g. lapsed cards)?
+2. Per-hour study pattern chart?
+
+## 9. Decisions log
+
+- Scope and range controls moved from the top bar to the header so the top bar matches every other screen.

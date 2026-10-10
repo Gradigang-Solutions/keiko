@@ -1,0 +1,151 @@
+# Sync
+
+Keiko is offline-first. Every device keeps a full local copy and works without a connection. The server holds one **linear history** per user. Devices integrate with it the way Git does with `pull --rebase` and fast-forward-only `push`: there are **no merge events**, so the history only contains meaningful events.
+
+---
+
+## 1. Concepts
+
+| Term | Meaning |
+|---|---|
+| **Event log** | Server-side, append-only, one stream per user. Each event has a server-assigned sequence number (`seq`). This order is canonical. |
+| **Head** | The highest `seq` on the server. |
+| **Base** | The `seq` a device last synced to. |
+| **Pending commands** | Commands executed locally since the base, not yet accepted by the server. Stored with their original inputs: params, actor, clock time, generated ids. |
+| **Local state** | Projection of (server events up to base) + (events produced by pending commands). |
+| **Epoch** | A history generation. A force push or a restored backup starts a new epoch. |
+
+Commands are intents; events are facts. The server stores **events** (with the originating command id and actor as metadata). Devices **replay commands**, not events, when rebasing, so validation and business logic run against the new state.
+
+---
+
+## 2. The sync cycle
+
+```
+1. Fetch      background   pull server events after base (base → head)
+2. Rebase     BLOCKING     one local transaction:
+                             a. roll local state back to base
+                             b. apply fetched server events
+                             c. replay pending commands in order, with their original inputs
+                             d. detect conflicts (§4)
+3. Resolve    BLOCKING     only if conflicts: user decides (§5)
+4. Push       background   send resulting events with "based on <head>"
+                             server accepts only if <head> is still the head (fast-forward)
+                             if rejected → back to 1
+5. Done       notify       summary of incoming changes (§6)
+```
+
+### 2.1 What "blocking" means
+
+- Only steps 2 and 3. Fetching and pushing happen in the background.
+- While blocked, the bus's **sync lock middleware** rejects every command flagged **S** (synced data) and `review.start`. `ui.*`, `nav.*` and queries keep working, so the user can still read.
+- The UI shows a compact, non-dismissable "Syncing…" overlay with progress (§7, Y1).
+- A sync never starts during a review session. If one is due, it waits for `review.end`. `review.start` while a sync is pending runs the sync first.
+
+### 2.2 Triggers
+
+After a review session ends · on app start and resume · on reconnect · every 10 minutes while active · `sync.run` (Sync now). Only when `settings.sync.auto` is on, except `sync.run`.
+
+---
+
+## 3. Replaying pending commands
+
+- Each pending command is re-executed through the bus with its **original** `ctx.clock` time and `ctx.ids`. A review done offline keeps its original timestamp; a card created offline keeps its id, so later local commands that reference it still work.
+- Commands are replayed **in their original order**.
+- **Dependency chains:** commands touching the same entity, or an entity created by an earlier pending command, form a chain. If a command in a chain is dropped (the user kept theirs), every later command in that chain is re-checked: it's kept if it still succeeds on its own, otherwise it's dropped with it, and the user is told as part of the same decision ("also drops: tag 12 cards with `biology::krebs`").
+- A replayed command that fails validation (e.g. its target was deleted remotely) becomes a conflict (§4).
+
+---
+
+## 4. What counts as a conflict
+
+Only these. Everything else applies automatically.
+
+| Local change | Remote change since base | Result |
+|---|---|---|
+| Set field F of entity X to *a* | Set field F of X to *b*, *a* ≠ *b* | **Conflict** |
+| Set field F of X to *a* | Set field F of X to *a* | Identical — apply once, no conflict |
+| Any change to X | Deleted X | **Conflict** (keep deletion / restore with my change) |
+| Deleted X | Changed X | **Conflict** (keep their change / delete anyway) |
+| Command now fails validation | — | **Conflict** (shown with the reason) |
+| Different fields of the same entity | — | No conflict |
+| Review of a card | Review of the same card | No conflict — both reviews are facts; scheduling is recomputed from all reviews in time order |
+| Tag added / removed | Other tags added / removed | No conflict — set operations |
+| New items, highlights, chat messages | — | Never conflict |
+
+---
+
+## 5. Resolving conflicts
+
+Per conflict, the user picks:
+- **Keep theirs** → the local command is dropped (and its dependent chain re-checked).
+- **Keep mine** → the local command is applied, rebased on top of the remote changes.
+
+Bulk actions: **Keep all mine** · **Keep all theirs**.
+
+The resolution screen is blocking (Y3). Clean, non-conflicting changes are already rebased and wait in the same transaction; resolving finishes the rebase and the push proceeds.
+
+### 5.1 Dangerous actions
+
+Behind "More options" on the conflict screen and in Settings → Sync & account → Troubleshooting:
+
+| Action | Git analogue | Effect |
+|---|---|---|
+| **Discard local changes** | `reset --hard origin` | Drops all pending commands; local state is rebuilt from the server. Shows exactly what will be lost; backs up first. |
+| **Overwrite server with this device** | `push --force` | Starts a **new epoch** whose starting point is this device's state. The previous epoch stays restorable for 30 days. Other devices replay their own pending commands against the new epoch through the normal rebase. |
+
+Both require typed confirmation.
+
+---
+
+## 6. After a sync
+
+- **No conflicts (default):** a toast — "Synced · 46 changes from MacBook · 12 of yours reapplied · View".
+- **View** opens the incoming-changes summary (Y2): grouped by **source** (device, or "Claude via MCP", "Ask AI"), then by **type**:
+  - Reviews — counts per deck
+  - Cards — created, edited (before → after per field), moved, suspended, deleted
+  - Topics & material — created, renamed, material added
+  - Decks — created, settings changed
+  - Settings — changed values
+- **Setting: "Rebase automatically"** (on by default). When off, every sync with incoming changes pauses at the summary and the user chooses **Apply and reapply mine** (default), **Discard my local changes**, or **Overwrite server**.
+
+---
+
+## 7. Screens
+
+| Board | What it shows |
+|---|---|
+| Y1 · Syncing | Blocking overlay with fetch / apply / reapply progress |
+| Y2 · Synced — incoming changes | Toast + grouped summary of remote changes |
+| Y3 · Sync conflicts | Per-item choices, bulk keep mine/theirs, dependent chains, More options |
+| 08g · Sync & account | Adds "Rebase automatically" and a Troubleshooting group |
+| MY3 · Sync conflicts (mobile) | Same flow as a full-screen sheet |
+
+---
+
+## 8. Epochs
+
+- An epoch id is attached to every event and to each device's base.
+- A device whose base belongs to an older epoch can't fast-forward. Its pending commands are presented as a review list against the new epoch ("214 changes made before the restore — apply?"), same UI as conflicts.
+- Triggers: force push, `backup.restore`, account-wide import that replaces data.
+
+---
+
+## 9. Server rules
+
+- Accept a push only if `basedOn == head` (and the epoch matches); otherwise reject with the current head.
+- Validate pushed events against the server projection; reject the batch if any event is invalid (the device rebases again).
+- Optionally re-execute the originating command server-side for authority (commands are deterministic: no wall clock, no random ids — §3).
+- Projections are updated in the same transaction as the event insert.
+
+---
+
+## 10. Limits & edge cases
+
+| Case | Behaviour |
+|---|---|
+| App version too old for the server's event schema | Sync blocked, "Update Keiko to sync". Pending commands stay in the local outbox. |
+| Device removed (`device.remove`) | Pushes refused; user signs in again; pending commands offered for review. |
+| Very long divergence (> 30 days) | Skip automatic rebase; present all pending commands for review. |
+| Sync interrupted mid-rebase | The rebase is one local transaction; on failure it rolls back to the pre-sync state. |
+| Two devices pushing at once | One fast-forwards; the other is rejected and rebases again. |

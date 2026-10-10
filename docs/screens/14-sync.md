@@ -1,0 +1,90 @@
+# 14 · Sync
+
+What the user sees when a device syncs. Sync works like Git with `pull --rebase`: remote changes are applied first, local changes are replayed on top, and there are no merge events. Full design: [`docs/architecture/sync.md`](../architecture/sync.md).
+
+Mockups: [`docs/design/mockups/14-sync/`](../design/mockups/14-sync/) — `Y1` syncing, `Y2a` synced toast, `Y2b` synced changes, `Y3` conflicts, `MY3` conflicts (mobile).
+
+---
+
+## 1. Flow
+
+| Step | Blocking | UI |
+|---|---|---|
+| Fetch remote changes | No | Nothing (sync state in the account line) |
+| Apply remote + reapply local | **Yes** | Y1 overlay |
+| Resolve conflicts (only if any) | **Yes** | Y3 dialog |
+| Push | No | — |
+| Done, no conflicts | No | Y2a toast → Y2b summary |
+
+While blocked, the bus rejects every data-changing command and `review.start`; reading and navigation keep working. A sync never starts during a review session; it waits for the session to end.
+
+## 2. Y1 · Syncing
+
+Small centred dialog over the dimmed screen, not dismissable.
+
+| Element | Behaviour |
+|---|---|
+| Title | "Syncing…" with the sync icon in an accent tile. |
+| Steps | Downloaded N changes (source) ✓ · Applying remote changes (x / N, spinner) · Reapplying your N changes · Uploading. |
+| Progress bar | Overall progress. |
+| Note | "Editing and reviews are paused for a moment. You can keep reading." |
+
+## 3. Y2a · Synced toast
+
+Bottom-right, light, auto-dismisses after a few seconds.
+
+| Element | Behaviour |
+|---|---|
+| Icon + title | Green check, "Synced". |
+| Summary | "46 changes from MacBook and Claude · 12 of yours reapplied on top. No conflicts." |
+| View changes | Opens Y2b. |
+| × | Dismiss. |
+
+## 4. Y2b · Synced changes
+
+Dialog (640 px). Header: "Synced changes" + time and counts.
+
+Grouped by **source**, then by **type**:
+- **MacBook Pro** (date range): reviews (count per deck), cards edited (expandable before → after per field), topics created, settings changed (old → new).
+- **Claude via MCP** (proposal accepted on …): cards created, cards retagged.
+- **This iPhone · reapplied on top**: reviews, edits.
+
+Footer: "Every change is in your history and can be undone." · **Done**.
+
+When "Rebase automatically" is **off**, the same summary appears **before** applying, with **Apply and reapply mine** (default), **Discard my local changes** and **Overwrite server**.
+
+## 5. Y3 · Sync conflicts
+
+Blocking dialog (720 px).
+
+| Element | Behaviour |
+|---|---|
+| Header | Amber flag, "3 changes conflict", how many remote and local changes applied cleanly, "editing resumes once they're resolved". |
+| Bulk row | "For all": **Keep all theirs** · **Keep all mine** · More options ▾ (Discard local changes · Overwrite server). |
+| Conflict item | Title (card front or entity), field chip, two option cards **Theirs** (device, date, value) and **Mine** (device, date, value). Values in serif for content, mono for tags. |
+| Dependent changes | Amber note when "Theirs" would also drop a later local change ("tag 12 cards with `biology::tca-yield`"). |
+| Edit vs delete | Badge "DELETED ON MACBOOK"; Theirs = card deleted, Mine = keep the card with your edit. |
+| Footer | "'Theirs' drops your change · 'Mine' reapplies it on top" · **Apply and sync**. |
+
+## 6. Mobile (MY3)
+
+Full screen: nav bar "3 conflicts" + More; summary sentence; Keep all theirs / Keep all mine; each conflict as stacked Theirs / Mine cards; dependent-change note; sticky **Apply and sync**.
+
+## 7. Actions
+
+| Action | Command |
+|---|---|
+| Sync now | `sync.run` |
+| Apply incoming (manual mode) | `sync.incoming.apply` |
+| Resolve one conflict | `sync.conflict.resolve` |
+| Keep all mine / theirs | `sync.conflict.resolveAll` |
+| Discard local changes | `sync.local.discard` |
+| Overwrite server | `sync.remote.overwrite` |
+| View synced changes | `ui.syncSummary.open` |
+| Rebase automatically | `settings.sync.autoRebase.set` |
+
+## 8. Open questions
+
+1. Where sync status lives when idle (the sidebar account line already says "Synced · just now").
+2. Retention of the previous epoch after a force push (proposed: 30 days).
+3. Should incoming AI/MCP changes always be highlighted differently in Y2b?

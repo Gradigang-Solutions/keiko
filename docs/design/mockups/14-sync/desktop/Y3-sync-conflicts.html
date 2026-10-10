@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en"><head><style>
+    .sc-placeholder{background:color-mix(in srgb,currentColor 8%,transparent);
+      border:1px solid color-mix(in srgb,currentColor 50%,transparent);
+      border-radius:2px;box-sizing:border-box;overflow:hidden}
+    @keyframes sc-shine{0%{background-position:100% 50%}100%{background-position:0% 50%}}
+    html.sc-dc-streaming .sc-placeholder,
+    html.sc-dc-streaming .sc-interp.sc-missing{position:relative;
+      background:color-mix(in srgb,currentColor 5%,transparent);
+      border-color:transparent}
+    html.sc-dc-streaming .sc-placeholder::before,
+    html.sc-dc-streaming .sc-interp.sc-missing::before{content:'';
+      position:absolute;inset:0;pointer-events:none;
+      background:linear-gradient(90deg,rgba(217,119,87,0) 25%,rgba(247,225,211,.95) 37%,rgba(217,119,87,0) 63%);
+      background-size:400% 100%;animation:sc-shine 1.4s ease infinite}
+    html.sc-dc-streaming .sc-placeholder:nth-child(n+9 of .sc-placeholder)::before,
+    html.sc-dc-streaming .sc-interp.sc-missing:nth-child(n+9 of .sc-interp.sc-missing)::before{animation:none;
+      background:color-mix(in srgb,currentColor 8%,transparent)}
+    .sc-placeholder-error{padding:4px 8px;font:11px/1.4 ui-monospace,monospace;
+      color:color-mix(in srgb,currentColor 70%,transparent);word-break:break-word}
+    .sc-interp.sc-missing{display:inline-block;width:2em;height:1em;overflow:hidden;
+      vertical-align:text-bottom;background:rgba(255,255,255,.3);border:1px solid rgba(0,0,0,.5);
+      border-radius:2px;box-sizing:border-box;color:transparent;
+      user-select:none}
+    .sc-interp.sc-unresolved{font-family:ui-monospace,monospace;font-size:.85em;
+      color:color-mix(in srgb,currentColor 50%,transparent);
+      background:color-mix(in srgb,currentColor 10%,transparent);border-radius:3px;
+      padding:0 3px}
+    .sc-host.sc-has-error{position:relative}
+    .sc-logic-error{position:absolute;top:8px;left:8px;z-index:2147483647;max-width:60ch;
+      padding:6px 10px;background:#b00020;color:#fff;font:12px/1.4 ui-monospace,monospace;
+      border-radius:4px;white-space:pre-wrap;pointer-events:none}
+    /* Mirrors PRINT_BASELINE_CSS in apps/web deck-stage-export.ts — keep both
+       in sync until dc-runtime regains a build step. */
+    @media print {
+      @page { margin: 0.5cm; }
+      figure, table { break-inside: avoid; }
+      #dc-root, #dc-root > .sc-host { height: auto; }
+      *, *::before, *::after {
+        print-color-adjust: exact; -webkit-print-color-adjust: exact;
+        backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+        animation-delay: -99s !important; animation-duration: .001s !important;
+        animation-iteration-count: 1 !important; animation-fill-mode: both !important;
+        animation-play-state: running !important; transition-duration: 0s !important;
+      }
+    }
+  </style>
+<meta charset="utf-8">
+<title>Sync conflicts</title>
+<style>x-dc{display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com" data-dc-tpl="1"><link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600&amp;text=%E7%A8%BD&amp;display=swap" rel="stylesheet" data-dc-tpl="2"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;display=swap" rel="stylesheet" data-dc-tpl="3"><style data-dc-tpl="4">
+body{margin:0;background:#FAFAF8}
+a{color:var(--accent,#5847C2);text-decoration:none}a:hover{color:color-mix(in srgb,var(--accent,#5847C2) 78%,black)}
+.kbd{display:inline-flex;align-items:center;gap:3px;height:18px;box-sizing:border-box;font-family:'Geist Mono',ui-monospace,monospace;font-size:11px;font-weight:500;line-height:1;padding:0 5px;border:1px solid #E2E1DC;border-bottom-width:2px;border-radius:5px;color:#55555F;background:#FFFFFF}
+.nav:hover{background:#EAE9E5}
+.row:hover{background:#F7F7F4}
+.btn:hover{filter:brightness(0.96)}
+</style><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap" rel="stylesheet" data-dc-tpl="3"><style data-dc-tpl="4">
+body{margin:0;background:#FAFAF8}
+a{color:var(--accent,#5847C2);text-decoration:none}a:hover{color:color-mix(in srgb,var(--accent,#5847C2) 78%,black)}
+.kbd{display:inline-flex;align-items:center;gap:3px;height:18px;box-sizing:border-box;font-family:'Geist Mono',ui-monospace,monospace;font-size:11px;font-weight:500;line-height:1;padding:0 5px;border:1px solid #E2E1DC;border-bottom-width:2px;border-radius:5px;color:#55555F;background:#FFFFFF}
+.nav:hover{background:#EAE9E5}
+.row:hover{background:#F7F7F4}
+.btn:hover{filter:brightness(0.96)}
+</style></head>
+<body>
+<div id="dc-root"><div class="sc-host" data-sc-name="SyncConflicts"><div data-dc-tpl="5" style="--accent: #5847C2; font-family: Geist, ui-sans-serif, system-ui, sans-serif; color: rgb(26, 26, 31); background: rgb(250, 250, 248); font-size: 14px; line-height: 1.45; position: relative; height: 900px; overflow: hidden;"><div data-dc-tpl="6" aria-hidden="true" style="position: absolute; inset: 0px; overflow: hidden;"><div class="sc-host" data-sc-name="Main" data-dc-tpl="7"><div data-dc-tpl="5" style="--accent: #5847C2; display: flex; flex-wrap: wrap; min-height: 100vh; font-family: Geist, ui-sans-serif, system-ui, sans-serif; color: rgb(26, 26, 31); background: rgb(250, 250, 248); font-size: 14px; line-height: 1.45; position: relative;">
+
+  
+  <nav data-dc-tpl="6" aria-label="Primary" style="flex: 1 0 232px; max-width: 100%; box-sizing: border-box; background: rgb(243, 243, 240); border-right: 1px solid rgb(230, 229, 225); padding: 14px 10px; display: flex; flex-direction: column; gap: 18px;">
+    <div data-dc-tpl="7" style="display: flex; align-items: center; gap: 10px; padding: 4px 8px;">
+      <div data-dc-tpl="8" aria-hidden="true" style="width: 26px; height: 26px; border-radius: 7px; background: rgb(88, 71, 194); color: rgb(250, 250, 248); display: flex; align-items: center; justify-content: center; font-family: &quot;Noto Serif JP&quot;, &quot;Hiragino Mincho ProN&quot;, &quot;Yu Mincho&quot;, serif; font-weight: 600; font-size: 16px; line-height: 1;">稽</div>
+      <div data-dc-tpl="9" style="font-family: Newsreader, Georgia, serif; font-weight: 500; font-size: 18px; line-height: 1; letter-spacing: -0.01em;">Keiko</div>
+    </div>
+
+    <div data-dc-tpl="10" style="display: flex; flex-direction: column; gap: 1px;">
+      <a data-dc-tpl="11" class="nav" href="#" aria-current="page" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0px 10px; border-radius: 7px; background: rgb(255, 255, 255); box-shadow: rgb(230, 229, 225) 0px 0px 0px 1px, rgba(20, 20, 30, 0.04) 0px 1px 2px; color: rgb(26, 26, 31); font-weight: 500;">
+        <svg data-dc-tpl="12" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path data-dc-tpl="13" d="M4 10.5L12 4l8 6.5V20h-5.5v-6h-5v6H4z"></path></svg>Home</a>
+      <a data-dc-tpl="14" class="nav" href="#" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0px 10px; border-radius: 7px; color: rgb(61, 61, 70);">
+        <svg data-dc-tpl="15" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect data-dc-tpl="16" x="5" y="4" width="14" height="16" rx="2.5"></rect><path data-dc-tpl="17" d="M10 9.5l4.5 2.5-4.5 2.5z"></path></svg>Review<span data-dc-tpl="18" style="margin-left: auto; font-family: &quot;Geist Mono&quot;, monospace; font-size: 11.5px; color: rgb(255, 255, 255); background: rgb(88, 71, 194); padding: 1px 6px; border-radius: 10px;">142</span></a>
+      <a data-dc-tpl="19" class="nav" href="#" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0px 10px; border-radius: 7px; color: rgb(61, 61, 70);">
+        <svg data-dc-tpl="20" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect data-dc-tpl="21" x="6" y="8" width="13" height="12" rx="2"></rect><path data-dc-tpl="22" d="M9 5h10a2 2 0 0 1 2 2v9"></path></svg>Decks</a>
+      <a data-dc-tpl="23" class="nav" href="#" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0px 10px; border-radius: 7px; color: rgb(61, 61, 70);">
+        <svg data-dc-tpl="24" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path data-dc-tpl="25" d="M10 4L8 20M16 4l-2 16M4.5 9h15M4 15h15"></path></svg>Topics</a>
+      <a data-dc-tpl="26" class="nav" href="#" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0px 10px; border-radius: 7px; color: rgb(61, 61, 70);">
+        <svg data-dc-tpl="27" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect data-dc-tpl="28" x="4" y="5" width="16" height="14" rx="2"></rect><path data-dc-tpl="29" d="M4 10h16M10 10v9"></path></svg>Browse</a>
+      <a data-dc-tpl="30" class="nav" href="#" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0px 10px; border-radius: 7px; color: rgb(61, 61, 70);">
+        <svg data-dc-tpl="31" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path data-dc-tpl="32" d="M5 20V12M10 20V6M15 20v-9M20 20V9"></path></svg>Stats</a>
+      <a data-dc-tpl="33" class="nav" href="../../09-ask-ai/desktop/09a-editing-cards.html" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0px 10px; border-radius: 7px; color: rgb(61, 61, 70);">
+        <svg data-dc-tpl="34" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path data-dc-tpl="35" d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"></path><path data-dc-tpl="36" d="M18.5 16v4M16.5 18h4"></path></svg>Ask AI<span data-dc-tpl="37" class="kbd" aria-label="Command J" style="margin-left: auto;"><svg data-dc-tpl="38" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path data-dc-tpl="39" d="M9 9V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V9"></path></svg><span data-dc-tpl="40">J</span></span></a>
+    </div>
+
+    <div data-dc-tpl="41" style="display: flex; flex-direction: column; gap: 1px;">
+      <div data-dc-tpl="42" style="font-size: 11.5px; font-weight: 500; color: rgb(107, 107, 117); padding: 0px 10px 6px; letter-spacing: 0.02em;">Pinned topics</div>
+      
+        <a data-dc-tpl="44" class="nav" href="#" style="display: flex; align-items: center; gap: 9px; height: 30px; padding: 0px 10px; border-radius: 7px; color: rgb(61, 61, 70); font-family: &quot;Geist Mono&quot;, monospace; font-size: 12.5px;">
+          <span data-dc-tpl="45" style="width: 8px; height: 8px; border-radius: 2px; background: rgb(194, 98, 10); flex: 0 0 auto;"></span>
+          <span data-dc-tpl="46" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><span class="sc-interp">spanish::subjunctive</span></span>
+        </a>
+      
+        <a data-dc-tpl="44" class="nav" href="#" style="display: flex; align-items: center; gap: 9px; height: 30px; padding: 0px 10px; border-radius: 7px; color: rgb(61, 61, 70); font-family: &quot;Geist Mono&quot;, monospace; font-size: 12.5px;">
+          <span data-dc-tpl="45" style="width: 8px; height: 8px; border-radius: 2px; background: rgb(47, 125, 79); flex: 0 0 auto;"></span>
+          <span data-dc-tpl="46" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><span class="sc-interp">biology::krebs-cycle</span></span>
+        </a>
+      
+        <a data-dc-tpl="44" class="nav" href="#" style="display: flex; align-items: center; gap: 9px; height: 30px; padding: 0px 10px; border-radius: 7px; color: rgb(61, 61, 70); font-family: &quot;Geist Mono&quot;, monospace; font-size: 12.5px;">
+          <span data-dc-tpl="45" style="width: 8px; height: 8px; border-radius: 2px; background: rgb(51, 70, 200); flex: 0 0 auto;"></span>
+          <span data-dc-tpl="46" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><span class="sc-interp">law::first-amendment</span></span>
+        </a>
+      
+        <a data-dc-tpl="44" class="nav" href="#" style="display: flex; align-items: center; gap: 9px; height: 30px; padding: 0px 10px; border-radius: 7px; color: rgb(61, 61, 70); font-family: &quot;Geist Mono&quot;, monospace; font-size: 12.5px;">
+          <span data-dc-tpl="45" style="width: 8px; height: 8px; border-radius: 2px; background: rgb(138, 90, 11); flex: 0 0 auto;"></span>
+          <span data-dc-tpl="46" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><span class="sc-interp">rust::ownership</span></span>
+        </a>
+      
+    </div>
+
+    <div data-dc-tpl="47" style="margin-top: auto; display: flex; flex-direction: column; gap: 1px;">
+      <a data-dc-tpl="48" class="nav" href="#" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0px 10px; border-radius: 7px; color: rgb(61, 61, 70);">
+        <svg data-dc-tpl="49" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path data-dc-tpl="50" d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle data-dc-tpl="51" cx="16" cy="7" r="2"></circle><circle data-dc-tpl="52" cx="10" cy="17" r="2"></circle></svg>Settings</a>
+      <div data-dc-tpl="53" style="display: flex; align-items: center; gap: 10px; padding: 10px 10px 4px; border-top: 1px solid rgb(230, 229, 225); margin-top: 8px;">
+        <div data-dc-tpl="54" style="width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, rgb(88, 71, 194) 16%, rgb(255, 255, 255)); color: rgb(88, 71, 194); font-size: 11.5px; font-weight: 600; display: flex; align-items: center; justify-content: center;">S</div>
+        <div data-dc-tpl="55" style="display: flex; flex-direction: column; line-height: 1.25;">
+          <span data-dc-tpl="56" style="font-size: 13px; font-weight: 500;">Simon</span>
+          <span data-dc-tpl="57" style="font-size: 11.5px; color: rgb(107, 107, 117);">Synced · just now</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  
+  <main data-dc-tpl="58" style="flex: 999 1 560px; min-width: 0px; display: flex; flex-direction: column;">
+
+    
+    <header data-dc-tpl="59" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; height: 52px; padding: 0px 28px; border-bottom: 1px solid rgb(236, 235, 231); box-sizing: border-box;">
+      <div data-dc-tpl="60" style="font-size: 13px; color: rgb(107, 107, 117);">Home</div>
+      <label data-dc-tpl="61" style="margin-left: auto; display: flex; align-items: center; gap: 8px; height: 32px; width: 320px; max-width: 100%; padding: 0px 8px 0px 10px; border: 1px solid rgb(230, 229, 225); border-radius: 8px; background: rgb(255, 255, 255); color: rgb(107, 107, 117); box-sizing: border-box;">
+        <svg data-dc-tpl="62" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle data-dc-tpl="63" cx="11" cy="11" r="6.5"></circle><path data-dc-tpl="64" d="M20 20l-4-4"></path></svg>
+        <input data-dc-tpl="65" aria-label="Search" placeholder="Search cards, decks, topics…" style="flex: 1 1 0%; min-width: 0px; border: 0px; outline: 0px; font-style: inherit; font-variant: inherit; font-weight: inherit; font-stretch: inherit; line-height: inherit; font-family: inherit; font-optical-sizing: inherit; font-size-adjust: inherit; font-kerning: inherit; font-feature-settings: inherit; font-variation-settings: inherit; font-size: 13px; background: transparent; color: rgb(26, 26, 31);">
+        <span data-dc-tpl="66" class="kbd" aria-label="Command K"><svg data-dc-tpl="67" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path data-dc-tpl="68" d="M9 9V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V9"></path></svg><span data-dc-tpl="69">K</span></span>
+      </label>
+      <button data-dc-tpl="70" class="btn" style="height: 32px; width: 112px; justify-content: center; padding: 0px 12px; box-sizing: border-box; border: 1px solid rgb(230, 229, 225); background: rgb(255, 255, 255); border-radius: 8px; font-style: inherit; font-variant: inherit; font-stretch: inherit; line-height: inherit; font-family: inherit; font-optical-sizing: inherit; font-size-adjust: inherit; font-kerning: inherit; font-feature-settings: inherit; font-variation-settings: inherit; font-size: 13px; font-weight: 500; color: rgb(26, 26, 31); display: flex; align-items: center; gap: 6px; cursor: pointer;">
+        <svg data-dc-tpl="71" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path data-dc-tpl="72" d="M12 5v14M5 12h14"></path></svg>New card</button>
+    </header>
+
+    <div data-dc-tpl="73" style="padding: 32px 28px 96px; display: flex; flex-direction: column; gap: 28px; max-width: 1240px; width: 100%; box-sizing: border-box; margin: 0px auto;">
+
+      
+      <section data-dc-tpl="74" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px;">
+        <div data-dc-tpl="75" style="display: flex; flex-direction: column; gap: 6px;">
+          <div data-dc-tpl="76" style="font-size: 12.5px; color: rgb(107, 107, 117); font-family: &quot;Geist Mono&quot;, monospace; letter-spacing: 0.02em;">WED · 7 OCTOBER</div>
+          <h1 data-dc-tpl="77" style="margin: 0px; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 36px; line-height: 1.1; letter-spacing: -0.015em;">Good morning, Simon.</h1>
+          <p data-dc-tpl="78" style="margin: 0px; font-size: 15px; color: rgb(85, 85, 95);">142 reviews across 5 decks today — about 38 minutes. Krebs cycle is slipping; start there.</p>
+        </div>
+      </section>
+
+      
+      <section data-dc-tpl="79" style="display: flex; flex-wrap: wrap; gap: 16px;">
+
+        
+        <div data-dc-tpl="80" style="flex: 2 1 460px; min-width: 0px; background: rgb(255, 255, 255); border: 1px solid rgb(230, 229, 225); border-radius: 14px; padding: 22px 24px; display: flex; flex-wrap: wrap; gap: 28px; box-shadow: rgba(20, 20, 30, 0.03) 0px 1px 2px;">
+          <div data-dc-tpl="81" style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 16px;">
+            <div data-dc-tpl="82" style="font-size: 13px; color: rgb(85, 85, 95); font-weight: 500;">Due today</div>
+            <div data-dc-tpl="83" style="display: flex; align-items: baseline; gap: 10px;">
+              <div data-dc-tpl="84" style="font-size: 56px; line-height: 1; font-weight: 500; letter-spacing: -0.035em;">219</div>
+              <div data-dc-tpl="85" style="font-size: 13px; color: rgb(107, 107, 117);">cards · ~38 min</div>
+            </div>
+            <div data-dc-tpl="86" style="display: flex; flex-direction: column; gap: 8px;">
+              <div data-dc-tpl="87" style="display: flex; height: 6px; border-radius: 3px; overflow: hidden; gap: 2px;">
+                <div data-dc-tpl="88" style="flex: 142 1 0%; background: rgb(26, 26, 31);"></div>
+                <div data-dc-tpl="89" style="flex: 27 1 0%; background: rgb(194, 98, 10);"></div>
+                <div data-dc-tpl="90" style="flex: 50 1 0%; background: rgb(88, 71, 194);"></div>
+              </div>
+              <div data-dc-tpl="91" style="display: flex; gap: 16px; font-size: 12.5px; color: rgb(85, 85, 95);">
+                <span data-dc-tpl="92" style="display: flex; align-items: center; gap: 6px;"><span data-dc-tpl="93" style="width: 7px; height: 7px; border-radius: 2px; background: rgb(26, 26, 31);"></span>Review <b data-dc-tpl="94" style="font-family: &quot;Geist Mono&quot;, monospace; font-weight: 500; color: rgb(26, 26, 31);">142</b></span>
+                <span data-dc-tpl="95" style="display: flex; align-items: center; gap: 6px;"><span data-dc-tpl="96" style="width: 7px; height: 7px; border-radius: 2px; background: rgb(194, 98, 10);"></span>Learning <b data-dc-tpl="97" style="font-family: &quot;Geist Mono&quot;, monospace; font-weight: 500; color: rgb(26, 26, 31);">27</b></span>
+                <span data-dc-tpl="98" style="display: flex; align-items: center; gap: 6px;"><span data-dc-tpl="99" style="width: 7px; height: 7px; border-radius: 2px; background: rgb(88, 71, 194);"></span>New <b data-dc-tpl="100" style="font-family: &quot;Geist Mono&quot;, monospace; font-weight: 500; color: rgb(26, 26, 31);">50</b></span>
+              </div>
+            </div>
+            <div data-dc-tpl="101" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;">
+              <a data-dc-tpl="102" class="btn" href="#" style="height: 40px; padding: 0px 16px 0px 14px; border-radius: 9px; background: rgb(88, 71, 194); color: rgb(255, 255, 255); font-weight: 500; display: flex; align-items: center; gap: 8px; box-shadow: rgba(255, 255, 255, 0.15) 0px 1px 0px inset, rgba(30, 40, 120, 0.25) 0px 1px 2px;">
+                <svg data-dc-tpl="103" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path data-dc-tpl="104" d="M7 4.5v15l12.5-7.5z"></path></svg>Start review
+                <span data-dc-tpl="105" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 11px; padding: 2px 5px; border-radius: 4px; background: rgba(255, 255, 255, 0.18);">Space</span></a>
+              <button data-dc-tpl="106" class="btn" style="height: 40px; padding: 0px 14px; border-radius: 9px; border: 1px solid rgb(230, 229, 225); background: rgb(255, 255, 255); font-style: inherit; font-variant: inherit; font-stretch: inherit; font-size: inherit; line-height: inherit; font-family: inherit; font-optical-sizing: inherit; font-size-adjust: inherit; font-kerning: inherit; font-feature-settings: inherit; font-variation-settings: inherit; font-weight: 500; color: rgb(26, 26, 31); cursor: pointer;">Custom session</button>
+            </div>
+          </div>
+
+          <div data-dc-tpl="107" style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 12px; border-left: 1px solid rgb(238, 237, 234); padding-left: 24px;">
+            <div data-dc-tpl="108" style="display: flex; align-items: center; justify-content: space-between;">
+              <div data-dc-tpl="109" style="font-size: 13px; color: rgb(85, 85, 95); font-weight: 500;">Next 7 days</div>
+              <a data-dc-tpl="110" href="#" style="font-size: 12.5px;">Forecast</a>
+            </div>
+            <div data-dc-tpl="111" style="display: flex; align-items: flex-end; gap: 8px; height: 96px; padding-top: 8px;">
+              
+                <div data-dc-tpl="113" style="flex: 1 1 0%; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                  <div data-dc-tpl="114" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 10.5px; color: rgb(107, 107, 117);"><span class="sc-interp">142</span></div>
+                  <div data-dc-tpl="115" style="width: 100%; height: 64px; border-radius: 4px; background: rgb(88, 71, 194);"></div>
+                </div>
+              
+                <div data-dc-tpl="113" style="flex: 1 1 0%; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                  <div data-dc-tpl="114" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 10.5px; color: rgb(107, 107, 117);"><span class="sc-interp">98</span></div>
+                  <div data-dc-tpl="115" style="width: 100%; height: 44px; border-radius: 4px; background: rgb(228, 227, 222);"></div>
+                </div>
+              
+                <div data-dc-tpl="113" style="flex: 1 1 0%; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                  <div data-dc-tpl="114" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 10.5px; color: rgb(107, 107, 117);"><span class="sc-interp">121</span></div>
+                  <div data-dc-tpl="115" style="width: 100%; height: 55px; border-radius: 4px; background: rgb(228, 227, 222);"></div>
+                </div>
+              
+                <div data-dc-tpl="113" style="flex: 1 1 0%; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                  <div data-dc-tpl="114" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 10.5px; color: rgb(107, 107, 117);"><span class="sc-interp">76</span></div>
+                  <div data-dc-tpl="115" style="width: 100%; height: 34px; border-radius: 4px; background: rgb(228, 227, 222);"></div>
+                </div>
+              
+                <div data-dc-tpl="113" style="flex: 1 1 0%; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                  <div data-dc-tpl="114" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 10.5px; color: rgb(107, 107, 117);"><span class="sc-interp">64</span></div>
+                  <div data-dc-tpl="115" style="width: 100%; height: 29px; border-radius: 4px; background: rgb(228, 227, 222);"></div>
+                </div>
+              
+                <div data-dc-tpl="113" style="flex: 1 1 0%; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                  <div data-dc-tpl="114" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 10.5px; color: rgb(107, 107, 117);"><span class="sc-interp">133</span></div>
+                  <div data-dc-tpl="115" style="width: 100%; height: 60px; border-radius: 4px; background: rgb(228, 227, 222);"></div>
+                </div>
+              
+                <div data-dc-tpl="113" style="flex: 1 1 0%; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                  <div data-dc-tpl="114" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 10.5px; color: rgb(107, 107, 117);"><span class="sc-interp">88</span></div>
+                  <div data-dc-tpl="115" style="width: 100%; height: 40px; border-radius: 4px; background: rgb(228, 227, 222);"></div>
+                </div>
+              
+            </div>
+            <div data-dc-tpl="116" style="display: flex; gap: 8px;">
+              
+                <div data-dc-tpl="118" style="flex: 1 1 0%; text-align: center; font-size: 11px; color: rgb(26, 26, 31);"><span class="sc-interp">Today</span></div>
+              
+                <div data-dc-tpl="118" style="flex: 1 1 0%; text-align: center; font-size: 11px; color: rgb(107, 107, 117);"><span class="sc-interp">Thu</span></div>
+              
+                <div data-dc-tpl="118" style="flex: 1 1 0%; text-align: center; font-size: 11px; color: rgb(107, 107, 117);"><span class="sc-interp">Fri</span></div>
+              
+                <div data-dc-tpl="118" style="flex: 1 1 0%; text-align: center; font-size: 11px; color: rgb(107, 107, 117);"><span class="sc-interp">Sat</span></div>
+              
+                <div data-dc-tpl="118" style="flex: 1 1 0%; text-align: center; font-size: 11px; color: rgb(107, 107, 117);"><span class="sc-interp">Sun</span></div>
+              
+                <div data-dc-tpl="118" style="flex: 1 1 0%; text-align: center; font-size: 11px; color: rgb(107, 107, 117);"><span class="sc-interp">Mon</span></div>
+              
+                <div data-dc-tpl="118" style="flex: 1 1 0%; text-align: center; font-size: 11px; color: rgb(107, 107, 117);"><span class="sc-interp">Tue</span></div>
+              
+            </div>
+          </div>
+        </div>
+
+        
+        <div data-dc-tpl="119" style="flex: 1 1 260px; min-width: 0px; display: flex; flex-direction: column; gap: 16px;">
+          <div data-dc-tpl="120" style="background: rgb(255, 255, 255); border: 1px solid rgb(230, 229, 225); border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;">
+            <div data-dc-tpl="121" style="display: flex; align-items: center; justify-content: space-between;">
+              <div data-dc-tpl="122" style="font-size: 13px; color: rgb(85, 85, 95); font-weight: 500;">Streak</div>
+              <div data-dc-tpl="123" style="font-size: 12px; color: rgb(107, 107, 117);">Best 61</div>
+            </div>
+            <div data-dc-tpl="124" style="display: flex; align-items: baseline; gap: 8px;">
+              <div data-dc-tpl="125" style="font-size: 34px; line-height: 1; font-weight: 500; letter-spacing: -0.03em;">37</div>
+              <div data-dc-tpl="126" style="font-size: 13px; color: rgb(107, 107, 117);">days</div>
+            </div>
+            <div data-dc-tpl="127" style="display: flex; gap: 6px;">
+              
+                <div data-dc-tpl="129" style="flex: 1 1 0%; display: flex; flex-direction: column; align-items: center; gap: 5px;">
+                  <div data-dc-tpl="130" style="width: 100%; height: 22px; border-radius: 5px; background: color-mix(in srgb, rgb(88, 71, 194) 16%, rgb(255, 255, 255)); border: 1px solid transparent; box-sizing: border-box; color: rgb(88, 71, 194); display: flex; align-items: center; justify-content: center;"><svg data-dc-tpl="132" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="Studied"><path data-dc-tpl="133" d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div>
+                  <div data-dc-tpl="134" style="font-size: 10.5px; color: rgb(107, 107, 117);"><span class="sc-interp">M</span></div>
+                </div>
+              
+                <div data-dc-tpl="129" style="flex: 1 1 0%; display: flex; flex-direction: column; align-items: center; gap: 5px;">
+                  <div data-dc-tpl="130" style="width: 100%; height: 22px; border-radius: 5px; background: color-mix(in srgb, rgb(88, 71, 194) 16%, rgb(255, 255, 255)); border: 1px solid transparent; box-sizing: border-box; color: rgb(88, 71, 194); display: flex; align-items: center; justify-content: center;"><svg data-dc-tpl="132" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-label="Studied"><path data-dc-tpl="133" d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div>
+                  <div data-dc-tpl="134" style="font-size: 10.5px; color: rgb(107, 107, 117);"><span class="sc-interp">T</span></div>
+                </div>
+              
+                <div data-dc-tpl="129" style="flex: 1 1 0%; display: flex; flex-direction: column; align-items: center; gap: 5px;">
+                  <div data-dc-tpl="130" style="width: 100%; height: 22px; border-radius: 5px; background: rgb(255, 255, 255); border: 1.5px dashed rgb(88, 71, 194); box-sizing: border-box; color: rgb(88, 71, 194); display: flex; align-items: center; justify-content: center;"></div>
+                  <div data-dc-tpl="134" style="font-size: 10.5px; color: rgb(107, 107, 117);"><span class="sc-interp">W</span></div>
+                </div>
+              
+                <div data-dc-tpl="129" style="flex: 1 1 0%; display: flex; flex-direction: column; align-items: center; gap: 5px;">
+                  <div data-dc-tpl="130" style="width: 100%; height: 22px; border-radius: 5px; background: rgb(243, 243, 240); border: 1px solid transparent; box-sizing: border-box; color: rgb(88, 71, 194); display: flex; align-items: center; justify-content: center;"></div>
+                  <div data-dc-tpl="134" style="font-size: 10.5px; color: rgb(107, 107, 117);"><span class="sc-interp">T</span></div>
+                </div>
+              
+                <div data-dc-tpl="129" style="flex: 1 1 0%; display: flex; flex-direction: column; align-items: center; gap: 5px;">
+                  <div data-dc-tpl="130" style="width: 100%; height: 22px; border-radius: 5px; background: rgb(243, 243, 240); border: 1px solid transparent; box-sizing: border-box; color: rgb(88, 71, 194); display: flex; align-items: center; justify-content: center;"></div>
+                  <div data-dc-tpl="134" style="font-size: 10.5px; color: rgb(107, 107, 117);"><span class="sc-interp">F</span></div>
+                </div>
+              
+                <div data-dc-tpl="129" style="flex: 1 1 0%; display: flex; flex-direction: column; align-items: center; gap: 5px;">
+                  <div data-dc-tpl="130" style="width: 100%; height: 22px; border-radius: 5px; background: rgb(243, 243, 240); border: 1px solid transparent; box-sizing: border-box; color: rgb(88, 71, 194); display: flex; align-items: center; justify-content: center;"></div>
+                  <div data-dc-tpl="134" style="font-size: 10.5px; color: rgb(107, 107, 117);"><span class="sc-interp">S</span></div>
+                </div>
+              
+                <div data-dc-tpl="129" style="flex: 1 1 0%; display: flex; flex-direction: column; align-items: center; gap: 5px;">
+                  <div data-dc-tpl="130" style="width: 100%; height: 22px; border-radius: 5px; background: rgb(243, 243, 240); border: 1px solid transparent; box-sizing: border-box; color: rgb(88, 71, 194); display: flex; align-items: center; justify-content: center;"></div>
+                  <div data-dc-tpl="134" style="font-size: 10.5px; color: rgb(107, 107, 117);"><span class="sc-interp">S</span></div>
+                </div>
+              
+            </div>
+          </div>
+          <div data-dc-tpl="135" style="background: rgb(255, 255, 255); border: 1px solid rgb(230, 229, 225); border-radius: 14px; padding: 18px 20px; display: flex; align-items: center; gap: 16px;">
+            <div data-dc-tpl="136" style="display: flex; flex-direction: column; gap: 4px; flex: 1 1 0%;">
+              <div data-dc-tpl="137" style="font-size: 13px; color: rgb(85, 85, 95); font-weight: 500;">Retention · 30d</div>
+              <div data-dc-tpl="138" style="display: flex; align-items: baseline; gap: 8px;">
+                <div data-dc-tpl="139" style="font-size: 26px; line-height: 1; font-weight: 500; letter-spacing: -0.02em;">91.4%</div>
+                <div data-dc-tpl="140" style="font-size: 12px; color: rgb(47, 125, 79); font-family: &quot;Geist Mono&quot;, monospace;">+1.2</div>
+              </div>
+            </div>
+            <svg data-dc-tpl="141" width="96" height="36" viewBox="0 0 96 36" fill="none" aria-hidden="true"><path data-dc-tpl="142" d="M1 26 L13 22 L25 24 L37 17 L49 19 L61 13 L73 15 L85 9 L95 7" stroke="#2F7D4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </div>
+        </div>
+      </section>
+
+      
+      <section data-dc-tpl="143" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start;">
+
+        
+        <div data-dc-tpl="144" style="flex: 2 1 560px; min-width: 0px; background: rgb(255, 255, 255); border: 1px solid rgb(230, 229, 225); border-radius: 14px; overflow: hidden;">
+          <div data-dc-tpl="145" style="display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid rgb(238, 237, 234);">
+            <div data-dc-tpl="146" style="font-size: 15px; font-weight: 600; letter-spacing: -0.01em;">Decks</div>
+            <div data-dc-tpl="147" style="font-size: 12.5px; color: rgb(107, 107, 117);">6</div>
+            <div data-dc-tpl="148" style="margin-left: auto; display: flex; gap: 6px;">
+              <button data-dc-tpl="149" class="btn" style="height: 28px; padding: 0px 10px; border: 1px solid rgb(230, 229, 225); background: rgb(255, 255, 255); border-radius: 7px; font-style: inherit; font-variant: inherit; font-weight: inherit; font-stretch: inherit; line-height: inherit; font-family: inherit; font-optical-sizing: inherit; font-size-adjust: inherit; font-kerning: inherit; font-feature-settings: inherit; font-variation-settings: inherit; font-size: 12.5px; color: rgb(61, 61, 70); cursor: pointer;">Sort: Due</button>
+              <button data-dc-tpl="150" class="btn" style="height: 28px; padding: 0px 10px; border: 1px solid rgb(230, 229, 225); background: rgb(255, 255, 255); border-radius: 7px; font-style: inherit; font-variant: inherit; font-weight: inherit; font-stretch: inherit; line-height: inherit; font-family: inherit; font-optical-sizing: inherit; font-size-adjust: inherit; font-kerning: inherit; font-feature-settings: inherit; font-variation-settings: inherit; font-size: 12.5px; color: rgb(61, 61, 70); cursor: pointer;">New deck</button>
+            </div>
+          </div>
+          <div data-dc-tpl="151" style="overflow-x: auto;">
+            <div data-dc-tpl="152" style="min-width: 640px;">
+              <div data-dc-tpl="153" style="display: grid; grid-template-columns: minmax(0px, 1fr) 56px 56px 56px 120px 92px 40px; gap: 12px; align-items: center; padding: 10px 20px; font-size: 11.5px; color: rgb(107, 107, 117); font-weight: 500; letter-spacing: 0.02em; border-bottom: 1px solid rgb(240, 239, 235);">
+                <div data-dc-tpl="154">Name</div><div data-dc-tpl="155" style="text-align: right;">New</div><div data-dc-tpl="156" style="text-align: right;">Learn</div><div data-dc-tpl="157" style="text-align: right;">Due</div><div data-dc-tpl="158">Maturity</div><div data-dc-tpl="159">Last studied</div><div data-dc-tpl="160"></div>
+              </div>
+              
+                <div data-dc-tpl="162" class="row" style="display: grid; grid-template-columns: minmax(0px, 1fr) 56px 56px 56px 120px 92px 40px; gap: 12px; align-items: center; padding: 0px 20px; height: 58px; border-bottom: 1px solid rgb(243, 242, 239);">
+                  <div data-dc-tpl="163" style="display: flex; align-items: center; gap: 12px; min-width: 0px;">
+                    <div data-dc-tpl="164" style="width: 30px; height: 30px; border-radius: 8px; background: rgb(251, 233, 223); color: rgb(154, 58, 18); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex: 0 0 auto;"><span class="sc-interp">Es</span></div>
+                    <div data-dc-tpl="165" style="display: flex; flex-direction: column; min-width: 0px; line-height: 1.3;">
+                      <span data-dc-tpl="166" style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Spanish · B2 Grammar</span></span>
+                      <span data-dc-tpl="167" style="font-size: 12px; color: rgb(107, 107, 117);"><span class="sc-interp">1,284 cards · 14 topics</span></span>
+                    </div>
+                  </div>
+                  <div data-dc-tpl="168" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; color: rgb(88, 71, 194);"><span class="sc-interp">12</span></div>
+                  <div data-dc-tpl="169" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; color: rgb(194, 98, 10);"><span class="sc-interp">8</span></div>
+                  <div data-dc-tpl="170" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; font-weight: 500; color: rgb(26, 26, 31);"><span class="sc-interp">46</span></div>
+                  <div data-dc-tpl="171" style="display: flex; align-items: center; gap: 8px;">
+                    <div data-dc-tpl="172" style="flex: 1 1 0%; height: 4px; border-radius: 2px; background: rgb(238, 237, 234); overflow: hidden;"><div data-dc-tpl="173" style="height: 100%; width: 68%; background: rgb(47, 125, 79); border-radius: 2px;"></div></div>
+                    <span data-dc-tpl="174" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 11.5px; color: rgb(85, 85, 95); width: 28px; text-align: right;"><span class="sc-interp">68%</span></span>
+                  </div>
+                  <div data-dc-tpl="175" style="font-size: 12.5px; color: rgb(85, 85, 95);"><span class="sc-interp">Today</span></div>
+                  <button data-dc-tpl="176" class="btn" aria-label="Study Spanish · B2 Grammar" style="width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgb(230, 229, 225); background: rgb(255, 255, 255); color: rgb(61, 61, 70); display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                    <svg data-dc-tpl="177" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path data-dc-tpl="178" d="M7 4.5v15l12.5-7.5z"></path></svg>
+                  </button>
+                </div>
+              
+                <div data-dc-tpl="162" class="row" style="display: grid; grid-template-columns: minmax(0px, 1fr) 56px 56px 56px 120px 92px 40px; gap: 12px; align-items: center; padding: 0px 20px; height: 58px; border-bottom: 1px solid rgb(243, 242, 239);">
+                  <div data-dc-tpl="163" style="display: flex; align-items: center; gap: 12px; min-width: 0px;">
+                    <div data-dc-tpl="164" style="width: 30px; height: 30px; border-radius: 8px; background: rgb(226, 241, 232); color: rgb(31, 94, 58); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex: 0 0 auto;"><span class="sc-interp">Bi</span></div>
+                    <div data-dc-tpl="165" style="display: flex; flex-direction: column; min-width: 0px; line-height: 1.3;">
+                      <span data-dc-tpl="166" style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Molecular Biology</span></span>
+                      <span data-dc-tpl="167" style="font-size: 12px; color: rgb(107, 107, 117);"><span class="sc-interp">912 cards · 22 topics</span></span>
+                    </div>
+                  </div>
+                  <div data-dc-tpl="168" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; color: rgb(88, 71, 194);"><span class="sc-interp">10</span></div>
+                  <div data-dc-tpl="169" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; color: rgb(194, 98, 10);"><span class="sc-interp">14</span></div>
+                  <div data-dc-tpl="170" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; font-weight: 500; color: rgb(26, 26, 31);"><span class="sc-interp">38</span></div>
+                  <div data-dc-tpl="171" style="display: flex; align-items: center; gap: 8px;">
+                    <div data-dc-tpl="172" style="flex: 1 1 0%; height: 4px; border-radius: 2px; background: rgb(238, 237, 234); overflow: hidden;"><div data-dc-tpl="173" style="height: 100%; width: 54%; background: rgb(47, 125, 79); border-radius: 2px;"></div></div>
+                    <span data-dc-tpl="174" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 11.5px; color: rgb(85, 85, 95); width: 28px; text-align: right;"><span class="sc-interp">54%</span></span>
+                  </div>
+                  <div data-dc-tpl="175" style="font-size: 12.5px; color: rgb(85, 85, 95);"><span class="sc-interp">Yesterday</span></div>
+                  <button data-dc-tpl="176" class="btn" aria-label="Study Molecular Biology" style="width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgb(230, 229, 225); background: rgb(255, 255, 255); color: rgb(61, 61, 70); display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                    <svg data-dc-tpl="177" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path data-dc-tpl="178" d="M7 4.5v15l12.5-7.5z"></path></svg>
+                  </button>
+                </div>
+              
+                <div data-dc-tpl="162" class="row" style="display: grid; grid-template-columns: minmax(0px, 1fr) 56px 56px 56px 120px 92px 40px; gap: 12px; align-items: center; padding: 0px 20px; height: 58px; border-bottom: 1px solid rgb(243, 242, 239);">
+                  <div data-dc-tpl="163" style="display: flex; align-items: center; gap: 12px; min-width: 0px;">
+                    <div data-dc-tpl="164" style="width: 30px; height: 30px; border-radius: 8px; background: rgb(241, 230, 246); color: rgb(106, 46, 138); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex: 0 0 auto;"><span class="sc-interp">漢</span></div>
+                    <div data-dc-tpl="165" style="display: flex; flex-direction: column; min-width: 0px; line-height: 1.3;">
+                      <span data-dc-tpl="166" style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Japanese · Kanji N3</span></span>
+                      <span data-dc-tpl="167" style="font-size: 12px; color: rgb(107, 107, 117);"><span class="sc-interp">2,140 cards · 9 topics</span></span>
+                    </div>
+                  </div>
+                  <div data-dc-tpl="168" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; color: rgb(88, 71, 194);"><span class="sc-interp">20</span></div>
+                  <div data-dc-tpl="169" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; color: rgb(194, 98, 10);"><span class="sc-interp">3</span></div>
+                  <div data-dc-tpl="170" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; font-weight: 500; color: rgb(26, 26, 31);"><span class="sc-interp">31</span></div>
+                  <div data-dc-tpl="171" style="display: flex; align-items: center; gap: 8px;">
+                    <div data-dc-tpl="172" style="flex: 1 1 0%; height: 4px; border-radius: 2px; background: rgb(238, 237, 234); overflow: hidden;"><div data-dc-tpl="173" style="height: 100%; width: 41%; background: rgb(47, 125, 79); border-radius: 2px;"></div></div>
+                    <span data-dc-tpl="174" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 11.5px; color: rgb(85, 85, 95); width: 28px; text-align: right;"><span class="sc-interp">41%</span></span>
+                  </div>
+                  <div data-dc-tpl="175" style="font-size: 12.5px; color: rgb(85, 85, 95);"><span class="sc-interp">2 days ago</span></div>
+                  <button data-dc-tpl="176" class="btn" aria-label="Study Japanese · Kanji N3" style="width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgb(230, 229, 225); background: rgb(255, 255, 255); color: rgb(61, 61, 70); display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                    <svg data-dc-tpl="177" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path data-dc-tpl="178" d="M7 4.5v15l12.5-7.5z"></path></svg>
+                  </button>
+                </div>
+              
+                <div data-dc-tpl="162" class="row" style="display: grid; grid-template-columns: minmax(0px, 1fr) 56px 56px 56px 120px 92px 40px; gap: 12px; align-items: center; padding: 0px 20px; height: 58px; border-bottom: 1px solid rgb(243, 242, 239);">
+                  <div data-dc-tpl="163" style="display: flex; align-items: center; gap: 12px; min-width: 0px;">
+                    <div data-dc-tpl="164" style="width: 30px; height: 30px; border-radius: 8px; background: rgb(230, 234, 248); color: rgb(35, 51, 154); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex: 0 0 auto;"><span class="sc-interp">Lw</span></div>
+                    <div data-dc-tpl="165" style="display: flex; flex-direction: column; min-width: 0px; line-height: 1.3;">
+                      <span data-dc-tpl="166" style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Constitutional Law</span></span>
+                      <span data-dc-tpl="167" style="font-size: 12px; color: rgb(107, 107, 117);"><span class="sc-interp">486 cards · 11 topics</span></span>
+                    </div>
+                  </div>
+                  <div data-dc-tpl="168" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; color: rgb(163, 163, 171);"><span class="sc-interp">0</span></div>
+                  <div data-dc-tpl="169" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; color: rgb(194, 98, 10);"><span class="sc-interp">2</span></div>
+                  <div data-dc-tpl="170" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; font-weight: 500; color: rgb(26, 26, 31);"><span class="sc-interp">17</span></div>
+                  <div data-dc-tpl="171" style="display: flex; align-items: center; gap: 8px;">
+                    <div data-dc-tpl="172" style="flex: 1 1 0%; height: 4px; border-radius: 2px; background: rgb(238, 237, 234); overflow: hidden;"><div data-dc-tpl="173" style="height: 100%; width: 77%; background: rgb(47, 125, 79); border-radius: 2px;"></div></div>
+                    <span data-dc-tpl="174" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 11.5px; color: rgb(85, 85, 95); width: 28px; text-align: right;"><span class="sc-interp">77%</span></span>
+                  </div>
+                  <div data-dc-tpl="175" style="font-size: 12.5px; color: rgb(85, 85, 95);"><span class="sc-interp">Today</span></div>
+                  <button data-dc-tpl="176" class="btn" aria-label="Study Constitutional Law" style="width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgb(230, 229, 225); background: rgb(255, 255, 255); color: rgb(61, 61, 70); display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                    <svg data-dc-tpl="177" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path data-dc-tpl="178" d="M7 4.5v15l12.5-7.5z"></path></svg>
+                  </button>
+                </div>
+              
+                <div data-dc-tpl="162" class="row" style="display: grid; grid-template-columns: minmax(0px, 1fr) 56px 56px 56px 120px 92px 40px; gap: 12px; align-items: center; padding: 0px 20px; height: 58px; border-bottom: 1px solid rgb(243, 242, 239);">
+                  <div data-dc-tpl="163" style="display: flex; align-items: center; gap: 12px; min-width: 0px;">
+                    <div data-dc-tpl="164" style="width: 30px; height: 30px; border-radius: 8px; background: rgb(245, 236, 217); color: rgb(122, 74, 7); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex: 0 0 auto;"><span class="sc-interp">Rs</span></div>
+                    <div data-dc-tpl="165" style="display: flex; flex-direction: column; min-width: 0px; line-height: 1.3;">
+                      <span data-dc-tpl="166" style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Rust Programming</span></span>
+                      <span data-dc-tpl="167" style="font-size: 12px; color: rgb(107, 107, 117);"><span class="sc-interp">318 cards · 7 topics</span></span>
+                    </div>
+                  </div>
+                  <div data-dc-tpl="168" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; color: rgb(88, 71, 194);"><span class="sc-interp">8</span></div>
+                  <div data-dc-tpl="169" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; color: rgb(163, 163, 171);"><span class="sc-interp">0</span></div>
+                  <div data-dc-tpl="170" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; font-weight: 500; color: rgb(26, 26, 31);"><span class="sc-interp">10</span></div>
+                  <div data-dc-tpl="171" style="display: flex; align-items: center; gap: 8px;">
+                    <div data-dc-tpl="172" style="flex: 1 1 0%; height: 4px; border-radius: 2px; background: rgb(238, 237, 234); overflow: hidden;"><div data-dc-tpl="173" style="height: 100%; width: 33%; background: rgb(47, 125, 79); border-radius: 2px;"></div></div>
+                    <span data-dc-tpl="174" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 11.5px; color: rgb(85, 85, 95); width: 28px; text-align: right;"><span class="sc-interp">33%</span></span>
+                  </div>
+                  <div data-dc-tpl="175" style="font-size: 12.5px; color: rgb(85, 85, 95);"><span class="sc-interp">4 days ago</span></div>
+                  <button data-dc-tpl="176" class="btn" aria-label="Study Rust Programming" style="width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgb(230, 229, 225); background: rgb(255, 255, 255); color: rgb(61, 61, 70); display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                    <svg data-dc-tpl="177" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path data-dc-tpl="178" d="M7 4.5v15l12.5-7.5z"></path></svg>
+                  </button>
+                </div>
+              
+                <div data-dc-tpl="162" class="row" style="display: grid; grid-template-columns: minmax(0px, 1fr) 56px 56px 56px 120px 92px 40px; gap: 12px; align-items: center; padding: 0px 20px; height: 58px; border-bottom: 1px solid rgb(243, 242, 239);">
+                  <div data-dc-tpl="163" style="display: flex; align-items: center; gap: 12px; min-width: 0px;">
+                    <div data-dc-tpl="164" style="width: 30px; height: 30px; border-radius: 8px; background: rgb(236, 236, 232); color: rgb(61, 61, 70); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex: 0 0 auto;"><span class="sc-interp">Ar</span></div>
+                    <div data-dc-tpl="165" style="display: flex; flex-direction: column; min-width: 0px; line-height: 1.3;">
+                      <span data-dc-tpl="166" style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">Art History · Baroque</span></span>
+                      <span data-dc-tpl="167" style="font-size: 12px; color: rgb(107, 107, 117);"><span class="sc-interp">204 cards · 5 topics</span></span>
+                    </div>
+                  </div>
+                  <div data-dc-tpl="168" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; color: rgb(163, 163, 171);"><span class="sc-interp">0</span></div>
+                  <div data-dc-tpl="169" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; color: rgb(163, 163, 171);"><span class="sc-interp">0</span></div>
+                  <div data-dc-tpl="170" style="text-align: right; font-family: &quot;Geist Mono&quot;, monospace; font-size: 13px; font-weight: 500; color: rgb(163, 163, 171);"><span class="sc-interp">0</span></div>
+                  <div data-dc-tpl="171" style="display: flex; align-items: center; gap: 8px;">
+                    <div data-dc-tpl="172" style="flex: 1 1 0%; height: 4px; border-radius: 2px; background: rgb(238, 237, 234); overflow: hidden;"><div data-dc-tpl="173" style="height: 100%; width: 89%; background: rgb(47, 125, 79); border-radius: 2px;"></div></div>
+                    <span data-dc-tpl="174" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 11.5px; color: rgb(85, 85, 95); width: 28px; text-align: right;"><span class="sc-interp">89%</span></span>
+                  </div>
+                  <div data-dc-tpl="175" style="font-size: 12.5px; color: rgb(85, 85, 95);"><span class="sc-interp">Last week</span></div>
+                  <button data-dc-tpl="176" class="btn" aria-label="Study Art History · Baroque" style="width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgb(230, 229, 225); background: rgb(255, 255, 255); color: rgb(61, 61, 70); display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                    <svg data-dc-tpl="177" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path data-dc-tpl="178" d="M7 4.5v15l12.5-7.5z"></path></svg>
+                  </button>
+                </div>
+              
+            </div>
+          </div>
+        </div>
+
+        
+        <div data-dc-tpl="179" style="flex: 1 1 320px; min-width: 0px; display: flex; flex-direction: column; gap: 16px;">
+
+          
+          <div data-dc-tpl="180" style="background: rgb(255, 255, 255); border: 1px solid rgb(230, 229, 225); border-radius: 14px; overflow: hidden;">
+            <div data-dc-tpl="181" style="display: flex; align-items: center; padding: 16px 18px 10px;">
+              <div data-dc-tpl="182" style="font-size: 15px; font-weight: 600; letter-spacing: -0.01em;">Recently studied topics</div>
+              <a data-dc-tpl="183" href="#" style="margin-left: auto; font-size: 12.5px;">All topics</a>
+            </div>
+            <div data-dc-tpl="184" style="display: flex; flex-direction: column; padding: 0px 8px 8px;">
+              
+                <a data-dc-tpl="186" class="row" href="#" style="display: flex; flex-direction: column; gap: 7px; padding: 10px; border-radius: 9px; color: rgb(26, 26, 31);">
+                  <div data-dc-tpl="187" style="display: flex; align-items: center; gap: 8px;">
+                    <span data-dc-tpl="188" style="width: 8px; height: 8px; border-radius: 2px; background: rgb(47, 125, 79); flex: 0 0 auto;"></span>
+                    <span data-dc-tpl="189" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">biology::krebs-cycle</span></span>
+                    <span data-dc-tpl="190" style="margin-left: auto; font-family: &quot;Geist Mono&quot;, monospace; font-size: 11.5px; color: rgb(194, 98, 10);"><span class="sc-interp">48%</span></span>
+                  </div>
+                  <div data-dc-tpl="191" style="display: flex; align-items: center; gap: 10px; padding-left: 16px;">
+                    <div data-dc-tpl="192" style="flex: 1 1 0%; height: 3px; border-radius: 2px; background: rgb(238, 237, 234); overflow: hidden;"><div data-dc-tpl="193" style="height: 100%; width: 48%; background: rgb(194, 98, 10);"></div></div>
+                  </div>
+                  <div data-dc-tpl="194" style="display: flex; align-items: center; gap: 10px; padding-left: 16px; font-size: 12px; color: rgb(107, 107, 117);">
+                    <span data-dc-tpl="195" style="display: flex; align-items: center; gap: 5px;">
+                      <svg data-dc-tpl="196" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path data-dc-tpl="197" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path data-dc-tpl="198" d="M14 3v5h5"></path></svg><span class="sc-interp">1 PDF, 1 note, 4 links</span></span>
+                    <span data-dc-tpl="199">·</span>
+                    <span data-dc-tpl="200"><span class="sc-interp">38 cards</span></span>
+                  </div>
+                </a>
+              
+                <a data-dc-tpl="186" class="row" href="#" style="display: flex; flex-direction: column; gap: 7px; padding: 10px; border-radius: 9px; color: rgb(26, 26, 31);">
+                  <div data-dc-tpl="187" style="display: flex; align-items: center; gap: 8px;">
+                    <span data-dc-tpl="188" style="width: 8px; height: 8px; border-radius: 2px; background: rgb(194, 98, 10); flex: 0 0 auto;"></span>
+                    <span data-dc-tpl="189" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">spanish::subjunctive</span></span>
+                    <span data-dc-tpl="190" style="margin-left: auto; font-family: &quot;Geist Mono&quot;, monospace; font-size: 11.5px; color: rgb(47, 125, 79);"><span class="sc-interp">72%</span></span>
+                  </div>
+                  <div data-dc-tpl="191" style="display: flex; align-items: center; gap: 10px; padding-left: 16px;">
+                    <div data-dc-tpl="192" style="flex: 1 1 0%; height: 3px; border-radius: 2px; background: rgb(238, 237, 234); overflow: hidden;"><div data-dc-tpl="193" style="height: 100%; width: 72%; background: rgb(47, 125, 79);"></div></div>
+                  </div>
+                  <div data-dc-tpl="194" style="display: flex; align-items: center; gap: 10px; padding-left: 16px; font-size: 12px; color: rgb(107, 107, 117);">
+                    <span data-dc-tpl="195" style="display: flex; align-items: center; gap: 5px;">
+                      <svg data-dc-tpl="196" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path data-dc-tpl="197" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path data-dc-tpl="198" d="M14 3v5h5"></path></svg><span class="sc-interp">3 docs, 2 notes</span></span>
+                    <span data-dc-tpl="199">·</span>
+                    <span data-dc-tpl="200"><span class="sc-interp">84 cards</span></span>
+                  </div>
+                </a>
+              
+                <a data-dc-tpl="186" class="row" href="#" style="display: flex; flex-direction: column; gap: 7px; padding: 10px; border-radius: 9px; color: rgb(26, 26, 31);">
+                  <div data-dc-tpl="187" style="display: flex; align-items: center; gap: 8px;">
+                    <span data-dc-tpl="188" style="width: 8px; height: 8px; border-radius: 2px; background: rgb(51, 70, 200); flex: 0 0 auto;"></span>
+                    <span data-dc-tpl="189" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">law::first-amendment</span></span>
+                    <span data-dc-tpl="190" style="margin-left: auto; font-family: &quot;Geist Mono&quot;, monospace; font-size: 11.5px; color: rgb(47, 125, 79);"><span class="sc-interp">81%</span></span>
+                  </div>
+                  <div data-dc-tpl="191" style="display: flex; align-items: center; gap: 10px; padding-left: 16px;">
+                    <div data-dc-tpl="192" style="flex: 1 1 0%; height: 3px; border-radius: 2px; background: rgb(238, 237, 234); overflow: hidden;"><div data-dc-tpl="193" style="height: 100%; width: 81%; background: rgb(47, 125, 79);"></div></div>
+                  </div>
+                  <div data-dc-tpl="194" style="display: flex; align-items: center; gap: 10px; padding-left: 16px; font-size: 12px; color: rgb(107, 107, 117);">
+                    <span data-dc-tpl="195" style="display: flex; align-items: center; gap: 5px;">
+                      <svg data-dc-tpl="196" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path data-dc-tpl="197" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path data-dc-tpl="198" d="M14 3v5h5"></path></svg><span class="sc-interp">2 PDFs, 1 summary</span></span>
+                    <span data-dc-tpl="199">·</span>
+                    <span data-dc-tpl="200"><span class="sc-interp">52 cards</span></span>
+                  </div>
+                </a>
+              
+                <a data-dc-tpl="186" class="row" href="#" style="display: flex; flex-direction: column; gap: 7px; padding: 10px; border-radius: 9px; color: rgb(26, 26, 31);">
+                  <div data-dc-tpl="187" style="display: flex; align-items: center; gap: 8px;">
+                    <span data-dc-tpl="188" style="width: 8px; height: 8px; border-radius: 2px; background: rgb(122, 63, 184); flex: 0 0 auto;"></span>
+                    <span data-dc-tpl="189" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">japanese::kanji::n3::verbs</span></span>
+                    <span data-dc-tpl="190" style="margin-left: auto; font-family: &quot;Geist Mono&quot;, monospace; font-size: 11.5px; color: rgb(194, 98, 10);"><span class="sc-interp">39%</span></span>
+                  </div>
+                  <div data-dc-tpl="191" style="display: flex; align-items: center; gap: 10px; padding-left: 16px;">
+                    <div data-dc-tpl="192" style="flex: 1 1 0%; height: 3px; border-radius: 2px; background: rgb(238, 237, 234); overflow: hidden;"><div data-dc-tpl="193" style="height: 100%; width: 39%; background: rgb(194, 98, 10);"></div></div>
+                  </div>
+                  <div data-dc-tpl="194" style="display: flex; align-items: center; gap: 10px; padding-left: 16px; font-size: 12px; color: rgb(107, 107, 117);">
+                    <span data-dc-tpl="195" style="display: flex; align-items: center; gap: 5px;">
+                      <svg data-dc-tpl="196" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path data-dc-tpl="197" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path data-dc-tpl="198" d="M14 3v5h5"></path></svg><span class="sc-interp">No material yet</span></span>
+                    <span data-dc-tpl="199">·</span>
+                    <span data-dc-tpl="200"><span class="sc-interp">146 cards</span></span>
+                  </div>
+                </a>
+              
+                <a data-dc-tpl="186" class="row" href="#" style="display: flex; flex-direction: column; gap: 7px; padding: 10px; border-radius: 9px; color: rgb(26, 26, 31);">
+                  <div data-dc-tpl="187" style="display: flex; align-items: center; gap: 8px;">
+                    <span data-dc-tpl="188" style="width: 8px; height: 8px; border-radius: 2px; background: rgb(138, 90, 11); flex: 0 0 auto;"></span>
+                    <span data-dc-tpl="189" style="font-family: &quot;Geist Mono&quot;, monospace; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><span class="sc-interp">rust::ownership</span></span>
+                    <span data-dc-tpl="190" style="margin-left: auto; font-family: &quot;Geist Mono&quot;, monospace; font-size: 11.5px; color: rgb(85, 85, 95);"><span class="sc-interp">63%</span></span>
+                  </div>
+                  <div data-dc-tpl="191" style="display: flex; align-items: center; gap: 10px; padding-left: 16px;">
+                    <div data-dc-tpl="192" style="flex: 1 1 0%; height: 3px; border-radius: 2px; background: rgb(238, 237, 234); overflow: hidden;"><div data-dc-tpl="193" style="height: 100%; width: 63%; background: rgb(85, 85, 95);"></div></div>
+                  </div>
+                  <div data-dc-tpl="194" style="display: flex; align-items: center; gap: 10px; padding-left: 16px; font-size: 12px; color: rgb(107, 107, 117);">
+                    <span data-dc-tpl="195" style="display: flex; align-items: center; gap: 5px;">
+                      <svg data-dc-tpl="196" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path data-dc-tpl="197" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path data-dc-tpl="198" d="M14 3v5h5"></path></svg><span class="sc-interp">5 links, 1 note</span></span>
+                    <span data-dc-tpl="199">·</span>
+                    <span data-dc-tpl="200"><span class="sc-interp">41 cards</span></span>
+                  </div>
+                </a>
+              
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  
+</div></div></div><div data-dc-tpl="8" style="position: absolute; inset: 0px; background: rgba(24, 24, 30, 0.3); backdrop-filter: blur(2px);"></div><div data-dc-tpl="9" role="dialog" aria-modal="true" aria-label="Sync conflicts" style="position: absolute; left: 50%; top: 48px; transform: translateX(-50%); width: 720px; max-width: calc(100% - 48px); background: rgb(255, 255, 255); border-radius: 16px; box-shadow: rgba(20, 20, 30, 0.3) 0px 30px 80px, rgba(20, 20, 30, 0.08) 0px 0px 0px 1px; display: flex; flex-direction: column; overflow: hidden;"><div data-dc-tpl="10" style="display: flex; align-items: flex-start; gap: 12px; padding: 18px 18px 14px 22px; border-bottom: 1px solid rgb(238, 237, 234);"><span data-dc-tpl="11" style="width: 34px; height: 34px; border-radius: 9px; background: rgb(251, 240, 228); color: rgb(194, 98, 10); display: flex; align-items: center; justify-content: center; flex: 0 0 auto;"><svg data-dc-tpl="12" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path data-dc-tpl="13" d="M5 21V4.5h11l-2 4 2 4H5"></path></svg></span><div data-dc-tpl="14" style="flex: 1 1 0%; display: flex; flex-direction: column; gap: 3px;"><h2 data-dc-tpl="15" style="margin: 0px; font-size: 16px; font-weight: 600;">3 changes conflict</h2><span data-dc-tpl="16" style="font-size: 13px; color: rgb(85, 85, 95); line-height: 1.45;">43 remote changes and 9 of yours applied cleanly. Choose a version for each item below; editing resumes once they’re resolved.</span></div></div><div data-dc-tpl="17" style="display: flex; align-items: center; gap: 8px; padding: 10px 22px; border-bottom: 1px solid rgb(238, 237, 234);"><span data-dc-tpl="18" style="font-size: 12.5px; color: rgb(107, 107, 117);">For all</span><button data-dc-tpl="19" class="btn" style="height: 30px; padding: 0px 12px; border-radius: 8px; font-style: inherit; font-variant: inherit; font-stretch: inherit; line-height: inherit; font-family: inherit; font-optical-sizing: inherit; font-size-adjust: inherit; font-kerning: inherit; font-feature-settings: inherit; font-variation-settings: inherit; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; box-sizing: border-box; white-space: nowrap; border: 1px solid rgb(230, 229, 225); background: rgb(255, 255, 255); color: rgb(26, 26, 31);">Keep all theirs</button><button data-dc-tpl="20" class="btn" style="height: 30px; padding: 0px 12px; border-radius: 8px; font-style: inherit; font-variant: inherit; font-stretch: inherit; line-height: inherit; font-family: inherit; font-optical-sizing: inherit; font-size-adjust: inherit; font-kerning: inherit; font-feature-settings: inherit; font-variation-settings: inherit; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; box-sizing: border-box; white-space: nowrap; border: 1px solid rgb(230, 229, 225); background: rgb(255, 255, 255); color: rgb(26, 26, 31);">Keep all mine</button><a data-dc-tpl="21" href="../../08-settings/desktop/08g-sync-account.html" style="margin-left: auto; font-size: 12.5px; color: rgb(85, 85, 95); display: inline-flex; align-items: center; gap: 4px;">More options<svg data-dc-tpl="22" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path data-dc-tpl="23" d="M6 9l6 6 6-6"></path></svg></a></div><div data-dc-tpl="24" style="padding: 14px 22px; display: flex; flex-direction: column; gap: 12px; max-height: 560px; overflow: hidden;"><section data-dc-tpl="25" style="border: 1px solid rgb(230, 229, 225); border-radius: 12px; overflow: hidden;"><div data-dc-tpl="26" style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: rgb(251, 251, 249); border-bottom: 1px solid rgb(243, 242, 239);"><span data-dc-tpl="27" style="font-family: &quot;Geist Mono&quot;, ui-monospace, monospace; font-size: 11.5px; color: rgb(107, 107, 117);">1</span><span data-dc-tpl="28" style="font-size: 13.5px; font-weight: 500;">“Net yield per acetyl-CoA: NADH, FADH₂, GTP?”</span><span data-dc-tpl="29" style="font-family: &quot;Geist Mono&quot;, ui-monospace, monospace; font-size: 11.5px; color: rgb(85, 85, 95); background: rgb(243, 243, 240); padding: 2px 6px; border-radius: 4px;">back</span></div><div data-dc-tpl="30" style="display: flex; gap: 8px; padding: 12px;"><label data-dc-tpl="31" style="flex: 1 1 0%; min-width: 0px; display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; cursor: pointer; border: 1px solid rgb(230, 229, 225); background: rgb(255, 255, 255);"><input data-dc-tpl="32" type="radio" style="position: absolute; opacity: 0; width: 1px; height: 1px;"><span data-dc-tpl="33" style="display: flex; align-items: center; gap: 8px; font-size: 12.5px;"><span data-dc-tpl="34" style="width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid rgb(207, 206, 200); background: rgb(255, 255, 255);"></span><b data-dc-tpl="35" style="font-weight: 600;">Theirs</b><span data-dc-tpl="36" style="color: rgb(107, 107, 117);">MacBook · 5 Oct</span></span><span data-dc-tpl="37" style="font-family: Newsreader, Georgia, serif; font-size: 15px; line-height: 1.45; padding-left: 22px;">3 NADH, 1 FADH₂ and 1 GTP (or ATP) per acetyl-CoA.</span></label><label data-dc-tpl="38" style="flex: 1 1 0%; min-width: 0px; display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; cursor: pointer; border: 1px solid color-mix(in srgb, rgb(88, 71, 194) 40%, rgb(255, 255, 255)); background: color-mix(in srgb, rgb(88, 71, 194) 9%, rgb(255, 255, 255));"><input data-dc-tpl="39" type="radio" checked="" style="position: absolute; opacity: 0; width: 1px; height: 1px;"><span data-dc-tpl="40" style="display: flex; align-items: center; gap: 8px; font-size: 12.5px;"><span data-dc-tpl="41" style="width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; border: 4px solid rgb(88, 71, 194); background: rgb(255, 255, 255);"></span><b data-dc-tpl="42" style="font-weight: 600;">Mine</b><span data-dc-tpl="43" style="color: rgb(107, 107, 117);">This iPhone · 6 Oct</span></span><span data-dc-tpl="44" style="font-family: Newsreader, Georgia, serif; font-size: 15px; line-height: 1.45; padding-left: 22px;">3 NADH, 1 FADH₂, 1 GTP — about 10 ATP once oxidized.</span></label></div></section><section data-dc-tpl="45" style="border: 1px solid rgb(230, 229, 225); border-radius: 12px; overflow: hidden;"><div data-dc-tpl="46" style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: rgb(251, 251, 249); border-bottom: 1px solid rgb(243, 242, 239);"><span data-dc-tpl="47" style="font-family: &quot;Geist Mono&quot;, ui-monospace, monospace; font-size: 11.5px; color: rgb(107, 107, 117);">2</span><span data-dc-tpl="48" style="font-size: 13.5px; font-weight: 500;">Topic</span><span data-dc-tpl="49" style="font-family: &quot;Geist Mono&quot;, ui-monospace, monospace; font-size: 11.5px; color: rgb(85, 85, 95); background: rgb(243, 243, 240); padding: 2px 6px; border-radius: 4px;">name</span></div><div data-dc-tpl="50" style="display: flex; gap: 8px; padding: 12px;"><label data-dc-tpl="51" style="flex: 1 1 0%; min-width: 0px; display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; cursor: pointer; border: 1px solid color-mix(in srgb, rgb(88, 71, 194) 40%, rgb(255, 255, 255)); background: color-mix(in srgb, rgb(88, 71, 194) 9%, rgb(255, 255, 255));"><input data-dc-tpl="52" type="radio" checked="" style="position: absolute; opacity: 0; width: 1px; height: 1px;"><span data-dc-tpl="53" style="display: flex; align-items: center; gap: 8px; font-size: 12.5px;"><span data-dc-tpl="54" style="width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; border: 4px solid rgb(88, 71, 194); background: rgb(255, 255, 255);"></span><b data-dc-tpl="55" style="font-weight: 600;">Theirs</b><span data-dc-tpl="56" style="color: rgb(107, 107, 117);">MacBook · 5 Oct</span></span><span data-dc-tpl="57" style="font-family: &quot;Geist Mono&quot;, ui-monospace, monospace; font-size: 13px; line-height: 1.45; padding-left: 22px;">biology::krebs-cycle::energy-yield</span></label><label data-dc-tpl="58" style="flex: 1 1 0%; min-width: 0px; display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; cursor: pointer; border: 1px solid rgb(230, 229, 225); background: rgb(255, 255, 255);"><input data-dc-tpl="59" type="radio" style="position: absolute; opacity: 0; width: 1px; height: 1px;"><span data-dc-tpl="60" style="display: flex; align-items: center; gap: 8px; font-size: 12.5px;"><span data-dc-tpl="61" style="width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid rgb(207, 206, 200); background: rgb(255, 255, 255);"></span><b data-dc-tpl="62" style="font-weight: 600;">Mine</b><span data-dc-tpl="63" style="color: rgb(107, 107, 117);">This iPhone · 6 Oct</span></span><span data-dc-tpl="64" style="font-family: &quot;Geist Mono&quot;, ui-monospace, monospace; font-size: 13px; line-height: 1.45; padding-left: 22px;">biology::tca-yield</span></label></div><div data-dc-tpl="65" style="margin: 0px 12px 12px; padding: 9px 12px; border-radius: 9px; background: rgb(251, 240, 228); font-size: 12.5px; color: rgb(122, 74, 7); display: flex; gap: 8px;"><svg data-dc-tpl="66" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path data-dc-tpl="67" d="M5 21V4.5h11l-2 4 2 4H5"></path></svg><span data-dc-tpl="68">Keeping theirs also drops 1 later change of yours: <b data-dc-tpl="69" style="font-weight: 600;">tag 12 cards with <span data-dc-tpl="70" style="font-family: &quot;Geist Mono&quot;, ui-monospace, monospace;">biology::tca-yield</span></b>.</span></div></section><section data-dc-tpl="71" style="border: 1px solid rgb(230, 229, 225); border-radius: 12px; overflow: hidden;"><div data-dc-tpl="72" style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: rgb(251, 251, 249); border-bottom: 1px solid rgb(243, 242, 239);"><span data-dc-tpl="73" style="font-family: &quot;Geist Mono&quot;, ui-monospace, monospace; font-size: 11.5px; color: rgb(107, 107, 117);">3</span><span data-dc-tpl="74" style="font-size: 13.5px; font-weight: 500;">“Role of α-ketoglutarate dehydrogenase?”</span><span data-dc-tpl="75" style="font-size: 11px; font-weight: 600; letter-spacing: 0.03em; color: rgb(180, 71, 26); background: rgb(248, 231, 225); padding: 2px 6px; border-radius: 4px;">DELETED ON MACBOOK</span></div><div data-dc-tpl="76" style="display: flex; gap: 8px; padding: 12px;"><label data-dc-tpl="77" style="flex: 1 1 0%; min-width: 0px; display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; cursor: pointer; border: 1px solid rgb(230, 229, 225); background: rgb(255, 255, 255);"><input data-dc-tpl="78" type="radio" style="position: absolute; opacity: 0; width: 1px; height: 1px;"><span data-dc-tpl="79" style="display: flex; align-items: center; gap: 8px; font-size: 12.5px;"><span data-dc-tpl="80" style="width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid rgb(207, 206, 200); background: rgb(255, 255, 255);"></span><b data-dc-tpl="81" style="font-weight: 600;">Theirs</b><span data-dc-tpl="82" style="color: rgb(107, 107, 117);">MacBook · 4 Oct</span></span><span data-dc-tpl="83" style="font-family: Newsreader, Georgia, serif; font-size: 15px; line-height: 1.45; padding-left: 22px;">Card deleted</span></label><label data-dc-tpl="84" style="flex: 1 1 0%; min-width: 0px; display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; cursor: pointer; border: 1px solid color-mix(in srgb, rgb(88, 71, 194) 40%, rgb(255, 255, 255)); background: color-mix(in srgb, rgb(88, 71, 194) 9%, rgb(255, 255, 255));"><input data-dc-tpl="85" type="radio" checked="" style="position: absolute; opacity: 0; width: 1px; height: 1px;"><span data-dc-tpl="86" style="display: flex; align-items: center; gap: 8px; font-size: 12.5px;"><span data-dc-tpl="87" style="width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; border: 4px solid rgb(88, 71, 194); background: rgb(255, 255, 255);"></span><b data-dc-tpl="88" style="font-weight: 600;">Mine</b><span data-dc-tpl="89" style="color: rgb(107, 107, 117);">This iPhone · 6 Oct</span></span><span data-dc-tpl="90" style="font-family: Newsreader, Georgia, serif; font-size: 15px; line-height: 1.45; padding-left: 22px;">Keep the card with your edit to the back</span></label></div></section></div><div data-dc-tpl="91" style="display: flex; align-items: center; gap: 8px; padding: 12px 18px 12px 22px; border-top: 1px solid rgb(238, 237, 234); background: rgb(252, 252, 250);"><span data-dc-tpl="92" style="font-size: 12px; color: rgb(107, 107, 117);">“Theirs” drops your change · “Mine” reapplies it on top</span><span data-dc-tpl="93" style="margin-left: auto;"></span><button data-dc-tpl="94" class="btn" style="height: 34px; padding: 0px 12px; border-radius: 8px; font-style: inherit; font-variant: inherit; font-stretch: inherit; line-height: inherit; font-family: inherit; font-optical-sizing: inherit; font-size-adjust: inherit; font-kerning: inherit; font-feature-settings: inherit; font-variation-settings: inherit; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; box-sizing: border-box; white-space: nowrap; border: 0px; background: rgb(88, 71, 194); color: rgb(255, 255, 255); box-shadow: rgba(255, 255, 255, 0.15) 0px 1px 0px inset, rgba(20, 30, 60, 0.22) 0px 1px 2px;"><svg data-dc-tpl="95" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path data-dc-tpl="96" d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Apply and sync</button></div></div></div></div></div>
+
+
+
+</body></html>

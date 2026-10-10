@@ -1,0 +1,88 @@
+# 05 · Decks
+
+Where decks are managed. A deck holds cards and study settings; course material lives on topics, so decks stay thin. The screen is a **list + detail** layout.
+
+Mockups — desktop: [Decks](../design/mockups/05-decks/desktop/05-decks.html). Mobile: [Decks](../design/mockups/05-decks/mobile/M06-decks.html) · [Deck detail](../design/mockups/05-decks/mobile/M07-deck-detail.html).
+
+---
+
+## 1. Layout
+
+| Region | Size | Behaviour |
+|---|---|---|
+| App shell | Sidebar 232 px + top bar 52 px | Standard. |
+| Content | Max 1240 px, 28 px padding | Title, then list + detail side by side. |
+| Deck list | Grows 2×, min 560 px | Card with toolbar, header row and deck rows. Scrolls horizontally inside below 600 px. |
+| Detail panel | Grows 1×, min 340 px | Always present. **Never appears or disappears**, so the list never changes width. |
+
+On arrival a deck is preselected (last studied, or the one with most due; then the user's last selection is remembered).
+
+## 2. Top bar
+
+Breadcrumb "Decks", global search `⌘K`, **New deck** (112 px) → 10c.
+
+## 3. Deck list
+
+### 3.1 Toolbar (inside the list card)
+
+| Element | Behaviour |
+|---|---|
+| Filter | Borderless row: 🔍 "Filter decks…" + `/` hint, full width. |
+| Import .apkg | Ghost button after a hairline divider. Opens import (Settings → Import & export flow). |
+
+### 3.2 Rows
+
+Columns: Name · New · Learn · Due · Maturity · ▶.
+
+| Cell | Behaviour |
+|---|---|
+| Deck tile | Colour tile with initials. Subdecks indented 28 px with a chevron and a smaller tile. |
+| Name + meta | "912 cards · 22 topics". |
+| New / Learn / Due | Accent / amber / ink; zero in muted grey. |
+| Maturity | Green bar + %. |
+| ▶ | Study this deck (and subdecks). |
+| Selected row | Accent tint + 2 px accent bar on the left. Shows in the detail panel. |
+
+## 4. Detail panel
+
+| Section | Content |
+|---|---|
+| Header | 40 px tile, name, "Created March 2026 · 1 subdeck", ⋯ (rename, change colour, move, delete…). |
+| Counts | due 38 · learning 14 · new 10 · total 912. |
+| Actions | **▶ Study deck** (primary), **Browse cards** (opens Browse filtered to this deck). |
+| Topics in this deck | Top 5 tags by card count, with mastery bar and count; "All 22" → Topics. |
+| Study settings | New cards/day 20 · Max reviews/day 300 · Scheduler FSRS · 90% · Order "Reviews first, then new, mixed by topic". Each a dropdown. |
+
+## 5. Shortcuts
+
+`/` filter decks · `↑/↓` move selection · `↵` study selected deck · `⌘K` · `⌘P`.
+
+## 6. Mobile
+
+- **Decks (M06):** large title with import and "+" icons; search; column labels New/Lrn/Due; grouped list with tiles, subdeck indented, counts.
+- **Deck detail (M07):** back to Decks; centred tile + name + meta; counts card; **Study deck** + **Cards**; Topics in this deck; Study settings list.
+
+## 7. Actions
+
+| Action | Candidate command |
+|---|---|
+| Create deck | `deck.create` |
+| Select / open deck | `nav.deck.open` |
+| Study deck | `review.start` (scope: deck) |
+| Browse deck cards | `nav.browse.open` (filter `deck:`) |
+| Rename / recolour / move / delete deck | `deck.rename`, `deck.color.set`, `deck.move`, `deck.delete` |
+| Change study settings | `deck.settings.update` (newPerDay, maxReviews, scheduler, retention, order) |
+| Import deck | `import.run` |
+| Filter decks | `ui.decks.filter.set` |
+
+## 8. Open questions
+
+1. Contents of the ⋯ menu.
+2. Can study settings be shared presets (Anki-style options groups)?
+3. Drag to reorder / re-parent decks?
+
+## 9. Decisions log
+
+- Subtitle removed.
+- Filter and Import moved into the list as a borderless toolbar; New deck moved to the top bar.
+- Detail panel is permanent with a preselected deck, never a pop-in.

@@ -1,0 +1,133 @@
+# 08 · Settings
+
+All app preferences, one section per page, sharing one layout.
+
+Mockups — desktop: [General](../design/mockups/08-settings/desktop/08d-general.html) · [Review](../design/mockups/08-settings/desktop/08a-review.html) · [AI assistant](../design/mockups/08-settings/desktop/08b-ai-assistant.html) · [AI request log](../design/mockups/08-settings/desktop/08c-ai-request-log.html) · [Appearance](../design/mockups/08-settings/desktop/08e-appearance.html) · [Keyboard shortcuts](../design/mockups/08-settings/desktop/08f-keyboard-shortcuts.html) · [Sync & account](../design/mockups/08-settings/desktop/08g-sync-account.html) · [Import & export](../design/mockups/08-settings/desktop/08h-import-export.html). Mobile: [Settings](../design/mockups/08-settings/mobile/M11-settings.html) · [AI assistant](../design/mockups/08-settings/mobile/M11b-ai-assistant.html) · [AI request log](../design/mockups/08-settings/mobile/M11c-ai-request-log.html) · [General](../design/mockups/08-settings/mobile/M11d-general.html) · [Appearance](../design/mockups/08-settings/mobile/M11e-appearance.html) · [Sync & account](../design/mockups/08-settings/mobile/M11f-sync-account.html) · [Import & export](../design/mockups/08-settings/mobile/M11g-import-export.html).
+
+---
+
+## 1. Layout (shared)
+
+| Region | Size | Behaviour |
+|---|---|---|
+| App shell | Sidebar + top bar | Standard; breadcrumb "Settings / Section". |
+| Section list | 180–220 px | General · Review · AI assistant · Appearance · Keyboard shortcuts · Sync & account · Import & export. Current section is a white pill. |
+| Content | Max 760 px (request log: wider) | Title (Newsreader 34 px), optional subtitle, then **groups**. |
+| Group | Title + optional caption, then a card of rows | Row = label + description on the left, control on the right; hairline between rows. |
+
+Controls used: dropdown value, segmented control, switch (with a locked variant showing "Always on"), slider + numeric field, swatch picker.
+
+---
+
+## 2. General (08d)
+
+| Group | Rows |
+|---|---|
+| Language & region | Interface language · Week starts on · Next day starts at (04:00) |
+| Startup | Open on (Home) · Resume unfinished session |
+| Reminders | Daily review reminder (time + switch; only when cards are due) · Streak reminder (time + switch) |
+
+## 3. Review (08a)
+
+Subtitle: defaults for every deck; decks can override scheduling.
+
+| Group | Rows |
+|---|---|
+| Scheduling | Scheduler FSRS / SM-2 · Desired retention (slider + %, with workload estimate) · Learning steps · Maximum interval · Bury related cards |
+| Review screen | Show next interval on grade buttons · Side panel behaviour: Overlay (Always on) · Open material after Again |
+
+## 4. AI assistant (08b)
+
+| Group | Rows |
+|---|---|
+| Master switch | Accent-tinted panel: **AI features** on/off — turns Explain, Ask AI, insights and drafting on/off everywhere; cards and material unaffected. |
+| Providers | Anthropic (connected, masked key, Edit key / Disconnect) · OpenAI (Add key) · On this device / Ollama (Set up). Keys stored on device. |
+| Models | Explain during review → Claude Haiku 5.5 · Ask AI → Claude Sonnet 5.5 · Deck & material generation → Claude Sonnet 5.5 |
+| Behaviour | Preview every change (locked on) · Ground answers in topic material · Explanation depth (Brief/Standard/Deep) · Generated card style (Atomic Q&A/Cloze/Mixed) · Use review history for insights |
+| Usage | This month cost / tokens / requests · bar against monthly limit · Monthly spending limit · **View request log** → 08c |
+
+## 5. AI request log (08c)
+
+| Element | Behaviour |
+|---|---|
+| Back link | ← AI assistant. |
+| Title + range | "Request log" · 7 days / This month / 3 months / All. |
+| Summary card | Cost (of limit) · Requests (errors, cancelled) · Input tokens · Output tokens · Avg per request · cost split by feature (bar + legend). |
+| Toolbar | Borderless filter with `/` · Feature ▾ · Model ▾ · Export CSV. |
+| Table | Grouped by day. Time · Feature (icon) · Context (card / chat / topic, with Error / Cancelled tags) · Model · Input · Output · Cost · ›. Row opens request detail (not designed). |
+| Footer | "Showing 11 of 684" · Load more. |
+
+## 6. Appearance (08e)
+
+| Group | Rows |
+|---|---|
+| Theme | Light · Dark · Match system (preview cards) |
+| Colour | Accent swatches: Fuji (selected), Ai-iro, Ruri, Aotake |
+| Reading | Card text size slider with live serif preview · Card font Serif / Sans |
+| Interface | Density Comfortable / Compact · Reduce motion |
+
+## 7. Keyboard shortcuts (08f)
+
+Subtitle "Click the pencil to record a new combination." Filter field (`/`). Groups:
+
+- **Everywhere:** Search ⌘K · Command palette ⌘P · Ask AI ⌘J · New card ⌘N · Focus page filter / · Toggle side panel ⌘\ · Settings ⌘,
+- **Review:** Show answer Space · Again–Easy 1–4 · Explain E · Topic material R · Edit current card ⌘E (shown as *Custom*) · Undo last grade ⌘Z · End session Esc
+- **Editing cards:** Add card ⌘↵ · Toggle preview ⌘⇧P · Bold / Italic ⌘B ⌘I · Inline math ⌘M
+
+Each row has a pencil to rebind.
+
+## 8. Sync & account (08g)
+
+| Group | Rows |
+|---|---|
+| Account | Avatar, name, email · Edit profile · Sign out |
+| Sync | Status "Up to date" + Sync now · Sync automatically · Sync media · **Rebase automatically** (on by default) · Media storage bar (1.2 of 5 GB) |
+| Troubleshooting | **Discard local changes** (`reset --hard`) · **Overwrite server with this device** (`push --force`, new epoch). Both back up first and need typed confirmation. See `docs/architecture/sync.md`. |
+| Devices | MacBook Pro (this device) · iPhone 16 · iPad Air, each with Remove |
+| Danger zone | Delete account (red outline) |
+
+## 9. Import & export (08h)
+
+| Group | Rows |
+|---|---|
+| Import | Drop zone (.apkg, .colpkg, CSV, Markdown folder) · Choose file · Recent imports. Caption: tags become topics. |
+| Export | What to export (Everything / A deck / A topic) · Format (.apkg / CSV / Markdown) · Include review history · Include topic material · size estimate · Export |
+| Backups | Automatic backups (daily, keep 30) · list with Restore |
+
+## 10. Mobile
+
+Settings index (M11): Scheduling and Review groups inline, an **AI assistant** row (On · Anthropic · $3.40 this month), an **App** group linking General, Appearance, Sync & account, Import & export. Sub-pages use grouped lists with switches and value rows. No shortcuts page (More → Keyboard & shortcuts covers iPad).
+
+## 11. Actions
+
+Every row is a setting, so every row is a command of the form `settings.<section>.<key>.set`, e.g.:
+
+| Action | Candidate command |
+|---|---|
+| Change language / week start / day start | `settings.general.language.set`, `…weekStart.set`, `…dayStart.set` |
+| Reminders | `settings.general.dailyReminder.set`, `settings.general.streakReminder.set` |
+| Scheduler / retention / steps / max interval / bury | `settings.review.*.set` |
+| AI master switch | `settings.ai.enabled.set` |
+| Connect / disconnect provider | `ai.provider.connect`, `ai.provider.disconnect` |
+| Model per feature | `settings.ai.model.set` |
+| Spending limit | `settings.ai.spendingLimit.set` |
+| Open / filter / export request log | `nav.aiLog.open`, `ui.aiLog.filter.set`, `ai.log.export` |
+| Theme / accent / text size / font / density / motion | `settings.appearance.*.set` |
+| Rebind shortcut | `shortcut.update`, `shortcut.reset` |
+| Sync now / toggles / remove device / sign out / delete account | `sync.run`, `settings.sync.*.set`, `device.remove`, `account.signOut`, `account.delete` |
+| Rebase automatically | `settings.sync.autoRebase.set` |
+| Discard local changes / overwrite server | `sync.local.discard`, `sync.remote.overwrite` |
+| Import / export / backup / restore | `import.run`, `export.run`, `settings.backup.auto.set`, `backup.restore` |
+
+## 12. Open questions
+
+1. Request detail view (prompt, sources, response, timing).
+2. Interface language vs AI response language (decided: AI language belongs in AI assistant; not yet added).
+3. Delete account confirmation flow.
+
+## 13. Decisions log
+
+- Settings split into seven sections; AI moved out of Review into its own section with a master switch, providers, models, behaviour and usage.
+- Keyboard shortcuts moved out of Review into its own section; ⌘P added.
+- Model names show versions (Claude Haiku 5.5, Claude Sonnet 5.5).
+- Sync & account gained "Rebase automatically" and a Troubleshooting group.
