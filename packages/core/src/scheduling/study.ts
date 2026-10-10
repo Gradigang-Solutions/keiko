@@ -168,13 +168,13 @@ export function reviewsSinceCreation(
   return (reviewsByCard.get(card.id) ?? []).filter((review) => review.hlc > card.createdHlc)
 }
 
-const CACHE_LIMIT = 50_000
-const scheduleCache = new Map<string, SchedulingState | null>()
+/** One entry per card: the inputs it was computed from, and the schedule. */
+const scheduleCache = new Map<string, { key: string; state: SchedulingState | null }>()
 
 /**
  * Memoized schedules: a card's schedule is a pure function of its scheduler settings and its
- * reviews, so it's reused when both are identical (same review ids, in order). Keeps reads from
- * replaying every card's history each time.
+ * reviews, so it's reused while both are unchanged (same review ids, in order). One entry per
+ * card, replaced when its inputs change: memory follows the collection, never cleared wholesale.
  */
 function cachedSchedule(
   schedulerKey: string,
@@ -182,11 +182,11 @@ function cachedSchedule(
   reviews: readonly ReviewRow[],
   compute: () => SchedulingState | null,
 ): SchedulingState | null {
-  const key = `${schedulerKey}|${cardId}|${reviews.map((review) => review.id).join(',')}`
-  if (scheduleCache.has(key)) return scheduleCache.get(key)!
+  const key = `${schedulerKey}|${reviews.map((review) => review.id).join(',')}`
+  const cached = scheduleCache.get(cardId)
+  if (cached?.key === key) return cached.state
   const state = compute()
-  if (scheduleCache.size >= CACHE_LIMIT) scheduleCache.clear()
-  scheduleCache.set(key, state)
+  scheduleCache.set(cardId, { key, state })
   return state
 }
 

@@ -1,4 +1,4 @@
-import type { Actor, JsonValue, KeikoEvent } from '@keiko/core'
+import type { Actor, JsonValue, KeikoEvent, StoredEvent } from '@keiko/core'
 
 /**
  * A command run since the base that the server hasn't accepted yet, with everything a
@@ -29,8 +29,8 @@ export interface Replayer {
 export interface PullResult {
   epoch: string
   head: number
-  /** Events after the requested base; the whole stream when the epoch changed. */
-  events: KeikoEvent[]
+  /** Events after the requested base (as stored: possibly older versions); the whole stream when the epoch changed. */
+  events: StoredEvent[]
   /** True when `events` is the whole stream of a new epoch. */
   fromScratch: boolean
 }
@@ -58,8 +58,8 @@ export interface SyncServer {
   }): Promise<PushResult>
   /** Force push: starts a new epoch whose history is `events`. */
   overwrite(
-    events: readonly KeikoEvent[],
-  ): Promise<{ epoch: string; head: number; events: KeikoEvent[] }>
+    events: readonly StoredEvent[],
+  ): Promise<{ epoch: string; head: number; events: StoredEvent[] }>
 }
 
 export type ConflictKind =

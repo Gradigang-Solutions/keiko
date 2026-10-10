@@ -103,16 +103,21 @@ export function storeContract(name: string, createStore: () => Store) {
       expect(await store.events()).toEqual(before.events)
     })
 
-    test('an event written by an older version is read, stored and rebuilt as the current one', async () => {
+    test('an event written by an older version is kept as written and projected as the current one', async () => {
       const store = createStore()
-      const v1 = deckCreatedV1()
 
-      await store.transaction(async (tx) => tx.append(v1))
-      const [stored] = await store.events()
-      expect(stored).toMatchObject({ version: 2 })
+      await store.transaction(async (tx) => tx.append(deckCreatedV1()))
+      expect(await store.events()).toMatchObject([{ version: 1 }])
       expect(await store.get('decks', 'deck-1')).toMatchObject({
         settings: { newPerDay: 5, learningSteps: null, fsrsWeights: null },
       })
+
+      // A store rebuilt from that log reads it the same way.
+      const copy = createStore()
+      await copy.transaction(async (tx) => {
+        for (const event of await store.events()) await tx.append(event)
+      })
+      expect(await copy.get('decks', 'deck-1')).toEqual(await store.get('decks', 'deck-1'))
     })
 
     test('where finds rows by an indexed field, inside and outside a transaction', async () => {
@@ -212,6 +217,27 @@ export function deviceStoreContract(name: string, createStore: () => DeviceStore
       expect(await store.outbox()).toEqual([{ runId: 'later-run' }])
       expect(await store.meta('sync')).toEqual({ base: 7 })
       expect(await store.all('settings')).toHaveLength(2)
+    })
+
+    test('rebuild takes over the tables of a store that projected exactly the new log', async () => {
+      const source = createStore()
+      await source.transaction(async (tx) => {
+        await tx.append(settingChanged('appearance.theme', 'dark'))
+        await tx.append(deckCreatedV1())
+      })
+      const store = createStore()
+      await store.transaction(async (tx) =>
+        tx.append(settingChanged('general.weekStart', 'sunday')),
+      )
+
+      const events = await source.events()
+      await store.rebuild((current) => ({ events, outbox: [], meta: current.meta }), {
+        projected: source,
+      })
+
+      expect(await store.events()).toEqual(events)
+      expect(await store.all('settings')).toEqual(await source.all('settings'))
+      expect(await store.all('decks')).toEqual(await source.all('decks'))
     })
 
     test('backups keep a copy of events and outbox, taken atomically with a rebuild', async () => {

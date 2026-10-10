@@ -9,8 +9,8 @@ import type { ReadTables, TableName } from './projections/tables.ts'
  */
 export interface Transaction extends ReadTables {
   /**
-   * Appends an event, read through the upcasters: an older version (from the server or the
-   * stored log) is stored and projected as the current version. History keeps its meaning.
+   * Appends an event. An older version (from the server or the stored log) is stored as written
+   * and projected through the upcasters: history is never rewritten (data.md §5).
    */
   append(event: StoredEvent): Promise<void>
   /** Events appended so far in this transaction. */
@@ -60,8 +60,11 @@ export interface Store extends ReadTables {
     fn: (tx: Transaction) => Promise<R>,
     options?: TransactionOptions,
   ): Promise<TransactionResult<R>>
-  /** The event log, in append order. */
-  events(): Promise<readonly KeikoEvent[]>
+  /**
+   * The event log, in append order, each event at the version it was written in (history is
+   * never rewritten; projections see it upcast). Read through `upcastEvent` to interpret one.
+   */
+  events(): Promise<readonly StoredEvent[]>
   /** Called after every commit that appended events. Returns an unsubscribe function. */
   subscribe(listener: (change: StoreChange) => void): () => void
 }
@@ -69,7 +72,7 @@ export interface Store extends ReadTables {
 /** What a device store persists besides its projection tables (which follow from `events`). */
 export interface DeviceContents {
   /** The event log, in order. */
-  events: readonly KeikoEvent[]
+  events: readonly StoredEvent[]
   /** Pending entries (the sync outbox), in order. */
   outbox: readonly JsonValue[]
   /** Small named values (sync state). */

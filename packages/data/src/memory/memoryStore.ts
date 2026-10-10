@@ -6,6 +6,7 @@ import {
   type JsonValue,
   upcastEvent,
   type KeikoEvent,
+  type StoredEvent,
   type Projection,
   type Row,
   type BackupInfo,
@@ -41,10 +42,14 @@ export interface MemoryStoreOptions {
 export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore {
   const projections = options.projections ?? defaultProjections
   const tables = {} as Tables
-  const log: KeikoEvent[] = []
+  /** The log as written: each event at its original version. */
+  const log: StoredEvent[] = []
   const outbox: JsonValue[] = []
   const meta = new Map<string, JsonValue>()
-  const backups = new Map<string, { info: BackupInfo; events: KeikoEvent[]; outbox: JsonValue[] }>()
+  const backups = new Map<
+    string,
+    { info: BackupInfo; events: StoredEvent[]; outbox: JsonValue[] }
+  >()
   /** Runs `op` after every queued transaction, rebuild and write. */
   function serial<T>(op: () => Promise<T> | T): Promise<T> {
     const next = queue.then(op)
@@ -83,7 +88,9 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     { dryRun = false, notify = true }: TransactionOptions & { notify?: boolean },
   ): Promise<TransactionResult<R>> {
     const overlay: Overlay = new Map()
+    /** Upcast, for projections and callers; `written` is what the log keeps. */
     const appended: KeikoEvent[] = []
+    const written: StoredEvent[] = []
     const enqueued: JsonValue[] = []
     const changed = new Set<TableName>()
     const pending = (name: TableName) => {
@@ -136,6 +143,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
           if (projection.handles.includes(valid.type)) await projection.apply(valid, writable)
         }
         appended.push(clone(valid))
+        written.push(clone(valid.version === event.version ? valid : event))
       },
     }
 
@@ -148,7 +156,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
           else target.set(id, row)
         }
       }
-      log.push(...appended)
+      log.push(...written)
       outbox.push(...enqueued)
       if (notify && appended.length > 0) {
         const change: StoreChange = { events: [...appended], tables: changed }

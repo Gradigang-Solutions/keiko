@@ -1,4 +1,5 @@
 import {
+  upcastEvent,
   actors,
   redirectIds,
   eventCatalog,
@@ -11,6 +12,7 @@ import {
   type JsonValue,
   type KeikoEvent,
   type Store,
+  type StoredEvent,
   type TableName,
 } from '@keiko/core'
 import { z } from 'zod'
@@ -189,7 +191,10 @@ function readOutbox(entries: readonly JsonValue[]): PendingCommand[] {
   })
 }
 
-const serverLogOf = (events: readonly KeikoEvent[]) => events.filter((event) => event.seq !== null)
+const serverLogOf = <E extends StoredEvent>(events: readonly E[]) =>
+  events.filter((event) => event.seq !== null)
+/** Pulled events as this app reads them (stored as written; interpreted at the current version). */
+const upcastAll = (events: readonly StoredEvent[]) => events.map(upcastEvent)
 const eventsOf = (pending: readonly PendingCommand[]) => pending.flatMap((p) => p.events)
 
 /** The id of a live topic (by path) or deck (by name within its parent) in `rebased`. */
@@ -284,7 +289,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     if (!applyIncoming && !(await options.autoRebase())) {
       phase = 'awaitingReview'
       waiting = { pulled, conflicts: [], attempts, planned: new Set() }
-      await summarize(pulled.events, 0)
+      await summarize(upcastAll(pulled.events), 0)
       return { status: 'awaitingReview', incoming: pulled.events.length, reapplied: 0 }
     }
     return rebase(pulled, attempts)
@@ -302,7 +307,9 @@ export function createSyncEngine(options: SyncEngineOptions) {
     const cancelled = cancelledPairs(pending)
     const live = pending.filter((p) => !cancelled.has(p.runId))
     const epochChanged = meta.epoch !== null && pulled.fromScratch
-    const conflicts = epochChanged ? epochConflicts(live) : detectConflicts(live, pulled.events)
+    const conflicts = epochChanged
+      ? epochConflicts(live)
+      : detectConflicts(live, upcastAll(pulled.events))
     // When starting over (see `startOver`), what the user already decided still holds.
     for (const conflict of conflicts) conflict.decision = decided.get(conflict.id) ?? null
     waiting = { pulled, conflicts, attempts, planned: new Set(pending.map((p) => p.runId)) }
@@ -521,7 +528,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     for (const [runId, reason] of dropped) droppedRuns.push({ runId, reason })
     for (const runId of dropped.keys()) refused.delete(runId)
     options.onRebased?.()
-    await summarize(pulled.events, kept.length)
+    await summarize(upcastAll(pulled.events), kept.length)
     waiting = null
     options.lock.unlock()
     return push(pulled.events.length, kept.length, attempts)

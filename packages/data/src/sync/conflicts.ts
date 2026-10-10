@@ -172,10 +172,6 @@ export function detectConflicts(
         break
       }
       if (touch.kind === 'fields') {
-        if (deletion) {
-          found = conflict(command, { kind: 'remoteDeleted', entity, theirs: theirsOf(deletion) })
-          break
-        }
         // A restore sets the whole tag list; tags changed elsewhere since would be overwritten.
         const tagChange = 'tags' in touch.fields ? tagged.get(key) : undefined
         if (tagChange && tagChange.type === 'CardTagsChanged') {
