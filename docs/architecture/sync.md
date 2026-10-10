@@ -73,6 +73,7 @@ Only these. Everything else applies automatically.
 | Command now fails validation | — | **Conflict** (shown with the reason) |
 | Replayed command would delete or untag more than it did | Added a card to the deleted deck, a tag the local "set" would remove | **Conflict** listing the extra effects (apply as it now is / drop) |
 | Created topic / deck | Same path / same name in the same parent created | No conflict — merged into one |
+| Restored X (undo of a delete) | Changed X since | **Conflict** per field, like any other change |
 | Different fields of the same entity | — | No conflict |
 | Review of a card | Review of the same card | No conflict — both reviews are facts; scheduling is recomputed from all reviews in time order |
 | Tag added / removed | Other tags added / removed | No conflict — set operations |
