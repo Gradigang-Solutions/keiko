@@ -56,13 +56,16 @@ defineCommand({
   title: 'New card',
   schema: z.object({ … }),          // required when the command takes params
   flags: ['S', 'U', 'P'],
+  keys?: 'Mod+Shift+Z',            // default shortcut; Mod = ⌘ on Apple, Ctrl elsewhere
   isEnabled?: (ctx) => boolean,    // pure read of ctx.store
   execute: async (params, ctx) => result,  // plain serializable result
-  undo?: (params, result, ctx) => void,
+  undo?: (params, result, ctx, run) => void,  // run.events: the events this run emitted
 })
 ```
 
-`ctx` provides: `store` (transaction that records changes), `clock` (hybrid logical clock, the only source of time), `ids` (id generation), `actor` (`user` | `shortcut` | `palette` | `ai` | `mcp`), `execute` (call another command through the bus), `progress`, `signal`, and services (`ai`, `blobs`, `scheduler`).
+`ctx` provides: `store` (reads + `emit(eventType, entityId, data)`, recorded in the run's transaction), `settings` (effective setting values), `clock` (`now()` and `hlc`, fixed for the run: the only source of time), `ids` (id generation), `actor` (`user` | `shortcut` | `palette` | `ai` | `mcp`), `execute` (call another command through the bus), `progress`, `signal`, and services (`ai`, `blobs`, `scheduler`).
+
+S commands write to the synced store; L commands write to a separate device-local store that never syncs. Undo usually appends the compensating events for `run.events`: events carry the `previous` value they replace.
 
 Rules carried by every command:
 - Params and results are plain serializable data.
@@ -81,6 +84,8 @@ Rules carried by every command:
 8. **Logging** — command id, actor, duration, result status (AI requests also go to the request log).
 
 `bus.preview(id, params)` runs steps 1–6 in a rolled-back transaction and returns the resulting changes. It's used to render AI proposals and the palette's live preview.
+
+A **sync lock** check sits between steps 3 and 4: during the blocking phase of a sync it rejects every S command and `review.start` (sync.md §2.1).
 
 ## Columns used in the area files
 

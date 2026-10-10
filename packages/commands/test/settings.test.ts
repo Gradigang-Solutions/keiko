@@ -1,0 +1,113 @@
+import { describe, expect, test } from 'vitest'
+import * as fc from 'fast-check'
+import type { JsonValue } from '@keiko/core'
+import { settingKeys, type SettingKey } from '../src/index.ts'
+import { createTestApp } from '../src/testing/index.ts'
+
+const pad = (n: number) => String(n).padStart(2, '0')
+const time = fc
+  .tuple(fc.integer({ min: 0, max: 23 }), fc.integer({ min: 0, max: 59 }))
+  .map(([h, m]) => `${pad(h)}:${pad(m)}`)
+const reminder = fc.record({ enabled: fc.boolean(), time })
+
+/** A valid `value` param for every setting. Adding a setting without one fails to compile. */
+const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
+  'general.language': fc.constantFrom('en', 'fr', 'es', 'de', 'ja'),
+  'general.weekStart': fc.constantFrom('monday', 'sunday', 'saturday'),
+  'general.dayStart': time,
+  'general.startScreen': fc.constantFrom('home', 'decks', 'topics', 'lastScreen'),
+  'general.resumeSession': fc.boolean(),
+  'general.dailyReminder': reminder,
+  'general.streakReminder': reminder,
+  'review.scheduler': fc.constantFrom('fsrs', 'sm2'),
+  'review.retention': fc.double({ min: 0.7, max: 0.99, noNaN: true }),
+  'review.learningSteps': fc.array(
+    fc
+      .tuple(fc.integer({ min: 1, max: 999 }), fc.constantFrom('m', 'h', 'd'))
+      .map(([n, u]) => `${n}${u}`),
+    { minLength: 1, maxLength: 4 },
+  ),
+  'review.maxInterval': fc.integer({ min: 1, max: 36500 }),
+  'review.buryRelated': fc.boolean(),
+  'review.showIntervals': fc.boolean(),
+  'review.openMaterialOnAgain': fc.boolean(),
+  'ai.enabled': fc.boolean(),
+  'ai.model': fc.record({
+    feature: fc.constantFrom('explain', 'chat', 'generation'),
+    model: fc.string({ minLength: 1, maxLength: 20 }),
+  }),
+  'ai.groundInMaterial': fc.boolean(),
+  'ai.explanationDepth': fc.constantFrom('brief', 'standard', 'deep'),
+  'ai.cardStyle': fc.constantFrom('atomic', 'cloze', 'mixed'),
+  'ai.useHistory': fc.boolean(),
+  'ai.spendingLimit': fc.option(fc.double({ min: 0.01, max: 1000, noNaN: true }), { nil: null }),
+  'appearance.theme': fc.constantFrom('light', 'dark', 'system'),
+  'appearance.accent': fc.oneof(
+    fc.constantFrom('fuji', 'aiIro', 'ruri', 'aotake'),
+    fc
+      .integer({ min: 0, max: 0xffffff })
+      .map((n) => ({ custom: `#${n.toString(16).padStart(6, '0')}` })),
+  ),
+  'appearance.cardTextSize': fc.integer({ min: -2, max: 3 }),
+  'appearance.cardFont': fc.constantFrom('serif', 'sans'),
+  'appearance.density': fc.constantFrom('comfortable', 'compact'),
+  'appearance.reduceMotion': fc.boolean(),
+  'sync.auto': fc.boolean(),
+  'sync.media': fc.boolean(),
+  'sync.autoRebase': fc.boolean(),
+  'backup.auto': fc.boolean(),
+}
+
+const change = fc
+  .constantFrom(...settingKeys)
+  .chain((key) => values[key].map((value) => ({ key, value })))
+
+/** What `settings.get` should show after setting `value` on `key`. */
+function expected(state: Record<string, JsonValue>, key: SettingKey, value: JsonValue) {
+  if (key !== 'ai.model') return { ...state, [key]: value }
+  const { feature, model } = value as { feature: string; model: string }
+  return { ...state, [key]: { ...(state[key] as Record<string, JsonValue>), [feature]: model } }
+}
+
+describe('settings', () => {
+  test('any sequence of settings changes is stored, fully undone, then fully redone', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.array(change, { minLength: 1, maxLength: 6 }), async (changes) => {
+        const { bus } = createTestApp()
+        const initial = await bus.query('settings.get', {})
+        let state = initial
+
+        for (const { key, value } of changes) {
+          await bus.execute(`settings.${key}.set`, { value } as never)
+          state = expected(state, key, value)
+          expect(await bus.query('settings.get', {})).toEqual(state)
+        }
+        for (const _ of changes) await bus.execute('app.undo')
+        expect(await bus.query('settings.get', {})).toEqual(initial)
+        for (const _ of changes) await bus.execute('app.redo')
+        expect(await bus.query('settings.get', {})).toEqual(state)
+      }),
+      { numRuns: 50 },
+    )
+  })
+
+  test('constrained settings reject values outside their rules and change nothing', async () => {
+    const { bus } = createTestApp()
+    const before = await bus.query('settings.get', {})
+    const invalid = [
+      ['settings.review.retention.set', 0.5],
+      ['settings.general.dayStart.set', '25:00'],
+      ['settings.review.learningSteps.set', ['10']],
+      ['settings.review.learningSteps.set', []],
+      ['settings.appearance.cardTextSize.set', 4],
+      ['settings.appearance.accent.set', { custom: 'red' }],
+    ] as const
+
+    for (const [id, value] of invalid) {
+      await expect(bus.execute(id, { value } as never)).rejects.toMatchObject({
+        code: 'invalidParams',
+      })
+    }
+    expect(await bus.query('settings.get', {})).toEqual(before)
+  })
+})

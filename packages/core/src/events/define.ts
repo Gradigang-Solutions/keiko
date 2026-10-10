@@ -2,7 +2,16 @@ import type { z } from 'zod'
 
 /** Kinds of entities events are about. Each projection is keyed by entity. */
 export type EntityKind =
-  'card' | 'deck' | 'topic' | 'material' | 'highlight' | 'setting' | 'proposal' | 'chat' | 'session'
+  | 'card'
+  | 'deck'
+  | 'topic'
+  | 'material'
+  | 'highlight'
+  | 'setting'
+  | 'shortcut'
+  | 'proposal'
+  | 'chat'
+  | 'session'
 
 /** Converts event data stored at version `n` to version `n + 1`. */
 export type Upcaster = (data: unknown) => unknown

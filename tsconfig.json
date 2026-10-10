@@ -3,6 +3,7 @@
   "references": [
     { "path": "packages/core" },
     { "path": "packages/commands" },
-    { "path": "packages/data" }
+    { "path": "packages/data" },
+    { "path": "scripts" }
   ]
 }

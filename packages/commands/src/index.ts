@@ -1,2 +1,16 @@
-// oxlint-disable-next-line unicorn/require-module-specifiers -- placeholder module until the package gets its public API (step 2+)
-export {}
+export * from './errors.ts'
+export * from './define.ts'
+export * from './bus.ts'
+export * from './registry.ts'
+export { createSyncLock, type SyncLock } from './syncLock.ts'
+export {
+  settingSpecs,
+  settingKeys,
+  type SettingKey,
+  type SettingValue,
+  type SettingInput,
+} from './settings/catalog.ts'
+export type { SettingsReader } from './settings/read.ts'
+export type { SettingsCommandMap } from './settings/commands.ts'
+export type { CommandListItem } from './command/queries.ts'
+export { normalizeKeys } from './shortcut/keys.ts'

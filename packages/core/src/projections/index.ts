@@ -1,5 +1,5 @@
 import type { Projection } from './define.ts'
-import { settingsProjection } from './settings.ts'
+import { settingsProjection, shortcutsProjection } from './settings.ts'
 
 /** Every projection, in the order they apply to an event. */
-export const projections: readonly Projection[] = [settingsProjection]
+export const projections: readonly Projection[] = [settingsProjection, shortcutsProjection]

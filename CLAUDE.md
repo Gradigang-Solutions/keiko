@@ -29,6 +29,7 @@ Commands (Node ≥ 24, pnpm 12; use `pnpm run <script>`, pnpm 12 has no `-s`):
 - `pnpm typecheck` — `tsc -b` over the project references.
 - `pnpm lint` — oxlint + prettier check; `pnpm format` to fix formatting.
 - `pnpm build` — tsdown builds each package to `dist/`.
+- `pnpm check:catalog` — fails if a registered command or query id is missing from `docs/commands/`.
 
 Packages import each other's TypeScript source in dev and tests through the `@keiko/source` export condition (`customConditions` in tsconfig, `resolve.conditions` in Vitest), so no build is needed before typechecking or testing.
 
@@ -55,7 +56,7 @@ Rules:
 - Interfaces only call `bus.execute(id, params)`. They contain no business logic.
 - Reads go through the store, never through commands. Components subscribe to the store to re-render. Adapters that can't subscribe (AI, MCP) use read-only **queries** registered alongside commands (same shape, read verbs: `get`, `list`, `search`, `count`).
 - Cross-cutting concerns (validation, availability, actor permissions, confirmation, undo history, sync lock, logging) belong in bus middleware, not in individual commands. `ctx.actor` says who is calling.
-- When adding a command, also add its id and params type to the typed command map so calls are checked at compile time, and add it to `docs/commands/`.
+- When adding a command, register it in `packages/commands/src/registry.ts` (the typed command map is derived from it, so calls are checked at compile time), and add it to `docs/commands/`.
 
 ## Data & sync
 

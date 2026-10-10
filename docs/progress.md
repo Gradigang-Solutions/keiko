@@ -13,7 +13,7 @@ Full plan for the current milestone: steps below; details live in the task that 
 | 0 | Progress & decisions file (this file), referenced from `CLAUDE.md` | done |
 | 1 | Scaffold: pnpm workspace, shared config, CI, empty `core` / `commands` / `data` packages | done: lint, typecheck, test and build all pass on empty packages; CI runs the same four. |
 | 2 | Core foundations: ids, HLC clock, event envelope + catalog, `Store` interface, projections, in-memory store | done: `SettingChanged` is the first event and `settings` the first table; the in-memory store passes the shared store contract suite. |
-| 3 | Command bus: registry, typed command map, middleware, undo/redo, preview; settings + shortcut commands | planned |
+| 3 | Command bus: registry, typed command map, middleware, undo/redo, preview; settings + shortcut commands | done: the bus runs all 31 settings commands, `shortcut.*`, `app.undo` / `app.redo`, `command.list` and `settings.get`; `pnpm check:catalog` keeps ids and docs in step. P→proposal, D confirmation and nested runs are built but wait for the first commands that use them. |
 | 4 | Decks, cards, topics: commands, projections, Browse query parser, related queries | planned |
 | 5 | Scheduling & review: FSRS + SM-2, queue builder, `review.*` commands, review and stats queries | planned |
 | 6 | Material, highlights, AI proposals (accept / reject / apply) | planned |
@@ -44,10 +44,18 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-10 | `core` stays on the plain ES library: no DOM or Node types. Web Crypto is reached through `globalThis` with an injectable fallback; stores copy rows with a JSON round-trip. | The same code has to run in browsers, Node and React Native. |
 | 2026-10-10 | Vitest resolves workspace packages to source through both `resolve.conditions` and `ssr.resolve.conditions`. | Vite resolves Node-side imports with the SSR conditions; without them, tests silently used stale `dist` builds. |
 
+| 2026-10-10 | The typed `CommandMap` / `QueryMap` is derived from the registry (settings commands from the settings catalog), not written by hand. | It can't drift from the registered commands. |
+| 2026-10-10 | L commands write to a second, device-local store with the same interface; S commands to the synced store. | Rebase rebuilds synced state from server events, so local-only state must live outside it to survive. |
+| 2026-10-10 | Events that overwrite a value carry `previous`; `undo` gets a fourth argument with the run's own events and usually appends their inverse. | One generic undo for most commands, and the sync summary (Y2) gets "before → after" for free. |
+| 2026-10-10 | Until proposals exist (step 6), a P command called by AI/MCP is rejected (`proposalRequired`), never applied. D commands are hidden from AI/MCP like H ones. | AI changes to data must never apply directly; the catalog says D is never exposed to AI. |
+| 2026-10-10 | The bus reports every run (params, HLC, ids used, events, status) to `onRun` listeners: the logging feed now and the sync outbox in step 7. | One record has everything a deterministic replay needs. |
+| 2026-10-10 | Setting defaults where the docs are silent: AI features off, bury related on, max interval 36 500 days, models unset, reminders off (09:00 / 20:00). | Need a value; easy to change in the settings catalog. |
+| 2026-10-10 | Shortcut format is `Mod+Shift+Z` (modifiers Mod, Ctrl, Alt, Shift in that order; Mod = ⌘ / Ctrl), normalized on save. Conflicts are checked across all commands for now. | Comparable strings; per-screen scopes (Space on Home vs Review) come with step 5. |
+
 ## Open questions
 
 - **Notes vs cards:** `basicReverse` and cloze create several cards from one source, but the catalog has no note entity. Proposed: a `noteId` shared by sibling cards, with `card.update` editing the shared fields. Touches `docs/architecture/data.md`, so it needs approval first.
 
 ## Next
 
-Step 3 — Command bus.
+Step 4 — Decks, cards, topics. It also brings the first P, D and nested commands, with tests for confirmation and one-step undo of nested runs.

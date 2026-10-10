@@ -1,0 +1,46 @@
+import type { JsonValue } from '@keiko/core'
+import { z } from 'zod'
+import { defineQuery, type Flag } from '../define.ts'
+import { effectiveShortcuts } from '../shortcut/commands.ts'
+import { isExternal, isHiddenFrom } from '../actors.ts'
+
+export interface CommandListItem {
+  id: string
+  title: string
+  flags: readonly Flag[]
+  location?: string
+  keys?: string
+  value?: JsonValue
+  options?: readonly JsonValue[]
+}
+
+/** Commands for the ⌘P palette and AI/MCP tool discovery. */
+export const commandList = defineQuery({
+  id: 'command.list',
+  title: 'Commands',
+  schema: z.object({
+    query: z.string().optional(),
+    actor: z.enum(['user', 'shortcut', 'palette', 'ai', 'mcp']).optional(),
+  }),
+  async run({ query, actor }, ctx): Promise<CommandListItem[]> {
+    const viewer = actor ?? ctx.actor
+    const needle = query?.trim().toLowerCase()
+    const bindings = await effectiveShortcuts(ctx.store, ctx.commands)
+    const items: CommandListItem[] = []
+    for (const command of ctx.commands) {
+      if (isExternal(viewer) && isHiddenFrom(command.flags)) continue
+      if (needle && !`${command.title} ${command.id}`.toLowerCase().includes(needle)) continue
+      const keys = bindings.get(command.id)
+      items.push({
+        id: command.id,
+        title: command.title,
+        flags: command.flags,
+        ...(command.location ? { location: command.location } : {}),
+        ...(keys ? { keys } : {}),
+        ...(command.value ? { value: await command.value(ctx) } : {}),
+        ...(command.options ? { options: command.options } : {}),
+      })
+    }
+    return items
+  },
+})

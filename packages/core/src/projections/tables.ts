@@ -6,9 +6,16 @@ export interface SettingRow {
   value: JsonValue
 }
 
+/** A custom shortcut. `id` is the command id; commands without a row use their default keys. */
+export interface ShortcutRow {
+  id: string
+  keys: string
+}
+
 /** Every projection table and its row type. Every row has a string `id`. */
 export interface TableRows {
   settings: SettingRow
+  shortcuts: ShortcutRow
 }
 
 export type TableName = keyof TableRows

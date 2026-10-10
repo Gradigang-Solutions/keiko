@@ -11,7 +11,7 @@ function settingChanged(key: string, value: string): KeikoEvent {
     type: 'SettingChanged',
     version: 1,
     entity: { kind: 'setting', id: key },
-    data: { key, value },
+    data: { key, value, previous: null },
     meta: {
       commandId: 'settings.appearance.theme.set',
       commandRunId: `run-${n}`,

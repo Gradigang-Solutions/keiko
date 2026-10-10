@@ -1,0 +1,296 @@
+import { z } from 'zod'
+
+export type SettingSection = 'general' | 'review' | 'ai' | 'appearance' | 'sync' | 'backup'
+
+export const sectionTitles: Record<SettingSection, string> = {
+  general: 'General',
+  review: 'Review',
+  ai: 'AI assistant',
+  appearance: 'Appearance',
+  sync: 'Sync & account',
+  backup: 'Import & export',
+}
+
+export interface SettingSpec<S extends z.ZodType, I extends z.ZodType> {
+  readonly title: string
+  readonly section: SettingSection
+  /** `synced` settings are account-wide (S); `local` ones stay on the device (L). */
+  readonly scope: 'synced' | 'local'
+  /** Hidden from AI/MCP (H): the AI can't change its own switch, history access or budget. */
+  readonly hidden?: boolean
+  /** Shape of the stored value. */
+  readonly schema: S
+  readonly default: z.output<S>
+  /** Shape of the command's `value` param when it differs from the stored value. */
+  readonly input?: I
+  /** Builds the stored value from the previous one and the param (for partial updates). */
+  apply?(previous: z.output<S>, input: z.output<I>): z.output<S>
+}
+
+function setting<S extends z.ZodType, I extends z.ZodType = S>(
+  spec: SettingSpec<S, I>,
+): SettingSpec<S, I> {
+  return spec
+}
+
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected a time as HH:MM')
+const reminder = z.object({ enabled: z.boolean(), time })
+const aiFeature = z.enum(['explain', 'chat', 'generation'])
+
+/**
+ * Every setting (docs/commands/settings.md). Each one becomes a `settings.<key>.set` command
+ * with `{ value }`, which applies instantly (no proposal) and is undoable.
+ */
+export const settingSpecs = {
+  'general.language': setting({
+    title: 'Interface language',
+    section: 'general',
+    scope: 'synced',
+    schema: z.enum(['en', 'fr', 'es', 'de', 'ja']),
+    default: 'en',
+  }),
+  'general.weekStart': setting({
+    title: 'Week starts on',
+    section: 'general',
+    scope: 'synced',
+    schema: z.enum(['monday', 'sunday', 'saturday']),
+    default: 'monday',
+  }),
+  'general.dayStart': setting({
+    title: 'Next day starts at',
+    section: 'general',
+    scope: 'synced',
+    schema: time,
+    default: '04:00',
+  }),
+  'general.startScreen': setting({
+    title: 'Open on',
+    section: 'general',
+    scope: 'local',
+    schema: z.enum(['home', 'decks', 'topics', 'lastScreen']),
+    default: 'home',
+  }),
+  'general.resumeSession': setting({
+    title: 'Resume unfinished session',
+    section: 'general',
+    scope: 'local',
+    schema: z.boolean(),
+    default: true,
+  }),
+  'general.dailyReminder': setting({
+    title: 'Daily review reminder',
+    section: 'general',
+    scope: 'local',
+    schema: reminder,
+    default: { enabled: false, time: '09:00' },
+  }),
+  'general.streakReminder': setting({
+    title: 'Streak reminder',
+    section: 'general',
+    scope: 'local',
+    schema: reminder,
+    default: { enabled: false, time: '20:00' },
+  }),
+
+  'review.scheduler': setting({
+    title: 'Scheduler',
+    section: 'review',
+    scope: 'synced',
+    schema: z.enum(['fsrs', 'sm2']),
+    default: 'fsrs',
+  }),
+  'review.retention': setting({
+    title: 'Desired retention',
+    section: 'review',
+    scope: 'synced',
+    schema: z.number().min(0.7).max(0.99),
+    default: 0.9,
+  }),
+  'review.learningSteps': setting({
+    title: 'Learning steps',
+    section: 'review',
+    scope: 'synced',
+    schema: z
+      .array(z.string().regex(/^[1-9]\d*[mhd]$/, 'Expected a step like 1m, 6h or 2d'))
+      .min(1),
+    default: ['1m', '10m'],
+  }),
+  'review.maxInterval': setting({
+    title: 'Maximum interval',
+    section: 'review',
+    scope: 'synced',
+    schema: z.number().int().min(1).max(36500),
+    default: 36500,
+  }),
+  'review.buryRelated': setting({
+    title: 'Bury related cards',
+    section: 'review',
+    scope: 'synced',
+    schema: z.boolean(),
+    default: true,
+  }),
+  'review.showIntervals': setting({
+    title: 'Show next interval',
+    section: 'review',
+    scope: 'synced',
+    schema: z.boolean(),
+    default: true,
+  }),
+  'review.openMaterialOnAgain': setting({
+    title: 'Open material after Again',
+    section: 'review',
+    scope: 'synced',
+    schema: z.boolean(),
+    default: false,
+  }),
+
+  'ai.enabled': setting({
+    title: 'AI features',
+    section: 'ai',
+    scope: 'synced',
+    hidden: true,
+    schema: z.boolean(),
+    default: false,
+  }),
+  'ai.model': setting({
+    title: 'Model for a feature',
+    section: 'ai',
+    scope: 'synced',
+    schema: z.object({
+      explain: z.string().nullable(),
+      chat: z.string().nullable(),
+      generation: z.string().nullable(),
+    }),
+    default: { explain: null, chat: null, generation: null },
+    input: z.object({ feature: aiFeature, model: z.string().min(1) }),
+    apply: (previous, { feature, model }) => ({ ...previous, [feature]: model }),
+  }),
+  'ai.groundInMaterial': setting({
+    title: 'Ground answers in topic material',
+    section: 'ai',
+    scope: 'synced',
+    schema: z.boolean(),
+    default: true,
+  }),
+  'ai.explanationDepth': setting({
+    title: 'Explanation depth',
+    section: 'ai',
+    scope: 'synced',
+    schema: z.enum(['brief', 'standard', 'deep']),
+    default: 'standard',
+  }),
+  'ai.cardStyle': setting({
+    title: 'Generated card style',
+    section: 'ai',
+    scope: 'synced',
+    schema: z.enum(['atomic', 'cloze', 'mixed']),
+    default: 'atomic',
+  }),
+  'ai.useHistory': setting({
+    title: 'Use review history for insights',
+    section: 'ai',
+    scope: 'synced',
+    hidden: true,
+    schema: z.boolean(),
+    default: true,
+  }),
+  'ai.spendingLimit': setting({
+    title: 'Monthly spending limit',
+    section: 'ai',
+    scope: 'synced',
+    hidden: true,
+    schema: z.number().positive().nullable(),
+    default: null,
+  }),
+
+  'appearance.theme': setting({
+    title: 'Theme',
+    section: 'appearance',
+    scope: 'synced',
+    schema: z.enum(['light', 'dark', 'system']),
+    default: 'system',
+  }),
+  'appearance.accent': setting({
+    title: 'Accent colour',
+    section: 'appearance',
+    scope: 'synced',
+    schema: z.union([
+      z.enum(['fuji', 'aiIro', 'ruri', 'aotake']),
+      z.object({ custom: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Expected a colour like #5847C2') }),
+    ]),
+    default: 'fuji',
+  }),
+  'appearance.cardTextSize': setting({
+    title: 'Card text size',
+    section: 'appearance',
+    scope: 'local',
+    schema: z.number().int().min(-2).max(3),
+    default: 0,
+  }),
+  'appearance.cardFont': setting({
+    title: 'Card font',
+    section: 'appearance',
+    scope: 'synced',
+    schema: z.enum(['serif', 'sans']),
+    default: 'serif',
+  }),
+  'appearance.density': setting({
+    title: 'Density',
+    section: 'appearance',
+    scope: 'local',
+    schema: z.enum(['comfortable', 'compact']),
+    default: 'comfortable',
+  }),
+  'appearance.reduceMotion': setting({
+    title: 'Reduce motion',
+    section: 'appearance',
+    scope: 'local',
+    schema: z.boolean(),
+    default: false,
+  }),
+
+  'sync.auto': setting({
+    title: 'Sync automatically',
+    section: 'sync',
+    scope: 'local',
+    hidden: true,
+    schema: z.boolean(),
+    default: true,
+  }),
+  'sync.media': setting({
+    title: 'Sync media',
+    section: 'sync',
+    scope: 'local',
+    hidden: true,
+    schema: z.boolean(),
+    default: true,
+  }),
+  'sync.autoRebase': setting({
+    title: 'Rebase automatically',
+    section: 'sync',
+    scope: 'local',
+    hidden: true,
+    schema: z.boolean(),
+    default: true,
+  }),
+  'backup.auto': setting({
+    title: 'Automatic backups',
+    section: 'backup',
+    scope: 'local',
+    hidden: true,
+    schema: z.boolean(),
+    default: true,
+  }),
+}
+
+type Specs = typeof settingSpecs
+export type SettingKey = keyof Specs
+export type SettingValue<K extends SettingKey> = z.output<Specs[K]['schema']>
+export type SettingInput<K extends SettingKey> = z.input<NonNullable<Specs[K]['input']>>
+
+export const settingKeys = Object.keys(settingSpecs) as SettingKey[]
+
+/** Loosely typed view of a spec, for code that handles every setting the same way. */
+export function specOf(key: SettingKey): SettingSpec<z.ZodType, z.ZodType> {
+  return settingSpecs[key] as unknown as SettingSpec<z.ZodType, z.ZodType>
+}

@@ -1,0 +1,148 @@
+import type {
+  Actor,
+  EventData,
+  EventType,
+  IdGenerator,
+  JsonValue,
+  KeikoEvent,
+  ReadTables,
+} from '@keiko/core'
+import type { z } from 'zod'
+import type { SettingsReader } from './settings/read.ts'
+
+/**
+ * Command flags (docs/commands/README.md): S synced, L local, U undo, D destructive,
+ * P proposal when called by AI/MCP, H hidden from AI/MCP, A async.
+ */
+export type Flag = 'S' | 'L' | 'U' | 'D' | 'P' | 'H' | 'A'
+
+type Schema = z.ZodType | undefined
+export type ParamsIn<S extends Schema> = S extends z.ZodType ? z.input<S> : undefined
+export type ParamsOut<S extends Schema> = S extends z.ZodType ? z.output<S> : undefined
+
+/** Structural subset of `AbortSignal`, so core code needs no DOM types. */
+export interface Signal {
+  readonly aborted: boolean
+  readonly reason?: unknown
+}
+
+export interface Progress {
+  done: number
+  total?: number
+  message?: string
+}
+
+/** The store as a command sees it: reads see the run's own changes; writes are events. */
+export interface CommandStore extends ReadTables {
+  emit<T extends EventType>(type: T, entityId: string, data: EventData<T>): Promise<void>
+}
+
+export interface UndoHistory {
+  canUndo(): boolean
+  canRedo(): boolean
+  /** Undoes the last undoable run. Returns its run id, or null when there is nothing to undo. */
+  undo(): Promise<string | null>
+  redo(): Promise<string | null>
+}
+
+export interface CommandInfo {
+  readonly id: string
+  readonly title: string
+  readonly flags: readonly Flag[]
+  readonly keys?: string
+}
+
+/** Everything a command may use. Nothing else: no wall clock, no randomness, no UI. */
+export interface CommandContext {
+  /** The synced store for S commands, the device-local store for L commands. */
+  readonly store: CommandStore
+  readonly settings: SettingsReader
+  /** Fixed for the whole run: one HLC timestamp per command run. */
+  readonly clock: { now(): number; readonly hlc: string }
+  readonly ids: IdGenerator
+  readonly actor: Actor
+  /** Runs another command in the same transaction and undo step. */
+  execute(id: string, params?: unknown): Promise<unknown>
+  progress(progress: Progress): void
+  readonly signal: Signal
+  readonly history: UndoHistory
+  readonly commands: ReadonlyMap<string, CommandInfo>
+  readonly services: Services
+}
+
+/** External services (AI, blobs, …). Filled in as packages arrive; tests pass fakes. */
+// oxlint-disable-next-line typescript/no-empty-interface -- extended by later steps
+export interface Services {}
+
+/** What `isEnabled` gets: committed reads only. */
+export interface AvailabilityContext {
+  readonly store: ReadTables
+  readonly settings: SettingsReader
+  readonly actor: Actor
+  readonly history: UndoHistory
+}
+
+export interface QueryContext {
+  readonly store: ReadTables
+  readonly local: ReadTables
+  readonly settings: SettingsReader
+  readonly actor: Actor
+  readonly commands: readonly AnyCommand[]
+  /** Wall-clock time of the query, for "due today"-style reads. */
+  readonly now: number
+}
+
+export interface RunEvents {
+  /** Events this run appended, in order. Undo usually reverts these. */
+  readonly events: readonly KeikoEvent[]
+}
+
+export interface CommandDefinition<Id extends string, S extends Schema, R> {
+  readonly id: Id
+  readonly title: string
+  readonly schema: S
+  readonly flags: readonly Flag[]
+  /** Default shortcut, e.g. `Mod+Shift+Z`. */
+  readonly keys?: string
+  /** Where the palette shows it, e.g. `Settings › Appearance`. */
+  readonly location?: string
+  /** Enumerable values for the palette. */
+  readonly options?: readonly JsonValue[]
+  /** `none`: the command writes nothing itself (e.g. `app.undo`); no transaction is opened. */
+  readonly writes?: 'none'
+  isEnabled?(ctx: AvailabilityContext): boolean | Promise<boolean>
+  execute(params: ParamsOut<S>, ctx: CommandContext): Promise<R>
+  undo?(params: ParamsOut<S>, result: R, ctx: CommandContext, run: RunEvents): Promise<void>
+  /** Current value for the palette (settings). */
+  value?(ctx: QueryContext): Promise<JsonValue>
+}
+
+// oxlint-disable-next-line typescript/no-explicit-any -- erased type for the heterogeneous registry
+export type AnyCommand = CommandDefinition<string, Schema, any>
+
+export function defineCommand<const Id extends string, S extends Schema = undefined, R = void>(
+  definition: Omit<CommandDefinition<Id, S, R>, 'schema'> & { schema?: S },
+): CommandDefinition<Id, S, R> {
+  return { ...definition, schema: definition.schema as S }
+}
+
+export interface QueryDefinition<Id extends string, S extends Schema, R> {
+  readonly id: Id
+  readonly title: string
+  readonly schema: S
+  /** Only `H` applies to queries. */
+  readonly flags: readonly 'H'[]
+  run(params: ParamsOut<S>, ctx: QueryContext): Promise<R>
+}
+
+// oxlint-disable-next-line typescript/no-explicit-any -- erased type for the heterogeneous registry
+export type AnyQuery = QueryDefinition<string, Schema, any>
+
+export function defineQuery<const Id extends string, S extends Schema = undefined, R = void>(
+  definition: Omit<QueryDefinition<Id, S, R>, 'schema' | 'flags'> & {
+    schema?: S
+    flags?: readonly 'H'[]
+  },
+): QueryDefinition<Id, S, R> {
+  return { flags: [], ...definition, schema: definition.schema as S }
+}
