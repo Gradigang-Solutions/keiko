@@ -242,8 +242,9 @@ export interface ExtraEffect {
 
 /**
  * Deletions and tag removals the replay does that the original run didn't (sync.md §4). With
- * `tagsMove` (topic rename / merge), a tag removed in an event that adds one in its place is a
- * move to the new path, not an untagging.
+ * `tagsMove` (topic rename / merge), removals are never untaggings: those commands only remove
+ * tags under the source path and always leave the card with the tag at the new path (added, or
+ * already there).
  */
 export function widenedEffects(
   original: readonly KeikoEvent[],
@@ -263,7 +264,7 @@ export function widenedEffects(
       extra.push({ entity, effect: 'deleted' })
     }
     if (event.type === 'CardTagsChanged') {
-      if (tagsMove && event.data.add.length >= event.data.remove.length) continue
+      if (tagsMove) continue
       for (const tag of event.data.remove) {
         if (!untagged.has(`${entityKey(event)}|${tag}`))
           extra.push({ entity, effect: 'untagged', tag })

@@ -647,6 +647,23 @@ describe('sync', () => {
     })
   })
 
+  test('merging into a topic the card already has is a move, with no conflict', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    const card = ids.cards.acid[0]!
+    await mac.bus.execute('card.tags.update', { cardIds: [card], add: ['biology::cell'] })
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute(
+      'topic.merge',
+      { sourceId: ids.topics.cell, targetId: ids.topics.acids },
+      { confirmed: true },
+    )
+
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    expect(await phone.bus.query('card.get', { cardId: card })).toMatchObject({
+      tags: ['chemistry::acids'],
+    })
+  })
+
   test('a sync never starts during a review session', async () => {
     const { phone } = await twoDevices()
     await phone.bus.execute('review.start', { scope: { kind: 'all' } })
