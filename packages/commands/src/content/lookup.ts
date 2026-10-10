@@ -44,7 +44,7 @@ export async function liveTopics(store: ReadTables): Promise<TopicRow[]> {
 
 export async function requireCard(store: ReadTables, id: string): Promise<CardRow> {
   const card = await store.get('cards', id)
-  if (!card || card.deleted) throw new CommandError('failed', `No card ${id}`)
+  if (!card || card.deleted) throw new CommandError('notFound', `No card ${id}`)
   return card
 }
 
@@ -56,7 +56,7 @@ export async function unlessDeleted<
   T extends 'cards' | 'decks' | 'topics' | 'materials' | 'highlights',
 >(store: ReadTables, table: T, id: string): Promise<Row<T> | null> {
   const row = await store.get(table, id)
-  if (!row) throw new CommandError('failed', `No ${table.slice(0, -1)} ${id}`)
+  if (!row) throw new CommandError('notFound', `No ${table.slice(0, -1)} ${id}`)
   return row.deleted ? null : row
 }
 
@@ -66,13 +66,13 @@ export async function requireCards(store: ReadTables, ids: readonly string[]): P
 
 export async function requireDeck(store: ReadTables, id: string): Promise<DeckRow> {
   const deck = await store.get('decks', id)
-  if (!deck || deck.deleted) throw new CommandError('failed', `No deck ${id}`)
+  if (!deck || deck.deleted) throw new CommandError('notFound', `No deck ${id}`)
   return deck
 }
 
 export async function requireTopic(store: ReadTables, id: string): Promise<TopicRow> {
   const topic = await store.get('topics', id)
-  if (!topic || topic.deleted) throw new CommandError('failed', `No topic ${id}`)
+  if (!topic || topic.deleted) throw new CommandError('notFound', `No topic ${id}`)
   return topic
 }
 

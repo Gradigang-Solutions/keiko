@@ -7,7 +7,7 @@ import { entityId, newId, requireTopic, unlessDeleted } from './lookup.ts'
 
 export async function requireMaterial(ctx: CommandContext, id: string): Promise<MaterialRow> {
   const material = await ctx.store.get('materials', id)
-  if (!material || material.deleted) throw new CommandError('failed', `No material ${id}`)
+  if (!material || material.deleted) throw new CommandError('notFound', `No material ${id}`)
   return material
 }
 
@@ -34,7 +34,8 @@ export const materialAdd = defineCommand({
       kind: z.enum(materialKinds),
       title: z.string().trim().min(1).optional(),
       blobId: entityId.optional(),
-      url: z.url().optional(),
+      // Web links only: a javascript: or data: URL would run or embed content when opened.
+      url: z.url({ protocol: /^https?$/ }).optional(),
       markdown: z.string().optional(),
       /** Chosen by the caller to make retries safe; generated otherwise. */
       materialId: newId.optional(),
@@ -141,7 +142,7 @@ export const materialRemove = defineCommand({
 
 async function requireHighlight(ctx: CommandContext, id: string) {
   const highlight = await ctx.store.get('highlights', id)
-  if (!highlight || highlight.deleted) throw new CommandError('failed', `No highlight ${id}`)
+  if (!highlight || highlight.deleted) throw new CommandError('notFound', `No highlight ${id}`)
   return highlight
 }
 

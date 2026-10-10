@@ -136,7 +136,11 @@ export function createStudyView(input: {
     const reviews = reviewsSinceCreation(card, reviewsByCard)
     const compute = () => replayReviews(scheduler, reviews)
     if (!input.cache) return compute()
-    const key = `${schedulerKeys.get(scheduler)!}|${reviews.map((review) => review.id).join(',')}`
+    // Everything a replay reads from each review: a redo keeps the review id with a new time.
+    const inputs = reviews.map(
+      (review) => `${review.id}@${review.hlc}/${review.at}/${review.rating}`,
+    )
+    const key = `${schedulerKeys.get(scheduler)!}|${inputs.join(',')}`
     return input.cache.schedule(card.id, key, compute)
   }
   const states = new Map<string, SchedulingState | null>()
@@ -173,7 +177,7 @@ export function reviewsSinceCreation(
 
 /**
  * Memoized schedules: a card's schedule is a pure function of its scheduler settings and its
- * reviews, so it's reused while both are unchanged (same review ids, in order). One entry per
+ * reviews, so it's reused while both are unchanged (same reviews with the same times and ratings, in order). One entry per
  * card, replaced when its inputs change. Each store gets its own cache (a device shares one
  * between its bus and its rebase buses).
  */

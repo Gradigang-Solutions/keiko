@@ -13,7 +13,7 @@ import { z } from 'zod'
 import { entityId } from '../content/lookup.ts'
 import { defineQuery, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { activeSession, cardsInScope, loadStudyView } from './load.ts'
+import { activeSession, cardsInScope, loadStudyView, sessionCards } from './load.ts'
 
 export function studyView(ctx: QueryContext): Promise<StudyView> {
   return loadStudyView(ctx.store, ctx.settings, ctx.now, ctx.timeZone, ctx.scheduleCache)
@@ -226,7 +226,7 @@ export const reviewCurrentGet = defineQuery({
     const session = await activeSession(ctx.local)
     if (!session) return null
     const view = await studyView(ctx)
-    const progress = sessionProgress(view, session, cardsInScope(view, session.scope))
+    const progress = sessionProgress(view, session, sessionCards(view, session.scope))
     return {
       sessionId: session.id,
       scope: session.scope,

@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import {
   createKeyedIds,
   createScheduleCache,
@@ -6,7 +7,6 @@ import {
   type KeyedIds,
   type ScheduleCache,
   eventCatalog,
-  parseHlc,
   type Actor,
   type HlcClock,
   type IdGenerator,
@@ -130,6 +130,8 @@ export interface ReplayRecord {
   actor: Actor
   params: unknown
   hlc: string
+  /** The device's wall-clock time of the run (`ctx.clock.now()`), kept for replays. */
+  at: number
   timeZone: string
   ids: Readonly<Record<string, string>>
   events: readonly KeikoEvent[]
@@ -208,6 +210,11 @@ interface Run {
   runId: string
   actor: Actor
   hlc: string
+  /**
+   * This device's wall-clock time when the run started. Not the HLC's time: that follows the
+   * fastest clock among devices, and would date this device's work in the future.
+   */
+  at: number
   timeZone: string
   ids: ReturnType<typeof createKeyedIds>
   target: Target
@@ -235,10 +242,59 @@ function targetOf(def: AnyCommand): Target {
   return def.flags.includes('S') ? 'synced' : 'local'
 }
 
+/** The schema inside wrappers that don't change an object's keys (optional, nullable, default…). */
+function unwrap(schema: z.ZodType): z.ZodType {
+  if (
+    schema instanceof z.ZodOptional ||
+    schema instanceof z.ZodNullable ||
+    schema instanceof z.ZodDefault ||
+    schema instanceof z.ZodReadonly
+  ) {
+    return unwrap(schema.def.innerType as z.ZodType)
+  }
+  if (schema instanceof z.ZodPipe) return unwrap(schema.def.in as z.ZodType)
+  return schema
+}
+
+/**
+ * Keys no object schema declares, at any depth (as `path.to.key`). Refused rather than dropped:
+ * a misspelt param would otherwise do nothing, silently, and be stored that way in the outbox.
+ */
+function unknownKeys(schema: z.ZodType, value: unknown, path = ''): string[] {
+  const inner = unwrap(schema)
+  if (inner instanceof z.ZodArray && Array.isArray(value)) {
+    return value.flatMap((item, i) => unknownKeys(inner.element as z.ZodType, item, `${path}${i}.`))
+  }
+  if (inner instanceof z.ZodUnion) {
+    // Fine when one option accepts it as it is; otherwise report the closest option's keys.
+    const reports = (inner.options as z.ZodType[]).map((option) => unknownKeys(option, value, path))
+    return (
+      reports.find((keys) => keys.length === 0) ??
+      reports.toSorted((a, b) => a.length - b.length)[0]!
+    )
+  }
+  if (!(inner instanceof z.ZodObject)) return []
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return []
+  const shape = inner.shape as Record<string, z.ZodType>
+  return Object.entries(value).flatMap(([key, item]) =>
+    Object.hasOwn(shape, key)
+      ? unknownKeys(shape[key]!, item, `${path}${key}.`)
+      : [`${path}${key}`],
+  )
+}
+
 function parse(def: AnyCommand | AnyQuery, params: unknown): unknown {
   if (!def.schema) {
     if (params !== undefined) throw new CommandError('invalidParams', `${def.id} takes no params`)
     return undefined
+  }
+  const unknown = unknownKeys(def.schema, params)
+  if (unknown.length > 0) {
+    throw new CommandError(
+      'invalidParams',
+      `Invalid params for ${def.id}`,
+      unknown.map((key) => `${key}: not a param of ${def.id}`),
+    )
   }
   const parsed = def.schema.safeParse(params)
   if (!parsed.success) {
@@ -269,6 +325,7 @@ function enqueuePending(
     actor: run.actor,
     params: what.params,
     hlc: run.hlc,
+    at: run.at,
     timeZone: run.timeZone,
     ids: { ...run.ids.issued },
     events: [...tx.appended],
@@ -314,7 +371,7 @@ export function createBus(options: BusOptions): Bus {
 
   function lookup(id: string): AnyCommand {
     const def = commandsById.get(id)
-    if (!def) throw new CommandError('notFound', `No command ${id}`)
+    if (!def) throw new CommandError('unknownCommand', `No command ${id}`)
     return def
   }
 
@@ -336,18 +393,31 @@ export function createBus(options: BusOptions): Bus {
       if (!entry) return null
       if (entry.target === 'none') throw new CommandError('failed', 'Nothing to undo')
       assertUnlocked('app.undo', entry.target)
+      // Taken off before the transaction waits: a second undo meanwhile takes the next step, and
+      // a command finishing meanwhile stacks on top without being popped in its place.
+      const position = undoStack.length - 1
+      undoStack.pop()
       const startedAt = now()
       const run = newRun('user', entry.target, {})
-      const { events } = await transact(entry.target, async (tx, queue) => {
-        run.tx = tx
-        for (const step of entry.steps.toReversed()) {
-          if (!step.def.undo) continue
-          const ctx = contextFor(run, 'app.undo', [])
-          await step.def.undo(step.params, step.result, ctx, { events: step.events })
-        }
-        enqueuePending(tx, queue, run, { commandId: 'app.undo', params: null, undoOf: entry.runId })
-      })
-      undoStack.pop()
+      let events: KeikoEvent[]
+      try {
+        ;({ events } = await transact(entry.target, async (tx, queue) => {
+          run.tx = tx
+          for (const step of entry.steps.toReversed()) {
+            if (!step.def.undo) continue
+            const ctx = contextFor(run, 'app.undo', [])
+            await step.def.undo(step.params, step.result, ctx, { events: step.events })
+          }
+          enqueuePending(tx, queue, run, {
+            commandId: 'app.undo',
+            params: null,
+            undoOf: entry.runId,
+          })
+        }))
+      } catch (error) {
+        undoStack.splice(Math.min(position, undoStack.length), 0, entry)
+        throw error
+      }
       redoStack.push(entry)
       emitRecord({
         ...recordOf(run, 'app.undo', undefined, startedAt, events),
@@ -395,6 +465,7 @@ export function createBus(options: BusOptions): Bus {
       runId: options.eventIds.next(),
       actor,
       hlc: options.clock.tick(),
+      at: now(),
       timeZone: timeZone(),
       ids: createKeyedIds(options.ids, reuseIds),
       target,
@@ -480,13 +551,12 @@ export function createBus(options: BusOptions): Bus {
     const synced = run.target === 'synced' && run.tx ? run.tx : options.store
     const local = run.target === 'local' && run.tx ? run.tx : options.localStore
     const settings = createSettingsReader(synced, local)
-    const ms = parseHlc(run.hlc).ms
     return {
       store: commandStore(run, commandId, own, proposalId),
       synced,
       local,
       settings,
-      clock: { now: () => ms, hlc: run.hlc, timeZone: run.timeZone },
+      clock: { now: () => run.at, hlc: run.hlc, timeZone: run.timeZone },
       ids,
       actor: run.actor,
       execute: (id, params, nested) => {
@@ -532,6 +602,11 @@ export function createBus(options: BusOptions): Bus {
     // and the run must mean the same thing when it's replayed.
     if (targetOf(def) !== run.target) {
       throw new CommandError('failed', `${id} can't run inside a command that writes elsewhere`)
+    }
+    // A command the caller couldn't run directly stays out of reach through another one. (P is
+    // fine: an assistant's nested calls only happen inside a proposal's preview.)
+    if (isExternal(run.actor) && isHiddenFrom(def.flags)) {
+      throw new CommandError('forbidden', `${id} is not available to ${run.actor}`)
     }
     return invoke(run, def, parsed, proposalId, ids)
   }
@@ -602,7 +677,7 @@ export function createBus(options: BusOptions): Bus {
       const written = await writeProposal(
         commandStore(current, def.id, []),
         current.ids,
-        parseHlc(current.hlc).ms,
+        current.at,
         {
           proposalId: call.proposalId,
           requestId: call.requestId,
@@ -643,12 +718,13 @@ export function createBus(options: BusOptions): Bus {
         })
         return { ok: true, events }
       }
-      if (!def) throw new CommandError('notFound', `No command ${record.commandId}`)
+      if (!def) throw new CommandError('unknownCommand', `No command ${record.commandId}`)
       const parsed = parse(def, record.params)
       const run: Run = {
         runId: record.runId,
         actor: record.actor,
         hlc: record.hlc,
+        at: record.at,
         timeZone: record.timeZone,
         ids: createKeyedIds(options.ids, record.ids),
         target: targetOf(def),
@@ -746,6 +822,10 @@ export function createBus(options: BusOptions): Bus {
           throw new CommandError('confirmationRequired', `${id} needs your confirmation`)
       }
 
+      if (mode.preview && target === 'none') {
+        // Nothing to roll back: previewing it would really run it (an undo, a sync discard).
+        throw new CommandError('unavailable', `${id} can't be previewed`)
+      }
       const current = newRun(actor, target, execute, mode.ids)
       run = current
       let outcome: { result: unknown; events: KeikoEvent[] }
@@ -817,7 +897,7 @@ export function createBus(options: BusOptions): Bus {
     },
     async query(id, ...[params, queryOptions]) {
       const def = queriesById.get(id)
-      if (!def) throw new CommandError('notFound', `No query ${id}`)
+      if (!def) throw new CommandError('unknownCommand', `No query ${id}`)
       const actor = queryOptions?.actor ?? 'user'
       if (isExternal(actor) && def.flags.includes('H')) {
         throw new CommandError('forbidden', `${id} is not available to ${actor}`)

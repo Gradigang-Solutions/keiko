@@ -15,6 +15,7 @@ import {
   entityId,
   liveCards,
   liveTopics,
+  newId,
   requireTopic,
   topicAt,
   topicPath,
@@ -104,9 +105,20 @@ async function keepDetails(ctx: CommandContext, from: TopicRow, into: TopicRow) 
 export const topicCreate = defineCommand({
   id: 'topic.create',
   title: 'New topic',
-  schema: z.object({ path: topicPath, title: optionalText, summary: z.string().optional() }),
+  schema: z.object({
+    path: topicPath,
+    title: optionalText,
+    summary: z.string().optional(),
+    /** Chosen by the caller to make retries safe (and to refer to it in a proposal). */
+    topicId: newId.optional(),
+  }),
   flags: ['S', 'U', 'P'],
-  async execute({ path, title, summary }, ctx) {
+  async execute({ path, title, summary, topicId: requested }, ctx) {
+    if (requested) {
+      const made = await ctx.store.get('topics', requested)
+      if (made && !made.deleted) return { topicId: requested }
+      if (made) throw new CommandError('failed', `Topic ${requested} was deleted`)
+    }
     // Topics are identified by path: creating one that exists returns it (two devices creating
     // the same topic agree).
     const found = await topicAt(ctx.store, path)
@@ -126,8 +138,8 @@ export const topicCreate = defineCommand({
     let topicId = ''
     for (const ancestor of lineage) {
       if (existing.has(ancestor)) continue
-      topicId = ctx.ids.next(`topic:${ancestor}`)
       const isLeaf = ancestor === path
+      topicId = isLeaf && requested ? requested : ctx.ids.next(`topic:${ancestor}`)
       await ctx.store.emit('TopicCreated', topicId, {
         topic: {
           path: ancestor,

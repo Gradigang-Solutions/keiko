@@ -1,7 +1,14 @@
-import { deckColors, deckSettingsPatch, type DeckRow, type DeckSettings } from '@keiko/core'
+import {
+  deckColors,
+  deckSettingsPatch,
+  type DeckRow,
+  type DeckSettings,
+  type JsonValue,
+} from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
+import { sameValue } from '../settings/read.ts'
 import { undoByRevert } from '../undo.ts'
 import {
   cardSnapshotOf,
@@ -59,7 +66,10 @@ async function updateSettings(
   const settings: Partial<DeckSettings> = {}
   const previous: Partial<DeckSettings> = {}
   for (const key of Object.keys(next) as (keyof DeckSettings)[]) {
-    if (next[key] === undefined || next[key] === deck.settings[key]) continue
+    const value = next[key]
+    // By value: steps and FSRS weights are arrays, so a repeat must compare their contents.
+    if (value === undefined || sameValue(value as JsonValue, deck.settings[key] as JsonValue))
+      continue
     Object.assign(settings, { [key]: next[key] })
     Object.assign(previous, { [key]: deck.settings[key] })
   }

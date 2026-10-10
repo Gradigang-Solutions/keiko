@@ -18,6 +18,8 @@ export interface SettingSpec<S extends z.ZodType, I extends z.ZodType> {
   readonly scope: 'synced' | 'local'
   /** Hidden from AI/MCP (H): the AI can't change its own switch, history access or budget. */
   readonly hidden?: boolean
+  /** Proposed to the user when AI/MCP change it (P): it reschedules every card at once. */
+  readonly proposed?: boolean
   /** Shape of the stored value. */
   readonly schema: S
   readonly default: z.output<S>
@@ -57,6 +59,7 @@ export const settingSpecs = {
     default: 'monday',
   }),
   'general.dayStart': setting({
+    proposed: true,
     title: 'Next day starts at',
     section: 'general',
     scope: 'synced',
@@ -93,6 +96,7 @@ export const settingSpecs = {
   }),
 
   'review.scheduler': setting({
+    proposed: true,
     title: 'Scheduler',
     section: 'review',
     scope: 'synced',
@@ -100,6 +104,7 @@ export const settingSpecs = {
     default: 'fsrs',
   }),
   'review.retention': setting({
+    proposed: true,
     title: 'Desired retention',
     section: 'review',
     scope: 'synced',
@@ -107,6 +112,7 @@ export const settingSpecs = {
     default: 0.9,
   }),
   'review.learningSteps': setting({
+    proposed: true,
     title: 'Learning steps',
     section: 'review',
     scope: 'synced',
@@ -116,6 +122,7 @@ export const settingSpecs = {
     default: ['1m', '10m'],
   }),
   'review.maxInterval': setting({
+    proposed: true,
     title: 'Maximum interval',
     section: 'review',
     scope: 'synced',

@@ -1,5 +1,7 @@
 export type CommandErrorCode =
   /** No command or query with that id. */
+  | 'unknownCommand'
+  /** A card, deck, topic… the params name doesn't exist (or is deleted). */
   | 'notFound'
   /** Params failed the schema. */
   | 'invalidParams'
@@ -13,7 +15,7 @@ export type CommandErrorCode =
   | 'syncLocked'
   /** Destructive command without the user's confirmation. */
   | 'confirmationRequired'
-  /** The command ran and refused (target missing, invalid state…). */
+  /** The command ran and refused (a name clash, an invalid state…). */
   | 'failed'
 
 /** Every refusal from the bus or a command. Serializable: `code`, `message`, optional `issues`. */

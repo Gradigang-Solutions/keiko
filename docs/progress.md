@@ -24,7 +24,7 @@ Full plan for the current milestone: steps below; details live in the task that 
 | 11 | Review fixes B (PR): an undo follows the run it undid; conflicts from replayed effects; things created on both devices merge; accurate "also drops"; server rejection rebases; MCP retry key | done: pending change + undo cancel out; `widened` conflicts list extra deletions / untaggings; topics and decks created on both devices merge and later local references are redirected; a server-refused change becomes a conflict to drop; `bus.call` request ids; the convergence property also checks that every change reached the server or was dropped for a reason. |
 | 12 | Review fixes C (PR): upcasting on rebuild and pull; incremental device operations instead of full rebuilds; indexed reads; per-card schedule cache; `proposal.apply` re-checks item flags; restore vs remote tags | done: stores append through the upcasters (deck snapshot events are v2); pushes call `acceptPushed` (no rebuild) and a rebase hands its scratch tables over (one replay); `where` on declared indexes, used on hot paths; memoized schedules; `proposal.apply` refuses items that aren't P; restores conflict with tag changes, and tag changes on a remotely deleted card are "changed vs deleted" conflicts. |
 | 13 | Milestone 1 review, PR D (sync robustness) | done: a push whose reply was lost is recognised on the next fetch; one sync operation at a time; force push names the head it replaces and a blocked sync survives restarts; replayed undos are checked for what they'd leave behind; event envelopes are validated and the server refuses events timed more than a day ahead; no argument-list spreads over whole logs. |
-| 14 | Milestone 1 review, PR E (bus, review, idempotency, smaller bugs, docs) | planned |
+| 14 | Milestone 1 review, PR E (bus, review, idempotency, smaller bugs, docs) | done: grades and the current review survive a deleted session deck; runs record the device's own time; previews refuse commands that don't write; undo takes its entry off before committing; cache keys include review time and rating; `deck.settings.update` and `card.update` repeats change nothing; unknown param keys refused; schedule-changing settings are P for AI/MCP; deleted cards' reviews count in all stats; `shortcut.reset` checks clashes; web-only material links; `command.list` can't widen an assistant's view; nested runs get the actor checks; `topic.create` takes a caller id; docs flags fixed and `ui.*.toggle` became `.set`. |
 | 15 | Milestone 1 review, PR F (storage contract v2: range reads, base tables, no outside awaits in transactions, projection versions, run metadata in the log) | planned |
 
 Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / export / backup, account / device, MCP, mobile, markdown, tokens.
@@ -126,6 +126,13 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-11 | Force push names the epoch and head it replaces; the server refuses if either moved. "Blocked by a newer app" is saved in the sync meta. | Otherwise it silently dropped other devices' pushes, and after a restart could overwrite history a newer app wrote. |
 | 2026-10-11 | A replayed undo is checked for what it would leave behind (a card added elsewhere to a deck it deletes, a highlight on a document it removes): an `invalid` conflict to drop. Amends the 2026-10-10 undo-replay decision. | Its events are replayed as they were, so the extra-deletions check can't see the problem; the result was a live card in a deleted deck. |
 | 2026-10-11 | Every stored event's envelope is validated (ids, actor, HLC format). The server refuses events more than a day ahead of its clock; a device doesn't follow a remote HLC that far ahead, and an HLC counter overflow moves to the next millisecond instead of throwing. | One bad event used to stop every other device's pull. |
+| 2026-10-11 | Each run records the device's wall-clock time (`at`), which `ctx.clock.now()` returns and replays reuse. The HLC only orders. Outbox format 2; format-1 entries are upgraded with their HLC's time. Sync meta has its own format number. | The HLC follows the fastest clock among devices: this device's work was dated up to a day in the future. |
+| 2026-10-11 | Commands and queries refuse param keys their schema doesn't declare, at any depth (checked in the validation middleware). | A misspelt param silently did nothing and was stored that way in the outbox. |
+| 2026-10-11 | Settings that reschedule every card (scheduler, retention, learning steps, maximum interval, day start) are P: AI/MCP propose them. | One assistant call shouldn't silently move every due date. |
+| 2026-10-11 | Planned `ui.*.toggle` commands became `ui.*.set` with a value; toggling shortcuts send the opposite of the current state. | A toggle isn't idempotent: a retried call undoes itself. |
+| 2026-10-11 | The user-driven `ai.*` commands (chat, drafting, analysis) are H. | The assistant doesn't drive its own chat; every S command must be P, H or D. |
+| 2026-10-11 | Replaying a card's reviews never moves time backwards: each review counts as made at the later of its own time and the previous review's. | Reviews replay in HLC order but are dated by each device's own clock; with skewed clocks a later review could be dated earlier, giving the scheduler a negative elapsed time. |
+| 2026-10-11 | Error codes: `unknownCommand` for a command or query id the bus doesn't have; `notFound` for a missing (or deleted) card, deck, topic, session… named in the params, in commands as in queries; `failed` for refusals by the current state. Amends the 2026-10-10 refusal decision. | An AI or MCP caller can tell a misspelt command from a missing card. Approved, with the five test assertions that expected `failed`. |
 
 ## Open questions
 
@@ -137,6 +144,7 @@ None right now.
 - **Web milestone (performance):** each grade still reads every card and review (`review.grade` builds the study view twice); a rebase still replays the whole remote log in the scratch store and copies every table (base snapshots fix this). Check both on IndexedDB.
 - **Web milestone (app shell):** automatic sync triggers (after a session, on start and resume, on reconnect, every 10 minutes); showing the blocked sync state ("Update Keiko to keep syncing") where idle sync status lives (open question in `14-sync.md`).
 
+- **Documented, not built yet, no milestone set:** `onboarding.complete` / `onboarding.skip` (web milestone, with onboarding screens), `stats.export` (with import/export), `home.insight.get` (with `packages/ai`).
 - **Web milestone:** the Dexie (IndexedDB) store and sync-state storage, passing the shared contract suite.
 - **Mobile milestone:** the SQLite store and sync-state storage, passing the same suite.
 
@@ -146,4 +154,4 @@ None right now.
 
 ## Next
 
-PR E (milestone 1 review: bus, review, idempotency, smaller bugs, docs), then PR F (storage contract v2), then plan milestone 2.
+PR F (milestone 1 review: storage contract v2), then plan milestone 2.

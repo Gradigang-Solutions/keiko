@@ -3,9 +3,34 @@ import * as fc from 'fast-check'
 import { CommandError } from '../src/index.ts'
 import { seededApp } from './fixture.ts'
 
-type Ids = Awaited<ReturnType<typeof seededApp>>['ids']
+/** The seeded library, a document's blob and a pending AI proposal of one card. */
+async function setUp() {
+  const app = await seededApp()
+  app.files.upload(BLOB, ['Krebs cycle'])
+  const proposed = await app.bus.call('ai', 'card.create', {
+    deckId: app.ids.decks.chemistry,
+    type: 'basic',
+    front: 'What is a base?',
+    back: 'A proton acceptor',
+    tags: [],
+  })
+  if (proposed.status !== 'proposed') throw new Error('expected a proposal')
+  const proposal = { proposalId: proposed.proposalId, itemId: proposed.itemId }
+  return { ...app, ids: { ...app.ids, proposal } }
+}
+
+type Ids = Awaited<ReturnType<typeof setUp>>['ids']
 const call = (id: string, params: fc.Arbitrary<unknown>) => params.map((p) => ({ id, params: p }))
 const uuid = fc.uuid({ version: 7 })
+
+/** Fixed ids, so one call can create something a later call in the sequence works on. */
+const NOTE = '0199a000-0000-7000-8000-000000000001'
+const DOC = '0199a000-0000-7000-8000-000000000002'
+const HIGHLIGHT = '0199a000-0000-7000-8000-000000000003'
+const SESSION = '0199a000-0000-7000-8000-000000000004'
+const REVIEW = '0199a000-0000-7000-8000-000000000005'
+const INTERACTION = '0199a000-0000-7000-8000-000000000006'
+const BLOB = 'blob-doc'
 
 /** Calls that must be safe to repeat: deletes, path- or id-keyed creates, and setters. */
 function repeatable(ids: Ids) {
@@ -66,28 +91,112 @@ function repeatable(ids: Ids) {
     call('topic.rename', fc.record({ topicId: topic, path: fc.constant('science') })),
     call('topic.pin', fc.record({ topicId: topic })),
     call('settings.appearance.theme.set', fc.record({ value: fc.constant('dark') })),
+    call('settings.review.learningSteps.set', fc.record({ value: fc.constant(['5m', '1h']) })),
+    // Switching a reverse card to basic removes its sibling: repeating it names a removed card.
+    call(
+      'card.update',
+      fc.record({ cardId: fc.constantFrom(...ids.cards.acid), type: fc.constant('basic') }),
+    ),
+    call('card.suspend', fc.record({ cardIds: cards })),
+    call('card.unsuspend', fc.record({ cardIds: cards })),
+    call('card.bury', fc.record({ cardIds: cards })),
+    call('card.deck.set', fc.record({ cardId: card, deckId: deck })),
+    call('deck.color.set', fc.record({ deckId: deck, color: fc.constant('teal') })),
+    call('deck.move', fc.record({ deckId: deck, parentId: fc.constant(null) })),
+    call(
+      'deck.settings.update',
+      fc.record({
+        deckId: deck,
+        learningSteps: fc.constant(['1m', '10m']),
+        fsrsWeights: fc.constant(null),
+      }),
+    ),
+    call('deck.settings.reset', fc.record({ deckId: deck })),
+    call('topic.update', fc.record({ topicId: topic, title: fc.constant('T') })),
+    call('topic.summary.update', fc.record({ topicId: topic, markdown: fc.constant('s') })),
+    call('topic.unpin', fc.record({ topicId: topic })),
+    call(
+      'topic.material.add',
+      fc
+        .constantFrom(
+          { kind: 'note', markdown: 'n', materialId: NOTE },
+          { kind: 'document', blobId: BLOB, materialId: DOC },
+        )
+        .chain((material) => fc.record({ topicId: topic }).map((p) => ({ ...p, ...material }))),
+    ),
+    call('topic.material.update', fc.constant({ materialId: NOTE, markdown: 'm' })),
+    call('topic.material.rename', fc.constant({ materialId: DOC, title: 'Paper' })),
+    call('topic.material.move', fc.record({ materialId: fc.constant(NOTE), topicId: topic })),
+    call('topic.material.remove', fc.constant({ materialId: NOTE })),
+    call(
+      'doc.highlight.create',
+      fc.constant({
+        materialId: DOC,
+        page: 1,
+        range: { start: 0, end: 4 },
+        text: 'Krebs',
+        highlightId: HIGHLIGHT,
+      }),
+    ),
+    call('doc.highlight.update', fc.constant({ highlightId: HIGHLIGHT, note: 'why' })),
+    call('doc.highlight.delete', fc.constant({ highlightId: HIGHLIGHT })),
+    call('doc.position.set', fc.constant({ materialId: DOC, page: 2 })),
+    call('shortcut.update', fc.constant({ commandId: 'app.undo', keys: 'Mod+Shift+U' })),
+    call('shortcut.reset', fc.constant({ commandId: 'app.undo' })),
+    call('review.start', fc.constant({ scope: { kind: 'all' }, sessionId: SESSION })),
+    call('review.reveal', fc.record({ sessionId: fc.constant(SESSION), cardId: card })),
+    call(
+      'review.grade',
+      fc.constant({
+        sessionId: SESSION,
+        cardId: ids.cards.krebs,
+        rating: 'good',
+        durationMs: 1000,
+        revealMs: 400,
+        reviewId: REVIEW,
+      }),
+    ),
+    call(
+      'review.event.record',
+      fc.constant({
+        sessionId: SESSION,
+        cardId: ids.cards.krebs,
+        type: 'explainAsked',
+        interactionId: INTERACTION,
+      }),
+    ),
+    call('review.end', fc.constant({ sessionId: SESSION })),
+    call('proposal.item.accept', fc.constant(ids.proposal)),
+    call('proposal.item.reject', fc.constant(ids.proposal)),
+    call('proposal.item.update', fc.constant({ ...ids.proposal, patch: { front: 'A base?' } })),
+    call('proposal.apply', fc.constant({ proposalId: ids.proposal.proposalId })),
+    call('proposal.discard', fc.constant({ proposalId: ids.proposal.proposalId })),
   )
 }
 
+/** Refusals by the data (a name clash, a deleted target): outcomes, not failures. */
+const refusals = new Set(['failed', 'notFound'])
+
 describe('idempotency', () => {
   test('a repeated call is accepted and changes nothing the second time', async () => {
-    const { ids } = await seededApp()
+    // Setting up is deterministic: every run's app has these same ids.
+    const { ids } = await setUp()
     await fc.assert(
-      fc.asyncProperty(fc.array(repeatable(ids), { minLength: 1, maxLength: 3 }), async (calls) => {
-        const app = await seededApp()
+      fc.asyncProperty(fc.array(repeatable(ids), { minLength: 1, maxLength: 5 }), async (calls) => {
+        const app = await setUp()
         for (const { id, params } of calls) {
           try {
             await app.bus.execute(id as never, params as never, { confirmed: true })
           } catch (error) {
             // A first call may be refused by the data (a name clash, a deleted target).
-            if (error instanceof CommandError && error.code === 'failed') continue
+            if (error instanceof CommandError && refusals.has(error.code)) continue
             throw error
           }
           await app.bus.execute(id as never, params as never, { confirmed: true })
           expect({ id, events: app.runs.at(-1)!.events }).toEqual({ id, events: [] })
         }
       }),
-      { numRuns: 150 },
+      { numRuns: 400 },
     )
   })
 

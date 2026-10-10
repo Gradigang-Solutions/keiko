@@ -6,6 +6,8 @@ import {
   isEventType,
   isReadableEvent,
   OUTBOX_FORMAT,
+  parseHlc,
+  SYNC_META_FORMAT,
   type DeviceContents,
   type DeviceStore,
   type IdGenerator,
@@ -120,7 +122,7 @@ const restorable: Record<string, Restorable> = {
 
 /** Sync metadata, stored in the store's meta under `sync`. Versioned like the outbox. */
 const syncMeta = z.object({
-  v: z.literal(OUTBOX_FORMAT),
+  v: z.literal(SYNC_META_FORMAT),
   epoch: z.string().nullable(),
   base: z.number().int().min(0),
   head: z.number().int().min(0).nullable(),
@@ -139,6 +141,7 @@ const pendingEntry = z
     actor: z.enum(actors),
     params: z.unknown(),
     hlc: z.string(),
+    at: z.number(),
     timeZone: z.string(),
     ids: z.record(z.string(), z.string()),
     events: z.array(z.custom<KeikoEvent>((value) => typeof value === 'object' && value !== null)),
@@ -163,8 +166,22 @@ type SameKeys<A, B> = [Keys<A>] extends [Keys<B>]
     ? true
     : false
   : false
-const outboxMatchesPending: SameKeys<z.infer<typeof pendingEntry>, PendingCommand & { v: 1 }> = true
+const outboxMatchesPending: SameKeys<
+  z.infer<typeof pendingEntry>,
+  PendingCommand & { v: typeof OUTBOX_FORMAT }
+> = true
 void outboxMatchesPending
+
+/** Format 1 had no `at`: the run's time was its HLC's, the closest record of it there is. */
+const pendingEntryV1 = pendingEntry
+  .omit({ at: true })
+  .extend({ v: z.literal(1) })
+  .strict()
+  .transform(({ v: _v, ...entry }) => ({
+    ...entry,
+    v: OUTBOX_FORMAT,
+    at: parseHlc(entry.hlc).ms,
+  }))
 
 /** Outbox entries to store again: back in the bus's format. */
 const asOutbox = (pending: readonly PendingCommand[]) =>
@@ -174,7 +191,13 @@ const asOutbox = (pending: readonly PendingCommand[]) =>
 class LateCommands extends Error {}
 
 const META = 'sync'
-const NO_META: SyncMeta = { v: OUTBOX_FORMAT, epoch: null, base: 0, head: null, lastSyncedAt: null }
+const NO_META: SyncMeta = {
+  v: SYNC_META_FORMAT,
+  epoch: null,
+  base: 0,
+  head: null,
+  lastSyncedAt: null,
+}
 const BACKUP_DAYS = 30
 
 /** Stored sync data this app can't read: written by a newer app version, or damaged. */
@@ -186,7 +209,8 @@ function unreadable(what: string): SyncError {
 
 function readOutbox(entries: readonly JsonValue[]): PendingCommand[] {
   return entries.map((entry) => {
-    const parsed = pendingEntry.safeParse(entry)
+    const current = pendingEntry.safeParse(entry)
+    const parsed = current.success ? current : pendingEntryV1.safeParse(entry)
     if (!parsed.success) throw unreadable('pending changes')
     const { v: _v, ...pending } = parsed.data
     return pending as PendingCommand
@@ -771,7 +795,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
         meta: {
           ...current.meta,
           [META]: {
-            v: OUTBOX_FORMAT,
+            v: SYNC_META_FORMAT,
             epoch: result.epoch,
             base: result.head,
             head: result.head,

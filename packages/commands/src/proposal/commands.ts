@@ -17,7 +17,7 @@ async function requireProposal(
   pending = true,
 ): Promise<ProposalRow> {
   const proposal = await ctx.store.get('proposals', proposalId)
-  if (!proposal) throw new CommandError('failed', `No proposal ${proposalId}`)
+  if (!proposal) throw new CommandError('notFound', `No proposal ${proposalId}`)
   if (pending && proposal.status !== 'pending') {
     throw new CommandError('failed', `Proposal ${proposalId} is already ${proposal.status}`)
   }
@@ -26,7 +26,7 @@ async function requireProposal(
 
 function requireItem(proposal: ProposalRow, itemId: string) {
   const item = proposal.items.find((i) => i.itemId === itemId)
-  if (!item) throw new CommandError('failed', `No item ${itemId} in proposal ${proposal.id}`)
+  if (!item) throw new CommandError('notFound', `No item ${itemId} in proposal ${proposal.id}`)
   return item
 }
 

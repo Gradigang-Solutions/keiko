@@ -26,6 +26,24 @@ function scopesOverlap(a: KeysScope, b: KeysScope): boolean {
   return a === b || a === 'global' || b === 'global'
 }
 
+/** Refuses `keys` for `commandId` when another command already fires on them on the same screen. */
+function assertFree(
+  bindings: Map<string, string>,
+  commands: ReadonlyMap<string, CommandInfo>,
+  commandId: string,
+  keys: string,
+) {
+  const scope = scopeOf(commands.get(commandId))
+  for (const [otherId, otherKeys] of bindings) {
+    if (otherId === commandId || otherKeys !== keys) continue
+    if (scopesOverlap(scope, scopeOf(commands.get(otherId)))) {
+      throw new CommandError('failed', `${keys} is already used by ${otherId}`, [], {
+        conflictWith: otherId,
+      })
+    }
+  }
+}
+
 export const shortcutUpdate = defineCommand({
   id: 'shortcut.update',
   title: 'Change shortcut',
@@ -37,19 +55,11 @@ export const shortcutUpdate = defineCommand({
   location: 'Settings › Keyboard shortcuts',
   async execute({ commandId, keys }, ctx) {
     if (!ctx.commands.has(commandId)) {
-      throw new CommandError('failed', `No command ${commandId} to bind`)
+      throw new CommandError('notFound', `No command ${commandId} to bind`)
     }
     const normalized = normalizeKeys(keys)!
     const bindings = await effectiveShortcuts(ctx.store, ctx.commands.values())
-    const scope = scopeOf(ctx.commands.get(commandId))
-    for (const [otherId, otherKeys] of bindings) {
-      if (otherId === commandId || otherKeys !== normalized) continue
-      if (scopesOverlap(scope, scopeOf(ctx.commands.get(otherId)))) {
-        throw new CommandError('failed', `${normalized} is already used by ${otherId}`, [], {
-          conflictWith: otherId,
-        })
-      }
-    }
+    assertFree(bindings, ctx.commands, commandId, normalized)
     if (bindings.get(commandId) === normalized) return
     const previous = (await ctx.store.get('shortcuts', commandId))?.keys ?? null
     await ctx.store.emit('ShortcutChanged', commandId, { commandId, keys: normalized, previous })
@@ -64,6 +74,13 @@ export const shortcutReset = defineCommand({
   flags: ['S', 'U', 'H'],
   location: 'Settings › Keyboard shortcuts',
   async execute({ commandId }, ctx) {
+    // Resetting all can't clash (defaults never do); one default may meet a custom binding.
+    const defaultKeys = commandId ? ctx.commands.get(commandId)?.keys : undefined
+    const custom = commandId ? await ctx.store.get('shortcuts', commandId) : undefined
+    if (commandId && defaultKeys && custom) {
+      const bindings = await effectiveShortcuts(ctx.store, ctx.commands.values())
+      assertFree(bindings, ctx.commands, commandId, normalizeKeys(defaultKeys) ?? defaultKeys)
+    }
     for (const row of await ctx.store.all('shortcuts')) {
       if (commandId && row.id !== commandId) continue
       await ctx.store.emit('ShortcutChanged', row.id, {

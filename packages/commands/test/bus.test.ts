@@ -87,4 +87,12 @@ describe('bus with content', () => {
     ).rejects.toMatchObject({ code: 'proposalRequired' })
     expect(await bus.query('card.count', { query: '' })).toBe(0)
   })
+
+  test('previewing a command that writes nothing is refused instead of run', async () => {
+    const { bus } = createTestApp()
+    await bus.execute('settings.appearance.theme.set', { value: 'dark' })
+
+    await expect(bus.preview('app.undo')).rejects.toMatchObject({ code: 'unavailable' })
+    expect(await bus.query('settings.get', {})).toMatchObject({ 'appearance.theme': 'dark' })
+  })
 })

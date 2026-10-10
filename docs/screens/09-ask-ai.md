@@ -77,7 +77,7 @@ Chats list (M12a) with filter and Today / This week groups; chat (M12b, M12d) wi
 | Accept / reject / edit a proposal item | `proposal.item.accept`, `proposal.item.reject`, `proposal.item.update` |
 | Apply all / reject all | `proposal.apply`, `proposal.discard` |
 | Analyze session | `ai.session.analyze` |
-| Toggle chat list | `ui.sidePanel.toggle` |
+| Toggle chat list | `ui.sidePanel.set` |
 
 Every change the AI proposes is a list of **commands** (`card.update`, `card.create`, `card.tags.update`, `topic.create`, `deck.create`…) shown for confirmation; applying runs them.
 

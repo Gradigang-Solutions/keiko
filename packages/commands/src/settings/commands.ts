@@ -21,6 +21,7 @@ function settingCommand(key: SettingKey): AnyCommand {
   const spec = specOf(key)
   const flags: Flag[] = [spec.scope === 'synced' ? 'S' : 'L', 'U']
   if (spec.hidden) flags.push('H')
+  if (spec.proposed) flags.push('P')
   const options = spec.input ? undefined : optionsOf(spec.schema)
   return defineCommand({
     id: `settings.${key}.set`,

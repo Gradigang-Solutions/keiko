@@ -179,7 +179,7 @@ describe('review', () => {
 
     await expect(
       app.bus.execute('review.event.record', { sessionId, cardId: 'nope', type: 'panelOpened' }),
-    ).rejects.toMatchObject({ code: 'failed' })
+    ).rejects.toMatchObject({ code: 'notFound' })
   })
 
   test('a review can’t start while a sync holds the lock', async () => {
@@ -238,5 +238,30 @@ describe('review', () => {
       interval: 4,
       stability: null,
     })
+  })
+
+  test('grading goes on when the session’s deck is deleted meanwhile', async () => {
+    const app = await seededApp()
+    const { bus, ids } = app
+    await bus.execute('review.start', { scope: { kind: 'deck', deckId: ids.decks.chemistry } })
+    const current = (await bus.query('review.current.get'))!
+    await bus.execute(
+      'deck.delete',
+      { deckId: ids.decks.chemistry, cards: 'moveTo', targetDeckId: ids.decks.biology },
+      { confirmed: true },
+    )
+
+    expect(await bus.query('review.current.get')).toMatchObject({ cardId: null })
+    expect(
+      await bus.execute('review.grade', {
+        sessionId: current.sessionId,
+        cardId: current.cardId!,
+        rating: 'good',
+        durationMs: 1000,
+        revealMs: 500,
+        reviewId: nextReviewId(),
+      }),
+    ).toMatchObject({ sessionComplete: true })
+    expect(await app.store.all('reviews')).toHaveLength(1)
   })
 })

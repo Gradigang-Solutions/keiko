@@ -15,7 +15,7 @@ import { entityId, newId, requireCard } from '../content/lookup.ts'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { undoByRevert } from '../undo.ts'
-import { cardsInScope, loadStudyView, reviewsInSession } from './load.ts'
+import { cardsInScope, loadStudyView, reviewsInSession, sessionCards } from './load.ts'
 
 function view(ctx: CommandContext): Promise<StudyView> {
   return loadStudyView(
@@ -32,7 +32,7 @@ const sessionId = entityId
 /** A session of this device (sessions are device-local; a grade names its session). */
 async function requireSession(ctx: CommandContext, id: string) {
   const session = await ctx.local.get('sessions', id)
-  if (!session) throw new CommandError('failed', `No review session ${id}`)
+  if (!session) throw new CommandError('notFound', `No review session ${id}`)
   return session
 }
 
@@ -66,7 +66,7 @@ export const reviewStart = defineCommand({
     const study = await view(ctx)
     const existing = requested ? await ctx.store.get('sessions', requested) : undefined
     if (existing) {
-      const progress = sessionProgress(study, existing, cardsInScope(study, existing.scope))
+      const progress = sessionProgress(study, existing, sessionCards(study, existing.scope))
       return { sessionId: existing.id, total: progress.total }
     }
     const cards = cardsInScope(study, scope)
@@ -106,7 +106,7 @@ export const reviewReveal = defineCommand({
  */
 async function requireKnownCard(store: ReadTables, cardId: string): Promise<CardRow> {
   const card = await store.get('cards', cardId)
-  if (!card) throw new CommandError('failed', `No card ${cardId}`)
+  if (!card) throw new CommandError('notFound', `No card ${cardId}`)
   return card
 }
 
@@ -154,7 +154,7 @@ export const reviewGrade = defineCommand({
     // The next card comes from this device's session, when it has one.
     const session = await ctx.local.get('sessions', id)
     const next = session
-      ? sessionProgress(after, session, cardsInScope(after, session.scope))
+      ? sessionProgress(after, session, sessionCards(after, session.scope))
       : null
     return {
       ...(next?.current ? { nextCardId: next.current } : {}),

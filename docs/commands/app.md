@@ -39,7 +39,7 @@ Interface-level commands. All `nav.*` and `ui.*` commands are **L** (local) and 
 | `ui.palette.close` | Close palette | L H | Esc | 12 |
 | `ui.settingPreview.set` | Preview a setting | L H | | 12 (S4) |
 | `ui.settingPreview.clear` | Stop previewing | L H | Esc | 12 |
-| `ui.sidePanel.toggle` | Toggle side panel | L H | ⌘\ | 04 (tree), 09 (chat list) |
+| `ui.sidePanel.set` | Show or hide side panel | L H | ⌘\ | 04 (tree), 09 (chat list) |
 | `ui.pageFilter.focus` | Focus page filter | L H | / | 03, 04, 05, 06, 08c, 09 |
 | `ui.cardEditor.open` | Edit card | L H | ⌘E | 02, 06 |
 | `ui.cardEditor.close` | Close card editor | L H | Esc | 06 |
@@ -58,7 +58,7 @@ Interface-level commands. All `nav.*` and `ui.*` commands are **L** (local) and 
 
 | Command | Title | Flags | Keys | Screens |
 |---|---|---|---|---|
-| `ui.review.panel.toggle` | Toggle review panel | L H | E / R | 02 |
+| `ui.review.panel.set` | Show or hide review panel | L H | E / R | 02 |
 | `ui.review.panel.close` | Close panel | L H | Esc | 02 |
 
 ## ui — Topics & topic tree
@@ -69,7 +69,7 @@ Interface-level commands. All `nav.*` and `ui.*` commands are **L** (local) and 
 | `ui.topics.materialFilter.set` | Show topics by material | L H | | 03 |
 | `ui.topics.sort.set` | Sort topics | L H | | 03 |
 | `ui.topics.view.set` | Topics view | L H | | 03 |
-| `ui.topicTree.node.toggle` | Expand/collapse topic | L H | ← / → | 03, 04 |
+| `ui.topicTree.node.set` | Expand/collapse topic | L H | ← / → | 03, 04 |
 
 ## ui — Document viewer
 
@@ -78,7 +78,7 @@ Interface-level commands. All `nav.*` and `ui.*` commands are **L** (local) and 
 | `ui.doc.page.set` | Go to page | L H | ← / → | 04b |
 | `ui.doc.zoom.set` | Zoom | L H | ⌘+ / ⌘− | 04b |
 | `ui.doc.search.set` | Find in document | L H | ⌘F | 04b |
-| `ui.doc.highlights.toggle` | Toggle highlights panel | L H | | 04b |
+| `ui.doc.highlights.set` | Show or hide highlights panel | L H | | 04b |
 
 ## ui — Decks
 
@@ -100,7 +100,7 @@ Interface-level commands. All `nav.*` and `ui.*` commands are **L** (local) and 
 | `ui.browse.selection.all` | Select all | L H | ⌘A | 06 |
 | `ui.browse.selection.clear` | Clear selection | L H | Esc | 06 |
 | `ui.browse.active.set` | Show card in editor | L H | ↑ / ↓ | 06 |
-| `ui.browse.editor.toggle` | Toggle card editor | L H | | 06 |
+| `ui.browse.editor.set` | Show or hide card editor | L H | | 06 |
 | `ui.browse.editor.resize` | Resize card editor | L H | | 06 |
 | `ui.browse.editor.maximize` | Card editor full screen | L H | | 06 |
 
