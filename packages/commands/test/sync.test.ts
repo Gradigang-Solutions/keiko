@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { DeviceStore } from '@keiko/core'
-import { createMemorySyncServer } from '@keiko/data'
+import { createMemorySyncServer, type MemorySyncServer } from '@keiko/data'
 import { createTestApp, restart, type TestApp } from '../src/testing/index.ts'
 import { seed } from './fixture.ts'
 import { DAY, endSession, grade, HOUR } from './study.ts'
@@ -749,5 +749,48 @@ describe('sync', () => {
       { kind: 'invalid', reason: expect.stringContaining('device clock') },
     ])
     expect(server.head('user-test')).toBe(0)
+  })
+
+  test('discarding while a push is in flight waits for it, so device and server agree', async () => {
+    const server = createMemorySyncServer()
+    let pushStarted!: () => void
+    const pushing = new Promise<void>((resolve) => (pushStarted = resolve))
+    let release!: () => void
+    const slow: MemorySyncServer = {
+      ...server,
+      forUser(userId) {
+        const inner = server.forUser(userId)
+        return {
+          ...inner,
+          async push(request) {
+            pushStarted()
+            await new Promise<void>((resolve) => (release = resolve))
+            return inner.push(request)
+          },
+        }
+      },
+    }
+    const phone = createTestApp({ server: slow, deviceId: 'phone' })
+    const ids = await seed(phone)
+
+    const syncing = phone.bus.execute('sync.run')
+    await pushing
+    const discarding = phone.bus.execute(
+      'sync.local.discard',
+      { confirmation: 'discard' },
+      { confirmed: true },
+    )
+    release()
+    await syncing
+    expect(await discarding).toMatchObject({ discarded: 0 })
+
+    expect(await phone.bus.query('sync.status.get')).toMatchObject({
+      state: 'idle',
+      pending: 0,
+      base: server.head('user-test'),
+    })
+    expect(await phone.store.get('cards', ids.cards.krebs)).toEqual(
+      await server.projection('user-test').get('cards', ids.cards.krebs),
+    )
   })
 })

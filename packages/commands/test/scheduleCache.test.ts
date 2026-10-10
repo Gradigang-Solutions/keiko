@@ -29,6 +29,8 @@ describe('schedule cache', () => {
     await fc.assert(
       fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 10 }), async (steps) => {
         const app = await seededApp()
+        // Undo steps undo the test's own changes, never the seeding (the decks must stay).
+        app.bus.clearHistory()
         // Every live card with its schedule, from this device's cache (an undo may remove some).
         const schedules = async () =>
           (await app.bus.query('card.search', { query: '', limit: 500 })).cards
