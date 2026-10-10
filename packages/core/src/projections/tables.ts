@@ -20,7 +20,12 @@ export interface ShortcutRow {
  * Deleted entities stay as tombstones (`deleted: true`) so sync can propagate the delete; card
  * tombstones drop their content (review history stays in the log).
  */
-export type CardRow = { id: string; deleted: boolean } & CardSnapshot
+export type CardRow = {
+  id: string
+  deleted: boolean
+  /** HLC of the event that created the card (kept when it's deleted and restored). */
+  createdHlc: string
+} & CardSnapshot
 export type DeckRow = { id: string; deleted: boolean } & DeckSnapshot
 export type TopicRow = { id: string; deleted: boolean } & TopicSnapshot
 

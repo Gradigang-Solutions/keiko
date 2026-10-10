@@ -47,22 +47,11 @@ Each command row has flags. They're metadata on the command definition, read by 
 | **H** | Hidden from AI and MCP (not exposed as a tool). | tool registry |
 | **A** | Async / long-running. Reports progress via `ctx.progress`, cancellable via `ctx.signal`. | — |
 
-Defaults: every **S** command is also **P** (AI changes to data are always proposals). Every `ui.*` and `nav.*` command is **L** and **H**. Commands marked **D** are never exposed to AI unless listed otherwise.
+Every **S** command is also **P**, **H** or **D**: the AI's changes to data are always proposals, **H** marks what only a person does (grading, reviewing a proposal), and **D** commands are never exposed to the AI. The one exception is settings, which apply instantly. The registry refuses a command that breaks this. Every `ui.*` and `nav.*` command is **L** and **H**.
 
 ## Command definition
 
-```ts
-defineCommand({
-  id: 'card.create',
-  title: 'New card',
-  schema: z.object({ … }),          // required when the command takes params
-  flags: ['S', 'U', 'P'],
-  keys?: 'Mod+Shift+Z',            // default shortcut; Mod = ⌘ on Apple, Ctrl elsewhere
-  isEnabled?: (ctx) => boolean,    // pure read of ctx.store
-  execute: async (params, ctx) => result,  // plain serializable result
-  undo?: (params, result, ctx, run) => void,  // run.events: the events this run emitted
-})
-```
+Commands and queries are defined in `packages/commands` (`defineCommand` / `defineQuery`). Their **zod schemas are the only contract** for params and results; this catalog deliberately lists no shapes. Read the code for what a command takes and returns.
 
 `ctx` provides: `store` (reads + `emit(eventType, entityId, data)`, recorded in the run's transaction), `settings` (effective setting values), `clock` (`now()` and `hlc`, fixed for the run: the only source of time), `ids` (id generation), `actor` (`user` | `shortcut` | `palette` | `ai` | `mcp`), `execute` (call another command through the bus), `progress`, `signal`, and services (`ai`, `blobs`, `scheduler`).
 
@@ -72,6 +61,8 @@ Rules carried by every command:
 - Params and results are plain serializable data.
 - No `Date.now()`, `Math.random()` or id generation inside `execute`: use `ctx.clock` and `ctx.ids`, so the server can replay commands deterministically.
 - A command that calls another uses `ctx.execute`; undo groups them as one step.
+- A command takes everything it acts on as params and only checks facts about those entities (a card exists, deck names are unique, a proposal is pending). No hidden session, selection or screen state. `app.undo` / `app.redo` are the exception: they act on this device's history.
+- Repeating a call changes nothing: deletes of something already deleted, creates by path, setters to the current value. Create commands accept an id chosen by the caller (a UUID); repeating one returns what it created.
 
 ## Middleware order
 
@@ -94,8 +85,6 @@ A **sync lock** check sits between steps 3 and 4: during the blocking phase of a
 |---|---|
 | Command | id |
 | Title | label in the palette and menus |
-| Params | zod shape, written TypeScript-style; `?` = optional |
-| Returns | result shape, `—` for none |
 | Flags | see above |
 | Keys | default shortcut, if any |
 | Screens | where it's triggered (inventory numbers) |

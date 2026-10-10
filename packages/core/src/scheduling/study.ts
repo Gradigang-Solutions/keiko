@@ -112,7 +112,10 @@ export function createStudyView(input: {
   }
   const states = new Map<string, SchedulingState | null>()
   for (const card of input.cards) {
-    states.set(card.id, replayReviews(schedulerOf(card.deckId), reviewsByCard.get(card.id) ?? []))
+    states.set(
+      card.id,
+      replayReviews(schedulerOf(card.deckId), reviewsSinceCreation(card, reviewsByCard)),
+    )
   }
   const dayOf = (ms: number) => studyDay(ms, defaults.timeZone, defaults.dayStart)
   return {
@@ -129,6 +132,18 @@ export function createStudyView(input: {
     schedulerOf,
     dayOf,
   }
+}
+
+/**
+ * The reviews a card's schedule counts: those after it was created. A card made again (a reverse
+ * side removed and added back, a note recreated) starts new; a restored card (undo of a delete)
+ * keeps its creation, so its history counts again. HLC timestamps order this across devices.
+ */
+export function reviewsSinceCreation(
+  card: CardRow,
+  reviewsByCard: ReadonlyMap<string, readonly ReviewRow[]>,
+): readonly ReviewRow[] {
+  return (reviewsByCard.get(card.id) ?? []).filter((review) => review.hlc > card.createdHlc)
 }
 
 export type QueueKind = 'new' | 'learning' | 'review'

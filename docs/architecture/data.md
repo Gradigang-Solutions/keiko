@@ -42,7 +42,7 @@ The `meta` block is the audit trail: who changed what, from where, through which
 
 ## 2. Read side: projections
 
-- Projection tables hold current state: `cards`, `card_state` (scheduling), `decks`, `topics`, `materials`, `highlights`, `settings`, `proposals`, `chats`, `ai_requests`.
+- Projection tables hold current state: `cards`, `reviews`, `decks`, `topics`, `materials`, `highlights`, `settings`, `proposals`, `chats`, `ai_requests`. Card scheduling has no table: it's computed from `reviews` when read (and can be cached).
 - On the server, projections are updated **in the same transaction** as the event insert, so reads are always consistent. No eventual-consistency layer.
 - Projection code lives in `packages/core` and is shared: the server builds Postgres tables, the web app builds Dexie (IndexedDB) tables, mobile builds SQLite tables — from the same events.
 - **Card scheduling is a projection of its reviews.** Replaying a card's `ReviewRecorded` events through the scheduler gives its state, so improving FSRS later means recomputing, not migrating.

@@ -50,7 +50,9 @@ Rules:
   - `execute(params, ctx)`: the business logic. Uses `ctx` for the store and services, never imports UI code.
   - `undo` and `isEnabled` only when they make sense.
 - Params and return values must be plain serializable data (no functions, class instances, or DOM objects).
-- Commands must be deterministic: no `Date.now()`, `Math.random()` or id generation inside `execute`. Use `ctx.clock` and `ctx.ids`. Commands are replayed during sync rebase.
+- A command takes everything it acts on as params (a grade names its card and session) and may only check facts about those entities: no hidden session, selection or screen state. Screen-flow rules ("reveal before grading") belong to the interface. `app.undo` / `app.redo` are the only commands that rely on device history.
+- Commands are idempotent: repeating a call changes nothing (deleting something already deleted, creating a topic that exists, setting a value already set). Create commands accept an optional caller-chosen UUID and return the existing item when it's repeated.
+- Commands must be deterministic: no `Date.now()`, `Math.random()` or id generation inside `execute`. Use `ctx.clock` and `ctx.ids`, asking for each id by a key that says what it's for (`ctx.ids.next('note')`, `` `card:${ord}` ``), unique within the run. Commands are replayed during sync rebase, and a replay hands back ids by key.
 - All writes go through the `ctx.store` transaction so they become events. A command that calls another uses `ctx.execute`.
 - Long-running commands report progress via `ctx.progress` and honour `ctx.signal`.
 - Interfaces only call `bus.execute(id, params)`. They contain no business logic.
@@ -99,5 +101,6 @@ Before adding more than 3 tests in one task, stop and tell me which ones you pla
 ## Docs
 
 - `docs/progress.md` tracks what has been built and why. Read it at the start of a task. At the end of a task, update its Status, add any decisions made (with the reason) and set Next, in the same change. Keep it surface-level: no file lists or code detail.
+- `docs/commands/` lists each command's id, title, flags, keys and screens, never its param or return shapes, and has no code examples: the zod schemas in `packages/commands` are the only contract. Design params from what the intent needs (self-contained and replayable), not from mockups or prose.
 - When behaviour of a screen changes, update its inventory in `docs/screens/` (including the Decisions log) in the same change.
 - Ask before changing anything in `docs/architecture/`.

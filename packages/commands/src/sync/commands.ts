@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { defineCommand, defineQuery, type Services, type SyncService } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { activeSession } from '../review/load.ts'
+import { reviewInProgress } from '../review/load.ts'
 
 function syncService(services: Services): SyncService {
   if (!services.sync) throw new CommandError('failed', 'Sync is not set up on this device')
@@ -27,7 +27,8 @@ export const syncRun = defineCommand({
   flags: ['L', 'H', 'A'],
   writes: 'none',
   // A sync never starts during a review session (sync.md §2.1).
-  isEnabled: async (ctx) => (await activeSession(ctx.local)) === undefined,
+  isEnabled: async (ctx) =>
+    !(await reviewInProgress(ctx.local, ctx.settings, ctx.now, ctx.timeZone)),
   execute: (_params, ctx) => engine(ctx.services, (sync) => sync.run()),
 })
 
@@ -73,7 +74,9 @@ export const syncRemoteOverwrite = defineCommand({
   title: 'Overwrite server with this device',
   /** The user types `overwrite`. */
   schema: z.object({ confirmation: z.literal('overwrite') }),
-  flags: ['S', 'H', 'D', 'A'],
+  // L: it acts on the server through the sync service, not on the synced store or the outbox,
+  // and must run while the sync lock is held (from the conflict screen).
+  flags: ['L', 'H', 'D', 'A'],
   writes: 'none',
   execute: (_params, ctx) => engine(ctx.services, (sync) => sync.overwriteRemote()),
 })

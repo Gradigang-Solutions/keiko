@@ -5,6 +5,7 @@ import {
   type DeckRow,
   type DeckSnapshot,
   type ReadTables,
+  type Row,
   type TopicRow,
   type TopicSnapshot,
 } from '@keiko/core'
@@ -12,6 +13,12 @@ import { z } from 'zod'
 import { CommandError } from '../errors.ts'
 
 export const entityId = z.string().min(1)
+
+/**
+ * An id the caller chooses for something it creates, so a retry (or a later proposal item that
+ * refers to it) uses the same one. Must be a UUID: callers on different devices never collide.
+ */
+export const newId = z.uuid()
 
 /** A topic path param: normalized on the way in (`Biology :: Krebs Cycle` → `biology::krebs-cycle`). */
 export const topicPath = z.string().transform((value, ctx) => {
@@ -41,6 +48,18 @@ export async function requireCard(store: ReadTables, id: string): Promise<CardRo
   return card
 }
 
+/**
+ * For deletes: the row if it's live, null if it's already deleted (deleting again changes
+ * nothing, so two devices deleting the same thing agree), and an error if it never existed.
+ */
+export async function unlessDeleted<
+  T extends 'cards' | 'decks' | 'topics' | 'materials' | 'highlights',
+>(store: ReadTables, table: T, id: string): Promise<Row<T> | null> {
+  const row = await store.get(table, id)
+  if (!row) throw new CommandError('failed', `No ${table.slice(0, -1)} ${id}`)
+  return row.deleted ? null : row
+}
+
 export async function requireCards(store: ReadTables, ids: readonly string[]): Promise<CardRow[]> {
   return Promise.all([...new Set(ids)].map((id) => requireCard(store, id)))
 }
@@ -61,7 +80,12 @@ export async function topicAt(store: ReadTables, path: string): Promise<TopicRow
   return (await liveTopics(store)).find((topic) => topic.path === path)
 }
 
-export function cardSnapshotOf({ id: _id, deleted: _deleted, ...card }: CardRow): CardSnapshot {
+export function cardSnapshotOf({
+  id: _id,
+  deleted: _deleted,
+  createdHlc: _createdHlc,
+  ...card
+}: CardRow): CardSnapshot {
   return card
 }
 

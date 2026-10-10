@@ -1,6 +1,6 @@
 import {
-  createRecordingIds,
-  createReplayIds,
+  createKeyedIds,
+  type KeyedIds,
   eventCatalog,
   parseHlc,
   type Actor,
@@ -72,8 +72,8 @@ export interface RunRecord {
   /** HLC timestamp and time zone of the run; absent when it was rejected before running. */
   hlc?: string
   timeZone?: string
-  /** Ids the run took from `ctx.ids`, in order, so a replay can reuse them. */
-  ids: readonly string[]
+  /** Ids the run took from `ctx.ids`, by key, so a replay gets the same id for the same thing. */
+  ids: Readonly<Record<string, string>>
   events: readonly KeikoEvent[]
   durationMs: number
   /** For an undo: the run it reverted. */
@@ -123,7 +123,7 @@ export interface ReplayRecord {
   params: unknown
   hlc: string
   timeZone: string
-  ids: readonly string[]
+  ids: Readonly<Record<string, string>>
   events: readonly KeikoEvent[]
   undoOf?: string
   proposal?: CallOptions
@@ -190,6 +190,8 @@ interface HistoryEntry {
   target: Target
   /** Undoable runs of the group (the command and the commands it called), in completion order. */
   steps: Step[]
+  /** Ids the run took, by key, so a redo recreates the same things (later history refers to them). */
+  ids: Readonly<Record<string, string>>
 }
 
 interface Run {
@@ -197,7 +199,7 @@ interface Run {
   actor: Actor
   hlc: string
   timeZone: string
-  ids: ReturnType<typeof createRecordingIds>
+  ids: ReturnType<typeof createKeyedIds>
   target: Target
   tx: Transaction | null
   steps: Step[]
@@ -206,6 +208,17 @@ interface Run {
 }
 
 const NEVER_ABORTED: Signal = { aborted: false }
+
+/** Ids for a nested run called without an `idScope`: asking for one is a bug in the caller. */
+function noIds(commandId: string): KeyedIds {
+  const refuse = (): never => {
+    throw new CommandError(
+      'failed',
+      `${commandId} was called without an idScope, so it can't create anything`,
+    )
+  }
+  return { next: refuse, scope: refuse }
+}
 
 function targetOf(def: AnyCommand): Target {
   if (def.writes === 'none') return 'none'
@@ -300,7 +313,7 @@ export function createBus(options: BusOptions): Bus {
           entry.commandId,
           entry.params,
           { actor: 'user', confirmed: true },
-          { preview: false, fromRedo: true },
+          { preview: false, fromRedo: true, ids: entry.ids },
         )
         return runId
       } catch (error) {
@@ -314,19 +327,26 @@ export function createBus(options: BusOptions): Bus {
     return {
       store: options.store,
       local: options.localStore,
+      now: now(),
+      timeZone: timeZone(),
       settings: committedSettings,
       actor,
       history,
     }
   }
 
-  function newRun(actor: Actor, target: Target, execute: ExecuteOptions): Run {
+  function newRun(
+    actor: Actor,
+    target: Target,
+    execute: ExecuteOptions,
+    reuseIds?: Readonly<Record<string, string>>,
+  ): Run {
     return {
       runId: options.eventIds.next(),
       actor,
       hlc: options.clock.tick(),
       timeZone: timeZone(),
-      ids: createRecordingIds(options.ids),
+      ids: createKeyedIds(options.ids, reuseIds),
       target,
       tx: null,
       steps: [],
@@ -351,7 +371,7 @@ export function createBus(options: BusOptions): Bus {
       status: 'ok',
       hlc: run.hlc,
       timeZone: run.timeZone,
-      ids: [...run.ids.issued],
+      ids: { ...run.ids.issued },
       events,
       durationMs: now() - startedAt,
     }
@@ -404,6 +424,7 @@ export function createBus(options: BusOptions): Bus {
     commandId: string,
     own: KeikoEvent[],
     proposalId?: string,
+    ids: KeyedIds = run.ids,
   ): CommandContext {
     const synced = run.target === 'synced' && run.tx ? run.tx : options.store
     const local = run.target === 'local' && run.tx ? run.tx : options.localStore
@@ -415,9 +436,16 @@ export function createBus(options: BusOptions): Bus {
       local,
       settings,
       clock: { now: () => ms, hlc: run.hlc, timeZone: run.timeZone },
-      ids: run.ids,
+      ids,
       actor: run.actor,
-      execute: (id, params, nested) => runNested(run, id, params, nested?.proposalId ?? proposalId),
+      execute: (id, params, nested) => {
+        // A nested run's ids live under a stable key of its own (a topic path, a proposal
+        // item). Without one it gets no ids: counting calls would shift ids when a replay
+        // takes another branch.
+        const scope = nested?.idScope
+        const nestedIds = scope === undefined ? noIds(id) : ids.scope(scope)
+        return runNested(run, id, params, nested?.proposalId ?? proposalId, nestedIds)
+      },
       progress: run.onProgress,
       signal: run.signal,
       history,
@@ -431,9 +459,10 @@ export function createBus(options: BusOptions): Bus {
     def: AnyCommand,
     params: unknown,
     proposalId?: string,
+    ids: KeyedIds = run.ids,
   ): Promise<unknown> {
     const own: KeikoEvent[] = []
-    const result = await def.execute(params, contextFor(run, def.id, own, proposalId))
+    const result = await def.execute(params, contextFor(run, def.id, own, proposalId, ids))
     if (def.flags.includes('U')) run.steps.push({ def, params, result, events: own })
     return result
   }
@@ -442,17 +471,17 @@ export function createBus(options: BusOptions): Bus {
     run: Run,
     id: string,
     params: unknown,
-    proposalId?: string,
+    proposalId: string | undefined,
+    ids: KeyedIds,
   ): Promise<unknown> {
     const def = lookup(id)
     const parsed = parse(def, params)
-    if (def.isEnabled && !(await def.isEnabled(availability(run.actor)))) {
-      throw new CommandError('unavailable', `${id} is not available right now`)
-    }
+    // No `isEnabled` here: a nested command is part of a run that already passed its checks,
+    // and the run must mean the same thing when it's replayed.
     if (targetOf(def) !== run.target) {
       throw new CommandError('failed', `${id} can't run inside a command that writes elsewhere`)
     }
-    return invoke(run, def, parsed, proposalId)
+    return invoke(run, def, parsed, proposalId, ids)
   }
 
   /**
@@ -473,10 +502,38 @@ export function createBus(options: BusOptions): Bus {
     if (targetOf(def) !== 'synced') throw new CommandError('failed', `${def.id} can't be proposed`)
     const current = replayed ?? newRun(actor, 'synced', execute)
     track(current)
-    const { events: preview } = await options.store.transaction(
+    // The new item is previewed on top of the proposal's earlier included items, in order, so
+    // it can build on them (a card in a deck the same proposal creates).
+    const { result: preview } = await options.store.transaction(
       async (tx) => {
         current.tx = tx
-        await invoke(current, def, parsed)
+        // Preview ids live under their own keys: they never decide the real ids, and a replay
+        // gives the preview the same ids again.
+        const scratch = current.ids.scope('preview')
+        const earlier = call.proposalId ? await tx.get('proposals', call.proposalId) : undefined
+        for (const item of earlier?.items ?? []) {
+          const itemDef = item.status === 'accepted' ? commandsById.get(item.commandId) : undefined
+          if (!itemDef) continue
+          try {
+            await invoke(
+              current,
+              itemDef,
+              parse(itemDef, item.params),
+              undefined,
+              scratch.scope(`item:${item.itemId}`),
+            )
+          } catch (error) {
+            if (!(error instanceof CommandError)) throw error
+            throw new CommandError(
+              error.code,
+              `An earlier change in this proposal no longer applies (${item.commandId}: ${error.message})`,
+              error.issues,
+            )
+          }
+        }
+        const before = tx.appended.length
+        await invoke(current, def, parsed, undefined, scratch.scope('new'))
+        return tx.appended.slice(before)
       },
       { dryRun: true },
     )
@@ -507,13 +564,13 @@ export function createBus(options: BusOptions): Bus {
 
   /**
    * Re-runs a recorded command for a sync rebase, on whatever state the store now holds: same
-   * run id, actor, HLC, time zone and ids. Fact commands (`replay: 'events'`) and undo runs
-   * re-append their original events. Not recorded in history or reported to `onRun`.
+   * run id, actor, HLC, time zone and ids. Undo runs re-append the compensating events they
+   * produced (their intent is "revert those changes"). Not recorded in history or `onRun`.
    */
   async function replayRun(record: ReplayRecord): Promise<ReplayOutcome> {
     try {
       const def = commandsById.get(record.commandId)
-      if (record.undoOf !== undefined || def?.replay === 'events') {
+      if (record.undoOf !== undefined) {
         const { events } = await options.store.transaction(async (tx) => {
           for (const event of record.events)
             await tx.append({ ...event, seq: null, epoch: epoch() })
@@ -527,7 +584,7 @@ export function createBus(options: BusOptions): Bus {
         actor: record.actor,
         hlc: record.hlc,
         timeZone: record.timeZone,
-        ids: createRecordingIds(createReplayIds(record.ids, options.ids)),
+        ids: createKeyedIds(options.ids, record.ids),
         target: targetOf(def),
         tx: null,
         steps: [],
@@ -556,6 +613,12 @@ export function createBus(options: BusOptions): Bus {
       return { ok: true, events }
     } catch (error) {
       if (error instanceof CommandError) return { ok: false, error: error.toJSON() }
+      // A command bug (an id key used twice) becomes a conflict the user can drop, instead of
+      // breaking every sync while the command stays pending.
+      // Checked by name, like SyncError: robust if two copies of core are ever loaded.
+      if (error instanceof Error && error.name === 'IdKeyError') {
+        return { ok: false, error: { code: 'failed', message: error.message, issues: [] } }
+      }
       throw error
     }
   }
@@ -564,7 +627,12 @@ export function createBus(options: BusOptions): Bus {
     id: string,
     params: unknown,
     execute: ExecuteOptions,
-    mode: { preview: boolean; fromRedo?: boolean; propose?: CallOptions },
+    mode: {
+      preview: boolean
+      fromRedo?: boolean
+      propose?: CallOptions
+      ids?: Readonly<Record<string, string>>
+    },
   ): Promise<{ result: unknown; events: KeikoEvent[]; runId: string; proposed?: boolean }> {
     const actor = execute.actor ?? 'user'
     const startedAt = now()
@@ -612,7 +680,7 @@ export function createBus(options: BusOptions): Bus {
           throw new CommandError('confirmationRequired', `${id} needs your confirmation`)
       }
 
-      const current = newRun(actor, target, execute)
+      const current = newRun(actor, target, execute, mode.ids)
       run = current
       let outcome: { result: unknown; events: KeikoEvent[] }
       if (target === 'none') {
@@ -628,13 +696,15 @@ export function createBus(options: BusOptions): Bus {
       }
 
       if (!mode.preview) {
-        if (def.flags.includes('U') && current.steps.length > 0) {
+        // A run that changed nothing (an idempotent repeat) leaves no undo step.
+        if (def.flags.includes('U') && current.steps.length > 0 && outcome.events.length > 0) {
           undoStack.push({
             runId: current.runId,
             commandId: id,
             params: parsed,
             target,
             steps: current.steps,
+            ids: { ...current.ids.issued },
           })
           if (undoStack.length > undoLimit) undoStack.shift()
           if (!mode.fromRedo) redoStack.length = 0
@@ -655,7 +725,7 @@ export function createBus(options: BusOptions): Bus {
           status: run ? 'failed' : 'rejected',
           error: { code: failure.code, message: failure.message },
           ...(run ? { hlc: run.hlc, timeZone: run.timeZone } : {}),
-          ids: run ? [...run.ids.issued] : [],
+          ids: run ? { ...run.ids.issued } : {},
           events: [],
           durationMs: now() - startedAt,
         })

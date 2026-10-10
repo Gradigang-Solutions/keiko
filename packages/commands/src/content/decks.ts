@@ -9,8 +9,10 @@ import {
   deckSubtree,
   entityId,
   liveCards,
+  newId,
   liveDecks,
   requireDeck,
+  unlessDeleted,
 } from './lookup.ts'
 
 const deckName = z.string().trim().min(1).max(100)
@@ -65,22 +67,32 @@ async function updateSettings(
 export const deckCreate = defineCommand({
   id: 'deck.create',
   title: 'New deck',
-  schema: z.object({
-    name: deckName,
-    color: deckColor,
-    parentId: entityId.optional(),
-    /** Where the interface goes next (`import.run` / `ai.deck.draft`); the deck starts empty. */
-    start: z.enum(['empty', 'import', 'ai']).optional(),
-  }),
+  schema: z
+    .object({
+      name: deckName,
+      /** A subdeck takes its parent's colour when none is given. */
+      color: deckColor.optional(),
+      parentId: entityId.optional(),
+      /** Chosen by the caller to make retries safe (and to refer to it in a proposal). */
+      deckId: newId.optional(),
+      /** Where the interface goes next (`import.run` / `ai.deck.draft`); the deck starts empty. */
+      start: z.enum(['empty', 'import', 'ai']).optional(),
+    })
+    .refine((p) => p.color !== undefined || p.parentId !== undefined, {
+      message: 'A top-level deck needs a colour',
+      path: ['color'],
+    }),
   flags: ['S', 'U', 'P'],
-  async execute({ name, color, parentId }, ctx) {
-    if (parentId) await requireDeck(ctx.store, parentId)
+  async execute({ name, color, parentId, deckId: requested }, ctx) {
+    const existing = requested ? await ctx.store.get('decks', requested) : undefined
+    if (existing && !existing.deleted) return { deckId: existing.id }
+    const parent = parentId ? await requireDeck(ctx.store, parentId) : null
     await assertNameFree(ctx, name, parentId ?? null)
-    const deckId = ctx.ids.next()
+    const deckId = requested ?? ctx.ids.next('deck')
     await ctx.store.emit('DeckCreated', deckId, {
       deck: {
         name,
-        color,
+        color: color ?? parent!.color,
         parentId: parentId ?? null,
         settings: defaultDeckSettings(parentId ?? null),
         createdAt: ctx.clock.now(),
@@ -153,7 +165,7 @@ export const deckDelete = defineCommand({
     }),
   flags: ['S', 'U', 'D'],
   async execute({ deckId, cards, targetDeckId }, ctx) {
-    await requireDeck(ctx.store, deckId)
+    if (!(await unlessDeleted(ctx.store, 'decks', deckId))) return
     const doomed = deckSubtree(await liveDecks(ctx.store), deckId)
     const doomedIds = new Set(doomed.map((deck) => deck.id))
     if (cards === 'moveTo') {
@@ -177,15 +189,8 @@ export const deckDelete = defineCommand({
   undo: undoByRevert,
 })
 
-const settingsPatch = deckSettings
-  .extend({
-    newPerDay: z.number().int().min(0).max(9999),
-    maxReviewsPerDay: z.number().int().min(0).max(99999),
-    scheduler: z.enum(['fsrs', 'sm2']),
-    desiredRetention: z.number().min(0.7).max(0.99),
-    order: z.enum(['reviewsFirst', 'newFirst', 'mixed']),
-  })
-  .partial()
+/** Each field: a value overrides, `null` goes back to inheriting, absent leaves it alone. */
+const settingsPatch = deckSettings.partial()
 
 export const deckSettingsUpdate = defineCommand({
   id: 'deck.settings.update',
@@ -204,7 +209,7 @@ export const deckSettingsReset = defineCommand({
   id: 'deck.settings.reset',
   title: 'Reset to defaults',
   schema: z.object({ deckId: entityId }),
-  flags: ['S', 'U'],
+  flags: ['S', 'U', 'P'],
   async execute({ deckId }, ctx) {
     const deck = await requireDeck(ctx.store, deckId)
     await updateSettings(ctx, deck, defaultDeckSettings(deck.parentId))

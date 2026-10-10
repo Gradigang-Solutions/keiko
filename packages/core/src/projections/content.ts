@@ -42,17 +42,33 @@ export const cardsProjection = defineProjection({
     const id = event.entity.id
     switch (event.type) {
       case 'CardCreated':
-      case 'CardRestored':
-        return tables.put('cards', { id, deleted: false, ...event.data.card })
-      case 'CardDeleted':
+        return tables.put('cards', {
+          id,
+          deleted: false,
+          createdHlc: event.meta.hlc,
+          ...event.data.card,
+        })
+      case 'CardRestored': {
+        const existing = await tables.get('cards', id)
+        return tables.put('cards', {
+          id,
+          deleted: false,
+          createdHlc: existing?.createdHlc ?? event.meta.hlc,
+          ...event.data.card,
+        })
+      }
+      case 'CardDeleted': {
+        const existing = await tables.get('cards', id)
         return tables.put('cards', {
           id,
           deleted: true,
+          createdHlc: existing?.createdHlc ?? event.meta.hlc,
           ...event.data.card,
           front: '',
           back: '',
           tags: [],
         })
+      }
       case 'CardFieldsUpdated':
         return patch(tables, 'cards', id, () => fieldsOf(event.data))
       case 'CardTagsChanged': {

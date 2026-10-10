@@ -11,7 +11,8 @@ export interface PendingCommand {
   params: unknown
   hlc: string
   timeZone: string
-  ids: readonly string[]
+  /** Ids the run took, by key. */
+  ids: Readonly<Record<string, string>>
   events: readonly KeikoEvent[]
   undoOf?: string
   proposal?: { proposalId?: string; chatId?: string }

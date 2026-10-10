@@ -14,6 +14,8 @@ import {
   type RunRecord,
 } from '../bus.ts'
 import type { Services } from '../define.ts'
+import { reviewInProgress } from '../review/load.ts'
+import { createSettingsReader } from '../settings/read.ts'
 import { createSyncLock } from '../syncLock.ts'
 
 /** In-memory stand-ins for blob storage and PDF text extraction. */
@@ -62,6 +64,7 @@ export interface TestAppOptions {
 export function createTestApp(options: TestAppOptions = {}): TestApp {
   let time = options.start ?? Date.UTC(2026, 0, 5, 9)
   const now = () => time
+  const timeZone = () => options.timeZone ?? 'Europe/Paris'
   const deviceId = options.deviceId ?? 'device-test'
   const prefix = options.deviceId ? `${options.deviceId}-` : ''
   const store = createMemoryStore()
@@ -82,7 +85,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     eventIds: createSequentialIds(`${prefix}ev`),
     epoch: () => engine?.epoch() ?? 'unsynced',
     now,
-    timeZone: () => options.timeZone ?? 'Europe/Paris',
+    timeZone,
     syncLock,
     services,
     ...(options.confirm ? { confirm: options.confirm } : {}),
@@ -96,7 +99,8 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     clock,
     autoRebase: async () =>
       (await bus.query('settings.get', { section: 'sync' }))['sync.autoRebase'] === true,
-    isReviewing: async () => (await bus.query('review.current.get')) !== null,
+    isReviewing: async () =>
+      reviewInProgress(localStore, createSettingsReader(store, localStore), now(), timeZone()),
     onRebased: () => bus.clearHistory(),
     now,
     ids: createSequentialIds(`${prefix}sync`),

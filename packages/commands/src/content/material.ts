@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { undoByRevert } from '../undo.ts'
-import { entityId, requireTopic } from './lookup.ts'
+import { entityId, newId, requireTopic, unlessDeleted } from './lookup.ts'
 
 export async function requireMaterial(ctx: CommandContext, id: string): Promise<MaterialRow> {
   const material = await ctx.store.get('materials', id)
@@ -36,6 +36,8 @@ export const materialAdd = defineCommand({
       blobId: entityId.optional(),
       url: z.url().optional(),
       markdown: z.string().optional(),
+      /** Chosen by the caller to make retries safe; generated otherwise. */
+      materialId: newId.optional(),
     })
     .refine((p) => !['document', 'image'].includes(p.kind) || p.blobId !== undefined, {
       message: 'Documents and images need an uploaded blob',
@@ -50,12 +52,14 @@ export const materialAdd = defineCommand({
       path: ['markdown'],
     }),
   flags: ['S', 'U', 'P', 'A'],
-  async execute({ topicId, kind, title, blobId, url, markdown }, ctx) {
+  async execute({ topicId, kind, title, blobId, url, markdown, materialId: requested }, ctx) {
+    const existing = requested ? await ctx.store.get('materials', requested) : undefined
+    if (existing && !existing.deleted) return { materialId: existing.id }
     await requireTopic(ctx.store, topicId)
     if (blobId && ctx.services.blobs && !(await ctx.services.blobs.has(blobId))) {
       throw new CommandError('failed', `Blob ${blobId} hasn't been uploaded`)
     }
-    const materialId = ctx.ids.next()
+    const materialId = requested ?? ctx.ids.next('material')
     await ctx.store.emit('MaterialAdded', materialId, {
       material: {
         topicId,
@@ -129,7 +133,8 @@ export const materialRemove = defineCommand({
   schema: z.object({ materialId: entityId }),
   flags: ['S', 'U', 'D'],
   async execute({ materialId }, ctx) {
-    await removeMaterial(ctx, await requireMaterial(ctx, materialId))
+    const material = await unlessDeleted(ctx.store, 'materials', materialId)
+    if (material) await removeMaterial(ctx, material)
   },
   undo: undoByRevert,
 })
@@ -149,15 +154,19 @@ export const highlightCreate = defineCommand({
       page: z.number().int().min(1),
       range: z.object({ start: z.number().int().min(0), end: z.number().int().min(0) }),
       text: z.string().min(1),
+      /** Chosen by the caller to make retries safe; generated otherwise. */
+      highlightId: newId.optional(),
     })
     .refine((p) => p.range.end > p.range.start, { message: 'Empty selection', path: ['range'] }),
-  flags: ['S', 'U'],
+  flags: ['S', 'U', 'P'],
   keys: 'H',
-  async execute({ materialId, page, range, text }, ctx) {
+  async execute({ materialId, page, range, text, highlightId: requested }, ctx) {
+    const existing = requested ? await ctx.store.get('highlights', requested) : undefined
+    if (existing && !existing.deleted) return { highlightId: existing.id }
     const material = await requireMaterial(ctx, materialId)
     if (material.kind !== 'document')
       throw new CommandError('failed', 'Only documents have highlights')
-    const highlightId = ctx.ids.next()
+    const highlightId = requested ?? ctx.ids.next('highlight')
     await ctx.store.emit('HighlightCreated', highlightId, {
       highlight: { materialId, page, range, text, note: null, createdAt: ctx.clock.now() },
     })
@@ -170,7 +179,7 @@ export const highlightUpdate = defineCommand({
   id: 'doc.highlight.update',
   title: 'Edit highlight note',
   schema: z.object({ highlightId: entityId, note: z.string() }),
-  flags: ['S', 'U'],
+  flags: ['S', 'U', 'P'],
   async execute({ highlightId, note }, ctx) {
     const highlight = await requireHighlight(ctx, highlightId)
     const next = note.trim() ? note : null
@@ -187,14 +196,11 @@ export const highlightDelete = defineCommand({
   id: 'doc.highlight.delete',
   title: 'Remove highlight',
   schema: z.object({ highlightId: entityId }),
-  flags: ['S', 'U'],
+  flags: ['S', 'U', 'P'],
   async execute({ highlightId }, ctx) {
-    const {
-      id: _id,
-      deleted: _deleted,
-      cardIds: _cardIds,
-      ...snapshot
-    } = await requireHighlight(ctx, highlightId)
+    const highlight = await unlessDeleted(ctx.store, 'highlights', highlightId)
+    if (!highlight) return
+    const { id: _id, deleted: _deleted, cardIds: _cardIds, ...snapshot } = highlight
     await ctx.store.emit('HighlightDeleted', highlightId, { highlight: snapshot })
   },
   undo: undoByRevert,
@@ -202,7 +208,6 @@ export const highlightDelete = defineCommand({
 
 export const positionSet = defineCommand({
   id: 'doc.position.set',
-  replay: 'events',
   title: 'Remember reading position',
   schema: z.object({ materialId: entityId, page: z.number().int().min(1) }),
   flags: ['S', 'H'],

@@ -35,7 +35,7 @@ export const shortcutUpdate = defineCommand({
   }),
   flags: ['S', 'U', 'H'],
   location: 'Settings › Keyboard shortcuts',
-  async execute({ commandId, keys }, ctx): Promise<{ conflictWith?: string }> {
+  async execute({ commandId, keys }, ctx) {
     if (!ctx.commands.has(commandId)) {
       throw new CommandError('failed', `No command ${commandId} to bind`)
     }
@@ -44,12 +44,15 @@ export const shortcutUpdate = defineCommand({
     const scope = scopeOf(ctx.commands.get(commandId))
     for (const [otherId, otherKeys] of bindings) {
       if (otherId === commandId || otherKeys !== normalized) continue
-      if (scopesOverlap(scope, scopeOf(ctx.commands.get(otherId)))) return { conflictWith: otherId }
+      if (scopesOverlap(scope, scopeOf(ctx.commands.get(otherId)))) {
+        throw new CommandError('failed', `${normalized} is already used by ${otherId}`, [], {
+          conflictWith: otherId,
+        })
+      }
     }
-    if (bindings.get(commandId) === normalized) return {}
+    if (bindings.get(commandId) === normalized) return
     const previous = (await ctx.store.get('shortcuts', commandId))?.keys ?? null
     await ctx.store.emit('ShortcutChanged', commandId, { commandId, keys: normalized, previous })
-    return {}
   },
   undo: async (_params, _result, ctx, run) => revertEvents(ctx, run),
 })

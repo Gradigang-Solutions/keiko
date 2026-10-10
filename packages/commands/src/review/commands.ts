@@ -4,24 +4,32 @@ import {
   buildDailyQueue,
   interactionTypes,
   ratings,
+  replayReviews,
   reviewScope,
+  reviewsSinceCreation,
   sessionProgress,
+  type CardRow,
+  type ReadTables,
+  type SchedulingState,
   type StudyView,
 } from '@keiko/core'
 import { z } from 'zod'
-import { entityId, requireCard } from '../content/lookup.ts'
+import { entityId, newId, requireCard } from '../content/lookup.ts'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { undoByRevert } from '../undo.ts'
-import { activeSession, cardsInScope, loadStudyView, reviewsInSession } from './load.ts'
+import { cardsInScope, loadStudyView, reviewsInSession } from './load.ts'
 
 function view(ctx: CommandContext): Promise<StudyView> {
   return loadStudyView(ctx.synced, ctx.settings, ctx.clock.now(), ctx.clock.timeZone)
 }
 
-async function requireSession(ctx: CommandContext) {
-  const session = await activeSession(ctx.local)
-  if (!session) throw new CommandError('failed', 'No review session in progress')
+const sessionId = entityId
+
+/** A session of this device (sessions are device-local; a grade names its session). */
+async function requireSession(ctx: CommandContext, id: string) {
+  const session = await ctx.local.get('sessions', id)
+  if (!session) throw new CommandError('failed', `No review session ${id}`)
   return session
 }
 
@@ -40,101 +48,124 @@ function nextDueAt(study: StudyView, cards: ReturnType<typeof cardsInScope>): nu
 export const reviewStart = defineCommand({
   id: 'review.start',
   title: 'Start review',
-  schema: z.object({ scope: reviewScope }),
+  schema: z.object({
+    scope: reviewScope,
+    /** Chosen by the caller to make retries safe; generated otherwise. */
+    sessionId: newId.optional(),
+  }),
   flags: ['L', 'H'],
   keys: 'Space',
   keysScope: 'home',
   async execute(
-    { scope },
+    { scope, sessionId: requested },
     ctx,
   ): Promise<{ sessionId: string; total: number } | { empty: true; nextDueAt: number | null }> {
-    const previous = await activeSession(ctx.store)
-    if (previous) await ctx.store.emit('SessionEnded', previous.id, { at: ctx.clock.now() })
-
     const study = await view(ctx)
+    const existing = requested ? await ctx.store.get('sessions', requested) : undefined
+    if (existing) {
+      const progress = sessionProgress(study, existing, cardsInScope(study, existing.scope))
+      return { sessionId: existing.id, total: progress.total }
+    }
     const cards = cardsInScope(study, scope)
     const order = scope.kind === 'deck' ? study.settingsOf(scope.deckId).order : DEFAULT_ORDER
     const { queue } = buildDailyQueue(study, cards, order)
-    const sessionId = ctx.ids.next()
-    const progress = sessionProgress(study, { id: sessionId, queue }, cards)
+    const id = requested ?? ctx.ids.next('session')
+    const progress = sessionProgress(study, { id, queue }, cards)
     if (progress.current === null) return { empty: true, nextDueAt: nextDueAt(study, cards) }
-    await ctx.store.emit('SessionStarted', sessionId, { scope, queue, startedAt: ctx.clock.now() })
-    return { sessionId, total: progress.total }
+    await ctx.store.emit('SessionStarted', id, { scope, queue, startedAt: ctx.clock.now() })
+    return { sessionId: id, total: progress.total }
   },
 })
+
+const cardInSession = z.object({ sessionId, cardId: entityId })
 
 export const reviewReveal = defineCommand({
   id: 'review.reveal',
   title: 'Show answer',
+  schema: cardInSession,
   flags: ['L', 'H'],
   keys: 'Space',
   keysScope: 'review',
-  async isEnabled(ctx) {
-    const session = await activeSession(ctx.local)
-    if (!session) return false
-    return session.revealed?.position !== (await reviewsInSession(ctx.store, session.id)) + 1
-  },
-  async execute(_params, ctx) {
-    const session = await requireSession(ctx)
-    const study = await view(ctx)
-    const { current, done } = sessionProgress(study, session, cardsInScope(study, session.scope))
-    if (current === null) throw new CommandError('failed', 'The session is complete')
-    await ctx.store.emit('SessionRevealed', session.id, {
-      cardId: current,
-      position: done + 1,
-      at: ctx.clock.now(),
-    })
-    return { cardId: current }
+  async execute({ sessionId: id, cardId }, ctx) {
+    const session = await requireSession(ctx, id)
+    await requireCard(ctx.synced, cardId)
+    const position = (await reviewsInSession(ctx.synced, id)) + 1
+    if (session.revealed?.cardId === cardId && session.revealed.position === position)
+      return { cardId }
+    await ctx.store.emit('SessionRevealed', id, { cardId, position, at: ctx.clock.now() })
+    return { cardId }
   },
 })
 
+/**
+ * A card a grade or interaction may be about: any card that exists, deleted ones included
+ * (deleting a card keeps its review history, so a review made elsewhere still counts).
+ */
+async function requireKnownCard(store: ReadTables, cardId: string): Promise<CardRow> {
+  const card = await store.get('cards', cardId)
+  if (!card) throw new CommandError('failed', `No card ${cardId}`)
+  return card
+}
+
+/** A card's schedule, also for deleted cards (study views only replay live ones). */
+function stateOf(study: StudyView, card: CardRow): SchedulingState | null {
+  if (study.states.has(card.id)) return study.states.get(card.id) ?? null
+  return replayReviews(
+    study.schedulerOf(card.deckId),
+    reviewsSinceCreation(card, study.reviewsByCard),
+  )
+}
+
 export const reviewGrade = defineCommand({
   id: 'review.grade',
-  replay: 'events',
   title: 'Grade card',
-  schema: z.object({
+  schema: cardInSession.extend({
     rating: z.enum(ratings),
     durationMs: z.number().int().min(0),
     revealMs: z.number().int().min(0),
+    /**
+     * Required: the review screen makes a new one each time it shows a card, so a double press
+     * or a retry records one review, while a learning card shown again gets a new one.
+     */
+    reviewId: newId,
   }),
   flags: ['S', 'U', 'H'],
-  async isEnabled(ctx) {
-    const session = await activeSession(ctx.local)
-    if (!session?.revealed) return false
-    return session.revealed.position === (await reviewsInSession(ctx.store, session.id)) + 1
-  },
-  async execute({ rating, durationMs, revealMs }, ctx) {
-    const session = await requireSession(ctx)
+  // A synced fact: `sessionId` only groups reviews; nothing here depends on this device's
+  // session, so a rebase (or the server) can re-run it anywhere.
+  async execute({ sessionId: id, cardId, rating, durationMs, revealMs, reviewId }, ctx) {
+    const card = await requireKnownCard(ctx.synced, cardId)
     const before = await view(ctx)
-    const scope = cardsInScope(before, session.scope)
-    const { current, done } = sessionProgress(before, session, scope)
-    const revealed = session.revealed
-    if (current === null || revealed?.cardId !== current || revealed.position !== done + 1) {
-      throw new CommandError('failed', 'Reveal the answer before grading')
+    const recorded = await ctx.synced.get('reviews', reviewId)
+    if (recorded && recorded.cardId !== cardId) {
+      throw new CommandError('failed', `Review ${reviewId} is already a review of another card`)
     }
-    await requireCard(ctx.synced, current)
-    const interactions = (await ctx.synced.all('interactions')).filter(
-      (i) => i.sessionId === session.id && i.cardId === current,
-    )
-    await ctx.store.emit('ReviewRecorded', current, {
-      reviewId: ctx.ids.next(),
-      sessionId: session.id,
-      rating,
-      at: ctx.clock.now(),
-      durationMs,
-      revealMs,
-      position: done + 1,
-      panelsOpened: [...new Set(interactions.map((i) => i.type))],
-      previousState: before.states.get(current)?.state ?? 'new',
-    })
-
+    if (!recorded) {
+      const interactions = (await ctx.synced.all('interactions')).filter(
+        (i) => i.sessionId === id && i.cardId === cardId,
+      )
+      await ctx.store.emit('ReviewRecorded', cardId, {
+        reviewId,
+        sessionId: id,
+        rating,
+        at: ctx.clock.now(),
+        durationMs,
+        revealMs,
+        position: before.reviews.filter((review) => review.sessionId === id).length + 1,
+        panelsOpened: [...new Set(interactions.map((i) => i.type))],
+        previousState: stateOf(before, card)?.state ?? 'new',
+      })
+    }
     const after = await view(ctx)
-    const state = after.states.get(current)!
-    const next = sessionProgress(after, session, cardsInScope(after, session.scope))
+    const state = stateOf(after, card)
+    // The next card comes from this device's session, when it has one.
+    const session = await ctx.local.get('sessions', id)
+    const next = session
+      ? sessionProgress(after, session, cardsInScope(after, session.scope))
+      : null
     return {
-      ...(next.current ? { nextCardId: next.current } : {}),
-      intervalDays: Math.max(0, (state.due - after.now) / DAY_MS),
-      sessionComplete: next.current === null,
+      ...(next?.current ? { nextCardId: next.current } : {}),
+      intervalDays: state ? Math.max(0, (state.due - after.now) / DAY_MS) : 0,
+      sessionComplete: next ? next.current === null : true,
     }
   },
   undo: undoByRevert,
@@ -143,33 +174,34 @@ export const reviewGrade = defineCommand({
 export const reviewEnd = defineCommand({
   id: 'review.end',
   title: 'End session',
+  schema: z.object({ sessionId }),
   flags: ['L', 'H'],
   keys: 'Escape',
   keysScope: 'review',
-  isEnabled: async (ctx) => (await activeSession(ctx.local)) !== undefined,
-  async execute(_params, ctx) {
-    const session = await requireSession(ctx)
-    await ctx.store.emit('SessionEnded', session.id, { at: ctx.clock.now() })
-    return { sessionId: session.id, reviewed: await reviewsInSession(ctx.synced, session.id) }
+  async execute({ sessionId: id }, ctx) {
+    const session = await requireSession(ctx, id)
+    if (session.endedAt === null) await ctx.store.emit('SessionEnded', id, { at: ctx.clock.now() })
+    return { sessionId: id, reviewed: await reviewsInSession(ctx.synced, id) }
   },
 })
 
 export const reviewEventRecord = defineCommand({
   id: 'review.event.record',
-  replay: 'events',
   title: 'Record review interaction',
-  schema: z.object({
-    sessionId: entityId,
-    cardId: entityId,
+  schema: cardInSession.extend({
     type: z.enum(interactionTypes),
     at: z.number().optional(),
+    /** Chosen by the caller to make retries safe; generated otherwise. */
+    interactionId: newId.optional(),
   }),
   flags: ['S', 'H'],
-  async execute({ sessionId, cardId, type, at }, ctx) {
-    await requireCard(ctx.store, cardId)
+  // A synced fact, like a grade: no lookup of this device's session.
+  async execute({ sessionId: id, cardId, type, at, interactionId }, ctx) {
+    await requireKnownCard(ctx.store, cardId)
+    if (interactionId && (await ctx.store.get('interactions', interactionId))) return
     await ctx.store.emit('ReviewInteractionRecorded', cardId, {
-      interactionId: ctx.ids.next(),
-      sessionId,
+      interactionId: interactionId ?? ctx.ids.next('interaction'),
+      sessionId: id,
       type,
       at: at ?? ctx.clock.now(),
     })

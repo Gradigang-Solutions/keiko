@@ -1,4 +1,4 @@
-import type { IdGenerator, JsonValue, ProposalRow } from '@keiko/core'
+import type { JsonValue, KeyedIds, ProposalRow } from '@keiko/core'
 import { z } from 'zod'
 import { entityId } from '../content/lookup.ts'
 import { defineCommand, defineQuery, type CommandContext, type CommandStore } from '../define.ts'
@@ -39,7 +39,7 @@ export interface ProposedChange {
  */
 export async function writeProposal(
   store: CommandStore,
-  ids: IdGenerator,
+  ids: KeyedIds,
   now: number,
   change: ProposedChange,
 ) {
@@ -50,10 +50,10 @@ export async function writeProposal(
       throw new CommandError('failed', `No pending proposal ${proposalId}`)
     }
   } else {
-    proposalId = ids.next()
+    proposalId = ids.next('proposal')
     await store.emit('ProposalCreated', proposalId, { source: change.source, createdAt: now })
   }
-  const itemId = ids.next()
+  const itemId = ids.next('item')
   await store.emit('ProposalItemAdded', proposalId, {
     item: {
       itemId,
@@ -87,7 +87,7 @@ export const proposalItemAccept = defineCommand({
   id: 'proposal.item.accept',
   title: 'Include change',
   schema: itemRef,
-  flags: ['S'],
+  flags: ['S', 'H'],
   execute: itemStatusCommand('accepted'),
 })
 
@@ -95,7 +95,7 @@ export const proposalItemReject = defineCommand({
   id: 'proposal.item.reject',
   title: 'Exclude change',
   schema: itemRef,
-  flags: ['S'],
+  flags: ['S', 'H'],
   execute: itemStatusCommand('rejected'),
 })
 
@@ -103,12 +103,13 @@ export const proposalItemUpdate = defineCommand({
   id: 'proposal.item.update',
   title: 'Edit proposed change',
   schema: itemRef.extend({ patch: z.record(z.string(), z.json()) }),
-  flags: ['S'],
+  flags: ['S', 'H'],
   async execute({ proposalId, itemId, patch }, ctx) {
     const item = requireItem(await requireProposal(ctx, proposalId), itemId)
     const params = { ...(item.params as Record<string, unknown>), ...patch } as z.infer<
       ReturnType<typeof z.json>
     >
+    if (JSON.stringify(params) === JSON.stringify(item.params)) return
     const schema = ctx.commands.get(item.commandId)?.schema
     const check = schema?.safeParse(params)
     if (check && !check.success) {
@@ -134,11 +135,19 @@ export const proposalApply = defineCommand({
   schema: z.object({ proposalId: entityId }),
   flags: ['S', 'U', 'H'],
   async execute({ proposalId }, ctx) {
-    const proposal = await requireProposal(ctx, proposalId)
+    const proposal = await requireProposal(ctx, proposalId, false)
     const results: { itemId: string; commandId: string; result: unknown }[] = []
+    // Applying again changes nothing; a discarded proposal can't be applied.
+    if (proposal.status === 'applied') return { applied: 0, results }
+    if (proposal.status === 'discarded') {
+      throw new CommandError('failed', `Proposal ${proposalId} was discarded`)
+    }
     // All or nothing: a failing item fails the whole apply and nothing changes.
     for (const item of proposal.items.filter((i) => i.status === 'accepted')) {
-      const result = await ctx.execute(item.commandId, item.params, { proposalId })
+      const result = await ctx.execute(item.commandId, item.params, {
+        proposalId,
+        idScope: `item:${item.itemId}`,
+      })
       results.push({ itemId: item.itemId, commandId: item.commandId, result: result ?? null })
     }
     await ctx.store.emit('ProposalStatusChanged', proposalId, {
@@ -155,9 +164,13 @@ export const proposalDiscard = defineCommand({
   id: 'proposal.discard',
   title: 'Reject all',
   schema: z.object({ proposalId: entityId }),
-  flags: ['S'],
+  flags: ['S', 'H'],
   async execute({ proposalId }, ctx) {
-    await requireProposal(ctx, proposalId)
+    const proposal = await requireProposal(ctx, proposalId, false)
+    if (proposal.status === 'discarded') return
+    if (proposal.status === 'applied') {
+      throw new CommandError('failed', `Proposal ${proposalId} was already applied`)
+    }
     await ctx.store.emit('ProposalStatusChanged', proposalId, {
       status: 'discarded',
       previous: 'pending',

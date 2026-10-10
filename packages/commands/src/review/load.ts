@@ -1,5 +1,6 @@
 import {
   createStudyView,
+  studyDay,
   type CardRow,
   type ReadTables,
   type ReviewScope,
@@ -44,6 +45,22 @@ export function cardsInScope(view: StudyView, scope: ReviewScope): CardRow[] {
       : deckSubtree([...view.decks.values()], scope.deckId).map((deck) => deck.id),
   )
   return view.cards.filter((card) => deckIds.has(card.deckId))
+}
+
+/**
+ * Whether a review is going on right now: a session started in the current study day and not
+ * ended. An abandoned session (app closed mid-review) stops counting the next day.
+ */
+export async function reviewInProgress(
+  local: ReadTables,
+  settings: SettingsReader,
+  now: number,
+  timeZone: string,
+): Promise<boolean> {
+  const session = await activeSession(local)
+  if (!session) return false
+  const dayStart = await settings.get('general.dayStart')
+  return studyDay(session.startedAt, timeZone, dayStart) === studyDay(now, timeZone, dayStart)
 }
 
 /** The session in progress on this device, if any. */

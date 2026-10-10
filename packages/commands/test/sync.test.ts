@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { createMemorySyncServer } from '@keiko/data'
 import { createTestApp, type TestApp } from '../src/testing/index.ts'
 import { seed } from './fixture.ts'
-import { grade, HOUR } from './study.ts'
+import { DAY, endSession, grade, HOUR } from './study.ts'
 
 /** A Mac and a phone of the same user, both synced to the seeded library. */
 async function twoDevices() {
@@ -76,6 +76,17 @@ describe('sync', () => {
 
     expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
     expect(await deckName(phone, ids.decks.chemistry)).toBe('Chem')
+  })
+
+  test('deleting the same thing on both devices applies once, with no conflict', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    for (const app of [mac, phone]) {
+      await app.bus.execute('card.delete', { cardIds: [ids.cards.krebs] }, { confirmed: true })
+    }
+    await mac.bus.execute('sync.run')
+
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    expect(await phone.bus.query('card.count', { query: '' })).toBe(4)
   })
 
   test('changing something deleted remotely is a conflict; Mine restores it with the change', async () => {
@@ -155,7 +166,7 @@ describe('sync', () => {
     for (const app of [mac, phone]) {
       await app.bus.execute('review.start', { scope: { kind: 'all' } })
       await grade(app, 'good')
-      await app.bus.execute('review.end')
+      await endSession(app)
     }
     await mac.bus.execute('sync.run')
 
@@ -311,6 +322,64 @@ describe('sync', () => {
       expect(await app.bus.query('card.count', { query: 'is:flagged' })).toBe(1)
       expect(await app.bus.query('sync.status.get')).toMatchObject({ epoch: epochId })
     }
+  })
+
+  test('a grade of a card deleted on the other device still counts, with no conflict', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    await phone.bus.execute('review.start', { scope: { kind: 'all' } })
+    await grade(phone, 'good')
+    await endSession(phone)
+    await mac.bus.execute('card.delete', { cardIds: [ids.cards.krebs] }, { confirmed: true })
+    await mac.bus.execute('sync.run')
+
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    await mac.bus.execute('sync.run')
+    for (const app of [mac, phone]) {
+      expect(await app.bus.query('card.history.get', { cardId: ids.cards.krebs })).toHaveLength(1)
+    }
+  })
+
+  test('a session left open on a previous day doesn’t block sync', async () => {
+    const { phone } = await twoDevices()
+    await phone.bus.execute('review.start', { scope: { kind: 'all' } })
+    phone.clock.advance(DAY)
+
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+  })
+
+  test('a replay that creates less keeps every later id on the right thing', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    const card = {
+      deckId: ids.decks.chemistry,
+      type: 'basic' as const,
+      back: 'A',
+      tags: ['spanish'],
+    }
+    await mac.bus.execute('card.create', { ...card, front: 'hola' })
+    const { cardIds } = await phone.bus.execute('card.create', { ...card, front: 'adiós' })
+    await phone.bus.execute('card.suspend', { cardIds })
+    await mac.bus.execute('sync.run')
+
+    // On the phone's replay, topic `spanish` already exists: the card must keep its own id.
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    expect(await phone.bus.query('card.get', { cardId: cardIds[0]! })).toMatchObject({
+      front: 'adiós',
+      suspended: true,
+    })
+  })
+
+  test('a change to something the replay no longer creates is a conflict, never a change to something else', async () => {
+    const { mac, phone } = await twoDevices()
+    await mac.bus.execute('topic.create', { path: 'lang' })
+    await phone.bus.execute('topic.create', { path: 'lang::verbs' })
+    const phoneLang = (await phone.bus.query('topic.list', {})).find((t) => t.path === 'lang')!
+    await phone.bus.execute('topic.pin', { topicId: phoneLang.id })
+    await mac.bus.execute('sync.run')
+
+    await phone.bus.execute('sync.run')
+    expect(await conflicts(phone)).toMatchObject([{ commandId: 'topic.pin', kind: 'invalid' }])
+    await phone.bus.execute('sync.conflict.resolveAll', { keep: 'theirs' })
+    expect((await phone.bus.query('topic.list', {})).filter((t) => t.pinned)).toEqual([])
   })
 
   test('a sync never starts during a review session', async () => {

@@ -44,6 +44,23 @@ describe('proposal', () => {
     expect(app.runs.at(-1)).toMatchObject({ commandId: 'card.create', actor: 'ai', status: 'ok' })
   })
 
+  test('the AI’s flags and pins are proposals too, and it can’t review proposals', async () => {
+    const { bus, ids, proposalId, itemIds } = await proposedCards()
+
+    expect(
+      await bus.call('ai', 'card.flag', { cardIds: [ids.cards.krebs], flagged: true }),
+    ).toMatchObject({
+      status: 'proposed',
+    })
+    expect(await bus.call('ai', 'topic.pin', { topicId: ids.topics.acids })).toMatchObject({
+      status: 'proposed',
+    })
+    await expect(
+      bus.call('ai', 'proposal.item.reject', { proposalId, itemId: itemIds[0]! }),
+    ).rejects.toMatchObject({ code: 'forbidden' })
+    expect(await bus.query('card.count', { query: 'is:flagged' })).toBe(0)
+  })
+
   test('bus.call groups a turn’s changes and runs commands that don’t need review directly', async () => {
     const { bus, proposalId } = await proposedCards()
 
@@ -146,6 +163,26 @@ describe('proposal', () => {
     })
     expect(await bus.query('card.count', { query: 'tag:chemistry::bases' })).toBe(0)
     expect(await bus.query('proposal.get', { proposalId })).toMatchObject({ status: 'pending' })
+  })
+
+  test('a proposal can create a deck and cards in it, previewed and applied together', async () => {
+    const { bus } = await seededApp()
+    const deckId = '00000000-0000-7000-8000-0000000000d1'
+
+    const deck = await bus.call('ai', 'deck.create', { name: 'Physics', color: 'blue', deckId })
+    if (deck.status !== 'proposed') throw new Error('expected a proposal')
+    const card = await bus.call(
+      'ai',
+      'card.create',
+      { deckId, type: 'basic', front: 'Speed of light?', back: 'c', tags: [] },
+      { proposalId: deck.proposalId },
+    )
+    expect(card).toMatchObject({ status: 'proposed', proposalId: deck.proposalId })
+    expect(await bus.query('card.count', { query: 'deck:physics' })).toBe(0)
+
+    await bus.execute('proposal.apply', { proposalId: deck.proposalId })
+
+    expect(await bus.query('card.count', { query: 'deck:physics' })).toBe(1)
   })
 
   test('proposal.discard rejects the whole proposal', async () => {

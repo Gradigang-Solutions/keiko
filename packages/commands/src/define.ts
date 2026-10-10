@@ -2,7 +2,7 @@ import type {
   Actor,
   EventData,
   EventType,
-  IdGenerator,
+  KeyedIds,
   JsonValue,
   KeikoEvent,
   ReadTables,
@@ -69,10 +69,19 @@ export interface CommandContext {
   readonly settings: SettingsReader
   /** Fixed for the whole run: one HLC timestamp and one time zone per command run. */
   readonly clock: { now(): number; readonly hlc: string; readonly timeZone: string }
-  readonly ids: IdGenerator
+  /** Ids for what the command creates, each asked for by a key unique within the run. */
+  readonly ids: KeyedIds
   readonly actor: Actor
-  /** Runs another command in the same transaction and undo step. */
-  execute(id: string, params?: unknown, options?: { proposalId?: string }): Promise<unknown>
+  /**
+   * Runs another command in the same transaction and undo step. `idScope` is a stable key for
+   * the nested run's ids (e.g. the topic path it creates), so a replay that skips one doesn't
+   * shift others. Without it, the nested command can't create anything.
+   */
+  execute(
+    id: string,
+    params?: unknown,
+    options?: { proposalId?: string; idScope?: string },
+  ): Promise<unknown>
   progress(progress: Progress): void
   readonly signal: Signal
   readonly history: UndoHistory
@@ -121,10 +130,16 @@ export interface Services {
   sync?: SyncService
 }
 
-/** What `isEnabled` gets: committed reads only. */
+/**
+ * What `isEnabled` gets: committed reads and the wall clock. It only gates top-level calls (a
+ * user, shortcut or adapter starting a command); commands run through `ctx.execute` and sync
+ * replays skip it, so it must never decide anything a replay depends on.
+ */
 export interface AvailabilityContext {
   readonly store: ReadTables
   readonly local: ReadTables
+  readonly now: number
+  readonly timeZone: string
   readonly settings: SettingsReader
   readonly actor: Actor
   readonly history: UndoHistory
@@ -163,12 +178,6 @@ export interface CommandDefinition<Id extends string, S extends Schema, R> {
   readonly options?: readonly JsonValue[]
   /** `none`: the command writes nothing itself (e.g. `app.undo`); no transaction is opened. */
   readonly writes?: 'none'
-  /**
-   * How a sync rebase replays it. Default: re-run with its original inputs, so validation and
-   * logic see the new state. `events`: re-append its original events, for commands that record
-   * facts (a grade, an interaction) rather than intents.
-   */
-  readonly replay?: 'events'
   isEnabled?(ctx: AvailabilityContext): boolean | Promise<boolean>
   execute(params: ParamsOut<S>, ctx: CommandContext): Promise<R>
   undo?(

@@ -187,7 +187,8 @@ describe('undo', () => {
           const before = await visibleState(app)
           try {
             await app.bus.execute(id as never, params as never, { confirmed: true })
-            succeeded++
+            // Only runs that changed something are undo steps.
+            if (app.runs.at(-1)!.events.length > 0) succeeded++
           } catch (error) {
             if (!(error instanceof CommandError) || error.code !== 'failed') throw error
             const after = await visibleState(app)

@@ -73,7 +73,7 @@ describe('settings', () => {
   test('any sequence of settings changes is stored, fully undone, then fully redone', async () => {
     await fc.assert(
       fc.asyncProperty(fc.array(change, { minLength: 1, maxLength: 6 }), async (changes) => {
-        const { bus } = createTestApp()
+        const { bus, runs } = createTestApp()
         const initial = await bus.query('settings.get', {})
         let state = initial
 
@@ -82,9 +82,13 @@ describe('settings', () => {
           state = expected(state, key, value)
           expect(await bus.query('settings.get', {})).toEqual(state)
         }
-        for (const _ of changes) await bus.execute('app.undo')
+        // Setting a value that's already there changes nothing and leaves no undo step.
+        const steps = runs.filter(
+          (run) => run.commandId.startsWith('settings.') && run.events.length > 0,
+        ).length
+        for (let i = 0; i < steps; i++) await bus.execute('app.undo')
         expect(await bus.query('settings.get', {})).toEqual(initial)
-        for (const _ of changes) await bus.execute('app.redo')
+        for (let i = 0; i < steps; i++) await bus.execute('app.redo')
         expect(await bus.query('settings.get', {})).toEqual(state)
       }),
       { numRuns: 50 },

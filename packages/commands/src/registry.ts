@@ -80,8 +80,24 @@ const definedCommands = [
   sync.syncRemoteOverwrite,
 ] as const
 
+/**
+ * AI changes to data are always proposals: a synced command is P (proposed when the AI or MCP
+ * calls it), H (only a person may run it) or D (destructive, never exposed to the AI). Settings
+ * are the documented exception.
+ */
+function assertProposedOrHidden(command: AnyCommand): AnyCommand {
+  const { flags, id } = command
+  const guarded = flags.includes('P') || flags.includes('H') || flags.includes('D')
+  if (flags.includes('S') && !guarded && !id.startsWith('settings.')) {
+    throw new Error(`${id} changes synced data, so it must be P, H or D`)
+  }
+  return command
+}
+
 /** Every registered command. */
-export const commands: readonly AnyCommand[] = [...definedCommands, ...settingsCommands]
+export const commands: readonly AnyCommand[] = [...definedCommands, ...settingsCommands].map(
+  assertProposedOrHidden,
+)
 
 /** Every registered query. */
 const definedQueries = [

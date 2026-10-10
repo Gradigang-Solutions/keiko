@@ -132,7 +132,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 | Input | Result |
 |---|---|
 | `Space` | Show answer. |
-| `1` `2` `3` `4` | Again / Hard / Good / Easy (answer side only). |
+| `1` `2` `3` `4` | Again / Hard / Good / Easy (answer side only). The screen gives each shown card a new review id and sends it with the grade, so a double press grades once. |
 | `E` | Toggle Explain panel. |
 | `R` | Toggle Material panel. |
 | `⌘E` | Edit current card. |
@@ -196,3 +196,4 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 - Topic chips removed from the card.
 - Mobile: tap-to-reveal, card height 500 px.
 - Session complete keeps only "Analyze with AI".
+- Grading names the session and card, and carries a review id the screen makes per shown card; "answer side only" is enforced by the screen, not the command.

@@ -50,29 +50,37 @@ export function createSequentialIds(prefix = 'id'): IdGenerator {
   }
 }
 
-/** Wraps a generator and keeps every id it hands out, in order. */
-export function createRecordingIds(
-  source: IdGenerator,
-): IdGenerator & { readonly issued: string[] } {
-  const issued: string[] = []
-  return {
-    issued,
-    next() {
-      const id = source.next()
-      issued.push(id)
-      return id
-    },
-  }
+/**
+ * The ids of one command run, each asked for by a key that says what it's for (`note`,
+ * `card:1`, `topic:lang::verbs`). A replay hands back the recorded id for each key, so a run
+ * that branches differently (a topic now exists) can't shift ids onto other things; keys the
+ * original run never used get fresh ids. Keys are unique within a run.
+ */
+export interface KeyedIds {
+  next(key: string): string
+  /** The same ids, with every key prefixed (for a nested command run). */
+  scope(prefix: string): KeyedIds
 }
 
-/**
- * Hands out previously recorded ids, in order, so a replayed command gets the ids it had when it
- * first ran. Falls back to `fallback` once the recording is exhausted (a replay that now takes a
- * different path may need more ids than it did originally).
- */
-export function createReplayIds(recorded: readonly string[], fallback: IdGenerator): IdGenerator {
-  let i = 0
-  return {
-    next: () => (i < recorded.length ? recorded[i++]! : fallback.next()),
+/** A run asked for the same id key twice: a bug in the command, reported as a refusal. */
+export class IdKeyError extends Error {
+  override name = 'IdKeyError'
+}
+
+export function createKeyedIds(
+  source: IdGenerator,
+  recorded: Readonly<Record<string, string>> = {},
+): KeyedIds & { readonly issued: Readonly<Record<string, string>> } {
+  const issued: Record<string, string> = {}
+  const take = (key: string) => {
+    if (Object.hasOwn(issued, key)) throw new IdKeyError(`Id key "${key}" used twice in one run`)
+    const id = Object.hasOwn(recorded, key) ? recorded[key]! : source.next()
+    issued[key] = id
+    return id
   }
+  const scoped = (prefix: string): KeyedIds => ({
+    next: (key) => take(prefix + key),
+    scope: (inner) => scoped(`${prefix}${inner}/`),
+  })
+  return { ...scoped(''), issued }
 }

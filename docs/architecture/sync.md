@@ -50,8 +50,9 @@ After a review session ends · on app start and resume · on reconnect · every 
 
 ## 3. Replaying pending commands
 
-- Each pending command is re-executed through the bus with its **original** `ctx.clock` time and `ctx.ids`. A review done offline keeps its original timestamp; a card created offline keeps its id, so later local commands that reference it still work.
+- Each pending command is re-executed through the bus with its **original** `ctx.clock` time and its **original ids, by key**: a command asks for each id by what it's for (`note`, `card:1`, `topic:lang::verbs`), and a replay gets back the id recorded for that key. A review done offline keeps its original timestamp; a card created offline keeps its id, so later local commands that reference it still work, even when the replay takes a different branch (a topic it used to create now exists).
 - Commands are replayed **in their original order**.
+- **One exception: undo.** An undo has no params; its intent is "revert that run", so it's replayed as the compensating events it produced rather than re-executed.
 - **Dependency chains:** commands touching the same entity, or an entity created by an earlier pending command, form a chain. If a command in a chain is dropped (the user kept theirs), every later command in that chain is re-checked: it's kept if it still succeeds on its own, otherwise it's dropped with it, and the user is told as part of the same decision ("also drops: tag 12 cards with `biology::krebs`").
 - A replayed command that fails validation (e.g. its target was deleted remotely) becomes a conflict (§4).
 

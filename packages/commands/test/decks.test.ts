@@ -113,6 +113,32 @@ describe('deck', () => {
     })
   })
 
+  test('deck.settings.update clears one override back to inheriting', async () => {
+    const { bus, ids } = await seededApp()
+    await bus.execute('deck.settings.update', {
+      deckId: ids.decks.chemistry,
+      newPerDay: 5,
+      order: 'newFirst',
+    })
+
+    await bus.execute('deck.settings.update', { deckId: ids.decks.chemistry, newPerDay: null })
+
+    expect(await bus.query('deck.get', { deckId: ids.decks.chemistry })).toMatchObject({
+      settings: { newPerDay: null, order: 'newFirst' },
+    })
+  })
+
+  test('a subdeck takes its parent’s colour unless given one', async () => {
+    const { bus, ids } = await seededApp()
+
+    const { deckId } = await bus.execute('deck.create', {
+      name: 'Organic',
+      parentId: ids.decks.chemistry,
+    })
+
+    expect(await bus.query('deck.get', { deckId })).toMatchObject({ color: 'amber' })
+  })
+
   test('deck.settings.reset goes back to inheriting everything', async () => {
     const { bus, ids } = await seededApp()
     await bus.execute('deck.settings.update', {

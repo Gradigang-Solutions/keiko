@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { seededApp } from './fixture.ts'
-import { grade } from './study.ts'
+import { endSession, grade, nextReviewId } from './study.ts'
 
 describe('review', () => {
   test('review.start builds today’s queue with one card per note when burying related cards', async () => {
@@ -29,7 +29,7 @@ describe('review', () => {
       total: 1,
     })
     await grade(app, 'easy')
-    await app.bus.execute('review.end')
+    await endSession(app)
 
     expect(
       await app.bus.execute('review.start', { scope: { kind: 'deck', deckId: molecular } }),
@@ -40,15 +40,18 @@ describe('review', () => {
     })
   })
 
-  test('review.reveal shows the answer, and grading waits for it', async () => {
+  test('review.reveal shows the answer of a session’s card, once', async () => {
     const app = await seededApp()
-    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    const { sessionId } = (await app.bus.execute('review.start', { scope: { kind: 'all' } })) as {
+      sessionId: string
+    }
+    const card = { sessionId, cardId: app.ids.cards.krebs }
 
-    await expect(
-      app.bus.execute('review.grade', { rating: 'good', durationMs: 1000, revealMs: 500 }),
-    ).rejects.toMatchObject({ code: 'unavailable' })
-    expect(await app.bus.execute('review.reveal')).toEqual({ cardId: app.ids.cards.krebs })
+    expect(await app.bus.execute('review.reveal', card)).toEqual({ cardId: app.ids.cards.krebs })
+    await app.bus.execute('review.reveal', card)
+
     expect(await app.bus.query('review.current.get')).toMatchObject({ revealed: true })
+    expect(app.runs.at(-1)!.events).toEqual([])
   })
 
   test('review.grade records the review, schedules the card and moves on', async () => {
@@ -97,14 +100,17 @@ describe('review', () => {
     })
   })
 
-  test('review.end ends the session', async () => {
+  test('review.end ends the session, and ending it again changes nothing', async () => {
     const app = await seededApp()
-    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    const { sessionId } = (await app.bus.execute('review.start', { scope: { kind: 'all' } })) as {
+      sessionId: string
+    }
     await grade(app, 'good')
 
-    expect(await app.bus.execute('review.end')).toMatchObject({ reviewed: 1 })
+    expect(await app.bus.execute('review.end', { sessionId })).toMatchObject({ reviewed: 1 })
     expect(await app.bus.query('review.current.get')).toBeNull()
-    await expect(app.bus.execute('review.reveal')).rejects.toMatchObject({ code: 'unavailable' })
+    expect(await app.bus.execute('review.end', { sessionId })).toMatchObject({ reviewed: 1 })
+    expect(app.runs.at(-1)!.events).toEqual([])
   })
 
   test('review.event.record notes what the learner opened during a card', async () => {
@@ -125,6 +131,57 @@ describe('review', () => {
     })
   })
 
+  test('a grade retried with the same review id counts once', async () => {
+    const app = await seededApp()
+    const { sessionId } = (await app.bus.execute('review.start', { scope: { kind: 'all' } })) as {
+      sessionId: string
+    }
+    const params = {
+      sessionId,
+      cardId: app.ids.cards.krebs,
+      rating: 'good',
+      durationMs: 5000,
+      revealMs: 2000,
+      reviewId: nextReviewId(),
+    } as const
+
+    await app.bus.execute('review.grade', params)
+    await app.bus.execute('review.grade', params)
+
+    expect(await app.bus.query('card.history.get', { cardId: app.ids.cards.krebs })).toHaveLength(1)
+  })
+
+  test('a review id already used for another card is refused', async () => {
+    const app = await seededApp()
+    const { sessionId } = (await app.bus.execute('review.start', { scope: { kind: 'all' } })) as {
+      sessionId: string
+    }
+    const params = {
+      sessionId,
+      rating: 'good',
+      durationMs: 5000,
+      revealMs: 2000,
+      reviewId: nextReviewId(),
+    } as const
+    await app.bus.execute('review.grade', { ...params, cardId: app.ids.cards.krebs })
+
+    await expect(
+      app.bus.execute('review.grade', { ...params, cardId: app.ids.cards.acid[0]! }),
+    ).rejects.toMatchObject({ code: 'failed' })
+    expect(await app.bus.query('card.history.get', { cardId: app.ids.cards.acid[0]! })).toEqual([])
+  })
+
+  test('review.event.record refuses a card that doesn’t exist', async () => {
+    const app = await seededApp()
+    const { sessionId } = (await app.bus.execute('review.start', { scope: { kind: 'all' } })) as {
+      sessionId: string
+    }
+
+    await expect(
+      app.bus.execute('review.event.record', { sessionId, cardId: 'nope', type: 'panelOpened' }),
+    ).rejects.toMatchObject({ code: 'failed' })
+  })
+
   test('a review can’t start while a sync holds the lock', async () => {
     const app = await seededApp()
     app.syncLock.lock()
@@ -132,6 +189,38 @@ describe('review', () => {
     await expect(app.bus.execute('review.start', { scope: { kind: 'all' } })).rejects.toMatchObject(
       { code: 'syncLocked' },
     )
+  })
+
+  test('a card made again starts new, while undoing its deletion brings its history back', async () => {
+    const app = await seededApp()
+    const noteId = '00000000-0000-7000-8000-00000000abcd'
+    const { deckId } = await app.bus.execute('deck.create', { name: 'Physics', color: 'blue' })
+    const { cardIds } = await app.bus.execute('card.create', {
+      deckId,
+      type: 'basicReverse',
+      front: 'Speed of light',
+      back: 'c',
+      tags: [],
+      noteId,
+    })
+    await app.bus.execute('settings.review.buryRelated.set', { value: false })
+    await app.bus.execute('review.start', { scope: { kind: 'deck', deckId } })
+    await grade(app, 'easy')
+    await grade(app, 'easy')
+    await endSession(app)
+
+    await app.bus.execute('card.delete', { cardIds: [cardIds[0]!] }, { confirmed: true })
+    await app.bus.execute('app.undo')
+    expect(await app.bus.query('card.get', { cardId: cardIds[0]! })).toMatchObject({ reps: 1 })
+
+    // basicReverse → basic removes the reverse card; back to basicReverse makes it again, with
+    // the same `<noteId>.1` id but none of its old reviews.
+    await app.bus.execute('card.update', { cardId: cardIds[0]!, type: 'basic' })
+    await app.bus.execute('card.update', { cardId: cardIds[0]!, type: 'basicReverse' })
+    expect(await app.bus.query('card.get', { cardId: `${noteId}.1` })).toMatchObject({
+      state: 'new',
+      reps: 0,
+    })
   })
 
   test('switching scheduler recomputes every card from its reviews', async () => {

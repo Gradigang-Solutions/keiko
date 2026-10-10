@@ -19,6 +19,7 @@ import {
   topicAt,
   topicPath,
   topicSnapshotOf,
+  unlessDeleted,
 } from './lookup.ts'
 
 /**
@@ -34,7 +35,11 @@ export async function ensureTopics(
   for (const path of paths) {
     for (const lineage of topicLineage(path)) {
       if (existing.has(lineage)) continue
-      const { topicId } = (await ctx.execute('topic.create', { path: lineage })) as {
+      const { topicId } = (await ctx.execute(
+        'topic.create',
+        { path: lineage },
+        { idScope: `topic:${lineage}` },
+      )) as {
         topicId: string
       }
       existing.add(lineage)
@@ -79,27 +84,56 @@ const optionalText = z
   .transform((value) => value.trim() || null)
   .optional()
 
+/** When merging `from` into `into`: keeps the title, description, summary and pin `into` lacks. */
+async function keepDetails(ctx: CommandContext, from: TopicRow, into: TopicRow) {
+  const changes: { title?: string | null; description?: string | null; summary?: string | null } =
+    {}
+  const previous: typeof changes = {}
+  for (const field of ['title', 'description', 'summary'] as const) {
+    if (into[field] === null && from[field] !== null) {
+      changes[field] = from[field]
+      previous[field] = null
+    }
+  }
+  if (Object.keys(changes).length > 0) {
+    await ctx.store.emit('TopicUpdated', into.id, { ...changes, previous })
+  }
+  if (from.pinned && !into.pinned) await ctx.store.emit('TopicPinned', into.id, { pinned: true })
+}
+
 export const topicCreate = defineCommand({
   id: 'topic.create',
   title: 'New topic',
   schema: z.object({ path: topicPath, title: optionalText, summary: z.string().optional() }),
   flags: ['S', 'U', 'P'],
   async execute({ path, title, summary }, ctx) {
-    if (await topicAt(ctx.store, path))
-      throw new CommandError('failed', `Topic ${path} already exists`)
+    // Topics are identified by path: creating one that exists returns it (two devices creating
+    // the same topic agree).
+    const found = await topicAt(ctx.store, path)
+    if (found) {
+      // Fills a title or summary the topic doesn't have yet; never overwrites one.
+      const changes: { title?: string | null; summary?: string | null } = {}
+      if (title && found.title === null) changes.title = title
+      if (summary?.trim() && found.summary === null) changes.summary = summary
+      const previous = Object.fromEntries(Object.keys(changes).map((k) => [k, null]))
+      if (Object.keys(changes).length > 0) {
+        await ctx.store.emit('TopicUpdated', found.id, { ...changes, previous })
+      }
+      return { topicId: found.id }
+    }
     const lineage = topicLineage(path)
     const existing = new Set((await liveTopics(ctx.store)).map((topic) => topic.path))
     let topicId = ''
     for (const ancestor of lineage) {
       if (existing.has(ancestor)) continue
-      topicId = ctx.ids.next()
+      topicId = ctx.ids.next(`topic:${ancestor}`)
       const isLeaf = ancestor === path
       await ctx.store.emit('TopicCreated', topicId, {
         topic: {
           path: ancestor,
           title: isLeaf ? (title ?? null) : null,
           description: null,
-          summary: isLeaf ? (summary ?? null) : null,
+          summary: isLeaf && summary?.trim() ? summary : null,
           pinned: false,
           createdAt: ctx.clock.now(),
         },
@@ -187,7 +221,8 @@ export const topicMerge = defineCommand({
   schema: z.object({ sourceId: entityId, targetId: entityId }),
   flags: ['S', 'U', 'D'],
   async execute({ sourceId, targetId }, ctx) {
-    const source = await requireTopic(ctx.store, sourceId)
+    const source = await unlessDeleted(ctx.store, 'topics', sourceId)
+    if (!source) return { retaggedCards: 0 }
     const target = await requireTopic(ctx.store, targetId)
     if (isWithinTopic(target.path, source.path)) {
       throw new CommandError('failed', `Can't merge ${source.path} into itself or a subtopic`)
@@ -197,6 +232,7 @@ export const topicMerge = defineCommand({
       const path = rebaseTopicPath(t.path, source.path, target.path)
       const existing = topics.find((other) => other.path === path)
       if (existing) {
+        await keepDetails(ctx, t, existing)
         for (const material of await ctx.store.all('materials')) {
           if (material.topicId !== t.id || material.deleted) continue
           await ctx.store.emit('MaterialUpdated', material.id, {
@@ -221,7 +257,8 @@ export const topicDelete = defineCommand({
   schema: z.object({ topicId: entityId, untagCards: z.boolean() }),
   flags: ['S', 'U', 'D'],
   async execute({ topicId, untagCards }, ctx) {
-    const topic = await requireTopic(ctx.store, topicId)
+    const topic = await unlessDeleted(ctx.store, 'topics', topicId)
+    if (!topic) return
     const doomed = subtree(await liveTopics(ctx.store), topic.path).toReversed()
     const doomedIds = new Set(doomed.map((t) => t.id))
     for (const material of await ctx.store.all('materials')) {
@@ -244,7 +281,7 @@ export const topicPin = defineCommand({
   id: 'topic.pin',
   title: 'Pin topic',
   schema: z.object({ topicId: entityId }),
-  flags: ['S', 'U'],
+  flags: ['S', 'U', 'P'],
   execute: ({ topicId }, ctx) => setPinned(ctx, topicId, true),
   undo: undoByRevert,
 })
@@ -253,7 +290,7 @@ export const topicUnpin = defineCommand({
   id: 'topic.unpin',
   title: 'Unpin topic',
   schema: z.object({ topicId: entityId }),
-  flags: ['S', 'U'],
+  flags: ['S', 'U', 'P'],
   execute: ({ topicId }, ctx) => setPinned(ctx, topicId, false),
   undo: undoByRevert,
 })

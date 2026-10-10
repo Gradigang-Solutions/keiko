@@ -17,7 +17,9 @@ import {
   requireCard,
   requireCards,
   requireDeck,
+  newId,
   topicPath,
+  unlessDeleted,
 } from './lookup.ts'
 import { ensureTopics } from './topics.ts'
 
@@ -45,18 +47,25 @@ async function reconcileSiblings(ctx: CommandContext, noteId: string, template: 
       await ctx.store.emit('CardDeleted', card.id, { card: cardSnapshotOf(card) })
     }
   }
+  // Notes created with a chosen id keep `<noteId>.<ord>` card ids for every card they get.
+  const derived =
+    siblings.length > 0 && siblings.every((card) => card.id === `${noteId}.${card.ord}`)
   for (const ord of wanted) {
     if (siblings.some((card) => card.ord === ord)) continue
-    await ctx.store.emit('CardCreated', ctx.ids.next(), {
-      card: {
-        ...cardSnapshotOf(template),
-        ord,
-        flagged: false,
-        suspended: false,
-        buriedUntil: null,
-        createdAt: ctx.clock.now(),
+    await ctx.store.emit(
+      'CardCreated',
+      derived ? `${noteId}.${ord}` : ctx.ids.next(`card:${ord}`),
+      {
+        card: {
+          ...cardSnapshotOf(template),
+          ord,
+          flagged: false,
+          suspended: false,
+          buriedUntil: null,
+          createdAt: ctx.clock.now(),
+        },
       },
-    })
+    )
   }
 }
 
@@ -70,6 +79,11 @@ export const cardCreate = defineCommand({
       front: z.string().trim().min(1),
       back: z.string(),
       tags: tagList,
+      /**
+       * Chosen by the caller to make retries safe; the cards get `<noteId>.<ord>` ids, so later
+       * changes (or proposal items) can refer to them. Generated otherwise.
+       */
+      noteId: newId.optional(),
       /** Where the card came from, e.g. "Make card" on a document highlight. */
       source: z.object({ highlightId: entityId }).optional(),
     })
@@ -77,14 +91,23 @@ export const cardCreate = defineCommand({
   flags: ['S', 'U', 'P'],
   keys: 'Mod+Enter',
   keysScope: 'cardForm',
-  async execute({ deckId, type, front, back, tags, source }, ctx) {
+  async execute({ deckId, type, front, back, tags, source, noteId: requested }, ctx) {
+    if (requested) {
+      const made = (await liveCards(ctx.store)).filter((card) => card.noteId === requested)
+      if (made.length > 0) {
+        return {
+          cardIds: made.toSorted((a, b) => a.ord - b.ord).map((card) => card.id),
+          createdTopicIds: [],
+        }
+      }
+    }
     await requireDeck(ctx.store, deckId)
     const cardTags = unique(tags).toSorted()
     const createdTopicIds = await ensureTopics(ctx, cardTags)
-    const noteId = ctx.ids.next()
+    const noteId = requested ?? ctx.ids.next('note')
     const cardIds: string[] = []
     for (const ord of cardOrdinals(type, front)) {
-      const cardId = ctx.ids.next()
+      const cardId = requested ? `${requested}.${ord}` : ctx.ids.next(`card:${ord}`)
       cardIds.push(cardId)
       await ctx.store.emit('CardCreated', cardId, {
         card: {
@@ -225,6 +248,7 @@ export const cardDeckSet = defineCommand({
   schema: z.object({ cardId: entityId, deckId: entityId }),
   flags: ['S', 'U', 'P'],
   async execute({ cardId, deckId }, ctx) {
+    // No idScope: card.move creates nothing. A nested command that creates must be given one.
     await ctx.execute('card.move', { cardIds: [cardId], deckId })
   },
 })
@@ -237,8 +261,9 @@ export const cardDelete = defineCommand({
   keys: 'Backspace',
   keysScope: 'browse',
   async execute({ cardIds }, ctx) {
-    for (const card of await requireCards(ctx.store, cardIds)) {
-      await ctx.store.emit('CardDeleted', card.id, { card: cardSnapshotOf(card) })
+    for (const id of new Set(cardIds)) {
+      const card = await unlessDeleted(ctx.store, 'cards', id)
+      if (card) await ctx.store.emit('CardDeleted', id, { card: cardSnapshotOf(card) })
     }
   },
   undo: undoByRevert,
@@ -272,7 +297,7 @@ export const cardBury = defineCommand({
   id: 'card.bury',
   title: 'Bury until tomorrow',
   schema: z.object({ cardIds: cardIdList }),
-  flags: ['S', 'U'],
+  flags: ['S', 'U', 'P'],
   async execute({ cardIds }, ctx) {
     const dayStart = await ctx.settings.get('general.dayStart')
     const buriedUntil = nextStudyDayStart(ctx.clock.now(), ctx.clock.timeZone, dayStart)
@@ -289,7 +314,7 @@ export const cardFlag = defineCommand({
   id: 'card.flag',
   title: 'Flag cards',
   schema: z.object({ cardIds: cardIdList, flagged: z.boolean() }),
-  flags: ['S', 'U'],
+  flags: ['S', 'U', 'P'],
   async execute({ cardIds, flagged }, ctx) {
     for (const card of await requireCards(ctx.store, cardIds)) {
       if (card.flagged !== flagged) await ctx.store.emit('CardFlagged', card.id, { flagged })

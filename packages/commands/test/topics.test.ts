@@ -17,6 +17,21 @@ describe('topic', () => {
     expect(await bus.query('topic.get', { topicId })).toMatchObject({ title: 'The Edo period' })
   })
 
+  test('topic.create on an existing path fills an empty title but never overwrites one', async () => {
+    const { bus, ids } = await seededApp()
+
+    expect(await bus.execute('topic.create', { path: 'biology::cell', title: 'The cell' })).toEqual(
+      {
+        topicId: ids.topics.cell,
+      },
+    )
+    await bus.execute('topic.create', { path: 'biology::cell', title: 'Cells' })
+
+    expect(await bus.query('topic.get', { topicId: ids.topics.cell })).toMatchObject({
+      title: 'The cell',
+    })
+  })
+
   test('topic.update edits the title and description', async () => {
     const { bus, ids } = await seededApp()
 
@@ -76,6 +91,25 @@ describe('topic', () => {
       'chemistry',
       'chemistry::acids',
     ])
+  })
+
+  test('topic.merge keeps the source’s title, summary and pin when the target has none', async () => {
+    const { bus, ids } = await seededApp()
+    await bus.execute('topic.update', { topicId: ids.topics.cell, title: 'The cell' })
+    await bus.execute('topic.summary.update', { topicId: ids.topics.cell, markdown: '# Cells' })
+    await bus.execute('topic.pin', { topicId: ids.topics.cell })
+
+    await bus.execute(
+      'topic.merge',
+      { sourceId: ids.topics.cell, targetId: ids.topics.krebs },
+      { confirmed: true },
+    )
+
+    expect(await bus.query('topic.get', { topicId: ids.topics.krebs })).toMatchObject({
+      title: 'The cell',
+      summary: '# Cells',
+      pinned: true,
+    })
   })
 
   test('topic.delete removes the topic and its subtopics, untagging their cards', async () => {

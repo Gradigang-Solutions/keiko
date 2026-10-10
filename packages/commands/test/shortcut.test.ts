@@ -10,24 +10,17 @@ describe('shortcut', () => {
   test('shortcut.update binds a command to a new, normalized combination', async () => {
     const app = createTestApp()
 
-    const result = await app.bus.execute('shortcut.update', {
-      commandId: 'app.redo',
-      keys: 'shift+mod+y',
-    })
+    await app.bus.execute('shortcut.update', { commandId: 'app.redo', keys: 'shift+mod+y' })
 
-    expect(result).toEqual({})
     expect(await keysOf(app, 'app.redo')).toBe('Mod+Shift+Y')
   })
 
   test('shortcut.update refuses a combination in use and names the command using it', async () => {
     const app = createTestApp()
 
-    const result = await app.bus.execute('shortcut.update', {
-      commandId: 'app.redo',
-      keys: 'Mod+Z',
-    })
-
-    expect(result).toEqual({ conflictWith: 'app.undo' })
+    await expect(
+      app.bus.execute('shortcut.update', { commandId: 'app.redo', keys: 'Mod+Z' }),
+    ).rejects.toMatchObject({ code: 'failed', data: { conflictWith: 'app.undo' } })
     expect(await keysOf(app, 'app.redo')).toBe('Mod+Shift+Z')
   })
 
