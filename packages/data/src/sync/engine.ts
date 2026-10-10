@@ -1,4 +1,15 @@
-import type { IdGenerator, KeikoEvent, Store, TableName } from '@keiko/core'
+import {
+  actors,
+  OUTBOX_FORMAT,
+  type DeviceContents,
+  type DeviceStore,
+  type IdGenerator,
+  type JsonValue,
+  type KeikoEvent,
+  type Store,
+  type TableName,
+} from '@keiko/core'
+import { z } from 'zod'
 import { createMemoryStore } from '../memory/memoryStore.ts'
 import { detectConflicts, entitiesOf, epochConflicts } from './conflicts.ts'
 import { summarizeIncoming, type IncomingSummary } from './summary.ts'
@@ -15,18 +26,16 @@ export class SyncError extends Error {
   override name = 'SyncError'
 }
 
-/** The part of a bus run record the engine needs. */
-export interface RunRecordLike extends PendingCommand {
-  status: 'ok' | 'rejected' | 'failed'
-  target: 'synced' | 'local' | 'none'
-}
-
 export interface SyncEngineOptions {
-  /** The synced store this device works on. */
-  store: Store
+  /**
+   * The synced store this device works on. It is the engine's only persistent state: the
+   * server's history is its events that have a `seq`, pending commands are its outbox, and sync
+   * metadata (base, epoch, backups) is in its meta. A restarted device carries on from it.
+   */
+  store: DeviceStore
   server: SyncServer
   /** A replayer (the bus) bound to a scratch store, for rebasing. */
-  replayerFor(scratch: Store): Replayer
+  replayerFor(scratch: DeviceStore): Replayer
   /** The bus's sync lock (blocks data changes and `review.start`). */
   lock: { lock(): void; unlock(): void }
   /** Merges remote timestamps into this device's clock. */
@@ -46,7 +55,9 @@ export interface SyncResult {
 }
 
 export interface SyncStatus {
-  state: SyncPhase
+  /** `blocked`: sync data this app can't read (see `reason`). */
+  state: SyncPhase | 'blocked'
+  reason?: string
   epoch: string | null
   base: number
   head: number | null
@@ -93,36 +104,104 @@ const restorable: Record<string, Restorable> = {
   },
 }
 
+/** Sync metadata, stored in the store's meta under `sync`. Versioned like the outbox. */
+const syncMeta = z.object({
+  v: z.literal(OUTBOX_FORMAT),
+  epoch: z.string().nullable(),
+  base: z.number().int().min(0),
+  head: z.number().int().min(0).nullable(),
+  lastSyncedAt: z.number().nullable(),
+})
+type SyncMeta = z.infer<typeof syncMeta>
+
+/** An outbox entry, as the bus writes it. */
+const pendingEntry = z
+  .object({
+    v: z.literal(OUTBOX_FORMAT),
+    runId: z.string(),
+    commandId: z.string(),
+    actor: z.enum(actors),
+    params: z.unknown(),
+    hlc: z.string(),
+    timeZone: z.string(),
+    ids: z.record(z.string(), z.string()),
+    events: z.array(z.custom<KeikoEvent>((value) => typeof value === 'object' && value !== null)),
+    undoOf: z.string().optional(),
+    proposal: z
+      .object({ proposalId: z.string().optional(), chatId: z.string().optional() })
+      .strict()
+      .optional(),
+  })
+  // Unknown keys fail instead of vanishing (a field added to the bus's entries but not here).
+  .strict()
+
+// The schema lists exactly the fields of a pending command, plus its version: adding a field to
+// `PendingCommand` without adding it here fails to compile.
+type Keys<T> = keyof { [K in keyof T]-?: unknown }
+type SameKeys<A, B> = [Keys<A>] extends [Keys<B>]
+  ? [Keys<B>] extends [Keys<A>]
+    ? true
+    : false
+  : false
+const outboxMatchesPending: SameKeys<z.infer<typeof pendingEntry>, PendingCommand & { v: 1 }> = true
+void outboxMatchesPending
+
+/** Outbox entries to store again: back in the bus's format. */
+const asOutbox = (pending: readonly PendingCommand[]) =>
+  pending.map((p) => ({ v: OUTBOX_FORMAT, ...p })) as unknown as JsonValue[]
+
+const META = 'sync'
+const NO_META: SyncMeta = { v: OUTBOX_FORMAT, epoch: null, base: 0, head: null, lastSyncedAt: null }
+const BACKUP_DAYS = 30
+
+/** Stored sync data this app can't read: written by a newer app version, or damaged. */
+function unreadable(what: string): SyncError {
+  return new SyncError(
+    `This device's ${what} was saved by a newer version of Keiko. Update Keiko to keep syncing.`,
+  )
+}
+
+function readOutbox(entries: readonly JsonValue[]): PendingCommand[] {
+  return entries.map((entry) => {
+    const parsed = pendingEntry.safeParse(entry)
+    if (!parsed.success) throw unreadable('pending changes')
+    const { v: _v, ...pending } = parsed.data
+    return pending as PendingCommand
+  })
+}
+
+const serverLogOf = (events: readonly KeikoEvent[]) => events.filter((event) => event.seq !== null)
+const eventsOf = (pending: readonly PendingCommand[]) => pending.flatMap((p) => p.events)
+
 /**
  * Offline-first sync by rebase (docs/architecture/sync.md): fetch remote events, replay pending
  * commands on top with their original inputs, resolve conflicts, push fast-forward only.
  */
 export function createSyncEngine(options: SyncEngineOptions) {
   const { store, server } = options
-  const state = {
-    epoch: null as string | null,
-    base: 0,
-    head: null as number | null,
-    serverLog: [] as KeikoEvent[],
-    pending: [] as PendingCommand[],
-    lastSyncedAt: null as number | null,
-  }
   let phase: SyncPhase = 'idle'
   /** A rebase waiting for the user: conflicts to resolve, or incoming changes to review. */
   let waiting: { pulled: PullResult; conflicts: Conflict[]; attempts: number } | null = null
   const summaries: IncomingSummary[] = []
-  const backups = new Map<string, { serverLog: KeikoEvent[]; pending: PendingCommand[] }>()
+  /** Last known epoch, for the bus to stamp events with (informational until the server assigns it). */
+  let epoch: string | null = null
 
-  const localEvents = () => [...state.serverLog, ...state.pending.flatMap((p) => p.events)]
-
-  async function resetLocal(events: readonly KeikoEvent[]) {
-    options.lock.lock()
-    try {
-      await store.reset(events)
-    } finally {
-      options.lock.unlock()
-    }
+  async function readMeta(): Promise<SyncMeta> {
+    const stored = await store.meta(META)
+    const parsed =
+      stored === undefined ? { success: true as const, data: NO_META } : syncMeta.safeParse(stored)
+    if (!parsed.success) throw unreadable('sync state')
+    epoch = parsed.data.epoch
+    return parsed.data
   }
+
+  async function updateMeta(patch: Partial<SyncMeta>) {
+    const meta = { ...(await readMeta()), ...patch }
+    epoch = meta.epoch
+    await store.setMeta(META, meta as unknown as JsonValue)
+  }
+
+  const pendingOf = async () => readOutbox(await store.outbox())
 
   async function summarize(events: readonly KeikoEvent[], reapplied: number) {
     const decks = new Map((await store.all('cards')).map((card) => [card.id, card.deckId]))
@@ -137,12 +216,13 @@ export function createSyncEngine(options: SyncEngineOptions) {
 
   async function cycle(applyIncoming: boolean, attempts: number): Promise<SyncResult> {
     phase = 'fetching'
-    const pulled = await server.pull(state.base, state.epoch)
-    state.head = pulled.head
+    const meta = await readMeta()
+    const pulled = await server.pull(meta.base, meta.epoch)
+    await updateMeta({ head: pulled.head })
     for (const event of pulled.events) options.clock.receive(event.meta.hlc)
-    const epochChanged = state.epoch !== null && pulled.fromScratch
+    const epochChanged = meta.epoch !== null && pulled.fromScratch
     if (pulled.events.length === 0 && !epochChanged) {
-      state.epoch ??= pulled.epoch
+      if (meta.epoch === null) await updateMeta({ epoch: pulled.epoch })
       return push(0, 0, attempts)
     }
     if (!applyIncoming && !(await options.autoRebase())) {
@@ -157,10 +237,12 @@ export function createSyncEngine(options: SyncEngineOptions) {
   async function rebase(pulled: PullResult, attempts: number): Promise<SyncResult> {
     options.lock.lock()
     phase = 'rebasing'
-    const epochChanged = state.epoch !== null && pulled.fromScratch
+    const meta = await readMeta()
+    const pending = await pendingOf()
+    const epochChanged = meta.epoch !== null && pulled.fromScratch
     const conflicts = epochChanged
-      ? epochConflicts(state.pending)
-      : detectConflicts(state.pending, pulled.events)
+      ? epochConflicts(pending)
+      : detectConflicts(pending, pulled.events)
     waiting = { pulled, conflicts, attempts }
     if (conflicts.length > 0) {
       phase = 'conflicts'
@@ -200,7 +282,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
       restores.push({
         id: `${command.runId}:restore:${restores.length}`,
         seq: null,
-        epoch: state.epoch ?? '',
+        epoch: epoch ?? '',
         type: target.event,
         version: 1,
         entity: { kind: event.entity.kind, id: event.entity.id },
@@ -214,12 +296,14 @@ export function createSyncEngine(options: SyncEngineOptions) {
   /** Replays pending commands on the remote state per the decisions, then commits and pushes. */
   async function finish(): Promise<SyncResult> {
     const { pulled, conflicts, attempts } = waiting!
-    const remoteLog = [...(pulled.fromScratch ? [] : state.serverLog), ...pulled.events]
+    const serverLog = serverLogOf(await store.events())
+    const remoteLog = [...(pulled.fromScratch ? [] : serverLog), ...pulled.events]
     const decisions = new Map(conflicts.map((c) => [c.id, c]))
     const scratch = createMemoryStore()
-    await scratch.reset(remoteLog)
+    await scratch.rebuild(() => ({ events: remoteLog, outbox: [], meta: {} }))
     const replayer = options.replayerFor(scratch)
-    const pending = [...state.pending]
+    // Commands can't run while locked, so the outbox doesn't change during the rebase.
+    const pending = await pendingOf()
     const kept: PendingCommand[] = []
     const droppedEntities = new Set<string>()
     const failures: { command: PendingCommand; message: string }[] = []
@@ -278,12 +362,21 @@ export function createSyncEngine(options: SyncEngineOptions) {
       return { status: 'conflicts', incoming: pulled.events.length, reapplied: 0 }
     }
 
-    state.serverLog = remoteLog
-    state.epoch = pulled.epoch
-    state.base = pulled.head
-    // Commands can't run while locked, so nothing was added to `pending` since the rebase began.
-    state.pending = kept
-    await store.reset(localEvents())
+    const meta = await readMeta()
+    await store.rebuild((current) => ({
+      events: [...remoteLog, ...eventsOf(kept)],
+      outbox: asOutbox(kept),
+      meta: {
+        ...current.meta,
+        [META]: {
+          ...meta,
+          epoch: pulled.epoch,
+          base: pulled.head,
+          head: pulled.head,
+        } as unknown as JsonValue,
+      },
+    }))
+    epoch = pulled.epoch
     options.onRebased?.()
     await summarize(pulled.events, kept.length)
     waiting = null
@@ -292,27 +385,42 @@ export function createSyncEngine(options: SyncEngineOptions) {
   }
 
   async function push(incoming: number, reapplied: number, attempts: number): Promise<SyncResult> {
-    if (state.pending.length === 0) {
+    const batch = await pendingOf()
+    if (batch.length === 0) {
       phase = 'idle'
-      state.lastSyncedAt = options.now()
+      await updateMeta({ lastSyncedAt: options.now() })
       return { status: 'synced', incoming, reapplied }
     }
     phase = 'pushing'
-    const batch = [...state.pending]
+    const meta = await readMeta()
     const result = await server.push({
-      epoch: state.epoch,
-      basedOn: state.base,
-      events: batch.flatMap((p) => p.events),
+      epoch: meta.epoch,
+      basedOn: meta.base,
+      events: eventsOf(batch),
     })
     if (result.ok) {
-      state.serverLog.push(...result.events)
-      state.base = result.head
-      state.head = result.head
-      state.epoch ??= result.events[0]?.epoch ?? null
-      state.pending = state.pending.slice(batch.length)
-      await resetLocal(localEvents())
+      const pushed = new Set(batch.map((p) => p.runId))
+      const acceptedEpoch = result.events[0]?.epoch ?? meta.epoch
+      // Read and replace in one step: commands committed during the push stay pending.
+      await store.rebuild((current) => {
+        const remaining = readOutbox(current.outbox).filter((p) => !pushed.has(p.runId))
+        return {
+          events: [...serverLogOf(current.events), ...result.events, ...eventsOf(remaining)],
+          outbox: asOutbox(remaining),
+          meta: {
+            ...current.meta,
+            [META]: {
+              ...meta,
+              epoch: acceptedEpoch,
+              base: result.head,
+              head: result.head,
+              lastSyncedAt: options.now(),
+            } as unknown as JsonValue,
+          },
+        }
+      })
+      epoch = acceptedEpoch
       phase = 'idle'
-      state.lastSyncedAt = options.now()
       return { status: 'synced', incoming, reapplied }
     }
     if (result.reason === 'invalid') {
@@ -332,20 +440,16 @@ export function createSyncEngine(options: SyncEngineOptions) {
     return waiting
   }
 
-  function backup() {
-    const backupId = options.ids.next()
-    backups.set(backupId, { serverLog: [...state.serverLog], pending: [...state.pending] })
-    return backupId
+  /** A backup slot for a destructive action, after dropping backups older than 30 days. */
+  async function newBackup() {
+    const at = options.now()
+    for (const old of await store.backups()) {
+      if (at - old.at > BACKUP_DAYS * 24 * 60 * 60 * 1000) await store.deleteBackup(old.id)
+    }
+    return { id: options.ids.next(), at }
   }
 
   return {
-    /** Records a bus run; synced changes become pending commands. */
-    record(run: RunRecordLike) {
-      if (run.status !== 'ok' || run.target !== 'synced' || run.events.length === 0) return
-      const { status: _status, target: _target, ...pending } = run
-      state.pending.push(pending)
-    },
-
     async run(): Promise<SyncResult> {
       if (phase === 'conflicts' && waiting) {
         return { status: 'conflicts', incoming: waiting.pulled.events.length, reapplied: 0 }
@@ -393,48 +497,87 @@ export function createSyncEngine(options: SyncEngineOptions) {
 
     /** "Reset --hard origin": drops every pending change; local state becomes the server's. */
     async discardLocal() {
-      const backupId = backup()
-      const discarded = state.pending.length
-      if (waiting) {
-        const { pulled } = waiting
-        state.serverLog = [...(pulled.fromScratch ? [] : state.serverLog), ...pulled.events]
-        state.epoch = pulled.epoch
-        state.base = pulled.head
-      }
-      state.pending = []
+      const backup = await newBackup()
+      const meta = await readMeta()
+      const pulled = waiting?.pulled
+      let discarded = 0
+      // One step: the backup holds exactly what's discarded, even if a command just committed.
+      await store.rebuild(
+        (current: DeviceContents) => {
+          discarded = current.outbox.length
+          const serverLog = serverLogOf(current.events)
+          const events = pulled
+            ? [...(pulled.fromScratch ? [] : serverLog), ...pulled.events]
+            : serverLog
+          const sync = pulled ? { ...meta, epoch: pulled.epoch, base: pulled.head } : meta
+          return {
+            events,
+            outbox: [],
+            meta: { ...current.meta, [META]: sync as unknown as JsonValue },
+          }
+        },
+        { backup },
+      )
+      if (pulled) epoch = pulled.epoch
       waiting = null
-      await store.reset(state.serverLog)
       options.onRebased?.()
       if (phase === 'conflicts' || phase === 'rebasing') options.lock.unlock()
       phase = 'idle'
-      return { discarded, backupId }
+      return { discarded, backupId: backup.id }
     },
 
     /** "Push --force": this device's state becomes a new server epoch. */
     async overwriteRemote() {
-      const backupId = backup()
-      const result = await server.overwrite(localEvents().map((event) => ({ ...event, seq: null })))
-      state.serverLog = result.events
-      state.epoch = result.epoch
-      state.base = result.head
-      state.head = result.head
-      state.pending = []
-      await store.reset(state.serverLog)
+      const backup = await newBackup()
+      await store.backup(backup)
+      // One read: the events sent and the runs marked as sent can't disagree.
+      const contents = await store.contents()
+      const sent = new Set(readOutbox(contents.outbox).map((p) => p.runId))
+      const local = contents.events.map((event) => ({ ...event, seq: null }))
+      const result = await server.overwrite(local)
+      // Commands committed while the server was busy weren't sent: they stay pending.
+      await store.rebuild((current) => {
+        const remaining = readOutbox(current.outbox).filter((p) => !sent.has(p.runId))
+        return {
+          events: [...result.events, ...eventsOf(remaining)],
+          outbox: asOutbox(remaining),
+          meta: {
+            ...current.meta,
+            [META]: {
+              v: OUTBOX_FORMAT,
+              epoch: result.epoch,
+              base: result.head,
+              head: result.head,
+              lastSyncedAt: options.now(),
+            },
+          },
+        }
+      })
+      epoch = result.epoch
       options.onRebased?.()
       if (phase === 'conflicts' || phase === 'rebasing') options.lock.unlock()
       waiting = null
       phase = 'idle'
-      return { epochId: result.epoch, backupId }
+      return { epochId: result.epoch, backupId: backup.id }
     },
 
-    status(): SyncStatus {
-      return {
-        state: phase,
-        epoch: state.epoch,
-        base: state.base,
-        head: state.head,
-        pending: state.pending.length,
-        lastSyncedAt: state.lastSyncedAt,
+    async status(): Promise<SyncStatus> {
+      try {
+        const meta = await readMeta()
+        return {
+          state: phase,
+          epoch: meta.epoch,
+          base: meta.base,
+          head: meta.head,
+          pending: (await pendingOf()).length,
+          lastSyncedAt: meta.lastSyncedAt,
+        }
+      } catch (error) {
+        // Unreadable sync data: sync is blocked, and the status says why instead of failing.
+        if (!(error instanceof SyncError)) throw error
+        const pending = (await store.outbox()).length
+        const { v: _v, ...meta } = NO_META
+        return { ...meta, state: 'blocked', pending, reason: error.message }
       }
     },
 
@@ -446,7 +589,8 @@ export function createSyncEngine(options: SyncEngineOptions) {
       return phase === 'conflicts' && waiting ? waiting.conflicts.map((c) => ({ ...c })) : []
     },
 
-    epoch: () => state.epoch,
+    /** Last known epoch (read from the store on the first sync after a restart). */
+    epoch: () => epoch,
   }
 }
 

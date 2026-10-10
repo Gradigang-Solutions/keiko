@@ -58,7 +58,9 @@ export const eventCatalog = {
 export type EventType = keyof typeof eventCatalog
 export type EventData<T extends EventType> = z.infer<(typeof eventCatalog)[T]['schema']>
 
-export type Actor = 'user' | 'shortcut' | 'palette' | 'ai' | 'mcp'
+/** Who calls a command. */
+export const actors = ['user', 'shortcut', 'palette', 'ai', 'mcp'] as const
+export type Actor = (typeof actors)[number]
 
 export interface EntityRef {
   kind: EntityKind

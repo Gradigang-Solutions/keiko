@@ -1,13 +1,15 @@
 import {
   projections as defaultProjections,
+  type JsonValue,
   validateEvent,
   type KeikoEvent,
   type Projection,
   type Row,
-  type Store,
+  type BackupInfo,
+  type DeviceStore,
   type StoreChange,
   type TableName,
-  type Transaction,
+  type DeviceTransaction,
   type TransactionOptions,
   type TransactionResult,
   type WriteTables,
@@ -28,10 +30,26 @@ export interface MemoryStoreOptions {
 }
 
 /** The in-memory `Store`: backs `createTestApp()` and serves as the reference implementation. */
-export function createMemoryStore(options: MemoryStoreOptions = {}): Store {
+export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore {
   const projections = options.projections ?? defaultProjections
   const tables = {} as Tables
   const log: KeikoEvent[] = []
+  const outbox: JsonValue[] = []
+  const meta = new Map<string, JsonValue>()
+  const backups = new Map<string, { info: BackupInfo; events: KeikoEvent[]; outbox: JsonValue[] }>()
+  /** Runs `op` after every queued transaction, rebuild and write. */
+  function serial<T>(op: () => Promise<T> | T): Promise<T> {
+    const next = queue.then(op)
+    queue = next.catch(() => undefined)
+    return next
+  }
+  /** Saves events and outbox (the current ones, or those given) as a backup. */
+  const saveBackup = (info: BackupInfo, from = { log, outbox }) =>
+    backups.set(info.id, {
+      info: { ...info },
+      events: from.log.map(clone),
+      outbox: from.outbox.map(clone),
+    })
   const listeners = new Set<(change: StoreChange) => void>()
   let queue: Promise<unknown> = Promise.resolve()
 
@@ -50,11 +68,12 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): Store {
   }
 
   async function run<R>(
-    fn: (tx: Transaction) => Promise<R>,
+    fn: (tx: DeviceTransaction) => Promise<R>,
     { dryRun = false, notify = true }: TransactionOptions & { notify?: boolean },
   ): Promise<TransactionResult<R>> {
     const overlay: Overlay = new Map()
     const appended: KeikoEvent[] = []
+    const enqueued: JsonValue[] = []
     const changed = new Set<TableName>()
     const pending = (name: TableName) => {
       let rows = overlay.get(name)
@@ -89,10 +108,13 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): Store {
       },
     }
 
-    const tx: Transaction = {
+    const tx: DeviceTransaction = {
       get: writable.get,
       all: writable.all,
       appended,
+      enqueue(entry) {
+        enqueued.push(clone(entry))
+      },
       async append(event) {
         const valid = validateEvent(event)
         for (const projection of projections) {
@@ -112,6 +134,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): Store {
         }
       }
       log.push(...appended)
+      outbox.push(...enqueued)
       if (notify && appended.length > 0) {
         const change: StoreChange = { events: [...appended], tables: changed }
         for (const listener of listeners) listener(change)
@@ -127,26 +150,40 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): Store {
       queue = next.catch(() => undefined)
       return next
     },
-    reset(events) {
-      const next = queue.then(async () => {
-        const savedTables = { ...tables }
-        const savedLog = [...log]
+    rebuild(build, rebuildOptions = {}) {
+      return serial(async () => {
+        const contents = await build({
+          events: log.map(clone),
+          outbox: outbox.map(clone),
+          meta: Object.fromEntries([...meta].map(([key, value]) => [key, clone(value)])),
+        })
+        const saved = {
+          tables: { ...tables },
+          log: [...log],
+          outbox: [...outbox],
+          meta: new Map(meta),
+        }
         for (const name of Object.keys(tables) as TableName[]) delete tables[name]
         log.length = 0
         try {
           await run(
             async (tx) => {
-              for (const event of events) await tx.append(event)
+              for (const event of contents.events) await tx.append(event)
             },
             { notify: false },
           )
         } catch (error) {
           for (const name of Object.keys(tables) as TableName[]) delete tables[name]
-          Object.assign(tables, savedTables)
+          Object.assign(tables, saved.tables)
           log.length = 0
-          log.push(...savedLog)
+          log.push(...saved.log)
           throw error
         }
+        outbox.length = 0
+        outbox.push(...contents.outbox.map(clone))
+        meta.clear()
+        for (const [key, value] of Object.entries(contents.meta)) meta.set(key, clone(value))
+        if (rebuildOptions.backup) saveBackup(rebuildOptions.backup, saved)
         const change: StoreChange = {
           events: [],
           tables: new Set(Object.keys(tables) as TableName[]),
@@ -154,8 +191,43 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): Store {
         }
         for (const listener of listeners) listener(change)
       })
-      queue = next.catch(() => undefined)
-      return next
+    },
+    async outbox() {
+      return outbox.map(clone)
+    },
+    contents() {
+      return serial(() => ({
+        events: log.map(clone),
+        outbox: outbox.map(clone),
+        meta: Object.fromEntries([...meta].map(([key, value]) => [key, clone(value)])),
+      }))
+    },
+    async meta(key) {
+      const value = meta.get(key)
+      return value === undefined ? undefined : clone(value)
+    },
+    setMeta(key, value) {
+      return serial(() => {
+        if (value === undefined) meta.delete(key)
+        else meta.set(key, clone(value))
+      })
+    },
+    backup(info) {
+      return serial(() => {
+        saveBackup(info)
+      })
+    },
+    async backups() {
+      return [...backups.values()].map((b) => ({ ...b.info }))
+    },
+    async readBackup(id) {
+      const b = backups.get(id)
+      return b ? { events: b.events.map(clone), outbox: b.outbox.map(clone) } : undefined
+    },
+    deleteBackup(id) {
+      return serial(() => {
+        backups.delete(id)
+      })
     },
     async events() {
       return log.map((event) => clone(event))

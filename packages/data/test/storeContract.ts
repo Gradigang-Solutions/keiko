@@ -1,4 +1,4 @@
-import type { KeikoEvent, Store } from '@keiko/core'
+import type { DeviceStore, KeikoEvent, Store } from '@keiko/core'
 import { describe, expect, test } from 'vitest'
 
 let n = 0
@@ -22,7 +22,7 @@ function settingChanged(key: string, value: string): KeikoEvent {
   }
 }
 
-/** Behaviour every `Store` implementation must share. Run it against each backend. */
+/** Behaviour every `Store` must share (devices and the server). Run it against each backend. */
 export function storeContract(name: string, createStore: () => Store) {
   describe(`${name} store contract`, () => {
     test('a committed transaction appends its events, updates projections and notifies', async () => {
@@ -68,23 +68,6 @@ export function storeContract(name: string, createStore: () => Store) {
       expect(await store.events()).toEqual(before.events)
     })
 
-    test('reset rebuilds every table from a list of events, all or nothing', async () => {
-      const store = createStore()
-      await store.transaction(async (tx) => tx.append(settingChanged('appearance.theme', 'dark')))
-      const resets: boolean[] = []
-      store.subscribe((change) => resets.push(change.reset === true))
-
-      await store.reset([settingChanged('general.weekStart', 'sunday')])
-      expect(await store.all('settings')).toEqual([{ id: 'general.weekStart', value: 'sunday' }])
-      expect(await store.events()).toHaveLength(1)
-
-      await expect(store.reset([settingChanged('', 'broken')])).rejects.toThrow(
-        'Invalid SettingChanged data',
-      )
-      expect(await store.all('settings')).toEqual([{ id: 'general.weekStart', value: 'sunday' }])
-      expect(resets).toEqual([true])
-    })
-
     test('an invalid event is rejected and nothing is written', async () => {
       const store = createStore()
       const invalid = { ...settingChanged('', 'dark') }
@@ -94,6 +77,85 @@ export function storeContract(name: string, createStore: () => Store) {
       )
       expect(await store.all('settings')).toEqual([])
       expect(await store.events()).toEqual([])
+    })
+  })
+}
+
+/** What a device's store adds (outbox, meta, rebuild, backups). Run it against device backends. */
+export function deviceStoreContract(name: string, createStore: () => DeviceStore) {
+  describe(`${name} device store contract`, () => {
+    test('rebuild replaces events, tables, outbox and meta from the current contents, all or nothing', async () => {
+      const store = createStore()
+      await store.transaction(async (tx) => {
+        await tx.append(settingChanged('appearance.theme', 'dark'))
+        tx.enqueue({ run: 1 })
+      })
+      await store.setMeta('sync', { base: 1 })
+      const resets: boolean[] = []
+      store.subscribe((change) => resets.push(change.reset === true))
+
+      await store.rebuild((current) => ({
+        events: [settingChanged('general.weekStart', 'sunday')],
+        outbox: [...current.outbox, { run: 2 }],
+        meta: { ...current.meta, other: true },
+      }))
+      expect(await store.all('settings')).toEqual([{ id: 'general.weekStart', value: 'sunday' }])
+      expect(await store.events()).toHaveLength(1)
+      expect(await store.outbox()).toEqual([{ run: 1 }, { run: 2 }])
+      expect(await store.meta('sync')).toEqual({ base: 1 })
+
+      await expect(
+        store.rebuild(() => ({ events: [settingChanged('', 'broken')], outbox: [], meta: {} })),
+      ).rejects.toThrow('Invalid SettingChanged data')
+      expect(await store.all('settings')).toEqual([{ id: 'general.weekStart', value: 'sunday' }])
+      expect(await store.outbox()).toEqual([{ run: 1 }, { run: 2 }])
+      expect(await store.meta('other')).toBe(true)
+      expect(resets).toEqual([true])
+    })
+
+    test('the outbox commits and rolls back with its transaction', async () => {
+      const store = createStore()
+      await store.transaction(async (tx) => {
+        await tx.append(settingChanged('appearance.theme', 'dark'))
+        tx.enqueue({ run: 'kept' })
+      })
+      await expect(
+        store.transaction(async (tx) => {
+          tx.enqueue({ run: 'failed' })
+          throw new Error('boom')
+        }),
+      ).rejects.toThrow('boom')
+      await store.transaction(async (tx) => tx.enqueue({ run: 'dry' }), { dryRun: true })
+
+      expect(await store.outbox()).toEqual([{ run: 'kept' }])
+      await store.setMeta('gone', 1)
+      await store.setMeta('gone', undefined)
+      expect(await store.meta('gone')).toBeUndefined()
+    })
+
+    test('backups keep a copy of events and outbox, taken atomically with a rebuild', async () => {
+      const store = createStore()
+      await store.transaction(async (tx) => {
+        await tx.append(settingChanged('appearance.theme', 'dark'))
+        tx.enqueue({ run: 'mine' })
+      })
+
+      await store.rebuild(() => ({ events: [], outbox: [], meta: {} }), {
+        backup: { id: 'before-discard', at: 100 },
+      })
+      await store.backup({ id: 'empty', at: 200 })
+
+      expect(await store.backups()).toEqual([
+        { id: 'before-discard', at: 100 },
+        { id: 'empty', at: 200 },
+      ])
+      expect(await store.readBackup('before-discard')).toMatchObject({
+        events: [{ type: 'SettingChanged' }],
+        outbox: [{ run: 'mine' }],
+      })
+      await store.deleteBackup('before-discard')
+      expect((await store.backups()).map((b) => b.id)).toEqual(['empty'])
+      expect(await store.contents()).toEqual({ events: [], outbox: [], meta: {} })
     })
   })
 }

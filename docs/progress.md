@@ -6,7 +6,7 @@ Full plan for the current milestone: steps below; details live in the task that 
 
 ## Status
 
-### Milestone 1 — Shared core (core + bus + sync + Dexie, before the web app)
+### Milestone 1 — Shared core (core + bus + sync + persistence contracts, before the web app)
 
 | Step | What | State |
 |---|---|---|
@@ -19,7 +19,7 @@ Full plan for the current milestone: steps below; details live in the task that 
 | 6 | Material, highlights, AI proposals (accept / reject / apply) | done: topic material (notes, links, documents, images), highlights with "card made" links and reading position; AI/MCP calls through `bus.call`, where P commands become proposals the user includes, edits, applies (one undo step) or discards with `proposal.*`. |
 | 7 | Sync: outbox, fake server, rebase engine, conflicts, epochs, `sync.*` commands | done: pending commands recorded from bus runs; in-memory server (fast-forward pushes, epochs); rebase in a scratch store with replay through the bus; every §4 conflict rule, dependency chains, discard, force push and epoch review; incoming-changes summary; a three-device property test shows every device ends with the server's exact state. |
 | 8 | Per-deck scheduling configuration: learning / relearning steps, maximum interval and FSRS parameters as deck overrides (deck → parent → global) | done: each deck's scheduler is built from its resolved settings; `deck.get` returns the effective values; the deck screen inventory has an Advanced scheduling group. |
-| 9 | Dexie store behind the same `Store` interface, shared contract suite | planned |
+| 9 | Persistence contracts: sync state behind the storage interface, one contract suite for every backend | done: `Store` (every backend) and `DeviceStore` (devices: outbox written in the run's own transaction, versioned sync metadata, atomic rebuild, backups); `createDevice()` boots or restarts a device from its stores; `storeContract` and `deviceStoreContract` define a correct backend. |
 
 Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / export / backup, account / device, MCP, mobile, markdown, tokens.
 
@@ -30,7 +30,7 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-10 | Milestone 1 covers core, bus, sync and the Dexie store before any web UI. | The web app should only be thin adapters over a finished, tested engine. |
 | 2026-10-10 | Scheduling wraps `ts-fsrs` behind a `Scheduler` interface in `core`; SM-2 is our own implementation. A card's state is always recomputed from its `ReviewRecorded` events. | Proven FSRS without maintaining it ourselves; SM-2 is exposed in settings; recomputing means scheduler upgrades need no migration. |
 | 2026-10-10 | Toolchain: TypeScript strict with project references, Vitest + fast-check, oxlint + prettier, tsdown for package builds, Node 24 / pnpm. | Fast, framework-free, works for browser, Node and React Native targets. |
-| 2026-10-10 | The `Store` interface lives in `core`; the sync engine lives in `data` and gets command replay injected. | `commands` never depends on a storage implementation, and there's no `data → commands` cycle. |
+| 2026-10-10 | The `Store` interface lives in `core`; the sync engine lives in `data` and gets command replay injected. **Superseded** (step 9 review): `@keiko/commands` now depends on `@keiko/data` for `createDevice`; `data` stays storage-neutral, and backends get their own packages. | `commands` never depends on a storage implementation, and there's no `data → commands` cycle. |
 | 2026-10-10 | Events carry field-level data; tag changes are add / remove sets. | Sync conflicts are detected per field, and tag edits never conflict (sync.md §4). |
 | 2026-10-10 | Web UI components are built on shadcn/ui, themed with our design tokens; the `shadcn` MCP server is configured in `.mcp.json`. | Accessible, owned component source we can restyle to the design system, and the MCP lets Claude find and add components directly. |
 | 2026-10-10 | `nav.*` / `ui.*` commands and AI generator commands are deferred. | They need the web app and `packages/ai`; nothing in the core depends on them. |
@@ -90,8 +90,18 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-10 | Ids are asked for by key (`ctx.ids.next('note')`, `card:1`, `topic:<path>`); nested runs are scoped by an explicit key (topic path, proposal item); a nested run without one can't create anything, and a key used twice becomes a conflict instead of breaking sync. Runs record key → id; replays and redo look ids up by key. Proposal previews take ids under their own keys. `sync.md` §3 updated (approved). | Positional ids shifted onto the wrong entity when a replay branched (a shared new topic, a parent topic created elsewhere). |
 | 2026-10-10 | Every synced command is P, H or D, checked by the registry at load (settings are the one exception). `card.bury`, `card.flag`, `topic.pin` / `unpin`, `deck.settings.reset` and `doc.highlight.*` became P; `proposal.item.*` and `proposal.discard` became H. | The AI's changes to data are always proposals; only a person reviews a proposal. |
 | 2026-10-10 | `deck.settings.update` accepts `null` to clear one override; a subdeck takes its parent's colour unless given one; `topic.create` on an existing path fills an empty title or summary; a `reviewId` already used for another card is refused. `data.md` now says scheduling has no table (approved). | Each matches the docs or a stated rule. |
-| 2026-10-10 | Pending commands record their ids as key → id (no longer a list). | Nothing is stored yet; once step 9 persists the outbox in Dexie, this format is fixed and later changes need a migration. |
+| 2026-10-10 | Pending commands record their ids as key → id (no longer a list). | Nothing is stored yet; once a device backend persists the outbox (web milestone), this format is fixed and later changes need a migration. |
 | 2026-10-10 | Deck overrides for learning steps, relearning steps (default: the deck's last learning step), maximum interval and FSRS weights (21, or 17 / 19 migrated), resolved deck → parent → global. No new global setting for relearning steps. Fields added to the deck snapshot default to `null` so earlier events still read as "inherit"; the update patch has no defaults, so absent fields stay untouched. | Required for milestone 1; zod fills defaults even under `.partial()`, which would have cleared overrides. |
+| 2026-10-10 | Milestone 1 ends with platform-neutral persistence contracts, not the Dexie store. Dexie moves to the web milestone, SQLite to the mobile milestone, Postgres to the server: each implements the interfaces and passes the shared contract suite. Supersedes "Milestone 1 covers … the Dexie store". | Backends are platform adapters, not shared core; the missing piece for every platform is persisting sync state. |
+| 2026-10-10 | Sync state lives in the device's store: `DeviceStore` (extends `Store`) adds an outbox written with `enqueue` in the run's own transaction, small `meta` (base, epoch, last sync), backups, and `rebuild(fn)`, which atomically replaces events, outbox and meta from the current contents (optionally saving them as a backup in the same step). The server log is the stored events with a `seq`. | A pending command must commit with its events, or a crash could drop it; rebuilding from current contents means nothing commits between read and write. |
+| 2026-10-10 | The bus writes each synced run's outbox entry (normal runs, undos, proposals) inside the run's transaction; the sync engine reads everything from the store and `status()` is async. | The engine is stateless apart from an open conflict screen, so a restart loses nothing pending. |
+| 2026-10-10 | Every backend runs `storeContract` (projection store); device backends (Dexie, SQLite) also run `deviceStoreContract` and the command-level restart test. Postgres, on the server, runs only the first. | The server has no outbox, pending commands or sync state to restart from. |
+| 2026-10-10 | `Store` is the projection store every backend provides; `DeviceStore` adds the device-only parts. Backups have their own storage (`backup`, `backups`, `readBackup`, `deleteBackup`), outside `meta` and outside what `rebuild` copies; the engine drops backups older than 30 days when it takes one. | The server shouldn't implement device sync state; whole-log backups don't belong in small metadata or in every sync's copy. |
+| 2026-10-10 | Outbox entries and sync metadata carry `v` (`OUTBOX_FORMAT`, now 1) and are validated when read; anything else stops sync with "Update Keiko". | Once a backend stores them, the format is fixed; a version makes later migrations possible and an older app fails safely. |
+| 2026-10-10 | `@keiko/commands/device` exports `createDevice()` (bus + sync lock + sync engine on a device's stores) and `lastStoredHlc()`; the apps boot and restart with them, and `createTestApp` uses them too. That entry depends on `@keiko/data`; the main `@keiko/commands` entry still doesn't. The clock resumes after the last stored timestamp: a run that wrote nothing left no timestamp anywhere to order against. | One startup path for every platform and the tests. |
+| 2026-10-10 | Discard takes its backup inside its own rebuild; force push keeps commands that committed while the server was busy. | Neither can lose or misreport a pending change. |
+| 2026-10-10 | `packages/data` is storage-neutral (interfaces' in-memory implementation, sync engine, fake server); Dexie and SQLite backends get their own packages (`store-dexie`, `store-sqlite`). `@keiko/commands` depends on `data` for `createDevice`. | Users of `commands` (MCP, server, React Native) must not install a browser or native database they don't use. |
+| 2026-10-10 | `DeviceStore.contents()` reads events, outbox and meta together; force push uses it. The outbox schema is strict and checked at compile time against `PendingCommand`; actors come from one `actors` list in core. Unreadable sync data shows as `state: 'blocked'` with a reason in `sync.status.get` instead of failing. | A sent change can't stay pending (and be pushed twice); a new outbox field or actor can't silently break reading; the settings screen can show "Update Keiko". |
 
 ## Open questions
 
@@ -99,10 +109,16 @@ None right now.
 
 ## Later (not scheduled)
 
+- **Sync, deferred from step 7:** snapshots (rebuilds replay the whole server log), the 30-day divergence rule, the "update Keiko" rule for a server event schema newer than the app, removed devices (`device.remove`), and restoring a backup (`backup.restore`).
+- **Web milestone (app shell):** automatic sync triggers (after a session, on start and resume, on reconnect, every 10 minutes); showing the blocked sync state ("Update Keiko to keep syncing") where idle sync status lives (open question in `14-sync.md`).
+
+- **Web milestone:** the Dexie (IndexedDB) store and sync-state storage, passing the shared contract suite.
+- **Mobile milestone:** the SQLite store and sync-state storage, passing the same suite.
+
 - **Web milestone:** on startup, if `review.current.get` shows a session still open from today (the app closed mid-review), offer Resume / End. Until it's ended, it holds back sync for the rest of that study day.
 
 - **FSRS parameter optimization** from a deck's own reviews (a long-running command with progress). Step 8 makes the parameters configurable per deck; optimizing them needs an optimizer library and a UI for the results.
 
 ## Next
 
-Step 9 — Dexie store.
+Milestone 1 is complete. Next: plan milestone 2 (web app: Dexie store, app shell, screens).

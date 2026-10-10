@@ -14,7 +14,9 @@ apps/
 packages/
   core/           domain model, events, projections, FSRS scheduling — no framework code
   commands/       command + query registry and the bus — no framework code
-  data/           storage + sync behind an interface (Dexie on web, SQLite on mobile, Postgres on server)
+  data/           storage-neutral: the in-memory store, the sync engine and a fake sync server
+  store-dexie/    later (web milestone): Dexie backend for Store / DeviceStore
+  store-sqlite/   later (mobile milestone): SQLite backend for Store / DeviceStore
   ai/             providers, prompts, tool definitions generated from the registry
   markdown/       Markdown + KaTeX + HTML rendering and sanitising
   tokens/         design tokens for CSS and React Native

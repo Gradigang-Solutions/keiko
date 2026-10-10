@@ -8,7 +8,9 @@ import {
   type IdGenerator,
   type JsonValue,
   type KeikoEvent,
+  type DeviceStore,
   type Store,
+  OUTBOX_FORMAT,
   type Transaction,
 } from '@keiko/core'
 import { isExternal, isHiddenFrom } from './actors.ts'
@@ -83,8 +85,8 @@ export interface RunRecord {
 }
 
 export interface BusOptions {
-  /** Synced data. */
-  store: Store
+  /** Synced data, with the sync outbox. */
+  store: DeviceStore
   /** Device-local data (L commands). Never synced. */
   localStore: Store
   deviceId: string
@@ -241,6 +243,36 @@ function parse(def: AnyCommand | AnyQuery, params: unknown): unknown {
   return parsed.data
 }
 
+/**
+ * The outbox entry for a synced run, written in the run's own transaction so pending commands
+ * and the data they changed can never disagree. Holds what a replay needs.
+ */
+function enqueuePending(
+  tx: Transaction,
+  queue: Queue,
+  run: Run,
+  what: { commandId: string; params: unknown; undoOf?: string; proposal?: CallOptions },
+) {
+  if (tx.appended.length === 0) return
+  const entry: ReplayRecord & { v: typeof OUTBOX_FORMAT } = {
+    v: OUTBOX_FORMAT,
+    runId: run.runId,
+    commandId: what.commandId,
+    actor: run.actor,
+    params: what.params,
+    hlc: run.hlc,
+    timeZone: run.timeZone,
+    ids: { ...run.ids.issued },
+    events: [...tx.appended],
+    ...(what.undoOf ? { undoOf: what.undoOf } : {}),
+    ...(what.proposal ? { proposal: what.proposal } : {}),
+  }
+  queue?.(JSON.parse(JSON.stringify(entry)) as JsonValue)
+}
+
+/** Adds to the synced store's outbox; null for the device-local store, which never syncs. */
+type Queue = ((entry: JsonValue) => void) | null
+
 export function createBus(options: BusOptions): Bus {
   const commandList = options.commands ?? registeredCommands
   const queryList = options.queries ?? registeredQueries
@@ -259,8 +291,15 @@ export function createBus(options: BusOptions): Bus {
 
   const committedSettings = createSettingsReader(options.store, options.localStore)
 
-  function storeFor(target: 'synced' | 'local'): Store {
-    return target === 'synced' ? options.store : options.localStore
+  /** A transaction on the store a target writes to; synced ones can queue an outbox entry. */
+  function transact<R>(
+    target: 'synced' | 'local',
+    fn: (tx: Transaction, queue: Queue) => Promise<R>,
+    txOptions?: { dryRun?: boolean },
+  ) {
+    return target === 'synced'
+      ? options.store.transaction((tx) => fn(tx, (entry) => tx.enqueue(entry)), txOptions)
+      : options.localStore.transaction((tx) => fn(tx, null), txOptions)
   }
 
   function lookup(id: string): AnyCommand {
@@ -289,13 +328,18 @@ export function createBus(options: BusOptions): Bus {
       assertUnlocked('app.undo', entry.target)
       const startedAt = now()
       const run = newRun('user', entry.target, {})
-      const { events } = await storeFor(entry.target).transaction(async (tx) => {
+      const { events } = await transact(entry.target, async (tx, queue) => {
         run.tx = tx
         for (const step of entry.steps.toReversed()) {
           if (!step.def.undo) continue
           const ctx = contextFor(run, 'app.undo', [])
           await step.def.undo(step.params, step.result, ctx, { events: step.events })
         }
+        enqueuePending(tx, queue, run, {
+          commandId: 'app.undo',
+          params: undefined,
+          undoOf: entry.runId,
+        })
       })
       undoStack.pop()
       redoStack.push(entry)
@@ -540,7 +584,7 @@ export function createBus(options: BusOptions): Bus {
     current.steps = []
     const { result, events } = await options.store.transaction(async (tx) => {
       current.tx = tx
-      return writeProposal(
+      const written = await writeProposal(
         commandStore(current, def.id, []),
         current.ids,
         parseHlc(current.hlc).ms,
@@ -556,6 +600,12 @@ export function createBus(options: BusOptions): Bus {
           })),
         },
       )
+      enqueuePending(tx, (entry) => tx.enqueue(entry), current, {
+        commandId: def.id,
+        params,
+        proposal: call,
+      })
+      return written
     })
     if (!replayed)
       emitRecord({ ...recordOf(current, def.id, params, startedAt, events), proposal: call })
@@ -686,10 +736,13 @@ export function createBus(options: BusOptions): Bus {
       if (target === 'none') {
         outcome = { result: await invoke(current, def, parsed), events: [] }
       } else {
-        outcome = await storeFor(target).transaction(
-          async (tx) => {
+        outcome = await transact(
+          target,
+          async (tx, queue) => {
             current.tx = tx
-            return invoke(current, def, parsed)
+            const result = await invoke(current, def, parsed)
+            enqueuePending(tx, queue, current, { commandId: id, params: parsed })
+            return result
           },
           { dryRun: mode.preview },
         )

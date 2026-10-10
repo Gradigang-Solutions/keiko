@@ -111,14 +111,16 @@ export interface SyncService {
   resolveAll(keep: 'mine' | 'theirs'): Promise<void>
   discardLocal(): Promise<{ discarded: number; backupId: string }>
   overwriteRemote(): Promise<{ epochId: string; backupId: string }>
-  status(): {
+  status(): Promise<{
+    /** `blocked`: stored sync data this app can't read; `reason` says what to do. */
     state: string
+    reason?: string
     epoch: string | null
     base: number
     head: number | null
     pending: number
     lastSyncedAt: number | null
-  }
+  }>
   incoming(syncId?: string): unknown
   conflicts(): unknown[]
 }

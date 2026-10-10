@@ -1,4 +1,5 @@
 import type { KeikoEvent } from './events/catalog.ts'
+import type { JsonValue } from './json.ts'
 import type { ReadTables, TableName } from './projections/tables.ts'
 
 /**
@@ -10,6 +11,21 @@ export interface Transaction extends ReadTables {
   append(event: KeikoEvent): Promise<void>
   /** Events appended so far in this transaction. */
   readonly appended: readonly KeikoEvent[]
+}
+
+/**
+ * Version of the outbox entries and sync metadata a device stores. Readers refuse other
+ * versions (an older app can't read a newer format); bump it with a migration.
+ */
+export const OUTBOX_FORMAT = 1
+
+/** A device's transaction: it can also queue a pending command for sync. */
+export interface DeviceTransaction extends Transaction {
+  /**
+   * Adds an entry to the outbox, committed (or rolled back) with this transaction's events: the
+   * sync engine's pending commands can never disagree with the data they changed.
+   */
+  enqueue(entry: JsonValue): void
 }
 
 export interface TransactionOptions {
@@ -25,14 +41,14 @@ export interface TransactionResult<R> {
 export interface StoreChange {
   events: readonly KeikoEvent[]
   tables: ReadonlySet<TableName>
-  /** True when the store was rebuilt by `reset` (every table may have changed). */
+  /** True when the store was rebuilt (every table may have changed). */
   reset?: boolean
 }
 
 /**
- * Storage behind an interface: in-memory for tests, Dexie on web, SQLite on mobile, Postgres on
- * the server. Transactions run one at a time; don't start one from inside another (nested
- * commands share their parent's transaction instead).
+ * The projection store every backend provides (in-memory for tests, Dexie on web, SQLite on
+ * mobile, Postgres on the server): the event log and the tables built from it. Transactions run
+ * one at a time; don't start one from inside another (nested commands share their parent's).
  */
 export interface Store extends ReadTables {
   /** Commits if `fn` resolves, rolls back if it throws (or always, with `dryRun`). */
@@ -40,14 +56,57 @@ export interface Store extends ReadTables {
     fn: (tx: Transaction) => Promise<R>,
     options?: TransactionOptions,
   ): Promise<TransactionResult<R>>
-  /** The local event log, in append order. */
+  /** The event log, in append order. */
   events(): Promise<readonly KeikoEvent[]>
-  /**
-   * Atomically replaces everything with the state built from `events` (projections rerun from
-   * scratch). Used by sync: after a rebase, local state is the server's events plus the
-   * replayed pending ones. Waits for running transactions; notifies subscribers.
-   */
-  reset(events: readonly KeikoEvent[]): Promise<void>
   /** Called after every commit that appended events. Returns an unsubscribe function. */
   subscribe(listener: (change: StoreChange) => void): () => void
+}
+
+/** What a device store persists besides its projection tables (which follow from `events`). */
+export interface DeviceContents {
+  /** The event log, in order. */
+  events: readonly KeikoEvent[]
+  /** Pending entries (the sync outbox), in order. */
+  outbox: readonly JsonValue[]
+  /** Small named values (sync state). */
+  meta: Readonly<Record<string, JsonValue>>
+}
+
+export interface BackupInfo {
+  id: string
+  /** When it was taken, ms. */
+  at: number
+}
+
+/**
+ * The store of a device that syncs (web, mobile): adds the sync outbox, small metadata, atomic
+ * rebuilds and backups. The server's store doesn't need these.
+ */
+export interface DeviceStore extends Store {
+  transaction<R>(
+    fn: (tx: DeviceTransaction) => Promise<R>,
+    options?: TransactionOptions,
+  ): Promise<TransactionResult<R>>
+  /** The outbox, in order. */
+  outbox(): Promise<readonly JsonValue[]>
+  /** Events, outbox and meta read together, consistent with each other (between transactions). */
+  contents(): Promise<DeviceContents>
+  meta(key: string): Promise<JsonValue | undefined>
+  /** Sets (or, with `undefined`, removes) a named value. */
+  setMeta(key: string, value: JsonValue | undefined): Promise<void>
+  /**
+   * Atomically replaces events, outbox and meta with what `build` returns from the current
+   * contents, and reruns the projections from scratch. With `backup`, the current contents are
+   * saved as that backup in the same step. Runs between transactions, so nothing commits
+   * between the read and the write; on failure nothing changes. Notifies subscribers.
+   */
+  rebuild(
+    build: (current: DeviceContents) => DeviceContents | Promise<DeviceContents>,
+    options?: { backup?: BackupInfo },
+  ): Promise<void>
+  /** Saves the current events and outbox as a backup, atomically. */
+  backup(info: BackupInfo): Promise<void>
+  backups(): Promise<BackupInfo[]>
+  readBackup(id: string): Promise<Pick<DeviceContents, 'events' | 'outbox'> | undefined>
+  deleteBackup(id: string): Promise<void>
 }

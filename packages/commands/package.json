@@ -12,20 +12,25 @@
       "@keiko/source": "./src/testing/index.ts",
       "types": "./dist/testing/index.d.mts",
       "default": "./dist/testing/index.mjs"
+    },
+    "./device": {
+      "@keiko/source": "./src/device.ts",
+      "types": "./dist/device.d.mts",
+      "default": "./dist/device.mjs"
     }
   },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsdown src/index.ts src/testing/index.ts --dts --format esm"
+    "build": "tsdown src/index.ts src/device.ts src/testing/index.ts --dts --format esm"
   },
   "dependencies": {
     "@keiko/core": "workspace:*",
-    "zod": "^4.6.5"
+    "zod": "^4.6.5",
+    "@keiko/data": "workspace:*"
   },
   "devDependencies": {
-    "@keiko/data": "workspace:*",
     "fast-check": "^4.10.2"
   }
 }

@@ -85,6 +85,6 @@ Full screen: nav bar "3 conflicts" + More; summary sentence; Keep all theirs / K
 
 ## 8. Open questions
 
-1. Where sync status lives when idle (the sidebar account line already says "Synced · just now").
+1. Where sync status lives when idle (the sidebar account line already says "Synced · just now"). It must also show the **blocked** state (`sync.status.get` returns `state: 'blocked'` with a reason) as "Update Keiko to keep syncing" when this device's stored sync data comes from a newer app version.
 2. Retention of the previous epoch after a force push (proposed: 30 days).
 3. Should incoming AI/MCP changes always be highlighted differently in Y2b?

@@ -84,7 +84,9 @@ async function sync(app: TestApp, policy: () => 'mine' | 'theirs') {
     if (!conflict) break
     await app.bus.execute('sync.conflict.resolve', { conflictId: conflict.id, keep: policy() })
     result =
-      app.sync.status().state === 'conflicts' ? { status: 'conflicts' } : { status: 'synced' }
+      (await app.sync.status()).state === 'conflicts'
+        ? { status: 'conflicts' }
+        : { status: 'synced' }
   }
 }
 
@@ -136,7 +138,7 @@ describe('sync convergence', () => {
 
           const expected = await contents(shared.projection('user-test'))
           for (const device of devices) {
-            expect(device.sync.status()).toMatchObject({
+            expect(await device.sync.status()).toMatchObject({
               state: 'idle',
               pending: 0,
               base: shared.head('user-test'),

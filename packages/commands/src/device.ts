@@ -1,0 +1,90 @@
+import { createHlcClock, type DeviceStore, type IdGenerator, type Store } from '@keiko/core'
+import { createSyncEngine, type SyncEngine, type SyncServer } from '@keiko/data'
+import { createBus, type Bus, type ConfirmationRequest } from './bus.ts'
+import type { Services } from './define.ts'
+import { reviewInProgress } from './review/load.ts'
+import { createSettingsReader } from './settings/read.ts'
+import { createSyncLock } from './syncLock.ts'
+
+export interface DeviceOptions {
+  /** Synced data and the sync outbox (Dexie on web, SQLite on mobile, memory in tests). */
+  store: DeviceStore
+  /** Device-only data (sessions, local settings). */
+  localStore: Store
+  server: SyncServer
+  deviceId: string
+  /** Backs `ctx.ids` (UUIDv7 on real devices). */
+  ids: IdGenerator
+  /** Event and run ids. */
+  eventIds: IdGenerator
+  /** Sync's own ids (summaries, backups). */
+  syncIds: IdGenerator
+  now: () => number
+  timeZone: () => string
+  /** The last HLC timestamp stored on this device (see `lastStoredHlc`), so the clock carries on. */
+  lastHlc?: string
+  services?: Services
+  confirm?: (request: ConfirmationRequest) => Promise<boolean>
+}
+
+export interface Device {
+  bus: Bus
+  sync: SyncEngine
+  syncLock: ReturnType<typeof createSyncLock>
+}
+
+/** The last HLC timestamp in a device's stores: where its clock carries on after a restart. */
+export async function lastStoredHlc(store: Store, localStore: Store): Promise<string | undefined> {
+  const events = [...(await store.events()), ...(await localStore.events())]
+  return events
+    .map((event) => event.meta.hlc)
+    .toSorted()
+    .at(-1)
+}
+
+/**
+ * Brings a device up on its stores: the bus, the sync lock and the sync engine, wired together.
+ * Nothing is kept in memory that the stores don't hold, so this is also how a device restarts.
+ */
+export function createDevice(options: DeviceOptions): Device {
+  const { store, localStore, deviceId, now, timeZone } = options
+  const syncLock = createSyncLock()
+  const clock = createHlcClock({
+    node: deviceId,
+    now,
+    ...(options.lastHlc ? { last: options.lastHlc } : {}),
+  })
+  const services: Services = { ...options.services }
+  let sync: SyncEngine | undefined
+  const busOptions = {
+    store,
+    localStore,
+    deviceId,
+    clock,
+    ids: options.ids,
+    eventIds: options.eventIds,
+    epoch: () => sync?.epoch() ?? 'unsynced',
+    now,
+    timeZone,
+    syncLock,
+    services,
+    ...(options.confirm ? { confirm: options.confirm } : {}),
+  }
+  const bus = createBus(busOptions)
+  sync = createSyncEngine({
+    store,
+    server: options.server,
+    replayerFor: (scratch) => createBus({ ...busOptions, store: scratch }),
+    lock: syncLock,
+    clock,
+    autoRebase: async () =>
+      (await bus.query('settings.get', { section: 'sync' }))['sync.autoRebase'] === true,
+    isReviewing: () =>
+      reviewInProgress(localStore, createSettingsReader(store, localStore), now(), timeZone()),
+    onRebased: () => bus.clearHistory(),
+    now,
+    ids: options.syncIds,
+  })
+  services.sync = sync
+  return { bus, sync, syncLock }
+}

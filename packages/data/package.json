@@ -16,6 +16,7 @@
     "build": "tsdown src/index.ts --dts --format esm"
   },
   "dependencies": {
-    "@keiko/core": "workspace:*"
+    "@keiko/core": "workspace:*",
+    "zod": "^4.6.5"
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { createMemorySyncServer } from '@keiko/data'
-import { createTestApp, type TestApp } from '../src/testing/index.ts'
+import { createTestApp, restart, type TestApp } from '../src/testing/index.ts'
 import { seed } from './fixture.ts'
 import { DAY, endSession, grade, HOUR } from './study.ts'
 
@@ -380,6 +380,43 @@ describe('sync', () => {
     expect(await conflicts(phone)).toMatchObject([{ commandId: 'topic.pin', kind: 'invalid' }])
     await phone.bus.execute('sync.conflict.resolveAll', { keep: 'theirs' })
     expect((await phone.bus.query('topic.list', {})).filter((t) => t.pinned)).toEqual([])
+  })
+
+  test('a device that restarts keeps its pending changes and syncs them', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    await phone.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flagged: true })
+    const { cardIds } = await phone.bus.execute('card.create', {
+      deckId: ids.decks.chemistry,
+      type: 'basic',
+      front: 'Made offline',
+      back: 'A',
+      tags: [],
+    })
+
+    const restarted = await restart(phone)
+    expect(await restarted.bus.query('sync.status.get')).toMatchObject({ pending: 2 })
+    expect(await restarted.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    await mac.bus.execute('sync.run')
+
+    expect(await mac.bus.query('card.get', { cardId: cardIds[0]! })).toMatchObject({
+      front: 'Made offline',
+    })
+    expect(await mac.bus.query('card.count', { query: 'is:flagged' })).toBe(1)
+    expect(await restarted.bus.query('sync.status.get')).toMatchObject({ pending: 0 })
+  })
+
+  test('pending changes saved by a newer app version stop sync with "update Keiko"', async () => {
+    const { phone } = await twoDevices()
+    await phone.store.transaction(async (tx) => tx.enqueue({ v: 99, runId: 'from-the-future' }))
+
+    await expect(phone.bus.execute('sync.run')).rejects.toMatchObject({
+      code: 'failed',
+      message: expect.stringContaining('Update Keiko'),
+    })
+    expect(await phone.bus.query('sync.status.get')).toMatchObject({
+      state: 'blocked',
+      reason: expect.stringContaining('Update Keiko'),
+    })
   })
 
   test('a sync never starts during a review session', async () => {
