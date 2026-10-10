@@ -34,7 +34,8 @@ export const materialAdd = defineCommand({
       kind: z.enum(materialKinds),
       title: z.string().trim().min(1).optional(),
       blobId: entityId.optional(),
-      url: z.url().optional(),
+      // Web links only: a javascript: or data: URL would run or embed content when opened.
+      url: z.url({ protocol: /^https?$/ }).optional(),
       markdown: z.string().optional(),
       /** Chosen by the caller to make retries safe; generated otherwise. */
       materialId: newId.optional(),

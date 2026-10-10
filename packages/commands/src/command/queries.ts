@@ -24,7 +24,8 @@ export const commandList = defineQuery({
     actor: z.enum(['user', 'shortcut', 'palette', 'ai', 'mcp']).optional(),
   }),
   async run({ query, actor }, ctx): Promise<CommandListItem[]> {
-    const viewer = actor ?? ctx.actor
+    // `actor` lets the user see what an assistant would; an assistant only ever sees its own list.
+    const viewer = isExternal(ctx.actor) ? ctx.actor : (actor ?? ctx.actor)
     const needle = query?.trim().toLowerCase()
     const bindings = await effectiveShortcuts(ctx.store, ctx.commands)
     const items: CommandListItem[] = []

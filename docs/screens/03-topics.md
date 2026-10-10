@@ -82,7 +82,7 @@ Large title + "+"; search field; segmented filter; "Continue" (two recent topic 
 | Filter / sort topics | `ui.topics.filter.set`, `ui.topics.sort.set` |
 | Switch grid/list | `ui.topics.view.set` |
 | Draft material with AI | `ai.topic.material.draft` |
-| Expand/collapse tree node | `ui.topicTree.node.toggle` |
+| Expand/collapse tree node | `ui.topicTree.node.set` |
 
 ## 11. Open questions
 

@@ -98,7 +98,7 @@ Replaces the content area; tree pane stays.
 
 | Action | Candidate command |
 |---|---|
-| Toggle tree | `ui.sidePanel.toggle` |
+| Toggle tree | `ui.sidePanel.set` |
 | Edit summary | `topic.summary.update` |
 | Upload document / add link / add image | `topic.material.add` |
 | Remove / rename material | `topic.material.remove`, `topic.material.rename` |

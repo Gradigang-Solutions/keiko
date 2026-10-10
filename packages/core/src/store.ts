@@ -18,10 +18,14 @@ export interface Transaction extends ReadTables {
 }
 
 /**
- * Version of the outbox entries and sync metadata a device stores. Readers refuse other
- * versions (an older app can't read a newer format); bump it with a migration.
+ * Version of the outbox entries a device stores. Readers upgrade older entries and refuse newer
+ * ones (an older app can't read them); bump it with an upgrade in the sync engine.
+ * 2: entries record the run's wall-clock time (`at`).
  */
-export const OUTBOX_FORMAT = 1
+export const OUTBOX_FORMAT = 2
+
+/** Version of the sync metadata a device stores; same rules as `OUTBOX_FORMAT`. */
+export const SYNC_META_FORMAT = 1
 
 /** A device's transaction: it can also queue a pending command for sync. */
 export interface DeviceTransaction extends Transaction {

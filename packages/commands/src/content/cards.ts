@@ -160,6 +160,19 @@ export const cardUpdate = defineCommand({
   keys: 'Mod+S',
   keysScope: 'cardEditor',
   async execute({ cardId, ...fields }, ctx) {
+    const found = await ctx.store.get('cards', cardId)
+    if (found?.deleted) {
+      // A repeat of an update that removed this card (reverse to basic, a cloze number taken
+      // out): its note's remaining cards already have the fields, so there's nothing to do.
+      const live = (await ctx.store.where('cards', 'noteId', found.noteId)).filter(
+        (c) => !c.deleted,
+      )
+      const applied = (c: (typeof live)[number]) =>
+        (fields.front ?? c.front) === c.front &&
+        (fields.back ?? c.back) === c.back &&
+        (fields.type ?? c.type) === c.type
+      if (live.length > 0 && live.every(applied)) return
+    }
     const card = await requireCard(ctx.store, cardId)
     const next = {
       front: fields.front ?? card.front,

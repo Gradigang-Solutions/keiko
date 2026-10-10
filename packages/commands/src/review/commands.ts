@@ -15,7 +15,7 @@ import { entityId, newId, requireCard } from '../content/lookup.ts'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { undoByRevert } from '../undo.ts'
-import { cardsInScope, loadStudyView, reviewsInSession } from './load.ts'
+import { cardsInScope, loadStudyView, reviewsInSession, sessionCards } from './load.ts'
 
 function view(ctx: CommandContext): Promise<StudyView> {
   return loadStudyView(
@@ -66,7 +66,7 @@ export const reviewStart = defineCommand({
     const study = await view(ctx)
     const existing = requested ? await ctx.store.get('sessions', requested) : undefined
     if (existing) {
-      const progress = sessionProgress(study, existing, cardsInScope(study, existing.scope))
+      const progress = sessionProgress(study, existing, sessionCards(study, existing.scope))
       return { sessionId: existing.id, total: progress.total }
     }
     const cards = cardsInScope(study, scope)
@@ -154,7 +154,7 @@ export const reviewGrade = defineCommand({
     // The next card comes from this device's session, when it has one.
     const session = await ctx.local.get('sessions', id)
     const next = session
-      ? sessionProgress(after, session, cardsInScope(after, session.scope))
+      ? sessionProgress(after, session, sessionCards(after, session.scope))
       : null
     return {
       ...(next?.current ? { nextCardId: next.current } : {}),

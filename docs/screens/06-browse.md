@@ -93,7 +93,7 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 | Suspend / unsuspend | `card.suspend` |
 | Delete cards | `card.delete` |
 | Edit with AI | `ai.card.edit` |
-| Toggle / resize / maximise editor | `ui.browse.editor.toggle`, `ui.browse.editor.resize`, `ui.browse.editor.maximize` |
+| Toggle / resize / maximise editor | `ui.browse.editor.set`, `ui.browse.editor.resize`, `ui.browse.editor.maximize` |
 | Toggle field preview | `ui.editor.preview.set` |
 
 ## 11. Open questions

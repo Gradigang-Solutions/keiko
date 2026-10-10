@@ -10,6 +10,8 @@ export interface PendingCommand {
   actor: Actor
   params: unknown
   hlc: string
+  /** The device's wall-clock time of the run, which replays reuse. */
+  at: number
   timeZone: string
   /** Ids the run took, by key. */
   ids: Readonly<Record<string, string>>

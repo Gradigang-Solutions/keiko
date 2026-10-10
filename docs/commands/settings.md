@@ -1,6 +1,6 @@
 # settings · shortcut
 
-Every setting is one command, `settings.<section>.<key>.set`, which takes the new value. All have **U** (undo restores the previous value) and an `isEnabled` that's always true unless noted. Settings commands apply instantly, including from the palette and the AI (no proposal), except where marked **D**. The palette shows the current value from the store and lists `options` for enumerable values.
+Every setting is one command, `settings.<section>.<key>.set`, which takes the new value. All have **U** (undo restores the previous value) and an `isEnabled` that's always true unless noted. Settings commands apply instantly, including from the palette and the AI (no proposal), except where marked **D**, and except those marked **P**: they reschedule every card, so the AI proposes them for the user to accept. The palette shows the current value from the store and lists `options` for enumerable values.
 
 Account-wide settings sync (**S**). Device settings stay local (**L**).
 
@@ -10,7 +10,7 @@ Account-wide settings sync (**S**). Device settings stay local (**L**).
 |---|---|---|
 | `settings.general.language.set` | Interface language | S U |
 | `settings.general.weekStart.set` | Week starts on | S U |
-| `settings.general.dayStart.set` | Next day starts at | S U |
+| `settings.general.dayStart.set` | Next day starts at | S U P |
 | `settings.general.startScreen.set` | Open on | L U |
 | `settings.general.resumeSession.set` | Resume unfinished session | L U |
 | `settings.general.dailyReminder.set` | Daily review reminder | L U |
@@ -20,10 +20,10 @@ Account-wide settings sync (**S**). Device settings stay local (**L**).
 
 | Command | Title | Flags |
 |---|---|---|
-| `settings.review.scheduler.set` | Scheduler | S U |
-| `settings.review.retention.set` | Desired retention | S U |
-| `settings.review.learningSteps.set` | Learning steps | S U |
-| `settings.review.maxInterval.set` | Maximum interval | S U |
+| `settings.review.scheduler.set` | Scheduler | S U P |
+| `settings.review.retention.set` | Desired retention | S U P |
+| `settings.review.learningSteps.set` | Learning steps | S U P |
+| `settings.review.maxInterval.set` | Maximum interval | S U P |
 | `settings.review.buryRelated.set` | Bury related cards | S U |
 | `settings.review.showIntervals.set` | Show next interval | S U |
 | `settings.review.openMaterialOnAgain.set` | Open material after Again | S U |

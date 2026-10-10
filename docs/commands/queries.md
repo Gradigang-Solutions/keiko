@@ -12,7 +12,7 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 | `review.session.get` | Review session |
 | `review.session.list` | Recent sessions |
 | `review.streak.get` | Streak |
-| `review.current.get` | Current review |
+| `review.current.get` | Current review **H** |
 
 ## Cards
 
@@ -80,6 +80,6 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 | `search.results.get` | Global search |
 | `command.list` | Commands |
 | `settings.get` | Settings |
-| `sync.status.get` | Sync status |
-| `sync.incoming.get` | Incoming changes |
-| `sync.conflict.list` | Sync conflicts |
+| `sync.status.get` | Sync status **H** |
+| `sync.incoming.get` | Incoming changes **H** |
+| `sync.conflict.list` | Sync conflicts **H** |

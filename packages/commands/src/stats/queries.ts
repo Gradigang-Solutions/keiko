@@ -55,10 +55,11 @@ export function masteryOf(view: StudyView, cards: readonly CardRow[]): number {
 
 async function scopedCards(
   view: StudyView,
+  from: readonly CardRow[],
   scope: StatsScope,
   topicPaths: () => Promise<Map<string, string>>,
 ) {
-  let cards = [...view.cards]
+  let cards = [...from]
   if (scope?.deckId) {
     if (!view.decks.has(scope.deckId)) throw new CommandError('notFound', `No deck ${scope.deckId}`)
     const ids = new Set(deckSubtree([...view.decks.values()], scope.deckId).map((d) => d.id))
@@ -76,8 +77,11 @@ async function scopedCards(
 async function scoped(ctx: Parameters<typeof studyView>[0], r: Range, scope: StatsScope) {
   const view = await studyView(ctx)
   const topicPaths = async () => new Map((await liveTopics(ctx.store)).map((t) => [t.id, t.path]))
-  const cards = await scopedCards(view, scope, topicPaths)
-  const ids = new Set(cards.map((card) => card.id))
+  const cards = await scopedCards(view, view.cards, scope, topicPaths)
+  // Reviews of deleted cards are history too (like the streak): scoped by the deck and tags
+  // the card had.
+  const reviewed = await scopedCards(view, await ctx.store.all('cards'), scope, topicPaths)
+  const ids = new Set(reviewed.map((card) => card.id))
   const reviews = view.reviews.filter((review) => ids.has(review.cardId)).filter(inRange(view, r))
   return { view, cards, reviews }
 }

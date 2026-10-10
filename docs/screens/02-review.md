@@ -172,7 +172,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 | Grade card (again/hard/good/easy) | `review.grade` |
 | Undo last grade | `app.undo` (bus undo history) |
 | End session | `review.end` |
-| Toggle Explain / Material panel | `ui.review.panel.toggle` |
+| Toggle Explain / Material panel | `ui.review.panel.set` |
 | Ask a follow-up | `ai.explanation.followUp` |
 | Propose a card from the explanation | `ai.card.propose` |
 | Edit current card | `ui.cardEditor.open` |

@@ -29,7 +29,8 @@ This catalog covers every behaviour described in the screen inventories (`docs/s
 - Navigation: `nav.<destination>.open`.
 - Local interface state: `ui.*`.
 - Queries use read verbs: `get`, `list`, `search`, `count`.
-- Verbs: create, update, delete, rename, move, set, add, remove, toggle, open, close, start, end, run, apply, discard, accept, reject; AI also uses propose, draft, explain, analyze.
+- Verbs: create, update, delete, rename, move, set, add, remove, open, close, start, end, run, apply, discard, accept, reject; AI also uses propose, draft, explain, analyze.
+- No `toggle`: a command that flips state isn't idempotent (a retry undoes it). Use `set` with the value; a shortcut that toggles sends the opposite of the current state.
 
 Ids are a public API. Don't rename them without agreement.
 

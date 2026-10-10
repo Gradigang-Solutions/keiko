@@ -202,4 +202,19 @@ describe('undo', () => {
       { numRuns: 150 },
     )
   })
+
+  test('an undo while another command is committing undoes the previous step, and only that', async () => {
+    const { bus, ids } = await seededApp()
+    await bus.execute('card.flag', { cardIds: [ids.cards.krebs], flagged: true })
+
+    await Promise.all([
+      bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Chem' }),
+      bus.execute('app.undo'),
+    ])
+    expect(await bus.query('card.count', { query: 'is:flagged' })).toBe(0)
+    expect((await bus.query('deck.get', { deckId: ids.decks.chemistry })).name).toBe('Chem')
+
+    await bus.execute('app.undo')
+    expect((await bus.query('deck.get', { deckId: ids.decks.chemistry })).name).toBe('Chemistry')
+  })
 })

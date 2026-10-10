@@ -11,19 +11,19 @@ All `ai.*` commands require `settings.ai.enabled` (via `isEnabled`).
 | `ai.card.explain` | Explain with AI | L A | E | 02 |
 | `ai.explanation.followUp` | Ask a follow-up | L A | | 02 |
 | `ai.selection.explain` | Explain selection | L A | | 04b |
-| `ai.card.propose` | Propose a card | S A | | 02 |
+| `ai.card.propose` | Propose a card | S H A | | 02 |
 
 ## Chats
 
 | Command | Title | Flags | Keys | Screens |
 |---|---|---|---|---|
-| `ai.chat.new` | New chat | S | | 09, E4, 11 (⌘↵) |
-| `ai.chat.send` | Send message | S A | ⌘↵ | 09 |
+| `ai.chat.new` | New chat | S H | | 09, E4, 11 (⌘↵) |
+| `ai.chat.send` | Send message | S H A | ⌘↵ | 09 |
 | `ai.chat.stop` | Stop generating | L | Esc | 09 |
-| `ai.chat.rename` | Rename chat | S U | | 09 |
+| `ai.chat.rename` | Rename chat | S U H | | 09 |
 | `ai.chat.delete` | Delete chat | S D | | 09 |
-| `ai.context.add` | Add context | S | | 09 (+ Context), 06 bulk |
-| `ai.context.remove` | Remove context | S | | 09 |
+| `ai.context.add` | Add context | S H | | 09 (+ Context), 06 bulk |
+| `ai.context.remove` | Remove context | S H | | 09 |
 
 Chat context can be cards, a deck, a topic, a file or a review session.
 
@@ -31,14 +31,14 @@ Chat context can be cards, a deck, a topic, a file or a review session.
 
 | Command | Title | Flags | Keys | Screens |
 |---|---|---|---|---|
-| `ai.card.edit` | Edit with AI | S A | | 06 bulk, M08 |
-| `ai.card.draftFromHighlights` | Draft cards from highlights | S A | | 04b |
-| `ai.deck.draft` | Build a deck with AI | S A | | 09b, 10c, E1, O2 |
-| `ai.topic.material.draft` | Draft material with AI | S A | | 03 |
-| `ai.topic.analyze` | Ask AI why | S A | | 04 weak spots |
-| `ai.session.analyze` | Analyze session | S A | | 02e, E4, M02e |
-| `ai.stats.explain` | Explain a trend | S A | | 07 |
-| `ai.tags.cleanup` | Clean up my tags | S A | | E4 |
+| `ai.card.edit` | Edit with AI | S H A | | 06 bulk, M08 |
+| `ai.card.draftFromHighlights` | Draft cards from highlights | S H A | | 04b |
+| `ai.deck.draft` | Build a deck with AI | S H A | | 09b, 10c, E1, O2 |
+| `ai.topic.material.draft` | Draft material with AI | S H A | | 03 |
+| `ai.topic.analyze` | Ask AI why | S H A | | 04 weak spots |
+| `ai.session.analyze` | Analyze session | S H A | | 02e, E4, M02e |
+| `ai.stats.explain` | Explain a trend | S H A | | 07 |
+| `ai.tags.cleanup` | Clean up my tags | S H A | | E4 |
 
 ## Proposals
 
