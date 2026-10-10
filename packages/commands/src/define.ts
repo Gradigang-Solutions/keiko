@@ -3,6 +3,7 @@ import type {
   EventData,
   EventType,
   KeyedIds,
+  ScheduleCache,
   JsonValue,
   KeikoEvent,
   ReadTables,
@@ -87,6 +88,8 @@ export interface CommandContext {
   readonly history: UndoHistory
   readonly commands: ReadonlyMap<string, CommandInfo>
   readonly services: Services
+  /** This store's schedule cache (see `createScheduleCache`). */
+  readonly scheduleCache: ScheduleCache
 }
 
 /** Content-addressed file storage (documents, images, imports). Blobs upload before the events that use them. */
@@ -149,6 +152,7 @@ export interface AvailabilityContext {
 
 export interface QueryContext {
   readonly services: Services
+  readonly scheduleCache: ScheduleCache
   readonly store: ReadTables
   readonly local: ReadTables
   readonly settings: SettingsReader

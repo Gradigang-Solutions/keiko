@@ -1,5 +1,6 @@
 import {
   createStudyView,
+  type ScheduleCache,
   studyDay,
   type CardRow,
   type ReadTables,
@@ -17,8 +18,10 @@ export async function loadStudyView(
   settings: SettingsReader,
   now: number,
   timeZone: string,
+  cache: ScheduleCache,
 ): Promise<StudyView> {
   return createStudyView({
+    cache,
     now,
     defaults: {
       scheduler: await settings.get('review.scheduler'),

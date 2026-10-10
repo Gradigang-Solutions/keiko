@@ -1,5 +1,6 @@
 import {
   createKeyedIds,
+  createScheduleCache,
   redirectIds,
   returnedIdRedirects,
   type KeyedIds,
@@ -294,6 +295,8 @@ export function createBus(options: BusOptions): Bus {
   const redoStack: HistoryEntry[] = []
 
   const committedSettings = createSettingsReader(options.store, options.localStore)
+  /** One per bus, so per store: a server serving many users keeps their caches apart. */
+  const scheduleCache = createScheduleCache()
 
   /** A transaction on the store a target writes to; synced ones can queue an outbox entry. */
   function transact<R>(
@@ -496,6 +499,7 @@ export function createBus(options: BusOptions): Bus {
       history,
       commands: commandInfo,
       services,
+      scheduleCache,
     }
   }
 
@@ -817,6 +821,7 @@ export function createBus(options: BusOptions): Bus {
       }
       const ctx: QueryContext = {
         services,
+        scheduleCache,
         store: options.store,
         local: options.localStore,
         settings: committedSettings,
