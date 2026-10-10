@@ -58,6 +58,18 @@ export function touchOf(event: KeikoEvent): Touch {
       return { kind: 'fields', fields: { [`item.${event.data.itemId}.params`]: event.data.params } }
     case 'ProposalStatusChanged':
       return { kind: 'fields', fields: { status: event.data.status } }
+    // Restoring a deleted copy sets every field of it: an undo of a delete (or "Mine" on one)
+    // must meet the normal conflict check, not silently overwrite edits made since.
+    case 'CardRestored':
+      return { kind: 'fields', fields: fieldsOf(event.data.card) }
+    case 'DeckRestored':
+      return { kind: 'fields', fields: fieldsOf(event.data.deck) }
+    case 'TopicRestored':
+      return { kind: 'fields', fields: fieldsOf(event.data.topic) }
+    case 'MaterialRestored':
+      return { kind: 'fields', fields: fieldsOf(event.data.material) }
+    case 'HighlightRestored':
+      return { kind: 'fields', fields: fieldsOf(event.data.highlight) }
     case 'CardDeleted':
     case 'DeckDeleted':
     case 'TopicDeleted':
@@ -95,7 +107,14 @@ function indexRemote(remote: readonly KeikoEvent[]) {
         values.set(`${key}|${field}`, { value, event })
     }
     if (event.type === 'CardTagsChanged') changed.set(key, event)
-    if (event.type.endsWith('Restored')) deleted.delete(key)
+    if (event.type.endsWith('Restored')) {
+      deleted.delete(key)
+      changed.set(key, event)
+      if (touch.kind === 'fields') {
+        for (const [field, value] of Object.entries(touch.fields))
+          values.set(`${key}|${field}`, { value, event })
+      }
+    }
   }
   return { values, deleted, changed }
 }
@@ -221,10 +240,15 @@ export interface ExtraEffect {
   tag?: string
 }
 
-/** Deletions and tag removals the replay does that the original run didn't (sync.md §4). */
+/**
+ * Deletions and tag removals the replay does that the original run didn't (sync.md §4). With
+ * `tagsMove` (topic rename / merge), a tag removed in an event that adds one in its place is a
+ * move to the new path, not an untagging.
+ */
 export function widenedEffects(
   original: readonly KeikoEvent[],
   replayed: readonly KeikoEvent[],
+  { tagsMove = false }: { tagsMove?: boolean } = {},
 ): ExtraEffect[] {
   const deleted = new Set(original.filter((e) => touchOf(e).kind === 'deleted').map(entityKey))
   const untagged = new Set(
@@ -239,6 +263,7 @@ export function widenedEffects(
       extra.push({ entity, effect: 'deleted' })
     }
     if (event.type === 'CardTagsChanged') {
+      if (tagsMove && event.data.add.length >= event.data.remove.length) continue
       for (const tag of event.data.remove) {
         if (!untagged.has(`${entityKey(event)}|${tag}`))
           extra.push({ entity, effect: 'untagged', tag })
@@ -274,17 +299,6 @@ export function unmadeCreations(
     }
   }
   return unmade
-}
-
-/** Replaces every string equal to a redirected id (params are plain JSON). */
-export function redirectIds(value: unknown, aliases: ReadonlyMap<string, string>): unknown {
-  if (aliases.size === 0) return value
-  if (typeof value === 'string') return aliases.get(value) ?? value
-  if (Array.isArray(value)) return value.map((item) => redirectIds(item, aliases))
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, redirectIds(v, aliases)]))
-  }
-  return value
 }
 
 /** Entities a command touched, for "is this failure caused by a dropped command?". */

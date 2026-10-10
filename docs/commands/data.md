@@ -59,3 +59,5 @@ Sync notes:
 - A topic (by path) or deck (by name within its parent) created on both devices becomes one: the local copy merges into the existing one, and later local changes that referred to it land on the merged one.
 - A change the server refuses becomes a conflict with the server's reason, to drop; the rest still syncs.
 - "Also drops" lists the later changes that touch what a dropped change touched; the ones that still apply on their own are kept.
+- Restoring a deleted copy (undoing a delete, or "Mine" on one) counts as a change to every field of it, so it conflicts with edits made elsewhere since instead of overwriting them.
+- Renaming or merging a topic moves tags to the new path; that's not an untagging, so it doesn't raise a "does more now" conflict.

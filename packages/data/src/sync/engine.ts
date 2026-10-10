@@ -1,5 +1,6 @@
 import {
   actors,
+  redirectIds,
   eventCatalog,
   isEventType,
   isReadableEvent,
@@ -19,7 +20,6 @@ import {
   detectConflicts,
   entitiesOf,
   epochConflicts,
-  redirectIds,
   unmadeCreations,
   widenedEffects,
   type NaturalKey,
@@ -397,7 +397,8 @@ export function createSyncEngine(options: SyncEngineOptions) {
 
     for (const original of pending) {
       if (cancelled.has(original.runId)) {
-        dropped.set(original.runId, 'cancelled')
+        // Like a drop: later changes that fail only because of it (on a card it created) go too.
+        drop(original, 'cancelled')
         continue
       }
       // An undo follows the run it undid: dropped with it.
@@ -431,8 +432,11 @@ export function createSyncEngine(options: SyncEngineOptions) {
       const outcome = await replayer.replay(command)
       if (outcome.ok) {
         // Replayed on the new state, it may delete or untag more than the user did.
+        const tagsMove = command.commandId === 'topic.rename' || command.commandId === 'topic.merge'
         const extra =
-          command.undoOf === undefined ? widenedEffects(original.events, outcome.events) : []
+          command.undoOf === undefined
+            ? widenedEffects(original.events, outcome.events, { tagsMove })
+            : []
         if (extra.length > 0 && !(decision?.kind === 'widened' && decision.decision === 'mine')) {
           failures.push({
             command,

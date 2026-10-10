@@ -612,6 +612,41 @@ describe('sync', () => {
     expect(server.head('user-test')).toBeGreaterThan(0)
   })
 
+  test('undoing a pushed delete conflicts with an edit made elsewhere since, never overwriting it', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    await phone.bus.execute('card.delete', { cardIds: [ids.cards.krebs] }, { confirmed: true })
+    await phone.bus.execute('sync.run')
+    await mac.bus.execute('card.update', { cardId: ids.cards.krebs, back: 'Mac edit' })
+    await mac.bus.execute('sync.run')
+    await mac.bus.execute('sync.conflict.resolveAll', { keep: 'mine' })
+
+    await phone.bus.execute('app.undo')
+    await phone.bus.execute('sync.run')
+    expect(await conflicts(phone)).toMatchObject([{ commandId: 'app.undo', kind: 'field' }])
+    await phone.bus.execute('sync.conflict.resolveAll', { keep: 'theirs' })
+    await mac.bus.execute('sync.run')
+    for (const app of [mac, phone]) {
+      expect(await app.bus.query('card.get', { cardId: ids.cards.krebs })).toMatchObject({
+        back: 'Mac edit',
+      })
+    }
+  })
+
+  test('renaming a topic moves tags added elsewhere to the new path, with no conflict', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    await mac.bus.execute('card.tags.update', {
+      cardIds: [ids.cards.krebs],
+      add: ['biology::cell'],
+    })
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('topic.rename', { topicId: ids.topics.cell, path: 'biology::cells' })
+
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    expect(await phone.bus.query('card.get', { cardId: ids.cards.krebs })).toMatchObject({
+      tags: ['biology::cells', 'biology::krebs-cycle'],
+    })
+  })
+
   test('a sync never starts during a review session', async () => {
     const { phone } = await twoDevices()
     await phone.bus.execute('review.start', { scope: { kind: 'all' } })

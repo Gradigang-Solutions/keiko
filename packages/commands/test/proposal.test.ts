@@ -197,6 +197,24 @@ describe('proposal', () => {
     expect(await bus.query('card.count', { query: 'deck:physics' })).toBe(1)
   })
 
+  test('a proposed deck that already exists is reused, and later items follow it', async () => {
+    const { bus, ids } = await seededApp()
+    const deckId = '00000000-0000-7000-8000-0000000000d2'
+
+    const deck = await bus.call('ai', 'deck.create', { name: 'Chemistry', color: 'blue', deckId })
+    if (deck.status !== 'proposed') throw new Error('expected a proposal')
+    await bus.call(
+      'ai',
+      'card.create',
+      { deckId, type: 'basic', front: 'What is a buffer?', back: 'A', tags: [] },
+      { proposalId: deck.proposalId },
+    )
+    await bus.execute('proposal.apply', { proposalId: deck.proposalId })
+
+    const { cards } = await bus.query('card.search', { query: 'buffer' })
+    expect(cards).toMatchObject([{ deckId: ids.decks.chemistry }])
+  })
+
   test('proposal.discard rejects the whole proposal', async () => {
     const { bus, proposalId } = await proposedCards()
 
