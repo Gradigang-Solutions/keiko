@@ -10,7 +10,7 @@ export async function seededApp(): Promise<TestApp & { ids: Awaited<ReturnType<t
   return { ...app, ids: await seed(app) }
 }
 
-async function seed({ bus }: TestApp) {
+export async function seed({ bus }: TestApp) {
   const biology = (await bus.execute('deck.create', { name: 'Biology', color: 'green' })).deckId
   const molecular = (
     await bus.execute('deck.create', { name: 'Molecular', color: 'green', parentId: biology })

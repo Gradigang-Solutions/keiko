@@ -10,6 +10,7 @@ import * as proposals from './proposal/commands.ts'
 import * as review from './review/commands.ts'
 import * as reviewQueries from './review/queries.ts'
 import * as stats from './stats/queries.ts'
+import * as sync from './sync/commands.ts'
 import type {
   AnyCommand,
   AnyQuery,
@@ -71,6 +72,12 @@ const definedCommands = [
   proposals.proposalItemUpdate,
   proposals.proposalApply,
   proposals.proposalDiscard,
+  sync.syncRun,
+  sync.syncIncomingApply,
+  sync.syncConflictResolve,
+  sync.syncConflictResolveAll,
+  sync.syncLocalDiscard,
+  sync.syncRemoteOverwrite,
 ] as const
 
 /** Every registered command. */
@@ -110,6 +117,9 @@ const definedQueries = [
   materialQueries.highlightList,
   proposals.proposalGet,
   proposals.proposalList,
+  sync.syncStatusGet,
+  sync.syncIncomingGet,
+  sync.syncConflictList,
 ] as const
 export const queries: readonly AnyQuery[] = definedQueries
 

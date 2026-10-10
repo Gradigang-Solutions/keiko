@@ -68,6 +68,23 @@ export function storeContract(name: string, createStore: () => Store) {
       expect(await store.events()).toEqual(before.events)
     })
 
+    test('reset rebuilds every table from a list of events, all or nothing', async () => {
+      const store = createStore()
+      await store.transaction(async (tx) => tx.append(settingChanged('appearance.theme', 'dark')))
+      const resets: boolean[] = []
+      store.subscribe((change) => resets.push(change.reset === true))
+
+      await store.reset([settingChanged('general.weekStart', 'sunday')])
+      expect(await store.all('settings')).toEqual([{ id: 'general.weekStart', value: 'sunday' }])
+      expect(await store.events()).toHaveLength(1)
+
+      await expect(store.reset([settingChanged('', 'broken')])).rejects.toThrow(
+        'Invalid SettingChanged data',
+      )
+      expect(await store.all('settings')).toEqual([{ id: 'general.weekStart', value: 'sunday' }])
+      expect(resets).toEqual([true])
+    })
+
     test('an invalid event is rejected and nothing is written', async () => {
       const store = createStore()
       const invalid = { ...settingChanged('', 'dark') }

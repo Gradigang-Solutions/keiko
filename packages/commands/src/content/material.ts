@@ -202,6 +202,7 @@ export const highlightDelete = defineCommand({
 
 export const positionSet = defineCommand({
   id: 'doc.position.set',
+  replay: 'events',
   title: 'Remember reading position',
   schema: z.object({ materialId: entityId, page: z.number().int().min(1) }),
   flags: ['S', 'H'],

@@ -1,6 +1,19 @@
 import { createHlcClock, createSequentialIds, type Store } from '@keiko/core'
-import { createMemoryStore } from '@keiko/data'
-import { createBus, type Bus, type ConfirmationRequest, type RunRecord } from '../bus.ts'
+import {
+  createMemoryStore,
+  createMemorySyncServer,
+  createSyncEngine,
+  type MemorySyncServer,
+  type SyncEngine,
+} from '@keiko/data'
+import {
+  createBus,
+  type Bus,
+  type BusOptions,
+  type ConfirmationRequest,
+  type RunRecord,
+} from '../bus.ts'
+import type { Services } from '../define.ts'
 import { createSyncLock } from '../syncLock.ts'
 
 /** In-memory stand-ins for blob storage and PDF text extraction. */
@@ -25,6 +38,8 @@ export interface TestApp {
   /** Every run reported by the bus, in order. */
   runs: RunRecord[]
   files: ReturnType<typeof createFakeFiles>
+  sync: SyncEngine
+  server: MemorySyncServer
 }
 
 export interface TestAppOptions {
@@ -33,32 +48,68 @@ export interface TestAppOptions {
   confirm?: (request: ConfirmationRequest) => Promise<boolean>
   /** Defaults to Europe/Paris. */
   timeZone?: string
+  /** Share one server between several test apps to simulate devices of one user. */
+  server?: MemorySyncServer
+  /** Also prefixes generated ids, so devices never mint the same id. */
+  deviceId?: string
+  userId?: string
 }
 
-/** The real bus over in-memory stores, with a manual clock and sequential ids. */
+/**
+ * The real bus over in-memory stores, with a manual clock, sequential ids and a sync engine
+ * talking to an in-memory server.
+ */
 export function createTestApp(options: TestAppOptions = {}): TestApp {
   let time = options.start ?? Date.UTC(2026, 0, 5, 9)
   const now = () => time
+  const deviceId = options.deviceId ?? 'device-test'
+  const prefix = options.deviceId ? `${options.deviceId}-` : ''
   const store = createMemoryStore()
   const localStore = createMemoryStore()
   const syncLock = createSyncLock()
   const files = createFakeFiles()
-  const bus = createBus({
+  const server = options.server ?? createMemorySyncServer()
+  const clock = createHlcClock({ node: deviceId, now })
+  const services: Services = { blobs: files.blobs, documents: files.documents }
+  let engine: SyncEngine | undefined
+
+  const busOptions: BusOptions = {
     store,
     localStore,
-    deviceId: 'device-test',
-    clock: createHlcClock({ node: 'device-test', now }),
-    ids: createSequentialIds('id'),
-    eventIds: createSequentialIds('ev'),
-    epoch: () => 'epoch-test',
+    deviceId,
+    clock,
+    ids: createSequentialIds(`${prefix}id`),
+    eventIds: createSequentialIds(`${prefix}ev`),
+    epoch: () => engine?.epoch() ?? 'unsynced',
     now,
     timeZone: () => options.timeZone ?? 'Europe/Paris',
     syncLock,
-    services: { blobs: files.blobs, documents: files.documents },
+    services,
     ...(options.confirm ? { confirm: options.confirm } : {}),
+  }
+  const bus = createBus(busOptions)
+  engine = createSyncEngine({
+    store,
+    server: server.forUser(options.userId ?? 'user-test'),
+    replayerFor: (scratch) => createBus({ ...busOptions, store: scratch }),
+    lock: syncLock,
+    clock,
+    autoRebase: async () =>
+      (await bus.query('settings.get', { section: 'sync' }))['sync.autoRebase'] === true,
+    isReviewing: async () => (await bus.query('review.current.get')) !== null,
+    onRebased: () => bus.clearHistory(),
+    now,
+    ids: createSequentialIds(`${prefix}sync`),
   })
+  services.sync = engine
+
   const runs: RunRecord[] = []
-  bus.onRun((record) => runs.push(record))
+  bus.onRun((record) => {
+    runs.push(record)
+    if (record.hlc && record.timeZone) {
+      engine.record({ ...record, hlc: record.hlc, timeZone: record.timeZone })
+    }
+  })
   return {
     bus,
     store,
@@ -72,5 +123,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     },
     runs,
     files,
+    sync: engine,
+    server,
   }
 }

@@ -90,6 +90,7 @@ export const reviewReveal = defineCommand({
 
 export const reviewGrade = defineCommand({
   id: 'review.grade',
+  replay: 'events',
   title: 'Grade card',
   schema: z.object({
     rating: z.enum(ratings),
@@ -155,6 +156,7 @@ export const reviewEnd = defineCommand({
 
 export const reviewEventRecord = defineCommand({
   id: 'review.event.record',
+  replay: 'events',
   title: 'Record review interaction',
   schema: z.object({
     sessionId: entityId,

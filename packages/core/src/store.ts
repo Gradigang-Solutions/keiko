@@ -25,6 +25,8 @@ export interface TransactionResult<R> {
 export interface StoreChange {
   events: readonly KeikoEvent[]
   tables: ReadonlySet<TableName>
+  /** True when the store was rebuilt by `reset` (every table may have changed). */
+  reset?: boolean
 }
 
 /**
@@ -40,6 +42,12 @@ export interface Store extends ReadTables {
   ): Promise<TransactionResult<R>>
   /** The local event log, in append order. */
   events(): Promise<readonly KeikoEvent[]>
+  /**
+   * Atomically replaces everything with the state built from `events` (projections rerun from
+   * scratch). Used by sync: after a rebase, local state is the server's events plus the
+   * replayed pending ones. Waits for running transactions; notifies subscribers.
+   */
+  reset(events: readonly KeikoEvent[]): Promise<void>
   /** Called after every commit that appended events. Returns an unsubscribe function. */
   subscribe(listener: (change: StoreChange) => void): () => void
 }

@@ -51,7 +51,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): Store {
 
   async function run<R>(
     fn: (tx: Transaction) => Promise<R>,
-    { dryRun = false }: TransactionOptions,
+    { dryRun = false, notify = true }: TransactionOptions & { notify?: boolean },
   ): Promise<TransactionResult<R>> {
     const overlay: Overlay = new Map()
     const appended: KeikoEvent[] = []
@@ -112,7 +112,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): Store {
         }
       }
       log.push(...appended)
-      if (appended.length > 0) {
+      if (notify && appended.length > 0) {
         const change: StoreChange = { events: [...appended], tables: changed }
         for (const listener of listeners) listener(change)
       }
@@ -124,6 +124,36 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): Store {
     ...committed,
     transaction(fn, transactionOptions = {}) {
       const next = queue.then(() => run(fn, transactionOptions))
+      queue = next.catch(() => undefined)
+      return next
+    },
+    reset(events) {
+      const next = queue.then(async () => {
+        const savedTables = { ...tables }
+        const savedLog = [...log]
+        for (const name of Object.keys(tables) as TableName[]) delete tables[name]
+        log.length = 0
+        try {
+          await run(
+            async (tx) => {
+              for (const event of events) await tx.append(event)
+            },
+            { notify: false },
+          )
+        } catch (error) {
+          for (const name of Object.keys(tables) as TableName[]) delete tables[name]
+          Object.assign(tables, savedTables)
+          log.length = 0
+          log.push(...savedLog)
+          throw error
+        }
+        const change: StoreChange = {
+          events: [],
+          tables: new Set(Object.keys(tables) as TableName[]),
+          reset: true,
+        }
+        for (const listener of listeners) listener(change)
+      })
       queue = next.catch(() => undefined)
       return next
     },

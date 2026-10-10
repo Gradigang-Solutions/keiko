@@ -1,5 +1,6 @@
 import {
   createRecordingIds,
+  createReplayIds,
   eventCatalog,
   parseHlc,
   type Actor,
@@ -114,6 +115,24 @@ type QueryArgs<P> = undefined extends P
   ? [params?: P, options?: QueryOptions]
   : [params: P, options?: QueryOptions]
 
+/** A pending command as the sync engine stores it: what a deterministic replay needs. */
+export interface ReplayRecord {
+  runId: string
+  commandId: string
+  actor: Actor
+  params: unknown
+  hlc: string
+  timeZone: string
+  ids: readonly string[]
+  events: readonly KeikoEvent[]
+  undoOf?: string
+  proposal?: CallOptions
+}
+
+export type ReplayOutcome =
+  | { ok: true; events: KeikoEvent[] }
+  | { ok: false; error: { code: string; message: string; issues: readonly string[] } }
+
 /** What AI and MCP adapters get back from `bus.call`. */
 export type CallOutcome =
   | { status: 'done'; result: unknown }
@@ -151,6 +170,10 @@ export interface Bus {
     options?: CallOptions,
   ): Promise<CallOutcome>
   onRun(listener: (record: RunRecord) => void): () => void
+  /** Sync rebase: re-runs a pending command on the store's current state (see `ReplayRecord`). */
+  replay(record: ReplayRecord): Promise<ReplayOutcome>
+  /** Forgets undo/redo history (after a rebase rewrote what it refers to). */
+  clearHistory(): void
 }
 
 interface Step {
@@ -445,9 +468,10 @@ export function createBus(options: BusOptions): Bus {
     call: CallOptions,
     startedAt: number,
     track: (run: Run) => void,
+    replayed?: Run,
   ) {
     if (targetOf(def) !== 'synced') throw new CommandError('failed', `${def.id} can't be proposed`)
-    const current = newRun(actor, 'synced', execute)
+    const current = replayed ?? newRun(actor, 'synced', execute)
     track(current)
     const { events: preview } = await options.store.transaction(
       async (tx) => {
@@ -476,8 +500,64 @@ export function createBus(options: BusOptions): Bus {
         },
       )
     })
-    emitRecord({ ...recordOf(current, def.id, params, startedAt, events), proposal: call })
+    if (!replayed)
+      emitRecord({ ...recordOf(current, def.id, params, startedAt, events), proposal: call })
     return { result, events, runId: current.runId }
+  }
+
+  /**
+   * Re-runs a recorded command for a sync rebase, on whatever state the store now holds: same
+   * run id, actor, HLC, time zone and ids. Fact commands (`replay: 'events'`) and undo runs
+   * re-append their original events. Not recorded in history or reported to `onRun`.
+   */
+  async function replayRun(record: ReplayRecord): Promise<ReplayOutcome> {
+    try {
+      const def = commandsById.get(record.commandId)
+      if (record.undoOf !== undefined || def?.replay === 'events') {
+        const { events } = await options.store.transaction(async (tx) => {
+          for (const event of record.events)
+            await tx.append({ ...event, seq: null, epoch: epoch() })
+        })
+        return { ok: true, events }
+      }
+      if (!def) throw new CommandError('notFound', `No command ${record.commandId}`)
+      const parsed = parse(def, record.params)
+      const run: Run = {
+        runId: record.runId,
+        actor: record.actor,
+        hlc: record.hlc,
+        timeZone: record.timeZone,
+        ids: createRecordingIds(createReplayIds(record.ids, options.ids)),
+        target: targetOf(def),
+        tx: null,
+        steps: [],
+        signal: NEVER_ABORTED,
+        onProgress: () => {},
+      }
+      if (record.proposal && isExternal(record.actor)) {
+        const { events } = await propose(
+          def,
+          record.params,
+          parsed,
+          record.actor,
+          {},
+          record.proposal,
+          0,
+          () => {},
+          run,
+        )
+        return { ok: true, events }
+      }
+      if (run.target !== 'synced') throw new CommandError('failed', `${def.id} isn't synced`)
+      const { events } = await options.store.transaction(async (tx) => {
+        run.tx = tx
+        await invoke(run, def, parsed)
+      })
+      return { ok: true, events }
+    } catch (error) {
+      if (error instanceof CommandError) return { ok: false, error: error.toJSON() }
+      throw error
+    }
   }
 
   async function runTop(
@@ -622,6 +702,11 @@ export function createBus(options: BusOptions): Bus {
       if (!proposed) return { status: 'done', result }
       const { proposalId, itemId } = result as { proposalId: string; itemId: string }
       return { status: 'proposed', proposalId, itemId }
+    },
+    replay: replayRun,
+    clearHistory() {
+      undoStack.length = 0
+      redoStack.length = 0
     },
     onRun(listener) {
       listeners.add(listener)

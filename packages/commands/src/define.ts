@@ -90,10 +90,35 @@ export interface DocumentService {
   pages(blobId: string): Promise<string[]>
 }
 
+/** The sync engine (`packages/data`), as the `sync.*` commands and queries use it. */
+export interface SyncService {
+  run(): Promise<{
+    status: 'synced' | 'conflicts' | 'awaitingReview'
+    incoming: number
+    reapplied: number
+  }>
+  applyIncoming(): Promise<{ incoming: number; reapplied: number; conflicts: number }>
+  resolve(conflictId: string, keep: 'mine' | 'theirs'): Promise<{ alsoDropped: string[] }>
+  resolveAll(keep: 'mine' | 'theirs'): Promise<void>
+  discardLocal(): Promise<{ discarded: number; backupId: string }>
+  overwriteRemote(): Promise<{ epochId: string; backupId: string }>
+  status(): {
+    state: string
+    epoch: string | null
+    base: number
+    head: number | null
+    pending: number
+    lastSyncedAt: number | null
+  }
+  incoming(syncId?: string): unknown
+  conflicts(): unknown[]
+}
+
 /** External services. Tests pass in-memory fakes; packages add more (AI) as they arrive. */
 export interface Services {
   blobs?: BlobService
   documents?: DocumentService
+  sync?: SyncService
 }
 
 /** What `isEnabled` gets: committed reads only. */
@@ -138,6 +163,12 @@ export interface CommandDefinition<Id extends string, S extends Schema, R> {
   readonly options?: readonly JsonValue[]
   /** `none`: the command writes nothing itself (e.g. `app.undo`); no transaction is opened. */
   readonly writes?: 'none'
+  /**
+   * How a sync rebase replays it. Default: re-run with its original inputs, so validation and
+   * logic see the new state. `events`: re-append its original events, for commands that record
+   * facts (a grade, an interaction) rather than intents.
+   */
+  readonly replay?: 'events'
   isEnabled?(ctx: AvailabilityContext): boolean | Promise<boolean>
   execute(params: ParamsOut<S>, ctx: CommandContext): Promise<R>
   undo?(

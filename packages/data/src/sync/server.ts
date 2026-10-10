@@ -1,0 +1,83 @@
+import type { KeikoEvent, Store } from '@keiko/core'
+import { createMemoryStore } from '../memory/memoryStore.ts'
+import type { PullResult, PushResult, SyncServer } from './types.ts'
+
+/** Events are plain JSON: a round-trip is a full copy (no shared references with the client). */
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
+
+interface Stream {
+  epoch: string
+  events: KeikoEvent[]
+  /** Server-side projection, used to validate pushed events. */
+  projection: Store
+}
+
+/**
+ * In-memory stand-in for the sync server: one linear stream per user, server-assigned `seq`,
+ * epochs, and fast-forward-only pushes validated against the server projection (sync.md §9).
+ */
+export function createMemorySyncServer() {
+  const streams = new Map<string, Stream>()
+  let epochs = 0
+  const newEpoch = () => `epoch-${++epochs}`
+
+  function stream(userId: string): Stream {
+    let s = streams.get(userId)
+    if (!s)
+      streams.set(userId, (s = { epoch: newEpoch(), events: [], projection: createMemoryStore() }))
+    return s
+  }
+
+  function sequence(s: Stream, events: readonly KeikoEvent[], from: number): KeikoEvent[] {
+    return events.map((event, i) => ({ ...event, seq: from + i + 1, epoch: s.epoch }))
+  }
+
+  function forUser(userId: string): SyncServer {
+    return {
+      async pull(after, epoch): Promise<PullResult> {
+        const s = stream(userId)
+        const fromScratch = epoch !== null && epoch !== s.epoch
+        const events = fromScratch ? s.events : s.events.filter((event) => (event.seq ?? 0) > after)
+        return { epoch: s.epoch, head: s.events.length, events: clone(events), fromScratch }
+      },
+      async push({ epoch, basedOn, events }): Promise<PushResult> {
+        const s = stream(userId)
+        const head = s.events.length
+        if (epoch !== null && epoch !== s.epoch)
+          return { ok: false, head, epoch: s.epoch, reason: 'epoch' }
+        if (basedOn !== head) return { ok: false, head, epoch: s.epoch, reason: 'behind' }
+        const accepted = sequence(s, events, head)
+        try {
+          await s.projection.transaction(async (tx) => {
+            for (const event of accepted) await tx.append(event)
+          })
+        } catch (error) {
+          return { ok: false, head, epoch: s.epoch, reason: 'invalid', message: String(error) }
+        }
+        s.events.push(...accepted)
+        return { ok: true, head: s.events.length, events: clone(accepted) }
+      },
+      async overwrite(events) {
+        const s = stream(userId)
+        s.epoch = newEpoch()
+        s.events = []
+        s.projection = createMemoryStore()
+        const accepted = sequence(s, events, 0)
+        await s.projection.transaction(async (tx) => {
+          for (const event of accepted) await tx.append(event)
+        })
+        s.events = accepted
+        return { epoch: s.epoch, head: accepted.length, events: clone(accepted) }
+      },
+    }
+  }
+
+  return {
+    forUser,
+    /** The server's projection of a user's stream, for tests to compare devices against. */
+    projection: (userId: string) => stream(userId).projection,
+    head: (userId: string) => stream(userId).events.length,
+  }
+}
+
+export type MemorySyncServer = ReturnType<typeof createMemorySyncServer>

@@ -1,0 +1,92 @@
+import type { Actor, JsonValue, KeikoEvent } from '@keiko/core'
+
+/**
+ * A command run since the base that the server hasn't accepted yet, with everything a
+ * deterministic replay needs (the bus's run record). Kept in order.
+ */
+export interface PendingCommand {
+  runId: string
+  commandId: string
+  actor: Actor
+  params: unknown
+  hlc: string
+  timeZone: string
+  ids: readonly string[]
+  events: readonly KeikoEvent[]
+  undoOf?: string
+  proposal?: { proposalId?: string; chatId?: string }
+}
+
+export type ReplayOutcome =
+  { ok: true; events: KeikoEvent[] } | { ok: false; error: { code: string; message: string } }
+
+/** Re-runs pending commands on a store's current state (the bus, bound to a scratch store). */
+export interface Replayer {
+  replay(command: PendingCommand): Promise<ReplayOutcome>
+}
+
+export interface PullResult {
+  epoch: string
+  head: number
+  /** Events after the requested base; the whole stream when the epoch changed. */
+  events: KeikoEvent[]
+  /** True when `events` is the whole stream of a new epoch. */
+  fromScratch: boolean
+}
+
+export type PushResult =
+  | { ok: true; head: number; events: KeikoEvent[] }
+  | {
+      ok: false
+      head: number
+      epoch: string
+      reason: 'behind' | 'epoch' | 'invalid'
+      message?: string
+    }
+
+/** The server, as one user's device sees it. */
+export interface SyncServer {
+  pull(after: number, epoch: string | null): Promise<PullResult>
+  /** Fast-forward only: accepted when `basedOn` is still the head of `epoch`. */
+  push(request: {
+    epoch: string | null
+    basedOn: number
+    events: readonly KeikoEvent[]
+  }): Promise<PushResult>
+  /** Force push: starts a new epoch whose history is `events`. */
+  overwrite(
+    events: readonly KeikoEvent[],
+  ): Promise<{ epoch: string; head: number; events: KeikoEvent[] }>
+}
+
+export type ConflictKind =
+  /** Both sides set the same field to different values. */
+  | 'field'
+  /** Changed here, deleted remotely. Mine restores it with the change. */
+  | 'remoteDeleted'
+  /** Deleted here, changed remotely. */
+  | 'localDeleted'
+  /** The command no longer passes validation on the new state. */
+  | 'invalid'
+  /** Made before the server history was replaced (force push or restore). */
+  | 'epoch'
+
+export interface Conflict {
+  /** The pending command's run id. */
+  id: string
+  commandId: string
+  kind: ConflictKind
+  entity: { kind: string; id: string } | null
+  fields: { field: string; mine: JsonValue; theirs: JsonValue }[]
+  /** Why it fails (`invalid`). */
+  reason: string | null
+  /** Who made the remote change. */
+  theirs: { deviceId: string; actor: Actor; at: number } | null
+  mine: { at: number }
+  /** Later local commands that "theirs" would drop with it (they build on this one). */
+  alsoDrops: string[]
+  decision: 'mine' | 'theirs' | null
+}
+
+export type SyncPhase =
+  'idle' | 'fetching' | 'rebasing' | 'conflicts' | 'awaitingReview' | 'pushing'
