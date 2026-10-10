@@ -4,13 +4,10 @@ import {
   buildDailyQueue,
   interactionTypes,
   ratings,
-  replayReviews,
   reviewScope,
-  reviewsSinceCreation,
   sessionProgress,
   type CardRow,
   type ReadTables,
-  type SchedulingState,
   type StudyView,
 } from '@keiko/core'
 import { z } from 'zod'
@@ -107,15 +104,6 @@ async function requireKnownCard(store: ReadTables, cardId: string): Promise<Card
   return card
 }
 
-/** A card's schedule, also for deleted cards (study views only replay live ones). */
-function stateOf(study: StudyView, card: CardRow): SchedulingState | null {
-  if (study.states.has(card.id)) return study.states.get(card.id) ?? null
-  return replayReviews(
-    study.schedulerOf(card.deckId),
-    reviewsSinceCreation(card, study.reviewsByCard),
-  )
-}
-
 export const reviewGrade = defineCommand({
   id: 'review.grade',
   title: 'Grade card',
@@ -140,8 +128,8 @@ export const reviewGrade = defineCommand({
       throw new CommandError('failed', `Review ${reviewId} is already a review of another card`)
     }
     if (!recorded) {
-      const interactions = (await ctx.synced.all('interactions')).filter(
-        (i) => i.sessionId === id && i.cardId === cardId,
+      const interactions = (await ctx.synced.where('interactions', 'sessionId', id)).filter(
+        (i) => i.cardId === cardId,
       )
       await ctx.store.emit('ReviewRecorded', cardId, {
         reviewId,
@@ -152,11 +140,11 @@ export const reviewGrade = defineCommand({
         revealMs,
         position: before.reviews.filter((review) => review.sessionId === id).length + 1,
         panelsOpened: [...new Set(interactions.map((i) => i.type))],
-        previousState: stateOf(before, card)?.state ?? 'new',
+        previousState: before.stateFor(card)?.state ?? 'new',
       })
     }
     const after = await view(ctx)
-    const state = stateOf(after, card)
+    const state = after.stateFor(card)
     // The next card comes from this device's session, when it has one.
     const session = await ctx.local.get('sessions', id)
     const next = session

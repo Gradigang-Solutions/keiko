@@ -82,6 +82,8 @@ export interface StudyView {
   states: ReadonlyMap<string, SchedulingState | null>
   settingsOf(deckId: string): EffectiveDeckSettings
   schedulerOf(deckId: string): Scheduler
+  /** A card's schedule from its reviews, deleted cards included (`states` holds live cards). */
+  stateFor(card: CardRow): SchedulingState | null
   dayOf(ms: number): string
 }
 
@@ -96,6 +98,7 @@ export function createStudyView(input: {
   const decks = new Map(input.decks.map((deck) => [deck.id, deck]))
   const settingsCache = new Map<string, EffectiveDeckSettings>()
   const schedulerCache = new Map<string, Scheduler>()
+  const schedulerKeys = new Map<Scheduler, string>()
   const settingsOf = (deckId: string) => {
     let settings = settingsCache.get(deckId)
     if (!settings)
@@ -114,7 +117,10 @@ export function createStudyView(input: {
     }
     const key = JSON.stringify(params)
     let scheduler = schedulerCache.get(key)
-    if (!scheduler) schedulerCache.set(key, (scheduler = createScheduler(params)))
+    if (!scheduler) {
+      schedulerCache.set(key, (scheduler = createScheduler(params)))
+      schedulerKeys.set(scheduler, key)
+    }
     return scheduler
   }
   const reviewsByCard = new Map<string, ReviewRow[]>()
@@ -123,13 +129,15 @@ export function createStudyView(input: {
     if (list) list.push(review)
     else reviewsByCard.set(review.cardId, [review])
   }
-  const states = new Map<string, SchedulingState | null>()
-  for (const card of input.cards) {
-    states.set(
-      card.id,
-      replayReviews(schedulerOf(card.deckId), reviewsSinceCreation(card, reviewsByCard)),
+  const stateFor = (card: CardRow) => {
+    const scheduler = schedulerOf(card.deckId)
+    const reviews = reviewsSinceCreation(card, reviewsByCard)
+    return cachedSchedule(schedulerKeys.get(scheduler)!, card.id, reviews, () =>
+      replayReviews(scheduler, reviews),
     )
   }
+  const states = new Map<string, SchedulingState | null>()
+  for (const card of input.cards) states.set(card.id, stateFor(card))
   const dayOf = (ms: number) => studyDay(ms, defaults.timeZone, defaults.dayStart)
   return {
     now,
@@ -143,6 +151,7 @@ export function createStudyView(input: {
     states,
     settingsOf,
     schedulerOf,
+    stateFor,
     dayOf,
   }
 }
@@ -157,6 +166,33 @@ export function reviewsSinceCreation(
   reviewsByCard: ReadonlyMap<string, readonly ReviewRow[]>,
 ): readonly ReviewRow[] {
   return (reviewsByCard.get(card.id) ?? []).filter((review) => review.hlc > card.createdHlc)
+}
+
+const CACHE_LIMIT = 50_000
+const scheduleCache = new Map<string, SchedulingState | null>()
+
+/**
+ * Memoized schedules: a card's schedule is a pure function of its scheduler settings and its
+ * reviews, so it's reused when both are identical (same review ids, in order). Keeps reads from
+ * replaying every card's history each time.
+ */
+function cachedSchedule(
+  schedulerKey: string,
+  cardId: string,
+  reviews: readonly ReviewRow[],
+  compute: () => SchedulingState | null,
+): SchedulingState | null {
+  const key = `${schedulerKey}|${cardId}|${reviews.map((review) => review.id).join(',')}`
+  if (scheduleCache.has(key)) return scheduleCache.get(key)!
+  const state = compute()
+  if (scheduleCache.size >= CACHE_LIMIT) scheduleCache.clear()
+  scheduleCache.set(key, state)
+  return state
+}
+
+/** Empties the schedule cache (tests compare cached and fresh schedules). */
+export function clearScheduleCache() {
+  scheduleCache.clear()
 }
 
 export type QueueKind = 'new' | 'learning' | 'review'

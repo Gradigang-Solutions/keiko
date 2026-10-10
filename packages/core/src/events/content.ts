@@ -52,14 +52,7 @@ const deckSettingFields = {
 /** A change to some settings: absent fields are untouched, `null` goes back to inheriting. */
 export const deckSettingsPatch = z.object(deckSettingFields).partial()
 
-export const deckSettings = z.object({
-  ...deckSettingFields,
-  // Added after the first fields: events written before them read as "inherit".
-  learningSteps: deckSettingFields.learningSteps.default(null),
-  relearningSteps: deckSettingFields.relearningSteps.default(null),
-  maxInterval: deckSettingFields.maxInterval.default(null),
-  fsrsWeights: deckSettingFields.fsrsWeights.default(null),
-})
+export const deckSettings = z.object(deckSettingFields)
 export type DeckSettings = z.infer<typeof deckSettings>
 
 export const deckSnapshot = z.object({
@@ -141,22 +134,33 @@ export const CardFlagged = defineEvent({
   schema: z.object({ flagged: z.boolean() }),
 })
 
-// Decks
-export const DeckCreated = defineEvent({
-  type: 'DeckCreated',
-  entity: 'deck',
-  schema: z.object({ deck: deckSnapshot }),
-})
-export const DeckDeleted = defineEvent({
-  type: 'DeckDeleted',
-  entity: 'deck',
-  schema: z.object({ deck: deckSnapshot }),
-})
-export const DeckRestored = defineEvent({
-  type: 'DeckRestored',
-  entity: 'deck',
-  schema: z.object({ deck: deckSnapshot }),
-})
+// Decks. Version 2 added the per-deck scheduling settings (steps, maximum interval, FSRS
+// weights); version 1 snapshots read them as "inherit".
+const deckSettingsV2 = {
+  learningSteps: null,
+  relearningSteps: null,
+  maxInterval: null,
+  fsrsWeights: null,
+}
+const deckSnapshotEvent = (type: 'DeckCreated' | 'DeckDeleted' | 'DeckRestored') =>
+  defineEvent({
+    type,
+    version: 2,
+    entity: 'deck',
+    schema: z.object({ deck: deckSnapshot }),
+    upcasters: {
+      1: (data) => {
+        const { deck } = data as { deck: { settings: object } }
+        return {
+          ...(data as object),
+          deck: { ...deck, settings: { ...deckSettingsV2, ...deck.settings } },
+        }
+      },
+    },
+  })
+export const DeckCreated = deckSnapshotEvent('DeckCreated')
+export const DeckDeleted = deckSnapshotEvent('DeckDeleted')
+export const DeckRestored = deckSnapshotEvent('DeckRestored')
 export const DeckRenamed = defineEvent({
   type: 'DeckRenamed',
   entity: 'deck',

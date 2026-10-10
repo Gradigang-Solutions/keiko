@@ -433,11 +433,12 @@ export function createBus(options: BusOptions): Bus {
       const refuse = (): never => {
         throw new CommandError('failed', `${commandId} doesn't write data`)
       }
-      return { get: refuse, all: refuse, emit: refuse }
+      return { get: refuse, all: refuse, where: refuse, emit: refuse }
     }
     return {
       get: (table, id) => tx.get(table, id),
       all: (table) => tx.all(table),
+      where: (table, field, value) => tx.where(table, field, value),
       async emit(type, entityId, data) {
         const definition = eventCatalog[type]
         const event = {

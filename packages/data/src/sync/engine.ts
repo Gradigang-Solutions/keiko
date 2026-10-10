@@ -491,25 +491,28 @@ export function createSyncEngine(options: SyncEngineOptions) {
     // Checked again inside the rebuild, which runs after any transaction already queued.
     let late = false
     try {
-      await store.rebuild((current) => {
-        if (readOutbox(current.outbox).some((p) => !planned.has(p.runId))) {
-          late = true
-          throw new LateCommands()
-        }
-        return {
-          events: [...remoteLog, ...eventsOf(kept)],
-          outbox: asOutbox(kept),
-          meta: {
-            ...current.meta,
-            [META]: {
-              ...meta,
-              epoch: pulled.epoch,
-              base: pulled.head,
-              head: pulled.head,
-            } as unknown as JsonValue,
-          },
-        }
-      })
+      await store.rebuild(
+        (current) => {
+          if (readOutbox(current.outbox).some((p) => !planned.has(p.runId))) {
+            late = true
+            throw new LateCommands()
+          }
+          return {
+            events: [...remoteLog, ...eventsOf(kept)],
+            outbox: asOutbox(kept),
+            meta: {
+              ...current.meta,
+              [META]: {
+                ...meta,
+                epoch: pulled.epoch,
+                base: pulled.head,
+                head: pulled.head,
+              } as unknown as JsonValue,
+            },
+          }
+        },
+        { projected: scratch },
+      )
     } catch (error) {
       if (!late) throw error
       return startOver()
@@ -541,23 +544,19 @@ export function createSyncEngine(options: SyncEngineOptions) {
     if (result.ok) {
       const pushed = new Set(batch.map((p) => p.runId))
       const acceptedEpoch = result.events[0]?.epoch ?? meta.epoch
-      // Read and replace in one step: commands committed during the push stay pending.
-      await store.rebuild((current) => {
-        const remaining = readOutbox(current.outbox).filter((p) => !pushed.has(p.runId))
-        return {
-          events: [...serverLogOf(current.events), ...result.events, ...eventsOf(remaining)],
-          outbox: asOutbox(remaining),
-          meta: {
-            ...current.meta,
-            [META]: {
-              ...meta,
-              epoch: acceptedEpoch,
-              base: result.head,
-              head: result.head,
-              lastSyncedAt: options.now(),
-            } as unknown as JsonValue,
-          },
-        }
+      // The pushed events get their seq and leave the outbox; nothing is reprojected, and
+      // commands committed during the push stay pending.
+      await store.acceptPushed(result.events, {
+        runIds: [...pushed],
+        meta: {
+          [META]: {
+            ...meta,
+            epoch: acceptedEpoch,
+            base: result.head,
+            head: result.head,
+            lastSyncedAt: options.now(),
+          } as unknown as JsonValue,
+        },
       })
       epoch = acceptedEpoch
       phase = 'idle'

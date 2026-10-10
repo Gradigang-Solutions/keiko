@@ -1,4 +1,4 @@
-import type { DeviceStore, KeikoEvent, Store } from '@keiko/core'
+import type { DeviceStore, KeikoEvent, Store, StoredEvent } from '@keiko/core'
 import { describe, expect, test } from 'vitest'
 
 let n = 0
@@ -18,6 +18,41 @@ function settingChanged(key: string, value: string): KeikoEvent {
       actor: 'user',
       deviceId: 'device-1',
       hlc: `${String(n).padStart(15, '0')}:00000:device-1`,
+    },
+  }
+}
+
+/** A deck snapshot as version 1 wrote it, before the per-deck scheduling settings existed. */
+function deckCreatedV1(): StoredEvent {
+  return {
+    id: 'event-deck-v1',
+    seq: 1,
+    epoch: 'epoch-1',
+    type: 'DeckCreated',
+    version: 1,
+    entity: { kind: 'deck', id: 'deck-1' },
+    data: {
+      deck: {
+        name: 'Old deck',
+        color: 'blue',
+        parentId: null,
+        settings: {
+          newPerDay: 5,
+          maxReviewsPerDay: null,
+          scheduler: null,
+          desiredRetention: null,
+          order: null,
+          inheritFromParent: false,
+        },
+        createdAt: 0,
+      },
+    },
+    meta: {
+      commandId: 'deck.create',
+      commandRunId: 'run-old',
+      actor: 'user',
+      deviceId: 'device-1',
+      hlc: '000000000000000:00000:device-1',
     },
   }
 }
@@ -66,6 +101,29 @@ export function storeContract(name: string, createStore: () => Store) {
       expect(dryRun.events).toHaveLength(1)
       expect(await store.all('settings')).toEqual(before.rows)
       expect(await store.events()).toEqual(before.events)
+    })
+
+    test('an event written by an older version is read, stored and rebuilt as the current one', async () => {
+      const store = createStore()
+      const v1 = deckCreatedV1()
+
+      await store.transaction(async (tx) => tx.append(v1))
+      const [stored] = await store.events()
+      expect(stored).toMatchObject({ version: 2 })
+      expect(await store.get('decks', 'deck-1')).toMatchObject({
+        settings: { newPerDay: 5, learningSteps: null, fsrsWeights: null },
+      })
+    })
+
+    test('where finds rows by an indexed field, inside and outside a transaction', async () => {
+      const store = createStore()
+      await store.transaction(async (tx) => {
+        await tx.append(deckCreatedV1())
+        expect(await tx.where('decks', 'parentId', null)).toHaveLength(1)
+      })
+
+      expect((await store.where('decks', 'parentId', null)).map((d) => d.id)).toEqual(['deck-1'])
+      expect(await store.where('decks', 'parentId', 'other')).toEqual([])
     })
 
     test('an invalid event is rejected and nothing is written', async () => {
@@ -131,6 +189,29 @@ export function deviceStoreContract(name: string, createStore: () => DeviceStore
       await store.setMeta('gone', 1)
       await store.setMeta('gone', undefined)
       expect(await store.meta('gone')).toBeUndefined()
+    })
+
+    test('acceptPushed sets the seq of pushed events and clears their outbox entries, in place', async () => {
+      const store = createStore()
+      const pushed = settingChanged('appearance.theme', 'dark')
+      await store.transaction(async (tx) => {
+        await tx.append(pushed)
+        tx.enqueue({ runId: 'pushed-run' })
+      })
+      await store.transaction(async (tx) => {
+        await tx.append(settingChanged('general.weekStart', 'sunday'))
+        tx.enqueue({ runId: 'later-run' })
+      })
+
+      await store.acceptPushed([{ ...pushed, seq: 7 }], {
+        runIds: ['pushed-run'],
+        meta: { sync: { base: 7 } },
+      })
+
+      expect((await store.events()).map((e) => e.seq)).toEqual([7, null])
+      expect(await store.outbox()).toEqual([{ runId: 'later-run' }])
+      expect(await store.meta('sync')).toEqual({ base: 7 })
+      expect(await store.all('settings')).toHaveLength(2)
     })
 
     test('backups keep a copy of events and outbox, taken atomically with a rebuild', async () => {

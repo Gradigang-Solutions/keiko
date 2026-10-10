@@ -461,7 +461,11 @@ describe('sync', () => {
     const [event] = (await mac.store.events())
       .filter((e) => e.type === 'SettingChanged')
       .slice(0, 1)
-    const future = { ...(event ?? (await mac.store.events())[0]!), id: 'from-v2', version: 2 }
+    const future = {
+      ...(event ?? (await mac.store.events())[0]!),
+      id: 'from-the-future',
+      version: 99,
+    }
     server.appendUnchecked('user-test', [future])
 
     await expect(phone.bus.execute('sync.run')).rejects.toMatchObject({
@@ -662,6 +666,24 @@ describe('sync', () => {
     expect(await phone.bus.query('card.get', { cardId: card })).toMatchObject({
       tags: ['chemistry::acids'],
     })
+  })
+
+  test('undoing a pushed delete conflicts with tags added elsewhere since', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    await phone.bus.execute('card.delete', { cardIds: [ids.cards.krebs] }, { confirmed: true })
+    await phone.bus.execute('sync.run')
+    await mac.bus.execute('card.tags.update', { cardIds: [ids.cards.krebs], add: ['exam'] })
+    await mac.bus.execute('sync.run')
+    await mac.bus.execute('sync.conflict.resolveAll', { keep: 'mine' })
+
+    await phone.bus.execute('app.undo')
+    await phone.bus.execute('sync.run')
+    expect(await conflicts(phone)).toMatchObject([
+      {
+        commandId: 'app.undo',
+        fields: expect.arrayContaining([expect.objectContaining({ field: 'tags' })]),
+      },
+    ])
   })
 
   test('a sync never starts during a review session', async () => {

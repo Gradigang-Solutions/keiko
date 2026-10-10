@@ -1,7 +1,10 @@
 import {
   projections as defaultProjections,
+  tableNames,
+  type IndexedField,
+  type IndexedTable,
   type JsonValue,
-  validateEvent,
+  upcastEvent,
   type KeikoEvent,
   type Projection,
   type Row,
@@ -19,6 +22,11 @@ type Tables = { [T in TableName]: Map<string, Row<T>> }
 type Overlay = Map<TableName, Map<string, unknown>>
 
 const DELETED = Symbol('deleted')
+
+/** Rows whose `field` equals `value`. (A real backend answers from an index.) */
+function matching<R>(rows: R[], field: string, value: string | null): R[] {
+  return rows.filter((row) => (row as Record<string, unknown>)[field] === value)
+}
 
 /** Rows and events are plain JSON by design, so a JSON round-trip is a full copy. */
 function clone<T>(value: T): T {
@@ -65,6 +73,9 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     async all<T extends TableName>(name: T) {
       return [...table(name).values()].map((row) => clone(row))
     },
+    async where<T extends IndexedTable>(name: T, field: IndexedField<T>, value: string | null) {
+      return matching(await committed.all(name), field, value)
+    },
   }
 
   async function run<R>(
@@ -98,6 +109,9 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
         }
         return [...merged.values()].map((row) => clone(row) as Row<T>)
       },
+      async where<T extends IndexedTable>(name: T, field: IndexedField<T>, value: string | null) {
+        return matching(await writable.all(name), field, value)
+      },
       async put<T extends TableName>(name: T, row: Row<T>) {
         pending(name).set(row.id, clone(row))
         changed.add(name)
@@ -111,12 +125,13 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     const tx: DeviceTransaction = {
       get: writable.get,
       all: writable.all,
+      where: writable.where,
       appended,
       enqueue(entry) {
         enqueued.push(clone(entry))
       },
       async append(event) {
-        const valid = validateEvent(event)
+        const valid = upcastEvent(event)
         for (const projection of projections) {
           if (projection.handles.includes(valid.type)) await projection.apply(valid, writable)
         }
@@ -166,12 +181,27 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
         for (const name of Object.keys(tables) as TableName[]) delete tables[name]
         log.length = 0
         try {
-          await run(
-            async (tx) => {
-              for (const event of contents.events) await tx.append(event)
-            },
-            { notify: false },
-          )
+          const source = rebuildOptions.projected
+          const sourceEvents = source ? await source.events() : []
+          const sameLog =
+            source !== undefined &&
+            sourceEvents.length === contents.events.length &&
+            sourceEvents.every((event, i) => event.id === contents.events[i]!.id)
+          if (sameLog) {
+            // The source already projected exactly these events: take its tables over.
+            for (const name of tableNames) {
+              const rows = await source.all(name)
+              if (rows.length > 0) tables[name] = new Map(rows.map((row) => [row.id, row])) as never
+            }
+            log.push(...sourceEvents.map(clone))
+          } else {
+            await run(
+              async (tx) => {
+                for (const event of contents.events) await tx.append(event)
+              },
+              { notify: false },
+            )
+          }
         } catch (error) {
           for (const name of Object.keys(tables) as TableName[]) delete tables[name]
           Object.assign(tables, saved.tables)
@@ -190,6 +220,20 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
           reset: true,
         }
         for (const listener of listeners) listener(change)
+      })
+    },
+    acceptPushed(accepted, { runIds, meta: metaPatch = {} }) {
+      return serial(() => {
+        const byId = new Map(accepted.map((event) => [event.id, event]))
+        for (let i = 0; i < log.length; i++) {
+          const pushed = byId.get(log[i]!.id)
+          if (pushed) log[i] = clone(pushed)
+        }
+        const done = new Set(runIds)
+        const kept = outbox.filter((entry) => !done.has((entry as { runId?: string }).runId ?? ''))
+        outbox.length = 0
+        outbox.push(...kept)
+        for (const [key, value] of Object.entries(metaPatch)) meta.set(key, clone(value))
       })
     },
     async outbox() {

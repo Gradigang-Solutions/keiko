@@ -210,7 +210,7 @@ export const cardHistoryGet = defineQuery({
   title: 'Card review history',
   schema: z.object({ cardId: entityId }),
   async run({ cardId }, ctx) {
-    const reviews = (await ctx.store.all('reviews')).filter((r) => r.cardId === cardId)
+    const reviews = await ctx.store.where('reviews', 'cardId', cardId)
     return reviews
       .toSorted((a, b) => (a.hlc < b.hlc ? -1 : 1))
       .map(({ hlc: _hlc, cardId: _cardId, ...review }) => review)

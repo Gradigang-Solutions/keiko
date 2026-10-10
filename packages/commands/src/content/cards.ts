@@ -13,7 +13,6 @@ import { undoByRevert } from '../undo.ts'
 import {
   cardSnapshotOf,
   entityId,
-  liveCards,
   requireCard,
   requireCards,
   requireDeck,
@@ -40,7 +39,9 @@ function unique<T>(values: readonly T[]): T[] {
  * (a reverse side, a new cloze number) and deletes the ones that no longer exist.
  */
 async function reconcileSiblings(ctx: CommandContext, noteId: string, template: CardRow) {
-  const siblings = (await liveCards(ctx.store)).filter((card) => card.noteId === noteId)
+  const siblings = (await ctx.store.where('cards', 'noteId', noteId)).filter(
+    (card) => !card.deleted,
+  )
   const wanted = cardOrdinals(template.type, template.front)
   for (const card of siblings) {
     if (!wanted.includes(card.ord)) {
@@ -93,7 +94,9 @@ export const cardCreate = defineCommand({
   keysScope: 'cardForm',
   async execute({ deckId, type, front, back, tags, source, noteId: requested }, ctx) {
     if (requested) {
-      const made = (await liveCards(ctx.store)).filter((card) => card.noteId === requested)
+      const made = (await ctx.store.where('cards', 'noteId', requested)).filter(
+        (card) => !card.deleted,
+      )
       if (made.length > 0) {
         return {
           cardIds: made.toSorted((a, b) => a.ord - b.ord).map((card) => card.id),
@@ -165,7 +168,9 @@ export const cardUpdate = defineCommand({
     }
     // Depends on the card's current type, so it's a refusal rather than a schema rule.
     if (!hasCloze(next.type, next.front)) throw new CommandError('failed', NO_CLOZE)
-    const siblings = (await liveCards(ctx.store)).filter((c) => c.noteId === card.noteId)
+    const siblings = (await ctx.store.where('cards', 'noteId', card.noteId)).filter(
+      (c) => !c.deleted,
+    )
     for (const sibling of siblings) {
       const changes: Partial<typeof next> = {}
       const previous: Partial<typeof next> = {}

@@ -1,4 +1,4 @@
-import type { KeikoEvent } from './events/catalog.ts'
+import type { KeikoEvent, StoredEvent } from './events/catalog.ts'
 import type { JsonValue } from './json.ts'
 import type { ReadTables, TableName } from './projections/tables.ts'
 
@@ -8,7 +8,11 @@ import type { ReadTables, TableName } from './projections/tables.ts'
  * Reads inside a transaction see its own uncommitted changes.
  */
 export interface Transaction extends ReadTables {
-  append(event: KeikoEvent): Promise<void>
+  /**
+   * Appends an event, read through the upcasters: an older version (from the server or the
+   * stored log) is stored and projected as the current version. History keeps its meaning.
+   */
+  append(event: StoredEvent): Promise<void>
   /** Events appended so far in this transaction. */
   readonly appended: readonly KeikoEvent[]
 }
@@ -102,7 +106,23 @@ export interface DeviceStore extends Store {
    */
   rebuild(
     build: (current: DeviceContents) => DeviceContents | Promise<DeviceContents>,
-    options?: { backup?: BackupInfo },
+    options?: {
+      backup?: BackupInfo
+      /**
+       * A store whose event log is exactly the new `events` (the sync rebase's scratch store):
+       * its tables are taken over instead of rerunning every projection.
+       */
+      projected?: Store
+    },
+  ): Promise<void>
+  /**
+   * The server accepted these pushed events: they get their `seq` in the log (matched by event
+   * id), the outbox entries of `runIds` (matched by their `runId` field) are removed, and `meta`
+   * values are set, atomically. Tables don't change, so nothing is reprojected.
+   */
+  acceptPushed(
+    accepted: readonly KeikoEvent[],
+    options: { runIds: readonly string[]; meta?: Readonly<Record<string, JsonValue>> },
   ): Promise<void>
   /** Saves the current events and outbox as a backup, atomically. */
   backup(info: BackupInfo): Promise<void>

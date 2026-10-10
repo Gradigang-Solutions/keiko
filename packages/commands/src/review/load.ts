@@ -71,5 +71,5 @@ export async function activeSession(local: ReadTables): Promise<SessionRow | und
 }
 
 export async function reviewsInSession(synced: ReadTables, sessionId: string): Promise<number> {
-  return (await synced.all('reviews')).filter((review) => review.sessionId === sessionId).length
+  return (await synced.where('reviews', 'sessionId', sessionId)).length
 }
