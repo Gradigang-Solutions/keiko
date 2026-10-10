@@ -76,6 +76,16 @@ async function revert(ctx: CommandContext, event: KeikoEvent): Promise<void> {
       return emit('TopicRenamed', id, { path: event.data.previous, previous: event.data.path })
     case 'TopicPinned':
       return emit('TopicPinned', id, { pinned: !event.data.pinned })
+    case 'ReviewRecorded':
+      return emit('ReviewUndone', id, { review: event.data })
+    case 'ReviewUndone':
+      return emit('ReviewRecorded', id, event.data.review)
+    // Interactions and session state are records of what happened, not undoable changes.
+    case 'ReviewInteractionRecorded':
+    case 'SessionStarted':
+    case 'SessionRevealed':
+    case 'SessionEnded':
+      return
   }
 }
 

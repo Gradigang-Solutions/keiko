@@ -10,6 +10,7 @@ export interface CommandListItem {
   flags: readonly Flag[]
   location?: string
   keys?: string
+  keysScope?: string
   value?: JsonValue
   options?: readonly JsonValue[]
 }
@@ -36,7 +37,7 @@ export const commandList = defineQuery({
         title: command.title,
         flags: command.flags,
         ...(command.location ? { location: command.location } : {}),
-        ...(keys ? { keys } : {}),
+        ...(keys ? { keys, keysScope: command.keysScope ?? 'global' } : {}),
         ...(command.value ? { value: await command.value(ctx) } : {}),
         ...(command.options ? { options: command.options } : {}),
       })

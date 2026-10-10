@@ -15,10 +15,11 @@ Full plan for the current milestone: steps below; details live in the task that 
 | 2 | Core foundations: ids, HLC clock, event envelope + catalog, `Store` interface, projections, in-memory store | done: `SettingChanged` is the first event and `settings` the first table; the in-memory store passes the shared store contract suite. |
 | 3 | Command bus: registry, typed command map, middleware, undo/redo, preview; settings + shortcut commands | done: the bus runs all 31 settings commands, `shortcut.*`, `app.undo` / `app.redo`, `command.list` and `settings.get`; `pnpm check:catalog` keeps ids and docs in step. P→proposal, D confirmation and nested runs are built but wait for the first commands that use them. |
 | 4 | Decks, cards, topics: commands, projections, Browse query parser, related queries | done: every `card.*`, `deck.*` and `topic.*` command except material, with their queries and `search.results.get`. A property test checks that any sequence of them is fully undone. Scheduling fields (due, learning, mastery) arrive with step 5. |
-| 5 | Scheduling & review: FSRS + SM-2, queue builder, `review.*` commands, review and stats queries | planned |
+| 5 | Scheduling & review: FSRS + SM-2, queue builder, `review.*` commands, review and stats queries | done: FSRS (`ts-fsrs`) and SM-2 behind one interface; daily queue with limits, order and burying; full review sessions with undo; every review and stats query plus `topic.weakSpots.get`; search, decks and topics now show scheduling state and mastery. |
 | 6 | Material, highlights, AI proposals (accept / reject / apply) | planned |
 | 7 | Sync: outbox, fake server, rebase engine, conflicts, epochs, `sync.*` commands | planned |
-| 8 | Dexie store behind the same `Store` interface, shared contract suite | planned |
+| 8 | Per-deck scheduling configuration: learning / relearning steps, maximum interval and FSRS parameters as deck overrides (deck → parent → global) | planned |
+| 9 | Dexie store behind the same `Store` interface, shared contract suite | planned |
 
 Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / export / backup, account / device, MCP, mobile, markdown, tokens.
 
@@ -59,10 +60,24 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-10 | Refusals that depend only on params are schema rules (`invalidParams`); refusals that depend on state are `failed`. | Callers can tell a malformed call from one that doesn't fit the current data. |
 | 2026-10-10 | Undo is tested by one property test over every content command (random sequences, then undo all) instead of one undo test per command. | Stronger than ~25 near-identical tests, and in line with the "one property test" rule in CLAUDE.md. |
 
+| 2026-10-10 | A card's schedule is computed when read (replaying its reviews), not stored in a table. | Changing scheduler or retention recomputes everything with no migration. Fine at current sizes; cache per card if it gets slow. |
+| 2026-10-10 | FSRS runs without fuzz. `ts-fsrs` adds helpers to `Date.prototype` when loaded; accepted. | The same reviews must always give the same schedule (sync replays, tests). |
+| 2026-10-10 | Review sessions (queue, revealed answer) live in the device-local store; grades are synced `ReviewRecorded` events, and session summaries and history are computed from them. | A session belongs to one device, but its results must be visible everywhere. |
+| 2026-10-10 | Added query `review.current.get` (H): the session's current card, revealed flag and progress. | Picking the next card is study logic; the interface shouldn't reimplement it. |
+| 2026-10-10 | Shortcuts have a scope (`global`, `home`, `review`, `browse`, `cardEditor`, `cardForm`); bindings only clash within a scope or with a global one. | Space starts a review on Home and reveals the answer in Review. |
+| 2026-10-10 | Grade keys 1–4 aren't bound in the registry: a shortcut can't carry params. The interface maps them to `review.grade`. | Revisit with the web app (e.g. shortcuts with fixed params). |
+| 2026-10-10 | Per-deck scheduling configuration (steps, maximum interval, FSRS parameters) is part of milestone 1, as step 8, after sync. | Required before the milestone closes; after sync, its conflict handling is tested with the full set of deck settings. |
+| 2026-10-10 | Daily limits apply to each deck's own cards (parents don't cap their subdecks yet). Learn-ahead is 20 minutes. | Simplest rule that matches the screens; Anki-style parent caps can come later. |
+| 2026-10-10 | Mastery = mean probability of recall now (new cards count 0). | One measure for topics, decks and stats, matching the 70 / 50 colour bands. |
+
 ## Open questions
 
 None right now.
 
+## Later (not scheduled)
+
+- **FSRS parameter optimization** from a deck's own reviews (a long-running command with progress). Step 8 makes the parameters configurable per deck; optimizing them needs an optimizer library and a UI for the results.
+
 ## Next
 
-Step 5 — Scheduling & review.
+Step 6 — Material, highlights, proposals.

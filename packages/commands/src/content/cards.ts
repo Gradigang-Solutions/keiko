@@ -74,6 +74,7 @@ export const cardCreate = defineCommand({
     .refine((p) => hasCloze(p.type, p.front), { message: NO_CLOZE, path: ['front'] }),
   flags: ['S', 'U', 'P'],
   keys: 'Mod+Enter',
+  keysScope: 'cardForm',
   async execute({ deckId, type, front, back, tags }, ctx) {
     await requireDeck(ctx.store, deckId)
     const cardTags = unique(tags).toSorted()
@@ -120,6 +121,7 @@ export const cardUpdate = defineCommand({
     ),
   flags: ['S', 'U', 'P'],
   keys: 'Mod+S',
+  keysScope: 'cardEditor',
   async execute({ cardId, ...fields }, ctx) {
     const card = await requireCard(ctx.store, cardId)
     const next = {
@@ -222,6 +224,7 @@ export const cardDelete = defineCommand({
   schema: z.object({ cardIds: cardIdList }),
   flags: ['S', 'U', 'D'],
   keys: 'Backspace',
+  keysScope: 'browse',
   async execute({ cardIds }, ctx) {
     for (const card of await requireCards(ctx.store, cardIds)) {
       await ctx.store.emit('CardDeleted', card.id, { card: cardSnapshotOf(card) })

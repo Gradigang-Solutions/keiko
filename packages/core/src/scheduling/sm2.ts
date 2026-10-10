@@ -1,0 +1,139 @@
+import {
+  DAY_MS,
+  stepMs,
+  type ReviewRating,
+  type Scheduler,
+  type SchedulerParams,
+  type SchedulingState,
+} from './types.ts'
+
+const START_EASE = 2.5
+const MIN_EASE = 1.3
+const GRADUATING_DAYS = 1
+const EASY_DAYS = 4
+const EASY_BONUS = 1.3
+const HARD_FACTOR = 1.2
+
+/**
+ * Anki-style SM-2. New and lapsed cards walk the learning steps; review intervals grow by the
+ * ease factor, which grades adjust.
+ */
+export function createSm2Scheduler(params: SchedulerParams): Scheduler {
+  const steps = params.learningSteps.length > 0 ? params.learningSteps.map(stepMs) : [stepMs('1m')]
+  const clampDays = (days: number) => Math.min(params.maxInterval, Math.max(1, Math.round(days)))
+
+  function review(state: SchedulingState, days: number, ease: number, at: number): SchedulingState {
+    const interval = clampDays(days)
+    return {
+      ...state,
+      state: 'review',
+      interval,
+      due: at + interval * DAY_MS,
+      ease,
+      step: 0,
+      reps: state.reps + 1,
+      lastReview: at,
+    }
+  }
+
+  function inSteps(state: SchedulingState, rating: ReviewRating, at: number): SchedulingState {
+    const relearning = state.state === 'relearning'
+    const stepList = relearning ? steps.slice(-1) : steps
+    const ease = state.ease ?? START_EASE
+    const graduate = (days: number) => review(state, days, ease, at)
+    const stay = (step: number, delay: number): SchedulingState => ({
+      ...state,
+      step,
+      interval: 0,
+      due: at + delay,
+      reps: state.reps + 1,
+      lastReview: at,
+      ease,
+    })
+    switch (rating) {
+      case 'again':
+        return stay(0, stepList[0]!)
+      case 'hard': {
+        const current = stepList[state.step] ?? stepList[0]!
+        const next = stepList[state.step + 1] ?? current * 1.5
+        return stay(state.step, Math.round((current + next) / 2))
+      }
+      case 'good': {
+        const step = state.step + 1
+        if (step < stepList.length) return stay(step, stepList[step]!)
+        return graduate(relearning ? Math.max(1, state.interval) : GRADUATING_DAYS)
+      }
+      case 'easy':
+        return graduate(relearning ? Math.max(1, state.interval) + 1 : EASY_DAYS)
+    }
+  }
+
+  return {
+    next(previous, rating, at) {
+      const state: SchedulingState = previous ?? {
+        state: 'learning',
+        due: at,
+        interval: 0,
+        reps: 0,
+        lapses: 0,
+        lastReview: null,
+        stability: null,
+        difficulty: null,
+        ease: START_EASE,
+        step: 0,
+      }
+      if (state.state !== 'review')
+        return inSteps(
+          { ...state, state: state.state === 'new' ? 'learning' : state.state },
+          rating,
+          at,
+        )
+
+      const ease = state.ease ?? START_EASE
+      const interval = Math.max(1, state.interval)
+      const overdueDays = Math.max(0, (at - state.due) / DAY_MS)
+      switch (rating) {
+        case 'again':
+          return {
+            ...state,
+            state: 'relearning',
+            lapses: state.lapses + 1,
+            ease: Math.max(MIN_EASE, ease - 0.2),
+            interval: 1,
+            step: 0,
+            due: at + steps.at(-1)!,
+            reps: state.reps + 1,
+            lastReview: at,
+          }
+        case 'hard':
+          return review(
+            state,
+            Math.max(interval + 1, interval * HARD_FACTOR),
+            Math.max(MIN_EASE, ease - 0.15),
+            at,
+          )
+        case 'good':
+          return review(
+            state,
+            Math.max(interval + 1, (interval + overdueDays / 2) * ease),
+            ease,
+            at,
+          )
+        case 'easy':
+          return review(
+            state,
+            Math.max(interval + 1, (interval + overdueDays) * ease * EASY_BONUS),
+            ease + 0.15,
+            at,
+          )
+      }
+    },
+    retrievability(state, at) {
+      if (!state || state.state === 'new' || state.lastReview === null) return 1
+      if (state.state !== 'review') return 0.9
+      const elapsedDays = Math.max(0, (at - state.lastReview) / DAY_MS)
+      // Calibrated so recall is 90% when the card falls due.
+      return Math.exp((Math.log(0.9) * elapsedDays) / Math.max(1, state.interval))
+    },
+  }
+}

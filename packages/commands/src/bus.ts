@@ -262,7 +262,13 @@ export function createBus(options: BusOptions): Bus {
   }
 
   function availability(actor: Actor): AvailabilityContext {
-    return { store: options.store, settings: committedSettings, actor, history }
+    return {
+      store: options.store,
+      local: options.localStore,
+      settings: committedSettings,
+      actor,
+      history,
+    }
   }
 
   function newRun(actor: Actor, target: Target, execute: ExecuteOptions): Run {
@@ -339,14 +345,14 @@ export function createBus(options: BusOptions): Bus {
   }
 
   function contextFor(run: Run, commandId: string, own: KeikoEvent[]): CommandContext {
-    const reads = run.tx
-    const settings = createSettingsReader(
-      run.target === 'synced' && reads ? reads : options.store,
-      run.target === 'local' && reads ? reads : options.localStore,
-    )
+    const synced = run.target === 'synced' && run.tx ? run.tx : options.store
+    const local = run.target === 'local' && run.tx ? run.tx : options.localStore
+    const settings = createSettingsReader(synced, local)
     const ms = parseHlc(run.hlc).ms
     return {
       store: commandStore(run, commandId, own),
+      synced,
+      local,
       settings,
       clock: { now: () => ms, hlc: run.hlc, timeZone: run.timeZone },
       ids: run.ids,

@@ -1,0 +1,56 @@
+export const ratings = ['again', 'hard', 'good', 'easy'] as const
+export type ReviewRating = (typeof ratings)[number]
+
+export type CardState = 'new' | 'learning' | 'review' | 'relearning'
+
+/** Scheduling state of a card after its reviews. Times are ms since the epoch. */
+export interface SchedulingState {
+  state: CardState
+  due: number
+  /** Days until due when last scheduled (0 for learning steps). */
+  interval: number
+  reps: number
+  lapses: number
+  lastReview: number | null
+  /** FSRS memory state; null under SM-2. */
+  stability: number | null
+  difficulty: number | null
+  /** SM-2 ease factor; null under FSRS. */
+  ease: number | null
+  /** Position in the learning or relearning steps. */
+  step: number
+}
+
+export interface SchedulerParams {
+  kind: 'fsrs' | 'sm2'
+  /** FSRS target probability of recall (0.70–0.99). */
+  desiredRetention: number
+  /** Days. */
+  maxInterval: number
+  /** e.g. `['1m', '10m']`. */
+  learningSteps: readonly string[]
+}
+
+/** A review as the scheduler sees it. */
+export interface ScheduledReview {
+  rating: ReviewRating
+  at: number
+  /** HLC timestamp: the total order reviews replay in, across devices. */
+  hlc: string
+}
+
+export interface Scheduler {
+  /** State after reviewing at `at` with `rating`; `state` null for a new card. */
+  next(state: SchedulingState | null, rating: ReviewRating, at: number): SchedulingState
+  /** Probability of recall at `at` (1 for new cards: nothing to forget yet). */
+  retrievability(state: SchedulingState | null, at: number): number
+}
+
+export const DAY_MS = 24 * 60 * 60 * 1000
+const STEP_MS = { m: 60 * 1000, h: 60 * 60 * 1000, d: DAY_MS } as const
+
+/** `10m` → 600 000. Invalid steps count as one minute. */
+export function stepMs(step: string): number {
+  const match = /^(\d+)([mhd])$/.exec(step)
+  return match ? Number(match[1]) * STEP_MS[match[2] as keyof typeof STEP_MS] : STEP_MS.m
+}

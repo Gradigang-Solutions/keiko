@@ -45,17 +45,25 @@ export interface UndoHistory {
   redo(): Promise<string | null>
 }
 
+/** Where a shortcut applies. `global` works everywhere; the others only on that screen or form. */
+export type KeysScope = 'global' | 'home' | 'review' | 'browse' | 'cardEditor' | 'cardForm'
+
 export interface CommandInfo {
   readonly id: string
   readonly title: string
   readonly flags: readonly Flag[]
   readonly keys?: string
+  readonly keysScope?: KeysScope
 }
 
 /** Everything a command may use. Nothing else: no wall clock, no randomness, no UI. */
 export interface CommandContext {
   /** The synced store for S commands, the device-local store for L commands. */
   readonly store: CommandStore
+  /** Reads of synced data (this run's transaction when the command writes there). */
+  readonly synced: ReadTables
+  /** Reads of device-local data (this run's transaction when the command writes there). */
+  readonly local: ReadTables
   readonly settings: SettingsReader
   /** Fixed for the whole run: one HLC timestamp and one time zone per command run. */
   readonly clock: { now(): number; readonly hlc: string; readonly timeZone: string }
@@ -77,6 +85,7 @@ export interface Services {}
 /** What `isEnabled` gets: committed reads only. */
 export interface AvailabilityContext {
   readonly store: ReadTables
+  readonly local: ReadTables
   readonly settings: SettingsReader
   readonly actor: Actor
   readonly history: UndoHistory
@@ -106,6 +115,8 @@ export interface CommandDefinition<Id extends string, S extends Schema, R> {
   readonly flags: readonly Flag[]
   /** Default shortcut, e.g. `Mod+Shift+Z`. */
   readonly keys?: string
+  /** Where the shortcut applies; defaults to `global`. */
+  readonly keysScope?: KeysScope
   /** Where the palette shows it, e.g. `Settings › Appearance`. */
   readonly location?: string
   /** Enumerable values for the palette. */

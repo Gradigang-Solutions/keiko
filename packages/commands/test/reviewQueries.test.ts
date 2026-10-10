@@ -1,0 +1,221 @@
+import { describe, expect, test } from 'vitest'
+import { seededApp } from './fixture.ts'
+import { DAY, studyAll } from './study.ts'
+
+/** Day 1 (Mon 5 Jan): Krebs card Easy, first acid card Again, the rest Good. Day 2: everything Good. */
+async function twoDays() {
+  const app = await seededApp()
+  await app.bus.execute('review.start', { scope: { kind: 'all' } })
+  const day1 = await studyAll(app, ['easy', 'again'])
+  app.clock.advance(DAY)
+  await app.bus.execute('review.start', { scope: { kind: 'all' } })
+  const day2 = await studyAll(app)
+  return { ...app, day1, day2 }
+}
+
+describe('review and stats queries', () => {
+  test('review.queue.get counts what a session would hold today', async () => {
+    const { bus } = await seededApp()
+
+    expect(await bus.query('review.queue.get', {})).toEqual({
+      review: 0,
+      learning: 0,
+      new: 3,
+      total: 3,
+      estimatedMinutes: 1,
+    })
+  })
+
+  test('review.forecast.get spreads every scheduled card over the coming days', async () => {
+    const app = await seededApp()
+    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    const reviewed = await studyAll(app, ['easy'])
+
+    const forecast = await app.bus.query('review.forecast.get', { days: 60 })
+
+    expect(forecast[0]).toMatchObject({ date: '2026-01-05' })
+    expect(forecast.reduce((sum, day) => sum + day.count, 0)).toBe(3)
+    expect(reviewed).toBeGreaterThanOrEqual(3)
+  })
+
+  test('review.intervals.get gives the next interval for each grade, under either scheduler', async () => {
+    const { bus, ids } = await seededApp()
+    const minute = 1 / 1440
+
+    const fsrs = await bus.query('review.intervals.get', { cardId: ids.cards.krebs })
+    expect(fsrs.again).toBeCloseTo(minute)
+    expect(fsrs.again < fsrs.hard && fsrs.hard < fsrs.good && fsrs.good < fsrs.easy).toBe(true)
+
+    await bus.execute('settings.review.scheduler.set', { value: 'sm2' })
+    const sm2 = await bus.query('review.intervals.get', { cardId: ids.cards.krebs })
+    expect(sm2.again).toBeCloseTo(minute)
+    expect(sm2.good).toBeCloseTo(10 * minute)
+    expect(sm2.easy).toBe(4)
+  })
+
+  test('review.session.get summarizes a session and its grades', async () => {
+    const app = await seededApp()
+    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    const reviewed = await studyAll(app, ['easy', 'again'])
+
+    const session = await app.bus.query('review.session.get', { sessionId: 'latest' })
+
+    expect(session).toMatchObject({
+      cards: reviewed,
+      date: '2026-01-05',
+      durationMs: reviewed * 8000,
+    })
+    expect(session.grades).toMatchObject({ easy: 1, again: 1, good: reviewed - 2 })
+    expect(session.events.map((event) => event.position)).toEqual(
+      Array.from({ length: reviewed }, (_, i) => i + 1),
+    )
+  })
+
+  test('review.session.list lists sessions, newest first', async () => {
+    const { bus } = await twoDays()
+
+    expect((await bus.query('review.session.list', {})).map((s) => s.date)).toEqual([
+      '2026-01-06',
+      '2026-01-05',
+    ])
+  })
+
+  test('review.streak.get counts consecutive study days', async () => {
+    const { bus } = await twoDays()
+
+    expect(await bus.query('review.streak.get')).toEqual({
+      current: 2,
+      best: 2,
+      week: [true, true, false, false, false, false, false],
+    })
+  })
+
+  test('card.history.get lists a card’s reviews in order', async () => {
+    const { bus, ids } = await twoDays()
+
+    const history = await bus.query('card.history.get', { cardId: ids.cards.acid[0]! })
+
+    expect(history[0]).toMatchObject({ rating: 'again', previousState: 'new' })
+    expect(history.slice(1).every((review) => review.rating === 'good')).toBe(true)
+  })
+
+  test('stats.summary.get adds up reviews, time, learning and streak', async () => {
+    const { bus, day1, day2 } = await twoDays()
+    const stillNew = await bus.query('card.count', { query: 'is:new' })
+
+    expect(await bus.query('stats.summary.get', { range: '1m' })).toMatchObject({
+      reviews: day1 + day2,
+      minutes: Math.round(((day1 + day2) * 8) / 60),
+      learned: 5 - stillNew,
+      streak: 2,
+    })
+  })
+
+  test('stats.heatmap.get counts reviews per study day', async () => {
+    const { bus, day1, day2 } = await twoDays()
+
+    expect(await bus.query('stats.heatmap.get', { range: '1m' })).toEqual([
+      { date: '2026-01-05', count: day1 },
+      { date: '2026-01-06', count: day2 },
+    ])
+  })
+
+  test('stats.retention.get tracks recall of mature cards per week', async () => {
+    const app = await seededApp()
+    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    await studyAll(app)
+    app.clock.advance(40 * DAY)
+    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    await studyAll(app, ['again'])
+
+    const trend = await app.bus.query('stats.retention.get', { range: '3m', bucket: 'week' })
+
+    expect(trend.map((week) => week.start)).toEqual(['2026-01-05', '2026-02-09'])
+    expect(trend[0]!.retention).toBeNull()
+    expect(trend[1]!.retention).toBeGreaterThan(0)
+    expect(trend[1]!.retention).toBeLessThan(1)
+  })
+
+  test('stats.answers.get gives the share of each grade', async () => {
+    const { bus, day1, day2 } = await twoDays()
+
+    const answers = await bus.query('stats.answers.get', { range: 'all' })
+
+    expect(answers.total).toBe(day1 + day2)
+    expect(answers.again + answers.hard + answers.good + answers.easy).toBeCloseTo(1)
+    expect(answers.again).toBeCloseTo(1 / (day1 + day2))
+  })
+
+  test('stats.time.get gives minutes studied for each recent day', async () => {
+    const { bus, day1, day2 } = await twoDays()
+
+    expect(await bus.query('stats.time.get', { days: 3 })).toEqual([
+      { date: '2026-01-04', minutes: 0 },
+      { date: '2026-01-05', minutes: Math.round((day1 * 8) / 60) },
+      { date: '2026-01-06', minutes: Math.round((day2 * 8) / 60) },
+    ])
+  })
+
+  test('stats.byDeck.get reports each deck’s own cards', async () => {
+    const { bus } = await twoDays()
+
+    const rows = await bus.query('stats.byDeck.get', { range: '1m' })
+
+    expect(rows.map((row) => [row.path, row.cards])).toEqual([
+      ['Biology', 0],
+      ['Biology::Molecular', 3],
+      ['Chemistry', 2],
+    ])
+    expect(rows[1]!.reviews).toBeGreaterThan(0)
+  })
+
+  test('stats.byTopic.get ranks topics from weakest to strongest', async () => {
+    const { bus } = await twoDays()
+
+    const rows = await bus.query('stats.byTopic.get', { range: '1m', sort: 'weakest' })
+
+    const mastery = rows.map((row) => row.mastery)
+    expect(mastery).toEqual(mastery.toSorted((a, b) => a - b))
+    expect(mastery.every((m) => m > 0 && m <= 100)).toBe(true)
+  })
+
+  test('topic.weakSpots.get lists the cards a topic keeps forgetting', async () => {
+    const { bus, ids } = await twoDays()
+
+    expect(await bus.query('topic.weakSpots.get', { topicId: ids.topics.acids })).toMatchObject([
+      { cardId: ids.cards.acid[0], lapses: 1 },
+    ])
+  })
+
+  test('card.search and deck.list know each card’s scheduling state', async () => {
+    const app = await seededApp()
+    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    await studyAll(app)
+
+    expect(await app.bus.query('card.count', { query: 'is:new' })).toBe(2)
+    expect(await app.bus.query('card.count', { query: 'is:review' })).toBe(3)
+    expect(await app.bus.query('card.count', { query: 'is:due' })).toBe(0)
+    expect(await app.bus.query('deck.list')).toMatchObject([
+      { name: 'Biology', total: 3, new: 1, due: 0, lastStudied: expect.any(Number) },
+      { name: 'Chemistry', total: 2, new: 1, learning: 0 },
+    ])
+  })
+
+  test('review.current.get shows the session in progress', async () => {
+    const app = await seededApp()
+    expect(await app.bus.query('review.current.get')).toBeNull()
+
+    const { sessionId } = (await app.bus.execute('review.start', { scope: { kind: 'all' } })) as {
+      sessionId: string
+    }
+
+    expect(await app.bus.query('review.current.get')).toEqual({
+      sessionId,
+      scope: { kind: 'all' },
+      cardId: app.ids.cards.krebs,
+      revealed: false,
+      done: 0,
+      total: 3,
+    })
+  })
+})

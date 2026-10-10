@@ -1,4 +1,5 @@
 import {
+  dueKind,
   isWithinTopic,
   matchesSearch,
   parseSearch,
@@ -8,34 +9,36 @@ import {
   type CardStatus,
   type DeckRow,
   type DeckSettings,
-  type ReadTables,
   type SearchTerm,
+  type StudyView,
   type TopicRow,
 } from '@keiko/core'
 import { z } from 'zod'
-import { defineQuery } from '../define.ts'
+import { defineQuery, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { deckPath, entityId, liveCards, liveDecks, liveTopics } from './lookup.ts'
+import { studyView } from '../review/queries.ts'
+import { masteryOf } from '../stats/queries.ts'
+import { deckPath, entityId, liveTopics } from './lookup.ts'
 
 interface Content {
-  cards: CardRow[]
-  decks: Map<string, DeckRow>
+  cards: readonly CardRow[]
+  decks: ReadonlyMap<string, DeckRow>
   topics: TopicRow[]
+  view: StudyView
 }
 
-async function load(store: ReadTables): Promise<Content> {
-  return {
-    cards: await liveCards(store),
-    decks: new Map((await liveDecks(store)).map((deck) => [deck.id, deck])),
-    topics: await liveTopics(store),
-  }
+async function load(ctx: QueryContext): Promise<Content> {
+  const view = await studyView(ctx)
+  return { cards: view.cards, decks: view.decks, topics: await liveTopics(ctx.store), view }
 }
 
-/** Card statuses. Scheduling states (learning, review, due) arrive with step 5; until then every card is new. */
-function statusesOf(card: CardRow, now: number): Set<CardStatus> {
-  const statuses = new Set<CardStatus>(['new'])
+function statusesOf(view: StudyView, card: CardRow): Set<CardStatus> {
+  const state = view.states.get(card.id)?.state ?? 'new'
+  const statuses = new Set<CardStatus>([state === 'relearning' ? 'learning' : state])
+  const kind = dueKind(view, card)
+  if (kind === 'review' || kind === 'learning') statuses.add('due')
   if (card.suspended) statuses.add('suspended')
-  if (card.buriedUntil !== null && card.buriedUntil > now) statuses.add('buried')
+  if (card.buriedUntil !== null && card.buriedUntil > view.now) statuses.add('buried')
   if (card.flagged) statuses.add('flagged')
   return statuses
 }
@@ -49,7 +52,7 @@ function parse(query: string): SearchTerm[] {
   }
 }
 
-function search(content: Content, query: string, now: number): CardRow[] {
+function search(content: Content, query: string): CardRow[] {
   const terms = parse(query)
   return content.cards
     .filter((card) =>
@@ -57,7 +60,7 @@ function search(content: Content, query: string, now: number): CardRow[] {
         {
           ...card,
           deckPath: deckPath(content.decks, card.deckId),
-          statuses: statusesOf(card, now),
+          statuses: statusesOf(content.view, card),
         },
         terms,
       ),
@@ -79,9 +82,21 @@ export interface CardSummary {
   suspended: boolean
   buried: boolean
   createdAt: number
+  state: 'new' | 'learning' | 'review' | 'relearning'
+  /** Null for a new card. */
+  due: number | null
+  /** Days. */
+  interval: number
+  reps: number
+  lapses: number
+  /** FSRS memory state (null under SM-2 or before the first review). */
+  stability: number | null
+  difficulty: number | null
 }
 
-function summarize(card: CardRow, content: Content, now: number): CardSummary {
+function summarize(card: CardRow, content: Content): CardSummary {
+  const now = content.view.now
+  const state = content.view.states.get(card.id) ?? null
   return {
     id: card.id,
     noteId: card.noteId,
@@ -96,6 +111,13 @@ function summarize(card: CardRow, content: Content, now: number): CardSummary {
     suspended: card.suspended,
     buried: card.buriedUntil !== null && card.buriedUntil > now,
     createdAt: card.createdAt,
+    state: state?.state ?? 'new',
+    due: state && state.state !== 'new' ? state.due : null,
+    interval: state?.interval ?? 0,
+    reps: state?.reps ?? 0,
+    lapses: state?.lapses ?? 0,
+    stability: state?.stability ?? null,
+    difficulty: state?.difficulty ?? null,
   }
 }
 
@@ -107,10 +129,10 @@ export const cardGet = defineQuery({
   title: 'Card',
   schema: z.object({ cardId: entityId }),
   async run({ cardId }, ctx) {
-    const content = await load(ctx.store)
+    const content = await load(ctx)
     const card = content.cards.find((c) => c.id === cardId)
     if (!card) throw new CommandError('notFound', `No card ${cardId}`)
-    return { ...summarize(card, content, ctx.now), deckPath: deckPath(content.decks, card.deckId) }
+    return { ...summarize(card, content), deckPath: deckPath(content.decks, card.deckId) }
   },
 })
 
@@ -124,12 +146,12 @@ export const cardSearch = defineQuery({
     cursor: z.string().regex(/^\d+$/).optional(),
   }),
   async run({ query, limit = 50, cursor }, ctx) {
-    const content = await load(ctx.store)
-    const matches = search(content, query, ctx.now)
+    const content = await load(ctx)
+    const matches = search(content, query)
     const offset = cursor ? Number(cursor) : 0
     const page = matches.slice(offset, offset + limit)
     return {
-      cards: page.map((card) => summarize(card, content, ctx.now)),
+      cards: page.map((card) => summarize(card, content)),
       total: matches.length,
       nextCursor: offset + limit < matches.length ? String(offset + limit) : null,
     }
@@ -141,7 +163,7 @@ export const cardCount = defineQuery({
   title: 'Count cards',
   schema: z.object({ query: z.string() }),
   async run({ query }, ctx) {
-    return search(await load(ctx.store), query, ctx.now).length
+    return search(await load(ctx), query).length
   },
 })
 
@@ -150,8 +172,15 @@ export interface DeckNode {
   name: string
   color: DeckRow['color']
   path: string
+  /** Counts include subdecks. */
   total: number
   new: number
+  learning: number
+  /** Reviews due today. */
+  due: number
+  /** Share of cards with a mature interval (≥ 21 days), 0–100. */
+  maturity: number
+  lastStudied: number | null
   children: DeckNode[]
 }
 
@@ -159,21 +188,37 @@ export const deckList = defineQuery({
   id: 'deck.list',
   title: 'Decks',
   async run(_params, ctx) {
-    const content = await load(ctx.store)
+    const content = await load(ctx)
     const decks = [...content.decks.values()]
+    const { view } = content
     const node = (deck: DeckRow): DeckNode => {
       const children = decks
         .filter((d) => d.parentId === deck.id)
         .toSorted((a, b) => a.name.localeCompare(b.name))
         .map(node)
       const own = content.cards.filter((card) => card.deckId === deck.id)
+      const sum = (pick: (child: DeckNode) => number) => children.reduce((n, c) => n + pick(c), 0)
+      const states = own.map((card) => view.states.get(card.id) ?? null)
+      const total = own.length + sum((c) => c.total)
+      const mature =
+        states.filter((st) => st?.state === 'review' && st.interval >= 21).length +
+        sum((c) => Math.round((c.maturity * c.total) / 100))
+      const lastStudied = Math.max(
+        ...own.flatMap((card) => (view.reviewsByCard.get(card.id) ?? []).map((r) => r.at)),
+        ...children.map((c) => c.lastStudied ?? -Infinity),
+      )
       return {
         id: deck.id,
         name: deck.name,
         color: deck.color,
         path: deckPath(content.decks, deck.id),
-        total: own.length + children.reduce((sum, child) => sum + child.total, 0),
-        new: own.length + children.reduce((sum, child) => sum + child.new, 0),
+        total,
+        new: states.filter((st) => !st || st.state === 'new').length + sum((c) => c.new),
+        learning:
+          own.filter((card) => dueKind(view, card) === 'learning').length + sum((c) => c.learning),
+        due: own.filter((card) => dueKind(view, card) === 'review').length + sum((c) => c.due),
+        maturity: total ? Math.round((100 * mature) / total) : 0,
+        lastStudied: Number.isFinite(lastStudied) ? lastStudied : null,
         children,
       }
     }
@@ -189,7 +234,7 @@ export const deckGet = defineQuery({
   title: 'Deck',
   schema: z.object({ deckId: entityId }),
   async run({ deckId }, ctx) {
-    const content = await load(ctx.store)
+    const content = await load(ctx)
     const deck = content.decks.get(deckId)
     if (!deck) throw new CommandError('notFound', `No deck ${deckId}`)
     const cards = content.cards.filter((card) => card.deckId === deckId)
@@ -219,6 +264,8 @@ export interface TopicNode {
   title: string | null
   pinned: boolean
   cards: number
+  /** 0–100, see `masteryOf`. */
+  mastery: number
   /** Whether the topic has reference material (arrives with step 6). */
   hasMaterial: boolean
   children: TopicNode[]
@@ -229,7 +276,7 @@ export const topicTreeGet = defineQuery({
   title: 'Topic tree',
   schema: z.object({ rootId: entityId.optional() }),
   async run({ rootId }, ctx) {
-    const content = await load(ctx.store)
+    const content = await load(ctx)
     const byPath = [...content.topics].toSorted((a, b) => a.path.localeCompare(b.path))
     const node = (topic: TopicRow): TopicNode => ({
       id: topic.id,
@@ -238,6 +285,7 @@ export const topicTreeGet = defineQuery({
       title: topic.title,
       pinned: topic.pinned,
       cards: cardsTaggedWithin(content.cards, topic.path).length,
+      mastery: masteryOf(content.view, cardsTaggedWithin(content.cards, topic.path)),
       hasMaterial: false,
       children: byPath
         .filter(
@@ -265,7 +313,7 @@ export const topicList = defineQuery({
     query: z.string().optional(),
   }),
   async run({ filter = 'all', sort = 'name', query }, ctx) {
-    const content = await load(ctx.store)
+    const content = await load(ctx)
     const needle = query?.trim().toLowerCase()
     const rows = content.topics
       .filter(() => filter !== 'with')
@@ -281,18 +329,18 @@ export const topicList = defineQuery({
           summary: topic.summary,
           pinned: topic.pinned,
           cards: cards.length,
+          mastery: masteryOf(content.view, cards),
           decks: new Set(cards.map((card) => card.deckId)).size,
           materials: 0,
           createdAt: topic.createdAt,
         }
       })
-    // Mastery needs review history (step 5); until then it sorts by name.
     const order: Record<
       typeof sort,
       (a: (typeof rows)[number], b: (typeof rows)[number]) => number
     > = {
       name: (a, b) => a.path.localeCompare(b.path),
-      mastery: (a, b) => a.path.localeCompare(b.path),
+      mastery: (a, b) => a.mastery - b.mastery || a.path.localeCompare(b.path),
       cards: (a, b) => b.cards - a.cards || a.path.localeCompare(b.path),
       recent: (a, b) => b.createdAt - a.createdAt || a.path.localeCompare(b.path),
     }
@@ -305,7 +353,7 @@ export const topicGet = defineQuery({
   title: 'Topic',
   schema: z.object({ topicId: entityId }),
   async run({ topicId }, ctx) {
-    const content = await load(ctx.store)
+    const content = await load(ctx)
     const topic = content.topics.find((t) => t.id === topicId)
     if (!topic) throw new CommandError('notFound', `No topic ${topicId}`)
     const cards = cardsTaggedWithin(content.cards, topic.path)
@@ -319,6 +367,7 @@ export const topicGet = defineQuery({
       summary: topic.summary,
       pinned: topic.pinned,
       cards: cards.length,
+      mastery: masteryOf(content.view, cards),
       subtopics: content.topics
         .filter(
           (t) =>
@@ -349,7 +398,7 @@ export const searchResultsGet = defineQuery({
     filter: z.enum(['all', 'cards', 'topics', 'decks']).optional(),
   }),
   async run({ query, filter = 'all' }, ctx) {
-    const content = await load(ctx.store)
+    const content = await load(ctx)
     const needle = query.trim().toLowerCase()
     const hit = (...texts: (string | null)[]) =>
       needle !== '' && texts.some((t) => t?.toLowerCase().includes(needle))

@@ -1,0 +1,58 @@
+import {
+  createStudyView,
+  type CardRow,
+  type ReadTables,
+  type ReviewScope,
+  type SessionRow,
+  type StudyView,
+} from '@keiko/core'
+import { deckSubtree, liveCards, liveDecks } from '../content/lookup.ts'
+import { CommandError } from '../errors.ts'
+import type { SettingsReader } from '../settings/read.ts'
+
+/** Reads everything study needs from the synced store and settings, at `now` in `timeZone`. */
+export async function loadStudyView(
+  synced: ReadTables,
+  settings: SettingsReader,
+  now: number,
+  timeZone: string,
+): Promise<StudyView> {
+  return createStudyView({
+    now,
+    defaults: {
+      scheduler: await settings.get('review.scheduler'),
+      desiredRetention: await settings.get('review.retention'),
+      learningSteps: await settings.get('review.learningSteps'),
+      maxInterval: await settings.get('review.maxInterval'),
+      buryRelated: await settings.get('review.buryRelated'),
+      dayStart: await settings.get('general.dayStart'),
+      timeZone,
+    },
+    decks: await liveDecks(synced),
+    cards: await liveCards(synced),
+    reviews: await synced.all('reviews'),
+  })
+}
+
+/** Cards a scope covers: all cards, or a deck with (by default) its subdecks. */
+export function cardsInScope(view: StudyView, scope: ReviewScope): CardRow[] {
+  if (scope.kind === 'all') return [...view.cards]
+  if (!view.decks.has(scope.deckId)) throw new CommandError('failed', `No deck ${scope.deckId}`)
+  const deckIds = new Set(
+    scope.includeSubdecks === false
+      ? [scope.deckId]
+      : deckSubtree([...view.decks.values()], scope.deckId).map((deck) => deck.id),
+  )
+  return view.cards.filter((card) => deckIds.has(card.deckId))
+}
+
+/** The session in progress on this device, if any. */
+export async function activeSession(local: ReadTables): Promise<SessionRow | undefined> {
+  return (await local.all('sessions'))
+    .filter((session) => session.endedAt === null)
+    .toSorted((a, b) => b.startedAt - a.startedAt)[0]
+}
+
+export async function reviewsInSession(synced: ReadTables, sessionId: string): Promise<number> {
+  return (await synced.all('reviews')).filter((review) => review.sessionId === sessionId).length
+}

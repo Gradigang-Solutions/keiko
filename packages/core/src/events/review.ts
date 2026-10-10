@@ -1,0 +1,83 @@
+import { z } from 'zod'
+import { ratings } from '../scheduling/types.ts'
+import { defineEvent } from './define.ts'
+
+export const reviewScope = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('all') }),
+  z.object({
+    kind: z.literal('deck'),
+    deckId: z.string().min(1),
+    includeSubdecks: z.boolean().optional(),
+  }),
+])
+export type ReviewScope = z.infer<typeof reviewScope>
+
+export const interactionTypes = ['panelOpened', 'explainAsked', 'materialOpened', 'edited'] as const
+
+export const reviewData = z.object({
+  reviewId: z.string().min(1),
+  sessionId: z.string().min(1),
+  rating: z.enum(ratings),
+  /** When the grade was given (ms); the HLC in `meta` orders reviews. */
+  at: z.number(),
+  /** Time on the card, question to grade. */
+  durationMs: z.number().int().min(0),
+  /** Time from question to reveal. */
+  revealMs: z.number().int().min(0),
+  /** 1-based position in the session. */
+  position: z.number().int().min(1),
+  panelsOpened: z.array(z.string()),
+  /** The card's state before this review (`new` for a first review). */
+  previousState: z.enum(['new', 'learning', 'review', 'relearning']),
+})
+export type ReviewData = z.infer<typeof reviewData>
+
+/**
+ * A grade. Append-only facts: reviews never conflict, and a card's scheduling is the replay of
+ * its reviews. Entity is the card.
+ */
+export const ReviewRecorded = defineEvent({
+  type: 'ReviewRecorded',
+  entity: 'card',
+  schema: reviewData,
+})
+
+/** Undo of a grade. Carries the review so it can be re-recorded. */
+export const ReviewUndone = defineEvent({
+  type: 'ReviewUndone',
+  entity: 'card',
+  schema: z.object({ review: reviewData }),
+})
+
+/** Something the learner did on a card mid-session (feeds session analysis). Entity is the card. */
+export const ReviewInteractionRecorded = defineEvent({
+  type: 'ReviewInteractionRecorded',
+  entity: 'card',
+  schema: z.object({
+    interactionId: z.string().min(1),
+    sessionId: z.string().min(1),
+    type: z.enum(interactionTypes),
+    at: z.number(),
+  }),
+})
+
+// Device-local session state (L): which cards a session holds and whether the answer is showing.
+export const SessionStarted = defineEvent({
+  type: 'SessionStarted',
+  entity: 'session',
+  schema: z.object({ scope: reviewScope, queue: z.array(z.string()), startedAt: z.number() }),
+})
+export const SessionRevealed = defineEvent({
+  type: 'SessionRevealed',
+  entity: 'session',
+  schema: z.object({
+    cardId: z.string().min(1),
+    position: z.number().int().min(1),
+    at: z.number(),
+  }),
+})
+export const SessionEnded = defineEvent({
+  type: 'SessionEnded',
+  entity: 'session',
+  schema: z.object({ at: z.number() }),
+})

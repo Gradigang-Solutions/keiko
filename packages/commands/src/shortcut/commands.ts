@@ -1,7 +1,7 @@
 import type { ReadTables } from '@keiko/core'
 import { z } from 'zod'
 import { CommandError } from '../errors.ts'
-import { defineCommand, type CommandInfo } from '../define.ts'
+import { defineCommand, type CommandInfo, type KeysScope } from '../define.ts'
 import { revertEvents } from '../undo.ts'
 import { normalizeKeys } from './keys.ts'
 
@@ -19,6 +19,13 @@ export async function effectiveShortcuts(
   return bindings
 }
 
+const scopeOf = (command: CommandInfo | undefined): KeysScope => command?.keysScope ?? 'global'
+
+/** Two bindings clash when they can fire on the same screen. */
+function scopesOverlap(a: KeysScope, b: KeysScope): boolean {
+  return a === b || a === 'global' || b === 'global'
+}
+
 export const shortcutUpdate = defineCommand({
   id: 'shortcut.update',
   title: 'Change shortcut',
@@ -34,8 +41,10 @@ export const shortcutUpdate = defineCommand({
     }
     const normalized = normalizeKeys(keys)!
     const bindings = await effectiveShortcuts(ctx.store, ctx.commands.values())
+    const scope = scopeOf(ctx.commands.get(commandId))
     for (const [otherId, otherKeys] of bindings) {
-      if (otherId !== commandId && otherKeys === normalized) return { conflictWith: otherId }
+      if (otherId === commandId || otherKeys !== normalized) continue
+      if (scopesOverlap(scope, scopeOf(ctx.commands.get(otherId)))) return { conflictWith: otherId }
     }
     if (bindings.get(commandId) === normalized) return {}
     const previous = (await ctx.store.get('shortcuts', commandId))?.keys ?? null

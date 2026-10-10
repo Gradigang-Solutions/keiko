@@ -15,3 +15,9 @@ Notes:
 - `review.grade` writes a review event with rating, reveal time, total time, position in session and the panels opened; this is the data behind session analysis.
 - `isEnabled`: `review.reveal` only on the question side; `review.grade` only on the answer side; `review.end` only during a session.
 - The "next interval" shown on grade buttons comes from the query `review.intervals.get`.
+- Today's queue: due reviews (oldest first) and new cards (oldest first) within each deck's daily limits (`newPerDay`, `maxReviewsPerDay`, defaults 20 / 200), minus what was already studied today. A deck's limits apply to its own cards. Deck `order` sets reviews first (default), new first or mixed.
+- **Bury related cards** (on by default): at most one card per note per study day.
+- Learning cards come back in the session when their step is due, or early when due within 20 minutes (learn-ahead).
+- `review.start` ends a session still open on this device. The session (queue, revealed state) is device-local; reviews sync, and session summaries are computed from them.
+- Grade shortcuts (1–4) are bound by the interface to `review.grade` with a rating: a shortcut alone can't carry params yet.
+- A card's scheduling is recomputed from its reviews with its deck's scheduler, so changing scheduler or retention applies to past reviews too.

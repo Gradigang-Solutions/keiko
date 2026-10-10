@@ -12,6 +12,7 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 | `review.session.get` | Review session | `{ sessionId: string \| 'latest' }` | session summary + events (`cardId, rating, revealMs, durationMs, position, panelsOpened`) |
 | `review.session.list` | Recent sessions | `{ limit?: number }` | sessions with date, cards, duration, lapses |
 | `review.streak.get` | Streak | — | `{ current, best, week: boolean[] }` |
+| `review.current.get` | Current review | — | `{ sessionId, scope, cardId, revealed, done, total } \| null` (this device's session in progress) — **H** |
 
 ## Cards
 
@@ -21,6 +22,8 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 | `card.search` | Search cards | `{ query: string, limit?, cursor? }` (Browse syntax: `tag:`, `deck:`, `is:due`…) | cards + `nextCursor` |
 | `card.count` | Count cards | `{ query: string }` | `number` |
 | `card.history.get` | Card review history | `{ cardId }` | review events |
+
+**Mastery** (topics, decks, stats): 0–100, the mean probability of recalling each card right now; never-reviewed cards count as 0.
 
 ## Decks
 

@@ -1,0 +1,242 @@
+import {
+  DAY_MS,
+  addDays,
+  buildDailyQueue,
+  ratings,
+  sessionProgress,
+  weekday,
+  type ReviewRating,
+  type ReviewRow,
+  type StudyView,
+} from '@keiko/core'
+import { z } from 'zod'
+import { entityId } from '../content/lookup.ts'
+import { defineQuery, type QueryContext } from '../define.ts'
+import { CommandError } from '../errors.ts'
+import { activeSession, cardsInScope, loadStudyView } from './load.ts'
+
+export function studyView(ctx: QueryContext): Promise<StudyView> {
+  return loadStudyView(ctx.store, ctx.settings, ctx.now, ctx.timeZone)
+}
+
+const deckScope = z.object({ deckId: entityId.optional() }).optional()
+const scopeOf = (scope: { deckId?: string | undefined } | undefined) =>
+  scope?.deckId ? ({ kind: 'deck', deckId: scope.deckId } as const) : ({ kind: 'all' } as const)
+
+const DEFAULT_SECONDS_PER_CARD = 10
+
+export const reviewQueueGet = defineQuery({
+  id: 'review.queue.get',
+  title: 'Due today',
+  schema: z.object({ scope: deckScope }),
+  async run({ scope }, ctx) {
+    const view = await studyView(ctx)
+    const order = scope?.deckId ? view.settingsOf(scope.deckId).order : 'reviewsFirst'
+    const { counts } = buildDailyQueue(view, cardsInScope(view, scopeOf(scope)), order)
+    const recent = view.reviews.toSorted((a, b) => b.at - a.at).slice(0, 200)
+    const seconds = recent.length
+      ? recent.reduce((sum, r) => sum + r.durationMs, 0) / recent.length / 1000
+      : DEFAULT_SECONDS_PER_CARD
+    const total = counts.review + counts.learning + counts.new
+    return { ...counts, total, estimatedMinutes: Math.ceil((total * seconds) / 60) }
+  },
+})
+
+export const reviewForecastGet = defineQuery({
+  id: 'review.forecast.get',
+  title: 'Upcoming reviews',
+  schema: z.object({ days: z.number().int().min(1).max(365), scope: deckScope }),
+  async run({ days, scope }, ctx) {
+    const view = await studyView(ctx)
+    const counts = new Map<string, number>()
+    for (const card of cardsInScope(view, scopeOf(scope))) {
+      const state = view.states.get(card.id)
+      if (card.suspended || !state || state.state === 'new') continue
+      const day = state.due <= view.now ? view.today : view.dayOf(state.due)
+      counts.set(day, (counts.get(day) ?? 0) + 1)
+    }
+    return Array.from({ length: days }, (_, i) => {
+      const date = addDays(view.today, i)
+      return { date, count: counts.get(date) ?? 0 }
+    })
+  },
+})
+
+export const reviewIntervalsGet = defineQuery({
+  id: 'review.intervals.get',
+  title: 'Next intervals for a card',
+  schema: z.object({ cardId: entityId }),
+  async run({ cardId }, ctx) {
+    const view = await studyView(ctx)
+    const card = view.cards.find((c) => c.id === cardId)
+    if (!card) throw new CommandError('notFound', `No card ${cardId}`)
+    const scheduler = view.schedulerOf(card.deckId)
+    const state = view.states.get(cardId) ?? null
+    const days = (rating: ReviewRating) =>
+      (scheduler.next(state, rating, view.now).due - view.now) / DAY_MS
+    return { again: days('again'), hard: days('hard'), good: days('good'), easy: days('easy') }
+  },
+})
+
+export interface SessionSummary {
+  id: string
+  date: string
+  startedAt: number
+  endedAt: number
+  cards: number
+  durationMs: number
+  lapses: number
+}
+
+function sessions(view: StudyView): Map<string, ReviewRow[]> {
+  const bySession = new Map<string, ReviewRow[]>()
+  for (const review of view.reviews.toSorted((a, b) => (a.hlc < b.hlc ? -1 : 1))) {
+    const list = bySession.get(review.sessionId)
+    if (list) list.push(review)
+    else bySession.set(review.sessionId, [review])
+  }
+  return bySession
+}
+
+function summarize(view: StudyView, id: string, reviews: readonly ReviewRow[]): SessionSummary {
+  return {
+    id,
+    date: view.dayOf(reviews[0]!.at),
+    startedAt: reviews[0]!.at,
+    endedAt: reviews.at(-1)!.at,
+    cards: reviews.length,
+    durationMs: reviews.reduce((sum, r) => sum + r.durationMs, 0),
+    lapses: reviews.filter((r) => r.rating === 'again' && r.previousState === 'review').length,
+  }
+}
+
+/** Share of reviews of mature-state cards that weren't forgotten; null without such reviews. */
+export function retentionOf(reviews: readonly ReviewRow[]): number | null {
+  const graded = reviews.filter((r) => r.previousState === 'review')
+  return graded.length ? graded.filter((r) => r.rating !== 'again').length / graded.length : null
+}
+
+export function gradeCounts(reviews: readonly ReviewRow[]): Record<ReviewRating, number> {
+  const counts = Object.fromEntries(ratings.map((r) => [r, 0])) as Record<ReviewRating, number>
+  for (const review of reviews) counts[review.rating]++
+  return counts
+}
+
+export const reviewSessionGet = defineQuery({
+  id: 'review.session.get',
+  title: 'Review session',
+  schema: z.object({ sessionId: z.union([z.literal('latest'), entityId]) }),
+  async run({ sessionId }, ctx) {
+    const view = await studyView(ctx)
+    const all = sessions(view)
+    const id =
+      sessionId === 'latest'
+        ? [...all].toSorted((a, b) => b[1].at(-1)!.at - a[1].at(-1)!.at)[0]?.[0]
+        : sessionId
+    const reviews = id ? all.get(id) : undefined
+    if (!id || !reviews) throw new CommandError('notFound', `No review session ${sessionId}`)
+    return {
+      ...summarize(view, id, reviews),
+      grades: gradeCounts(reviews),
+      retention: retentionOf(reviews),
+      learned: reviews.filter((r) => r.previousState === 'new' && r.rating !== 'again').length,
+      events: reviews.map((r) => ({
+        cardId: r.cardId,
+        rating: r.rating,
+        revealMs: r.revealMs,
+        durationMs: r.durationMs,
+        position: r.position,
+        panelsOpened: r.panelsOpened,
+      })),
+    }
+  },
+})
+
+export const reviewSessionList = defineQuery({
+  id: 'review.session.list',
+  title: 'Recent sessions',
+  schema: z.object({ limit: z.number().int().min(1).max(200).optional() }),
+  async run({ limit = 20 }, ctx) {
+    const view = await studyView(ctx)
+    return [...sessions(view)]
+      .map(([id, reviews]) => summarize(view, id, reviews))
+      .toSorted((a, b) => b.startedAt - a.startedAt)
+      .slice(0, limit)
+  },
+})
+
+const weekStartDay = { sunday: 0, monday: 1, saturday: 6 } as const
+
+/** Study days with at least one review. */
+export function studiedDays(view: StudyView): Set<string> {
+  return new Set(view.reviews.map((review) => view.dayOf(review.at)))
+}
+
+export function currentStreak(view: StudyView, days: ReadonlySet<string>): number {
+  let day = days.has(view.today) ? view.today : addDays(view.today, -1)
+  let streak = 0
+  while (days.has(day)) {
+    streak++
+    day = addDays(day, -1)
+  }
+  return streak
+}
+
+export const reviewStreakGet = defineQuery({
+  id: 'review.streak.get',
+  title: 'Streak',
+  async run(_params, ctx) {
+    const view = await studyView(ctx)
+    const days = studiedDays(view)
+    let best = 0
+    for (const day of days) {
+      if (days.has(addDays(day, -1))) continue
+      let run = 0
+      while (days.has(addDays(day, run))) run++
+      best = Math.max(best, run)
+    }
+    const start = weekStartDay[await ctx.settings.get('general.weekStart')]
+    const weekBegins = addDays(view.today, -((weekday(view.today) - start + 7) % 7))
+    return {
+      current: currentStreak(view, days),
+      best,
+      week: Array.from({ length: 7 }, (_, i) => days.has(addDays(weekBegins, i))),
+    }
+  },
+})
+
+export const cardHistoryGet = defineQuery({
+  id: 'card.history.get',
+  title: 'Card review history',
+  schema: z.object({ cardId: entityId }),
+  async run({ cardId }, ctx) {
+    const reviews = (await ctx.store.all('reviews')).filter((r) => r.cardId === cardId)
+    return reviews
+      .toSorted((a, b) => (a.hlc < b.hlc ? -1 : 1))
+      .map(({ hlc: _hlc, cardId: _cardId, ...review }) => review)
+  },
+})
+
+/** The session in progress on this device: the card to show, whether its answer shows, progress. */
+export const reviewCurrentGet = defineQuery({
+  id: 'review.current.get',
+  title: 'Current review',
+  flags: ['H'],
+  async run(_params, ctx) {
+    const session = await activeSession(ctx.local)
+    if (!session) return null
+    const view = await studyView(ctx)
+    const progress = sessionProgress(view, session, cardsInScope(view, session.scope))
+    return {
+      sessionId: session.id,
+      scope: session.scope,
+      cardId: progress.current,
+      revealed:
+        progress.current !== null &&
+        session.revealed?.cardId === progress.current &&
+        session.revealed.position === progress.done + 1,
+      done: progress.done,
+      total: progress.total,
+    }
+  },
+})

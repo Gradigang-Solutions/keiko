@@ -90,3 +90,15 @@ export function nextStudyDayStart(ms: number, timeZone: string, dayStart: string
     timeZone,
   )
 }
+
+/** `YYYY-MM-DD` plus `days` (may be negative). */
+export function addDays(day: string, days: number): string {
+  const [year, month, date] = day.split('-').map(Number)
+  return new Date(Date.UTC(year!, month! - 1, date! + days)).toISOString().slice(0, 10)
+}
+
+/** 0 = Sunday … 6 = Saturday, for a `YYYY-MM-DD` day. */
+export function weekday(day: string): number {
+  const [year, month, date] = day.split('-').map(Number)
+  return new Date(Date.UTC(year!, month! - 1, date!)).getUTCDay()
+}

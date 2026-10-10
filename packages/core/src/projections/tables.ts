@@ -1,4 +1,5 @@
 import type { CardSnapshot, DeckSnapshot, TopicSnapshot } from '../events/content.ts'
+import type { ReviewData, ReviewScope } from '../events/review.ts'
 import type { JsonValue } from '../json.ts'
 
 /** Current value of one setting. `id` is the setting key, e.g. `appearance.theme`. */
@@ -21,6 +22,29 @@ export type CardRow = { id: string; deleted: boolean } & CardSnapshot
 export type DeckRow = { id: string; deleted: boolean } & DeckSnapshot
 export type TopicRow = { id: string; deleted: boolean } & TopicSnapshot
 
+/** One grade. `id` is the review id; `hlc` orders reviews for replay. */
+export type ReviewRow = { id: string; cardId: string; hlc: string } & Omit<ReviewData, 'reviewId'>
+
+export interface InteractionRow {
+  id: string
+  cardId: string
+  sessionId: string
+  type: string
+  at: number
+}
+
+/** A review session on this device (local store). */
+export interface SessionRow {
+  id: string
+  scope: ReviewScope
+  /** Cards picked at the start, in order. Learning cards re-enter on top of these. */
+  queue: string[]
+  startedAt: number
+  endedAt: number | null
+  /** The answer showing for the card at this position. */
+  revealed: { cardId: string; position: number; at: number } | null
+}
+
 /** Every projection table and its row type. Every row has a string `id`. */
 export interface TableRows {
   settings: SettingRow
@@ -28,6 +52,9 @@ export interface TableRows {
   cards: CardRow
   decks: DeckRow
   topics: TopicRow
+  reviews: ReviewRow
+  interactions: InteractionRow
+  sessions: SessionRow
 }
 
 export type TableName = keyof TableRows

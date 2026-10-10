@@ -4,6 +4,9 @@ import * as cards from './content/cards.ts'
 import * as decks from './content/decks.ts'
 import * as contentQueries from './content/queries.ts'
 import * as topics from './content/topics.ts'
+import * as review from './review/commands.ts'
+import * as reviewQueries from './review/queries.ts'
+import * as stats from './stats/queries.ts'
 import type {
   AnyCommand,
   AnyQuery,
@@ -46,6 +49,11 @@ const definedCommands = [
   topics.topicSummaryUpdate,
   topics.topicPin,
   topics.topicUnpin,
+  review.reviewStart,
+  review.reviewReveal,
+  review.reviewGrade,
+  review.reviewEnd,
+  review.reviewEventRecord,
 ] as const
 
 /** Every registered command. */
@@ -64,6 +72,22 @@ const definedQueries = [
   contentQueries.topicList,
   contentQueries.topicGet,
   contentQueries.searchResultsGet,
+  reviewQueries.reviewQueueGet,
+  reviewQueries.reviewForecastGet,
+  reviewQueries.reviewIntervalsGet,
+  reviewQueries.reviewSessionGet,
+  reviewQueries.reviewSessionList,
+  reviewQueries.reviewStreakGet,
+  reviewQueries.cardHistoryGet,
+  reviewQueries.reviewCurrentGet,
+  stats.statsSummaryGet,
+  stats.statsHeatmapGet,
+  stats.statsRetentionGet,
+  stats.statsAnswersGet,
+  stats.statsTimeGet,
+  stats.statsByDeckGet,
+  stats.statsByTopicGet,
+  stats.topicWeakSpotsGet,
 ] as const
 export const queries: readonly AnyQuery[] = definedQueries
 
