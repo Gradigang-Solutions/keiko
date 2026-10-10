@@ -15,6 +15,11 @@ export interface EffectiveDeckSettings {
   scheduler: 'fsrs' | 'sm2'
   desiredRetention: number
   order: StudyOrder
+  learningSteps: readonly string[]
+  relearningSteps: readonly string[]
+  maxInterval: number
+  /** Null: the scheduler's defaults. */
+  fsrsWeights: readonly number[] | null
 }
 
 /** Global values decks inherit when nothing overrides them. */
@@ -44,6 +49,7 @@ export function effectiveDeckSettings(
       ? effectiveDeckSettings(decks, deck.parentId, defaults)
       : null
   const s = deck?.settings
+  const learningSteps = s?.learningSteps ?? parent?.learningSteps ?? defaults.learningSteps
   return {
     newPerDay: s?.newPerDay ?? parent?.newPerDay ?? DEFAULT_NEW_PER_DAY,
     maxReviewsPerDay:
@@ -51,6 +57,11 @@ export function effectiveDeckSettings(
     scheduler: s?.scheduler ?? parent?.scheduler ?? defaults.scheduler,
     desiredRetention: s?.desiredRetention ?? parent?.desiredRetention ?? defaults.desiredRetention,
     order: s?.order ?? parent?.order ?? DEFAULT_ORDER,
+    learningSteps,
+    // Relearning defaults to the last learning step of the steps this deck ends up with.
+    relearningSteps: s?.relearningSteps ?? parent?.relearningSteps ?? learningSteps.slice(-1),
+    maxInterval: s?.maxInterval ?? parent?.maxInterval ?? defaults.maxInterval,
+    fsrsWeights: s?.fsrsWeights ?? parent?.fsrsWeights ?? null,
   }
 }
 
@@ -92,12 +103,14 @@ export function createStudyView(input: {
     return settings
   }
   const schedulerOf = (deckId: string) => {
-    const { scheduler: kind, desiredRetention } = settingsOf(deckId)
+    const settings = settingsOf(deckId)
     const params: SchedulerParams = {
-      kind,
-      desiredRetention,
-      maxInterval: defaults.maxInterval,
-      learningSteps: defaults.learningSteps,
+      kind: settings.scheduler,
+      desiredRetention: settings.desiredRetention,
+      maxInterval: settings.maxInterval,
+      learningSteps: settings.learningSteps,
+      relearningSteps: settings.relearningSteps,
+      weights: settings.fsrsWeights,
     }
     const key = JSON.stringify(params)
     let scheduler = schedulerCache.get(key)

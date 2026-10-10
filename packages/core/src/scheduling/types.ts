@@ -29,6 +29,10 @@ export interface SchedulerParams {
   maxInterval: number
   /** e.g. `['1m', '10m']`. */
   learningSteps: readonly string[]
+  /** Steps after a lapse, e.g. `['10m']`. */
+  relearningSteps: readonly string[]
+  /** FSRS parameters; null for the defaults. */
+  weights: readonly number[] | null
 }
 
 /** A review as the scheduler sees it. */

@@ -18,7 +18,7 @@ Full plan for the current milestone: steps below; details live in the task that 
 | 5 | Scheduling & review: FSRS + SM-2, queue builder, `review.*` commands, review and stats queries | done: FSRS (`ts-fsrs`) and SM-2 behind one interface; daily queue with limits, order and burying; full review sessions with undo; every review and stats query plus `topic.weakSpots.get`; search, decks and topics now show scheduling state and mastery. |
 | 6 | Material, highlights, AI proposals (accept / reject / apply) | done: topic material (notes, links, documents, images), highlights with "card made" links and reading position; AI/MCP calls through `bus.call`, where P commands become proposals the user includes, edits, applies (one undo step) or discards with `proposal.*`. |
 | 7 | Sync: outbox, fake server, rebase engine, conflicts, epochs, `sync.*` commands | done: pending commands recorded from bus runs; in-memory server (fast-forward pushes, epochs); rebase in a scratch store with replay through the bus; every §4 conflict rule, dependency chains, discard, force push and epoch review; incoming-changes summary; a three-device property test shows every device ends with the server's exact state. |
-| 8 | Per-deck scheduling configuration: learning / relearning steps, maximum interval and FSRS parameters as deck overrides (deck → parent → global) | planned |
+| 8 | Per-deck scheduling configuration: learning / relearning steps, maximum interval and FSRS parameters as deck overrides (deck → parent → global) | done: each deck's scheduler is built from its resolved settings; `deck.get` returns the effective values; the deck screen inventory has an Advanced scheduling group. |
 | 9 | Dexie store behind the same `Store` interface, shared contract suite | planned |
 
 Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / export / backup, account / device, MCP, mobile, markdown, tokens.
@@ -91,6 +91,7 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-10 | Every synced command is P, H or D, checked by the registry at load (settings are the one exception). `card.bury`, `card.flag`, `topic.pin` / `unpin`, `deck.settings.reset` and `doc.highlight.*` became P; `proposal.item.*` and `proposal.discard` became H. | The AI's changes to data are always proposals; only a person reviews a proposal. |
 | 2026-10-10 | `deck.settings.update` accepts `null` to clear one override; a subdeck takes its parent's colour unless given one; `topic.create` on an existing path fills an empty title or summary; a `reviewId` already used for another card is refused. `data.md` now says scheduling has no table (approved). | Each matches the docs or a stated rule. |
 | 2026-10-10 | Pending commands record their ids as key → id (no longer a list). | Nothing is stored yet; once step 9 persists the outbox in Dexie, this format is fixed and later changes need a migration. |
+| 2026-10-10 | Deck overrides for learning steps, relearning steps (default: the deck's last learning step), maximum interval and FSRS weights (21, or 17 / 19 migrated), resolved deck → parent → global. No new global setting for relearning steps. Fields added to the deck snapshot default to `null` so earlier events still read as "inherit"; the update patch has no defaults, so absent fields stay untouched. | Required for milestone 1; zod fills defaults even under `.partial()`, which would have cleared overrides. |
 
 ## Open questions
 
@@ -104,4 +105,4 @@ None right now.
 
 ## Next
 
-Step 8 — Per-deck scheduling configuration.
+Step 9 — Dexie store.

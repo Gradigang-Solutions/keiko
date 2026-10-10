@@ -24,14 +24,41 @@ export const cardSnapshot = z.object({
 })
 export type CardSnapshot = z.infer<typeof cardSnapshot>
 
+/** A learning step: `1m`, `6h`, `2d`. */
+export const learningStep = z.string().regex(/^[1-9]\d*[mhd]$/, 'Expected a step like 1m, 6h or 2d')
+export const learningSteps = z.array(learningStep).min(1)
+
+/** FSRS parameters: 21 numbers for FSRS-6; 17 (FSRS-4.5) and 19 (FSRS-5) are migrated. */
+export const fsrsWeights = z
+  .array(z.number().finite())
+  .refine((w) => [17, 19, 21].includes(w.length), 'FSRS weights come as 17, 19 or 21 numbers')
+
 /** Per-deck study overrides; `null` means "inherit" (from the parent deck or global settings). */
-export const deckSettings = z.object({
+const deckSettingFields = {
   newPerDay: z.number().int().min(0).max(9999).nullable(),
   maxReviewsPerDay: z.number().int().min(0).max(99999).nullable(),
   scheduler: z.enum(['fsrs', 'sm2']).nullable(),
   desiredRetention: z.number().min(0.7).max(0.99).nullable(),
   order: z.enum(['reviewsFirst', 'newFirst', 'mixed']).nullable(),
+  learningSteps: learningSteps.nullable(),
+  /** Steps after a lapse; by default the last learning step. */
+  relearningSteps: learningSteps.nullable(),
+  /** Days. */
+  maxInterval: z.number().int().min(1).max(36500).nullable(),
+  fsrsWeights: fsrsWeights.nullable(),
   inheritFromParent: z.boolean(),
+}
+
+/** A change to some settings: absent fields are untouched, `null` goes back to inheriting. */
+export const deckSettingsPatch = z.object(deckSettingFields).partial()
+
+export const deckSettings = z.object({
+  ...deckSettingFields,
+  // Added after the first fields: events written before them read as "inherit".
+  learningSteps: deckSettingFields.learningSteps.default(null),
+  relearningSteps: deckSettingFields.relearningSteps.default(null),
+  maxInterval: deckSettingFields.maxInterval.default(null),
+  fsrsWeights: deckSettingFields.fsrsWeights.default(null),
 })
 export type DeckSettings = z.infer<typeof deckSettings>
 
@@ -148,7 +175,7 @@ export const DeckMoved = defineEvent({
 export const DeckSettingsUpdated = defineEvent({
   type: 'DeckSettingsUpdated',
   entity: 'deck',
-  schema: z.object({ settings: deckSettings.partial(), previous: deckSettings.partial() }),
+  schema: z.object({ settings: deckSettingsPatch, previous: deckSettingsPatch }),
 })
 
 // Topics

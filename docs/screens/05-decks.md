@@ -52,6 +52,7 @@ Columns: Name · New · Learn · Due · Maturity · ▶.
 | Actions | **▶ Study deck** (primary), **Browse cards** (opens Browse filtered to this deck). |
 | Topics in this deck | Top 5 tags by card count, with mastery bar and count; "All 22" → Topics. |
 | Study settings | New cards/day 20 · Max reviews/day 300 · Scheduler FSRS · 90% · Order "Reviews first, then new, mixed by topic". Each a dropdown. |
+| Advanced scheduling | Collapsed group: Learning steps · Relearning steps · Maximum interval · FSRS parameters. Each shows the inherited value (from the parent deck or Review settings) until overridden; "Use inherited" clears one override. Not in the mockups yet. |
 
 ## 5. Shortcuts
 
@@ -86,3 +87,4 @@ Columns: Name · New · Learn · Due · Maturity · ▶.
 - Subtitle removed.
 - Filter and Import moved into the list as a borderless toolbar; New deck moved to the top bar.
 - Detail panel is permanent with a preselected deck, never a pop-in.
+- Study settings gained an Advanced scheduling group (steps, maximum interval, FSRS parameters per deck); values shown are the effective ones from `deck.get`.

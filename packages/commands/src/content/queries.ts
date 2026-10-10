@@ -260,6 +260,8 @@ export const deckGet = defineQuery({
       parentId: deck.parentId,
       path: deckPath(content.decks, deck.id),
       settings: deck.settings satisfies DeckSettings,
+      /** What the deck actually uses, after inheriting from its parent and the Review settings. */
+      effective: content.view.settingsOf(deck.id),
       total: cards.length,
       topTopics: [...byTopic]
         .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))

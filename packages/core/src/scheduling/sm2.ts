@@ -20,6 +20,8 @@ const HARD_FACTOR = 1.2
  */
 export function createSm2Scheduler(params: SchedulerParams): Scheduler {
   const steps = params.learningSteps.length > 0 ? params.learningSteps.map(stepMs) : [stepMs('1m')]
+  const relearn =
+    params.relearningSteps.length > 0 ? params.relearningSteps.map(stepMs) : steps.slice(-1)
   const clampDays = (days: number) => Math.min(params.maxInterval, Math.max(1, Math.round(days)))
 
   function review(state: SchedulingState, days: number, ease: number, at: number): SchedulingState {
@@ -38,7 +40,7 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
 
   function inSteps(state: SchedulingState, rating: ReviewRating, at: number): SchedulingState {
     const relearning = state.state === 'relearning'
-    const stepList = relearning ? steps.slice(-1) : steps
+    const stepList = relearning ? relearn : steps
     const ease = state.ease ?? START_EASE
     const graduate = (days: number) => review(state, days, ease, at)
     const stay = (step: number, delay: number): SchedulingState => ({
@@ -101,7 +103,7 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
             ease: Math.max(MIN_EASE, ease - 0.2),
             interval: 1,
             step: 0,
-            due: at + steps.at(-1)!,
+            due: at + relearn[0]!,
             reps: state.reps + 1,
             lastReview: at,
           }

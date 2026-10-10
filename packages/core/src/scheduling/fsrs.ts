@@ -73,14 +73,14 @@ function fromCard(card: Card): SchedulingState {
 
 /** FSRS through `ts-fsrs`, without fuzz so the same reviews always give the same state. */
 export function createFsrsScheduler(params: SchedulerParams): Scheduler {
-  const steps = params.learningSteps as StepUnit[]
   const algorithm = fsrs({
     request_retention: params.desiredRetention,
     maximum_interval: params.maxInterval,
     enable_fuzz: false,
     enable_short_term: true,
-    learning_steps: steps,
-    relearning_steps: steps.slice(-1),
+    learning_steps: params.learningSteps as StepUnit[],
+    relearning_steps: params.relearningSteps as StepUnit[],
+    ...(params.weights ? { w: params.weights } : {}),
   })
   return {
     next(state, rating, at) {

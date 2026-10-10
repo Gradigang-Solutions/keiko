@@ -139,6 +139,53 @@ describe('deck', () => {
     expect(await bus.query('deck.get', { deckId })).toMatchObject({ color: 'amber' })
   })
 
+  test('deck overrides for steps, maximum interval and FSRS weights shape that deck’s intervals', async () => {
+    const { bus, ids } = await seededApp()
+    const minute = 1 / 1440
+    const before = await bus.query('review.intervals.get', { cardId: ids.cards.krebs })
+
+    await bus.execute('deck.settings.update', {
+      deckId: ids.decks.chemistry,
+      learningSteps: ['5m', '1h'],
+      maxInterval: 2,
+    })
+    // Lower initial stability for Easy; Molecular inherits it from Biology.
+    const weights = [
+      0.212, 1.2931, 2.3065, 2, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796, 1.4835,
+      0.0614, 0.2629, 1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542,
+    ]
+    await bus.execute('deck.settings.update', { deckId: ids.decks.biology, fsrsWeights: weights })
+
+    const acid = await bus.query('review.intervals.get', { cardId: ids.cards.acid[0]! })
+    expect(acid.again).toBeCloseTo(5 * minute)
+    expect(acid.good).toBeCloseTo(60 * minute)
+    expect(acid.easy).toBe(2)
+    expect(
+      (await bus.query('review.intervals.get', { cardId: ids.cards.krebs })).easy,
+    ).toBeLessThan(before.easy)
+    expect(await bus.query('deck.get', { deckId: ids.decks.molecular })).toMatchObject({
+      settings: { fsrsWeights: null },
+      effective: { fsrsWeights: weights, learningSteps: ['1m', '10m'] },
+    })
+  })
+
+  test('deck overrides refuse malformed steps and FSRS weights', async () => {
+    const { bus, ids } = await seededApp()
+    const deckId = ids.decks.chemistry
+
+    for (const patch of [
+      { learningSteps: ['10'] },
+      { learningSteps: [] },
+      { fsrsWeights: [1, 2, 3] },
+    ]) {
+      await expect(bus.execute('deck.settings.update', { deckId, ...patch })).rejects.toMatchObject(
+        {
+          code: 'invalidParams',
+        },
+      )
+    }
+  })
+
   test('deck.settings.reset goes back to inheriting everything', async () => {
     const { bus, ids } = await seededApp()
     await bus.execute('deck.settings.update', {

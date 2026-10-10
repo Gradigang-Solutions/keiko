@@ -1,4 +1,4 @@
-import { deckColors, deckSettings, type DeckRow, type DeckSettings } from '@keiko/core'
+import { deckColors, deckSettingsPatch, type DeckRow, type DeckSettings } from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
@@ -26,6 +26,10 @@ export function defaultDeckSettings(parentId: string | null): DeckSettings {
     scheduler: null,
     desiredRetention: null,
     order: null,
+    learningSteps: null,
+    relearningSteps: null,
+    maxInterval: null,
+    fsrsWeights: null,
     inheritFromParent: parentId !== null,
   }
 }
@@ -190,7 +194,7 @@ export const deckDelete = defineCommand({
 })
 
 /** Each field: a value overrides, `null` goes back to inheriting, absent leaves it alone. */
-const settingsPatch = deckSettings.partial()
+const settingsPatch = deckSettingsPatch
 
 export const deckSettingsUpdate = defineCommand({
   id: 'deck.settings.update',

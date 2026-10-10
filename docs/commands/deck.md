@@ -19,4 +19,5 @@ Notes:
 - A new subdeck inherits its parent's study settings, and its colour unless one is given; a top-level deck needs a colour.
 - Deck names are unique among siblings (case-insensitive). A deck can't move inside itself.
 - `deck.delete` also deletes its subdecks; their cards are deleted or moved to `targetDeckId` along with the deck's own.
-- Study settings are overrides: a `null` field inherits from the parent deck (when `inheritFromParent`) or from the Review settings. `deck.settings.update` can clear one override (back to inheriting); `deck.settings.reset` clears every override.
+- Study settings are overrides (daily limits, order, scheduler, retention, learning and relearning steps, maximum interval, FSRS parameters): a `null` field inherits from the parent deck (when `inheritFromParent`) or from the Review settings. `deck.settings.update` can clear one override (back to inheriting); `deck.settings.reset` clears every override.
+- Relearning steps default to the deck's last learning step. FSRS parameters come as 21 numbers (FSRS-6); 17 or 19 (older FSRS versions) are migrated. Changing any of them recomputes the deck's schedules from its reviews.
