@@ -15,7 +15,7 @@ export interface PendingCommand {
   ids: Readonly<Record<string, string>>
   events: readonly KeikoEvent[]
   undoOf?: string
-  proposal?: { proposalId?: string; chatId?: string }
+  proposal?: { proposalId?: string; chatId?: string; requestId?: string }
 }
 
 export type ReplayOutcome =
@@ -42,6 +42,8 @@ export type PushResult =
       head: number
       epoch: string
       reason: 'behind' | 'epoch' | 'invalid'
+      /** For `invalid`: the event the server refused. */
+      eventId?: string
       message?: string
     }
 
@@ -69,6 +71,8 @@ export type ConflictKind =
   | 'localDeleted'
   /** The command no longer passes validation on the new state. */
   | 'invalid'
+  /** Replayed on the new state, it would delete or untag more than it did (`extraEffects`). */
+  | 'widened'
   /** Made before the server history was replaced (force push or restore). */
   | 'epoch'
 
@@ -84,8 +88,14 @@ export interface Conflict {
   /** Who made the remote change. */
   theirs: { deviceId: string; actor: Actor; at: number } | null
   mine: { at: number }
-  /** Later local commands that "theirs" would drop with it (they build on this one). */
+  /** Later local commands "Theirs" may drop with it (they build on this one). */
   alsoDrops: string[]
+  /** For `widened`: what the replay would also delete or untag. */
+  extraEffects?: {
+    entity: { kind: string; id: string }
+    effect: 'deleted' | 'untagged'
+    tag?: string
+  }[]
   decision: 'mine' | 'theirs' | null
 }
 

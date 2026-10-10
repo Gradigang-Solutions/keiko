@@ -91,7 +91,13 @@ export const deckCreate = defineCommand({
     const existing = requested ? await ctx.store.get('decks', requested) : undefined
     if (existing && !existing.deleted) return { deckId: existing.id }
     const parent = parentId ? await requireDeck(ctx.store, parentId) : null
-    await assertNameFree(ctx, name, parentId ?? null)
+    // A deck is identified by its name within its parent: creating one that exists returns it
+    // (two devices creating "Spanish" agree), like topic.create by path.
+    const lower = name.toLowerCase()
+    const same = (await liveDecks(ctx.store)).find(
+      (d) => d.parentId === (parentId ?? null) && d.name.toLowerCase() === lower,
+    )
+    if (same) return { deckId: same.id }
     const deckId = requested ?? ctx.ids.next('deck')
     await ctx.store.emit('DeckCreated', deckId, {
       deck: {

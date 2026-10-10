@@ -16,7 +16,15 @@ interface Stream {
  * In-memory stand-in for the sync server: one linear stream per user, server-assigned `seq`,
  * epochs, and fast-forward-only pushes validated against the server projection (sync.md §9).
  */
-export function createMemorySyncServer() {
+export interface MemorySyncServerOptions {
+  /**
+   * Extra server-side checks (sync.md §9): a message refuses the event. Stands in for rules a
+   * real server enforces beyond what the device checks.
+   */
+  refuse?: (event: KeikoEvent) => string | null
+}
+
+export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = {}) {
   const streams = new Map<string, Stream>()
   let epochs = 0
   const newEpoch = () => `epoch-${++epochs}`
@@ -47,12 +55,27 @@ export function createMemorySyncServer() {
           return { ok: false, head, epoch: s.epoch, reason: 'epoch' }
         if (basedOn !== head) return { ok: false, head, epoch: s.epoch, reason: 'behind' }
         const accepted = sequence(s, events, head)
+        let current: KeikoEvent | null = null
         try {
           await s.projection.transaction(async (tx) => {
-            for (const event of accepted) await tx.append(event)
+            for (const event of accepted) {
+              current = event
+              const refusal = serverOptions.refuse?.(event)
+              if (refusal) throw new Error(refusal)
+              await tx.append(event)
+            }
           })
         } catch (error) {
-          return { ok: false, head, epoch: s.epoch, reason: 'invalid', message: String(error) }
+          const message = error instanceof Error ? error.message : String(error)
+          const eventId = (current as KeikoEvent | null)?.id
+          return {
+            ok: false,
+            head,
+            epoch: s.epoch,
+            reason: 'invalid',
+            message,
+            ...(eventId ? { eventId } : {}),
+          }
         }
         s.events.push(...accepted)
         return { ok: true, head: s.events.length, events: clone(accepted) }

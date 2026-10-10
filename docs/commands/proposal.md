@@ -16,3 +16,4 @@ Notes:
 - Items build on each other: a new item is previewed on top of the proposal's earlier included items, in order. To propose a deck and cards in it, the AI chooses the deck's id when proposing `deck.create` and uses it in the `card.create` items.
 - `proposal.apply` is **H**: only a person applies a proposal. Applying an applied proposal or discarding a discarded one changes nothing. It runs every included item through `ctx.execute` as a single undo step; events carry `meta.proposalId`. All or nothing: if an item fails, nothing is applied.
 - After `proposal.item.update` the stored preview is cleared; interfaces render it again with `bus.preview`.
+- A retried call that carries the same request id returns the item it proposed the first time, instead of proposing the change twice.

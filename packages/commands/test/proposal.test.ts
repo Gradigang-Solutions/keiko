@@ -91,6 +91,18 @@ describe('proposal', () => {
     expect(await bus.query('proposal.list', {})).toEqual([])
   })
 
+  test('a retried call with the same request id proposes the change once', async () => {
+    const { bus, ids } = await seededApp()
+    const params = { cardIds: [ids.cards.krebs], flagged: true }
+
+    const first = await bus.call('ai', 'card.flag', params, { requestId: 'req-1' })
+    const retry = await bus.call('ai', 'card.flag', params, { requestId: 'req-1' })
+
+    expect(retry).toEqual(first)
+    const { proposalId } = first as { proposalId: string }
+    expect((await bus.query('proposal.get', { proposalId })).items).toHaveLength(1)
+  })
+
   test('proposal.item.reject excludes a change', async () => {
     const { bus, proposalId, itemIds } = await proposedCards()
 

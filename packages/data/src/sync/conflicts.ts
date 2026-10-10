@@ -177,24 +177,114 @@ export function epochConflicts(pending: readonly PendingCommand[]): Conflict[] {
   return conflicts
 }
 
-/** Entities a command created. */
-function created(command: PendingCommand): Set<string> {
-  return new Set(command.events.filter((e) => touchOf(e).kind === 'created').map(entityKey))
-}
-
-/** Later pending commands that touch something `runId` (or one of them) created. */
+/**
+ * Later pending commands that "Theirs" on `runId` may drop with it: those touching something it
+ * (or one of them) touched, and undos of it. The replay drops the ones that then fail; the
+ * others are kept.
+ */
 export function dependentsOf(pending: readonly PendingCommand[], runId: string): string[] {
   const start = pending.findIndex((command) => command.runId === runId)
   if (start === -1) return []
-  const reach = created(pending[start]!)
+  const reach = entitiesOf(pending[start]!)
+  const runs = new Set([runId])
   const dependents: string[] = []
   for (const command of pending.slice(start + 1)) {
-    if (command.events.some((event) => reach.has(entityKey(event)))) {
+    const undoesOne = command.undoOf !== undefined && runs.has(command.undoOf)
+    if (undoesOne || command.events.some((event) => reach.has(entityKey(event)))) {
       dependents.push(command.runId)
-      for (const key of created(command)) reach.add(key)
+      runs.add(command.runId)
+      for (const key of entitiesOf(command)) reach.add(key)
     }
   }
   return dependents
+}
+
+/**
+ * Changes undone before they were ever pushed: each such run and its undo cancel out, so
+ * neither is replayed (an undo would otherwise restore a stale copy over remote changes).
+ */
+export function cancelledPairs(pending: readonly PendingCommand[]): Set<string> {
+  const pendingRuns = new Set(pending.map((p) => p.runId))
+  const cancelled = new Set<string>()
+  for (const command of pending) {
+    if (command.undoOf !== undefined && pendingRuns.has(command.undoOf)) {
+      cancelled.add(command.undoOf)
+      cancelled.add(command.runId)
+    }
+  }
+  return cancelled
+}
+
+export interface ExtraEffect {
+  entity: { kind: string; id: string }
+  effect: 'deleted' | 'untagged'
+  tag?: string
+}
+
+/** Deletions and tag removals the replay does that the original run didn't (sync.md §4). */
+export function widenedEffects(
+  original: readonly KeikoEvent[],
+  replayed: readonly KeikoEvent[],
+): ExtraEffect[] {
+  const deleted = new Set(original.filter((e) => touchOf(e).kind === 'deleted').map(entityKey))
+  const untagged = new Set(
+    original.flatMap((e) =>
+      e.type === 'CardTagsChanged' ? e.data.remove.map((tag) => `${entityKey(e)}|${tag}`) : [],
+    ),
+  )
+  const extra: ExtraEffect[] = []
+  for (const event of replayed) {
+    const entity = { kind: event.entity.kind, id: event.entity.id }
+    if (touchOf(event).kind === 'deleted' && !deleted.has(entityKey(event))) {
+      extra.push({ entity, effect: 'deleted' })
+    }
+    if (event.type === 'CardTagsChanged') {
+      for (const tag of event.data.remove) {
+        if (!untagged.has(`${entityKey(event)}|${tag}`))
+          extra.push({ entity, effect: 'untagged', tag })
+      }
+    }
+  }
+  return extra
+}
+
+/** What makes two creations the same thing: a topic's path; a deck's name within its parent. */
+export type NaturalKey =
+  { kind: 'topic'; path: string } | { kind: 'deck'; name: string; parentId: string | null }
+
+/**
+ * Things a run created that its replay didn't: the same thing already exists (made on another
+ * device). Returns the local id with its natural key, so the replay can redirect to the
+ * existing one.
+ */
+export function unmadeCreations(
+  original: readonly KeikoEvent[],
+  replayed: readonly KeikoEvent[],
+): { id: string; key: NaturalKey }[] {
+  const made = new Set(replayed.filter((e) => touchOf(e).kind === 'created').map(entityKey))
+  const unmade: { id: string; key: NaturalKey }[] = []
+  for (const event of original) {
+    if (made.has(entityKey(event))) continue
+    if (event.type === 'TopicCreated') {
+      unmade.push({ id: event.entity.id, key: { kind: 'topic', path: event.data.topic.path } })
+    }
+    if (event.type === 'DeckCreated') {
+      const { name, parentId } = event.data.deck
+      unmade.push({ id: event.entity.id, key: { kind: 'deck', name, parentId } })
+    }
+  }
+  return unmade
+}
+
+/** Replaces every string equal to a redirected id (params are plain JSON). */
+export function redirectIds(value: unknown, aliases: ReadonlyMap<string, string>): unknown {
+  if (aliases.size === 0) return value
+  if (typeof value === 'string') return aliases.get(value) ?? value
+  if (Array.isArray(value)) return value.map((item) => redirectIds(item, aliases))
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, redirectIds(v, aliases)]))
+  }
+  return value
 }
 
 /** Entities a command touched, for "is this failure caused by a dropped command?". */

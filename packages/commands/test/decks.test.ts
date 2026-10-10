@@ -24,20 +24,21 @@ describe('deck', () => {
     })
   })
 
-  test('deck names are unique among siblings', async () => {
+  test('a deck is identified by its name within its parent', async () => {
     const { bus, ids } = await seededApp()
 
-    await expect(
-      bus.execute('deck.create', { name: 'chemistry', color: 'teal' }),
-    ).rejects.toMatchObject({ code: 'failed' })
+    expect(await bus.execute('deck.create', { name: 'chemistry', color: 'teal' })).toEqual({
+      deckId: ids.decks.chemistry,
+    })
     await expect(
       bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Biology' }),
     ).rejects.toMatchObject({ code: 'failed' })
-    await bus.execute('deck.create', {
+    const { deckId } = await bus.execute('deck.create', {
       name: 'Chemistry',
       color: 'teal',
       parentId: ids.decks.biology,
     })
+    expect(deckId).not.toBe(ids.decks.chemistry)
   })
 
   test('deck.rename renames a deck', async () => {

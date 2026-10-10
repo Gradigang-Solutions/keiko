@@ -14,7 +14,16 @@ import {
 } from '@keiko/core'
 import { z } from 'zod'
 import { createMemoryStore } from '../memory/memoryStore.ts'
-import { detectConflicts, entitiesOf, epochConflicts } from './conflicts.ts'
+import {
+  cancelledPairs,
+  detectConflicts,
+  entitiesOf,
+  epochConflicts,
+  redirectIds,
+  unmadeCreations,
+  widenedEffects,
+  type NaturalKey,
+} from './conflicts.ts'
 import { summarizeIncoming, type IncomingSummary } from './summary.ts'
 import type {
   Conflict,
@@ -131,7 +140,11 @@ const pendingEntry = z
     events: z.array(z.custom<KeikoEvent>((value) => typeof value === 'object' && value !== null)),
     undoOf: z.string().optional(),
     proposal: z
-      .object({ proposalId: z.string().optional(), chatId: z.string().optional() })
+      .object({
+        proposalId: z.string().optional(),
+        chatId: z.string().optional(),
+        requestId: z.string().optional(),
+      })
       .strict()
       .optional(),
   })
@@ -179,6 +192,22 @@ function readOutbox(entries: readonly JsonValue[]): PendingCommand[] {
 const serverLogOf = (events: readonly KeikoEvent[]) => events.filter((event) => event.seq !== null)
 const eventsOf = (pending: readonly PendingCommand[]) => pending.flatMap((p) => p.events)
 
+/** The id of a live topic (by path) or deck (by name within its parent) in `rebased`. */
+async function findByNaturalKey(
+  rebased: DeviceStore,
+  key: NaturalKey,
+  aliases: ReadonlyMap<string, string>,
+): Promise<string | undefined> {
+  if (key.kind === 'topic') {
+    return (await rebased.all('topics')).find((t) => !t.deleted && t.path === key.path)?.id
+  }
+  const parentId = key.parentId === null ? null : (aliases.get(key.parentId) ?? key.parentId)
+  const name = key.name.toLowerCase()
+  return (await rebased.all('decks')).find(
+    (d) => !d.deleted && d.parentId === parentId && d.name.toLowerCase() === name,
+  )?.id
+}
+
 /**
  * Offline-first sync by rebase (docs/architecture/sync.md): fetch remote events, replay pending
  * commands on top with their original inputs, resolve conflicts, push fast-forward only.
@@ -197,6 +226,14 @@ export function createSyncEngine(options: SyncEngineOptions) {
     planned: ReadonlySet<string>
   } | null = null
   const summaries: IncomingSummary[] = []
+  /** Pending runs the server refused, with its reason: the next rebase asks the user to drop them. */
+  const refused = new Map<string, string>()
+  /** Pending runs a rebase didn't push, and why (for the sync summary and for checks). */
+  const droppedRuns: {
+    runId: string
+    /** `redundant`: the same change was already made remotely, so it changes nothing now. */
+    reason: 'theirs' | 'dependent' | 'cancelled' | 'undone' | 'redundant'
+  }[] = []
   /** Last known epoch, for the bus to stamp events with (informational until the server assigns it). */
   let epoch: string | null = null
 
@@ -240,7 +277,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     await updateMeta({ head: pulled.head })
     for (const event of pulled.events) options.clock.receive(event.meta.hlc)
     const epochChanged = meta.epoch !== null && pulled.fromScratch
-    if (pulled.events.length === 0 && !epochChanged) {
+    if (pulled.events.length === 0 && !epochChanged && refused.size === 0) {
       if (meta.epoch === null) await updateMeta({ epoch: pulled.epoch })
       return push(0, 0, attempts)
     }
@@ -262,10 +299,10 @@ export function createSyncEngine(options: SyncEngineOptions) {
     phase = 'rebasing'
     const meta = await readMeta()
     const pending = await pendingOf()
+    const cancelled = cancelledPairs(pending)
+    const live = pending.filter((p) => !cancelled.has(p.runId))
     const epochChanged = meta.epoch !== null && pulled.fromScratch
-    const conflicts = epochChanged
-      ? epochConflicts(pending)
-      : detectConflicts(pending, pulled.events)
+    const conflicts = epochChanged ? epochConflicts(live) : detectConflicts(live, pulled.events)
     // When starting over (see `startOver`), what the user already decided still holds.
     for (const conflict of conflicts) conflict.decision = decided.get(conflict.id) ?? null
     waiting = { pulled, conflicts, attempts, planned: new Set(pending.map((p) => p.runId)) }
@@ -344,14 +381,41 @@ export function createSyncEngine(options: SyncEngineOptions) {
     if (pending.some((p) => !planned.has(p.runId))) return startOver()
     const kept: PendingCommand[] = []
     const droppedEntities = new Set<string>()
-    const failures: { command: PendingCommand; message: string }[] = []
+    const dropped = new Map<string, (typeof droppedRuns)[number]['reason']>()
+    const failures: {
+      command: PendingCommand
+      message: string
+      extra?: Conflict['extraEffects']
+    }[] = []
+    const cancelled = cancelledPairs(pending)
+    /** Local ids of things that turned out to exist already (made on another device). */
+    const aliases = new Map<string, string>()
+    const drop = (command: PendingCommand, reason: (typeof droppedRuns)[number]['reason']) => {
+      dropped.set(command.runId, reason)
+      for (const entity of entitiesOf(command)) droppedEntities.add(entity)
+    }
 
-    for (const command of pending) {
-      const decision = decisions.get(command.runId)
-      if (decision?.decision === 'theirs' || (decision?.kind === 'invalid' && decision.decision)) {
-        for (const entity of entitiesOf(command)) droppedEntities.add(entity)
+    for (const original of pending) {
+      if (cancelled.has(original.runId)) {
+        dropped.set(original.runId, 'cancelled')
         continue
       }
+      // An undo follows the run it undid: dropped with it.
+      if (original.undoOf !== undefined && dropped.has(original.undoOf)) {
+        drop(original, 'undone')
+        continue
+      }
+      const decision = decisions.get(original.runId)
+      if (decision?.decision === 'theirs' || (decision?.kind === 'invalid' && decision.decision)) {
+        drop(original, 'theirs')
+        continue
+      }
+      const refusal = refused.get(original.runId)
+      if (refusal && !decision) {
+        failures.push({ command: original, message: refusal })
+        continue
+      }
+      const command = { ...original, params: redirectIds(original.params, aliases) }
       let restores: KeikoEvent[] = []
       if (decision?.kind === 'remoteDeleted' && decision.decision === 'mine') {
         const outcome = await restoreEvents(command, scratch)
@@ -366,27 +430,46 @@ export function createSyncEngine(options: SyncEngineOptions) {
       }
       const outcome = await replayer.replay(command)
       if (outcome.ok) {
-        kept.push({ ...command, events: [...restores, ...outcome.events] })
+        // Replayed on the new state, it may delete or untag more than the user did.
+        const extra =
+          command.undoOf === undefined ? widenedEffects(original.events, outcome.events) : []
+        if (extra.length > 0 && !(decision?.kind === 'widened' && decision.decision === 'mine')) {
+          failures.push({
+            command,
+            message: 'It would now affect more than when you made it',
+            extra,
+          })
+          continue
+        }
+        for (const { id, key } of unmadeCreations(original.events, outcome.events)) {
+          const existing = await findByNaturalKey(scratch, key, aliases)
+          if (existing && existing !== id) aliases.set(id, existing)
+        }
+        const events = [...restores, ...outcome.events]
+        if (events.length === 0) dropped.set(original.runId, 'redundant')
+        else kept.push({ ...command, events })
       } else if ([...entitiesOf(command)].some((entity) => droppedEntities.has(entity))) {
         // Built on a change that was dropped: it goes too (sync.md §3).
-        for (const entity of entitiesOf(command)) droppedEntities.add(entity)
+        drop(original, 'dependent')
       } else {
         failures.push({ command, message: outcome.error.message })
       }
     }
 
     if (failures.length > 0 || conflicts.some((c) => c.decision === null)) {
-      for (const { command, message } of failures) {
+      for (const { command, message, extra } of failures) {
+        const kind = extra ? ('widened' as const) : ('invalid' as const)
         const decided = decisions.get(command.runId)
         if (decided) {
-          // Still fails after the decision: ask again, with the reason (Theirs drops it).
-          Object.assign(decided, { kind: 'invalid', reason: message, decision: null })
+          // Still doesn't go through after the decision: ask again, with the reason.
+          Object.assign(decided, { kind, reason: message, decision: null, extraEffects: extra })
           continue
         }
         conflicts.push({
           id: command.runId,
           commandId: command.commandId,
-          kind: 'invalid',
+          kind,
+          ...(extra ? { extraEffects: extra } : {}),
           entity: null,
           fields: [],
           reason: message,
@@ -428,6 +511,8 @@ export function createSyncEngine(options: SyncEngineOptions) {
       return startOver()
     }
     epoch = pulled.epoch
+    for (const [runId, reason] of dropped) droppedRuns.push({ runId, reason })
+    for (const runId of dropped.keys()) refused.delete(runId)
     options.onRebased?.()
     await summarize(pulled.events, kept.length)
     waiting = null
@@ -475,8 +560,14 @@ export function createSyncEngine(options: SyncEngineOptions) {
       return { status: 'synced', incoming, reapplied }
     }
     if (result.reason === 'invalid') {
-      phase = 'idle'
-      throw new SyncError(`The server refused the changes: ${result.message ?? 'invalid'}`)
+      // sync.md §9: rebase again. The change the server refused becomes a conflict to drop.
+      const culprit = batch.find((p) => p.events.some((e) => e.id === result.eventId))
+      if (!culprit || refused.has(culprit.runId)) {
+        phase = 'idle'
+        throw new SyncError(`The server refused the changes: ${result.message ?? 'invalid'}`)
+      }
+      refused.set(culprit.runId, `The server refused it: ${result.message ?? 'invalid'}`)
+      return cycle(true, attempts + 1)
     }
     if (attempts + 1 >= MAX_ATTEMPTS) {
       phase = 'idle'
@@ -656,6 +747,9 @@ export function createSyncEngine(options: SyncEngineOptions) {
 
     /** Last known epoch (read from the store on the first sync after a restart). */
     epoch: () => epoch,
+
+    /** Pending runs that rebases dropped, with why (user's choice, dependency, cancelled undo). */
+    dropped: () => droppedRuns.map((d) => ({ ...d })),
   }
 }
 

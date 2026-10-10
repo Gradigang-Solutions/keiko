@@ -145,6 +145,8 @@ export interface CallOptions {
   /** Add to this pending proposal instead of starting a new one (one proposal per AI turn). */
   proposalId?: string
   chatId?: string
+  /** The caller's id for this call: a retry with the same one doesn't propose the change twice. */
+  requestId?: string
 }
 
 export interface Bus {
@@ -586,6 +588,7 @@ export function createBus(options: BusOptions): Bus {
         parseHlc(current.hlc).ms,
         {
           proposalId: call.proposalId,
+          requestId: call.requestId,
           source: { actor, chatId: call.chatId ?? null },
           commandId: def.id,
           params: params as JsonValue,

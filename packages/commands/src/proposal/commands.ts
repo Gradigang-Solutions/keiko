@@ -30,6 +30,7 @@ export interface ProposedChange {
   commandId: string
   params: JsonValue
   preview: { type: string; entity: { kind: string; id: string }; data: JsonValue }[]
+  requestId?: string | undefined
 }
 
 /**
@@ -43,6 +44,13 @@ export async function writeProposal(
   now: number,
   change: ProposedChange,
 ) {
+  // A retried call (same request id) returns what it proposed the first time.
+  if (change.requestId) {
+    for (const proposal of await store.all('proposals')) {
+      const item = proposal.items.find((i) => i.requestId === change.requestId)
+      if (item) return { proposalId: proposal.id, itemId: item.itemId }
+    }
+  }
   let proposalId = change.proposalId
   if (proposalId) {
     const proposal = await store.get('proposals', proposalId)
@@ -57,6 +65,7 @@ export async function writeProposal(
   await store.emit('ProposalItemAdded', proposalId, {
     item: {
       itemId,
+      ...(change.requestId ? { requestId: change.requestId } : {}),
       commandId: change.commandId,
       params: change.params,
       status: 'accepted',
