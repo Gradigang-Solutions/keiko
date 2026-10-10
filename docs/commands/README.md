@@ -41,7 +41,7 @@ Each command row has flags. They're metadata on the command definition, read by 
 |---|---|---|
 | **S** | Changes **synced** data. Its changes go to the sync outbox. | sync middleware |
 | **L** | Changes **local** state only (UI, device). Never synced. | — |
-| **U** | Defines `undo`; recorded in undo history. | undo middleware |
+| **U** | Undoable: recorded in undo history. Its `undo` reverts its own events; a command that only runs others (`card.deck.set`) is undone through theirs. | undo middleware |
 | **D** | Destructive. Needs explicit user confirmation from **any** caller. | confirmation middleware |
 | **P** | When called by AI or MCP, becomes a **proposal** instead of running (see [proposal.md](proposal.md)). | actor middleware |
 | **H** | Hidden from AI and MCP (not exposed as a tool). | tool registry |

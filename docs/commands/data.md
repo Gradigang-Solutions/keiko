@@ -51,6 +51,6 @@ Notes:
 
 Sync notes:
 - `sync.local.discard` and `sync.remote.overwrite` take a typed confirmation: the words `discard` and `overwrite`.
-- Conflict resolution continues by itself once every conflict has a decision (the interface collects the choices and sends them on **Apply and sync**). A change that still fails after "Mine" comes back as a conflict with the reason; "Theirs" drops it.
+- Conflict resolution continues by itself once every conflict has a decision (the interface collects the choices and sends them on **Apply and sync**). A change that still fails after "Mine" comes back as a conflict with the reason. A change that no longer applies can only be dropped: both choices drop it, so the screen offers just "Drop".
 - "Mine" on a change to something deleted remotely restores everything that change touched; when its deck, topic or document is gone too, it becomes a conflict with that reason.
 - The incoming summary groups changes by device, and by proposal for changes applied from one.

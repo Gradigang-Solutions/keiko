@@ -1,5 +1,8 @@
 import {
   actors,
+  eventCatalog,
+  isEventType,
+  isReadableEvent,
   OUTBOX_FORMAT,
   type DeviceContents,
   type DeviceStore,
@@ -180,6 +183,8 @@ const eventsOf = (pending: readonly PendingCommand[]) => pending.flatMap((p) => 
 export function createSyncEngine(options: SyncEngineOptions) {
   const { store, server } = options
   let phase: SyncPhase = 'idle'
+  /** Why sync can't go on (the server has events this app can't read), until the app updates. */
+  let blocked: string | null = null
   /** A rebase waiting for the user: conflicts to resolve, or incoming changes to review. */
   let waiting: { pulled: PullResult; conflicts: Conflict[]; attempts: number } | null = null
   const summaries: IncomingSummary[] = []
@@ -218,6 +223,11 @@ export function createSyncEngine(options: SyncEngineOptions) {
     phase = 'fetching'
     const meta = await readMeta()
     const pulled = await server.pull(meta.base, meta.epoch)
+    if (pulled.events.some((event) => !isReadableEvent(event))) {
+      blocked =
+        'The server has changes from a newer version of Keiko. Update Keiko to keep syncing.'
+      throw new SyncError(blocked)
+    }
     await updateMeta({ head: pulled.head })
     for (const event of pulled.events) options.clock.receive(event.meta.hlc)
     const epochChanged = meta.epoch !== null && pulled.fromScratch
@@ -284,7 +294,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
         seq: null,
         epoch: epoch ?? '',
         type: target.event,
-        version: 1,
+        version: isEventType(target.event) ? eventCatalog[target.event].version : 1,
         entity: { kind: event.entity.kind, id: event.entity.id },
         data: { [target.field]: snapshot },
         meta: { ...event.meta, commandId: 'sync.conflict.resolve' },
@@ -363,19 +373,25 @@ export function createSyncEngine(options: SyncEngineOptions) {
     }
 
     const meta = await readMeta()
-    await store.rebuild((current) => ({
-      events: [...remoteLog, ...eventsOf(kept)],
-      outbox: asOutbox(kept),
-      meta: {
-        ...current.meta,
-        [META]: {
-          ...meta,
-          epoch: pulled.epoch,
-          base: pulled.head,
-          head: pulled.head,
-        } as unknown as JsonValue,
-      },
-    }))
+    const replayed = new Set(pending.map((p) => p.runId))
+    await store.rebuild((current) => {
+      // A command that committed just before the lock took effect wasn't replayed: it stays
+      // pending on top (as during a push) rather than being lost.
+      const late = readOutbox(current.outbox).filter((p) => !replayed.has(p.runId))
+      return {
+        events: [...remoteLog, ...eventsOf(kept), ...eventsOf(late)],
+        outbox: asOutbox([...kept, ...late]),
+        meta: {
+          ...current.meta,
+          [META]: {
+            ...meta,
+            epoch: pulled.epoch,
+            base: pulled.head,
+            head: pulled.head,
+          } as unknown as JsonValue,
+        },
+      }
+    })
     epoch = pulled.epoch
     options.onRebased?.()
     await summarize(pulled.events, kept.length)
@@ -435,6 +451,21 @@ export function createSyncEngine(options: SyncEngineOptions) {
     return cycle(true, attempts + 1)
   }
 
+  /**
+   * Runs a step that may rebase. On any failure the sync lock is released and sync goes back to
+   * idle, so a failed rebase can't leave the device unable to change anything.
+   */
+  async function guarded<T>(step: () => Promise<T>): Promise<T> {
+    try {
+      return await step()
+    } catch (error) {
+      options.lock.unlock()
+      waiting = null
+      phase = 'idle'
+      throw error
+    }
+  }
+
   function requireWaiting(expected: SyncPhase) {
     if (phase !== expected || !waiting) throw new SyncError(`Nothing to resolve (sync is ${phase})`)
     return waiting
@@ -460,18 +491,14 @@ export function createSyncEngine(options: SyncEngineOptions) {
       if (phase !== 'idle') throw new SyncError('A sync is already running')
       if (await options.isReviewing())
         throw new SyncError('Sync waits for the review session to end')
-      try {
-        return await cycle(false, 0)
-      } catch (error) {
-        if ((phase as SyncPhase) !== 'conflicts') phase = 'idle'
-        throw error
-      }
+      if (blocked) throw new SyncError(blocked)
+      return guarded(() => cycle(false, 0))
     },
 
     /** "Apply and reapply mine" on incoming changes held for review. */
     async applyIncoming() {
       const { pulled, attempts } = requireWaiting('awaitingReview')
-      const result = await rebase(pulled, attempts)
+      const result = await guarded(() => rebase(pulled, attempts))
       return {
         incoming: result.incoming,
         reapplied: result.reapplied,
@@ -485,14 +512,14 @@ export function createSyncEngine(options: SyncEngineOptions) {
       if (!conflict) throw new SyncError(`No conflict ${conflictId}`)
       conflict.decision = keep
       const alsoDropped = keep === 'theirs' ? conflict.alsoDrops : []
-      if (conflicts.every((c) => c.decision !== null)) await finish()
+      if (conflicts.every((c) => c.decision !== null)) await guarded(finish)
       return { alsoDropped }
     },
 
     async resolveAll(keep: 'mine' | 'theirs') {
       const { conflicts } = requireWaiting('conflicts')
       for (const conflict of conflicts) conflict.decision ??= keep
-      await finish()
+      await guarded(finish)
     },
 
     /** "Reset --hard origin": drops every pending change; local state becomes the server's. */
@@ -563,6 +590,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
 
     async status(): Promise<SyncStatus> {
       try {
+        if (blocked) throw new SyncError(blocked)
         const meta = await readMeta()
         return {
           state: phase,

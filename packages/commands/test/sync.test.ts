@@ -419,6 +419,32 @@ describe('sync', () => {
     })
   })
 
+  test('an undo made offline syncs like any other change', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    await phone.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flagged: true })
+    await phone.bus.execute('sync.run')
+    await phone.bus.execute('app.undo')
+
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    await mac.bus.execute('sync.run')
+    expect(await mac.bus.query('card.count', { query: 'is:flagged' })).toBe(0)
+  })
+
+  test('changes from a newer app version block sync and never leave editing locked', async () => {
+    const { mac, phone, server, ids } = await twoDevices()
+    const [event] = (await mac.store.events())
+      .filter((e) => e.type === 'SettingChanged')
+      .slice(0, 1)
+    const future = { ...(event ?? (await mac.store.events())[0]!), id: 'from-v2', version: 2 }
+    server.appendUnchecked('user-test', [future])
+
+    await expect(phone.bus.execute('sync.run')).rejects.toMatchObject({
+      message: expect.stringContaining('Update Keiko'),
+    })
+    expect(await phone.bus.query('sync.status.get')).toMatchObject({ state: 'blocked' })
+    await phone.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flagged: true })
+  })
+
   test('a sync never starts during a review session', async () => {
     const { phone } = await twoDevices()
     await phone.bus.execute('review.start', { scope: { kind: 'all' } })

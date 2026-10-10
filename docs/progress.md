@@ -20,6 +20,9 @@ Full plan for the current milestone: steps below; details live in the task that 
 | 7 | Sync: outbox, fake server, rebase engine, conflicts, epochs, `sync.*` commands | done: pending commands recorded from bus runs; in-memory server (fast-forward pushes, epochs); rebase in a scratch store with replay through the bus; every §4 conflict rule, dependency chains, discard, force push and epoch review; incoming-changes summary; a three-device property test shows every device ends with the server's exact state. |
 | 8 | Per-deck scheduling configuration: learning / relearning steps, maximum interval and FSRS parameters as deck overrides (deck → parent → global) | done: each deck's scheduler is built from its resolved settings; `deck.get` returns the effective values; the deck screen inventory has an Advanced scheduling group. |
 | 9 | Persistence contracts: sync state behind the storage interface, one contract suite for every backend | done: `Store` (every backend) and `DeviceStore` (devices: outbox written in the run's own transaction, versioned sync metadata, atomic rebuild, backups); `createDevice()` boots or restarts a device from its stores; `storeContract` and `deviceStoreContract` define a correct backend. |
+| 10 | Review fixes A (PR): undo entries and as-sent params in the outbox and redo; sync lock released on any failure; server events from a newer app block sync; commands committed during a rebase are kept | done |
+| 11 | Review fixes B (PR): an undo follows the run it undid; conflicts from replayed effects; things created on both devices merge; accurate "also drops"; server rejection rebases; MCP retry key | planned |
+| 12 | Review fixes C (PR): upcasting on rebuild and pull; incremental device operations instead of full rebuilds; indexed reads; per-card schedule cache; `proposal.apply` re-checks item flags | planned |
 
 Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / export / backup, account / device, MCP, mobile, markdown, tokens.
 
@@ -102,6 +105,9 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-10 | Discard takes its backup inside its own rebuild; force push keeps commands that committed while the server was busy. | Neither can lose or misreport a pending change. |
 | 2026-10-10 | `packages/data` is storage-neutral (interfaces' in-memory implementation, sync engine, fake server); Dexie and SQLite backends get their own packages (`store-dexie`, `store-sqlite`). `@keiko/commands` depends on `data` for `createDevice`. | Users of `commands` (MCP, server, React Native) must not install a browser or native database they don't use. |
 | 2026-10-10 | `DeviceStore.contents()` reads events, outbox and meta together; force push uses it. The outbox schema is strict and checked at compile time against `PendingCommand`; actors come from one `actors` list in core. Unreadable sync data shows as `state: 'blocked'` with a reason in `sync.status.get` instead of failing. | A sent change can't stay pending (and be pushed twice); a new outbox field or actor can't silently break reading; the settings screen can show "Update Keiko". |
+| 2026-10-10 | Milestone 1 review (whole-milestone pass) found sync bugs; three follow-up PRs (A, B, C) finish milestone 1 before milestone 2 starts. From here on, all work lands through PR branches. | Build milestone 2 on settled sync semantics and storage contracts. |
+| 2026-10-10 | The outbox and redo keep params as the caller sent them (undo entries: `params: null`). | Parsing a schema's cleaned-up output again isn't always valid (`''` → `null`); a replay must see the original input. |
+| 2026-10-10 | Every sync step that can rebase releases the lock on failure; events this app can't read (unknown type, newer version) stop sync with a blocked status ("Update Keiko", sync.md §10). A rebase keeps commands that committed just before its lock. | A failed rebase must never leave the device unable to change anything; nothing pending may be lost. |
 
 ## Open questions
 
@@ -121,4 +127,4 @@ None right now.
 
 ## Next
 
-Milestone 1 is complete. Next: plan milestone 2 (web app: Dexie store, app shell, screens).
+PR B: sync semantics (design choices first), then PR C, then plan milestone 2.

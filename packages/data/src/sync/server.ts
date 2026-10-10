@@ -74,6 +74,14 @@ export function createMemorySyncServer() {
 
   return {
     forUser,
+    /**
+     * Test-only: appends events as another (newer) app would have pushed them, without the
+     * server's validation, to simulate history this app can't read.
+     */
+    appendUnchecked(userId: string, events: readonly KeikoEvent[]) {
+      const s = stream(userId)
+      s.events.push(...sequence(s, events, s.events.length))
+    },
     /** The server's projection of a user's stream, for tests to compare devices against. */
     projection: (userId: string) => stream(userId).projection,
     head: (userId: string) => stream(userId).events.length,

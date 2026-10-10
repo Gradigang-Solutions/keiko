@@ -64,6 +64,7 @@ Blocking dialog (720 px).
 | Conflict item | Title (card front or entity), field chip, two option cards **Theirs** (device, date, value) and **Mine** (device, date, value). Values in serif for content, mono for tags. |
 | Dependent changes | Amber note when "Theirs" would also drop a later local change ("tag 12 cards with `biology::tca-yield`"). |
 | Edit vs delete | Badge "DELETED ON MACBOOK"; Theirs = card deleted, Mine = keep the card with your edit. |
+| No longer applies | A change that fails on the new state (e.g. a card added to a deck deleted elsewhere): the reason, and a single **Drop** instead of Theirs / Mine. |
 | Footer | "'Theirs' drops your change · 'Mine' reapplies it on top" · **Apply and sync**. |
 
 ## 6. Mobile (MY3)
@@ -88,3 +89,7 @@ Full screen: nav bar "3 conflicts" + More; summary sentence; Keep all theirs / K
 1. Where sync status lives when idle (the sidebar account line already says "Synced · just now"). It must also show the **blocked** state (`sync.status.get` returns `state: 'blocked'` with a reason) as "Update Keiko to keep syncing" when this device's stored sync data comes from a newer app version.
 2. Retention of the previous epoch after a force push (proposed: 30 days).
 3. Should incoming AI/MCP changes always be highlighted differently in Y2b?
+
+## 9. Decisions log
+
+- A change that no longer applies offers only **Drop**: keeping it can't succeed.
