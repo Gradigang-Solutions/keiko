@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { Hono } from 'hono'
 import type { Pool } from 'pg'
 import { z } from 'zod'
-import { hashRecoveryKey, newUserId, type Auth } from './auth.ts'
+import { hashRecoveryKey, isFresh, newUserId, type Auth } from './auth.ts'
 import type { RateLimit } from './rateLimit.ts'
 import type { Tokens } from './tokens.ts'
 
@@ -61,20 +61,24 @@ export function accountRoutes({ pool, auth, tokens, publicLimit, clientOf }: Acc
   })
 
   // A new recovery key for the signed-in account, shown once; it replaces the previous one.
+  // Only from a fresh sign-in, as adding a passkey: a key registers passkeys.
   app.post('/account/recovery-key', async (c) => {
     const session = await sessionOf(c.req.raw)
     if (!session) return c.json({ error: 'Sign in first' }, 401)
+    const context = await auth.$context
+    if (!isFresh(session.session, context.sessionConfig.freshAge)) {
+      return c.json({ error: 'Sign in again to get a new recovery key' }, 403)
+    }
     const recoveryKey = newRecoveryKey()
-    await pool.query(
-      `INSERT INTO keiko_recovery_keys (user_id, key_hash) VALUES ($1, $2)
-       ON CONFLICT (user_id) DO UPDATE SET key_hash = EXCLUDED.key_hash, created_at = now()`,
-      [session.user.id, hashRecoveryKey(recoveryKey)],
-    )
+    await context.internalAdapter.updateUser(session.user.id, {
+      recoveryKeyHash: hashRecoveryKey(recoveryKey),
+    })
     return c.json({ recoveryKey })
   })
 
   // A recovery key, exchanged for a grant to register a new passkey on its account. The key is
-  // used up when that passkey is verified, not before: a failed ceremony doesn't lose it.
+  // used up in the transaction that stores that passkey, not before: a failed ceremony doesn't
+  // lose it.
   app.post('/account/recover', async (c) => {
     if (limited(c.req.raw)) return c.json({ error: 'Too many requests: try again soon' }, 429)
     const body = z
@@ -82,11 +86,13 @@ export function accountRoutes({ pool, auth, tokens, publicLimit, clientOf }: Acc
       .safeParse(await c.req.json().catch(() => null))
     if (!body.success) return c.json({ error: 'Invalid recovery' }, 400)
     const keyHash = hashRecoveryKey(body.data.recoveryKey)
-    const found = await pool.query<{ user_id: string }>(
-      'SELECT user_id FROM keiko_recovery_keys WHERE key_hash = $1',
-      [keyHash],
-    )
-    const userId = found.rows[0]?.user_id
+    const holder = await (
+      await auth.$context
+    ).adapter.findOne<{ id: string }>({
+      model: 'user',
+      where: [{ field: 'recoveryKeyHash', value: keyHash }],
+    })
+    const userId = holder?.id
     if (!userId) return c.json({ error: 'This recovery key doesn’t match an account' }, 404)
     return c.json({ context: tokens.issue({ purpose: 'recover', userId, keyHash }, GRANT_TTL_MS) })
   })

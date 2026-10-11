@@ -3,6 +3,7 @@ import { passkey } from '@better-auth/passkey'
 import { deleteUserData } from '@keiko/store-postgres'
 import { betterAuth, type BetterAuthOptions, type Session, type User } from 'better-auth'
 import { APIError, getSessionFromCtx } from 'better-auth/api'
+import { getCurrentAdapter } from 'better-auth'
 import { bearer } from 'better-auth/plugins'
 import type { Pool } from 'pg'
 import { deleteServerData } from './schema.ts'
@@ -59,7 +60,12 @@ export interface Auth {
   }
   options: BetterAuthOptions
   $context: Promise<{
+    sessionConfig: { freshAge: number }
     adapter: {
+      findOne<T>(args: {
+        model: string
+        where: { field: string; value: string }[]
+      }): Promise<T | null>
       delete(args: { model: string; where: { field: string; value: string }[] }): Promise<void>
       create<T>(args: {
         model: string
@@ -68,6 +74,7 @@ export interface Auth {
       }): Promise<T>
     }
     internalAdapter: {
+      updateUser(userId: string, data: Record<string, unknown>): Promise<User>
       createSession(
         userId: string,
         dontRememberMe?: boolean,
@@ -77,6 +84,10 @@ export interface Auth {
     }
   }>
 }
+
+/** Whether a session counts as a fresh sign-in: younger than `freshAge` seconds. */
+export const isFresh = (session: Pick<Session, 'createdAt'>, freshAge: number) =>
+  Date.now() - new Date(session.createdAt).getTime() < freshAge * 1000
 
 /** Better Auth for Keiko (server.md §3). */
 export function createAuth(config: AuthConfig): Auth {
@@ -124,6 +135,17 @@ export function createAuth(config: AuthConfig): Auth {
       accountLinking: { enabled: true, trustedProviders: [] },
     },
     user: {
+      // A passkey-only account's recovery key, as a hash (server.md §3.1): on the user, so it's
+      // used up in the transaction that stores the passkey it registers. Never sent out.
+      additionalFields: {
+        recoveryKeyHash: {
+          type: 'string',
+          required: false,
+          unique: true,
+          returned: false,
+          input: false,
+        },
+      },
       // A provider identity whose email isn't verified is refused, whatever the provider:
       // signing up, linking and signing in again.
       validateUserInfo({ user, source }) {
@@ -167,13 +189,18 @@ export function createAuth(config: AuthConfig): Auth {
             if (session) {
               // A signed-in user adding a passkey: only from a fresh sign-in, as Better Auth
               // would require with sessions required.
-              const age = Date.now() - new Date(session.session.createdAt).getTime()
-              if (age >= ctx.context.sessionConfig.freshAge * 1000) {
+              if (!isFresh(session.session, ctx.context.sessionConfig.freshAge)) {
                 throw new APIError('FORBIDDEN', { message: 'Sign in again to add a passkey' })
               }
               return
             }
             const grant = grantOf(context)
+            // Signed in at once: Better Auth then stores the passkey and the session in one
+            // transaction, which our writes below join, so the account and a used-up recovery
+            // key stand or fall with the passkey.
+            if ((ctx.body as { createSession?: boolean } | undefined)?.createSession !== true) {
+              throw new APIError('BAD_REQUEST', { message: 'Register with createSession' })
+            }
             if (grant.purpose === 'signup') {
               // The account is made once the passkey is verified: no email, nothing that
               // identifies the person; a placeholder no sign-in can ever match.
@@ -189,13 +216,18 @@ export function createAuth(config: AuthConfig): Auth {
               return { userId: grant.userId }
             }
             // A recovery key works once: it goes with the passkey it registered.
-            const used = await pool.query(
-              'DELETE FROM keiko_recovery_keys WHERE user_id = $1 AND key_hash = $2',
-              [grant.userId, grant.keyHash],
-            )
-            if (!used.rowCount) {
+            const adapter = await getCurrentAdapter(ctx.context.adapter)
+            const holder = await adapter.findOne({
+              model: 'user',
+              where: [
+                { field: 'id', value: grant.userId },
+                { field: 'recoveryKeyHash', value: grant.keyHash },
+              ],
+            })
+            if (!holder) {
               throw new APIError('UNAUTHORIZED', { message: 'This recovery key was used already' })
             }
+            await ctx.context.internalAdapter.updateUser(grant.userId, { recoveryKeyHash: null })
             return { userId: grant.userId }
           },
         },

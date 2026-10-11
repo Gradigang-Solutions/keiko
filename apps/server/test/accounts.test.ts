@@ -127,3 +127,29 @@ test('deleting the account needs a fresh sign-in, then removes its stream, devic
     await expect(session.sync.pull(0, null)).rejects.toMatchObject({ status: 401 })
   }
 })
+
+const post = (path: string, headers: Record<string, string>, body?: unknown) =>
+  fetch(`${URL}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  })
+
+test('a recovery key comes only from a fresh sign-in, and exchanges for a grant', async () => {
+  const userId = await newUser()
+  const old = await signIn(userId, new Date(Date.now() - 60 * 60 * 1000))
+  const fresh = await signIn(userId)
+
+  expect((await post('/account/recovery-key', { authorization: old.authorization })).status).toBe(
+    403,
+  )
+  const issued = await post('/account/recovery-key', { authorization: fresh.authorization })
+  const { recoveryKey } = (await issued.json()) as { recoveryKey: string }
+
+  // Typed back loosely: case and dashes don't matter.
+  const typed = recoveryKey.toLowerCase().replaceAll('-', ' ')
+  expect(await (await post('/account/recover', {}, { recoveryKey: typed })).json()).toMatchObject({
+    context: expect.any(String),
+  })
+  expect((await post('/account/recover', {}, { recoveryKey: 'AAAA-BBBB' })).status).toBe(404)
+})

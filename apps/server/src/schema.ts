@@ -2,7 +2,7 @@ import type { Pool, PoolClient } from 'pg'
 
 /**
  * The server's own tables, beside the store's (`store-postgres`) and Better Auth's: devices
- * (server.md §3.3) and passkey-only accounts' recovery keys (§3.1). Only adds what's missing.
+ * (server.md §3.3). Only adds what's missing.
  */
 export async function migrateServer(pool: Pool): Promise<void> {
   const client = await pool.connect()
@@ -34,15 +34,9 @@ async function createTables(pool: PoolClient): Promise<void> {
   await pool.query(
     'CREATE INDEX IF NOT EXISTS i_keiko_devices_session ON keiko_devices (session_id)',
   )
-  await pool.query(`CREATE TABLE IF NOT EXISTS keiko_recovery_keys (
-    user_id text PRIMARY KEY,
-    key_hash text NOT NULL UNIQUE,
-    created_at timestamptz NOT NULL DEFAULT now()
-  )`)
 }
 
 /** Removes the server's rows of a user (account deletion). */
 export async function deleteServerData(pool: Pool, userId: string): Promise<void> {
   await pool.query('DELETE FROM keiko_devices WHERE user_id = $1', [userId])
-  await pool.query('DELETE FROM keiko_recovery_keys WHERE user_id = $1', [userId])
 }
