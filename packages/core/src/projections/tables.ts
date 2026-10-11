@@ -8,7 +8,7 @@ import type {
 import type { NoteTypeSnapshot } from '../domain/notes.ts'
 import type { HighlightSnapshot, MaterialSnapshot } from '../events/material.ts'
 import type { ProposalItem } from '../events/proposal.ts'
-import type { ReviewData, ReviewScope } from '../events/review.ts'
+import type { ReviewData, ReviewScope, ScheduleChange } from '../events/review.ts'
 import type { JsonValue } from '../json.ts'
 import type { SchedulingState } from '../scheduling/types.ts'
 
@@ -49,6 +49,11 @@ export type TopicRow = { id: string; deleted: boolean } & TopicSnapshot
 
 /** One grade. `id` is the review id; `hlc` orders reviews for replay. */
 export type ReviewRow = { id: string; cardId: string; hlc: string } & Omit<ReviewData, 'reviewId'>
+/** A forget or due-date change to a card's schedule. `id` is the change id. */
+export type ScheduleChangeRow = { id: string; cardId: string; hlc: string } & Omit<
+  ScheduleChange,
+  'changeId'
+>
 
 /**
  * A card's schedule: the replay of its reviews (since it was created) through its deck's
@@ -132,6 +137,7 @@ export interface TableRows {
   presets: PresetRow
   topics: TopicRow
   reviews: ReviewRow
+  scheduleChanges: ScheduleChangeRow
   interactions: InteractionRow
   sessions: SessionRow
   materials: MaterialRow
@@ -154,6 +160,7 @@ export const tableNames: readonly TableName[] = [
   'presets',
   'topics',
   'reviews',
+  'scheduleChanges',
   'interactions',
   'sessions',
   'materials',
@@ -170,6 +177,7 @@ export const tableIndexes = {
   decks: ['parentId'],
   topics: ['path'],
   reviews: ['cardId', 'sessionId'],
+  scheduleChanges: ['cardId'],
   interactions: ['sessionId', 'cardId'],
   materials: ['topicId'],
   highlights: ['materialId'],

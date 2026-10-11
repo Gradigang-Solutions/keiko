@@ -156,11 +156,19 @@ export const reviewGrade = defineCommand({
      * or a retry records one review, while a learning card shown again gets a new one.
      */
     reviewId: newId,
+    /**
+     * False: the answer counts in stats and history but doesn't reschedule the card (Anki's
+     * cramming; a cram or preview mode). Defaults to true.
+     */
+    reschedule: z.boolean().optional(),
   }),
   flags: ['S', 'U', 'H'],
   // A synced fact: `sessionId` only groups reviews; nothing here depends on this device's
   // session, so a rebase (or the server) can re-run it anywhere.
-  async execute({ sessionId: id, cardId, rating, durationMs, revealMs, reviewId }, ctx) {
+  async execute(
+    { sessionId: id, cardId, rating, durationMs, revealMs, reviewId, reschedule = true },
+    ctx,
+  ) {
     await requireKnownCard(ctx.synced, cardId)
     const recorded = await ctx.synced.get('reviews', reviewId)
     if (recorded && recorded.cardId !== cardId) {
@@ -181,6 +189,7 @@ export const reviewGrade = defineCommand({
         panelsOpened: [...new Set(interactions.map((i) => i.type))],
         previousState: (await ctx.synced.get('schedules', cardId))?.state?.state ?? 'new',
         utcOffset: utcOffsetAt(ctx.clock.now(), ctx.clock.timeZone),
+        scheduled: reschedule,
       })
     }
     const state = (await ctx.synced.get('schedules', cardId))?.state ?? null

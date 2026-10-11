@@ -50,12 +50,26 @@ export interface SchedulerParams {
 
 /** A review as the scheduler sees it. */
 export interface ScheduledReview {
+  /** Breaks ties after HLC and time. */
+  id: string
   rating: ReviewRating
   at: number
   /** HLC timestamp: the total order reviews replay in, across devices. */
   hlc: string
   /** The device's offset from UTC when it was given, in minutes: its study day. */
   utcOffset: number
+  /** False: an answer that doesn't reschedule (skipped by the replay). */
+  scheduled?: boolean
+}
+
+/** A forget or due-date change, replayed among the reviews (see `ScheduleChange`). */
+export interface ScheduledChange {
+  id: string
+  kind: 'forget' | 'due'
+  at: number
+  hlc: string
+  due: number | null
+  interval: number | null
 }
 
 export interface Scheduler {

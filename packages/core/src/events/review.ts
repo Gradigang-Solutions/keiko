@@ -39,11 +39,16 @@ export const reviewData = z.object({
     .int()
     .min(-18 * 60)
     .max(18 * 60),
+  /**
+   * Whether it reschedules the card. False for an answer that only counts in stats and history
+   * (Anki's cramming in a filtered deck that doesn't reschedule; a later cram or preview mode).
+   */
+  scheduled: z.boolean(),
 })
 export type ReviewData = z.infer<typeof reviewData>
 
-/** Reviews recorded before they carried an offset count study days in UTC. */
-const withOffset = (review: object) => ({ utcOffset: 0, ...review })
+/** Reviews recorded before they carried an offset count study days in UTC; all rescheduled. */
+const withOffset = (review: object) => ({ utcOffset: 0, scheduled: true, ...review })
 
 /**
  * A grade. Append-only facts: reviews never conflict, and a card's scheduling is the replay of
@@ -102,4 +107,32 @@ export const SessionEnded = defineEvent({
   type: 'SessionEnded',
   entity: 'session',
   schema: z.object({ at: z.number() }),
+})
+
+/**
+ * A change to a card's schedule that isn't an answer (Anki's "Forget" and "Set due date"): the
+ * schedule replays it among the card's reviews, by HLC. `forget` puts the card back to new;
+ * `due` moves its due date (and, with `interval`, its interval), not its memory state.
+ */
+export const scheduleChange = z.object({
+  changeId: z.string().min(1),
+  kind: z.enum(['forget', 'due']),
+  at: z.number(),
+  /** For `due`: when it's due (ms). */
+  due: z.number().nullable(),
+  /** For `due`: the interval it takes, in days; null keeps it. */
+  interval: z.number().int().min(0).nullable(),
+})
+export type ScheduleChange = z.infer<typeof scheduleChange>
+
+export const ScheduleChanged = defineEvent({
+  type: 'ScheduleChanged',
+  entity: 'card',
+  schema: z.object({ change: scheduleChange }),
+})
+/** Undo of a schedule change. Carries the change so it can be made again. */
+export const ScheduleChangeUndone = defineEvent({
+  type: 'ScheduleChangeUndone',
+  entity: 'card',
+  schema: z.object({ change: scheduleChange }),
 })

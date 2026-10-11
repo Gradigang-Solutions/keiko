@@ -82,6 +82,10 @@ async function revert(ctx: CommandContext, event: KeikoEvent): Promise<void> {
       })
     case 'DeckMoved':
       return emit('DeckMoved', id, { parentId: event.data.previous, previous: event.data.parentId })
+    case 'ScheduleChanged':
+      return emit('ScheduleChangeUndone', id, event.data)
+    case 'ScheduleChangeUndone':
+      return emit('ScheduleChanged', id, event.data)
     case 'DeckPresetSet':
       return emit('DeckPresetSet', id, {
         presetId: event.data.previous,

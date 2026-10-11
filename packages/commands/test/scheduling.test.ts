@@ -14,6 +14,8 @@ interface Review {
   rating: ReviewRating
   at: number
   device: string
+  /** Its run's HLC: reviews made in one run (an import) share it. */
+  hlc: string
 }
 
 function reviewEvent(cardId: string, review: Review, i: number): KeikoEvent {
@@ -35,30 +37,40 @@ function reviewEvent(cardId: string, review: Review, i: number): KeikoEvent {
       panelsOpened: [],
       previousState: 'new',
       utcOffset: 60,
+      scheduled: true,
     },
     meta: {
       commandId: 'review.grade',
       commandRunId: `run-${i}`,
       actor: 'user',
       deviceId: review.device,
-      hlc: formatHlc({ ms: review.at, counter: 0, node: review.device }),
+      hlc: review.hlc,
     },
   }
 }
 
-/** Reviews from two devices, at increasing times from minutes to weeks apart. */
+/**
+ * Reviews from two devices, at increasing times from minutes to weeks apart; some recorded in
+ * the same run as the one before (an import), sharing its HLC.
+ */
 const reviewHistory = fc
   .array(
     fc.record({
       rating: fc.constantFrom(...ratings),
       gap: fc.integer({ min: 60_000, max: 30 * DAY }),
       device: fc.constantFrom('laptop', 'phone'),
+      sameRun: fc.boolean(),
     }),
     { minLength: 1, maxLength: 20 },
   )
   .map((steps): Review[] => {
     let at = Date.UTC(2026, 0, 5, 9)
-    return steps.map(({ rating, gap, device }) => ({ rating, device, at: (at += gap) }))
+    let hlc = ''
+    return steps.map(({ rating, gap, device, sameRun }, i) => {
+      at += gap
+      if (i === 0 || !sameRun) hlc = formatHlc({ ms: at, counter: 0, node: device })
+      return { rating, device, at, hlc }
+    })
   })
 
 const card = ({ app, cardId }: { app: TestApp; cardId: string }) =>

@@ -101,12 +101,13 @@ function deckCreated(): StoredEvent {
   }
 }
 
-/** A review as version 1 wrote it, before reviews carried their UTC offset. */
+/** A review as version 1 wrote it, before reviews carried their UTC offset and `scheduled`. */
 function reviewRecordedV1(): StoredEvent {
-  const { utcOffset: _utcOffset, ...data } = reviewRecorded('card-1', 'review-1', 5).data as Record<
-    string,
-    unknown
-  >
+  const {
+    utcOffset: _utcOffset,
+    scheduled: _scheduled,
+    ...data
+  } = reviewRecorded('card-1', 'review-1', 5).data as Record<string, unknown>
   return { ...reviewRecorded('card-1', 'review-1', 5), version: 1, data }
 }
 
@@ -168,6 +169,7 @@ const reviewRecorded = (cardId: string, reviewId: string, at: number) =>
     panelsOpened: [],
     previousState: 'new',
     utcOffset: 0,
+    scheduled: true,
   })
 
 const ids = (rows: readonly { id: string }[]) => rows.map((row) => row.id)
@@ -362,7 +364,10 @@ export function storeContract(name: string, backend: ContractBackend) {
 
       await store.transaction(async (tx) => tx.append(reviewRecordedV1()))
       expect(await store.events()).toMatchObject([{ version: 1 }])
-      expect(await store.get('reviews', 'review-1')).toMatchObject({ utcOffset: 0 })
+      expect(await store.get('reviews', 'review-1')).toMatchObject({
+        utcOffset: 0,
+        scheduled: true,
+      })
 
       // A store rebuilt from that log reads it the same way.
       const copy = await createStore()

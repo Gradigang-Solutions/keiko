@@ -51,7 +51,10 @@ async function reschedule(tables: WriteTables, cardIds: Iterable<string>) {
     const reviews = (await tables.where('reviews', 'cardId', cardId)).filter(
       (review) => review.hlc > card.createdHlc,
     )
-    const state = replayReviews(scheduler, reviews)
+    const changes = (await tables.where('scheduleChanges', 'cardId', cardId)).filter(
+      (change) => change.hlc > card.createdHlc,
+    )
+    const state = replayReviews(scheduler, reviews, changes)
     // Only cards that can be studied are in the due and new-card indexes: a suspended or
     // deleted card is never read (and discarded) by the queue.
     const active = !card.deleted && !card.suspended
@@ -106,7 +109,7 @@ const REBUILD_BATCH = 1000
  */
 export const schedulesProjection = defineProjection({
   name: 'schedules',
-  version: 5,
+  version: 6,
   tables: ['schedules'],
   handles: [
     'CardCreated',
@@ -116,6 +119,8 @@ export const schedulesProjection = defineProjection({
     'CardMoved',
     'ReviewRecorded',
     'ReviewUndone',
+    'ScheduleChanged',
+    'ScheduleChangeUndone',
     'DeckSettingsUpdated',
     'DeckPresetSet',
     'DeckMoved',

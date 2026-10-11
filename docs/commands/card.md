@@ -11,9 +11,14 @@ A card is one question its note asks (see [note.md](note.md)): it has its deck, 
 | `card.bury` | Bury until tomorrow | S U P | | 02 ⋯ |
 | `card.flag` | Flag cards | S U P | | 02, 06 |
 | `card.deck.set` | Change card deck | S U P | | 06 editor, M09 |
+| `card.forget` | Reset cards to new | S U P | | 06 bulk |
+| `card.dueDate.set` | Set due date | S U P | | 06 bulk |
 
 Notes:
 - `card.delete` keeps review history in a tombstone so stats stay correct and sync can propagate the delete. Deleting a note's last card deletes the note.
 - `card.flag` sets one of seven colours (red, orange, green, blue, pink, turquoise, purple), as in Anki, or clears it.
 - `card.bury` hides cards until the next study day starts (`settings.general.dayStart`, in the device's time zone).
 - A card's schedule counts the reviews made after it was created. A card made again (a template removed and added back, a cloze number removed and added back) starts new; a deleted card that's restored (undo, or keeping a change during sync) gets its history back.
+- `card.forget` makes studied cards new again, back at their place among the new cards. Their reviews stay in history and stats but no longer count for the schedule; review and lapse counts start over. New cards are left alone.
+- `card.dueDate.set` makes studied cards due a number of study days from today (0 is today), keeping their memory state; optionally the interval is set to that number of days too. The next answer still counts the days since the last review. New cards are skipped (and counted in the result), as in Anki.
+- Both are schedule changes replayed with the card's reviews in order, so they sync like reviews and recompute when settings change (data.md §2).

@@ -50,6 +50,8 @@ export const eventCatalog = {
   TopicPinned: content.TopicPinned,
   ReviewRecorded: review.ReviewRecorded,
   ReviewUndone: review.ReviewUndone,
+  ScheduleChanged: review.ScheduleChanged,
+  ScheduleChangeUndone: review.ScheduleChangeUndone,
   ReviewInteractionRecorded: review.ReviewInteractionRecorded,
   SessionStarted: review.SessionStarted,
   SessionRevealed: review.SessionRevealed,

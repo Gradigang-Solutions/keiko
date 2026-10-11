@@ -51,6 +51,8 @@ const definedCommands = [
   cards.cardUnsuspend,
   cards.cardBury,
   cards.cardFlag,
+  cards.cardForget,
+  cards.cardDueDateSet,
   cards.cardDeckSet,
   decks.deckCreate,
   decks.deckRename,

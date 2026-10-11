@@ -93,6 +93,8 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 | Move cards | `card.move` |
 | Suspend / unsuspend | `card.suspend` |
 | Delete cards | `card.delete` |
+| Reset to new | `card.forget` |
+| Set due date | `card.dueDate.set` |
 | Edit with AI | `ai.card.edit` |
 | Toggle / resize / maximise editor | `ui.browse.editor.set`, `ui.browse.editor.resize`, `ui.browse.editor.maximize` |
 | Toggle field preview | `ui.editor.preview.set` |
@@ -101,7 +103,7 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 
 1. Final shortcut for preview toggle (`⌘⇧P` vs `⌘/`), given `⌘P` is now the command palette.
 2. Saved searches were removed — needed later?
-3. "Reschedule / reset" bulk actions? (flag colours exist: a filter per colour?)
+3. Flag colours exist: a filter per colour?
 4. A notes view (one row per note) next to the cards view?
 
 ## 12. Decisions log
@@ -112,3 +114,4 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 - Bulk bar redesigned in the light theme; ⌘J hint removed from Edit with AI.
 - Saved searches button removed.
 - The editor edits the card's note (fields by note type, tags on the note); changing note type maps fields and templates (import.md §2).
+- Bulk "Reset to new" and "Set due date" actions (as Anki's Forget and Set due date), resolving the reschedule / reset question.

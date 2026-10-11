@@ -123,3 +123,64 @@ export const cardFlag = defineCommand({
   },
   undo: undoByRevert,
 })
+
+/** The cards among these that have been studied: what a schedule change can apply to. */
+async function studied(ctx: CommandContext, cardIds: readonly string[]) {
+  const cards = await requireCards(ctx.store, cardIds)
+  const rows = await Promise.all(cards.map((card) => ctx.store.get('schedules', card.id)))
+  return cards.flatMap((card, i) => (rows[i]?.state ? [{ card, state: rows[i].state }] : []))
+}
+
+export const cardForget = defineCommand({
+  id: 'card.forget',
+  title: 'Forget cards',
+  schema: z.object({ cardIds: cardIdList }),
+  flags: ['S', 'U', 'P'],
+  // Back to new, at their place in creation order. Their reviews stay (stats, history) but no
+  // longer schedule them; review and lapse counts start over. New cards change nothing.
+  async execute({ cardIds }, ctx) {
+    for (const { card } of await studied(ctx, cardIds)) {
+      await ctx.store.emit('ScheduleChanged', card.id, {
+        change: {
+          changeId: ctx.ids.next(`forget:${card.id}`),
+          kind: 'forget',
+          at: ctx.clock.now(),
+          due: null,
+          interval: null,
+        },
+      })
+    }
+  },
+  undo: undoByRevert,
+})
+
+export const cardDueDateSet = defineCommand({
+  id: 'card.dueDate.set',
+  title: 'Set due date',
+  schema: z.object({
+    cardIds: cardIdList,
+    /** Study days from today: 0 is now, 1 tomorrow. */
+    days: z.number().int().min(0).max(36500),
+    /** Also make the card's interval that many days (Anki's `!`). */
+    setInterval: z.boolean().optional(),
+  }),
+  flags: ['S', 'U', 'P'],
+  // Moves studied cards' due date, not their memory state; new cards are left as they are.
+  async execute({ cardIds, days, setInterval = false }, ctx) {
+    const dayStart = await ctx.settings.get('general.dayStart')
+    const now = ctx.clock.now()
+    // The start of the study day `days` from today (DST-safe: walks the day boundaries).
+    let due = now
+    for (let i = 0; i < days; i++) due = nextStudyDayStart(due, ctx.clock.timeZone, dayStart)
+    const interval = setInterval ? days : null
+    const cards = await studied(ctx, cardIds)
+    for (const { card, state } of cards) {
+      if (state.due === due && (interval === null || state.interval === interval)) continue
+      await ctx.store.emit('ScheduleChanged', card.id, {
+        change: { changeId: ctx.ids.next(`due:${card.id}`), kind: 'due', at: now, due, interval },
+      })
+    }
+    return { skippedNew: new Set(cardIds).size - cards.length }
+  },
+  undo: undoByRevert,
+})

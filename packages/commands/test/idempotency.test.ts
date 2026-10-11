@@ -94,6 +94,11 @@ function repeatable(ids: Ids) {
     ),
     call('note.update', fc.record({ noteId: note, fields: fc.constant({ Back: 'B' }) })),
     call('card.flag', fc.record({ cardIds: cards, flag: fc.constantFrom('red', null) })),
+    call('card.forget', fc.record({ cardIds: cards })),
+    call(
+      'card.dueDate.set',
+      fc.record({ cardIds: cards, days: fc.constantFrom(0, 3), setInterval: fc.boolean() }),
+    ),
     call('card.move', fc.record({ cardIds: cards, deckId: deck })),
     call('deck.rename', fc.record({ deckId: deck, name: fc.constant('Renamed') })),
     call('topic.rename', fc.record({ topicId: topic, path: fc.constant('science') })),
