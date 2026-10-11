@@ -1,4 +1,5 @@
 import {
+  sameJson,
   currentFsrsWeights,
   deckColors,
   deckSettingsPatch,
@@ -6,12 +7,10 @@ import {
   type DeckRow,
   type DeckSettings,
   type PresetSettings,
-  type JsonValue,
 } from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { sameValue } from '../settings/read.ts'
 import { undoByRevert } from '../undo.ts'
 import {
   cardSnapshotOf,
@@ -71,7 +70,7 @@ export function settingsChanges<S extends Record<string, unknown>>(
     const value =
       key === 'fsrsWeights' && Array.isArray(raw) ? currentFsrsWeights(raw as number[]) : raw
     // By value: steps and FSRS weights are arrays, so a repeat must compare their contents.
-    if (value === undefined || sameValue(value as JsonValue, current[key] as JsonValue)) continue
+    if (value === undefined || sameJson(value, current[key])) continue
     Object.assign(settings, { [key]: value })
     Object.assign(previous, { [key]: current[key] })
   }

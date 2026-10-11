@@ -239,7 +239,8 @@ export async function openPostgresStore(options: PostgresStoreOptions): Promise<
           for (const projection of projections) {
             if (projection.handles.includes(valid.type)) await projection.apply(valid, writer)
           }
-          // As written, unknown fields included: history is never rewritten (data.md §5).
+          // Its data as written, unknown fields included: history is never rewritten (data.md §5).
+          // jsonb keeps values, not key order, which no code relies on (`sameJson`).
           await client.query(
             'INSERT INTO keiko_events (user_id, id, hlc, event) VALUES ($1, $2, $3, $4::jsonb)',
             [userId, event.id, event.meta.hlc, JSON.stringify(event)],

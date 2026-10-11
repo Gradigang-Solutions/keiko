@@ -1,4 +1,4 @@
-import { parseHlc, type JsonValue, type KeikoEvent } from '@keiko/core'
+import { parseHlc, sameJson, type JsonValue, type KeikoEvent } from '@keiko/core'
 import type { Conflict, PendingCommand } from './types.ts'
 
 /** What an event does to its entity, for conflict detection (sync.md §4). */
@@ -46,7 +46,7 @@ function noteTypeTouch(data: {
     const now = new Map(next.map((item) => [item.id, item]))
     for (const id of new Set([...old.keys(), ...now.keys()])) {
       const value = (now.get(id) ?? null) as JsonValue
-      if (JSON.stringify(value) !== JSON.stringify(old.get(id) ?? null)) {
+      if (!sameJson(value, old.get(id) ?? null)) {
         touched[`${key}.${id}`] = value
       }
     }
@@ -153,8 +153,6 @@ export function touchOf(event: KeikoEvent): Touch {
   }
 }
 
-const same = (a: JsonValue, b: JsonValue) => JSON.stringify(a) === JSON.stringify(b)
-
 /** What remote events did since the base, per entity. */
 function indexRemote(remote: readonly KeikoEvent[]) {
   const values = new Map<string, { value: JsonValue; event: KeikoEvent }>()
@@ -248,7 +246,7 @@ export function detectConflicts(
         for (const [field, mine] of Object.entries(touch.fields)) {
           if (field === 'tags' && tagChange) continue
           const theirs = values.get(`${key}|${field}`)
-          if (!theirs || same(theirs.value, mine)) continue
+          if (!theirs || sameJson(theirs.value, mine)) continue
           found ??= conflict(command, { kind: 'field', entity, theirs: theirsOf(theirs.event) })
           found.fields.push({ field, mine, theirs: theirs.value })
         }
