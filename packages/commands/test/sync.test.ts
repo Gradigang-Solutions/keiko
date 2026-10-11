@@ -227,6 +227,45 @@ describe('sync', () => {
     }
   })
 
+  test('a card a device made again keeps its own id through sync, whatever reviews arrive', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    const noteId = ids.notes.cloze
+    const c2 = `${noteId}.c2`
+    await phone.bus.execute('review.grade', {
+      sessionId: nextReviewId(),
+      cardId: c2,
+      rating: 'good',
+      durationMs: 1000,
+      revealMs: 500,
+      reviewId: nextReviewId(),
+    })
+    await phone.bus.execute('sync.run')
+    // Offline, the Mac takes c2 out, puts it back, and studies the card it made again.
+    const text = 'The {{c1::mitochondrion}} makes most of the cell’s {{c2::ATP}}.'
+    await mac.bus.execute('note.update', { noteId, fields: { Text: 'The {{c1::mitochondrion}}.' } })
+    await mac.bus.execute('note.update', { noteId, fields: { Text: text } })
+    const remade = (await mac.store.where('cards', 'noteId', noteId)).find(
+      (card) => !card.deleted && card.slot === 'c2',
+    )!
+    await mac.bus.execute('review.grade', {
+      sessionId: nextReviewId(),
+      cardId: remade.id,
+      rating: 'good',
+      durationMs: 1000,
+      revealMs: 500,
+      reviewId: nextReviewId(),
+    })
+
+    expect(await mac.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    await phone.bus.execute('sync.run')
+
+    for (const app of [mac, phone]) {
+      expect(await app.bus.query('card.get', { cardId: remade.id })).toMatchObject({ reps: 1 })
+      // The phone's review stays with the card it studied.
+      expect(await app.store.get('cards', c2)).toMatchObject({ deleted: true })
+    }
+  })
+
   test('Mine never brings back a note whose note type was deleted', async () => {
     const { mac, phone, ids } = await twoDevices()
     const noteTypeId = '0199d000-0000-7000-8000-000000000002'

@@ -275,7 +275,11 @@ describe('review', () => {
     // card, starting new, while the old one keeps its reviews (an undo would bring it back).
     await app.bus.execute('note.type.set', { noteId, noteTypeId: 'basic' })
     await app.bus.execute('note.type.set', { noteId, noteTypeId: 'basicReverse' })
-    expect(await app.bus.query('card.get', { cardId: `${noteId}.card2.2` })).toMatchObject({
+    const remade = (await app.store.where('cards', 'noteId', noteId)).find(
+      (card) => !card.deleted && card.slot === 'card2',
+    )!
+    expect(remade.id).not.toBe(`${noteId}.card2`)
+    expect(await app.bus.query('card.get', { cardId: remade.id })).toMatchObject({
       state: 'new',
       reps: 0,
     })

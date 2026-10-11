@@ -22,7 +22,7 @@ A **note** holds the content: field values and tags (topics). Its **note type** 
 Notes:
 - Fields are named in params as the note type names them (case-insensitive); a name the note type doesn't have is refused. Field values are Markdown (with KaTeX and HTML), or HTML for fields an import created.
 - A note's cards follow its values: a new cloze number or a newly filled field adds a card, a removed one deletes it. A change that would leave a note without cards is refused.
-- A note's cards get `<noteId>.<slot>` ids, the slot being the template id or the cloze number (`c1`, `c2`…). A card made again on a slot whose old card has reviews is a new card (`<noteId>.<slot>.2`): the old one keeps its history, and undo brings it back.
+- A note's cards get `<noteId>.<slot>` ids, the slot being the template id or the cloze number (`c1`, `c2`…). A card made again on a slot a card already had is a new card with a new id: the old one keeps its history, and undo brings it back. A note made again (redo) gets its cards' old ids back.
 - Tags are normalized topic paths (`Biology :: Krebs Cycle` → `biology::krebs-cycle`). New tags create their topic and its missing ancestors, in the same undo step.
 - Deleting a note deletes its cards; deleting a note's last card deletes the note. Reviews stay and count in stats.
 - `note.type.set` maps fields (by name, then position, unless given) and templates (by position, unless given): a card whose template is mapped keeps its history; the others are deleted and their replacements start new. Cloze to cloze keeps each cloze number's card.

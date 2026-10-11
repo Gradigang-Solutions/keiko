@@ -233,12 +233,15 @@ export function noteTypeProblem(
     const problem = fieldNameProblem(f.name)
     if (problem) return problem
   }
-  const names = new Set(type.fields.map((f) => f.name.toLowerCase()))
+  // Templates name fields exactly, as rendering looks them up.
+  const names = new Set(type.fields.map((f) => f.name))
   for (const t of type.templates) {
     for (const name of [...templateFieldNames(t.front), ...templateFieldNames(t.back)]) {
-      if (!names.has(name.toLowerCase())) {
-        return `The ${t.name} template shows a field "${name}" this note type doesn't have`
-      }
+      if (names.has(name)) continue
+      const near = type.fields.find((f) => f.name.toLowerCase() === name.toLowerCase())
+      return near
+        ? `The ${t.name} template shows {{${name}}}, but the field is named "${near.name}"`
+        : `The ${t.name} template shows a field "${name}" this note type doesn't have`
     }
   }
   if (type.kind === 'cloze') {

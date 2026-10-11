@@ -94,6 +94,12 @@ describe('note type', () => {
       },
       // Fields replaced while the templates copied from Basic still show Front and Back.
       { name: 'D', from: 'basic', fields: [{ name: 'Word' }] },
+      // Templates name fields exactly: {{front}} isn't Front.
+      {
+        name: 'E',
+        fields: [{ name: 'Front' }],
+        templates: [{ name: 'T', front: '{{front}}', back: '' }],
+      },
     ]
     for (const params of refused) {
       await expect(app.bus.execute('noteType.create', params)).rejects.toMatchObject({

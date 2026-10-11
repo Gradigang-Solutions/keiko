@@ -124,10 +124,19 @@ describe('note', () => {
       noteId: app.ids.notes.cloze,
       fields: { Text: 'The {{c1::mitochondrion}} makes {{c2::ATP}}.' },
     })
-    expect(await app.bus.query('card.get', { cardId: `${c2}.2` })).toMatchObject({ reps: 0 })
+    const remade = (await app.store.where('cards', 'noteId', app.ids.notes.cloze)).find(
+      (card) => !card.deleted && card.slot === 'c2',
+    )!
+    expect(remade.id).not.toBe(c2)
+    expect(await app.bus.query('card.get', { cardId: remade.id })).toMatchObject({ reps: 0 })
     await app.bus.execute('app.undo')
     await app.bus.execute('app.undo')
     expect(await app.bus.query('card.get', { cardId: c2 })).toMatchObject({ reps: 1 })
+    // Redoing both makes the same new card again.
+    await app.bus.execute('app.redo')
+    await app.bus.execute('app.redo')
+    expect(await slots(app, app.ids.notes.cloze)).toEqual(['c1', 'c2'])
+    expect(await app.bus.query('card.get', { cardId: remade.id })).toMatchObject({ reps: 0 })
   })
 
   test('changing a note’s type keeps the cards it maps, with their history, and replaces the rest', async () => {

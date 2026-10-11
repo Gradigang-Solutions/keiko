@@ -47,13 +47,20 @@ export function valuesById(
 
 /**
  * A new card's id: `<noteId>.<slot>`, so a note's first cards always get the same ids (a retried
- * create, an import run again, a redo). Taken, it gets a suffix: a card made again on a slot whose
- * old card has history is a new card, and the old one keeps that history for an undo.
+ * create, an import run again, a re-created note's redo). If a card of the note ever had that id
+ * (`taken`), the new one is a different card with a generated id: the old one keeps its history
+ * for an undo. Generated ids are recorded with the run, so a replay or a redo gets the same one,
+ * whatever arrived from other devices meanwhile.
  */
-function cardIdFor(noteId: string, slot: string, taken: ReadonlySet<string>): string {
-  let id = `${noteId}.${slot}`
-  for (let n = 2; taken.has(id); n++) id = `${noteId}.${slot}.${n}`
-  return id
+function cardIdFor(
+  ctx: CommandContext,
+  noteId: string,
+  slot: string,
+  taken: readonly { id: string }[],
+): string {
+  const id = `${noteId}.${slot}`
+  if (!taken.some((card) => card.id === id)) return id
+  return `${id}.${ctx.ids.next(`card:${noteId}:${slot}`)}`
 }
 
 /**
@@ -65,7 +72,7 @@ export async function reconcileCards(
   ctx: CommandContext,
   note: Pick<NoteRow, 'id' | 'fields'>,
   noteType: NoteType,
-  options: { deckId?: string; keep?: boolean } = {},
+  options: { deckId?: string; keep?: boolean; recreated?: boolean } = {},
 ): Promise<string[]> {
   const slots = cardSlots(noteType, note.fields)
   const all = await ctx.store.where('cards', 'noteId', note.id)
@@ -86,21 +93,11 @@ export async function reconcileCards(
     }
   }
   const deckId = options.deckId ?? live[0]?.deckId
-  // Ids not to reuse: live cards' (one may have moved to another slot), and deleted cards' with
-  // reviews (they keep their history for a restore; reusing the id would start it over). A
-  // deleted card never reviewed can come back under its id, as a redo needs.
-  const taken = new Set(live.map((card) => card.id))
-  for (const card of all) {
-    if (card.deleted && (await ctx.store.where('reviews', 'cardId', card.id)).length > 0) {
-      taken.add(card.id)
-    }
-  }
   const created: string[] = []
   for (const slot of slots) {
     if (live.some((card) => card.slot === slot)) continue
     if (!deckId) throw new CommandError('failed', `Note ${note.id} has no deck to add cards to`)
-    const id = cardIdFor(note.id, slot, taken)
-    taken.add(id)
+    const id = cardIdFor(ctx, note.id, slot, options.recreated ? live : all)
     created.push(id)
     await ctx.store.emit('CardCreated', id, {
       position: ctx.clock.order(),
@@ -151,6 +148,8 @@ export const noteCreate = defineCommand({
     const noteTags = unique(tags).toSorted()
     const createdTopicIds = await ensureTopics(ctx, noteTags)
     const noteId = requested ?? ctx.ids.next('note')
+    // A note made again (a redo of its creation): its cards come back under their own ids.
+    const recreated = (await ctx.store.get('notes', noteId))?.deleted === true
     await ctx.store.emit('NoteCreated', noteId, {
       note: {
         noteTypeId: noteType.id,
@@ -160,7 +159,10 @@ export const noteCreate = defineCommand({
         createdAt: ctx.clock.now(),
       },
     })
-    const cardIds = await reconcileCards(ctx, { id: noteId, fields: values }, noteType, { deckId })
+    const cardIds = await reconcileCards(ctx, { id: noteId, fields: values }, noteType, {
+      deckId,
+      recreated,
+    })
     if (source) {
       const highlight = await ctx.store.get('highlights', source.highlightId)
       if (!highlight || highlight.deleted) {
