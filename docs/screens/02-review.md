@@ -44,7 +44,7 @@ This is the defining rule of the screen:
 | Counter | `38 / 219` | Cards done / cards in session. Learning cards that come back increase the total. |
 | Material toggle | 📖 "Material" + `R` | Opens/closes the side panel on Material. Shows pressed state (accent tint + accent text) when open. |
 | Explain toggle | ✦ "Explain" + `E` | Opens/closes the side panel on Explain. Same pressed state. |
-| More | ⋯ | Card-level actions not shown elsewhere (suspend, bury, flag, edit, undo). |
+| More | ⋯ | Card-level actions, as Anki's reviewer More menu: flag, bury card / note, suspend card / note, **Reset to new**, **Set due date…**, card info, edit, undo. |
 
 The two toggles are the **only** switch between panel contents; the panel itself has no tabs and no title.
 
@@ -55,10 +55,10 @@ The two toggles are the **only** switch between panel contents; the panel itself
 | Element | Content | Behaviour |
 |---|---|---|
 | Meta line | `REVIEW · LAST SEEN 6D AGO` | Mono, muted. Card state (New / Learning / Review / Relearning) + time since last review. |
-| Question | Rendered Markdown (KaTeX, HTML) | Newsreader 30 px. |
+| Question | The card's question, rendered from its note type's front template | Newsreader 30 px. Fields written in Keiko are Markdown (KaTeX, HTML); imported fields are HTML. Images by file name (the media table); `[sound:…]` shows a play button. |
 | Hint (question side) | "Answer in your head first. Reveal when ready." | Bottom of the card, muted. |
 | Divider | "ANSWER" | Appears on reveal. |
-| Answer | Rendered Markdown | Newsreader 20 px. Example contains a small comparison table. |
+| Answer | The card's answer, rendered from its note type's back template | Newsreader 20 px. Example contains a small comparison table. |
 | Explain with AI | ✦ button + `E` | Same as the toolbar toggle; placed where the eye is after reading the answer. |
 | Topic material | 📖 button + `R` | Same as the toolbar toggle. |
 | Edit | ✎ icon | Opens the card in the editor (mid-session edit; returns to the same card). |
@@ -151,6 +151,9 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 | AI off | Explain toggle, "Explain with AI" button and Sources disappear. Material stays. |
 | Learning card returns | Counter total increases; meta line shows "LEARNING". |
 | Session complete / nothing due | See §6. |
+| Preview (proposed custom session, Count toward my schedule off) | A "Preview" chip in the session bar; grade buttons show no next intervals. Answers count in stats and history but don't reschedule; a learning card answered once its step is due is done for the day, one answered before its step comes back at it. |
+| Resumed | A session left open when the app closed, resumed from Home: same queue, done count and position. |
+| Sync | Never starts during a session: it waits for End session (an open session holds back sync for the rest of its study day). |
 
 ---
 
@@ -177,6 +180,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 | Propose a card from the explanation | `ai.card.propose` |
 | Edit current card | `ui.cardEditor.open` |
 | Flag / suspend / bury card | `card.flag`, `card.suspend`, `card.bury` |
+| Reset to new / set due date | `card.forget`, `card.dueDate.set` |
 | Open a material item | `nav.material.open` |
 | Analyze session | `ai.session.analyze` |
 
@@ -184,10 +188,11 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 
 ## 11. Open questions
 
-1. Contents of the ⋯ menu in the session bar.
+1. ~~Contents of the ⋯ menu in the session bar.~~ As Anki's reviewer More menu (§2).
 2. Does flagging have a meaning elsewhere (a Browse filter per colour)?
 3. Undo depth: last grade only, or several?
 4. Should the session bar show elapsed time?
+5. Preview delays: Anki's preview brings a card back after a short delay on Again / Hard; Keiko's core ends it for the session. Keep, or add delays?
 
 ## 12. Decisions log
 
@@ -198,3 +203,6 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 - Session complete keeps only "Analyze with AI".
 - Grading names the session and card, and carries a review id the screen makes per shown card; "answer side only" is enforced by the screen, not the command.
 - Flags have seven colours (import.md §2).
+- ⋯ menu as Anki's reviewer More menu, Reset to new and Set due date included.
+- Cards render from their note type's templates; imported fields are HTML, media by file name, audio with a play button.
+- A proposed preview mode (custom session, Count toward my schedule off) where answers don't reschedule.

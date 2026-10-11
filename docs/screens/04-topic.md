@@ -61,13 +61,13 @@ One card, five cells: **Mastery** 48% (−6 this week) with a stacked bar Mature
 | Documents | PDF card with page thumbnail, "29 pages · 12 highlights", "Last read p. 634". Dashed drop zone: "Drop PDFs, slides or notes · Shared by every card using this tag". | Upload |
 | Links | 4 rows: icon, title, host, meta (video length, article…), external icon. | Add link |
 | Images | Figure with caption (placeholder). | — |
-| Cards | Mini table: Front (serif), Status, Due, Lapses (amber ≥ 3). First 5 of 38. | Open in Browse |
+| Cards | Mini table: Question (serif, the card's rendered question), Status, Due, Lapses (amber ≥ 3). First 5 of 38. | Open in Browse |
 
 ## 7. Right rail
 
 | Section | Content |
 |---|---|
-| Weak spots | AI/stats insight in serif ("6 of your 9 lapses this week are yield questions…"), top 3 lapsing items with counts, "✦ Ask AI why ⌘J". Hidden when AI is off (falls back to the lapse list). |
+| Weak spots | AI/stats insight in serif ("6 of your 9 lapses this week are yield questions…"), top 3 lapsing items with counts (Again answers, learning steps included; answers in a preview don't count), "✦ Ask AI why ⌘J". Hidden when AI is off (falls back to the lapse list). |
 | In decks | Decks containing cards with this tag, with card counts. Opens Decks. |
 | Reviews | 30-day bar chart of reviews on this topic; last week in accent. |
 
@@ -124,3 +124,4 @@ Replaces the content area; tree pane stays.
 - Top-bar Add material and ⋯ removed; sections have their own actions.
 - Tree is a structural pane (not a card) with a top-bar toggle.
 - New topic moved out of the tree into the top bar.
+- Cards show their rendered question (notes have fields by note type, not Front/Back).

@@ -16,7 +16,7 @@ Centred modal, 660 px wide, 96 px from the top, over the dimmed current screen. 
 |---|---|
 | Input | 🔍 + query (18 px) + `Esc`. |
 | Filter tabs | All · Cards · Topics · Decks, each with a count. `Tab` cycles. |
-| Result groups | **Topics** (tag path mono, title, card and document counts, mastery) · **Cards** (front, deck · tag · due/lapses; "Show all 9 cards") · **Decks** (cards matching) · **Actions** ("Ask AI about '…'" ⌘↵, "New card tagged …" ⌘N). |
+| Result groups | **Topics** (tag path mono, title, card and document counts, mastery) · **Cards** (rendered question, deck · topic · due/lapses; "Show all 9 cards") · **Decks** (cards matching) · **Actions** ("Ask AI about '…'" ⌘↵, "New card tagged …" ⌘N). |
 | Match highlight | Matched text tinted with the accent. |
 | Active row | Accent tint + "Open ↵". |
 | Footer | ↑↓ Navigate · ↵ Open · ⌘↵ Ask AI · Tab Switch filter. |
@@ -44,3 +44,7 @@ Full-screen: search field + Cancel; filter chips; grouped lists (Topics, Cards, 
 
 1. Empty-query state (recent items, pinned topics?).
 2. Search inside topic documents (PDF text, notes)?
+
+## 8. Decisions log
+
+- Card results show the card's rendered question (notes have fields by note type).

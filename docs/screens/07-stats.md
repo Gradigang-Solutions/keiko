@@ -35,6 +35,8 @@ Title "Stats" + summary sentence ("Last 12 months, all decks. Retention is above
 | By deck | Deck · Reviews · Retention (amber < 90%) · Time · Mature. |
 | By topic · weakest first | Topic · Retention · Lapses · Mastery; rows open the topic; "All topics". |
 
+Imported history counts like any other. Answers that didn't reschedule (previews, Anki cramming) count in Reviews, Time and the heatmap, but not in Retention, Cards learned or lapses.
+
 ## 5. Interactions
 
 Scope and range re-compute every section. Hover shows exact values. Deck and topic rows navigate.
@@ -61,3 +63,4 @@ Back to More; range segmented control; KPI 2×2; 26-week heatmap; 14-day forecas
 ## 9. Decisions log
 
 - Scope and range controls moved from the top bar to the header so the top bar matches every other screen.
+- Previews count as reviews and time, not in retention or learned; imported history counts as is.

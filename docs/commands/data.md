@@ -32,8 +32,8 @@ Sync otherwise runs on its own (after sessions, on start and resume, on reconnec
 
 | Command | Title | Flags | Screens |
 |---|---|---|---|
-| `import.run` | Import | S H A | 08h, 05, O2, E1 |
-| `import.abort` | Abort import | S H D A | 08h, 05 |
+| `import.run` | Import | S H A | 15 (from 08h, 05, O2, E1) |
+| `import.abort` | Abort import | S H D A | 15, 01, 08h |
 | `export.run` | Export | L H A | 08h |
 | `backup.create` | Back up now | L H A | 08h |
 | `backup.restore` | Restore backup | S H D A | 08h |

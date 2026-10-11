@@ -28,7 +28,7 @@ Breadcrumb "Decks", global search `⌘K`, **New deck** (112 px) → 10c.
 | Element | Behaviour |
 |---|---|
 | Filter | Borderless row: 🔍 "Filter decks…" + `/` hint, full width. |
-| Import .apkg | Ghost button after a hairline divider. Opens import (Settings → Import & export flow). |
+| Import .apkg | Ghost button after a hairline divider. Opens the import flow (15). Decks the import creates take Anki's preset and limits; decks that already exist keep their settings and just receive the cards. |
 
 ### 3.2 Rows
 
@@ -91,3 +91,4 @@ Columns: Name · New · Learn · Due · Maturity · ▶.
 - Detail panel is permanent with a preselected deck, never a pop-in.
 - Study settings gained an Advanced scheduling group (steps, maximum interval, FSRS parameters per deck); values shown are the effective ones from `deck.get`.
 - Shared presets (Anki's options groups, import.md §2): a deck uses one or none; its own overrides win; Anki's SM-2 settings are part of them.
+- Import creates decks by Anki path (merging by name with existing ones, which keep their settings) and presets named after Anki's ("(Anki)" when the name is taken by other settings).
