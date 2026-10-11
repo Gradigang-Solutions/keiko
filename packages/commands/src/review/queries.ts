@@ -13,10 +13,17 @@ import { z } from 'zod'
 import { entityId } from '../content/lookup.ts'
 import { defineQuery, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { activeSession, cardsInScope, loadStudyView, sessionCards } from './load.ts'
+import {
+  activeSession,
+  cardsInScope,
+  loadStudyView,
+  sessionCards,
+  type ReviewWindow,
+} from './load.ts'
 
-export function studyView(ctx: QueryContext): Promise<StudyView> {
-  return loadStudyView(ctx.store, ctx.settings, ctx.now, ctx.timeZone, ctx.scheduleCache)
+/** The study view for a query: every review by default (stats, history), or a window. */
+export function studyView(ctx: QueryContext, window: ReviewWindow = 'all'): Promise<StudyView> {
+  return loadStudyView(ctx.store, ctx.settings, ctx.now, ctx.timeZone, window)
 }
 
 const deckScope = z.object({ deckId: entityId.optional() }).optional()
@@ -225,7 +232,8 @@ export const reviewCurrentGet = defineQuery({
   async run(_params, ctx) {
     const session = await activeSession(ctx.local)
     if (!session) return null
-    const view = await studyView(ctx)
+    // Shown for every card: today's and the session's reviews are all it needs.
+    const view = await studyView(ctx, { today: true, sessionId: session.id })
     const progress = sessionProgress(view, session, sessionCards(view, session.scope))
     return {
       sessionId: session.id,

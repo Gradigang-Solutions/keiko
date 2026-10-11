@@ -17,14 +17,12 @@ import { CommandError } from '../errors.ts'
 import { undoByRevert } from '../undo.ts'
 import { cardsInScope, loadStudyView, reviewsInSession, sessionCards } from './load.ts'
 
-function view(ctx: CommandContext): Promise<StudyView> {
-  return loadStudyView(
-    ctx.synced,
-    ctx.settings,
-    ctx.clock.now(),
-    ctx.clock.timeZone,
-    ctx.scheduleCache,
-  )
+/** Today's reviews and the session's: grading and starting a review never read them all. */
+function view(ctx: CommandContext, sessionId?: string): Promise<StudyView> {
+  return loadStudyView(ctx.synced, ctx.settings, ctx.clock.now(), ctx.clock.timeZone, {
+    today: true,
+    ...(sessionId ? { sessionId } : {}),
+  })
 }
 
 const sessionId = entityId
@@ -63,7 +61,7 @@ export const reviewStart = defineCommand({
     { scope, sessionId: requested },
     ctx,
   ): Promise<{ sessionId: string; total: number } | { empty: true; nextDueAt: number | null }> {
-    const study = await view(ctx)
+    const study = await view(ctx, requested)
     const existing = requested ? await ctx.store.get('sessions', requested) : undefined
     if (existing) {
       const progress = sessionProgress(study, existing, sessionCards(study, existing.scope))
@@ -128,7 +126,7 @@ export const reviewGrade = defineCommand({
   // session, so a rebase (or the server) can re-run it anywhere.
   async execute({ sessionId: id, cardId, rating, durationMs, revealMs, reviewId }, ctx) {
     const card = await requireKnownCard(ctx.synced, cardId)
-    const before = await view(ctx)
+    const before = await view(ctx, id)
     const recorded = await ctx.synced.get('reviews', reviewId)
     if (recorded && recorded.cardId !== cardId) {
       throw new CommandError('failed', `Review ${reviewId} is already a review of another card`)
@@ -149,7 +147,7 @@ export const reviewGrade = defineCommand({
         previousState: before.stateFor(card)?.state ?? 'new',
       })
     }
-    const after = await view(ctx)
+    const after = await view(ctx, id)
     const state = after.stateFor(card)
     // The next card comes from this device's session, when it has one.
     const session = await ctx.local.get('sessions', id)
