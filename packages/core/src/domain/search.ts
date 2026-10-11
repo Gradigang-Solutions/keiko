@@ -44,7 +44,7 @@ export function parseSearch(query: string): SearchTerm[] {
     const field = (known ? key.toLowerCase() : 'text') as SearchField
     const raw = (quoted ?? bare ?? '').trim()
     const value = key !== undefined && !known ? `${key}:${raw}` : raw
-    if (!raw) continue
+    if (!value) continue
     if (field === 'is' && !(cardStatuses as readonly string[]).includes(value.toLowerCase())) {
       throw new SearchSyntaxError(`Unknown status "is:${value}"`)
     }

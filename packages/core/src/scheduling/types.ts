@@ -43,19 +43,20 @@ export interface ScheduledReview {
   at: number
   /** HLC timestamp: the total order reviews replay in, across devices. */
   hlc: string
-  /** The time zone it was given in: its study day. */
-  timeZone: string
+  /** The device's offset from UTC when it was given, in minutes: its study day. */
+  utcOffset: number
 }
 
 export interface Scheduler {
   /**
-   * State after reviewing at `at` (in `timeZone`) with `rating`; `state` null for a new card.
+   * State after reviewing at `at` (`utcOffset` minutes ahead of UTC there) with `rating`;
+   * `state` null for a new card.
    */
   next(
     state: SchedulingState | null,
     rating: ReviewRating,
     at: number,
-    timeZone: string,
+    utcOffset: number,
   ): SchedulingState
   /** Probability of recall at `at` (1 for new cards: nothing to forget yet). */
   retrievability(state: SchedulingState | null, at: number): number

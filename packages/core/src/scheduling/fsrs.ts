@@ -1,9 +1,8 @@
 import {
-  FSRS5_DEFAULT_DECAY,
   Rating,
   State,
-  clipParameters,
   fsrs,
+  migrateParameters,
   type Card,
   type Grade,
   type StepUnit,
@@ -102,9 +101,11 @@ export function createFsrsScheduler(params: SchedulerParams): Scheduler {
     ...(params.weights ? { w: params.weights } : {}),
   })
   return {
-    next(state, rating, at, timeZone) {
-      // A learning step that crosses midnight UTC is still the same study day.
-      const shift = studyDayShift(at, timeZone, params.dayStart)
+    next(state, rating, at, utcOffset) {
+      // A learning step that crosses midnight UTC is still the same study day. The previous
+      // review is shifted by this review's offset too: after a DST change or a trip, one made
+      // within an hour of the day start can count a day more or less.
+      const shift = studyDayShift(utcOffset, params.dayStart)
       const { card } = algorithm.next(
         toCard(state, at, shift),
         new Date(at + shift),
@@ -121,15 +122,9 @@ export function createFsrsScheduler(params: SchedulerParams): Scheduler {
 }
 
 /**
- * FSRS-6 weights (21 numbers) from FSRS-4.5 (17) or FSRS-5 (19) ones, converted as ts-fsrs does
- * (which would otherwise convert them, and log, each time a scheduler is made). Saved converted.
+ * FSRS-6 weights (21 numbers) from FSRS-4.5 (17) or FSRS-5 (19) ones, converted by ts-fsrs once
+ * when saved (it would otherwise convert them, and log, each time a scheduler is made).
  */
 export function currentFsrsWeights(weights: readonly number[]): number[] {
-  if (weights.length === 19) return [...weights, 0, FSRS5_DEFAULT_DECAY]
-  if (weights.length !== 17) return [...weights]
-  const w = clipParameters([...weights], 0, true)
-  w[4] = +(w[5]! * 2 + w[4]!).toFixed(8)
-  w[5] = +(Math.log(w[5]! * 3 + 1) / 3).toFixed(8)
-  w[6] = +(w[6]! + 0.5).toFixed(8)
-  return [...w, 0, 0, 0, FSRS5_DEFAULT_DECAY]
+  return weights.length === 21 ? [...weights] : migrateParameters([...weights])
 }

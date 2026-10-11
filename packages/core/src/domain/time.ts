@@ -109,13 +109,19 @@ export function nextStudyDayStart(ms: number, timeZone: string, dayStart: string
   )
 }
 
+/** The offset of `timeZone` from UTC at instant `ms`, in whole minutes (Paris in winter: 60). */
+export function utcOffsetAt(ms: number, timeZone: string): number {
+  return Math.round(offsetAt(ms, timeZone) / 60_000)
+}
+
 /**
- * What to add to an instant so that its UTC date is its study day: the zone's offset there,
- * less the day start. Lets code that counts days in UTC dates (ts-fsrs) count study days.
+ * What to add to an instant `utcOffset` minutes ahead of UTC so that its UTC date is its study
+ * day: the offset, less the day start. Lets code that counts days in UTC dates (ts-fsrs) count
+ * study days.
  */
-export function studyDayShift(ms: number, timeZone: string, dayStart: string): number {
+export function studyDayShift(utcOffset: number, dayStart: string): number {
   const start = parseDayStart(dayStart)
-  return offsetAt(ms, timeZone) - (start.hour * 60 + start.minute) * 60 * 1000
+  return (utcOffset - (start.hour * 60 + start.minute)) * 60 * 1000
 }
 
 /** `YYYY-MM-DD` plus `days` (may be negative). */

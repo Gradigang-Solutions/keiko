@@ -34,7 +34,7 @@ function reviewEvent(cardId: string, review: Review, i: number): KeikoEvent {
       position: i + 1,
       panelsOpened: [],
       previousState: 'new',
-      timeZone: 'Europe/Paris',
+      utcOffset: 60,
     },
     meta: {
       commandId: 'review.grade',

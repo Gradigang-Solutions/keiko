@@ -6,6 +6,7 @@ import {
   ratings,
   reviewScope,
   sessionProgress,
+  utcOffsetAt,
   type CardRow,
   type ReviewScope,
   type ReadTables,
@@ -179,7 +180,7 @@ export const reviewGrade = defineCommand({
         position: (await ctx.synced.where('reviews', 'sessionId', id)).length + 1,
         panelsOpened: [...new Set(interactions.map((i) => i.type))],
         previousState: (await ctx.synced.get('schedules', cardId))?.state?.state ?? 'new',
-        timeZone: ctx.clock.timeZone,
+        utcOffset: utcOffsetAt(ctx.clock.now(), ctx.clock.timeZone),
       })
     }
     const state = (await ctx.synced.get('schedules', cardId))?.state ?? null
