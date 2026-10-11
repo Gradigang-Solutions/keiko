@@ -1,0 +1,30 @@
+{
+  "name": "@keiko/anki",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "@keiko/source": "./src/index.ts",
+      "types": "./dist/src/index.d.mts",
+      "default": "./dist/src/index.mjs"
+    },
+    "./node": {
+      "@keiko/source": "./node/index.ts",
+      "types": "./dist/node/index.d.mts",
+      "default": "./dist/node/index.mjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown src/index.ts node/index.ts --dts --format esm --tsconfig tsconfig.build.json"
+  },
+  "dependencies": {
+    "fflate": "^0.8.3",
+    "fzstd": "^0.1.1"
+  },
+  "devDependencies": {
+    "fast-check": "^4.10.2"
+  }
+}
