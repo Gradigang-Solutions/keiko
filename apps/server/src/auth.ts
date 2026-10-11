@@ -215,19 +215,21 @@ export function createAuth(config: AuthConfig): Auth {
               )
               return { userId: grant.userId }
             }
-            // A recovery key works once: it goes with the passkey it registered.
+            // A recovery key works once: it goes with the passkey it registered. Clearing it is
+            // the check: only a row still holding the key changes, and a concurrent recovery
+            // with the same key finds it gone once the first commits.
             const adapter = await getCurrentAdapter(ctx.context.adapter)
-            const holder = await adapter.findOne({
+            const cleared = await adapter.updateMany({
               model: 'user',
               where: [
                 { field: 'id', value: grant.userId },
                 { field: 'recoveryKeyHash', value: grant.keyHash },
               ],
+              update: { recoveryKeyHash: null },
             })
-            if (!holder) {
+            if (cleared !== 1) {
               throw new APIError('UNAUTHORIZED', { message: 'This recovery key was used already' })
             }
-            await ctx.context.internalAdapter.updateUser(grant.userId, { recoveryKeyHash: null })
             return { userId: grant.userId }
           },
         },
