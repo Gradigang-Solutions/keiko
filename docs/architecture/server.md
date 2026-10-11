@@ -12,6 +12,7 @@ It implements what `data.md` and `sync.md` already describe on the server side (
 
 - **Don't build identity.** Sign-in, sessions, OAuth flows, passkeys and token handling come from a maintained auth system, not our code.
 - **Self-hosted, on Coolify.** Everything runs as containers on our own [Coolify](https://coolify.io) instance: the server, Postgres and object storage, deployed from one Docker Compose file (`deploy/compose.yaml`, §13). No hosted service holds user data.
+- **Open source, so anyone can run it.** Keiko is meant to be open source: the same stack must run for anyone, on Coolify or plain Docker Compose, with nothing specific to our instance (domains, keys and providers come from configuration). AI features stay optional and switch off globally (`ai.enabled`), so a Keiko without any AI provider is complete.
 - **The server runs Keiko's own code.** Projections, event schemas and validation come from `packages/core` and the bus from `packages/commands`, as on devices: one implementation of the rules.
 - **The same contracts as devices.** The Postgres store passes the storage contract suite (`@keiko/data/contract`); the HTTP sync server passes the same sync tests the in-memory one does.
 - **Every request is one user's.** The user comes from the session, never from the request body; every query is scoped to that user.
@@ -115,12 +116,9 @@ Three different things:
 
 ### 7.3 Disaster recovery (not user-facing)
 
-Self-hosted, this is ours, and it must leave the machine:
-
-- **Postgres**: Coolify's scheduled database backups (dumps), sent to an S3-compatible target **off the host** (another server, or a storage provider used only for encrypted backups).
-- **Files**: Garage's data copied to the same off-host target on a schedule (`rclone sync` of the bucket), until Garage runs on more than one node.
-- A restore drill on staging before launch, then regularly.
-- Account deletion is final once these copies expire (stated in the privacy policy).
+- **The host's own backup**: the machine is backed up daily, containers and volumes included; restoring it loses at most a day on the server.
+- **Devices fill the gap.** What the server lost in that day, the devices that synced it still hold (offline-first: every device keeps the history it confirmed). After a restore, a device whose base is past the server's head (`sync.md` §8) uploads the events the server no longer has, in their order, before syncing as usual; devices that never saw them pull them back. Only changes no device kept are lost.
+- Account deletion is final once the host's backups age out (stated in the privacy policy).
 
 ## 8. Security
 
@@ -140,7 +138,7 @@ Self-hosted, this is ours, and it must leave the machine:
 
 - **CLAUDE.md**: `apps/server`, `packages/store-postgres` and `deploy/` in the repository layout.
 - **data.md** §3: the Postgres layout (§6), files per user (§5), row-level security; §6: account deletion as in §3.5.
-- **sync.md**: the HTTP endpoints (§4) and the file check on push; §8: restore and force push keep the replaced epoch 30 days.
+- **sync.md**: the HTTP endpoints (§4) and the file check on push; §8: restore and force push keep the replaced epoch 30 days; §10: a server restored behind a device's base gets the lost events back from it (§7.3).
 - **Command catalog**: `account.signIn` takes a method (provider or passkey); `account.passkey.add` / `account.passkey.remove`; `device.register`; `backup.create` / `backup.restore` server-side; `account.attach` for the offline-first case (§3.4).
 - **Screens**: O1 sign-in (providers, passkey), 08g Sync & account (devices, passkeys, linked providers, delete account), 08h Backups (list, restore), the attach choice when an offline library meets an account with data.
 - **progress.md**: the server milestone comes before the web app.
@@ -152,13 +150,14 @@ Self-hosted, this is ours, and it must leave the machine:
 | D1 | Hosting | Self-hosted on Coolify, from `deploy/compose.yaml` (owner's decision) |
 | D2 | Auth system | Better Auth, inside the server (hosted identity services are ruled out by self-hosting) |
 | D3 | Object storage | Garage, single node to start |
-| D4 | Off-host backups target | An S3-compatible store on another machine or provider, encrypted, for Postgres dumps and Garage's data |
+| D4 | After a server restore | Devices re-upload the confirmed events the server lost (§7.3); the host's daily backup covers the rest |
 | D5 | API framework | Hono (small, typed) |
 | D6 | Passkey-only sign-up (no OAuth provider) | Yes, with an email confirmed by a one-time code first, so every account can be recovered (needs outgoing email: an SMTP relay) |
 | D7 | Offline library meeting an account with data | Ask: keep the account's, or merge (rebase this device's changes onto it) |
 | D8 | User backups | Daily server-side, keep 30, plus Back up now; restore as a new epoch |
 | D9 | Realtime "head moved" channel | Later (server-sent events), after the first release |
 | D10 | Environments | Staging and production as two Coolify resources from the same compose file, each with its own database, bucket and secrets |
+| D11 | License | To choose before the repository opens: AGPL-3.0 (a hosted modification stays open, as Anki's) or a permissive one (Apache-2.0: wider reuse) |
 
 ## 12. Order of work (the server milestone)
 
@@ -167,7 +166,7 @@ Self-hosted, this is ours, and it must leave the machine:
 3. Auth: Better Auth, OAuth providers and passkeys, sessions, devices; the sync API behind it.
 4. Files: pre-signed uploads and downloads, the file check on push.
 5. Backups: automatic and on demand, restore as a new epoch.
-6. Deployment: the server's image, `deploy/compose.yaml` on Coolify (staging, then production), migrations on start, secrets, off-host backups and a restore drill, CI against a real Postgres.
+6. Deployment: the server's image, `deploy/compose.yaml` on Coolify (staging, then production), migrations on start, secrets, CI against a real Postgres; self-hosting instructions for anyone running Keiko.
 
 The web app (milestone after) then talks to this server from day one.
 

@@ -1,4 +1,6 @@
-# Deploying the server on Coolify
+# Deploying the server
+
+Keiko is meant to be open source: this stack runs anywhere Docker Compose does. Coolify is what we use; the notes below say what it fills in, and what you set by hand elsewhere.
 
 Draft, with `compose.yaml`: the server image comes with `apps/server` (the server milestone). Design: [`docs/architecture/server.md`](../docs/architecture/server.md) §13.
 
@@ -26,6 +28,5 @@ Each environment gets its own values; never reuse production's elsewhere.
 
 ## Backups
 
-- **Postgres**: in Coolify, enable scheduled backups on the `postgres` service with an S3 destination **off this machine** (encrypted).
-- **Files**: copy Garage's `keiko` bucket to the same off-host destination on a schedule (`rclone sync`), until Garage runs on several nodes.
-- Practise a restore on staging before launch (server.md §7.3).
+- **The host**: back up the machine (containers and volumes) daily. A restore loses at most a day on the server, and devices that synced in that day upload it again on their next sync (server.md §7.3).
+- **Library backups** (what users restore from Settings) are the server's own (server.md §7.1): nothing to set up.

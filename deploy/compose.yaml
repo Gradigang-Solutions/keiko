@@ -70,8 +70,8 @@ services:
       timeout: 5s
       retries: 10
     restart: unless-stopped
-    # Not exposed: only the server reaches it. Backups: Coolify's scheduled backups, sent off the
-    # host (server.md §7.3).
+    # Not exposed: only the server reaches it. Disaster recovery is the host's daily backup
+    # (server.md §7.3).
 
   garage:
     image: dxflrs/garage:v2.4.1
