@@ -39,6 +39,17 @@ Full plan for the current milestone: steps below; details live in the task that 
 
 Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / export / backup, account / device, MCP, mobile, markdown, tokens.
 
+### Milestone 2 — The server (`architecture/server.md` §12)
+
+| # | Step | Status |
+|---|---|---|
+| S1 | Postgres store | done: `packages/store-postgres` implements `Store` on Postgres, one user per store, and passes the storage contract suite; its schema is derived from core's table definitions (full rows as JSON, plus the columns the indexes read, with string sort keys in JavaScript's order); rebuilds write the next generation of a table and switch it in one transaction; transactions of a user run one at a time across processes (an advisory lock). `pnpm test:server` runs it against the local stack's Postgres; CI too. |
+| S2 | Sync API (`apps/server`, Hono) on Postgres, shared server rules, HTTP client | next |
+| S3 | Accounts (Better Auth: Google, GitHub, Discord, passkey-only accounts), sessions, devices | planned |
+| S4 | Files (Garage, pre-signed URLs, CORS, the file check on push) | planned |
+| S5 | Library backups (daily, Back up now, restore as a new epoch) | planned |
+| S6 | Deployment (Dockerfile, migrations at start, Coolify production) | planned |
+
 ## Decisions
 
 | Date | Decision | Why |
@@ -201,6 +212,7 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-11 | The server comes before the web app: a real backend (Postgres, an HTTP sync API, accounts through an existing auth system with OAuth providers and passkeys, files, backups) becomes the backbone of sync; the web app lands only once it exists. Everything is self-hosted on a Coolify instance (`docker-compose.coolify.yml`; `docker-compose.yml` runs the same stack locally) (the server, Postgres 18, Garage for files), with Better Auth inside the server. Design in `architecture/server.md`, approved. | The sync engine only ever talked to an in-memory stand-in; nothing can ship on that. Identity isn't built in-house. |
 | 2026-10-11 | Keiko's goal is to be open source: a learning platform with Anki's feature set and AI features that switch off globally. The server stack runs for anyone (Coolify or plain Docker Compose, nothing specific to one instance). Disaster recovery is out of scope: the host's daily backup. License: AGPL-3.0-or-later (the `LICENSE` file; every package says so). Passkey-only accounts (no email, no provider) for anyone who wants to stay anonymous, with a recovery key shown once at sign-up. | The owner's direction. |
 | 2026-10-11 | Server decisions D7, D8, D10 approved: an offline library meeting an account with data asks keep or merge; daily library backups kept 30 days, plus Back up now, restored as a new epoch; production only for now. | The owner's choices; preview deployments come once production runs. |
+| 2026-10-11 | Server plan: tests that need Postgres or Garage run with `pnpm test:server` (CI runs both suites); the device commands that are only an API call (delete account, remove device, back up now, restore) come with the server milestone, sign-in with the web app. Postgres rows: the full row as JSON plus the indexed fields as columns the store writes (not generated columns: string order has to be JavaScript's, which no collation gives), derived from core's definitions, so no hand-written migration per table change. | Chosen with the owner; typed columns would gain little on the server's workload and need a migration for every core table change. |
 
 ## Open questions
 
@@ -238,4 +250,4 @@ None right now.
 
 ## Next
 
-Milestone 2, the server (`architecture/server.md`, approved), to plan: Postgres store, HTTP sync API, accounts and devices, files, backups, deployment. Then milestone 3, the web app (Dexie store, app shell, screens, with the remaining review PRs placed in it).
+S2: the sync API (`apps/server`, Hono) on Postgres, with the server rules shared with the in-memory server and an HTTP client for devices; the sync tests over HTTP.

@@ -11,6 +11,7 @@
     "build": "pnpm -r --filter './packages/*' build",
     "typecheck": "tsc -b",
     "test": "vitest run",
+    "test:server": "vitest run --config vitest.server.config.ts",
     "test:watch": "vitest",
     "lint": "oxlint -c packages/config/oxlint.json && prettier --check .",
     "format": "prettier --write .",

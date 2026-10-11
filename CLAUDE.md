@@ -17,6 +17,7 @@ packages/
   core/           domain model, events, projections, FSRS scheduling — no framework code
   commands/       command + query registry and the bus — no framework code
   data/           storage-neutral: the in-memory store, the sync engine and a fake sync server
+  store-postgres/ the server's Store on Postgres (one user per store), passing the storage contract
   store-dexie/    later (web milestone): Dexie backend for Store / DeviceStore
   store-sqlite/   later (mobile milestone): SQLite backend for Store / DeviceStore
   anki/           Anki package reader (.apkg, .colpkg, every generation) — no framework code; Node adapter in `anki/node`
@@ -31,6 +32,7 @@ Commands (Node ≥ 24, pnpm 12; use `pnpm run <script>`, pnpm 12 has no `-s`):
 
 - `pnpm install` — install the workspace.
 - `pnpm test` — Vitest, run once (`pnpm test:watch` to watch). Tests live in `packages/*/test/` or next to source as `*.test.ts`.
+- `pnpm test:server` — the tests that need the local stack (`docker compose up`): Postgres (and Garage, later). CI runs both.
 - `pnpm typecheck` — `tsc -b` over the project references.
 - `pnpm lint` — oxlint + prettier check; `pnpm format` to fix formatting.
 - `pnpm build` — tsdown builds each package to `dist/`.
