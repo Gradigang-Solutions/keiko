@@ -192,13 +192,13 @@ Two independent Compose files describe the same stack, kept in step:
 
 | Service | Image | Exposed (Coolify) | Data |
 |---|---|---|---|
-| `server` | Built from `apps/server/Dockerfile` | The API domain (Coolify's proxy, TLS) | None: stateless |
+| `server` | Built from `apps/server/Dockerfile`: the workspace installed as is, `apps/server`'s TypeScript run by Node (type stripping), as in tests | The API domain (Coolify's proxy, TLS) | None: stateless |
 | `postgres` | `postgres:18` | Internal only | `postgres-data` volume |
 | `garage` | `dxflrs/garage:v2.4.1` | The files domain, for pre-signed URLs (S3 API, path-style) | `garage-meta`, `garage-data` volumes |
 
 - **Secrets** come from Coolify: generated ones (`SERVICE_PASSWORD_*`) for the database and the auth secret, set ones for the OAuth clients and Garage's keys; none in the repo.
 - **Domains**: Coolify assigns them through `SERVICE_FQDN_*` (the API and the files endpoint); the server reads its public URL from them for OAuth callbacks. The app's origin (`APP_URL`) is set separately: the web app isn't part of this stack, and passkeys belong to its domain.
 - **Migrations** (Postgres schema, projection tables, Better Auth's tables) run when the server starts, before it accepts requests; a failed migration stops the deploy.
-- **Health**: the server's `/health` checks the database and Garage; Coolify restarts what fails.
+- **Health**: the server's `/health` checks the database and Garage; Coolify restarts what fails. A stop (redeploy) lets requests under way finish.
 - **Scaling later**: the server is stateless (more replicas behind the proxy; the push lock is in Postgres); Garage grows to several nodes; Postgres moves to a replicated setup when needed.
 

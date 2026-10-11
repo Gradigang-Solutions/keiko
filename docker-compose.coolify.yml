@@ -5,7 +5,7 @@
 # SERVICE_PASSWORD_*, kept between deploys), and the operator sets those marked "set in Coolify".
 # Nothing is published on the host: Coolify's proxy serves the domains, with TLS.
 #
-# DRAFT until apps/server exists: the server image is built from its Dockerfile.
+# The server image is built from apps/server/Dockerfile.
 
 services:
   server:
@@ -47,7 +47,7 @@ services:
         - CMD
         - node
         - -e
-        - "fetch('http://localhost:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+        - 'fetch(`http://localhost:$${process.env.PORT ?? 3000}/health`).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))'
       interval: 10s
       timeout: 5s
       retries: 5

@@ -51,6 +51,16 @@ export function createServer(config: ServerConfig) {
       exposeHeaders: ['set-auth-token'],
     }),
   )
+  // Up when the database and the object store answer (Coolify restarts what isn't: §13).
+  app.get('/health', async (c) => {
+    try {
+      await pool.query('SELECT 1')
+      await files?.check()
+      return c.json({ ok: true })
+    } catch {
+      return c.json({ ok: false }, 503)
+    }
+  })
   app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw))
   app.route(
     '/',

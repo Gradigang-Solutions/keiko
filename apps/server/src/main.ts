@@ -3,6 +3,17 @@ import { Pool } from 'pg'
 import type { OAuthClient } from './auth.ts'
 import { createServer, migrateAll } from './server.ts'
 
+/**
+ * A stop (redeploy) is heard from the first moment: as PID 1 in its container, the process would
+ * otherwise ignore it while starting. Before serving, it exits at once (a migration cut off rolls
+ * back, or runs again at the next start); once serving, requests under way finish first.
+ */
+let stop: () => void = () => process.exit(0)
+process.once('SIGTERM', () => {
+  console.log('Stopping…')
+  stop()
+})
+
 /** The server process: configuration from the environment (docker-compose.yml, server.md §13). */
 function required(name: string): string {
   const value = process.env[name]
@@ -71,4 +82,8 @@ if (files) {
 }
 
 const port = Number(process.env['PORT'] ?? 3000)
-serve({ fetch: app.fetch, port }, (info) => console.log(`Keiko server on port ${info.port}`))
+const server = serve({ fetch: app.fetch, port }, (info) =>
+  console.log(`Keiko server on port ${info.port}`),
+)
+
+stop = () => server.close(() => void pool.end().then(() => process.exit(0)))
