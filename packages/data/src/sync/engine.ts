@@ -926,6 +926,10 @@ export function createSyncEngine(options: SyncEngineOptions) {
     }
     if (!result.done) throw new SyncError('The server didn’t take the last part')
     const started = result
+    // The device numbers what it sent: a server that dropped or merged events would misnumber it.
+    if (started.head !== local.length) {
+      throw new SyncError(`The server kept ${started.head} of ${local.length} events: try again`)
+    }
     // The new epoch's history is what was sent, numbered 1…n: no need to get it back.
     const confirmed = local.map((event, i) => ({ ...event, seq: i + 1, epoch: started.epoch }))
     // Commands committed while the server was busy weren't sent: they stay pending.
