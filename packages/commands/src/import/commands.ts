@@ -166,11 +166,12 @@ async function setUp(
   }
   const pkg = await ankiOf(ctx).open(blobId)
   const perDeck = await pkg.deckCardCounts()
+  // The decks named that the package has (filtered ones bring no cards), or every one with cards.
+  const decksHere = pkg.decks.filter((deck) => !deck.filtered)
   const chosen = new Set(
-    sourceDecks ??
-      pkg.decks
-        .filter((deck) => !deck.filtered && (perDeck.get(deck.id) ?? 0) > 0)
-        .map((d) => d.id),
+    sourceDecks
+      ? decksHere.filter((deck) => sourceDecks.includes(deck.id)).map((deck) => deck.id)
+      : decksHere.filter((deck) => (perDeck.get(deck.id) ?? 0) > 0).map((deck) => deck.id),
   )
   const created = noneCreated()
   const now = ctx.clock.now()
@@ -389,7 +390,10 @@ async function importNotes(
 
   for (const note of batch.notes) {
     const type = types.get(note.noteTypeId)
-    const cards = (cardsByNote.get(note.id) ?? []).filter((card) => chosen.has(homeDeckOf(card)))
+    // A card counts when its deck was chosen and made (a card whose deck is gone has none).
+    const cards = (cardsByNote.get(note.id) ?? []).filter(
+      (card) => chosen.has(homeDeckOf(card)) && row.decks[homeDeckOf(card)] !== undefined,
+    )
     if (!type || cards.length === 0) continue
     const noteId = ids.note(note.guid)
     const noteTypeId = ids.noteType(type.id)

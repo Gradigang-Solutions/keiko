@@ -108,15 +108,22 @@ describe('Anki import', () => {
     })
 
     // Only the decks chosen bring cards: Verbs alone brings its cards, not its parent's.
+    // A deck id the package doesn't have (a card whose deck is gone) brings nothing.
     const nested = variant((c) => {
       for (const card of c.content.cards) if (card.deckId === 1) card.deckId = 10
+      c.content.cards.at(-1)!.deckId = 777
     }, reviewed)
     await files.upload('nested', nested)
     const verbsOnly = await importingApp(files)
-    await runImport(verbsOnly.bus, { importId: SECOND, blobId: 'nested', sourceDecks: [11] })
+    const partial = await runImport(verbsOnly.bus, {
+      importId: SECOND,
+      blobId: 'nested',
+      sourceDecks: [11, 777],
+    })
     const inVerbs = nested.content.cards.filter(
       (card) => (card.originalDeckId || card.deckId) === 11,
     )
+    expect(partial.status).toBe('finished')
     expect(await cardCount(verbsOnly)).toBe(before + inVerbs.length)
   })
 
