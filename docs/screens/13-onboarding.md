@@ -15,7 +15,7 @@ Full-screen, no app shell. Header: Keiko logo left, step indicator right (pills 
 | Step | Content | Actions |
 |---|---|---|
 | O1 Welcome | "Learn anything, and keep it." + one-line promise. Card with Continue with Apple / Google, email field, Continue with email. | "Use offline, without an account" · Terms · Privacy |
-| O2 How to start | Three options (radio cards): **Import from Anki** (default; tags become topics) · **Build a deck with AI** (needs a provider) · **Start empty**. | Back · Choose a file… |
+| O2 How to start | Three options (radio cards): **Import from Anki** (default; tags become topics; continues into the import flow, 15, which warns that due dates can move a little) · **Build a deck with AI** (needs a provider) · **Start empty**. | Back · Choose a file… |
 | O3 AI tutor | Optional. What AI does (Explain, Build decks, Spot patterns); providers (Anthropic key field, OpenAI, On this device); keys stay on device; changes are previews. | Back · Skip for now · Finish |
 
 ## 3. Empty Home (E1)
@@ -32,5 +32,9 @@ MO1: logo, headline, Apple/Google/email buttons, offline link. MO2: back + step 
 
 ## 6. Open questions
 
-1. Import progress / result screen (how many decks, cards, topics created).
+1. ~~Import progress / result screen (how many decks, cards, topics created).~~ The import flow (15).
 2. Sample deck for people with nothing to import?
+
+## 7. Decisions log
+
+- Import from Anki continues into the import flow (15), which warns that due dates can move a little.

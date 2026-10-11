@@ -52,7 +52,7 @@ Centred: ✦ mark, "What do you want to learn?", note that nothing is saved with
 | Header | "Proposed changes" + summary ("3 cards → 6 cards") + **NOT APPLIED** pill. |
 | Item | Number, kind tag (SPLIT / REWRITE / NEW / RETAG), note, Edit, Reject. Old version struck through; new cards marked NEW/EDIT with a checkbox each. |
 | Footer | Safety note ("Originals are suspended, not deleted"; "Rewritten cards keep their review history") · Reject all · **Apply N changes**. |
-| Deck proposal panel (09b) | NOT SAVED; deck name; parent deck; Topics (existing / NEW TOPIC, with what material they receive); Cards (All / Unchecked filter, checkbox, front, back, tag, edit); footer count + Discard / **Create deck**. |
+| Deck proposal panel (09b) | NOT SAVED; deck name; parent deck; Topics (existing / NEW TOPIC, with what material they receive); Cards (All / Unchecked filter, checkbox, note type, its fields, topics, edit); footer count + Discard / **Create deck**. |
 
 ## 7. Composer
 
@@ -94,3 +94,4 @@ Every change the AI proposes is a list of **commands** (`note.update`, `note.cre
 - Chat list toggle added to the top bar.
 - Session analysis added (tool calls visible; proposals for rewrites and new cards).
 - Proposal review commands renamed from `ai.proposal.*` to `proposal.*`: they're the user's actions on changes proposed by the AI or MCP, not AI features.
+- Proposed cards are notes: a note type and its fields (Front / Back for Basic), not front and back.

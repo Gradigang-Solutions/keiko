@@ -94,3 +94,4 @@ Large title + "+"; search field; segmented filter; "Continue" (two recent topic 
 
 - "Needs work" badge, filter and stat removed.
 - Filter moved into the tree (with `/`); New topic lives only in the top bar.
+- A topic made from an Anki tag that needed changing (characters a topic path refuses) shows the tag as Anki had it as its title.

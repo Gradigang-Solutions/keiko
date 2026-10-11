@@ -45,7 +45,7 @@ Bottom-right, light, auto-dismisses after a few seconds.
 Dialog (640 px). Header: "Synced changes" + time and counts.
 
 Grouped by **source**, then by **type**:
-- **MacBook Pro** (date range): reviews (count per deck), cards edited (expandable before → after per field), topics created, settings changed (old → new).
+- **MacBook Pro** (date range): reviews (count per deck), cards edited (expandable before → after per field), cards reset to new and given a due date, topics created, settings changed (old → new).
 - **Claude via MCP** (proposal accepted on …): cards created, cards retagged.
 - **This iPhone · reapplied on top**: reviews, edits.
 
@@ -64,7 +64,7 @@ Blocking dialog (720 px).
 | Conflict item | Title (card front or entity), field chip, two option cards **Theirs** (device, date, value) and **Mine** (device, date, value). Values in serif for content, mono for tags. |
 | Dependent changes | Amber note when "Theirs" may also drop later local changes ("tag 12 cards with `biology::tca-yield`"): those touching what it touched; any that still apply are kept. |
 | Edit vs delete | Badge "DELETED ON MACBOOK"; Theirs = card deleted, Mine = keep the card with your edit. |
-| No longer applies | A change that fails on the new state, or that the server refused: the reason, and a single **Drop** instead of Theirs / Mine. |
+| No longer applies | A change that fails on the new state, or that the server refused: the reason, and a single **Drop** instead of Theirs / Mine. An import's steps after it was aborted on another device show as one item per import ("Import of Spanish.apkg · aborted on iPhone"). |
 | Does more now | A change that would now also delete or untag things ("also deletes 1 card added on MacBook"): the extra effects listed; **Mine** applies it as it now is, **Theirs** drops it. |
 | Footer | "'Theirs' drops your change · 'Mine' reapplies it on top" · **Apply and sync**. |
 
@@ -96,3 +96,4 @@ Full screen: nav bar "3 conflicts" + More; summary sentence; Keep all theirs / K
 - A change that no longer applies offers only **Drop**: keeping it can't succeed. **Keep all mine** leaves those open, to drop one by one.
 - **Mine** on a change to something deleted elsewhere holds until the change is pushed: if another device syncs first, the next rebase restores it again rather than asking anew.
 - "Does more now" conflicts list extra deletions and untaggings a replay would cause; a change undone before syncing never shows up (it cancels out).
+- Import steps that no longer apply (the import was aborted elsewhere) are grouped per import.

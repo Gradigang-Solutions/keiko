@@ -44,7 +44,7 @@ This is the defining rule of the screen:
 | Counter | `38 / 219` | Cards done / cards in session. Learning cards that come back increase the total. |
 | Material toggle | 📖 "Material" + `R` | Opens/closes the side panel on Material. Shows pressed state (accent tint + accent text) when open. |
 | Explain toggle | ✦ "Explain" + `E` | Opens/closes the side panel on Explain. Same pressed state. |
-| More | ⋯ | Card-level actions not shown elsewhere (suspend, bury, flag, edit, undo). |
+| More | ⋯ | Card-level actions, as Anki's reviewer More menu: flag, bury card / note, suspend card / note, **Reset to new**, **Set due date…**, card info, edit, undo. |
 
 The two toggles are the **only** switch between panel contents; the panel itself has no tabs and no title.
 
@@ -55,10 +55,10 @@ The two toggles are the **only** switch between panel contents; the panel itself
 | Element | Content | Behaviour |
 |---|---|---|
 | Meta line | `REVIEW · LAST SEEN 6D AGO` | Mono, muted. Card state (New / Learning / Review / Relearning) + time since last review. |
-| Question | Rendered Markdown (KaTeX, HTML) | Newsreader 30 px. |
+| Question | The card's question, rendered from its note type's front template | Newsreader 30 px. Fields written in Keiko are Markdown (KaTeX, HTML); imported fields are HTML. Images by file name (the media table); `[sound:…]` shows a play button. |
 | Hint (question side) | "Answer in your head first. Reveal when ready." | Bottom of the card, muted. |
 | Divider | "ANSWER" | Appears on reveal. |
-| Answer | Rendered Markdown | Newsreader 20 px. Example contains a small comparison table. |
+| Answer | The card's answer, rendered from its note type's back template | Newsreader 20 px. Example contains a small comparison table. |
 | Explain with AI | ✦ button + `E` | Same as the toolbar toggle; placed where the eye is after reading the answer. |
 | Topic material | 📖 button + `R` | Same as the toolbar toggle. |
 | Edit | ✎ icon | Opens the card in the editor (mid-session edit; returns to the same card). |
@@ -149,8 +149,12 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 | Answer side | Divider, answer, card actions, four grade buttons. |
 | Panel open | Toggle pressed; panel overlays the right side. Card unchanged. |
 | AI off | Explain toggle, "Explain with AI" button and Sources disappear. Material stays. |
-| Learning card returns | Counter total increases; meta line shows "LEARNING". |
+| Learning card returns | Counter total increases; meta line shows "LEARNING". It comes back when its step is due, or **early** when nothing else is left and it's due within the learn-ahead limit (Settings → Review, 20 minutes by default, as in Anki), so a 10-minute step doesn't mean waiting 10 minutes. |
 | Session complete / nothing due | See §6. |
+| Done for now | Only learning cards due later today are left, beyond the learn-ahead limit: the session completes as in Anki, with "Finished for now · more cards later today, next in 45 min" on the session-complete screen. Each comes back once it's due: in this session if it's still open, otherwise in the next one. |
+| Preview (custom session, Count toward my schedule off) | A "Preview" chip in the session bar. Answers count in stats and history but don't reschedule. As in Anki, **Again** and **Hard** bring the card back after a short delay (1 and 10 minutes, Anki's defaults), shown under the buttons; **Good** and **Easy** end it for the session. A card brought back comes early under the same learn-ahead as learning cards. |
+| Resumed | A session left open when the app closed, resumed from Home: same queue, done count and position. |
+| Sync | Never starts during a session: it waits for End session (an open session holds back sync for the rest of its study day). |
 
 ---
 
@@ -177,6 +181,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 | Propose a card from the explanation | `ai.card.propose` |
 | Edit current card | `ui.cardEditor.open` |
 | Flag / suspend / bury card | `card.flag`, `card.suspend`, `card.bury` |
+| Reset to new / set due date | `card.forget`, `card.dueDate.set` |
 | Open a material item | `nav.material.open` |
 | Analyze session | `ai.session.analyze` |
 
@@ -184,10 +189,11 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 
 ## 11. Open questions
 
-1. Contents of the ⋯ menu in the session bar.
+1. ~~Contents of the ⋯ menu in the session bar.~~ As Anki's reviewer More menu (§2).
 2. Does flagging have a meaning elsewhere (a Browse filter per colour)?
 3. Undo depth: last grade only, or several?
 4. Should the session bar show elapsed time?
+5. ~~Preview delays~~: as Anki, Again and Hard bring the card back after 1 and 10 minutes (§8).
 
 ## 12. Decisions log
 
@@ -198,3 +204,8 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 - Session complete keeps only "Analyze with AI".
 - Grading names the session and card, and carries a review id the screen makes per shown card; "answer side only" is enforced by the screen, not the command.
 - Flags have seven colours (import.md §2).
+- ⋯ menu as Anki's reviewer More menu, Reset to new and Set due date included.
+- Cards render from their note type's templates; imported fields are HTML, media by file name, audio with a play button.
+- A preview mode (custom session, Count toward my schedule off) where answers don't reschedule; Again and Hard bring the card back after a short delay, as in Anki (owner, 2026-10-11).
+- Learn-ahead (a setting, 20 minutes by default as in Anki) documented here: learning cards, and preview cards brought back after their delay, come early when nothing else is left.
+- "Done for now" (as in Anki) when only learning cards due later today are left: the session completes and says when the next is due.
