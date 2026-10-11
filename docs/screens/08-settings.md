@@ -90,7 +90,7 @@ Each row has a pencil to rebind.
 
 | Group | Rows |
 |---|---|
-| Import | Drop zone (.apkg, .colpkg, CSV, Markdown folder) · Choose file · Recent imports. Caption: tags become topics. An Anki file opens the import flow: what it holds and what's already here, the decks to bring (all with cards by default), a warning that due dates can move a little, then progress with Cancel. A cancelled or interrupted import shows in Recent imports with Resume and Abort, and a new import waits until it's finished or aborted; a finished one shows its drift report (how many cards are due within a day of Anki's date, the furthest off). |
+| Import | Drop zone (.apkg, .colpkg, CSV, Markdown folder) · Choose file · Recent imports. Caption: tags become topics. An Anki file opens the import flow (15). Recent imports lists them: running ones with Resume and Abort, finished ones with their drift report. |
 | Export | What to export (Everything / A deck / A topic) · Format (.apkg / CSV / Markdown) · Include review history · Include topic material · size estimate · Export |
 | Backups | Automatic backups (daily, keep 30) · list with Restore |
 
@@ -144,4 +144,5 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Sync & account gained "Rebase automatically" and a Troubleshooting group.
 - Note types section added (import.md §2): note types are data, built-in ones can only be duplicated.
 - Anki import flow: inspect, choose decks, progress with Cancel; Resume or Abort while unfinished (no undo once finished); drift report at the end. Anki's day rollover isn't imported.
+- The import flow moved to its own inventory (15); Recent imports keeps Resume, Abort and the drift report.
 - Learn ahead limit added to Review (Anki's Preferences setting, 20 minutes by default).

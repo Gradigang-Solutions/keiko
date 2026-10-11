@@ -65,7 +65,7 @@ Floating light bar centred at the bottom of the table area, shown when ≥ 1 car
 | Tags · Topics | The note's: chip input; typing a non-existent topic creates it on save. "Inherits material from N topics". |
 | Deck | Dropdown. |
 | Card info | Reviews, lapses, interval, difficulty, stability, created. |
-| History | Coloured squares per review (grade colours). |
+| History | Coloured squares per review (grade colours), in time order. An answer that didn't reschedule (preview, Anki cramming) is hollow; a reset or a set due date is a marker between squares; imported entries carry a small source mark. |
 | Footer | "Unsaved changes", Discard, Save. |
 
 ## 7. Empty state (E3)
@@ -115,3 +115,4 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 - Saved searches button removed.
 - The editor edits the card's note (fields by note type, tags on the note); changing note type maps fields and templates (import.md §2).
 - Bulk "Reset to new" and "Set due date" actions (as Anki's Forget and Set due date), resolving the reschedule / reset question.
+- History shows previews (hollow), resets and due-date changes (markers), and imported entries.

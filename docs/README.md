@@ -28,6 +28,7 @@ Keiko is an offline-first spaced repetition app with a course layer built on tag
 | 12 | ⌘P Command palette | [12-command-palette.md](screens/12-command-palette.md) | [12-command-palette/](design/mockups/12-command-palette/) |
 | 13 | Onboarding & empty states | [13-onboarding.md](screens/13-onboarding.md) | [13-onboarding/](design/mockups/13-onboarding/) |
 | 14 | Sync | [14-sync.md](screens/14-sync.md) | [14-sync/](design/mockups/14-sync/) |
+| 15 | Import (Anki) | [15-import.md](screens/15-import.md) | none yet |
 
 ## Keeping docs honest
 
