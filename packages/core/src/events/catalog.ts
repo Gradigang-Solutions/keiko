@@ -203,8 +203,38 @@ export function isReadableEvent(event: Pick<StoredEvent, 'type' | 'version'>): b
   return isEventType(event.type) && event.version <= eventCatalog[event.type].version
 }
 
+/** NUL or a surrogate: the only code units that may make text unstorable. */
+const suspectText = /[\0\ud800-\udfff]/
+const isLowSurrogate = (unit: number) => unit >= 0xdc00 && unit <= 0xdfff
+
+/**
+ * Every string in an event, keys included, is well-formed Unicode without NUL: what every store
+ * can keep (Postgres' jsonb refuses the others), so a store accepts only what all of them do.
+ */
+function storableText(value: unknown): void {
+  if (typeof value === 'string') {
+    if (!suspectText.test(value)) return
+    for (let i = 0; i < value.length; i++) {
+      const unit = value.charCodeAt(i)
+      const high = unit >= 0xd800 && unit <= 0xdbff
+      if (high && isLowSurrogate(value.charCodeAt(i + 1))) i++
+      else if (unit === 0 || high || isLowSurrogate(unit)) {
+        throw new EventValidationError('Event text holds a NUL or an unpaired surrogate')
+      }
+    }
+  } else if (Array.isArray(value)) {
+    for (const item of value) storableText(item)
+  } else if (value !== null && typeof value === 'object') {
+    for (const [key, item] of Object.entries(value)) {
+      storableText(key)
+      storableText(item)
+    }
+  }
+}
+
 /** Brings a stored event up to its current version, then validates it. History is never rewritten. */
 export function upcastEvent(event: StoredEvent): KeikoEvent {
+  storableText(event)
   if (!isEventType(event.type)) throw new EventValidationError(`Unknown event type: ${event.type}`)
   const definition = eventCatalog[event.type]
   if (event.version > definition.version) {

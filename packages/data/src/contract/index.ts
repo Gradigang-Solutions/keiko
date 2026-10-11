@@ -544,6 +544,29 @@ export function storeContract(name: string, backend: ContractBackend) {
       expect(await store.events()).toHaveLength(1)
       expect(await store.all('settings')).toEqual([{ id: 'appearance.theme', value: 'dark' }])
     })
+
+    test('text with a NUL or an unpaired surrogate is refused, anywhere in the event', async () => {
+      const store = await createStore()
+      const pair = 'card \ud83c\udccf'
+      for (const bad of ['a\0b', 'a\ud83c', '\udccf b']) {
+        const inData = settingChanged('appearance.theme', bad)
+        const inMeta = {
+          ...settingChanged('appearance.theme', pair),
+          meta: { ...inData.meta, deviceId: bad },
+        }
+        for (const event of [inData, inMeta]) {
+          await expect(store.transaction(async (tx) => tx.append(event))).rejects.toThrow('NUL')
+        }
+      }
+      expect(await store.events()).toEqual([])
+
+      // A well-formed pair (an emoji) is kept as written.
+      await store.transaction(async (tx) => tx.append(settingChanged('appearance.theme', pair)))
+      expect(await store.get('settings', 'appearance.theme')).toEqual({
+        id: 'appearance.theme',
+        value: pair,
+      })
+    })
   })
 }
 

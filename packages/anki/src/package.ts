@@ -4,6 +4,7 @@ import { readCollection, type AnkiCollection } from './collection.ts'
 import type { AnkiMediaFile, Generation } from './model.ts'
 import { ProtoMessage } from './protobuf.ts'
 import type { ByteSource, OpenSqlite } from './source.ts'
+import { parseJson } from './text.ts'
 import { readZipDirectory, readZipEntry, type ZipEntry } from './zip.ts'
 
 export interface AnkiPackage extends AnkiCollection {
@@ -93,7 +94,7 @@ async function mediaOf(
       })
     })
   } else {
-    const map: unknown = JSON.parse(strFromU8(list) || '{}')
+    const map: unknown = parseJson(strFromU8(list) || '{}')
     for (const [entry, name] of Object.entries(map && typeof map === 'object' ? map : {})) {
       if (typeof name === 'string') files.push({ entry, name, size: null })
     }

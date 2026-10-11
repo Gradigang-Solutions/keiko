@@ -1,4 +1,4 @@
-import { strFromU8 } from 'fflate'
+import { textOf } from './text.ts'
 
 /**
  * A protobuf message read field by field: just what Anki's messages need (varints, floats,
@@ -61,7 +61,7 @@ export class ProtoMessage {
 
   string(field: number): string {
     const value = this.#fields.get(field)?.at(-1)
-    return value instanceof Uint8Array ? strFromU8(value) : ''
+    return value instanceof Uint8Array ? textOf(value) : ''
   }
 
   bytes(field: number): Uint8Array | null {

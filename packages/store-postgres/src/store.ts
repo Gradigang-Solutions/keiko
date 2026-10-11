@@ -160,18 +160,26 @@ export async function openPostgresStore(options: PostgresStoreOptions): Promise<
   const lockKey = `keiko:store:${userId}`
   const listeners = new Set<(change: StoreChange) => void>()
 
-  // A new user starts with every table at generation 0 and the current projection versions.
-  await pool.query(
-    `INSERT INTO keiko_generations (user_id, table_name, gen)
-     SELECT $1, name, 0 FROM unnest($2::text[]) AS name ON CONFLICT DO NOTHING`,
-    [userId, [...tableNames]],
-  )
-  await pool.query(
-    `INSERT INTO keiko_projection_versions (user_id, name, version)
-     SELECT $1, name, version FROM unnest($2::text[], $3::int[]) AS v(name, version)
-     ON CONFLICT DO NOTHING`,
-    [userId, projections.map((p) => p.name), projections.map((p) => p.version)],
-  )
+  // A new user starts with the current projection versions. An existing one keeps theirs: a
+  // projection added since is missing, so the caller builds it. Tables added since start at
+  // generation 0, for both.
+  await inTransaction(pool, lockKey, async (client) => {
+    const known = await client.query('SELECT 1 FROM keiko_generations WHERE user_id = $1 LIMIT 1', [
+      userId,
+    ])
+    if (!known.rowCount) {
+      await client.query(
+        `INSERT INTO keiko_projection_versions (user_id, name, version)
+         SELECT $1, name, version FROM unnest($2::text[], $3::int[]) AS v(name, version)`,
+        [userId, projections.map((p) => p.name), projections.map((p) => p.version)],
+      )
+    }
+    await client.query(
+      `INSERT INTO keiko_generations (user_id, table_name, gen)
+       SELECT $1, name, 0 FROM unnest($2::text[]) AS name ON CONFLICT DO NOTHING`,
+      [userId, [...tableNames]],
+    )
+  })
 
   let queue: Promise<unknown> = Promise.resolve()
   /** One at a time in this process (the lock does it across processes). */
@@ -308,20 +316,25 @@ export async function openPostgresStore(options: PostgresStoreOptions): Promise<
     )
     const rebuilt = new Set(chosen.flatMap((projection) => projection.tables))
     const client = await pool.connect()
-    await client.query('SELECT pg_advisory_lock(hashtext($1))', [lockKey])
-    const current = await generations(client, userId)
-    const next = new Map([...rebuilt].map((name) => [name, (current.get(name) ?? 0) + 1]))
-    const clear = async (pick: (name: TableName) => number) => {
+    /** Deletes the rebuilt tables' rows of every generation but `keep`'s (leftovers included). */
+    const clearAllBut = async (keep: Map<TableName, number>) => {
       for (const name of rebuilt) {
-        await client.query(`DELETE FROM ${tableOf(name)} WHERE user_id = $1 AND gen = $2`, [
+        await client.query(`DELETE FROM ${tableOf(name)} WHERE user_id = $1 AND gen <> $2`, [
           userId,
-          pick(name),
+          keep.get(name) ?? 0,
         ])
       }
     }
+    // Unknown until read: a cleanup without them could delete the live rows.
+    let current: Map<TableName, number> | undefined
+    let switched = false
     try {
-      await clear((name) => next.get(name)!)
-      const writer = access(client, userId, (name) => next.get(name) ?? current.get(name) ?? 0)
+      await client.query('SELECT pg_advisory_lock(hashtext($1))', [lockKey])
+      const live = await generations(client, userId)
+      current = live
+      const next = new Map([...rebuilt].map((name) => [name, (live.get(name) ?? 0) + 1]))
+      await clearAllBut(live)
+      const writer = access(client, userId, (name) => next.get(name) ?? live.get(name) ?? 0)
       const replaying = chosen.filter((projection) => !projection.rebuild)
       const counted = await client.query<{ count: string }>(
         'SELECT count(*) FROM keiko_events WHERE user_id = $1',
@@ -364,10 +377,12 @@ export async function openPostgresStore(options: PostgresStoreOptions): Promise<
         )
       }
       await client.query('COMMIT')
-      await clear((name) => current.get(name) ?? 0)
+      switched = true
+      // The old generation is now unread; if this fails, the next rebuild clears it.
+      await clearAllBut(next).catch(() => undefined)
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined)
-      await clear((name) => next.get(name)!).catch(() => undefined)
+      if (current && !switched) await clearAllBut(current).catch(() => undefined)
       throw error
     } finally {
       await client
@@ -381,16 +396,27 @@ export async function openPostgresStore(options: PostgresStoreOptions): Promise<
 
 /** Removes everything a user has (account deletion; test cleanup). */
 export async function deleteUserData(pool: Pool, userId: string): Promise<void> {
-  const client = await pool.connect()
-  try {
-    await client.query('BEGIN')
-    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`keiko:store:${userId}`])
+  await inTransaction(pool, `keiko:store:${userId}`, async (client) => {
     for (const name of tableNames) {
       await client.query(`DELETE FROM ${tableOf(name)} WHERE user_id = $1`, [userId])
     }
     for (const table of ['keiko_events', 'keiko_generations', 'keiko_projection_versions']) {
       await client.query(`DELETE FROM ${table} WHERE user_id = $1`, [userId])
     }
+  })
+}
+
+/** Runs `fn` in a transaction holding the advisory lock `lockKey`. */
+async function inTransaction(
+  pool: Pool,
+  lockKey: string,
+  fn: (client: PoolClient) => Promise<void>,
+): Promise<void> {
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [lockKey])
+    await fn(client)
     await client.query('COMMIT')
   } catch (error) {
     await client.query('ROLLBACK').catch(() => undefined)
