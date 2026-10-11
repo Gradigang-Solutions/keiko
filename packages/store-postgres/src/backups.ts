@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { StoredEvent } from '@keiko/core'
-import type { Pool } from 'pg'
+import type { Pool, PoolClient } from 'pg'
 
 /**
  * - `manual`: Back up now.
@@ -60,20 +60,22 @@ export function createPostgresBackups(pool: Pool) {
      * when the user has `MAX_BACKUPS` already.
      */
     async create(userId: string, now = new Date()): Promise<Backup | 'empty' | 'full'> {
-      const row = await pool.query<BackupRow>(
-        `INSERT INTO keiko_backups (user_id, id, kind, epoch, head, created_at)
-         SELECT user_id, $2, 'manual', epoch, head, $3 FROM keiko_streams
-         WHERE user_id = $1 AND head > 0
-           AND (SELECT count(*) FROM keiko_backups WHERE user_id = $1) < $4
-         RETURNING id, kind, epoch, head, created_at`,
-        [userId, randomUUID(), now, MAX_BACKUPS],
-      )
-      if (row.rows[0]) return backupOf(row.rows[0])
-      const stream = await pool.query(
-        'SELECT 1 FROM keiko_streams WHERE user_id = $1 AND head > 0',
-        [userId],
-      )
-      return stream.rowCount ? 'full' : 'empty'
+      return underLock(pool, userId, async (client) => {
+        const row = await client.query<BackupRow>(
+          `INSERT INTO keiko_backups (user_id, id, kind, epoch, head, created_at)
+           SELECT user_id, $2, 'manual', epoch, head, $3 FROM keiko_streams
+           WHERE user_id = $1 AND head > 0
+             AND (SELECT count(*) FROM keiko_backups WHERE user_id = $1) < $4
+           RETURNING id, kind, epoch, head, created_at`,
+          [userId, randomUUID(), now, MAX_BACKUPS],
+        )
+        if (row.rows[0]) return backupOf(row.rows[0])
+        const stream = await client.query(
+          'SELECT 1 FROM keiko_streams WHERE user_id = $1 AND head > 0',
+          [userId],
+        )
+        return stream.rowCount ? 'full' : 'empty'
+      })
     },
 
     /**
@@ -81,9 +83,7 @@ export function createPostgresBackups(pool: Pool) {
      * it. Deleting it again changes nothing.
      */
     async delete(userId: string, backupId: string): Promise<boolean> {
-      const client = await pool.connect()
-      try {
-        await client.query('BEGIN')
+      return underLock(pool, userId, async (client) => {
         const deleted = await client.query<{ epoch: string }>(
           'DELETE FROM keiko_backups WHERE user_id = $1 AND id = $2 RETURNING epoch',
           [userId, backupId],
@@ -96,14 +96,8 @@ export function createPostgresBackups(pool: Pool) {
             [userId, epoch],
           )
         }
-        await client.query('COMMIT')
         return Boolean(epoch)
-      } catch (error) {
-        await client.query('ROLLBACK').catch(() => undefined)
-        throw error
-      } finally {
-        client.release()
-      }
+      })
     },
 
     /**
@@ -142,4 +136,24 @@ export function createPostgresBackups(pool: Pool) {
     },
   }
 }
+/**
+ * Runs `fn` in a transaction holding the user's store lock, which every stream write holds too:
+ * a user's backups, force pushes and restores change one at a time (the cap, the archive).
+ */
+async function underLock<T>(pool: Pool, userId: string, fn: (client: PoolClient) => Promise<T>) {
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`keiko:store:${userId}`])
+    const result = await fn(client)
+    await client.query('COMMIT')
+    return result
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined)
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
 export type PostgresBackups = ReturnType<typeof createPostgresBackups>
