@@ -12,6 +12,7 @@ import {
   type DeviceStore,
   type Store,
   OUTBOX_FORMAT,
+  reportError,
   type Transaction,
 } from '@keiko/core'
 import { isExternal, isHiddenFrom } from './actors.ts'
@@ -111,8 +112,8 @@ export interface BusOptions {
   queries?: readonly AnyQuery[]
   undoLimit?: number
   /**
-   * Where an `onRun` listener's error goes. By default it's reported as an unhandled rejection:
-   * the run stands, and its caller never sees the error.
+   * Where an `onRun` listener's error goes. By default it's logged (`reportError`): the run
+   * stands, and its caller never sees the error. A host that wants to fail hard passes its own.
    */
   onListenerError?: (error: unknown) => void
 }
@@ -289,8 +290,7 @@ export function createBus(options: BusOptions): Bus {
   const services = options.services ?? {}
   const undoLimit = options.undoLimit ?? 100
   const listeners = new Set<(record: RunRecord) => void>()
-  const onListenerError =
-    options.onListenerError ?? ((error: unknown) => void Promise.reject(error))
+  const onListenerError = options.onListenerError ?? reportError
   const undoStack: HistoryEntry[] = []
   const redoStack: HistoryEntry[] = []
 

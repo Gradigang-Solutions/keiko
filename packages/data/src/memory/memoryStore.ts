@@ -1,5 +1,6 @@
 import { compare, DELETED, RowTable } from './rowTable.ts'
 import {
+  reportError,
   projections as defaultProjections,
   type IndexedField,
   type IndexedTable,
@@ -115,7 +116,7 @@ export interface MemoryStoreOptions {
   projections?: readonly Projection[]
   /** The versions the tables count as built with (to simulate an older app's store). */
   projectionVersions?: Record<string, number>
-  /** Where a listener's error goes; by default it's rethrown outside the commit. */
+  /** Where a listener's error goes; by default it's logged (`reportError`), outside the commit. */
   onListenerError?: (error: unknown) => void
   /**
    * Tables to read through to: rows this store hasn't written come from `under` (a scratch store
@@ -183,10 +184,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
   const meta = stored?.meta ?? new Map<string, JsonValue>()
   const backups: Storage['backups'] = stored?.backups ?? new Map()
   const listeners = new Set<(change: StoreChange) => void>()
-  const onListenerError =
-    options.onListenerError ??
-    // Reported as an unhandled rejection, outside the commit.
-    ((error: unknown) => void Promise.reject(error))
+  const onListenerError = options.onListenerError ?? reportError
   let queue: Promise<unknown> = Promise.resolve()
   ;(options as ScratchOptions).expose?.(() => tables as Changes)
 

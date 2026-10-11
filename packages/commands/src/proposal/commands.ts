@@ -137,8 +137,9 @@ export const proposalItemUpdate = defineCommand({
     const params = editedParams(item.params, patch)
     try {
       return await command.blobs(validateParams(command, params), read)
-    } catch {
-      return [] // Invalid params: execute says why.
+    } catch (error) {
+      if (error instanceof CommandError) return [] // Invalid params: execute says why.
+      throw error
     }
   },
   async execute({ proposalId, itemId, patch }, ctx) {
@@ -183,8 +184,9 @@ export const proposalApply = defineCommand({
       if (!command?.blobs) continue
       try {
         blobs.push(...(await command.blobs(validateParams(command, item.params), read)))
-      } catch {
+      } catch (error) {
         // Invalid params: applying it says why.
+        if (!(error instanceof CommandError)) throw error
       }
     }
     return blobs
