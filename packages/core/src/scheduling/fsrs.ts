@@ -46,7 +46,10 @@ const toState: Record<CardState, State> = {
   relearning: State.Relearning,
 }
 
-/** The recall SM-2 intervals are taken to aim for, as Anki's default historical retention. */
+/**
+ * The recall SM-2 intervals are taken to aim for, as Anki's default historical retention. At 90%
+ * a card's stability is its interval, whatever the weights.
+ */
 const SM2_RETENTION = 0.9
 
 /** `shift` moves every time so that ts-fsrs, which counts days in UTC dates, counts study days. */
@@ -108,13 +111,12 @@ export function createFsrsScheduler(params: SchedulerParams): Scheduler {
   return {
     scheduleAsReview(state, due, interval) {
       // A memory state for a card without one, as Anki makes it (fsrs-rs `memory_state_from_sm2`):
-      // stability that reaches 90% recall at the interval, difficulty from the starting ease.
+      // stability that reaches the SM-2 retention at the interval, which at Anki's default of 90%
+      // (FSRS's own definition of stability) is the interval; difficulty from the starting ease.
       let stability = state?.stability ?? 0
       let difficulty = state?.difficulty ?? 0
       if (stability <= 0) {
-        const decay = -w[20]!
-        const factor = 0.9 ** (1 / decay) - 1
-        stability = (Math.max(interval, 0.0001) * factor) / (SM2_RETENTION ** (1 / decay) - 1)
+        stability = Math.max(interval, 0.0001)
         const fromEase =
           11 -
           (params.sm2.startingEase - 1) /

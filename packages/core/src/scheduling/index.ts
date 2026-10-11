@@ -28,17 +28,18 @@ export function byReplayOrder(a: Ordered, b: Ordered): number {
 }
 
 /**
- * The interval a due-date change `days` ahead gives a card: a review card keeps its own unless
- * told otherwise (Anki's `!`); others take `days`. Never less than a day (a relearning card's is
+ * The interval a due-date change `days` ahead gives a card: the one it names (Anki's `!`), else a
+ * review card keeps its own and others take `days`. Never less than a day (a relearning card's is
  * 0 under FSRS).
  */
 export function intervalAfterDueChange(
   state: SchedulingState | null,
   days: number,
-  setInterval: boolean,
+  interval: number | null,
 ): number {
+  if (interval !== null) return interval
   const kept = state?.state === 'review' || state?.state === 'relearning' ? state.interval : 0
-  return !setInterval && kept >= 1 ? kept : Math.max(days, 1)
+  return kept >= 1 ? kept : Math.max(days, 1)
 }
 
 /**
@@ -88,7 +89,7 @@ export function replayReviews(
       state = null
     } else {
       // A review card from then on, at its new due date; its memory state as it was.
-      const interval = intervalAfterDueChange(state, entry.days, entry.setInterval)
+      const interval = intervalAfterDueChange(state, entry.days, entry.interval)
       state = scheduler.scheduleAsReview(state, entry.due, interval)
     }
   }

@@ -100,7 +100,7 @@ function repeatable(ids: Ids) {
       fc.record({
         cardIds: cards,
         day: fc.constantFrom('2026-01-05', '2026-01-08'),
-        setInterval: fc.boolean(),
+        interval: fc.option(fc.integer({ min: 1, max: 30 }), { nil: undefined }),
       }),
     ),
     call('card.move', fc.record({ cardIds: cards, deckId: deck })),

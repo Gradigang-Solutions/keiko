@@ -234,9 +234,12 @@ export function inRange(value: unknown, from?: RangeValue, to?: RangeValue): boo
   )
 }
 
-/** A new card's place in creation order: its creating run's HLC, then its position in the run. */
+/**
+ * A new card's place in creation order: its creating run's HLC, then its position in the run. The
+ * position counts every event of the run too (`meta.index`), so it has room for very large runs.
+ */
 export function newOrderKey(createdHlc: string, position: number): string {
-  return `${createdHlc}#${String(position).padStart(8, '0')}`
+  return `${createdHlc}#${String(position).padStart(12, '0')}`
 }
 
 /** Read access to projection tables. Shared by every storage backend. */

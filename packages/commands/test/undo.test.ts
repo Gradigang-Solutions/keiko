@@ -94,7 +94,7 @@ function calls(ids: Ids): fc.Arbitrary<Call> {
       fc.record({
         cardIds: cards,
         day: fc.integer({ min: 0, max: 30 }).map((days) => addDays('2026-01-05', days)),
-        setInterval: fc.boolean(),
+        interval: fc.option(fc.integer({ min: 1, max: 30 }), { nil: undefined }),
       }),
     ),
     call(

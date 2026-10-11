@@ -176,13 +176,16 @@ export const cardDueDateSet = defineCommand({
      * a proposal accepted or a call retried another day still means the same day.
      */
     day: z.iso.date(),
-    /** Also make a review card's interval the days from today to then (Anki's `!`). */
-    setInterval: z.boolean().optional(),
+    /**
+     * The interval it takes, in days (Anki's `!` gives the days from today to then). Without it,
+     * a review card keeps its own and others take the days from today to then.
+     */
+    interval: z.number().int().min(1).max(36500).optional(),
   }),
   flags: ['S', 'U', 'P'],
   // Makes the cards review cards due that day, as Anki does: new and learning ones too. Their
   // memory state stays (a new card's comes from the interval).
-  async execute({ cardIds, day, setInterval = false }, ctx) {
+  async execute({ cardIds, day, interval = null }, ctx) {
     const dayStart = await ctx.settings.get('general.dayStart')
     const now = ctx.clock.now()
     const { timeZone } = ctx.clock
@@ -195,7 +198,7 @@ export const cardDueDateSet = defineCommand({
       const unchanged =
         state?.state === 'review' &&
         state.due === due &&
-        state.interval === intervalAfterDueChange(state, days, setInterval)
+        state.interval === intervalAfterDueChange(state, days, interval)
       if (unchanged) continue
       await ctx.store.emit('ScheduleChanged', card.id, {
         change: {
@@ -204,7 +207,7 @@ export const cardDueDateSet = defineCommand({
           at: now,
           due,
           days,
-          setInterval,
+          interval,
         },
       })
     }

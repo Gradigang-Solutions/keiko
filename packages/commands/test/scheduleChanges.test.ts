@@ -80,7 +80,7 @@ describe('schedule changes', () => {
     await app.bus.execute('card.dueDate.set', {
       cardIds: [krebs],
       day: inDays(app, 10),
-      setInterval: true,
+      interval: 10,
     })
     expect(await app.bus.query('card.get', { cardId: krebs })).toMatchObject({ interval: 10 })
 

@@ -131,8 +131,8 @@ const dueChange = z.object({
   due: z.number(),
   /** Study days from the day it was made (0: that day). */
   days: z.number().int().min(0),
-  /** Whether a review card's interval becomes `days` (at least one); other cards always take it. */
-  setInterval: z.boolean(),
+  /** The interval it takes, in days; null: a review card keeps its own, others take `days`. */
+  interval: z.number().int().min(1).nullable(),
 })
 
 /**

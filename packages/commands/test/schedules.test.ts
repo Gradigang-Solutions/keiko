@@ -25,7 +25,7 @@ type Step =
   | { kind: 'moveCard'; to: 'chemistry' | 'molecular' }
   | { kind: 'moveDeck'; under: 'chemistry' | null }
   | { kind: 'forget' }
-  | { kind: 'dueDate'; days: number; setInterval: boolean }
+  | { kind: 'dueDate'; days: number; interval: number | null }
 
 const step: fc.Arbitrary<Step> = fc.oneof(
   fc
@@ -41,8 +41,8 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   fc.constantFrom('chemistry', null).map((under): Step => ({ kind: 'moveDeck', under })),
   fc.constant<Step>({ kind: 'forget' }),
   fc
-    .tuple(fc.integer({ min: 0, max: 30 }), fc.boolean())
-    .map(([days, setInterval]): Step => ({ kind: 'dueDate', days, setInterval })),
+    .tuple(fc.integer({ min: 0, max: 30 }), fc.option(fc.integer({ min: 1, max: 30 })))
+    .map(([days, interval]): Step => ({ kind: 'dueDate', days, interval })),
 )
 
 /**
@@ -128,7 +128,7 @@ describe('schedules', () => {
               await app.bus.execute('card.dueDate.set', {
                 cardIds,
                 day: addDays(studyDay(app.clock.now(), 'Europe/Paris', '04:00'), s.days),
-                setInterval: s.setInterval,
+                ...(s.interval === null ? {} : { interval: s.interval }),
               })
           } else {
             await app.bus.execute('app.undo').catch(() => undefined)

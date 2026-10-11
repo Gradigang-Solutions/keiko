@@ -283,7 +283,15 @@ export function dueKind(view: StudyView, card: CardRow): QueueKind | null {
   const state = view.states.get(card.id) ?? null
   if (!state || state.state === 'new') return 'new'
   if (state.due >= view.dayEnd) return null
-  return state.state === 'review' ? 'review' : 'learning'
+  if (state.state === 'review') return 'review'
+  // A learning card last answered today without rescheduling is still due, but done for today (as
+  // Anki's preview cards leave once answered): otherwise a session would show it forever.
+  let last: ReviewRow | null = null
+  for (const review of view.reviewsByCard.get(card.id) ?? []) {
+    if (!last || byReplayOrder(last, review) < 0) last = review
+  }
+  if (last && !last.scheduled && view.dayOf(last.at) === view.today) return null
+  return 'learning'
 }
 
 export interface DailyQueue {
@@ -407,16 +415,8 @@ export function sessionProgress(
   const sessionReviews = view.reviews.filter((review) => review.sessionId === session.id)
   const seen = new Set(sessionReviews.map((review) => review.cardId))
   const live = new Map(inScope.map((card) => [card.id, card]))
-  // A card last answered without rescheduling may still be due: it's done for this session (as
-  // Anki's preview cards leave once answered), or the session would show it forever.
-  const crammed = new Set<string>()
-  const inOrder = sessionReviews.toSorted(byReplayOrder)
-  for (const review of inOrder) {
-    if (review.scheduled) crammed.delete(review.cardId)
-    else crammed.add(review.cardId)
-  }
   const learning = inScope
-    .filter((card) => dueKind(view, card) === 'learning' && !crammed.has(card.id))
+    .filter((card) => dueKind(view, card) === 'learning')
     .map((card) => ({ id: card.id, due: view.states.get(card.id)!.due }))
     .filter((card) => card.due <= view.now + LEARN_AHEAD_MS)
     .toSorted((a, b) => a.due - b.due || (a.id < b.id ? -1 : 1))

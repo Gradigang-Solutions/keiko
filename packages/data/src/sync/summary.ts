@@ -80,12 +80,8 @@ export function summarizeIncoming(
   meta: { syncId: string; at: number; reapplied: number },
 ): IncomingSummary {
   const bySource = new Map<string, SourceSummary>()
-  const changesBySource = new Map<SourceSummary, Map<string, 'forget' | 'due'>>()
-  const scheduleChanges = (s: SourceSummary) => {
-    let byId = changesBySource.get(s)
-    if (!byId) changesBySource.set(s, (byId = new Map()))
-    return byId
-  }
+  /** Schedule changes by id, with the source that made them: an undo may come from another. */
+  const scheduleChanges = new Map<string, { source: SourceSummary; kind: 'forget' | 'due' }>()
   for (const event of events) {
     const { deviceId, proposalId } = event.meta
     const source: ChangeSource = proposalId
@@ -132,13 +128,14 @@ export function summarizeIncoming(
       case 'CardDeleted':
         s.cards.deleted++
         break
-      // Counted by change, so an undone change drops out and a redone one counts once. Undoing a
-      // change from an earlier sync is left out, as undoing a review is.
+      // Counted by change, under the source that made it, so an undone change drops out (whoever
+      // undid it) and a redone one counts once. Undoing a change from an earlier sync is left
+      // out, as undoing a review is.
       case 'ScheduleChanged':
-        scheduleChanges(s).set(event.data.change.changeId, event.data.change.kind)
+        scheduleChanges.set(event.data.change.changeId, { source: s, kind: event.data.change.kind })
         break
       case 'ScheduleChangeUndone':
-        scheduleChanges(s).delete(event.data.change.changeId)
+        scheduleChanges.delete(event.data.change.changeId)
         break
       case 'TopicCreated':
         s.topics.created++
@@ -175,11 +172,9 @@ export function summarizeIncoming(
         break
     }
   }
-  for (const [s, byId] of changesBySource) {
-    for (const kind of byId.values()) {
-      if (kind === 'forget') s.cards.forgotten++
-      else s.cards.rescheduled++
-    }
+  for (const { source, kind } of scheduleChanges.values()) {
+    if (kind === 'forget') source.cards.forgotten++
+    else source.cards.rescheduled++
   }
   return { ...meta, incoming: events.length, sources: [...bySource.values()] }
 }

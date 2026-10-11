@@ -4,6 +4,8 @@
  * Pure: the time zone is an input (recorded per command run), never read from the device here.
  */
 
+import { DAY_MS } from '../scheduling/types.ts'
+
 const formatters = new Map<string, Intl.DateTimeFormat>()
 
 function formatter(timeZone: string): Intl.DateTimeFormat {
@@ -109,8 +111,8 @@ export function studyDay(ms: number, timeZone: string, dayStart: string): string
 
 /** The instant the study day `day` (`YYYY-MM-DD`) begins. */
 export function studyDayStart(day: string, timeZone: string, dayStart: string): number {
-  const [year, month, date] = day.split('-').map(Number)
-  return instantOf({ year: year!, month: month!, day: date!, ...parseDayStart(dayStart) }, timeZone)
+  const [year, month, date] = partsOf(day)
+  return instantOf({ year, month, day: date, ...parseDayStart(dayStart) }, timeZone)
 }
 
 /** The instant the study day after the one containing `ms` begins. */
@@ -135,22 +137,27 @@ export function studyDayShift(utcOffset: number, dayStart: string): number {
 
 /** `YYYY-MM-DD` plus `days` (may be negative). */
 export function addDays(day: string, days: number): string {
-  const [year, month, date] = day.split('-').map(Number)
-  return new Date(Date.UTC(year!, month! - 1, date! + days)).toISOString().slice(0, 10)
+  return new Date(utcOfDay(day, days)).toISOString().slice(0, 10)
 }
 
 /** Days from `from` to `to` (`YYYY-MM-DD`): 1 from a day to the next. */
 export function daysBetween(from: string, to: string): number {
-  return Math.round((utcOfDay(to) - utcOfDay(from)) / (24 * 60 * 60 * 1000))
-}
-
-function utcOfDay(day: string): number {
-  const [year, month, date] = day.split('-').map(Number)
-  return Date.UTC(year!, month! - 1, date!)
+  return Math.round((utcOfDay(to) - utcOfDay(from)) / DAY_MS)
 }
 
 /** 0 = Sunday … 6 = Saturday, for a `YYYY-MM-DD` day. */
 export function weekday(day: string): number {
+  return new Date(utcOfDay(day)).getUTCDay()
+}
+
+/** Year, month (1–12) and day of a `YYYY-MM-DD` day. */
+function partsOf(day: string): [number, number, number] {
   const [year, month, date] = day.split('-').map(Number)
-  return new Date(Date.UTC(year!, month! - 1, date!)).getUTCDay()
+  return [year!, month!, date!]
+}
+
+/** Midnight UTC of a `YYYY-MM-DD` day, `plus` days later: day arithmetic on UTC dates. */
+function utcOfDay(day: string, plus = 0): number {
+  const [year, month, date] = partsOf(day)
+  return Date.UTC(year, month - 1, date + plus)
 }
