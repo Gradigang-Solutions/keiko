@@ -156,3 +156,37 @@ export function createHttpFiles(options: HttpSyncServerOptions) {
     },
   }
 }
+
+/** The server refused a backup request; the message says why. */
+export class BackupError extends Error {
+  readonly status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'BackupError'
+    this.status = status
+  }
+}
+
+/** The signed-in user's library backups on the server (server.md §7.1). */
+export function createHttpBackups(options: HttpSyncServerOptions) {
+  const request = createApiClient(options, (status, message) => new BackupError(status, message))
+  return {
+    async list() {
+      return (
+        await request<{
+          backups: { id: string; kind: string; epoch: string; head: number; createdAt: string }[]
+        }>('GET', '/backups')
+      ).backups
+    },
+    async create(): Promise<{ backupId: string }> {
+      const { backup } = await request<{ backup: { id: string } }>('POST', '/backups', {})
+      return { backupId: backup.id }
+    },
+    async restore(backupId: string): Promise<void> {
+      await request('POST', `/backups/${encodeURIComponent(backupId)}/restore`, {})
+    },
+    async delete(backupId: string): Promise<void> {
+      await request('DELETE', `/backups/${encodeURIComponent(backupId)}`)
+    },
+  }
+}

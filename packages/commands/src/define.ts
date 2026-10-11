@@ -161,9 +161,20 @@ export interface AccountService {
   removeDevice(deviceId: string): Promise<void>
 }
 
+/** Library backups on the server (server.md §7.1). Refusals are `BackupError`s. */
+export interface BackupService {
+  /** Backs up the library as the server has it; its id. */
+  create(): Promise<{ backupId: string }>
+  /** Starts a new epoch from a backup; the history it replaces stays restorable. */
+  restore(backupId: string): Promise<void>
+  /** Deletes a backup; deleting it again changes nothing. */
+  delete(backupId: string): Promise<void>
+}
+
 /** External services. Tests pass in-memory fakes; packages add more (AI) as they arrive. */
 export interface Services {
   account?: AccountService
+  backups?: BackupService
   blobs?: BlobService
   documents?: DocumentService
   sync?: SyncService

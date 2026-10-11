@@ -61,7 +61,6 @@ Account-wide settings sync (**S**). Device settings stay local (**L**).
 | `settings.sync.auto.set` | Sync automatically | L U H |
 | `settings.sync.media.set` | Sync media | L U H |
 | `settings.sync.autoRebase.set` | Rebase automatically | L U H |
-| `settings.backup.auto.set` | Automatic backups | L U H |
 
 ## shortcut (08f)
 

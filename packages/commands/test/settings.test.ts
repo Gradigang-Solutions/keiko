@@ -56,7 +56,6 @@ const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
   'sync.auto': fc.boolean(),
   'sync.media': fc.boolean(),
   'sync.autoRebase': fc.boolean(),
-  'backup.auto': fc.boolean(),
 }
 
 const change = fc

@@ -101,6 +101,16 @@ function statements(): string[] {
       runs jsonb NOT NULL,
       PRIMARY KEY (user_id, part)
     )`,
+    // Library backups (server.md §7.1): a point in a stream's history, an epoch and a head.
+    `CREATE TABLE IF NOT EXISTS keiko_backups (
+      user_id text NOT NULL,
+      id text NOT NULL,
+      kind text NOT NULL,
+      epoch text NOT NULL,
+      head bigint NOT NULL,
+      created_at timestamptz NOT NULL,
+      PRIMARY KEY (user_id, id)
+    )`,
     `CREATE TABLE IF NOT EXISTS keiko_archived_events (
       user_id text NOT NULL,
       epoch text NOT NULL,

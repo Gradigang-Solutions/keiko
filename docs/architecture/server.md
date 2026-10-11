@@ -99,7 +99,8 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 - `keiko_events (user_id, position, id, hlc, seq, event jsonb)`: the current epoch's events, each whole as JSON (its data as written, `data.md` §5; jsonb keeps values, not key order, which no code relies on); unique (user_id, id); indexed by (user_id, seq) for pulls.
 - `keiko_runs (user_id, run_id, run jsonb)`: the command runs pushed with events.
 - `keiko_upload_parts`: a force push's parts, held aside until the last one.
-- `keiko_archived_events (user_id, epoch, seq, event)`: a replaced epoch's events (force push, restore), kept for restoring (§7).
+- `keiko_archived_events (user_id, epoch, seq, event)`: a replaced epoch's events (force push, restore), kept while a backup points into the epoch (§7).
+- `keiko_backups (user_id, id, kind, epoch, head, created_at)`: library backups, each a point in a stream's history (§7.1).
 - Projection tables from `packages/core`'s table definitions: each row whole as JSON, plus the columns its indexes read (string sort keys in JavaScript's order, which no collation gives), `user_id` first in every key and index. `store-postgres` implements `Store`; its build-aside rebuild (`data.md` §7) writes a table's next generation and switches the generation in one transaction.
 - **A force push replaces in place**: one transaction moves the current epoch's events to the archive, clears the projection and the runs, and projects the new history; readers see the old epoch until it commits.
 - Auth tables (Better Auth's schema), `devices`, `backups`.
@@ -112,10 +113,12 @@ Three different things:
 
 ### 7.1 Library backups (user-facing)
 
-- **Automatic**: daily, server-side, keep 30 (Settings 08h). A backup records the epoch and head (the history up to that point is immutable, so a backup is a pointer plus the files it needs), and a compacted copy of the events in object storage once the history is long, so restoring never depends on the live table.
-- **Back up now** (`backup.create`): the same, on demand.
-- **Restore** (`backup.restore`): starts a **new epoch** whose history is the backup's events (`sync.md` §8). Devices see the epoch change and offer their pending changes as a review list. The epoch replaced stays restorable for 30 days.
-- **Force push** keeps the replaced epoch 30 days the same way (`sync.md` §5.1).
+- **A backup is a pointer**: an epoch and a head (`keiko_backups`). History within an epoch is append-only, and a replaced epoch's events are archived (`keiko_archived_events`, §6), so the point is all a restore needs; files are content-addressed and stay. A compacted copy of the events in object storage can come when histories grow long; Postgres keeps every backup restorable until then.
+- **Manual only** (`backup.create`, Back up now, Settings 08h). No automatic backups: a server round pruning while a restore read a backup is a race not worth having.
+- **Restore** (`backup.restore`): starts a **new epoch** whose history is the backup's events (`sync.md` §8), as a force push the server makes itself. The backup and its events are read in one snapshot, and a history that isn't whole (`head` events) is refused rather than half-restored. Devices see the epoch change and offer their pending changes as a review list. The epoch replaced becomes a `replaced` backup: that's the backup taken before a restore.
+- **Force push** keeps the replaced epoch the same way, as a `replaced` backup (`sync.md` §5.1).
+- **At most 30, deleted only by the user** (`backup.delete`): manual and replaced backups count alike, and nothing is ever deleted on its own. With 30, Back up now, a restore and a force push are refused ("delete one to make room"): a force push or restore never replaces history it can't keep. Deleting a backup deletes the archived events of its epoch when no other backup points into it.
+- Endpoints: `GET /backups`, `POST /backups`, `DELETE /backups/:id`, `POST /backups/:id/restore`.
 
 ### 7.2 Device backups
 
@@ -146,7 +149,7 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 
 - **CLAUDE.md**: `apps/server`, `packages/store-postgres` and `deploy/` in the repository layout.
 - **data.md** §3: the Postgres layout (§6), files per user (§5), stores bound to one user; §6: account deletion as in §3.5.
-- **sync.md**: the HTTP endpoints (§4) and the file check on push; §8: restore and force push keep the replaced epoch 30 days.
+- **sync.md**: the HTTP endpoints (§4) and the file check on push; §8: restore and force push keep the replaced epoch as a backup (at most 30 backups, deleted only by the user).
 - **Command catalog**: `account.signIn` takes a method (provider or passkey); `account.signUp` with a passkey alone; `account.passkey.add` / `account.passkey.remove`; `account.recovery.use` (recovery key → a new passkey); `account.provider.link`; `device.register`; `backup.create` / `backup.restore` server-side; `account.attach` for the offline-first case (§3.4).
 - **Screens**: O1 sign-in (providers, passkey), 08g Sync & account (devices, passkeys, linked providers, delete account), 08h Backups (list, restore), the attach choice when an offline library meets an account with data.
 - **progress.md**: the server milestone comes before the web app.
@@ -162,7 +165,7 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 | D5 | API framework | Hono |
 | D6 | Passkey-only accounts | Yes, with no email at all: passkey-first registration, a recovery key shown once at sign-up |
 | D7 | Offline library meeting an account with data | Ask: keep the account's, or merge (rebase this device's changes onto it) |
-| D8 | User backups | Daily server-side, keep 30, plus Back up now; restore as a new epoch |
+| D8 | User backups | Back up now only, at most 30, deleted only by the user (revised: no daily backups, no automatic deletion); restore as a new epoch |
 | D9 | Realtime "head moved" channel | Later (server-sent events), after the first release |
 | D10 | Environments | Production only for now; preview deployments (per pull request) to work out later |
 | D11 | License | AGPL-3.0-or-later: a hosted modification of Keiko stays open, as Anki's |

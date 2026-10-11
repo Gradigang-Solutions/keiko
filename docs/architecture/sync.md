@@ -106,7 +106,7 @@ Behind "More options" on the conflict screen and in Settings → Sync & account 
 | Action | Git analogue | Effect |
 |---|---|---|
 | **Discard local changes** | `reset --hard origin` | Drops all pending commands; local state is rebuilt from the server. Shows exactly what will be lost; backs up the pending changes first (the confirmed history is already on the server). |
-| **Overwrite server with this device** | `push --force` | Starts a **new epoch** whose starting point is this device's state. The previous epoch stays restorable for 30 days. A large history is sent in parts; the server holds them aside and starts the new epoch only when the last part arrives. Other devices replay their own pending commands against the new epoch through the normal rebase. It names the epoch and head it replaces: if another device pushed since this one last fetched, the server refuses and the user syncs first. Never allowed while sync is blocked by a newer app's history, including after a restart. |
+| **Overwrite server with this device** | `push --force` | Starts a **new epoch** whose starting point is this device's state. The previous epoch stays restorable, as a backup the user deletes when they choose (refused when the user already has 30 backups: they delete one first). A large history is sent in parts; the server holds them aside and starts the new epoch only when the last part arrives. Other devices replay their own pending commands against the new epoch through the normal rebase. It names the epoch and head it replaces: if another device pushed since this one last fetched, the server refuses and the user syncs first. Never allowed while sync is blocked by a newer app's history, including after a restart. |
 
 Both require typed confirmation.
 

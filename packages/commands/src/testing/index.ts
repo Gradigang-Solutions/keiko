@@ -50,6 +50,30 @@ export function createFakeAccount(devices: readonly string[] = []) {
   }
 }
 
+/** In-memory backups on the server: those made, and the one last restored. */
+export function createFakeBackups() {
+  const state = { backups: [] as string[], restored: null as string | null }
+  return {
+    state,
+    service: {
+      async create() {
+        const backupId = `backup-${state.backups.length + 1}`
+        state.backups.push(backupId)
+        return { backupId }
+      },
+      async restore(backupId: string) {
+        if (!state.backups.includes(backupId)) {
+          throw Object.assign(new Error('No such backup'), { name: 'BackupError' })
+        }
+        state.restored = backupId
+      },
+      async delete(backupId: string) {
+        state.backups = state.backups.filter((id) => id !== backupId)
+      },
+    },
+  }
+}
+
 export interface TestApp {
   bus: Bus
   store: DeviceStore
@@ -60,6 +84,7 @@ export interface TestApp {
   runs: RunRecord[]
   files: ReturnType<typeof createFakeFiles>
   account: ReturnType<typeof createFakeAccount>
+  backups: ReturnType<typeof createFakeBackups>
   sync: SyncEngine
   server: SyncServerHost
   /** How to bring the same device back up (used by `restart`). */
@@ -133,6 +158,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   const { store, localStore } = options.stores ?? (options.backend ?? memoryBackend).open()
   const files = createFakeFiles()
   const account = createFakeAccount(['device-test', 'phone'])
+  const backups = createFakeBackups()
   const server = options.server ?? createMemorySyncServer()
   const { bus, sync, syncLock } = createDevice({
     store,
@@ -148,6 +174,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
       blobs: files.blobs,
       documents: files.documents,
       account: account.service,
+      backups: backups.service,
       ...(options.anki ? { anki: options.anki } : {}),
     },
     ...(options.lastHlc ? { lastHlc: options.lastHlc } : {}),
@@ -172,6 +199,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     runs,
     files,
     account,
+    backups,
     sync,
     server,
     restartOptions: {

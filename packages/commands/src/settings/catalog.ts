@@ -289,14 +289,6 @@ export const settingSpecs = {
     schema: z.boolean(),
     default: true,
   }),
-  'backup.auto': setting({
-    title: 'Automatic backups',
-    section: 'backup',
-    scope: 'local',
-    hidden: true,
-    schema: z.boolean(),
-    default: true,
-  }),
 }
 
 type Specs = typeof settingSpecs
