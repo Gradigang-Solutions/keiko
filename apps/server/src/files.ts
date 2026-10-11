@@ -159,6 +159,9 @@ export function createFiles(config: FilesConfig, pool: Pool) {
 
     /** Deletes every file of a user (account deletion: server.md §3.5). */
     async deleteUser(userId: string) {
+      // The records go first: a record never outlives its file. A file a failed batch leaves is
+      // found in the store again (`missing`), and deleting again lists the prefix, not records.
+      await pool.query('DELETE FROM keiko_files WHERE user_id = $1', [userId])
       let token: string | undefined
       do {
         const page = await internal.send(
@@ -175,15 +178,14 @@ export function createFiles(config: FilesConfig, pool: Pool) {
           const deleted = await internal.send(
             new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys, Quiet: true } }),
           )
-          // A batch answers 200 with the keys it couldn't delete: the records stay, and the
-          // account's deletion fails, so deleting it again finishes the job.
+          // A batch answers 200 with the keys it couldn't delete: the account's deletion fails,
+          // so deleting it again finishes the job.
           if (deleted.Errors?.length) {
             throw new Error(`${deleted.Errors.length} files of ${userId} couldn't be deleted`)
           }
         }
         token = page.IsTruncated ? page.NextContinuationToken : undefined
       } while (token)
-      await pool.query('DELETE FROM keiko_files WHERE user_id = $1', [userId])
     },
   }
 }
