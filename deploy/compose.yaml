@@ -34,9 +34,6 @@ services:
       - GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET:-}
       - MICROSOFT_CLIENT_ID=${MICROSOFT_CLIENT_ID:-}
       - MICROSOFT_CLIENT_SECRET=${MICROSOFT_CLIENT_SECRET:-}
-      # Outgoing email (one-time codes for passkey-only sign-up, server.md D6).
-      - SMTP_URL=${SMTP_URL:-}
-      - MAIL_FROM=${MAIL_FROM:-}
     depends_on:
       postgres:
         condition: service_healthy

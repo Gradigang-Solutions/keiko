@@ -34,11 +34,13 @@ MinIO, the usual self-hosted S3, is out: its open-source edition stopped publish
 
 ### 3.1 Methods
 
-- **OAuth providers**: Google, Apple, GitHub and Microsoft at launch (more are configuration).
-- **Passkeys**: sign in with a passkey alone (WebAuthn, the browser's or the phone's passkey UI, autofill included).
-- **No passwords.** Nothing to leak, reset or rate-limit; recovery goes through a linked provider or another passkey.
-- An account has a verified email (from the provider). A passkey is added to an account: right after a first OAuth sign-up, or from Settings. Signing up with a passkey alone (an email confirmed by a one-time code first) is decision D6.
-- Linking: signing in with another provider that gives the same verified email links to the same account.
+- **OAuth providers**: Google, Apple, GitHub and Microsoft at launch (more are configuration). The account gets the provider's verified email.
+- **Passkey-only accounts**: sign up with a passkey and nothing else: no email, no provider, nothing that identifies the person. The passkey lives in their password manager or their platform's keychain and syncs to their other devices, so each device signs in with the same passkey (as Tailscale's passkey sign-in). Better Auth's passkey-first registration does this: a passkey registers without a session, and the account is made when it's verified.
+- **Passkeys on any account**: an OAuth account can add passkeys too, and sign in with them (WebAuthn: the browser's or the phone's passkey UI, autofill included).
+- **No passwords.** Nothing to leak, reset or rate-limit.
+- **Recovery**: an account with a provider recovers through it. A passkey-only account has nothing else to recover through: at sign-up, Keiko shows a **recovery key** once (the server keeps only its hash) that can register a new passkey; the screen says plainly that without it, a lost passkey is a lost account. More passkeys, or a provider, can be added at any time.
+- **Linking**: signing in with another provider that gives the same verified email links to the same account; a passkey-only account links a provider from Settings.
+- No email is needed by the server for any of this: it sends none.
 
 ### 3.2 Why Better Auth
 
@@ -139,7 +141,7 @@ Three different things:
 - **CLAUDE.md**: `apps/server`, `packages/store-postgres` and `deploy/` in the repository layout.
 - **data.md** §3: the Postgres layout (§6), files per user (§5), row-level security; §6: account deletion as in §3.5.
 - **sync.md**: the HTTP endpoints (§4) and the file check on push; §8: restore and force push keep the replaced epoch 30 days; §10: a server restored behind a device's base gets the lost events back from it (§7.3).
-- **Command catalog**: `account.signIn` takes a method (provider or passkey); `account.passkey.add` / `account.passkey.remove`; `device.register`; `backup.create` / `backup.restore` server-side; `account.attach` for the offline-first case (§3.4).
+- **Command catalog**: `account.signIn` takes a method (provider or passkey); `account.signUp` with a passkey alone; `account.passkey.add` / `account.passkey.remove`; `account.recovery.use` (recovery key → a new passkey); `account.provider.link`; `device.register`; `backup.create` / `backup.restore` server-side; `account.attach` for the offline-first case (§3.4).
 - **Screens**: O1 sign-in (providers, passkey), 08g Sync & account (devices, passkeys, linked providers, delete account), 08h Backups (list, restore), the attach choice when an offline library meets an account with data.
 - **progress.md**: the server milestone comes before the web app.
 
@@ -152,12 +154,12 @@ Three different things:
 | D3 | Object storage | Garage, single node to start |
 | D4 | After a server restore | Devices re-upload the confirmed events the server lost (§7.3); the host's daily backup covers the rest |
 | D5 | API framework | Hono (small, typed) |
-| D6 | Passkey-only sign-up (no OAuth provider) | Yes, with an email confirmed by a one-time code first, so every account can be recovered (needs outgoing email: an SMTP relay) |
+| D6 | Passkey-only accounts | Yes, with no email at all (owner's decision): passkey-first registration, a recovery key shown once at sign-up |
 | D7 | Offline library meeting an account with data | Ask: keep the account's, or merge (rebase this device's changes onto it) |
 | D8 | User backups | Daily server-side, keep 30, plus Back up now; restore as a new epoch |
 | D9 | Realtime "head moved" channel | Later (server-sent events), after the first release |
 | D10 | Environments | Staging and production as two Coolify resources from the same compose file, each with its own database, bucket and secrets |
-| D11 | License | To choose before the repository opens: AGPL-3.0 (a hosted modification stays open, as Anki's) or a permissive one (Apache-2.0: wider reuse) |
+| D11 | License | AGPL-3.0 (owner's decision): a hosted modification of Keiko stays open, as Anki's |
 
 ## 12. Order of work (the server milestone)
 

@@ -22,7 +22,6 @@ Coolify generates the database password and the auth secret. Set these yourself:
 | `GARAGE_ACCESS_KEY`                                                  | `echo GK$(openssl rand -hex 12)` (Garage's format: `GK` and 24 hex digits)                       |
 | `GARAGE_SECRET_KEY`                                                  | `openssl rand -hex 32`                                                                           |
 | `GOOGLE_CLIENT_ID` / `_SECRET`, `APPLE_…`, `GITHUB_…`, `MICROSOFT_…` | From each provider's console. Redirect URI: `https://<api domain>/api/auth/callback/<provider>`. |
-| `SMTP_URL`, `MAIL_FROM`                                              | An SMTP relay, for the one-time codes of passkey-only sign-up.                                   |
 
 Each environment gets its own values; never reuse production's elsewhere.
 
