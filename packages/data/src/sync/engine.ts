@@ -31,7 +31,8 @@ import { summarizeIncoming, type IncomingSummary } from './summary.ts'
 import type {
   Conflict,
   PendingCommand,
-  PullResult,
+  OverwriteResult,
+  PushResult,
   Replayer,
   SyncPhase,
   SyncServer,
@@ -61,6 +62,10 @@ export interface SyncEngineOptions {
   onRebased?(): void
   now(): number
   ids: IdGenerator
+  /** Pending runs per push request (whole runs, oldest first). Defaults to 500. */
+  pushBatch?: number
+  /** Events per part of a force push. Defaults to 5000. */
+  overwritePart?: number
 }
 
 export interface SyncResult {
@@ -225,6 +230,19 @@ function readOutbox(entries: readonly JsonValue[]): PendingCommand[] {
   })
 }
 
+/**
+ * What a fetch brought: the staged server events since the base, in order (sync.md §2), the
+ * epoch they belong to and the `seq` they end at.
+ */
+interface Fetched {
+  epoch: string
+  /** The last staged `seq` (the base, when nothing was staged): where the base moves to. */
+  head: number
+  events: StoredEvent[]
+  /** The epoch was replaced: `events` are its whole stream. */
+  fromScratch: boolean
+}
+
 /** Pulled events as this app reads them (stored as written; interpreted at the current version). */
 const upcastAll = (events: readonly StoredEvent[]) => events.map(upcastEvent)
 /**
@@ -241,7 +259,7 @@ const eventsOf = (pending: readonly PendingCommand[]) => pending.flatMap((p) => 
  * Pending runs the server already has: a push it accepted whose reply never arrived. Their own
  * events come back in the pull, so they count as pushed, not as remote changes to rebase onto.
  */
-function acknowledged(pending: readonly PendingCommand[], pulled: PullResult): Set<string> {
+function acknowledged(pending: readonly PendingCommand[], pulled: Fetched): Set<string> {
   const ids = new Set(pulled.events.map((event) => event.id))
   return new Set(
     pending
@@ -251,7 +269,7 @@ function acknowledged(pending: readonly PendingCommand[], pulled: PullResult): S
 }
 
 /** Pulled events other devices made (without this device's own, see `acknowledged`). */
-function remoteOnly(pending: readonly PendingCommand[], pulled: PullResult): StoredEvent[] {
+function remoteOnly(pending: readonly PendingCommand[], pulled: Fetched): StoredEvent[] {
   const acked = acknowledged(pending, pulled)
   const own = new Set(
     pending.filter((p) => acked.has(p.runId)).flatMap((p) => p.events.map((e) => e.id)),
@@ -290,17 +308,18 @@ async function orphansOf(events: readonly KeikoEvent[], rebased: Store): Promise
   return null
 }
 
-/** The device's new contents after a rebase onto `pulled`, keeping `kept` pending. */
+/**
+ * The device's new outbox and meta after a rebase onto `pulled`, keeping `kept` pending (the
+ * events come from the scratch store the rebase replayed on).
+ */
 function rebaseContents(
   current: Pick<DeviceContents, 'meta'>,
-  pulled: PullResult,
+  pulled: Fetched,
   kept: readonly PendingCommand[],
   meta: SyncMeta,
 ) {
   return {
-    remote: pulled.events,
     fromScratch: pulled.fromScratch,
-    local: eventsOf(kept),
     outbox: asOutbox(kept),
     meta: {
       ...current.meta,
@@ -344,7 +363,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
   let blocked: string | null = null
   /** A rebase waiting for the user: conflicts to resolve, or incoming changes to review. */
   let waiting: {
-    pulled: PullResult
+    pulled: Fetched
     conflicts: Conflict[]
     attempts: number
     /** The pending commands the rebase was planned for. */
@@ -391,19 +410,59 @@ export function createSyncEngine(options: SyncEngineOptions) {
     return summary
   }
 
+  /**
+   * Pulls the server events after the base, page by page, into the stage (sync.md §2): a fetch
+   * cut short resumes after the last staged event, and a replaced epoch starts over.
+   */
+  async function fetch(meta: SyncMeta): Promise<Fetched> {
+    let serverEpoch = meta.epoch
+    for (;;) {
+      const end = await store.stageEnd()
+      const page = await server.pull(end?.seq ?? meta.base, end?.epoch ?? meta.epoch)
+      if (page.events.some((event) => !isReadableEvent(event))) {
+        const reason =
+          'The server has changes from a newer version of Keiko. Update Keiko to keep syncing.'
+        await updateMeta({ blocked: reason })
+        throw new SyncError(reason)
+      }
+      // A page starts right after what's staged (or the base), or at 1 in a new epoch: a gap
+      // would leave this device differing from the server for good.
+      const expected = (page.fromScratch ? 0 : (end?.seq ?? meta.base)) + 1
+      const first = page.events[0]
+      if (first && first.seq !== expected) {
+        throw new SyncError(`The server sent events from ${first.seq}, not ${expected}: try again`)
+      }
+      // The staged events belonged to an epoch that's gone.
+      if (page.fromScratch && end) await store.clearStage()
+      await store.stage(page.events)
+      serverEpoch = page.epoch
+      await updateMeta({ head: page.head, blocked: null })
+      if (!page.more) break
+    }
+    const end = await store.stageEnd()
+    const fetched = end?.epoch ?? serverEpoch ?? ''
+    const fromScratch = meta.epoch !== null && fetched !== meta.epoch
+    // Known limit: a rebase holds the fetched events (and, on a new epoch, its whole state in
+    // the scratch store) in memory; see progress.md, Later.
+    const events: StoredEvent[] = []
+    for (;;) {
+      const last = events.at(-1)?.seq
+      const page = await store.staged(
+        last === undefined || last === null ? { limit: 1000 } : { after: last, limit: 1000 },
+      )
+      events.push(...page)
+      if (page.length < 1000) break
+    }
+    // Staged before a restart too: the clock carries on after every one of them.
+    for (const event of events) options.clock.receive(event.meta.hlc)
+    return { epoch: fetched, head: end?.seq ?? (fromScratch ? 0 : meta.base), events, fromScratch }
+  }
+
   async function cycle(applyIncoming: boolean, attempts: number): Promise<SyncResult> {
     phase = 'fetching'
     const meta = await readMeta()
-    const pulled = await server.pull(meta.base, meta.epoch)
-    if (pulled.events.some((event) => !isReadableEvent(event))) {
-      const reason =
-        'The server has changes from a newer version of Keiko. Update Keiko to keep syncing.'
-      await updateMeta({ blocked: reason })
-      throw new SyncError(reason)
-    }
-    await updateMeta({ head: pulled.head, blocked: null })
-    for (const event of pulled.events) options.clock.receive(event.meta.hlc)
-    const epochChanged = meta.epoch !== null && pulled.fromScratch
+    const pulled = await fetch(meta)
+    const epochChanged = pulled.fromScratch
     const pending = await pendingOf()
     // A refusal of a run that's no longer pending (discarded, overwritten) means nothing now.
     const pendingIds = new Set(pending.map((p) => p.runId))
@@ -438,20 +497,19 @@ export function createSyncEngine(options: SyncEngineOptions) {
   }
 
   async function rebase(
-    pulled: PullResult,
+    pulled: Fetched,
     attempts: number,
     decided: ReadonlyMap<string, Conflict['decision']> = new Map(),
   ): Promise<SyncResult> {
     options.lock.lock()
     phase = 'rebasing'
-    const meta = await readMeta()
     const all = await pendingOf()
     const acked = acknowledged(all, pulled)
     const pending = all.filter((p) => !acked.has(p.runId))
     const incoming = remoteOnly(all, pulled)
     const cancelled = cancelledPairs(pending)
     const live = pending.filter((p) => !cancelled.has(p.runId))
-    const epochChanged = meta.epoch !== null && pulled.fromScratch
+    const epochChanged = pulled.fromScratch
     const conflicts = epochChanged
       ? epochConflicts(live)
       : detectConflicts(live.map(readable), upcastAll(incoming))
@@ -525,7 +583,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
    * The server's state after `pulled`, in a scratch store: reads fall through to the base tables
    * (what the confirmed log projects to), and only the pulled events' writes are held.
    */
-  async function remoteState(pulled: PullResult) {
+  async function remoteState(pulled: Fetched) {
     const scratch = store.scratch({ empty: pulled.fromScratch })
     await scratch.transaction(async (tx) => {
       for (const event of pulled.events) await tx.append(event)
@@ -689,28 +747,35 @@ export function createSyncEngine(options: SyncEngineOptions) {
     return push(incoming.length, kept.length, attempts)
   }
 
+  /**
+   * Pushes what's pending now, oldest first, in requests of whole runs (sync.md §2). Each accepted
+   * request moves the base; a rejection rebases, and the runs already accepted stay pushed.
+   * Commands committed during the push stay pending for the next sync.
+   */
   async function push(incoming: number, reapplied: number, attempts: number): Promise<SyncResult> {
-    const batch = await pendingOf()
-    if (batch.length === 0) {
-      phase = 'idle'
-      await updateMeta({ lastSyncedAt: options.now() })
-      return { status: 'synced', incoming, reapplied }
-    }
-    phase = 'pushing'
-    const meta = await readMeta()
-    const result = await server.push({
-      epoch: meta.epoch,
-      basedOn: meta.base,
-      events: eventsOf(batch),
-      runs: batch.map(({ events: _events, ...run }) => run),
-    })
-    if (result.ok) {
-      const pushed = new Set(batch.map((p) => p.runId))
+    const planned = new Set((await pendingOf()).map((p) => p.runId))
+    for (;;) {
+      const batch = (await pendingOf())
+        .filter((p) => planned.has(p.runId))
+        .slice(0, options.pushBatch ?? 500)
+      if (batch.length === 0) {
+        phase = 'idle'
+        await updateMeta({ lastSyncedAt: options.now() })
+        return { status: 'synced', incoming, reapplied }
+      }
+      phase = 'pushing'
+      const meta = await readMeta()
+      const result = await server.push({
+        epoch: meta.epoch,
+        basedOn: meta.base,
+        events: eventsOf(batch),
+        runs: batch.map(({ events: _events, ...run }) => run),
+      })
+      if (!result.ok) return pushRefused(result, batch, attempts)
       const acceptedEpoch = result.events[0]?.epoch ?? meta.epoch
-      // The pushed events get their seq and leave the outbox; nothing is reprojected, and
-      // commands committed during the push stay pending.
+      // The pushed events get their seq and leave the outbox; nothing is reprojected.
       await store.acceptPushed(result.events, {
-        runIds: [...pushed],
+        runIds: batch.map((p) => p.runId),
         meta: {
           [META]: {
             ...meta,
@@ -722,9 +787,15 @@ export function createSyncEngine(options: SyncEngineOptions) {
         },
       })
       epoch = acceptedEpoch
-      phase = 'idle'
-      return { status: 'synced', incoming, reapplied }
+      for (const p of batch) planned.delete(p.runId)
     }
+  }
+
+  async function pushRefused(
+    result: Extract<PushResult, { ok: false }>,
+    batch: readonly PendingCommand[],
+    attempts: number,
+  ): Promise<SyncResult> {
     if (result.reason === 'invalid') {
       // sync.md §9: rebase again. The change the server refused becomes a conflict to drop.
       const culprit = batch.find((p) => p.events.some((e) => e.id === result.eventId))
@@ -786,7 +857,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
   async function discardLocal() {
     const backup = await newBackup()
     const meta = await readMeta()
-    const pulled: PullResult = waiting?.pulled ?? {
+    const pulled: Fetched = waiting?.pulled ?? {
       epoch: meta.epoch ?? '',
       head: meta.base,
       events: [],
@@ -819,6 +890,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     const meta = await readMeta()
     // The server holds history this app can't read: replacing it would lose it.
     if (blocked) throw new SyncError(blocked)
+    const uploadId = options.ids.next()
     // One read: the events sent and the runs marked as sent can't disagree. The backup comes
     // after it, so it holds at least everything sent (a run committed in between is kept
     // pending, and backed up too).
@@ -831,42 +903,60 @@ export function createSyncEngine(options: SyncEngineOptions) {
     // Only the history the user has seen: the pull shown on the conflict or review screen, else
     // the base. A head saved by a pull whose result was lost to a restart doesn't count: the user
     // never saw what it brought, so the server refuses if anyone pushed since the base.
-    const result = await server.overwrite({
-      events: local,
-      runs: outbox.map(({ events: _events, ...run }) => run),
-      replaces: { epoch: meta.epoch, head: waiting?.pulled.head ?? meta.base },
-    })
+    // In parts: the server holds them aside and switches only at the last (sync.md §9).
+    const partSize = options.overwritePart ?? 5000
+    const parts = Math.max(1, Math.ceil(local.length / partSize))
+    let result: OverwriteResult = { ok: true, done: false }
+    for (let part = 0; part < parts && result.ok; part++) {
+      const last = part === parts - 1
+      result = await server.overwrite({
+        uploadId,
+        part,
+        last,
+        events: local.slice(part * partSize, (part + 1) * partSize),
+        runs: last ? outbox.map(({ events: _events, ...run }) => run) : [],
+        replaces: { epoch: meta.epoch, head: waiting?.pulled.head ?? meta.base },
+      })
+    }
     if (!result.ok && result.reason === 'invalid') {
       throw new SyncError(`The server refused this device's history: ${result.message ?? ''}`)
     }
     if (!result.ok) {
       throw new SyncError('Another device synced since this one last did. Sync, then decide again.')
     }
+    if (!result.done) throw new SyncError('The server didn’t take the last part')
+    const started = result
+    // The device numbers what it sent: a server that dropped or merged events would misnumber it.
+    if (started.head !== local.length) {
+      throw new SyncError(`The server kept ${started.head} of ${local.length} events: try again`)
+    }
+    // The new epoch's history is what was sent, numbered 1…n: no need to get it back.
+    const confirmed = local.map((event, i) => ({ ...event, seq: i + 1, epoch: started.epoch }))
     // Commands committed while the server was busy weren't sent: they stay pending.
     await store.rebuild((current) => {
       const remaining = readOutbox(current.outbox).filter((p) => !sent.has(p.runId))
       return {
-        events: [...result.events, ...eventsOf(remaining)],
+        events: [...confirmed, ...eventsOf(remaining)],
         outbox: asOutbox(remaining),
         meta: {
           ...current.meta,
           [META]: {
             v: SYNC_META_FORMAT,
-            epoch: result.epoch,
-            base: result.head,
-            head: result.head,
+            epoch: started.epoch,
+            base: started.head,
+            head: started.head,
             lastSyncedAt: options.now(),
           },
         },
       }
     })
-    epoch = result.epoch
+    epoch = started.epoch
     refused.clear()
     options.onRebased?.()
     if (phase === 'conflicts' || phase === 'rebasing') options.lock.unlock()
     waiting = null
     phase = 'idle'
-    return { epochId: result.epoch, backupId: backup.id }
+    return { epochId: started.epoch, backupId: backup.id }
   }
 
   return {

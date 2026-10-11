@@ -14,6 +14,7 @@ Keiko is offline-first. Every device keeps a full local copy and works without a
 | **Pending commands** | Commands executed locally since the base, not yet accepted by the server. Stored with their original inputs: params, actor, clock time, generated ids. |
 | **Local state** | Projection of (server events up to base) + (events produced by pending commands). |
 | **Base tables** | The projection of the server events up to base alone, kept by the device next to its tables. A rebase replays on a scratch store that reads through to them and writes only what changes, then rewrites just those rows: its cost is the pulled events plus what's pending, not the whole history or state. |
+| **Staged events** | Server events fetched since base but not yet rebased, kept in the device's store as they arrive, so an interrupted fetch resumes where it stopped. |
 | **Epoch** | A history generation. A force push or a restored backup starts a new epoch. |
 
 Commands are intents; events are facts. The server stores **events** (with the originating command id and actor as metadata). Devices **replay commands**, not events, when rebasing, so validation and business logic run against the new state.
@@ -23,18 +24,22 @@ Commands are intents; events are facts. The server stores **events** (with the o
 ## 2. The sync cycle
 
 ```
-1. Fetch      background   pull server events after base (base → head)
+1. Fetch      background   pull server events after base, page by page, into the stage,
+                             until a page says nothing more follows
 2. Rebase     BLOCKING     one local transaction:
                              a. start from the base tables (state at base)
-                             b. apply fetched server events
+                             b. apply the staged server events
                              c. replay pending commands in order, with their original inputs
                              d. detect conflicts (§4)
 3. Resolve    BLOCKING     only if conflicts: user decides (§5)
-4. Push       background   send resulting events with "based on <head>"
+4. Push       background   send pending runs, oldest first, whole runs only, as many per request
+                             as fit, each request "based on <head>" (the head the previous one returned)
                              server accepts only if <head> is still the head (fast-forward)
-                             if rejected → back to 1
+                             if rejected → back to 1 (runs already accepted stay pushed)
 5. Done       notify       summary of incoming changes (§6)
 ```
+
+The base only moves when a rebase commits (to the last staged event it applied) or a push is accepted (to the head the server returns): never to a head the device hasn't fetched.
 
 ### 2.1 What "blocking" means
 
@@ -99,8 +104,8 @@ Behind "More options" on the conflict screen and in Settings → Sync & account 
 
 | Action | Git analogue | Effect |
 |---|---|---|
-| **Discard local changes** | `reset --hard origin` | Drops all pending commands; local state is rebuilt from the server. Shows exactly what will be lost; backs up first. |
-| **Overwrite server with this device** | `push --force` | Starts a **new epoch** whose starting point is this device's state. The previous epoch stays restorable for 30 days. Other devices replay their own pending commands against the new epoch through the normal rebase. It names the epoch and head it replaces: if another device pushed since this one last fetched, the server refuses and the user syncs first. Never allowed while sync is blocked by a newer app's history, including after a restart. |
+| **Discard local changes** | `reset --hard origin` | Drops all pending commands; local state is rebuilt from the server. Shows exactly what will be lost; backs up the pending changes first (the confirmed history is already on the server). |
+| **Overwrite server with this device** | `push --force` | Starts a **new epoch** whose starting point is this device's state. The previous epoch stays restorable for 30 days. A large history is sent in parts; the server holds them aside and starts the new epoch only when the last part arrives. Other devices replay their own pending commands against the new epoch through the normal rebase. It names the epoch and head it replaces: if another device pushed since this one last fetched, the server refuses and the user syncs first. Never allowed while sync is blocked by a newer app's history, including after a restart. |
 
 Both require typed confirmation.
 
@@ -142,6 +147,9 @@ Both require typed confirmation.
 ## 9. Server rules
 
 - Accept a push only if `basedOn == head` (and the epoch matches); otherwise reject with the current head.
+- A pull returns at most one page of events, in `seq` order, and says whether more follow; the device asks for the next page after the last `seq` it got.
+- A push may carry only some of a device's pending runs: whole runs, the oldest first.
+- A force push may arrive in parts. The server holds them aside and starts the new epoch only when the last part arrives, if the epoch and head it names are still current; the parts of an abandoned force push are dropped.
 - Validate pushed events against the server projection; reject the batch if any event is invalid (the device rebases again). Invalid includes a malformed envelope (ids, actor, HLC), an event id already stored, and an HLC more than a day ahead of the server's clock: one bad event must never stop other devices from reading the stream.
 - A force push is accepted only if the epoch and head it names are still current.
 - A push carries the command runs that produced its events (command, params, actor, HLC and wall-clock time, time zone, ids by key), stored with them in the same step.
@@ -157,7 +165,9 @@ Both require typed confirmation.
 | App version too old for the server's event schema | Sync blocked, "Update Keiko to sync". Pending commands stay in the local outbox. |
 | Device removed (`device.remove`) | Pushes refused; user signs in again; pending commands offered for review. |
 | Very long divergence (> 30 days) | Skip automatic rebase; present all pending commands for review. |
-| Sync interrupted mid-rebase | The rebase is one local transaction; on failure it rolls back to the pre-sync state. |
+| Sync interrupted mid-rebase | The rebase commits in one atomic step; on failure the device keeps its pre-sync state and its staged events. |
+| Fetch interrupted (app closed, offline) | The events already fetched stay staged; the next fetch continues after them. |
+| The epoch changes while fetching | The staged events belong to the old epoch: they're dropped, and fetching starts over in the new one. |
 | Two devices pushing at once | One fast-forwards; the other is rejected and rebases again. |
 | Push accepted but the reply lost | The device's next fetch brings its own events back; it recognises them (same event ids) and counts those commands as pushed, not as remote changes. |
 | Two sync operations on one device at once (automatic sync and Sync now, discard during a sync) | They queue: one fetch–rebase–push at a time. |

@@ -24,6 +24,27 @@ const overwrite = (app: TestApp) =>
 const conflicts = (app: TestApp) =>
   app.bus.query('sync.conflict.list') as Promise<Record<string, unknown>[]>
 
+const DROPPED = 'The connection dropped'
+
+/** A device's view of `server` where `wrap` may intercept its calls (a flaky network, a race). */
+function through(
+  server: MemorySyncServer,
+  wrap: (
+    inner: ReturnType<MemorySyncServer['forUser']>,
+  ) => Partial<ReturnType<MemorySyncServer['forUser']>>,
+): MemorySyncServer {
+  return {
+    ...server,
+    forUser(userId) {
+      const inner = server.forUser(userId)
+      return { ...inner, ...wrap(inner) }
+    },
+  }
+}
+
+const cards = async (app: TestApp) =>
+  (await app.bus.query('card.search', { query: '' })).cards.map((card) => [card.id, card.back])
+
 describe('sync', () => {
   test('sync.run pushes local changes and pulls the other device’s, with a summary', async () => {
     const { mac, phone, ids } = await twoDevices()
@@ -1007,5 +1028,131 @@ describe('sync', () => {
     await phone.bus.execute('sync.conflict.resolveAll', { keep: 'theirs' })
 
     expect(await deckName(phone, ids.decks.chemistry)).toBe('Chemistry')
+  })
+
+  test('a fetch cut short resumes after what it staged; a new epoch starts it over', async () => {
+    const server = createMemorySyncServer({ pageSize: 2 })
+    const asked: number[] = []
+    let pagesLeft = Infinity
+    const network = through(server, (inner) => ({
+      async pull(after, epoch) {
+        asked.push(after)
+        if (pagesLeft-- <= 0) throw new Error(DROPPED)
+        return inner.pull(after, epoch)
+      },
+    }))
+    const mac = createTestApp({ server, deviceId: 'mac' })
+    const phone = createTestApp({ server: network, deviceId: 'phone' })
+    await seed(mac)
+    await mac.bus.execute('sync.run')
+
+    pagesLeft = 2
+    await expect(phone.bus.execute('sync.run')).rejects.toThrow(DROPPED)
+    expect(await phone.store.staged({ limit: 10 })).toHaveLength(4)
+    // After a restart, the fetch carries on after the staged events.
+    pagesLeft = Infinity
+    asked.length = 0
+    const restarted = await restart(phone)
+    await restarted.bus.execute('sync.run')
+    expect(asked[0]).toBe(4)
+    expect(await cards(restarted)).toEqual(await cards(mac))
+
+    // Cut short again, then the Mac replaces the history: the staged events go.
+    const all = (await cards(mac)).map(([cardId]) => cardId!)
+    await mac.bus.execute('card.flag', { cardIds: all, flagged: true })
+    await mac.bus.execute('sync.run')
+    pagesLeft = 1
+    await expect(restarted.bus.execute('sync.run')).rejects.toThrow(DROPPED)
+    expect(await restarted.store.staged({ limit: 10 })).toHaveLength(2)
+    await mac.bus.execute('card.update', { cardId: (await cards(mac))[0]![0]!, back: 'After' })
+    await overwrite(mac)
+    pagesLeft = Infinity
+    await restarted.bus.execute('sync.run')
+    expect(await cards(restarted)).toEqual(await cards(mac))
+    expect(await restarted.bus.query('sync.status.get')).toMatchObject({
+      state: 'idle',
+      epoch: (await mac.bus.query('sync.status.get')).epoch,
+    })
+  })
+
+  test('a force push goes in parts: the server switches at the last, and drops an abandoned one', async () => {
+    const server = createMemorySyncServer()
+    let dropPart: number | null = null
+    const network = through(server, (inner) => ({
+      async overwrite(request) {
+        if (request.part === dropPart) throw new Error(DROPPED)
+        return inner.overwrite(request)
+      },
+    }))
+    const mac = createTestApp({ server: network, deviceId: 'mac', sync: { overwritePart: 3 } })
+    const phone = createTestApp({ server, deviceId: 'phone' })
+    const ids = await seed(mac)
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('sync.run')
+    const before = {
+      head: server.head('user-test'),
+      status: await phone.bus.query('sync.status.get'),
+    }
+
+    dropPart = 2
+    await mac.bus.execute('card.update', { cardId: ids.cards.krebs, back: 'Forced' })
+    await expect(overwrite(mac)).rejects.toThrow(DROPPED)
+    // The parts that arrived are held aside: the history is as it was.
+    expect(server.head('user-test')).toBe(before.head)
+    await phone.bus.execute('sync.run')
+    expect(await phone.bus.query('sync.status.get')).toMatchObject({ epoch: before.status.epoch })
+
+    // A new force push starts over (the abandoned parts are dropped) and completes.
+    dropPart = null
+    await overwrite(mac)
+    await phone.bus.execute('sync.run')
+    expect(await phone.bus.query('sync.status.get')).not.toMatchObject({
+      epoch: before.status.epoch,
+    })
+    expect(await cards(phone)).toEqual(await cards(mac))
+    expect(await phone.bus.query('card.get', { cardId: ids.cards.krebs })).toMatchObject({
+      back: 'Forced',
+    })
+  })
+
+  test('a push goes in batches; one refused partway keeps the batches already accepted', async () => {
+    const server = createMemorySyncServer()
+    let pushes = 0
+    let beforeSecond: (() => Promise<void>) | undefined
+    const network = through(server, (inner) => ({
+      async push(request) {
+        if (++pushes === 2) await beforeSecond?.()
+        return inner.push(request)
+      },
+    }))
+    const mac = createTestApp({ server, deviceId: 'mac' })
+    const phone = createTestApp({ server: network, deviceId: 'phone', sync: { pushBatch: 1 } })
+    const ids = await seed(mac)
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('sync.run')
+    pushes = 0
+    await phone.bus.execute('topic.update', { topicId: ids.topics.krebs, title: 'Krebs' })
+    await phone.bus.execute('card.update', { cardId: ids.cards.krebs, back: 'Phone' })
+    await phone.bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Chem' })
+    // The Mac pushes between the phone's first and second batches.
+    beforeSecond = async () => {
+      beforeSecond = undefined
+      await mac.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flagged: true })
+      await mac.bus.execute('sync.run')
+    }
+
+    await phone.bus.execute('sync.run')
+
+    const log = await server.projection('user-test').events()
+    const tail = log.slice(-4).map((event) => [event.meta.deviceId, event.meta.commandId])
+    expect(tail).toEqual([
+      ['phone', 'topic.update'],
+      ['mac', 'card.flag'],
+      ['phone', 'card.update'],
+      ['phone', 'deck.rename'],
+    ])
+    expect(await phone.bus.query('sync.status.get')).toMatchObject({ state: 'idle', pending: 0 })
+    await mac.bus.execute('sync.run')
+    expect(await cards(mac)).toEqual(await cards(phone))
   })
 })

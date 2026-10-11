@@ -29,6 +29,8 @@ export interface MemorySyncServerOptions {
   refuse?: (event: KeikoEvent) => string | null
   /** The server's clock, for refusing events timed too far in the future. Defaults to `Date.now`. */
   now?: () => number
+  /** Events per pull page. Defaults to 1000. */
+  pageSize?: number
 }
 
 /** How far ahead of the server's clock an event's time may be (device clocks drift). */
@@ -36,6 +38,12 @@ const MAX_AHEAD_MS = 24 * 60 * 60 * 1000
 
 export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = {}) {
   const streams = new Map<string, Stream>()
+  const pageSize = serverOptions.pageSize ?? 1000
+  /** A force push arriving in parts, per user (`overwrite`). */
+  const uploads = new Map<
+    string,
+    { uploadId: string; next: number; events: StoredEvent[]; runs: PushedRun[] }
+  >()
   let epochs = 0
   const newEpoch = () => `epoch-${++epochs}`
   const now = serverOptions.now ?? (() => Date.now())
@@ -107,8 +115,17 @@ export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = 
       async pull(after, epoch): Promise<PullResult> {
         const s = stream(userId)
         const fromScratch = epoch !== null && epoch !== s.epoch
-        const events = fromScratch ? s.events : s.events.filter((event) => (event.seq ?? 0) > after)
-        return { epoch: s.epoch, head: s.events.length, events: clone(events), fromScratch }
+        // `seq` n is at index n - 1.
+        const from = fromScratch ? 0 : after
+        const events = s.events.slice(from, from + pageSize)
+        const head = s.events.length
+        return {
+          epoch: s.epoch,
+          head,
+          events: clone(events),
+          fromScratch,
+          more: from + events.length < head,
+        }
       },
       async push({ epoch, basedOn, events, runs }): Promise<PushResult> {
         const s = stream(userId)
@@ -136,14 +153,31 @@ export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = 
         for (const run of runs) s.runs.set(run.runId, clone(run))
         return { ok: true, head: s.events.length, events: clone(accepted) }
       },
-      async overwrite({ events, runs, replaces }): Promise<OverwriteResult> {
+      async overwrite({ uploadId, part, last, events: partEvents, runs: partRuns, replaces }) {
         const current = stream(userId)
         const epoch = replaces.epoch ?? current.epoch // never synced: only an empty server matches
         const moved = { ok: false as const, epoch: current.epoch, head: current.events.length }
         if (epoch !== current.epoch || replaces.head !== current.events.length) {
           // Someone pushed since this device last pulled: replacing would lose it unseen.
+          uploads.delete(userId)
           return { ...moved, reason: 'moved' }
         }
+        // Parts are held aside until the last one; a new upload drops an abandoned one.
+        if (part === 0) uploads.set(userId, { uploadId, next: 0, events: [], runs: [] })
+        const upload = uploads.get(userId)
+        if (!upload || upload.uploadId !== uploadId || upload.next !== part) {
+          return {
+            ...moved,
+            reason: 'invalid',
+            message: `Part ${part} of ${uploadId} is out of order`,
+          }
+        }
+        upload.events.push(...clone(partEvents))
+        upload.runs.push(...clone(partRuns))
+        upload.next++
+        if (!last) return { ok: true, done: false } satisfies OverwriteResult
+        uploads.delete(userId)
+        const { events, runs } = upload
         // The new history is checked like a push (sync.md §9), runs included.
         const s = emptyStream()
         const runIds = new Set<string>()
@@ -157,7 +191,12 @@ export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = 
         store(s, accepted)
         for (const run of runs) s.runs.set(run.runId, clone(run))
         streams.set(userId, s)
-        return { ok: true, epoch: s.epoch, head: accepted.length, events: clone(accepted) }
+        return {
+          ok: true,
+          done: true,
+          epoch: s.epoch,
+          head: accepted.length,
+        } satisfies OverwriteResult
       },
     }
   }
