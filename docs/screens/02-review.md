@@ -151,7 +151,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 | AI off | Explain toggle, "Explain with AI" button and Sources disappear. Material stays. |
 | Learning card returns | Counter total increases; meta line shows "LEARNING". It comes back when its step is due, or **early** when nothing else is left and it's due within the learn-ahead limit (Settings → Review, 20 minutes by default, as in Anki), so a 10-minute step doesn't mean waiting 10 minutes. |
 | Session complete / nothing due | See §6. |
-| Done for now | Only learning cards due later today are left, beyond the learn-ahead limit: the session completes as in Anki, with "Finished for now · more cards later today, next in 45 min" on the session-complete screen; they come in the next session. |
+| Done for now | Only learning cards due later today are left, beyond the learn-ahead limit: the session completes as in Anki, with "Finished for now · more cards later today, next in 45 min" on the session-complete screen. Each comes back once it's due: in this session if it's still open, otherwise in the next one. |
 | Preview (custom session, Count toward my schedule off) | A "Preview" chip in the session bar. Answers count in stats and history but don't reschedule. As in Anki, **Again** and **Hard** bring the card back after a short delay (1 and 10 minutes, Anki's defaults), shown under the buttons; **Good** and **Easy** end it for the session. A card brought back comes early under the same learn-ahead as learning cards. |
 | Resumed | A session left open when the app closed, resumed from Home: same queue, done count and position. |
 | Sync | Never starts during a session: it waits for End session (an open session holds back sync for the rest of its study day). |
