@@ -6,7 +6,7 @@ import { APIError, getSessionFromCtx } from 'better-auth/api'
 import { getCurrentAdapter } from 'better-auth'
 import { bearer } from 'better-auth/plugins'
 import type { Pool } from 'pg'
-import { deleteServerData } from './schema.ts'
+import { deleteServerData } from '../schema.ts'
 import type { Tokens } from './tokens.ts'
 
 export interface OAuthClient {

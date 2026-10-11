@@ -10,7 +10,7 @@ import { deleteUserData } from '@keiko/store-postgres'
 import { afterAll, beforeAll } from 'vitest'
 import { deleteServerData } from '../src/schema.ts'
 import { createServer, migrateAll } from '../src/server.ts'
-import { pool } from './backend.ts'
+import { pool } from './syncBackend.ts'
 
 export const URL = 'http://keiko.test'
 

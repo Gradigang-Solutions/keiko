@@ -9,7 +9,7 @@ import {
 } from '@keiko/data'
 import { createPostgresSyncStorage, deleteUserData, migrate } from '@keiko/store-postgres'
 import { Pool } from 'pg'
-import { createApp } from '../src/app.ts'
+import { syncRoutes } from '../src/sync/routes.ts'
 
 /**
  * The test database: the local stack's (`docker compose up`), or KEIKO_TEST_DATABASE_URL.
@@ -38,7 +38,7 @@ export async function createHttpTestServer({
 }: SyncServiceOptions & { users?: string } = {}) {
   await migrate(pool)
   const storage = createPostgresSyncStorage({ pool })
-  const app = createApp({ storage, userOf: bearerUser, ...options })
+  const app = syncRoutes({ storage, userOf: bearerUser, ...options })
   const inner = createTestSyncServer(storage, options)
   const prefix = shared ?? `test-${randomUUID()}`
   const user = (userId: string) => {

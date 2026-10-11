@@ -1,9 +1,9 @@
 import { isFileHash } from '@keiko/core'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import type { Auth } from './auth.ts'
+import type { Auth } from '../auth/auth.ts'
 import type { Files } from './files.ts'
-import { signedIn } from './signedIn.ts'
+import { signedIn } from '../auth/signedIn.ts'
 
 const hash = z.string().refine(isFileHash, 'Expected a SHA-256 in lowercase hex')
 

@@ -3,20 +3,21 @@ import { getMigrations } from 'better-auth/db/migration'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import type { Pool } from 'pg'
-import { accountRoutes } from './accounts.ts'
-import { createApp } from './app.ts'
-import { backupRoutes } from './backupRoutes.ts'
-import { createAuth, type AuthConfig } from './auth.ts'
-import { createFiles, type FilesConfig } from './files.ts'
-import { fileRoutes } from './filesRoutes.ts'
+import { accountRoutes } from './auth/routes.ts'
+import { syncRoutes } from './sync/routes.ts'
+import { backupRoutes } from './backups/routes.ts'
+import { createAuth, type AuthConfig } from './auth/auth.ts'
+import { createFiles, type FilesConfig } from './files/files.ts'
+import { deviceRoutes } from './devices/routes.ts'
+import { fileRoutes } from './files/routes.ts'
 import { createRateLimit } from './rateLimit.ts'
 import { migrateServer } from './schema.ts'
-import { createTokens } from './tokens.ts'
+import { createTokens } from './auth/tokens.ts'
 
 export interface ServerConfig extends Omit<AuthConfig, 'tokens' | 'deleteFiles'> {
   /** The object store; without it, file routes are off and pushes aren't checked for files. */
   files?: FilesConfig
-  /** Sync requests per user and minute (see `createApp`). */
+  /** Sync requests per user and minute (see `syncRoutes`). */
   syncPerMinute?: number
   /** Sign-ups and recoveries per client address and minute. Defaults to 10. */
   publicPerMinute?: number
@@ -73,7 +74,6 @@ export function createServer(config: ServerConfig) {
   app.route(
     '/',
     accountRoutes({
-      pool,
       auth,
       tokens,
       publicLimit: createRateLimit({ max: config.publicPerMinute ?? 10, windowMs: 60_000 }),
@@ -82,11 +82,12 @@ export function createServer(config: ServerConfig) {
   )
   const storage = createPostgresSyncStorage({ pool })
   const backups = createPostgresBackups(pool)
+  app.route('/', deviceRoutes(pool, auth))
   if (files) app.route('/', fileRoutes(auth, files))
   app.route('/', backupRoutes(auth, backups, storage))
   app.route(
     '/',
-    createApp({
+    syncRoutes({
       storage,
       ...(files ? { files: { missing: files.missing } } : {}),
       ...(config.syncPerMinute ? { syncPerMinute: config.syncPerMinute } : {}),

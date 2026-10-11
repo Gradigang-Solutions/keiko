@@ -2,8 +2,8 @@ import { createTestApp } from '@keiko/commands/testing'
 import { AccountError } from '@keiko/data'
 import { openPostgresStore } from '@keiko/store-postgres'
 import { expect, test } from 'vitest'
-import { pool } from './backend.ts'
-import { testServer, URL } from './server.ts'
+import { pool } from './syncBackend.ts'
+import { testServer, URL } from './testServer.ts'
 
 const { fetch, newUser, signIn } = testServer()
 

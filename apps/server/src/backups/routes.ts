@@ -2,8 +2,8 @@ import type { SyncStorage } from '@keiko/data'
 import { createSyncService, ReplaceRefused } from '@keiko/data'
 import { backupsFull, type PostgresBackups } from '@keiko/store-postgres'
 import { Hono } from 'hono'
-import type { Auth } from './auth.ts'
-import { signedIn } from './signedIn.ts'
+import type { Auth } from '../auth/auth.ts'
+import { signedIn } from '../auth/signedIn.ts'
 
 /** Library backups (server.md §7.1): the list, Back up now, and restore as a new epoch. */
 export function backupRoutes(auth: Auth, backups: PostgresBackups, storage: SyncStorage) {

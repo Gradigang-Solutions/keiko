@@ -2,8 +2,8 @@ import { createTestApp } from '@keiko/commands/testing'
 import { hex, sha256, utf8 } from '@keiko/core'
 import { expect, test } from 'vitest'
 import { createServer } from '../src/server.ts'
-import { pool } from './backend.ts'
-import { testServer, URL } from './server.ts'
+import { pool } from './syncBackend.ts'
+import { testServer, URL } from './testServer.ts'
 
 // Needs the local stack's Garage as well as Postgres (`docker compose up`).
 const server = testServer({ files: true })

@@ -1,6 +1,6 @@
 import { serve } from '@hono/node-server'
 import { Pool } from 'pg'
-import type { OAuthClient } from './auth.ts'
+import type { OAuthClient } from './auth/auth.ts'
 import { createServer, migrateAll } from './server.ts'
 
 /**
