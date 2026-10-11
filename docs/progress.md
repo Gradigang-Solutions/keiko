@@ -226,7 +226,7 @@ None right now.
 - **Re-import updates:** a re-import of a changed Anki file updates the notes (fields, tags) and note types changed in Anki since, with a stored Anki modification time and a rule for notes edited in Keiko meanwhile.
 - **Available-from time per deck or preset (idea):** before that time of day, a deck's due cards stay out of Home and the queue (an "evening" collection with a 17:00 rollover in Anki); a queue filter, not a second day start.
 
-- **Preview delays (with the Custom session, milestone 2):** answers that don't reschedule currently end a card for the session (a learning card answered once its step is due is held until the next day). Previews take Anki's behaviour instead: Again and Hard bring the card back after 1 and 10 minutes, Good and Easy end it. A core change (the hold in the schedules projection, the session's next card) and `docs/commands/review.md`, made when the Custom session is built.
+- **Preview delays (with the Custom session, milestone 2):** answers that don't reschedule currently end a card for the session (a learning card answered once its step is due is held until the next day). Previews take Anki's behaviour instead: Again and Hard bring the card back after 1 and 10 minutes (early within the 20-minute learn-ahead, like learning cards), Good and Easy end it. A core change (the hold in the schedules projection, the session's next card) and `docs/commands/review.md`, made when the Custom session is built.
 
 - **FSRS parameter optimization** from a deck's own reviews (a long-running command with progress). Step 8 makes the parameters configurable per deck; optimizing them needs an optimizer library and a UI for the results.
 
