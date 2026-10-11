@@ -33,7 +33,7 @@ Re-running commands to rebuild state is fragile: business logic changes between 
     actor: 'user' | 'shortcut' | 'palette' | 'ai' | 'mcp',
     deviceId: string,
     hlc: string,          // hybrid logical clock timestamp
-    index: number,        // position in the command run (0, 1, 2…, nested runs included)
+    index: number,        // position in the command run (increasing, nested runs included)
     proposalId?: string,  // when applied from an AI proposal
   }
 }

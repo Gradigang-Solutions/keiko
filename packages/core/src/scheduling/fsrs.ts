@@ -109,7 +109,7 @@ export function createFsrsScheduler(params: SchedulerParams): Scheduler {
   })
   const w = algorithm.parameters.w
   return {
-    scheduleAsReview(state, due, interval) {
+    scheduleAsReview(state, due, interval, at) {
       // A memory state for a card without one, as Anki makes it (fsrs-rs `memory_state_from_sm2`):
       // stability that reaches the SM-2 retention at the interval, which at Anki's default of 90%
       // (FSRS's own definition of stability) is the interval; difficulty from the starting ease.
@@ -129,7 +129,7 @@ export function createFsrsScheduler(params: SchedulerParams): Scheduler {
         interval,
         reps: state?.reps ?? 0,
         lapses: state?.lapses ?? 0,
-        lastReview: state?.lastReview ?? lastReviewOf(due, interval),
+        lastReview: state?.lastReview ?? lastReviewOf(due, interval, at),
         stability,
         difficulty,
         ease: null,

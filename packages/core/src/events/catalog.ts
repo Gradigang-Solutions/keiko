@@ -95,8 +95,9 @@ export interface EventMeta {
   /** HLC timestamp of the command run (see `hlc.ts`). */
   hlc: string
   /**
-   * Position in the run (0, 1, 2…, nested runs included): orders what one run did, as its HLC is
-   * shared. A replay emits in the same order, so it gets the same positions.
+   * Position in the run (increasing, nested runs included; shared with `ctx.clock.order()`, so
+   * with gaps): orders what one run did, as its HLC is shared. A replay emits in the same order,
+   * so it gets the same positions.
    */
   index: number
   /** Set when the change was applied from an AI proposal. */

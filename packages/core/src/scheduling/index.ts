@@ -90,7 +90,7 @@ export function replayReviews(
     } else {
       // A review card from then on, at its new due date; its memory state as it was.
       const interval = intervalAfterDueChange(state, entry.days, entry.interval)
-      state = scheduler.scheduleAsReview(state, entry.due, interval)
+      state = scheduler.scheduleAsReview(state, entry.due, interval, previous)
     }
   }
   return state

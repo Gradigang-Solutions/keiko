@@ -72,14 +72,14 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
   }
 
   return {
-    scheduleAsReview(state, due, interval) {
+    scheduleAsReview(state, due, interval, at) {
       return {
         state: 'review',
         due,
         interval,
         reps: state?.reps ?? 0,
         lapses: state?.lapses ?? 0,
-        lastReview: state?.lastReview ?? lastReviewOf(due, interval),
+        lastReview: state?.lastReview ?? lastReviewOf(due, interval, at),
         stability: null,
         difficulty: null,
         ease: state?.ease ?? sm2.startingEase,

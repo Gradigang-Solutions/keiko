@@ -2,7 +2,7 @@ import type { DeckSettings } from '../events/content.ts'
 import type { CardRow, DeckRow, PresetRow, ReviewRow, ScheduleRow } from '../projections/tables.ts'
 import { nextStudyDayStart, studyDay } from '../domain/time.ts'
 import { reviewKind } from '../events/review.ts'
-import { byReplayOrder, createScheduler } from './index.ts'
+import { createScheduler } from './index.ts'
 import type { Scheduler, SchedulerParams, SchedulingState } from './types.ts'
 
 /** Learning cards due within this window are shown rather than making the learner wait. */
@@ -283,15 +283,7 @@ export function dueKind(view: StudyView, card: CardRow): QueueKind | null {
   const state = view.states.get(card.id) ?? null
   if (!state || state.state === 'new') return 'new'
   if (state.due >= view.dayEnd) return null
-  if (state.state === 'review') return 'review'
-  // A learning card last answered today without rescheduling is still due, but done for today (as
-  // Anki's preview cards leave once answered): otherwise a session would show it forever.
-  let last: ReviewRow | null = null
-  for (const review of view.reviewsByCard.get(card.id) ?? []) {
-    if (!last || byReplayOrder(last, review) < 0) last = review
-  }
-  if (last && !last.scheduled && view.dayOf(last.at) === view.today) return null
-  return 'learning'
+  return state.state === 'review' ? 'review' : 'learning'
 }
 
 export interface DailyQueue {
