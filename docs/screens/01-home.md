@@ -101,7 +101,7 @@ Gap between search and button: 12 px. Right edge aligns with the 28 px content p
 | Breakdown bar | Three segments | Review (ink), Learning (amber), New (accent), proportional, 2 px gaps. |
 | Legend | Review 142 · Learning 27 · New 50 | Colour squares matching the bar. |
 | Start review | Primary button, ▶ icon, `Space` hint | Starts a session over all due cards in all decks. `Space` works anywhere on Home. |
-| Custom session | Secondary button | **Proposed** (to confirm when designed): Keiko's Custom Study, as a session rather than Anki's temporary filtered deck. A scope (deck, topic or search), a preset (forgotten today, review ahead, preview new cards, by flag) and a **Count toward my schedule** switch, on by default. Off, it's a preview: answers count in stats and history but don't reschedule. |
+| Custom session | Secondary button | Keiko's Custom Study, as a session rather than Anki's temporary filtered deck. A scope (deck, topic or search), a preset (forgotten today, review ahead, preview new cards, by flag) and a **Count toward my schedule** switch, on by default. Off, it's a preview: answers count in stats and history but don't reschedule. |
 | Next 7 days | Mini bar chart, 7 bars with counts | Today's bar in the accent, the rest grey; bar heights relative to the busiest day. |
 | Forecast link | "Forecast" | Opens 07 Stats scrolled to the forecast. |
 
@@ -204,7 +204,7 @@ Same content, simplified:
 |---|---|
 | Start review (all decks) | `review.start` |
 | Start review for one deck | `review.start` (scope: deck) |
-| Custom session (proposed) | `review.start` (scope, options to define); answers in a preview don't reschedule (`review.grade`, reschedule off) |
+| Custom session | `review.start` (scope, options to define); answers in a preview don't reschedule (`review.grade`, reschedule off) |
 | Resume / end a session left open | `review.start` (its session id), `review.end` |
 | Resume / abort an import | the import driver (`import.run` steps), `import.abort` |
 | Open deck / topic | `nav.deck.open`, `nav.topic.open` |
@@ -218,7 +218,7 @@ Same content, simplified:
 
 ## 9. Open questions
 
-1. **Custom session** — proposed definition in §4.2 (Anki's Custom Study as a session, with a "Count toward my schedule" switch); to confirm when it's designed.
+1. ~~**Custom session**~~: defined in §4.2 (Anki's Custom Study as a session, with a "Count toward my schedule" switch).
 2. **New deck in the decks header** — keep as a local shortcut, or remove for consistency with the top-bar pattern?
 3. **Sort options** for the decks table (Due, Name, Last studied, Maturity?).
 4. **Home's sidebar** is still a separate copy of the shared sidebar component; it should use the component so links and changes stay in sync.
@@ -233,3 +233,4 @@ Same content, simplified:
 - Streak "studied" cells use the accent tint instead of black.
 - Accent: Fuji 藤 `#5847C2`.
 - Custom session proposed as Keiko's Custom Study (scope, presets, "Count toward my schedule"), a session rather than a temporary deck; Resume session and Resume import cards added.
+- Custom session agreed as defined in §4.2 (owner, 2026-10-11).

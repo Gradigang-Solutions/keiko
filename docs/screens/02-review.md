@@ -151,7 +151,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 | AI off | Explain toggle, "Explain with AI" button and Sources disappear. Material stays. |
 | Learning card returns | Counter total increases; meta line shows "LEARNING". |
 | Session complete / nothing due | See §6. |
-| Preview (proposed custom session, Count toward my schedule off) | A "Preview" chip in the session bar; grade buttons show no next intervals. Answers count in stats and history but don't reschedule; a learning card answered once its step is due is done for the day, one answered before its step comes back at it. |
+| Preview (custom session, Count toward my schedule off) | A "Preview" chip in the session bar. Answers count in stats and history but don't reschedule. As in Anki, **Again** and **Hard** bring the card back after a short delay (1 and 10 minutes, Anki's defaults), shown under the buttons; **Good** and **Easy** end it for the session. |
 | Resumed | A session left open when the app closed, resumed from Home: same queue, done count and position. |
 | Sync | Never starts during a session: it waits for End session (an open session holds back sync for the rest of its study day). |
 
@@ -192,7 +192,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 2. Does flagging have a meaning elsewhere (a Browse filter per colour)?
 3. Undo depth: last grade only, or several?
 4. Should the session bar show elapsed time?
-5. Preview delays: Anki's preview brings a card back after a short delay on Again / Hard; Keiko's core ends it for the session. Keep, or add delays?
+5. ~~Preview delays~~: as Anki, Again and Hard bring the card back after 1 and 10 minutes (§8).
 
 ## 12. Decisions log
 
@@ -205,4 +205,4 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 - Flags have seven colours (import.md §2).
 - ⋯ menu as Anki's reviewer More menu, Reset to new and Set due date included.
 - Cards render from their note type's templates; imported fields are HTML, media by file name, audio with a play button.
-- A proposed preview mode (custom session, Count toward my schedule off) where answers don't reschedule.
+- A preview mode (custom session, Count toward my schedule off) where answers don't reschedule; Again and Hard bring the card back after a short delay, as in Anki (owner, 2026-10-11).
