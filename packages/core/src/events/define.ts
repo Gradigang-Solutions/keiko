@@ -2,6 +2,8 @@ import type { z } from 'zod'
 
 /** Kinds of entities events are about. Each projection is keyed by entity. */
 export type EntityKind =
+  | 'noteType'
+  | 'note'
   | 'card'
   | 'deck'
   | 'topic'

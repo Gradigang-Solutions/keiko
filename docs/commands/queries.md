@@ -14,7 +14,16 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 | `review.streak.get` | Streak |
 | `review.current.get` | Current review **H** |
 
+## Note types
+
+| Query | Title |
+|---|---|
+| `noteType.list` | Note types |
+| `noteType.get` | Note type |
+
 ## Cards
+
+`card.get` and `card.search` return each card's question and answer rendered from its note type's templates, and `card.get` its note's fields by name (for the editor).
 
 | Query | Title |
 |---|---|

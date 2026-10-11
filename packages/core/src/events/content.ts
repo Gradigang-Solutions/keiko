@@ -1,23 +1,50 @@
 import { z } from 'zod'
-import { cardTypes, deckColors } from '../domain/cards.ts'
+import { deckColors } from '../domain/decks.ts'
+import { fieldFormats, flagColors } from '../domain/notes.ts'
 import { defineEvent } from './define.ts'
 
-const cardType = z.enum(cardTypes)
 const deckColor = z.enum(deckColors)
 const nullableId = z.string().min(1).nullable()
+const id = z.string().min(1)
 
-/** Everything about a card except its scheduling (a projection of its reviews). */
-export const cardSnapshot = z.object({
-  /** Shared by sibling cards made from the same source (reverse, cloze). */
-  noteId: z.string().min(1),
-  deckId: z.string().min(1),
-  type: cardType,
-  /** Which card of the note: 0 front, 1 reverse, or the cloze number. */
-  ord: z.number().int().min(0),
+export const noteTypeField = z.object({ id, name: z.string().min(1), format: z.enum(fieldFormats) })
+export const noteTypeTemplate = z.object({
+  id,
+  name: z.string().min(1),
   front: z.string(),
   back: z.string(),
+})
+
+/** A note type: fields, card templates, styling (import.md §2). */
+export const noteTypeSnapshot = z.object({
+  name: z.string().min(1),
+  kind: z.enum(['normal', 'cloze']),
+  fields: z.array(noteTypeField).min(1),
+  templates: z.array(noteTypeTemplate).min(1),
+  css: z.string(),
+  createdAt: z.number(),
+})
+
+/** Where a note came from, for re-import and export (`anki:<guid>`); null when made in Keiko. */
+const noteSource = z.string().min(1).nullable()
+
+/** A note: field values by field id, and its tags (topics), which its cards share. */
+export const noteSnapshot = z.object({
+  noteTypeId: id,
+  fields: z.record(z.string(), z.string()),
   tags: z.array(z.string()),
-  flagged: z.boolean(),
+  source: noteSource,
+  createdAt: z.number(),
+})
+export type NoteSnapshot = z.infer<typeof noteSnapshot>
+
+/** Everything about a card except its content (its note's) and scheduling (its reviews'). */
+export const cardSnapshot = z.object({
+  noteId: id,
+  deckId: id,
+  /** Which card of its note: a template id, or `c1`, `c2`… for a cloze deletion. */
+  slot: z.string().min(1),
+  flag: z.enum(flagColors).nullable(),
   suspended: z.boolean(),
   buriedUntil: z.number().nullable(),
   createdAt: z.number(),
@@ -75,10 +102,11 @@ export const topicSnapshot = z.object({
 })
 export type TopicSnapshot = z.infer<typeof topicSnapshot>
 
-const cardFields = {
-  front: z.string().optional(),
-  back: z.string().optional(),
-  type: cardType.optional(),
+const noteTypeFields = {
+  name: z.string().min(1).optional(),
+  fields: z.array(noteTypeField).min(1).optional(),
+  templates: z.array(noteTypeTemplate).min(1).optional(),
+  css: z.string().optional(),
 }
 const topicFields = {
   title: z.string().nullable().optional(),
@@ -86,17 +114,60 @@ const topicFields = {
   summary: z.string().nullable().optional(),
 }
 
+// Note types. Deletion events carry the snapshot so undo can restore it.
+const noteTypeEvent = (type: 'NoteTypeCreated' | 'NoteTypeDeleted' | 'NoteTypeRestored') =>
+  defineEvent({ type, entity: 'noteType', schema: z.object({ noteType: noteTypeSnapshot }) })
+export const NoteTypeCreated = noteTypeEvent('NoteTypeCreated')
+export const NoteTypeDeleted = noteTypeEvent('NoteTypeDeleted')
+export const NoteTypeRestored = noteTypeEvent('NoteTypeRestored')
+/** Fields and templates change as whole lists (a rename rewrites the templates too). */
+export const NoteTypeUpdated = defineEvent({
+  type: 'NoteTypeUpdated',
+  entity: 'noteType',
+  schema: z.object({ ...noteTypeFields, previous: z.object(noteTypeFields) }),
+})
+
+// Notes
+const noteEvent = (type: 'NoteCreated' | 'NoteDeleted' | 'NoteRestored') =>
+  defineEvent({ type, entity: 'note', schema: z.object({ note: noteSnapshot }) })
+export const NoteCreated = noteEvent('NoteCreated')
+export const NoteDeleted = noteEvent('NoteDeleted')
+export const NoteRestored = noteEvent('NoteRestored')
+/** Per field (by field id), so edits to different fields never conflict. */
+export const NoteFieldsUpdated = defineEvent({
+  type: 'NoteFieldsUpdated',
+  entity: 'note',
+  schema: z.object({
+    fields: z.record(z.string(), z.string()),
+    previous: z.record(z.string(), z.string()),
+  }),
+})
+/** Set operations, so concurrent tag edits never conflict (sync.md §4). */
+export const NoteTagsChanged = defineEvent({
+  type: 'NoteTagsChanged',
+  entity: 'note',
+  schema: z.object({ add: z.array(z.string()), remove: z.array(z.string()) }),
+})
+/** A note moved to another note type, its values mapped to the new type's fields. */
+export const NoteRetyped = defineEvent({
+  type: 'NoteRetyped',
+  entity: 'note',
+  schema: z.object({
+    noteTypeId: id,
+    fields: z.record(z.string(), z.string()),
+    previous: z.object({ noteTypeId: id, fields: z.record(z.string(), z.string()) }),
+  }),
+})
+
 // Cards. Deletion events carry the snapshot so undo can restore it.
 export const CardCreated = defineEvent({
   type: 'CardCreated',
-  version: 2,
   entity: 'card',
   schema: z.object({
     card: cardSnapshot,
     /** Its place among the cards its command run created (a run shares one HLC time). */
     position: z.number().int().min(0),
   }),
-  upcasters: { 1: (data) => ({ ...(data as object), position: 0 }) },
 })
 export const CardDeleted = defineEvent({
   type: 'CardDeleted',
@@ -108,16 +179,11 @@ export const CardRestored = defineEvent({
   entity: 'card',
   schema: z.object({ card: cardSnapshot }),
 })
-export const CardFieldsUpdated = defineEvent({
-  type: 'CardFieldsUpdated',
+/** A card asks another template of its note (its note changed type): history kept. */
+export const CardSlotChanged = defineEvent({
+  type: 'CardSlotChanged',
   entity: 'card',
-  schema: z.object({ ...cardFields, previous: z.object(cardFields) }),
-})
-/** Set operations, so concurrent tag edits never conflict (sync.md §4). */
-export const CardTagsChanged = defineEvent({
-  type: 'CardTagsChanged',
-  entity: 'card',
-  schema: z.object({ add: z.array(z.string()), remove: z.array(z.string()) }),
+  schema: z.object({ slot: z.string().min(1), previous: z.string().min(1) }),
 })
 export const CardMoved = defineEvent({
   type: 'CardMoved',
@@ -137,7 +203,10 @@ export const CardBuried = defineEvent({
 export const CardFlagged = defineEvent({
   type: 'CardFlagged',
   entity: 'card',
-  schema: z.object({ flagged: z.boolean() }),
+  schema: z.object({
+    flag: z.enum(flagColors).nullable(),
+    previous: z.enum(flagColors).nullable(),
+  }),
 })
 
 // Decks. Version 2 added the per-deck scheduling settings (steps, maximum interval, FSRS

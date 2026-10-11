@@ -79,7 +79,7 @@ Chats list (M12a) with filter and Today / This week groups; chat (M12b, M12d) wi
 | Analyze session | `ai.session.analyze` |
 | Toggle chat list | `ui.sidePanel.set` |
 
-Every change the AI proposes is a list of **commands** (`card.update`, `card.create`, `card.tags.update`, `topic.create`, `deck.create`…) shown for confirmation; applying runs them.
+Every change the AI proposes is a list of **commands** (`note.update`, `note.create`, `note.tags.update`, `topic.create`, `deck.create`…) shown for confirmation; applying runs them.
 
 ## 11. Open questions
 

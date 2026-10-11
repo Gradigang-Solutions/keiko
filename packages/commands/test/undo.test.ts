@@ -24,42 +24,69 @@ function calls(ids: Ids): fc.Arbitrary<Call> {
     minLength: 1,
   })
   const topic = fc.constantFrom(...Object.values(ids.topics))
+  const note = fc.constantFrom(...Object.values(ids.notes))
+  const notes = fc.subarray(Object.values(ids.notes), { minLength: 1 })
   return fc.oneof(
     call(
-      'card.create',
+      'note.create',
       fc
         .record({
           deckId: deck,
-          type: fc.constantFrom('basic', 'basicReverse', 'cloze'),
+          noteTypeId: fc.constantFrom('basic', 'basicReverse', 'cloze', CUSTOM),
           back: text,
           tags,
         })
-        .map((p) => ({
+        .map(({ back, ...p }) => ({
           ...p,
-          front: p.type === 'cloze' ? '{{c1::a}} and {{c2::b}}' : 'New question',
+          fields:
+            p.noteTypeId === 'cloze'
+              ? { Text: '{{c1::a}} and {{c2::b}}', 'Back Extra': back }
+              : { Front: 'New question', Back: back },
         })),
     ),
     call(
-      'card.update',
+      'note.update',
       fc.record({
-        cardId: card,
-        front: fc.constantFrom('Edited', '{{c1::x}} {{c3::y}}'),
-        back: text,
+        noteId: note,
+        fields: fc.record({ Text: fc.constantFrom('Edited', '{{c1::x}} {{c3::y}}') }),
       }),
     ),
+    call('note.update', fc.record({ noteId: note, fields: fc.record({ Back: text }) })),
     call(
-      'card.update',
-      fc.record({ cardId: card, type: fc.constantFrom('basic', 'basicReverse') }),
+      'note.type.set',
+      fc.record({ noteId: note, noteTypeId: fc.constantFrom('basic', 'basicReverse', CUSTOM) }),
     ),
-    call('card.tags.update', fc.record({ cardIds: cards, add: tags, remove: tags })),
-    call('card.tags.update', fc.record({ cardIds: cards, set: tags })),
+    call('note.tags.update', fc.record({ noteIds: notes, add: tags, remove: tags })),
+    call('note.tags.update', fc.record({ noteIds: notes, set: tags })),
+    call('note.delete', fc.record({ noteIds: notes })),
+    call(
+      'noteType.create',
+      fc.constant({ name: 'Custom', from: 'basicReverse', noteTypeId: CUSTOM }),
+    ),
+    call('noteType.rename', fc.record({ noteTypeId: fc.constant(CUSTOM), name: text })),
+    call(
+      'noteType.update',
+      fc.constant({ noteTypeId: CUSTOM, templates: [{ template: 'Card 2', front: '{{Front}}' }] }),
+    ),
+    call('noteType.field.add', fc.constant({ noteTypeId: CUSTOM, name: 'Notes' })),
+    call(
+      'noteType.field.rename',
+      fc.constant({ noteTypeId: CUSTOM, field: 'Back', name: 'Answer' }),
+    ),
+    call('noteType.field.remove', fc.constant({ noteTypeId: CUSTOM, field: 'Notes' })),
+    call(
+      'noteType.template.add',
+      fc.constant({ noteTypeId: CUSTOM, name: 'Extra', front: '{{Back}}?', back: '{{Front}}' }),
+    ),
+    call('noteType.template.remove', fc.constant({ noteTypeId: CUSTOM, template: 'Card 1' })),
+    call('noteType.delete', fc.constant({ noteTypeId: CUSTOM })),
     call('card.move', fc.record({ cardIds: cards, deckId: deck })),
     call('card.deck.set', fc.record({ cardId: card, deckId: deck })),
     call('card.delete', fc.record({ cardIds: cards })),
     call('card.suspend', fc.record({ cardIds: cards })),
     call('card.unsuspend', fc.record({ cardIds: cards })),
     call('card.bury', fc.record({ cardIds: cards })),
-    call('card.flag', fc.record({ cardIds: cards, flagged: fc.boolean() })),
+    call('card.flag', fc.record({ cardIds: cards, flag: fc.constantFrom('red', 'blue', null) })),
     call(
       'deck.create',
       fc
@@ -104,7 +131,7 @@ function calls(ids: Ids): fc.Arbitrary<Call> {
       }),
     ),
     call('topic.merge', fc.record({ sourceId: topic, targetId: topic })),
-    call('topic.delete', fc.record({ topicId: topic, untagCards: fc.boolean() })),
+    call('topic.delete', fc.record({ topicId: topic, untagNotes: fc.boolean() })),
     call('topic.pin', fc.record({ topicId: topic })),
     call('topic.unpin', fc.record({ topicId: topic })),
     call(
@@ -152,9 +179,14 @@ function calls(ids: Ids): fc.Arbitrary<Call> {
   )
 }
 
+/** A note type the sequences make and change (a fixed id, so later calls can name it). */
+const CUSTOM = '0199c000-0000-7000-8000-000000000001'
+
 /** Everything a user can see: live rows of every synced table, sorted by id. */
 async function visibleState({ store }: TestApp) {
-  const live = async (table: 'cards' | 'decks' | 'topics' | 'materials' | 'highlights') =>
+  const live = async (
+    table: 'noteTypes' | 'notes' | 'cards' | 'decks' | 'topics' | 'materials' | 'highlights',
+  ) =>
     (await store.all(table))
       .filter((row) => !row.deleted)
       .toSorted((a, b) => (a.id < b.id ? -1 : 1))
@@ -166,6 +198,8 @@ async function visibleState({ store }: TestApp) {
     reviews: await sorted('reviews'),
     schedules: (await sorted('schedules')).filter((row) => liveCards.has(row.id)),
     reviewBuckets: await sorted('reviewBuckets'),
+    noteTypes: await live('noteTypes'),
+    notes: await live('notes'),
     cards: await live('cards'),
     decks: await live('decks'),
     topics: await live('topics'),
@@ -226,7 +260,7 @@ describe('undo', () => {
 
   test('an undo while another command is committing undoes the previous step, and only that', async () => {
     const { bus, ids } = await seededApp()
-    await bus.execute('card.flag', { cardIds: [ids.cards.krebs], flagged: true })
+    await bus.execute('card.flag', { cardIds: [ids.cards.krebs], flag: 'red' })
 
     await Promise.all([
       bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Chem' }),

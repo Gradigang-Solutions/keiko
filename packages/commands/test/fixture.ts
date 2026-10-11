@@ -16,31 +16,35 @@ export async function seed({ bus }: TestApp) {
     await bus.execute('deck.create', { name: 'Molecular', color: 'green', parentId: biology })
   ).deckId
   const chemistry = (await bus.execute('deck.create', { name: 'Chemistry', color: 'amber' })).deckId
-  const krebs = await bus.execute('card.create', {
+  const krebs = await bus.execute('note.create', {
     deckId: molecular,
-    type: 'basic',
-    front: 'What does one turn of the Krebs cycle yield?',
-    back: '3 NADH, 1 FADH2, 1 GTP',
+    noteTypeId: 'basic',
+    fields: {
+      Front: 'What does one turn of the Krebs cycle yield?',
+      Back: '3 NADH, 1 FADH2, 1 GTP',
+    },
     tags: ['biology::krebs-cycle'],
   })
-  const acid = await bus.execute('card.create', {
+  const acid = await bus.execute('note.create', {
     deckId: chemistry,
-    type: 'basicReverse',
-    front: 'pH of a neutral solution',
-    back: '7',
+    noteTypeId: 'basicReverse',
+    fields: { Front: 'pH of a neutral solution', Back: '7' },
     tags: ['chemistry::acids'],
   })
-  const cloze = await bus.execute('card.create', {
+  const cloze = await bus.execute('note.create', {
     deckId: molecular,
-    type: 'cloze',
-    front: 'The {{c1::mitochondrion}} makes most of the cell’s {{c2::ATP}}.',
-    back: '',
+    noteTypeId: 'cloze',
+    fields: {
+      Text: 'The {{c1::mitochondrion}} makes most of the cell’s {{c2::ATP}}.',
+      'Back Extra': '',
+    },
     tags: ['biology::cell'],
   })
   const topics = await bus.query('topic.list', {})
   const topic = (path: string) => topics.find((t) => t.path === path)!.id
   return {
     decks: { biology, molecular, chemistry },
+    notes: { krebs: krebs.noteId, acid: acid.noteId, cloze: cloze.noteId },
     cards: { krebs: krebs.cardIds[0]!, acid: acid.cardIds, cloze: cloze.cardIds },
     topics: {
       biology: topic('biology'),

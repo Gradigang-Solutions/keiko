@@ -23,9 +23,8 @@ Opens from **every** screen (top bar on most, `⌘N`).
 | Field | Behaviour |
 |---|---|
 | Deck | First field. Prefilled with the last-used deck ("last used"). |
-| Card type | Basic · Basic + reverse · Cloze. |
-| Front | Markdown field (Write). |
-| Back | Markdown field (Split: source + serif preview). |
+| Note type | Basic · Basic and reversed card · Cloze, then the user's note types (last used first). |
+| Fields | One per field of the note type (Front / Back for Basic; Text / Back Extra for Cloze): Markdown fields, the first in Write, the others in Split (source + serif preview). |
 | Topics | Chip input. Typing filters existing topics in a floating list; pressing Enter on text that isn't a topic **creates it on save** (no "Create topic…" option in the list). |
 | Footer | "Markdown · KaTeX · HTML" · Keep open after adding · Cancel · **Add card ⌘↵**. |
 
@@ -59,7 +58,7 @@ Opens from **every** screen (top bar on most, `⌘N`).
 
 | Action | Candidate command |
 |---|---|
-| Create card | `card.create` |
+| Create card | `note.create` |
 | Create topic | `topic.create` |
 | Create deck | `deck.create` |
 | Set deck colour | `deck.color.set` |
@@ -75,3 +74,4 @@ Opens from **every** screen (top bar on most, `⌘N`).
 
 - Topic suggestions are a floating combobox; no "Create topic" option.
 - Deck colour: subtle dropdown at the end of the name row, no initials.
+- "Card type" became "Note type", with a field per note-type field (import.md §2).

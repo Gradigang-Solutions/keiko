@@ -26,15 +26,37 @@ async function revert(ctx: CommandContext, event: KeikoEvent): Promise<void> {
       const { commandId, keys, previous } = event.data
       return emit('ShortcutChanged', commandId, { commandId, keys: previous, previous: keys })
     }
+    case 'NoteTypeCreated':
+    case 'NoteTypeRestored':
+      return emit('NoteTypeDeleted', id, event.data)
+    case 'NoteTypeDeleted':
+      return emit('NoteTypeRestored', id, event.data)
+    case 'NoteTypeUpdated':
+      return emit('NoteTypeUpdated', id, swap(event.data))
+    case 'NoteCreated':
+    case 'NoteRestored':
+      return emit('NoteDeleted', id, event.data)
+    case 'NoteDeleted':
+      return emit('NoteRestored', id, event.data)
+    case 'NoteFieldsUpdated':
+      return emit('NoteFieldsUpdated', id, {
+        fields: event.data.previous,
+        previous: event.data.fields,
+      })
+    case 'NoteTagsChanged':
+      return emit('NoteTagsChanged', id, { add: event.data.remove, remove: event.data.add })
+    case 'NoteRetyped':
+      return emit('NoteRetyped', id, {
+        ...event.data.previous,
+        previous: { noteTypeId: event.data.noteTypeId, fields: event.data.fields },
+      })
     case 'CardCreated':
     case 'CardRestored':
-      return emit('CardDeleted', id, event.data)
+      return emit('CardDeleted', id, { card: event.data.card })
     case 'CardDeleted':
       return emit('CardRestored', id, event.data)
-    case 'CardFieldsUpdated':
-      return emit('CardFieldsUpdated', id, swap(event.data))
-    case 'CardTagsChanged':
-      return emit('CardTagsChanged', id, { add: event.data.remove, remove: event.data.add })
+    case 'CardSlotChanged':
+      return emit('CardSlotChanged', id, { slot: event.data.previous, previous: event.data.slot })
     case 'CardMoved':
       return emit('CardMoved', id, { deckId: event.data.previous, previous: event.data.deckId })
     case 'CardSuspended':
@@ -45,7 +67,7 @@ async function revert(ctx: CommandContext, event: KeikoEvent): Promise<void> {
         previous: event.data.buriedUntil,
       })
     case 'CardFlagged':
-      return emit('CardFlagged', id, { flagged: !event.data.flagged })
+      return emit('CardFlagged', id, { flag: event.data.previous, previous: event.data.flag })
     case 'DeckCreated':
     case 'DeckRestored':
       return emit('DeckDeleted', id, event.data)

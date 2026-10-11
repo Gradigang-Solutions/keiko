@@ -1,0 +1,254 @@
+import {
+  clozeFieldNames,
+  clozeNumbersIn,
+  isEmptyField,
+  renderTemplate,
+  SPECIAL_FIELDS,
+  templateFieldNames,
+} from './templates.ts'
+
+export const fieldFormats = ['markdown', 'html'] as const
+export type FieldFormat = (typeof fieldFormats)[number]
+
+export interface NoteTypeField {
+  /** Stable: notes keep values by field id, so renaming a field touches no note. */
+  id: string
+  name: string
+  /** Markdown for fields written in Keiko; HTML for imported ones (never read as Markdown). */
+  format: FieldFormat
+}
+
+export interface NoteTypeTemplate {
+  /** Stable: a card names its template by id. */
+  id: string
+  name: string
+  front: string
+  back: string
+}
+
+/** A note type (import.md §2): fields, card templates and styling. */
+export interface NoteTypeSnapshot {
+  name: string
+  /** `cloze`: one card per cloze number, from its single template. */
+  kind: 'normal' | 'cloze'
+  fields: NoteTypeField[]
+  templates: NoteTypeTemplate[]
+  css: string
+  createdAt: number
+}
+
+export type NoteType = NoteTypeSnapshot & { id: string; builtIn: boolean }
+
+const CSS = '.card { font-size: 1.2rem; text-align: center; }'
+const answer = (front: string, back: string) => `${front}\n\n<hr id="answer">\n\n${back}`
+
+/**
+ * Built-in note types: defined here, the same on every device, never events. They can't be
+ * changed; users duplicate one to make their own.
+ */
+export const builtInNoteTypes: readonly NoteType[] = [
+  {
+    id: 'basic',
+    builtIn: true,
+    name: 'Basic',
+    kind: 'normal',
+    fields: [
+      { id: 'front', name: 'Front', format: 'markdown' },
+      { id: 'back', name: 'Back', format: 'markdown' },
+    ],
+    templates: [
+      {
+        id: 'card1',
+        name: 'Card 1',
+        front: '{{Front}}',
+        back: answer('{{FrontSide}}', '{{Back}}'),
+      },
+    ],
+    css: CSS,
+    createdAt: 0,
+  },
+  {
+    id: 'basicReverse',
+    builtIn: true,
+    name: 'Basic (and reversed card)',
+    kind: 'normal',
+    fields: [
+      { id: 'front', name: 'Front', format: 'markdown' },
+      { id: 'back', name: 'Back', format: 'markdown' },
+    ],
+    templates: [
+      {
+        id: 'card1',
+        name: 'Card 1',
+        front: '{{Front}}',
+        back: answer('{{FrontSide}}', '{{Back}}'),
+      },
+      {
+        id: 'card2',
+        name: 'Card 2',
+        front: '{{Back}}',
+        back: answer('{{FrontSide}}', '{{Front}}'),
+      },
+    ],
+    css: CSS,
+    createdAt: 0,
+  },
+  {
+    id: 'cloze',
+    builtIn: true,
+    name: 'Cloze',
+    kind: 'cloze',
+    fields: [
+      { id: 'text', name: 'Text', format: 'markdown' },
+      { id: 'extra', name: 'Back Extra', format: 'markdown' },
+    ],
+    templates: [
+      {
+        id: 'cloze',
+        name: 'Cloze',
+        front: '{{cloze:Text}}',
+        back: '{{cloze:Text}}\n\n{{Back Extra}}',
+      },
+    ],
+    css: `${CSS}\n.cloze { font-weight: bold; color: blue; }`,
+    createdAt: 0,
+  },
+]
+
+export const builtInNoteTypeIds: ReadonlySet<string> = new Set(builtInNoteTypes.map((t) => t.id))
+
+/** A note's field values by field name (as templates and callers name them). */
+export function fieldsByName(
+  noteType: Pick<NoteTypeSnapshot, 'fields'>,
+  values: Readonly<Record<string, string>>,
+): Record<string, string> {
+  return Object.fromEntries(noteType.fields.map((field) => [field.name, values[field.id] ?? '']))
+}
+
+/** The slot of the card asking cloze number `n`. */
+export const clozeSlot = (n: number) => `c${n}`
+
+/**
+ * The cards a note has, by slot (a template id, or `c1`, `c2`… for a cloze type): as in Anki, a
+ * template whose front shows no field content makes no card, and a cloze type makes one card per
+ * cloze number found in the fields its template passes through the cloze filter.
+ */
+export function cardSlots(
+  noteType: Pick<NoteTypeSnapshot, 'kind' | 'fields' | 'templates'>,
+  values: Readonly<Record<string, string>>,
+): string[] {
+  const fields = fieldsByName(noteType, values)
+  if (noteType.kind === 'cloze') {
+    const template = noteType.templates[0]
+    if (!template) return []
+    const numbers = new Set<number>()
+    for (const name of clozeFieldNames(template.front)) {
+      for (const n of clozeNumbersIn(fields[name] ?? '')) numbers.add(n)
+    }
+    return [...numbers].toSorted((a, b) => a - b).map(clozeSlot)
+  }
+  return noteType.templates
+    .filter((template) => renderTemplate(template.front, { fields, side: 'front' }).usesContent)
+    .map((template) => template.id)
+}
+
+/** The template a slot uses, and the cloze number it asks (cloze types). */
+export function templateOf(
+  noteType: Pick<NoteTypeSnapshot, 'kind' | 'templates'>,
+  slot: string,
+): { template: NoteTypeTemplate; cloze?: number } | undefined {
+  if (noteType.kind === 'cloze') {
+    const match = /^c(\d+)$/.exec(slot)
+    const template = noteType.templates[0]
+    return match && template ? { template, cloze: Number(match[1]) } : undefined
+  }
+  const template = noteType.templates.find((t) => t.id === slot)
+  return template ? { template } : undefined
+}
+
+export const flagColors = ['red', 'orange', 'green', 'blue', 'pink', 'turquoise', 'purple'] as const
+export type FlagColor = (typeof flagColors)[number]
+
+/** A card's question and answer, as HTML (fields' own Markdown not rendered yet). */
+export function renderCard(input: {
+  noteType: Pick<NoteTypeSnapshot, 'name' | 'kind' | 'fields' | 'templates'>
+  values: Readonly<Record<string, string>>
+  slot: string
+  tags: readonly string[]
+  /** Full deck path, `A::B`. */
+  deckPath: string
+  flag: FlagColor | null
+}): { front: string; back: string } {
+  const found = templateOf(input.noteType, input.slot)
+  if (!found) return { front: '', back: '' }
+  const fields = fieldsByName(input.noteType, input.values)
+  const special = {
+    Tags: input.tags.join(' '),
+    Type: input.noteType.name,
+    Deck: input.deckPath,
+    Subdeck: input.deckPath.split('::').at(-1) ?? '',
+    Card: found.template.name,
+    CardFlag: input.flag ? `flag${flagColors.indexOf(input.flag) + 1}` : '',
+  }
+  const base = { fields, special, ...(found.cloze ? { cloze: found.cloze } : {}) }
+  const front = renderTemplate(found.template.front, { ...base, side: 'front' }).html
+  const back = renderTemplate(found.template.back, { ...base, side: 'back', frontSide: front }).html
+  return { front, back }
+}
+
+/** Field values joined as plain text, for search. */
+export function searchText(
+  noteType: Pick<NoteTypeSnapshot, 'fields'>,
+  values: Readonly<Record<string, string>>,
+): string {
+  return noteType.fields
+    .map((field) => values[field.id] ?? '')
+    .filter((value) => !isEmptyField(value))
+    .join('\n')
+}
+
+/** Characters Anki's template syntax gives meaning to, refused in field names. */
+export const FIELD_NAME = /^[^:{}"#^/\s][^:{}"]*$/
+
+/** Why a field name can't be used, or null: syntax characters, or a special field's name. */
+export function fieldNameProblem(name: string): string | null {
+  if (!FIELD_NAME.test(name)) return 'A field name can’t start with #, ^, / or contain :, {, } or "'
+  const special = [...SPECIAL_FIELDS].find((s) => s.toLowerCase() === name.toLowerCase())
+  return special ? `"${special}" is a special field templates fill in themselves` : null
+}
+
+/** The first name that repeats (case-insensitive). */
+const repeated = (names: string[]) =>
+  names.find((name, i) => names.findIndex((n) => n.toLowerCase() === name.toLowerCase()) !== i)
+
+/** Why a note type can't work, or null (fields, templates and kind checked together). */
+export function noteTypeProblem(
+  type: Pick<NoteTypeSnapshot, 'kind' | 'fields' | 'templates'>,
+): string | null {
+  const field = repeated(type.fields.map((f) => f.name))
+  if (field) return `Two fields are named "${field}"`
+  const template = repeated(type.templates.map((t) => t.name))
+  if (template) return `Two card templates are named "${template}"`
+  for (const f of type.fields) {
+    const problem = fieldNameProblem(f.name)
+    if (problem) return problem
+  }
+  // Templates name fields exactly, as rendering looks them up.
+  const names = new Set(type.fields.map((f) => f.name))
+  for (const t of type.templates) {
+    for (const name of [...templateFieldNames(t.front), ...templateFieldNames(t.back)]) {
+      if (names.has(name)) continue
+      const near = type.fields.find((f) => f.name.toLowerCase() === name.toLowerCase())
+      return near
+        ? `The ${t.name} template shows {{${name}}}, but the field is named "${near.name}"`
+        : `The ${t.name} template shows a field "${name}" this note type doesn't have`
+    }
+  }
+  if (type.kind === 'cloze') {
+    if (type.templates.length !== 1) return 'A cloze note type has exactly one template'
+    if (clozeFieldNames(type.templates[0]!.front).length === 0) {
+      return 'A cloze note type’s template shows a field through the cloze filter ({{cloze:Text}})'
+    }
+  }
+  return null
+}

@@ -7,8 +7,9 @@ import { endSession, grade, nextReviewId } from './study.ts'
 const queueOf = async (notes: { type: 'basic' | 'basicReverse' | 'cloze'; front: string }[]) => {
   const app = createTestApp()
   const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
-  for (const note of notes) {
-    await app.bus.execute('card.create', { deckId, ...note, back: 'A', tags: [] })
+  for (const { type, front } of notes) {
+    const fields = type === 'cloze' ? { Text: front } : { Front: front, Back: 'A' }
+    await app.bus.execute('note.create', { deckId, noteTypeId: type, fields, tags: [] })
   }
   return app.bus.execute('review.start', { scope: { kind: 'all' } })
 }
@@ -80,7 +81,12 @@ describe('review', () => {
       const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
       await app.bus.execute('deck.settings.update', { deckId, newPerDay: 1 })
       for (const front of ['one', 'two']) {
-        await app.bus.execute('card.create', { deckId, type: 'basic', front, back: 'A', tags: [] })
+        await app.bus.execute('note.create', {
+          deckId,
+          noteTypeId: 'basic',
+          fields: { Front: front, Back: 'A' },
+          tags: [],
+        })
       }
       await app.bus.execute('review.start', { scope: { kind: 'all' } })
       await grade(app, 'easy')
@@ -248,13 +254,12 @@ describe('review', () => {
     const app = await seededApp()
     const noteId = '00000000-0000-7000-8000-00000000abcd'
     const { deckId } = await app.bus.execute('deck.create', { name: 'Physics', color: 'blue' })
-    const { cardIds } = await app.bus.execute('card.create', {
+    const { cardIds } = await app.bus.execute('note.create', {
       deckId,
-      type: 'basicReverse',
-      front: 'Speed of light',
-      back: 'c',
+      noteTypeId: 'basicReverse',
+      fields: { Front: 'Speed of light', Back: 'c' },
       tags: [],
-      noteId,
+      noteId: noteId,
     })
     await app.bus.execute('settings.review.buryRelated.set', { value: false })
     await app.bus.execute('review.start', { scope: { kind: 'deck', deckId } })
@@ -266,13 +271,22 @@ describe('review', () => {
     await app.bus.execute('app.undo')
     expect(await app.bus.query('card.get', { cardId: cardIds[0]! })).toMatchObject({ reps: 1 })
 
-    // basicReverse → basic removes the reverse card; back to basicReverse makes it again, with
-    // the same `<noteId>.1` id but none of its old reviews.
-    await app.bus.execute('card.update', { cardId: cardIds[0]!, type: 'basic' })
-    await app.bus.execute('card.update', { cardId: cardIds[0]!, type: 'basicReverse' })
-    expect(await app.bus.query('card.get', { cardId: `${noteId}.1` })).toMatchObject({
+    // basicReverse → basic removes the reverse card; back to basicReverse makes it again: a new
+    // card, starting new, while the old one keeps its reviews (an undo would bring it back).
+    await app.bus.execute('note.type.set', { noteId, noteTypeId: 'basic' })
+    await app.bus.execute('note.type.set', { noteId, noteTypeId: 'basicReverse' })
+    const remade = (await app.store.where('cards', 'noteId', noteId)).find(
+      (card) => !card.deleted && card.slot === 'card2',
+    )!
+    expect(remade.id).not.toBe(`${noteId}.card2`)
+    expect(await app.bus.query('card.get', { cardId: remade.id })).toMatchObject({
       state: 'new',
       reps: 0,
+    })
+    await app.bus.execute('app.undo')
+    await app.bus.execute('app.undo')
+    expect(await app.bus.query('card.get', { cardId: `${noteId}.card2` })).toMatchObject({
+      reps: 1,
     })
   })
 

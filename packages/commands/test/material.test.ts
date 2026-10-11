@@ -194,11 +194,10 @@ describe('material', () => {
       text: 'acetyl-CoA',
     })
 
-    const { cardIds } = await bus.execute('card.create', {
+    const { cardIds } = await bus.execute('note.create', {
       deckId: ids.decks.molecular,
-      type: 'basic',
-      front: 'What enters the Krebs cycle?',
-      back: 'Acetyl-CoA',
+      noteTypeId: 'basic',
+      fields: { Front: 'What enters the Krebs cycle?', Back: 'Acetyl-CoA' },
       tags: ['biology::krebs-cycle'],
       source: { highlightId },
     })
@@ -225,7 +224,7 @@ describe('material', () => {
 
     await bus.execute(
       'topic.delete',
-      { topicId: ids.topics.biology, untagCards: false },
+      { topicId: ids.topics.biology, untagNotes: false },
       { confirmed: true },
     )
     await expect(bus.query('topic.material.get', { materialId })).rejects.toMatchObject({

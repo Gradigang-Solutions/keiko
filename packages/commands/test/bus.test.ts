@@ -38,11 +38,10 @@ describe('bus', () => {
     let answer: ((ok: boolean) => void) | undefined
     const app = createTestApp({ confirm: () => new Promise((resolve) => (answer = resolve)) })
     const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
-    const { cardIds } = await app.bus.execute('card.create', {
+    const { cardIds } = await app.bus.execute('note.create', {
       deckId,
-      type: 'basic',
-      front: 'Q',
-      back: 'A',
+      noteTypeId: 'basic',
+      fields: { Front: 'Q', Back: 'A' },
       tags: [],
     })
 
@@ -89,11 +88,10 @@ describe('bus', () => {
       } as never),
     ).rejects.toMatchObject({ code: 'invalidParams' })
     await expect(
-      bus.execute('card.create', {
+      bus.execute('note.create', {
         deckId,
-        type: 'basic',
-        front: 'Q',
-        back: 'A',
+        noteTypeId: 'basic',
+        fields: { Front: 'Q', Back: 'A' },
         tgs: [],
       } as never),
     ).rejects.toMatchObject({ code: 'invalidParams' })
@@ -145,8 +143,8 @@ describe('bus with content', () => {
 
     await expect(
       bus.execute(
-        'card.create',
-        { deckId, type: 'basic', front: 'Q', back: 'A', tags: [] },
+        'note.create',
+        { deckId, noteTypeId: 'basic', fields: { Front: 'Q', Back: 'A' }, tags: [] },
         { actor: 'ai' },
       ),
     ).rejects.toMatchObject({ code: 'proposalRequired' })

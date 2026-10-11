@@ -14,6 +14,7 @@ import { z } from 'zod'
 import { deckPath, deckSubtree, entityId, liveTopics } from '../content/lookup.ts'
 import { defineQuery } from '../define.ts'
 import { CommandError } from '../errors.ts'
+import { cardContents } from '../content/render.ts'
 import type { QueryContext } from '../define.ts'
 import { currentStreak, studiedDays, studyView } from '../review/queries.ts'
 
@@ -337,14 +338,13 @@ export const topicWeakSpotsGet = defineQuery({
     const rows = []
     for (const card of inTopic)
       rows.push({ card, reviews: await ctx.store.where('reviews', 'cardId', card.id) })
-    return rows
+    const weakest = rows
       .map(({ card, reviews }) => {
         const lapses = reviews.filter(
           (review) => review.rating === 'again' && view.dayOf(review.at) >= first,
         )
         return {
-          cardId: card.id,
-          front: card.front,
+          card,
           lapses: lapses.length,
           lastLapseAt: lapses.length ? Math.max(...lapses.map((review) => review.at)) : null,
         }
@@ -352,5 +352,15 @@ export const topicWeakSpotsGet = defineQuery({
       .filter((row) => row.lapses > 0)
       .toSorted((a, b) => b.lapses - a.lapses || (b.lastLapseAt ?? 0) - (a.lastLapseAt ?? 0))
       .slice(0, 10)
+    // Only the ten shown are rendered.
+    const contentOf = cardContents(ctx.store, view.decks)
+    return Promise.all(
+      weakest.map(async ({ card, lapses, lastLapseAt }) => ({
+        cardId: card.id,
+        front: (await contentOf(card)).front,
+        lapses,
+        lastLapseAt,
+      })),
+    )
   },
 })

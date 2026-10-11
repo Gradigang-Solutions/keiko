@@ -5,16 +5,15 @@ async function proposedCards() {
   const app = await seededApp()
   const card = (front: string) => ({
     deckId: app.ids.decks.chemistry,
-    type: 'basic',
-    front,
-    back: 'A',
+    noteTypeId: 'basic',
+    fields: { Front: front, Back: 'A' },
     tags: ['chemistry::bases'],
   })
-  const first = await app.bus.call('ai', 'card.create', card('What is a base?'), {
+  const first = await app.bus.call('ai', 'note.create', card('What is a base?'), {
     chatId: 'chat-1',
   })
   if (first.status !== 'proposed') throw new Error('expected a proposal')
-  const second = await app.bus.call('ai', 'card.create', card('pH of a base?'), {
+  const second = await app.bus.call('ai', 'note.create', card('pH of a base?'), {
     proposalId: first.proposalId,
   })
   if (second.status !== 'proposed') throw new Error('expected a proposal')
@@ -25,11 +24,10 @@ describe('proposal', () => {
   test('the AI calls regular commands, and its data changes become a proposal', async () => {
     const app = await seededApp()
 
-    const outcome = await app.bus.call('ai', 'card.create', {
+    const outcome = await app.bus.call('ai', 'note.create', {
       deckId: app.ids.decks.chemistry,
-      type: 'basic',
-      front: 'What is a base?',
-      back: 'A proton acceptor',
+      noteTypeId: 'basic',
+      fields: { Front: 'What is a base?', Back: 'A proton acceptor' },
       tags: [],
     })
 
@@ -39,16 +37,22 @@ describe('proposal', () => {
     expect(await app.bus.query('proposal.get', { proposalId })).toMatchObject({
       status: 'pending',
       source: { actor: 'ai' },
-      items: [{ commandId: 'card.create', status: 'accepted', preview: [{ type: 'CardCreated' }] }],
+      items: [
+        {
+          commandId: 'note.create',
+          status: 'accepted',
+          preview: [{ type: 'NoteCreated' }, { type: 'CardCreated' }],
+        },
+      ],
     })
-    expect(app.runs.at(-1)).toMatchObject({ commandId: 'card.create', actor: 'ai', status: 'ok' })
+    expect(app.runs.at(-1)).toMatchObject({ commandId: 'note.create', actor: 'ai', status: 'ok' })
   })
 
   test('the AI’s flags and pins are proposals too, and it can’t review proposals', async () => {
     const { bus, ids, proposalId, itemIds } = await proposedCards()
 
     expect(
-      await bus.call('ai', 'card.flag', { cardIds: [ids.cards.krebs], flagged: true }),
+      await bus.call('ai', 'card.flag', { cardIds: [ids.cards.krebs], flag: 'red' }),
     ).toMatchObject({
       status: 'proposed',
     })
@@ -80,11 +84,10 @@ describe('proposal', () => {
       code: 'forbidden',
     })
     await expect(
-      bus.call('ai', 'card.create', {
+      bus.call('ai', 'note.create', {
         deckId: 'nope',
-        type: 'basic',
-        front: 'Q',
-        back: 'A',
+        noteTypeId: 'basic',
+        fields: { Front: 'Q', Back: 'A' },
         tags: [],
       }),
     ).rejects.toMatchObject({ code: 'notFound' })
@@ -93,7 +96,7 @@ describe('proposal', () => {
 
   test('a retried call with the same request id proposes the change once', async () => {
     const { bus, ids } = await seededApp()
-    const params = { cardIds: [ids.cards.krebs], flagged: true }
+    const params = { cardIds: [ids.cards.krebs], flag: 'red' }
 
     const first = await bus.call('ai', 'card.flag', params, { requestId: 'req-1' })
     const retry = await bus.call('ai', 'card.flag', params, { requestId: 'req-1' })
@@ -131,18 +134,18 @@ describe('proposal', () => {
     await bus.execute('proposal.item.update', {
       proposalId,
       itemId: itemIds[1]!,
-      patch: { back: '> 7' },
+      patch: { fields: { Front: 'pH of a base?', Back: '> 7' } },
     })
     await expect(
       bus.execute('proposal.item.update', {
         proposalId,
         itemId: itemIds[1]!,
-        patch: { type: 'nonsense' },
+        patch: { tags: 'nonsense' },
       }),
     ).rejects.toMatchObject({ code: 'invalidParams' })
 
     expect((await bus.query('proposal.get', { proposalId })).items[1]).toMatchObject({
-      params: { front: 'pH of a base?', back: '> 7' },
+      params: { fields: { Front: 'pH of a base?', Back: '> 7' } },
       preview: [],
     })
   })
@@ -210,8 +213,8 @@ describe('proposal', () => {
     if (deck.status !== 'proposed') throw new Error('expected a proposal')
     const card = await bus.call(
       'ai',
-      'card.create',
-      { deckId, type: 'basic', front: 'Speed of light?', back: 'c', tags: [] },
+      'note.create',
+      { deckId, noteTypeId: 'basic', fields: { Front: 'Speed of light?', Back: 'c' }, tags: [] },
       { proposalId: deck.proposalId },
     )
     expect(card).toMatchObject({ status: 'proposed', proposalId: deck.proposalId })
@@ -230,8 +233,8 @@ describe('proposal', () => {
     if (deck.status !== 'proposed') throw new Error('expected a proposal')
     await bus.call(
       'ai',
-      'card.create',
-      { deckId, type: 'basic', front: 'What is a buffer?', back: 'A', tags: [] },
+      'note.create',
+      { deckId, noteTypeId: 'basic', fields: { Front: 'What is a buffer?', Back: 'A' }, tags: [] },
       { proposalId: deck.proposalId },
     )
     await bus.execute('proposal.apply', { proposalId: deck.proposalId })
@@ -320,14 +323,13 @@ describe('proposal', () => {
     for (const [i, noteId] of noteIds.entries()) {
       const outcome = await app.bus.call(
         'ai',
-        'card.create',
+        'note.create',
         {
           deckId: app.ids.decks.chemistry,
-          type: 'basic',
-          front: `Q${i}`,
-          back: 'A',
+          noteTypeId: 'basic',
+          fields: { Front: `Q${i}`, Back: 'A' },
           tags: [],
-          noteId,
+          noteId: noteId,
         },
         proposalId ? { proposalId } : {},
       )
@@ -341,7 +343,7 @@ describe('proposal', () => {
     })
     const session = (await app.bus.query('review.current.get'))!
     const queue = (await app.localStore.get('sessions', session.sessionId))!.queue
-    const proposed = noteIds.map((noteId) => `${noteId}.0`)
+    const proposed = noteIds.map((noteId) => `${noteId}.card1`)
     expect(queue.filter((id) => proposed.includes(id))).toEqual(proposed)
   })
 })

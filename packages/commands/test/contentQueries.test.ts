@@ -6,7 +6,7 @@ describe('content queries', () => {
     const { bus, ids } = await seededApp()
 
     expect(await bus.query('card.get', { cardId: ids.cards.krebs })).toMatchObject({
-      type: 'basic',
+      noteTypeId: 'basic',
       deckName: 'Molecular',
       deckPath: 'Biology::Molecular',
       tags: ['biology::krebs-cycle'],

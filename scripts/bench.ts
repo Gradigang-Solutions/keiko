@@ -40,11 +40,10 @@ const app = createTestApp({
 const now = app.clock.now()
 const { deckId } = await app.bus.execute('deck.create', { name: 'Big', color: 'blue' })
 const id = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, '0')}`
-const { cardIds } = await app.bus.execute('card.create', {
+const { cardIds } = await app.bus.execute('note.create', {
   deckId,
-  type: 'basic',
-  front: 'Q',
-  back: 'A',
+  noteTypeId: 'basic',
+  fields: { Front: 'Q', Back: 'A' },
   tags: [],
 })
 await app.bus.execute('review.grade', {
@@ -56,6 +55,7 @@ await app.bus.execute('review.grade', {
   reviewId: id(2),
 })
 const templates = await inner.events()
+const noted = templates.find((event) => event.type === 'NoteCreated')!
 const created = templates.find((event) => event.type === 'CardCreated')!
 const reviewed = templates.find((event) => event.type === 'ReviewRecorded')!
 const hlc = (ms: number, n: number) =>
@@ -68,6 +68,13 @@ for (let i = 0; i < CARDS; i++) {
   const cardId = `bench-card-${i}`
   ids.push(cardId)
   const createdAt = now - 800 * DAY + i
+  events.push({
+    ...noted,
+    id: `bench-n-${i}`,
+    entity: { kind: 'note', id: `bench-note-${i}` },
+    meta: { ...noted.meta, hlc: hlc(createdAt, i) },
+    data: { note: { ...(noted.data as { note: object }).note, createdAt } },
+  } as StoredEvent)
   events.push({
     ...created,
     id: `bench-c-${i}`,

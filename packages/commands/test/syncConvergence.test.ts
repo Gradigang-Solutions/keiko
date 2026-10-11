@@ -37,15 +37,14 @@ function proposable(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
   })
   const topic = fc.constantFrom(...Object.values(ids.topics))
   return fc.oneof(
-    call('card.flag', fc.record({ cardIds: cards, flagged: fc.boolean() })),
+    call('card.flag', fc.record({ cardIds: cards, flag: fc.constantFrom('red', null) })),
     call('topic.update', fc.record({ topicId: topic, title: text })),
     call(
-      'card.create',
+      'note.create',
       fc.record({
         deckId: fc.constantFrom(...Object.values(ids.decks)),
-        type: fc.constant('basic'),
-        front: fc.constantFrom('one', 'two'),
-        back: text,
+        noteTypeId: fc.constant('basic'),
+        fields: fc.record({ Front: fc.constantFrom('one', 'two'), Back: text }),
         tags: fc.constant(['ai']),
       }),
     ),
@@ -59,23 +58,32 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
   })
   const deck = fc.constantFrom(...Object.values(ids.decks))
   const topic = fc.constantFrom(...Object.values(ids.topics))
+  const note = fc.constantFrom(...Object.values(ids.notes))
+  const notes = fc.subarray(Object.values(ids.notes), { minLength: 1 })
   return fc.oneof(
-    call('card.update', fc.record({ cardId: card, back: text })),
-    call('card.flag', fc.record({ cardIds: cards, flagged: fc.boolean() })),
+    call('note.update', fc.record({ noteId: note, fields: fc.record({ Back: text }) })),
+    call('card.flag', fc.record({ cardIds: cards, flag: fc.constantFrom('red', 'blue', null) })),
     call('card.suspend', fc.record({ cardIds: cards })),
-    call('card.tags.update', fc.record({ cardIds: cards, add: fc.subarray(['a', 'b::c']) })),
+    call('note.tags.update', fc.record({ noteIds: notes, add: fc.subarray(['a', 'b::c']) })),
     call('card.move', fc.record({ cardIds: cards, deckId: deck })),
     call('card.delete', fc.record({ cardIds: cards })),
+    call('note.delete', fc.record({ noteIds: notes })),
     call(
-      'card.create',
+      'note.create',
       fc.record({
         deckId: deck,
-        type: fc.constant('basic'),
-        front: text,
-        back: text,
+        noteTypeId: fc.constantFrom('basic', 'basicReverse'),
+        fields: fc.record({ Front: text, Back: text }),
         tags: fc.constant(['new']),
       }),
     ),
+    call(
+      'note.type.set',
+      fc.record({ noteId: note, noteTypeId: fc.constantFrom('basic', 'basicReverse') }),
+    ),
+    // Made on several devices under the same name: one note type after sync.
+    call('noteType.create', fc.constant({ name: 'Custom', from: 'basicReverse' })),
+    call('noteType.create', fc.constant({ name: 'Custom', from: 'basic' })),
     call('deck.rename', fc.record({ deckId: deck, name: text })),
     call('deck.color.set', fc.record({ deckId: deck, color: fc.constantFrom('rose', 'teal') })),
     call('deck.delete', fc.record({ deckId: deck, cards: fc.constant('delete') })),
@@ -85,7 +93,7 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
       'topic.rename',
       fc.record({ topicId: topic, path: fc.constantFrom('science', 'chemistry::bases') }),
     ),
-    call('topic.delete', fc.record({ topicId: topic, untagCards: fc.boolean() })),
+    call('topic.delete', fc.record({ topicId: topic, untagNotes: fc.boolean() })),
     call('settings.appearance.theme.set', fc.record({ value: fc.constantFrom('light', 'dark') })),
     call(
       'review.grade',
@@ -134,6 +142,8 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
 const tables: TableName[] = [
   'schedules',
   'reviewBuckets',
+  'noteTypes',
+  'notes',
   'cards',
   'decks',
   'topics',

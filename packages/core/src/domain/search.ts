@@ -55,8 +55,8 @@ export function parseSearch(query: string): SearchTerm[] {
 
 /** What the matcher needs to know about one card. */
 export interface SearchableCard {
-  front: string
-  back: string
+  /** Its note's field values, as plain text. */
+  text: string
   tags: readonly string[]
   /** Full deck path, e.g. `Biology::Molecular Biology`. */
   deckPath: string
@@ -84,13 +84,9 @@ function matchesTerm(card: SearchableCard, term: SearchTerm): boolean {
       return card.statuses.has(term.value as CardStatus)
     case 'text':
       if (term.value.includes('*')) {
-        const re = new RegExp(pattern(term.value).source.slice(1, -1), 'i')
-        return re.test(card.front) || re.test(card.back)
+        return new RegExp(pattern(term.value).source.slice(1, -1), 'i').test(card.text)
       }
-      return (
-        card.front.toLowerCase().includes(term.value) ||
-        card.back.toLowerCase().includes(term.value)
-      )
+      return card.text.toLowerCase().includes(term.value)
   }
 }
 

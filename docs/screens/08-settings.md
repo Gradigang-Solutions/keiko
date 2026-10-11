@@ -11,7 +11,7 @@ Mockups — desktop: [General](../design/mockups/08-settings/desktop/08d-general
 | Region | Size | Behaviour |
 |---|---|---|
 | App shell | Sidebar + top bar | Standard; breadcrumb "Settings / Section". |
-| Section list | 180–220 px | General · Review · AI assistant · Appearance · Keyboard shortcuts · Sync & account · Import & export. Current section is a white pill. |
+| Section list | 180–220 px | General · Review · AI assistant · Appearance · Keyboard shortcuts · Sync & account · Import & export · Note types. Current section is a white pill. |
 | Content | Max 760 px (request log: wider) | Title (Newsreader 34 px), optional subtitle, then **groups**. |
 | Group | Title + optional caption, then a card of rows | Row = label + description on the left, control on the right; hairline between rows. |
 
@@ -94,11 +94,21 @@ Each row has a pencil to rebind.
 | Export | What to export (Everything / A deck / A topic) · Format (.apkg / CSV / Markdown) · Include review history · Include topic material · size estimate · Export |
 | Backups | Automatic backups (daily, keep 30) · list with Restore |
 
-## 10. Mobile
+## 10. Note types (08i)
+
+No mockup yet.
+
+| Group | Rows |
+|---|---|
+| Note types | One row per note type: name, built-in badge, field and template counts, note count. Built-in ones (Basic, Basic and reversed card, Cloze) only offer **Duplicate**. New note type (duplicate one, or start from fields and templates). |
+| Fields | Of the selected type, in order: name, format (Markdown / HTML). Add · Rename · Remove (refused while a template shows it). |
+| Card templates | Name; front and back templates (Anki's template language) with a live preview from a sample note; styling (CSS). Add · Remove (deletes that template's cards, after confirmation). A cloze type has one template. |
+
+## 11. Mobile
 
 Settings index (M11): Scheduling and Review groups inline, an **AI assistant** row (On · Anthropic · $3.40 this month), an **App** group linking General, Appearance, Sync & account, Import & export. Sub-pages use grouped lists with switches and value rows. No shortcuts page (More → Keyboard & shortcuts covers iPad).
 
-## 11. Actions
+## 12. Actions
 
 Every row is a setting, so every row is a command of the form `settings.<section>.<key>.set`, e.g.:
 
@@ -118,16 +128,18 @@ Every row is a setting, so every row is a command of the form `settings.<section
 | Rebase automatically | `settings.sync.autoRebase.set` |
 | Discard local changes / overwrite server | `sync.local.discard`, `sync.remote.overwrite` |
 | Import / export / backup / restore | `import.run`, `export.run`, `settings.backup.auto.set`, `backup.restore` |
+| Note types | `noteType.create`, `noteType.rename`, `noteType.update`, `noteType.delete`, `noteType.field.add` / `.rename` / `.remove`, `noteType.template.add` / `.remove` |
 
-## 12. Open questions
+## 13. Open questions
 
 1. Request detail view (prompt, sources, response, timing).
 2. Interface language vs AI response language (decided: AI language belongs in AI assistant; not yet added).
 3. Delete account confirmation flow.
 
-## 13. Decisions log
+## 14. Decisions log
 
 - Settings split into seven sections; AI moved out of Review into its own section with a master switch, providers, models, behaviour and usage.
 - Keyboard shortcuts moved out of Review into its own section; ⌘P added.
 - Model names show versions (Claude Haiku 5.5, Claude Sonnet 5.5).
 - Sync & account gained "Rebase automatically" and a Troubleshooting group.
+- Note types section added (import.md §2): note types are data, built-in ones can only be duplicated.
