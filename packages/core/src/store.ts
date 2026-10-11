@@ -182,7 +182,9 @@ export interface DeviceStore extends Store {
    * onto the base tables (or rebuilds them from `remote` alone, `fromScratch`), replaces the
    * pending events with `local`, sets outbox and meta, and rewrites only the table rows that
    * differ: those the old pending events had changed (back to the new base; found by projecting
-   * those events onto the base again, so nothing has to be tracked) and those `scratch` wrote. `scratch` comes from `scratch()` and holds remote + local on top of the base; the
+   * those events onto the base again, so nothing has to be tracked) and those `scratch` wrote.
+   * A database backend reads the pending events directly (an index on "not confirmed yet", with a
+   * placeholder where `seq` is null, or a separate table), never by scanning the whole log. `scratch` comes from `scratch()` and holds remote + local on top of the base; the
    * cost is what changed, not the whole state. `build` reads the current outbox and meta between
    * transactions, and may throw to cancel. With `backup`, the current contents are saved in the
    * same step.
