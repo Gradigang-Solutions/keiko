@@ -222,6 +222,7 @@ export const sample: Collection = {
     }),
   ],
   content: { notes, cards, reviews },
+  deletedCardReviews: [reviewOf(1_699_999_999_999, 1_700_800_000_000, 'review', 3, 30)],
   media: [
     { name: 'a.png', data: Uint8Array.from({ length: 300 }, (_, i) => i % 251) },
     { name: 'b c.mp3', data: Uint8Array.from({ length: 50 }, (_, i) => 255 - i) },

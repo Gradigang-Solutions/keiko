@@ -9,6 +9,7 @@ import type {
   AnkiDeck,
   AnkiNoteType,
   AnkiPreset,
+  AnkiReview,
   AnkiSettings,
   ByteSource,
   Generation,
@@ -25,6 +26,8 @@ export interface Collection {
   decks: AnkiDeck[]
   presets: AnkiPreset[]
   content: AnkiBatch
+  /** Log entries of cards the collection no longer holds (Anki keeps them): never read back. */
+  deletedCardReviews: AnkiReview[]
   media: { name: string; data: Uint8Array }[]
 }
 
@@ -153,7 +156,13 @@ async function collectionFile(collection: Collection, latest: boolean): Promise<
         JSON.stringify(legacy.dconf),
       )
     }
-    writeContent(collection.content, run)
+    writeContent(
+      {
+        ...collection.content,
+        reviews: [...collection.content.reviews, ...collection.deletedCardReviews],
+      },
+      run,
+    )
     if (latest) {
       db.exec('PRAGMA writable_schema = ON')
       for (const sql of LATEST_TABLES) {

@@ -23,6 +23,7 @@ export interface AnkiCollection {
   noteTypes: AnkiNoteType[]
   decks: AnkiDeck[]
   presets: AnkiPreset[]
+  /** Reviews are the log entries of cards it holds, as batches return them (Anki keeps deleted cards' log). */
   counts(): Promise<{ notes: number; cards: number; reviews: number }>
   /** Up to `limit` notes after note id `after` (null: from the first), with their cards and log. */
   batch(after: number | null, limit: number): Promise<AnkiBatch>
@@ -61,7 +62,7 @@ export async function readCollection(db: SqliteDatabase): Promise<AnkiCollection
     async counts() {
       const [row] = await db.all(
         'SELECT (SELECT count(*) FROM notes) AS notes, (SELECT count(*) FROM cards) AS cards, ' +
-          '(SELECT count(*) FROM revlog) AS reviews',
+          '(SELECT count(*) FROM revlog r JOIN cards c ON c.id = r.cid) AS reviews',
       )
       return {
         notes: num(row?.['notes']),

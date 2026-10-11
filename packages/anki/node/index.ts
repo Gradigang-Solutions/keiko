@@ -34,21 +34,28 @@ export async function fileSource(path: string): Promise<ByteSource & { close(): 
 export const openNodeSqlite: OpenSqlite = async (bytes) => {
   const dir = await mkdtemp(join(tmpdir(), 'keiko-anki-'))
   const file = join(dir, 'collection.sqlite')
-  await writeFile(file, bytes)
-  const schema = new DatabaseSync(file, { defensive: false })
+  let db: DatabaseSync
   try {
-    schema.exec('PRAGMA writable_schema = ON')
-    schema
-      .prepare(
-        "UPDATE sqlite_master SET sql = replace(sql, 'COLLATE unicase', 'COLLATE NOCASE') " +
-          "WHERE sql LIKE '%unicase%'",
-      )
-      .run()
-    schema.exec('PRAGMA writable_schema = OFF')
-  } finally {
-    schema.close()
+    await writeFile(file, bytes)
+    const schema = new DatabaseSync(file, { defensive: false })
+    try {
+      schema.exec('PRAGMA writable_schema = ON')
+      schema
+        .prepare(
+          "UPDATE sqlite_master SET sql = replace(sql, 'COLLATE unicase', 'COLLATE NOCASE') " +
+            "WHERE sql LIKE '%unicase%'",
+        )
+        .run()
+      schema.exec('PRAGMA writable_schema = OFF')
+    } finally {
+      schema.close()
+    }
+    db = new DatabaseSync(file, { readOnly: true })
+  } catch (error) {
+    // Not a database, or a broken one: the copy goes, as close() would remove it.
+    await rm(dir, { recursive: true, force: true })
+    throw error
   }
-  const db = new DatabaseSync(file, { readOnly: true })
   return {
     async all(sql, params = []) {
       return db.prepare(sql).all(...(params as SQLInputValue[])) as Row[]

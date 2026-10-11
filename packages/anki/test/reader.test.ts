@@ -36,7 +36,7 @@ describe('reading Anki packages', () => {
 
       expect(pkg.generation).toBe(generation)
       const { media, ...read } = await contents(pkg)
-      const { media: written, ...expected } = sample
+      const { media: written, deletedCardReviews: _deleted, ...expected } = sample
       expect(read).toEqual(expected)
       expect(await pkg.counts()).toEqual({ notes: 12, cards: 18, reviews: 7 })
       expect(
