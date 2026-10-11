@@ -341,8 +341,12 @@ export const topicWeakSpotsGet = defineQuery({
       rows.push({ card, reviews: await ctx.store.where('reviews', 'cardId', card.id) })
     const weakest = rows
       .map(({ card, reviews }) => {
+        // Every forgotten answer, learning steps included, but not crammed ones.
         const lapses = reviews.filter(
-          (review) => review.rating === 'again' && view.dayOf(review.at) >= first,
+          (review) =>
+            review.rating === 'again' &&
+            reviewKind(review) !== 'cram' &&
+            view.dayOf(review.at) >= first,
         )
         return {
           card,

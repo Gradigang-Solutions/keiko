@@ -65,6 +65,7 @@ function settingChanged(key: string, value: string): KeikoEvent {
       actor: 'user',
       deviceId: 'device-1',
       hlc: `${String(n).padStart(15, '0')}:00000:device-1`,
+      index: 0,
     },
   }
 }
@@ -97,6 +98,7 @@ function deckCreated(): StoredEvent {
       actor: 'user',
       deviceId: 'device-1',
       hlc: '000000000000000:00000:device-1',
+      index: 0,
     },
   }
 }
@@ -133,6 +135,7 @@ function eventOf(type: EventType, entityId: string, data: unknown, hlc = hlcAt(+
       actor: 'user',
       deviceId: 'device-1',
       hlc,
+      index: 0,
     },
   } as KeikoEvent
 }

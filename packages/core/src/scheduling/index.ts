@@ -15,14 +15,46 @@ export function createScheduler(params: SchedulerParams): Scheduler {
   return params.kind === 'fsrs' ? createFsrsScheduler(params) : createSm2Scheduler(params)
 }
 
-/** By HLC; within one run (one HLC, an import), by time, then id: a total order. */
-function byReplayOrder(
-  a: { hlc: string; at: number; id: string },
-  b: { hlc: string; at: number; id: string },
-) {
+type Ordered = { hlc: string; index: number; id: string }
+
+/**
+ * By HLC; within one run (one HLC: an import, an accepted proposal), by position in the run, the
+ * same on every device; then id, for a total order.
+ */
+export function byReplayOrder(a: Ordered, b: Ordered): number {
   if (a.hlc !== b.hlc) return a.hlc < b.hlc ? -1 : 1
-  if (a.at !== b.at) return a.at - b.at
+  if (a.index !== b.index) return a.index - b.index
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+}
+
+/**
+ * The interval a due-date change `days` ahead gives a card: a review card keeps its own unless
+ * told otherwise (Anki's `!`); others take `days`. Never less than a day (a relearning card's is
+ * 0 under FSRS).
+ */
+export function intervalAfterDueChange(
+  state: SchedulingState | null,
+  days: number,
+  setInterval: boolean,
+): number {
+  const kept = state?.state === 'review' || state?.state === 'relearning' ? state.interval : 0
+  return !setInterval && kept >= 1 ? kept : Math.max(days, 1)
+}
+
+/**
+ * Whether a review or schedule change counts for a card: made after the card was created, in a
+ * later run or later in its creating run (an import writes a card and its history in one run). A
+ * card made again starts new. The card's position comes from the run's counter that also numbers
+ * events (`meta.index`), and is taken before its `CardCreated`.
+ */
+export function sinceCreation(
+  card: { createdHlc: string; createdPosition: number },
+  entry: { hlc: string; index: number },
+): boolean {
+  return (
+    entry.hlc > card.createdHlc ||
+    (entry.hlc === card.createdHlc && entry.index > card.createdPosition)
+  )
 }
 
 /**
@@ -54,11 +86,8 @@ export function replayReviews(
     } else if (entry.kind === 'forget') {
       state = null
     } else {
-      // A review card from then on, at its new due date; its memory state as it was. A review
-      // card keeps its interval unless told otherwise (Anki's `!`); a relearning card's is 0
-      // under FSRS, and a review card's is never less than a day.
-      const kept = state?.state === 'review' || state?.state === 'relearning' ? state.interval : 0
-      const interval = !entry.setInterval && kept >= 1 ? kept : Math.max(entry.days, 1)
+      // A review card from then on, at its new due date; its memory state as it was.
+      const interval = intervalAfterDueChange(state, entry.days, entry.setInterval)
       state = scheduler.scheduleAsReview(state, entry.due, interval)
     }
   }

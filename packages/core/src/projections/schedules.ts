@@ -1,4 +1,4 @@
-import { createScheduler, replayReviews } from '../scheduling/index.ts'
+import { createScheduler, replayReviews, sinceCreation } from '../scheduling/index.ts'
 import {
   effectiveDeckSettings,
   SCHEDULER_DEFAULTS,
@@ -7,7 +7,13 @@ import {
 } from '../scheduling/study.ts'
 import type { Scheduler } from '../scheduling/types.ts'
 import { defineProjection } from './define.ts'
-import { newOrderKey, type DeckRow, type ReadTables, type WriteTables } from './tables.ts'
+import {
+  newOrderKey,
+  type DeckRow,
+  type ReadTables,
+  type ScheduleChangeRow,
+  type WriteTables,
+} from './tables.ts'
 
 /** The global settings a schedule depends on, and the default each falls back to. */
 const schedulerSettings = {
@@ -33,7 +39,18 @@ async function reschedule(tables: WriteTables, cardIds: Iterable<string>) {
   const presets = new Map((await tables.all('presets')).map((preset) => [preset.id, preset]))
   const defaults = await defaultsFrom(tables)
   const schedulers = new Map<string, Scheduler>()
-  for (const cardId of cardIds) {
+  const ids = [...cardIds]
+  // Schedule changes are few: for many cards, one read of them all rather than one per card.
+  let changesByCard: Map<string, ScheduleChangeRow[]> | null = null
+  if (ids.length > 1) {
+    changesByCard = new Map()
+    for (const change of await tables.all('scheduleChanges')) {
+      const list = changesByCard.get(change.cardId)
+      if (list) list.push(change)
+      else changesByCard.set(change.cardId, [change])
+    }
+  }
+  for (const cardId of ids) {
     const card = await tables.get('cards', cardId)
     if (!card) continue
     let scheduler = schedulers.get(card.deckId)
@@ -48,12 +65,14 @@ async function reschedule(tables: WriteTables, cardIds: Iterable<string>) {
     }
     // A card made again starts new: only reviews after its creation count. Replaying them all
     // (not applying the newest on top) is what makes a late-arriving older review land right.
-    const reviews = (await tables.where('reviews', 'cardId', cardId)).filter(
-      (review) => review.hlc > card.createdHlc,
+    const reviews = (await tables.where('reviews', 'cardId', cardId)).filter((review) =>
+      sinceCreation(card, review),
     )
-    const changes = (await tables.where('scheduleChanges', 'cardId', cardId)).filter(
-      (change) => change.hlc > card.createdHlc,
-    )
+    const changes = (
+      changesByCard
+        ? (changesByCard.get(cardId) ?? [])
+        : await tables.where('scheduleChanges', 'cardId', cardId)
+    ).filter((change) => sinceCreation(card, change))
     const state = replayReviews(scheduler, reviews, changes)
     // Only cards that can be studied are in the due and new-card indexes: a suspended or
     // deleted card is never read (and discarded) by the queue.

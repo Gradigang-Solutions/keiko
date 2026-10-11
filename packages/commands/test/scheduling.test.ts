@@ -45,6 +45,8 @@ function reviewEvent(cardId: string, review: Review, i: number): KeikoEvent {
       actor: 'user',
       deviceId: review.device,
       hlc: review.hlc,
+      // Reviews that share an HLC share a run: their positions in it.
+      index: i,
     },
   }
 }

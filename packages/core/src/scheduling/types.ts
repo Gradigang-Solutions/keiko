@@ -1,3 +1,5 @@
+import type { ScheduleChange } from '../events/review.ts'
+
 export const ratings = ['again', 'hard', 'good', 'easy'] as const
 export type ReviewRating = (typeof ratings)[number]
 
@@ -56,6 +58,8 @@ export interface ScheduledReview {
   at: number
   /** HLC timestamp: the total order reviews replay in, across devices. */
   hlc: string
+  /** Position in its run: orders what one run did (an import), as the run shares its HLC. */
+  index: number
   /** The device's offset from UTC when it was given, in minutes: its study day. */
   utcOffset: number
   /** False: an answer that doesn't reschedule (skipped by the replay). */
@@ -63,9 +67,11 @@ export interface ScheduledReview {
 }
 
 /** A forget or due-date change, replayed among the reviews (see `ScheduleChange`). */
-export type ScheduledChange = { id: string; at: number; hlc: string } & (
-  { kind: 'forget' } | { kind: 'due'; due: number; days: number; setInterval: boolean }
-)
+export type ScheduledChange = { id: string; hlc: string; index: number } & DistributiveOmit<
+  ScheduleChange,
+  'changeId'
+>
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
 
 export interface Scheduler {
   /**

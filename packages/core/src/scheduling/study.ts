@@ -2,7 +2,7 @@ import type { DeckSettings } from '../events/content.ts'
 import type { CardRow, DeckRow, PresetRow, ReviewRow, ScheduleRow } from '../projections/tables.ts'
 import { nextStudyDayStart, studyDay } from '../domain/time.ts'
 import { reviewKind } from '../events/review.ts'
-import { createScheduler } from './index.ts'
+import { byReplayOrder, createScheduler, sinceCreation } from './index.ts'
 import type { Scheduler, SchedulerParams, SchedulingState } from './types.ts'
 
 /** Learning cards due within this window are shown rather than making the learner wait. */
@@ -284,7 +284,7 @@ export function reviewsSinceCreation(
   card: CardRow,
   reviewsByCard: ReadonlyMap<string, readonly ReviewRow[]>,
 ): readonly ReviewRow[] {
-  return (reviewsByCard.get(card.id) ?? []).filter((review) => review.hlc > card.createdHlc)
+  return (reviewsByCard.get(card.id) ?? []).filter((review) => sinceCreation(card, review))
 }
 
 export type QueueKind = 'new' | 'learning' | 'review'
@@ -422,9 +422,7 @@ export function sessionProgress(
   // A card last answered without rescheduling may still be due: it's done for this session (as
   // Anki's preview cards leave once answered), or the session would show it forever.
   const crammed = new Set<string>()
-  const inOrder = sessionReviews.toSorted((a, b) =>
-    a.hlc === b.hlc ? a.at - b.at : a.hlc < b.hlc ? -1 : 1,
-  )
+  const inOrder = sessionReviews.toSorted(byReplayOrder)
   for (const review of inOrder) {
     if (review.scheduled) crammed.delete(review.cardId)
     else crammed.add(review.cardId)

@@ -8,9 +8,9 @@ import type {
 import type { NoteTypeSnapshot } from '../domain/notes.ts'
 import type { HighlightSnapshot, MaterialSnapshot } from '../events/material.ts'
 import type { ProposalItem } from '../events/proposal.ts'
-import type { ReviewData, ReviewScope, ScheduleChange } from '../events/review.ts'
+import type { ReviewData, ReviewScope } from '../events/review.ts'
 import type { JsonValue } from '../json.ts'
-import type { SchedulingState } from '../scheduling/types.ts'
+import type { ScheduledChange, SchedulingState } from '../scheduling/types.ts'
 
 /** Current value of one setting. `id` is the setting key, e.g. `appearance.theme`. */
 export interface SettingRow {
@@ -47,14 +47,13 @@ export type DeckRow = { id: string; deleted: boolean } & DeckSnapshot
 export type PresetRow = { id: string; deleted: boolean } & PresetSnapshot
 export type TopicRow = { id: string; deleted: boolean } & TopicSnapshot
 
-/** One grade. `id` is the review id; `hlc` orders reviews for replay. */
-export type ReviewRow = { id: string; cardId: string; hlc: string } & Omit<ReviewData, 'reviewId'>
-/** A forget or due-date change to a card's schedule. `id` is the change id. */
-export type ScheduleChangeRow = { id: string; cardId: string; hlc: string } & DistributiveOmit<
-  ScheduleChange,
-  'changeId'
+/** One grade. `id` is the review id; `hlc`, then `index` (its position in its run), order reviews. */
+export type ReviewRow = { id: string; cardId: string; hlc: string; index: number } & Omit<
+  ReviewData,
+  'reviewId'
 >
-type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
+/** A forget or due-date change to a card's schedule. `id` is the change id. */
+export type ScheduleChangeRow = { cardId: string } & ScheduledChange
 
 /**
  * A card's schedule: the replay of its reviews (since it was created) through its deck's

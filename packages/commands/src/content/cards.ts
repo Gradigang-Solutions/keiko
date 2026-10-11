@@ -1,4 +1,11 @@
-import { addDays, flagColors, nextStudyDayStart, studyDay, studyDayStart } from '@keiko/core'
+import {
+  addDays,
+  flagColors,
+  intervalAfterDueChange,
+  nextStudyDayStart,
+  studyDay,
+  studyDayStart,
+} from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { undoByRevert } from '../undo.ts'
@@ -8,6 +15,7 @@ import {
   entityId,
   noteSnapshotOf,
   requireCards,
+  requireKnownCards,
   requireDeck,
   unlessDeleted,
 } from './lookup.ts'
@@ -126,7 +134,7 @@ export const cardFlag = defineCommand({
 
 /** The cards among these that have been studied: what a schedule change can apply to. */
 async function studied(ctx: CommandContext, cardIds: readonly string[]) {
-  const cards = await requireCards(ctx.store, cardIds)
+  const cards = await requireKnownCards(ctx.store, cardIds)
   const rows = await Promise.all(cards.map((card) => ctx.store.get('schedules', card.id)))
   return cards.flatMap((card, i) => (rows[i]?.state ? [{ card, state: rows[i].state }] : []))
 }
@@ -166,7 +174,7 @@ export const cardDueDateSet = defineCommand({
   // Makes the cards review cards due that day, as Anki does: new and learning ones too. Their
   // memory state stays (a new card's comes from the interval).
   async execute({ cardIds, days, setInterval = false }, ctx) {
-    const cards = await requireCards(ctx.store, cardIds)
+    const cards = await requireKnownCards(ctx.store, cardIds)
     const rows = await Promise.all(cards.map((card) => ctx.store.get('schedules', card.id)))
     const dayStart = await ctx.settings.get('general.dayStart')
     const now = ctx.clock.now()
@@ -176,10 +184,11 @@ export const cardDueDateSet = defineCommand({
     const due = studyDayStart(addDays(today, days), timeZone, dayStart)
     for (const [i, card] of cards.entries()) {
       const state = rows[i]?.state
+      // What the change would give: nothing new when it's already so.
       const unchanged =
         state?.state === 'review' &&
         state.due === due &&
-        (!setInterval || state.interval === Math.max(days, 1))
+        state.interval === intervalAfterDueChange(state, days, setInterval)
       if (unchanged) continue
       await ctx.store.emit('ScheduleChanged', card.id, {
         change: {

@@ -7,13 +7,11 @@ import {
   reviewScope,
   sessionProgress,
   utcOffsetAt,
-  type CardRow,
   type ReviewScope,
-  type ReadTables,
   type StudyView,
 } from '@keiko/core'
 import { z } from 'zod'
-import { entityId, newId, requireCard } from '../content/lookup.ts'
+import { entityId, newId, requireCard, requireKnownCard } from '../content/lookup.ts'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { undoByRevert } from '../undo.ts'
@@ -133,16 +131,6 @@ export const reviewReveal = defineCommand({
     return { cardId }
   },
 })
-
-/**
- * A card a grade or interaction may be about: any card that exists, deleted ones included
- * (deleting a card keeps its review history, so a review made elsewhere still counts).
- */
-async function requireKnownCard(store: ReadTables, cardId: string): Promise<CardRow> {
-  const card = await store.get('cards', cardId)
-  if (!card) throw new CommandError('notFound', `No card ${cardId}`)
-  return card
-}
 
 export const reviewGrade = defineCommand({
   id: 'review.grade',

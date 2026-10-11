@@ -2,6 +2,7 @@ import {
   DAY_MS,
   addDays,
   buildDailyQueue,
+  byReplayOrder,
   ratings,
   reviewKind,
   sessionProgress,
@@ -103,7 +104,7 @@ export interface SessionSummary {
 
 function sessions(view: StudyView): Map<string, ReviewRow[]> {
   const bySession = new Map<string, ReviewRow[]>()
-  for (const review of view.reviews.toSorted((a, b) => (a.hlc < b.hlc ? -1 : 1))) {
+  for (const review of view.reviews.toSorted(byReplayOrder)) {
     const list = bySession.get(review.sessionId)
     if (list) list.push(review)
     else bySession.set(review.sessionId, [review])
@@ -229,8 +230,8 @@ export const cardHistoryGet = defineQuery({
   async run({ cardId }, ctx) {
     const reviews = await ctx.store.where('reviews', 'cardId', cardId)
     return reviews
-      .toSorted((a, b) => (a.hlc < b.hlc ? -1 : 1))
-      .map(({ hlc: _hlc, cardId: _cardId, ...review }) => review)
+      .toSorted(byReplayOrder)
+      .map(({ hlc: _hlc, index: _index, cardId: _cardId, ...review }) => review)
   },
 })
 
