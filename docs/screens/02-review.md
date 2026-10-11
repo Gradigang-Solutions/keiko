@@ -149,7 +149,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 | Answer side | Divider, answer, card actions, four grade buttons. |
 | Panel open | Toggle pressed; panel overlays the right side. Card unchanged. |
 | AI off | Explain toggle, "Explain with AI" button and Sources disappear. Material stays. |
-| Learning card returns | Counter total increases; meta line shows "LEARNING". It comes back when its step is due, or **early** when nothing else is left and it's due within 20 minutes (learn-ahead, as Anki's default), so a 10-minute step doesn't mean waiting 10 minutes. |
+| Learning card returns | Counter total increases; meta line shows "LEARNING". It comes back when its step is due, or **early** when nothing else is left and it's due within the learn-ahead limit (Settings → Review, 20 minutes by default, as in Anki), so a 10-minute step doesn't mean waiting 10 minutes. |
 | Session complete / nothing due | See §6. |
 | Preview (custom session, Count toward my schedule off) | A "Preview" chip in the session bar. Answers count in stats and history but don't reschedule. As in Anki, **Again** and **Hard** bring the card back after a short delay (1 and 10 minutes, Anki's defaults), shown under the buttons; **Good** and **Easy** end it for the session. A card brought back comes early under the same learn-ahead as learning cards. |
 | Resumed | A session left open when the app closed, resumed from Home: same queue, done count and position. |
@@ -206,4 +206,4 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 - ⋯ menu as Anki's reviewer More menu, Reset to new and Set due date included.
 - Cards render from their note type's templates; imported fields are HTML, media by file name, audio with a play button.
 - A preview mode (custom session, Count toward my schedule off) where answers don't reschedule; Again and Hard bring the card back after a short delay, as in Anki (owner, 2026-10-11).
-- Learn-ahead (20 minutes, Anki's default) documented here: learning cards, and preview cards brought back after their delay, come early when nothing else is left.
+- Learn-ahead (a setting, 20 minutes by default as in Anki) documented here: learning cards, and preview cards brought back after their delay, come early when nothing else is left.
