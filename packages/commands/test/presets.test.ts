@@ -8,10 +8,12 @@ describe('preset', () => {
   test('decks using a preset share its settings; a deck’s override wins; deleting it falls back', async () => {
     const app = await seededApp()
     const { biology, chemistry } = app.ids.decks
-    const { presetId } = await app.bus.execute('preset.create', {
+    const presetId = '0199e000-0000-7000-8000-000000000001'
+    await app.bus.execute('preset.create', {
       name: 'Exam',
       newPerDay: 5,
       learningSteps: ['5m', '1h'],
+      presetId,
     })
     await app.bus.execute('deck.preset.set', { deckId: chemistry, presetId })
     await app.bus.execute('deck.preset.set', { deckId: biology, presetId })
@@ -23,6 +25,7 @@ describe('preset', () => {
 
     expect(await effective(chemistry)).toMatchObject({ newPerDay: 9, learningSteps: ['5m', '1h'] })
     expect(await effective(biology)).toMatchObject({ newPerDay: 5 })
+    expect(await app.bus.query('deck.get', { deckId: chemistry })).toMatchObject({ presetId })
 
     // A card answered Again waits the first learning step.
     const acid = app.ids.cards.acid[0]!
@@ -50,8 +53,19 @@ describe('preset', () => {
     await app.bus.execute('preset.delete', { presetId }, { confirmed: true })
     expect(await effective(chemistry)).toMatchObject({ newPerDay: 9, learningSteps: ['1m', '10m'] })
     expect(await again(app.ids.cards.acid[1]!)).toBeCloseTo(MINUTE)
+    // A deleted preset's id never shows.
+    expect(await app.bus.query('deck.get', { deckId: chemistry })).toMatchObject({
+      presetId: null,
+    })
     await app.bus.execute('app.undo')
     expect(await again(app.ids.cards.acid[1]!)).toBeCloseTo(2 * MINUTE)
+
+    // Made again under its id, it applies to its decks again, and their cards follow.
+    await app.bus.execute('preset.delete', { presetId }, { confirmed: true })
+    await app.bus.execute('preset.create', { name: 'Exam', learningSteps: ['7m'], presetId })
+    expect(await app.bus.query('card.get', { cardId: acid })).toMatchObject({
+      due: now + 7 * 60_000,
+    })
   })
 
   test('a subdeck inherits its parent’s settings and preset, unless it names a preset of its own', async () => {
@@ -124,6 +138,11 @@ describe('preset', () => {
     app.clock.advance(3 * DAY)
     // A 3-day card at ease 2, interval modifier 2: Hard 3 × 1.5 × 2, Good 3 × 2 × 2, Easy × 1.5.
     expect(await intervals()).toMatchObject({ hard: 9, good: 12, easy: 18 })
+
+    // A hard multiplier of 1 or less: no floor above the interval for Hard, and Good is held
+    // above the interval rather than above Hard (as Anki).
+    await app.bus.execute('preset.update', { presetId, hardMultiplier: 1, intervalModifier: 1 })
+    expect(await intervals()).toMatchObject({ hard: 3, good: 6, easy: 9 })
 
     // A lapse keeps half the interval, at least the minimum, and relearning graduates to it.
     await grade('again')

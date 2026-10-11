@@ -120,6 +120,7 @@ export const schedulesProjection = defineProjection({
     'DeckPresetSet',
     'DeckMoved',
     'DeckRestored',
+    'PresetCreated',
     'PresetSettingsUpdated',
     'PresetDeleted',
     'PresetRestored',
@@ -132,6 +133,8 @@ export const schedulesProjection = defineProjection({
       case 'DeckMoved':
       case 'DeckRestored':
         return reschedule(tables, await cardsIn(tables, event.entity.id))
+      // Created too: decks keep a deleted preset's id, so one made again under it applies to them.
+      case 'PresetCreated':
       case 'PresetSettingsUpdated':
       case 'PresetDeleted':
       case 'PresetRestored':

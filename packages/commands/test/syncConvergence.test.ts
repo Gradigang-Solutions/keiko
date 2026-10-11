@@ -84,6 +84,11 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
     ),
     // Made on several devices with one id and name: one preset after sync.
     call('preset.create', fc.constant({ name: 'Exam', presetId: PRESET })),
+    // Made on several devices under one name, each with its own id: merged by name.
+    call(
+      'preset.create',
+      fc.record({ name: fc.constant('Shared'), newPerDay: fc.integer({ min: 1, max: 9 }) }),
+    ),
     call(
       'preset.update',
       fc.record({ presetId: fc.constant(PRESET), newPerDay: fc.integer({ min: 1, max: 9 }) }),

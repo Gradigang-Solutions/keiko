@@ -96,10 +96,18 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
       const interval = Math.max(1, state.interval)
       const overdueDays = Math.max(0, (at - state.due) / DAY_MS)
       const modifier = sm2.intervalModifier
-      // As Anki, each better grade waits at least a day longer than the one below it.
-      const hardDays = clampDays(Math.max(interval + 1, interval * sm2.hardMultiplier * modifier))
+      // As Anki: each better grade waits at least a day longer than the one below it, except
+      // that a hard multiplier of 1 or less lets Hard stay at (or under) the interval, and Good
+      // is then only held above the interval.
+      const hardStretches = sm2.hardMultiplier > 1
+      const hardDays = clampDays(
+        Math.max(hardStretches ? interval + 1 : 1, interval * sm2.hardMultiplier * modifier),
+      )
       const goodDays = clampDays(
-        Math.max(hardDays + 1, (interval + overdueDays / 2) * ease * modifier),
+        Math.max(
+          hardStretches ? hardDays + 1 : interval + 1,
+          (interval + overdueDays / 2) * ease * modifier,
+        ),
       )
       const easyDays = clampDays(
         Math.max(goodDays + 1, (interval + overdueDays) * ease * sm2.easyBonus * modifier),

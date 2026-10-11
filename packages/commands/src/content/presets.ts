@@ -32,10 +32,18 @@ export const presetCreate = defineCommand({
   flags: ['S', 'U', 'P'],
   async execute({ name, presetId: requested, ...settings }, ctx) {
     const existing = requested ? await ctx.store.get('presets', requested) : undefined
-    if (existing && !existing.deleted) return { presetId: existing.id }
-    // A preset is identified by its name: creating one that exists returns it.
-    const same = (await livePresets(ctx)).find((preset) => lower(preset.name) === lower(name))
-    if (same) return { presetId: same.id }
+    // A preset is identified by its name: creating one that exists returns it, with the settings
+    // this call gives (so a preset made on two devices keeps both devices' settings; a setting
+    // both gave ends with the value of the one that synced last).
+    const same =
+      existing && !existing.deleted
+        ? existing
+        : (await livePresets(ctx)).find((preset) => lower(preset.name) === lower(name))
+    if (same) {
+      const changes = settingsChanges(same.settings, settings)
+      if (changes) await ctx.store.emit('PresetSettingsUpdated', same.id, changes)
+      return { presetId: same.id }
+    }
     const presetId = requested ?? ctx.ids.next('preset')
     const changes = settingsChanges(unsetStudySettings(), settings)
     await ctx.store.emit('PresetCreated', presetId, {

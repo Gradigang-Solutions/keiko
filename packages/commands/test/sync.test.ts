@@ -291,6 +291,21 @@ describe('sync', () => {
     expect(await conflicts(phone)).toMatchObject([
       { kind: 'field', fields: [{ field: 'settings.newPerDay', mine: 9, theirs: 8 }] },
     ])
+    await phone.bus.execute('sync.conflict.resolveAll', { keep: 'theirs' })
+
+    // One preset made on both devices under one name: one preset, with both devices' settings.
+    await mac.bus.execute('preset.create', { name: 'Light', newPerDay: 3 })
+    await phone.bus.execute('preset.create', { name: 'light', learningSteps: ['3m'] })
+    await mac.bus.execute('sync.run')
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    await mac.bus.execute('sync.run')
+    for (const app of [mac, phone]) {
+      const light = (await app.bus.query('preset.list')).filter((p) => p.name !== 'Exam')
+      expect(light).toHaveLength(1)
+      expect(await app.bus.query('preset.get', { presetId: light[0]!.id })).toMatchObject({
+        settings: { newPerDay: 3, learningSteps: ['3m'] },
+      })
+    }
   })
 
   test('Mine never brings back a note whose note type was deleted', async () => {
