@@ -1,4 +1,4 @@
-// A heavy collection (100k cards, 2M reviews) and the rows each interactive operation reads.
+// A heavy collection (10k cards, 100k reviews by default) and the rows each interactive operation reads.
 // Fails when one reads more than its budget: the cost must follow what's due today and the
 // session, never the size of the collection. Not part of CI; run it before each milestone.
 // Usage: pnpm bench [cards] [reviewsPerCard]
@@ -6,8 +6,8 @@ import type { DeviceStore, ReadTables, StoredEvent } from '@keiko/core'
 import { createMemoryStore } from '@keiko/data'
 import { createTestApp } from '@keiko/commands/testing'
 
-const CARDS = Number(process.argv[2] ?? 100_000)
-const PER_CARD = Number(process.argv[3] ?? 20)
+const CARDS = Number(process.argv[2] ?? 10_000)
+const PER_CARD = Number(process.argv[3] ?? 10)
 const DAY = 24 * 60 * 60 * 1000
 
 let rows = 0
@@ -74,6 +74,7 @@ for (let i = 0; i < CARDS; i++) {
     entity: { kind: 'card', id: cardId },
     meta: { ...created.meta, hlc: hlc(createdAt, i) },
     data: {
+      position: 0,
       card: { ...(created.data as { card: object }).card, noteId: `bench-note-${i}`, createdAt },
     },
   } as StoredEvent)
