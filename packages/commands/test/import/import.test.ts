@@ -106,6 +106,18 @@ describe('Anki import', () => {
       compared: 1,
       furthest: [{ cardId: (await cardsOf(0)).id }],
     })
+
+    // Only the decks chosen bring cards: Verbs alone brings its cards, not its parent's.
+    const nested = variant((c) => {
+      for (const card of c.content.cards) if (card.deckId === 1) card.deckId = 10
+    }, reviewed)
+    await files.upload('nested', nested)
+    const verbsOnly = await importingApp(files)
+    await runImport(verbsOnly.bus, { importId: SECOND, blobId: 'nested', sourceDecks: [11] })
+    const inVerbs = nested.content.cards.filter(
+      (card) => (card.originalDeckId || card.deckId) === 11,
+    )
+    expect(await cardCount(verbsOnly)).toBe(before + inVerbs.length)
   })
 
   test('an interrupted import resumes where it stopped; a re-import adds only what is missing', async () => {
@@ -161,6 +173,19 @@ describe('Anki import', () => {
     const again = await runImport(app.bus, { importId: SECOND, blobId: 'grown' })
     expect(again.done).toEqual({ notes: 1, cards: 1, reviews: 1, media: 0 })
     expect(await cardCount(app)).toBe(before + 19)
+
+    // A note deleted since, imported again, comes back with its history.
+    const first = idOf(sample.content.cards[0]!)
+    const history = await app.bus.query('card.history.get', { cardId: first })
+    const card = await app.bus.query('card.get', { cardId: first })
+    await app.bus.execute('note.delete', { noteIds: [card.noteId] }, { confirmed: true })
+    const back = await runImport(app.bus, { importId: THIRD, blobId: 'grown' })
+    expect(back.done).toMatchObject({ notes: 1, cards: 1, reviews: 0 })
+    expect(await app.bus.query('card.history.get', { cardId: first })).toEqual(history)
+    expect(await app.bus.query('card.get', { cardId: first })).toMatchObject({
+      state: card.state,
+      due: card.due,
+    })
   })
 
   test('an unfinished import can be aborted: what it brought goes, and its steps stop', async () => {
@@ -184,6 +209,11 @@ describe('Anki import', () => {
       { notesPerStep: 5, ...stopAfter(2) },
     )
     expect(await snapshot()).not.toEqual(before)
+    // One import at a time: another can't start until this one is finished or aborted.
+    await expect(runImport(app.bus, { importId: SECOND, blobId: 'pkg' })).rejects.toMatchObject({
+      code: 'failed',
+      data: { importId: IMPORT },
+    })
     await abortImport(app.bus, IMPORT)
 
     expect(await snapshot()).toEqual(before)
@@ -291,5 +321,14 @@ describe('Anki import', () => {
       (await app.store.get('notes', noteOf(guid)))!.fields['f1']
     expect(await fieldOf('guid-0-other')).toBe(`A0 <img src="${renamed}">`)
     expect(await fieldOf('guid-0')).toBe('A0 <img src="a.png">')
+
+    // A third file with that same other a.png: kept already, under the name its fields now use.
+    const third = variant((c) => {
+      for (const note of c.content.notes) note.guid = `${note.guid}-third`
+    }, other)
+    await files.upload('third', third)
+    await runImport(app.bus, { importId: THIRD, blobId: 'third' })
+    expect(await media()).toEqual(after)
+    expect(await fieldOf('guid-0-other-third')).toBe(`A0 <img src="${renamed}">`)
   })
 })

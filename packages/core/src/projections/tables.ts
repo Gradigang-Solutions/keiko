@@ -158,6 +158,8 @@ export interface ImportRow {
   next: { media: number | null; notes: number | null; notesDone: boolean }
   created: ImportCreated
   drift: ImportDrift
+  /** Media its fields name that are kept under another name (source name → name). */
+  renamed: Record<string, string>
   startedAt: number
   endedAt: number | null
 }

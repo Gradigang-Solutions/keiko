@@ -155,6 +155,15 @@ async function setUp(
     }
     return progressOf(existing)
   }
+  const unfinished = await unfinishedImport(ctx)
+  if (unfinished) {
+    throw new CommandError(
+      'failed',
+      `Finish or abort the import of ${unfinished.name ? `"${unfinished.name}"` : 'another file'} first`,
+      [],
+      { importId: unfinished.id },
+    )
+  }
   const pkg = await ankiOf(ctx).open(blobId)
   const perDeck = await pkg.deckCardCounts()
   const chosen = new Set(
@@ -234,6 +243,26 @@ async function setUp(
 }
 
 /**
+ * An import still under way: running, or aborted with what it brought not all removed. One at a
+ * time, so a new import never builds on what an abort is about to take back.
+ */
+async function unfinishedImport(ctx: CommandContext): Promise<ImportRow | undefined> {
+  for (const row of await ctx.store.all('imports')) {
+    if (row.status === 'running') return row
+    if (row.status !== 'aborted') continue
+    const left = [
+      ...(await ctx.store.where('notes', 'importId', row.id)),
+      ...(await ctx.store.where('media', 'importId', row.id)),
+    ].some((entry) => !entry.deleted)
+    const history =
+      (await ctx.store.where('reviews', 'importId', row.id)).length > 0 ||
+      (await ctx.store.where('scheduleChanges', 'importId', row.id)).length > 0
+    if (left || history) return row
+  }
+  return undefined
+}
+
+/**
  * The preset for an Anki one: made under its derived id; the same settings under the same name
  * reuse that preset, other settings take a free name ("Name (Anki)").
  */
@@ -269,9 +298,12 @@ async function importMedia(
 ) {
   const files = pkg.media.slice(from, from + count)
   let added = 0
+  const renamed: Record<string, string> = {}
   for (const file of files) {
     const blobId = await anki.storeMedia(await file.read())
-    if (await addMedia(ctx, row.id, file.name, blobId)) added++
+    const kept = await addMedia(ctx, row.id, file.name, blobId)
+    if (kept.added) added++
+    if (kept.name !== file.name) renamed[file.name] = kept.name
   }
   const end = from + files.length
   await ctx.store.emit('ImportStepDone', row.id, {
@@ -281,29 +313,31 @@ async function importMedia(
     done: { ...noTotals, media: added },
     created: noneCreated(),
     drift: { compared: 0, withinDay: 0, furthest: [] },
+    renamed,
   })
 }
 
 /**
- * Adds a media file under its name, or under a name of its own when the name holds other content
- * (Anki does the same: the import's fields are rewritten to it). False when it was there already.
+ * Keeps a media file under its name, or under a name of its own when the name holds other content
+ * (Anki does the same: the import's fields are rewritten to it). Returns the name it's kept
+ * under, and whether it was added (an earlier import may have stored it already).
  */
 async function addMedia(ctx: CommandContext, importId: string, name: string, blobId: string) {
   const row = await ctx.store.get('media', ids.media(name))
-  if (row && !row.deleted && row.blobId === blobId) return false
+  if (row && !row.deleted && row.blobId === blobId) return { name, added: false }
   if (!row || row.deleted) {
     await ctx.store.emit('MediaAdded', ids.media(name), { media: { name, blobId, importId } })
-    return true
+    return { name, added: true }
   }
   const dot = name.lastIndexOf('.')
   const [stem, extension] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
   const own = `${stem}-${blobId.slice(0, 8)}${extension}`
   const ownRow = await ctx.store.get('media', ids.media(own))
-  if (ownRow && !ownRow.deleted && ownRow.blobId === blobId) return false
+  if (ownRow && !ownRow.deleted && ownRow.blobId === blobId) return { name: own, added: false }
   await ctx.store.emit('MediaAdded', ids.media(own), {
     media: { name: own, blobId, sourceName: name, importId },
   })
-  return true
+  return { name: own, added: true }
 }
 
 /** References to renamed media in a field (`src="…"`, `[sound:…]`), rewritten to the new names. */
@@ -341,11 +375,9 @@ async function importNotes(
   const types = new Map(pkg.noteTypes.map((type) => [type.id, type]))
   const cardsByNote = groupBy(batch.cards, (card) => card.noteId)
   const logByCard = groupBy(batch.reviews, (review) => review.cardId)
-  const renamed = new Map(
-    (await ctx.store.where('media', 'importId', row.id)).flatMap((media) =>
-      media.sourceName && !media.deleted ? [[media.sourceName, media.name] as const] : [],
-    ),
-  )
+  const renamed = new Map(Object.entries(row.renamed))
+  // Only the decks chosen bring cards: their parents are made, but bring none of their own.
+  const chosen = new Set(row.sourceDecks)
   const time = {
     zone: ctx.clock.timeZone,
     dayStart: await ctx.settings.get('general.dayStart'),
@@ -357,7 +389,7 @@ async function importNotes(
 
   for (const note of batch.notes) {
     const type = types.get(note.noteTypeId)
-    const cards = (cardsByNote.get(note.id) ?? []).filter((card) => row.decks[homeDeckOf(card)])
+    const cards = (cardsByNote.get(note.id) ?? []).filter((card) => chosen.has(homeDeckOf(card)))
     if (!type || cards.length === 0) continue
     const noteId = ids.note(note.guid)
     const noteTypeId = ids.noteType(type.id)
@@ -371,23 +403,31 @@ async function importNotes(
         type,
         note.fields.map((value) => rewriteMedia(value, renamed)),
       )
-      await ctx.store.emit('NoteCreated', noteId, {
-        note: {
-          noteTypeId,
-          fields,
-          tags,
-          source: `anki:${note.guid}`,
-          createdAt: note.id,
-          importId: row.id,
-        },
-      })
+      const snapshot = {
+        noteTypeId,
+        fields,
+        tags,
+        source: `anki:${note.guid}`,
+        createdAt: existing?.createdAt ?? note.id,
+        importId: row.id,
+      }
+      // Deleted since an earlier import: restored, so the history its cards kept counts again
+      // (made anew, they'd start new and the history already here would be skipped).
+      await ctx.store.emit(existing ? 'NoteRestored' : 'NoteCreated', noteId, { note: snapshot })
       done.notes++
     }
     for (const card of cards) {
       const cardId = `${noteId}.${slotOf(type, card.ord)}`
       const cardRow = await ctx.store.get('cards', cardId)
       if (!cardRow || cardRow.deleted) {
-        await createCard(ctx, row, card, noteId, cardId, type, time)
+        await createCard(
+          ctx,
+          row,
+          card,
+          { noteId, cardId, restore: cardRow !== undefined },
+          type,
+          time,
+        )
         done.cards++
       }
       done.reviews += await importHistory(ctx, row.id, card, cardId, logByCard.get(card.id) ?? [], {
@@ -412,6 +452,7 @@ async function importNotes(
     done,
     created,
     drift,
+    renamed: {},
   })
 }
 
@@ -441,24 +482,29 @@ async function createCard(
   ctx: CommandContext,
   row: ImportRow,
   card: AnkiCard,
-  noteId: string,
-  cardId: string,
+  { noteId, cardId, restore }: { noteId: string; cardId: string; restore: boolean },
   type: AnkiNoteType,
   time: Time,
 ) {
   const buried = card.queue === -2 || card.queue === -3
+  const snapshot = {
+    noteId,
+    deckId: row.decks[homeDeckOf(card)]!,
+    slot: slotOf(type, card.ord),
+    flag: flagOf(card.flag),
+    suspended: card.queue === -1,
+    buriedUntil: buried ? nextStudyDayStart(time.now, time.zone, time.dayStart) : null,
+    createdAt: card.id,
+  }
+  // A card deleted since an earlier import comes back with its creation, history and order.
+  if (restore) {
+    await ctx.store.emit('CardRestored', cardId, { card: snapshot })
+    return
+  }
   // A new card keeps its place among new cards, wherever it sat (a filtered deck's: its own).
   const newPosition = card.originalDeckId ? card.originalDue : card.due
   await ctx.store.emit('CardCreated', cardId, {
-    card: {
-      noteId,
-      deckId: row.decks[homeDeckOf(card)]!,
-      slot: slotOf(type, card.ord),
-      flag: flagOf(card.flag),
-      suspended: card.queue === -1,
-      buriedUntil: buried ? nextStudyDayStart(time.now, time.zone, time.dayStart) : null,
-      createdAt: card.id,
-    },
+    card: snapshot,
     position: ctx.clock.order(),
     ...(card.type === 0
       ? { order: { hlc: row.startedHlc, position: Math.max(0, newPosition) } }

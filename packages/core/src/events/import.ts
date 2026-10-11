@@ -67,6 +67,11 @@ export const ImportStepDone = defineEvent({
     done: importTotals,
     created: importCreated,
     drift: importDrift,
+    /**
+     * Media steps: files kept under a name of their own because theirs holds other content
+     * (source name → name), whether this step or an earlier import stored them.
+     */
+    renamed: z.record(z.string(), z.string()),
   }),
 })
 

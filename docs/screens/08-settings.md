@@ -90,7 +90,7 @@ Each row has a pencil to rebind.
 
 | Group | Rows |
 |---|---|
-| Import | Drop zone (.apkg, .colpkg, CSV, Markdown folder) · Choose file · Recent imports. Caption: tags become topics. An Anki file opens the import flow: what it holds and what's already here, the decks to bring (all with cards by default), a warning that due dates can move a little, then progress with Cancel. A cancelled or interrupted import shows in Recent imports with Resume and Abort; a finished one shows its drift report (how many cards are due within a day of Anki's date, the furthest off). |
+| Import | Drop zone (.apkg, .colpkg, CSV, Markdown folder) · Choose file · Recent imports. Caption: tags become topics. An Anki file opens the import flow: what it holds and what's already here, the decks to bring (all with cards by default), a warning that due dates can move a little, then progress with Cancel. A cancelled or interrupted import shows in Recent imports with Resume and Abort, and a new import waits until it's finished or aborted; a finished one shows its drift report (how many cards are due within a day of Anki's date, the furthest off). |
 | Export | What to export (Everything / A deck / A topic) · Format (.apkg / CSV / Markdown) · Include review history · Include topic material · size estimate · Export |
 | Backups | Automatic backups (daily, keep 30) · list with Restore |
 

@@ -53,6 +53,7 @@ export const importsProjection = defineProjection({
           done: none,
           steps: [],
           next: { media: 0, notes: null, notesDone: false },
+          renamed: {},
           created,
           drift: { compared: 0, withinDay: 0, furthest: [] },
           endedAt: null,
@@ -76,6 +77,7 @@ export const importsProjection = defineProjection({
           done: addTotals(row.done, event.data.done),
           created: addCreated(row.created, event.data.created),
           drift: addDrift(row.drift, event.data.drift),
+          renamed: { ...row.renamed, ...event.data.renamed },
         })
       }
       case 'ImportFinished':
