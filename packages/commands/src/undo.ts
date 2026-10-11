@@ -125,6 +125,11 @@ async function revert(ctx: CommandContext, event: KeikoEvent): Promise<void> {
     case 'SessionRevealed':
     case 'SessionEnded':
       return
+    default: {
+      // A new event type must say how it's undone (or that it isn't): never a silent partial undo.
+      const unhandled: never = event
+      throw new Error(`No inverse for ${(unhandled as KeikoEvent).type}`)
+    }
   }
 }
 

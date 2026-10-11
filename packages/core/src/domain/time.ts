@@ -24,6 +24,19 @@ function formatter(timeZone: string): Intl.DateTimeFormat {
   return format
 }
 
+/**
+ * `timeZone` if this runtime knows it, else `UTC`. Devices report zones their own runtime may not
+ * resolve (`Etc/Unknown` on some Android builds); study-day maths would throw on them.
+ */
+export function knownTimeZone(timeZone: string): string {
+  try {
+    formatter(timeZone)
+    return timeZone
+  } catch {
+    return 'UTC'
+  }
+}
+
 interface LocalTime {
   year: number
   month: number

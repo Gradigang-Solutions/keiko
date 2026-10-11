@@ -1,4 +1,3 @@
-import { z } from 'zod'
 import {
   createKeyedIds,
   redirectIds,
@@ -41,6 +40,7 @@ import {
 import { writeProposal } from './proposal/commands.ts'
 import { createSettingsReader } from './settings/read.ts'
 import { lockedWhileSyncing, type SyncLock } from './syncLock.ts'
+import { validateParams } from './validate.ts'
 
 /** Which store a command writes to. */
 export type Target = 'synced' | 'local' | 'none'
@@ -110,6 +110,11 @@ export interface BusOptions {
   commands?: readonly AnyCommand[]
   queries?: readonly AnyQuery[]
   undoLimit?: number
+  /**
+   * Where an `onRun` listener's error goes. By default it's reported as an unhandled rejection:
+   * the run stands, and its caller never sees the error.
+   */
+  onListenerError?: (error: unknown) => void
 }
 
 type ExecuteArgs<P> = undefined extends P
@@ -240,71 +245,6 @@ function targetOf(def: AnyCommand): Target {
   return def.flags.includes('S') ? 'synced' : 'local'
 }
 
-/** The schema inside wrappers that don't change an object's keys (optional, nullable, default…). */
-function unwrap(schema: z.ZodType): z.ZodType {
-  if (
-    schema instanceof z.ZodOptional ||
-    schema instanceof z.ZodNullable ||
-    schema instanceof z.ZodDefault ||
-    schema instanceof z.ZodReadonly
-  ) {
-    return unwrap(schema.def.innerType as z.ZodType)
-  }
-  if (schema instanceof z.ZodPipe) return unwrap(schema.def.in as z.ZodType)
-  return schema
-}
-
-/**
- * Keys no object schema declares, at any depth (as `path.to.key`). Refused rather than dropped:
- * a misspelt param would otherwise do nothing, silently, and be stored that way in the outbox.
- */
-function unknownKeys(schema: z.ZodType, value: unknown, path = ''): string[] {
-  const inner = unwrap(schema)
-  if (inner instanceof z.ZodArray && Array.isArray(value)) {
-    return value.flatMap((item, i) => unknownKeys(inner.element as z.ZodType, item, `${path}${i}.`))
-  }
-  if (inner instanceof z.ZodUnion) {
-    // Fine when one option accepts it as it is; otherwise report the closest option's keys.
-    const reports = (inner.options as z.ZodType[]).map((option) => unknownKeys(option, value, path))
-    return (
-      reports.find((keys) => keys.length === 0) ??
-      reports.toSorted((a, b) => a.length - b.length)[0]!
-    )
-  }
-  if (!(inner instanceof z.ZodObject)) return []
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return []
-  const shape = inner.shape as Record<string, z.ZodType>
-  return Object.entries(value).flatMap(([key, item]) =>
-    Object.hasOwn(shape, key)
-      ? unknownKeys(shape[key]!, item, `${path}${key}.`)
-      : [`${path}${key}`],
-  )
-}
-
-function parse(def: AnyCommand | AnyQuery, params: unknown): unknown {
-  if (!def.schema) {
-    if (params !== undefined) throw new CommandError('invalidParams', `${def.id} takes no params`)
-    return undefined
-  }
-  const unknown = unknownKeys(def.schema, params)
-  if (unknown.length > 0) {
-    throw new CommandError(
-      'invalidParams',
-      `Invalid params for ${def.id}`,
-      unknown.map((key) => `${key}: not a param of ${def.id}`),
-    )
-  }
-  const parsed = def.schema.safeParse(params)
-  if (!parsed.success) {
-    throw new CommandError(
-      'invalidParams',
-      `Invalid params for ${def.id}`,
-      parsed.error.issues.map((issue) => `${issue.path.join('.') || '(params)'}: ${issue.message}`),
-    )
-  }
-  return parsed.data
-}
-
 /**
  * The outbox entry for a synced run, written in the run's own transaction so pending commands
  * and the data they changed can never disagree. Holds what a replay needs.
@@ -349,6 +289,8 @@ export function createBus(options: BusOptions): Bus {
   const services = options.services ?? {}
   const undoLimit = options.undoLimit ?? 100
   const listeners = new Set<(record: RunRecord) => void>()
+  const onListenerError =
+    options.onListenerError ?? ((error: unknown) => void Promise.reject(error))
   const undoStack: HistoryEntry[] = []
   const redoStack: HistoryEntry[] = []
 
@@ -371,10 +313,21 @@ export function createBus(options: BusOptions): Bus {
     return def
   }
 
+  /** Reports a run. A listener that throws affects neither the run nor the other listeners. */
   function emitRecord(record: RunRecord) {
-    for (const listener of listeners) listener(record)
+    for (const listener of listeners) {
+      try {
+        listener(record)
+      } catch (error) {
+        onListenerError(error)
+      }
+    }
   }
 
+  /**
+   * Checked before a run starts, and again first thing in its transaction: a run that waited
+   * (for a confirmation, a blob check, a queued transaction) must not commit mid-rebase.
+   */
   function assertUnlocked(id: string, target: Target) {
     if (syncLock.isLocked() && (target === 'synced' || lockedWhileSyncing.has(id))) {
       throw new CommandError('syncLocked', `${id} waits for the sync to finish`)
@@ -398,6 +351,7 @@ export function createBus(options: BusOptions): Bus {
       let events: KeikoEvent[]
       try {
         ;({ events } = await transact(entry.target, async (tx, queue) => {
+          assertUnlocked('app.undo', entry.target)
           run.tx = tx
           for (const step of entry.steps.toReversed()) {
             if (!step.def.undo) continue
@@ -595,7 +549,7 @@ export function createBus(options: BusOptions): Bus {
     ids: KeyedIds,
   ): Promise<unknown> {
     const def = lookup(id)
-    const parsed = parse(def, params)
+    const parsed = validateParams(def, params)
     // No `isEnabled` here: a nested command is part of a run that already passed its checks,
     // and the run must mean the same thing when it's replayed.
     if (targetOf(def) !== run.target) {
@@ -647,7 +601,7 @@ export function createBus(options: BusOptions): Bus {
             const result = await invoke(
               current,
               itemDef,
-              parse(itemDef, itemParams),
+              validateParams(itemDef, itemParams),
               undefined,
               scratch.scope(`item:${item.itemId}`),
             )
@@ -663,7 +617,9 @@ export function createBus(options: BusOptions): Bus {
           }
         }
         const before = tx.appended.length
-        const redirected = redirects.size ? parse(def, redirectIds(params, redirects)) : parsed
+        const redirected = redirects.size
+          ? validateParams(def, redirectIds(params, redirects))
+          : parsed
         await invoke(current, def, redirected, undefined, scratch.scope('new'))
         return tx.appended.slice(before)
       },
@@ -671,6 +627,7 @@ export function createBus(options: BusOptions): Bus {
     )
     current.steps = []
     const { result, events } = await options.store.transaction(async (tx) => {
+      if (!replayed) assertUnlocked(def.id, 'synced')
       current.tx = tx
       const written = await writeProposal(
         commandStore(current, def.id, []),
@@ -717,7 +674,7 @@ export function createBus(options: BusOptions): Bus {
         return { ok: true, events }
       }
       if (!def) throw new CommandError('unknownCommand', `No command ${record.commandId}`)
-      const parsed = parse(def, record.params)
+      const parsed = validateParams(def, record.params)
       const run: Run = {
         runId: record.runId,
 
@@ -779,9 +736,10 @@ export function createBus(options: BusOptions): Bus {
     const actor = execute.actor ?? 'user'
     const startedAt = now()
     let run: Run | null = null
+    let done: { value: { result: unknown; events: KeikoEvent[]; runId: string }; record: RunRecord }
     try {
       const def = lookup(id)
-      const parsed = parse(def, params)
+      const parsed = validateParams(def, params)
       if (def.isEnabled && !(await def.isEnabled(availability(actor)))) {
         throw new CommandError('unavailable', `${id} is not available right now`)
       }
@@ -800,7 +758,9 @@ export function createBus(options: BusOptions): Bus {
       const target = targetOf(def)
       assertUnlocked(id, target)
       // After the actor and lock checks: a call that may not run learns nothing about blobs.
-      for (const blobId of def.blobs?.(parsed) ?? []) {
+      const blobs =
+        (await def.blobs?.(parsed, { store: options.store, commands: commandInfo })) ?? []
+      for (const blobId of blobs) {
         if (services.blobs && !(await services.blobs.has(blobId))) {
           throw new CommandError('failed', `Blob ${blobId} hasn't been uploaded`)
         }
@@ -841,6 +801,7 @@ export function createBus(options: BusOptions): Bus {
         outcome = await transact(
           target,
           async (tx, queue) => {
+            assertUnlocked(id, target)
             current.tx = tx
             const result = await invoke(current, def, parsed)
             // The params as the caller sent them: parsing again must see the original input
@@ -867,9 +828,11 @@ export function createBus(options: BusOptions): Bus {
           if (undoStack.length > undoLimit) undoStack.shift()
           if (!mode.fromRedo) redoStack.length = 0
         }
-        emitRecord(recordOf(current, id, parsed, startedAt, outcome.events))
       }
-      return { ...outcome, runId: current.runId }
+      done = {
+        value: { ...outcome, runId: current.runId },
+        record: recordOf(current, id, parsed, startedAt, outcome.events),
+      }
     } catch (error) {
       if (!mode.preview) {
         const failure =
@@ -890,6 +853,9 @@ export function createBus(options: BusOptions): Bus {
       }
       throw error
     }
+    // Reported once the run is settled, outside its error handling.
+    if (!mode.preview) emitRecord(done.record)
+    return done.value
   }
 
   return {
@@ -918,7 +884,7 @@ export function createBus(options: BusOptions): Bus {
         now: now(),
         timeZone: timeZone(),
       }
-      return def.run(parse(def, params), ctx) as never
+      return def.run(validateParams(def, params), ctx) as never
     },
     async call(actor, id, params, callOptions = {}) {
       const { result, proposed } = await runTop(

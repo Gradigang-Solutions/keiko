@@ -147,6 +147,31 @@ describe('proposal', () => {
     })
   })
 
+  test('an edited change is checked like a call: no unknown keys, no blobs never uploaded', async () => {
+    const app = await proposedCards()
+    app.files.upload('blob-krebs', ['Page one.'])
+    const material = await app.bus.call(
+      'ai',
+      'topic.material.add',
+      { topicId: app.ids.topics.krebs, kind: 'document', title: 'Notes', blobId: 'blob-krebs' },
+      { proposalId: app.proposalId },
+    )
+    if (material.status !== 'proposed') throw new Error('expected a proposal')
+    const edit = (itemId: string, patch: Record<string, string>) =>
+      app.bus.execute('proposal.item.update', { proposalId: app.proposalId, itemId, patch })
+    const items = async () =>
+      (await app.bus.query('proposal.get', { proposalId: app.proposalId })).items
+    const before = await items()
+
+    await expect(edit(app.itemIds[0]!, { frnt: 'Typo' })).rejects.toMatchObject({
+      code: 'invalidParams',
+    })
+    await expect(edit(material.itemId, { blobId: 'never-uploaded' })).rejects.toMatchObject({
+      message: expect.stringContaining('never-uploaded'),
+    })
+    expect(await items()).toEqual(before)
+  })
+
   test('proposal.apply runs the included changes as one undo step', async () => {
     const { bus, store, proposalId, itemIds } = await proposedCards()
     await bus.execute('proposal.item.reject', { proposalId, itemId: itemIds[0]! })
@@ -263,7 +288,7 @@ describe('proposal', () => {
   })
 
   test('proposal.discard rejects the whole proposal', async () => {
-    const { bus, proposalId } = await proposedCards()
+    const { bus, proposalId, itemIds } = await proposedCards()
 
     await bus.execute('proposal.discard', { proposalId })
 
@@ -271,6 +296,11 @@ describe('proposal', () => {
     await expect(bus.execute('proposal.apply', { proposalId })).rejects.toMatchObject({
       code: 'failed',
     })
+    // Including an included change again changes nothing, so it isn't refused; changing one is.
+    await bus.execute('proposal.item.accept', { proposalId, itemId: itemIds[0]! })
+    await expect(
+      bus.execute('proposal.item.reject', { proposalId, itemId: itemIds[0]! }),
+    ).rejects.toMatchObject({ code: 'failed' })
   })
 
   test('proposal.list lists proposals by status for the cross-device inbox', async () => {

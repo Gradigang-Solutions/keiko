@@ -27,7 +27,7 @@ function fieldsOf<D extends { previous: unknown }>(data: D): Defined<Omit<D, 'pr
 
 export const cardsProjection = defineProjection({
   name: 'cards',
-  version: 2,
+  version: 3,
   tables: ['cards'],
   handles: [
     'CardCreated',
@@ -69,9 +69,10 @@ export const cardsProjection = defineProjection({
           createdHlc: existing?.createdHlc ?? event.meta.hlc,
           createdPosition: existing?.createdPosition ?? 0,
           ...event.data.card,
+          // Content goes; the deck and tags stay, so the card's reviews still count in the
+          // stats of the deck and topics it had (only live cards' tags are ever retagged).
           front: '',
           back: '',
-          tags: [],
         })
       }
       case 'CardFieldsUpdated':

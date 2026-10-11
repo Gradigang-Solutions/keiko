@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { createTestApp } from '../src/testing/index.ts'
 
 describe('bus', () => {
@@ -32,6 +32,71 @@ describe('bus', () => {
     syncLock.unlock()
     await bus.execute('settings.appearance.theme.set', { value: 'dark' })
     expect(await bus.query('settings.get', {})).toMatchObject({ 'appearance.theme': 'dark' })
+  })
+
+  test('a command that waited for a confirmation is refused if a sync locked meanwhile', async () => {
+    let answer: ((ok: boolean) => void) | undefined
+    const app = createTestApp({ confirm: () => new Promise((resolve) => (answer = resolve)) })
+    const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
+    const { cardIds } = await app.bus.execute('card.create', {
+      deckId,
+      type: 'basic',
+      front: 'Q',
+      back: 'A',
+      tags: [],
+    })
+
+    const deleting = app.bus.execute('card.delete', { cardIds })
+    await vi.waitFor(() => expect(answer).toBeDefined())
+    app.syncLock.lock()
+    answer!(true)
+
+    await expect(deleting).rejects.toMatchObject({ code: 'syncLocked' })
+    app.syncLock.unlock()
+    expect(await app.bus.query('card.count', { query: '' })).toBe(1)
+  })
+
+  test('a run listener that throws fails neither the command nor its undo', async () => {
+    const errors: unknown[] = []
+    const app = createTestApp({ onListenerError: (error) => errors.push(error) })
+    app.bus.onRun(() => {
+      throw new Error('broken listener')
+    })
+
+    await app.bus.execute('settings.appearance.theme.set', { value: 'dark' })
+    await app.bus.execute('app.undo')
+
+    // Every run was reported, once, as a success.
+    expect(errors).toHaveLength(app.runs.length)
+    expect(app.runs.every((run) => run.status === 'ok')).toBe(true)
+    expect(await app.bus.query('settings.get', {})).toMatchObject({ 'appearance.theme': 'system' })
+    // Undone once: the step left the undo stack, so redo brings it back.
+    await app.bus.execute('app.redo')
+    expect(await app.bus.query('settings.get', {})).toMatchObject({ 'appearance.theme': 'dark' })
+  })
+
+  test('param keys a schema doesn’t declare are refused, inside unions too', async () => {
+    const { bus } = createTestApp()
+    const { deckId } = await bus.execute('deck.create', { name: 'Deck', color: 'blue' })
+
+    // Valid for another option of the union: zod would parse it as that one and drop the key.
+    await expect(
+      bus.execute('review.start', { scope: { kind: 'all', deckId } } as never),
+    ).rejects.toMatchObject({ code: 'invalidParams' })
+    await expect(
+      bus.execute('settings.appearance.accent.set', {
+        value: { custom: '#123456', junk: 1 },
+      } as never),
+    ).rejects.toMatchObject({ code: 'invalidParams' })
+    await expect(
+      bus.execute('card.create', {
+        deckId,
+        type: 'basic',
+        front: 'Q',
+        back: 'A',
+        tgs: [],
+      } as never),
+    ).rejects.toMatchObject({ code: 'invalidParams' })
   })
 
   test('bus.preview returns the events a command would produce without changing anything', async () => {

@@ -93,5 +93,6 @@ Full screen: nav bar "3 conflicts" + More; summary sentence; Keep all theirs / K
 
 ## 9. Decisions log
 
-- A change that no longer applies offers only **Drop**: keeping it can't succeed.
+- A change that no longer applies offers only **Drop**: keeping it can't succeed. **Keep all mine** leaves those open, to drop one by one.
+- **Mine** on a change to something deleted elsewhere holds until the change is pushed: if another device syncs first, the next rebase restores it again rather than asking anew.
 - "Does more now" conflicts list extra deletions and untaggings a replay would cause; a change undone before syncing never shows up (it cancels out).

@@ -116,8 +116,8 @@ export const topicCreate = defineCommand({
   async execute({ path, title, summary, topicId: requested }, ctx) {
     if (requested) {
       const made = await ctx.store.get('topics', requested)
+      // A deleted one is created again under its id, so redo (and a retried proposal) works.
       if (made && !made.deleted) return { topicId: requested }
-      if (made) throw new CommandError('failed', `Topic ${requested} was deleted`)
     }
     // Topics are identified by path: creating one that exists returns it (two devices creating
     // the same topic agree).

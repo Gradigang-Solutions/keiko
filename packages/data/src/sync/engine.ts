@@ -153,6 +153,7 @@ const pendingEntry = z
       })
       .strict()
       .optional(),
+    restoreDeleted: z.literal(true).optional(),
   })
   // Unknown keys fail instead of vanishing (a field added to the bus's entries but not here).
   .strict()
@@ -171,9 +172,16 @@ const outboxMatchesPending: SameKeys<
 > = true
 void outboxMatchesPending
 
+/** Format 2 had no `restoreDeleted`: nothing to change. */
+const pendingEntryV2 = pendingEntry
+  .omit({ restoreDeleted: true })
+  .extend({ v: z.literal(2) })
+  .strict()
+  .transform((entry) => ({ ...entry, v: OUTBOX_FORMAT }))
+
 /** Format 1 had no `at`: the run's time was its HLC's, the closest record of it there is. */
 const pendingEntryV1 = pendingEntry
-  .omit({ at: true })
+  .omit({ at: true, restoreDeleted: true })
   .extend({ v: z.literal(1) })
   .strict()
   .transform(({ v: _v, ...entry }) => ({
@@ -208,9 +216,10 @@ function unreadable(what: string): SyncError {
 
 function readOutbox(entries: readonly JsonValue[]): PendingCommand[] {
   return entries.map((entry) => {
-    const current = pendingEntry.safeParse(entry)
-    const parsed = current.success ? current : pendingEntryV1.safeParse(entry)
-    if (!parsed.success) throw unreadable('pending changes')
+    const parsed = [pendingEntry, pendingEntryV2, pendingEntryV1]
+      .map((format) => format.safeParse(entry))
+      .find((result) => result.success)
+    if (!parsed?.success) throw unreadable('pending changes')
     const { v: _v, ...pending } = parsed.data
     return pending as PendingCommand
   })
@@ -218,6 +227,14 @@ function readOutbox(entries: readonly JsonValue[]): PendingCommand[] {
 
 /** Pulled events as this app reads them (stored as written; interpreted at the current version). */
 const upcastAll = (events: readonly StoredEvent[]) => events.map(upcastEvent)
+/**
+ * A pending command with its events as this app reads them, for analysis only (conflicts, what
+ * a replay changed): an app update may leave entries recorded at older event versions.
+ */
+const readable = (command: PendingCommand): PendingCommand => ({
+  ...command,
+  events: upcastAll(command.events),
+})
 const eventsOf = (pending: readonly PendingCommand[]) => pending.flatMap((p) => p.events)
 
 /**
@@ -388,12 +405,16 @@ export function createSyncEngine(options: SyncEngineOptions) {
     for (const event of pulled.events) options.clock.receive(event.meta.hlc)
     const epochChanged = meta.epoch !== null && pulled.fromScratch
     const pending = await pendingOf()
+    // A refusal of a run that's no longer pending (discarded, overwritten) means nothing now.
+    const pendingIds = new Set(pending.map((p) => p.runId))
+    for (const runId of refused.keys()) if (!pendingIds.has(runId)) refused.delete(runId)
     const incoming = remoteOnly(pending, pulled)
     if (incoming.length === 0 && !epochChanged && refused.size === 0) {
       const acked = acknowledged(pending, pulled)
       if (acked.size > 0) {
-        // Only this device's own push came back: it was accepted, so it's done.
-        await store.acceptPushed(upcastAll(pulled.events), {
+        // Only this device's own push came back: it was accepted, so it's done. Stored as the
+        // server has them, never as upcast copies.
+        await store.acceptPushed(pulled.events, {
           runIds: [...acked],
           meta: {
             [META]: {
@@ -433,7 +454,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     const epochChanged = meta.epoch !== null && pulled.fromScratch
     const conflicts = epochChanged
       ? epochConflicts(live)
-      : detectConflicts(live, upcastAll(incoming))
+      : detectConflicts(live.map(readable), upcastAll(incoming))
     // When starting over (see `startOver`), what the user already decided still holds.
     for (const conflict of conflicts) conflict.decision = decided.get(conflict.id) ?? null
     waiting = { pulled, conflicts, attempts, planned: new Set(all.map((p) => p.runId)) }
@@ -551,7 +572,8 @@ export function createSyncEngine(options: SyncEngineOptions) {
         continue
       }
       const decision = decisions.get(original.runId)
-      if (decision?.decision === 'theirs' || (decision?.kind === 'invalid' && decision.decision)) {
+      // "Mine" isn't offered on a change that no longer applies (see `resolve`).
+      if (decision?.decision === 'theirs') {
         drop(original, 'theirs')
         continue
       }
@@ -562,7 +584,11 @@ export function createSyncEngine(options: SyncEngineOptions) {
       }
       const command = { ...original, params: redirectIds(original.params, aliases) }
       let restores: KeikoEvent[] = []
-      if (decision?.kind === 'remoteDeleted' && decision.decision === 'mine') {
+      // "Mine" on a remote deletion holds for every rebase until the change is pushed.
+      const restoreDeleted =
+        original.restoreDeleted === true ||
+        (decision?.kind === 'remoteDeleted' && decision.decision === 'mine')
+      if (restoreDeleted) {
         const outcome = await restoreEvents(command, scratch)
         if (typeof outcome === 'string') {
           failures.push({ command, message: outcome })
@@ -583,7 +609,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
         const tagsMove = command.commandId === 'topic.rename' || command.commandId === 'topic.merge'
         const extra =
           command.undoOf === undefined
-            ? widenedEffects(original.events, outcome.events, { tagsMove })
+            ? widenedEffects(readable(original).events, outcome.events, { tagsMove })
             : []
         if (extra.length > 0 && !(decision?.kind === 'widened' && decision.decision === 'mine')) {
           failures.push({
@@ -593,13 +619,13 @@ export function createSyncEngine(options: SyncEngineOptions) {
           })
           continue
         }
-        for (const { id, key } of unmadeCreations(original.events, outcome.events)) {
+        for (const { id, key } of unmadeCreations(readable(original).events, outcome.events)) {
           const existing = await findByNaturalKey(scratch, key, aliases)
           if (existing && existing !== id) aliases.set(id, existing)
         }
         const events = [...restores, ...outcome.events]
         if (events.length === 0) dropped.set(original.runId, 'redundant')
-        else kept.push({ ...command, events })
+        else kept.push({ ...command, events, ...(restoreDeleted ? { restoreDeleted } : {}) })
       } else if ([...entitiesOf(command)].some((entity) => droppedEntities.has(entity))) {
         // Built on a change that was dropped: it goes too (sync.md §3).
         drop(original, 'dependent')
@@ -626,7 +652,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
           fields: [],
           reason: message,
           theirs: null,
-          mine: { at: Number(command.hlc.slice(0, 15)) },
+          mine: { at: parseHlc(command.hlc).ms },
           alsoDrops: [],
           decision: null,
         })
@@ -782,6 +808,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     )
     if (waiting) epoch = pulled.epoch
     waiting = null
+    refused.clear()
     options.onRebased?.()
     if (phase === 'conflicts' || phase === 'rebasing') options.lock.unlock()
     phase = 'idle'
@@ -792,17 +819,26 @@ export function createSyncEngine(options: SyncEngineOptions) {
     const meta = await readMeta()
     // The server holds history this app can't read: replacing it would lose it.
     if (blocked) throw new SyncError(blocked)
+    // One read: the events sent and the runs marked as sent can't disagree. The backup comes
+    // after it, so it holds at least everything sent (a run committed in between is kept
+    // pending, and backed up too).
+    const contents = await store.contents()
     const backup = await newBackup()
     await store.backup(backup)
-    // One read: the events sent and the runs marked as sent can't disagree.
-    const contents = await store.contents()
-    const sent = new Set(readOutbox(contents.outbox).map((p) => p.runId))
+    const outbox = readOutbox(contents.outbox)
+    const sent = new Set(outbox.map((p) => p.runId))
     const local = contents.events.map((event) => ({ ...event, seq: null }))
-    // Only the history this device has seen: anything pushed since makes the server refuse.
-    const result = await server.overwrite(local, {
-      epoch: meta.epoch,
-      head: meta.head ?? meta.base,
+    // Only the history the user has seen: the pull shown on the conflict or review screen, else
+    // the base. A head saved by a pull whose result was lost to a restart doesn't count: the user
+    // never saw what it brought, so the server refuses if anyone pushed since the base.
+    const result = await server.overwrite({
+      events: local,
+      runs: outbox.map(({ events: _events, ...run }) => run),
+      replaces: { epoch: meta.epoch, head: waiting?.pulled.head ?? meta.base },
     })
+    if (!result.ok && result.reason === 'invalid') {
+      throw new SyncError(`The server refused this device's history: ${result.message ?? ''}`)
+    }
     if (!result.ok) {
       throw new SyncError('Another device synced since this one last did. Sync, then decide again.')
     }
@@ -825,6 +861,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
       }
     })
     epoch = result.epoch
+    refused.clear()
     options.onRebased?.()
     if (phase === 'conflicts' || phase === 'rebasing') options.lock.unlock()
     waiting = null
@@ -864,6 +901,9 @@ export function createSyncEngine(options: SyncEngineOptions) {
         const { conflicts } = requireWaiting('conflicts')
         const conflict = conflicts.find((c) => c.id === conflictId)
         if (!conflict) throw new SyncError(`No conflict ${conflictId}`)
+        if (keep === 'mine' && conflict.kind === 'invalid') {
+          throw new SyncError(`This change no longer applies (${conflict.reason}): drop it instead`)
+        }
         conflict.decision = keep
         const alsoDropped = keep === 'theirs' ? conflict.alsoDrops : []
         if (conflicts.every((c) => c.decision !== null)) await guarded(finish)
@@ -874,8 +914,12 @@ export function createSyncEngine(options: SyncEngineOptions) {
     resolveAll(keep: 'mine' | 'theirs') {
       return exclusive(async () => {
         const { conflicts } = requireWaiting('conflicts')
-        for (const conflict of conflicts) conflict.decision ??= keep
-        await guarded(finish)
+        for (const conflict of conflicts) {
+          // A change that no longer applies can only be dropped: "keep all mine" leaves it open.
+          if (keep === 'mine' && conflict.kind === 'invalid') continue
+          conflict.decision ??= keep
+        }
+        if (conflicts.every((c) => c.decision !== null)) await guarded(finish)
       })
     },
 

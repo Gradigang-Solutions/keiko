@@ -62,6 +62,8 @@ export interface TestAppOptions {
   lastHlc?: string
   /** How many times this device has restarted (numbers the ids of each restart). */
   restarts?: number
+  /** Where a failing `onRun` listener's error goes. */
+  onListenerError?: (error: unknown) => void
 }
 
 /**
@@ -90,6 +92,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     services: { blobs: files.blobs, documents: files.documents },
     ...(options.lastHlc ? { lastHlc: options.lastHlc } : {}),
     ...(options.confirm ? { confirm: options.confirm } : {}),
+    ...(options.onListenerError ? { onListenerError: options.onListenerError } : {}),
   })
   const runs: RunRecord[] = []
   bus.onRun((record) => runs.push(record))
