@@ -168,6 +168,14 @@ describe('deck', () => {
       settings: { fsrsWeights: null },
       effective: { fsrsWeights: weights, learningSteps: ['1m', '10m'] },
     })
+    // Learning steps of its own give Molecular its own relearning step, not Biology's default.
+    await bus.execute('deck.settings.update', {
+      deckId: ids.decks.molecular,
+      learningSteps: ['5m', '1h'],
+    })
+    expect(await bus.query('deck.get', { deckId: ids.decks.molecular })).toMatchObject({
+      effective: { relearningSteps: ['1h'] },
+    })
   })
 
   test('deck overrides refuse malformed steps and FSRS weights', async () => {

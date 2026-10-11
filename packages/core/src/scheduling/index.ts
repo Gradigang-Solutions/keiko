@@ -3,6 +3,7 @@ import { createSm2Scheduler } from './sm2.ts'
 import type { ScheduledReview, Scheduler, SchedulerParams, SchedulingState } from './types.ts'
 
 export * from './types.ts'
+export { currentFsrsWeights } from './fsrs.ts'
 
 export function createScheduler(params: SchedulerParams): Scheduler {
   return params.kind === 'fsrs' ? createFsrsScheduler(params) : createSm2Scheduler(params)
@@ -23,7 +24,7 @@ export function replayReviews(
     // Reviews replay in HLC order, but each is dated by its own device's clock: with skewed
     // clocks a later review can be dated earlier. Time never runs backwards for the scheduler.
     previous = Math.max(previous, review.at)
-    state = scheduler.next(state, review.rating, previous)
+    state = scheduler.next(state, review.rating, previous, review.utcOffset)
   }
   return state
 }

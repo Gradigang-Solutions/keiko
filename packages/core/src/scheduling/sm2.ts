@@ -56,8 +56,11 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
       case 'again':
         return stay(0, stepList[0]!)
       case 'hard': {
+        // As Anki: on the first step, halfway to the next one (or 1.5 times it when it's the
+        // only one); on a later step, that step again.
         const current = stepList[state.step] ?? stepList[0]!
-        const next = stepList[state.step + 1] ?? current * 1.5
+        if (state.step > 0) return stay(state.step, current)
+        const next = stepList[1] ?? current * 1.5
         return stay(state.step, Math.round((current + next) / 2))
       }
       case 'good': {
@@ -71,6 +74,7 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
   }
 
   return {
+    // Intervals are durations from the review: no study-day arithmetic, so no time zone.
     next(previous, rating, at) {
       const state: SchedulingState = previous ?? {
         state: 'learning',
@@ -94,6 +98,14 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
       const ease = state.ease ?? START_EASE
       const interval = Math.max(1, state.interval)
       const overdueDays = Math.max(0, (at - state.due) / DAY_MS)
+      // As Anki, each better grade waits at least a day longer than the one below it.
+      const hardDays = clampDays(Math.max(interval + 1, interval * HARD_FACTOR))
+      const goodDays = clampDays(
+        Math.max(hardDays + 1, interval + 1, (interval + overdueDays / 2) * ease),
+      )
+      const easyDays = clampDays(
+        Math.max(goodDays + 1, (interval + overdueDays) * ease * EASY_BONUS),
+      )
       switch (rating) {
         case 'again':
           return {
@@ -108,26 +120,11 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
             lastReview: at,
           }
         case 'hard':
-          return review(
-            state,
-            Math.max(interval + 1, interval * HARD_FACTOR),
-            Math.max(MIN_EASE, ease - 0.15),
-            at,
-          )
+          return review(state, hardDays, Math.max(MIN_EASE, ease - 0.15), at)
         case 'good':
-          return review(
-            state,
-            Math.max(interval + 1, (interval + overdueDays / 2) * ease),
-            ease,
-            at,
-          )
+          return review(state, goodDays, ease, at)
         case 'easy':
-          return review(
-            state,
-            Math.max(interval + 1, (interval + overdueDays) * ease * EASY_BONUS),
-            ease + 0.15,
-            at,
-          )
+          return review(state, easyDays, ease + 0.15, at)
       }
     },
     retrievability(state, at) {

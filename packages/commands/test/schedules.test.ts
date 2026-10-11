@@ -47,12 +47,18 @@ async function recomputed(app: TestApp): Promise<Record<string, SchedulingState 
     desiredRetention: values['review.retention'] as number,
     learningSteps: values['review.learningSteps'] as string[],
     maxInterval: values['review.maxInterval'] as number,
+    dayStart: (await app.bus.query('settings.get', { section: 'general' }))[
+      'general.dayStart'
+    ] as string,
   }
   const decks = new Map((await app.store.all('decks')).map((deck) => [deck.id, deck]))
   const reviews = await app.store.all('reviews')
   const result: Record<string, SchedulingState | null> = {}
   for (const card of await app.store.all('cards')) {
-    const params = schedulerParams(effectiveDeckSettings(decks, card.deckId, defaults))
+    const params = schedulerParams(
+      effectiveDeckSettings(decks, card.deckId, defaults),
+      defaults.dayStart,
+    )
     const own = reviews.filter((r) => r.cardId === card.id && r.hlc > card.createdHlc)
     result[card.id] = replayReviews(createScheduler(params), own)
   }

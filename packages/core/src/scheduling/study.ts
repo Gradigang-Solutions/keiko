@@ -28,6 +28,7 @@ export interface SchedulerDefaults {
   desiredRetention: number
   learningSteps: readonly string[]
   maxInterval: number
+  dayStart: string
 }
 
 /**
@@ -39,12 +40,12 @@ export const SCHEDULER_DEFAULTS: SchedulerDefaults = {
   desiredRetention: 0.9,
   learningSteps: ['1m', '10m'],
   maxInterval: 36500,
+  dayStart: '04:00',
 }
 
 /** Global values decks inherit when nothing overrides them, and the day's boundaries. */
 export interface StudyDefaults extends SchedulerDefaults {
   buryRelated: boolean
-  dayStart: string
   timeZone: string
 }
 
@@ -59,10 +60,8 @@ export function effectiveDeckSettings(
   defaults: SchedulerDefaults,
 ): EffectiveDeckSettings {
   const deck = decks.get(deckId)
-  const parent =
-    deck?.settings.inheritFromParent && deck.parentId && decks.has(deck.parentId)
-      ? effectiveDeckSettings(decks, deck.parentId, defaults)
-      : null
+  const parentId = inheritedFrom(decks, deck)
+  const parent = parentId ? effectiveDeckSettings(decks, parentId, defaults) : null
   const s = deck?.settings
   const learningSteps = s?.learningSteps ?? parent?.learningSteps ?? defaults.learningSteps
   return {
@@ -73,15 +72,36 @@ export function effectiveDeckSettings(
     desiredRetention: s?.desiredRetention ?? parent?.desiredRetention ?? defaults.desiredRetention,
     order: s?.order ?? parent?.order ?? DEFAULT_ORDER,
     learningSteps,
-    // Relearning defaults to the last learning step of the steps this deck ends up with.
-    relearningSteps: s?.relearningSteps ?? parent?.relearningSteps ?? learningSteps.slice(-1),
+    // Relearning defaults to the last learning step of the steps this deck ends up with, unless
+    // the deck or one it inherits from sets relearning steps of its own.
+    relearningSteps: relearningOverride(decks, deck) ?? learningSteps.slice(-1),
     maxInterval: s?.maxInterval ?? parent?.maxInterval ?? defaults.maxInterval,
     fsrsWeights: s?.fsrsWeights ?? parent?.fsrsWeights ?? null,
   }
 }
 
-/** What a deck's scheduler is built from. */
-export function schedulerParams(settings: EffectiveDeckSettings): SchedulerParams {
+/** The parent a deck inherits its settings from, if it does. */
+function inheritedFrom(decks: ReadonlyMap<string, DeckRow>, deck: DeckRow | undefined) {
+  return deck?.settings.inheritFromParent && deck.parentId && decks.has(deck.parentId)
+    ? deck.parentId
+    : null
+}
+
+/** Relearning steps a deck sets, or inherits as set (not as defaulted) from its parents. */
+function relearningOverride(
+  decks: ReadonlyMap<string, DeckRow>,
+  deck: DeckRow | undefined,
+): readonly string[] | null {
+  if (deck?.settings.relearningSteps) return deck.settings.relearningSteps
+  const parentId = inheritedFrom(decks, deck)
+  return parentId ? relearningOverride(decks, decks.get(parentId)) : null
+}
+
+/** What a deck's scheduler is built from, with the global day start. */
+export function schedulerParams(
+  settings: EffectiveDeckSettings,
+  dayStart: string,
+): SchedulerParams {
   return {
     kind: settings.scheduler,
     desiredRetention: settings.desiredRetention,
@@ -89,6 +109,7 @@ export function schedulerParams(settings: EffectiveDeckSettings): SchedulerParam
     learningSteps: settings.learningSteps,
     relearningSteps: settings.relearningSteps,
     weights: settings.fsrsWeights,
+    dayStart,
   }
 }
 
@@ -137,7 +158,7 @@ export function createStudyView(input: {
     return settings
   }
   const schedulerOf = (deckId: string) => {
-    const params: SchedulerParams = schedulerParams(settingsOf(deckId))
+    const params: SchedulerParams = schedulerParams(settingsOf(deckId), defaults.dayStart)
     const key = JSON.stringify(params)
     let scheduler = schedulerCache.get(key)
     if (!scheduler) schedulerCache.set(key, (scheduler = createScheduler(params)))

@@ -4,6 +4,7 @@ import {
   buildDailyQueue,
   ratings,
   sessionProgress,
+  utcOffsetAt,
   weekday,
   type ReviewRating,
   type ReviewRow,
@@ -82,8 +83,9 @@ export const reviewIntervalsGet = defineQuery({
     if (!card) throw new CommandError('notFound', `No card ${cardId}`)
     const scheduler = view.schedulerOf(card.deckId)
     const state = view.states.get(cardId) ?? null
+    const offset = utcOffsetAt(view.now, view.defaults.timeZone)
     const days = (rating: ReviewRating) =>
-      (scheduler.next(state, rating, view.now).due - view.now) / DAY_MS
+      (scheduler.next(state, rating, view.now, offset).due - view.now) / DAY_MS
     return { again: days('again'), hard: days('hard'), good: days('good'), easy: days('easy') }
   },
 })

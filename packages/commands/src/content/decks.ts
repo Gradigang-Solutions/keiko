@@ -1,4 +1,5 @@
 import {
+  currentFsrsWeights,
   deckColors,
   deckSettingsPatch,
   type DeckRow,
@@ -66,11 +67,12 @@ async function updateSettings(
   const settings: Partial<DeckSettings> = {}
   const previous: Partial<DeckSettings> = {}
   for (const key of Object.keys(next) as (keyof DeckSettings)[]) {
-    const value = next[key]
+    const value =
+      key === 'fsrsWeights' && next.fsrsWeights ? currentFsrsWeights(next.fsrsWeights) : next[key]
     // By value: steps and FSRS weights are arrays, so a repeat must compare their contents.
     if (value === undefined || sameValue(value as JsonValue, deck.settings[key] as JsonValue))
       continue
-    Object.assign(settings, { [key]: next[key] })
+    Object.assign(settings, { [key]: value })
     Object.assign(previous, { [key]: deck.settings[key] })
   }
   if (Object.keys(settings).length > 0) {

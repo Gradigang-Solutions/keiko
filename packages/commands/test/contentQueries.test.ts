@@ -24,6 +24,9 @@ describe('content queries', () => {
     expect(await count('deck:"Biology::Molecular" -tag:biology::cell')).toBe(1)
     expect(await count('mitochondrion is:new')).toBe(2)
     await expect(count('is:nonsense')).rejects.toMatchObject({ code: 'invalidParams' })
+    // A key that isn't a field is text; an unclosed quote is an error, not two terms.
+    expect(await count('c1::mitochondrion')).toBe(2)
+    await expect(count('deck:"Molecular Bio')).rejects.toMatchObject({ code: 'invalidParams' })
 
     const first = await bus.query('card.search', { query: '', limit: 3 })
     const second = await bus.query('card.search', {

@@ -96,26 +96,44 @@ export async function loadStudyView(
     const inScope = scopeDecks(decks, window.scope ?? { kind: 'all' })
     // New and review cards studied today count against each deck's daily limits.
     const studied = { new: new Map<string, number>(), review: new Map<string, number>() }
+    // When burying related cards, the queue takes one card per note, never one of a note
+    // studied today: a card counts towards a limit only if its note is still free.
+    const notes = new Set<string>()
     for (const review of reviews.values()) {
-      const kind = review.previousState
-      if (kind !== 'new' && kind !== 'review') continue
       if (studyDay(review.at, timeZone, defaults.dayStart) !== today) continue
       const card = await cardOf(review.cardId)
-      if (card) studied[kind].set(card.deckId, (studied[kind].get(card.deckId) ?? 0) + 1)
+      if (!card) continue
+      notes.add(card.noteId)
+      const kind = review.previousState
+      if (kind !== 'new' && kind !== 'review') continue
+      studied[kind].set(card.deckId, (studied[kind].get(card.deckId) ?? 0) + 1)
     }
+    const usable = (card: CardRow) => {
+      if (card.buriedUntil !== null && card.buriedUntil > now) return false
+      if (!defaults.buryRelated) return true
+      if (notes.has(card.noteId)) return false
+      notes.add(card.noteId)
+      return true
+    }
+    // Every learning card due today (few), then each deck's earliest-due reviews up to its
+    // remaining limit, then its next new cards up to that limit: what today's queue can take,
+    // in the order the queue takes them (reviews before new cards claim their notes).
     for (const deckId of inScope) {
-      const limits = effectiveDeckSettings(deckMap, deckId, defaults)
-      // Every learning card due today (few), the earliest-due reviews up to the deck's
-      // remaining limit, and its next new cards up to that limit: what today's queue can take.
       const learning = await synced.range('schedules', 'deckLearning', {
         prefix: deckId,
         to: dayEnd,
       })
       for (const row of learning) schedules.set(row.id, row)
-      const reviewsLeft = limits.maxReviewsPerDay - (studied.review.get(deckId) ?? 0)
-      await readUpTo(synced, cardOf, 'deckReview', deckId, reviewsLeft, now, dayEnd, schedules)
-      const newLeft = limits.newPerDay - (studied.new.get(deckId) ?? 0)
-      await readUpTo(synced, cardOf, 'deckNew', deckId, newLeft, now, undefined, schedules)
+    }
+    for (const kind of ['review', 'new'] as const) {
+      for (const deckId of inScope) {
+        const limits = effectiveDeckSettings(deckMap, deckId, defaults)
+        const limit = kind === 'review' ? limits.maxReviewsPerDay : limits.newPerDay
+        const left = limit - (studied[kind].get(deckId) ?? 0)
+        const reading = { cardOf, usable, into: schedules }
+        if (kind === 'review') await readUpTo(synced, reading, 'deckReview', deckId, left, dayEnd)
+        else await readUpTo(synced, reading, 'deckNew', deckId, left, undefined)
+      }
     }
   }
   if (window.allCards) {
@@ -150,14 +168,20 @@ export async function loadStudyView(
   })
 }
 
-/** When the study day containing `now` began (DST-safe: walks the day boundaries). */
+/**
+ * When the study day containing `now` began (DST-safe: walks the day boundaries). Two days back
+ * is at most three boundaries away; a boundary that doesn't move forward is a bug, and throws
+ * rather than looping.
+ */
 function studyDayStart(now: number, timeZone: string, dayStart: string): number {
   let start = nextStudyDayStart(now - 2 * DAY_MS, timeZone, dayStart)
-  for (;;) {
+  for (let step = 0; step < 4; step++) {
     const next = nextStudyDayStart(start, timeZone, dayStart)
     if (next > now) return start
+    if (next <= start) break
     start = next
   }
+  throw new Error(`No study day start found for ${now} in ${timeZone} at ${dayStart}`)
 }
 
 /** The decks a scope covers. */
@@ -171,23 +195,26 @@ export function scopeDecks(decks: readonly DeckRow[], scope: ReviewScope): strin
 
 /**
  * A deck's first rows of an ordered index (its earliest-due reviews, its next new cards), page
- * by page, until `wanted` can be studied today (buried ones don't count) or there are no more.
+ * by page, until `wanted` of them are `usable` today (not buried, nor a sibling the queue skips)
+ * or there are no more.
  */
 async function readUpTo(
   synced: ReadTables,
-  cardOf: (id: string) => Promise<CardRow | undefined>,
+  read: {
+    cardOf: (id: string) => Promise<CardRow | undefined>
+    usable: (card: CardRow) => boolean
+    into: Map<string, ScheduleRow>
+  },
   index: 'deckReview' | 'deckNew',
   deckId: string,
   wanted: number,
-  now: number,
   to: number | undefined,
-  into: Map<string, ScheduleRow>,
 ) {
   let usable = 0
   let after: { value: RangeValue; id: string } | undefined
   const field = index === 'deckReview' ? 'reviewDue' : 'newOrder'
   while (usable < wanted) {
-    // A margin for buried cards and related ones the queue skips.
+    // A small margin, so a page that holds a few unusable cards still fills the limit.
     const limit = wanted - usable + 10
     const page = await synced.range('schedules', index, {
       prefix: deckId,
@@ -196,9 +223,9 @@ async function readUpTo(
       ...(after ? { after } : {}),
     })
     for (const row of page) {
-      into.set(row.id, row)
-      const card = await cardOf(row.id)
-      if (card && (card.buriedUntil === null || card.buriedUntil <= now)) usable++
+      read.into.set(row.id, row)
+      const card = await read.cardOf(row.id)
+      if (card && read.usable(card)) usable++
     }
     const last = page.at(-1)
     if (page.length < limit || !last) break

@@ -65,7 +65,7 @@ export const settingSpecs = {
     section: 'general',
     scope: 'synced',
     schema: time,
-    default: '04:00',
+    default: SCHEDULER_DEFAULTS.dayStart,
   }),
   'general.startScreen': setting({
     title: 'Open on',

@@ -218,7 +218,7 @@ importers:
   packages/core:
     dependencies:
       ts-fsrs:
-        specifier: ^5.4.2
+        specifier: 5.4.2
         version: 5.4.2
       zod:
         specifier: ^4.6.5

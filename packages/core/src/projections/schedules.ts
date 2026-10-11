@@ -15,6 +15,7 @@ const schedulerSettings = {
   'review.retention': 'desiredRetention',
   'review.learningSteps': 'learningSteps',
   'review.maxInterval': 'maxInterval',
+  'general.dayStart': 'dayStart',
 } as const satisfies Record<string, keyof SchedulerDefaults>
 
 async function defaultsFrom(tables: ReadTables): Promise<SchedulerDefaults> {
@@ -37,7 +38,7 @@ async function reschedule(tables: WriteTables, cardIds: Iterable<string>) {
     let scheduler = schedulers.get(card.deckId)
     if (!scheduler) {
       scheduler = createScheduler(
-        schedulerParams(effectiveDeckSettings(decks, card.deckId, defaults)),
+        schedulerParams(effectiveDeckSettings(decks, card.deckId, defaults), defaults.dayStart),
       )
       schedulers.set(card.deckId, scheduler)
     }
@@ -85,12 +86,13 @@ const REBUILD_BATCH = 1000
  * Each card's schedule (`schedules`), kept as reviews and settings change: the replay of its
  * reviews through its deck's scheduler. Runs after the projections it reads. A change to a
  * deck's or the global scheduler settings recomputes every card it affects, in the same
- * transaction: heavy, but rare. Changing the scheduler code means bumping `version`: devices
- * then recompute every card from the cards and reviews tables, without replaying the log.
+ * transaction: heavy, but rare. Changing the scheduler code, ts-fsrs included, means bumping
+ * `version`: devices then recompute every card from the cards and reviews tables, without
+ * replaying the log.
  */
 export const schedulesProjection = defineProjection({
   name: 'schedules',
-  version: 3,
+  version: 4,
   tables: ['schedules'],
   handles: [
     'CardCreated',

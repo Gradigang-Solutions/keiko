@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { createTestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
+import { nextReviewId } from './study.ts'
 
 describe('card', () => {
   test('card.create makes both cards of a reverse note and the missing topics with their ancestors', async () => {
@@ -60,11 +61,57 @@ describe('card', () => {
 
     await bus.execute('card.update', {
       cardId: ids.cards.cloze[0]!,
-      front: 'The {{c1::mitochondrion}} runs the {{c3::Krebs cycle}}.',
+      // Anki's cloze markers are case-insensitive.
+      front: 'The {{c1::mitochondrion}} runs the {{C3::Krebs cycle}}.',
     })
 
     const { cards } = await bus.query('card.search', { query: 'mitochondrion' })
     expect(cards.map((card) => card.ord).toSorted()).toEqual([1, 3])
+  })
+
+  test('changing a note’s type keeps only the cards that ask the same question', async () => {
+    const app = createTestApp()
+    const { bus } = app
+    const { deckId } = await bus.execute('deck.create', { name: 'Physics', color: 'blue' })
+    const { cardIds } = await bus.execute('card.create', {
+      deckId,
+      type: 'basicReverse',
+      front: 'Speed of light',
+      back: '299 792 458 m/s',
+      tags: [],
+    })
+    const [forward] = cardIds as [string, string]
+    for (const cardId of cardIds) {
+      await bus.execute('review.grade', {
+        sessionId: nextReviewId(),
+        cardId,
+        rating: 'good',
+        durationMs: 1000,
+        revealMs: 500,
+        reviewId: nextReviewId(),
+      })
+    }
+    const { noteId } = await bus.query('card.get', { cardId: forward })
+    const live = async () =>
+      (await app.store.where('cards', 'noteId', noteId)).filter((card) => !card.deleted)
+
+    // Basic and its reverse share the front-to-back card, history and all.
+    await bus.execute('card.update', { cardId: forward, type: 'basic' })
+    await bus.execute('card.update', { cardId: forward, type: 'basicReverse' })
+    expect((await live()).map((card) => card.id)).toContain(forward)
+    expect(await bus.query('card.get', { cardId: forward })).toMatchObject({ reps: 1 })
+
+    // A cloze deletion is a different question from either side.
+    const before = (await live()).map((card) => card.id)
+    await bus.execute('card.update', { cardId: forward, type: 'cloze', front: '{{c1::c}} is fast' })
+    const [cloze, ...others] = await live()
+    expect(others).toEqual([])
+    expect(before).not.toContain(cloze!.id)
+    expect(await bus.query('card.get', { cardId: cloze!.id })).toMatchObject({
+      state: 'new',
+      reps: 0,
+    })
+    expect(await bus.query('stats.summary.get', { range: 'all' })).toMatchObject({ reviews: 2 })
   })
 
   test('card.tags.update adds and removes tags and creates the missing topics', async () => {
