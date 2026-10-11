@@ -109,7 +109,7 @@ export function createHttpAccountService(options: HttpSyncServerOptions) {
   )
   return {
     async deleteAccount(): Promise<void> {
-      await request('POST', '/api/auth/delete-user', {})
+      await request('POST', '/auth/delete-user', {})
     },
     async removeDevice(deviceId: string): Promise<void> {
       await request('DELETE', `/devices/${encodeURIComponent(deviceId)}`)

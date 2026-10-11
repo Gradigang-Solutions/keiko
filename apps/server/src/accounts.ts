@@ -45,7 +45,7 @@ const device = z.object({
 
 /**
  * Passkey-only sign-up and recovery (server.md §3.1), and devices (§3.3). Sign-in itself, OAuth
- * and passkeys, is Better Auth's (`/api/auth`).
+ * and passkeys, is Better Auth's (`/auth`).
  */
 export function accountRoutes({ pool, auth, tokens, publicLimit, clientOf }: AccountRoutesOptions) {
   const app = new Hono()
