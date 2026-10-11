@@ -1,16 +1,18 @@
 /**
  * Topic paths. A topic is a tag; tags nest with `::` (`biology::krebs-cycle::yield`).
- * Paths are normalized: segments trimmed, lower-cased, inner whitespace turned into `-`.
+ * Paths are normalized: NFC (an accent typed as a combining mark is the same letter), segments
+ * trimmed, lower-cased, inner whitespace turned into `-`.
  */
 export const TOPIC_SEPARATOR = '::'
 
-const SEGMENT = /^[\p{L}\p{N}][\p{L}\p{N}_.-]*$/u
+/** A letter or digit, then letters with their marks (`i̇`, Devanagari vowel signs), digits, `_.-`. */
+const SEGMENT = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}_.-]*$/u
 
 /** Normalized path, or null if it isn't a valid topic path. */
 export function normalizeTopicPath(path: string): string | null {
   const segments = path
     .split(TOPIC_SEPARATOR)
-    .map((s) => s.trim().toLowerCase().replace(/\s+/g, '-'))
+    .map((s) => s.trim().toLowerCase().normalize('NFC').replace(/\s+/g, '-'))
   if (segments.some((segment) => !SEGMENT.test(segment))) return null
   return segments.join(TOPIC_SEPARATOR)
 }

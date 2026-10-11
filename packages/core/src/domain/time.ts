@@ -54,12 +54,30 @@ function offsetAt(ms: number, timeZone: string): number {
   return asUtc - Math.floor(ms / 1000) * 1000
 }
 
-/** The instant a local wall-clock time happens in `timeZone`. */
+const HOUR_MS = 60 * 60 * 1000
+
+/**
+ * The instant a local wall-clock time happens in `timeZone`: the first one when clocks go back and
+ * it happens twice, and the end of the gap when clocks go forward and it doesn't happen at all
+ * (so the day it starts begins at the first instant after the gap).
+ */
 function instantOf(local: LocalTime, timeZone: string): number {
-  const guess = Date.UTC(local.year, local.month - 1, local.day, local.hour, local.minute)
-  const first = guess - offsetAt(guess, timeZone)
-  const second = guess - offsetAt(first, timeZone)
-  return second
+  const wall = Date.UTC(local.year, local.month - 1, local.day, local.hour, local.minute)
+  // Offsets change at most once within a day, by at most a few hours.
+  const before = wall - offsetAt(wall - 12 * HOUR_MS, timeZone)
+  const after = wall - offsetAt(wall + 12 * HOUR_MS, timeZone)
+  const matches = [before, after].filter((ms) => wall - offsetAt(ms, timeZone) === ms)
+  if (matches.length > 0) return Math.min(...matches)
+  // A gap: `after` is before the change and `before` after it. Find the change, to the second.
+  let low = Math.min(before, after)
+  let high = Math.max(before, after)
+  const lowOffset = offsetAt(low, timeZone)
+  while (high - low > 1000) {
+    const middle = low + Math.floor((high - low) / 2000) * 1000
+    if (offsetAt(middle, timeZone) === lowOffset) low = middle
+    else high = middle
+  }
+  return high
 }
 
 function parseDayStart(dayStart: string): { hour: number; minute: number } {
@@ -89,6 +107,15 @@ export function nextStudyDayStart(ms: number, timeZone: string, dayStart: string
     },
     timeZone,
   )
+}
+
+/**
+ * What to add to an instant so that its UTC date is its study day: the zone's offset there,
+ * less the day start. Lets code that counts days in UTC dates (ts-fsrs) count study days.
+ */
+export function studyDayShift(ms: number, timeZone: string, dayStart: string): number {
+  const start = parseDayStart(dayStart)
+  return offsetAt(ms, timeZone) - (start.hour * 60 + start.minute) * 60 * 1000
 }
 
 /** `YYYY-MM-DD` plus `days` (may be negative). */

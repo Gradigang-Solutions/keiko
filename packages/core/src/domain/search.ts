@@ -3,8 +3,9 @@
  *
  *   tag:biology::krebs*   deck:"Molecular Biology"   is:suspended   -is:new   mitochondria
  *
- * Terms are ANDed. `-` negates a term. Values may be quoted; `*` matches any characters.
- * `tag:x` also matches tags nested under x, `deck:x` also matches its subdecks.
+ * Terms are ANDed (there is no `OR`: it's searched as text). `-` negates a term. Values may be
+ * quoted; `*` matches any characters. `tag:x` also matches tags nested under x, `deck:x` also
+ * matches its subdecks. A `key:` that isn't a field is text (`3:1`, a URL, `c1::`).
  * Matching is case-insensitive.
  */
 export type SearchField = 'tag' | 'deck' | 'is' | 'text'
@@ -35,12 +36,15 @@ export function parseSearch(query: string): SearchTerm[] {
   const terms: SearchTerm[] = []
   for (const match of query.matchAll(TOKEN)) {
     const [, minus, key, quoted, bare] = match
-    const value = (quoted ?? bare ?? '').trim()
-    if (!value) continue
-    const field = (key?.toLowerCase() ?? 'text') as SearchField
-    if (!['tag', 'deck', 'is', 'text'].includes(field)) {
-      throw new SearchSyntaxError(`Unknown search field "${key}:"`)
+    // A value that opens a quote it never closes (`deck:"Molecular Bio`).
+    if (bare?.startsWith('"')) {
+      throw new SearchSyntaxError(`Unclosed quote in ${match[0]}`)
     }
+    const known = key !== undefined && ['tag', 'deck', 'is'].includes(key.toLowerCase())
+    const field = (known ? key.toLowerCase() : 'text') as SearchField
+    const raw = (quoted ?? bare ?? '').trim()
+    const value = key !== undefined && !known ? `${key}:${raw}` : raw
+    if (!raw) continue
     if (field === 'is' && !(cardStatuses as readonly string[]).includes(value.toLowerCase())) {
       throw new SearchSyntaxError(`Unknown status "is:${value}"`)
     }

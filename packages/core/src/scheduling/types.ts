@@ -33,6 +33,8 @@ export interface SchedulerParams {
   relearningSteps: readonly string[]
   /** FSRS parameters; null for the defaults. */
   weights: readonly number[] | null
+  /** When study days start (`HH:MM`): FSRS counts the days between reviews in study days. */
+  dayStart: string
 }
 
 /** A review as the scheduler sees it. */
@@ -41,11 +43,20 @@ export interface ScheduledReview {
   at: number
   /** HLC timestamp: the total order reviews replay in, across devices. */
   hlc: string
+  /** The time zone it was given in: its study day. */
+  timeZone: string
 }
 
 export interface Scheduler {
-  /** State after reviewing at `at` with `rating`; `state` null for a new card. */
-  next(state: SchedulingState | null, rating: ReviewRating, at: number): SchedulingState
+  /**
+   * State after reviewing at `at` (in `timeZone`) with `rating`; `state` null for a new card.
+   */
+  next(
+    state: SchedulingState | null,
+    rating: ReviewRating,
+    at: number,
+    timeZone: string,
+  ): SchedulingState
   /** Probability of recall at `at` (1 for new cards: nothing to forget yet). */
   retrievability(state: SchedulingState | null, at: number): number
 }

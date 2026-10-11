@@ -1,4 +1,14 @@
-import { Rating, State, fsrs, type Card, type Grade, type StepUnit } from 'ts-fsrs'
+import {
+  FSRS5_DEFAULT_DECAY,
+  Rating,
+  State,
+  clipParameters,
+  fsrs,
+  type Card,
+  type Grade,
+  type StepUnit,
+} from 'ts-fsrs'
+import { studyDayShift } from '../domain/time.ts'
 import type {
   CardState,
   ReviewRating,
@@ -6,6 +16,14 @@ import type {
   SchedulerParams,
   SchedulingState,
 } from './types.ts'
+
+// ts-fsrs adds these to `Date.prototype` on import; hide them from `for…in`.
+for (const name of ['scheduler', 'diff', 'format', 'dueFormat']) {
+  if (Object.hasOwn(Date.prototype, name)) {
+    // oxlint-disable-next-line no-extend-native -- adds nothing: hides what ts-fsrs added
+    Object.defineProperty(Date.prototype, name, { enumerable: false })
+  }
+}
 
 const toRating: Record<ReviewRating, Grade> = {
   again: Rating.Again,
@@ -28,10 +46,11 @@ const toState: Record<CardState, State> = {
   relearning: State.Relearning,
 }
 
-function toCard(state: SchedulingState | null, at: number): Card {
+/** `shift` moves every time so that ts-fsrs, which counts days in UTC dates, counts study days. */
+function toCard(state: SchedulingState | null, at: number, shift: number): Card {
   if (!state) {
     return {
-      due: new Date(at),
+      due: new Date(at + shift),
       stability: 0,
       difficulty: 0,
       elapsed_days: 0,
@@ -43,7 +62,7 @@ function toCard(state: SchedulingState | null, at: number): Card {
     }
   }
   return {
-    due: new Date(state.due),
+    due: new Date(state.due + shift),
     stability: state.stability ?? 0,
     difficulty: state.difficulty ?? 0,
     elapsed_days: 0,
@@ -52,18 +71,18 @@ function toCard(state: SchedulingState | null, at: number): Card {
     reps: state.reps,
     lapses: state.lapses,
     state: toState[state.state],
-    ...(state.lastReview === null ? {} : { last_review: new Date(state.lastReview) }),
+    ...(state.lastReview === null ? {} : { last_review: new Date(state.lastReview + shift) }),
   }
 }
 
-function fromCard(card: Card): SchedulingState {
+function fromCard(card: Card, shift: number): SchedulingState {
   return {
     state: fromState[card.state],
-    due: card.due.getTime(),
+    due: card.due.getTime() - shift,
     interval: card.scheduled_days,
     reps: card.reps,
     lapses: card.lapses,
-    lastReview: card.last_review ? card.last_review.getTime() : null,
+    lastReview: card.last_review ? card.last_review.getTime() - shift : null,
     stability: card.stability,
     difficulty: card.difficulty,
     ease: null,
@@ -83,12 +102,34 @@ export function createFsrsScheduler(params: SchedulerParams): Scheduler {
     ...(params.weights ? { w: params.weights } : {}),
   })
   return {
-    next(state, rating, at) {
-      return fromCard(algorithm.next(toCard(state, at), new Date(at), toRating[rating]).card)
+    next(state, rating, at, timeZone) {
+      // A learning step that crosses midnight UTC is still the same study day.
+      const shift = studyDayShift(at, timeZone, params.dayStart)
+      const { card } = algorithm.next(
+        toCard(state, at, shift),
+        new Date(at + shift),
+        toRating[rating],
+      )
+      return fromCard(card, shift)
     },
     retrievability(state, at) {
       if (!state || state.state === 'new') return 1
-      return algorithm.get_retrievability(toCard(state, at), new Date(at), false)
+      // Elapsed time here is a duration, not a count of dates: no shift needed.
+      return algorithm.get_retrievability(toCard(state, at, 0), new Date(at), false)
     },
   }
+}
+
+/**
+ * FSRS-6 weights (21 numbers) from FSRS-4.5 (17) or FSRS-5 (19) ones, converted as ts-fsrs does
+ * (which would otherwise convert them, and log, each time a scheduler is made). Saved converted.
+ */
+export function currentFsrsWeights(weights: readonly number[]): number[] {
+  if (weights.length === 19) return [...weights, 0, FSRS5_DEFAULT_DECAY]
+  if (weights.length !== 17) return [...weights]
+  const w = clipParameters([...weights], 0, true)
+  w[4] = +(w[5]! * 2 + w[4]!).toFixed(8)
+  w[5] = +(Math.log(w[5]! * 3 + 1) / 3).toFixed(8)
+  w[6] = +(w[6]! + 0.5).toFixed(8)
+  return [...w, 0, 0, 0, FSRS5_DEFAULT_DECAY]
 }

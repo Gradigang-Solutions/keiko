@@ -1,6 +1,17 @@
 import { describe, expect, test } from 'vitest'
 import { seededApp } from './fixture.ts'
+import { createTestApp } from '../src/testing/index.ts'
 import { endSession, grade, nextReviewId } from './study.ts'
+
+/** Today's queue in one deck of these notes, burying related cards (the default). */
+const queueOf = async (notes: { type: 'basic' | 'basicReverse' | 'cloze'; front: string }[]) => {
+  const app = createTestApp()
+  const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
+  for (const note of notes) {
+    await app.bus.execute('card.create', { deckId, ...note, back: 'A', tags: [] })
+  }
+  return app.bus.execute('review.start', { scope: { kind: 'all' } })
+}
 
 describe('review', () => {
   test('review.start builds today’s queue with one card per note when burying related cards', async () => {
@@ -16,6 +27,21 @@ describe('review', () => {
       total: 3,
       revealed: false,
     })
+  })
+
+  test('burying related cards still fills the new-card limit from the next notes', async () => {
+    const reverse = Array.from({ length: 30 }, (_, i) => ({
+      type: 'basicReverse' as const,
+      front: `Q${i}`,
+    }))
+    const cloze = {
+      type: 'cloze' as const,
+      front: Array.from({ length: 30 }, (_, i) => `{{c${i + 1}::part ${i}}}`).join(' '),
+    }
+    const basic = Array.from({ length: 25 }, (_, i) => ({ type: 'basic' as const, front: `B${i}` }))
+
+    expect(await queueOf(reverse)).toMatchObject({ total: 20 })
+    expect(await queueOf([cloze, ...basic])).toMatchObject({ total: 20 })
   })
 
   test('review.start keeps to the deck’s new-card limit and says when nothing is left', async () => {
@@ -38,6 +64,33 @@ describe('review', () => {
       // Tomorrow's study day starts at 04:00 in Paris.
       nextDueAt: Date.UTC(2026, 0, 6, 3),
     })
+  })
+
+  test('a day start that falls in a daylight-saving gap begins the day when the gap ends', async () => {
+    // Santiago skips 00:00–01:00 on 6 September; New York skips 02:00–03:00 on 8 March. Each
+    // new study day begins at the first instant after the gap.
+    const cases = [
+      { timeZone: 'America/Santiago', dayStart: '00:00', at: Date.UTC(2026, 8, 6, 3, 30) },
+      { timeZone: 'America/New_York', dayStart: '02:30', at: Date.UTC(2026, 2, 8, 6, 45) },
+    ]
+    const gapEnds = [Date.UTC(2026, 8, 6, 4), Date.UTC(2026, 2, 8, 7)]
+    for (const [i, { timeZone, dayStart, at }] of cases.entries()) {
+      const app = createTestApp({ timeZone, start: at })
+      await app.bus.execute('settings.general.dayStart.set', { value: dayStart })
+      const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
+      await app.bus.execute('deck.settings.update', { deckId, newPerDay: 1 })
+      for (const front of ['one', 'two']) {
+        await app.bus.execute('card.create', { deckId, type: 'basic', front, back: 'A', tags: [] })
+      }
+      await app.bus.execute('review.start', { scope: { kind: 'all' } })
+      await grade(app, 'easy')
+      await endSession(app)
+
+      expect(await app.bus.execute('review.start', { scope: { kind: 'all' } })).toEqual({
+        empty: true,
+        nextDueAt: gapEnds[i],
+      })
+    }
   })
 
   test('review.reveal shows the answer of a session’s card, once', async () => {

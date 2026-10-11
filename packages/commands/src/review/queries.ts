@@ -83,7 +83,7 @@ export const reviewIntervalsGet = defineQuery({
     const scheduler = view.schedulerOf(card.deckId)
     const state = view.states.get(cardId) ?? null
     const days = (rating: ReviewRating) =>
-      (scheduler.next(state, rating, view.now).due - view.now) / DAY_MS
+      (scheduler.next(state, rating, view.now, view.defaults.timeZone).due - view.now) / DAY_MS
     return { again: days('again'), hard: days('hard'), good: days('good'), easy: days('easy') }
   },
 })

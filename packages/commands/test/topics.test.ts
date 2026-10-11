@@ -15,6 +15,11 @@ describe('topic', () => {
       { path: 'history', title: null, children: [{ id: topicId, path: 'history::edo-period' }] },
     ])
     expect(await bus.query('topic.get', { topicId })).toMatchObject({ title: 'The Edo period' })
+    // An accent typed as a combining mark is the same letter; marks are allowed in any script.
+    const precomposed = await bus.execute('topic.create', { path: 'Caf\u00e9 :: İstanbul' })
+    const decomposed = await bus.execute('topic.create', { path: 'Cafe\u0301 :: İstanbul' })
+    expect(decomposed.topicId).toBe(precomposed.topicId)
+    await bus.execute('topic.create', { path: 'हिन्दी' })
   })
 
   test('topic.create on an existing path fills an empty title but never overwrites one', async () => {

@@ -1,8 +1,14 @@
 import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
-import { formatHlc, ratings, type KeikoEvent, type ReviewRating } from '@keiko/core'
-import { createTestApp } from '../src/testing/index.ts'
-import { DAY } from './study.ts'
+import {
+  formatHlc,
+  ratings,
+  SCHEDULER_DEFAULTS,
+  type KeikoEvent,
+  type ReviewRating,
+} from '@keiko/core'
+import { createTestApp, type TestApp } from '../src/testing/index.ts'
+import { DAY, grade } from './study.ts'
 
 interface Review {
   rating: ReviewRating
@@ -16,7 +22,7 @@ function reviewEvent(cardId: string, review: Review, i: number): KeikoEvent {
     seq: null,
     epoch: 'epoch-test',
     type: 'ReviewRecorded',
-    version: 1,
+    version: 2,
     entity: { kind: 'card', id: cardId },
     data: {
       reviewId: `review-${i}`,
@@ -28,6 +34,7 @@ function reviewEvent(cardId: string, review: Review, i: number): KeikoEvent {
       position: i + 1,
       panelsOpened: [],
       previousState: 'new',
+      timeZone: 'Europe/Paris',
     },
     meta: {
       commandId: 'review.grade',
@@ -47,12 +54,36 @@ const reviewHistory = fc
       gap: fc.integer({ min: 60_000, max: 30 * DAY }),
       device: fc.constantFrom('laptop', 'phone'),
     }),
-    { minLength: 1, maxLength: 8 },
+    { minLength: 1, maxLength: 20 },
   )
   .map((steps): Review[] => {
     let at = Date.UTC(2026, 0, 5, 9)
     return steps.map(({ rating, gap, device }) => ({ rating, device, at: (at += gap) }))
   })
+
+const card = ({ app, cardId }: { app: TestApp; cardId: string }) =>
+  app.bus.query('card.get', { cardId })
+
+/** A day longer, up to the maximum interval. */
+const longer = (days: number) => Math.min(days + 1, SCHEDULER_DEFAULTS.maxInterval)
+
+/** The interval after a new card's second Good, ten minutes after the first at `first`. */
+const secondStep = async (first: number) => {
+  const app = createTestApp({ start: first })
+  const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
+  await app.bus.execute('card.create', {
+    deckId,
+    type: 'basic',
+    front: 'Q',
+    back: 'A',
+    tags: [],
+  })
+  await app.bus.execute('review.start', { scope: { kind: 'all' } })
+  await grade(app, 'good')
+  app.clock.advance(10 * 60 * 1000)
+  const result = await grade(app, 'good')
+  return result.intervalDays
+}
 
 describe('scheduling', () => {
   test('a card’s schedule depends on its reviews, never on the order they arrive in', async () => {
@@ -67,7 +98,9 @@ describe('scheduling', () => {
         ),
         async (scheduler, [inOrder, shuffled]) => {
           const scheduleAfter = async (arrival: Review[]) => {
-            const app = createTestApp({ start: inOrder.at(-1)!.at })
+            // The card exists before its first review (later reviews only count for a card
+            // made earlier); the queries run after the last one.
+            const app = createTestApp({ start: inOrder[0]!.at - 60_000 })
             await app.bus.execute('settings.review.scheduler.set', { value: scheduler })
             const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
             const [cardId] = (
@@ -84,12 +117,32 @@ describe('scheduling', () => {
                 await tx.append(reviewEvent(cardId!, review, inOrder.indexOf(review)))
               }
             })
-            return app.bus.query('card.get', { cardId: cardId! })
+            app.clock.advance(inOrder.at(-1)!.at - app.clock.now())
+            return { app, cardId: cardId! }
           }
-          expect(await scheduleAfter(shuffled)).toEqual(await scheduleAfter(inOrder))
+          const inOrderApp = await scheduleAfter(inOrder)
+          const summary = await card(inOrderApp)
+          expect(await card(await scheduleAfter(shuffled))).toEqual(summary)
+
+          // Each better grade on a review card waits at least a day longer, up to the maximum.
+          if (summary.state !== 'review') return
+          const intervals = await inOrderApp.app.bus.query('review.intervals.get', {
+            cardId: inOrderApp.cardId,
+          })
+          expect(intervals.good).toBeGreaterThanOrEqual(longer(intervals.hard))
+          expect(intervals.easy).toBeGreaterThanOrEqual(longer(intervals.good))
         },
       ),
       { numRuns: 100 },
+    )
+  })
+
+  test('learning steps in one study day count as the same day, even across midnight UTC', async () => {
+    // Paris, day start 04:00: 23:55 and 00:05 UTC are 00:55 and 01:05 there, the same study
+    // day as 22:00 and 22:10 UTC.
+
+    expect(await secondStep(Date.UTC(2026, 0, 5, 23, 55))).toBe(
+      await secondStep(Date.UTC(2026, 0, 5, 22, 0)),
     )
   })
 })

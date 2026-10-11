@@ -8,7 +8,7 @@ function reviewRow({ reviewId, ...review }: ReviewData, cardId: string, hlc: str
 
 export const reviewsProjection = defineProjection({
   name: 'reviews',
-  version: 1,
+  version: 2,
   tables: ['reviews', 'interactions'],
   handles: ['ReviewRecorded', 'ReviewUndone', 'ReviewInteractionRecorded'],
   async apply(event, tables) {

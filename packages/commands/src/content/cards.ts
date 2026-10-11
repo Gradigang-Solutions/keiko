@@ -35,6 +35,16 @@ function unique<T>(values: readonly T[]): T[] {
 }
 
 /**
+ * Whether a card asks the same question (and so keeps its history) once its note has `type`:
+ * always within a type; across types, only the front-to-back card of basic and basicReverse.
+ * A reverse card and a cloze card share ordinal 1 but ask different things.
+ */
+function keepsQuestion(card: CardRow, type: CardType): boolean {
+  if (card.type === type) return true
+  return card.ord === 0 && card.type !== 'cloze' && type !== 'cloze'
+}
+
+/**
  * Brings a note's cards in line with its type and front: creates the cards for new ordinals
  * (a reverse side, a new cloze number) and deletes the ones that no longer exist.
  */
@@ -187,6 +197,12 @@ export const cardUpdate = defineCommand({
       (c) => !c.deleted,
     )
     for (const sibling of siblings) {
+      // A card whose question changes with the type goes; its replacement starts new, and its
+      // reviews stay with it (they still count in stats).
+      if (!keepsQuestion(sibling, next.type)) {
+        await ctx.store.emit('CardDeleted', sibling.id, { card: cardSnapshotOf(sibling) })
+        continue
+      }
       const changes: Partial<typeof next> = {}
       const previous: Partial<typeof next> = {}
       for (const key of ['front', 'back', 'type'] as const) {

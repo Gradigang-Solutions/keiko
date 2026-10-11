@@ -14,9 +14,12 @@ export const deckColors = [
 ] as const
 export type DeckColor = (typeof deckColors)[number]
 
-const CLOZE = /\{\{c(\d+)::/g
+const CLOZE = /\{\{c(\d+)::/gi
 
-/** Cloze numbers used in a field (`{{c1::…}}`, `{{c2::…::hint}}`), ascending. */
+/**
+ * Cloze numbers used in a field (`{{c1::…}}`, `{{c2::…::hint}}`, `{{C3::…}}` as Anki allows),
+ * ascending.
+ */
 export function clozeNumbers(text: string): number[] {
   const numbers = new Set<number>()
   for (const match of text.matchAll(CLOZE)) {
