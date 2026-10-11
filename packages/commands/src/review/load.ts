@@ -53,6 +53,7 @@ export async function loadStudyView(
     learningSteps: await settings.get('review.learningSteps'),
     maxInterval: await settings.get('review.maxInterval'),
     buryRelated: await settings.get('review.buryRelated'),
+    learnAhead: await settings.get('review.learnAhead'),
     dayStart: await settings.get('general.dayStart'),
     timeZone,
   }

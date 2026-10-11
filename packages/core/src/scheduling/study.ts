@@ -6,7 +6,6 @@ import { createScheduler } from './index.ts'
 import type { Scheduler, SchedulerParams, SchedulingState } from './types.ts'
 
 /** Learning cards due within this window are shown rather than making the learner wait. */
-export const LEARN_AHEAD_MS = 20 * 60 * 1000
 
 export type StudyOrder = NonNullable<DeckSettings['order']>
 
@@ -71,6 +70,8 @@ export const SCHEDULER_DEFAULTS: SchedulerDefaults = {
 /** Global values decks inherit when nothing overrides them, and the day's boundaries. */
 export interface StudyDefaults extends SchedulerDefaults {
   buryRelated: boolean
+  /** Minutes: a learning card due this soon comes early when nothing else is left. */
+  learnAhead: number
   timeZone: string
 }
 
@@ -422,7 +423,9 @@ export function sessionProgress(
     .map((card) => ({ id: card.id, due: view.dueOf(card.id) }))
     // A held card isn't learned ahead: it comes back when its hold ends.
     .filter(
-      (card) => card.due <= view.now + LEARN_AHEAD_MS && (view.heldUntil(card.id) ?? 0) <= view.now,
+      (card) =>
+        card.due <= view.now + view.defaults.learnAhead * 60_000 &&
+        (view.heldUntil(card.id) ?? 0) <= view.now,
     )
     .toSorted((a, b) => a.due - b.due || (a.id < b.id ? -1 : 1))
   const remainingQueue = session.queue.filter((id) => {
