@@ -141,7 +141,9 @@ export const cardGet = defineQuery({
   title: 'Card',
   schema: z.object({ cardId: entityId }),
   async run({ cardId }, ctx) {
-    const content = await load(ctx)
+    // This card, its schedule and its reviews: never the collection.
+    const view = await studyView(ctx, { cardIds: [cardId] })
+    const content = { cards: view.cards, decks: view.decks, topics: [], view, materials: new Map() }
     const card = content.cards.find((c) => c.id === cardId)
     if (!card) throw new CommandError('notFound', `No card ${cardId}`)
     return { ...summarize(card, content), deckPath: deckPath(content.decks, card.deckId) }

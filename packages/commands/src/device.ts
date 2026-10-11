@@ -1,6 +1,7 @@
 import {
   createHlcClock,
-  PROJECTION_VERSION,
+  projections,
+  type RebuildProgress,
   type DeviceStore,
   type IdGenerator,
   type Store,
@@ -40,18 +41,22 @@ export interface Device {
 }
 
 /**
- * What a device does with its stores before `createDevice`: rebuilds their tables when an app
- * update changed what the projections build (`PROJECTION_VERSION`), and finds where its clock
- * carries on (the last HLC timestamp stored).
+ * What a device does with its stores before `createDevice`: rebuilds the projections an app
+ * update changed (their `version` differs from what the tables were built with, or they're new),
+ * reporting progress for a "rebuilding your library" screen, and finds where its clock carries on
+ * (the last HLC timestamp stored).
  */
 export async function prepareStores(
   store: Store,
   localStore: Store,
+  options: { onProgress?: (progress: RebuildProgress) => void } = {},
 ): Promise<{ lastHlc: string | undefined }> {
   for (const each of [store, localStore]) {
-    if ((await each.projectionVersion()) !== PROJECTION_VERSION) {
-      await each.rebuildProjections(PROJECTION_VERSION)
-    }
+    const built = await each.projectionVersions()
+    const outdated = projections
+      .filter((projection) => built[projection.name] !== projection.version)
+      .map((projection) => projection.name)
+    if (outdated.length > 0) await each.rebuildProjections(outdated, options)
   }
   const stored = [await store.lastHlc(), await localStore.lastHlc()].filter(
     (hlc) => hlc !== undefined,

@@ -2,6 +2,8 @@ import { defineProjection } from './define.ts'
 
 export const materialsProjection = defineProjection({
   name: 'materials',
+  version: 1,
+  tables: ['materials'],
   handles: [
     'MaterialAdded',
     'MaterialRestored',
@@ -35,6 +37,8 @@ export const materialsProjection = defineProjection({
 
 export const highlightsProjection = defineProjection({
   name: 'highlights',
+  version: 1,
+  tables: ['highlights'],
   handles: [
     'HighlightCreated',
     'HighlightRestored',
@@ -77,6 +81,8 @@ export const highlightsProjection = defineProjection({
 
 export const proposalsProjection = defineProjection({
   name: 'proposals',
+  version: 1,
+  tables: ['proposals'],
   handles: [
     'ProposalCreated',
     'ProposalItemAdded',

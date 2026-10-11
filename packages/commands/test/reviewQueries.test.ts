@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { seededApp } from './fixture.ts'
-import { DAY, studyAll } from './study.ts'
+import { studyDay } from '@keiko/core'
+import { createTestApp } from '../src/testing/index.ts'
+import { seed, seededApp } from './fixture.ts'
+import { DAY, nextReviewId, studyAll } from './study.ts'
 
 /** Day 1 (Mon 5 Jan): Krebs card Easy, first acid card Again, the rest Good. Day 2: everything Good. */
 async function twoDays() {
@@ -217,5 +219,36 @@ describe('review and stats queries', () => {
       done: 0,
       total: 3,
     })
+  })
+
+  test('stats roll 15-minute buckets up into study days, in a 45-minute time zone too', async () => {
+    // Nepal is UTC+5:45: its 04:00 day start is 22:15 UTC.
+    const timeZone = 'Asia/Kathmandu'
+    const app = createTestApp({ timeZone, start: Date.UTC(2026, 0, 5, 22, 0) })
+    const { cards } = await seed(app)
+    for (const minutes of [0, 10, 20, 40, 24 * 60]) {
+      app.clock.advance(minutes === 0 ? 0 : 10 * 60 * 1000)
+      if (minutes === 24 * 60) app.clock.advance(DAY)
+      await app.bus.execute('review.grade', {
+        sessionId: nextReviewId(),
+        cardId: cards.krebs,
+        rating: 'good',
+        durationMs: 1000,
+        revealMs: 500,
+        reviewId: nextReviewId(),
+      })
+    }
+
+    const byDay = new Map<string, number>()
+    for (const review of await app.store.all('reviews')) {
+      const day = studyDay(review.at, timeZone, '04:00')
+      byDay.set(day, (byDay.get(day) ?? 0) + 1)
+    }
+    const expected = [...byDay]
+      .map(([date, count]) => ({ date, count }))
+      .toSorted((a, b) => (a.date < b.date ? -1 : 1))
+    expect(expected.length).toBeGreaterThan(1)
+    expect(await app.bus.query('stats.heatmap.get', { range: 'all' })).toEqual(expected)
+    expect(await app.bus.query('review.streak.get')).toMatchObject({ current: expected.length })
   })
 })

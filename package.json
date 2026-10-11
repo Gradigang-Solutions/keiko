@@ -13,12 +13,15 @@
     "test:watch": "vitest",
     "lint": "oxlint -c packages/config/oxlint.json && prettier --check .",
     "format": "prettier --write .",
-    "check:catalog": "node --conditions=@keiko/source scripts/check-catalog.ts"
+    "check:catalog": "node --conditions=@keiko/source scripts/check-catalog.ts",
+    "bench": "node --conditions=@keiko/source --max-old-space-size=12288 scripts/bench.ts"
   },
   "prettier": "@keiko/config/prettier",
   "devDependencies": {
     "@keiko/commands": "workspace:*",
     "@keiko/config": "workspace:*",
+    "@keiko/core": "workspace:*",
+    "@keiko/data": "workspace:*",
     "@types/node": "^26.6.5",
     "oxlint": "^1.87.0",
     "prettier": "^3.9.10",

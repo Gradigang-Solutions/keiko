@@ -1,10 +1,11 @@
-import { DELETED, RowTable } from './rowTable.ts'
+import { compare, DELETED, RowTable } from './rowTable.ts'
 import {
   projections as defaultProjections,
-  PROJECTION_VERSION,
   type IndexedField,
   type IndexedTable,
-  type RangedField,
+  type RangeIndex,
+  type RangeOptions,
+  tableRanges,
   type RangedTable,
   type JsonValue,
   upcastEvent,
@@ -70,13 +71,40 @@ function layered(upper: (name: TableName) => RowTable, lower?: ReadTables): Read
       const rows = lower ? below(name, await lower.where(name, field, value)) : []
       return [...rows, ...copies<Row<T>>(upper(name).lookup(field, value))]
     },
-    async range<T extends RangedTable>(
-      name: T,
-      field: RangedField<T>,
-      bounds: { from?: number; to?: number },
-    ) {
-      const rows = lower ? below(name, await lower.range(name, field, bounds)) : []
-      return [...rows, ...copies<Row<T>>(upper(name).between(field, bounds.from, bounds.to))]
+    async range<T extends RangedTable>(name: T, index: RangeIndex<T>, options: RangeOptions) {
+      const def = (tableRanges[name] as Record<string, { prefix?: string; field: string }>)[index]!
+      const own = upper(name)
+      const mine = own.ordered(def, options)
+      // Rows below that this layer holds or removed don't count: page on until `limit` is met.
+      const theirs: Row<T>[] = []
+      let after = options.after
+      for (;;) {
+        if (!lower) break
+        const page = await lower.range(name, index, { ...options, ...(after ? { after } : {}) })
+        for (const row of page) if (!own.has(row.id)) theirs.push(row)
+        const last = page.at(-1)
+        if (options.limit === undefined || page.length < options.limit || !last) break
+        if (theirs.length >= options.limit) break
+        after = { value: (last as Record<string, unknown>)[def.field] as number, id: last.id }
+      }
+      const value = (row: { id: string }) => (row as Record<string, unknown>)[def.field] as number
+      const rows = [...theirs, ...copies<Row<T>>(mine)].toSorted((a, b) =>
+        compare(value(a), a.id, value(b), b.id),
+      )
+      return options.limit === undefined ? rows : rows.slice(0, options.limit)
+    },
+  }
+}
+
+/** Writes straight into `target` (callers pass a copy when they may fail). */
+function direct(target: Tables): WriteTables {
+  return {
+    ...layered((name) => table(target, name)),
+    async put(name, row) {
+      table(target, name).set(row.id, clone(row))
+    },
+    async delete(name, id) {
+      table(target, name).delete(id)
     },
   }
 }
@@ -85,8 +113,8 @@ const isConfirmed = (event: StoredEvent) => event.seq !== null
 
 export interface MemoryStoreOptions {
   projections?: readonly Projection[]
-  /** The version the tables count as built with (to simulate an older app's store). */
-  projectionVersion?: number
+  /** The versions the tables count as built with (to simulate an older app's store). */
+  projectionVersions?: Record<string, number>
   /** Where a listener's error goes; by default it's rethrown outside the commit. */
   onListenerError?: (error: unknown) => void
   /**
@@ -104,7 +132,7 @@ interface Storage {
   outbox: JsonValue[]
   meta: Map<string, JsonValue>
   backups: Map<string, { info: BackupInfo; events: StoredEvent[]; outbox: JsonValue[] }>
-  version: number | null
+  versions: Record<string, number>
 }
 
 /** Internal options. */
@@ -147,7 +175,10 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
   /** The log as written: each event exactly as appended, at its original version. */
   let log: StoredEvent[] = stored?.log ?? []
   let lastHlc: string | undefined
-  let version: number | null = stored?.version ?? options.projectionVersion ?? PROJECTION_VERSION
+  let versions: Record<string, number> =
+    stored?.versions ??
+    options.projectionVersions ??
+    Object.fromEntries(projections.map((projection) => [projection.name, projection.version]))
   const outbox: JsonValue[] = stored?.outbox ?? []
   const meta = stored?.meta ?? new Map<string, JsonValue>()
   const backups: Storage['backups'] = stored?.backups ?? new Map()
@@ -191,19 +222,11 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
 
   /** Projects `events` straight into `target` (callers pass a copy when they may fail). */
   async function project(target: Tables, events: readonly StoredEvent[]): Promise<Tables> {
-    const direct: WriteTables = {
-      ...layered((name) => table(target, name)),
-      async put(name, row) {
-        table(target, name).set(row.id, clone(row))
-      },
-      async delete(name, id) {
-        table(target, name).delete(id)
-      },
-    }
+    const writer = direct(target)
     for (const event of events) {
       const valid = upcastEvent(event)
       for (const projection of projections) {
-        if (projection.handles.includes(valid.type)) await projection.apply(valid, direct)
+        if (projection.handles.includes(valid.type)) await projection.apply(valid, writer)
       }
     }
     return target
@@ -381,19 +404,46 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
         replace(next)
       })
     },
-    rebuildProjections(nextVersion) {
+    rebuildProjections(names, { onProgress = () => {} } = {}) {
       return serial(async () => {
+        const first = projections.findIndex((projection) => names.includes(projection.name))
+        // Those after the first that read other tables come along: they may read its tables.
+        const chosen = projections.filter(
+          (projection, i) =>
+            names.includes(projection.name) || (first >= 0 && i > first && projection.rebuild),
+        )
+        const rebuilt = async (from: Tables, events: readonly StoredEvent[]) => {
+          const target = copyTables(from)
+          for (const projection of chosen) {
+            for (const name of projection.tables) delete target[name]
+          }
+          const writer = direct(target)
+          const replaying = chosen.filter((projection) => !projection.rebuild)
+          for (let i = 0; i < events.length; i++) {
+            const valid = upcastEvent(events[i]!)
+            for (const projection of replaying) {
+              if (projection.handles.includes(valid.type)) await projection.apply(valid, writer)
+            }
+            if ((i + 1) % 10_000 === 0) onProgress({ done: i + 1, total: events.length })
+          }
+          if (replaying.length > 0) onProgress({ done: events.length, total: events.length })
+          for (const projection of chosen) await projection.rebuild?.(writer, onProgress)
+          return target
+        }
         const next = {
           log,
-          tables: await project({}, log),
-          base: await project({}, log.filter(isConfirmed)),
+          tables: await rebuilt(tables, log),
+          base: await rebuilt(baseTables, log.filter(isConfirmed)),
         }
-        version = nextVersion
+        versions = {
+          ...versions,
+          ...Object.fromEntries(chosen.map((projection) => [projection.name, projection.version])),
+        }
         replace(next)
       })
     },
-    async projectionVersion() {
-      return version
+    async projectionVersions() {
+      return { ...versions }
     },
     acceptPushed(accepted, { runIds, meta: metaPatch = {} }) {
       return serial(async () => {
@@ -467,7 +517,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     outbox: [...outbox],
     meta: new Map(meta),
     backups: new Map(backups),
-    version,
+    versions: { ...versions },
   }))
   return store
 }

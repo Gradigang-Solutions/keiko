@@ -1,4 +1,9 @@
-import { inRange, tableIndexes, type TableName } from '@keiko/core'
+import { inRange, tableIndexes, type RangeOptions, type TableName } from '@keiko/core'
+
+/** Orders rows by value, then id. */
+export function compare(value: number, id: string, otherValue: number, otherId: string) {
+  return value - otherValue || (id < otherId ? -1 : id > otherId ? 1 : 0)
+}
 
 /** Marks a row a layer removed, so the row below it doesn't show through. */
 export const DELETED = Symbol('deleted')
@@ -69,11 +74,25 @@ export class RowTable {
     for (const id of index.get(value) ?? []) yield this.rows.get(id) as { id: string }
   }
 
-  /** Live rows whose numeric `field` is in `[from, to)`: a scan, without copying rows. */
-  *between(field: string, from?: number, to?: number): Generator<{ id: string }> {
+  /**
+   * Live rows of an ordered index, sorted by its field then id (see `ReadTables.range`). A scan
+   * here, without copying rows; a database walks its index instead.
+   */
+  ordered(index: { prefix?: string; field: string }, options: RangeOptions): { id: string }[] {
+    const { prefix, from, to, after, limit } = options
+    const rows: { id: string }[] = []
     for (const row of this.live()) {
-      if (inRange((row as Record<string, unknown>)[field], from, to)) yield row
+      const record = row as Record<string, unknown>
+      if (index.prefix !== undefined && record[index.prefix] !== prefix) continue
+      if (!inRange(record[index.field], from, to)) continue
+      if (after && compare(record[index.field] as number, row.id, after.value, after.id) <= 0) {
+        continue
+      }
+      rows.push(row)
     }
+    const value = (row: { id: string }) => (row as Record<string, unknown>)[index.field] as number
+    rows.sort((a, b) => compare(value(a), a.id, value(b), b.id))
+    return limit === undefined ? rows : rows.slice(0, limit)
   }
 
   copy(name: TableName): RowTable {

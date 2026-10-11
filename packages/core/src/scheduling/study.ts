@@ -112,6 +112,8 @@ export interface StudyView {
   schedulerOf(deckId: string): Scheduler
   /** A card's schedule, deleted cards included (`states` holds live cards). */
   stateFor(card: CardRow): SchedulingState | null
+  /** A new card's place in creation order (see `ScheduleRow.newOrder`). */
+  newOrderOf(cardId: string): number
   dayOf(ms: number): string
 }
 
@@ -147,8 +149,9 @@ export function createStudyView(input: {
     if (list) list.push(review)
     else reviewsByCard.set(review.cardId, [review])
   }
-  const schedules = new Map(input.schedules.map((row) => [row.id, row.state]))
-  const stateFor = (card: CardRow) => schedules.get(card.id) ?? null
+  const schedules = new Map(input.schedules.map((row) => [row.id, row]))
+  const stateFor = (card: CardRow) => schedules.get(card.id)?.state ?? null
+  const newOrderOf = (cardId: string) => schedules.get(cardId)?.newOrder ?? Infinity
   const states = new Map<string, SchedulingState | null>()
   for (const card of input.cards) states.set(card.id, stateFor(card))
   const dayOf = (ms: number) => studyDay(ms, defaults.timeZone, defaults.dayStart)
@@ -165,6 +168,7 @@ export function createStudyView(input: {
     settingsOf,
     schedulerOf,
     stateFor,
+    newOrderOf,
     dayOf,
   }
 }
@@ -250,8 +254,9 @@ export function buildDailyQueue(
   }
   const due = (card: CardRow) => view.states.get(card.id)?.due ?? 0
   const byDue = reviews.toSorted((a, b) => due(a) - due(b) || (a.id < b.id ? -1 : 1))
+  // Creation order, as the new-card index reads it: the creating event's time, then the id.
   const byCreation = fresh.toSorted(
-    (a, b) => a.createdAt - b.createdAt || (a.noteId < b.noteId ? -1 : 1) || a.ord - b.ord,
+    (a, b) => view.newOrderOf(a.id) - view.newOrderOf(b.id) || (a.id < b.id ? -1 : 1),
   )
 
   const usedNotes = new Set(view.defaults.buryRelated ? notesToday : [])

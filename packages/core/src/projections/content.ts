@@ -27,6 +27,8 @@ function fieldsOf<D extends { previous: unknown }>(data: D): Defined<Omit<D, 'pr
 
 export const cardsProjection = defineProjection({
   name: 'cards',
+  version: 1,
+  tables: ['cards'],
   handles: [
     'CardCreated',
     'CardRestored',
@@ -93,6 +95,8 @@ export const cardsProjection = defineProjection({
 
 export const decksProjection = defineProjection({
   name: 'decks',
+  version: 1,
+  tables: ['decks'],
   handles: [
     'DeckCreated',
     'DeckRestored',
@@ -126,6 +130,8 @@ export const decksProjection = defineProjection({
 
 export const topicsProjection = defineProjection({
   name: 'topics',
+  version: 1,
+  tables: ['topics'],
   handles: [
     'TopicCreated',
     'TopicRestored',

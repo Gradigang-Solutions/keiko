@@ -1,5 +1,11 @@
 import type { EventType, KeikoEvent } from '../events/catalog.ts'
-import type { WriteTables } from './tables.ts'
+import type { TableName, WriteTables } from './tables.ts'
+
+/** Progress of a long rebuild, for a "rebuilding your library" screen. */
+export interface RebuildProgress {
+  done: number
+  total: number
+}
 
 /**
  * Turns events into current state. Projections are the only code that writes to tables, and the
@@ -8,14 +14,30 @@ import type { WriteTables } from './tables.ts'
  */
 export interface Projection {
   readonly name: string
+  /**
+   * What this code builds. Bump it when it builds something different from the same events;
+   * devices then rebuild this projection alone (`Store.rebuildProjections`).
+   */
+  readonly version: number
+  /** The tables it writes: each table has exactly one owning projection. */
+  readonly tables: readonly TableName[]
   readonly handles: readonly EventType[]
+  /**
+   * Reads only the event and its own tables, unless it defines `rebuild`: then it may read other
+   * projections' tables (it runs after them), and a rebuild recomputes it from those tables
+   * instead of replaying the log.
+   */
   apply(event: KeikoEvent, tables: WriteTables): Promise<void>
+  rebuild?(tables: WriteTables, progress: (progress: RebuildProgress) => void): Promise<void>
 }
 
 export function defineProjection<const E extends EventType>(definition: {
   name: string
+  version: number
+  tables: readonly TableName[]
   handles: readonly E[]
   apply(event: Extract<KeikoEvent, { type: E }>, tables: WriteTables): Promise<void>
+  rebuild?(tables: WriteTables, progress: (progress: RebuildProgress) => void): Promise<void>
 }): Projection {
   return definition as Projection
 }

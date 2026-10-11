@@ -1,5 +1,5 @@
 import {
-  PROJECTION_VERSION,
+  projections,
   tableNames,
   type DeviceStore,
   type KeikoEvent,
@@ -169,7 +169,7 @@ export function storeContract(name: string, createStore: () => Store) {
       ])
     })
 
-    test('rebuilding the projections reruns them from the log; readers see the old tables until then', async () => {
+    test('rebuilding projections reruns them from the log; readers see the old tables until then', async () => {
       const store = createStore()
       await store.transaction(async (tx) => {
         await tx.append(deckCreatedV1())
@@ -177,12 +177,31 @@ export function storeContract(name: string, createStore: () => Store) {
       })
       const before = await tablesOf(store)
 
-      const rebuilding = store.rebuildProjections(PROJECTION_VERSION + 1)
+      const rebuilding = store.rebuildProjections(projections.map((projection) => projection.name))
       expect(await store.get('decks', 'deck-1')).toEqual(before.decks![0])
       await rebuilding
 
       expect(await tablesOf(store)).toEqual(before)
-      expect(await store.projectionVersion()).toBe(PROJECTION_VERSION + 1)
+    })
+
+    test('a partial rebuild rebuilds only the named projections, records their versions and reports progress', async () => {
+      const store = createStore()
+      await store.transaction(async (tx) => {
+        await tx.append(deckCreatedV1())
+        await tx.append(settingChanged('appearance.theme', 'dark'))
+      })
+      const before = await tablesOf(store)
+      const progress: number[] = []
+
+      await store.rebuildProjections(['settings'], {
+        onProgress: ({ done, total }) => progress.push(done / total),
+      })
+
+      expect(await tablesOf(store)).toEqual(before)
+      expect(progress.at(-1)).toBe(1)
+      const versions = await store.projectionVersions()
+      for (const projection of projections)
+        expect(versions[projection.name]).toBe(projection.version)
     })
 
     test('a listener that throws neither fails the commit nor silences the others', async () => {

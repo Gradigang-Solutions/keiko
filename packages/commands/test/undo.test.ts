@@ -138,6 +138,17 @@ function calls(ids: Ids): fc.Arbitrary<Call> {
       fc.record({ highlightId: fc.constant(ids.highlight), note: text }),
     ),
     call('doc.highlight.delete', fc.record({ highlightId: fc.constant(ids.highlight) })),
+    call(
+      'review.grade',
+      fc.record({
+        sessionId: fc.uuid({ version: 7 }),
+        cardId: card,
+        rating: fc.constantFrom('again', 'hard', 'good', 'easy'),
+        durationMs: fc.integer({ min: 0, max: 60_000 }),
+        revealMs: fc.constant(500),
+        reviewId: fc.uuid({ version: 7 }),
+      }),
+    ),
   )
 }
 
@@ -147,7 +158,14 @@ async function visibleState({ store }: TestApp) {
     (await store.all(table))
       .filter((row) => !row.deleted)
       .toSorted((a, b) => (a.id < b.id ? -1 : 1))
+  const sorted = async (table: 'reviews' | 'schedules' | 'reviewBuckets') =>
+    (await store.all(table)).toSorted((a, b) => (a.id < b.id ? -1 : 1))
+  // Deleted cards keep a schedule row (their history counts): only live cards' are visible.
+  const liveCards = new Set((await live('cards')).map((card) => card.id))
   return {
+    reviews: await sorted('reviews'),
+    schedules: (await sorted('schedules')).filter((row) => liveCards.has(row.id)),
+    reviewBuckets: await sorted('reviewBuckets'),
     cards: await live('cards'),
     decks: await live('decks'),
     topics: await live('topics'),
