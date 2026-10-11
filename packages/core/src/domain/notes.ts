@@ -1,4 +1,11 @@
-import { clozeFieldNames, clozeNumbersIn, isEmptyField, renderTemplate } from './templates.ts'
+import {
+  clozeFieldNames,
+  clozeNumbersIn,
+  isEmptyField,
+  renderTemplate,
+  SPECIAL_FIELDS,
+  templateFieldNames,
+} from './templates.ts'
 
 export const fieldFormats = ['markdown', 'html'] as const
 export type FieldFormat = (typeof fieldFormats)[number]
@@ -190,11 +197,55 @@ export function renderCard(input: {
 }
 
 /** Field values joined as plain text, for search. */
-export function searchText(values: Readonly<Record<string, string>>): string {
-  return Object.values(values)
+export function searchText(
+  noteType: Pick<NoteTypeSnapshot, 'fields'>,
+  values: Readonly<Record<string, string>>,
+): string {
+  return noteType.fields
+    .map((field) => values[field.id] ?? '')
     .filter((value) => !isEmptyField(value))
     .join('\n')
 }
 
 /** Characters Anki's template syntax gives meaning to, refused in field names. */
 export const FIELD_NAME = /^[^:{}"#^/\s][^:{}"]*$/
+
+/** Why a field name can't be used, or null: syntax characters, or a special field's name. */
+export function fieldNameProblem(name: string): string | null {
+  if (!FIELD_NAME.test(name)) return 'A field name can’t start with #, ^, / or contain :, {, } or "'
+  const special = [...SPECIAL_FIELDS].find((s) => s.toLowerCase() === name.toLowerCase())
+  return special ? `"${special}" is a special field templates fill in themselves` : null
+}
+
+/** The first name that repeats (case-insensitive). */
+const repeated = (names: string[]) =>
+  names.find((name, i) => names.findIndex((n) => n.toLowerCase() === name.toLowerCase()) !== i)
+
+/** Why a note type can't work, or null (fields, templates and kind checked together). */
+export function noteTypeProblem(
+  type: Pick<NoteTypeSnapshot, 'kind' | 'fields' | 'templates'>,
+): string | null {
+  const field = repeated(type.fields.map((f) => f.name))
+  if (field) return `Two fields are named "${field}"`
+  const template = repeated(type.templates.map((t) => t.name))
+  if (template) return `Two card templates are named "${template}"`
+  for (const f of type.fields) {
+    const problem = fieldNameProblem(f.name)
+    if (problem) return problem
+  }
+  const names = new Set(type.fields.map((f) => f.name.toLowerCase()))
+  for (const t of type.templates) {
+    for (const name of [...templateFieldNames(t.front), ...templateFieldNames(t.back)]) {
+      if (!names.has(name.toLowerCase())) {
+        return `The ${t.name} template shows a field "${name}" this note type doesn't have`
+      }
+    }
+  }
+  if (type.kind === 'cloze') {
+    if (type.templates.length !== 1) return 'A cloze note type has exactly one template'
+    if (clozeFieldNames(type.templates[0]!.front).length === 0) {
+      return 'A cloze note type’s template shows a field through the cloze filter ({{cloze:Text}})'
+    }
+  }
+  return null
+}

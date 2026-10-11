@@ -63,7 +63,7 @@ export function templateFieldNames(template: string): string[] {
   const visit = (nodes: Node[]) => {
     for (const node of nodes) {
       if (node.kind === 'section') {
-        names.add(node.name)
+        if (!SPECIAL.has(node.name)) names.add(node.name)
         visit(node.children)
       } else if (node.kind === 'field' && !SPECIAL.has(node.name)) names.add(node.name)
     }
@@ -102,7 +102,17 @@ export function renameTemplateField(template: string, from: string, to: string):
   })
 }
 
-const SPECIAL = new Set(['FrontSide', 'Tags', 'Type', 'Deck', 'Subdeck', 'Card', 'CardFlag'])
+/** Names templates give their own values to: a field can't take one of them. */
+export const SPECIAL_FIELDS: ReadonlySet<string> = new Set([
+  'FrontSide',
+  'Tags',
+  'Type',
+  'Deck',
+  'Subdeck',
+  'Card',
+  'CardFlag',
+])
+const SPECIAL = SPECIAL_FIELDS
 
 export interface RenderContext {
   /** Field values by field name. */

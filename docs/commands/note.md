@@ -22,12 +22,14 @@ A **note** holds the content: field values and tags (topics). Its **note type** 
 Notes:
 - Fields are named in params as the note type names them (case-insensitive); a name the note type doesn't have is refused. Field values are Markdown (with KaTeX and HTML), or HTML for fields an import created.
 - A note's cards follow its values: a new cloze number or a newly filled field adds a card, a removed one deletes it. A change that would leave a note without cards is refused.
-- A note created with a caller-chosen `noteId` (and every note) gives its cards `<noteId>.<slot>` ids, the slot being the template id or the cloze number (`c1`, `c2`…).
+- A note's cards get `<noteId>.<slot>` ids, the slot being the template id or the cloze number (`c1`, `c2`…). A card made again on a slot whose old card has reviews is a new card (`<noteId>.<slot>.2`): the old one keeps its history, and undo brings it back.
 - Tags are normalized topic paths (`Biology :: Krebs Cycle` → `biology::krebs-cycle`). New tags create their topic and its missing ancestors, in the same undo step.
 - Deleting a note deletes its cards; deleting a note's last card deletes the note. Reviews stay and count in stats.
 - `note.type.set` maps fields (by name, then position, unless given) and templates (by position, unless given): a card whose template is mapped keeps its history; the others are deleted and their replacements start new. Cloze to cloze keeps each cloze number's card.
 - AI rewrites that keep history use `note.update`; AI splits use `note.create` + `card.suspend` on the original (see `proposal.apply`).
 - A note made from a document highlight ("Make card" in the document viewer) links its cards to it.
 - Built-in note types (Basic, Basic and reversed card, Cloze) exist on every device and can't change; duplicate one (`noteType.create` from it) to make your own. A note type is identified by its name: creating one that exists returns it.
+- A note type that can't work is refused: two fields or templates with one name, a field named like a special field (Deck, Tags…), a template showing a field the type doesn't have, a cloze type whose template doesn't use the cloze filter.
+- `note.type.set` gives each old field and card to one new one at most; explicit mappings are applied first.
 - Templates use Anki's template language: `{{Field}}`, filters (`text`, `cloze`, `cloze-only`, `hint`, `type`, `furigana`, `kana`, `kanji`, `tts`), sections `{{#Field}}…{{/Field}}` and `{{^Field}}…{{/Field}}`, `{{FrontSide}}` and the special fields (Tags, Type, Deck, Subdeck, Card, CardFlag).
 - Adding a template, or a template edit that makes its front show a field, creates the cards it now makes; removing a template deletes its cards. Renaming a field rewrites the templates that name it; a field a template shows can't be removed.

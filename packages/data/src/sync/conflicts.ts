@@ -20,6 +20,40 @@ function fieldsOf(data: object, prefix = ''): Record<string, JsonValue> {
   return fields
 }
 
+type Item = { id: string }
+
+/**
+ * What a note-type edit changes: its name and styling, and each field and template by id (null
+ * when removed). Edits to different fields or templates don't conflict, as replaying them merges
+ * them; two edits to the same one do.
+ */
+function noteTypeTouch(data: {
+  name?: string | undefined
+  css?: string | undefined
+  fields?: readonly Item[] | undefined
+  templates?: readonly Item[] | undefined
+  previous: { fields?: readonly Item[] | undefined; templates?: readonly Item[] | undefined }
+}): Record<string, JsonValue> {
+  const { previous, fields, templates, ...rest } = data
+  const touched = fieldsOf(rest)
+  const lists = [
+    ['fields', fields, previous.fields],
+    ['templates', templates, previous.templates],
+  ] as const
+  for (const [key, next, before] of lists) {
+    if (!next) continue
+    const old = new Map((before ?? []).map((item) => [item.id, item]))
+    const now = new Map(next.map((item) => [item.id, item]))
+    for (const id of new Set([...old.keys(), ...now.keys()])) {
+      const value = (now.get(id) ?? null) as JsonValue
+      if (JSON.stringify(value) !== JSON.stringify(old.get(id) ?? null)) {
+        touched[`${key}.${id}`] = value
+      }
+    }
+  }
+  return touched
+}
+
 export function touchOf(event: KeikoEvent): Touch {
   switch (event.type) {
     case 'SettingChanged':
@@ -27,6 +61,7 @@ export function touchOf(event: KeikoEvent): Touch {
     case 'ShortcutChanged':
       return { kind: 'fields', fields: { keys: event.data.keys } }
     case 'NoteTypeUpdated':
+      return { kind: 'fields', fields: noteTypeTouch(event.data) }
     case 'TopicUpdated':
     case 'MaterialUpdated':
       return { kind: 'fields', fields: fieldsOf(event.data) }

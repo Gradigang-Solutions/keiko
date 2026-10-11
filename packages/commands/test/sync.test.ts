@@ -208,6 +208,50 @@ describe('sync', () => {
     })
   })
 
+  test('fields added to one note type on two devices both stay, with no conflict', async () => {
+    const { mac, phone } = await twoDevices()
+    const noteTypeId = '0199d000-0000-7000-8000-000000000001'
+    await mac.bus.execute('noteType.create', { name: 'Words', from: 'basic', noteTypeId })
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('sync.run')
+    await mac.bus.execute('noteType.field.add', { noteTypeId, name: 'Source' })
+    await phone.bus.execute('noteType.field.add', { noteTypeId, name: 'Hint' })
+
+    await mac.bus.execute('sync.run')
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    await mac.bus.execute('sync.run')
+
+    for (const app of [mac, phone]) {
+      const type = await app.bus.query('noteType.get', { noteTypeId })
+      expect(type.fields.map((field) => field.name)).toEqual(['Front', 'Back', 'Source', 'Hint'])
+    }
+  })
+
+  test('Mine never brings back a note whose note type was deleted', async () => {
+    const { mac, phone, ids } = await twoDevices()
+    const noteTypeId = '0199d000-0000-7000-8000-000000000002'
+    await mac.bus.execute('noteType.create', { name: 'Words', from: 'basic', noteTypeId })
+    const { noteId } = await mac.bus.execute('note.create', {
+      deckId: ids.decks.chemistry,
+      noteTypeId,
+      fields: { Front: 'hola', Back: 'hello' },
+      tags: [],
+    })
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('sync.run')
+    await phone.bus.execute('note.update', { noteId, fields: { Back: 'hi' } })
+    await mac.bus.execute('note.delete', { noteIds: [noteId] }, { confirmed: true })
+    await mac.bus.execute('noteType.delete', { noteTypeId }, { confirmed: true })
+    await mac.bus.execute('sync.run')
+
+    await phone.bus.execute('sync.run')
+    await phone.bus.execute('sync.conflict.resolveAll', { keep: 'mine' })
+
+    expect(await conflicts(phone)).toMatchObject([
+      { kind: 'invalid', reason: 'Its note type was deleted' },
+    ])
+  })
+
   test('deleting something changed remotely is a conflict; Theirs keeps it with their change', async () => {
     const { mac, phone, ids } = await twoDevices()
     await mac.bus.execute('note.update', {

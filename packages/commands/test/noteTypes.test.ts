@@ -31,7 +31,10 @@ describe('note type', () => {
     expect(await count()).toBe(2)
 
     await app.bus.execute('noteType.field.rename', { noteTypeId, field: 'Back', name: 'Meaning' })
-    const cardId = `${noteId}.t2`
+    // The new template's card: the note's card that isn't Card 1's.
+    const cardId = (await app.store.where('cards', 'noteId', noteId)).find(
+      (card) => card.slot !== 'card1',
+    )!.id
     expect(await app.bus.query('card.get', { cardId })).toMatchObject({
       front: 'cat',
       fields: { Front: 'chat', Meaning: 'cat' },
@@ -53,6 +56,51 @@ describe('note type', () => {
     expect(await count()).toBe(1)
     await app.bus.execute('app.undo')
     expect(await count()).toBe(2)
+
+    // A field added after one was removed never shows the removed one's values, nor does search.
+    await app.bus.execute('noteType.field.add', { noteTypeId, name: 'Hint' })
+    await app.bus.execute('note.update', { noteId, fields: { Hint: 'secret' } })
+    await app.bus.execute(
+      'noteType.field.remove',
+      { noteTypeId, field: 'Hint' },
+      { confirmed: true },
+    )
+    await app.bus.execute('noteType.field.add', { noteTypeId, name: 'Source' })
+    expect(await app.bus.query('card.get', { cardId })).toMatchObject({ fields: { Source: '' } })
+    expect(await app.bus.query('card.count', { query: 'secret' })).toBe(0)
+  })
+
+  test('note types that can’t work are refused', async () => {
+    const app = createTestApp()
+    const refused = [
+      // A special field's name: {{Deck}} would never show the field.
+      {
+        name: 'A',
+        fields: [{ name: 'Deck' }],
+        templates: [{ name: 'T', front: '{{Deck}}', back: '' }],
+      },
+      // Two fields with one name.
+      {
+        name: 'B',
+        fields: [{ name: 'Word' }, { name: 'word' }],
+        templates: [{ name: 'T', front: '{{Word}}', back: '' }],
+      },
+      // A cloze type whose template has no cloze filter.
+      {
+        name: 'C',
+        kind: 'cloze' as const,
+        fields: [{ name: 'Text' }],
+        templates: [{ name: 'T', front: '{{Text}}', back: '' }],
+      },
+      // Fields replaced while the templates copied from Basic still show Front and Back.
+      { name: 'D', from: 'basic', fields: [{ name: 'Word' }] },
+    ]
+    for (const params of refused) {
+      await expect(app.bus.execute('noteType.create', params)).rejects.toMatchObject({
+        code: expect.stringMatching(/failed|invalidParams/),
+      })
+    }
+    expect(await app.store.events()).toEqual([])
   })
 
   test('built-in note types exist on every device, without events, and can’t change', async () => {

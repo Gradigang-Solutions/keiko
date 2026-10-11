@@ -23,11 +23,12 @@ export interface CardContent {
 
 /**
  * Reads cards' notes and note types (each once) and renders their faces. Reads follow the cards
- * given, never the collection.
+ * given, never the collection. `textOf` gives a card's note text alone, for search: no rendering.
  */
 export function cardContents(store: ReadTables, decks: ReadonlyMap<string, DeckRow>) {
   const notes = new Map<string, Promise<NoteRow | undefined>>()
   const types = new Map<string, Promise<NoteType | undefined>>()
+  const texts = new Map<string, Promise<string>>()
   const noteOf = (id: string) => {
     if (!notes.has(id)) notes.set(id, store.get('notes', id))
     return notes.get(id)!
@@ -36,7 +37,20 @@ export function cardContents(store: ReadTables, decks: ReadonlyMap<string, DeckR
     if (!types.has(id)) types.set(id, noteTypeOf(store, id))
     return types.get(id)!
   }
-  return async (card: CardRow): Promise<CardContent> => {
+  const textOf = (card: CardRow): Promise<string> => {
+    if (!texts.has(card.noteId)) {
+      texts.set(
+        card.noteId,
+        (async () => {
+          const note = await noteOf(card.noteId)
+          const noteType = note ? await typeOf(note.noteTypeId) : undefined
+          return note && noteType ? stripHtml(searchText(noteType, note.fields)) : ''
+        })(),
+      )
+    }
+    return texts.get(card.noteId)!
+  }
+  const contentOf = async (card: CardRow): Promise<CardContent> => {
     const note = await noteOf(card.noteId)
     const noteType = note ? await typeOf(note.noteTypeId) : undefined
     if (!note || !noteType) return { note, noteType, front: '', back: '', text: '' }
@@ -48,6 +62,7 @@ export function cardContents(store: ReadTables, decks: ReadonlyMap<string, DeckR
       deckPath: deckPath(decks, card.deckId),
       flag: card.flag,
     })
-    return { note, noteType, ...faces, text: stripHtml(searchText(note.fields)) }
+    return { note, noteType, ...faces, text: await textOf(card) }
   }
+  return Object.assign(contentOf, { textOf })
 }

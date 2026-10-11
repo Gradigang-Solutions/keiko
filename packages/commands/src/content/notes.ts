@@ -46,9 +46,9 @@ export function valuesById(
 }
 
 /**
- * A card's id: `<noteId>.<slot>`, so the same note always gives its cards the same ids (a
- * retried create, an import run again). Taken (a card now asking another template), it gets a
- * suffix.
+ * A new card's id: `<noteId>.<slot>`, so a note's first cards always get the same ids (a retried
+ * create, an import run again, a redo). Taken, it gets a suffix: a card made again on a slot whose
+ * old card has history is a new card, and the old one keeps that history for an undo.
  */
 function cardIdFor(noteId: string, slot: string, taken: ReadonlySet<string>): string {
   let id = `${noteId}.${slot}`
@@ -86,7 +86,15 @@ export async function reconcileCards(
     }
   }
   const deckId = options.deckId ?? live[0]?.deckId
-  const taken = new Set(live.filter((card) => slots.includes(card.slot)).map((card) => card.id))
+  // Ids not to reuse: live cards' (one may have moved to another slot), and deleted cards' with
+  // reviews (they keep their history for a restore; reusing the id would start it over). A
+  // deleted card never reviewed can come back under its id, as a redo needs.
+  const taken = new Set(live.map((card) => card.id))
+  for (const card of all) {
+    if (card.deleted && (await ctx.store.where('reviews', 'cardId', card.id)).length > 0) {
+      taken.add(card.id)
+    }
+  }
   const created: string[] = []
   for (const slot of slots) {
     if (live.some((card) => card.slot === slot)) continue
@@ -259,6 +267,50 @@ export const noteDelete = defineCommand({
   undo: undoByRevert,
 })
 
+/**
+ * Which old item (field, template) each new one takes, by new id: the explicit map first (null:
+ * none), then the same name (`byName`), then the same position; an old item is taken once.
+ */
+function match(
+  olds: readonly { id: string; name: string }[],
+  news: readonly { id: string; name: string }[],
+  explicit: Readonly<Record<string, string | null>>,
+  missing: (name: string) => string,
+  byName: boolean,
+): Map<string, string> {
+  const taken = new Map<string, string>()
+  const used = new Set<string>()
+  const decided = new Set<string>()
+  const take = (item: { id: string }, old: { id: string }) => {
+    taken.set(item.id, old.id)
+    used.add(old.id)
+    decided.add(item.id)
+  }
+  for (const item of news) {
+    const entry = Object.entries(explicit).find(([name]) => lower(name) === lower(item.name))
+    if (!entry) continue
+    decided.add(item.id)
+    if (entry[1] === null) continue
+    const old = olds.find((o) => lower(o.name) === lower(entry[1]!))
+    if (!old) throw new CommandError('failed', missing(entry[1]))
+    if (used.has(old.id)) throw new CommandError('failed', `"${old.name}" is mapped twice`)
+    take(item, old)
+  }
+  if (byName) {
+    for (const item of news) {
+      if (decided.has(item.id)) continue
+      const old = olds.find((o) => !used.has(o.id) && lower(o.name) === lower(item.name))
+      if (old) take(item, old)
+    }
+  }
+  for (const [i, item] of news.entries()) {
+    if (decided.has(item.id)) continue
+    const old = olds[i]
+    if (old && !used.has(old.id)) take(item, old)
+  }
+  return taken
+}
+
 export const noteTypeSet = defineCommand({
   id: 'note.type.set',
   title: 'Change note type',
@@ -283,32 +335,30 @@ export const noteTypeSet = defineCommand({
     if (note.noteTypeId === noteTypeId) return
     const from = await requireNoteType(ctx.store, note.noteTypeId)
     const to = await requireNoteType(ctx.store, noteTypeId)
-    const oldField = (name: string) => from.fields.find((f) => lower(f.name) === lower(name))
+    // Each old field gives its value to one new field at most.
+    const fieldSources = match(
+      from.fields,
+      to.fields,
+      fieldMap,
+      (name) => `${from.name} has no field "${name}"`,
+      true,
+    )
     const fields: Record<string, string> = {}
-    for (const [i, field] of to.fields.entries()) {
-      const mapped = Object.entries(fieldMap).find(([name]) => lower(name) === lower(field.name))
-      const source = mapped
-        ? mapped[1] === null
-          ? undefined
-          : oldField(mapped[1])
-        : (oldField(field.name) ?? from.fields[i])
-      if (mapped && mapped[1] !== null && !source) {
-        throw new CommandError('failed', `${from.name} has no field "${mapped[1]}"`)
-      }
-      if (source && note.fields[source.id]) fields[field.id] = note.fields[source.id]!
+    for (const [toId, fromId] of fieldSources) {
+      const value = note.fields[fromId]
+      if (value) fields[toId] = value
     }
-    // Which old card each new slot takes over.
+    // Which old card each new slot takes over (each old card goes to one slot at most).
     const takeover = new Map<string, string>()
     if (from.kind === 'normal' && to.kind === 'normal') {
-      for (const [i, template] of to.templates.entries()) {
-        const mapped = Object.entries(templateMap).find(([n]) => lower(n) === lower(template.name))
-        const old = mapped
-          ? mapped[1] === null
-            ? undefined
-            : from.templates.find((t) => lower(t.name) === lower(mapped[1]!))
-          : from.templates[i]
-        if (old) takeover.set(old.id, template.id)
-      }
+      const templateSources = match(
+        from.templates,
+        to.templates,
+        templateMap,
+        (name) => `${from.name} has no card template "${name}"`,
+        false,
+      )
+      for (const [toId, fromId] of templateSources) takeover.set(fromId, toId)
     } else if (from.kind === 'cloze' && to.kind === 'cloze') {
       for (const card of await cardsOfNote(ctx.store, noteId)) takeover.set(card.slot, card.slot)
     }

@@ -21,7 +21,7 @@ import { CommandError } from '../errors.ts'
 import { studyView } from '../review/queries.ts'
 import { masteryOf } from '../stats/queries.ts'
 import { deckPath, entityId, liveTopics } from './lookup.ts'
-import { cardContents, type CardContent } from './render.ts'
+import { cardContents } from './render.ts'
 
 interface Content {
   cards: readonly CardRow[]
@@ -30,8 +30,8 @@ interface Content {
   view: StudyView
   /** Live material per topic id. */
   materials: ReadonlyMap<string, number>
-  /** A card's note, note type and faces. */
-  contentOf: (card: CardRow) => Promise<CardContent>
+  /** A card's note, note type and faces; `textOf` its note's text alone. */
+  contentOf: ReturnType<typeof cardContents>
 }
 
 async function load(ctx: QueryContext): Promise<Content> {
@@ -76,7 +76,7 @@ async function search(content: Content, query: string): Promise<CardRow[]> {
   const matches: CardRow[] = []
   for (const card of content.cards) {
     const searchable = {
-      text: needsText ? (await content.contentOf(card)).text : '',
+      text: needsText ? await content.contentOf.textOf(card) : '',
       tags: card.tags,
       deckPath: deckPath(content.decks, card.deckId),
       statuses: statusesOf(content.view, card),
@@ -454,8 +454,8 @@ export const searchResultsGet = defineQuery({
     const cards: { id: string; front: string; deckName: string }[] = []
     for (const card of want('cards') && needle !== '' ? content.cards : []) {
       if (cards.length >= SEARCH_LIMIT) break
-      const { front, text } = await content.contentOf(card)
-      if (!hit(text)) continue
+      if (!hit(await content.contentOf.textOf(card))) continue
+      const { front } = await content.contentOf(card)
       cards.push({ id: card.id, front, deckName: content.decks.get(card.deckId)?.name ?? '' })
     }
     return {

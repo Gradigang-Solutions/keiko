@@ -271,13 +271,18 @@ describe('review', () => {
     await app.bus.execute('app.undo')
     expect(await app.bus.query('card.get', { cardId: cardIds[0]! })).toMatchObject({ reps: 1 })
 
-    // basicReverse → basic removes the reverse card; back to basicReverse makes it again, with
-    // the same `<noteId>.card2` id but none of its old reviews.
+    // basicReverse → basic removes the reverse card; back to basicReverse makes it again: a new
+    // card, starting new, while the old one keeps its reviews (an undo would bring it back).
     await app.bus.execute('note.type.set', { noteId, noteTypeId: 'basic' })
     await app.bus.execute('note.type.set', { noteId, noteTypeId: 'basicReverse' })
-    expect(await app.bus.query('card.get', { cardId: `${noteId}.card2` })).toMatchObject({
+    expect(await app.bus.query('card.get', { cardId: `${noteId}.card2.2` })).toMatchObject({
       state: 'new',
       reps: 0,
+    })
+    await app.bus.execute('app.undo')
+    await app.bus.execute('app.undo')
+    expect(await app.bus.query('card.get', { cardId: `${noteId}.card2` })).toMatchObject({
+      reps: 1,
     })
   })
 

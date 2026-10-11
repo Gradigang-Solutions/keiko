@@ -1,4 +1,5 @@
 import {
+  builtInNoteTypeIds,
   upcastEvent,
   actors,
   redirectIds,
@@ -568,6 +569,14 @@ export function createSyncEngine(options: SyncEngineOptions) {
         const parent = (await rebased.get(target.parent.table, parentId)) as
           { deleted?: boolean } | undefined
         if (!parent || parent.deleted) return `Its ${target.parent.name} was deleted`
+      }
+      // A note needs its note type: a built-in one, or one still there remotely.
+      if (kind === 'note') {
+        const typeId = row.noteTypeId as string
+        const type = builtInNoteTypeIds.has(typeId)
+          ? { deleted: false }
+          : ((await rebased.get('noteTypes', typeId)) as { deleted?: boolean } | undefined)
+        if (!type || type.deleted) return 'Its note type was deleted'
       }
       // A card comes back with its note (restored first: the card reads its note's tags).
       if (kind === 'card') {

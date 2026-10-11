@@ -89,6 +89,17 @@ describe('note', () => {
 
   test('note.update edits every card of the note, and cloze numbers add and remove cards', async () => {
     const app = await seededApp()
+    // The c2 card has a review: removing c2 and adding it back makes a new card, and undoing
+    // both brings the old one back with its history.
+    const c2 = `${app.ids.notes.cloze}.c2`
+    await app.bus.execute('review.grade', {
+      sessionId: nextReviewId(),
+      cardId: c2,
+      rating: 'good',
+      durationMs: 1000,
+      revealMs: 500,
+      reviewId: nextReviewId(),
+    })
 
     await app.bus.execute('note.update', {
       noteId: app.ids.notes.acid,
@@ -109,6 +120,14 @@ describe('note', () => {
     expect(await app.bus.query('card.get', { cardId: `${app.ids.notes.cloze}.c3` })).toMatchObject({
       front: expect.stringContaining('<span class="cloze">[...]</span>'),
     })
+    await app.bus.execute('note.update', {
+      noteId: app.ids.notes.cloze,
+      fields: { Text: 'The {{c1::mitochondrion}} makes {{c2::ATP}}.' },
+    })
+    expect(await app.bus.query('card.get', { cardId: `${c2}.2` })).toMatchObject({ reps: 0 })
+    await app.bus.execute('app.undo')
+    await app.bus.execute('app.undo')
+    expect(await app.bus.query('card.get', { cardId: c2 })).toMatchObject({ reps: 1 })
   })
 
   test('changing a note’s type keeps the cards it maps, with their history, and replaces the rest', async () => {
@@ -137,6 +156,32 @@ describe('note', () => {
     await app.bus.execute('note.type.set', { noteId, noteTypeId: 'basicReverse' })
     expect(await app.bus.query('card.get', { cardId: forward })).toMatchObject({ reps: 1 })
     expect(await slots(app, noteId)).toEqual(['card1', 'card2'])
+
+    // Each old field and card goes to one new one at most, and an explicit mapping comes first:
+    // Extra doesn't copy Back again, and First doesn't take Card 1 from Second.
+    const other = await app.bus.execute('note.create', {
+      deckId,
+      noteTypeId: 'basicReverse',
+      fields: { Front: 'F', Back: 'B' },
+      tags: [],
+    })
+    const { noteTypeId: mixed } = await app.bus.execute('noteType.create', {
+      name: 'Mixed',
+      fields: [{ name: 'Back' }, { name: 'Extra' }],
+      templates: [
+        { name: 'First', front: '{{Back}}', back: '{{Extra}}' },
+        { name: 'Second', front: '{{Back}}!', back: '{{Extra}}' },
+      ],
+    })
+    await app.bus.execute('note.type.set', {
+      noteId: other.noteId,
+      noteTypeId: mixed,
+      templateMap: { Second: 'Card 1' },
+    })
+    expect(await app.bus.query('card.get', { cardId: other.cardIds[0]! })).toMatchObject({
+      slot: 't2',
+      fields: { Back: 'B', Extra: '' },
+    })
 
     // To a type of its own: its first template takes over the card asking the back.
     const { noteTypeId } = await app.bus.execute('noteType.create', {

@@ -1,7 +1,8 @@
 import {
   builtInNoteTypeIds,
-  FIELD_NAME,
   fieldFormats,
+  fieldNameProblem,
+  noteTypeProblem,
   renameTemplateField,
   templateFieldNames,
   type NoteType,
@@ -27,7 +28,10 @@ import { reconcileCards } from './notes.ts'
 const fieldName = z
   .string()
   .trim()
-  .regex(FIELD_NAME, 'A field name can’t start with #, ^, / or contain :, {, } or "')
+  .superRefine((name, ctx) => {
+    const problem = fieldNameProblem(name)
+    if (problem) ctx.addIssue({ code: 'custom', message: problem })
+  })
 const templateName = z.string().trim().min(1)
 const typeName = z.string().trim().min(1)
 
@@ -54,11 +58,10 @@ function findTemplate(type: NoteType, name: string): NoteTypeTemplate {
   return template
 }
 
-/** The next free id among `taken` with this prefix (`f3`, `t2`): stable once given. */
-function nextId(prefix: string, taken: readonly { id: string }[]): string {
-  let n = taken.length + 1
-  while (taken.some((item) => item.id === `${prefix}${n}`)) n++
-  return `${prefix}${n}`
+/** Refuses a note type that can't work (repeated or special names, unknown fields, cloze rules). */
+function assertWorks(type: Pick<NoteTypeSnapshot, 'kind' | 'fields' | 'templates'>) {
+  const problem = noteTypeProblem(type)
+  if (problem) throw new CommandError('failed', problem)
 }
 
 /** Emits the change to a note type's lists, with what they were. */
@@ -67,6 +70,7 @@ async function update(
   type: NoteType,
   next: Partial<Pick<NoteTypeSnapshot, 'name' | 'fields' | 'templates' | 'css'>>,
 ) {
+  assertWorks({ ...type, ...next })
   const changes: typeof next = {}
   const previous: typeof next = {}
   for (const key of ['name', 'fields', 'templates', 'css'] as const) {
@@ -135,9 +139,7 @@ export const noteTypeCreate = defineCommand({
       css: css ?? base?.css ?? '',
       createdAt: ctx.clock.now(),
     }
-    if (snapshot.kind === 'cloze' && snapshot.templates.length !== 1) {
-      throw new CommandError('failed', 'A cloze note type has exactly one template')
-    }
+    assertWorks(snapshot)
     const noteTypeId = requested ?? ctx.ids.next('noteType')
     await ctx.store.emit('NoteTypeCreated', noteTypeId, { noteType: snapshot })
     return { noteTypeId }
@@ -189,8 +191,6 @@ export const noteTypeUpdate = defineCommand({
       if (edit.front !== undefined) template.front = edit.front
       if (edit.back !== undefined) template.back = edit.back
     }
-    const names = new Set(templates.map((t) => lower(t.name)))
-    if (names.size !== templates.length) throw new CommandError('failed', 'Template names repeat')
     // A front that now shows a field makes cards for notes that fill it (as in Anki).
     if (await update(ctx, type, { templates, ...(css === undefined ? {} : { css }) })) {
       await addMissingCards(ctx, noteTypeId)
@@ -230,7 +230,8 @@ export const noteTypeFieldAdd = defineCommand({
   async execute({ noteTypeId, name, format }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     if (type.fields.some((f) => lower(f.name) === lower(name))) return
-    const field = { id: nextId('f', type.fields), name, format: format ?? 'markdown' }
+    // A new id, never a removed field's (notes keep removed fields' values).
+    const field = { id: ctx.ids.next('field'), name, format: format ?? 'markdown' }
     await update(ctx, type, { fields: [...type.fields, field] })
   },
   undo: undoByRevert,
@@ -305,7 +306,8 @@ export const noteTypeTemplateAdd = defineCommand({
     if (type.kind === 'cloze') {
       throw new CommandError('failed', 'A cloze note type has exactly one template')
     }
-    const template = { id: nextId('t', type.templates), name, front, back }
+    // A new id, never a removed template's (its cards' ids are taken).
+    const template = { id: ctx.ids.next('template'), name, front, back }
     await update(ctx, type, { templates: [...type.templates, template] })
     // Each note whose fields fill the new front gets its card.
     await addMissingCards(ctx, noteTypeId)
