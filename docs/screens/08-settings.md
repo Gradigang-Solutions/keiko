@@ -92,7 +92,7 @@ Each row has a pencil to rebind.
 |---|---|
 | Import | Drop zone (.apkg, .colpkg, CSV, Markdown folder) · Choose file · Recent imports. Caption: tags become topics. An Anki file opens the import flow (15). Recent imports lists them: running ones with Resume and Abort, finished ones with their drift report. |
 | Export | What to export (Everything / A deck / A topic) · Format (.apkg / CSV / Markdown) · Include review history · Include topic material · size estimate · Export |
-| Backups | Automatic backups (daily, keep 30) · list with Restore |
+| Backups | Back up now (keep 30) · list with Restore (a force push or restore keeps the history it replaced 30 days) |
 
 ## 10. Note types (08i)
 
@@ -146,3 +146,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Anki import flow: inspect, choose decks, progress with Cancel; Resume or Abort while unfinished (no undo once finished); drift report at the end. Anki's day rollover isn't imported.
 - The import flow moved to its own inventory (15); Recent imports keeps Resume, Abort and the drift report.
 - Learn ahead limit added to Review (Anki's Preferences setting, 20 minutes by default).
+- Backups are manual only (Back up now, keep 30): no automatic daily backups, whose server round could prune a backup while it was being restored. A force push or a restore keeps the history it replaced for 30 days.

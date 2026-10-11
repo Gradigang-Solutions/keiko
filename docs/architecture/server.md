@@ -114,11 +114,10 @@ Three different things:
 ### 7.1 Library backups (user-facing)
 
 - **A backup is a pointer**: an epoch and a head (`keiko_backups`). History within an epoch is append-only, and a replaced epoch's events are archived (`keiko_archived_events`, §6), so the point is all a restore needs; files are content-addressed and stay. A compacted copy of the events in object storage can come when histories grow long; Postgres keeps every backup restorable until then.
-- **Automatic** (`daily`): the server's round, hourly, backs up each stream that changed since its last backup and has no daily backup from the last day; it keeps the latest 30 (Settings 08h). They run whatever the device's hidden `backup.auto` setting says.
-- **Back up now** (`backup.create`, `manual`): the same, on demand; the latest 30 are kept.
-- **Restore** (`backup.restore`): starts a **new epoch** whose history is the backup's events (`sync.md` §8), as a force push the server makes itself. Devices see the epoch change and offer their pending changes as a review list. The epoch replaced becomes a `replaced` backup, restorable for 30 days: that's the backup taken before a restore.
+- **Manual only** (`backup.create`, Back up now, Settings 08h): the latest 30 are kept. No automatic backups: a server round pruning while a restore read a backup is a race not worth having; a force push and a restore already keep what they replace.
+- **Restore** (`backup.restore`): starts a **new epoch** whose history is the backup's events (`sync.md` §8), as a force push the server makes itself. The backup and its events are read in one snapshot, and a history that isn't whole (`head` events) is refused rather than half-restored. Devices see the epoch change and offer their pending changes as a review list. The epoch replaced becomes a `replaced` backup, restorable for 30 days: that's the backup taken before a restore.
 - **Force push** keeps the replaced epoch 30 days the same way (`sync.md` §5.1).
-- **Pruning**: with each round, backups past those limits go, and so do the archived events of an epoch no backup points into.
+- **Pruning**: each Back up now prunes the user's backups past those limits, and the archived events of an epoch no backup points into.
 - Endpoints: `GET /backups`, `POST /backups`, `POST /backups/:id/restore`.
 
 ### 7.2 Device backups

@@ -14,7 +14,7 @@ export function backupRoutes(auth: Auth, backups: PostgresBackups, storage: Sync
   app.get('/backups', user, async (c) => c.json({ backups: await backups.list(c.get('userId')) }))
 
   app.post('/backups', user, async (c) => {
-    const backup = await backups.create(c.get('userId'), 'manual')
+    const backup = await backups.create(c.get('userId'))
     return backup ? c.json({ backup }) : c.json({ error: 'Nothing to back up yet' }, 409)
   })
 
@@ -22,7 +22,7 @@ export function backupRoutes(auth: Auth, backups: PostgresBackups, storage: Sync
   app.post('/backups/:backupId/restore', user, async (c) => {
     const userId = c.get('userId')
     const events = await backups.eventsOf(userId, c.req.param('backupId'))
-    if (!events) return c.json({ error: 'No such backup' }, 404)
+    if (!events) return c.json({ error: 'This backup is gone or can’t be read whole' }, 404)
     return c.json(await service.restore(userId, events))
   })
 

@@ -39,7 +39,7 @@ test('a restore brings a backup back as a new epoch, and the history it replaces
 })
 
 test('a force push keeps the epoch it replaces restorable', async () => {
-  const { session, device, decks } = await library()
+  const { userId, session, device, decks } = await library()
   await device.bus.execute('deck.create', { name: 'Old', color: 'blue', deckId })
   await device.bus.execute('sync.run')
   await device.bus.execute(
@@ -53,40 +53,40 @@ test('a force push keeps the epoch it replaces restorable', async () => {
   const [replaced] = (await session.backups.list()).filter((b) => b.kind === 'replaced')
   await session.backups.restore(replaced!.id)
   expect(await decks()).toEqual(['Old'])
+
+  // A history no longer whole (pruned meanwhile, say) isn't restored at all.
+  const latest = (await session.backups.list()).find(
+    (b) => b.kind === 'replaced' && b.id !== replaced!.id,
+  )!
+  await pool.query(
+    'DELETE FROM keiko_archived_events WHERE user_id = $1 AND epoch = $2 AND seq = 1',
+    [userId, latest.epoch],
+  )
+  await expect(session.backups.restore(latest.id)).rejects.toMatchObject({ status: 404 })
+  expect(await decks()).toEqual(['Old'])
 })
 
-test('the daily round backs up changed libraries once a day, keeps 30, and lets replaced epochs go after 30 days', async () => {
+test('backing up keeps the latest 30, and lets a replaced epoch go after 30 days', async () => {
   const { userId, device } = await library()
-  const idle = await newUser()
-  await device.bus.execute('deck.create', { name: 'Day 0', color: 'blue', deckId })
+  await device.bus.execute('deck.create', { name: 'Before', color: 'blue', deckId })
   await device.bus.execute('sync.run')
   await device.bus.execute(
     'sync.remote.overwrite',
     { confirmation: 'overwrite' },
     { confirmed: true },
   )
-  const kinds = async (user: string) =>
-    (await server.backups.list(user)).map((backup) => backup.kind).toSorted()
+  const kinds = async () =>
+    (await server.backups.list(userId)).map((backup) => backup.kind).toSorted()
   const archived = async () =>
     (await pool.query('SELECT 1 FROM keiko_archived_events WHERE user_id = $1', [userId])).rowCount
-
-  const start = Date.now()
-  await server.backups.runDaily(new Date(start))
-  await server.backups.runDaily(new Date(start + DAY / 2))
-  expect(await kinds(userId)).toEqual(['daily', 'replaced'])
-  expect(await kinds(idle)).toEqual([])
+  expect(await kinds()).toEqual(['replaced'])
   expect(await archived()).toBeGreaterThan(0)
 
+  const start = Date.now()
   for (let day = 1; day <= 31; day++) {
-    await device.bus.execute('deck.rename', { deckId, name: `Day ${day}` })
-    await device.bus.execute('sync.run')
-    await server.backups.runDaily(new Date(start + day * DAY))
+    await server.backups.create(userId, new Date(start + day * DAY))
   }
-  expect(await kinds(userId)).toEqual(Array(30).fill('daily'))
-  expect(await archived()).toBe(0)
 
-  // Unchanged since its last backup: nothing new, whatever the day.
-  const before = await server.backups.list(userId)
-  await server.backups.runDaily(new Date(start + 33 * DAY))
-  expect(await server.backups.list(userId)).toEqual(before)
+  expect(await kinds()).toEqual(Array(30).fill('manual'))
+  expect(await archived()).toBe(0)
 })
