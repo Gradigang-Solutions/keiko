@@ -2,11 +2,12 @@ import { createSequentialIds, type DeviceStore, type Store } from '@keiko/core'
 import {
   createMemoryStore,
   createMemorySyncServer,
+  reopenMemoryStore,
   type MemorySyncServer,
   type SyncEngine,
 } from '@keiko/data'
 import type { Bus, ConfirmationRequest, RunRecord } from '../bus.ts'
-import { createDevice, lastStoredHlc } from '../device.ts'
+import { createDevice, prepareStores } from '../device.ts'
 import type { createSyncLock } from '../syncLock.ts'
 
 /** In-memory stand-ins for blob storage and PDF text extraction. */
@@ -124,11 +125,14 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
  */
 export async function restart(app: TestApp): Promise<TestApp> {
   const { restartOptions } = app
-  const { store, localStore } = restartOptions.stores
-  const lastHlc = await lastStoredHlc(store, localStore)
+  // Opened again, like a database after a restart: only what the stores persist carries over.
+  const store = reopenMemoryStore(restartOptions.stores.store)
+  const localStore = reopenMemoryStore(restartOptions.stores.localStore)
+  const { lastHlc } = await prepareStores(store, localStore)
   const restarts = restartOptions.restarts + 1
   return createTestApp({
     ...restartOptions,
+    stores: { store, localStore },
     start: app.clock.now(),
     restarts,
     idPrefix: `${restartOptions.deviceId}-r${restarts}-`,

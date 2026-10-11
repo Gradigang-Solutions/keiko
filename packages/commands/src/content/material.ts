@@ -53,13 +53,11 @@ export const materialAdd = defineCommand({
       path: ['markdown'],
     }),
   flags: ['S', 'U', 'P', 'A'],
+  blobs: ({ blobId }) => (blobId ? [blobId] : []),
   async execute({ topicId, kind, title, blobId, url, markdown, materialId: requested }, ctx) {
     const existing = requested ? await ctx.store.get('materials', requested) : undefined
     if (existing && !existing.deleted) return { materialId: existing.id }
     await requireTopic(ctx.store, topicId)
-    if (blobId && ctx.services.blobs && !(await ctx.services.blobs.has(blobId))) {
-      throw new CommandError('failed', `Blob ${blobId} hasn't been uploaded`)
-    }
     const materialId = requested ?? ctx.ids.next('material')
     await ctx.store.emit('MaterialAdded', materialId, {
       material: {

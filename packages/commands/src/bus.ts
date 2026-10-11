@@ -799,6 +799,12 @@ export function createBus(options: BusOptions): Bus {
       }
       const target = targetOf(def)
       assertUnlocked(id, target)
+      // After the actor and lock checks: a call that may not run learns nothing about blobs.
+      for (const blobId of def.blobs?.(parsed) ?? []) {
+        if (services.blobs && !(await services.blobs.has(blobId))) {
+          throw new CommandError('failed', `Blob ${blobId} hasn't been uploaded`)
+        }
+      }
       if (proposing && mode.propose && isExternal(actor)) {
         const proposed = await propose(
           def,

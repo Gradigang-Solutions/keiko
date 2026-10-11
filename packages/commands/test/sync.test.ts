@@ -490,15 +490,15 @@ describe('sync', () => {
     await mac.bus.execute('sync.run')
     await phone.bus.execute('card.suspend', { cardIds: [ids.cards.krebs] })
 
-    // The phone's store, wrapped so that a rename commits right before sync's first rebuild: like
+    // The phone's store, wrapped so that a rename commits right before sync's first rebase: like
     // a command that passed the lock check just before the rebase took the lock.
     let late: (() => Promise<void>) | null = null
     const store = Object.create(phone.store) as DeviceStore
-    store.rebuild = async (build, options) => {
+    store.rebase = async (build, options) => {
       const commit = late
       late = null
       await commit?.()
-      return phone.store.rebuild(build, options)
+      return phone.store.rebase(build, options)
     }
     const device = createTestApp({
       server,
@@ -875,5 +875,70 @@ describe('sync', () => {
     const card = await phone.bus.query('card.get', { cardId: ids.cards.krebs })
     expect(card.stability).toBeGreaterThan(0)
     expect(card.due).toBeGreaterThan(real + 3 * HOUR)
+  })
+
+  test('a push gives the server each run’s command, params, time and time zone', async () => {
+    const { mac, server, ids } = await twoDevices()
+    await mac.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flagged: true })
+    await mac.bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Chem' })
+    await mac.bus.execute('app.undo')
+    await mac.bus.execute('sync.run')
+
+    // Undo runs too: the record is complete.
+    const undo = mac.runs.findLast((r) => r.undoOf !== undefined)!
+    expect(server.run('user-test', undo.runId)).toMatchObject({
+      params: null,
+      undoOf: expect.any(String),
+    })
+
+    const run = mac.runs.findLast((r) => r.commandId === 'card.flag')!
+    expect(server.run('user-test', run.runId)).toMatchObject({
+      commandId: 'card.flag',
+      actor: 'user',
+      params: { cardIds: [ids.cards.krebs], flagged: true },
+      at: mac.clock.now(),
+      timeZone: 'Europe/Paris',
+    })
+  })
+
+  test('a change kept by one rebase and dropped by the next leaves no trace', async () => {
+    const server = createMemorySyncServer()
+    let dropNextPush = false
+    const flaky: MemorySyncServer = {
+      ...server,
+      forUser(userId) {
+        const inner = server.forUser(userId)
+        return {
+          ...inner,
+          async push(request) {
+            if (dropNextPush) {
+              dropNextPush = false
+              throw new Error('The connection dropped')
+            }
+            return inner.push(request)
+          },
+        }
+      },
+    }
+    const mac = createTestApp({ server, deviceId: 'mac' })
+    const phone = createTestApp({ server: flaky, deviceId: 'phone' })
+    const ids = await seed(mac)
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('sync.run')
+
+    // The phone's rename is replayed on the Mac's flag, but its push never arrives.
+    await phone.bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Physics' })
+    await mac.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flagged: true })
+    await mac.bus.execute('sync.run')
+    dropNextPush = true
+    await expect(phone.bus.execute('sync.run')).rejects.toThrow('connection dropped')
+
+    // Now a deck named Physics exists remotely: the rename no longer fits, and is dropped.
+    await mac.bus.execute('deck.create', { name: 'Physics', color: 'blue' })
+    await mac.bus.execute('sync.run')
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'conflicts' })
+    await phone.bus.execute('sync.conflict.resolveAll', { keep: 'theirs' })
+
+    expect(await deckName(phone, ids.decks.chemistry)).toBe('Chemistry')
   })
 })

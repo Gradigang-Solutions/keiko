@@ -1,4 +1,11 @@
-import type { DeviceStore, KeikoEvent, Store, StoredEvent } from '@keiko/core'
+import {
+  PROJECTION_VERSION,
+  tableNames,
+  type DeviceStore,
+  type KeikoEvent,
+  type Store,
+  type StoredEvent,
+} from '@keiko/core'
 import { describe, expect, test } from 'vitest'
 
 let n = 0
@@ -55,6 +62,17 @@ function deckCreatedV1(): StoredEvent {
       hlc: '000000000000000:00000:device-1',
     },
   }
+}
+
+const confirmed = (event: KeikoEvent, seq: number): KeikoEvent => ({ ...event, seq })
+
+/** Every table's rows, sorted by id, for comparing two stores. */
+async function tablesOf(store: Pick<Store, 'all'>) {
+  const result: Record<string, unknown[]> = {}
+  for (const table of tableNames) {
+    result[table] = (await store.all(table)).toSorted((a, b) => (a.id < b.id ? -1 : 1))
+  }
+  return result
 }
 
 /** Behaviour every `Store` must share (devices and the server). Run it against each backend. */
@@ -131,6 +149,70 @@ export function storeContract(name: string, createStore: () => Store) {
       expect(await store.where('decks', 'parentId', 'other')).toEqual([])
     })
 
+    test('a transaction may await other work, such as the other store, between its writes', async () => {
+      const store = createStore()
+      const other = createStore()
+      await other.transaction(async (tx) =>
+        tx.append(settingChanged('general.weekStart', 'sunday')),
+      )
+
+      await store.transaction(async (tx) => {
+        await tx.append(settingChanged('appearance.theme', 'dark'))
+        await Promise.resolve()
+        const weekStart = (await other.get('settings', 'general.weekStart'))?.value
+        await tx.append(settingChanged('general.weekStart', String(weekStart)))
+      })
+
+      expect((await store.all('settings')).map((row) => row.value).toSorted()).toEqual([
+        'dark',
+        'sunday',
+      ])
+    })
+
+    test('rebuilding the projections reruns them from the log; readers see the old tables until then', async () => {
+      const store = createStore()
+      await store.transaction(async (tx) => {
+        await tx.append(deckCreatedV1())
+        await tx.append(settingChanged('appearance.theme', 'dark'))
+      })
+      const before = await tablesOf(store)
+
+      const rebuilding = store.rebuildProjections(PROJECTION_VERSION + 1)
+      expect(await store.get('decks', 'deck-1')).toEqual(before.decks![0])
+      await rebuilding
+
+      expect(await tablesOf(store)).toEqual(before)
+      expect(await store.projectionVersion()).toBe(PROJECTION_VERSION + 1)
+    })
+
+    test('a listener that throws neither fails the commit nor silences the others', async () => {
+      const store = createStore()
+      const heard: number[] = []
+      store.subscribe(() => {
+        throw new Error('broken listener')
+      })
+      store.subscribe((change) => heard.push(change.events.length))
+
+      await store.transaction(async (tx) => tx.append(settingChanged('appearance.theme', 'dark')))
+
+      expect(heard).toEqual([1])
+      expect(await store.get('settings', 'appearance.theme')).toMatchObject({ value: 'dark' })
+    })
+
+    test('lastHlc is the highest timestamp in the log, whatever the append order', async () => {
+      const store = createStore()
+      const later = settingChanged('appearance.theme', 'dark')
+      const earlier = settingChanged('general.weekStart', 'sunday')
+      earlier.meta.hlc = '000000000000000:00001:device-0'
+
+      await store.transaction(async (tx) => {
+        await tx.append(later)
+        await tx.append(earlier)
+      })
+
+      expect(await store.lastHlc()).toBe(later.meta.hlc)
+    })
+
     test('an invalid event is rejected and nothing is written', async () => {
       const store = createStore()
       const invalid = { ...settingChanged('', 'dark') }
@@ -144,8 +226,15 @@ export function storeContract(name: string, createStore: () => Store) {
   })
 }
 
-/** What a device's store adds (outbox, meta, rebuild, backups). Run it against device backends. */
-export function deviceStoreContract(name: string, createStore: () => DeviceStore) {
+/**
+ * What a device's store adds (outbox, meta, rebases, rebuilds, backups). `reopen` opens a second
+ * instance on the same storage, as an app restart does.
+ */
+export function deviceStoreContract(
+  name: string,
+  createStore: () => DeviceStore,
+  reopen: (store: DeviceStore) => DeviceStore,
+) {
   describe(`${name} device store contract`, () => {
     test('rebuild replaces events, tables, outbox and meta from the current contents, all or nothing', async () => {
       const store = createStore()
@@ -219,26 +308,96 @@ export function deviceStoreContract(name: string, createStore: () => DeviceStore
       expect(await store.all('settings')).toHaveLength(2)
     })
 
-    test('rebuild takes over the tables of a store that projected exactly the new log', async () => {
-      const source = createStore()
-      await source.transaction(async (tx) => {
-        await tx.append(settingChanged('appearance.theme', 'dark'))
-        await tx.append(deckCreatedV1())
-      })
+    test('base tables follow the confirmed events; a rebase rewrites only what differs', async () => {
       const store = createStore()
-      await store.transaction(async (tx) =>
+      const first = settingChanged('appearance.theme', 'dark')
+      const mine = settingChanged('general.weekStart', 'sunday')
+      const kept = settingChanged('general.dayStart', '05:00')
+      await store.transaction(async (tx) => {
+        await tx.append(first)
+        tx.enqueue({ runId: 'first' })
+      })
+      await store.acceptPushed([confirmed(first, 1)], { runIds: ['first'] })
+      for (const event of [mine, kept]) await store.transaction(async (tx) => tx.append(event))
+      expect(await store.base().all('settings')).toMatchObject([{ value: 'dark' }])
+
+      // Another device's change arrives. The rebase drops `mine` and replays `kept`.
+      const theirs = confirmed(settingChanged('appearance.theme', 'light'), 2)
+      const replayed = { ...kept, id: 'replayed' }
+      const scratch = store.scratch()
+      expect(await scratch.get('settings', 'appearance.theme')).toMatchObject({ value: 'dark' })
+      await scratch.transaction(async (tx) => {
+        await tx.append(theirs)
+        await tx.append(replayed)
+      })
+      await store.rebase(
+        (current) => ({
+          remote: [theirs],
+          fromScratch: false,
+          local: [replayed],
+          outbox: current.outbox,
+          meta: { sync: { base: 2 } },
+        }),
+        { scratch },
+      )
+
+      expect((await store.events()).map((e) => [e.id, e.seq])).toEqual([
+        [first.id, 1],
+        [theirs.id, 2],
+        ['replayed', null],
+      ])
+      // The dropped change is gone: its row went back to the base.
+      expect((await tablesOf(store)).settings).toEqual([
+        { id: 'appearance.theme', value: 'light' },
+        { id: 'general.dayStart', value: '05:00' },
+      ])
+      expect(await store.base().all('settings')).toEqual([
+        { id: 'appearance.theme', value: 'light' },
+      ])
+      expect(await store.meta('sync')).toEqual({ base: 2 })
+    })
+
+    test('after a restart, a rebase that drops a pending change still leaves none of it', async () => {
+      const before = createStore()
+      const first = settingChanged('appearance.theme', 'dark')
+      await before.transaction(async (tx) => tx.append(first))
+      await before.acceptPushed([confirmed(first, 1)], { runIds: [] })
+      await before.transaction(async (tx) =>
         tx.append(settingChanged('general.weekStart', 'sunday')),
       )
 
-      const events = await source.events()
-      await store.rebuild((current) => ({ events, outbox: [], meta: current.meta }), {
-        projected: source,
-      })
+      const store = reopen(before)
+      const theirs = confirmed(settingChanged('appearance.theme', 'light'), 2)
+      const scratch = store.scratch()
+      await scratch.transaction(async (tx) => tx.append(theirs))
+      await store.rebase(
+        (current) => ({
+          remote: [theirs],
+          fromScratch: false,
+          local: [],
+          outbox: [],
+          meta: current.meta,
+        }),
+        { scratch },
+      )
 
-      expect(await store.events()).toEqual(events)
-      expect(await store.all('settings')).toEqual(await source.all('settings'))
-      expect(await store.all('decks')).toEqual(await source.all('decks'))
+      expect(await store.all('settings')).toEqual([{ id: 'appearance.theme', value: 'light' }])
+      expect(await store.events()).toHaveLength(2)
     })
+
+    test('a very large log rebuilds', async () => {
+      const store = createStore()
+      const events = Array.from({ length: 150_000 }, (_, i) =>
+        confirmed(settingChanged('appearance.theme', i % 2 ? 'dark' : 'light'), i + 1),
+      )
+
+      await store.rebuild(() => ({ events, outbox: [], meta: {} }))
+
+      expect(await store.events()).toHaveLength(150_000)
+      expect(await store.base().all('settings')).toEqual([
+        { id: 'appearance.theme', value: 'dark' },
+      ])
+    }, 30_000)
 
     test('backups keep a copy of events and outbox, taken atomically with a rebuild', async () => {
       const store = createStore()

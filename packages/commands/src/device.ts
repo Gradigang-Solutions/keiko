@@ -1,6 +1,7 @@
 import {
   createHlcClock,
   createScheduleCache,
+  PROJECTION_VERSION,
   type DeviceStore,
   type IdGenerator,
   type Store,
@@ -27,7 +28,7 @@ export interface DeviceOptions {
   syncIds: IdGenerator
   now: () => number
   timeZone: () => string
-  /** The last HLC timestamp stored on this device (see `lastStoredHlc`), so the clock carries on. */
+  /** The last HLC timestamp stored on this device (see `prepareStores`), so the clock carries on. */
   lastHlc?: string
   services?: Services
   confirm?: (request: ConfirmationRequest) => Promise<boolean>
@@ -39,13 +40,24 @@ export interface Device {
   syncLock: ReturnType<typeof createSyncLock>
 }
 
-/** The last HLC timestamp in a device's stores: where its clock carries on after a restart. */
-export async function lastStoredHlc(store: Store, localStore: Store): Promise<string | undefined> {
-  const events = [...(await store.events()), ...(await localStore.events())]
-  return events
-    .map((event) => event.meta.hlc)
-    .toSorted()
-    .at(-1)
+/**
+ * What a device does with its stores before `createDevice`: rebuilds their tables when an app
+ * update changed what the projections build (`PROJECTION_VERSION`), and finds where its clock
+ * carries on (the last HLC timestamp stored).
+ */
+export async function prepareStores(
+  store: Store,
+  localStore: Store,
+): Promise<{ lastHlc: string | undefined }> {
+  for (const each of [store, localStore]) {
+    if ((await each.projectionVersion()) !== PROJECTION_VERSION) {
+      await each.rebuildProjections(PROJECTION_VERSION)
+    }
+  }
+  const stored = [await store.lastHlc(), await localStore.lastHlc()].filter(
+    (hlc) => hlc !== undefined,
+  )
+  return { lastHlc: stored.toSorted().at(-1) }
 }
 
 /**

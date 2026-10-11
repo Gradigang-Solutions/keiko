@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
 import { createMemorySyncServer, type MemorySyncServer } from '@keiko/data'
-import type { Store, TableName } from '@keiko/core'
+import { PROJECTION_VERSION, type Store, type TableName } from '@keiko/core'
 import { CommandError } from '../src/index.ts'
 import { createTestApp, type TestApp } from '../src/testing/index.ts'
 import { seed } from './fixture.ts'
@@ -69,7 +69,7 @@ const tables: TableName[] = [
   'proposals',
 ]
 
-async function contents(store: Store) {
+async function contents(store: Pick<Store, 'all'>) {
   const result: Record<string, unknown[]> = {}
   for (const table of tables) {
     result[table] = (await store.all(table)).toSorted((a, b) => (a.id < b.id ? -1 : 1))
@@ -77,29 +77,32 @@ async function contents(store: Store) {
   return result
 }
 
-const LOST = 'The connection dropped before the server replied'
+const LOST = 'The connection dropped'
+
+/** What the network does to one push or overwrite. */
+type Delivery = 'delivered' | 'lostBefore' | 'lostReply'
 
 /**
- * The server as a flaky network shows it: some replies to pushes and overwrites never arrive,
- * although the server did the work.
+ * The server as a flaky network shows it: some pushes and overwrites never arrive, and some
+ * replies never come back although the server did the work.
  */
-function losingReplies(server: MemorySyncServer, lose: () => boolean): MemorySyncServer {
+async function deliver<R>(delivery: Delivery, request: () => Promise<R>): Promise<R> {
+  if (delivery === 'lostBefore') throw new Error(LOST)
+  const result = await request()
+  if (delivery === 'lostReply') throw new Error(LOST)
+  return result
+}
+
+function flakyNetwork(server: MemorySyncServer, next: () => Delivery): MemorySyncServer {
+  const send = <R>(request: () => Promise<R>) => deliver(next(), request)
   return {
     ...server,
     forUser(userId) {
       const inner = server.forUser(userId)
       return {
         ...inner,
-        async push(request) {
-          const result = await inner.push(request)
-          if (lose()) throw new Error(LOST)
-          return result
-        },
-        async overwrite(events, replaces) {
-          const result = await inner.overwrite(events, replaces)
-          if (lose()) throw new Error(LOST)
-          return result
-        },
+        push: (request) => send(() => inner.push(request)),
+        overwrite: (events, replaces) => send(() => inner.overwrite(events, replaces)),
       }
     },
   }
@@ -162,15 +165,19 @@ describe('sync convergence', () => {
           minLength: 1,
           maxLength: 8,
         }),
-        fc.array(fc.boolean(), { minLength: 1, maxLength: 10 }),
-        async (steps, decisions, losses) => {
+        fc.array(fc.constantFrom<Delivery>('delivered', 'lostBefore', 'lostReply'), {
+          minLength: 1,
+          maxLength: 10,
+        }),
+        async (steps, decisions, deliveries) => {
           let next = 0
           const policy = () => decisions[next++ % decisions.length]!
           let flaky = true
-          let lost = 0
-          const lose = () => flaky && losses[lost++ % losses.length]!
+          let sent = 0
+          const delivery = (): Delivery =>
+            flaky ? deliveries[sent++ % deliveries.length]! : 'delivered'
           const shared = createMemorySyncServer()
-          const network = losingReplies(shared, lose)
+          const network = flakyNetwork(shared, delivery)
           const devices = ['mac', 'phone', 'tablet'].map((deviceId) =>
             createTestApp({ server: network, deviceId }),
           )
@@ -241,6 +248,11 @@ describe('sync convergence', () => {
               pending: 0,
               base: shared.head('user-test'),
             })
+            expect(await contents(device.store)).toEqual(expected)
+            // What syncs built step by step equals what the log rebuilds from scratch, and the
+            // base tables (nothing pending now) equal the server's projection.
+            expect(await contents(device.store.base())).toEqual(expected)
+            await device.store.rebuildProjections(PROJECTION_VERSION)
             expect(await contents(device.store)).toEqual(expected)
           }
         },
