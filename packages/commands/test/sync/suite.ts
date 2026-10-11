@@ -892,6 +892,25 @@ export function syncSuite(backend: SyncSuiteBackend) {
       expect(await server.head('user-test')).toBeGreaterThan(0)
     })
 
+    test('a push that sends one run twice is refused, and nothing of it is stored', async () => {
+      const server = await backend.create()
+      let answer: unknown
+      const network = through(server, (inner) => ({
+        push: async (request) =>
+          (answer = await inner.push({ ...request, runs: [...request.runs, request.runs[0]!] })),
+      }))
+      const phone = createTestApp({ server: network, deviceId: 'phone' })
+      await phone.bus.execute('deck.create', { name: 'Spanish', color: 'blue' })
+      await phone.bus.execute('sync.run').catch(() => undefined)
+
+      expect(answer).toMatchObject({
+        ok: false,
+        reason: 'invalid',
+        message: expect.stringContaining('sent twice'),
+      })
+      expect(await server.head('user-test')).toBe(0)
+    })
+
     test('undoing a pushed delete conflicts with an edit made elsewhere since, never overwriting it', async () => {
       const { mac, phone, ids } = await twoDevices()
       await phone.bus.execute('card.delete', { cardIds: [ids.cards.krebs] }, { confirmed: true })

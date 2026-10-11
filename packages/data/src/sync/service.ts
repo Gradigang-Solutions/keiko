@@ -159,14 +159,17 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
             const no = { ok: false as const, head, epoch: s.epoch }
             if (epoch !== null && epoch !== s.epoch) return { ...no, reason: 'epoch' }
             if (basedOn !== head) return { ...no, reason: 'behind' }
-            // A run is stored once, like an event: a run id already there refuses the batch.
+            // A run is stored once, like an event: a run id sent twice or already there refuses
+            // the batch.
+            const sent = new Set<string>()
             for (const run of runs) {
-              if (!(await s.hasRun(run.runId))) continue
+              const twice = sent.size === sent.add(run.runId).size
+              if (!twice && !(await s.hasRun(run.runId))) continue
               const eventId = events.find((e) => e.meta.commandRunId === run.runId)?.id
               return {
                 ...no,
                 reason: 'invalid',
-                message: `Run ${run.runId} is already stored`,
+                message: `Run ${run.runId} is ${twice ? 'sent twice' : 'already stored'}`,
                 ...(eventId ? { eventId } : {}),
               }
             }
