@@ -17,19 +17,24 @@ One Coolify resource, production (preview deployments come later), a **Docker Co
 
 ## Variables to set
 
-Coolify generates the database password and the auth secret. Set these yourself:
+Coolify generates the database passwords (the owner's and the requests' role's) and the auth secret. Set these yourself:
 
-| Variable                                                             | How                                                                                              |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `GARAGE_RPC_SECRET`                                                  | `openssl rand -hex 32`                                                                           |
-| `GARAGE_ADMIN_TOKEN`                                                 | `openssl rand -base64 32`                                                                        |
-| `GARAGE_ACCESS_KEY`                                                  | `echo GK$(openssl rand -hex 12)` (Garage's format: `GK` and 24 hex digits)                       |
-| `GARAGE_SECRET_KEY`                                                  | `openssl rand -hex 32`                                                                           |
-| `GOOGLE_CLIENT_ID` / `_SECRET`, `APPLE_…`, `GITHUB_…`, `MICROSOFT_…` | From each provider's console. Redirect URI: `https://<api domain>/api/auth/callback/<provider>`. |
+| Variable                                                             | How                                                                                                                                                                                          |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_URL`                                                            | The web app's origin, e.g. `https://keiko.app`: passkeys belong to its domain, and it's the trusted origin for sign-in, CSRF checks and CORS (`TRUSTED_ORIGINS` adds more, comma-separated). |
+| `GARAGE_RPC_SECRET`                                                  | `openssl rand -hex 32`                                                                                                                                                                       |
+| `GARAGE_ADMIN_TOKEN`                                                 | `openssl rand -base64 32`                                                                                                                                                                    |
+| `GARAGE_ACCESS_KEY`                                                  | `echo GK$(openssl rand -hex 12)` (Garage's format: `GK` and 24 hex digits)                                                                                                                   |
+| `GARAGE_SECRET_KEY`                                                  | `openssl rand -hex 32`                                                                                                                                                                       |
+| `GOOGLE_CLIENT_ID` / `_SECRET`, `APPLE_…`, `GITHUB_…`, `MICROSOFT_…` | From each provider's console. Redirect URI: `https://<api domain>/api/auth/callback/<provider>`.                                                                                             |
 
 Keep production's values to production: a later preview environment gets its own.
 
+## Database roles
+
+On its first start (an empty volume), Postgres runs `deploy/postgres-init.sh`: it makes `keiko_app`, the role the server's requests use (not a superuser, so row-level security holds it). The server's migrations run as the owner, `keiko`, and grant `keiko_app` what it needs.
+
 ## Backups
 
-- **The host**: back up the machine (containers and volumes) daily. A restore loses at most a day on the server, and devices that synced in that day upload it again on their next sync (server.md §7.3).
+- **The host**: back up the machine (containers and volumes) daily. Recovering from it is outside Keiko's design (server.md §7.3).
 - **Library backups** (what users restore from Settings) are the server's own (server.md §7.1): nothing to set up.

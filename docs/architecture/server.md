@@ -39,7 +39,7 @@ MinIO, the usual self-hosted S3, is out: its open-source edition stopped publish
 - **Passkeys on any account**: an OAuth account can add passkeys too, and sign in with them (WebAuthn: the browser's or the phone's passkey UI, autofill included).
 - **No passwords.** Nothing to leak, reset or rate-limit.
 - **Recovery**: an account with a provider recovers through it. A passkey-only account has nothing else to recover through: at sign-up, Keiko shows a **recovery key** once (the server keeps only its hash) that can register a new passkey; the screen says plainly that without it, a lost passkey is a lost account. More passkeys, or a provider, can be added at any time.
-- **Linking**: signing in with another provider that gives the same verified email links to the same account; a passkey-only account links a provider from Settings.
+- **Linking**: signing in with another provider that gives the same email links to the same account only for providers that verify the email they report: Google, Apple and GitHub (its verified primary email). **Never Microsoft**: in multi-tenant Azure AD, a tenant's admin sets the email claim without verification (the "nOAuth" attack), so a Microsoft sign-in links only from Settings, while signed in. A passkey-only account links a provider from Settings.
 - No email is needed by the server for any of this: it sends none.
 
 ### 3.2 Why Better Auth
@@ -63,7 +63,7 @@ Self-hosting rules out hosted identity services (Auth0, WorkOS, Clerk). Better A
 
 ### 3.5 Deleting an account
 
-`account.delete` (confirmed by a fresh sign-in): the user's stream, projections, snapshots, backups, files and auth records go in one operation; devices are signed out on their next request. Files in object storage are deleted by prefix (`users/<id>/`). Provider-level database backups expire on their own schedule (§7.3).
+`account.delete` (confirmed by a fresh sign-in): the user's stream, projections, snapshots, backups, files and auth records go in one operation; devices are signed out on their next request. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out (§7.3).
 
 ## 4. Sync API
 
@@ -87,6 +87,7 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 - **Content-addressed, per user**: key `users/<userId>/blobs/<sha256>` in Garage's `keiko` bucket. The same file twice is stored once.
 - **Upload before use**: the device asks for a pre-signed upload URL (`POST /files`, with the hash and size), uploads directly to Garage through its public files domain, then pushes events that reference the hash. A push referencing a file the server doesn't have is refused (the device uploads, then pushes again).
 - **Download**: pre-signed URLs, short-lived; devices cache what they show.
+- **CORS**: the browser uploads and downloads straight from Garage, so its bucket allows the app's origins (`APP_URL`, `TRUSTED_ORIGINS`) for `GET`, `PUT` and `HEAD`. The server sets the bucket's CORS rules at start (an S3 `PutBucketCors`, the same every time).
 - **What's stored**: media (images, audio from imports and the editor), documents (topic material), uploaded import packages (kept while an import runs on that device; not needed after it finishes), backups (§7).
 - **Garbage collection (later)**: files no event references, after a grace period.
 
@@ -97,7 +98,9 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 - `runs (user_id, run_id, …)`: the command runs pushed with events.
 - Projection tables from `packages/core`'s table definitions, each with `user_id` first in every key and index. `store-postgres` implements `Store` (and the build-aside rebuild: new tables, then a rename, `data.md` §7).
 - Auth tables (Better Auth's schema), `devices`, `backups`.
-- **Isolation**: every query takes the user id from the session; Postgres row-level security on `user_id` as a second guard.
+- **Isolation**: every query takes the user id from the session; Postgres row-level security on `user_id` as a second guard, which only holds with the right roles: superusers and table owners bypass it. So two roles:
+  - `keiko` owns the schema: migrations run as it, at start (§13), and nothing else does.
+  - `keiko_app`, the role the server's requests use: not a superuser, owns no table, granted only what requests need. Each request sets the user (`SET LOCAL app.user_id`) in its transaction, and the policies compare `user_id` with it. Tables also get `FORCE ROW LEVEL SECURITY`, so even the owner is held by the policies.
 - **Snapshots** (`data.md` §3) come with scale: a server rebuild then starts from the latest one.
 
 ## 7. Backups
@@ -116,15 +119,14 @@ Three different things:
 - The backup a device takes of its pending changes before "Discard local changes" (built, in the device's store).
 - Export to a file (`.apkg` later; a Keiko archive) for a copy the user holds.
 
-### 7.3 Disaster recovery (not user-facing)
+### 7.3 Disaster recovery (out of scope)
 
-- **The host's own backup**: the machine is backed up daily, containers and volumes included; restoring it loses at most a day on the server.
-- **Devices fill the gap.** What the server lost in that day, the devices that synced it still hold (offline-first: every device keeps the history it confirmed). After a restore, a device whose base is past the server's head (`sync.md` §8) uploads the events the server no longer has, in their order, before syncing as usual; devices that never saw them pull them back. Only changes no device kept are lost.
-- Account deletion is final once the host's backups age out (stated in the privacy policy).
+The machine is backed up daily by its host, containers and volumes included. Recovering from that is an operator's task outside this design: the server has no mechanism of its own for it. Account deletion is final once those backups age out (stated in the privacy policy).
 
 ## 8. Security
 
 - TLS everywhere; secure cookies; CSRF protection on cookie-authenticated endpoints (same-site plus an origin check).
+- **The app's origin is configuration** (`APP_URL`, more with `TRUSTED_ORIGINS`), apart from the API's own URL (`PUBLIC_URL`): it's what the browser runs, so it's the passkeys' relying party (its domain; the API can live on a subdomain of it), Better Auth's trusted origins, the CSRF origin check, and the API's CORS allowlist.
 - Rate limits on sign-in and sync endpoints.
 - Secrets (database, object storage, OAuth client secrets) in the host's secret store; nothing in the repo.
 - Event validation (`sync.md` §9) means one bad client can't corrupt a stream or stop other devices reading it.
@@ -139,8 +141,8 @@ Three different things:
 ## 10. Changes this implies
 
 - **CLAUDE.md**: `apps/server`, `packages/store-postgres` and `deploy/` in the repository layout.
-- **data.md** §3: the Postgres layout (§6), files per user (§5), row-level security; §6: account deletion as in §3.5.
-- **sync.md**: the HTTP endpoints (§4) and the file check on push; §8: restore and force push keep the replaced epoch 30 days; §10: a server restored behind a device's base gets the lost events back from it (§7.3).
+- **data.md** §3: the Postgres layout (§6), files per user (§5), the two roles and row-level security; §6: account deletion as in §3.5.
+- **sync.md**: the HTTP endpoints (§4) and the file check on push; §8: restore and force push keep the replaced epoch 30 days.
 - **Command catalog**: `account.signIn` takes a method (provider or passkey); `account.signUp` with a passkey alone; `account.passkey.add` / `account.passkey.remove`; `account.recovery.use` (recovery key → a new passkey); `account.provider.link`; `device.register`; `backup.create` / `backup.restore` server-side; `account.attach` for the offline-first case (§3.4).
 - **Screens**: O1 sign-in (providers, passkey), 08g Sync & account (devices, passkeys, linked providers, delete account), 08h Backups (list, restore), the attach choice when an offline library meets an account with data.
 - **progress.md**: the server milestone comes before the web app.
@@ -152,7 +154,7 @@ Three different things:
 | D1 | Hosting | Self-hosted on Coolify, from `docker-compose.coolify.yml` |
 | D2 | Auth system | Better Auth, inside the server (hosted identity services are ruled out by self-hosting) |
 | D3 | Object storage | Garage, single node to start |
-| D4 | After a server restore | The host's daily backup; devices re-upload the confirmed events the server lost (§7.3) |
+| D4 | Disaster recovery | Out of scope: the host's daily backup (§7.3) |
 | D5 | API framework | Hono |
 | D6 | Passkey-only accounts | Yes, with no email at all: passkey-first registration, a recovery key shown once at sign-up |
 | D7 | Offline library meeting an account with data | Ask: keep the account's, or merge (rebase this device's changes onto it) |
@@ -188,7 +190,7 @@ Two independent Compose files describe the same stack, kept in step:
 | `garage` | `dxflrs/garage:v2.4.1` | The files domain, for pre-signed URLs (S3 API, path-style) | `garage-meta`, `garage-data` volumes |
 
 - **Secrets** come from Coolify: generated ones (`SERVICE_PASSWORD_*`) for the database and the auth secret, set ones for the OAuth clients and Garage's keys; none in the repo.
-- **Domains**: Coolify assigns them through `SERVICE_FQDN_*` (the API and the files endpoint); the server reads its public URL from them for OAuth callbacks and passkeys (the relying party is the app's domain).
+- **Domains**: Coolify assigns them through `SERVICE_FQDN_*` (the API and the files endpoint); the server reads its public URL from them for OAuth callbacks. The app's origin (`APP_URL`) is set separately: the web app isn't part of this stack, and passkeys belong to its domain.
 - **Migrations** (Postgres schema, projection tables, Better Auth's tables) run when the server starts, before it accepts requests; a failed migration stops the deploy.
 - **Health**: the server's `/health` checks the database and Garage; Coolify restarts what fails.
 - **Scaling later**: the server is stateless (more replicas behind the proxy; the push lock is in Postgres); Garage grows to several nodes; Postgres moves to a replicated setup when needed.
