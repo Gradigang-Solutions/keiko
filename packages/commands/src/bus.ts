@@ -785,11 +785,6 @@ export function createBus(options: BusOptions): Bus {
       if (def.isEnabled && !(await def.isEnabled(availability(actor)))) {
         throw new CommandError('unavailable', `${id} is not available right now`)
       }
-      for (const blobId of def.blobs?.(parsed) ?? []) {
-        if (services.blobs && !(await services.blobs.has(blobId))) {
-          throw new CommandError('failed', `Blob ${blobId} hasn't been uploaded`)
-        }
-      }
       const proposing = isExternal(actor) && def.flags.includes('P')
       if (isExternal(actor)) {
         if (isHiddenFrom(def.flags)) {
@@ -804,6 +799,12 @@ export function createBus(options: BusOptions): Bus {
       }
       const target = targetOf(def)
       assertUnlocked(id, target)
+      // After the actor and lock checks: a call that may not run learns nothing about blobs.
+      for (const blobId of def.blobs?.(parsed) ?? []) {
+        if (services.blobs && !(await services.blobs.has(blobId))) {
+          throw new CommandError('failed', `Blob ${blobId} hasn't been uploaded`)
+        }
+      }
       if (proposing && mode.propose && isExternal(actor)) {
         const proposed = await propose(
           def,

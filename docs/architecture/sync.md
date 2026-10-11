@@ -13,7 +13,7 @@ Keiko is offline-first. Every device keeps a full local copy and works without a
 | **Base** | The `seq` a device last synced to. |
 | **Pending commands** | Commands executed locally since the base, not yet accepted by the server. Stored with their original inputs: params, actor, clock time, generated ids. |
 | **Local state** | Projection of (server events up to base) + (events produced by pending commands). |
-| **Base tables** | The projection of the server events up to base alone, kept by the device next to its tables. A rebase starts from them, so its cost is what changed, not the whole history. |
+| **Base tables** | The projection of the server events up to base alone, kept by the device next to its tables. A rebase replays on a scratch store that reads through to them and writes only what changes, then rewrites just those rows: its cost is the pulled events plus what's pending, not the whole history or state. |
 | **Epoch** | A history generation. A force push or a restored backup starts a new epoch. |
 
 Commands are intents; events are facts. The server stores **events** (with the originating command id and actor as metadata). Devices **replay commands**, not events, when rebasing, so validation and business logic run against the new state.

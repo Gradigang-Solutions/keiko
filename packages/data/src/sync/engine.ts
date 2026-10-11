@@ -18,7 +18,6 @@ import {
   type TableName,
 } from '@keiko/core'
 import { z } from 'zod'
-import { createMemoryStore } from '../memory/memoryStore.ts'
 import {
   cancelledPairs,
   detectConflicts,
@@ -502,11 +501,11 @@ export function createSyncEngine(options: SyncEngineOptions) {
 
   /** Replays pending commands on the remote state per the decisions, then commits and pushes. */
   /**
-   * The server's state after `pulled`, in a scratch store: the base tables (what the confirmed
-   * log projects to) plus the pulled events. Costs what changed, not the whole history.
+   * The server's state after `pulled`, in a scratch store: reads fall through to the base tables
+   * (what the confirmed log projects to), and only the pulled events' writes are held.
    */
   async function remoteState(pulled: PullResult) {
-    const scratch = createMemoryStore({ tables: pulled.fromScratch ? {} : await store.base() })
+    const scratch = store.scratch({ empty: pulled.fromScratch })
     await scratch.transaction(async (tx) => {
       for (const event of pulled.events) await tx.append(event)
     })
@@ -648,7 +647,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
           }
           return rebaseContents(current, pulled, kept, meta)
         },
-        { projected: scratch },
+        { scratch },
       )
     } catch (error) {
       if (!late) throw error
@@ -779,7 +778,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
           ? next
           : { ...next, meta: { ...current.meta, [META]: meta as unknown as JsonValue } }
       },
-      { projected: scratch, backup },
+      { scratch, backup },
     )
     if (waiting) epoch = pulled.epoch
     waiting = null

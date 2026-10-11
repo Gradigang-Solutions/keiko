@@ -14,7 +14,8 @@ import {
   type DeviceStore,
   type StoreChange,
   type TableName,
-  type TableContents,
+  type ReadTables,
+  type Store,
   type DeviceTransaction,
   type TransactionOptions,
   type TransactionResult,
@@ -22,6 +23,8 @@ import {
 } from '@keiko/core'
 
 type Tables = { [T in TableName]?: Map<string, Row<T>> }
+/** A scratch store's own rows over its base: a row, or `DELETED` where it removed one. */
+type Changes = { [T in TableName]?: Map<string, Row<T> | typeof DELETED> }
 type Overlay = Map<TableName, Map<string, unknown>>
 
 const DELETED = Symbol('deleted')
@@ -45,31 +48,40 @@ function copyTables(tables: Tables): Tables {
   return copy
 }
 
-function tablesFrom(rows: TableContents): Tables {
-  const tables: Tables = {}
-  for (const name of tableNames) {
-    const list = rows[name]
-    if (list?.length) tables[name] = new Map(list.map((row) => [row.id, clone(row)])) as never
-  }
-  return tables
-}
-
 const isConfirmed = (event: StoredEvent) => event.seq !== null
 
 export interface MemoryStoreOptions {
   projections?: readonly Projection[]
-  /** Starting tables (no log): the base a sync rebase replays on. */
-  tables?: TableContents
   /** The version the tables count as built with (to simulate an older app's store). */
   projectionVersion?: number
   /** Where a listener's error goes; by default it's rethrown outside the commit. */
   onListenerError?: (error: unknown) => void
+  /**
+   * Tables to read through to: rows this store hasn't written come from `under` (a scratch store
+   * over a device's base tables). Its own writes, deletions included, stay here.
+   */
+  under?: ReadTables
 }
+
+/** Internal: lets the device store that made a scratch store read its own rows. */
+interface ScratchOptions extends MemoryStoreOptions {
+  expose?: (get: () => Changes) => void
+}
+
+/** Each scratch store's own rows, for the device store that made it (see `rebase`). */
+const scratchChanges = new WeakMap<Store, () => Changes>()
+
+const keyOf = (name: TableName, id: string) => `${name}\u0000${id}`
+const fromKey = (key: string) => key.split('\u0000') as [TableName, string]
 
 /** The in-memory `Store`: backs `createTestApp()` and serves as the reference implementation. */
 export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore {
   const projections = options.projections ?? defaultProjections
-  let tables: Tables = tablesFrom(options.tables ?? {})
+  const under = options.under
+  /** With `under`, maps also hold `DELETED` where this store removed a row it reads through to. */
+  let tables: Tables = {}
+  /** Rows where `tables` differ from `baseTables` (written by pending events), by `keyOf`. */
+  let dirty = new Set<string>()
   /** The projection of the confirmed events alone (see `DeviceStore`). */
   let baseTables: Tables = {}
   /** The log as written: each event exactly as appended, at its original version. */
@@ -88,6 +100,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     // Reported as an unhandled rejection, outside the commit.
     ((error: unknown) => void Promise.reject(error))
   let queue: Promise<unknown> = Promise.resolve()
+  ;(options as ScratchOptions).expose?.(() => tables as Changes)
 
   /** Runs `op` after every queued transaction, rebuild and write. */
   function serial<T>(op: () => Promise<T> | T): Promise<T> {
@@ -152,19 +165,22 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     return target
   }
 
-  async function rowsOf(source: { all<T extends TableName>(name: T): Promise<Row<T>[]> }) {
-    const rows: TableContents = {}
-    for (const name of tableNames) rows[name] = (await source.all(name)) as never
-    return tablesFrom(rows)
-  }
-
   const committed = {
-    async get<T extends TableName>(name: T, id: string) {
-      const row = table(tables, name).get(id)
-      return row === undefined ? undefined : clone(row)
+    async get<T extends TableName>(name: T, id: string): Promise<Row<T> | undefined> {
+      const row = table(tables, name).get(id) as Row<T> | typeof DELETED | undefined
+      if (row === DELETED) return undefined
+      if (row === undefined) return under?.get(name, id)
+      return clone(row)
     },
-    async all<T extends TableName>(name: T) {
-      return [...table(tables, name).values()].map((row) => clone(row))
+    async all<T extends TableName>(name: T): Promise<Row<T>[]> {
+      const own = table(tables, name) as Map<string, Row<T> | typeof DELETED>
+      const merged = new Map<string, Row<T> | typeof DELETED>(
+        under ? (await under.all(name)).map((row) => [row.id, row]) : [],
+      )
+      for (const [id, row] of own) merged.set(id, row)
+      return [...merged.values()]
+        .filter((row): row is Row<T> => row !== DELETED)
+        .map((row) => clone(row))
     },
     async where<T extends IndexedTable>(name: T, field: IndexedField<T>, value: string | null) {
       return matching(await committed.all(name), field, value)
@@ -197,7 +213,9 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
         return committed.get(name, id)
       },
       async all<T extends TableName>(name: T) {
-        const merged = new Map<string, unknown>(table(tables, name))
+        const merged = new Map<string, unknown>(
+          (await committed.all(name)).map((row) => [row.id, row]),
+        )
         for (const [id, row] of overlay.get(name) ?? []) {
           if (row === DELETED) merged.delete(id)
           else merged.set(id, row)
@@ -242,8 +260,10 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
       for (const [name, rows] of overlay) {
         const target = table(tables, name) as Map<string, unknown>
         for (const [id, row] of rows) {
-          if (row === DELETED) target.delete(id)
+          // Over `under`, a removal is kept as a marker so the row doesn't read through again.
+          if (row === DELETED && !under) target.delete(id)
           else target.set(id, row)
+          dirty.add(keyOf(name, id))
         }
       }
       for (const event of written) {
@@ -256,11 +276,46 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     return { result, events: [...appended] }
   }
 
+  /** Rows where two sets of tables differ, by `keyOf` (after a full rebuild). */
+  function differing(a: Tables, b: Tables): Set<string> {
+    const keys = new Set<string>()
+    for (const name of tableNames) {
+      const left = table(a, name) as Map<string, unknown>
+      const right = table(b, name) as Map<string, unknown>
+      for (const id of new Set([...left.keys(), ...right.keys()])) {
+        if (JSON.stringify(left.get(id)) !== JSON.stringify(right.get(id))) {
+          keys.add(keyOf(name, id))
+        }
+      }
+    }
+    return keys
+  }
+
+  /** The base tables, live and read-only. */
+  const baseView: ReadTables = {
+    async get(name, id) {
+      const row = table(baseTables, name).get(id)
+      return row === undefined ? undefined : clone(row)
+    },
+    async all(name) {
+      return [...table(baseTables, name).values()].map((row) => clone(row))
+    },
+    async where(name, field, value) {
+      return matching(await baseView.all(name), field, value)
+    },
+  }
+
   /** Swaps in a new log and tables, after everything that can fail has run. */
-  function replace(next: { log: StoredEvent[]; tables: Tables; base: Tables }) {
+  function replace(next: {
+    log: StoredEvent[]
+    tables: Tables
+    base: Tables
+    dirty?: Set<string>
+  }) {
     log = next.log
     tables = next.tables
     baseTables = next.base
+    dirty = next.dirty ?? differing(next.tables, next.base)
     lastHlc = undefined
     for (const event of log) noteHlc(event)
     notify({ events: [], tables: new Set(Object.keys(tables) as TableName[]), reset: true })
@@ -271,16 +326,23 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     transaction(fn, transactionOptions = {}) {
       return serial(() => run(fn, transactionOptions))
     },
-    async base() {
-      const rows: TableContents = {}
-      for (const name of tableNames) {
-        const list = baseTables[name]
-        if (list?.size) rows[name] = [...list.values()].map(clone) as never
+    base: () => baseView,
+    scratch({ empty = false } = {}) {
+      let changes: (() => Changes) | undefined
+      const scratchOptions: ScratchOptions = {
+        projections,
+        ...(empty ? {} : { under: baseView }),
+        onListenerError,
+        expose: (get) => (changes = get),
       }
-      return rows
+      const scratch = createMemoryStore(scratchOptions)
+      scratchChanges.set(scratch, () => changes?.() ?? {})
+      return scratch
     },
-    rebase(build, { projected, backup }) {
+    rebase(build, { scratch, backup }) {
       return serial(async () => {
+        const written = scratchChanges.get(scratch)?.()
+        if (!written) throw new Error('rebase takes a store made by this store’s scratch()')
         const contents = build({
           outbox: outbox.map(clone),
           meta: Object.fromEntries([...meta].map(([key, value]) => [key, clone(value)])),
@@ -291,10 +353,34 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
         // Built aside: until the swap, readers see the old tables, and a failure changes nothing.
         const base = await project(contents.fromScratch ? {} : copyTables(baseTables), remote)
         const confirmed = contents.fromScratch ? [] : log.filter(isConfirmed)
+        // The delta: rows the old pending events changed go back to the new base, then the rows
+        // the scratch store wrote (remote + replayed pending) go on top. (A database backend
+        // writes just these rows; the copy here only keeps the old tables readable meanwhile.)
+        const nextTables = contents.fromScratch ? {} : copyTables(tables)
+        const set = (name: TableName, id: string, row: unknown) => {
+          const rows = table(nextTables, name) as Map<string, unknown>
+          if (row === undefined || row === DELETED) rows.delete(id)
+          else rows.set(id, row)
+        }
+        if (!contents.fromScratch) {
+          for (const key of dirty) {
+            const [name, id] = fromKey(key)
+            set(name, id, table(base, name).get(id))
+          }
+        }
+        const nextDirty = new Set<string>()
+        for (const name of Object.keys(written) as TableName[]) {
+          for (const [id, row] of written[name]!) {
+            set(name, id, row)
+            nextDirty.add(keyOf(name, id))
+          }
+        }
         const next = {
           log: [...confirmed, ...remote, ...local],
-          tables: await rowsOf(projected),
+          tables: nextTables,
           base,
+          // With nothing pending, the tables are the base.
+          dirty: local.length > 0 ? nextDirty : new Set<string>(),
         }
         if (backup) saveBackup(backup)
         outbox.length = 0
@@ -348,6 +434,8 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
           return pushed ? clone(pushed) : event
         })
         baseTables = base
+        // With nothing pending left, the tables are the base again.
+        if (!log.some((event) => !isConfirmed(event))) dirty = new Set()
         const done = new Set(runIds)
         const kept = outbox.filter((entry) => !done.has((entry as { runId?: string }).runId ?? ''))
         outbox.length = 0

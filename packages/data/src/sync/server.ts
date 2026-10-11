@@ -88,6 +88,19 @@ export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = 
         if (epoch !== null && epoch !== s.epoch)
           return { ok: false, head, epoch: s.epoch, reason: 'epoch' }
         if (basedOn !== head) return { ok: false, head, epoch: s.epoch, reason: 'behind' }
+        // A run is stored once, like an event: a run id already there refuses the batch.
+        const repeated = runs.find((run) => s.runs.has(run.runId))
+        if (repeated) {
+          const eventId = events.find((e) => e.meta.commandRunId === repeated.runId)?.id
+          return {
+            ok: false,
+            head,
+            epoch: s.epoch,
+            reason: 'invalid',
+            message: `Run ${repeated.runId} is already stored`,
+            ...(eventId ? { eventId } : {}),
+          }
+        }
         const accepted = sequence(s, events, head)
         let current: KeikoEvent | null = null
         try {

@@ -98,6 +98,13 @@ export interface Store extends ReadTables {
 /** Rows of every table, by table (absent: empty). */
 export type TableContents = { [T in TableName]?: Row<T>[] }
 
+/**
+ * Cross-context rule: a backend's transactions are serialized within one JavaScript context. Two
+ * contexts on one database (browser tabs) must also be serialized, with a lock around every
+ * transaction (Web Locks) or a single leader context; otherwise both read, then commit on top of
+ * each other.
+ */
+
 /** What a device store persists besides its projection tables (which follow from `events`). */
 export interface DeviceContents {
   /** The event log, in order. */
@@ -157,19 +164,28 @@ export interface DeviceStore extends Store {
     build: (current: DeviceContents) => DeviceContents | Promise<DeviceContents>,
     options?: { backup?: BackupInfo },
   ): Promise<void>
-  /** The base tables' rows: what the confirmed events project to. */
-  base(): Promise<TableContents>
+  /** The base tables, read-only: what the confirmed events project to. */
+  base(): ReadTables
   /**
-   * A sync rebase, incremental: atomically appends `remote` to the confirmed log and projects it
+   * A store for a rebase to replay on: reads fall through to the base tables (or, `empty`, to
+   * nothing), and only what its transactions write is held, in memory. Nothing reaches this
+   * store until it's passed to `rebase`. It's a device store so the bus can replay on it; its
+   * outbox and meta go unused.
+   */
+  scratch(options?: { empty?: boolean }): DeviceStore
+  /**
+   * A sync rebase, as a delta: atomically appends `remote` to the confirmed log and projects it
    * onto the base tables (or rebuilds them from `remote` alone, `fromScratch`), replaces the
-   * pending events with `local`, sets outbox and meta, and takes the tables over from `projected`
-   * (the scratch store the rebase replayed on, which must hold base + remote + local). Nothing
-   * else is reprojected. `build` reads the current outbox and meta between transactions, and
-   * may throw to cancel. With `backup`, the current contents are saved in the same step.
+   * pending events with `local`, sets outbox and meta, and rewrites only the table rows that
+   * differ: those the old pending events had changed (back to the new base) and those `scratch`
+   * wrote. `scratch` comes from `scratch()` and holds remote + local on top of the base; the
+   * cost is what changed, not the whole state. `build` reads the current outbox and meta between
+   * transactions, and may throw to cancel. With `backup`, the current contents are saved in the
+   * same step.
    */
   rebase(
     build: (current: Pick<DeviceContents, 'outbox' | 'meta'>) => RebaseContents,
-    options: { projected: ReadTables; backup?: BackupInfo },
+    options: { scratch: Store; backup?: BackupInfo },
   ): Promise<void>
   /**
    * The server accepted these pushed events: they get their `seq` in the log (matched by event

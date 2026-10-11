@@ -880,7 +880,16 @@ describe('sync', () => {
   test('a push gives the server each run’s command, params, time and time zone', async () => {
     const { mac, server, ids } = await twoDevices()
     await mac.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flagged: true })
+    await mac.bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Chem' })
+    await mac.bus.execute('app.undo')
     await mac.bus.execute('sync.run')
+
+    // Undo runs too: the record is complete.
+    const undo = mac.runs.findLast((r) => r.undoOf !== undefined)!
+    expect(server.run('user-test', undo.runId)).toMatchObject({
+      params: null,
+      undoOf: expect.any(String),
+    })
 
     const run = mac.runs.findLast((r) => r.commandId === 'card.flag')!
     expect(server.run('user-test', run.runId)).toMatchObject({
@@ -890,5 +899,46 @@ describe('sync', () => {
       at: mac.clock.now(),
       timeZone: 'Europe/Paris',
     })
+  })
+
+  test('a change kept by one rebase and dropped by the next leaves no trace', async () => {
+    const server = createMemorySyncServer()
+    let dropNextPush = false
+    const flaky: MemorySyncServer = {
+      ...server,
+      forUser(userId) {
+        const inner = server.forUser(userId)
+        return {
+          ...inner,
+          async push(request) {
+            if (dropNextPush) {
+              dropNextPush = false
+              throw new Error('The connection dropped')
+            }
+            return inner.push(request)
+          },
+        }
+      },
+    }
+    const mac = createTestApp({ server, deviceId: 'mac' })
+    const phone = createTestApp({ server: flaky, deviceId: 'phone' })
+    const ids = await seed(mac)
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('sync.run')
+
+    // The phone's rename is replayed on the Mac's flag, but its push never arrives.
+    await phone.bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Physics' })
+    await mac.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flagged: true })
+    await mac.bus.execute('sync.run')
+    dropNextPush = true
+    await expect(phone.bus.execute('sync.run')).rejects.toThrow('connection dropped')
+
+    // Now a deck named Physics exists remotely: the rename no longer fits, and is dropped.
+    await mac.bus.execute('deck.create', { name: 'Physics', color: 'blue' })
+    await mac.bus.execute('sync.run')
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'conflicts' })
+    await phone.bus.execute('sync.conflict.resolveAll', { keep: 'theirs' })
+
+    expect(await deckName(phone, ids.decks.chemistry)).toBe('Chemistry')
   })
 })

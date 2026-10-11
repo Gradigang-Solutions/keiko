@@ -301,28 +301,28 @@ export function deviceStoreContract(name: string, createStore: () => DeviceStore
       expect(await store.all('settings')).toHaveLength(2)
     })
 
-    test('the base tables project the confirmed events alone, through acceptPushed and rebase', async () => {
+    test('base tables follow the confirmed events; a rebase rewrites only what differs', async () => {
       const store = createStore()
       const first = settingChanged('appearance.theme', 'dark')
       const mine = settingChanged('general.weekStart', 'sunday')
+      const kept = settingChanged('general.dayStart', '05:00')
       await store.transaction(async (tx) => {
         await tx.append(first)
         tx.enqueue({ runId: 'first' })
       })
       await store.acceptPushed([confirmed(first, 1)], { runIds: ['first'] })
-      await store.transaction(async (tx) => {
-        await tx.append(mine)
-        tx.enqueue({ runId: 'mine' })
-      })
-      expect(await store.base()).toMatchObject({ settings: [{ value: 'dark' }] })
+      for (const event of [mine, kept]) await store.transaction(async (tx) => tx.append(event))
+      expect(await store.base().all('settings')).toMatchObject([{ value: 'dark' }])
 
-      // Another device's change arrives; the pending one is replayed on top of it.
+      // Another device's change arrives. The rebase drops `mine` and replays `kept`.
       const theirs = confirmed(settingChanged('appearance.theme', 'light'), 2)
-      const replayed = { ...mine, id: 'replayed' }
-      const projected = createStore()
-      for (const event of [confirmed(first, 1), theirs, replayed]) {
-        await projected.transaction(async (tx) => tx.append(event))
-      }
+      const replayed = { ...kept, id: 'replayed' }
+      const scratch = store.scratch()
+      expect(await scratch.get('settings', 'appearance.theme')).toMatchObject({ value: 'dark' })
+      await scratch.transaction(async (tx) => {
+        await tx.append(theirs)
+        await tx.append(replayed)
+      })
       await store.rebase(
         (current) => ({
           remote: [theirs],
@@ -331,7 +331,7 @@ export function deviceStoreContract(name: string, createStore: () => DeviceStore
           outbox: current.outbox,
           meta: { sync: { base: 2 } },
         }),
-        { projected },
+        { scratch },
       )
 
       expect((await store.events()).map((e) => [e.id, e.seq])).toEqual([
@@ -339,8 +339,14 @@ export function deviceStoreContract(name: string, createStore: () => DeviceStore
         [theirs.id, 2],
         ['replayed', null],
       ])
-      expect(await tablesOf(store)).toEqual(await tablesOf(projected))
-      expect((await store.base()).settings).toEqual([{ id: 'appearance.theme', value: 'light' }])
+      // The dropped change is gone: its row went back to the base.
+      expect((await tablesOf(store)).settings).toEqual([
+        { id: 'appearance.theme', value: 'light' },
+        { id: 'general.dayStart', value: '05:00' },
+      ])
+      expect(await store.base().all('settings')).toEqual([
+        { id: 'appearance.theme', value: 'light' },
+      ])
       expect(await store.meta('sync')).toEqual({ base: 2 })
     })
 
@@ -353,7 +359,9 @@ export function deviceStoreContract(name: string, createStore: () => DeviceStore
       await store.rebuild(() => ({ events, outbox: [], meta: {} }))
 
       expect(await store.events()).toHaveLength(150_000)
-      expect((await store.base()).settings).toEqual([{ id: 'appearance.theme', value: 'dark' }])
+      expect(await store.base().all('settings')).toEqual([
+        { id: 'appearance.theme', value: 'dark' },
+      ])
     }, 30_000)
 
     test('backups keep a copy of events and outbox, taken atomically with a rebuild', async () => {
