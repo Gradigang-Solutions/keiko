@@ -50,6 +50,8 @@ export const eventCatalog = {
   TopicPinned: content.TopicPinned,
   ReviewRecorded: review.ReviewRecorded,
   ReviewUndone: review.ReviewUndone,
+  ScheduleChanged: review.ScheduleChanged,
+  ScheduleChangeUndone: review.ScheduleChangeUndone,
   ReviewInteractionRecorded: review.ReviewInteractionRecorded,
   SessionStarted: review.SessionStarted,
   SessionRevealed: review.SessionRevealed,
@@ -92,6 +94,12 @@ export interface EventMeta {
   deviceId: string
   /** HLC timestamp of the command run (see `hlc.ts`). */
   hlc: string
+  /**
+   * Position in the run (increasing, nested runs included; shared with `ctx.clock.order()`, so
+   * with gaps): orders what one run did, as its HLC is shared. A replay emits in the same order,
+   * so it gets the same positions.
+   */
+  index: number
   /** Set when the change was applied from an AI proposal. */
   proposalId?: string
 }
@@ -149,6 +157,7 @@ const envelope = z.object({
         return false
       }
     }, 'Invalid HLC timestamp'),
+    index: z.number().int().min(0),
     proposalId: nonEmpty.optional(),
   }),
 })

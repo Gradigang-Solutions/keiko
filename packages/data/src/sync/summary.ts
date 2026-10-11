@@ -23,7 +23,16 @@ export interface SourceSummary {
     retagged: number
     deleted: number
   }
-  cards: { created: number; moved: number; suspended: number; deleted: number }
+  cards: {
+    created: number
+    moved: number
+    suspended: number
+    deleted: number
+    /** Reset to new. */
+    forgotten: number
+    /** Given a new due date. */
+    rescheduled: number
+  }
   topics: { created: number; renamed: { topicId: string; before: string; after: string }[] }
   material: { added: number; removed: number }
   decks: { created: number; changed: { deckId: string; fields: FieldChange[] }[] }
@@ -45,7 +54,7 @@ function emptySummary(source: ChangeSource, at: number): SourceSummary {
     to: at,
     reviews: [],
     notes: { created: 0, edited: [], retagged: 0, deleted: 0 },
-    cards: { created: 0, moved: 0, suspended: 0, deleted: 0 },
+    cards: { created: 0, moved: 0, suspended: 0, deleted: 0, forgotten: 0, rescheduled: 0 },
     topics: { created: 0, renamed: [] },
     material: { added: 0, removed: 0 },
     decks: { created: 0, changed: [] },
@@ -71,6 +80,8 @@ export function summarizeIncoming(
   meta: { syncId: string; at: number; reapplied: number },
 ): IncomingSummary {
   const bySource = new Map<string, SourceSummary>()
+  /** Schedule changes by id, with the source that made them: an undo may come from another. */
+  const scheduleChanges = new Map<string, { source: SourceSummary; kind: 'forget' | 'due' }>()
   for (const event of events) {
     const { deviceId, proposalId } = event.meta
     const source: ChangeSource = proposalId
@@ -117,6 +128,15 @@ export function summarizeIncoming(
       case 'CardDeleted':
         s.cards.deleted++
         break
+      // Counted by change, under the source that made it, so an undone change drops out (whoever
+      // undid it) and a redone one counts once. Undoing a change from an earlier sync is left
+      // out, as undoing a review is.
+      case 'ScheduleChanged':
+        scheduleChanges.set(event.data.change.changeId, { source: s, kind: event.data.change.kind })
+        break
+      case 'ScheduleChangeUndone':
+        scheduleChanges.delete(event.data.change.changeId)
+        break
       case 'TopicCreated':
         s.topics.created++
         break
@@ -151,6 +171,10 @@ export function summarizeIncoming(
         })
         break
     }
+  }
+  for (const { source, kind } of scheduleChanges.values()) {
+    if (kind === 'forget') source.cards.forgotten++
+    else source.cards.rescheduled++
   }
   return { ...meta, incoming: events.length, sources: [...bySource.values()] }
 }

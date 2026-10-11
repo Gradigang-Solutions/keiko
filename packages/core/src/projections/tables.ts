@@ -10,7 +10,7 @@ import type { HighlightSnapshot, MaterialSnapshot } from '../events/material.ts'
 import type { ProposalItem } from '../events/proposal.ts'
 import type { ReviewData, ReviewScope } from '../events/review.ts'
 import type { JsonValue } from '../json.ts'
-import type { SchedulingState } from '../scheduling/types.ts'
+import type { ScheduledChange, SchedulingState } from '../scheduling/types.ts'
 
 /** Current value of one setting. `id` is the setting key, e.g. `appearance.theme`. */
 export interface SettingRow {
@@ -47,8 +47,13 @@ export type DeckRow = { id: string; deleted: boolean } & DeckSnapshot
 export type PresetRow = { id: string; deleted: boolean } & PresetSnapshot
 export type TopicRow = { id: string; deleted: boolean } & TopicSnapshot
 
-/** One grade. `id` is the review id; `hlc` orders reviews for replay. */
-export type ReviewRow = { id: string; cardId: string; hlc: string } & Omit<ReviewData, 'reviewId'>
+/** One grade. `id` is the review id; `hlc`, then `index` (its position in its run), order reviews. */
+export type ReviewRow = { id: string; cardId: string; hlc: string; index: number } & Omit<
+  ReviewData,
+  'reviewId'
+>
+/** A forget or due-date change to a card's schedule. `id` is the change id. */
+export type ScheduleChangeRow = { cardId: string } & ScheduledChange
 
 /**
  * A card's schedule: the replay of its reviews (since it was created) through its deck's
@@ -60,6 +65,12 @@ export interface ScheduleRow {
   deckId: string
   /** Null for a card never reviewed. */
   state: SchedulingState | null
+  /**
+   * A crammed learning card is held back until this (`crammedUntil`): the next study day, or its
+   * step when crammed ahead of it (then it isn't learned ahead). The due fields below count from
+   * it, so every reader agrees. Null otherwise.
+   */
+  heldUntil: number | null
   /** When it's next due; null for a new, suspended or deleted card (so it's never read as due). */
   due: number | null
   /** `due` of a card in the review state, null otherwise: the queue reads reviews up to a limit. */
@@ -132,6 +143,7 @@ export interface TableRows {
   presets: PresetRow
   topics: TopicRow
   reviews: ReviewRow
+  scheduleChanges: ScheduleChangeRow
   interactions: InteractionRow
   sessions: SessionRow
   materials: MaterialRow
@@ -154,6 +166,7 @@ export const tableNames: readonly TableName[] = [
   'presets',
   'topics',
   'reviews',
+  'scheduleChanges',
   'interactions',
   'sessions',
   'materials',
@@ -170,6 +183,7 @@ export const tableIndexes = {
   decks: ['parentId'],
   topics: ['path'],
   reviews: ['cardId', 'sessionId'],
+  scheduleChanges: ['cardId'],
   interactions: ['sessionId', 'cardId'],
   materials: ['topicId'],
   highlights: ['materialId'],
@@ -226,9 +240,12 @@ export function inRange(value: unknown, from?: RangeValue, to?: RangeValue): boo
   )
 }
 
-/** A new card's place in creation order: its creating run's HLC, then its position in the run. */
+/**
+ * A new card's place in creation order: its creating run's HLC, then its position in the run. The
+ * position counts every event of the run too (`meta.index`), so it has room for very large runs.
+ */
 export function newOrderKey(createdHlc: string, position: number): string {
-  return `${createdHlc}#${String(position).padStart(8, '0')}`
+  return `${createdHlc}#${String(position).padStart(12, '0')}`
 }
 
 /** Read access to projection tables. Shared by every storage backend. */

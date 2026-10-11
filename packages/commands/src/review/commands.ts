@@ -7,13 +7,11 @@ import {
   reviewScope,
   sessionProgress,
   utcOffsetAt,
-  type CardRow,
   type ReviewScope,
-  type ReadTables,
   type StudyView,
 } from '@keiko/core'
 import { z } from 'zod'
-import { entityId, newId, requireCard } from '../content/lookup.ts'
+import { entityId, newId, requireCard, requireKnownCard } from '../content/lookup.ts'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { undoByRevert } from '../undo.ts'
@@ -46,16 +44,42 @@ async function nextDueAfter(
   let next = nextDueAt(study, cardsInScope(study, scope))
   if (next !== null && next < study.dayEnd) return next
   for (const deckId of scopeDecks([...study.decks.values()], scope)) {
-    const [due] = await ctx.synced.range('schedules', 'deckDue', {
+    const due = await firstDueAfter(ctx, deckId, study.now)
+    if (due !== null && (next === null || due < next)) next = due
+    // A card already due but not offered now (buried, over a limit, its note studied today) is
+    // offered again by the next study day at the latest.
+    const [overdue] = await ctx.synced.range('schedules', 'deckDue', {
       prefix: deckId,
-      from: study.now,
+      to: study.now + 1,
       limit: 1,
     })
-    if (due?.due != null && (next === null || due.due < next)) next = due.due
+    if (overdue && (next === null || study.dayEnd < next)) next = study.dayEnd
     const [fresh] = await ctx.synced.range('schedules', 'deckNew', { prefix: deckId, limit: 1 })
     if (fresh && (next === null || study.dayEnd < next)) next = study.dayEnd
   }
   return next
+}
+
+/**
+ * When a deck's next card becomes due after `now`, from its due index: a buried card counts from
+ * when its burial ends. Rows come in due order, a few at a time, until none can come sooner.
+ */
+async function firstDueAfter(ctx: CommandContext, deckId: string, now: number) {
+  let next: number | null = null
+  for (let limit = 16; ; limit *= 4) {
+    const rows = await ctx.synced.range('schedules', 'deckDue', {
+      prefix: deckId,
+      from: now,
+      limit,
+    })
+    for (const row of rows) {
+      if (row.due === null || (next !== null && row.due >= next)) break
+      const card = await ctx.synced.get('cards', row.id)
+      const due = Math.max(row.due, card?.buriedUntil ?? 0)
+      if (due > now && (next === null || due < next)) next = due
+    }
+    if (rows.length < limit || (next !== null && rows.at(-1)!.due! >= next)) return next
+  }
 }
 
 const sessionId = entityId
@@ -73,7 +97,11 @@ function nextDueAt(study: StudyView, cards: ReturnType<typeof cardsInScope>): nu
   for (const card of cards) {
     if (card.suspended) continue
     const state = study.states.get(card.id)
-    const due = !state || state.state === 'new' ? study.dayEnd : state.due
+    // A buried card counts from when its burial ends.
+    const due = Math.max(
+      !state || state.state === 'new' ? study.dayEnd : study.dueOf(card.id),
+      card.buriedUntil ?? 0,
+    )
     if (due > study.now && (next === null || due < next)) next = due
   }
   return next
@@ -134,16 +162,6 @@ export const reviewReveal = defineCommand({
   },
 })
 
-/**
- * A card a grade or interaction may be about: any card that exists, deleted ones included
- * (deleting a card keeps its review history, so a review made elsewhere still counts).
- */
-async function requireKnownCard(store: ReadTables, cardId: string): Promise<CardRow> {
-  const card = await store.get('cards', cardId)
-  if (!card) throw new CommandError('notFound', `No card ${cardId}`)
-  return card
-}
-
 export const reviewGrade = defineCommand({
   id: 'review.grade',
   title: 'Grade card',
@@ -156,11 +174,19 @@ export const reviewGrade = defineCommand({
      * or a retry records one review, while a learning card shown again gets a new one.
      */
     reviewId: newId,
+    /**
+     * False: the answer counts in stats and history but doesn't reschedule the card (Anki's
+     * cramming; a cram or preview mode). Defaults to true.
+     */
+    reschedule: z.boolean().optional(),
   }),
   flags: ['S', 'U', 'H'],
   // A synced fact: `sessionId` only groups reviews; nothing here depends on this device's
   // session, so a rebase (or the server) can re-run it anywhere.
-  async execute({ sessionId: id, cardId, rating, durationMs, revealMs, reviewId }, ctx) {
+  async execute(
+    { sessionId: id, cardId, rating, durationMs, revealMs, reviewId, reschedule = true },
+    ctx,
+  ) {
     await requireKnownCard(ctx.synced, cardId)
     const recorded = await ctx.synced.get('reviews', reviewId)
     if (recorded && recorded.cardId !== cardId) {
@@ -170,6 +196,7 @@ export const reviewGrade = defineCommand({
       const interactions = (await ctx.synced.where('interactions', 'sessionId', id)).filter(
         (i) => i.cardId === cardId,
       )
+      const previousState = (await ctx.synced.get('schedules', cardId))?.state?.state ?? 'new'
       await ctx.store.emit('ReviewRecorded', cardId, {
         reviewId,
         sessionId: id,
@@ -179,8 +206,9 @@ export const reviewGrade = defineCommand({
         revealMs,
         position: (await ctx.synced.where('reviews', 'sessionId', id)).length + 1,
         panelsOpened: [...new Set(interactions.map((i) => i.type))],
-        previousState: (await ctx.synced.get('schedules', cardId))?.state?.state ?? 'new',
+        previousState,
         utcOffset: utcOffsetAt(ctx.clock.now(), ctx.clock.timeZone),
+        scheduled: reschedule,
       })
     }
     const state = (await ctx.synced.get('schedules', cardId))?.state ?? null

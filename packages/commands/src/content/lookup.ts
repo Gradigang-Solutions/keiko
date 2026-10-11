@@ -74,6 +74,24 @@ export async function requireCards(store: ReadTables, ids: readonly string[]): P
   return Promise.all([...new Set(ids)].map((id) => requireCard(store, id)))
 }
 
+/**
+ * A card a fact may be about (a grade, an interaction, a schedule change): any card that exists,
+ * deleted ones included (deleting a card keeps its review history, so what was done elsewhere
+ * still counts).
+ */
+export async function requireKnownCard(store: ReadTables, cardId: string): Promise<CardRow> {
+  const card = await store.get('cards', cardId)
+  if (!card) throw new CommandError('notFound', `No card ${cardId}`)
+  return card
+}
+
+export async function requireKnownCards(
+  store: ReadTables,
+  ids: readonly string[],
+): Promise<CardRow[]> {
+  return Promise.all([...new Set(ids)].map((id) => requireKnownCard(store, id)))
+}
+
 const builtIns = new Map(builtInNoteTypes.map((type) => [type.id, type]))
 
 /** A note type by id: a built-in one, or a live user one. */

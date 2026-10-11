@@ -1,4 +1,4 @@
-import type { ReviewData } from '../events/review.ts'
+import { reviewKind, type ReviewData } from '../events/review.ts'
 import { defineProjection } from './define.ts'
 import type { WriteTables } from './tables.ts'
 
@@ -16,13 +16,14 @@ async function count(tables: WriteTables, review: ReviewData, sign: 1 | -1) {
     durationMs: 0,
     counts: {},
   }
-  const byRating = { ...row.counts[review.previousState] }
+  const kind = reviewKind(review)
+  const byRating = { ...row.counts[kind] }
   byRating[review.rating] = (byRating[review.rating] ?? 0) + sign
   const next = {
     ...row,
     reviews: row.reviews + sign,
     durationMs: row.durationMs + sign * review.durationMs,
-    counts: { ...row.counts, [review.previousState]: byRating },
+    counts: { ...row.counts, [kind]: byRating },
   }
   if (next.reviews === 0) await tables.delete('reviewBuckets', id)
   else await tables.put('reviewBuckets', next)
@@ -35,7 +36,7 @@ async function count(tables: WriteTables, review: ReviewData, sign: 1 | -1) {
  */
 export const reviewBucketsProjection = defineProjection({
   name: 'reviewBuckets',
-  version: 1,
+  version: 2,
   tables: ['reviewBuckets'],
   handles: ['ReviewRecorded', 'ReviewUndone'],
   async apply(event, tables) {

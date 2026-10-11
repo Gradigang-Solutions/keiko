@@ -2,21 +2,43 @@ import type { ReviewData } from '../events/review.ts'
 import { defineProjection } from './define.ts'
 import type { ReviewRow } from './tables.ts'
 
-function reviewRow({ reviewId, ...review }: ReviewData, cardId: string, hlc: string): ReviewRow {
-  return { id: reviewId, cardId, hlc, ...review }
+function reviewRow(
+  { reviewId, ...review }: ReviewData,
+  cardId: string,
+  { hlc, index }: { hlc: string; index: number },
+): ReviewRow {
+  return { id: reviewId, cardId, hlc, index, ...review }
 }
 
 export const reviewsProjection = defineProjection({
   name: 'reviews',
-  version: 2,
-  tables: ['reviews', 'interactions'],
-  handles: ['ReviewRecorded', 'ReviewUndone', 'ReviewInteractionRecorded'],
+  version: 3,
+  tables: ['reviews', 'scheduleChanges', 'interactions'],
+  handles: [
+    'ReviewRecorded',
+    'ReviewUndone',
+    'ScheduleChanged',
+    'ScheduleChangeUndone',
+    'ReviewInteractionRecorded',
+  ],
   async apply(event, tables) {
     switch (event.type) {
       case 'ReviewRecorded':
-        return tables.put('reviews', reviewRow(event.data, event.entity.id, event.meta.hlc))
+        return tables.put('reviews', reviewRow(event.data, event.entity.id, event.meta))
       case 'ReviewUndone':
         return tables.delete('reviews', event.data.review.reviewId)
+      case 'ScheduleChanged': {
+        const { changeId, ...change } = event.data.change
+        return tables.put('scheduleChanges', {
+          id: changeId,
+          cardId: event.entity.id,
+          hlc: event.meta.hlc,
+          index: event.meta.index,
+          ...change,
+        })
+      }
+      case 'ScheduleChangeUndone':
+        return tables.delete('scheduleChanges', event.data.change.changeId)
       case 'ReviewInteractionRecorded': {
         const { interactionId, ...interaction } = event.data
         return tables.put('interactions', {

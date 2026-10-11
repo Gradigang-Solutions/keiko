@@ -1,4 +1,4 @@
-import { createScheduler, replayReviews } from '../scheduling/index.ts'
+import { createScheduler, crammedUntil, replayReviews, sinceCreation } from '../scheduling/index.ts'
 import {
   effectiveDeckSettings,
   SCHEDULER_DEFAULTS,
@@ -7,7 +7,13 @@ import {
 } from '../scheduling/study.ts'
 import type { Scheduler } from '../scheduling/types.ts'
 import { defineProjection } from './define.ts'
-import { newOrderKey, type DeckRow, type ReadTables, type WriteTables } from './tables.ts'
+import {
+  newOrderKey,
+  type DeckRow,
+  type ReadTables,
+  type ScheduleChangeRow,
+  type WriteTables,
+} from './tables.ts'
 
 /** The global settings a schedule depends on, and the default each falls back to. */
 const schedulerSettings = {
@@ -27,8 +33,16 @@ async function defaultsFrom(tables: ReadTables): Promise<SchedulerDefaults> {
   return defaults as unknown as SchedulerDefaults
 }
 
-/** Recomputes these cards' schedules from their reviews, in HLC order, with their decks' settings. */
-async function reschedule(tables: WriteTables, cardIds: Iterable<string>) {
+/**
+ * Recomputes these cards' schedules from their reviews and schedule changes, in replay order, with
+ * their decks' settings. `preloaded`: every card's changes, read once by a caller recomputing
+ * every card.
+ */
+async function reschedule(
+  tables: WriteTables,
+  cardIds: readonly string[],
+  preloaded?: ReadonlyMap<string, readonly ScheduleChangeRow[]>,
+) {
   const decks = new Map((await tables.all('decks')).map((deck) => [deck.id, deck]))
   const presets = new Map((await tables.all('presets')).map((preset) => [preset.id, preset]))
   const defaults = await defaultsFrom(tables)
@@ -48,10 +62,20 @@ async function reschedule(tables: WriteTables, cardIds: Iterable<string>) {
     }
     // A card made again starts new: only reviews after its creation count. Replaying them all
     // (not applying the newest on top) is what makes a late-arriving older review land right.
-    const reviews = (await tables.where('reviews', 'cardId', cardId)).filter(
-      (review) => review.hlc > card.createdHlc,
+    const reviews = (await tables.where('reviews', 'cardId', cardId)).filter((review) =>
+      sinceCreation(card, review),
     )
-    const state = replayReviews(scheduler, reviews)
+    const changes =
+      // Each card's changes are read with its reviews, one read each, whatever the table holds
+      // (an import can bring many); a recompute of every card reads them all at once instead.
+      (
+        preloaded
+          ? (preloaded.get(cardId) ?? [])
+          : await tables.where('scheduleChanges', 'cardId', cardId)
+      ).filter((change) => sinceCreation(card, change))
+    const state = replayReviews(scheduler, reviews, changes)
+    const heldUntil = crammedUntil(state, reviews, changes, defaults.dayStart)
+    const dueAt = state ? Math.max(state.due, heldUntil ?? -Infinity) : null
     // Only cards that can be studied are in the due and new-card indexes: a suspended or
     // deleted card is never read (and discarded) by the queue.
     const active = !card.deleted && !card.suspended
@@ -59,9 +83,10 @@ async function reschedule(tables: WriteTables, cardIds: Iterable<string>) {
       id: cardId,
       deckId: card.deckId,
       state,
-      due: active && state ? state.due : null,
-      reviewDue: active && state?.state === 'review' ? state.due : null,
-      learningDue: active && state && state.state !== 'review' ? state.due : null,
+      heldUntil,
+      due: active ? dueAt : null,
+      reviewDue: active && state?.state === 'review' ? dueAt : null,
+      learningDue: active && state && state.state !== 'review' ? dueAt : null,
       newOrder: active && !state ? newOrderKey(card.createdHlc, card.createdPosition) : null,
     })
   }
@@ -74,6 +99,17 @@ function subtree(decks: readonly DeckRow[], deckId: string): string[] {
     for (const deck of decks) if (deck.parentId === ids[i]) ids.push(deck.id)
   }
   return ids
+}
+
+/** Every card's schedule changes, for a recompute of all cards: one read, not one per card. */
+async function allChanges(tables: ReadTables): Promise<Map<string, ScheduleChangeRow[]>> {
+  const byCard = new Map<string, ScheduleChangeRow[]>()
+  for (const change of await tables.all('scheduleChanges')) {
+    const list = byCard.get(change.cardId)
+    if (list) list.push(change)
+    else byCard.set(change.cardId, [change])
+  }
+  return byCard
 }
 
 async function cardsIn(tables: ReadTables, deckId: string): Promise<string[]> {
@@ -106,7 +142,7 @@ const REBUILD_BATCH = 1000
  */
 export const schedulesProjection = defineProjection({
   name: 'schedules',
-  version: 5,
+  version: 6,
   tables: ['schedules'],
   handles: [
     'CardCreated',
@@ -116,6 +152,8 @@ export const schedulesProjection = defineProjection({
     'CardMoved',
     'ReviewRecorded',
     'ReviewUndone',
+    'ScheduleChanged',
+    'ScheduleChangeUndone',
     'DeckSettingsUpdated',
     'DeckPresetSet',
     'DeckMoved',
@@ -144,6 +182,7 @@ export const schedulesProjection = defineProjection({
         return reschedule(
           tables,
           (await tables.all('cards')).map((card) => card.id),
+          await allChanges(tables),
         )
       default:
         return reschedule(tables, [event.entity.id])
@@ -151,8 +190,9 @@ export const schedulesProjection = defineProjection({
   },
   async rebuild(tables, progress) {
     const ids = (await tables.all('cards')).map((card) => card.id)
+    const changes = await allChanges(tables)
     for (let done = 0; done < ids.length; done += REBUILD_BATCH) {
-      await reschedule(tables, ids.slice(done, done + REBUILD_BATCH))
+      await reschedule(tables, ids.slice(done, done + REBUILD_BATCH), changes)
       progress({ done: Math.min(done + REBUILD_BATCH, ids.length), total: ids.length })
     }
   },

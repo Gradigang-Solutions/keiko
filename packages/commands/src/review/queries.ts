@@ -2,7 +2,9 @@ import {
   DAY_MS,
   addDays,
   buildDailyQueue,
+  byReplayOrder,
   ratings,
+  reviewKind,
   sessionProgress,
   utcOffsetAt,
   weekday,
@@ -102,7 +104,7 @@ export interface SessionSummary {
 
 function sessions(view: StudyView): Map<string, ReviewRow[]> {
   const bySession = new Map<string, ReviewRow[]>()
-  for (const review of view.reviews.toSorted((a, b) => (a.hlc < b.hlc ? -1 : 1))) {
+  for (const review of view.reviews.toSorted(byReplayOrder)) {
     const list = bySession.get(review.sessionId)
     if (list) list.push(review)
     else bySession.set(review.sessionId, [review])
@@ -118,13 +120,13 @@ function summarize(view: StudyView, id: string, reviews: readonly ReviewRow[]): 
     endedAt: reviews.at(-1)!.at,
     cards: reviews.length,
     durationMs: reviews.reduce((sum, r) => sum + r.durationMs, 0),
-    lapses: reviews.filter((r) => r.rating === 'again' && r.previousState === 'review').length,
+    lapses: reviews.filter((r) => r.rating === 'again' && reviewKind(r) === 'review').length,
   }
 }
 
 /** Share of reviews of mature-state cards that weren't forgotten; null without such reviews. */
 export function retentionOf(reviews: readonly ReviewRow[]): number | null {
-  const graded = reviews.filter((r) => r.previousState === 'review')
+  const graded = reviews.filter((r) => reviewKind(r) === 'review')
   return graded.length ? graded.filter((r) => r.rating !== 'again').length / graded.length : null
 }
 
@@ -151,7 +153,7 @@ export const reviewSessionGet = defineQuery({
       ...summarize(view, id, reviews),
       grades: gradeCounts(reviews),
       retention: retentionOf(reviews),
-      learned: reviews.filter((r) => r.previousState === 'new' && r.rating !== 'again').length,
+      learned: reviews.filter((r) => reviewKind(r) === 'new' && r.rating !== 'again').length,
       events: reviews.map((r) => ({
         cardId: r.cardId,
         rating: r.rating,
@@ -228,8 +230,8 @@ export const cardHistoryGet = defineQuery({
   async run({ cardId }, ctx) {
     const reviews = await ctx.store.where('reviews', 'cardId', cardId)
     return reviews
-      .toSorted((a, b) => (a.hlc < b.hlc ? -1 : 1))
-      .map(({ hlc: _hlc, cardId: _cardId, ...review }) => review)
+      .toSorted(byReplayOrder)
+      .map(({ hlc: _hlc, index: _index, cardId: _cardId, ...review }) => review)
   },
 })
 

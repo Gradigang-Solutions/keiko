@@ -8,6 +8,7 @@ import {
   type StepUnit,
 } from 'ts-fsrs'
 import { studyDayShift } from '../domain/time.ts'
+import { lastReviewOf } from './types.ts'
 import type {
   CardState,
   ReviewRating,
@@ -44,6 +45,12 @@ const toState: Record<CardState, State> = {
   review: State.Review,
   relearning: State.Relearning,
 }
+
+/**
+ * The recall SM-2 intervals are taken to aim for, as Anki's default historical retention. At 90%
+ * a card's stability is its interval, whatever the weights.
+ */
+const SM2_RETENTION = 0.9
 
 /** `shift` moves every time so that ts-fsrs, which counts days in UTC dates, counts study days. */
 function toCard(state: SchedulingState | null, at: number, shift: number): Card {
@@ -100,7 +107,35 @@ export function createFsrsScheduler(params: SchedulerParams): Scheduler {
     relearning_steps: params.relearningSteps as StepUnit[],
     ...(params.weights ? { w: params.weights } : {}),
   })
+  const w = algorithm.parameters.w
   return {
+    scheduleAsReview(state, due, interval, at) {
+      // A memory state for a card without one, as Anki makes it (fsrs-rs `memory_state_from_sm2`):
+      // stability that reaches the SM-2 retention at the interval, which at Anki's default of 90%
+      // (FSRS's own definition of stability) is the interval; difficulty from the starting ease.
+      let stability = state?.stability ?? 0
+      let difficulty = state?.difficulty ?? 0
+      if (stability <= 0) {
+        stability = Math.max(interval, 0.0001)
+        const fromEase =
+          11 -
+          (params.sm2.startingEase - 1) /
+            (Math.exp(w[8]!) * stability ** -w[9]! * Math.expm1((1 - SM2_RETENTION) * w[10]!))
+        difficulty = Math.min(10, Math.max(1, fromEase))
+      }
+      return {
+        state: 'review',
+        due,
+        interval,
+        reps: state?.reps ?? 0,
+        lapses: state?.lapses ?? 0,
+        lastReview: state?.lastReview ?? lastReviewOf(due, interval, at),
+        stability,
+        difficulty,
+        ease: null,
+        step: 0,
+      }
+    },
     next(state, rating, at, utcOffset) {
       // A learning step that crosses midnight UTC is still the same study day. The previous
       // review is shifted by this review's offset too: after a DST change or a trip, one made

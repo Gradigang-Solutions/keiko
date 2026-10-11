@@ -31,6 +31,8 @@ const REVIEW = '0199a000-0000-7000-8000-000000000005'
 const INTERACTION = '0199a000-0000-7000-8000-000000000006'
 const TOPIC = '0199a000-0000-7000-8000-000000000007'
 const PRESET = '0199a000-0000-7000-8000-000000000008'
+const FORGET = '0199a000-0000-7000-8000-000000000009'
+const DUE = '0199a000-0000-7000-8000-00000000000a'
 const BLOB = 'blob-doc'
 
 /** Calls that must be safe to repeat: deletes, path- or id-keyed creates, and setters. */
@@ -94,6 +96,16 @@ function repeatable(ids: Ids) {
     ),
     call('note.update', fc.record({ noteId: note, fields: fc.constant({ Back: 'B' }) })),
     call('card.flag', fc.record({ cardIds: cards, flag: fc.constantFrom('red', null) })),
+    call('card.forget', fc.record({ cardIds: cards, changeId: fc.constant(FORGET) })),
+    call(
+      'card.dueDate.set',
+      fc.record({
+        cardIds: cards,
+        day: fc.constantFrom('2026-01-05', '2026-01-08'),
+        interval: fc.option(fc.integer({ min: 1, max: 30 }), { nil: undefined }),
+        changeId: fc.constant(DUE),
+      }),
+    ),
     call('card.move', fc.record({ cardIds: cards, deckId: deck })),
     call('deck.rename', fc.record({ deckId: deck, name: fc.constant('Renamed') })),
     call('topic.rename', fc.record({ topicId: topic, path: fc.constant('science') })),

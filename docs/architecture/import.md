@@ -60,7 +60,7 @@ How reviews replay:
 - **Forget** (manual entry with no ease) becomes a forget event: the replay starts over from new after it. **Set due date** (manual entry with an ease) becomes a due-date event: it moves the due date, not the memory state. **Rescheduled** entries (Anki recomputing after a parameter change) are dropped: Keiko recomputes on its own.
 - **Cramming** (filtered-deck answers that don't reschedule) is imported as a review that doesn't count for scheduling; it still counts in stats. Reviews gain that marker.
 - An answer's study day uses the importing device's time zone at the time of the review (the log has no time zone; Anki's own setting is one fixed offset).
-- Reviews of one card within one run replay in time order (today the order of equal HLCs is undefined: a core fix, needed anyway).
+- Reviews of one card within one run replay in the order the run wrote them (`meta.index`): the import writes them in time order.
 - Each deck gets its preset's settings (section 5), so the replay uses the parameters Anki used last.
 
 The import measures the drift: after replaying, it compares each card's Keiko due date with Anki's and reports it ("98% of cards due within a day of Anki's date"), with the cards furthest off. The import screen warns beforehand that due dates can move a little.

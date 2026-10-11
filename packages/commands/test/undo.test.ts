@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
+import { addDays } from '@keiko/core'
 import { CommandError } from '../src/index.ts'
 import type { TestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
@@ -87,6 +88,15 @@ function calls(ids: Ids): fc.Arbitrary<Call> {
     call('card.unsuspend', fc.record({ cardIds: cards })),
     call('card.bury', fc.record({ cardIds: cards })),
     call('card.flag', fc.record({ cardIds: cards, flag: fc.constantFrom('red', 'blue', null) })),
+    call('card.forget', fc.record({ cardIds: cards })),
+    call(
+      'card.dueDate.set',
+      fc.record({
+        cardIds: cards,
+        day: fc.integer({ min: 0, max: 30 }).map((days) => addDays('2026-01-05', days)),
+        interval: fc.option(fc.integer({ min: 1, max: 30 }), { nil: undefined }),
+      }),
+    ),
     call(
       'deck.create',
       fc
@@ -202,12 +212,13 @@ async function visibleState({ store }: TestApp) {
     (await store.all(table))
       .filter((row) => !row.deleted)
       .toSorted((a, b) => (a.id < b.id ? -1 : 1))
-  const sorted = async (table: 'reviews' | 'schedules' | 'reviewBuckets') =>
+  const sorted = async (table: 'reviews' | 'scheduleChanges' | 'schedules' | 'reviewBuckets') =>
     (await store.all(table)).toSorted((a, b) => (a.id < b.id ? -1 : 1))
   // Deleted cards keep a schedule row (their history counts): only live cards' are visible.
   const liveCards = new Set((await live('cards')).map((card) => card.id))
   return {
     reviews: await sorted('reviews'),
+    scheduleChanges: await sorted('scheduleChanges'),
     schedules: (await sorted('schedules')).filter((row) => liveCards.has(row.id)),
     reviewBuckets: await sorted('reviewBuckets'),
     noteTypes: await live('noteTypes'),

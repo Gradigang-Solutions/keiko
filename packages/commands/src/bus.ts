@@ -210,7 +210,7 @@ interface HistoryEntry {
 
 interface Run {
   runId: string
-  /** Next value of `ctx.clock.order()`. */
+  /** Next position in the run: `ctx.clock.order()` and each event's `meta.index` share it. */
   order: number
   actor: Actor
   hlc: string
@@ -485,6 +485,7 @@ export function createBus(options: BusOptions): Bus {
             actor: run.actor,
             deviceId: options.deviceId,
             hlc: run.hlc,
+            index: run.order++,
             ...(proposalId ? { proposalId } : {}),
           },
         } as KeikoEvent

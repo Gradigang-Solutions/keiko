@@ -39,11 +39,25 @@ export const reviewData = z.object({
     .int()
     .min(-18 * 60)
     .max(18 * 60),
+  /**
+   * Whether it reschedules the card. False for an answer that only counts in stats and history
+   * (Anki's cramming in a filtered deck that doesn't reschedule; a later cram or preview mode).
+   */
+  scheduled: z.boolean(),
 })
 export type ReviewData = z.infer<typeof reviewData>
 
-/** Reviews recorded before they carried an offset count study days in UTC. */
-const withOffset = (review: object) => ({ utcOffset: 0, ...review })
+/**
+ * How a review counts in daily limits and stats: by the card's state before it, or `cram` for one
+ * that didn't reschedule (as Anki's filtered-deck entries): it counts as a review, but not
+ * against limits, as learned, or in retention.
+ */
+export type ReviewKind = ReviewData['previousState'] | 'cram'
+export const reviewKind = (review: Pick<ReviewData, 'previousState' | 'scheduled'>): ReviewKind =>
+  review.scheduled ? review.previousState : 'cram'
+
+/** Reviews recorded before they carried an offset count study days in UTC; all rescheduled. */
+const withOffset = (review: object) => ({ utcOffset: 0, scheduled: true, ...review })
 
 /**
  * A grade. Append-only facts: reviews never conflict, and a card's scheduling is the replay of
@@ -102,4 +116,41 @@ export const SessionEnded = defineEvent({
   type: 'SessionEnded',
   entity: 'session',
   schema: z.object({ at: z.number() }),
+})
+
+const forgetChange = z.object({
+  changeId: z.string().min(1),
+  kind: z.literal('forget'),
+  at: z.number(),
+})
+const dueChange = z.object({
+  changeId: z.string().min(1),
+  kind: z.literal('due'),
+  at: z.number(),
+  /** When it's due (ms). */
+  due: z.number(),
+  /** Study days from the day it was made (0: that day). */
+  days: z.number().int().min(0),
+  /** The interval it takes, in days; null: a review card keeps its own, others take `days`. */
+  interval: z.number().int().min(1).nullable(),
+})
+
+/**
+ * A change to a card's schedule that isn't an answer (Anki's "Forget" and "Set due date"): the
+ * schedule replays it among the card's reviews. `forget` puts the card back to new; `due` makes it
+ * a review card due then, its memory state kept.
+ */
+export const scheduleChange = z.discriminatedUnion('kind', [forgetChange, dueChange])
+export type ScheduleChange = z.infer<typeof scheduleChange>
+
+export const ScheduleChanged = defineEvent({
+  type: 'ScheduleChanged',
+  entity: 'card',
+  schema: z.object({ change: scheduleChange }),
+})
+/** Undo of a schedule change. Carries the change so it can be made again. */
+export const ScheduleChangeUndone = defineEvent({
+  type: 'ScheduleChangeUndone',
+  entity: 'card',
+  schema: z.object({ change: scheduleChange }),
 })

@@ -252,6 +252,7 @@ describe('proposal', () => {
       actor: 'mcp',
       deviceId: 'other',
       hlc: '000000000000001:00000:other',
+      index: 0,
     } as const
     await store.transaction(async (tx) => {
       await tx.append({

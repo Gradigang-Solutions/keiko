@@ -11,7 +11,7 @@ This catalog covers every behaviour described in the screen inventories (`docs/s
 | [app.md](app.md) | `app`, `nav`, `ui` | 65 |
 | [review.md](review.md) | `review` | 5 |
 | [note.md](note.md) | `note`, `noteType` | 14 |
-| [card.md](card.md) | `card` | 7 |
+| [card.md](card.md) | `card` | 9 |
 | [deck.md](deck.md) | `deck`, `preset` | 12 |
 | [topic.md](topic.md) | `topic`, `doc` | 18 |
 | [ai.md](ai.md) | `ai` | 22 |
@@ -20,7 +20,7 @@ This catalog covers every behaviour described in the screen inventories (`docs/s
 | [data.md](data.md) | `account`, `device`, `sync`, `import`, `export`, `backup`, `stats`, `onboarding` | 19 |
 | [queries.md](queries.md) | read-only queries | 44 |
 
-**Total: 200 commands + 44 queries.**
+**Total: 202 commands + 44 queries.**
 
 ## Naming
 

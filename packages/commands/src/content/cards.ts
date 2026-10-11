@@ -1,13 +1,16 @@
-import { flagColors, nextStudyDayStart } from '@keiko/core'
+import { daysBetween, flagColors, nextStudyDayStart, studyDay, studyDayStart } from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
+import { CommandError } from '../errors.ts'
 import { undoByRevert } from '../undo.ts'
 import {
   cardSnapshotOf,
   cardsOfNote,
   entityId,
+  newId,
   noteSnapshotOf,
   requireCards,
+  requireKnownCards,
   requireDeck,
   unlessDeleted,
 } from './lookup.ts'
@@ -119,6 +122,100 @@ export const cardFlag = defineCommand({
       if (card.flag !== flag) {
         await ctx.store.emit('CardFlagged', card.id, { flag, previous: card.flag })
       }
+    }
+  },
+  undo: undoByRevert,
+})
+
+/**
+ * Schedule changes are facts, like grades: each card named gets one, whatever this device sees of
+ * its schedule now. Another device may have reviewed it since, and the change must still hold
+ * after sync, in HLC order. A call that names `changeId` is safe to retry: each card's change is
+ * `<changeId>:<cardId>`, and one already recorded isn't made again. Without one, every call is a
+ * new change (the schedule comes out the same).
+ */
+async function changeIdFor(
+  ctx: CommandContext,
+  change: { kind: 'forget' } | { kind: 'due'; due: number; interval: number | null },
+  changeId: string | undefined,
+  cardId: string,
+): Promise<string | null> {
+  if (changeId === undefined) return ctx.ids.next(`${change.kind}:${cardId}`)
+  const id = `${changeId}:${cardId}`
+  const made = await ctx.store.get('scheduleChanges', id)
+  if (!made) return id
+  // A retry is the same change; the id reused for another one is refused, as a review id is.
+  const same =
+    made.kind === change.kind &&
+    (change.kind === 'forget' ||
+      (made.kind === 'due' && made.due === change.due && made.interval === change.interval))
+  if (!same) throw new CommandError('failed', `Change ${changeId} was already made otherwise`)
+  return null
+}
+
+/** Chosen by the caller to make retries safe. */
+const changeIdParam = newId.optional()
+
+export const cardForget = defineCommand({
+  id: 'card.forget',
+  title: 'Reset cards to new',
+  schema: z.object({ cardIds: cardIdList, changeId: changeIdParam }),
+  flags: ['S', 'U', 'P'],
+  // Back to new, at their place in creation order. Their reviews stay (stats, history) but no
+  // longer schedule them; review and lapse counts start over.
+  async execute({ cardIds, changeId }, ctx) {
+    for (const card of await requireKnownCards(ctx.store, cardIds)) {
+      const id = await changeIdFor(ctx, { kind: 'forget' }, changeId, card.id)
+      if (id === null) continue
+      await ctx.store.emit('ScheduleChanged', card.id, {
+        change: { changeId: id, kind: 'forget', at: ctx.clock.now() },
+      })
+    }
+  },
+  undo: undoByRevert,
+})
+
+export const cardDueDateSet = defineCommand({
+  id: 'card.dueDate.set',
+  title: 'Set due date',
+  schema: z.object({
+    cardIds: cardIdList,
+    /**
+     * The study day it becomes due (`YYYY-MM-DD`), today or later: a date, not a count of days, so
+     * a proposal accepted or a call retried another day still means the same day.
+     */
+    day: z.iso.date(),
+    /**
+     * The interval it takes, in days (Anki's `!` gives the days from today to then). Without it,
+     * a review card keeps its own and others take the days from today to then.
+     */
+    interval: z.number().int().min(1).max(36500).optional(),
+    changeId: changeIdParam,
+  }),
+  flags: ['S', 'U', 'P'],
+  // Makes the cards review cards due that day, as Anki does: new and learning ones too. Their
+  // memory state stays (a new card's comes from the interval).
+  async execute({ cardIds, day, interval = null, changeId }, ctx) {
+    const dayStart = await ctx.settings.get('general.dayStart')
+    const now = ctx.clock.now()
+    const { timeZone } = ctx.clock
+    const days = daysBetween(studyDay(now, timeZone, dayStart), day)
+    if (days < 0) throw new CommandError('failed', `${day} has passed`)
+    if (days > 36500) throw new CommandError('failed', `${day} is more than 100 years away`)
+    const due = studyDayStart(day, timeZone, dayStart)
+    for (const card of await requireKnownCards(ctx.store, cardIds)) {
+      const id = await changeIdFor(ctx, { kind: 'due', due, interval }, changeId, card.id)
+      if (id === null) continue
+      await ctx.store.emit('ScheduleChanged', card.id, {
+        change: {
+          changeId: id,
+          kind: 'due',
+          at: now,
+          due,
+          days,
+          interval,
+        },
+      })
     }
   },
   undo: undoByRevert,

@@ -3,6 +3,7 @@ import {
   DAY_MS,
   isWithinTopic,
   ratings,
+  reviewKind,
   weekday,
   type CardRow,
   type ReviewBucketRow,
@@ -41,7 +42,7 @@ interface Tally {
   at: number
   reviews: number
   durationMs: number
-  /** By previous state, then rating. */
+  /** By kind (previous state, or cram), then rating. */
   counts: Record<string, Record<string, number>>
 }
 
@@ -49,7 +50,7 @@ const tallyOf = (review: ReviewRow): Tally => ({
   at: review.at,
   reviews: 1,
   durationMs: review.durationMs,
-  counts: { [review.previousState]: { [review.rating]: 1 } },
+  counts: { [reviewKind(review)]: { [review.rating]: 1 } },
 })
 const fromBucket = (bucket: ReviewBucketRow): Tally => ({ ...bucket, at: bucket.start })
 
@@ -340,8 +341,12 @@ export const topicWeakSpotsGet = defineQuery({
       rows.push({ card, reviews: await ctx.store.where('reviews', 'cardId', card.id) })
     const weakest = rows
       .map(({ card, reviews }) => {
+        // Every forgotten answer, learning steps included, but not crammed ones.
         const lapses = reviews.filter(
-          (review) => review.rating === 'again' && view.dayOf(review.at) >= first,
+          (review) =>
+            review.rating === 'again' &&
+            reviewKind(review) !== 'cram' &&
+            view.dayOf(review.at) >= first,
         )
         return {
           card,

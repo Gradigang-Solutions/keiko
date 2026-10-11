@@ -1,11 +1,14 @@
 import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
 import {
+  addDays,
   createScheduler,
   effectiveDeckSettings,
   ratings,
   replayReviews,
   schedulerParams,
+  sinceCreation,
+  studyDay,
   type SchedulerDefaults,
   type SchedulingState,
 } from '@keiko/core'
@@ -21,6 +24,8 @@ type Step =
   | { kind: 'undo' }
   | { kind: 'moveCard'; to: 'chemistry' | 'molecular' }
   | { kind: 'moveDeck'; under: 'chemistry' | null }
+  | { kind: 'forget' }
+  | { kind: 'dueDate'; days: number; interval: number | null }
 
 const step: fc.Arbitrary<Step> = fc.oneof(
   fc
@@ -34,6 +39,10 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   fc.constant<Step>({ kind: 'undo' }),
   fc.constantFrom('chemistry', 'molecular').map((to): Step => ({ kind: 'moveCard', to })),
   fc.constantFrom('chemistry', null).map((under): Step => ({ kind: 'moveDeck', under })),
+  fc.constant<Step>({ kind: 'forget' }),
+  fc
+    .tuple(fc.integer({ min: 0, max: 30 }), fc.option(fc.integer({ min: 1, max: 30 })))
+    .map(([days, interval]): Step => ({ kind: 'dueDate', days, interval })),
 )
 
 /**
@@ -53,14 +62,16 @@ async function recomputed(app: TestApp): Promise<Record<string, SchedulingState 
   }
   const decks = new Map((await app.store.all('decks')).map((deck) => [deck.id, deck]))
   const reviews = await app.store.all('reviews')
+  const changes = await app.store.all('scheduleChanges')
   const result: Record<string, SchedulingState | null> = {}
   for (const card of await app.store.all('cards')) {
     const params = schedulerParams(
       effectiveDeckSettings(decks, card.deckId, defaults),
       defaults.dayStart,
     )
-    const own = reviews.filter((r) => r.cardId === card.id && r.hlc > card.createdHlc)
-    result[card.id] = replayReviews(createScheduler(params), own)
+    const own = reviews.filter((r) => r.cardId === card.id && sinceCreation(card, r))
+    const ownChanges = changes.filter((c) => c.cardId === card.id && sinceCreation(card, c))
+    result[card.id] = replayReviews(createScheduler(params), own, ownChanges)
   }
   return result
 }
@@ -109,6 +120,16 @@ describe('schedules', () => {
               deckId: app.ids.decks.molecular,
               parentId: s.under ? app.ids.decks[s.under] : null,
             })
+          } else if (s.kind === 'forget' || s.kind === 'dueDate') {
+            const { krebs, acid, cloze } = app.ids.cards
+            const cardIds = [krebs, ...acid, ...cloze]
+            if (s.kind === 'forget') await app.bus.execute('card.forget', { cardIds })
+            else
+              await app.bus.execute('card.dueDate.set', {
+                cardIds,
+                day: addDays(studyDay(app.clock.now(), 'Europe/Paris', '04:00'), s.days),
+                ...(s.interval === null ? {} : { interval: s.interval }),
+              })
           } else {
             await app.bus.execute('app.undo').catch(() => undefined)
           }
