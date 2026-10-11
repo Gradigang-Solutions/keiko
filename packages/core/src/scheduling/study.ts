@@ -5,8 +5,6 @@ import { reviewKind } from '../events/review.ts'
 import { createScheduler } from './index.ts'
 import type { Scheduler, SchedulerParams, SchedulingState } from './types.ts'
 
-/** Learning cards due within this window are shown rather than making the learner wait. */
-
 export type StudyOrder = NonNullable<DeckSettings['order']>
 
 /** Anki's SM-2 settings (see `PresetSettings`), resolved. */
@@ -404,6 +402,12 @@ export interface SessionProgress {
   done: number
   /** Done plus what's left; grows when learning cards come back. */
   total: number
+  /**
+   * When the session is complete but learning cards are due later today, beyond the learn-ahead
+   * limit: when the first is due. As in Anki, the session is done for now; they come in the
+   * next one. Null otherwise.
+   */
+  nextDueAt: number | null
 }
 
 /**
@@ -418,16 +422,14 @@ export function sessionProgress(
   const sessionReviews = view.reviews.filter((review) => review.sessionId === session.id)
   const seen = new Set(sessionReviews.map((review) => review.cardId))
   const live = new Map(inScope.map((card) => [card.id, card]))
-  const learning = inScope
+  const dueToday = inScope
     .filter((card) => dueKind(view, card) === 'learning')
     .map((card) => ({ id: card.id, due: view.dueOf(card.id) }))
-    // A held card isn't learned ahead: it comes back when its hold ends.
-    .filter(
-      (card) =>
-        card.due <= view.now + view.defaults.learnAhead * 60_000 &&
-        (view.heldUntil(card.id) ?? 0) <= view.now,
-    )
-    .toSorted((a, b) => a.due - b.due || (a.id < b.id ? -1 : 1))
+  // A held card isn't learned ahead: it comes back when its hold ends.
+  const now = (card: { id: string; due: number }) =>
+    card.due <= view.now + view.defaults.learnAhead * 60_000 &&
+    (view.heldUntil(card.id) ?? 0) <= view.now
+  const learning = dueToday.filter(now).toSorted((a, b) => a.due - b.due || (a.id < b.id ? -1 : 1))
   const remainingQueue = session.queue.filter((id) => {
     const card = live.get(id)
     return card !== undefined && !seen.has(id) && dueKind(view, card) !== null
@@ -438,5 +440,11 @@ export function sessionProgress(
     learning[0]?.id ??
     null
   const pending = new Set([...remainingQueue, ...learning.map((card) => card.id)])
-  return { current, done: sessionReviews.length, total: sessionReviews.length + pending.size }
+  const later = dueToday.filter((card) => !now(card)).map((card) => card.due)
+  return {
+    current,
+    done: sessionReviews.length,
+    total: sessionReviews.length + pending.size,
+    nextDueAt: current === null && later.length > 0 ? Math.min(...later) : null,
+  }
 }

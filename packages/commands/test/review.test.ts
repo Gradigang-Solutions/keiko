@@ -139,13 +139,17 @@ describe('review', () => {
     expect(result).toMatchObject({ nextCardId: app.ids.cards.acid[0], sessionComplete: false })
     expect(await app.bus.query('review.current.get')).toMatchObject({ done: 1, total: 2 })
 
-    // Back at once: its 1-minute step is within the learn-ahead limit. Without one, it waits.
+    // Back at once: its 1-minute step is within the learn-ahead limit. Without one, the session
+    // is done for now, as in Anki, and says when the card is due.
     const strict = await seededApp()
     await strict.bus.execute('settings.review.learnAhead.set', { value: 0 })
     await strict.bus.execute('review.start', {
       scope: { kind: 'deck', deckId: strict.ids.decks.chemistry },
     })
-    expect(await grade(strict, 'again')).toMatchObject({ sessionComplete: true })
+    expect(await grade(strict, 'again')).toMatchObject({
+      sessionComplete: true,
+      nextDueAt: strict.clock.now() + 60_000,
+    })
     strict.clock.advance(60_000)
     expect(await strict.bus.query('review.current.get')).toMatchObject({
       cardId: strict.ids.cards.acid[0],
