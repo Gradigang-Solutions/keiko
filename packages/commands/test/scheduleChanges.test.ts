@@ -131,4 +131,31 @@ describe('schedule changes', () => {
     await answer(false)
     expect(await app.bus.query('review.current.get')).not.toMatchObject({ cardId: krebs })
   })
+
+  test('a proposal that creates a note and sets its card’s due date keeps the due date when applied', async () => {
+    const app = await seededApp()
+    const noteId = '0199e000-0000-7000-8000-0000000000aa'
+    const created = await app.bus.call('ai', 'note.create', {
+      deckId: app.ids.decks.chemistry,
+      noteTypeId: 'basic',
+      fields: { Front: 'Q', Back: 'A' },
+      tags: [],
+      noteId,
+    })
+    if (created.status !== 'proposed') throw new Error('expected a proposal')
+    await app.bus.call(
+      'ai',
+      'card.dueDate.set',
+      { cardIds: [`${noteId}.card1`], days: 3 },
+      { proposalId: created.proposalId },
+    )
+
+    // One run: what it does after creating the card counts for the card.
+    await app.bus.execute('proposal.apply', { proposalId: created.proposalId })
+
+    expect(await app.bus.query('card.get', { cardId: `${noteId}.card1` })).toMatchObject({
+      state: 'review',
+      interval: 3,
+    })
+  })
 })
