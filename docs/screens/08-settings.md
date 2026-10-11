@@ -33,7 +33,7 @@ Subtitle: defaults for every deck; decks can override scheduling.
 
 | Group | Rows |
 |---|---|
-| Scheduling | Scheduler FSRS / SM-2 · Desired retention (slider + %, with workload estimate) · Learning steps · Maximum interval · Bury related cards |
+| Scheduling | Scheduler FSRS / SM-2 · Desired retention (slider + %, with workload estimate) · Learning steps · Maximum interval · Bury related cards · Learn ahead limit (minutes, 20 by default as in Anki: a learning card due this soon comes early when nothing else is left; one due later ends the session for now, and comes back once it's due) |
 | Review screen | Show next interval on grade buttons · Side panel behaviour: Overlay (Always on) · Open material after Again |
 
 ## 4. AI assistant (08b)
@@ -145,3 +145,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Note types section added (import.md §2): note types are data, built-in ones can only be duplicated.
 - Anki import flow: inspect, choose decks, progress with Cancel; Resume or Abort while unfinished (no undo once finished); drift report at the end. Anki's day rollover isn't imported.
 - The import flow moved to its own inventory (15); Recent imports keeps Resume, Abort and the drift report.
+- Learn ahead limit added to Review (Anki's Preferences setting, 20 minutes by default).

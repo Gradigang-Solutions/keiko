@@ -137,6 +137,14 @@ export const settingSpecs = {
     schema: z.boolean(),
     default: true,
   }),
+  /** Minutes: a learning card due this soon comes early when nothing else is left (Anki's default). */
+  'review.learnAhead': setting({
+    title: 'Learn ahead limit',
+    section: 'review',
+    scope: 'synced',
+    schema: z.number().int().min(0).max(120),
+    default: 20,
+  }),
   'review.showIntervals': setting({
     title: 'Show next interval',
     section: 'review',

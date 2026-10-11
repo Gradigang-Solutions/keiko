@@ -25,6 +25,7 @@ Account-wide settings sync (**S**). Device settings stay local (**L**).
 | `settings.review.learningSteps.set` | Learning steps | S U P |
 | `settings.review.maxInterval.set` | Maximum interval | S U P |
 | `settings.review.buryRelated.set` | Bury related cards | S U |
+| `settings.review.learnAhead.set` | Learn ahead limit | S U |
 | `settings.review.showIntervals.set` | Show next interval | S U |
 | `settings.review.openMaterialOnAgain.set` | Open material after Again | S U |
 

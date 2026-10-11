@@ -28,6 +28,7 @@ const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
     { minLength: 1, maxLength: 4 },
   ),
   'review.maxInterval': fc.integer({ min: 1, max: 36500 }),
+  'review.learnAhead': fc.integer({ min: 0, max: 120 }),
   'review.buryRelated': fc.boolean(),
   'review.showIntervals': fc.boolean(),
   'review.openMaterialOnAgain': fc.boolean(),
