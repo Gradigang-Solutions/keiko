@@ -36,11 +36,12 @@ async function count(tables: WriteTables, review: ReviewData, sign: 1 | -1) {
  */
 export const reviewBucketsProjection = defineProjection({
   name: 'reviewBuckets',
-  version: 2,
+  version: 3,
   tables: ['reviewBuckets'],
-  handles: ['ReviewRecorded', 'ReviewUndone'],
+  handles: ['ReviewRecorded', 'ReviewUndone', 'ImportedHistoryRemoved'],
   async apply(event, tables) {
     if (event.type === 'ReviewRecorded') return count(tables, event.data, 1)
-    return count(tables, event.data.review, -1)
+    if (event.type === 'ReviewUndone') return count(tables, event.data.review, -1)
+    for (const review of event.data.reviews) await count(tables, review, -1)
   },
 })

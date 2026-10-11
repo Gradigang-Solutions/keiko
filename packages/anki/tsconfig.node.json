@@ -5,6 +5,10 @@
     "outDir": ".tsbuild/node",
     "types": ["node"]
   },
-  "include": ["node", "test"],
-  "references": [{ "path": "./tsconfig.json" }]
+  "include": ["node", "test", "testing"],
+  "references": [
+    {
+      "path": "./tsconfig.json"
+    }
+  ]
 }

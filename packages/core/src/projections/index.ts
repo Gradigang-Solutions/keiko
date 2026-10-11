@@ -10,6 +10,7 @@ import { highlightsProjection, materialsProjection, proposalsProjection } from '
 import { reviewsProjection, sessionsProjection } from './review.ts'
 import { schedulesProjection } from './schedules.ts'
 import { reviewBucketsProjection } from './buckets.ts'
+import { importsProjection } from './imports.ts'
 import { tableNames } from './tables.ts'
 import { settingsProjection, shortcutsProjection } from './settings.ts'
 
@@ -28,6 +29,7 @@ export const projections: readonly Projection[] = [
   highlightsProjection,
   proposalsProjection,
   reviewBucketsProjection,
+  importsProjection,
   // Last: it reads what the others wrote for the same event.
   schedulesProjection,
 ]

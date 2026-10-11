@@ -132,6 +132,7 @@ export function touchOf(event: KeikoEvent): Touch {
     case 'TopicDeleted':
     case 'MaterialRemoved':
     case 'HighlightDeleted':
+    case 'MediaRemoved':
       return { kind: 'deleted' }
     case 'NoteTypeCreated':
     case 'PresetCreated':
@@ -142,6 +143,8 @@ export function touchOf(event: KeikoEvent): Touch {
     case 'MaterialAdded':
     case 'HighlightCreated':
     case 'ProposalCreated':
+    case 'ImportStarted':
+    case 'MediaAdded':
       return { kind: 'created' }
     default:
       // Tags (set operations), reviews and interactions (facts), restores, reading position,

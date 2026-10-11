@@ -6,6 +6,8 @@ import * as presets from './content/presets.ts'
 import * as noteTypes from './content/noteTypes.ts'
 import * as decks from './content/decks.ts'
 import * as contentQueries from './content/queries.ts'
+import * as importCommands from './import/commands.ts'
+import * as importQueries from './import/queries.ts'
 import * as materialQueries from './content/materialQueries.ts'
 import * as material from './content/material.ts'
 import * as topics from './content/topics.ts'
@@ -99,6 +101,8 @@ const definedCommands = [
   sync.syncConflictResolveAll,
   sync.syncLocalDiscard,
   sync.syncRemoteOverwrite,
+  importCommands.importRun,
+  importCommands.importAbort,
 ] as const
 
 /**
@@ -161,6 +165,9 @@ const definedQueries = [
   sync.syncStatusGet,
   sync.syncIncomingGet,
   sync.syncConflictList,
+  importQueries.importInspect,
+  importQueries.importGet,
+  importQueries.importList,
 ] as const
 export const queries: readonly AnyQuery[] = definedQueries
 

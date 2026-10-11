@@ -1,3 +1,4 @@
+import type { AnkiPackage } from '@keiko/anki'
 import type {
   Actor,
   EventData,
@@ -137,11 +138,24 @@ export interface SyncService {
   conflicts(): unknown[]
 }
 
+/**
+ * Anki packages for the import (`packages/anki` on the platform's zip and SQLite). An import's
+ * steps each open the uploaded package; the service keeps it open between them.
+ */
+export interface AnkiService {
+  open(blobId: string): Promise<AnkiPackage>
+  /** Stores a media file; content-addressed, so the same bytes always get the same blob id. */
+  storeMedia(data: Uint8Array): Promise<string>
+  /** The import is done with the package: it can be closed. */
+  release(blobId: string): Promise<void>
+}
+
 /** External services. Tests pass in-memory fakes; packages add more (AI) as they arrive. */
 export interface Services {
   blobs?: BlobService
   documents?: DocumentService
   sync?: SyncService
+  anki?: AnkiService
 }
 
 /**

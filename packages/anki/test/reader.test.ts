@@ -4,8 +4,8 @@ import { describe, expect, onTestFinished, test } from 'vitest'
 import * as fc from 'fast-check'
 import { openAnkiPackage, type AnkiBatch, type AnkiPackage, type Generation } from '../src/index.ts'
 import { fileSource, openNodeSqlite } from '../node/index.ts'
-import { buildPackage, bytesSource } from './build.ts'
-import { sample } from './sample.ts'
+import { buildPackage, bytesSource } from '../testing/build.ts'
+import { sample } from '../testing/sample.ts'
 
 /** Opened for the current test, and closed when it ends, passed or not. */
 async function open(generation: Generation) {
@@ -46,6 +46,12 @@ describe('reading Anki packages', () => {
       const { media: written, unreachable: _unreachable, ...expected } = sample
       expect(read).toEqual(expected)
       expect(await pkg.counts()).toEqual({ notes: 12, cards: 18, reviews: 7 })
+      const perDeck = new Map<number, number>()
+      for (const card of sample.content.cards) {
+        const deck = card.originalDeckId || card.deckId
+        perDeck.set(deck, (perDeck.get(deck) ?? 0) + 1)
+      }
+      expect(await pkg.deckCardCounts()).toEqual(perDeck)
       expect(
         await Promise.all(pkg.media.map(async (file) => [file.name, await file.read()])),
       ).toEqual(written.map(({ name, data }) => [name, data]))

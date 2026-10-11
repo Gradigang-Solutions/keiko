@@ -44,6 +44,8 @@ export const reviewData = z.object({
    * (Anki's cramming in a filtered deck that doesn't reschedule; a later cram or preview mode).
    */
   scheduled: z.boolean(),
+  /** The import that brought it; absent for answers given in Keiko. */
+  importId: z.string().min(1).optional(),
 })
 export type ReviewData = z.infer<typeof reviewData>
 
@@ -122,6 +124,8 @@ const forgetChange = z.object({
   changeId: z.string().min(1),
   kind: z.literal('forget'),
   at: z.number(),
+  /** The import that brought it; absent for changes made in Keiko. */
+  importId: z.string().min(1).optional(),
 })
 const dueChange = z.object({
   changeId: z.string().min(1),
@@ -133,6 +137,7 @@ const dueChange = z.object({
   days: z.number().int().min(0),
   /** The interval it takes, in days; null: a review card keeps its own, others take `days`. */
   interval: z.number().int().min(1).nullable(),
+  importId: z.string().min(1).optional(),
 })
 
 /**

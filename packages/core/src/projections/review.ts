@@ -12,13 +12,14 @@ function reviewRow(
 
 export const reviewsProjection = defineProjection({
   name: 'reviews',
-  version: 3,
+  version: 4,
   tables: ['reviews', 'scheduleChanges', 'interactions'],
   handles: [
     'ReviewRecorded',
     'ReviewUndone',
     'ScheduleChanged',
     'ScheduleChangeUndone',
+    'ImportedHistoryRemoved',
     'ReviewInteractionRecorded',
   ],
   async apply(event, tables) {
@@ -39,6 +40,12 @@ export const reviewsProjection = defineProjection({
       }
       case 'ScheduleChangeUndone':
         return tables.delete('scheduleChanges', event.data.change.changeId)
+      case 'ImportedHistoryRemoved':
+        for (const review of event.data.reviews) await tables.delete('reviews', review.reviewId)
+        for (const change of event.data.changes) {
+          await tables.delete('scheduleChanges', change.changeId)
+        }
+        return
       case 'ReviewInteractionRecorded': {
         const { interactionId, ...interaction } = event.data
         return tables.put('interactions', {

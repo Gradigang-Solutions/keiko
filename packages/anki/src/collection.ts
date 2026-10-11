@@ -28,6 +28,8 @@ export interface AnkiCollection {
    * a broken collection can hold cards without a note).
    */
   counts(): Promise<{ notes: number; cards: number; reviews: number }>
+  /** Cards per deck (a filtered deck's cards count for the deck they came from). */
+  deckCardCounts(): Promise<Map<number, number>>
   /** Up to `limit` notes after note id `after` (null: from the first), with their cards and log. */
   batch(after: number | null, limit: number): Promise<AnkiBatch>
 }
@@ -74,6 +76,13 @@ export async function readCollection(db: SqliteDatabase): Promise<AnkiCollection
         cards: num(row?.['cards']),
         reviews: num(row?.['reviews']),
       }
+    },
+    async deckCardCounts() {
+      const rows = await db.all(
+        'SELECT CASE WHEN c.odid != 0 THEN c.odid ELSE c.did END AS deck, count(*) AS cards ' +
+          'FROM cards c JOIN notes n ON n.id = c.nid GROUP BY deck',
+      )
+      return new Map(rows.map((row) => [num(row['deck']), num(row['cards'])]))
     },
     batch: (after, limit) => readBatch(db, after, limit),
   }

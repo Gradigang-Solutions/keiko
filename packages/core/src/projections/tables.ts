@@ -8,6 +8,7 @@ import type {
 import type { NoteTypeSnapshot } from '../domain/notes.ts'
 import type { HighlightSnapshot, MaterialSnapshot } from '../events/material.ts'
 import type { ProposalItem } from '../events/proposal.ts'
+import type { ImportCreated, ImportDrift, ImportTotals, MediaFile } from '../events/import.ts'
 import type { ReviewData, ReviewScope } from '../events/review.ts'
 import type { JsonValue } from '../json.ts'
 import type { ScheduledChange, SchedulingState } from '../scheduling/types.ts'
@@ -38,6 +39,8 @@ export type CardRow = {
   createdPosition: number
   /** Its note's tags. */
   tags: string[]
+  /** An imported card's place among new cards (see `CardCreated`); absent otherwise. */
+  order?: { hlc: string; position: number }
 } & CardSnapshot
 /** A user note type (built-in ones aren't rows: see `builtInNoteTypes`). */
 export type NoteTypeRow = { id: string; deleted: boolean } & NoteTypeSnapshot
@@ -132,6 +135,38 @@ export interface ProposalRow {
   closedAt: number | null
 }
 
+/** An import (import.md §6): what it holds, how far it got, what it created. `id` is the import id. */
+export interface ImportRow {
+  id: string
+  blobId: string
+  name: string
+  generation: 'legacy1' | 'legacy2' | 'latest'
+  sourceDecks: number[]
+  /** Source deck id → Keiko deck. */
+  decks: Record<string, string>
+  status: 'running' | 'finished' | 'aborted'
+  /** The setup run's HLC: imported new cards sort by it, then their source position. */
+  startedHlc: string
+  totals: ImportTotals
+  done: ImportTotals
+  /** Steps done (`media:<from>`, `notes:<from>`), so a repeat isn't counted twice. */
+  steps: string[]
+  /**
+   * Where to resume: the next media file (null once all are in), and the last source note id
+   * imported (null: none yet) until the notes are done.
+   */
+  next: { media: number | null; notes: number | null; notesDone: boolean }
+  created: ImportCreated
+  drift: ImportDrift
+  /** Media its fields name that are kept under another name (source name → name). */
+  renamed: Record<string, string>
+  startedAt: number
+  endedAt: number | null
+}
+
+/** A media file by name. `id` is derived from the name. */
+export type MediaRow = { id: string; deleted: boolean } & MediaFile
+
 /** Every projection table and its row type. Every row has a string `id`. */
 export interface TableRows {
   settings: SettingRow
@@ -151,6 +186,8 @@ export interface TableRows {
   proposals: ProposalRow
   schedules: ScheduleRow
   reviewBuckets: ReviewBucketRow
+  imports: ImportRow
+  media: MediaRow
 }
 
 export type TableName = keyof TableRows
@@ -174,19 +211,22 @@ export const tableNames: readonly TableName[] = [
   'proposals',
   'schedules',
   'reviewBuckets',
+  'imports',
+  'media',
 ]
 
 /** The fields backends index, for `where` lookups (every backend must support exactly these). */
 export const tableIndexes = {
-  notes: ['noteTypeId', 'source'],
+  notes: ['noteTypeId', 'source', 'importId'],
   cards: ['deckId', 'noteId'],
   decks: ['parentId'],
   topics: ['path'],
-  reviews: ['cardId', 'sessionId'],
-  scheduleChanges: ['cardId'],
+  reviews: ['cardId', 'sessionId', 'importId'],
+  scheduleChanges: ['cardId', 'importId'],
   interactions: ['sessionId', 'cardId'],
   materials: ['topicId'],
   highlights: ['materialId'],
+  media: ['name', 'importId'],
 } as const satisfies { [T in TableName]?: readonly (keyof Row<T> & string)[] }
 
 export type IndexedTable = keyof typeof tableIndexes

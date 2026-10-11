@@ -90,7 +90,7 @@ Each row has a pencil to rebind.
 
 | Group | Rows |
 |---|---|
-| Import | Drop zone (.apkg, .colpkg, CSV, Markdown folder) · Choose file · Recent imports. Caption: tags become topics. |
+| Import | Drop zone (.apkg, .colpkg, CSV, Markdown folder) · Choose file · Recent imports. Caption: tags become topics. An Anki file opens the import flow: what it holds and what's already here, the decks to bring (all with cards by default), a warning that due dates can move a little, then progress with Cancel. A cancelled or interrupted import shows in Recent imports with Resume and Abort, and a new import waits until it's finished or aborted; a finished one shows its drift report (how many cards are due within a day of Anki's date, the furthest off). |
 | Export | What to export (Everything / A deck / A topic) · Format (.apkg / CSV / Markdown) · Include review history · Include topic material · size estimate · Export |
 | Backups | Automatic backups (daily, keep 30) · list with Restore |
 
@@ -127,7 +127,7 @@ Every row is a setting, so every row is a command of the form `settings.<section
 | Sync now / toggles / remove device / sign out / delete account | `sync.run`, `settings.sync.*.set`, `device.remove`, `account.signOut`, `account.delete` |
 | Rebase automatically | `settings.sync.autoRebase.set` |
 | Discard local changes / overwrite server | `sync.local.discard`, `sync.remote.overwrite` |
-| Import / export / backup / restore | `import.run`, `export.run`, `settings.backup.auto.set`, `backup.restore` |
+| Import / export / backup / restore | `import.inspect`, `import.run`, `import.abort`, `export.run`, `settings.backup.auto.set`, `backup.restore` |
 | Note types | `noteType.create`, `noteType.rename`, `noteType.update`, `noteType.delete`, `noteType.field.add` / `.rename` / `.remove`, `noteType.template.add` / `.remove` |
 
 ## 13. Open questions
@@ -143,3 +143,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Model names show versions (Claude Haiku 5.5, Claude Sonnet 5.5).
 - Sync & account gained "Rebase automatically" and a Troubleshooting group.
 - Note types section added (import.md §2): note types are data, built-in ones can only be duplicated.
+- Anki import flow: inspect, choose decks, progress with Cancel; Resume or Abort while unfinished (no undo once finished); drift report at the end. Anki's day rollover isn't imported.

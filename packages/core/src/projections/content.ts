@@ -56,7 +56,7 @@ function retag(tags: readonly string[], add: readonly string[], remove: readonly
  */
 export const notesProjection = defineProjection({
   name: 'notes',
-  version: 1,
+  version: 2,
   tables: ['notes', 'cards'],
   handles: [
     'NoteCreated',
@@ -104,9 +104,12 @@ export const notesProjection = defineProjection({
       case 'CardRestored': {
         const existing = await tables.get('cards', id)
         const note = await tables.get('notes', event.data.card.noteId)
+        // An imported card keeps its source's new-card order; a restored one keeps its own.
+        const order = event.type === 'CardCreated' ? event.data.order : existing?.order
         return tables.put('cards', {
           id,
           deleted: false,
+          ...(order ? { order } : {}),
           // A restored card keeps when it was made; one made again starts over.
           createdHlc:
             event.type === 'CardRestored'
@@ -123,6 +126,7 @@ export const notesProjection = defineProjection({
         return tables.put('cards', {
           id,
           deleted: true,
+          ...(existing?.order ? { order: existing.order } : {}),
           createdHlc: existing?.createdHlc ?? event.meta.hlc,
           createdPosition: existing?.createdPosition ?? 0,
           tags: existing?.tags ?? [],

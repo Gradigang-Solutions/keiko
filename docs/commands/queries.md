@@ -89,6 +89,18 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 | `proposal.get` | Proposal |
 | `proposal.list` | Pending proposals |
 
+## Import
+
+| Query | Title |
+|---|---|
+| `import.inspect` | What an Anki package holds **H** |
+| `import.get` | Import |
+| `import.list` | Imports |
+
+Notes:
+- `import.inspect` reads an uploaded package before the user chooses: its decks (with their cards), note types, totals, media size, scheduler, the notes already here, and what Keiko doesn't keep.
+- `import.list` lists imports newest first: one running is offered to resume, one aborted with notes left to finish removing.
+
 ## App
 
 | Query | Title |
