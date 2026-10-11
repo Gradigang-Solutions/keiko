@@ -10,7 +10,7 @@ Draft: the server image comes with `apps/server` (the server milestone). Design:
 
 ## Coolify resources
 
-One Coolify resource per environment (staging, production), each a **Docker Compose** application from this repository:
+One Coolify resource, production (preview deployments come later), a **Docker Compose** application from this repository:
 
 - Docker Compose location: `/docker-compose.coolify.yml` (independent of the local `docker-compose.yml`; keep the two in step).
 - Domains: the `server` service (the API, e.g. `api.keiko.app`) and the `garage` service (files, e.g. `files.keiko.app`). Coolify issues their TLS certificates.
@@ -27,7 +27,7 @@ Coolify generates the database password and the auth secret. Set these yourself:
 | `GARAGE_SECRET_KEY`                                                  | `openssl rand -hex 32`                                                                           |
 | `GOOGLE_CLIENT_ID` / `_SECRET`, `APPLE_…`, `GITHUB_…`, `MICROSOFT_…` | From each provider's console. Redirect URI: `https://<api domain>/api/auth/callback/<provider>`. |
 
-Each environment gets its own values; never reuse production's elsewhere.
+Keep production's values to production: a later preview environment gets its own.
 
 ## Backups
 

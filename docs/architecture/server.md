@@ -1,6 +1,6 @@
 # Server
 
-> **Draft for approval.** Nothing here is built. Section 11 lists the decisions it asks for; section 10 the changes it implies to other docs.
+> **Approved design** (2026-10-11), not built yet. Section 11 records the decisions; section 10 the changes it implies to other docs, made as the milestone builds each part.
 
 The server is the backbone of sync: it holds each user's canonical history, accounts and devices, files, and backups. Today the sync engine only talks to an in-memory stand-in (`createMemorySyncServer`, tests only); nothing reaches a user until a real server exists, so it comes **before the web app**.
 
@@ -132,7 +132,7 @@ Three different things:
 
 ## 9. Testing
 
-- `store-postgres` passes the storage contract suite against a real Postgres (a container in CI, a branch on the managed provider for staging).
+- `store-postgres` passes the storage contract suite against a real Postgres (the local `docker-compose.yml`'s, and a Postgres container in CI).
 - The HTTP sync server passes the sync tests that run against the in-memory server today, the convergence property included: devices talk to it over HTTP with a test session. The in-memory server stays for fast unit tests.
 - Auth flows are the auth system's; we test our parts through it: a session maps to its user, a removed device is refused, one user can never read another's stream.
 
@@ -147,19 +147,21 @@ Three different things:
 
 ## 11. Decisions
 
-| # | Decision | Recommended |
+| # | Decision | Chosen |
 |---|---|---|
-| D1 | Hosting | Self-hosted on Coolify, from `docker-compose.coolify.yml` (owner's decision) |
+| D1 | Hosting | Self-hosted on Coolify, from `docker-compose.coolify.yml` |
 | D2 | Auth system | Better Auth, inside the server (hosted identity services are ruled out by self-hosting) |
 | D3 | Object storage | Garage, single node to start |
-| D4 | After a server restore | Devices re-upload the confirmed events the server lost (§7.3); the host's daily backup covers the rest |
-| D5 | API framework | Hono (small, typed) |
-| D6 | Passkey-only accounts | Yes, with no email at all (owner's decision): passkey-first registration, a recovery key shown once at sign-up |
+| D4 | After a server restore | The host's daily backup; devices re-upload the confirmed events the server lost (§7.3) |
+| D5 | API framework | Hono |
+| D6 | Passkey-only accounts | Yes, with no email at all: passkey-first registration, a recovery key shown once at sign-up |
 | D7 | Offline library meeting an account with data | Ask: keep the account's, or merge (rebase this device's changes onto it) |
 | D8 | User backups | Daily server-side, keep 30, plus Back up now; restore as a new epoch |
 | D9 | Realtime "head moved" channel | Later (server-sent events), after the first release |
-| D10 | Environments | Staging and production as two Coolify resources from the same compose file, each with its own database, bucket and secrets |
-| D11 | License | AGPL-3.0 (owner's decision): a hosted modification of Keiko stays open, as Anki's |
+| D10 | Environments | Production only for now; preview deployments (per pull request) to work out later |
+| D11 | License | AGPL-3.0-or-later: a hosted modification of Keiko stays open, as Anki's |
+
+All taken with the owner on 2026-10-11.
 
 ## 12. Order of work (the server milestone)
 
@@ -168,7 +170,7 @@ Three different things:
 3. Auth: Better Auth, OAuth providers and passkeys, sessions, devices; the sync API behind it.
 4. Files: pre-signed uploads and downloads, the file check on push.
 5. Backups: automatic and on demand, restore as a new epoch.
-6. Deployment: the server's image, `docker-compose.coolify.yml` on Coolify (staging, then production), migrations on start, secrets, CI against a real Postgres; self-hosting instructions for anyone running Keiko.
+6. Deployment: the server's image, `docker-compose.coolify.yml` on Coolify (production), migrations on start, secrets, CI against a real Postgres; self-hosting instructions for anyone running Keiko.
 
 The web app (milestone after) then talks to this server from day one.
 
