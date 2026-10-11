@@ -159,33 +159,40 @@ export function createFiles(config: FilesConfig, pool: Pool) {
 
     /** Deletes every file of a user (account deletion: server.md §3.5). */
     async deleteUser(userId: string) {
-      // The records go first: a record never outlives its file. A file a failed batch leaves is
-      // found in the store again (`missing`), and deleting again lists the prefix, not records.
-      await pool.query('DELETE FROM keiko_files WHERE user_id = $1', [userId])
-      let token: string | undefined
-      do {
-        const page = await internal.send(
-          new ListObjectsV2Command({
-            Bucket: bucket,
-            Prefix: prefixOf(userId),
-            ...(token ? { ContinuationToken: token } : {}),
-          }),
-        )
-        const keys = (page.Contents ?? []).flatMap((object) =>
-          object.Key ? [{ Key: object.Key }] : [],
-        )
-        if (keys.length > 0) {
-          const deleted = await internal.send(
-            new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys, Quiet: true } }),
+      try {
+        let token: string | undefined
+        do {
+          const page = await internal.send(
+            new ListObjectsV2Command({
+              Bucket: bucket,
+              Prefix: prefixOf(userId),
+              ...(token ? { ContinuationToken: token } : {}),
+            }),
           )
-          // A batch answers 200 with the keys it couldn't delete: the account's deletion fails,
-          // so deleting it again finishes the job.
-          if (deleted.Errors?.length) {
-            throw new Error(`${deleted.Errors.length} files of ${userId} couldn't be deleted`)
+          const keys = (page.Contents ?? []).flatMap((object) =>
+            object.Key ? [{ Key: object.Key }] : [],
+          )
+          if (keys.length > 0) {
+            const deleted = await internal.send(
+              new DeleteObjectsCommand({
+                Bucket: bucket,
+                Delete: { Objects: keys, Quiet: true },
+              }),
+            )
+            // A batch answers 200 with the keys it couldn't delete: the account's deletion
+            // fails, so deleting it again finishes the job (it lists the prefix, not records).
+            if (deleted.Errors?.length) {
+              throw new Error(`${deleted.Errors.length} files of ${userId} couldn't be deleted`)
+            }
           }
-        }
-        token = page.IsTruncated ? page.NextContinuationToken : undefined
-      } while (token)
+          token = page.IsTruncated ? page.NextContinuationToken : undefined
+        } while (token)
+      } finally {
+        // Once the deletion stops, finished or failed, the records go: those recorded while it
+        // ran too (other devices still check files until the account is gone). A file it left
+        // is found in the store again when next checked.
+        await pool.query('DELETE FROM keiko_files WHERE user_id = $1', [userId])
+      }
     },
   }
 }
