@@ -11,21 +11,23 @@ It implements what `data.md` and `sync.md` already describe on the server side (
 ## 1. Principles
 
 - **Don't build identity.** Sign-in, sessions, OAuth flows, passkeys and token handling come from a maintained auth system, not our code.
-- **Managed infrastructure.** Postgres, object storage and hosting are services; we run one stateless server process.
+- **Self-hosted, on Coolify.** Everything runs as containers on our own [Coolify](https://coolify.io) instance: the server, Postgres and object storage, deployed from one Docker Compose file (`deploy/compose.yaml`, §13). No hosted service holds user data.
 - **The server runs Keiko's own code.** Projections, event schemas and validation come from `packages/core` and the bus from `packages/commands`, as on devices: one implementation of the rules.
 - **The same contracts as devices.** The Postgres store passes the storage contract suite (`@keiko/data/contract`); the HTTP sync server passes the same sync tests the in-memory one does.
 - **Every request is one user's.** The user comes from the session, never from the request body; every query is scoped to that user.
 
 ## 2. Pieces
 
-| Piece | What | Recommended |
+| Piece | What | Choice |
 |---|---|---|
-| Server | One TypeScript process (Node 24): HTTP API for auth, sync, files, backups | `apps/server`, [Hono](https://hono.dev) |
-| Auth | Accounts, sign-in, sessions, devices, OAuth for MCP clients | [Better Auth](https://better-auth.com), in the server, users in our Postgres |
-| Database | Event streams, projections, auth tables, backups index | Managed Postgres ([Neon](https://neon.tech)) |
-| Files | Media, documents, uploaded packages, backups | S3-compatible object storage ([Cloudflare R2](https://developers.cloudflare.com/r2/): no egress fees) |
-| Hosting | The server process, close to the database | A container host ([Fly.io](https://fly.io) or [Railway](https://railway.com)) in the database's region |
+| Server | One TypeScript process (Node 24): HTTP API for auth, sync, files, backups | `apps/server`, [Hono](https://hono.dev), in a container built from the repo |
+| Auth | Accounts, sign-in, sessions, devices, OAuth for MCP clients | [Better Auth](https://better-auth.com), a library inside the server, users in our Postgres |
+| Database | Event streams, projections, auth tables, backups index | Postgres 18, a container |
+| Files | Media, documents, uploaded packages, backups | [Garage](https://garagehq.deuxfleurs.fr) (S3-compatible, single node to start), a container |
+| Hosting | Containers, domains, TLS, deploys | Our Coolify instance: its proxy serves the server's and the files' domains with TLS |
 | Store | `Store` on Postgres | `packages/store-postgres` (alongside the planned `store-dexie` / `store-sqlite`) |
+
+MinIO, the usual self-hosted S3, is out: its open-source edition stopped publishing images in October 2025 and was archived in 2026. Garage is built for small self-hosted deployments and grows to several nodes later.
 
 ## 3. Accounts and sign-in
 
@@ -37,19 +39,9 @@ It implements what `data.md` and `sync.md` already describe on the server side (
 - An account has a verified email (from the provider). A passkey is added to an account: right after a first OAuth sign-up, or from Settings. Signing up with a passkey alone (an email confirmed by a one-time code first) is decision D6.
 - Linking: signing in with another provider that gives the same verified email links to the same account.
 
-### 3.2 Why Better Auth (decision D1)
+### 3.2 Why Better Auth
 
-| | Better Auth | WorkOS AuthKit | Auth0 |
-|---|---|---|---|
-| Kind | Open-source library in our server | Hosted service | Hosted service |
-| Users live in | Our Postgres | WorkOS | Auth0 |
-| Passkeys | Plugin | Built in | Built in |
-| OAuth providers | Built in | Built in | Built in |
-| Mobile (Expo) | Plugin (passkeys through a community package today) | SDKs / hosted pages | SDKs / hosted pages |
-| MCP (OAuth 2.1 for AI clients) | Plugin: our server becomes the authorization server | Supported | Supported |
-| Cost | None per user | Free to 1M monthly active users | Free to 25k monthly active users |
-
-Better Auth handles the hard parts (OAuth and OIDC flows, PKCE, WebAuthn ceremonies, sessions, token rotation, account linking) while keeping users in our database: account deletion, backups and sync share one store and one transaction model, there's no per-user bill, and no vendor holds the account list. The cost is that we deploy its updates ourselves (it's a dependency, kept current like any other). A hosted service (WorkOS AuthKit) is the alternative if we'd rather not hold identity data at all.
+Self-hosting rules out hosted identity services (Auth0, WorkOS, Clerk). Better Auth is an open-source library that runs inside our server and keeps users in our Postgres, and it handles the hard parts: OAuth and OIDC flows (PKCE, state, account linking), WebAuthn ceremonies for passkeys, sessions and their rotation, a plugin for Expo apps (passkeys there through a community package today), and an OAuth 2.1 authorization server for MCP clients. Account deletion, backups and sync then share one database and one transaction model, with no per-user cost. We deploy its updates ourselves, like any dependency; a self-hosted identity server ([Keycloak](https://www.keycloak.org), [Zitadel](https://zitadel.com)) is the heavier alternative if it's ever outgrown.
 
 ### 3.3 Sessions and devices
 
@@ -89,8 +81,8 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 
 ## 5. Files
 
-- **Content-addressed, per user**: key `users/<userId>/blobs/<sha256>`. The same file twice is stored once.
-- **Upload before use**: the device asks for a pre-signed upload URL (`POST /files`, with the hash and size), uploads directly to object storage, then pushes events that reference the hash. A push referencing a file the server doesn't have is refused (the device uploads, then pushes again).
+- **Content-addressed, per user**: key `users/<userId>/blobs/<sha256>` in Garage's `keiko` bucket. The same file twice is stored once.
+- **Upload before use**: the device asks for a pre-signed upload URL (`POST /files`, with the hash and size), uploads directly to Garage through its public files domain, then pushes events that reference the hash. A push referencing a file the server doesn't have is refused (the device uploads, then pushes again).
 - **Download**: pre-signed URLs, short-lived; devices cache what they show.
 - **What's stored**: media (images, audio from imports and the editor), documents (topic material), uploaded import packages (kept while an import runs on that device; not needed after it finishes), backups (§7).
 - **Garbage collection (later)**: files no event references, after a grace period.
@@ -123,7 +115,12 @@ Three different things:
 
 ### 7.3 Disaster recovery (not user-facing)
 
-The database provider's point-in-time recovery and object storage's durability; backups of the database are the provider's, with its retention. Account deletion is final once those expire (stated in the privacy policy).
+Self-hosted, this is ours, and it must leave the machine:
+
+- **Postgres**: Coolify's scheduled database backups (dumps), sent to an S3-compatible target **off the host** (another server, or a storage provider used only for encrypted backups).
+- **Files**: Garage's data copied to the same off-host target on a schedule (`rclone sync` of the bucket), until Garage runs on more than one node.
+- A restore drill on staging before launch, then regularly.
+- Account deletion is final once these copies expire (stated in the privacy policy).
 
 ## 8. Security
 
@@ -141,7 +138,7 @@ The database provider's point-in-time recovery and object storage's durability; 
 
 ## 10. Changes this implies
 
-- **CLAUDE.md**: `apps/server` and `packages/store-postgres` in the repository layout.
+- **CLAUDE.md**: `apps/server`, `packages/store-postgres` and `deploy/` in the repository layout.
 - **data.md** §3: the Postgres layout (§6), files per user (§5), row-level security; §6: account deletion as in §3.5.
 - **sync.md**: the HTTP endpoints (§4) and the file check on push; §8: restore and force push keep the replaced epoch 30 days.
 - **Command catalog**: `account.signIn` takes a method (provider or passkey); `account.passkey.add` / `account.passkey.remove`; `device.register`; `backup.create` / `backup.restore` server-side; `account.attach` for the offline-first case (§3.4).
@@ -152,15 +149,16 @@ The database provider's point-in-time recovery and object storage's durability; 
 
 | # | Decision | Recommended |
 |---|---|---|
-| D1 | Auth system | Better Auth (users in our Postgres, passkeys, OAuth providers, Expo, MCP OAuth); WorkOS AuthKit if identity data should live elsewhere |
-| D2 | Postgres provider | Neon (managed, branches for staging and tests) |
-| D3 | Object storage | Cloudflare R2 (S3 API, no egress fees) |
-| D4 | Hosting | Fly.io or Railway, one region next to the database to start |
-| D5 | API framework | Hono (small, typed, runs on Node and edge runtimes) |
-| D6 | Passkey-only sign-up (no OAuth provider) | Yes, with an email confirmed by a one-time code first, so every account can be recovered |
+| D1 | Hosting | Self-hosted on Coolify, from `deploy/compose.yaml` (owner's decision) |
+| D2 | Auth system | Better Auth, inside the server (hosted identity services are ruled out by self-hosting) |
+| D3 | Object storage | Garage, single node to start |
+| D4 | Off-host backups target | An S3-compatible store on another machine or provider, encrypted, for Postgres dumps and Garage's data |
+| D5 | API framework | Hono (small, typed) |
+| D6 | Passkey-only sign-up (no OAuth provider) | Yes, with an email confirmed by a one-time code first, so every account can be recovered (needs outgoing email: an SMTP relay) |
 | D7 | Offline library meeting an account with data | Ask: keep the account's, or merge (rebase this device's changes onto it) |
 | D8 | User backups | Daily server-side, keep 30, plus Back up now; restore as a new epoch |
 | D9 | Realtime "head moved" channel | Later (server-sent events), after the first release |
+| D10 | Environments | Staging and production as two Coolify resources from the same compose file, each with its own database, bucket and secrets |
 
 ## 12. Order of work (the server milestone)
 
@@ -169,6 +167,23 @@ The database provider's point-in-time recovery and object storage's durability; 
 3. Auth: Better Auth, OAuth providers and passkeys, sessions, devices; the sync API behind it.
 4. Files: pre-signed uploads and downloads, the file check on push.
 5. Backups: automatic and on demand, restore as a new epoch.
-6. Deployment: environments (staging, production), migrations, secrets, CI against a real Postgres.
+6. Deployment: the server's image, `deploy/compose.yaml` on Coolify (staging, then production), migrations on start, secrets, off-host backups and a restore drill, CI against a real Postgres.
 
 The web app (milestone after) then talks to this server from day one.
+
+## 13. Deployment on Coolify
+
+`deploy/compose.yaml` (draft) describes the stack Coolify deploys:
+
+| Service | Image | Exposed | Data |
+|---|---|---|---|
+| `server` | Built from `apps/server/Dockerfile` | The API domain (Coolify's proxy, TLS) | None: stateless |
+| `postgres` | `postgres:18` | Internal only | `postgres-data` volume |
+| `garage` | `dxflrs/garage:v2.4.1` | The files domain, for pre-signed URLs (S3 API, path-style) | `garage-meta`, `garage-data` volumes |
+
+- **Secrets** come from Coolify: generated ones (`SERVICE_PASSWORD_*`) for the database and the auth secret, set ones for the OAuth clients and Garage's keys; none in the repo.
+- **Domains**: Coolify assigns them through `SERVICE_FQDN_*` (the API and the files endpoint); the server reads its public URL from them for OAuth callbacks and passkeys (the relying party is the app's domain).
+- **Migrations** (Postgres schema, projection tables, Better Auth's tables) run when the server starts, before it accepts requests; a failed migration stops the deploy.
+- **Health**: the server's `/health` checks the database and Garage; Coolify restarts what fails.
+- **Scaling later**: the server is stateless (more replicas behind the proxy; the push lock is in Postgres); Garage grows to several nodes; Postgres moves to a replicated setup when needed.
+
