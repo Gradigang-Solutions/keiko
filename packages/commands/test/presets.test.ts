@@ -25,6 +25,16 @@ describe('preset', () => {
 
     expect(await effective(chemistry)).toMatchObject({ newPerDay: 9, learningSteps: ['5m', '1h'] })
     expect(await effective(biology)).toMatchObject({ newPerDay: 5 })
+    // A retry with the caller's id returns it, whatever changed since; another name's settings
+    // are refused rather than applied.
+    await app.bus.execute('preset.update', { presetId, newPerDay: 6 })
+    expect(
+      await app.bus.execute('preset.create', { name: 'Exam', newPerDay: 5, presetId }),
+    ).toEqual({ presetId })
+    await expect(
+      app.bus.execute('preset.create', { name: 'exam', newPerDay: 1 }),
+    ).rejects.toMatchObject({ code: 'failed' })
+    expect(await effective(biology)).toMatchObject({ newPerDay: 6 })
     expect(await app.bus.query('deck.get', { deckId: chemistry })).toMatchObject({ presetId })
 
     // A card answered Again waits the first learning step.
