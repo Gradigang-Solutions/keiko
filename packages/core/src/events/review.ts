@@ -118,25 +118,29 @@ export const SessionEnded = defineEvent({
   schema: z.object({ at: z.number() }),
 })
 
-/**
- * A change to a card's schedule that isn't an answer (Anki's "Forget" and "Set due date"): the
- * schedule replays it among the card's reviews, by HLC. `forget` puts the card back to new;
- * `due` moves its due date (and, with `interval`, its interval), not its memory state.
- */
-export const scheduleChange = z.object({
+const forgetChange = z.object({
   changeId: z.string().min(1),
-  kind: z.enum(['forget', 'due']),
+  kind: z.literal('forget'),
   at: z.number(),
-  /** For `due`: when it's due (ms). */
-  due: z.number().nullable(),
-  /** For `due`: study days from the day it was made (0: that day). */
-  days: z.number().int().min(0).nullable(),
-  /**
-   * For `due`: whether a review card's interval becomes `days` (at least one); new and learning
-   * cards always take it.
-   */
+})
+const dueChange = z.object({
+  changeId: z.string().min(1),
+  kind: z.literal('due'),
+  at: z.number(),
+  /** When it's due (ms). */
+  due: z.number(),
+  /** Study days from the day it was made (0: that day). */
+  days: z.number().int().min(0),
+  /** Whether a review card's interval becomes `days` (at least one); other cards always take it. */
   setInterval: z.boolean(),
 })
+
+/**
+ * A change to a card's schedule that isn't an answer (Anki's "Forget" and "Set due date"): the
+ * schedule replays it among the card's reviews. `forget` puts the card back to new; `due` makes it
+ * a review card due then, its memory state kept.
+ */
+export const scheduleChange = z.discriminatedUnion('kind', [forgetChange, dueChange])
 export type ScheduleChange = z.infer<typeof scheduleChange>
 
 export const ScheduleChanged = defineEvent({

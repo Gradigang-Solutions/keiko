@@ -111,6 +111,24 @@ describe('schedule changes', () => {
     expect(await app.bus.query('card.history.get', { cardId: krebs })).toHaveLength(1)
     // It used none of today's limits and buried nothing: the card is still first in the queue.
     await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    const { sessionId } = (await app.bus.query('review.current.get'))!
     expect(await app.bus.query('review.current.get')).toMatchObject({ cardId: krebs })
+
+    // A learning card due now, answered without rescheduling, is done for the session.
+    const answer = (reschedule: boolean) =>
+      app.bus.execute('review.grade', {
+        sessionId,
+        cardId: krebs,
+        rating: 'again',
+        durationMs: 1000,
+        revealMs: 500,
+        reviewId: nextReviewId(),
+        reschedule,
+      })
+    await answer(true)
+    app.clock.advance(2 * 60_000)
+    expect(await app.bus.query('review.current.get')).toMatchObject({ cardId: krebs })
+    await answer(false)
+    expect(await app.bus.query('review.current.get')).not.toMatchObject({ cardId: krebs })
   })
 })

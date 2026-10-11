@@ -39,7 +39,7 @@ export function replayReviews(
   type Entry = ({ kind: 'review' } & ScheduledReview) | ScheduledChange
   const entries: Entry[] = [
     ...reviews
-      .filter((review) => review.scheduled !== false)
+      .filter((review) => review.scheduled)
       .map((review) => ({ ...review, kind: 'review' as const })),
     ...changes,
   ].toSorted(byReplayOrder)
@@ -53,12 +53,12 @@ export function replayReviews(
       state = scheduler.next(state, entry.rating, previous, entry.utcOffset)
     } else if (entry.kind === 'forget') {
       state = null
-    } else if (entry.due !== null && entry.days !== null) {
+    } else {
       // A review card from then on, at its new due date; its memory state as it was. A review
-      // card keeps its interval unless told otherwise (Anki's `!`).
-      const keeps = state?.state === 'review' || state?.state === 'relearning'
-      const interval =
-        keeps && !entry.setInterval ? (state?.interval ?? 1) : Math.max(entry.days, 1)
+      // card keeps its interval unless told otherwise (Anki's `!`); a relearning card's is 0
+      // under FSRS, and a review card's is never less than a day.
+      const kept = state?.state === 'review' || state?.state === 'relearning' ? state.interval : 0
+      const interval = !entry.setInterval && kept >= 1 ? kept : Math.max(entry.days, 1)
       state = scheduler.scheduleAsReview(state, entry.due, interval)
     }
   }

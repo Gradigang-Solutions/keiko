@@ -50,10 +50,11 @@ export type TopicRow = { id: string; deleted: boolean } & TopicSnapshot
 /** One grade. `id` is the review id; `hlc` orders reviews for replay. */
 export type ReviewRow = { id: string; cardId: string; hlc: string } & Omit<ReviewData, 'reviewId'>
 /** A forget or due-date change to a card's schedule. `id` is the change id. */
-export type ScheduleChangeRow = { id: string; cardId: string; hlc: string } & Omit<
+export type ScheduleChangeRow = { id: string; cardId: string; hlc: string } & DistributiveOmit<
   ScheduleChange,
   'changeId'
 >
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
 
 /**
  * A card's schedule: the replay of its reviews (since it was created) through its deck's

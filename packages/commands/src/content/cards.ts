@@ -145,9 +145,6 @@ export const cardForget = defineCommand({
           changeId: ctx.ids.next(`forget:${card.id}`),
           kind: 'forget',
           at: ctx.clock.now(),
-          due: null,
-          days: null,
-          setInterval: false,
         },
       })
     }
@@ -160,7 +157,7 @@ export const cardDueDateSet = defineCommand({
   title: 'Set due date',
   schema: z.object({
     cardIds: cardIdList,
-    /** Study days from today: 0 is now, 1 tomorrow. */
+    /** Study days from today: 0 is today, 1 tomorrow. */
     days: z.number().int().min(0).max(36500),
     /** Also make a review card's interval that many days (Anki's `!`). */
     setInterval: z.boolean().optional(),
@@ -170,16 +167,15 @@ export const cardDueDateSet = defineCommand({
   // memory state stays (a new card's comes from the interval).
   async execute({ cardIds, days, setInterval = false }, ctx) {
     const cards = await requireCards(ctx.store, cardIds)
+    const rows = await Promise.all(cards.map((card) => ctx.store.get('schedules', card.id)))
     const dayStart = await ctx.settings.get('general.dayStart')
     const now = ctx.clock.now()
     const { timeZone } = ctx.clock
-    // Now, or the start of the study day `days` from today.
-    const due =
-      days === 0
-        ? now
-        : studyDayStart(addDays(studyDay(now, timeZone, dayStart), days), timeZone, dayStart)
-    for (const card of cards) {
-      const state = (await ctx.store.get('schedules', card.id))?.state
+    // The start of the study day `days` from today: the same for every repeat within a day.
+    const today = studyDay(now, timeZone, dayStart)
+    const due = studyDayStart(addDays(today, days), timeZone, dayStart)
+    for (const [i, card] of cards.entries()) {
+      const state = rows[i]?.state
       const unchanged =
         state?.state === 'review' &&
         state.due === due &&

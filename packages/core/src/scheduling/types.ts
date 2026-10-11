@@ -59,19 +59,13 @@ export interface ScheduledReview {
   /** The device's offset from UTC when it was given, in minutes: its study day. */
   utcOffset: number
   /** False: an answer that doesn't reschedule (skipped by the replay). */
-  scheduled?: boolean
+  scheduled: boolean
 }
 
 /** A forget or due-date change, replayed among the reviews (see `ScheduleChange`). */
-export interface ScheduledChange {
-  id: string
-  kind: 'forget' | 'due'
-  at: number
-  hlc: string
-  due: number | null
-  days: number | null
-  setInterval: boolean
-}
+export type ScheduledChange = { id: string; at: number; hlc: string } & (
+  { kind: 'forget' } | { kind: 'due'; due: number; days: number; setInterval: boolean }
+)
 
 export interface Scheduler {
   /**

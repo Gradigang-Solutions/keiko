@@ -1,6 +1,7 @@
 import type { DeckSettings } from '../events/content.ts'
 import type { CardRow, DeckRow, PresetRow, ReviewRow, ScheduleRow } from '../projections/tables.ts'
 import { nextStudyDayStart, studyDay } from '../domain/time.ts'
+import { reviewKind } from '../events/review.ts'
 import { createScheduler } from './index.ts'
 import type { Scheduler, SchedulerParams, SchedulingState } from './types.ts'
 
@@ -319,6 +320,23 @@ function interleave<T>(base: readonly T[], inserted: readonly T[]): T[] {
 }
 
 /**
+ * What today's reviews used: new and review cards per deck, against the daily limits, and the notes
+ * studied, which burying related cards keeps out of the queue. Crammed reviews use neither.
+ */
+export function studiedToday(reviewed: Iterable<{ review: ReviewRow; card: CardRow }>) {
+  const studied = { new: new Map<string, number>(), review: new Map<string, number>() }
+  const notes = new Set<string>()
+  for (const { review, card } of reviewed) {
+    const kind = reviewKind(review)
+    if (kind === 'cram') continue
+    notes.add(card.noteId)
+    if (kind !== 'new' && kind !== 'review') continue
+    studied[kind].set(card.deckId, (studied[kind].get(card.deckId) ?? 0) + 1)
+  }
+  return { studied, notes }
+}
+
+/**
  * Today's queue for a set of cards: due reviews and new cards within each deck's daily limits
  * (minus what was already studied today), at most one card per note when burying related cards.
  */
@@ -327,23 +345,13 @@ export function buildDailyQueue(
   cards: readonly CardRow[],
   order: StudyOrder,
 ): DailyQueue {
-  const todays = view.reviews.filter((review) => view.dayOf(review.at) === view.today)
-  const studiedToday = { new: new Map<string, number>(), review: new Map<string, number>() }
-  const notesToday = new Set<string>()
   const cardById = new Map(view.cards.map((card) => [card.id, card]))
-  for (const review of todays) {
-    const card = cardById.get(review.cardId)
-    // Crammed cards keep their place: they neither use today's limits nor bury their notes.
-    if (!card || !review.scheduled) continue
-    notesToday.add(card.noteId)
-    const bucket =
-      review.previousState === 'new'
-        ? studiedToday.new
-        : review.previousState === 'review'
-          ? studiedToday.review
-          : null
-    bucket?.set(card.deckId, (bucket.get(card.deckId) ?? 0) + 1)
-  }
+  const { studied, notes: notesToday } = studiedToday(
+    view.reviews.flatMap((review) => {
+      const card = cardById.get(review.cardId)
+      return card && view.dayOf(review.at) === view.today ? [{ review, card }] : []
+    }),
+  )
 
   const reviews: CardRow[] = []
   const fresh: CardRow[] = []
@@ -368,7 +376,7 @@ export function buildDailyQueue(
         kind === 'new'
           ? view.settingsOf(card.deckId).newPerDay
           : view.settingsOf(card.deckId).maxReviewsPerDay
-      const used = (studiedToday[kind].get(card.deckId) ?? 0) + (taken[kind].get(card.deckId) ?? 0)
+      const used = (studied[kind].get(card.deckId) ?? 0) + (taken[kind].get(card.deckId) ?? 0)
       if (used >= limit) return false
       if (view.defaults.buryRelated) {
         if (usedNotes.has(card.noteId)) return false
@@ -411,8 +419,18 @@ export function sessionProgress(
   const sessionReviews = view.reviews.filter((review) => review.sessionId === session.id)
   const seen = new Set(sessionReviews.map((review) => review.cardId))
   const live = new Map(inScope.map((card) => [card.id, card]))
+  // A card last answered without rescheduling may still be due: it's done for this session (as
+  // Anki's preview cards leave once answered), or the session would show it forever.
+  const crammed = new Set<string>()
+  const inOrder = sessionReviews.toSorted((a, b) =>
+    a.hlc === b.hlc ? a.at - b.at : a.hlc < b.hlc ? -1 : 1,
+  )
+  for (const review of inOrder) {
+    if (review.scheduled) crammed.delete(review.cardId)
+    else crammed.add(review.cardId)
+  }
   const learning = inScope
-    .filter((card) => dueKind(view, card) === 'learning')
+    .filter((card) => dueKind(view, card) === 'learning' && !crammed.has(card.id))
     .map((card) => ({ id: card.id, due: view.states.get(card.id)!.due }))
     .filter((card) => card.due <= view.now + LEARN_AHEAD_MS)
     .toSorted((a, b) => a.due - b.due || (a.id < b.id ? -1 : 1))

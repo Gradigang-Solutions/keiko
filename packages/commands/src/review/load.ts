@@ -1,9 +1,10 @@
 import {
   createStudyView,
-  DAY_MS,
   effectiveDeckSettings,
   nextStudyDayStart,
   studyDay,
+  studyDayStart,
+  studiedToday,
   type DeckRow,
   type RangeValue,
   type ReviewRow,
@@ -91,29 +92,23 @@ export async function loadStudyView(
   if (window.today) {
     const dayEnd = nextStudyDayStart(now, timeZone, defaults.dayStart)
     const today = studyDay(now, timeZone, defaults.dayStart)
-    const from = studyDayStart(now, timeZone, defaults.dayStart)
+    const from = studyDayStart(today, timeZone, defaults.dayStart)
     for (const review of await synced.range('reviews', 'at', { from })) {
       reviews.set(review.id, review)
     }
     const deckMap = new Map(decks.map((deck) => [deck.id, deck]))
     const presetMap = new Map(presets.map((preset) => [preset.id, preset]))
     const inScope = scopeDecks(decks, window.scope ?? { kind: 'all' })
-    // New and review cards studied today count against each deck's daily limits.
-    const studied = { new: new Map<string, number>(), review: new Map<string, number>() }
-    // When burying related cards, the queue takes one card per note, never one of a note
-    // studied today: a card counts towards a limit only if its note is still free.
-    const notes = new Set<string>()
+    // New and review cards studied today count against each deck's daily limits. When burying
+    // related cards, the queue takes one card per note, never one of a note studied today: a card
+    // counts towards a limit only if its note is still free.
+    const reviewed: { review: ReviewRow; card: CardRow }[] = []
     for (const review of reviews.values()) {
       if (studyDay(review.at, timeZone, defaults.dayStart) !== today) continue
-      // Crammed cards neither use today's limits nor bury their notes.
-      if (!review.scheduled) continue
       const card = await cardOf(review.cardId)
-      if (!card) continue
-      notes.add(card.noteId)
-      const kind = review.previousState
-      if (kind !== 'new' && kind !== 'review') continue
-      studied[kind].set(card.deckId, (studied[kind].get(card.deckId) ?? 0) + 1)
+      if (card) reviewed.push({ review, card })
     }
+    const { studied, notes } = studiedToday(reviewed)
     const usable = (card: CardRow) => {
       if (card.buriedUntil !== null && card.buriedUntil > now) return false
       if (!defaults.buryRelated) return true
@@ -174,22 +169,6 @@ export async function loadStudyView(
     reviews: [...reviews.values()],
     schedules: [...schedules.values()],
   })
-}
-
-/**
- * When the study day containing `now` began (DST-safe: walks the day boundaries). Two days back
- * is at most three boundaries away; a boundary that doesn't move forward is a bug, and throws
- * rather than looping.
- */
-function studyDayStart(now: number, timeZone: string, dayStart: string): number {
-  let start = nextStudyDayStart(now - 2 * DAY_MS, timeZone, dayStart)
-  for (let step = 0; step < 4; step++) {
-    const next = nextStudyDayStart(start, timeZone, dayStart)
-    if (next > now) return start
-    if (next <= start) break
-    start = next
-  }
-  throw new Error(`No study day start found for ${now} in ${timeZone} at ${dayStart}`)
 }
 
 /** The decks a scope covers. */
