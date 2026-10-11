@@ -1,0 +1,208 @@
+import { createHash, randomUUID } from 'node:crypto'
+import { passkey } from '@better-auth/passkey'
+import { deleteUserData } from '@keiko/store-postgres'
+import { betterAuth, type BetterAuthOptions, type Session, type User } from 'better-auth'
+import { APIError, getSessionFromCtx } from 'better-auth/api'
+import { bearer } from 'better-auth/plugins'
+import type { Pool } from 'pg'
+import { deleteServerData } from './schema.ts'
+import type { Tokens } from './tokens.ts'
+
+export interface OAuthClient {
+  clientId: string
+  clientSecret: string
+}
+
+export interface AuthConfig {
+  pool: Pool
+  /** Signs sessions and our tokens (`BETTER_AUTH_SECRET`). */
+  secret: string
+  tokens: Tokens
+  /** The API's own URL (`PUBLIC_URL`). */
+  publicUrl: string
+  /** The web app's origin (`APP_URL`): the passkeys' relying party (server.md §8). */
+  appUrl: string
+  /** More origins the app runs on (`TRUSTED_ORIGINS`). */
+  trustedOrigins: readonly string[]
+  /** The providers set up (a provider without a client is left off). */
+  providers: { google?: OAuthClient; github?: OAuthClient; discord?: OAuthClient }
+  /** How long a session counts as a fresh sign-in (deleting the account), in seconds. */
+  freshAge?: number
+  /** Better Auth's own request limits (off in tests). */
+  rateLimit?: boolean
+}
+
+/** What a passkey registration's `context` carries (`POST /account/passkey-signup` / `recover`). */
+export type RegistrationGrant =
+  { purpose: 'signup'; userId: string } | { purpose: 'recover'; userId: string; keyHash: string }
+
+/** A recovery key's hash, whatever its spacing, dashes or case as typed. */
+export const hashRecoveryKey = (key: string) =>
+  createHash('sha256')
+    .update(key.toUpperCase().replace(/[^A-Z2-7]/g, ''))
+    .digest('hex')
+
+const providerNames: Record<string, string> = {
+  google: 'Google',
+  github: 'GitHub',
+  discord: 'Discord',
+}
+
+/**
+ * What the server uses of Better Auth (its full inferred type names WebAuthn types this package
+ * can't reach).
+ */
+export interface Auth {
+  handler(request: Request): Promise<Response>
+  api: {
+    getSession(args: { headers: Headers }): Promise<{ session: Session; user: User } | null>
+  }
+  options: BetterAuthOptions
+  $context: Promise<{
+    adapter: {
+      delete(args: { model: string; where: { field: string; value: string }[] }): Promise<void>
+      create<T>(args: {
+        model: string
+        data: Record<string, unknown>
+        forceAllowId?: boolean
+      }): Promise<T>
+    }
+    internalAdapter: {
+      createSession(
+        userId: string,
+        dontRememberMe?: boolean,
+        override?: Partial<Session>,
+        overrideAll?: boolean,
+      ): Promise<Session>
+    }
+  }>
+}
+
+/** Better Auth for Keiko (server.md §3). */
+export function createAuth(config: AuthConfig): Auth {
+  const { pool, tokens } = config
+  const origins = [config.appUrl, ...config.trustedOrigins]
+
+  function grantOf(context: string | null | undefined): RegistrationGrant {
+    const payload = context ? tokens.check(context) : null
+    const userId = payload?.['userId']
+    if (typeof userId === 'string' && payload?.['purpose'] === 'signup') {
+      return { purpose: 'signup', userId }
+    }
+    const keyHash = payload?.['keyHash']
+    if (
+      typeof userId === 'string' &&
+      typeof keyHash === 'string' &&
+      payload?.['purpose'] === 'recover'
+    ) {
+      return { purpose: 'recover', userId, keyHash }
+    }
+    throw new APIError('UNAUTHORIZED', { message: 'Start again: this sign-up has expired' })
+  }
+
+  return betterAuth({
+    database: pool,
+    secret: config.secret,
+    baseURL: config.publicUrl,
+    trustedOrigins: origins,
+    advanced: {
+      database: { generateId: 'uuid' },
+      // The client's address as the proxy in front (Coolify's Traefik) sets it, overwriting
+      // whatever the client sent: for rate limits.
+      ipAddress: { ipAddressHeaders: ['x-real-ip'] },
+    },
+    session: { freshAge: config.freshAge ?? 10 * 60 },
+    rateLimit: { enabled: config.rateLimit ?? true, storage: 'memory' },
+    socialProviders: {
+      ...(config.providers.google ? { google: config.providers.google } : {}),
+      ...(config.providers.github ? { github: config.providers.github } : {}),
+      ...(config.providers.discord ? { discord: config.providers.discord } : {}),
+    },
+    account: {
+      // Our rule decides links: every provider email is verified (`validateUserInfo`), and a
+      // passkey-only account's placeholder matches no one (server.md §3.1).
+      accountLinking: { enabled: true, trustedProviders: [] },
+    },
+    user: {
+      // A provider identity whose email isn't verified is refused, whatever the provider:
+      // signing up, linking and signing in again.
+      validateUserInfo({ user, source }) {
+        if (source.method !== 'oauth' || user.emailVerified === true) return
+        const provider = providerNames[source.oauth?.providerId ?? ''] ?? 'your provider'
+        return {
+          error: 'email_not_verified',
+          errorDescription: `Verify your email with ${provider} first`,
+        }
+      },
+      deleteUser: {
+        enabled: true,
+        // Keiko's data goes first: if Better Auth's own deletion then failed, the account
+        // would remain, empty, and deleting it again finishes the job (server.md §3.5).
+        async beforeDelete(user) {
+          await deleteUserData(pool, user.id)
+          await deleteServerData(pool, user.id)
+        },
+      },
+    },
+    plugins: [
+      bearer(),
+      passkey({
+        rpID: new URL(config.appUrl).hostname,
+        rpName: 'Keiko',
+        origin: origins,
+        registration: {
+          // Passkey-only accounts register without a session, with a grant we signed.
+          requireSession: false,
+          async resolveUser({ ctx, context }) {
+            const session = await getSessionFromCtx(ctx)
+            if (session) return { id: session.user.id, name: session.user.name }
+            const grant = grantOf(context)
+            if (grant.purpose === 'signup') return { id: grant.userId, name: 'Keiko' }
+            const user = await ctx.context.internalAdapter.findUserById(grant.userId)
+            if (!user) throw new APIError('UNAUTHORIZED', { message: 'This account is gone' })
+            return { id: user.id, name: user.name }
+          },
+          async afterVerification({ ctx, user, context }) {
+            const session = await getSessionFromCtx(ctx)
+            if (session) {
+              // A signed-in user adding a passkey: only from a fresh sign-in, as Better Auth
+              // would require with sessions required.
+              const age = Date.now() - new Date(session.session.createdAt).getTime()
+              if (age >= ctx.context.sessionConfig.freshAge * 1000) {
+                throw new APIError('FORBIDDEN', { message: 'Sign in again to add a passkey' })
+              }
+              return
+            }
+            const grant = grantOf(context)
+            if (grant.purpose === 'signup') {
+              // The account is made once the passkey is verified: no email, nothing that
+              // identifies the person; a placeholder no sign-in can ever match.
+              await ctx.context.internalAdapter.createUser(
+                {
+                  id: grant.userId,
+                  name: user.name,
+                  email: `${grant.userId}@passkey.invalid`,
+                  emailVerified: false,
+                },
+                { method: 'passkey' },
+              )
+              return { userId: grant.userId }
+            }
+            // A recovery key works once: it goes with the passkey it registered.
+            const used = await pool.query(
+              'DELETE FROM keiko_recovery_keys WHERE user_id = $1 AND key_hash = $2',
+              [grant.userId, grant.keyHash],
+            )
+            if (!used.rowCount) {
+              throw new APIError('UNAUTHORIZED', { message: 'This recovery key was used already' })
+            }
+            return { userId: grant.userId }
+          },
+        },
+      }),
+    ],
+  })
+}
+
+/** A new id for a passkey-only account. */
+export const newUserId = () => randomUUID()
