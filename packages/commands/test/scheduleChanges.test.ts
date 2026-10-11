@@ -175,17 +175,19 @@ describe('schedule changes', () => {
       | { kind: 'bury'; pick: number }
       | { kind: 'dueDate'; pick: number; days: number; interval: number | null }
       | { kind: 'wait'; minutes: number }
+    // Bits pick cards; -1 picks them all (no new card left: the next-due time can't fall back on one).
+    const someCards = fc.oneof(fc.nat(), fc.constant(-1))
     const step: fc.Arbitrary<Step> = fc.oneof(
       fc.record({
         kind: fc.constant('grade' as const),
         rating: fc.constantFrom('again', 'hard', 'good', 'easy'),
         reschedule: fc.boolean(),
       }),
-      fc.record({ kind: fc.constant('forget' as const), pick: fc.nat() }),
-      fc.record({ kind: fc.constant('bury' as const), pick: fc.nat() }),
+      fc.record({ kind: fc.constant('forget' as const), pick: someCards }),
+      fc.record({ kind: fc.constant('bury' as const), pick: someCards }),
       fc.record({
         kind: fc.constant('dueDate' as const),
-        pick: fc.nat(),
+        pick: someCards,
         days: fc.integer({ min: 0, max: 3 }),
         interval: fc.option(fc.integer({ min: 1, max: 5 })),
       }),
@@ -215,7 +217,7 @@ describe('schedule changes', () => {
         const { krebs, acid, cloze } = app.ids.cards
         const cards = [krebs, ...acid, ...cloze]
         const some = (pick: number) =>
-          cards.filter((_, i) => (pick >> i) & 1).concat(cards[pick % cards.length]!)
+          cards.filter((_, i) => (pick >> i) & 1).concat(cards.at(pick % cards.length)!)
         for (const s of steps) {
           if (s.kind === 'grade') {
             await app.bus.execute('review.start', { scope: { kind: 'all' } })

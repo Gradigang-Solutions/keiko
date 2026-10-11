@@ -136,13 +136,21 @@ export const cardFlag = defineCommand({
  */
 async function changeIdFor(
   ctx: CommandContext,
-  kind: 'forget' | 'due',
+  change: { kind: 'forget' } | { kind: 'due'; due: number; interval: number | null },
   changeId: string | undefined,
   cardId: string,
 ): Promise<string | null> {
-  if (changeId === undefined) return ctx.ids.next(`${kind}:${cardId}`)
+  if (changeId === undefined) return ctx.ids.next(`${change.kind}:${cardId}`)
   const id = `${changeId}:${cardId}`
-  return (await ctx.store.get('scheduleChanges', id)) ? null : id
+  const made = await ctx.store.get('scheduleChanges', id)
+  if (!made) return id
+  // A retry is the same change; the id reused for another one is refused, as a review id is.
+  const same =
+    made.kind === change.kind &&
+    (change.kind === 'forget' ||
+      (made.kind === 'due' && made.due === change.due && made.interval === change.interval))
+  if (!same) throw new CommandError('failed', `Change ${changeId} was already made otherwise`)
+  return null
 }
 
 /** Chosen by the caller to make retries safe. */
@@ -157,7 +165,7 @@ export const cardForget = defineCommand({
   // longer schedule them; review and lapse counts start over.
   async execute({ cardIds, changeId }, ctx) {
     for (const card of await requireKnownCards(ctx.store, cardIds)) {
-      const id = await changeIdFor(ctx, 'forget', changeId, card.id)
+      const id = await changeIdFor(ctx, { kind: 'forget' }, changeId, card.id)
       if (id === null) continue
       await ctx.store.emit('ScheduleChanged', card.id, {
         change: { changeId: id, kind: 'forget', at: ctx.clock.now() },
@@ -196,7 +204,7 @@ export const cardDueDateSet = defineCommand({
     if (days > 36500) throw new CommandError('failed', `${day} is more than 100 years away`)
     const due = studyDayStart(day, timeZone, dayStart)
     for (const card of await requireKnownCards(ctx.store, cardIds)) {
-      const id = await changeIdFor(ctx, 'due', changeId, card.id)
+      const id = await changeIdFor(ctx, { kind: 'due', due, interval }, changeId, card.id)
       if (id === null) continue
       await ctx.store.emit('ScheduleChanged', card.id, {
         change: {

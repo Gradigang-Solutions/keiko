@@ -46,6 +46,14 @@ async function nextDueAfter(
   for (const deckId of scopeDecks([...study.decks.values()], scope)) {
     const due = await firstDueAfter(ctx, deckId, study.now)
     if (due !== null && (next === null || due < next)) next = due
+    // A card already due but not offered now (buried, over a limit, its note studied today) is
+    // offered again by the next study day at the latest.
+    const [overdue] = await ctx.synced.range('schedules', 'deckDue', {
+      prefix: deckId,
+      to: study.now + 1,
+      limit: 1,
+    })
+    if (overdue && (next === null || study.dayEnd < next)) next = study.dayEnd
     const [fresh] = await ctx.synced.range('schedules', 'deckNew', { prefix: deckId, limit: 1 })
     if (fresh && (next === null || study.dayEnd < next)) next = study.dayEnd
   }
