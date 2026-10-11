@@ -8,9 +8,9 @@ import {
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
-import { createRateLimit } from './rateLimit.ts'
+import { createRateLimit } from '../rateLimit.ts'
 
-export interface AppOptions extends SyncServiceOptions {
+export interface SyncRoutesOptions extends SyncServiceOptions {
   storage: SyncStorage
   /** Whose request it is (the session's user), or null: refused. Never from the request body. */
   userOf(request: Request): string | null | Promise<string | null>
@@ -71,7 +71,7 @@ type PushRequest = Parameters<SyncServer['push']>[0]
 type OverwriteRequest = Parameters<SyncServer['overwrite']>[0]
 
 /** The server's HTTP API (server.md §4). */
-export function createApp(options: AppOptions) {
+export function syncRoutes(options: SyncRoutesOptions) {
   const {
     storage,
     userOf,

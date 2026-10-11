@@ -1,6 +1,6 @@
 import { createTestApp } from '@keiko/commands/testing'
 import { afterAll, expect, test } from 'vitest'
-import { createHttpTestServer, httpBackend, pool } from './backend.ts'
+import { createHttpTestServer, httpBackend, pool } from './syncBackend.ts'
 
 afterAll(async () => {
   await httpBackend.cleanup?.()
