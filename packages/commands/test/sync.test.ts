@@ -1048,7 +1048,7 @@ describe('sync', () => {
 
     pagesLeft = 2
     await expect(phone.bus.execute('sync.run')).rejects.toThrow(DROPPED)
-    expect(await phone.store.staged()).toHaveLength(4)
+    expect(await phone.store.staged({ limit: 10 })).toHaveLength(4)
     // After a restart, the fetch carries on after the staged events.
     pagesLeft = Infinity
     asked.length = 0
@@ -1063,7 +1063,7 @@ describe('sync', () => {
     await mac.bus.execute('sync.run')
     pagesLeft = 1
     await expect(restarted.bus.execute('sync.run')).rejects.toThrow(DROPPED)
-    expect(await restarted.store.staged()).toHaveLength(2)
+    expect(await restarted.store.staged({ limit: 10 })).toHaveLength(2)
     await mac.bus.execute('card.update', { cardId: (await cards(mac))[0]![0]!, back: 'After' })
     await overwrite(mac)
     pagesLeft = Infinity

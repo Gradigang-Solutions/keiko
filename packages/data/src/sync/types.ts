@@ -104,7 +104,11 @@ export interface SyncServer {
 export type OverwriteResult =
   /** A part held aside, waiting for the next. */
   | { ok: true; done: false }
-  | { ok: true; done: true; epoch: string; head: number; events: StoredEvent[] }
+  /**
+   * The new epoch started. Its events are the ones sent, in order, with `seq` 1…`head`: the
+   * device numbers them itself rather than getting the whole history back.
+   */
+  | { ok: true; done: true; epoch: string; head: number }
   /**
    * `moved`: the server moved on (`epoch` and `head` are its current ones). `invalid`: it refuses
    * an event of the new history, by the same rules as a push.

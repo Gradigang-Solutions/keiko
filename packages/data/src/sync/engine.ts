@@ -425,10 +425,16 @@ export function createSyncEngine(options: SyncEngineOptions) {
         await updateMeta({ blocked: reason })
         throw new SyncError(reason)
       }
+      // A page starts right after what's staged (or the base), or at 1 in a new epoch: a gap
+      // would leave this device differing from the server for good.
+      const expected = (page.fromScratch ? 0 : (end?.seq ?? meta.base)) + 1
+      const first = page.events[0]
+      if (first && first.seq !== expected) {
+        throw new SyncError(`The server sent events from ${first.seq}, not ${expected}: try again`)
+      }
       // The staged events belonged to an epoch that's gone.
       if (page.fromScratch && end) await store.clearStage()
       await store.stage(page.events)
-      for (const event of page.events) options.clock.receive(event.meta.hlc)
       serverEpoch = page.epoch
       await updateMeta({ head: page.head, blocked: null })
       if (!page.more) break
@@ -436,12 +442,20 @@ export function createSyncEngine(options: SyncEngineOptions) {
     const end = await store.stageEnd()
     const fetched = end?.epoch ?? serverEpoch ?? ''
     const fromScratch = meta.epoch !== null && fetched !== meta.epoch
-    return {
-      epoch: fetched,
-      head: end?.seq ?? (fromScratch ? 0 : meta.base),
-      events: [...(await store.staged())],
-      fromScratch,
+    // Known limit: a rebase holds the fetched events (and, on a new epoch, its whole state in
+    // the scratch store) in memory; see progress.md, Later.
+    const events: StoredEvent[] = []
+    for (;;) {
+      const last = events.at(-1)?.seq
+      const page = await store.staged(
+        last === undefined || last === null ? { limit: 1000 } : { after: last, limit: 1000 },
+      )
+      events.push(...page)
+      if (page.length < 1000) break
     }
+    // Staged before a restart too: the clock carries on after every one of them.
+    for (const event of events) options.clock.receive(event.meta.hlc)
+    return { epoch: fetched, head: end?.seq ?? (fromScratch ? 0 : meta.base), events, fromScratch }
   }
 
   async function cycle(applyIncoming: boolean, attempts: number): Promise<SyncResult> {
@@ -911,31 +925,34 @@ export function createSyncEngine(options: SyncEngineOptions) {
       throw new SyncError('Another device synced since this one last did. Sync, then decide again.')
     }
     if (!result.done) throw new SyncError('The server didn’t take the last part')
+    const started = result
+    // The new epoch's history is what was sent, numbered 1…n: no need to get it back.
+    const confirmed = local.map((event, i) => ({ ...event, seq: i + 1, epoch: started.epoch }))
     // Commands committed while the server was busy weren't sent: they stay pending.
     await store.rebuild((current) => {
       const remaining = readOutbox(current.outbox).filter((p) => !sent.has(p.runId))
       return {
-        events: [...result.events, ...eventsOf(remaining)],
+        events: [...confirmed, ...eventsOf(remaining)],
         outbox: asOutbox(remaining),
         meta: {
           ...current.meta,
           [META]: {
             v: SYNC_META_FORMAT,
-            epoch: result.epoch,
-            base: result.head,
-            head: result.head,
+            epoch: started.epoch,
+            base: started.head,
+            head: started.head,
             lastSyncedAt: options.now(),
           },
         },
       }
     })
-    epoch = result.epoch
+    epoch = started.epoch
     refused.clear()
     options.onRebased?.()
     if (phase === 'conflicts' || phase === 'rebasing') options.lock.unlock()
     waiting = null
     phase = 'idle'
-    return { epochId: result.epoch, backupId: backup.id }
+    return { epochId: started.epoch, backupId: backup.id }
   }
 
   return {

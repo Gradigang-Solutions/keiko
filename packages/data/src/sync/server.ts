@@ -196,7 +196,6 @@ export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = 
           done: true,
           epoch: s.epoch,
           head: accepted.length,
-          events: clone(accepted),
         } satisfies OverwriteResult
       },
     }

@@ -238,13 +238,16 @@ export interface DeviceStore extends Store {
   ): Promise<void>
   /**
    * Adds server events fetched since the base to the stage (sync.md §2): persisted as they
-   * arrive, so an interrupted fetch resumes after the last one. Each must carry a `seq` after the
-   * stage's last one, in the stage's epoch (an empty stage takes any); otherwise it throws and
-   * nothing is staged.
+   * arrive, so an interrupted fetch resumes after the last one. Each must carry the `seq` right
+   * after the stage's last one (no gaps), in the stage's epoch (an empty stage takes any);
+   * otherwise it throws and nothing is staged.
    */
   stage(events: readonly StoredEvent[]): Promise<void>
-  /** The staged events, in `seq` order. */
-  staged(): Promise<readonly StoredEvent[]>
+  /**
+   * Staged events in `seq` order, a page at a time: those after `after` (a `seq`), at most
+   * `limit` of them. The stage can hold a whole epoch's history: never read it in one go.
+   */
+  staged(page: { after?: number; limit: number }): Promise<readonly StoredEvent[]>
   /** Where the stage ends, or null when it's empty. */
   stageEnd(): Promise<StageEnd | null>
   /** Empties the stage (its epoch was replaced). */

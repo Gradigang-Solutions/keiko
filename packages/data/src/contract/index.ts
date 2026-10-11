@@ -16,11 +16,35 @@ import {
   type StoredEvent,
 } from '@keiko/core'
 import * as fc from 'fast-check'
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test } from 'vitest'
 
 /** What a contract test may ask of a new store: other projections (to make one fail, say). */
 export interface ContractStoreOptions {
   projections?: readonly Projection[]
+}
+
+/** How the suite gets stores from a backend. Openers may be async (IndexedDB opens are). */
+export interface ContractBackend<S extends Store = Store> {
+  /** A new, empty store. */
+  create(options?: ContractStoreOptions): S | Promise<S>
+  /** After each test: delete what the test created (test databases, files). */
+  cleanup?(): void | Promise<void>
+}
+
+export interface DeviceContractBackend extends ContractBackend<DeviceStore> {
+  /** A second instance on the same storage, as an app restart opens it again. */
+  reopen(store: DeviceStore): DeviceStore | Promise<DeviceStore>
+}
+
+/** Every staged event, page by page (as a backend must serve them). */
+async function allStaged(store: DeviceStore) {
+  const events: StoredEvent[] = []
+  for (;;) {
+    const last = events.at(-1)?.seq
+    const page = await store.staged(last == null ? { limit: 2 } : { after: last, limit: 2 })
+    events.push(...page)
+    if (page.length < 2) return events
+  }
 }
 
 let n = 0
@@ -169,13 +193,13 @@ async function tablesOf(store: Pick<Store, 'all'>) {
 }
 
 /** Behaviour every `Store` must share (devices and the server). Run it against each backend. */
-export function storeContract(
-  name: string,
-  createStore: (options?: ContractStoreOptions) => Store,
-) {
+export function storeContract(name: string, backend: ContractBackend) {
+  const createStore = async (options?: ContractStoreOptions) => backend.create(options)
   describe(`${name} store contract`, () => {
+    afterEach(async () => backend.cleanup?.())
+
     test('a committed transaction appends its events, updates projections and notifies', async () => {
-      const store = createStore()
+      const store = await createStore()
       const changes: string[][] = []
       store.subscribe((change) => changes.push(change.events.map((e) => e.id)))
 
@@ -195,7 +219,7 @@ export function storeContract(
     })
 
     test('a failed or dry-run transaction leaves no events and no changes, and notifies no one', async () => {
-      const store = createStore()
+      const store = await createStore()
       await store.transaction(async (tx) =>
         tx.append(settingChanged('general.weekStart', 'monday')),
       )
@@ -240,7 +264,7 @@ export function storeContract(
           fc.uniqueArray(card, { selector: (c) => c.id, maxLength: 12 }),
           fc.integer({ min: 1, max: 4 }),
           async (cards, pageSize) => {
-            const store = createStore()
+            const store = await createStore()
             await store.transaction(async (tx) => {
               for (const c of cards) {
                 const hlc = hlcAt(c.run)
@@ -309,7 +333,7 @@ export function storeContract(
     })
 
     test('transactions run one at a time and read their own writes, indexed fields included', async () => {
-      const store = createStore()
+      const store = await createStore()
       // Read-then-write transactions started together: none loses another's update.
       const bump = () =>
         store.transaction(async (tx) => {
@@ -331,7 +355,7 @@ export function storeContract(
     })
 
     test('an event written by an older version is kept as written and projected as the current one', async () => {
-      const store = createStore()
+      const store = await createStore()
 
       await store.transaction(async (tx) => tx.append(deckCreatedV1()))
       expect(await store.events()).toMatchObject([{ version: 1 }])
@@ -340,7 +364,7 @@ export function storeContract(
       })
 
       // A store rebuilt from that log reads it the same way.
-      const copy = createStore()
+      const copy = await createStore()
       await copy.transaction(async (tx) => {
         for (const event of await store.events()) await tx.append(event)
       })
@@ -348,7 +372,7 @@ export function storeContract(
     })
 
     test('where finds rows by an indexed field, inside and outside a transaction', async () => {
-      const store = createStore()
+      const store = await createStore()
       await store.transaction(async (tx) => {
         await tx.append(deckCreatedV1())
         expect(await tx.where('decks', 'parentId', null)).toHaveLength(1)
@@ -359,8 +383,8 @@ export function storeContract(
     })
 
     test('a transaction may await other work, such as the other store, between its writes', async () => {
-      const store = createStore()
-      const other = createStore()
+      const store = await createStore()
+      const other = await createStore()
       await other.transaction(async (tx) =>
         tx.append(settingChanged('general.weekStart', 'sunday')),
       )
@@ -393,7 +417,7 @@ export function storeContract(
           return settings.apply({ ...event, data: { ...event.data, value } }, tables)
         },
       }
-      const store = createStore({
+      const store = await createStore({
         projections: projections.map((projection) =>
           projection.name === 'settings' ? changing : projection,
         ),
@@ -434,7 +458,7 @@ export function storeContract(
     })
 
     test('a partial rebuild rebuilds only the named projections, records their versions and reports progress', async () => {
-      const store = createStore()
+      const store = await createStore()
       await store.transaction(async (tx) => {
         await tx.append(deckCreatedV1())
         await tx.append(settingChanged('appearance.theme', 'dark'))
@@ -454,7 +478,7 @@ export function storeContract(
     })
 
     test('a listener that throws neither fails the commit nor silences the others', async () => {
-      const store = createStore()
+      const store = await createStore()
       const heard: number[] = []
       store.subscribe(() => {
         throw new Error('broken listener')
@@ -468,7 +492,7 @@ export function storeContract(
     })
 
     test('lastHlc is the highest timestamp in the log, whatever the append order', async () => {
-      const store = createStore()
+      const store = await createStore()
       const later = settingChanged('appearance.theme', 'dark')
       const earlier = settingChanged('general.weekStart', 'sunday')
       earlier.meta.hlc = '000000000000000:00001:device-0'
@@ -482,7 +506,7 @@ export function storeContract(
     })
 
     test('an invalid event is rejected and nothing is written', async () => {
-      const store = createStore()
+      const store = await createStore()
       const invalid = { ...settingChanged('', 'dark') }
 
       await expect(store.transaction(async (tx) => tx.append(invalid))).rejects.toThrow(
@@ -518,14 +542,14 @@ export function storeContract(
  * What a device's store adds (outbox, meta, rebases, rebuilds, backups). `reopen` opens a second
  * instance on the same storage, as an app restart does.
  */
-export function deviceStoreContract(
-  name: string,
-  createStore: (options?: ContractStoreOptions) => DeviceStore,
-  reopen: (store: DeviceStore) => DeviceStore,
-) {
+export function deviceStoreContract(name: string, backend: DeviceContractBackend) {
+  const createStore = async (options?: ContractStoreOptions) => backend.create(options)
+  const reopen = async (store: DeviceStore) => backend.reopen(store)
   describe(`${name} device store contract`, () => {
+    afterEach(async () => backend.cleanup?.())
+
     test('rebuild replaces events, tables, outbox and meta from the current contents, all or nothing', async () => {
-      const store = createStore()
+      const store = await createStore()
       await store.transaction(async (tx) => {
         await tx.append(settingChanged('appearance.theme', 'dark'))
         tx.enqueue({ run: 1 })
@@ -554,7 +578,7 @@ export function deviceStoreContract(
     })
 
     test('the outbox commits and rolls back with its transaction', async () => {
-      const store = createStore()
+      const store = await createStore()
       await store.transaction(async (tx) => {
         await tx.append(settingChanged('appearance.theme', 'dark'))
         tx.enqueue({ run: 'kept' })
@@ -574,7 +598,7 @@ export function deviceStoreContract(
     })
 
     test('acceptPushed sets the seq of pushed events and clears their outbox entries, in place', async () => {
-      const store = createStore()
+      const store = await createStore()
       const pushed = settingChanged('appearance.theme', 'dark')
       await store.transaction(async (tx) => {
         await tx.append(pushed)
@@ -604,7 +628,7 @@ export function deviceStoreContract(
     })
 
     test('base tables follow the confirmed events; a rebase rewrites only what differs', async () => {
-      const store = createStore()
+      const store = await createStore()
       const first = settingChanged('appearance.theme', 'dark')
       const mine = settingChanged('general.weekStart', 'sunday')
       const kept = settingChanged('general.dayStart', '05:00')
@@ -647,7 +671,7 @@ export function deviceStoreContract(
     })
 
     test('after a restart, a rebase that drops a pending change still leaves none of it', async () => {
-      const before = createStore()
+      const before = await createStore()
       const first = settingChanged('appearance.theme', 'dark')
       await before.transaction(async (tx) => tx.append(first))
       await before.acceptPushed([confirmed(first, 1)], { runIds: [] })
@@ -655,7 +679,7 @@ export function deviceStoreContract(
         tx.append(settingChanged('general.weekStart', 'sunday')),
       )
 
-      const store = reopen(before)
+      const store = await reopen(before)
       const theirs = confirmed(settingChanged('appearance.theme', 'light'), 2)
       const scratch = store.scratch()
       await scratch.transaction(async (tx) => tx.append(theirs))
@@ -668,7 +692,7 @@ export function deviceStoreContract(
     })
 
     test('a very large log rebuilds', async () => {
-      const store = createStore()
+      const store = await createStore()
       const events = Array.from({ length: 150_000 }, (_, i) =>
         confirmed(settingChanged('appearance.theme', i % 2 ? 'dark' : 'light'), i + 1),
       )
@@ -682,19 +706,21 @@ export function deviceStoreContract(
     }, 30_000)
 
     test('the stage keeps fetched events in order across a restart, until a rebase takes them', async () => {
-      const store = createStore()
+      const store = await createStore()
       const fetched = [1, 2, 3].map((seq) =>
         confirmed(settingChanged('appearance.theme', `v${seq}`), seq),
       )
       await store.stage(fetched.slice(0, 2))
-      // Each staged event follows the last one, in its epoch.
+      // Each staged event follows the last one, with no gap, in its epoch.
       await expect(store.stage([fetched[0]!])).rejects.toThrow(Error)
+      await expect(store.stage([{ ...fetched[2]!, seq: 4 }])).rejects.toThrow(Error)
       await expect(store.stage([{ ...fetched[2]!, epoch: 'epoch-2' }])).rejects.toThrow(Error)
       await store.stage([fetched[2]!])
 
-      const reopened = reopen(store)
-      expect(ids(await reopened.staged())).toEqual(ids(fetched))
+      const reopened = await reopen(store)
+      expect(ids(await allStaged(reopened))).toEqual(ids(fetched))
       expect(await reopened.stageEnd()).toEqual({ seq: 3, epoch: 'epoch-1' })
+      expect(ids(await reopened.staged({ after: 1, limit: 1 }))).toEqual([fetched[1]!.id])
 
       // A rebase that applies the first two takes them off the stage, in the same step.
       const scratch = reopened.scratch()
@@ -702,7 +728,7 @@ export function deviceStoreContract(
         for (const event of fetched.slice(0, 2)) await tx.append(event)
       })
       await reopened.rebase((current) => ({ fromScratch: false, ...current }), { scratch })
-      expect(ids(await reopened.staged())).toEqual([fetched[2]!.id])
+      expect(ids(await allStaged(reopened))).toEqual([fetched[2]!.id])
       expect(await reopened.base().get('settings', 'appearance.theme')).toMatchObject({
         value: 'v2',
       })
@@ -712,11 +738,11 @@ export function deviceStoreContract(
       // A rebuild replaces the history: the stage goes with it.
       await reopened.stage([fetched[2]!])
       await reopened.rebuild((current) => current)
-      expect(await reopened.staged()).toEqual([])
+      expect(await allStaged(reopened)).toEqual([])
     })
 
     test('a rebase commits exactly what its scratch store holds, all or nothing', async () => {
-      const store = createStore()
+      const store = await createStore()
       const first = settingChanged('appearance.theme', 'dark')
       await store.transaction(async (tx) => {
         await tx.append(first)
@@ -735,7 +761,7 @@ export function deviceStoreContract(
         contents: await store.contents(),
         tables: await tablesOf(store),
         base: await tablesOf(store.base()),
-        stage: await store.staged(),
+        stage: await allStaged(store),
       })
       const before = await snapshot()
 
@@ -778,7 +804,7 @@ export function deviceStoreContract(
       expect((await tablesOf(store)).settings).toEqual([{ id: 'appearance.theme', value: 'light' }])
       expect(await store.get('cards', 'card-1')).toMatchObject({ deckId: 'deck-b' })
       expect(await store.base().get('cards', 'card-1')).toBeUndefined()
-      expect(await store.staged()).toEqual([])
+      expect(await allStaged(store)).toEqual([])
       // The backup holds the pending changes it replaced; the confirmed history is on the server.
       expect(await store.readBackup('before')).toEqual({
         events: [mine],
@@ -801,7 +827,7 @@ export function deviceStoreContract(
     })
 
     test('everything a device relies on survives a reopen', async () => {
-      const store = createStore()
+      const store = await createStore()
       const first = settingChanged('appearance.theme', 'dark')
       await store.transaction(async (tx) => {
         await tx.append(first)
@@ -821,14 +847,14 @@ export function deviceStoreContract(
         contents: await device.contents(),
         tables: await tablesOf(device),
         base: await tablesOf(device.base()),
-        stage: await device.staged(),
+        stage: await allStaged(device),
         backups: await device.backups(),
         backup: await device.readBackup('backup'),
         versions: await device.projectionVersions(),
         lastHlc: await device.lastHlc(),
       })
 
-      const reopened = reopen(store)
+      const reopened = await reopen(store)
 
       expect(await state(reopened)).toEqual(await state(store))
       expect((await tablesOf(reopened.base())).settings).toEqual([
@@ -837,7 +863,7 @@ export function deviceStoreContract(
     })
 
     test('backups keep a copy of events and outbox, taken atomically with a rebuild', async () => {
-      const store = createStore()
+      const store = await createStore()
       await store.transaction(async (tx) => {
         await tx.append(settingChanged('appearance.theme', 'dark'))
         tx.enqueue({ run: 'mine' })

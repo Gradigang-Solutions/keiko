@@ -485,16 +485,22 @@ function openMemoryStore(options: InternalOptions): ScratchStore {
       return serial(() => {
         let end = stage.at(-1)
         for (const event of events) {
-          if (event.seq === null || (end && (event.seq <= end.seq! || event.epoch !== end.epoch))) {
+          if (
+            event.seq === null ||
+            (end && (event.seq !== end.seq! + 1 || event.epoch !== end.epoch))
+          ) {
             throw new Error(`Event ${event.id} doesn't follow the stage (seq ${end?.seq ?? '-'})`)
           }
           end = event
         }
-        stage = [...stage, ...events.map(clone)]
+        for (const event of events) stage.push(clone(event))
       })
     },
-    async staged() {
-      return stage.map(clone)
+    async staged({ after, limit }) {
+      // Contiguous seqs: the one after `after` is at a known offset.
+      const first = stage[0]?.seq ?? 0
+      const from = after === undefined ? 0 : Math.max(0, after - first + 1)
+      return stage.slice(from, from + limit).map(clone)
     },
     async stageEnd() {
       const last = stage.at(-1)
