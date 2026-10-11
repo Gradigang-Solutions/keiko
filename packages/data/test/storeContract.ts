@@ -226,8 +226,15 @@ export function storeContract(name: string, createStore: () => Store) {
   })
 }
 
-/** What a device's store adds (outbox, meta, rebuild, backups). Run it against device backends. */
-export function deviceStoreContract(name: string, createStore: () => DeviceStore) {
+/**
+ * What a device's store adds (outbox, meta, rebases, rebuilds, backups). `reopen` opens a second
+ * instance on the same storage, as an app restart does.
+ */
+export function deviceStoreContract(
+  name: string,
+  createStore: () => DeviceStore,
+  reopen: (store: DeviceStore) => DeviceStore,
+) {
   describe(`${name} device store contract`, () => {
     test('rebuild replaces events, tables, outbox and meta from the current contents, all or nothing', async () => {
       const store = createStore()
@@ -348,6 +355,34 @@ export function deviceStoreContract(name: string, createStore: () => DeviceStore
         { id: 'appearance.theme', value: 'light' },
       ])
       expect(await store.meta('sync')).toEqual({ base: 2 })
+    })
+
+    test('after a restart, a rebase that drops a pending change still leaves none of it', async () => {
+      const before = createStore()
+      const first = settingChanged('appearance.theme', 'dark')
+      await before.transaction(async (tx) => tx.append(first))
+      await before.acceptPushed([confirmed(first, 1)], { runIds: [] })
+      await before.transaction(async (tx) =>
+        tx.append(settingChanged('general.weekStart', 'sunday')),
+      )
+
+      const store = reopen(before)
+      const theirs = confirmed(settingChanged('appearance.theme', 'light'), 2)
+      const scratch = store.scratch()
+      await scratch.transaction(async (tx) => tx.append(theirs))
+      await store.rebase(
+        (current) => ({
+          remote: [theirs],
+          fromScratch: false,
+          local: [],
+          outbox: [],
+          meta: current.meta,
+        }),
+        { scratch },
+      )
+
+      expect(await store.all('settings')).toEqual([{ id: 'appearance.theme', value: 'light' }])
+      expect(await store.events()).toHaveLength(2)
     })
 
     test('a very large log rebuilds', async () => {

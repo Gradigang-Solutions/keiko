@@ -140,6 +140,10 @@ export interface RebaseContents {
  * The log is the confirmed events (with a `seq`, in server order) followed by the pending ones.
  * Besides the tables, the store keeps the **base tables**: the projection of the confirmed events
  * alone, the server state a rebase starts from. Every operation keeps them in step.
+ *
+ * Everything an operation relies on is in what the store persists (log, tables, base tables,
+ * outbox, meta, backups): a store opened again on the same storage, after a restart, behaves
+ * exactly the same. Nothing may be kept only in memory.
  */
 export interface DeviceStore extends Store {
   transaction<R>(
@@ -177,8 +181,8 @@ export interface DeviceStore extends Store {
    * A sync rebase, as a delta: atomically appends `remote` to the confirmed log and projects it
    * onto the base tables (or rebuilds them from `remote` alone, `fromScratch`), replaces the
    * pending events with `local`, sets outbox and meta, and rewrites only the table rows that
-   * differ: those the old pending events had changed (back to the new base) and those `scratch`
-   * wrote. `scratch` comes from `scratch()` and holds remote + local on top of the base; the
+   * differ: those the old pending events had changed (back to the new base; found by projecting
+   * those events onto the base again, so nothing has to be tracked) and those `scratch` wrote. `scratch` comes from `scratch()` and holds remote + local on top of the base; the
    * cost is what changed, not the whole state. `build` reads the current outbox and meta between
    * transactions, and may throw to cancel. With `backup`, the current contents are saved in the
    * same step.

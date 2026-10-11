@@ -2,6 +2,7 @@ import { createSequentialIds, type DeviceStore, type Store } from '@keiko/core'
 import {
   createMemoryStore,
   createMemorySyncServer,
+  reopenMemoryStore,
   type MemorySyncServer,
   type SyncEngine,
 } from '@keiko/data'
@@ -124,11 +125,14 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
  */
 export async function restart(app: TestApp): Promise<TestApp> {
   const { restartOptions } = app
-  const { store, localStore } = restartOptions.stores
+  // Opened again, like a database after a restart: only what the stores persist carries over.
+  const store = reopenMemoryStore(restartOptions.stores.store)
+  const localStore = reopenMemoryStore(restartOptions.stores.localStore)
   const { lastHlc } = await prepareStores(store, localStore)
   const restarts = restartOptions.restarts + 1
   return createTestApp({
     ...restartOptions,
+    stores: { store, localStore },
     start: app.clock.now(),
     restarts,
     idPrefix: `${restartOptions.deviceId}-r${restarts}-`,
