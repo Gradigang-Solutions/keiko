@@ -10,6 +10,7 @@ import { entityId } from '../content/lookup.ts'
 import { defineCommand, defineQuery, type CommandContext, type CommandStore } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { undoByRevert } from '../undo.ts'
+import { validateParams } from '../validate.ts'
 
 async function requireProposal(
   ctx: CommandContext,
@@ -86,14 +87,21 @@ function itemStatusCommand(status: 'accepted' | 'rejected') {
     { proposalId, itemId }: { proposalId: string; itemId: string },
     ctx: CommandContext,
   ) => {
-    const item = requireItem(await requireProposal(ctx, proposalId), itemId)
+    // A repeat changes nothing, even once the proposal is applied or discarded.
+    const item = requireItem(await requireProposal(ctx, proposalId, false), itemId)
     if (item.status === status) return
+    await requireProposal(ctx, proposalId)
     await ctx.store.emit('ProposalItemStatusChanged', proposalId, {
       itemId,
       status,
       previous: item.status,
     })
   }
+}
+
+/** An item's params with an edit's fields replaced. */
+function editedParams(params: JsonValue, patch: Record<string, JsonValue>): JsonValue {
+  return { ...(params as Record<string, JsonValue>), ...patch }
 }
 
 const itemRef = z.object({ proposalId: entityId, itemId: entityId })
@@ -119,20 +127,38 @@ export const proposalItemUpdate = defineCommand({
   title: 'Edit proposed change',
   schema: itemRef.extend({ patch: z.record(z.string(), z.json()) }),
   flags: ['S', 'H'],
+  // The edited params' blobs, checked like a direct call's.
+  async blobs({ proposalId, itemId, patch }, read) {
+    const item = (await read.store.get('proposals', proposalId))?.items.find(
+      (i) => i.itemId === itemId,
+    )
+    const command = item && read.commands.get(item.commandId)
+    if (!item || !command?.blobs) return []
+    const params = editedParams(item.params, patch)
+    try {
+      return await command.blobs(validateParams(command, params), read)
+    } catch (error) {
+      if (error instanceof CommandError) return [] // Invalid params: execute says why.
+      throw error
+    }
+  },
   async execute({ proposalId, itemId, patch }, ctx) {
     const item = requireItem(await requireProposal(ctx, proposalId), itemId)
-    const params = { ...(item.params as Record<string, unknown>), ...patch } as z.infer<
-      ReturnType<typeof z.json>
-    >
+    const params = editedParams(item.params, patch)
     if (JSON.stringify(params) === JSON.stringify(item.params)) return
-    const schema = ctx.commands.get(item.commandId)?.schema
-    const check = schema?.safeParse(params)
-    if (check && !check.success) {
-      throw new CommandError(
-        'invalidParams',
-        `The edited change isn't valid for ${item.commandId}`,
-        check.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`),
-      )
+    const command = ctx.commands.get(item.commandId)
+    // Checked as the bus checks a call (unknown keys too), so applying it can't fail on params.
+    if (command) {
+      try {
+        validateParams(command, params)
+      } catch (error) {
+        if (!(error instanceof CommandError)) throw error
+        throw new CommandError(
+          'invalidParams',
+          `The edited change isn't valid for ${item.commandId}`,
+          error.issues,
+        )
+      }
     }
     // The stored preview is now stale; interfaces re-render it with `bus.preview`.
     await ctx.store.emit('ProposalItemUpdated', proposalId, {
@@ -149,6 +175,22 @@ export const proposalApply = defineCommand({
   title: 'Apply changes',
   schema: z.object({ proposalId: entityId }),
   flags: ['S', 'U', 'H'],
+  // Its items' blobs, checked before the transaction like a direct call's (nested runs don't).
+  async blobs({ proposalId }, read) {
+    const proposal = await read.store.get('proposals', proposalId)
+    const blobs: string[] = []
+    for (const item of proposal?.items.filter((i) => i.status === 'accepted') ?? []) {
+      const command = read.commands.get(item.commandId)
+      if (!command?.blobs) continue
+      try {
+        blobs.push(...(await command.blobs(validateParams(command, item.params), read)))
+      } catch (error) {
+        // Invalid params: applying it says why.
+        if (!(error instanceof CommandError)) throw error
+      }
+    }
+    return blobs
+  },
   async execute({ proposalId }, ctx) {
     const proposal = await requireProposal(ctx, proposalId, false)
     const results: { itemId: string; commandId: string; result: unknown }[] = []

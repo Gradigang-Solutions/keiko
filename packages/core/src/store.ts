@@ -26,8 +26,9 @@ export interface Transaction extends ReadTables {
  * Version of the outbox entries a device stores. Readers upgrade older entries and refuse newer
  * ones (an older app can't read them); bump it with an upgrade in the sync engine.
  * 2: entries record the run's wall-clock time (`at`).
+ * 3: entries may carry `restoreDeleted` (the user kept a change to something deleted remotely).
  */
-export const OUTBOX_FORMAT = 2
+export const OUTBOX_FORMAT = 3
 
 /** Version of the sync metadata a device stores; same rules as `OUTBOX_FORMAT`. */
 export const SYNC_META_FORMAT = 1
@@ -201,9 +202,11 @@ export interface DeviceStore extends Store {
    * The server accepted these pushed events: they get their `seq` in the log (matched by event
    * id) and are projected onto the base tables, the outbox entries of `runIds` (matched by their
    * `runId` field) are removed, and `meta` values are set, atomically. The tables don't change.
+   * `runIds` must be the oldest pending runs, in order, and `accepted` exactly their events (as
+   * the server stores them): anything else throws, changing nothing.
    */
   acceptPushed(
-    accepted: readonly KeikoEvent[],
+    accepted: readonly StoredEvent[],
     options: { runIds: readonly string[]; meta?: Readonly<Record<string, JsonValue>> },
   ): Promise<void>
   /** Saves the current events and outbox as a backup, atomically. */

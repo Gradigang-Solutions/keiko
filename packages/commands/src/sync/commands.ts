@@ -1,5 +1,11 @@
 import { z } from 'zod'
-import { defineCommand, defineQuery, type Services, type SyncService } from '../define.ts'
+import {
+  defineCommand,
+  defineQuery,
+  type AvailabilityContext,
+  type Services,
+  type SyncService,
+} from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { reviewInProgress } from '../review/load.ts'
 
@@ -21,14 +27,16 @@ async function engine<T>(services: Services, call: (sync: SyncService) => Promis
 
 const side = z.enum(['mine', 'theirs'])
 
+/** A sync never starts or rebases during a review session (sync.md §2.1). */
+const notReviewing = async (ctx: AvailabilityContext) =>
+  !(await reviewInProgress(ctx.local, ctx.settings, ctx.now, ctx.timeZone))
+
 export const syncRun = defineCommand({
   id: 'sync.run',
   title: 'Sync now',
   flags: ['L', 'H', 'A'],
   writes: 'none',
-  // A sync never starts during a review session (sync.md §2.1).
-  isEnabled: async (ctx) =>
-    !(await reviewInProgress(ctx.local, ctx.settings, ctx.now, ctx.timeZone)),
+  isEnabled: notReviewing,
   execute: (_params, ctx) => engine(ctx.services, (sync) => sync.run()),
 })
 
@@ -37,6 +45,7 @@ export const syncIncomingApply = defineCommand({
   title: 'Apply and reapply my changes',
   flags: ['L', 'H', 'A'],
   writes: 'none',
+  isEnabled: notReviewing,
   execute: (_params, ctx) => engine(ctx.services, (sync) => sync.applyIncoming()),
 })
 

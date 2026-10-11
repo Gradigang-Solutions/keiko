@@ -1,5 +1,6 @@
 export type { JsonValue } from './json.ts'
 export * from './ids.ts'
+export * from './report.ts'
 export * from './hlc.ts'
 export * from './events/define.ts'
 export * from './events/catalog.ts'

@@ -13,11 +13,44 @@ type Step =
   | { device: number; kind: 'command'; id: string; params: unknown }
   /** A sync, an overwrite and a command started together, as automatic sync and the user can. */
   | { device: number; kind: 'together'; id: string; params: unknown }
+  /** The assistant asks for a change: it becomes a proposal (`bus.call`). */
+  | { device: number; kind: 'ai'; id: string; params: unknown }
+  /** The user acts on the oldest pending proposal this device has. */
+  | { device: number; kind: 'proposal'; action: 'apply' | 'discard' | 'reject' }
 
 // '' covers params a schema cleans up (an empty title becomes null).
 const text = fc.constantFrom('one', 'two', 'three', '')
 
 const call = (id: string, params: fc.Arbitrary<unknown>) => params.map((p) => ({ id, params: p }))
+
+/** Fixed ids, so a call on one device can name what a call on another created. */
+const SESSION = '0199b000-0000-7000-8000-000000000001'
+const NOTE = '0199b000-0000-7000-8000-000000000002'
+const DOC = '0199b000-0000-7000-8000-000000000003'
+const HIGHLIGHT = '0199b000-0000-7000-8000-000000000004'
+const BLOB = 'blob-paper'
+
+/** Changes the assistant may ask for (P commands). */
+function proposable(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
+  const cards = fc.subarray([ids.cards.krebs, ...ids.cards.acid, ...ids.cards.cloze], {
+    minLength: 1,
+  })
+  const topic = fc.constantFrom(...Object.values(ids.topics))
+  return fc.oneof(
+    call('card.flag', fc.record({ cardIds: cards, flagged: fc.boolean() })),
+    call('topic.update', fc.record({ topicId: topic, title: text })),
+    call(
+      'card.create',
+      fc.record({
+        deckId: fc.constantFrom(...Object.values(ids.decks)),
+        type: fc.constant('basic'),
+        front: fc.constantFrom('one', 'two'),
+        back: text,
+        tags: fc.constant(['ai']),
+      }),
+    ),
+  )
+}
 
 function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
   const card = fc.constantFrom(ids.cards.krebs, ...ids.cards.acid, ...ids.cards.cloze)
@@ -54,6 +87,47 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
     ),
     call('topic.delete', fc.record({ topicId: topic, untagCards: fc.boolean() })),
     call('settings.appearance.theme.set', fc.record({ value: fc.constantFrom('light', 'dark') })),
+    call(
+      'review.grade',
+      fc.record({
+        sessionId: fc.constant(SESSION),
+        cardId: card,
+        rating: fc.constantFrom('again', 'good'),
+        durationMs: fc.constant(1000),
+        revealMs: fc.constant(500),
+        reviewId: fc.uuid({ version: 7 }),
+      }),
+    ),
+    call(
+      'topic.material.add',
+      fc.oneof(
+        fc.record({
+          topicId: topic,
+          kind: fc.constant('note'),
+          markdown: fc.constantFrom('n', 'm'),
+          materialId: fc.constant(NOTE),
+        }),
+        fc.record({
+          topicId: topic,
+          kind: fc.constant('document'),
+          title: fc.constant('Paper'),
+          blobId: fc.constant(BLOB),
+          materialId: fc.constant(DOC),
+        }),
+      ),
+    ),
+    call('topic.material.remove', fc.record({ materialId: fc.constantFrom(NOTE, DOC) })),
+    call(
+      'doc.highlight.create',
+      fc.constant({
+        materialId: DOC,
+        page: 1,
+        range: { start: 0, end: 4 },
+        text: 'Page',
+        highlightId: HIGHLIGHT,
+      }),
+    ),
+    call('doc.highlight.delete', fc.constant({ highlightId: HIGHLIGHT })),
   )
 }
 
@@ -104,7 +178,7 @@ function flakyNetwork(server: MemorySyncServer, next: () => Delivery): MemorySyn
       return {
         ...inner,
         push: (request) => send(() => inner.push(request)),
-        overwrite: (events, replaces) => send(() => inner.overwrite(events, replaces)),
+        overwrite: (request) => send(() => inner.overwrite(request)),
       }
     },
   }
@@ -125,6 +199,7 @@ async function sync(app: TestApp, policy: () => 'mine' | 'theirs') {
   for (let i = 0; i < 20 && result.status === 'conflicts'; i++) {
     const list = (await app.bus.query('sync.conflict.list')) as {
       id: string
+      kind: string
       decision: string | null
       theirs: { deviceId: string } | null
     }[]
@@ -134,8 +209,10 @@ async function sync(app: TestApp, policy: () => 'mine' | 'theirs') {
     if (!conflict) break
     // Resolving pushes (its reply can be lost), and an overwrite started together may have
     // already settled the conflicts.
+    // A change that no longer applies can only be dropped.
+    const keep = conflict.kind === 'invalid' ? 'theirs' : policy()
     await app.bus
-      .execute('sync.conflict.resolve', { conflictId: conflict.id, keep: policy() })
+      .execute('sync.conflict.resolve', { conflictId: conflict.id, keep })
       .catch(tolerate)
     result =
       (await app.sync.status()).state === 'conflicts'
@@ -158,6 +235,14 @@ describe('sync convergence', () => {
       fc
         .tuple(fc.integer({ min: 0, max: 2 }), commands(ids))
         .map(([device, command]) => ({ device, kind: 'together' as const, ...command })),
+      fc
+        .tuple(fc.integer({ min: 0, max: 2 }), proposable(ids))
+        .map(([device, command]) => ({ device, kind: 'ai' as const, ...command })),
+      fc.record({
+        device: fc.integer({ min: 0, max: 2 }),
+        kind: fc.constant('proposal' as const),
+        action: fc.constantFrom('apply' as const, 'discard' as const, 'reject' as const),
+      }),
     )
 
     await fc.assert(
@@ -183,7 +268,17 @@ describe('sync convergence', () => {
           const devices = ['mac', 'phone', 'tablet'].map((deviceId) =>
             createTestApp({ server: network, deviceId }),
           )
+          // Each device has the document's file, as an upload would leave it.
+          for (const device of devices) device.files.upload(BLOB, ['Page one.'])
           await seed(devices[0]!)
+          // A document to highlight from the start (adding it again changes nothing).
+          await devices[0]!.bus.execute('topic.material.add', {
+            topicId: ids.topics.krebs,
+            kind: 'document',
+            title: 'Paper',
+            blobId: BLOB,
+            materialId: DOC,
+          })
           for (const device of devices) await sync(device, policy)
 
           for (const s of steps) {
@@ -206,6 +301,33 @@ describe('sync convergence', () => {
                   .execute(s.id as never, s.params as never, { confirmed: true })
                   .catch(tolerate),
               ])
+              continue
+            }
+            if (s.kind === 'ai') {
+              await device.bus.call('ai', s.id, s.params).catch(tolerate)
+              continue
+            }
+            if (s.kind === 'proposal') {
+              const [oldest] = (await device.bus.query('proposal.list', {})).toSorted(
+                (a, b) => a.createdAt - b.createdAt,
+              )
+              if (!oldest) continue
+              const proposalId = oldest.id
+              const act =
+                s.action === 'reject'
+                  ? async () => {
+                      const { items } = await device.bus.query('proposal.get', { proposalId })
+                      await device.bus.execute('proposal.item.reject', {
+                        proposalId,
+                        itemId: items[0]!.itemId,
+                      })
+                    }
+                  : () =>
+                      device.bus.execute(
+                        s.action === 'apply' ? 'proposal.apply' : 'proposal.discard',
+                        { proposalId },
+                      )
+              await act().catch(tolerate)
               continue
             }
             if (s.kind === 'undo') {
@@ -232,6 +354,10 @@ describe('sync convergence', () => {
           const log = await shared.projection('user-test').events()
           // Each change is stored once, however often its push was retried.
           expect(new Set(log.map((event) => event.id)).size).toBe(log.length)
+          // The assistant's changes stay proposals, replayed or not: it never edits data itself.
+          expect(
+            log.filter((e) => e.meta.actor === 'ai' && !e.type.startsWith('Proposal')),
+          ).toEqual([])
           const pushed = new Set(log.map((event) => event.meta.commandRunId))
           for (const device of devices) {
             const accounted = new Set([...pushed, ...device.sync.dropped().map((d) => d.runId)])
@@ -259,7 +385,7 @@ describe('sync convergence', () => {
           }
         },
       ),
-      { numRuns: 100 },
+      { numRuns: 300 },
     )
   })
 })

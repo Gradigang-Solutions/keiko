@@ -268,10 +268,14 @@ export const statsByDeckGet = defineQuery({
   async run({ range: r }, ctx) {
     const view = await studyView(ctx, { allCards: true })
     const recent = await reviewsOf(ctx, view, r)
+    // Reviews of deleted cards count too, in the deck the card was in.
+    const everyCard = await ctx.store.all('cards')
     return [...view.decks.values()]
       .map((deck) => {
         const cards = view.cards.filter((card) => card.deckId === deck.id)
-        const ids = new Set(cards.map((card) => card.id))
+        const ids = new Set(
+          everyCard.filter((card) => card.deckId === deck.id).map((card) => card.id),
+        )
         const reviews = recent.filter((review) => ids.has(review.cardId))
         return {
           deckId: deck.id,
@@ -294,11 +298,12 @@ export const statsByTopicGet = defineQuery({
   async run({ range: r, sort }, ctx) {
     const view = await studyView(ctx, { allCards: true })
     const recent = await reviewsOf(ctx, view, r)
+    // Reviews of deleted cards count too, under the tags the card had.
+    const everyCard = await ctx.store.all('cards')
     const rows = (await liveTopics(ctx.store)).map((topic) => {
-      const cards = view.cards.filter((card) =>
-        card.tags.some((tag) => isWithinTopic(tag, topic.path)),
-      )
-      const ids = new Set(cards.map((card) => card.id))
+      const within = (card: CardRow) => card.tags.some((tag) => isWithinTopic(tag, topic.path))
+      const cards = view.cards.filter(within)
+      const ids = new Set(everyCard.filter(within).map((card) => card.id))
       const reviews = recent.filter((review) => ids.has(review.cardId))
       return {
         topicId: topic.id,

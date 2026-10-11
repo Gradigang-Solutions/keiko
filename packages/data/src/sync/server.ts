@@ -55,13 +55,41 @@ export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = 
     }
   }
 
-  /** Why the server refuses an event before projecting it, if it does. */
-  function refusal(event: KeikoEvent, s: Stream): string | null {
-    if (s.ids.has(event.id)) return `Event ${event.id} is already stored`
+  /** Why the server refuses an event before projecting it, if it does (`batch`: ids sent with it). */
+  function refusal(event: StoredEvent, s: Stream, batch: Set<string>): string | null {
+    if (s.ids.has(event.id) || batch.has(event.id)) return `Event ${event.id} is already stored`
+    batch.add(event.id)
     if (parseHlc(event.meta.hlc).ms - now() > MAX_AHEAD_MS) {
       return 'Its time is more than a day ahead of the server: check the device clock'
     }
-    return serverOptions.refuse?.(event) ?? null
+    return serverOptions.refuse?.(event as KeikoEvent) ?? null
+  }
+
+  /**
+   * Projects `events` onto the stream's projection, all or nothing; or why it refuses them, and
+   * the event it refused.
+   */
+  async function validate(
+    s: Stream,
+    events: readonly StoredEvent[],
+  ): Promise<{ message: string; eventId?: string } | null> {
+    const batch = new Set<string>()
+    let current: StoredEvent | null = null
+    try {
+      await s.projection.transaction(async (tx) => {
+        for (const event of events) {
+          current = event
+          const refused = refusal(event, s, batch)
+          if (refused) throw new Error(refused)
+          await tx.append(event)
+        }
+      })
+      return null
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      const eventId = (current as StoredEvent | null)?.id
+      return { message, ...(eventId ? { eventId } : {}) }
+    }
   }
 
   function stream(userId: string): Stream {
@@ -102,45 +130,32 @@ export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = 
           }
         }
         const accepted = sequence(s, events, head)
-        let current: KeikoEvent | null = null
-        try {
-          await s.projection.transaction(async (tx) => {
-            for (const event of accepted) {
-              current = event
-              const refused = refusal(event, s)
-              if (refused) throw new Error(refused)
-              await tx.append(event)
-            }
-          })
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error)
-          const eventId = (current as KeikoEvent | null)?.id
-          return {
-            ok: false,
-            head,
-            epoch: s.epoch,
-            reason: 'invalid',
-            message,
-            ...(eventId ? { eventId } : {}),
-          }
-        }
+        const refused = await validate(s, accepted)
+        if (refused) return { ok: false, head, epoch: s.epoch, reason: 'invalid', ...refused }
         store(s, accepted)
         for (const run of runs) s.runs.set(run.runId, clone(run))
         return { ok: true, head: s.events.length, events: clone(accepted) }
       },
-      async overwrite(events, replaces): Promise<OverwriteResult> {
+      async overwrite({ events, runs, replaces }): Promise<OverwriteResult> {
         const current = stream(userId)
         const epoch = replaces.epoch ?? current.epoch // never synced: only an empty server matches
+        const moved = { ok: false as const, epoch: current.epoch, head: current.events.length }
         if (epoch !== current.epoch || replaces.head !== current.events.length) {
           // Someone pushed since this device last pulled: replacing would lose it unseen.
-          return { ok: false, epoch: current.epoch, head: current.events.length }
+          return { ...moved, reason: 'moved' }
         }
+        // The new history is checked like a push (sync.md §9), runs included.
         const s = emptyStream()
+        const runIds = new Set<string>()
+        const repeated = runs.find((run) => runIds.size === runIds.add(run.runId).size)
+        if (repeated) {
+          return { ...moved, reason: 'invalid', message: `Run ${repeated.runId} is sent twice` }
+        }
         const accepted = sequence(s, events, 0)
-        await s.projection.transaction(async (tx) => {
-          for (const event of accepted) await tx.append(event)
-        })
+        const refused = await validate(s, accepted)
+        if (refused) return { ...moved, reason: 'invalid', message: refused.message }
         store(s, accepted)
+        for (const run of runs) s.runs.set(run.runId, clone(run))
         streams.set(userId, s)
         return { ok: true, epoch: s.epoch, head: accepted.length, events: clone(accepted) }
       },

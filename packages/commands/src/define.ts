@@ -46,7 +46,8 @@ export interface UndoHistory {
 }
 
 /** Where a shortcut applies. `global` works everywhere; the others only on that screen or form. */
-export type KeysScope = 'global' | 'home' | 'review' | 'browse' | 'cardEditor' | 'cardForm'
+export type KeysScope =
+  'global' | 'home' | 'review' | 'browse' | 'cardEditor' | 'cardForm' | 'documentViewer'
 
 export interface CommandInfo {
   readonly id: string
@@ -56,6 +57,8 @@ export interface CommandInfo {
   readonly keysScope?: KeysScope
   /** Params schema, for commands that check another command's params (proposals). */
   readonly schema?: z.ZodType | undefined
+  /** The blobs a call refers to (see `CommandDefinition.blobs`), for proposals to check. */
+  blobs?(params: unknown, read: BlobContext): readonly string[] | Promise<readonly string[]>
 }
 
 /** Everything a command may use. Nothing else: no wall clock, no randomness, no UI. */
@@ -142,6 +145,15 @@ export interface Services {
 }
 
 /**
+ * What `blobs` may read to find the blobs a call refers to (the items of a proposal): committed
+ * synced data and the other commands.
+ */
+export interface BlobContext {
+  readonly store: ReadTables
+  readonly commands: ReadonlyMap<string, CommandInfo>
+}
+
+/**
  * What `isEnabled` gets: committed reads and the wall clock. It only gates top-level calls (a
  * user, shortcut or adapter starting a command); commands run through `ctx.execute` and sync
  * replays skip it, so it must never decide anything a replay depends on.
@@ -194,7 +206,7 @@ export interface CommandDefinition<Id extends string, S extends Schema, R> {
    * Blobs the params refer to. The bus checks they're uploaded before a top-level call opens its
    * transaction; replays skip the check, so they never depend on what this device has uploaded.
    */
-  blobs?(params: ParamsOut<S>): readonly string[]
+  blobs?(params: ParamsOut<S>, read: BlobContext): readonly string[] | Promise<readonly string[]>
   /**
    * A create that accepts a caller-chosen id (`deckId`, `noteId`…) and may return an existing
    * item instead must return its id under the same key: proposals redirect later items by

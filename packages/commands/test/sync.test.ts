@@ -112,6 +112,69 @@ describe('sync', () => {
     }
   })
 
+  test('Mine on a remote deletion holds when another device pushes first', async () => {
+    const server = createMemorySyncServer()
+    // The phone's next push waits for the Mac to push something else first.
+    let beforePush: (() => Promise<void>) | undefined
+    const phoneServer: MemorySyncServer = {
+      ...server,
+      forUser(userId) {
+        const inner = server.forUser(userId)
+        return {
+          ...inner,
+          async push(request) {
+            const first = beforePush
+            beforePush = undefined
+            await first?.()
+            return inner.push(request)
+          },
+        }
+      },
+    }
+    const mac = createTestApp({ server, deviceId: 'mac' })
+    const phone = createTestApp({ server: phoneServer, deviceId: 'phone' })
+    const ids = await seed(mac)
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('sync.run')
+    await mac.bus.execute('card.delete', { cardIds: [ids.cards.krebs] }, { confirmed: true })
+    await phone.bus.execute('card.update', { cardId: ids.cards.krebs, back: 'Corrected answer' })
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('sync.run')
+
+    beforePush = async () => {
+      await mac.bus.execute('card.flag', { cardIds: [ids.cards.acid[0]!], flagged: true })
+      await mac.bus.execute('sync.run')
+    }
+    await phone.bus.execute('sync.conflict.resolveAll', { keep: 'mine' })
+    await mac.bus.execute('sync.run')
+
+    expect(await phone.bus.query('sync.status.get')).toMatchObject({ state: 'idle', pending: 0 })
+    for (const app of [phone, mac]) {
+      expect(await app.bus.query('card.get', { cardId: ids.cards.krebs })).toMatchObject({
+        back: 'Corrected answer',
+        flagged: false,
+      })
+    }
+  })
+
+  test('overwriting after a restart mid-conflict never replaces the changes behind it', async () => {
+    const { mac, phone, server, ids } = await twoDevices()
+    await mac.bus.execute('card.update', { cardId: ids.cards.krebs, back: 'From the Mac' })
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('card.update', { cardId: ids.cards.krebs, back: 'From the phone' })
+    await phone.bus.execute('sync.run')
+    expect(await conflicts(phone)).toHaveLength(1)
+
+    // The conflict screen is gone with the restart: the phone never showed what it pulled.
+    const restarted = await restart(phone)
+    await expect(overwrite(restarted)).rejects.toMatchObject({
+      message: expect.stringContaining('Another device synced'),
+    })
+    expect(await server.projection('user-test').get('cards', ids.cards.krebs)).toMatchObject({
+      back: 'From the Mac',
+    })
+  })
+
   test('deleting something changed remotely is a conflict; Theirs keeps it with their change', async () => {
     const { mac, phone, ids } = await twoDevices()
     await mac.bus.execute('card.update', { cardId: ids.cards.krebs, back: 'Better answer' })
@@ -693,6 +756,10 @@ describe('sync', () => {
     await phone.bus.execute('review.start', { scope: { kind: 'all' } })
 
     await expect(phone.bus.execute('sync.run')).rejects.toMatchObject({ code: 'unavailable' })
+    // Nor does applying incoming changes held for review (it rebases).
+    await expect(phone.bus.execute('sync.incoming.apply')).rejects.toMatchObject({
+      code: 'unavailable',
+    })
   })
 
   test('overwriting never replaces history this device hasn’t seen, even after a restart', async () => {

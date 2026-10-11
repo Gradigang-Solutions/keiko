@@ -159,6 +159,8 @@ export const highlightCreate = defineCommand({
     .refine((p) => p.range.end > p.range.start, { message: 'Empty selection', path: ['range'] }),
   flags: ['S', 'U', 'P'],
   keys: 'H',
+  // Only while reading a document: elsewhere H stays free (and typing an H selects nothing).
+  keysScope: 'documentViewer',
   async execute({ materialId, page, range, text, highlightId: requested }, ctx) {
     const existing = requested ? await ctx.store.get('highlights', requested) : undefined
     if (existing && !existing.deleted) return { highlightId: existing.id }

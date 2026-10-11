@@ -18,6 +18,11 @@ export interface PendingCommand {
   events: readonly KeikoEvent[]
   undoOf?: string
   proposal?: { proposalId?: string; chatId?: string; requestId?: string }
+  /**
+   * The user chose "Mine" on a change to something deleted remotely: every later rebase restores
+   * it before replaying the command, until it's pushed (a rejected push mustn't lose the choice).
+   */
+  restoreDeleted?: true
 }
 
 /**
@@ -74,16 +79,21 @@ export interface SyncServer {
    * Force push: starts a new epoch whose history is `events`. Refused unless `replaces` is still
    * the server's epoch and head, so nothing pushed since this device last pulled is lost unseen.
    */
-  overwrite(
-    events: readonly StoredEvent[],
-    replaces: { epoch: string | null; head: number },
-  ): Promise<OverwriteResult>
+  overwrite(request: {
+    events: readonly StoredEvent[]
+    /** The pending runs among `events`, as a push sends them. */
+    runs: readonly PushedRun[]
+    replaces: { epoch: string | null; head: number }
+  }): Promise<OverwriteResult>
 }
 
 export type OverwriteResult =
   | { ok: true; epoch: string; head: number; events: StoredEvent[] }
-  /** The server moved on (`epoch` and `head` are its current ones). */
-  | { ok: false; epoch: string; head: number }
+  /**
+   * `moved`: the server moved on (`epoch` and `head` are its current ones). `invalid`: it refuses
+   * an event of the new history, by the same rules as a push.
+   */
+  | { ok: false; epoch: string; head: number; reason: 'moved' | 'invalid'; message?: string }
 
 export type ConflictKind =
   /** Both sides set the same field to different values. */

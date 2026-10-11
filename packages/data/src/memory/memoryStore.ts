@@ -1,5 +1,6 @@
 import { compare, DELETED, RowTable } from './rowTable.ts'
 import {
+  reportError,
   projections as defaultProjections,
   type IndexedField,
   type IndexedTable,
@@ -115,7 +116,7 @@ export interface MemoryStoreOptions {
   projections?: readonly Projection[]
   /** The versions the tables count as built with (to simulate an older app's store). */
   projectionVersions?: Record<string, number>
-  /** Where a listener's error goes; by default it's rethrown outside the commit. */
+  /** Where a listener's error goes; by default it's logged (`reportError`), outside the commit. */
   onListenerError?: (error: unknown) => void
   /**
    * Tables to read through to: rows this store hasn't written come from `under` (a scratch store
@@ -183,10 +184,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
   const meta = stored?.meta ?? new Map<string, JsonValue>()
   const backups: Storage['backups'] = stored?.backups ?? new Map()
   const listeners = new Set<(change: StoreChange) => void>()
-  const onListenerError =
-    options.onListenerError ??
-    // Reported as an unhandled rejection, outside the commit.
-    ((error: unknown) => void Promise.reject(error))
+  const onListenerError = options.onListenerError ?? reportError
   let queue: Promise<unknown> = Promise.resolve()
   ;(options as ScratchOptions).expose?.(() => tables as Changes)
 
@@ -447,6 +445,17 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     },
     acceptPushed(accepted, { runIds, meta: metaPatch = {} }) {
       return serial(async () => {
+        // The oldest pending runs and events, in order: the base moves by what the server has,
+        // never past something it doesn't. (Outbox entries are opaque: matched by `runId` only.)
+        const oldestRuns = outbox.slice(0, runIds.length) as { runId?: string }[]
+        const oldestEvents = log.filter((event) => event.seq === null).slice(0, accepted.length)
+        if (
+          oldestRuns.some((entry, i) => entry.runId !== runIds[i]) ||
+          oldestEvents.some((event, i) => event.id !== accepted[i]!.id) ||
+          oldestEvents.length !== accepted.length
+        ) {
+          throw new Error('acceptPushed takes the oldest pending runs and events, in order')
+        }
         const base = await project(copyTables(baseTables), accepted)
         const byId = new Map(accepted.map((event) => [event.id, event]))
         log = log.map((event) => {

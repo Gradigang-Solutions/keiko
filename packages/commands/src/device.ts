@@ -1,5 +1,6 @@
 import {
   createHlcClock,
+  knownTimeZone,
   projections,
   type RebuildProgress,
   type DeviceStore,
@@ -27,11 +28,14 @@ export interface DeviceOptions {
   /** Sync's own ids (summaries, backups). */
   syncIds: IdGenerator
   now: () => number
+  /** The device's IANA time zone; one this runtime can't resolve counts as UTC. */
   timeZone: () => string
   /** The last HLC timestamp stored on this device (see `prepareStores`), so the clock carries on. */
   lastHlc?: string
   services?: Services
   confirm?: (request: ConfirmationRequest) => Promise<boolean>
+  /** Where a failing `onRun` listener's error goes (see `BusOptions.onListenerError`). */
+  onListenerError?: (error: unknown) => void
 }
 
 export interface Device {
@@ -69,7 +73,9 @@ export async function prepareStores(
  * Nothing is kept in memory that the stores don't hold, so this is also how a device restarts.
  */
 export function createDevice(options: DeviceOptions): Device {
-  const { store, localStore, deviceId, now, timeZone } = options
+  const { store, localStore, deviceId, now } = options
+  // An unknown zone counts as UTC, rather than failing every run that does study-day maths.
+  const timeZone = () => knownTimeZone(options.timeZone())
   const syncLock = createSyncLock()
   const clock = createHlcClock({
     node: deviceId,
@@ -91,6 +97,7 @@ export function createDevice(options: DeviceOptions): Device {
     syncLock,
     services,
     ...(options.confirm ? { confirm: options.confirm } : {}),
+    ...(options.onListenerError ? { onListenerError: options.onListenerError } : {}),
   }
   const bus = createBus(busOptions)
   sync = createSyncEngine({

@@ -89,7 +89,7 @@ Per conflict, the user picks:
 - **Keep theirs** → the local command is dropped (and its dependent chain re-checked).
 - **Keep mine** → the local command is applied, rebased on top of the remote changes.
 
-Bulk actions: **Keep all mine** · **Keep all theirs**.
+Bulk actions: **Keep all mine** · **Keep all theirs**. A change that no longer applies offers only Drop, so "Keep all mine" leaves it open, to drop one by one.
 
 The resolution screen is blocking (Y3). Clean, non-conflicting changes are already rebased and wait in the same transaction; resolving finishes the rebase and the push proceeds.
 

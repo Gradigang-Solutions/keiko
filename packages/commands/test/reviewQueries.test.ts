@@ -159,7 +159,7 @@ describe('review and stats queries', () => {
   })
 
   test('stats.byDeck.get reports each deck’s own cards', async () => {
-    const { bus } = await twoDays()
+    const { bus, ids } = await twoDays()
 
     const rows = await bus.query('stats.byDeck.get', { range: '1m' })
 
@@ -169,16 +169,30 @@ describe('review and stats queries', () => {
       ['Chemistry', 2],
     ])
     expect(rows[1]!.reviews).toBeGreaterThan(0)
+
+    // A deleted card's reviews still count, in the deck it was in.
+    await bus.execute('card.delete', { cardIds: ids.cards.acid }, { confirmed: true })
+    const after = await bus.query('stats.byDeck.get', { range: '1m' })
+    expect(after[2]).toMatchObject({ cards: 0, reviews: rows[2]!.reviews })
   })
 
   test('stats.byTopic.get ranks topics from weakest to strongest', async () => {
-    const { bus } = await twoDays()
+    const { bus, ids } = await twoDays()
 
     const rows = await bus.query('stats.byTopic.get', { range: '1m', sort: 'weakest' })
 
     const mastery = rows.map((row) => row.mastery)
     expect(mastery).toEqual(mastery.toSorted((a, b) => a - b))
     expect(mastery.every((m) => m > 0 && m <= 100)).toBe(true)
+
+    // A deleted card's reviews still count, under the tags it had.
+    const acids = rows.find((row) => row.path === 'chemistry::acids')!
+    await bus.execute('card.delete', { cardIds: ids.cards.acid }, { confirmed: true })
+    const after = await bus.query('stats.byTopic.get', { range: '1m', sort: 'name' })
+    expect(after.find((row) => row.path === 'chemistry::acids')).toMatchObject({
+      cards: 0,
+      reviews: acids.reviews,
+    })
   })
 
   test('topic.weakSpots.get lists the cards a topic keeps forgetting', async () => {

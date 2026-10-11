@@ -30,6 +30,7 @@ const HIGHLIGHT = '0199a000-0000-7000-8000-000000000003'
 const SESSION = '0199a000-0000-7000-8000-000000000004'
 const REVIEW = '0199a000-0000-7000-8000-000000000005'
 const INTERACTION = '0199a000-0000-7000-8000-000000000006'
+const TOPIC = '0199a000-0000-7000-8000-000000000007'
 const BLOB = 'blob-doc'
 
 /** Calls that must be safe to repeat: deletes, path- or id-keyed creates, and setters. */
@@ -220,12 +221,13 @@ describe('idempotency', () => {
       tags: [],
     })
     await bus.execute('card.flag', { cardIds, flagged: true })
+    // A caller-chosen id comes back under the same id too.
+    await bus.execute('topic.create', { path: 'physics', topicId: TOPIC })
 
-    await bus.execute('app.undo')
-    await bus.execute('app.undo')
-    await bus.execute('app.redo')
-    await bus.execute('app.redo')
+    for (let i = 0; i < 3; i++) await bus.execute('app.undo')
+    for (let i = 0; i < 3; i++) await bus.execute('app.redo')
 
     expect(await bus.query('card.get', { cardId: cardIds[0]! })).toMatchObject({ flagged: true })
+    expect(await bus.query('topic.get', { topicId: TOPIC })).toMatchObject({ path: 'physics' })
   })
 })
