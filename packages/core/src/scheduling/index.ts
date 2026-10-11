@@ -53,10 +53,13 @@ export function replayReviews(
       state = scheduler.next(state, entry.rating, previous, entry.utcOffset)
     } else if (entry.kind === 'forget') {
       state = null
-    } else if (state !== null && entry.due !== null) {
-      // A new due date (and interval), the memory state as it was.
-      const current: SchedulingState = state
-      state = { ...current, due: entry.due, interval: entry.interval ?? current.interval }
+    } else if (entry.due !== null && entry.days !== null) {
+      // A review card from then on, at its new due date; its memory state as it was. A review
+      // card keeps its interval unless told otherwise (Anki's `!`).
+      const keeps = state?.state === 'review' || state?.state === 'relearning'
+      const interval =
+        keeps && !entry.setInterval ? (state?.interval ?? 1) : Math.max(entry.days, 1)
+      state = scheduler.scheduleAsReview(state, entry.due, interval)
     }
   }
   return state

@@ -333,7 +333,8 @@ export function buildDailyQueue(
   const cardById = new Map(view.cards.map((card) => [card.id, card]))
   for (const review of todays) {
     const card = cardById.get(review.cardId)
-    if (!card) continue
+    // Crammed cards keep their place: they neither use today's limits nor bury their notes.
+    if (!card || !review.scheduled) continue
     notesToday.add(card.noteId)
     const bucket =
       review.previousState === 'new'

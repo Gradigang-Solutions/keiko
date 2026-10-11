@@ -21,6 +21,8 @@ type Step =
   | { kind: 'undo' }
   | { kind: 'moveCard'; to: 'chemistry' | 'molecular' }
   | { kind: 'moveDeck'; under: 'chemistry' | null }
+  | { kind: 'forget' }
+  | { kind: 'dueDate'; days: number; setInterval: boolean }
 
 const step: fc.Arbitrary<Step> = fc.oneof(
   fc
@@ -34,6 +36,10 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   fc.constant<Step>({ kind: 'undo' }),
   fc.constantFrom('chemistry', 'molecular').map((to): Step => ({ kind: 'moveCard', to })),
   fc.constantFrom('chemistry', null).map((under): Step => ({ kind: 'moveDeck', under })),
+  fc.constant<Step>({ kind: 'forget' }),
+  fc
+    .tuple(fc.integer({ min: 0, max: 30 }), fc.boolean())
+    .map(([days, setInterval]): Step => ({ kind: 'dueDate', days, setInterval })),
 )
 
 /**
@@ -53,6 +59,7 @@ async function recomputed(app: TestApp): Promise<Record<string, SchedulingState 
   }
   const decks = new Map((await app.store.all('decks')).map((deck) => [deck.id, deck]))
   const reviews = await app.store.all('reviews')
+  const changes = await app.store.all('scheduleChanges')
   const result: Record<string, SchedulingState | null> = {}
   for (const card of await app.store.all('cards')) {
     const params = schedulerParams(
@@ -60,7 +67,8 @@ async function recomputed(app: TestApp): Promise<Record<string, SchedulingState 
       defaults.dayStart,
     )
     const own = reviews.filter((r) => r.cardId === card.id && r.hlc > card.createdHlc)
-    result[card.id] = replayReviews(createScheduler(params), own)
+    const ownChanges = changes.filter((c) => c.cardId === card.id && c.hlc > card.createdHlc)
+    result[card.id] = replayReviews(createScheduler(params), own, ownChanges)
   }
   return result
 }
@@ -109,6 +117,16 @@ describe('schedules', () => {
               deckId: app.ids.decks.molecular,
               parentId: s.under ? app.ids.decks[s.under] : null,
             })
+          } else if (s.kind === 'forget' || s.kind === 'dueDate') {
+            const { krebs, acid, cloze } = app.ids.cards
+            const cardIds = [krebs, ...acid, ...cloze]
+            if (s.kind === 'forget') await app.bus.execute('card.forget', { cardIds })
+            else
+              await app.bus.execute('card.dueDate.set', {
+                cardIds,
+                days: s.days,
+                setInterval: s.setInterval,
+              })
           } else {
             await app.bus.execute('app.undo').catch(() => undefined)
           }

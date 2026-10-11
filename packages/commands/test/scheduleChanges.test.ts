@@ -60,13 +60,8 @@ describe('schedule changes', () => {
     }
     const before = await app.bus.query('card.get', { cardId: krebs })
 
-    const result = await app.bus.execute('card.dueDate.set', {
-      cardIds: [krebs, cloze[0]!],
-      days: 10,
-    })
+    await app.bus.execute('card.dueDate.set', { cardIds: [krebs, cloze[0]!], days: 10 })
 
-    // New cards are left alone.
-    expect(result).toEqual({ skippedNew: 1 })
     let tenDays = app.clock.now()
     for (let i = 0; i < 10; i++) tenDays = nextStudyDayStart(tenDays, 'Europe/Paris', '04:00')
     expect(await app.bus.query('card.get', { cardId: krebs })).toMatchObject({
@@ -74,6 +69,10 @@ describe('schedule changes', () => {
       interval: before.interval,
       stability: before.stability,
     })
+    // A new card becomes a review card, as in Anki, with a memory state for its interval.
+    const fresh = await app.bus.query('card.get', { cardId: cloze[0]! })
+    expect(fresh).toMatchObject({ state: 'review', due: tenDays, interval: 10 })
+    expect(fresh.stability).toBeCloseTo(10)
     await app.bus.execute('card.dueDate.set', { cardIds: [krebs], days: 10, setInterval: true })
     expect(await app.bus.query('card.get', { cardId: krebs })).toMatchObject({ interval: 10 })
 
@@ -104,8 +103,14 @@ describe('schedule changes', () => {
       state: 'new',
       reps: 0,
     })
-    expect(await app.bus.query('stats.summary.get', { range: 'all' })).toMatchObject({ reviews: 1 })
+    expect(await app.bus.query('stats.summary.get', { range: 'all' })).toMatchObject({
+      reviews: 1,
+      learned: 0,
+    })
     expect(await app.bus.query('stats.heatmap.get', { range: 'all' })).toMatchObject([{ count: 1 }])
     expect(await app.bus.query('card.history.get', { cardId: krebs })).toHaveLength(1)
+    // It used none of today's limits and buried nothing: the card is still first in the queue.
+    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    expect(await app.bus.query('review.current.get')).toMatchObject({ cardId: krebs })
   })
 })

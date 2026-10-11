@@ -47,6 +47,15 @@ export const reviewData = z.object({
 })
 export type ReviewData = z.infer<typeof reviewData>
 
+/**
+ * How a review counts in daily limits and stats: by the card's state before it, or `cram` for one
+ * that didn't reschedule (as Anki's filtered-deck entries): it counts as a review, but not
+ * against limits, as learned, or in retention.
+ */
+export type ReviewKind = ReviewData['previousState'] | 'cram'
+export const reviewKind = (review: Pick<ReviewData, 'previousState' | 'scheduled'>): ReviewKind =>
+  review.scheduled ? review.previousState : 'cram'
+
 /** Reviews recorded before they carried an offset count study days in UTC; all rescheduled. */
 const withOffset = (review: object) => ({ utcOffset: 0, scheduled: true, ...review })
 
@@ -120,8 +129,13 @@ export const scheduleChange = z.object({
   at: z.number(),
   /** For `due`: when it's due (ms). */
   due: z.number().nullable(),
-  /** For `due`: the interval it takes, in days; null keeps it. */
-  interval: z.number().int().min(0).nullable(),
+  /** For `due`: study days from the day it was made (0: that day). */
+  days: z.number().int().min(0).nullable(),
+  /**
+   * For `due`: whether a review card's interval becomes `days` (at least one); new and learning
+   * cards always take it.
+   */
+  setInterval: z.boolean(),
 })
 export type ScheduleChange = z.infer<typeof scheduleChange>
 

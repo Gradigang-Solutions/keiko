@@ -19,7 +19,7 @@ Notes:
 - A review id that already belongs to a review of another card is refused.
 - Grades and interactions are synced facts: the session id only groups them, and nothing in them depends on this device's session, so they replay anywhere. A grade of a card deleted on another device still counts (deleting keeps review history).
 - An open session only holds back sync on the study day it started; one abandoned when the app closed doesn't block sync after that.
-- A grade can be recorded without rescheduling (as Anki's filtered decks that don't reschedule): it counts in history and stats, and the card's schedule ignores it.
+- A grade can be recorded without rescheduling (as Anki's filtered decks that don't reschedule): it counts in history and in review counts and time, and the card's schedule ignores it. It uses none of the daily limits, buries no related cards, and doesn't count as learned or in retention (Anki's filtered-deck entries).
 - The "next interval" shown on grade buttons comes from the query `review.intervals.get`.
 - Today's queue: due reviews (oldest first) and new cards (oldest first) within each deck's daily limits (`newPerDay`, `maxReviewsPerDay`, defaults 20 / 200), minus what was already studied today. A deck's limits apply to its own cards. Deck `order` sets reviews first (default), new first or mixed.
 - **Bury related cards** (on by default): at most one card per note per study day.

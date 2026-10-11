@@ -23,7 +23,16 @@ export interface SourceSummary {
     retagged: number
     deleted: number
   }
-  cards: { created: number; moved: number; suspended: number; deleted: number }
+  cards: {
+    created: number
+    moved: number
+    suspended: number
+    deleted: number
+    /** Reset to new. */
+    forgotten: number
+    /** Given a new due date. */
+    rescheduled: number
+  }
   topics: { created: number; renamed: { topicId: string; before: string; after: string }[] }
   material: { added: number; removed: number }
   decks: { created: number; changed: { deckId: string; fields: FieldChange[] }[] }
@@ -45,7 +54,7 @@ function emptySummary(source: ChangeSource, at: number): SourceSummary {
     to: at,
     reviews: [],
     notes: { created: 0, edited: [], retagged: 0, deleted: 0 },
-    cards: { created: 0, moved: 0, suspended: 0, deleted: 0 },
+    cards: { created: 0, moved: 0, suspended: 0, deleted: 0, forgotten: 0, rescheduled: 0 },
     topics: { created: 0, renamed: [] },
     material: { added: 0, removed: 0 },
     decks: { created: 0, changed: [] },
@@ -116,6 +125,10 @@ export function summarizeIncoming(
         break
       case 'CardDeleted':
         s.cards.deleted++
+        break
+      case 'ScheduleChanged':
+        if (event.data.change.kind === 'forget') s.cards.forgotten++
+        else s.cards.rescheduled++
         break
       case 'TopicCreated':
         s.topics.created++

@@ -69,7 +69,8 @@ export interface ScheduledChange {
   at: number
   hlc: string
   due: number | null
-  interval: number | null
+  days: number | null
+  setInterval: boolean
 }
 
 export interface Scheduler {
@@ -83,11 +84,19 @@ export interface Scheduler {
     at: number,
     utcOffset: number,
   ): SchedulingState
+  /**
+   * A review card due at `due` with `interval` days, as Anki's Set due date makes one from any
+   * card: its memory state kept, or (a new card) made from the interval and starting ease.
+   */
+  scheduleAsReview(state: SchedulingState | null, due: number, interval: number): SchedulingState
   /** Probability of recall at `at` (1 for new cards: nothing to forget yet). */
   retrievability(state: SchedulingState | null, at: number): number
 }
 
 export const DAY_MS = 24 * 60 * 60 * 1000
+
+/** A review card that was never reviewed was, as Anki takes it, last reviewed its interval ago. */
+export const lastReviewOf = (due: number, interval: number) => due - interval * DAY_MS
 const STEP_MS = { m: 60 * 1000, h: 60 * 60 * 1000, d: DAY_MS } as const
 
 /** `10m` → 600 000. Invalid steps count as one minute. */

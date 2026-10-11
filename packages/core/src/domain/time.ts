@@ -107,19 +107,15 @@ export function studyDay(ms: number, timeZone: string, dayStart: string): string
   return date.toISOString().slice(0, 10)
 }
 
+/** The instant the study day `day` (`YYYY-MM-DD`) begins. */
+export function studyDayStart(day: string, timeZone: string, dayStart: string): number {
+  const [year, month, date] = day.split('-').map(Number)
+  return instantOf({ year: year!, month: month!, day: date!, ...parseDayStart(dayStart) }, timeZone)
+}
+
 /** The instant the study day after the one containing `ms` begins. */
 export function nextStudyDayStart(ms: number, timeZone: string, dayStart: string): number {
-  const [year, month, day] = studyDay(ms, timeZone, dayStart).split('-').map(Number)
-  const next = new Date(Date.UTC(year!, month! - 1, day! + 1))
-  return instantOf(
-    {
-      year: next.getUTCFullYear(),
-      month: next.getUTCMonth() + 1,
-      day: next.getUTCDate(),
-      ...parseDayStart(dayStart),
-    },
-    timeZone,
-  )
+  return studyDayStart(addDays(studyDay(ms, timeZone, dayStart), 1), timeZone, dayStart)
 }
 
 /** The offset of `timeZone` from UTC at instant `ms`, in whole minutes (Paris in winter: 60). */

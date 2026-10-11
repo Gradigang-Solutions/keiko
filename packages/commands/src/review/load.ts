@@ -105,6 +105,8 @@ export async function loadStudyView(
     const notes = new Set<string>()
     for (const review of reviews.values()) {
       if (studyDay(review.at, timeZone, defaults.dayStart) !== today) continue
+      // Crammed cards neither use today's limits nor bury their notes.
+      if (!review.scheduled) continue
       const card = await cardOf(review.cardId)
       if (!card) continue
       notes.add(card.noteId)

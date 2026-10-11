@@ -1,5 +1,6 @@
 import {
   DAY_MS,
+  lastReviewOf,
   stepMs,
   type ReviewRating,
   type Scheduler,
@@ -71,6 +72,20 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
   }
 
   return {
+    scheduleAsReview(state, due, interval) {
+      return {
+        state: 'review',
+        due,
+        interval,
+        reps: state?.reps ?? 0,
+        lapses: state?.lapses ?? 0,
+        lastReview: state?.lastReview ?? lastReviewOf(due, interval),
+        stability: null,
+        difficulty: null,
+        ease: state?.ease ?? sm2.startingEase,
+        step: 0,
+      }
+    },
     // Intervals are durations from the review: no study-day arithmetic, so no time zone.
     next(previous, rating, at) {
       const state: SchedulingState = previous ?? {
