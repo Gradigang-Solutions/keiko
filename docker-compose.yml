@@ -1,0 +1,83 @@
+# Keiko's server stack, locally: `docker compose up` (architecture/server.md §13).
+#
+# Postgres and Garage run now; the server joins with `--profile server` once apps/server exists.
+# Local development values only: nothing here is a real secret. Hosting on Coolify uses its own,
+# independent file (docker-compose.coolify.yml): keep the two in step.
+
+name: keiko
+
+services:
+  server:
+    profiles: [server]
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+    ports:
+      - '127.0.0.1:3000:3000'
+    environment:
+      PUBLIC_URL: http://localhost:3000
+      # The web app's origin (Vite's default): passkeys, trusted origins, CORS (server.md §8).
+      APP_URL: http://localhost:5173
+      TRUSTED_ORIGINS: ''
+      PORT: '3000'
+      DATABASE_URL: postgres://keiko:keiko@postgres:5432/keiko
+      BETTER_AUTH_SECRET: local-development-secret-not-for-production
+      S3_ENDPOINT: http://garage:3900
+      S3_PUBLIC_ENDPOINT: http://localhost:3900
+      S3_REGION: garage
+      S3_BUCKET: keiko
+      S3_ACCESS_KEY_ID: GK000000000000000000000000
+      S3_SECRET_ACCESS_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
+      # OAuth providers: optional locally (passkeys work without any).
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      garage:
+        condition: service_started
+
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: keiko
+      POSTGRES_PASSWORD: keiko
+      POSTGRES_DB: keiko
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      # Postgres 18 keeps its data under /var/lib/postgresql/<version>/docker.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U keiko -d keiko']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  garage:
+    image: dxflrs/garage:v2.4.1
+    command: ['/garage', 'server', '--single-node', '--default-bucket']
+    ports:
+      - '127.0.0.1:3900:3900' # S3 API
+      - '127.0.0.1:3903:3903' # admin API
+    environment:
+      GARAGE_RPC_SECRET: '0000000000000000000000000000000000000000000000000000000000000000'
+      GARAGE_ADMIN_TOKEN: local-development-admin-token
+      # `--default-bucket` makes this bucket and key on first start (Garage's formats: an access
+      # key is `GK` and 24 hex digits, a secret 64 hex digits).
+      GARAGE_DEFAULT_BUCKET: keiko
+      GARAGE_DEFAULT_ACCESS_KEY: GK000000000000000000000000
+      GARAGE_DEFAULT_SECRET_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
+    volumes:
+      - ./deploy/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+
+volumes:
+  postgres-data:
+  garage-meta:
+  garage-data:

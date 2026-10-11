@@ -1,0 +1,196 @@
+# Server
+
+> **Approved design** (2026-10-11), not built yet. Section 11 records the decisions; section 10 the changes it implies to other docs, made as the milestone builds each part.
+
+The server is the backbone of sync: it holds each user's canonical history, accounts and devices, files, and backups. Today the sync engine only talks to an in-memory stand-in (`createMemorySyncServer`, tests only); nothing reaches a user until a real server exists, so it comes **before the web app**.
+
+It implements what `data.md` and `sync.md` already describe on the server side (one Postgres, one event stream per user, fast-forward pushes, the rules of `sync.md` §9) and adds what they don't: identity, files, backups, hosting.
+
+---
+
+## 1. Principles
+
+- **Don't build identity.** Sign-in, sessions, OAuth flows, passkeys and token handling come from a maintained auth system, not our code.
+- **Self-hosted, on Coolify.** Everything runs as containers on our own [Coolify](https://coolify.io) instance: the server, Postgres and object storage, deployed from Docker Compose (§13). No hosted service holds user data.
+- **Open source, so anyone can run it.** Keiko is meant to be open source: the same stack must run for anyone, on Coolify or plain Docker Compose, with nothing specific to our instance (domains, keys and providers come from configuration). AI features stay optional and switch off globally (`ai.enabled`), so a Keiko without any AI provider is complete.
+- **The server runs Keiko's own code.** Projections, event schemas and validation come from `packages/core` and the bus from `packages/commands`, as on devices: one implementation of the rules.
+- **The same contracts as devices.** The Postgres store passes the storage contract suite (`@keiko/data/contract`); the HTTP sync server passes the same sync tests the in-memory one does.
+- **Every request is one user's.** The user comes from the session, never from the request body; every query is scoped to that user.
+
+## 2. Pieces
+
+| Piece | What | Choice |
+|---|---|---|
+| Server | One TypeScript process (Node 24): HTTP API for auth, sync, files, backups | `apps/server`, [Hono](https://hono.dev), in a container built from the repo |
+| Auth | Accounts, sign-in, sessions, devices, OAuth for MCP clients | [Better Auth](https://better-auth.com), a library inside the server, users in our Postgres |
+| Database | Event streams, projections, auth tables, backups index | Postgres 18, a container |
+| Files | Media, documents, uploaded packages, backups | [Garage](https://garagehq.deuxfleurs.fr) (S3-compatible, single node to start), a container |
+| Hosting | Containers, domains, TLS, deploys | Our Coolify instance: its proxy serves the server's and the files' domains with TLS |
+| Store | `Store` on Postgres | `packages/store-postgres` (alongside the planned `store-dexie` / `store-sqlite`) |
+
+MinIO, the usual self-hosted S3, is out: its open-source edition stopped publishing images in October 2025 and was archived in 2026. Garage is built for small self-hosted deployments and grows to several nodes later.
+
+## 3. Accounts and sign-in
+
+### 3.1 Methods
+
+- **OAuth providers**: Google, GitHub and Discord, and no others. Each says whether the email it reports is verified (GitHub: the account's primary email). A sign-in with an unverified email is refused, with no account made ("verify your email with Google / GitHub / Discord first"), whichever the provider. So every email an account holds is verified. Providers whose "verified" is only an administrator's say-so are left out (Pocket-ID, multi-tenant Microsoft): it can't back linking.
+- **Passkey-only accounts**: sign up with a passkey and nothing else: no email, no provider, nothing that identifies the person. The passkey lives in their password manager or their platform's keychain and syncs to their other devices, so each device signs in with the same passkey (as Tailscale's passkey sign-in). Better Auth's passkey-first registration does this: a passkey registers without a session, and the account is made when it's verified.
+- **Passkeys on any account**: an account made with a provider can add passkeys too, and sign in with them (WebAuthn: the browser's or the phone's passkey UI, autofill included).
+- **No passwords.** Nothing to leak, reset or rate-limit.
+- **Recovery**: an account with a provider recovers through it. A passkey-only account has nothing else to recover through: at sign-up, Keiko shows a **recovery key** once (the server keeps only its hash) that can register a new passkey; the screen says plainly that without it, a lost passkey is a lost account. More passkeys, or a provider, can be added at any time.
+- **Linking**: a sign-in whose email matches an existing account links to it. Our own check decides, not Better Auth's defaults (its `trustedProviders` stays empty): both the incoming email and the account's must be verified. With the rules above they always are when a link is attempted, so a link is never refused and no one holds an address they don't control. A passkey-only account has no email (a placeholder that is never verified and matches no one: `<id>@passkey.invalid`); it links a provider from Settings.
+- No email is needed by the server for any of this: it sends none.
+
+### 3.2 Why Better Auth
+
+Self-hosting rules out hosted identity services (Auth0, WorkOS, Clerk). Better Auth is an open-source library that runs inside our server and keeps users in our Postgres, and it handles the hard parts: OAuth and OIDC flows (PKCE, state, account linking), WebAuthn ceremonies for passkeys, sessions and their rotation, a plugin for Expo apps (passkeys there through a community package today), and an OAuth 2.1 authorization server for MCP clients. Account deletion, backups and sync then share one database and one transaction model, with no per-user cost. We deploy its updates ourselves, like any dependency; a self-hosted identity server ([Keycloak](https://www.keycloak.org), [Zitadel](https://zitadel.com)) is the heavier alternative if it's ever outgrown.
+
+### 3.3 Sessions and devices
+
+- **Web**: an HTTP-only, secure, same-site session cookie set by the auth endpoints.
+- **Mobile and desktop**: a session token kept in the platform's secure storage (Better Auth's Expo plugin), sent as a bearer token.
+- **Devices**: each device registers once signed in (`device.register`, its id is the device id events already carry); a device row holds its name, platform, last sync and session. `device.remove` revokes its session; its next request is refused and it signs in again (pending changes stay in its outbox).
+- **MCP and other AI clients**: OAuth 2.1 with the server as authorization server (Better Auth's MCP plugin): the user approves a client once, and it gets a scoped, revocable token. Scopes: `read` (queries) and `propose` (commands become proposals the user accepts, as today; `data.md`).
+
+### 3.4 Offline-first accounts
+
+- "Use without an account" keeps everything on the device, with no server (onboarding O1).
+- Signing in later attaches the device's library to the account:
+  - **The account is new or empty**: the device's history becomes the account's first epoch (an upload, as a force push into an empty stream; the device's events keep their ids and HLCs).
+  - **The account has data** (another device synced): the user chooses: keep the account's and drop this device's, or merge (this device's pending commands rebase onto the account's history, as any sync: `sync.md`). A device used offline for long has a long outbox; the rebase handles it in pages.
+- Signing out keeps the device's data until the user removes it (Settings), so signing back in is a sync, not a download.
+
+### 3.5 Deleting an account
+
+`account.delete` (confirmed by a fresh sign-in): the user's stream, projections, snapshots, backups, files and auth records go in one operation; devices are signed out on their next request. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out (§7.3).
+
+## 4. Sync API
+
+HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/types.ts`), authenticated, JSON:
+
+| Endpoint | Does |
+|---|---|
+| `GET /sync/pull?after=<seq>&epoch=<id>` | One page of events after `seq` in `seq` order, and whether more follow (`sync.md` §9). |
+| `POST /sync/push` | `{ epoch, basedOn, events, runs }`: fast-forward only. Accepted → the new head; rejected → the current head. |
+| `POST /sync/overwrite` | A force push, in parts; the new epoch starts with the last part. |
+| `GET /sync/status` | Head, epoch, server time (for the device's clock checks). |
+
+- **A push is one Postgres transaction**: lock the user's stream row (`SELECT … FOR UPDATE`), check `basedOn` and the epoch, validate every event (envelope, ids not stored yet, HLC not more than a day ahead, the referenced files present: §5), append with the next `seq`s, apply the projections (`packages/core`, on `store-postgres`), store the runs, commit, return the head. Two devices pushing at once serialise on the lock; the second is rejected with the new head and rebases.
+- **A lost reply** changes nothing: event ids are unique per stream, and the device's next pull brings its own events back (the engine already counts them as pushed).
+- **Limits**: request size (a page of events, a batch of runs), pushes per minute per user, total stream size per plan (to decide later). Over a limit, a clear refusal the device shows; nothing is half-stored.
+- **Realtime (later)**: a server-sent-events channel that says "head moved" so other open devices sync soon after; until then, the triggers of `sync.md` §2.2.
+- **Server-side command re-execution** (`sync.md` §9, optional) stays off at first: the server validates events against its projection; re-running commands needs the services commands use (AI, files) server-side.
+
+## 5. Files
+
+- **Content-addressed, per user**: key `users/<userId>/blobs/<sha256>` in Garage's `keiko` bucket. The same file twice is stored once.
+- **Upload before use**: the device asks for a pre-signed upload URL (`POST /files`, with the hash and size), uploads directly to Garage through its public files domain, then pushes events that reference the hash. A push referencing a file the server doesn't have is refused (the device uploads, then pushes again).
+- **Download**: pre-signed URLs, short-lived; devices cache what they show.
+- **CORS**: the browser uploads and downloads straight from Garage, so its bucket allows the app's origins (`APP_URL`, `TRUSTED_ORIGINS`) for `GET`, `PUT` and `HEAD`. The server sets the bucket's CORS rules at start (an S3 `PutBucketCors`, the same every time).
+- **What's stored**: media (images, audio from imports and the editor), documents (topic material), uploaded import packages (kept while an import runs on that device; not needed after it finishes), backups (§7).
+- **Garbage collection (later)**: files no event references, after a grace period.
+
+## 6. Storage on Postgres
+
+- `streams (user_id, epoch, head, …)`: one row per user; the push lock.
+- `events (user_id, seq, epoch, id, type, version, entity, data jsonb, meta jsonb)`: primary key (user_id, seq); unique (user_id, id); stored exactly as written (`data.md` §5).
+- `runs (user_id, run_id, …)`: the command runs pushed with events.
+- Projection tables from `packages/core`'s table definitions, each with `user_id` first in every key and index. `store-postgres` implements `Store` (and the build-aside rebuild: new tables, then a rename, `data.md` §7).
+- Auth tables (Better Auth's schema), `devices`, `backups`.
+- **Isolation**: every request's user comes from its session, and the server reaches the database through a `store-postgres` store bound to that user: every query it builds includes `user_id`, so no request reads or writes another user's rows. Jobs across users (backups, expiry, file clean-up) take each user's store in turn. One database role; no row-level security (its roles and policies cost more than they guard against parameterised queries).
+- **Snapshots** (`data.md` §3) come with scale: a server rebuild then starts from the latest one.
+
+## 7. Backups
+
+Three different things:
+
+### 7.1 Library backups (user-facing)
+
+- **Automatic**: daily, server-side, keep 30 (Settings 08h). A backup records the epoch and head (the history up to that point is immutable, so a backup is a pointer plus the files it needs), and a compacted copy of the events in object storage once the history is long, so restoring never depends on the live table.
+- **Back up now** (`backup.create`): the same, on demand.
+- **Restore** (`backup.restore`): starts a **new epoch** whose history is the backup's events (`sync.md` §8). Devices see the epoch change and offer their pending changes as a review list. The epoch replaced stays restorable for 30 days.
+- **Force push** keeps the replaced epoch 30 days the same way (`sync.md` §5.1).
+
+### 7.2 Device backups
+
+- The backup a device takes of its pending changes before "Discard local changes" (built, in the device's store).
+- Export to a file (`.apkg` later; a Keiko archive) for a copy the user holds.
+
+### 7.3 Disaster recovery (out of scope)
+
+The machine is backed up daily by its host, containers and volumes included. Recovering from that is an operator's task outside this design: the server has no mechanism of its own for it. Account deletion is final once those backups age out (stated in the privacy policy).
+
+## 8. Security
+
+- **One database role**, the owner, used by the server (the owner's decision: a second role costs more setup than it's worth here). The guards are the per-user store (§6) and parameterised queries only, never SQL built from input.
+- TLS everywhere; secure cookies; CSRF protection on cookie-authenticated endpoints (same-site plus an origin check).
+- **The app's origin is configuration** (`APP_URL`, more with `TRUSTED_ORIGINS`), apart from the API's own URL (`PUBLIC_URL`): it's what the browser runs, so it's the passkeys' relying party (its domain; the API can live on a subdomain of it), Better Auth's trusted origins, the CSRF origin check, and the API's CORS allowlist.
+- Rate limits on sign-in and sync endpoints.
+- Secrets (database, object storage, OAuth client secrets) in the host's secret store; nothing in the repo.
+- Event validation (`sync.md` §9) means one bad client can't corrupt a stream or stop other devices reading it.
+- Logs carry user and device ids and request ids, never event content.
+
+## 9. Testing
+
+- `store-postgres` passes the storage contract suite against a real Postgres (the local `docker-compose.yml`'s, and a Postgres container in CI).
+- The HTTP sync server passes the sync tests that run against the in-memory server today, the convergence property included: devices talk to it over HTTP with a test session. The in-memory server stays for fast unit tests.
+- Auth flows are the auth system's; we test our parts through it: a session maps to its user, a removed device is refused, one user can never read another's stream.
+
+## 10. Changes this implies
+
+- **CLAUDE.md**: `apps/server`, `packages/store-postgres` and `deploy/` in the repository layout.
+- **data.md** §3: the Postgres layout (§6), files per user (§5), stores bound to one user; §6: account deletion as in §3.5.
+- **sync.md**: the HTTP endpoints (§4) and the file check on push; §8: restore and force push keep the replaced epoch 30 days.
+- **Command catalog**: `account.signIn` takes a method (provider or passkey); `account.signUp` with a passkey alone; `account.passkey.add` / `account.passkey.remove`; `account.recovery.use` (recovery key → a new passkey); `account.provider.link`; `device.register`; `backup.create` / `backup.restore` server-side; `account.attach` for the offline-first case (§3.4).
+- **Screens**: O1 sign-in (providers, passkey), 08g Sync & account (devices, passkeys, linked providers, delete account), 08h Backups (list, restore), the attach choice when an offline library meets an account with data.
+- **progress.md**: the server milestone comes before the web app.
+
+## 11. Decisions
+
+| # | Decision | Chosen |
+|---|---|---|
+| D1 | Hosting | Self-hosted on Coolify, from `docker-compose.coolify.yml` |
+| D2 | Auth system | Better Auth, inside the server (hosted identity services are ruled out by self-hosting) |
+| D3 | Object storage | Garage, single node to start |
+| D4 | Disaster recovery | Out of scope: the host's daily backup (§7.3) |
+| D5 | API framework | Hono |
+| D6 | Passkey-only accounts | Yes, with no email at all: passkey-first registration, a recovery key shown once at sign-up |
+| D7 | Offline library meeting an account with data | Ask: keep the account's, or merge (rebase this device's changes onto it) |
+| D8 | User backups | Daily server-side, keep 30, plus Back up now; restore as a new epoch |
+| D9 | Realtime "head moved" channel | Later (server-sent events), after the first release |
+| D10 | Environments | Production only for now; preview deployments (per pull request) to work out later |
+| D11 | License | AGPL-3.0-or-later: a hosted modification of Keiko stays open, as Anki's |
+
+All taken with the owner on 2026-10-11.
+
+## 12. Order of work (the server milestone)
+
+1. `packages/store-postgres` passing the storage contract suite.
+2. `apps/server`: the sync API on it, passing the sync tests over HTTP (convergence included).
+3. Auth: Better Auth, OAuth providers and passkeys, sessions, devices; the sync API behind it.
+4. Files: pre-signed uploads and downloads, the file check on push.
+5. Backups: automatic and on demand, restore as a new epoch.
+6. Deployment: the server's image, `docker-compose.coolify.yml` on Coolify (production), migrations on start, secrets, CI against a real Postgres; self-hosting instructions for anyone running Keiko.
+
+The web app (milestone after) then talks to this server from day one.
+
+## 13. Deployment on Coolify
+
+Two independent Compose files describe the same stack, kept in step:
+
+- **`docker-compose.yml`** runs it locally as is (`docker compose up`): Postgres and Garage with development values, ports on `127.0.0.1`; the server joins with `--profile server` once `apps/server` exists. It's also what anyone self-hosting starts from.
+- **`docker-compose.coolify.yml`** is the one Coolify deploys: Coolify's domains and generated secrets, nothing published on the host.
+
+| Service | Image | Exposed (Coolify) | Data |
+|---|---|---|---|
+| `server` | Built from `apps/server/Dockerfile` | The API domain (Coolify's proxy, TLS) | None: stateless |
+| `postgres` | `postgres:18` | Internal only | `postgres-data` volume |
+| `garage` | `dxflrs/garage:v2.4.1` | The files domain, for pre-signed URLs (S3 API, path-style) | `garage-meta`, `garage-data` volumes |
+
+- **Secrets** come from Coolify: generated ones (`SERVICE_PASSWORD_*`) for the database and the auth secret, set ones for the OAuth clients and Garage's keys; none in the repo.
+- **Domains**: Coolify assigns them through `SERVICE_FQDN_*` (the API and the files endpoint); the server reads its public URL from them for OAuth callbacks. The app's origin (`APP_URL`) is set separately: the web app isn't part of this stack, and passkeys belong to its domain.
+- **Migrations** (Postgres schema, projection tables, Better Auth's tables) run when the server starts, before it accepts requests; a failed migration stops the deploy.
+- **Health**: the server's `/health` checks the database and Garage; Coolify restarts what fails.
+- **Scaling later**: the server is stateless (more replicas behind the proxy; the push lock is in Postgres); Garage grows to several nodes; Postgres moves to a replicated setup when needed.
+

@@ -7,7 +7,7 @@ Keiko is an offline-first spaced repetition app with a course layer built on tag
 | [`progress.md`](progress.md) | What has been built so far (surface level), the decisions made with their reasons, open questions, and the next step. |
 | [`screens/`](screens/) | One inventory per screen: layout, every element and its behaviour, states, mobile differences, actions (command ids), open questions, decisions. Start here when building a screen. |
 | [`commands/`](commands/) | The command catalog: every state-changing action and every read query, with flags, shortcuts and screens (params and results are defined by the schemas in code). [`README`](commands/README.md) defines the command model and bus middleware. |
-| [`architecture/`](architecture/) | [`data.md`](architecture/data.md) — event sourcing + CQRS. [`sync.md`](architecture/sync.md) — offline-first sync by rebase (no merges). [`import.md`](architecture/import.md) — importing Anki collections. |
+| [`architecture/`](architecture/) | [`data.md`](architecture/data.md) — event sourcing + CQRS. [`sync.md`](architecture/sync.md) — offline-first sync by rebase (no merges). [`import.md`](architecture/import.md) — importing Anki collections. [`server.md`](architecture/server.md) — the server: accounts, sync API, files, backups, self-hosted on Coolify (draft; stack in [`deploy/`](../deploy/)). |
 | [`design/`](design/) | [`design-system.md`](design/design-system.md) — tokens, type, components, layout rules. [`mockups/`](design/mockups/index.html) — static HTML of every screen (open `index.html`). |
 
 ## Screens
