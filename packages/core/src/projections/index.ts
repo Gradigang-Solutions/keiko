@@ -3,6 +3,7 @@ import {
   decksProjection,
   notesProjection,
   noteTypesProjection,
+  presetsProjection,
   topicsProjection,
 } from './content.ts'
 import { highlightsProjection, materialsProjection, proposalsProjection } from './material.ts'
@@ -17,6 +18,7 @@ export const projections: readonly Projection[] = [
   settingsProjection,
   shortcutsProjection,
   decksProjection,
+  presetsProjection,
   topicsProjection,
   noteTypesProjection,
   notesProjection,

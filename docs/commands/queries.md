@@ -14,6 +14,13 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 | `review.streak.get` | Streak |
 | `review.current.get` | Current review **H** |
 
+## Presets
+
+| Query | Title |
+|---|---|
+| `preset.list` | Presets |
+| `preset.get` | Preset |
+
 ## Note types
 
 | Query | Title |

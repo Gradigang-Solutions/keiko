@@ -7,18 +7,14 @@ import {
   type SchedulingState,
 } from './types.ts'
 
-const START_EASE = 2.5
 const MIN_EASE = 1.3
-const GRADUATING_DAYS = 1
-const EASY_DAYS = 4
-const EASY_BONUS = 1.3
-const HARD_FACTOR = 1.2
 
 /**
- * Anki-style SM-2. New and lapsed cards walk the learning steps; review intervals grow by the
- * ease factor, which grades adjust.
+ * Anki-style SM-2, with Anki's settings (`params.sm2`). New and lapsed cards walk the learning
+ * steps; review intervals grow by the ease factor, which grades adjust.
  */
 export function createSm2Scheduler(params: SchedulerParams): Scheduler {
+  const sm2 = params.sm2
   const steps = params.learningSteps.length > 0 ? params.learningSteps.map(stepMs) : [stepMs('1m')]
   const relearn =
     params.relearningSteps.length > 0 ? params.relearningSteps.map(stepMs) : steps.slice(-1)
@@ -41,7 +37,7 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
   function inSteps(state: SchedulingState, rating: ReviewRating, at: number): SchedulingState {
     const relearning = state.state === 'relearning'
     const stepList = relearning ? relearn : steps
-    const ease = state.ease ?? START_EASE
+    const ease = state.ease ?? sm2.startingEase
     const graduate = (days: number) => review(state, days, ease, at)
     const stay = (step: number, delay: number): SchedulingState => ({
       ...state,
@@ -66,10 +62,11 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
       case 'good': {
         const step = state.step + 1
         if (step < stepList.length) return stay(step, stepList[step]!)
-        return graduate(relearning ? Math.max(1, state.interval) : GRADUATING_DAYS)
+        // Relearning graduates to the interval its lapse left it.
+        return graduate(relearning ? Math.max(1, state.interval) : sm2.graduatingInterval)
       }
       case 'easy':
-        return graduate(relearning ? Math.max(1, state.interval) + 1 : EASY_DAYS)
+        return graduate(relearning ? Math.max(1, state.interval) + 1 : sm2.easyInterval)
     }
   }
 
@@ -85,7 +82,7 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
         lastReview: null,
         stability: null,
         difficulty: null,
-        ease: START_EASE,
+        ease: sm2.startingEase,
         step: 0,
       }
       if (state.state !== 'review')
@@ -95,16 +92,29 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
           at,
         )
 
-      const ease = state.ease ?? START_EASE
+      const ease = state.ease ?? sm2.startingEase
       const interval = Math.max(1, state.interval)
       const overdueDays = Math.max(0, (at - state.due) / DAY_MS)
-      // As Anki, each better grade waits at least a day longer than the one below it.
-      const hardDays = clampDays(Math.max(interval + 1, interval * HARD_FACTOR))
+      const modifier = sm2.intervalModifier
+      // As Anki: each better grade waits at least a day longer than the one below it, except
+      // that a hard multiplier of 1 or less lets Hard stay at (or under) the interval, and Good
+      // is then only held above the interval.
+      const hardStretches = sm2.hardMultiplier > 1
+      const hardDays = clampDays(
+        Math.max(hardStretches ? interval + 1 : 1, interval * sm2.hardMultiplier * modifier),
+      )
       const goodDays = clampDays(
-        Math.max(hardDays + 1, interval + 1, (interval + overdueDays / 2) * ease),
+        Math.max(
+          hardStretches ? hardDays + 1 : interval + 1,
+          (interval + overdueDays / 2) * ease * modifier,
+        ),
       )
       const easyDays = clampDays(
-        Math.max(goodDays + 1, (interval + overdueDays) * ease * EASY_BONUS),
+        Math.max(goodDays + 1, (interval + overdueDays) * ease * sm2.easyBonus * modifier),
+      )
+      // After a lapse: a share of the old interval, at least the minimum.
+      const lapseDays = clampDays(
+        Math.max(sm2.minimumLapseInterval, interval * sm2.lapseMultiplier),
       )
       switch (rating) {
         case 'again':
@@ -113,7 +123,7 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
             state: 'relearning',
             lapses: state.lapses + 1,
             ease: Math.max(MIN_EASE, ease - 0.2),
-            interval: 1,
+            interval: lapseDays,
             step: 0,
             due: at + relearn[0]!,
             reps: state.reps + 1,

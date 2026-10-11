@@ -99,6 +99,7 @@ interface Restorable {
 /** Restore event per entity kind, for "Mine" on a change to something deleted remotely. */
 const restorable: Record<string, Restorable> = {
   noteType: { table: 'noteTypes', event: 'NoteTypeRestored', field: 'noteType' },
+  preset: { table: 'presets', event: 'PresetRestored', field: 'preset' },
   note: { table: 'notes', event: 'NoteRestored', field: 'note' },
   card: {
     table: 'cards',
@@ -344,6 +345,11 @@ async function findByNaturalKey(
 ): Promise<string | undefined> {
   if (key.kind === 'topic') {
     return (await rebased.all('topics')).find((t) => !t.deleted && t.path === key.path)?.id
+  }
+  if (key.kind === 'preset') {
+    const name = key.name.toLowerCase()
+    return (await rebased.all('presets')).find((p) => !p.deleted && p.name.toLowerCase() === name)
+      ?.id
   }
   if (key.kind === 'noteType') {
     const name = key.name.toLowerCase()

@@ -60,8 +60,29 @@ export const fsrsWeights = z
   .array(z.number().finite())
   .refine((w) => [17, 19, 21].includes(w.length), 'FSRS weights come as 17, 19 or 21 numbers')
 
-/** Per-deck study overrides; `null` means "inherit" (from the parent deck or global settings). */
-const deckSettingFields = {
+/**
+ * Anki's SM-2 settings (import.md §2); `null` falls back. Multipliers, and intervals in days.
+ */
+const sm2SettingFields = {
+  /** Ease a card graduates with. */
+  startingEase: z.number().min(1.3).max(5).nullable(),
+  /** Extra multiplier for Easy. */
+  easyBonus: z.number().min(1).max(5).nullable(),
+  /** Interval multiplier for Hard. */
+  hardMultiplier: z.number().min(0.5).max(3).nullable(),
+  /** Scales every review interval. */
+  intervalModifier: z.number().min(0.1).max(5).nullable(),
+  /** The interval after a lapse, as a share of the old one. */
+  lapseMultiplier: z.number().min(0).max(1).nullable(),
+  minimumLapseInterval: z.number().int().min(1).max(365).nullable(),
+  /** Days after graduating with Good. */
+  graduatingInterval: z.number().int().min(1).max(365).nullable(),
+  /** Days after graduating with Easy. */
+  easyInterval: z.number().int().min(1).max(365).nullable(),
+}
+
+/** Study settings, shared by presets and deck overrides; `null` falls back (see `data.md` §2). */
+const studySettingFields = {
   newPerDay: z.number().int().min(0).max(9999).nullable(),
   maxReviewsPerDay: z.number().int().min(0).max(99999).nullable(),
   scheduler: z.enum(['fsrs', 'sm2']).nullable(),
@@ -73,11 +94,27 @@ const deckSettingFields = {
   /** Days. */
   maxInterval: z.number().int().min(1).max(36500).nullable(),
   fsrsWeights: fsrsWeights.nullable(),
-  inheritFromParent: z.boolean(),
+  ...sm2SettingFields,
 }
+
+/** Per-deck study overrides; `null` means "inherit" (preset, parent deck or global settings). */
+const deckSettingFields = { ...studySettingFields, inheritFromParent: z.boolean() }
 
 /** A change to some settings: absent fields are untouched, `null` goes back to inheriting. */
 export const deckSettingsPatch = z.object(deckSettingFields).partial()
+
+export const presetSettings = z.object(studySettingFields)
+export type PresetSettings = z.infer<typeof presetSettings>
+/** A change to a preset's settings: absent fields are untouched, `null` falls back. */
+export const presetSettingsPatch = presetSettings.partial()
+
+/** Study settings several decks share (Anki's options groups). */
+export const presetSnapshot = z.object({
+  name: z.string().min(1),
+  settings: presetSettings,
+  createdAt: z.number(),
+})
+export type PresetSnapshot = z.infer<typeof presetSnapshot>
 
 export const deckSettings = z.object(deckSettingFields)
 export type DeckSettings = z.infer<typeof deckSettings>
@@ -86,6 +123,8 @@ export const deckSnapshot = z.object({
   name: z.string().min(1),
   color: deckColor,
   parentId: nullableId,
+  /** The preset it uses; null: its parent's settings (when inheriting), else the global ones. */
+  presetId: nullableId,
   settings: deckSettings,
   createdAt: z.number(),
 })
@@ -209,30 +248,9 @@ export const CardFlagged = defineEvent({
   }),
 })
 
-// Decks. Version 2 added the per-deck scheduling settings (steps, maximum interval, FSRS
-// weights); version 1 snapshots read them as "inherit".
-const deckSettingsV2 = {
-  learningSteps: null,
-  relearningSteps: null,
-  maxInterval: null,
-  fsrsWeights: null,
-}
+// Decks. Deletion events carry the snapshot so undo can restore it.
 const deckSnapshotEvent = (type: 'DeckCreated' | 'DeckDeleted' | 'DeckRestored') =>
-  defineEvent({
-    type,
-    version: 2,
-    entity: 'deck',
-    schema: z.object({ deck: deckSnapshot }),
-    upcasters: {
-      1: (data) => {
-        const { deck } = data as { deck: { settings: object } }
-        return {
-          ...(data as object),
-          deck: { ...deck, settings: { ...deckSettingsV2, ...deck.settings } },
-        }
-      },
-    },
-  })
+  defineEvent({ type, entity: 'deck', schema: z.object({ deck: deckSnapshot }) })
 export const DeckCreated = deckSnapshotEvent('DeckCreated')
 export const DeckDeleted = deckSnapshotEvent('DeckDeleted')
 export const DeckRestored = deckSnapshotEvent('DeckRestored')
@@ -250,6 +268,11 @@ export const DeckMoved = defineEvent({
   type: 'DeckMoved',
   entity: 'deck',
   schema: z.object({ parentId: nullableId, previous: nullableId }),
+})
+export const DeckPresetSet = defineEvent({
+  type: 'DeckPresetSet',
+  entity: 'deck',
+  schema: z.object({ presetId: nullableId, previous: nullableId }),
 })
 export const DeckSettingsUpdated = defineEvent({
   type: 'DeckSettingsUpdated',
@@ -288,4 +311,21 @@ export const TopicPinned = defineEvent({
   type: 'TopicPinned',
   entity: 'topic',
   schema: z.object({ pinned: z.boolean() }),
+})
+
+// Presets
+const presetEvent = (type: 'PresetCreated' | 'PresetDeleted' | 'PresetRestored') =>
+  defineEvent({ type, entity: 'preset', schema: z.object({ preset: presetSnapshot }) })
+export const PresetCreated = presetEvent('PresetCreated')
+export const PresetDeleted = presetEvent('PresetDeleted')
+export const PresetRestored = presetEvent('PresetRestored')
+export const PresetRenamed = defineEvent({
+  type: 'PresetRenamed',
+  entity: 'preset',
+  schema: z.object({ name: z.string().min(1), previous: z.string().min(1) }),
+})
+export const PresetSettingsUpdated = defineEvent({
+  type: 'PresetSettingsUpdated',
+  entity: 'preset',
+  schema: z.object({ settings: presetSettingsPatch, previous: presetSettingsPatch }),
 })

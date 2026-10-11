@@ -2,8 +2,10 @@ import {
   currentFsrsWeights,
   deckColors,
   deckSettingsPatch,
+  presetSettings,
   type DeckRow,
   type DeckSettings,
+  type PresetSettings,
   type JsonValue,
 } from '@keiko/core'
 import { z } from 'zod'
@@ -26,20 +28,16 @@ import {
 const deckName = z.string().trim().min(1).max(100)
 const deckColor = z.enum(deckColors)
 
+/** Every study setting unset: what falls back (to a preset, a parent, the global settings). */
+export function unsetStudySettings(): PresetSettings {
+  return Object.fromEntries(
+    Object.keys(presetSettings.shape).map((key) => [key, null]),
+  ) as PresetSettings
+}
+
 /** A new deck inherits everything; a subdeck inherits from its parent. */
 export function defaultDeckSettings(parentId: string | null): DeckSettings {
-  return {
-    newPerDay: null,
-    maxReviewsPerDay: null,
-    scheduler: null,
-    desiredRetention: null,
-    order: null,
-    learningSteps: null,
-    relearningSteps: null,
-    maxInterval: null,
-    fsrsWeights: null,
-    inheritFromParent: parentId !== null,
-  }
+  return { ...unsetStudySettings(), inheritFromParent: parentId !== null }
 }
 
 /** Deck names are unique among siblings (case-insensitive). */
@@ -58,26 +56,36 @@ async function assertNameFree(
   if (taken) throw new CommandError('failed', `A deck named "${name}" already exists there`)
 }
 
+/**
+ * The settings in `next` that differ from `current`, with their current values: what a settings
+ * event carries. Older FSRS weights are converted on the way in.
+ */
+export function settingsChanges<S extends Record<string, unknown>>(
+  current: S,
+  next: { [K in keyof S]?: S[K] | undefined },
+): { settings: Partial<S>; previous: Partial<S> } | null {
+  const settings: Partial<S> = {}
+  const previous: Partial<S> = {}
+  for (const key of Object.keys(next) as (keyof S & string)[]) {
+    const raw = next[key]
+    const value =
+      key === 'fsrsWeights' && Array.isArray(raw) ? currentFsrsWeights(raw as number[]) : raw
+    // By value: steps and FSRS weights are arrays, so a repeat must compare their contents.
+    if (value === undefined || sameValue(value as JsonValue, current[key] as JsonValue)) continue
+    Object.assign(settings, { [key]: value })
+    Object.assign(previous, { [key]: current[key] })
+  }
+  return Object.keys(settings).length > 0 ? { settings, previous } : null
+}
+
 /** Emits the settings fields that differ from the deck's current ones. */
 async function updateSettings(
   ctx: CommandContext,
   deck: DeckRow,
   next: { [K in keyof DeckSettings]?: DeckSettings[K] | undefined },
 ) {
-  const settings: Partial<DeckSettings> = {}
-  const previous: Partial<DeckSettings> = {}
-  for (const key of Object.keys(next) as (keyof DeckSettings)[]) {
-    const value =
-      key === 'fsrsWeights' && next.fsrsWeights ? currentFsrsWeights(next.fsrsWeights) : next[key]
-    // By value: steps and FSRS weights are arrays, so a repeat must compare their contents.
-    if (value === undefined || sameValue(value as JsonValue, deck.settings[key] as JsonValue))
-      continue
-    Object.assign(settings, { [key]: value })
-    Object.assign(previous, { [key]: deck.settings[key] })
-  }
-  if (Object.keys(settings).length > 0) {
-    await ctx.store.emit('DeckSettingsUpdated', deck.id, { settings, previous })
-  }
+  const changes = settingsChanges(deck.settings, next)
+  if (changes) await ctx.store.emit('DeckSettingsUpdated', deck.id, changes)
 }
 
 export const deckCreate = defineCommand({
@@ -116,6 +124,7 @@ export const deckCreate = defineCommand({
         name,
         color: color ?? parent!.color,
         parentId: parentId ?? null,
+        presetId: null,
         settings: defaultDeckSettings(parentId ?? null),
         createdAt: ctx.clock.now(),
       },
@@ -235,6 +244,24 @@ export const deckSettingsReset = defineCommand({
   async execute({ deckId }, ctx) {
     const deck = await requireDeck(ctx.store, deckId)
     await updateSettings(ctx, deck, defaultDeckSettings(deck.parentId))
+  },
+  undo: undoByRevert,
+})
+
+export const deckPresetSet = defineCommand({
+  id: 'deck.preset.set',
+  title: 'Use preset',
+  /** null: no preset (the parent's settings when inheriting, else the global ones). */
+  schema: z.object({ deckId: entityId, presetId: entityId.nullable() }),
+  flags: ['S', 'U', 'P'],
+  async execute({ deckId, presetId }, ctx) {
+    const deck = await requireDeck(ctx.store, deckId)
+    if (presetId !== null) {
+      const preset = await ctx.store.get('presets', presetId)
+      if (!preset || preset.deleted) throw new CommandError('notFound', `No preset ${presetId}`)
+    }
+    if (deck.presetId === presetId) return
+    await ctx.store.emit('DeckPresetSet', deckId, { presetId, previous: deck.presetId })
   },
   undo: undoByRevert,
 })

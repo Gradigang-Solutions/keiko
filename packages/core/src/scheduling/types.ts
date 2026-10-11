@@ -35,6 +35,17 @@ export interface SchedulerParams {
   weights: readonly number[] | null
   /** When study days start (`HH:MM`): FSRS counts the days between reviews in study days. */
   dayStart: string
+  /** Anki's SM-2 settings (used by SM-2 only). */
+  sm2: {
+    startingEase: number
+    easyBonus: number
+    hardMultiplier: number
+    intervalModifier: number
+    lapseMultiplier: number
+    minimumLapseInterval: number
+    graduatingInterval: number
+    easyInterval: number
+  }
 }
 
 /** A review as the scheduler sees it. */

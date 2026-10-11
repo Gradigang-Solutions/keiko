@@ -114,6 +114,14 @@ function calls(ids: Ids): fc.Arbitrary<Call> {
       }),
     ),
     call('deck.settings.reset', fc.record({ deckId: deck })),
+    call('preset.create', fc.constant({ name: 'Exam', newPerDay: 5, presetId: PRESET })),
+    call(
+      'preset.update',
+      fc.record({ presetId: fc.constant(PRESET), startingEase: fc.constantFrom(2, 3) }),
+    ),
+    call('preset.rename', fc.record({ presetId: fc.constant(PRESET), name: text })),
+    call('preset.delete', fc.constant({ presetId: PRESET })),
+    call('deck.preset.set', fc.record({ deckId: deck, presetId: fc.constantFrom(PRESET, null) })),
     call(
       'topic.create',
       fc.record({ path: fc.constantFrom('physics::optics', 'biology::cell', 'art'), title: text }),
@@ -179,13 +187,17 @@ function calls(ids: Ids): fc.Arbitrary<Call> {
   )
 }
 
+/** A preset the sequences make and change (a fixed id, so later calls can name it). */
+const PRESET = '0199c000-0000-7000-8000-000000000002'
+
 /** A note type the sequences make and change (a fixed id, so later calls can name it). */
 const CUSTOM = '0199c000-0000-7000-8000-000000000001'
 
 /** Everything a user can see: live rows of every synced table, sorted by id. */
 async function visibleState({ store }: TestApp) {
   const live = async (
-    table: 'noteTypes' | 'notes' | 'cards' | 'decks' | 'topics' | 'materials' | 'highlights',
+    table:
+      'noteTypes' | 'notes' | 'cards' | 'decks' | 'presets' | 'topics' | 'materials' | 'highlights',
   ) =>
     (await store.all(table))
       .filter((row) => !row.deleted)
@@ -199,6 +211,7 @@ async function visibleState({ store }: TestApp) {
     schedules: (await sorted('schedules')).filter((row) => liveCards.has(row.id)),
     reviewBuckets: await sorted('reviewBuckets'),
     noteTypes: await live('noteTypes'),
+    presets: await live('presets'),
     notes: await live('notes'),
     cards: await live('cards'),
     decks: await live('decks'),

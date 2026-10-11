@@ -211,6 +211,8 @@ export interface DeckNode {
   name: string
   color: DeckRow['color']
   path: string
+  /** The preset it uses (a live one), or null. */
+  presetId: string | null
   /** Counts include subdecks. */
   total: number
   new: number
@@ -223,6 +225,13 @@ export interface DeckNode {
   children: DeckNode[]
 }
 
+/** Ids of the presets that aren't deleted. */
+async function livePresetIds(ctx: QueryContext): Promise<Set<string>> {
+  return new Set(
+    (await ctx.store.all('presets')).filter((p) => !p.deleted).map((preset) => preset.id),
+  )
+}
+
 export const deckList = defineQuery({
   id: 'deck.list',
   title: 'Decks',
@@ -230,6 +239,7 @@ export const deckList = defineQuery({
     const content = await load(ctx)
     const decks = [...content.decks.values()]
     const { view } = content
+    const live = await livePresetIds(ctx)
     const node = (deck: DeckRow): DeckNode => {
       const children = decks
         .filter((d) => d.parentId === deck.id)
@@ -256,6 +266,7 @@ export const deckList = defineQuery({
         name: deck.name,
         color: deck.color,
         path: deckPath(content.decks, deck.id),
+        presetId: deck.presetId && live.has(deck.presetId) ? deck.presetId : null,
         total,
         new: states.filter((st) => !st || st.state === 'new').length + sum((c) => c.new),
         learning:
@@ -291,8 +302,14 @@ export const deckGet = defineQuery({
       color: deck.color,
       parentId: deck.parentId,
       path: deckPath(content.decks, deck.id),
+      /** The preset it uses (a live one; a deleted one's id never shows), or null. */
+      presetId:
+        deck.presetId && (await livePresetIds(ctx)).has(deck.presetId) ? deck.presetId : null,
       settings: deck.settings satisfies DeckSettings,
-      /** What the deck actually uses, after inheriting from its parent and the Review settings. */
+      /**
+       * What the deck actually uses: its overrides, then its preset or its parent (when
+       * inheriting), then the Review settings.
+       */
       effective: content.view.settingsOf(deck.id),
       total: cards.length,
       topTopics: [...byTopic]

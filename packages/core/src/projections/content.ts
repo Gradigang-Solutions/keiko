@@ -2,7 +2,7 @@ import { defineProjection } from './define.ts'
 import type { Row, WriteTables } from './tables.ts'
 
 /** Applies `change` to an existing row; events for unknown rows are ignored. */
-async function patch<T extends 'noteTypes' | 'notes' | 'cards' | 'decks' | 'topics'>(
+async function patch<T extends 'noteTypes' | 'notes' | 'cards' | 'decks' | 'presets' | 'topics'>(
   tables: WriteTables,
   table: T,
   id: string,
@@ -155,6 +155,7 @@ export const decksProjection = defineProjection({
     'DeckColorChanged',
     'DeckMoved',
     'DeckSettingsUpdated',
+    'DeckPresetSet',
   ],
   async apply(event, tables) {
     const id = event.entity.id
@@ -172,6 +173,37 @@ export const decksProjection = defineProjection({
         return patch(tables, 'decks', id, () => ({ parentId: event.data.parentId }))
       case 'DeckSettingsUpdated':
         return patch(tables, 'decks', id, (row) => ({
+          settings: { ...row.settings, ...defined(event.data.settings) },
+        }))
+      case 'DeckPresetSet':
+        return patch(tables, 'decks', id, () => ({ presetId: event.data.presetId }))
+    }
+  },
+})
+
+export const presetsProjection = defineProjection({
+  name: 'presets',
+  version: 1,
+  tables: ['presets'],
+  handles: [
+    'PresetCreated',
+    'PresetRestored',
+    'PresetDeleted',
+    'PresetRenamed',
+    'PresetSettingsUpdated',
+  ],
+  async apply(event, tables) {
+    const id = event.entity.id
+    switch (event.type) {
+      case 'PresetCreated':
+      case 'PresetRestored':
+        return tables.put('presets', { id, deleted: false, ...event.data.preset })
+      case 'PresetDeleted':
+        return tables.put('presets', { id, deleted: true, ...event.data.preset })
+      case 'PresetRenamed':
+        return patch(tables, 'presets', id, () => ({ name: event.data.name }))
+      case 'PresetSettingsUpdated':
+        return patch(tables, 'presets', id, (row) => ({
           settings: { ...row.settings, ...defined(event.data.settings) },
         }))
     }

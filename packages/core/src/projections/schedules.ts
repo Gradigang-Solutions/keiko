@@ -30,6 +30,7 @@ async function defaultsFrom(tables: ReadTables): Promise<SchedulerDefaults> {
 /** Recomputes these cards' schedules from their reviews, in HLC order, with their decks' settings. */
 async function reschedule(tables: WriteTables, cardIds: Iterable<string>) {
   const decks = new Map((await tables.all('decks')).map((deck) => [deck.id, deck]))
+  const presets = new Map((await tables.all('presets')).map((preset) => [preset.id, preset]))
   const defaults = await defaultsFrom(tables)
   const schedulers = new Map<string, Scheduler>()
   for (const cardId of cardIds) {
@@ -38,7 +39,10 @@ async function reschedule(tables: WriteTables, cardIds: Iterable<string>) {
     let scheduler = schedulers.get(card.deckId)
     if (!scheduler) {
       scheduler = createScheduler(
-        schedulerParams(effectiveDeckSettings(decks, card.deckId, defaults), defaults.dayStart),
+        schedulerParams(
+          effectiveDeckSettings(decks, card.deckId, defaults, presets),
+          defaults.dayStart,
+        ),
       )
       schedulers.set(card.deckId, scheduler)
     }
@@ -80,6 +84,16 @@ async function cardsIn(tables: ReadTables, deckId: string): Promise<string[]> {
   return ids
 }
 
+/** The cards of every deck using a preset, with the subdecks that inherit from them. */
+async function cardsUsing(tables: ReadTables, presetId: string): Promise<string[]> {
+  const ids = new Set<string>()
+  for (const deck of await tables.all('decks')) {
+    if (deck.presetId !== presetId) continue
+    for (const id of await cardsIn(tables, deck.id)) ids.add(id)
+  }
+  return [...ids]
+}
+
 const REBUILD_BATCH = 1000
 
 /**
@@ -92,7 +106,7 @@ const REBUILD_BATCH = 1000
  */
 export const schedulesProjection = defineProjection({
   name: 'schedules',
-  version: 4,
+  version: 5,
   tables: ['schedules'],
   handles: [
     'CardCreated',
@@ -103,16 +117,28 @@ export const schedulesProjection = defineProjection({
     'ReviewRecorded',
     'ReviewUndone',
     'DeckSettingsUpdated',
+    'DeckPresetSet',
     'DeckMoved',
     'DeckRestored',
+    'PresetCreated',
+    'PresetSettingsUpdated',
+    'PresetDeleted',
+    'PresetRestored',
     'SettingChanged',
   ],
   async apply(event, tables) {
     switch (event.type) {
       case 'DeckSettingsUpdated':
+      case 'DeckPresetSet':
       case 'DeckMoved':
       case 'DeckRestored':
         return reschedule(tables, await cardsIn(tables, event.entity.id))
+      // Created too: decks keep a deleted preset's id, so one made again under it applies to them.
+      case 'PresetCreated':
+      case 'PresetSettingsUpdated':
+      case 'PresetDeleted':
+      case 'PresetRestored':
+        return reschedule(tables, await cardsUsing(tables, event.entity.id))
       case 'SettingChanged':
         if (!Object.hasOwn(schedulerSettings, event.data.key)) return
         return reschedule(

@@ -30,6 +30,7 @@ const SESSION = '0199a000-0000-7000-8000-000000000004'
 const REVIEW = '0199a000-0000-7000-8000-000000000005'
 const INTERACTION = '0199a000-0000-7000-8000-000000000006'
 const TOPIC = '0199a000-0000-7000-8000-000000000007'
+const PRESET = '0199a000-0000-7000-8000-000000000008'
 const BLOB = 'blob-doc'
 
 /** Calls that must be safe to repeat: deletes, path- or id-keyed creates, and setters. */
@@ -116,6 +117,14 @@ function repeatable(ids: Ids) {
       }),
     ),
     call('deck.settings.reset', fc.record({ deckId: deck })),
+    call(
+      'preset.create',
+      fc.record({ name: fc.constant('Exam'), newPerDay: fc.constant(5), presetId: uuid }),
+    ),
+    call('preset.create', fc.constant({ name: 'Fixed', presetId: PRESET })),
+    call('preset.update', fc.constant({ presetId: PRESET, easyBonus: 1.5 })),
+    call('preset.delete', fc.constant({ presetId: PRESET })),
+    call('deck.preset.set', fc.record({ deckId: deck, presetId: fc.constantFrom(PRESET, null) })),
     call('topic.update', fc.record({ topicId: topic, title: fc.constant('T') })),
     call('topic.summary.update', fc.record({ topicId: topic, markdown: fc.constant('s') })),
     call('topic.unpin', fc.record({ topicId: topic })),

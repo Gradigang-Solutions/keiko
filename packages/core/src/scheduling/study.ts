@@ -1,5 +1,5 @@
 import type { DeckSettings } from '../events/content.ts'
-import type { CardRow, DeckRow, ReviewRow, ScheduleRow } from '../projections/tables.ts'
+import type { CardRow, DeckRow, PresetRow, ReviewRow, ScheduleRow } from '../projections/tables.ts'
 import { nextStudyDayStart, studyDay } from '../domain/time.ts'
 import { createScheduler } from './index.ts'
 import type { Scheduler, SchedulerParams, SchedulingState } from './types.ts'
@@ -9,7 +9,31 @@ export const LEARN_AHEAD_MS = 20 * 60 * 1000
 
 export type StudyOrder = NonNullable<DeckSettings['order']>
 
-export interface EffectiveDeckSettings {
+/** Anki's SM-2 settings (see `PresetSettings`), resolved. */
+export interface Sm2Settings {
+  startingEase: number
+  easyBonus: number
+  hardMultiplier: number
+  intervalModifier: number
+  lapseMultiplier: number
+  minimumLapseInterval: number
+  graduatingInterval: number
+  easyInterval: number
+}
+
+/** Anki's defaults. */
+export const SM2_DEFAULTS: Sm2Settings = {
+  startingEase: 2.5,
+  easyBonus: 1.3,
+  hardMultiplier: 1.2,
+  intervalModifier: 1,
+  lapseMultiplier: 0,
+  minimumLapseInterval: 1,
+  graduatingInterval: 1,
+  easyInterval: 4,
+}
+
+export interface EffectiveDeckSettings extends Sm2Settings {
   newPerDay: number
   maxReviewsPerDay: number
   scheduler: 'fsrs' | 'sm2'
@@ -53,30 +77,66 @@ export const DEFAULT_NEW_PER_DAY = 20
 export const DEFAULT_MAX_REVIEWS_PER_DAY = 200
 export const DEFAULT_ORDER: StudyOrder = 'reviewsFirst'
 
-/** Resolves a deck's `null` overrides from its parent (when inheriting), then the defaults. */
+type Settings = { [K in keyof EffectiveDeckSettings]?: EffectiveDeckSettings[K] | null }
+
+/** The global settings, as a deck with nothing set resolves them. */
+function globalSettings(defaults: SchedulerDefaults): EffectiveDeckSettings {
+  return {
+    newPerDay: DEFAULT_NEW_PER_DAY,
+    maxReviewsPerDay: DEFAULT_MAX_REVIEWS_PER_DAY,
+    scheduler: defaults.scheduler,
+    desiredRetention: defaults.desiredRetention,
+    order: DEFAULT_ORDER,
+    learningSteps: defaults.learningSteps,
+    relearningSteps: defaults.learningSteps.slice(-1),
+    maxInterval: defaults.maxInterval,
+    fsrsWeights: null,
+    ...SM2_DEFAULTS,
+  }
+}
+
+/** `values` where set, `base` elsewhere. */
+function over(base: EffectiveDeckSettings, values: Settings): EffectiveDeckSettings {
+  const resolved = { ...base } as Record<string, unknown>
+  for (const key of Object.keys(base)) {
+    const value = (values as Record<string, unknown>)[key]
+    if (value !== null && value !== undefined) resolved[key] = value
+  }
+  return resolved as unknown as EffectiveDeckSettings
+}
+
+/** The live preset a deck uses, if any. */
+function presetOf(presets: ReadonlyMap<string, PresetRow>, deck: DeckRow | undefined) {
+  const preset = deck?.presetId ? presets.get(deck.presetId) : undefined
+  return preset && !preset.deleted ? preset : undefined
+}
+
+/**
+ * A deck's settings, per setting: its own override; then, if it uses a preset, the preset's
+ * value, then the global one; otherwise, if it inherits, its parent's resolved value; otherwise
+ * the global one (data.md §2). Relearning steps nobody sets are the deck's last learning step.
+ */
 export function effectiveDeckSettings(
   decks: ReadonlyMap<string, DeckRow>,
   deckId: string,
   defaults: SchedulerDefaults,
+  presets: ReadonlyMap<string, PresetRow> = new Map(),
 ): EffectiveDeckSettings {
   const deck = decks.get(deckId)
-  const parentId = inheritedFrom(decks, deck)
-  const parent = parentId ? effectiveDeckSettings(decks, parentId, defaults) : null
-  const s = deck?.settings
-  const learningSteps = s?.learningSteps ?? parent?.learningSteps ?? defaults.learningSteps
+  const preset = presetOf(presets, deck)
+  const parentId = preset ? null : inheritedFrom(decks, deck)
+  const base = preset
+    ? over(globalSettings(defaults), preset.settings)
+    : parentId
+      ? effectiveDeckSettings(decks, parentId, defaults, presets)
+      : globalSettings(defaults)
+  const { inheritFromParent: _inherit, ...own } = deck?.settings ?? { inheritFromParent: false }
+  const resolved = over(base, own)
   return {
-    newPerDay: s?.newPerDay ?? parent?.newPerDay ?? DEFAULT_NEW_PER_DAY,
-    maxReviewsPerDay:
-      s?.maxReviewsPerDay ?? parent?.maxReviewsPerDay ?? DEFAULT_MAX_REVIEWS_PER_DAY,
-    scheduler: s?.scheduler ?? parent?.scheduler ?? defaults.scheduler,
-    desiredRetention: s?.desiredRetention ?? parent?.desiredRetention ?? defaults.desiredRetention,
-    order: s?.order ?? parent?.order ?? DEFAULT_ORDER,
-    learningSteps,
+    ...resolved,
     // Relearning defaults to the last learning step of the steps this deck ends up with, unless
-    // the deck or one it inherits from sets relearning steps of its own.
-    relearningSteps: relearningOverride(decks, deck) ?? learningSteps.slice(-1),
-    maxInterval: s?.maxInterval ?? parent?.maxInterval ?? defaults.maxInterval,
-    fsrsWeights: s?.fsrsWeights ?? parent?.fsrsWeights ?? null,
+    // the deck, its preset or a deck it inherits from sets relearning steps.
+    relearningSteps: relearningOverride(decks, presets, deck) ?? resolved.learningSteps.slice(-1),
   }
 }
 
@@ -87,14 +147,17 @@ function inheritedFrom(decks: ReadonlyMap<string, DeckRow>, deck: DeckRow | unde
     : null
 }
 
-/** Relearning steps a deck sets, or inherits as set (not as defaulted) from its parents. */
+/** Relearning steps set (not defaulted) by a deck, its preset, or the decks it inherits from. */
 function relearningOverride(
   decks: ReadonlyMap<string, DeckRow>,
+  presets: ReadonlyMap<string, PresetRow>,
   deck: DeckRow | undefined,
 ): readonly string[] | null {
   if (deck?.settings.relearningSteps) return deck.settings.relearningSteps
+  const preset = presetOf(presets, deck)
+  if (preset) return preset.settings.relearningSteps
   const parentId = inheritedFrom(decks, deck)
-  return parentId ? relearningOverride(decks, decks.get(parentId)) : null
+  return parentId ? relearningOverride(decks, presets, decks.get(parentId)) : null
 }
 
 /** What a deck's scheduler is built from, with the global day start. */
@@ -110,6 +173,16 @@ export function schedulerParams(
     relearningSteps: settings.relearningSteps,
     weights: settings.fsrsWeights,
     dayStart,
+    sm2: {
+      startingEase: settings.startingEase,
+      easyBonus: settings.easyBonus,
+      hardMultiplier: settings.hardMultiplier,
+      intervalModifier: settings.intervalModifier,
+      lapseMultiplier: settings.lapseMultiplier,
+      minimumLapseInterval: settings.minimumLapseInterval,
+      graduatingInterval: settings.graduatingInterval,
+      easyInterval: settings.easyInterval,
+    },
   }
 }
 
@@ -142,6 +215,8 @@ export function createStudyView(input: {
   now: number
   defaults: StudyDefaults
   decks: readonly DeckRow[]
+  /** Every preset (decks resolve their settings through them). */
+  presets: readonly PresetRow[]
   cards: readonly CardRow[]
   reviews: readonly ReviewRow[]
   /** The schedules projection's rows (live and deleted cards). */
@@ -149,12 +224,16 @@ export function createStudyView(input: {
 }): StudyView {
   const { now, defaults } = input
   const decks = new Map(input.decks.map((deck) => [deck.id, deck]))
+  const presets = new Map(input.presets.map((preset) => [preset.id, preset]))
   const settingsCache = new Map<string, EffectiveDeckSettings>()
   const schedulerCache = new Map<string, Scheduler>()
   const settingsOf = (deckId: string) => {
     let settings = settingsCache.get(deckId)
     if (!settings)
-      settingsCache.set(deckId, (settings = effectiveDeckSettings(decks, deckId, defaults)))
+      settingsCache.set(
+        deckId,
+        (settings = effectiveDeckSettings(decks, deckId, defaults, presets)),
+      )
     return settings
   }
   const schedulerOf = (deckId: string) => {
