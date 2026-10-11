@@ -32,16 +32,21 @@ export const presetCreate = defineCommand({
   flags: ['S', 'U', 'P'],
   async execute({ name, presetId: requested, ...settings }, ctx) {
     const existing = requested ? await ctx.store.get('presets', requested) : undefined
-    // A preset is identified by its name: creating one that exists returns it, with the settings
-    // this call gives (so a preset made on two devices keeps both devices' settings; a setting
-    // both gave ends with the value of the one that synced last).
+    // A preset is identified by its name: creating one that exists with the same settings (a
+    // retry, the same preset made on two devices) returns it. With other settings it's refused,
+    // never an edit: a "new preset" mustn't change what a shared preset does (on sync, the second
+    // device's create becomes a conflict to resolve).
     const same =
       existing && !existing.deleted
         ? existing
         : (await livePresets(ctx)).find((preset) => lower(preset.name) === lower(name))
     if (same) {
-      const changes = settingsChanges(same.settings, settings)
-      if (changes) await ctx.store.emit('PresetSettingsUpdated', same.id, changes)
+      if (settingsChanges(same.settings, settings)) {
+        throw new CommandError(
+          'failed',
+          `A preset named "${same.name}" already exists with other settings`,
+        )
+      }
       return { presetId: same.id }
     }
     const presetId = requested ?? ctx.ids.next('preset')

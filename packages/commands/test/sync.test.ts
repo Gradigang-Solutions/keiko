@@ -266,8 +266,8 @@ describe('sync', () => {
     }
   })
 
-  test('edits to different settings of a preset on two devices both stay; the same one conflicts', async () => {
-    const { mac, phone } = await twoDevices()
+  test('preset edits and creations on two devices merge, or conflict when they disagree', async () => {
+    const { mac, phone, ids } = await twoDevices()
     const presetId = '0199d000-0000-7000-8000-000000000003'
     await mac.bus.execute('preset.create', { name: 'Exam', presetId })
     await mac.bus.execute('sync.run')
@@ -293,19 +293,43 @@ describe('sync', () => {
     ])
     await phone.bus.execute('sync.conflict.resolveAll', { keep: 'theirs' })
 
-    // One preset made on both devices under one name: one preset, with both devices' settings.
+    // One preset made on both devices with the same settings: one preset, and the phone's later
+    // changes, which name its own copy, land on the one that stays.
     await mac.bus.execute('preset.create', { name: 'Light', newPerDay: 3 })
-    await phone.bus.execute('preset.create', { name: 'light', learningSteps: ['3m'] })
+    const phoneLight = await phone.bus.execute('preset.create', { name: 'light', newPerDay: 3 })
+    await phone.bus.execute('deck.preset.set', {
+      deckId: ids.decks.chemistry,
+      presetId: phoneLight.presetId,
+    })
+    await phone.bus.execute('preset.update', { presetId: phoneLight.presetId, easyBonus: 1.5 })
     await mac.bus.execute('sync.run')
     expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
     await mac.bus.execute('sync.run')
     for (const app of [mac, phone]) {
-      const light = (await app.bus.query('preset.list')).filter((p) => p.name !== 'Exam')
+      const light = (await app.bus.query('preset.list')).filter((p) => p.name === 'Light')
       expect(light).toHaveLength(1)
-      expect(await app.bus.query('preset.get', { presetId: light[0]!.id })).toMatchObject({
-        settings: { newPerDay: 3, learningSteps: ['3m'] },
+      const survivor = light[0]!.id
+      expect(survivor).not.toBe(phoneLight.presetId)
+      expect(await app.bus.query('preset.get', { presetId: survivor })).toMatchObject({
+        settings: { newPerDay: 3, easyBonus: 1.5 },
+      })
+      expect(await app.bus.query('deck.get', { deckId: ids.decks.chemistry })).toMatchObject({
+        presetId: survivor,
       })
     }
+
+    // With other settings, the second device's "new preset" is a conflict, never a silent edit.
+    await mac.bus.execute('preset.create', { name: 'Heavy', newPerDay: 50 })
+    await phone.bus.execute('preset.create', { name: 'heavy', newPerDay: 40 })
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('sync.run')
+    expect(await conflicts(phone)).toMatchObject([
+      {
+        kind: 'invalid',
+        commandId: 'preset.create',
+        reason: expect.stringContaining('other settings'),
+      },
+    ])
   })
 
   test('Mine never brings back a note whose note type was deleted', async () => {
