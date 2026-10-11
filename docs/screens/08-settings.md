@@ -127,7 +127,7 @@ Every row is a setting, so every row is a command of the form `settings.<section
 | Sync now / toggles / remove device / sign out / delete account | `sync.run`, `settings.sync.*.set`, `device.remove`, `account.signOut`, `account.delete` |
 | Rebase automatically | `settings.sync.autoRebase.set` |
 | Discard local changes / overwrite server | `sync.local.discard`, `sync.remote.overwrite` |
-| Import / export / backup / restore | `import.inspect`, `import.run`, `import.abort`, `export.run`, `settings.backup.auto.set`, `backup.restore` |
+| Import / export / backup / restore | `import.inspect`, `import.run`, `import.abort`, `export.run`, `backup.create`, `backup.restore` |
 | Note types | `noteType.create`, `noteType.rename`, `noteType.update`, `noteType.delete`, `noteType.field.add` / `.rename` / `.remove`, `noteType.template.add` / `.remove` |
 
 ## 13. Open questions
