@@ -1,6 +1,8 @@
 import { createTestApp } from '@keiko/commands/testing'
 import { hex, sha256, utf8 } from '@keiko/core'
 import { expect, test } from 'vitest'
+import { createServer } from '../src/server.ts'
+import { pool } from './backend.ts'
 import { testServer, URL } from './server.ts'
 
 // Needs the local stack's Garage as well as Postgres (`docker compose up`).
@@ -68,4 +70,27 @@ test('deleting the account deletes its files', async () => {
   await account.deleteAccount()
 
   expect(await server.files!.missing(userId, [hash])).toEqual([hash])
+})
+
+test('health is ok while the database and the store answer, and 503 when the store doesn’t', async () => {
+  expect(await (await server.app.request('/health')).json()).toEqual({ ok: true })
+
+  const unreachable = createServer({
+    pool,
+    secret: 'a-test-secret-that-is-long-enough-for-better-auth',
+    publicUrl: URL,
+    appUrl: 'http://app.keiko.test',
+    trustedOrigins: [],
+    providers: {},
+    rateLimit: false,
+    files: {
+      endpoint: 'http://127.0.0.1:1',
+      publicEndpoint: 'http://127.0.0.1:1',
+      region: 'garage',
+      bucket: 'keiko',
+      accessKeyId: 'GK000000000000000000000000',
+      secretAccessKey: '0'.repeat(64),
+    },
+  })
+  expect((await unreachable.app.request('/health')).status).toBe(503)
 })

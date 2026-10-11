@@ -1,0 +1,10 @@
+# The server image takes the workspace's sources (apps/server/Dockerfile), nothing built or local.
+**/node_modules
+**/dist
+**/.tsbuild
+.git
+.github
+docs
+**/test
+**/*.test.ts
+packages/anki/test

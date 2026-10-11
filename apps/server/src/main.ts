@@ -71,4 +71,12 @@ if (files) {
 }
 
 const port = Number(process.env['PORT'] ?? 3000)
-serve({ fetch: app.fetch, port }, (info) => console.log(`Keiko server on port ${info.port}`))
+const server = serve({ fetch: app.fetch, port }, (info) =>
+  console.log(`Keiko server on port ${info.port}`),
+)
+
+// A redeploy stops the container: requests under way finish, then the pool closes.
+process.once('SIGTERM', () => {
+  console.log('Stopping…')
+  server.close(() => void pool.end().then(() => process.exit(0)))
+})

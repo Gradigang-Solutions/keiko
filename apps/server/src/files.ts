@@ -1,6 +1,7 @@
 import {
   DeleteObjectsCommand,
   GetObjectCommand,
+  HeadBucketCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
   PutBucketCorsCommand,
@@ -101,6 +102,11 @@ export function createFiles(config: FilesConfig, pool: Pool) {
   return {
     maxSize,
     missing,
+
+    /** Throws unless the store answers and holds the bucket (the health check). */
+    async check() {
+      await internal.send(new HeadBucketCommand({ Bucket: bucket }))
+    },
 
     /** Lets the app's origins upload and download straight from the store, set at start. */
     async allowOrigins(origins: readonly string[]) {
