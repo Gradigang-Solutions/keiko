@@ -1,7 +1,9 @@
 import { defineConfig } from 'vitest/config'
 
 // Tests that need the local stack (`docker compose up`): Postgres, Garage. `pnpm test:server`.
-const conditions = ['@keiko/source', 'module', 'node', 'development|production']
+// No `module` condition (unlike vitest.config.ts): it picks ESM builds of the server's dependencies
+// (OpenTelemetry, through Better Auth) that import directories, which Node can't load.
+const conditions = ['@keiko/source', 'node', 'development|production']
 
 export default defineConfig({
   resolve: { conditions },

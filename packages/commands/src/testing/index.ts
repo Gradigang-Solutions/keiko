@@ -24,6 +24,32 @@ export function createFakeFiles() {
   }
 }
 
+/** A refusal as the account service makes it. */
+const refuse = (message: string) => Object.assign(new Error(message), { name: 'AccountError' })
+
+/**
+ * An in-memory account on the server: its devices, and whether it's deleted. `freshSignIn: false`
+ * makes deletion refuse, as a server does for an old session.
+ */
+export function createFakeAccount(devices: readonly string[] = []) {
+  const state = { deleted: false, freshSignIn: true, devices: new Set(devices) }
+  return {
+    state,
+    service: {
+      async deleteAccount() {
+        if (state.deleted) throw refuse('Sign in first')
+        if (!state.freshSignIn) throw refuse('Sign in again to delete your account')
+        state.deleted = true
+        state.devices.clear()
+      },
+      async removeDevice(deviceId: string) {
+        if (state.deleted) throw refuse('Sign in first')
+        state.devices.delete(deviceId)
+      },
+    },
+  }
+}
+
 export interface TestApp {
   bus: Bus
   store: DeviceStore
@@ -33,6 +59,7 @@ export interface TestApp {
   /** Every run reported by the bus, in order. */
   runs: RunRecord[]
   files: ReturnType<typeof createFakeFiles>
+  account: ReturnType<typeof createFakeAccount>
   sync: SyncEngine
   server: SyncServerHost
   /** How to bring the same device back up (used by `restart`). */
@@ -105,6 +132,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   const prefix = options.idPrefix ?? (options.deviceId ? `${options.deviceId}-` : '')
   const { store, localStore } = options.stores ?? (options.backend ?? memoryBackend).open()
   const files = createFakeFiles()
+  const account = createFakeAccount(['device-test', 'phone'])
   const server = options.server ?? createMemorySyncServer()
   const { bus, sync, syncLock } = createDevice({
     store,
@@ -119,6 +147,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     services: {
       blobs: files.blobs,
       documents: files.documents,
+      account: account.service,
       ...(options.anki ? { anki: options.anki } : {}),
     },
     ...(options.lastHlc ? { lastHlc: options.lastHlc } : {}),
@@ -142,6 +171,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     },
     runs,
     files,
+    account,
     sync,
     server,
     restartOptions: {

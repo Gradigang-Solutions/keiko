@@ -150,8 +150,20 @@ export interface AnkiService {
   release(blobId: string): Promise<void>
 }
 
+/**
+ * The signed-in account on the server (server.md §3). Refusals are `AccountError`s, whose message
+ * says what to do ("Sign in again…").
+ */
+export interface AccountService {
+  /** Deletes the account and everything it holds; needs a fresh sign-in. */
+  deleteAccount(): Promise<void>
+  /** Signs a device out for good; removing it again changes nothing. */
+  removeDevice(deviceId: string): Promise<void>
+}
+
 /** External services. Tests pass in-memory fakes; packages add more (AI) as they arrive. */
 export interface Services {
+  account?: AccountService
   blobs?: BlobService
   documents?: DocumentService
   sync?: SyncService

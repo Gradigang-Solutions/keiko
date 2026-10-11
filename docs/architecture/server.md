@@ -35,10 +35,10 @@ MinIO, the usual self-hosted S3, is out: its open-source edition stopped publish
 ### 3.1 Methods
 
 - **OAuth providers**: Google, GitHub and Discord, and no others. Each says whether the email it reports is verified (GitHub: the account's primary email). A sign-in with an unverified email is refused, with no account made ("verify your email with Google / GitHub / Discord first"), whichever the provider. So every email an account holds is verified. Providers whose "verified" is only an administrator's say-so are left out (Pocket-ID, multi-tenant Microsoft): it can't back linking.
-- **Passkey-only accounts**: sign up with a passkey and nothing else: no email, no provider, nothing that identifies the person. The passkey lives in their password manager or their platform's keychain and syncs to their other devices, so each device signs in with the same passkey (as Tailscale's passkey sign-in). Better Auth's passkey-first registration does this: a passkey registers without a session, and the account is made when it's verified.
+- **Passkey-only accounts**: sign up with a passkey and nothing else: no email, no provider, nothing that identifies the person. The passkey lives in their password manager or their platform's keychain and syncs to their other devices, so each device signs in with the same passkey (as Tailscale's passkey sign-in). Better Auth's passkey-first registration does this: a passkey registers without a session, and the account is made when it's verified. The app first asks the server for a sign-up grant (`POST /account/passkey-signup`): a short-lived token the server signs, carrying the new account's id, passed as the registration's `context`; the server makes the account only once the passkey is verified.
 - **Passkeys on any account**: an account made with a provider can add passkeys too, and sign in with them (WebAuthn: the browser's or the phone's passkey UI, autofill included).
 - **No passwords.** Nothing to leak, reset or rate-limit.
-- **Recovery**: an account with a provider recovers through it. A passkey-only account has nothing else to recover through: at sign-up, Keiko shows a **recovery key** once (the server keeps only its hash) that can register a new passkey; the screen says plainly that without it, a lost passkey is a lost account. More passkeys, or a provider, can be added at any time.
+- **Recovery**: an account with a provider recovers through it. A passkey-only account has nothing else to recover through: at sign-up, Keiko shows a **recovery key** once (the server keeps only its hash) that can register a new passkey; the screen says plainly that without it, a lost passkey is a lost account. The app asks for it right after sign-up (`POST /account/recovery-key`, which replaces any earlier key and needs a fresh sign-in, as adding a passkey does). Recovering (`POST /account/recover`) exchanges the key for a grant to register a new passkey on its account, and the app shows a new key after. A registration with a grant (sign-up or recovery) signs in at once, so Better Auth stores the passkey and the session in one transaction; making the account and using up the key happen in it too, so a failed registration leaves neither an account without a passkey nor a lost key. The key's hash lives on the user (never sent out). More passkeys, or a provider, can be added at any time.
 - **Linking**: a sign-in whose email matches an existing account links to it. Our own check decides, not Better Auth's defaults (its `trustedProviders` stays empty): both the incoming email and the account's must be verified. With the rules above they always are when a link is attempted, so a link is never refused and no one holds an address they don't control. A passkey-only account has no email (a placeholder that is never verified and matches no one: `<id>@passkey.invalid`); it links a provider from Settings.
 - No email is needed by the server for any of this: it sends none.
 
@@ -50,7 +50,8 @@ Self-hosting rules out hosted identity services (Auth0, WorkOS, Clerk). Better A
 
 - **Web**: an HTTP-only, secure, same-site session cookie set by the auth endpoints.
 - **Mobile and desktop**: a session token kept in the platform's secure storage (Better Auth's Expo plugin), sent as a bearer token.
-- **Devices**: each device registers once signed in (`device.register`, its id is the device id events already carry); a device row holds its name, platform, last sync and session. `device.remove` revokes its session; its next request is refused and it signs in again (pending changes stay in its outbox).
+- **Devices**: each device registers once signed in (`device.register`, `POST /devices`; its id is the device id events already carry); a device row holds its name, platform, last sync (moved on by each sync request from its session) and session. `device.remove` (`DELETE /devices/:id`) revokes its session; its next request is refused and it signs in again (pending changes stay in its outbox).
+- **Adding a passkey** to a signed-in account needs a fresh sign-in, as deleting the account does (a session under 10 minutes old).
 - **MCP and other AI clients**: OAuth 2.1 with the server as authorization server (Better Auth's MCP plugin): the user approves a client once, and it gets a scoped, revocable token. Scopes: `read` (queries) and `propose` (commands become proposals the user accepts, as today; `data.md`).
 
 ### 3.4 Offline-first accounts
@@ -63,7 +64,7 @@ Self-hosting rules out hosted identity services (Auth0, WorkOS, Clerk). Better A
 
 ### 3.5 Deleting an account
 
-`account.delete` (confirmed by a fresh sign-in): the user's stream, projections, snapshots, backups, files and auth records go in one operation; devices are signed out on their next request. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out (§7.3).
+`account.delete` (confirmed by a fresh sign-in: a session under 10 minutes old): Better Auth's deletion, whose `beforeDelete` hook first removes the user's stream, projections, snapshots, backups, files and devices; then its auth records go and devices are signed out on their next request. If the auth deletion failed after the hook, the account would remain, empty, and deleting it again finishes. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out (§7.3).
 
 ## 4. Sync API
 
@@ -129,7 +130,7 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 - **One database role**, the owner, used by the server (the owner's decision: a second role costs more setup than it's worth here). The guards are the per-user store (§6) and parameterised queries only, never SQL built from input.
 - TLS everywhere; secure cookies; CSRF protection on cookie-authenticated endpoints (same-site plus an origin check).
 - **The app's origin is configuration** (`APP_URL`, more with `TRUSTED_ORIGINS`), apart from the API's own URL (`PUBLIC_URL`): it's what the browser runs, so it's the passkeys' relying party (its domain; the API can live on a subdomain of it), Better Auth's trusted origins, the CSRF origin check, and the API's CORS allowlist.
-- Rate limits on sign-in and sync endpoints.
+- Rate limits, counted in memory (one server process): Better Auth's on `/api/auth`; sign-up and recovery grants per client address (10 a minute); sync requests per user (1200 a minute: a first sync pulls page after page). The client's address is the `X-Real-Ip` header the proxy in front sets (Coolify's Traefik), overwriting any a client sent.
 - Secrets (database, object storage, OAuth client secrets) in the host's secret store; nothing in the repo.
 - Event validation (`sync.md` §9) means one bad client can't corrupt a stream or stop other devices reading it.
 - Logs carry user and device ids and request ids, never event content.

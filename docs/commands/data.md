@@ -13,6 +13,9 @@ Data lifecycle and account. Most are **H**: the AI and MCP don't sign out, sync,
 | `account.delete` | Delete account | S H D A | 08g |
 | `device.remove` | Remove device | S H D | 08g |
 
+Notes:
+- `account.delete` and `device.remove` act on the server and write nothing on the device. Deleting needs a fresh sign-in (a session under 10 minutes old); removing a device signs it out for good, and removing it again changes nothing. Sign-in and registering a device come with the web app.
+
 ## sync
 
 See `docs/architecture/sync.md`. Rebase and conflict resolution are blocking; while they run, the sync lock middleware rejects every **S** command and `review.start`.

@@ -1,0 +1,80 @@
+import { createPostgresSyncStorage, migrate } from '@keiko/store-postgres'
+import { getMigrations } from 'better-auth/db/migration'
+import { Hono } from 'hono'
+import { cors } from 'hono/cors'
+import type { Pool } from 'pg'
+import { accountRoutes } from './accounts.ts'
+import { createApp } from './app.ts'
+import { createAuth, type AuthConfig } from './auth.ts'
+import { createRateLimit } from './rateLimit.ts'
+import { migrateServer } from './schema.ts'
+import { createTokens } from './tokens.ts'
+
+export interface ServerConfig extends Omit<AuthConfig, 'tokens'> {
+  /** Sync requests per user and minute (see `createApp`). */
+  syncPerMinute?: number
+  /** Sign-ups and recoveries per client address and minute. Defaults to 10. */
+  publicPerMinute?: number
+}
+
+/**
+ * The client's address, as the proxy in front (Coolify's Traefik) sets it, overwriting whatever
+ * the client sent. Without a proxy (local runs), every client shares one limit.
+ */
+const clientOf = (request: Request) => request.headers.get('x-real-ip') ?? 'direct'
+
+/** The whole server: auth (`/api/auth`), accounts and devices, and sync (server.md §2). */
+export function createServer(config: ServerConfig) {
+  const { pool } = config
+  const tokens = createTokens(config.secret)
+  const auth = createAuth({ ...config, tokens })
+  const app = new Hono()
+
+  // The browser app calls the API from its own origin, with its session cookie (server.md §8).
+  app.use(
+    '*',
+    cors({
+      origin: [config.appUrl, ...config.trustedOrigins],
+      credentials: true,
+      allowHeaders: ['content-type', 'authorization'],
+      allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+      exposeHeaders: ['set-auth-token'],
+    }),
+  )
+  app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw))
+  app.route(
+    '/',
+    accountRoutes({
+      pool,
+      auth,
+      tokens,
+      publicLimit: createRateLimit({ max: config.publicPerMinute ?? 10, windowMs: 60_000 }),
+      clientOf,
+    }),
+  )
+  app.route(
+    '/',
+    createApp({
+      storage: createPostgresSyncStorage({ pool }),
+      ...(config.syncPerMinute ? { syncPerMinute: config.syncPerMinute } : {}),
+      // The session's user (cookie, or a bearer token); its device's last sync moves on.
+      async userOf(request) {
+        const session = await auth.api.getSession({ headers: request.headers })
+        if (!session) return null
+        await pool.query('UPDATE keiko_devices SET last_sync_at = now() WHERE session_id = $1', [
+          session.session.id,
+        ])
+        return session.user.id
+      },
+    }),
+  )
+  return { app, auth }
+}
+
+/** Brings every table up to date: the store's, the server's and Better Auth's. */
+export async function migrateAll(pool: Pool, auth: ReturnType<typeof createServer>['auth']) {
+  await migrate(pool)
+  await migrateServer(pool)
+  const { runMigrations } = await getMigrations(auth.options)
+  await runMigrations()
+}

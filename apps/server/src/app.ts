@@ -8,6 +8,7 @@ import {
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
+import { createRateLimit } from './rateLimit.ts'
 
 export interface AppOptions extends SyncServiceOptions {
   storage: SyncStorage
@@ -15,6 +16,8 @@ export interface AppOptions extends SyncServiceOptions {
   userOf(request: Request): string | null | Promise<string | null>
   /** The largest request body, in bytes. Defaults to 32 MB (a push batch or force push part). */
   maxBodySize?: number
+  /** Sync requests per user and minute. Defaults to 1200 (a first sync pulls page after page). */
+  syncPerMinute?: number
 }
 
 /**
@@ -69,8 +72,15 @@ type OverwriteRequest = Parameters<SyncServer['overwrite']>[0]
 
 /** The server's HTTP API (server.md §4). */
 export function createApp(options: AppOptions) {
-  const { storage, userOf, maxBodySize = 32 * 1024 * 1024, ...rules } = options
+  const {
+    storage,
+    userOf,
+    maxBodySize = 32 * 1024 * 1024,
+    syncPerMinute = 1200,
+    ...rules
+  } = options
   const service = createSyncService(storage, rules)
+  const limit = createRateLimit({ max: syncPerMinute, windowMs: 60_000 })
   const app = new Hono<{ Variables: { userId: string } }>()
 
   app.use(
@@ -84,6 +94,7 @@ export function createApp(options: AppOptions) {
   app.use('/sync/*', async (c, next) => {
     const userId = await userOf(c.req.raw)
     if (!userId) return c.json({ error: 'Sign in to sync' }, 401)
+    if (!limit.take(userId)) return c.json({ error: 'Too many requests: try again soon' }, 429)
     c.set('userId', userId)
     await next()
   })
