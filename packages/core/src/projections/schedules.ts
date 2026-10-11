@@ -33,24 +33,21 @@ async function defaultsFrom(tables: ReadTables): Promise<SchedulerDefaults> {
   return defaults as unknown as SchedulerDefaults
 }
 
-/** Recomputes these cards' schedules from their reviews, in HLC order, with their decks' settings. */
-async function reschedule(tables: WriteTables, cardIds: Iterable<string>) {
+/**
+ * Recomputes these cards' schedules from their reviews and schedule changes, in replay order, with
+ * their decks' settings. `changesByCard`: every card's changes, read once by a caller recomputing
+ * all cards; others read each card's.
+ */
+async function reschedule(
+  tables: WriteTables,
+  cardIds: Iterable<string>,
+  changesByCard?: ReadonlyMap<string, readonly ScheduleChangeRow[]>,
+) {
   const decks = new Map((await tables.all('decks')).map((deck) => [deck.id, deck]))
   const presets = new Map((await tables.all('presets')).map((preset) => [preset.id, preset]))
   const defaults = await defaultsFrom(tables)
   const schedulers = new Map<string, Scheduler>()
-  const ids = [...cardIds]
-  // Schedule changes are few: for many cards, one read of them all rather than one per card.
-  let changesByCard: Map<string, ScheduleChangeRow[]> | null = null
-  if (ids.length > 1) {
-    changesByCard = new Map()
-    for (const change of await tables.all('scheduleChanges')) {
-      const list = changesByCard.get(change.cardId)
-      if (list) list.push(change)
-      else changesByCard.set(change.cardId, [change])
-    }
-  }
-  for (const cardId of ids) {
+  for (const cardId of cardIds) {
     const card = await tables.get('cards', cardId)
     if (!card) continue
     let scheduler = schedulers.get(card.deckId)
@@ -96,6 +93,17 @@ function subtree(decks: readonly DeckRow[], deckId: string): string[] {
     for (const deck of decks) if (deck.parentId === ids[i]) ids.push(deck.id)
   }
   return ids
+}
+
+/** Every card's schedule changes, for a recompute of all cards: one read, not one per card. */
+async function allChanges(tables: ReadTables): Promise<Map<string, ScheduleChangeRow[]>> {
+  const byCard = new Map<string, ScheduleChangeRow[]>()
+  for (const change of await tables.all('scheduleChanges')) {
+    const list = byCard.get(change.cardId)
+    if (list) list.push(change)
+    else byCard.set(change.cardId, [change])
+  }
+  return byCard
 }
 
 async function cardsIn(tables: ReadTables, deckId: string): Promise<string[]> {
@@ -168,6 +176,7 @@ export const schedulesProjection = defineProjection({
         return reschedule(
           tables,
           (await tables.all('cards')).map((card) => card.id),
+          await allChanges(tables),
         )
       default:
         return reschedule(tables, [event.entity.id])
@@ -175,8 +184,9 @@ export const schedulesProjection = defineProjection({
   },
   async rebuild(tables, progress) {
     const ids = (await tables.all('cards')).map((card) => card.id)
+    const changes = await allChanges(tables)
     for (let done = 0; done < ids.length; done += REBUILD_BATCH) {
-      await reschedule(tables, ids.slice(done, done + REBUILD_BATCH))
+      await reschedule(tables, ids.slice(done, done + REBUILD_BATCH), changes)
       progress({ done: Math.min(done + REBUILD_BATCH, ids.length), total: ids.length })
     }
   },

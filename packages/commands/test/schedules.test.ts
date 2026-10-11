@@ -1,11 +1,14 @@
 import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
 import {
+  addDays,
   createScheduler,
   effectiveDeckSettings,
   ratings,
   replayReviews,
   schedulerParams,
+  sinceCreation,
+  studyDay,
   type SchedulerDefaults,
   type SchedulingState,
 } from '@keiko/core'
@@ -66,8 +69,8 @@ async function recomputed(app: TestApp): Promise<Record<string, SchedulingState 
       effectiveDeckSettings(decks, card.deckId, defaults),
       defaults.dayStart,
     )
-    const own = reviews.filter((r) => r.cardId === card.id && r.hlc > card.createdHlc)
-    const ownChanges = changes.filter((c) => c.cardId === card.id && c.hlc > card.createdHlc)
+    const own = reviews.filter((r) => r.cardId === card.id && sinceCreation(card, r))
+    const ownChanges = changes.filter((c) => c.cardId === card.id && sinceCreation(card, c))
     result[card.id] = replayReviews(createScheduler(params), own, ownChanges)
   }
   return result
@@ -124,7 +127,7 @@ describe('schedules', () => {
             else
               await app.bus.execute('card.dueDate.set', {
                 cardIds,
-                days: s.days,
+                day: addDays(studyDay(app.clock.now(), 'Europe/Paris', '04:00'), s.days),
                 setInterval: s.setInterval,
               })
           } else {

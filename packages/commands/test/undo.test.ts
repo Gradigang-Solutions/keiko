@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
+import { addDays } from '@keiko/core'
 import { CommandError } from '../src/index.ts'
 import type { TestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
@@ -92,7 +93,7 @@ function calls(ids: Ids): fc.Arbitrary<Call> {
       'card.dueDate.set',
       fc.record({
         cardIds: cards,
-        days: fc.integer({ min: 0, max: 30 }),
+        day: fc.integer({ min: 0, max: 30 }).map((days) => addDays('2026-01-05', days)),
         setInterval: fc.boolean(),
       }),
     ),

@@ -80,6 +80,12 @@ export function summarizeIncoming(
   meta: { syncId: string; at: number; reapplied: number },
 ): IncomingSummary {
   const bySource = new Map<string, SourceSummary>()
+  const changesBySource = new Map<SourceSummary, Map<string, 'forget' | 'due'>>()
+  const scheduleChanges = (s: SourceSummary) => {
+    let byId = changesBySource.get(s)
+    if (!byId) changesBySource.set(s, (byId = new Map()))
+    return byId
+  }
   for (const event of events) {
     const { deviceId, proposalId } = event.meta
     const source: ChangeSource = proposalId
@@ -126,9 +132,13 @@ export function summarizeIncoming(
       case 'CardDeleted':
         s.cards.deleted++
         break
+      // Counted by change, so an undone change drops out and a redone one counts once. Undoing a
+      // change from an earlier sync is left out, as undoing a review is.
       case 'ScheduleChanged':
-        if (event.data.change.kind === 'forget') s.cards.forgotten++
-        else s.cards.rescheduled++
+        scheduleChanges(s).set(event.data.change.changeId, event.data.change.kind)
+        break
+      case 'ScheduleChangeUndone':
+        scheduleChanges(s).delete(event.data.change.changeId)
         break
       case 'TopicCreated':
         s.topics.created++
@@ -163,6 +173,12 @@ export function summarizeIncoming(
           after: event.data.value,
         })
         break
+    }
+  }
+  for (const [s, byId] of changesBySource) {
+    for (const kind of byId.values()) {
+      if (kind === 'forget') s.cards.forgotten++
+      else s.cards.rescheduled++
     }
   }
   return { ...meta, incoming: events.length, sources: [...bySource.values()] }

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
 import { createMemorySyncServer, type MemorySyncServer } from '@keiko/data'
-import { projections, type Store, type TableName } from '@keiko/core'
+import { addDays, projections, type Store, type TableName } from '@keiko/core'
 import { CommandError } from '../src/index.ts'
 import { createTestApp, type TestApp } from '../src/testing/index.ts'
 import { seed } from './fixture.ts'
@@ -66,7 +66,13 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
     call('card.flag', fc.record({ cardIds: cards, flag: fc.constantFrom('red', 'blue', null) })),
     call('card.suspend', fc.record({ cardIds: cards })),
     call('card.forget', fc.record({ cardIds: cards })),
-    call('card.dueDate.set', fc.record({ cardIds: cards, days: fc.integer({ min: 0, max: 5 }) })),
+    call(
+      'card.dueDate.set',
+      fc.record({
+        cardIds: cards,
+        day: fc.integer({ min: 0, max: 5 }).map((days) => addDays('2026-01-05', days)),
+      }),
+    ),
     call('note.tags.update', fc.record({ noteIds: notes, add: fc.subarray(['a', 'b::c']) })),
     call('card.move', fc.record({ cardIds: cards, deckId: deck })),
     call('card.delete', fc.record({ cardIds: cards })),

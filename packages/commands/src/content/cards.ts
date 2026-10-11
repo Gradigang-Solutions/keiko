@@ -1,5 +1,5 @@
 import {
-  addDays,
+  daysBetween,
   flagColors,
   intervalAfterDueChange,
   nextStudyDayStart,
@@ -8,6 +8,7 @@ import {
 } from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
+import { CommandError } from '../errors.ts'
 import { undoByRevert } from '../undo.ts'
 import {
   cardSnapshotOf,
@@ -132,11 +133,16 @@ export const cardFlag = defineCommand({
   undo: undoByRevert,
 })
 
-/** The cards among these that have been studied: what a schedule change can apply to. */
-async function studied(ctx: CommandContext, cardIds: readonly string[]) {
+/** The cards (deleted ones included: schedule changes are facts) with their schedules. */
+async function withSchedules(ctx: CommandContext, cardIds: readonly string[]) {
   const cards = await requireKnownCards(ctx.store, cardIds)
   const rows = await Promise.all(cards.map((card) => ctx.store.get('schedules', card.id)))
-  return cards.flatMap((card, i) => (rows[i]?.state ? [{ card, state: rows[i].state }] : []))
+  return cards.map((card, i) => ({ card, state: rows[i]?.state ?? null }))
+}
+
+/** The cards among these that have been studied: what forgetting can apply to. */
+async function studied(ctx: CommandContext, cardIds: readonly string[]) {
+  return (await withSchedules(ctx, cardIds)).filter((entry) => entry.state !== null)
 }
 
 export const cardForget = defineCommand({
@@ -165,25 +171,26 @@ export const cardDueDateSet = defineCommand({
   title: 'Set due date',
   schema: z.object({
     cardIds: cardIdList,
-    /** Study days from today: 0 is today, 1 tomorrow. */
-    days: z.number().int().min(0).max(36500),
-    /** Also make a review card's interval that many days (Anki's `!`). */
+    /**
+     * The study day it becomes due (`YYYY-MM-DD`), today or later: a date, not a count of days, so
+     * a proposal accepted or a call retried another day still means the same day.
+     */
+    day: z.iso.date(),
+    /** Also make a review card's interval the days from today to then (Anki's `!`). */
     setInterval: z.boolean().optional(),
   }),
   flags: ['S', 'U', 'P'],
   // Makes the cards review cards due that day, as Anki does: new and learning ones too. Their
   // memory state stays (a new card's comes from the interval).
-  async execute({ cardIds, days, setInterval = false }, ctx) {
-    const cards = await requireKnownCards(ctx.store, cardIds)
-    const rows = await Promise.all(cards.map((card) => ctx.store.get('schedules', card.id)))
+  async execute({ cardIds, day, setInterval = false }, ctx) {
     const dayStart = await ctx.settings.get('general.dayStart')
     const now = ctx.clock.now()
     const { timeZone } = ctx.clock
-    // The start of the study day `days` from today: the same for every repeat within a day.
-    const today = studyDay(now, timeZone, dayStart)
-    const due = studyDayStart(addDays(today, days), timeZone, dayStart)
-    for (const [i, card] of cards.entries()) {
-      const state = rows[i]?.state
+    const days = daysBetween(studyDay(now, timeZone, dayStart), day)
+    if (days < 0) throw new CommandError('failed', `${day} has passed`)
+    if (days > 36500) throw new CommandError('failed', `${day} is more than 100 years away`)
+    const due = studyDayStart(day, timeZone, dayStart)
+    for (const { card, state } of await withSchedules(ctx, cardIds)) {
       // What the change would give: nothing new when it's already so.
       const unchanged =
         state?.state === 'review' &&

@@ -1,8 +1,12 @@
 import { describe, expect, test } from 'vitest'
-import { nextStudyDayStart } from '@keiko/core'
+import { addDays, nextStudyDayStart, studyDay } from '@keiko/core'
 import type { TestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
 import { DAY, nextReviewId } from './study.ts'
+
+/** The study day `days` from the app's today. */
+const inDays = (app: TestApp, days: number) =>
+  addDays(studyDay(app.clock.now(), 'Europe/Paris', '04:00'), days)
 
 const grade = (
   app: TestApp,
@@ -60,7 +64,7 @@ describe('schedule changes', () => {
     }
     const before = await app.bus.query('card.get', { cardId: krebs })
 
-    await app.bus.execute('card.dueDate.set', { cardIds: [krebs, cloze[0]!], days: 10 })
+    await app.bus.execute('card.dueDate.set', { cardIds: [krebs, cloze[0]!], day: inDays(app, 10) })
 
     let tenDays = app.clock.now()
     for (let i = 0; i < 10; i++) tenDays = nextStudyDayStart(tenDays, 'Europe/Paris', '04:00')
@@ -73,7 +77,11 @@ describe('schedule changes', () => {
     const fresh = await app.bus.query('card.get', { cardId: cloze[0]! })
     expect(fresh).toMatchObject({ state: 'review', due: tenDays, interval: 10 })
     expect(fresh.stability).toBeCloseTo(10)
-    await app.bus.execute('card.dueDate.set', { cardIds: [krebs], days: 10, setInterval: true })
+    await app.bus.execute('card.dueDate.set', {
+      cardIds: [krebs],
+      day: inDays(app, 10),
+      setInterval: true,
+    })
     expect(await app.bus.query('card.get', { cardId: krebs })).toMatchObject({ interval: 10 })
 
     // The next answer counts the days since the last review, as if the date never moved.
@@ -146,7 +154,7 @@ describe('schedule changes', () => {
     await app.bus.call(
       'ai',
       'card.dueDate.set',
-      { cardIds: [`${noteId}.card1`], days: 3 },
+      { cardIds: [`${noteId}.card1`], day: inDays(app, 3) },
       { proposalId: created.proposalId },
     )
 

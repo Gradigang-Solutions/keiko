@@ -97,7 +97,11 @@ function repeatable(ids: Ids) {
     call('card.forget', fc.record({ cardIds: cards })),
     call(
       'card.dueDate.set',
-      fc.record({ cardIds: cards, days: fc.constantFrom(0, 3), setInterval: fc.boolean() }),
+      fc.record({
+        cardIds: cards,
+        day: fc.constantFrom('2026-01-05', '2026-01-08'),
+        setInterval: fc.boolean(),
+      }),
     ),
     call('card.move', fc.record({ cardIds: cards, deckId: deck })),
     call('deck.rename', fc.record({ deckId: deck, name: fc.constant('Renamed') })),

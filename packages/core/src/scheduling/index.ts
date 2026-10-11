@@ -44,7 +44,8 @@ export function intervalAfterDueChange(
 /**
  * Whether a review or schedule change counts for a card: made after the card was created, in a
  * later run or later in its creating run (an import writes a card and its history in one run). A
- * card made again starts new. The card's position comes from the run's counter that also numbers
+ * card made again starts new; a restored one (undo of a delete) keeps its creation, so its history
+ * counts again. The card's position comes from the run's counter that also numbers
  * events (`meta.index`), and is taken before its `CardCreated`.
  */
 export function sinceCreation(

@@ -2,7 +2,7 @@ import type { DeckSettings } from '../events/content.ts'
 import type { CardRow, DeckRow, PresetRow, ReviewRow, ScheduleRow } from '../projections/tables.ts'
 import { nextStudyDayStart, studyDay } from '../domain/time.ts'
 import { reviewKind } from '../events/review.ts'
-import { byReplayOrder, createScheduler, sinceCreation } from './index.ts'
+import { byReplayOrder, createScheduler } from './index.ts'
 import type { Scheduler, SchedulerParams, SchedulingState } from './types.ts'
 
 /** Learning cards due within this window are shown rather than making the learner wait. */
@@ -273,18 +273,6 @@ export function createStudyView(input: {
     newOrderOf,
     dayOf,
   }
-}
-
-/**
- * The reviews a card's schedule counts: those after it was created. A card made again (a reverse
- * side removed and added back, a note recreated) starts new; a restored card (undo of a delete)
- * keeps its creation, so its history counts again. HLC timestamps order this across devices.
- */
-export function reviewsSinceCreation(
-  card: CardRow,
-  reviewsByCard: ReadonlyMap<string, readonly ReviewRow[]>,
-): readonly ReviewRow[] {
-  return (reviewsByCard.get(card.id) ?? []).filter((review) => sinceCreation(card, review))
 }
 
 export type QueueKind = 'new' | 'learning' | 'review'

@@ -139,6 +139,16 @@ export function addDays(day: string, days: number): string {
   return new Date(Date.UTC(year!, month! - 1, date! + days)).toISOString().slice(0, 10)
 }
 
+/** Days from `from` to `to` (`YYYY-MM-DD`): 1 from a day to the next. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((utcOfDay(to) - utcOfDay(from)) / (24 * 60 * 60 * 1000))
+}
+
+function utcOfDay(day: string): number {
+  const [year, month, date] = day.split('-').map(Number)
+  return Date.UTC(year!, month! - 1, date!)
+}
+
 /** 0 = Sunday … 6 = Saturday, for a `YYYY-MM-DD` day. */
 export function weekday(day: string): number {
   const [year, month, date] = day.split('-').map(Number)

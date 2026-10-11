@@ -52,7 +52,7 @@ export interface SchedulerParams {
 
 /** A review as the scheduler sees it. */
 export interface ScheduledReview {
-  /** Breaks ties after HLC and time. */
+  /** Breaks ties after HLC and position in the run. */
   id: string
   rating: ReviewRating
   at: number
