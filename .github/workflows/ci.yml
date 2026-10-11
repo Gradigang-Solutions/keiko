@@ -9,6 +9,21 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # For `pnpm test:server` (the local stack's database, as docker-compose.yml runs it).
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: keiko
+          POSTGRES_PASSWORD: keiko
+          POSTGRES_DB: keiko
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U keiko -d keiko"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -20,5 +35,6 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm test:server
       - run: pnpm check:catalog
       - run: pnpm build

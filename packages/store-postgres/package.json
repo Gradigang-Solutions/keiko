@@ -1,0 +1,28 @@
+{
+  "name": "@keiko/store-postgres",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@keiko/source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown src/index.ts --dts --format esm"
+  },
+  "dependencies": {
+    "@keiko/core": "workspace:*",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@keiko/data": "workspace:*",
+    "@types/pg": "^8.23.1",
+    "fast-check": "^4.10.2"
+  }
+}

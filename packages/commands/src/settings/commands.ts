@@ -1,4 +1,4 @@
-import type { JsonValue } from '@keiko/core'
+import { sameJson, type JsonValue } from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type AnyCommand, type Flag } from '../define.ts'
 import { revertEvents } from '../undo.ts'
@@ -9,7 +9,6 @@ import {
   type SettingInput,
   type SettingKey,
 } from './catalog.ts'
-import { sameValue } from './read.ts'
 
 function optionsOf(schema: z.ZodType): JsonValue[] | undefined {
   if (schema instanceof z.ZodEnum) return [...schema.options] as JsonValue[]
@@ -33,7 +32,7 @@ function settingCommand(key: SettingKey): AnyCommand {
     async execute({ value }, ctx) {
       const previous = (await ctx.settings.get(key)) as JsonValue
       const next = (spec.apply ? spec.apply(previous, value) : value) as JsonValue
-      if (sameValue(previous, next)) return
+      if (sameJson(previous, next)) return
       await ctx.store.emit('SettingChanged', key, { key, value: next, previous })
     },
     undo: async (_params, _result, ctx, run) => revertEvents(ctx, run),

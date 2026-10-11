@@ -1,4 +1,3 @@
-import { strFromU8 } from 'fflate'
 import type {
   AnkiBatch,
   AnkiCard,
@@ -12,6 +11,7 @@ import type {
 } from './model.ts'
 import { ProtoMessage } from './protobuf.ts'
 import type { Row, SqlValue, SqliteDatabase } from './source.ts'
+import { cleanText, parseJson, textOf } from './text.ts'
 
 /**
  * An Anki collection database: schema 11 (legacy packages: note types, decks and presets as JSON
@@ -37,7 +37,7 @@ export interface AnkiCollection {
 const num = (value: SqlValue | undefined) =>
   typeof value === 'bigint' ? Number(value) : typeof value === 'number' ? value : 0
 const str = (value: SqlValue | undefined) =>
-  typeof value === 'string' ? value : value instanceof Uint8Array ? strFromU8(value) : ''
+  typeof value === 'string' ? cleanText(value) : value instanceof Uint8Array ? textOf(value) : ''
 const blob = (value: SqlValue | undefined) =>
   value instanceof Uint8Array ? value : new Uint8Array()
 
@@ -93,7 +93,7 @@ async function configOf(db: SqliteDatabase): Promise<Record<string, unknown>> {
   const config: Record<string, unknown> = {}
   for (const row of await db.all('SELECT KEY AS key, val FROM config')) {
     try {
-      config[str(row['key'])] = JSON.parse(str(row['val']))
+      config[str(row['key'])] = parseJson(str(row['val']))
     } catch {
       // A value that isn't JSON isn't one the reader needs.
     }
@@ -102,7 +102,7 @@ async function configOf(db: SqliteDatabase): Promise<Record<string, unknown>> {
 }
 
 function parseObject(text: string): Record<string, unknown> {
-  const value: unknown = text ? JSON.parse(text) : {}
+  const value: unknown = text ? parseJson(text) : {}
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
 }
 

@@ -1,4 +1,5 @@
 import {
+  sameJson,
   redirectIds,
   returnedIdRedirects,
   type JsonValue,
@@ -145,7 +146,7 @@ export const proposalItemUpdate = defineCommand({
   async execute({ proposalId, itemId, patch }, ctx) {
     const item = requireItem(await requireProposal(ctx, proposalId), itemId)
     const params = editedParams(item.params, patch)
-    if (JSON.stringify(params) === JSON.stringify(item.params)) return
+    if (sameJson(params, item.params)) return
     const command = ctx.commands.get(item.commandId)
     // Checked as the bus checks a call (unknown keys too), so applying it can't fail on params.
     if (command) {

@@ -1,4 +1,5 @@
 export type { JsonValue } from './json.ts'
+export { sameJson } from './json.ts'
 export * from './ids.ts'
 export * from './report.ts'
 export * from './hlc.ts'

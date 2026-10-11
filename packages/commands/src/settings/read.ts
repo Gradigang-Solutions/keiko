@@ -1,4 +1,4 @@
-import type { JsonValue, ReadTables } from '@keiko/core'
+import type { ReadTables } from '@keiko/core'
 import { specOf, type SettingKey, type SettingValue } from './catalog.ts'
 
 export interface SettingsReader {
@@ -16,8 +16,4 @@ export function createSettingsReader(synced: ReadTables, local: ReadTables): Set
       return (parsed?.success ? parsed.data : spec.default) as SettingValue<typeof key>
     },
   }
-}
-
-export function sameValue(a: JsonValue, b: JsonValue): boolean {
-  return JSON.stringify(a) === JSON.stringify(b)
 }

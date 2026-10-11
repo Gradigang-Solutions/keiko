@@ -1,4 +1,5 @@
 import {
+  sameJson,
   builtInNoteTypeIds,
   fieldFormats,
   fieldNameProblem,
@@ -75,7 +76,7 @@ async function update(
   const previous: typeof next = {}
   for (const key of ['name', 'fields', 'templates', 'css'] as const) {
     const value = next[key]
-    if (value === undefined || JSON.stringify(value) === JSON.stringify(type[key])) continue
+    if (value === undefined || sameJson(value, type[key])) continue
     Object.assign(changes, { [key]: value })
     Object.assign(previous, { [key]: type[key] })
   }

@@ -20,6 +20,9 @@
       "path": "packages/commands/tsconfig.node.json"
     },
     {
+      "path": "packages/store-postgres"
+    },
+    {
       "path": "scripts"
     }
   ]
