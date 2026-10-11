@@ -1,9 +1,23 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/core" },
-    { "path": "packages/commands" },
-    { "path": "packages/data" },
-    { "path": "scripts" }
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/commands"
+    },
+    {
+      "path": "packages/data"
+    },
+    {
+      "path": "packages/anki"
+    },
+    {
+      "path": "packages/anki/tsconfig.node.json"
+    },
+    {
+      "path": "scripts"
+    }
   ]
 }

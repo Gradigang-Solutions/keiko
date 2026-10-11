@@ -1,0 +1,10 @@
+{
+  "extends": "@keiko/config/tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": ".tsbuild/node",
+    "types": ["node"]
+  },
+  "include": ["node", "test"],
+  "references": [{ "path": "./tsconfig.json" }]
+}

@@ -19,6 +19,7 @@ packages/
   data/           storage-neutral: the in-memory store, the sync engine and a fake sync server
   store-dexie/    later (web milestone): Dexie backend for Store / DeviceStore
   store-sqlite/   later (mobile milestone): SQLite backend for Store / DeviceStore
+  anki/           Anki package reader (.apkg, .colpkg, every generation) — no framework code; Node adapter in `anki/node`
   ai/             providers, prompts, tool definitions generated from the registry
   markdown/       Markdown + KaTeX + HTML rendering and sanitising
   tokens/         design tokens for CSS and React Native
