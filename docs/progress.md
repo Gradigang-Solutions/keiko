@@ -44,8 +44,8 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | # | Step | Status |
 |---|---|---|
 | S1 | Postgres store | done: `packages/store-postgres` implements `Store` on Postgres, one user per store, and passes the storage contract suite; its schema is derived from core's table definitions (full rows as JSON, plus the columns the indexes read, with string sort keys in JavaScript's order); rebuilds write the next generation of a table and switch it in one transaction; transactions of a user run one at a time across processes (an advisory lock). `pnpm test:server` runs it against the local stack's Postgres; CI too. |
-| S2 | Sync API (`apps/server`, Hono) on Postgres, shared server rules, HTTP client | next |
-| S3 | Accounts (Better Auth: Google, GitHub, Discord, passkey-only accounts), sessions, devices | planned |
+| S2 | Sync API | done: the server's rules (fast-forward pushes, epochs, force push in parts, the checks of sync.md §9) are one implementation over a storage interface, run by the memory server and by `apps/server`, a Hono API (pull, push, overwrite, status) on Postgres; devices reach it with an HTTP client. The sync tests are shared suites, run against the memory server (`pnpm test`) and over HTTP on Postgres (`pnpm test:server`, convergence included). Every sync request is refused until accounts exist. |
+| S3 | Accounts (Better Auth: Google, GitHub, Discord, passkey-only accounts), sessions, devices; per-user rate limits | next |
 | S4 | Files (Garage, pre-signed URLs, CORS, the file check on push) | planned |
 | S5 | Library backups (daily, Back up now, restore as a new epoch) | planned |
 | S6 | Deployment (Dockerfile, migrations at start, Coolify production) | planned |
@@ -214,6 +214,7 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-11 | Server decisions D7, D8, D10 approved: an offline library meeting an account with data asks keep or merge; daily library backups kept 30 days, plus Back up now, restored as a new epoch; production only for now. | The owner's choices; preview deployments come once production runs. |
 | 2026-10-11 | Server plan: tests that need Postgres or Garage run with `pnpm test:server` (CI runs both suites); the device commands that are only an API call (delete account, remove device, back up now, restore) come with the server milestone, sign-in with the web app. Postgres rows: the full row as JSON plus the indexed fields as columns the store writes (not generated columns: string order has to be JavaScript's, which no collation gives), derived from core's definitions, so no hand-written migration per table change. | Chosen with the owner; typed columns would gain little on the server's workload and need a migration for every core table change. |
 | 2026-10-11 | Event text is well-formed Unicode without NUL: every store refuses an event holding a NUL or an unpaired surrogate (keys included), and the Anki reader cleans them (NUL dropped, an unpaired surrogate becomes U+FFFD). | Postgres' `jsonb` can't store them; checking at the event keeps every store accepting the same events, so a push a device made is one the server takes. |
+| 2026-10-11 | Sync server (S2): one set of server rules over a storage interface (memory and Postgres); on Postgres a push or force push is one transaction of the user's store, under its per-user lock (no stream-row lock), and a force push replaces the stream in place, archiving the replaced epoch's events for restore. Sign-in is a function from request to user: tests use a bearer user id, production refuses every request until accounts (S3). A request body limit now; rate limits with accounts. `erasableSyntaxOnly` on, so the server runs the TypeScript sources with Node. | One implementation of the rules keeps the memory server an honest stand-in; the store's lock already serialises a user's writes across processes; replacing in place needs no per-epoch stores; rate limits need sessions to count by user. |
 
 ## Open questions
 
@@ -251,4 +252,4 @@ None right now.
 
 ## Next
 
-S2: the sync API (`apps/server`, Hono) on Postgres, with the server rules shared with the in-memory server and an HTTP client for devices; the sync tests over HTTP.
+S3: accounts with Better Auth (Google, GitHub, Discord, passkey-only accounts with a recovery key), sessions and devices; the sync API behind them, with per-user rate limits.

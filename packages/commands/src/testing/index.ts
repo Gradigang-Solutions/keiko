@@ -3,7 +3,7 @@ import {
   createMemoryStore,
   createMemorySyncServer,
   reopenMemoryStore,
-  type MemorySyncServer,
+  type SyncServerHost,
   type SyncEngine,
 } from '@keiko/data'
 import type { Bus, ConfirmationRequest, RunRecord } from '../bus.ts'
@@ -34,11 +34,11 @@ export interface TestApp {
   runs: RunRecord[]
   files: ReturnType<typeof createFakeFiles>
   sync: SyncEngine
-  server: MemorySyncServer
+  server: SyncServerHost
   /** How to bring the same device back up (used by `restart`). */
   restartOptions: TestAppOptions & {
     deviceId: string
-    server: MemorySyncServer
+    server: SyncServerHost
     stores: { store: DeviceStore; localStore: Store }
     restarts: number
   }
@@ -76,7 +76,7 @@ export interface TestAppOptions {
   /** Defaults to Europe/Paris. */
   timeZone?: string
   /** Share one server between several test apps to simulate devices of one user. */
-  server?: MemorySyncServer
+  server?: SyncServerHost
   /** Also prefixes generated ids, so devices never mint the same id. */
   deviceId?: string
   userId?: string

@@ -1,4 +1,4 @@
-import type { Actor, JsonValue, KeikoEvent, StoredEvent } from '@keiko/core'
+import type { Actor, JsonValue, KeikoEvent, Store, StoredEvent } from '@keiko/core'
 
 /**
  * A command run since the base that the server hasn't accepted yet, with everything a
@@ -99,6 +99,22 @@ export interface SyncServer {
     runs: readonly PushedRun[]
     replaces: { epoch: string | null; head: number }
   }): Promise<OverwriteResult>
+}
+
+/** A sync server for many users, as devices reach it: each through its own user's view. */
+export interface SyncServerHost {
+  forUser(userId: string): SyncServer
+}
+
+/** A sync server tests can look inside (memory, or HTTP over Postgres). */
+export interface TestSyncServer extends SyncServerHost {
+  /** Appends events as another (newer) app would have pushed them, without validation. */
+  appendUnchecked(userId: string, events: readonly StoredEvent[]): Promise<void>
+  /** The server's projection of a user's stream, to compare devices against. */
+  projection(userId: string): Promise<Store>
+  head(userId: string): Promise<number>
+  /** A pushed run as the server stored it. */
+  run(userId: string, runId: string): Promise<PushedRun | undefined>
 }
 
 export type OverwriteResult =

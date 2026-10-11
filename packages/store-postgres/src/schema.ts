@@ -78,6 +78,37 @@ function statements(): string[] {
       UNIQUE (user_id, id)
     )`,
     `CREATE INDEX IF NOT EXISTS i_keiko_events_user ON keiko_events (user_id, position)`,
+    // The sync stream (server.md §6): an event's `seq`, the stream's epoch and head, the runs
+    // pushed with the events, a force push's parts, and replaced epochs' events.
+    `ALTER TABLE keiko_events ADD COLUMN IF NOT EXISTS seq bigint`,
+    `CREATE INDEX IF NOT EXISTS i_keiko_events_seq ON keiko_events (user_id, seq)`,
+    `CREATE TABLE IF NOT EXISTS keiko_streams (
+      user_id text PRIMARY KEY,
+      epoch text NOT NULL,
+      head bigint NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS keiko_runs (
+      user_id text NOT NULL,
+      run_id text NOT NULL,
+      run jsonb NOT NULL,
+      PRIMARY KEY (user_id, run_id)
+    )`,
+    `CREATE TABLE IF NOT EXISTS keiko_upload_parts (
+      user_id text NOT NULL,
+      upload_id text NOT NULL,
+      part integer NOT NULL,
+      events jsonb NOT NULL,
+      runs jsonb NOT NULL,
+      PRIMARY KEY (user_id, part)
+    )`,
+    `CREATE TABLE IF NOT EXISTS keiko_archived_events (
+      user_id text NOT NULL,
+      epoch text NOT NULL,
+      seq bigint NOT NULL,
+      event jsonb NOT NULL,
+      archived_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (user_id, epoch, seq)
+    )`,
     `CREATE TABLE IF NOT EXISTS keiko_generations (
       user_id text NOT NULL,
       table_name text NOT NULL,
