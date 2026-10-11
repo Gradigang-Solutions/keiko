@@ -1,10 +1,11 @@
-import { createPostgresSyncStorage, migrate } from '@keiko/store-postgres'
+import { createPostgresBackups, createPostgresSyncStorage, migrate } from '@keiko/store-postgres'
 import { getMigrations } from 'better-auth/db/migration'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import type { Pool } from 'pg'
 import { accountRoutes } from './accounts.ts'
 import { createApp } from './app.ts'
+import { backupRoutes } from './backupRoutes.ts'
 import { createAuth, type AuthConfig } from './auth.ts'
 import { createFiles, type FilesConfig } from './files.ts'
 import { fileRoutes } from './filesRoutes.ts'
@@ -61,11 +62,14 @@ export function createServer(config: ServerConfig) {
       clientOf,
     }),
   )
+  const storage = createPostgresSyncStorage({ pool })
+  const backups = createPostgresBackups(pool)
   if (files) app.route('/', fileRoutes(auth, files))
+  app.route('/', backupRoutes(auth, backups, storage))
   app.route(
     '/',
     createApp({
-      storage: createPostgresSyncStorage({ pool }),
+      storage,
       ...(files ? { files: { missing: files.missing } } : {}),
       ...(config.syncPerMinute ? { syncPerMinute: config.syncPerMinute } : {}),
       // The session's user (cookie, or a bearer token); its device's last sync moves on.
@@ -79,7 +83,7 @@ export function createServer(config: ServerConfig) {
       },
     }),
   )
-  return { app, auth, files }
+  return { app, auth, files, backups }
 }
 
 /** Brings every table up to date: the store's, the server's and Better Auth's. */

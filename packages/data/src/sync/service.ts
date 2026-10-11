@@ -272,6 +272,19 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
 
   return {
     forUser,
+    /**
+     * Starts a new epoch whose history is `events` (a backup's: server.md §7.1), as a force push
+     * the server makes itself; the replaced epoch stays restorable. Devices see the epoch change.
+     */
+    restore(userId: string, events: readonly StoredEvent[]) {
+      return storage.write(userId, async (s) => {
+        const epoch = await s.replace()
+        await appendAll(s, sequence(epoch, events, 0), (message, eventId) => {
+          throw new Error(`The backup's event ${eventId} no longer applies: ${message}`)
+        })
+        return { epoch, head: s.head }
+      })
+    },
     /** Where the user's stream is, and the server's time (for the device's clock checks). */
     status(userId: string) {
       return storage.read(userId, async (s) => ({ epoch: s.epoch, head: s.head, time: now() }))

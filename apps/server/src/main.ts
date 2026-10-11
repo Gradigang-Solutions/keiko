@@ -33,7 +33,7 @@ const trustedOrigins = (process.env['TRUSTED_ORIGINS'] ?? '')
 const google = provider('GOOGLE')
 const github = provider('GITHUB')
 const discord = provider('DISCORD')
-const { app, auth, files } = createServer({
+const { app, auth, files, backups } = createServer({
   pool,
   secret: required('BETTER_AUTH_SECRET'),
   publicUrl: required('PUBLIC_URL'),
@@ -69,6 +69,15 @@ if (files) {
     }
   }
 }
+
+// Daily backups (server.md §7.1): checked hourly, each stream at most once a day.
+const backUp = () =>
+  backups
+    .runDaily()
+    .then((made) => made > 0 && console.log(`Backed up ${made} libraries`))
+    .catch((error: unknown) => console.error('Daily backups failed:', error))
+void backUp()
+setInterval(() => void backUp(), 60 * 60 * 1000)
 
 const port = Number(process.env['PORT'] ?? 3000)
 serve({ fetch: app.fetch, port }, (info) => console.log(`Keiko server on port ${info.port}`))

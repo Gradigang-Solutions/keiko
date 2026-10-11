@@ -426,6 +426,7 @@ export async function deleteUserData(pool: Pool, userId: string): Promise<void> 
       'keiko_runs',
       'keiko_upload_parts',
       'keiko_archived_events',
+      'keiko_backups',
     ]) {
       await client.query(`DELETE FROM ${table} WHERE user_id = $1`, [userId])
     }

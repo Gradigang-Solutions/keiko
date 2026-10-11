@@ -1,9 +1,9 @@
 import { isFileHash } from '@keiko/core'
 import { Hono } from 'hono'
-import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
 import type { Auth } from './auth.ts'
 import type { Files } from './files.ts'
+import { signedIn } from './signedIn.ts'
 
 const hash = z.string().refine(isFileHash, 'Expected a SHA-256 in lowercase hex')
 
@@ -11,15 +11,10 @@ const hash = z.string().refine(isFileHash, 'Expected a SHA-256 in lowercase hex'
 export function fileRoutes(auth: Auth, files: Files) {
   const app = new Hono<{ Variables: { userId: string } }>()
 
-  const signedIn = createMiddleware<{ Variables: { userId: string } }>(async (c, next) => {
-    const session = await auth.api.getSession({ headers: c.req.raw.headers })
-    if (!session) return c.json({ error: 'Sign in first' }, 401)
-    c.set('userId', session.user.id)
-    await next()
-  })
+  const user = signedIn(auth)
 
   // A signed URL to upload a file, or `exists` when it's stored already.
-  app.post('/files', signedIn, async (c) => {
+  app.post('/files', user, async (c) => {
     const body = z
       .object({ hash, size: z.number().int().min(0).max(files.maxSize) })
       .safeParse(await c.req.json().catch(() => null))
@@ -28,7 +23,7 @@ export function fileRoutes(auth: Auth, files: Files) {
   })
 
   // Signed download URLs, many at once (a device fetching an import's media).
-  app.post('/files/urls', signedIn, async (c) => {
+  app.post('/files/urls', user, async (c) => {
     const body = z
       .object({ hashes: z.array(hash).max(1000) })
       .safeParse(await c.req.json().catch(() => null))
@@ -37,7 +32,7 @@ export function fileRoutes(auth: Auth, files: Files) {
   })
 
   // A file as an image or audio element loads it: redirected to a signed URL.
-  app.get('/files/:hash', signedIn, async (c) => {
+  app.get('/files/:hash', user, async (c) => {
     const file = c.req.param('hash')
     if (!isFileHash(file)) return c.json({ error: 'No such file' }, 404)
     const url = (await files.downloads(c.get('userId'), [file]))[file]

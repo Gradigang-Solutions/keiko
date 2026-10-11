@@ -1,0 +1,30 @@
+import type { SyncStorage } from '@keiko/data'
+import { createSyncService } from '@keiko/data'
+import type { PostgresBackups } from '@keiko/store-postgres'
+import { Hono } from 'hono'
+import type { Auth } from './auth.ts'
+import { signedIn } from './signedIn.ts'
+
+/** Library backups (server.md §7.1): the list, Back up now, and restore as a new epoch. */
+export function backupRoutes(auth: Auth, backups: PostgresBackups, storage: SyncStorage) {
+  const app = new Hono<{ Variables: { userId: string } }>()
+  const user = signedIn(auth)
+  const service = createSyncService(storage)
+
+  app.get('/backups', user, async (c) => c.json({ backups: await backups.list(c.get('userId')) }))
+
+  app.post('/backups', user, async (c) => {
+    const backup = await backups.create(c.get('userId'), 'manual')
+    return backup ? c.json({ backup }) : c.json({ error: 'Nothing to back up yet' }, 409)
+  })
+
+  // The epoch it replaces becomes a `replaced` backup: restoring is never a loss.
+  app.post('/backups/:backupId/restore', user, async (c) => {
+    const userId = c.get('userId')
+    const events = await backups.eventsOf(userId, c.req.param('backupId'))
+    if (!events) return c.json({ error: 'No such backup' }, 404)
+    return c.json(await service.restore(userId, events))
+  })
+
+  return app
+}

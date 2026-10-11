@@ -99,7 +99,8 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 - `keiko_events (user_id, position, id, hlc, seq, event jsonb)`: the current epoch's events, each whole as JSON (its data as written, `data.md` §5; jsonb keeps values, not key order, which no code relies on); unique (user_id, id); indexed by (user_id, seq) for pulls.
 - `keiko_runs (user_id, run_id, run jsonb)`: the command runs pushed with events.
 - `keiko_upload_parts`: a force push's parts, held aside until the last one.
-- `keiko_archived_events (user_id, epoch, seq, event)`: a replaced epoch's events (force push, restore), kept for restoring (§7).
+- `keiko_archived_events (user_id, epoch, seq, event)`: a replaced epoch's events (force push, restore), kept while a backup points into the epoch (§7).
+- `keiko_backups (user_id, id, kind, epoch, head, created_at)`: library backups, each a point in a stream's history (§7.1).
 - Projection tables from `packages/core`'s table definitions: each row whole as JSON, plus the columns its indexes read (string sort keys in JavaScript's order, which no collation gives), `user_id` first in every key and index. `store-postgres` implements `Store`; its build-aside rebuild (`data.md` §7) writes a table's next generation and switches the generation in one transaction.
 - **A force push replaces in place**: one transaction moves the current epoch's events to the archive, clears the projection and the runs, and projects the new history; readers see the old epoch until it commits.
 - Auth tables (Better Auth's schema), `devices`, `backups`.
@@ -112,10 +113,13 @@ Three different things:
 
 ### 7.1 Library backups (user-facing)
 
-- **Automatic**: daily, server-side, keep 30 (Settings 08h). A backup records the epoch and head (the history up to that point is immutable, so a backup is a pointer plus the files it needs), and a compacted copy of the events in object storage once the history is long, so restoring never depends on the live table.
-- **Back up now** (`backup.create`): the same, on demand.
-- **Restore** (`backup.restore`): starts a **new epoch** whose history is the backup's events (`sync.md` §8). Devices see the epoch change and offer their pending changes as a review list. The epoch replaced stays restorable for 30 days.
+- **A backup is a pointer**: an epoch and a head (`keiko_backups`). History within an epoch is append-only, and a replaced epoch's events are archived (`keiko_archived_events`, §6), so the point is all a restore needs; files are content-addressed and stay. A compacted copy of the events in object storage can come when histories grow long; Postgres keeps every backup restorable until then.
+- **Automatic** (`daily`): the server's round, hourly, backs up each stream that changed since its last backup and has no daily backup from the last day; it keeps the latest 30 (Settings 08h). They run whatever the device's hidden `backup.auto` setting says.
+- **Back up now** (`backup.create`, `manual`): the same, on demand; the latest 30 are kept.
+- **Restore** (`backup.restore`): starts a **new epoch** whose history is the backup's events (`sync.md` §8), as a force push the server makes itself. Devices see the epoch change and offer their pending changes as a review list. The epoch replaced becomes a `replaced` backup, restorable for 30 days: that's the backup taken before a restore.
 - **Force push** keeps the replaced epoch 30 days the same way (`sync.md` §5.1).
+- **Pruning**: with each round, backups past those limits go, and so do the archived events of an epoch no backup points into.
+- Endpoints: `GET /backups`, `POST /backups`, `POST /backups/:id/restore`.
 
 ### 7.2 Device backups
 

@@ -129,8 +129,15 @@ export function createPostgresSyncStorage(options: PostgresSyncStorageOptions): 
             }
           },
           async replace() {
-            // The replaced epoch's events stay restorable (server.md §7); its projection and
-            // runs go, and the new epoch's history is projected from scratch.
+            // The replaced epoch's events stay restorable (server.md §7), as a `replaced`
+            // backup; its projection and runs go, and the new history is projected from scratch.
+            if (head > 0) {
+              await client.query(
+                `INSERT INTO keiko_backups (user_id, id, kind, epoch, head, created_at)
+                 VALUES ($1, $2, 'replaced', $3, $4, now())`,
+                [userId, randomUUID(), epoch, head],
+              )
+            }
             await client.query(
               `INSERT INTO keiko_archived_events (user_id, epoch, seq, event)
                SELECT user_id, $2, seq, event FROM keiko_events
