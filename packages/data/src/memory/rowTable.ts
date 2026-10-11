@@ -1,8 +1,15 @@
-import { inRange, tableIndexes, type RangeOptions, type TableName } from '@keiko/core'
+import {
+  inRange,
+  tableIndexes,
+  type RangeOptions,
+  type RangeValue,
+  type TableName,
+} from '@keiko/core'
 
 /** Orders rows by value, then id. */
-export function compare(value: number, id: string, otherValue: number, otherId: string) {
-  return value - otherValue || (id < otherId ? -1 : id > otherId ? 1 : 0)
+export function compare(value: RangeValue, id: string, otherValue: RangeValue, otherId: string) {
+  if (value !== otherValue) return value < otherValue ? -1 : 1
+  return id < otherId ? -1 : id > otherId ? 1 : 0
 }
 
 /** Marks a row a layer removed, so the row below it doesn't show through. */
@@ -85,12 +92,13 @@ export class RowTable {
       const record = row as Record<string, unknown>
       if (index.prefix !== undefined && record[index.prefix] !== prefix) continue
       if (!inRange(record[index.field], from, to)) continue
-      if (after && compare(record[index.field] as number, row.id, after.value, after.id) <= 0) {
+      if (after && compare(record[index.field] as RangeValue, row.id, after.value, after.id) <= 0) {
         continue
       }
       rows.push(row)
     }
-    const value = (row: { id: string }) => (row as Record<string, unknown>)[index.field] as number
+    const value = (row: { id: string }) =>
+      (row as Record<string, unknown>)[index.field] as RangeValue
     rows.sort((a, b) => compare(value(a), a.id, value(b), b.id))
     return limit === undefined ? rows : rows.slice(0, limit)
   }

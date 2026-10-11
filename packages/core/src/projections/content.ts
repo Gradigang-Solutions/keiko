@@ -27,7 +27,7 @@ function fieldsOf<D extends { previous: unknown }>(data: D): Defined<Omit<D, 'pr
 
 export const cardsProjection = defineProjection({
   name: 'cards',
-  version: 1,
+  version: 2,
   tables: ['cards'],
   handles: [
     'CardCreated',
@@ -48,6 +48,7 @@ export const cardsProjection = defineProjection({
           id,
           deleted: false,
           createdHlc: event.meta.hlc,
+          createdPosition: event.data.position,
           ...event.data.card,
         })
       case 'CardRestored': {
@@ -56,6 +57,7 @@ export const cardsProjection = defineProjection({
           id,
           deleted: false,
           createdHlc: existing?.createdHlc ?? event.meta.hlc,
+          createdPosition: existing?.createdPosition ?? 0,
           ...event.data.card,
         })
       }
@@ -65,6 +67,7 @@ export const cardsProjection = defineProjection({
           id,
           deleted: true,
           createdHlc: existing?.createdHlc ?? event.meta.hlc,
+          createdPosition: existing?.createdPosition ?? 0,
           ...event.data.card,
           front: '',
           back: '',

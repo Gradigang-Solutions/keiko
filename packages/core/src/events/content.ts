@@ -89,8 +89,14 @@ const topicFields = {
 // Cards. Deletion events carry the snapshot so undo can restore it.
 export const CardCreated = defineEvent({
   type: 'CardCreated',
+  version: 2,
   entity: 'card',
-  schema: z.object({ card: cardSnapshot }),
+  schema: z.object({
+    card: cardSnapshot,
+    /** Its place among the cards its command run created (a run shares one HLC time). */
+    position: z.number().int().min(0),
+  }),
+  upcasters: { 1: (data) => ({ ...(data as object), position: 0 }) },
 })
 export const CardDeleted = defineEvent({
   type: 'CardDeleted',

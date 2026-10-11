@@ -26,6 +26,8 @@ export type CardRow = {
   deleted: boolean
   /** HLC of the event that created the card (kept when it's deleted and restored). */
   createdHlc: string
+  /** Its place among the cards created in the same command run. */
+  createdPosition: number
 } & CardSnapshot
 export type DeckRow = { id: string; deleted: boolean } & DeckSnapshot
 export type TopicRow = { id: string; deleted: boolean } & TopicSnapshot
@@ -50,10 +52,10 @@ export interface ScheduleRow {
   /** `due` of a card in learning or relearning, null otherwise: all of today's are read. */
   learningDue: number | null
   /**
-   * Creation order of a new card (its creating event's HLC time; ties by id), null otherwise or
-   * while suspended or deleted. The same on every device.
+   * Creation order of a new card: its creating event's HLC, then its position in that run
+   * (`newOrderKey`). Null otherwise, or while suspended or deleted. The same on every device.
    */
-  newOrder: number | null
+  newOrder: string | null
 }
 
 /**
@@ -178,25 +180,33 @@ export const tableRanges = {
 export type RangedTable = keyof typeof tableRanges
 export type RangeIndex<T extends RangedTable> = keyof (typeof tableRanges)[T] & string
 
+/** Values an ordered index holds: numbers, or strings in code-unit order. */
+export type RangeValue = number | string
+
 export interface RangeOptions {
   /** The prefix field's value, for an index with a prefix. */
   prefix?: string
   /** Inclusive lower bound of the field. */
-  from?: number
+  from?: RangeValue
   /** Exclusive upper bound. */
-  to?: number
+  to?: RangeValue
   /** Resume after this row (the last of a previous page): many rows can share one value. */
-  after?: { value: number; id: string }
+  after?: { value: RangeValue; id: string }
   limit?: number
 }
 
 /** Whether `value` is in `[from, to)`; a bound left out is open. Null never is. */
-export function inRange(value: unknown, from?: number, to?: number): boolean {
+export function inRange(value: unknown, from?: RangeValue, to?: RangeValue): boolean {
   return (
-    typeof value === 'number' &&
+    (typeof value === 'number' || typeof value === 'string') &&
     (from === undefined || value >= from) &&
     (to === undefined || value < to)
   )
+}
+
+/** A new card's place in creation order: its creating run's HLC, then its position in the run. */
+export function newOrderKey(createdHlc: string, position: number): string {
+  return `${createdHlc}#${String(position).padStart(8, '0')}`
 }
 
 /** Read access to projection tables. Shared by every storage backend. */

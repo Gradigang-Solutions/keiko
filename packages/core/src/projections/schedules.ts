@@ -1,4 +1,3 @@
-import { parseHlc } from '../hlc.ts'
 import { createScheduler, replayReviews } from '../scheduling/index.ts'
 import {
   effectiveDeckSettings,
@@ -8,7 +7,7 @@ import {
 } from '../scheduling/study.ts'
 import type { Scheduler } from '../scheduling/types.ts'
 import { defineProjection } from './define.ts'
-import type { DeckRow, ReadTables, WriteTables } from './tables.ts'
+import { newOrderKey, type DeckRow, type ReadTables, type WriteTables } from './tables.ts'
 
 /** The global settings a schedule depends on, and the default each falls back to. */
 const schedulerSettings = {
@@ -58,7 +57,7 @@ async function reschedule(tables: WriteTables, cardIds: Iterable<string>) {
       due: active && state ? state.due : null,
       reviewDue: active && state?.state === 'review' ? state.due : null,
       learningDue: active && state && state.state !== 'review' ? state.due : null,
-      newOrder: active && !state ? parseHlc(card.createdHlc).ms : null,
+      newOrder: active && !state ? newOrderKey(card.createdHlc, card.createdPosition) : null,
     })
   }
 }
@@ -91,7 +90,7 @@ const REBUILD_BATCH = 1000
  */
 export const schedulesProjection = defineProjection({
   name: 'schedules',
-  version: 2,
+  version: 3,
   tables: ['schedules'],
   handles: [
     'CardCreated',

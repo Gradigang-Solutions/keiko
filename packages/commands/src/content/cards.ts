@@ -57,6 +57,7 @@ async function reconcileSiblings(ctx: CommandContext, noteId: string, template: 
       'CardCreated',
       derived ? `${noteId}.${ord}` : ctx.ids.next(`card:${ord}`),
       {
+        position: ctx.clock.order(),
         card: {
           ...cardSnapshotOf(template),
           ord,
@@ -113,6 +114,7 @@ export const cardCreate = defineCommand({
       const cardId = requested ? `${requested}.${ord}` : ctx.ids.next(`card:${ord}`)
       cardIds.push(cardId)
       await ctx.store.emit('CardCreated', cardId, {
+        position: ctx.clock.order(),
         card: {
           noteId,
           deckId,

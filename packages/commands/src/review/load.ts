@@ -5,6 +5,7 @@ import {
   nextStudyDayStart,
   studyDay,
   type DeckRow,
+  type RangeValue,
   type ReviewRow,
   type ScheduleRow,
   type CardRow,
@@ -183,7 +184,7 @@ async function readUpTo(
   into: Map<string, ScheduleRow>,
 ) {
   let usable = 0
-  let after: { value: number; id: string } | undefined
+  let after: { value: RangeValue; id: string } | undefined
   const field = index === 'deckReview' ? 'reviewDue' : 'newOrder'
   while (usable < wanted) {
     // A margin for buried cards and related ones the queue skips.
