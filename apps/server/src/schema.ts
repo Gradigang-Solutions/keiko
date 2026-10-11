@@ -2,7 +2,7 @@ import type { Pool, PoolClient } from 'pg'
 
 /**
  * The server's own tables, beside the store's (`store-postgres`) and Better Auth's: devices
- * (server.md §3.3). Only adds what's missing.
+ * (server.md §3.3) and the files known to be stored (§5). Only adds what's missing.
  */
 export async function migrateServer(pool: Pool): Promise<void> {
   const client = await pool.connect()
@@ -34,6 +34,14 @@ async function createTables(pool: PoolClient): Promise<void> {
   await pool.query(
     'CREATE INDEX IF NOT EXISTS i_keiko_devices_session ON keiko_devices (session_id)',
   )
+  // Files known to be in the object store (server.md §5).
+  await pool.query(`CREATE TABLE IF NOT EXISTS keiko_files (
+    user_id text NOT NULL,
+    hash text NOT NULL,
+    size bigint NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, hash)
+  )`)
 }
 
 /** Removes the server's rows of a user (account deletion). */

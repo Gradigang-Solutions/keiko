@@ -10,7 +10,7 @@ Work on a branch per task; changes reach `main` through a pull request (`gh pr c
 
 ```
 apps/
-  server/         the server (Hono on Postgres): sync API, accounts (Better Auth), devices; files, backups next
+  server/         the server (Hono on Postgres, Garage): sync API, accounts (Better Auth), devices, files; backups next
   web/            web app (current focus)
   mcp/            later: MCP server exposing commands and queries as tools
   mobile/         later: React Native (Expo)
@@ -33,7 +33,7 @@ Commands (Node ≥ 24, pnpm 12; use `pnpm run <script>`, pnpm 12 has no `-s`):
 
 - `pnpm install` — install the workspace.
 - `pnpm test` — Vitest, run once (`pnpm test:watch` to watch). Tests live in `packages/*/test/` or next to source as `*.test.ts`.
-- `pnpm test:server` — the tests that need the local stack (`docker compose up`): Postgres (and Garage, later). CI runs both.
+- `pnpm test:server` — the tests that need the local stack (`docker compose up`): Postgres and Garage. CI runs both.
 - `pnpm typecheck` — `tsc -b` over the project references.
 - `pnpm lint` — oxlint + prettier check; `pnpm format` to fix formatting.
 - `pnpm build` — tsdown builds each package to `dist/`.

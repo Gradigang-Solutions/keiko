@@ -17,25 +17,37 @@ function provider(name: string): OAuthClient | undefined {
 }
 
 const pool = new Pool({ connectionString: required('DATABASE_URL') })
+const trustedOrigins = (process.env['TRUSTED_ORIGINS'] ?? '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean)
 const google = provider('GOOGLE')
 const github = provider('GITHUB')
 const discord = provider('DISCORD')
-const { app, auth } = createServer({
+const { app, auth, files } = createServer({
   pool,
   secret: required('BETTER_AUTH_SECRET'),
   publicUrl: required('PUBLIC_URL'),
   appUrl: required('APP_URL'),
-  trustedOrigins: (process.env['TRUSTED_ORIGINS'] ?? '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean),
+  trustedOrigins,
   providers: {
     ...(google ? { google } : {}),
     ...(github ? { github } : {}),
     ...(discord ? { discord } : {}),
   },
+  files: {
+    endpoint: required('S3_ENDPOINT'),
+    publicEndpoint: required('S3_PUBLIC_ENDPOINT'),
+    region: required('S3_REGION'),
+    bucket: required('S3_BUCKET'),
+    accessKeyId: required('S3_ACCESS_KEY_ID'),
+    secretAccessKey: required('S3_SECRET_ACCESS_KEY'),
+    ...(process.env['FILES_MAX_SIZE'] ? { maxSize: Number(process.env['FILES_MAX_SIZE']) } : {}),
+  },
 })
 await migrateAll(pool, auth)
+// The app's origins upload and download straight from the store (server.md §5).
+await files?.allowOrigins([required('APP_URL'), ...trustedOrigins])
 
 const port = Number(process.env['PORT'] ?? 3000)
 serve({ fetch: app.fetch, port }, (info) => console.log(`Keiko server on port ${info.port}`))

@@ -1,9 +1,10 @@
+import { hex, sha256 } from '@keiko/core'
 import type { SyncServer } from './types.ts'
 
 /** What the client needs of `fetch` (packages here have no DOM types). */
 export type Fetch = (
   input: string,
-  init: { method: string; headers: Record<string, string>; body?: string },
+  init: { method: string; headers: Record<string, string>; body?: string | Uint8Array },
 ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
 
 export interface HttpSyncServerOptions {
@@ -112,6 +113,46 @@ export function createHttpAccountService(options: HttpSyncServerOptions) {
     },
     async removeDevice(deviceId: string): Promise<void> {
       await request('DELETE', `/devices/${encodeURIComponent(deviceId)}`)
+    },
+  }
+}
+
+/** The server refused a file request, or the store an upload. */
+export class FileError extends Error {
+  readonly status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'FileError'
+    this.status = status
+  }
+}
+
+/**
+ * The signed-in user's files on the server (server.md §5): uploaded and downloaded straight
+ * from the object store through URLs the server signs. A file's id is its SHA-256.
+ */
+export function createHttpFiles(options: HttpSyncServerOptions) {
+  const request = createApiClient(options, (status, message) => new FileError(status, message))
+  // The store gets no session: the signed URL is the permission.
+  const send: Fetch =
+    options.fetch ??
+    ((input, init) => (globalThis as unknown as { fetch: Fetch }).fetch(input, init))
+  return {
+    /** Uploads `bytes` unless the server has them, and returns their id. */
+    async upload(bytes: Uint8Array): Promise<string> {
+      const hash = hex(sha256(bytes))
+      const grant = await request<
+        { exists: true } | { exists: false; url: string; headers: Record<string, string> }
+      >('POST', '/files', { hash, size: bytes.length })
+      if (grant.exists) return hash
+      const response = await send(grant.url, { method: 'PUT', headers: grant.headers, body: bytes })
+      if (!response.ok) throw new FileError(response.status, `The upload of ${hash} failed`)
+      return hash
+    },
+    /** Download URLs (short-lived) of the files of `hashes` the server has. */
+    async urls(hashes: readonly string[]): Promise<Record<string, string>> {
+      return (await request<{ urls: Record<string, string> }>('POST', '/files/urls', { hashes }))
+        .urls
     },
   }
 }

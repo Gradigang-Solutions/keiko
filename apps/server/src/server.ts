@@ -6,11 +6,15 @@ import type { Pool } from 'pg'
 import { accountRoutes } from './accounts.ts'
 import { createApp } from './app.ts'
 import { createAuth, type AuthConfig } from './auth.ts'
+import { createFiles, type FilesConfig } from './files.ts'
+import { fileRoutes } from './filesRoutes.ts'
 import { createRateLimit } from './rateLimit.ts'
 import { migrateServer } from './schema.ts'
 import { createTokens } from './tokens.ts'
 
-export interface ServerConfig extends Omit<AuthConfig, 'tokens'> {
+export interface ServerConfig extends Omit<AuthConfig, 'tokens' | 'deleteFiles'> {
+  /** The object store; without it, file routes are off and pushes aren't checked for files. */
+  files?: FilesConfig
   /** Sync requests per user and minute (see `createApp`). */
   syncPerMinute?: number
   /** Sign-ups and recoveries per client address and minute. Defaults to 10. */
@@ -27,7 +31,12 @@ const clientOf = (request: Request) => request.headers.get('x-real-ip') ?? 'dire
 export function createServer(config: ServerConfig) {
   const { pool } = config
   const tokens = createTokens(config.secret)
-  const auth = createAuth({ ...config, tokens })
+  const files = config.files ? createFiles(config.files, pool) : null
+  const auth = createAuth({
+    ...config,
+    tokens,
+    ...(files ? { deleteFiles: (userId: string) => files.deleteUser(userId) } : {}),
+  })
   const app = new Hono()
 
   // The browser app calls the API from its own origin, with its session cookie (server.md §8).
@@ -52,10 +61,12 @@ export function createServer(config: ServerConfig) {
       clientOf,
     }),
   )
+  if (files) app.route('/', fileRoutes(auth, files))
   app.route(
     '/',
     createApp({
       storage: createPostgresSyncStorage({ pool }),
+      ...(files ? { files: { missing: files.missing } } : {}),
       ...(config.syncPerMinute ? { syncPerMinute: config.syncPerMinute } : {}),
       // The session's user (cookie, or a bearer token); its device's last sync moves on.
       async userOf(request) {
@@ -68,7 +79,7 @@ export function createServer(config: ServerConfig) {
       },
     }),
   )
-  return { app, auth }
+  return { app, auth, files }
 }
 
 /** Brings every table up to date: the store's, the server's and Better Auth's. */

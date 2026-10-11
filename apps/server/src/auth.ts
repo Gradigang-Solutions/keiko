@@ -31,6 +31,8 @@ export interface AuthConfig {
   freshAge?: number
   /** Better Auth's own request limits (off in tests). */
   rateLimit?: boolean
+  /** Deletes a user's files (account deletion), when files are set up. */
+  deleteFiles?: (userId: string) => Promise<void>
 }
 
 /** What a passkey registration's `context` carries (`POST /account/passkey-signup` / `recover`). */
@@ -162,6 +164,7 @@ export function createAuth(config: AuthConfig): Auth {
         // would remain, empty, and deleting it again finishes the job (server.md §3.5).
         async beforeDelete(user) {
           await deleteUserData(pool, user.id)
+          await config.deleteFiles?.(user.id)
           await deleteServerData(pool, user.id)
         },
       },

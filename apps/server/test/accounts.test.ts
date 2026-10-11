@@ -1,77 +1,11 @@
-import { randomUUID } from 'node:crypto'
 import { createTestApp } from '@keiko/commands/testing'
-import {
-  AccountError,
-  createHttpAccountService,
-  createHttpSyncServer,
-  type Fetch,
-} from '@keiko/data'
-import { deleteUserData, openPostgresStore } from '@keiko/store-postgres'
-import { afterAll, beforeAll, expect, test } from 'vitest'
-import { deleteServerData } from '../src/schema.ts'
-import { createServer, migrateAll } from '../src/server.ts'
+import { AccountError } from '@keiko/data'
+import { openPostgresStore } from '@keiko/store-postgres'
+import { expect, test } from 'vitest'
 import { pool } from './backend.ts'
+import { testServer, URL } from './server.ts'
 
-const URL = 'http://keiko.test'
-const { app, auth } = createServer({
-  pool,
-  secret: 'a-test-secret-that-is-long-enough-for-better-auth',
-  publicUrl: URL,
-  appUrl: 'http://app.keiko.test',
-  trustedOrigins: [],
-  providers: {},
-  rateLimit: false,
-})
-const fetch: Fetch = async (input, init) => app.fetch(new Request(input, init))
-const users: string[] = []
-
-beforeAll(() => migrateAll(pool, auth))
-afterAll(async () => {
-  for (const userId of users) {
-    await deleteUserData(pool, userId)
-    await deleteServerData(pool, userId)
-    await pool.query('DELETE FROM "user" WHERE id = $1', [userId])
-  }
-  await pool.end()
-})
-
-/** A user as a provider sign-in would make it (verified email), with no provider involved. */
-async function newUser() {
-  const context = await auth.$context
-  const userId = randomUUID()
-  users.push(userId)
-  await context.adapter.create({
-    model: 'user',
-    forceAllowId: true,
-    data: {
-      id: userId,
-      name: 'Test',
-      email: `${userId}@example.com`,
-      emailVerified: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    },
-  })
-  return userId
-}
-
-/** A signed-in session of `userId`, as a device holds its bearer token. */
-async function signIn(userId: string, signedInAt = new Date()) {
-  const context = await auth.$context
-  const session = await context.internalAdapter.createSession(
-    userId,
-    false,
-    { createdAt: signedInAt },
-    true,
-  )
-  const authorization = `Bearer ${session.token}`
-  const options = { url: URL, fetch, headers: () => ({ authorization }) }
-  return {
-    authorization,
-    sync: createHttpSyncServer(options),
-    account: createHttpAccountService(options),
-  }
-}
+const { fetch, newUser, signIn } = testServer()
 
 test('a signed-in session syncs as its own user', async () => {
   const userId = await newUser()
