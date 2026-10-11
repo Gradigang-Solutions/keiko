@@ -1,0 +1,115 @@
+import { describe, expect, test } from 'vitest'
+import * as fc from 'fast-check'
+import {
+  createScheduler,
+  effectiveDeckSettings,
+  ratings,
+  replayReviews,
+  schedulerParams,
+  type SchedulerDefaults,
+  type SchedulingState,
+} from '@keiko/core'
+import type { TestApp } from '../src/testing/index.ts'
+import { seededApp } from './fixture.ts'
+import { DAY, grade, endSession } from './study.ts'
+
+type Step =
+  | { kind: 'study'; rating: (typeof ratings)[number]; days: number }
+  | { kind: 'retention'; value: number }
+  | { kind: 'steps'; steps: string[] }
+  | { kind: 'scheduler'; value: 'fsrs' | 'sm2' }
+  | { kind: 'undo' }
+  | { kind: 'moveCard'; to: 'chemistry' | 'molecular' }
+  | { kind: 'moveDeck'; under: 'chemistry' | null }
+
+const step: fc.Arbitrary<Step> = fc.oneof(
+  fc
+    .tuple(fc.constantFrom(...ratings), fc.integer({ min: 0, max: 20 }))
+    .map(([rating, days]): Step => ({ kind: 'study', rating, days })),
+  fc.constantFrom(0.8, 0.9, 0.95).map((value): Step => ({ kind: 'retention', value })),
+  fc
+    .constantFrom('1m', '5m 1h', '10m 1d')
+    .map((steps): Step => ({ kind: 'steps', steps: steps.split(' ') })),
+  fc.constantFrom('fsrs', 'sm2').map((value): Step => ({ kind: 'scheduler', value })),
+  fc.constant<Step>({ kind: 'undo' }),
+  fc.constantFrom('chemistry', 'molecular').map((to): Step => ({ kind: 'moveCard', to })),
+  fc.constantFrom('chemistry', null).map((under): Step => ({ kind: 'moveDeck', under })),
+)
+
+/**
+ * Every card's schedule worked out independently of the projection: its reviews since it was
+ * created, replayed with its deck's current settings.
+ */
+async function recomputed(app: TestApp): Promise<Record<string, SchedulingState | null>> {
+  const values = await app.bus.query('settings.get', { section: 'review' })
+  const defaults: SchedulerDefaults = {
+    scheduler: values['review.scheduler'] as 'fsrs' | 'sm2',
+    desiredRetention: values['review.retention'] as number,
+    learningSteps: values['review.learningSteps'] as string[],
+    maxInterval: values['review.maxInterval'] as number,
+  }
+  const decks = new Map((await app.store.all('decks')).map((deck) => [deck.id, deck]))
+  const reviews = await app.store.all('reviews')
+  const result: Record<string, SchedulingState | null> = {}
+  for (const card of await app.store.all('cards')) {
+    const params = schedulerParams(effectiveDeckSettings(decks, card.deckId, defaults))
+    const own = reviews.filter((r) => r.cardId === card.id && r.hlc > card.createdHlc)
+    result[card.id] = replayReviews(createScheduler(params), own)
+  }
+  return result
+}
+
+async function projected(app: TestApp): Promise<Record<string, SchedulingState | null>> {
+  const result: Record<string, SchedulingState | null> = {}
+  for (const row of await app.store.all('schedules')) result[row.id] = row.state
+  return result
+}
+
+describe('schedules', () => {
+  test('the schedules projection always equals replaying each card’s reviews with today’s settings', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 10 }), async (steps) => {
+        const app = await seededApp()
+        // Undo steps undo the test's own changes, never the seeding (the decks must stay).
+        app.bus.clearHistory()
+        for (const s of steps) {
+          if (s.kind === 'study') {
+            app.clock.advance(s.days * DAY)
+            const started = await app.bus.execute('review.start', { scope: { kind: 'all' } })
+            if ('sessionId' in started) {
+              await grade(app, s.rating)
+              await endSession(app)
+            }
+          } else if (s.kind === 'retention') {
+            await app.bus.execute('deck.settings.update', {
+              deckId: app.ids.decks.molecular,
+              desiredRetention: s.value,
+            })
+          } else if (s.kind === 'steps') {
+            await app.bus.execute('deck.settings.update', {
+              deckId: app.ids.decks.chemistry,
+              learningSteps: s.steps,
+            })
+          } else if (s.kind === 'scheduler') {
+            await app.bus.execute('settings.review.scheduler.set', { value: s.value })
+          } else if (s.kind === 'moveCard') {
+            const { krebs, acid, cloze } = app.ids.cards
+            await app.bus.execute('card.move', {
+              cardIds: [krebs, ...acid, ...cloze],
+              deckId: app.ids.decks[s.to],
+            })
+          } else if (s.kind === 'moveDeck') {
+            await app.bus.execute('deck.move', {
+              deckId: app.ids.decks.molecular,
+              parentId: s.under ? app.ids.decks[s.under] : null,
+            })
+          } else {
+            await app.bus.execute('app.undo').catch(() => undefined)
+          }
+          expect(await projected(app)).toEqual(await recomputed(app))
+        }
+      }),
+      { numRuns: 200 },
+    )
+  })
+})

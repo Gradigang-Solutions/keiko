@@ -1,3 +1,4 @@
+import { SCHEDULER_DEFAULTS } from '@keiko/core'
 import { z } from 'zod'
 
 export type SettingSection = 'general' | 'review' | 'ai' | 'appearance' | 'sync' | 'backup'
@@ -101,7 +102,7 @@ export const settingSpecs = {
     section: 'review',
     scope: 'synced',
     schema: z.enum(['fsrs', 'sm2']),
-    default: 'fsrs',
+    default: SCHEDULER_DEFAULTS.scheduler,
   }),
   'review.retention': setting({
     proposed: true,
@@ -109,7 +110,7 @@ export const settingSpecs = {
     section: 'review',
     scope: 'synced',
     schema: z.number().min(0.7).max(0.99),
-    default: 0.9,
+    default: SCHEDULER_DEFAULTS.desiredRetention,
   }),
   'review.learningSteps': setting({
     proposed: true,
@@ -119,7 +120,7 @@ export const settingSpecs = {
     schema: z
       .array(z.string().regex(/^[1-9]\d*[mhd]$/, 'Expected a step like 1m, 6h or 2d'))
       .min(1),
-    default: ['1m', '10m'],
+    default: [...SCHEDULER_DEFAULTS.learningSteps],
   }),
   'review.maxInterval': setting({
     proposed: true,
@@ -127,7 +128,7 @@ export const settingSpecs = {
     section: 'review',
     scope: 'synced',
     schema: z.number().int().min(1).max(36500),
-    default: 36500,
+    default: SCHEDULER_DEFAULTS.maxInterval,
   }),
   'review.buryRelated': setting({
     title: 'Bury related cards',

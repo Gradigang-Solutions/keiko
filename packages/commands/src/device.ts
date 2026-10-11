@@ -1,6 +1,5 @@
 import {
   createHlcClock,
-  createScheduleCache,
   PROJECTION_VERSION,
   type DeviceStore,
   type IdGenerator,
@@ -86,9 +85,6 @@ export function createDevice(options: DeviceOptions): Device {
     timeZone,
     syncLock,
     services,
-    // Shared with the rebase buses: replaying grades reuses the device's warm schedules, which
-    // stay valid because a schedule depends only on its cache key.
-    scheduleCache: createScheduleCache(),
     ...(options.confirm ? { confirm: options.confirm } : {}),
   }
   const bus = createBus(busOptions)

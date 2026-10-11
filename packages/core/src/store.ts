@@ -5,8 +5,9 @@ import type { ReadTables, Row, TableName } from './projections/tables.ts'
 /**
  * Version of what the projections build. Bump it when a projection changes what it writes for
  * the same events: devices rebuild their tables from the log when they start (`rebuildProjections`).
+ * That includes the scheduler: schedules are a projection. 2: the `schedules` table.
  */
-export const PROJECTION_VERSION = 1
+export const PROJECTION_VERSION = 2
 
 /**
  * One atomic unit of change. Commands write only by appending events; the store validates each

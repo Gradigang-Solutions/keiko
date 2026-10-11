@@ -1,7 +1,8 @@
 import {
   createStudyView,
-  type ScheduleCache,
+  DAY_MS,
   studyDay,
+  type ReviewRow,
   type CardRow,
   type ReadTables,
   type ReviewScope,
@@ -12,16 +13,35 @@ import { deckSubtree, liveCards, liveDecks } from '../content/lookup.ts'
 import { CommandError } from '../errors.ts'
 import type { SettingsReader } from '../settings/read.ts'
 
-/** Reads everything study needs from the synced store and settings, at `now` in `timeZone`. */
+/**
+ * Which reviews a read needs: all of them (stats, history), or just today's plus a session's,
+ * for the hot paths (showing, grading, starting a review), so those don't read every review.
+ */
+export type ReviewWindow = 'all' | { today: true; sessionId?: string }
+
+async function reviewsFor(
+  synced: ReadTables,
+  window: ReviewWindow,
+  now: number,
+): Promise<ReviewRow[]> {
+  if (window === 'all') return synced.all('reviews')
+  // Two days back covers today's study day in any time zone, day start or DST change.
+  const recent = await synced.range('reviews', 'at', { from: now - 2 * DAY_MS })
+  const session = window.sessionId
+    ? await synced.where('reviews', 'sessionId', window.sessionId)
+    : []
+  return [...new Map([...recent, ...session].map((review) => [review.id, review])).values()]
+}
+
+/** Reads what study needs from the synced store and settings, at `now` in `timeZone`. */
 export async function loadStudyView(
   synced: ReadTables,
   settings: SettingsReader,
   now: number,
   timeZone: string,
-  cache: ScheduleCache,
+  window: ReviewWindow,
 ): Promise<StudyView> {
   return createStudyView({
-    cache,
     now,
     defaults: {
       scheduler: await settings.get('review.scheduler'),
@@ -34,7 +54,8 @@ export async function loadStudyView(
     },
     decks: await liveDecks(synced),
     cards: await liveCards(synced),
-    reviews: await synced.all('reviews'),
+    reviews: await reviewsFor(synced, window, now),
+    schedules: await synced.all('schedules'),
   })
 }
 

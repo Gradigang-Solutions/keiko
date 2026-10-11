@@ -3,6 +3,7 @@ import type { HighlightSnapshot, MaterialSnapshot } from '../events/material.ts'
 import type { ProposalItem } from '../events/proposal.ts'
 import type { ReviewData, ReviewScope } from '../events/review.ts'
 import type { JsonValue } from '../json.ts'
+import type { SchedulingState } from '../scheduling/types.ts'
 
 /** Current value of one setting. `id` is the setting key, e.g. `appearance.theme`. */
 export interface SettingRow {
@@ -31,6 +32,18 @@ export type TopicRow = { id: string; deleted: boolean } & TopicSnapshot
 
 /** One grade. `id` is the review id; `hlc` orders reviews for replay. */
 export type ReviewRow = { id: string; cardId: string; hlc: string } & Omit<ReviewData, 'reviewId'>
+
+/**
+ * A card's schedule: the replay of its reviews (since it was created) through its deck's
+ * scheduler. `id` is the card id; deleted cards keep theirs, as their history still counts.
+ */
+export interface ScheduleRow {
+  id: string
+  /** Null for a card never reviewed. */
+  state: SchedulingState | null
+  /** When it's next due; null for a new card. Indexed for range reads. */
+  due: number | null
+}
 
 export interface InteractionRow {
   id: string
@@ -78,6 +91,7 @@ export interface TableRows {
   materials: MaterialRow
   highlights: HighlightRow
   proposals: ProposalRow
+  schedules: ScheduleRow
 }
 
 export type TableName = keyof TableRows
@@ -95,6 +109,7 @@ export const tableNames: readonly TableName[] = [
   'materials',
   'highlights',
   'proposals',
+  'schedules',
 ]
 
 /** The fields backends index, for `where` lookups (every backend must support exactly these). */
@@ -111,6 +126,24 @@ export const tableIndexes = {
 export type IndexedTable = keyof typeof tableIndexes
 export type IndexedField<T extends IndexedTable> = (typeof tableIndexes)[T][number]
 
+/** Numeric fields backends index in order, for `range` reads (every backend supports these). */
+export const tableRanges = {
+  reviews: ['at'],
+  schedules: ['due'],
+} as const satisfies { [T in TableName]?: readonly (keyof Row<T> & string)[] }
+
+export type RangedTable = keyof typeof tableRanges
+export type RangedField<T extends RangedTable> = (typeof tableRanges)[T][number]
+
+/** Whether `value` is in `[from, to)`; a bound left out is open. Null never is. */
+export function inRange(value: unknown, from?: number, to?: number): boolean {
+  return (
+    typeof value === 'number' &&
+    (from === undefined || value >= from) &&
+    (to === undefined || value < to)
+  )
+}
+
 /** Read access to projection tables. Shared by every storage backend. */
 export interface ReadTables {
   get<T extends TableName>(table: T, id: string): Promise<Row<T> | undefined>
@@ -120,6 +153,15 @@ export interface ReadTables {
     table: T,
     field: IndexedField<T>,
     value: string | null,
+  ): Promise<Row<T>[]>
+  /**
+   * Rows whose ranged `field` is in `[from, to)` (a bound left out is open; rows where it's null
+   * are never included), without a table scan.
+   */
+  range<T extends RangedTable>(
+    table: T,
+    field: RangedField<T>,
+    bounds: { from?: number; to?: number },
   ): Promise<Row<T>[]>
 }
 

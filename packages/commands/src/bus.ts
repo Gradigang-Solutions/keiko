@@ -1,11 +1,9 @@
 import { z } from 'zod'
 import {
   createKeyedIds,
-  createScheduleCache,
   redirectIds,
   returnedIdRedirects,
   type KeyedIds,
-  type ScheduleCache,
   eventCatalog,
   type Actor,
   type HlcClock,
@@ -112,8 +110,6 @@ export interface BusOptions {
   commands?: readonly AnyCommand[]
   queries?: readonly AnyQuery[]
   undoLimit?: number
-  /** Schedule cache for this store. Defaults to a new unlimited one; a server passes one with a limit. */
-  scheduleCache?: ScheduleCache
 }
 
 type ExecuteArgs<P> = undefined extends P
@@ -355,8 +351,6 @@ export function createBus(options: BusOptions): Bus {
   const redoStack: HistoryEntry[] = []
 
   const committedSettings = createSettingsReader(options.store, options.localStore)
-  /** Per store, never per process: a server serving many users keeps their caches apart. */
-  const scheduleCache = options.scheduleCache ?? createScheduleCache()
 
   /** A transaction on the store a target writes to; synced ones can queue an outbox entry. */
   function transact<R>(
@@ -510,12 +504,13 @@ export function createBus(options: BusOptions): Bus {
       const refuse = (): never => {
         throw new CommandError('failed', `${commandId} doesn't write data`)
       }
-      return { get: refuse, all: refuse, where: refuse, emit: refuse }
+      return { get: refuse, all: refuse, where: refuse, range: refuse, emit: refuse }
     }
     return {
       get: (table, id) => tx.get(table, id),
       all: (table) => tx.all(table),
       where: (table, field, value) => tx.where(table, field, value),
+      range: (table, field, bounds) => tx.range(table, field, bounds),
       async emit(type, entityId, data) {
         const definition = eventCatalog[type]
         const event = {
@@ -572,7 +567,6 @@ export function createBus(options: BusOptions): Bus {
       history,
       commands: commandInfo,
       services,
-      scheduleCache,
     }
   }
 
@@ -910,7 +904,6 @@ export function createBus(options: BusOptions): Bus {
       }
       const ctx: QueryContext = {
         services,
-        scheduleCache,
         store: options.store,
         local: options.localStore,
         settings: committedSettings,

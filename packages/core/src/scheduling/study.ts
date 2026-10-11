@@ -1,7 +1,7 @@
 import type { DeckSettings } from '../events/content.ts'
-import type { CardRow, DeckRow, ReviewRow } from '../projections/tables.ts'
+import type { CardRow, DeckRow, ReviewRow, ScheduleRow } from '../projections/tables.ts'
 import { nextStudyDayStart, studyDay } from '../domain/time.ts'
-import { createScheduler, replayReviews } from './index.ts'
+import { createScheduler } from './index.ts'
 import type { Scheduler, SchedulerParams, SchedulingState } from './types.ts'
 
 /** Learning cards due within this window are shown rather than making the learner wait. */
@@ -22,12 +22,27 @@ export interface EffectiveDeckSettings {
   fsrsWeights: readonly number[] | null
 }
 
-/** Global values decks inherit when nothing overrides them. */
-export interface StudyDefaults {
+/** Global scheduler settings decks inherit when nothing overrides them. */
+export interface SchedulerDefaults {
   scheduler: 'fsrs' | 'sm2'
   desiredRetention: number
   learningSteps: readonly string[]
   maxInterval: number
+}
+
+/**
+ * The global scheduler settings' values when never set (`settings.review.*`). Here, not in the
+ * settings catalog, because the schedules projection needs them too.
+ */
+export const SCHEDULER_DEFAULTS: SchedulerDefaults = {
+  scheduler: 'fsrs',
+  desiredRetention: 0.9,
+  learningSteps: ['1m', '10m'],
+  maxInterval: 36500,
+}
+
+/** Global values decks inherit when nothing overrides them, and the day's boundaries. */
+export interface StudyDefaults extends SchedulerDefaults {
   buryRelated: boolean
   dayStart: string
   timeZone: string
@@ -41,7 +56,7 @@ export const DEFAULT_ORDER: StudyOrder = 'reviewsFirst'
 export function effectiveDeckSettings(
   decks: ReadonlyMap<string, DeckRow>,
   deckId: string,
-  defaults: StudyDefaults,
+  defaults: SchedulerDefaults,
 ): EffectiveDeckSettings {
   const deck = decks.get(deckId)
   const parent =
@@ -65,9 +80,21 @@ export function effectiveDeckSettings(
   }
 }
 
+/** What a deck's scheduler is built from. */
+export function schedulerParams(settings: EffectiveDeckSettings): SchedulerParams {
+  return {
+    kind: settings.scheduler,
+    desiredRetention: settings.desiredRetention,
+    maxInterval: settings.maxInterval,
+    learningSteps: settings.learningSteps,
+    relearningSteps: settings.relearningSteps,
+    weights: settings.fsrsWeights,
+  }
+}
+
 /**
- * Everything study queries and commands need, computed once per read: each card's scheduling
- * state (replayed from its reviews with its deck's scheduler) and the day's boundaries.
+ * Everything study queries and commands need, read once: each card's scheduling state (from the
+ * schedules projection), the reviews loaded for this read, and the day's boundaries.
  */
 export interface StudyView {
   now: number
@@ -77,12 +104,13 @@ export interface StudyView {
   defaults: StudyDefaults
   decks: ReadonlyMap<string, DeckRow>
   cards: readonly CardRow[]
+  /** The reviews this read loaded: all of them, or a window (today's, a session's). */
   reviews: readonly ReviewRow[]
   reviewsByCard: ReadonlyMap<string, readonly ReviewRow[]>
   states: ReadonlyMap<string, SchedulingState | null>
   settingsOf(deckId: string): EffectiveDeckSettings
   schedulerOf(deckId: string): Scheduler
-  /** A card's schedule from its reviews, deleted cards included (`states` holds live cards). */
+  /** A card's schedule, deleted cards included (`states` holds live cards). */
   stateFor(card: CardRow): SchedulingState | null
   dayOf(ms: number): string
 }
@@ -93,14 +121,13 @@ export function createStudyView(input: {
   decks: readonly DeckRow[]
   cards: readonly CardRow[]
   reviews: readonly ReviewRow[]
-  /** The store's schedule cache; without one, every schedule is computed. */
-  cache?: ScheduleCache
+  /** The schedules projection's rows (live and deleted cards). */
+  schedules: readonly ScheduleRow[]
 }): StudyView {
   const { now, defaults } = input
   const decks = new Map(input.decks.map((deck) => [deck.id, deck]))
   const settingsCache = new Map<string, EffectiveDeckSettings>()
   const schedulerCache = new Map<string, Scheduler>()
-  const schedulerKeys = new Map<Scheduler, string>()
   const settingsOf = (deckId: string) => {
     let settings = settingsCache.get(deckId)
     if (!settings)
@@ -108,21 +135,10 @@ export function createStudyView(input: {
     return settings
   }
   const schedulerOf = (deckId: string) => {
-    const settings = settingsOf(deckId)
-    const params: SchedulerParams = {
-      kind: settings.scheduler,
-      desiredRetention: settings.desiredRetention,
-      maxInterval: settings.maxInterval,
-      learningSteps: settings.learningSteps,
-      relearningSteps: settings.relearningSteps,
-      weights: settings.fsrsWeights,
-    }
+    const params: SchedulerParams = schedulerParams(settingsOf(deckId))
     const key = JSON.stringify(params)
     let scheduler = schedulerCache.get(key)
-    if (!scheduler) {
-      schedulerCache.set(key, (scheduler = createScheduler(params)))
-      schedulerKeys.set(scheduler, key)
-    }
+    if (!scheduler) schedulerCache.set(key, (scheduler = createScheduler(params)))
     return scheduler
   }
   const reviewsByCard = new Map<string, ReviewRow[]>()
@@ -131,18 +147,8 @@ export function createStudyView(input: {
     if (list) list.push(review)
     else reviewsByCard.set(review.cardId, [review])
   }
-  const stateFor = (card: CardRow) => {
-    const scheduler = schedulerOf(card.deckId)
-    const reviews = reviewsSinceCreation(card, reviewsByCard)
-    const compute = () => replayReviews(scheduler, reviews)
-    if (!input.cache) return compute()
-    // Everything a replay reads from each review: a redo keeps the review id with a new time.
-    const inputs = reviews.map(
-      (review) => `${review.id}@${review.hlc}/${review.at}/${review.rating}`,
-    )
-    const key = `${schedulerKeys.get(scheduler)!}|${inputs.join(',')}`
-    return input.cache.schedule(card.id, key, compute)
-  }
+  const schedules = new Map(input.schedules.map((row) => [row.id, row.state]))
+  const stateFor = (card: CardRow) => schedules.get(card.id) ?? null
   const states = new Map<string, SchedulingState | null>()
   for (const card of input.cards) states.set(card.id, stateFor(card))
   const dayOf = (ms: number) => studyDay(ms, defaults.timeZone, defaults.dayStart)
@@ -173,41 +179,6 @@ export function reviewsSinceCreation(
   reviewsByCard: ReadonlyMap<string, readonly ReviewRow[]>,
 ): readonly ReviewRow[] {
   return (reviewsByCard.get(card.id) ?? []).filter((review) => review.hlc > card.createdHlc)
-}
-
-/**
- * Memoized schedules: a card's schedule is a pure function of its scheduler settings and its
- * reviews, so it's reused while both are unchanged (same reviews with the same times and ratings, in order). One entry per
- * card, replaced when its inputs change. Each store gets its own cache (a device shares one
- * between its bus and its rebase buses).
- */
-export interface ScheduleCache {
-  schedule(
-    cardId: string,
-    key: string,
-    compute: () => SchedulingState | null,
-  ): SchedulingState | null
-}
-
-/**
- * `limit` drops the least recently used cards past that many. Unlimited by default: on a device
- * the cache costs about as much as the card rows a study view loads anyway. A server sets a limit
- * per user. Study views walk every card in the same order, so a collection bigger than the limit
- * gets no reuse at all: set it above the largest collection, not as a target size.
- */
-export function createScheduleCache(limit = Infinity): ScheduleCache {
-  const entries = new Map<string, { key: string; state: SchedulingState | null }>()
-  return {
-    schedule(cardId, key, compute) {
-      const cached = entries.get(cardId)
-      entries.delete(cardId)
-      const entry = cached?.key === key ? cached : { key, state: compute() }
-      // Re-inserting keeps the Map ordered from least to most recently used.
-      entries.set(cardId, entry)
-      if (entries.size > limit) entries.delete(entries.keys().next().value!)
-      return entry.state
-    },
-  }
 }
 
 export type QueueKind = 'new' | 'learning' | 'review'

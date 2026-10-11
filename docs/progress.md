@@ -26,7 +26,7 @@ Full plan for the current milestone: steps below; details live in the task that 
 | 13 | Milestone 1 review, PR D (sync robustness) | done: a push whose reply was lost is recognised on the next fetch; one sync operation at a time; force push names the head it replaces and a blocked sync survives restarts; replayed undos are checked for what they'd leave behind; event envelopes are validated and the server refuses events timed more than a day ahead; no argument-list spreads over whole logs. |
 | 14 | Milestone 1 review, PR E (bus, review, idempotency, smaller bugs, docs) | done: grades and the current review survive a deleted session deck; runs record the device's own time; previews refuse commands that don't write; undo takes its entry off before committing; cache keys include review time and rating; `deck.settings.update` and `card.update` repeats change nothing; unknown param keys refused; schedule-changing settings are P for AI/MCP; deleted cards' reviews count in all stats; `shortcut.reset` checks clashes; web-only material links; `command.list` can't widen an assistant's view; nested runs get the actor checks; `topic.create` takes a caller id; docs flags fixed and `ui.*.toggle` became `.set`. |
 | 15 | Milestone 1 review, PR F (storage contract v2) | done: devices keep base tables (the confirmed log's projection); a rebase replays on a scratch store reading through to them and commits only the rows that differ, so a sync costs the pulled events plus what's pending; transactions buffer writes so callbacks may await anything; projections carry a version and rebuild on start when it changes, keeping old tables readable meanwhile; events are stored exactly as written; listener errors don't fail commits; pushes carry their command runs (params, time, time zone, ids) to the server; blob checks happen before the transaction and never in replays; the clock resumes from `lastHlc`. |
-| 16 | Milestone 1 review, PR G (schedule table) | planned: a per-card schedule projection indexed by due, so grading and starting a review don't read every review (measured ~185 ms per grade at 10k cards / 100k reviews in memory, most of it reading reviews). |
+| 16 | Milestone 1 review, PR G (schedule table) | done: a `schedules` projection (state and due per card, recomputed from the card's reviews in HLC order when they, its deck or the global scheduler settings change) replaces computing on read and the schedule cache; `range` reads on `reviews.at` and `schedules.due`; showing, grading and starting a review read only today's and the session's reviews. |
 
 Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / export / backup, account / device, MCP, mobile, markdown, tokens.
 
@@ -63,7 +63,7 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-10 | Each command run records the device's time zone next to its HLC timestamp; study-day maths (`dayStart`, bury) uses it. | Day boundaries depend on the time zone, and replays must compute the same ones. |
 | 2026-10-10 | Refusals that depend only on params are schema rules (`invalidParams`); refusals that depend on state are `failed`. | Callers can tell a malformed call from one that doesn't fit the current data. |
 | 2026-10-10 | Undo is tested by one property test over every content command (random sequences, then undo all) instead of one undo test per command. | Stronger than ~25 near-identical tests, and in line with the "one property test" rule in CLAUDE.md. |
-| 2026-10-10 | A card's schedule is computed when read (replaying its reviews), not stored in a table. | Changing scheduler or retention recomputes everything with no migration. Fine at current sizes; cache per card if it gets slow. |
+| 2026-10-10 | A card's schedule is computed when read (replaying its reviews), not stored in a table. Superseded 2026-10-11 by the `schedules` projection. | Changing scheduler or retention recomputes everything with no migration. Fine at current sizes; cache per card if it gets slow. |
 | 2026-10-10 | FSRS runs without fuzz. `ts-fsrs` adds helpers to `Date.prototype` when loaded; accepted. | The same reviews must always give the same schedule (sync replays, tests). |
 | 2026-10-10 | Review sessions (queue, revealed answer) live in the device-local store; grades are synced `ReviewRecorded` events, and session summaries and history are computed from them. | A session belongs to one device, but its results must be visible everywhere. |
 | 2026-10-10 | Added query `review.current.get` (H): the session's current card, revealed flag and progress. | Picking the next card is study logic; the interface shouldn't reimplement it. |
@@ -140,6 +140,8 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-11 | `PROJECTION_VERSION` plus `Store.rebuildProjections` / `projectionVersion`; `prepareStores` (replacing `lastStoredHlc`) rebuilds outdated tables and finds where the clock resumes (`Store.lastHlc`). | A projection change needs a trigger; reading the whole log at every start to find the last HLC doesn't scale. |
 | 2026-10-11 | Pushes carry the command runs (outbox entries without their events) and the server stores them with the events, instead of adding params and time zone to every event's meta. | A run's ids by key are only known when it ends, and one record per run beats repeating params on each event. Enough for server re-execution (sync.md §9). Undo runs are sent too, and the server refuses a run id it already has, like an event id. |
 | 2026-10-11 | Blob references are declared by commands (`blobs(params)`) and checked by the bus before a top-level call's transaction, after the actor and sync-lock checks; replays don't check. | A replay must not depend on what this device has uploaded, and the check no longer awaits a service inside the transaction. |
+| 2026-10-11 | Schedules are a projection (`schedules`, PROJECTION_VERSION 2), not computed on read: each card recomputed from its reviews in HLC order on its own events, its deck's settings or position, or the global scheduler settings. The schedule cache is gone. Scheduler defaults live in core (`SCHEDULER_DEFAULTS`). | A grade read every review twice (~185 ms at 10k cards / 100k reviews in memory, worse on IndexedDB); the due index belongs in the Dexie schema from the start. |
+| 2026-10-11 | `ReadTables.range` on declared ordered fields (`reviews.at`, `schedules.due`). Hot paths load a review window (today's plus the session's); stats and history still read all reviews. | Range reads are native in IndexedDB and SQLite; equality-only `where` can't express "today". |
 
 ## Open questions
 
@@ -148,7 +150,7 @@ None right now.
 ## Later (not scheduled)
 
 - **Sync, deferred from step 7:** snapshots (rebuilds replay the whole server log), the 30-day divergence rule, the "update Keiko" rule for a server event schema newer than the app, removed devices (`device.remove`), and restoring a backup (`backup.restore`).
-- **Web milestone (performance):** a rebase still copies every table from the scratch store; check it on IndexedDB (a per-table diff would avoid it). Grades reading every review: PR G.
+- **In-memory store indexes:** it answers `where` and `range` by scanning (its own rows; a scratch store asks its base), so very large transactions and rebuilds are quadratic there. It's test infrastructure; give it real indexes if tests ever need big data.
 - **Web milestone (app shell):** automatic sync triggers (after a session, on start and resume, on reconnect, every 10 minutes); showing the blocked sync state ("Update Keiko to keep syncing") where idle sync status lives (open question in `14-sync.md`).
 
 - **Documented, not built yet, no milestone set:** `onboarding.complete` / `onboarding.skip` (web milestone, with onboarding screens), `stats.export` (with import/export), `home.insight.get` (with `packages/ai`).
@@ -161,4 +163,4 @@ None right now.
 
 ## Next
 
-PR G (milestone 1 review: per-card schedule table as a real projection, recomputed per card from its reviews in HLC order, covered by `PROJECTION_VERSION`; replaces the schedule cache), then plan milestone 2.
+Plan milestone 2 (web app: Dexie store package, app shell, screens).

@@ -3,6 +3,9 @@ import {
   PROJECTION_VERSION,
   type IndexedField,
   type IndexedTable,
+  inRange,
+  type RangedField,
+  type RangedTable,
   type JsonValue,
   upcastEvent,
   type KeikoEvent,
@@ -31,6 +34,13 @@ const DELETED = Symbol('deleted')
 /** Rows whose `field` equals `value`. (A real backend answers from an index.) */
 function matching<R>(rows: R[], field: string, value: string | null): R[] {
   return rows.filter((row) => (row as Record<string, unknown>)[field] === value)
+}
+
+/** Rows whose `field` is in `[from, to)`. (A real backend answers from an ordered index.) */
+function ranged<R>(rows: R[], field: string, bounds: { from?: number; to?: number }): R[] {
+  return rows.filter((row) =>
+    inRange((row as Record<string, unknown>)[field], bounds.from, bounds.to),
+  )
 }
 
 /** Rows and events are plain JSON by design, so a JSON round-trip is a full copy. */
@@ -172,6 +182,13 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
       async where<T extends IndexedTable>(name: T, field: IndexedField<T>, value: string | null) {
         return matching(await direct.all(name), field, value)
       },
+      async range<T extends RangedTable>(
+        name: T,
+        field: RangedField<T>,
+        bounds: { from?: number; to?: number },
+      ) {
+        return ranged(await direct.all(name), field, bounds)
+      },
       async put<T extends TableName>(name: T, row: Row<T>) {
         table(target, name).set(row.id, clone(row))
       },
@@ -206,8 +223,37 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
         .map((row) => clone(row))
     },
     async where<T extends IndexedTable>(name: T, field: IndexedField<T>, value: string | null) {
-      return matching(await committed.all(name), field, value)
+      // Asks the base for its matches rather than reading its whole table (a database answers
+      // from its index); only this store's own rows are scanned.
+      return overUnder(
+        name,
+        under ? await under.where(name, field, value) : [],
+        (row) => matching([row], field, value).length > 0,
+      )
     },
+    async range<T extends RangedTable>(
+      name: T,
+      field: RangedField<T>,
+      bounds: { from?: number; to?: number },
+    ) {
+      return overUnder(
+        name,
+        under ? await under.range(name, field, bounds) : [],
+        (row) => ranged([row], field, bounds).length > 0,
+      )
+    },
+  }
+
+  /** `fromUnder` overlaid with this store's own rows that pass `keep`, cloned once. */
+  function overUnder<T extends TableName>(
+    name: T,
+    fromUnder: readonly Row<T>[],
+    keep: (row: Row<T>) => boolean,
+  ): Row<T>[] {
+    const own = table(tables, name) as Map<string, Row<T> | typeof DELETED>
+    const result: Row<T>[] = fromUnder.filter((row) => !own.has(row.id))
+    for (const row of own.values()) if (row !== DELETED && keep(row)) result.push(clone(row))
+    return result
   }
 
   async function run<R>(
@@ -248,6 +294,13 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
       async where<T extends IndexedTable>(name: T, field: IndexedField<T>, value: string | null) {
         return matching(await writable.all(name), field, value)
       },
+      async range<T extends RangedTable>(
+        name: T,
+        field: RangedField<T>,
+        bounds: { from?: number; to?: number },
+      ) {
+        return ranged(await writable.all(name), field, bounds)
+      },
       async put<T extends TableName>(name: T, row: Row<T>) {
         pending(name).set(row.id, clone(row))
         changed.add(name)
@@ -262,6 +315,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
       get: writable.get,
       all: writable.all,
       where: writable.where,
+      range: writable.range,
       appended,
       enqueue(entry) {
         enqueued.push(clone(entry))
@@ -309,6 +363,13 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     },
     async where(name, field, value) {
       return matching(await baseView.all(name), field, value)
+    },
+    async range<T extends RangedTable>(
+      name: T,
+      field: RangedField<T>,
+      bounds: { from?: number; to?: number },
+    ) {
+      return ranged(await baseView.all(name), field, bounds)
     },
   }
 
