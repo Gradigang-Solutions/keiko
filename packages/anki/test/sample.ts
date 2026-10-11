@@ -222,7 +222,14 @@ export const sample: Collection = {
     }),
   ],
   content: { notes, cards, reviews },
-  deletedCardReviews: [reviewOf(1_699_999_999_999, 1_700_800_000_000, 'review', 3, 30)],
+  unreachable: {
+    // A card whose note is gone, its id between two notes', so inside a batch's range.
+    cards: [{ ...newCard(notes[2]!, 0, 99), id: 1_700_000_003_500, noteId: 1_700_000_003_400 }],
+    reviews: [
+      reviewOf(1_699_999_999_999, 1_700_800_000_000, 'review', 3, 30),
+      reviewOf(1_700_000_003_500, 1_700_900_000_000, 'review', 3, 30),
+    ],
+  },
   media: [
     { name: 'a.png', data: Uint8Array.from({ length: 300 }, (_, i) => i % 251) },
     { name: 'b c.mp3', data: Uint8Array.from({ length: 50 }, (_, i) => 255 - i) },

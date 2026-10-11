@@ -23,7 +23,10 @@ export interface AnkiCollection {
   noteTypes: AnkiNoteType[]
   decks: AnkiDeck[]
   presets: AnkiPreset[]
-  /** Reviews are the log entries of cards it holds, as batches return them (Anki keeps deleted cards' log). */
+  /**
+   * What batches return: cards of notes it holds, and their log (Anki keeps deleted cards' log;
+   * a broken collection can hold cards without a note).
+   */
   counts(): Promise<{ notes: number; cards: number; reviews: number }>
   /** Up to `limit` notes after note id `after` (null: from the first), with their cards and log. */
   batch(after: number | null, limit: number): Promise<AnkiBatch>
@@ -61,8 +64,10 @@ export async function readCollection(db: SqliteDatabase): Promise<AnkiCollection
     ...(latest ? await readLatestSetup(db) : readLegacySetup(col)),
     async counts() {
       const [row] = await db.all(
-        'SELECT (SELECT count(*) FROM notes) AS notes, (SELECT count(*) FROM cards) AS cards, ' +
-          '(SELECT count(*) FROM revlog r JOIN cards c ON c.id = r.cid) AS reviews',
+        'SELECT (SELECT count(*) FROM notes) AS notes, ' +
+          '(SELECT count(*) FROM cards c JOIN notes n ON n.id = c.nid) AS cards, ' +
+          '(SELECT count(*) FROM revlog r JOIN cards c ON c.id = r.cid ' +
+          'JOIN notes n ON n.id = c.nid) AS reviews',
       )
       return {
         notes: num(row?.['notes']),
@@ -299,15 +304,17 @@ async function readBatch(
   const range = [notes[0]!.id, notes.at(-1)!.id]
   const cards = (
     await db.all(
-      'SELECT id, nid, did, ord, mod, type, queue, due, ivl, factor, reps, lapses, odue, odid, ' +
-        'flags, data FROM cards WHERE nid BETWEEN ? AND ? ORDER BY nid, ord',
+      'SELECT c.id, c.nid, c.did, c.ord, c.mod, c.type, c.queue, c.due, c.ivl, c.factor, c.reps, ' +
+        'c.lapses, c.odue, c.odid, c.flags, c.data FROM cards c JOIN notes n ON n.id = c.nid ' +
+        'WHERE c.nid BETWEEN ? AND ? ORDER BY c.nid, c.ord',
       range,
     )
   ).map(cardOf)
   const reviews = (
     await db.all(
       'SELECT r.id, r.cid, r.ease, r.ivl, r.lastIvl, r.factor, r.time, r.type FROM revlog r ' +
-        'JOIN cards c ON c.id = r.cid WHERE c.nid BETWEEN ? AND ? ORDER BY r.id',
+        'JOIN cards c ON c.id = r.cid JOIN notes n ON n.id = c.nid ' +
+        'WHERE c.nid BETWEEN ? AND ? ORDER BY r.id',
       range,
     )
   ).map((row): AnkiReview => ({

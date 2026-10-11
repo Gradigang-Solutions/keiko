@@ -1,14 +1,21 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, onTestFinished, test } from 'vitest'
 import * as fc from 'fast-check'
 import { openAnkiPackage, type AnkiBatch, type AnkiPackage, type Generation } from '../src/index.ts'
 import { fileSource, openNodeSqlite } from '../node/index.ts'
 import { buildPackage, bytesSource } from './build.ts'
 import { sample } from './sample.ts'
 
-const open = async (generation: Generation) =>
-  openAnkiPackage(bytesSource(await buildPackage(sample, generation)), openNodeSqlite)
+/** Opened for the current test, and closed when it ends, passed or not. */
+async function open(generation: Generation) {
+  const pkg = await openAnkiPackage(
+    bytesSource(await buildPackage(sample, generation)),
+    openNodeSqlite,
+  )
+  onTestFinished(() => pkg.close())
+  return pkg
+}
 
 const byId = <T extends { id: number }>(list: readonly T[]) =>
   [...list].toSorted((a, b) => a.id - b.id)
@@ -36,14 +43,13 @@ describe('reading Anki packages', () => {
 
       expect(pkg.generation).toBe(generation)
       const { media, ...read } = await contents(pkg)
-      const { media: written, deletedCardReviews: _deleted, ...expected } = sample
+      const { media: written, unreachable: _unreachable, ...expected } = sample
       expect(read).toEqual(expected)
       expect(await pkg.counts()).toEqual({ notes: 12, cards: 18, reviews: 7 })
       expect(
         await Promise.all(pkg.media.map(async (file) => [file.name, await file.read()])),
       ).toEqual(written.map(({ name, data }) => [name, data]))
       expect(media).toEqual(written.map(({ name, data }) => ({ name, size: data.length })))
-      await pkg.close()
     },
   )
 
@@ -67,7 +73,6 @@ describe('reading Anki packages', () => {
       }),
       { numRuns: 20 },
     )
-    await pkg.close()
   })
 
   /**
@@ -95,7 +100,9 @@ describe('reading Anki packages', () => {
       const [latest, legacy] = await Promise.all(
         [pair.latest, pair.legacy].map(async (path) => {
           const source = await fileSource(path)
+          onTestFinished(() => source.close())
           const pkg = await openAnkiPackage(source, openNodeSqlite)
+          onTestFinished(() => pkg.close())
           return { pkg, source }
         }),
       )
@@ -108,10 +115,6 @@ describe('reading Anki packages', () => {
       for (const file of latest!.pkg.media.slice(0, 5)) {
         const twin = legacy!.pkg.media.find((other) => other.name === file.name)
         expect(await file.read()).toEqual(await twin!.read())
-      }
-      for (const { pkg, source } of [latest!, legacy!]) {
-        await pkg.close()
-        await source.close()
       }
     }
   })

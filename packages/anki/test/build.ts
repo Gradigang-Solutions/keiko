@@ -6,6 +6,7 @@ import { zstdCompressSync } from 'node:zlib'
 import { zipSync, strToU8 } from 'fflate'
 import type {
   AnkiBatch,
+  AnkiCard,
   AnkiDeck,
   AnkiNoteType,
   AnkiPreset,
@@ -26,8 +27,11 @@ export interface Collection {
   decks: AnkiDeck[]
   presets: AnkiPreset[]
   content: AnkiBatch
-  /** Log entries of cards the collection no longer holds (Anki keeps them): never read back. */
-  deletedCardReviews: AnkiReview[]
+  /**
+   * Rows the reader must skip: log entries of deleted cards (Anki keeps them), and cards whose
+   * note is missing (a broken collection), with their log.
+   */
+  unreachable: { cards: AnkiCard[]; reviews: AnkiReview[] }
   media: { name: string; data: Uint8Array }[]
 }
 
@@ -159,7 +163,8 @@ async function collectionFile(collection: Collection, latest: boolean): Promise<
     writeContent(
       {
         ...collection.content,
-        reviews: [...collection.content.reviews, ...collection.deletedCardReviews],
+        cards: [...collection.content.cards, ...collection.unreachable.cards],
+        reviews: [...collection.content.reviews, ...collection.unreachable.reviews],
       },
       run,
     )
