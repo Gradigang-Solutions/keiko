@@ -172,9 +172,14 @@ export function createFiles(config: FilesConfig, pool: Pool) {
           object.Key ? [{ Key: object.Key }] : [],
         )
         if (keys.length > 0) {
-          await internal.send(
+          const deleted = await internal.send(
             new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys, Quiet: true } }),
           )
+          // A batch answers 200 with the keys it couldn't delete: the records stay, and the
+          // account's deletion fails, so deleting it again finishes the job.
+          if (deleted.Errors?.length) {
+            throw new Error(`${deleted.Errors.length} files of ${userId} couldn't be deleted`)
+          }
         }
         token = page.IsTruncated ? page.NextContinuationToken : undefined
       } while (token)

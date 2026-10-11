@@ -10,6 +10,15 @@ function required(name: string): string {
   return value
 }
 
+/** A size in bytes: a positive whole number, or the server doesn't start. */
+function bytes(name: string): number {
+  const value = Number(required(name))
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(`${name} must be a number of bytes, such as 209715200`)
+  }
+  return value
+}
+
 /** A provider is on when its client id is set. */
 function provider(name: string): OAuthClient | undefined {
   const clientId = process.env[`${name}_CLIENT_ID`]
@@ -42,12 +51,24 @@ const { app, auth, files } = createServer({
     bucket: required('S3_BUCKET'),
     accessKeyId: required('S3_ACCESS_KEY_ID'),
     secretAccessKey: required('S3_SECRET_ACCESS_KEY'),
-    ...(process.env['FILES_MAX_SIZE'] ? { maxSize: Number(process.env['FILES_MAX_SIZE']) } : {}),
+    ...(process.env['FILES_MAX_SIZE'] ? { maxSize: bytes('FILES_MAX_SIZE') } : {}),
   },
 })
 await migrateAll(pool, auth)
 // The app's origins upload and download straight from the store (server.md §5).
-await files?.allowOrigins([required('APP_URL'), ...trustedOrigins])
+// Garage may still be starting (compose only waits for its container): retried for a minute.
+if (files) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await files.allowOrigins([required('APP_URL'), ...trustedOrigins])
+      break
+    } catch (error) {
+      if (attempt >= 30) throw error
+      console.log(`Waiting for the object store (${attempt})…`)
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+    }
+  }
+}
 
 const port = Number(process.env['PORT'] ?? 3000)
 serve({ fetch: app.fetch, port }, (info) => console.log(`Keiko server on port ${info.port}`))
