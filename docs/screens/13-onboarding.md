@@ -14,7 +14,7 @@ Full-screen, no app shell. Header: Keiko logo left, step indicator right (pills 
 
 | Step | Content | Actions |
 |---|---|---|
-| O1 Welcome | "Learn anything, and keep it." + one-line promise. Card with Continue with Apple / Google, email field, Continue with email. | "Use offline, without an account" · Terms · Privacy |
+| O1 Welcome | "Learn anything, and keep it." + one-line promise. Card with **Sign in with a passkey** (also creates an account with a passkey alone), then Continue with Google / GitHub / Discord / Pocket-ID (those configured on the server). No email or password sign-in (server.md §3.1). | "Use offline, without an account" · Terms · Privacy |
 | O2 How to start | Three options (radio cards): **Import from Anki** (default; tags become topics; continues into the import flow, 15, which warns that due dates can move a little) · **Build a deck with AI** (needs a provider) · **Start empty**. | Back · Choose a file… |
 | O3 AI tutor | Optional. What AI does (Explain, Build decks, Spot patterns); providers (Anthropic key field, OpenAI, On this device); keys stay on device; changes are previews. | Back · Skip for now · Finish |
 
@@ -24,7 +24,7 @@ Full-screen, no app shell. Header: Keiko logo left, step indicator right (pills 
 
 ## 4. Mobile
 
-MO1: logo, headline, Apple/Google/email buttons, offline link. MO2: back + step pills, three options, "Choose a file…". ME1: large greeting, three action rows, "How Keiko works". (AI setup is skipped on mobile; available in Settings.)
+MO1: logo, headline, passkey and provider buttons, offline link. MO2: back + step pills, three options, "Choose a file…". ME1: large greeting, three action rows, "How Keiko works". (AI setup is skipped on mobile; available in Settings.)
 
 ## 5. Actions
 
@@ -38,3 +38,4 @@ MO1: logo, headline, Apple/Google/email buttons, offline link. MO2: back + step 
 ## 7. Decisions log
 
 - Import from Anki continues into the import flow (15), which warns that due dates can move a little.
+- Sign-in is passkeys and Google / GitHub / Discord / Pocket-ID; no Apple, no email sign-in (server.md §3.1).

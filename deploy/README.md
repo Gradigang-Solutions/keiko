@@ -26,7 +26,8 @@ Coolify generates the database password and the auth secret. Set these yourself:
 | `GARAGE_ADMIN_TOKEN`                                                 | `openssl rand -base64 32`                                                                                                                                                                    |
 | `GARAGE_ACCESS_KEY`                                                  | `echo GK$(openssl rand -hex 12)` (Garage's format: `GK` and 24 hex digits)                                                                                                                   |
 | `GARAGE_SECRET_KEY`                                                  | `openssl rand -hex 32`                                                                                                                                                                       |
-| `GOOGLE_CLIENT_ID` / `_SECRET`, `APPLE_…`, `GITHUB_…`, `MICROSOFT_…` | From each provider's console. Redirect URI: `https://<api domain>/api/auth/callback/<provider>`.                                                                                             |
+| `GOOGLE_…`, `GITHUB_…`, `DISCORD_…` (`_CLIENT_ID`, `_CLIENT_SECRET`) | From each provider's console. Redirect URI: `https://<api domain>/api/auth/callback/<provider>`. A provider without its client id is left off.                                               |
+| `POCKET_ID_ISSUER`, `POCKET_ID_CLIENT_ID`, `POCKET_ID_CLIENT_SECRET` | An OIDC client on your Pocket-ID instance (its URL is the issuer); only that instance is accepted.                                                                                           |
 
 Keep production's values to production: a later preview environment gets its own.
 

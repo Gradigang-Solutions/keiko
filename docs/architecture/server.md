@@ -34,12 +34,12 @@ MinIO, the usual self-hosted S3, is out: its open-source edition stopped publish
 
 ### 3.1 Methods
 
-- **OAuth providers**: Google, Apple, GitHub and Microsoft at launch (more are configuration). The account keeps the email the provider reports, marked verified only when the provider verifies it (Google, Apple, GitHub); a Microsoft email is never treated as verified.
+- **OAuth providers**: Google, GitHub, Discord and [Pocket-ID](https://pocket-id.org), and no others. Google and GitHub (its verified primary email) always report verified emails. Discord says whether its user's email is verified: a sign-in with an unverified one is refused, with no account made ("verify your email with Discord first"). Pocket-ID is a self-hosted OpenID Connect provider (Better Auth's generic OAuth plugin), pointed at one instance the operator configures (`POCKET_ID_ISSUER`): its `email_verified` claim is trusted because that instance is the operator's own, and no other issuer is accepted. So every email an account holds is verified.
 - **Passkey-only accounts**: sign up with a passkey and nothing else: no email, no provider, nothing that identifies the person. The passkey lives in their password manager or their platform's keychain and syncs to their other devices, so each device signs in with the same passkey (as Tailscale's passkey sign-in). Better Auth's passkey-first registration does this: a passkey registers without a session, and the account is made when it's verified.
-- **Passkeys on any account**: an OAuth account can add passkeys too, and sign in with them (WebAuthn: the browser's or the phone's passkey UI, autofill included).
+- **Passkeys on any account**: an account made with a provider can add passkeys too, and sign in with them (WebAuthn: the browser's or the phone's passkey UI, autofill included).
 - **No passwords.** Nothing to leak, reset or rate-limit.
 - **Recovery**: an account with a provider recovers through it. A passkey-only account has nothing else to recover through: at sign-up, Keiko shows a **recovery key** once (the server keeps only its hash) that can register a new passkey; the screen says plainly that without it, a lost passkey is a lost account. More passkeys, or a provider, can be added at any time.
-- **Linking**: a sign-in with a provider links to an existing account with the same email only when **both** emails are verified (the new sign-in's provider and the one the account's email came from are among Google, Apple and GitHub). **Never Microsoft**, on either side: in multi-tenant Azure AD, a tenant's admin sets the email claim without verification (the "nOAuth" attack), so an account made through Microsoft never receives automatic links, and a Microsoft sign-in links only from Settings, while signed in. Any other provider links from Settings too, as does a passkey-only account.
+- **Linking**: a sign-in whose email matches an existing account links to it. Our own check decides, not Better Auth's defaults (its `trustedProviders` stays empty): both the incoming email and the account's must be verified. With the rules above they always are when a link is attempted, so a link is never refused and no one holds an address they don't control. A passkey-only account has no email (a placeholder that is never verified and matches no one: `<id>@passkey.invalid`); it links a provider from Settings.
 - No email is needed by the server for any of this: it sends none.
 
 ### 3.2 Why Better Auth
@@ -123,6 +123,7 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 
 ## 8. Security
 
+- **One database role**, the owner, used by the server (the owner's decision: a second role costs more setup than it's worth here). The guards are the per-user store (§6) and parameterised queries only, never SQL built from input.
 - TLS everywhere; secure cookies; CSRF protection on cookie-authenticated endpoints (same-site plus an origin check).
 - **The app's origin is configuration** (`APP_URL`, more with `TRUSTED_ORIGINS`), apart from the API's own URL (`PUBLIC_URL`): it's what the browser runs, so it's the passkeys' relying party (its domain; the API can live on a subdomain of it), Better Auth's trusted origins, the CSRF origin check, and the API's CORS allowlist.
 - Rate limits on sign-in and sync endpoints.
