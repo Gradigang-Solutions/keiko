@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, expect, test } from 'vitest'
-import pg from 'pg'
+import { Pool } from 'pg'
 import { projections } from '@keiko/core'
 import { storeContract } from '@keiko/data/contract'
 import { deleteUserData, migrate, openPostgresStore } from '../src/index.ts'
@@ -9,7 +9,7 @@ import { deleteUserData, migrate, openPostgresStore } from '../src/index.ts'
  * The storage contract on Postgres. Needs the local stack's database (`docker compose up`), or
  * KEIKO_TEST_DATABASE_URL; `pnpm test:server` runs it.
  */
-const pool = new pg.Pool({
+const pool = new Pool({
   connectionString:
     process.env['KEIKO_TEST_DATABASE_URL'] ?? 'postgres://keiko:keiko@localhost:5432/keiko',
 })

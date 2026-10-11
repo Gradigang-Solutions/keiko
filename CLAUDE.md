@@ -10,6 +10,7 @@ Work on a branch per task; changes reach `main` through a pull request (`gh pr c
 
 ```
 apps/
+  server/         the sync server (Hono on Postgres): sync API now; accounts, files, backups next
   web/            web app (current focus)
   mcp/            later: MCP server exposing commands and queries as tools
   mobile/         later: React Native (Expo)

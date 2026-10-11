@@ -23,6 +23,9 @@
       "path": "packages/store-postgres"
     },
     {
+      "path": "apps/server"
+    },
+    {
       "path": "scripts"
     }
   ]

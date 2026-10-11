@@ -154,6 +154,17 @@ async function generations(db: Querier, userId: string): Promise<Map<TableName, 
  * wait for its switch.
  */
 export async function openPostgresStore(options: PostgresStoreOptions): Promise<Store> {
+  return (await openStore(options)).store
+}
+
+/**
+ * A store, and its transactions with the connection they run on, for other tables to change in
+ * the same commit (the sync stream: `createPostgresSyncStorage`).
+ */
+export async function openStore(options: PostgresStoreOptions): Promise<{
+  store: Store
+  transactionWith<R>(fn: (tx: Transaction, client: PoolClient) => Promise<R>): Promise<R>
+}> {
   const { pool, userId } = options
   const projections = options.projections ?? defaultProjections
   const onListenerError = options.onListenerError ?? reportError
@@ -201,7 +212,7 @@ export async function openPostgresStore(options: PostgresStoreOptions): Promise<
   }
 
   async function run<R>(
-    fn: (tx: Transaction) => Promise<R>,
+    fn: (tx: Transaction, client: PoolClient) => Promise<R>,
     { dryRun = false }: TransactionOptions,
   ): Promise<TransactionResult<R>> {
     const client = await pool.connect()
@@ -242,13 +253,14 @@ export async function openPostgresStore(options: PostgresStoreOptions): Promise<
           // Its data as written, unknown fields included: history is never rewritten (data.md §5).
           // jsonb keeps values, not key order, which no code relies on (`sameJson`).
           await client.query(
-            'INSERT INTO keiko_events (user_id, id, hlc, event) VALUES ($1, $2, $3, $4::jsonb)',
-            [userId, event.id, event.meta.hlc, JSON.stringify(event)],
+            'INSERT INTO keiko_events (user_id, id, hlc, seq, event) ' +
+              'VALUES ($1, $2, $3, $4, $5::jsonb)',
+            [userId, event.id, event.meta.hlc, event.seq, JSON.stringify(event)],
           )
           appended.push(valid)
         },
       }
-      const result = await fn(tx)
+      const result = await fn(tx, client)
       await client.query(dryRun ? 'ROLLBACK' : 'COMMIT')
       if (!dryRun && appended.length > 0) notify({ events: [...appended], tables: changed })
       return { result, events: [...appended] }
@@ -262,7 +274,7 @@ export async function openPostgresStore(options: PostgresStoreOptions): Promise<
 
   const committed = access(pool, userId, () => 'current')
 
-  return {
+  const store: Store = {
     get: committed.get,
     all: committed.all,
     where: committed.where,
@@ -298,6 +310,11 @@ export async function openPostgresStore(options: PostgresStoreOptions): Promise<
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
+  }
+
+  return {
+    store,
+    transactionWith: async (fn) => (await serial(() => run(fn, {}))).result,
   }
 
   /**
@@ -401,7 +418,15 @@ export async function deleteUserData(pool: Pool, userId: string): Promise<void> 
     for (const name of tableNames) {
       await client.query(`DELETE FROM ${tableOf(name)} WHERE user_id = $1`, [userId])
     }
-    for (const table of ['keiko_events', 'keiko_generations', 'keiko_projection_versions']) {
+    for (const table of [
+      'keiko_events',
+      'keiko_generations',
+      'keiko_projection_versions',
+      'keiko_streams',
+      'keiko_runs',
+      'keiko_upload_parts',
+      'keiko_archived_events',
+    ]) {
       await client.query(`DELETE FROM ${table} WHERE user_id = $1`, [userId])
     }
   })

@@ -18,6 +18,9 @@
       "@keiko/source": "./src/device.ts",
       "types": "./dist/device.d.mts",
       "default": "./dist/device.mjs"
+    },
+    "./sync-suite": {
+      "@keiko/source": "./test/sync/index.ts"
     }
   },
   "files": [

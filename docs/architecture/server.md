@@ -76,7 +76,7 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 | `POST /sync/overwrite` | A force push, in parts; the new epoch starts with the last part. |
 | `GET /sync/status` | Head, epoch, server time (for the device's clock checks). |
 
-- **A push is one Postgres transaction**: lock the user's stream row (`SELECT … FOR UPDATE`), check `basedOn` and the epoch, validate every event (envelope, ids not stored yet, HLC not more than a day ahead, the referenced files present: §5), append with the next `seq`s, apply the projections (`packages/core`, on `store-postgres`), store the runs, commit, return the head. Two devices pushing at once serialise on the lock; the second is rejected with the new head and rebases.
+- **A push is one Postgres transaction**: take the user's lock (the per-user advisory lock every `store-postgres` transaction holds, so it serialises across server processes), check `basedOn` and the epoch, validate every event (envelope, ids not stored yet, HLC not more than a day ahead, the referenced files present: §5), append with the next `seq`s, apply the projections (`packages/core`, on `store-postgres`), store the runs, commit, return the head. Two devices pushing at once serialise on the lock; the second is rejected with the new head and rebases.
 - **A lost reply** changes nothing: event ids are unique per stream, and the device's next pull brings its own events back (the engine already counts them as pushed).
 - **Limits**: request size (a page of events, a batch of runs), pushes per minute per user, total stream size per plan (to decide later). Over a limit, a clear refusal the device shows; nothing is half-stored.
 - **Realtime (later)**: a server-sent-events channel that says "head moved" so other open devices sync soon after; until then, the triggers of `sync.md` §2.2.
@@ -93,10 +93,13 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 
 ## 6. Storage on Postgres
 
-- `streams (user_id, epoch, head, …)`: one row per user; the push lock.
-- `events (user_id, seq, epoch, id, type, version, entity, data jsonb, meta jsonb)`: primary key (user_id, seq); unique (user_id, id); stored exactly as written (`data.md` §5).
-- `runs (user_id, run_id, …)`: the command runs pushed with events.
-- Projection tables from `packages/core`'s table definitions, each with `user_id` first in every key and index. `store-postgres` implements `Store` (and the build-aside rebuild: new tables, then a rename, `data.md` §7).
+- `keiko_streams (user_id, epoch, head)`: one row per user, the stream's current epoch and head.
+- `keiko_events (user_id, position, id, hlc, seq, event jsonb)`: the current epoch's events, each whole as JSON (its data as written, `data.md` §5; jsonb keeps values, not key order, which no code relies on); unique (user_id, id); indexed by (user_id, seq) for pulls.
+- `keiko_runs (user_id, run_id, run jsonb)`: the command runs pushed with events.
+- `keiko_upload_parts`: a force push's parts, held aside until the last one.
+- `keiko_archived_events (user_id, epoch, seq, event)`: a replaced epoch's events (force push, restore), kept for restoring (§7).
+- Projection tables from `packages/core`'s table definitions: each row whole as JSON, plus the columns its indexes read (string sort keys in JavaScript's order, which no collation gives), `user_id` first in every key and index. `store-postgres` implements `Store`; its build-aside rebuild (`data.md` §7) writes a table's next generation and switches the generation in one transaction.
+- **A force push replaces in place**: one transaction moves the current epoch's events to the archive, clears the projection and the runs, and projects the new history; readers see the old epoch until it commits.
 - Auth tables (Better Auth's schema), `devices`, `backups`.
 - **Isolation**: every request's user comes from its session, and the server reaches the database through a `store-postgres` store bound to that user: every query it builds includes `user_id`, so no request reads or writes another user's rows. Jobs across users (backups, expiry, file clean-up) take each user's store in turn. One database role; no row-level security (its roles and policies cost more than they guard against parameterised queries).
 - **Snapshots** (`data.md` §3) come with scale: a server rebuild then starts from the latest one.
