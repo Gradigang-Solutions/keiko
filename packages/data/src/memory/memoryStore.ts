@@ -1,9 +1,9 @@
+import { DELETED, RowTable } from './rowTable.ts'
 import {
   projections as defaultProjections,
   PROJECTION_VERSION,
   type IndexedField,
   type IndexedTable,
-  inRange,
   type RangedField,
   type RangedTable,
   type JsonValue,
@@ -24,24 +24,9 @@ import {
   type WriteTables,
 } from '@keiko/core'
 
-type Tables = { [T in TableName]?: Map<string, Row<T>> }
-/** A scratch store's own rows over its base: a row, or `DELETED` where it removed one. */
-type Changes = { [T in TableName]?: Map<string, Row<T> | typeof DELETED> }
-type Overlay = Map<TableName, Map<string, unknown>>
-
-const DELETED = Symbol('deleted')
-
-/** Rows whose `field` equals `value`. (A real backend answers from an index.) */
-function matching<R>(rows: R[], field: string, value: string | null): R[] {
-  return rows.filter((row) => (row as Record<string, unknown>)[field] === value)
-}
-
-/** Rows whose `field` is in `[from, to)`. (A real backend answers from an ordered index.) */
-function ranged<R>(rows: R[], field: string, bounds: { from?: number; to?: number }): R[] {
-  return rows.filter((row) =>
-    inRange((row as Record<string, unknown>)[field], bounds.from, bounds.to),
-  )
-}
+type Tables = { [T in TableName]?: RowTable }
+/** A scratch store's own rows over its base: rows, and `DELETED` where it removed one. */
+type Changes = Tables
 
 /** Rows and events are plain JSON by design, so a JSON round-trip is a full copy. */
 function clone<T>(value: T): T {
@@ -51,10 +36,49 @@ function clone<T>(value: T): T {
 /** A copy that can change without touching `tables` (rows are never mutated in place). */
 function copyTables(tables: Tables): Tables {
   const copy: Tables = {}
-  for (const name of Object.keys(tables) as TableName[]) {
-    copy[name] = new Map(tables[name] as Map<string, unknown>) as never
-  }
+  for (const name of Object.keys(tables) as TableName[]) copy[name] = tables[name]!.copy(name)
   return copy
+}
+
+function table(from: Tables, name: TableName): RowTable {
+  return (from[name] ??= new RowTable(name))
+}
+
+const copies = <R>(rows: Iterable<{ id: string }>) => [...rows].map((row) => clone(row) as R)
+
+/**
+ * Reads `upper` over `lower`: rows `upper` holds (or removed) win, the rest come from `lower`.
+ * Each read asks `lower` the same question (a lookup, a range), never for its whole table.
+ */
+function layered(upper: (name: TableName) => RowTable, lower?: ReadTables): ReadTables {
+  const below = <R extends { id: string }>(name: TableName, rows: readonly R[]) => {
+    const own = upper(name)
+    return rows.filter((row) => !own.has(row.id))
+  }
+  return {
+    async get<T extends TableName>(name: T, id: string) {
+      const entry = upper(name).get(id)
+      if (entry === DELETED) return undefined
+      if (entry === undefined) return lower?.get(name, id)
+      return clone(entry) as Row<T>
+    },
+    async all<T extends TableName>(name: T) {
+      const rows = lower ? below(name, await lower.all(name)) : []
+      return [...rows, ...copies<Row<T>>(upper(name).live())]
+    },
+    async where<T extends IndexedTable>(name: T, field: IndexedField<T>, value: string | null) {
+      const rows = lower ? below(name, await lower.where(name, field, value)) : []
+      return [...rows, ...copies<Row<T>>(upper(name).lookup(field, value))]
+    },
+    async range<T extends RangedTable>(
+      name: T,
+      field: RangedField<T>,
+      bounds: { from?: number; to?: number },
+    ) {
+      const rows = lower ? below(name, await lower.range(name, field, bounds)) : []
+      return [...rows, ...copies<Row<T>>(upper(name).between(field, bounds.from, bounds.to))]
+    },
+  }
 }
 
 const isConfirmed = (event: StoredEvent) => event.seq !== null
@@ -165,34 +189,14 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     if (lastHlc === undefined || event.meta.hlc > lastHlc) lastHlc = event.meta.hlc
   }
 
-  function table<T extends TableName>(from: Tables, name: T): Map<string, Row<T>> {
-    return (from[name] ??= new Map()) as Map<string, Row<T>>
-  }
-
   /** Projects `events` straight into `target` (callers pass a copy when they may fail). */
   async function project(target: Tables, events: readonly StoredEvent[]): Promise<Tables> {
     const direct: WriteTables = {
-      async get<T extends TableName>(name: T, id: string) {
-        const row = table(target, name).get(id)
-        return row === undefined ? undefined : clone(row)
-      },
-      async all<T extends TableName>(name: T) {
-        return [...table(target, name).values()].map((row) => clone(row))
-      },
-      async where<T extends IndexedTable>(name: T, field: IndexedField<T>, value: string | null) {
-        return matching(await direct.all(name), field, value)
-      },
-      async range<T extends RangedTable>(
-        name: T,
-        field: RangedField<T>,
-        bounds: { from?: number; to?: number },
-      ) {
-        return ranged(await direct.all(name), field, bounds)
-      },
-      async put<T extends TableName>(name: T, row: Row<T>) {
+      ...layered((name) => table(target, name)),
+      async put(name, row) {
         table(target, name).set(row.id, clone(row))
       },
-      async delete<T extends TableName>(name: T, id: string) {
+      async delete(name, id) {
         table(target, name).delete(id)
       },
     }
@@ -205,108 +209,28 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     return target
   }
 
-  const committed = {
-    async get<T extends TableName>(name: T, id: string): Promise<Row<T> | undefined> {
-      const row = table(tables, name).get(id) as Row<T> | typeof DELETED | undefined
-      if (row === DELETED) return undefined
-      if (row === undefined) return under?.get(name, id)
-      return clone(row)
-    },
-    async all<T extends TableName>(name: T): Promise<Row<T>[]> {
-      const own = table(tables, name) as Map<string, Row<T> | typeof DELETED>
-      const merged = new Map<string, Row<T> | typeof DELETED>(
-        under ? (await under.all(name)).map((row) => [row.id, row]) : [],
-      )
-      for (const [id, row] of own) merged.set(id, row)
-      return [...merged.values()]
-        .filter((row): row is Row<T> => row !== DELETED)
-        .map((row) => clone(row))
-    },
-    async where<T extends IndexedTable>(name: T, field: IndexedField<T>, value: string | null) {
-      // Asks the base for its matches rather than reading its whole table (a database answers
-      // from its index); only this store's own rows are scanned.
-      return overUnder(
-        name,
-        under ? await under.where(name, field, value) : [],
-        (row) => matching([row], field, value).length > 0,
-      )
-    },
-    async range<T extends RangedTable>(
-      name: T,
-      field: RangedField<T>,
-      bounds: { from?: number; to?: number },
-    ) {
-      return overUnder(
-        name,
-        under ? await under.range(name, field, bounds) : [],
-        (row) => ranged([row], field, bounds).length > 0,
-      )
-    },
-  }
-
-  /** `fromUnder` overlaid with this store's own rows that pass `keep`, cloned once. */
-  function overUnder<T extends TableName>(
-    name: T,
-    fromUnder: readonly Row<T>[],
-    keep: (row: Row<T>) => boolean,
-  ): Row<T>[] {
-    const own = table(tables, name) as Map<string, Row<T> | typeof DELETED>
-    const result: Row<T>[] = fromUnder.filter((row) => !own.has(row.id))
-    for (const row of own.values()) if (row !== DELETED && keep(row)) result.push(clone(row))
-    return result
-  }
+  /** With `under`, `tables` also holds `DELETED` where this store removed a row below. */
+  const committed = layered((name) => table(tables, name), under)
 
   async function run<R>(
     fn: (tx: DeviceTransaction) => Promise<R>,
     { dryRun = false }: TransactionOptions,
   ): Promise<TransactionResult<R>> {
-    const overlay: Overlay = new Map()
+    const overlay: Tables = {}
     /** Upcast, for projections and callers; `written` is what the log keeps. */
     const appended: KeikoEvent[] = []
     const written: StoredEvent[] = []
     const enqueued: JsonValue[] = []
     const changed = new Set<TableName>()
-    const pending = (name: TableName) => {
-      let rows = overlay.get(name)
-      if (!rows) overlay.set(name, (rows = new Map()))
-      return rows
-    }
 
     const writable: WriteTables = {
-      async get<T extends TableName>(name: T, id: string) {
-        const rows = overlay.get(name)
-        if (rows?.has(id)) {
-          const row = rows.get(id)
-          return row === DELETED ? undefined : (clone(row) as Row<T>)
-        }
-        return committed.get(name, id)
-      },
-      async all<T extends TableName>(name: T) {
-        const merged = new Map<string, unknown>(
-          (await committed.all(name)).map((row) => [row.id, row]),
-        )
-        for (const [id, row] of overlay.get(name) ?? []) {
-          if (row === DELETED) merged.delete(id)
-          else merged.set(id, row)
-        }
-        return [...merged.values()].map((row) => clone(row) as Row<T>)
-      },
-      async where<T extends IndexedTable>(name: T, field: IndexedField<T>, value: string | null) {
-        return matching(await writable.all(name), field, value)
-      },
-      async range<T extends RangedTable>(
-        name: T,
-        field: RangedField<T>,
-        bounds: { from?: number; to?: number },
-      ) {
-        return ranged(await writable.all(name), field, bounds)
-      },
-      async put<T extends TableName>(name: T, row: Row<T>) {
-        pending(name).set(row.id, clone(row))
+      ...layered((name) => table(overlay, name), committed),
+      async put(name, row) {
+        table(overlay, name).set(row.id, clone(row))
         changed.add(name)
       },
-      async delete<T extends TableName>(name: T, id: string) {
-        pending(name).set(id, DELETED)
+      async delete(name, id) {
+        table(overlay, name).set(id, DELETED)
         changed.add(name)
       },
     }
@@ -334,9 +258,9 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     // Writes stay in the overlay until here, so the callback may await anything meanwhile.
     const result = await fn(tx)
     if (!dryRun) {
-      for (const [name, rows] of overlay) {
-        const target = table(tables, name) as Map<string, unknown>
-        for (const [id, row] of rows) {
+      for (const name of Object.keys(overlay) as TableName[]) {
+        const target = table(tables, name)
+        for (const [id, row] of overlay[name]!.entries()) {
           // Over `under`, a removal is kept as a marker so the row doesn't read through again.
           if (row === DELETED && !under) target.delete(id)
           else target.set(id, row)
@@ -353,25 +277,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
   }
 
   /** The base tables, live and read-only. */
-  const baseView: ReadTables = {
-    async get(name, id) {
-      const row = table(baseTables, name).get(id)
-      return row === undefined ? undefined : clone(row)
-    },
-    async all(name) {
-      return [...table(baseTables, name).values()].map((row) => clone(row))
-    },
-    async where(name, field, value) {
-      return matching(await baseView.all(name), field, value)
-    },
-    async range<T extends RangedTable>(
-      name: T,
-      field: RangedField<T>,
-      bounds: { from?: number; to?: number },
-    ) {
-      return ranged(await baseView.all(name), field, bounds)
-    },
-  }
+  const baseView = layered((name) => table(baseTables, name))
 
   /** A store over the base tables (or nothing) that holds only its own writes. */
   function scratchStore({ empty = false }: { empty?: boolean } = {}): DeviceStore {
@@ -432,10 +338,9 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
         // the scratch store wrote (remote + replayed pending) go on top. (A database backend
         // writes just these rows; the copy here only keeps the old tables readable meanwhile.)
         const nextTables = contents.fromScratch ? {} : copyTables(tables)
-        const set = (name: TableName, id: string, row: unknown) => {
-          const rows = table(nextTables, name) as Map<string, unknown>
-          if (row === undefined || row === DELETED) rows.delete(id)
-          else rows.set(id, row)
+        const set = (name: TableName, id: string, row: ReturnType<RowTable['get']>) => {
+          if (row === undefined || row === DELETED) table(nextTables, name).delete(id)
+          else table(nextTables, name).set(id, row)
         }
         if (!contents.fromScratch) {
           for (const name of Object.keys(previouslyPending) as TableName[]) {
@@ -444,7 +349,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
           }
         }
         for (const name of Object.keys(written) as TableName[]) {
-          for (const [id, row] of written[name]!) set(name, id, row)
+          for (const [id, row] of written[name]!.entries()) set(name, id, row)
         }
         const next = { log: [...confirmed, ...remote, ...local], tables: nextTables, base }
         if (backup) saveBackup(backup)
