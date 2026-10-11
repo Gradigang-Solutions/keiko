@@ -28,7 +28,7 @@ export interface ServerConfig extends Omit<AuthConfig, 'tokens' | 'deleteFiles'>
  */
 const clientOf = (request: Request) => request.headers.get('x-real-ip') ?? 'direct'
 
-/** The whole server: auth (`/api/auth`), accounts and devices, and sync (server.md §2). */
+/** The whole server: auth (`/auth`), accounts and devices, and sync (server.md §2). */
 export function createServer(config: ServerConfig) {
   const { pool } = config
   const tokens = createTokens(config.secret)
@@ -61,7 +61,15 @@ export function createServer(config: ServerConfig) {
       return c.json({ ok: false }, 503)
     }
   })
-  app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw))
+  // Better Auth matches requests on its public path (`<PUBLIC_URL>/auth`). A proxy serving the
+  // API under a path (`https://keiko.sn.ls/api`) strips it: it's put back for Better Auth.
+  const publicPath = new URL(config.publicUrl).pathname.replace(/\/$/, '')
+  app.on(['GET', 'POST'], '/auth/*', (c) => {
+    if (!publicPath) return auth.handler(c.req.raw)
+    const url = new URL(c.req.url)
+    url.pathname = `${publicPath}${url.pathname}`
+    return auth.handler(new Request(url, c.req.raw))
+  })
   app.route(
     '/',
     accountRoutes({

@@ -116,7 +116,9 @@ export function createAuth(config: AuthConfig): Auth {
   const auth = betterAuth({
     database: pool,
     secret: config.secret,
-    baseURL: config.publicUrl,
+    // Under `/auth` on the API (`<PUBLIC_URL>/auth`): a URL with a path is taken as it is.
+    baseURL: `${config.publicUrl.replace(/\/$/, '')}/auth`,
+    basePath: '/auth',
     trustedOrigins: origins,
     advanced: {
       database: { generateId: 'uuid' },
