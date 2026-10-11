@@ -63,6 +63,7 @@ After a review session ends · on app start and resume · on reconnect · every 
 - **Things created on both devices:** a topic (by path) or deck (by name within its parent) that a replayed command would create but already exists remotely is the same thing. The local copy merges into it, and later pending commands that refer to the local id are redirected to the existing one.
 - **Dependency chains:** commands touching the same entity, or an entity created by an earlier pending command, form a chain. If a command in a chain is dropped (the user kept theirs), every later command in that chain is re-checked: it's kept if it still succeeds on its own, otherwise it's dropped with it, and the user is told as part of the same decision ("also drops: tag 12 cards with `biology::krebs`").
 - A replayed command that fails validation (e.g. its target was deleted remotely) becomes a conflict (§4).
+- **Imports** run as one command per step (import.md §6), each replayed like any other, from the file, which stays on the device until its steps are pushed. A step replayed after its import was aborted on another device fails (§4) and is dropped.
 
 ---
 

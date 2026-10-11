@@ -81,23 +81,25 @@ The import measures the drift: after replaying, it compares each card's Keiko du
 | New card order (`due` of a new card) | New-card order |
 | Review log | Reviews, forget and due-date events (section 3) |
 | Media file | Blob; references in fields point to it |
-| FSRS on, rollover hour | Scheduler (FSRS or SM-2), day start |
+| FSRS on | The scheduler of each preset the import makes (FSRS or SM-2) |
+
+Anki's day rollover isn't imported: Keiko keeps one day start, the user's.
 
 Preset settings: new and review limits, steps (minutes become `1m`, `6h`, `1d` steps), maximum interval, desired retention, FSRS parameters (FSRS-6, else FSRS-5, else FSRS-4.5, converted), the SM-2 settings, and the scheduler. A deck's own limits (Anki's per-deck overrides) become the deck's overrides.
 
 ## 5. Identity and re-import
 
 - Keiko ids are **derived** from Anki's: a note's from its guid, a card's from its note and ordinal, a review's from its card and log id. Importing the same file twice, two devices importing the same collection, and a resumed import all land on the same ids: nothing is duplicated, and sync merges them like anything created on both devices.
-- Each note keeps its source (Anki, guid), indexed: a later import updates the notes it already has (fields, tags, note type changes) when the file's copy is newer, and only adds reviews it doesn't have. Export to `.apkg` gives the guids back, so Anki recognises its notes.
+- Each note keeps its source (Anki, guid). A later import adds the notes, cards and reviews that aren't here yet and changes nothing that is; updating notes changed in Anki (fields, tags, note type) is a later step. Export to `.apkg` gives the guids back, so Anki recognises its notes.
 - Decks and topics already merge by name and path.
 
 ## 6. Running an import
 
 - The interface uploads the file as a blob, then asks the import service to **inspect** it: what it holds (decks, note types, counts, media size), what already exists (re-import), and what Keiko can't keep. The user picks decks and confirms.
-- The import runs as **many runs** of one long-running command: a first run creates note types, decks, settings and topics; then each run imports a batch of notes (their cards and reviews), a few hundred at a time, reporting progress and stopping between batches when cancelled. All share one import id.
-- **Undo** is one step for the user: undoing the import removes everything carrying its import id (cards with their imported reviews, notes, note types, decks and topics it created and nothing else uses). Removing a card's imported reviews is one event per card, not per review.
+- The import runs as **steps**, each its own `import.run` run: a setup (note types, decks, presets), then media and notes in batches of a few hundred (with their cards and history), then the finish. A driver runs them in turn, reporting progress and stopping between steps when cancelled. All share one import id.
+- **Abort, not undo.** A finished import is ordinary data. Until it finishes, `import.abort` removes what it brought: notes, cards and the history it added (notes, reviews and schedule changes carry its import id), and the note types, decks, presets, topics and media it created that nothing else uses. Removing a card's imported history is one event per card, not per review.
 - **Resuming**: an interrupted or cancelled import runs again over the same file; derived ids make the batches already done change nothing.
-- **Sync**: each batch is an ordinary run, so pushes go batch by batch (sync.md §2). A rebase while batches are pending replays them from the file, which stays on the device until they're pushed. Media blobs upload before the batches that refer to them.
+- **Sync**: each batch is an ordinary run, so pushes go batch by batch (sync.md §2). A rebase while batches are pending replays them from the file, which stays on the device until they're pushed. Media blobs upload before the batches that refer to them. After an abort, steps still pending on another device no longer apply and are dropped.
 - **Memory**: the reader works by batches (notes by id range, with their cards and log rows); nothing holds the whole collection's rows at once. On the web the database file itself is held by SQLite in WebAssembly.
 
 ## 7. Where the code lives
@@ -110,8 +112,8 @@ Preset settings: new and review limits, steps (minutes become `1m`, `6h`, `1d` s
 ## 8. Changes this implies
 
 - **data.md** §2: projections for note types, notes and presets; cards point at their note and template; tags on notes; field formats; flags with colours; reviews that don't count for scheduling; forget and due-date events in the schedule replay; reviews of one card in one run replay in time order; a deck's settings resolve to its override, then its preset or (without one) its parent, then the global settings. §5: the card events change (versioned, upcast).
-- **sync.md**: runs that share an import id and are undone together; a rebase replays pending import batches from the file.
-- **Command catalog**: note-type commands; `note.create` and `note.update` replace `card.create` and `card.update`, and `note.tags.update` replaces `card.tags.update` (tags are on notes); preset commands (create, rename, update, delete, assign to a deck); `card.forget`, `card.dueDate.set`; `card.flag` with a colour; `import.inspect` (query) and `import.run`; `import.undo` replaces "one undo step" in the `import.run` note.
+- **sync.md**: import steps are ordinary runs; after an abort, the import's later steps no longer apply; a rebase replays pending import batches from the file.
+- **Command catalog**: note-type commands; `note.create` and `note.update` replace `card.create` and `card.update`, and `note.tags.update` replaces `card.tags.update` (tags are on notes); preset commands (create, rename, update, delete, assign to a deck); `card.forget`, `card.dueDate.set`; `card.flag` with a colour; `import.inspect` (query), `import.run` by steps, `import.abort` while unfinished, `import.get` and `import.list`.
 - **Screens**: the import flow (inspect, choose decks, progress, drift report); the card editor edits notes by note type; Browse shows notes or cards; a note-type editor (Settings or Decks); deck options choose and edit a preset (`05-decks.md` open question 2 answered).
 
 ## 9. Decisions
