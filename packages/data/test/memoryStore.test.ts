@@ -1,11 +1,11 @@
+import { deviceStoreContract, storeContract } from '../src/contract/index.ts'
 import { createMemoryStore, reopenMemoryStore } from '../src/index.ts'
-import { deviceStoreContract, storeContract } from './storeContract.ts'
 
 // Listener errors are part of the contract under test, not reports to make.
 const quiet = { onListenerError: () => {} }
-storeContract('memory', () => createMemoryStore(quiet))
+storeContract('memory', (options) => createMemoryStore({ ...quiet, ...options }))
 deviceStoreContract(
   'memory',
-  () => createMemoryStore(quiet),
+  (options) => createMemoryStore({ ...quiet, ...options }),
   (store) => reopenMemoryStore(store, quiet),
 )

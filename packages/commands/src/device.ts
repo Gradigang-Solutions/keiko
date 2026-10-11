@@ -7,7 +7,12 @@ import {
   type IdGenerator,
   type Store,
 } from '@keiko/core'
-import { createSyncEngine, type SyncEngine, type SyncServer } from '@keiko/data'
+import {
+  createSyncEngine,
+  type SyncEngine,
+  type SyncEngineOptions,
+  type SyncServer,
+} from '@keiko/data'
 import { createBus, type Bus, type ConfirmationRequest } from './bus.ts'
 import type { Services } from './define.ts'
 import { reviewInProgress } from './review/load.ts'
@@ -36,6 +41,8 @@ export interface DeviceOptions {
   confirm?: (request: ConfirmationRequest) => Promise<boolean>
   /** Where a failing `onRun` listener's error goes (see `BusOptions.onListenerError`). */
   onListenerError?: (error: unknown) => void
+  /** Sync batch sizes (see `SyncEngineOptions`). */
+  sync?: Pick<SyncEngineOptions, 'pushBatch' | 'overwritePart'>
 }
 
 export interface Device {
@@ -113,6 +120,7 @@ export function createDevice(options: DeviceOptions): Device {
     onRebased: () => bus.clearHistory(),
     now,
     ids: options.syncIds,
+    ...options.sync,
   })
   services.sync = sync
   return { bus, sync, syncLock }

@@ -159,8 +159,8 @@ const LOST = 'The connection dropped'
 type Delivery = 'delivered' | 'lostBefore' | 'lostReply'
 
 /**
- * The server as a flaky network shows it: some pushes and overwrites never arrive, and some
- * replies never come back although the server did the work.
+ * The server as a flaky network shows it: some pulls, pushes and overwrite parts never arrive,
+ * and some replies never come back although the server did the work.
  */
 async function deliver<R>(delivery: Delivery, request: () => Promise<R>): Promise<R> {
   if (delivery === 'lostBefore') throw new Error(LOST)
@@ -177,6 +177,8 @@ function flakyNetwork(server: MemorySyncServer, next: () => Delivery): MemorySyn
       const inner = server.forUser(userId)
       return {
         ...inner,
+        // A pull cut short leaves the pages already fetched staged.
+        pull: (after, epoch) => send(() => inner.pull(after, epoch)),
         push: (request) => send(() => inner.push(request)),
         overwrite: (request) => send(() => inner.overwrite(request)),
       }
@@ -263,10 +265,11 @@ describe('sync convergence', () => {
           let sent = 0
           const delivery = (): Delivery =>
             flaky ? deliveries[sent++ % deliveries.length]! : 'delivered'
-          const shared = createMemorySyncServer()
+          // Tiny pages, push batches and force-push parts: every sync goes through several.
+          const shared = createMemorySyncServer({ pageSize: 3 })
           const network = flakyNetwork(shared, delivery)
           const devices = ['mac', 'phone', 'tablet'].map((deviceId) =>
-            createTestApp({ server: network, deviceId }),
+            createTestApp({ server: network, deviceId, sync: { pushBatch: 2, overwritePart: 4 } }),
           )
           // Each device has the document's file, as an upload would leave it.
           for (const device of devices) device.files.upload(BLOB, ['Page one.'])

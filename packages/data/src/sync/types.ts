@@ -39,13 +39,20 @@ export interface Replayer {
   replay(command: PendingCommand): Promise<ReplayOutcome>
 }
 
+/** One page of a pull (sync.md §9). */
 export interface PullResult {
   epoch: string
+  /** The server's head. */
   head: number
-  /** Events after the requested base (as stored: possibly older versions); the whole stream when the epoch changed. */
+  /**
+   * Events after the requested `seq`, in order, at most a page (as stored: possibly older
+   * versions); from the start of the stream when the epoch changed.
+   */
   events: StoredEvent[]
-  /** True when `events` is the whole stream of a new epoch. */
+  /** True when the requested epoch is gone: `events` start the current epoch's stream. */
   fromScratch: boolean
+  /** More events follow: ask again after the last `seq` of this page. */
+  more: boolean
 }
 
 export type PushResult =
@@ -76,19 +83,28 @@ export interface SyncServer {
     runs: readonly PushedRun[]
   }): Promise<PushResult>
   /**
-   * Force push: starts a new epoch whose history is `events`. Refused unless `replaces` is still
-   * the server's epoch and head, so nothing pushed since this device last pulled is lost unseen.
+   * Force push: starts a new epoch whose history is the `events` of all its parts, in order.
+   * The server holds the parts aside and switches only when the `last` one arrives, if `replaces`
+   * is still its epoch and head, so nothing pushed since this device last pulled is lost unseen.
+   * A new upload drops the parts of an earlier one.
    */
   overwrite(request: {
+    /** Chosen by the device for this force push; every part carries it. */
+    uploadId: string
+    /** 0, 1, 2… in order. */
+    part: number
+    last: boolean
     events: readonly StoredEvent[]
-    /** The pending runs among `events`, as a push sends them. */
+    /** The pending runs among the events, as a push sends them (with the last part). */
     runs: readonly PushedRun[]
     replaces: { epoch: string | null; head: number }
   }): Promise<OverwriteResult>
 }
 
 export type OverwriteResult =
-  | { ok: true; epoch: string; head: number; events: StoredEvent[] }
+  /** A part held aside, waiting for the next. */
+  | { ok: true; done: false }
+  | { ok: true; done: true; epoch: string; head: number; events: StoredEvent[] }
   /**
    * `moved`: the server moved on (`epoch` and `head` are its current ones). `invalid`: it refuses
    * an event of the new history, by the same rules as a push.

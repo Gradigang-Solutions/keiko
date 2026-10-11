@@ -16,6 +16,8 @@ import {
   type Row,
   type BackupInfo,
   type DeviceStore,
+  type ScratchRow,
+  type ScratchStore,
   type StoreChange,
   type TableName,
   type ReadTables,
@@ -27,8 +29,6 @@ import {
 } from '@keiko/core'
 
 type Tables = { [T in TableName]?: RowTable }
-/** A scratch store's own rows over its base: rows, and `DELETED` where it removed one. */
-type Changes = Tables
 
 /** Rows and events are plain JSON by design, so a JSON round-trip is a full copy. */
 function clone<T>(value: T): T {
@@ -134,12 +134,12 @@ interface Storage {
   meta: Map<string, JsonValue>
   backups: Map<string, { info: BackupInfo; events: StoredEvent[]; outbox: JsonValue[] }>
   versions: Record<string, number>
+  /** Fetched server events not rebased yet (`DeviceStore.stage`). */
+  stage: StoredEvent[]
 }
 
 /** Internal options. */
-interface ScratchOptions extends MemoryStoreOptions {
-  /** Lets the device store that made a scratch store read its own rows. */
-  expose?: (get: () => Changes) => void
+interface InternalOptions extends MemoryStoreOptions {
   /** Opens over this storage (see `reopenMemoryStore`). */
   storage?: Storage
 }
@@ -157,18 +157,19 @@ export function reopenMemoryStore(
 ): DeviceStore {
   const storage = storages.get(store)
   if (!storage) throw new Error('Not a memory store')
-  const reopenOptions: ScratchOptions = { ...options, storage: storage() }
-  return createMemoryStore(reopenOptions)
+  return openMemoryStore({ ...options, storage: storage() })
 }
-
-/** Each scratch store's own rows, for the device store that made it (see `rebase`). */
-const scratchChanges = new WeakMap<Store, () => Changes>()
 
 /** The in-memory `Store`: backs `createTestApp()` and serves as the reference implementation. */
 export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore {
+  return openMemoryStore(options)
+}
+
+/** A memory store; as a scratch store (`under` the base tables), `written` is its own writes. */
+function openMemoryStore(options: InternalOptions): ScratchStore {
   const projections = options.projections ?? defaultProjections
   const under = options.under
-  const stored = (options as ScratchOptions).storage
+  const stored = (options as InternalOptions).storage
   /** With `under`, maps also hold `DELETED` where this store removed a row it reads through to. */
   let tables: Tables = stored?.tables ?? {}
   /** The projection of the confirmed events alone (see `DeviceStore`). */
@@ -183,10 +184,12 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
   const outbox: JsonValue[] = stored?.outbox ?? []
   const meta = stored?.meta ?? new Map<string, JsonValue>()
   const backups: Storage['backups'] = stored?.backups ?? new Map()
+  let stage: StoredEvent[] = stored?.stage ?? []
+  /** Ids in the log, to refuse one stored already (derived from the log, so never out of step). */
+  let ids = new Set(log.map((event) => event.id))
   const listeners = new Set<(change: StoreChange) => void>()
   const onListenerError = options.onListenerError ?? reportError
   let queue: Promise<unknown> = Promise.resolve()
-  ;(options as ScratchOptions).expose?.(() => tables as Changes)
 
   /** Runs `op` after every queued transaction, rebuild and write. */
   function serial<T>(op: () => Promise<T> | T): Promise<T> {
@@ -266,6 +269,9 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
         enqueued.push(clone(entry))
       },
       async append(event) {
+        if (ids.has(event.id) || written.some((w) => w.id === event.id)) {
+          throw new Error(`Event ${event.id} is already stored`)
+        }
         const valid = upcastEvent(event)
         for (const projection of projections) {
           if (projection.handles.includes(valid.type)) await projection.apply(valid, writable)
@@ -289,6 +295,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
       }
       for (const event of written) {
         log.push(event)
+        ids.add(event.id)
         noteHlc(event)
       }
       for (const item of enqueued) outbox.push(item)
@@ -301,17 +308,8 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
   const baseView = layered((name) => table(baseTables, name))
 
   /** A store over the base tables (or nothing) that holds only its own writes. */
-  function scratchStore({ empty = false }: { empty?: boolean } = {}): DeviceStore {
-    let changes: (() => Changes) | undefined
-    const scratchOptions: ScratchOptions = {
-      projections,
-      ...(empty ? {} : { under: baseView }),
-      onListenerError,
-      expose: (get) => (changes = get),
-    }
-    const scratch = createMemoryStore(scratchOptions)
-    scratchChanges.set(scratch, () => changes?.() ?? {})
-    return scratch
+  function scratchStore({ empty = false }: { empty?: boolean } = {}): ScratchStore {
+    return openMemoryStore({ projections, ...(empty ? {} : { under: baseView }), onListenerError })
   }
 
   /** Swaps in a new log and tables, after everything that can fail has run. */
@@ -319,6 +317,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     log = next.log
     tables = next.tables
     baseTables = next.base
+    ids = new Set(log.map((event) => event.id))
     lastHlc = undefined
     for (const event of log) noteHlc(event)
     notify({ events: [], tables: new Set(Object.keys(tables) as TableName[]), reset: true })
@@ -326,7 +325,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
 
   for (const event of log) noteHlc(event)
 
-  const store: DeviceStore = {
+  const store: ScratchStore = {
     ...committed,
     transaction(fn, transactionOptions = {}) {
       return serial(() => run(fn, transactionOptions))
@@ -335,8 +334,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     scratch: (scratchOptions) => scratchStore(scratchOptions),
     rebase(build, { scratch, backup }) {
       return serial(async () => {
-        const written = scratchChanges.get(scratch)?.()
-        if (!written) throw new Error('rebase takes a store made by this store’s scratch()')
+        const written = await scratch.written()
         // The rows the current pending events changed, found again from the events themselves
         // (they're few): nothing to keep in step, nothing lost when the app restarts.
         const pending = log.filter((event) => !isConfirmed(event))
@@ -344,14 +342,21 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
         await probe.transaction(async (tx) => {
           for (const event of pending) await tx.append(event)
         })
-        const previouslyPending = scratchChanges.get(probe)!()
+        const previouslyPending = (await probe.written()).rows
         const contents = build({
           outbox: outbox.map(clone),
           meta: Object.fromEntries([...meta].map(([key, value]) => [key, clone(value)])),
         })
-        const remote = contents.remote.map(clone)
-        const local = contents.local.map(clone)
-        for (const event of local) upcastEvent(event)
+        // What the scratch store appended: server events (with a seq), then the pending ones.
+        const remote = written.events.filter(isConfirmed).map(clone)
+        const local = written.events.filter((event) => !isConfirmed(event)).map(clone)
+        if (!contents.fromScratch) {
+          // A pending event can come back confirmed (a push whose reply was lost); a confirmed one
+          // can't come again.
+          const pendingIds = new Set(pending.map((event) => event.id))
+          const again = remote.find((event) => ids.has(event.id) && !pendingIds.has(event.id))
+          if (again) throw new Error(`Event ${again.id} is already stored`)
+        }
         // Built aside: until the swap, readers see the old tables, and a failure changes nothing.
         const base = await project(contents.fromScratch ? {} : copyTables(baseTables), remote)
         const confirmed = contents.fromScratch ? [] : log.filter(isConfirmed)
@@ -364,16 +369,16 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
           else table(nextTables, name).set(id, row)
         }
         if (!contents.fromScratch) {
-          for (const name of Object.keys(previouslyPending) as TableName[]) {
-            for (const id of previouslyPending[name]!.keys())
-              set(name, id, table(base, name).get(id))
+          for (const { table: name, id } of previouslyPending) {
+            set(name, id, table(base, name).get(id))
           }
         }
-        for (const name of Object.keys(written) as TableName[]) {
-          for (const [id, row] of written[name]!.entries()) set(name, id, row)
-        }
+        for (const { table: name, id, row } of written.rows) set(name, id, row ?? undefined)
         const next = { log: [...confirmed, ...remote, ...local], tables: nextTables, base }
-        if (backup) saveBackup(backup)
+        // The pending changes only: the confirmed history is on the server.
+        if (backup) saveBackup(backup, { log: pending, outbox })
+        const applied = new Set(remote.map((event) => event.id))
+        stage = stage.filter((event) => !applied.has(event.id))
         outbox.length = 0
         for (const item of contents.outbox.map(clone)) outbox.push(item)
         meta.clear()
@@ -395,6 +400,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
           base: await project({}, events.filter(isConfirmed)),
         }
         if (rebuildOptions.backup) saveBackup(rebuildOptions.backup)
+        stage = []
         outbox.length = 0
         for (const item of contents.outbox.map(clone)) outbox.push(item)
         meta.clear()
@@ -463,6 +469,8 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
           return pushed ? clone(pushed) : event
         })
         baseTables = base
+        const confirmedNow = new Set(accepted.map((event) => event.id))
+        stage = stage.filter((event) => !confirmedNow.has(event.id))
         const done = new Set(runIds)
         const kept = outbox.filter((entry) => !done.has((entry as { runId?: string }).runId ?? ''))
         outbox.length = 0
@@ -472,6 +480,30 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     },
     async outbox() {
       return outbox.map(clone)
+    },
+    stage(events) {
+      return serial(() => {
+        let end = stage.at(-1)
+        for (const event of events) {
+          if (event.seq === null || (end && (event.seq <= end.seq! || event.epoch !== end.epoch))) {
+            throw new Error(`Event ${event.id} doesn't follow the stage (seq ${end?.seq ?? '-'})`)
+          }
+          end = event
+        }
+        stage = [...stage, ...events.map(clone)]
+      })
+    },
+    async staged() {
+      return stage.map(clone)
+    },
+    async stageEnd() {
+      const last = stage.at(-1)
+      return last ? { seq: last.seq!, epoch: last.epoch } : null
+    },
+    clearStage() {
+      return serial(() => {
+        stage = []
+      })
     },
     contents() {
       return serial(() => ({
@@ -517,6 +549,16 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
+    // A scratch store's own rows (`DELETED` over what it reads through to) and its log.
+    async written() {
+      const rows: ScratchRow[] = []
+      for (const name of Object.keys(tables) as TableName[]) {
+        for (const [id, row] of tables[name]!.entries()) {
+          rows.push({ table: name, id, row: row === DELETED ? null : (clone(row) as never) })
+        }
+      }
+      return { rows, events: log.map(clone) }
+    },
   }
   // Rows and events are never changed in place, so copying the containers is a full copy.
   storages.set(store, () => ({
@@ -527,6 +569,7 @@ export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore
     meta: new Map(meta),
     backups: new Map(backups),
     versions: { ...versions },
+    stage: [...stage],
   }))
   return store
 }

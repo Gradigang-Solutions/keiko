@@ -43,7 +43,32 @@ export interface TestApp {
   }
 }
 
+/**
+ * How the test app gets its stores: the memory store by default. Another backend (Dexie, SQLite)
+ * runs the same command tests by passing its own.
+ */
+export interface TestBackend {
+  open(): { store: DeviceStore; localStore: Store }
+  /** The same storage opened again, as after an app restart: only what it persists carries over. */
+  reopen(stores: { store: DeviceStore; localStore: Store }): {
+    store: DeviceStore
+    localStore: Store
+  }
+}
+
+export const memoryBackend: TestBackend = {
+  open: () => ({ store: createMemoryStore(), localStore: createMemoryStore() }),
+  reopen: ({ store, localStore }) => ({
+    store: reopenMemoryStore(store),
+    localStore: reopenMemoryStore(localStore),
+  }),
+}
+
 export interface TestAppOptions {
+  /** Where the stores come from. Defaults to `memoryBackend`. */
+  backend?: TestBackend
+  /** Sync batch sizes (small ones exercise paging). */
+  sync?: { pushBatch?: number; overwritePart?: number }
   /** Wall-clock start, ms. Defaults to Monday 5 January 2026, 09:00 UTC. */
   start?: number
   confirm?: (request: ConfirmationRequest) => Promise<boolean>
@@ -75,8 +100,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   const now = () => time
   const deviceId = options.deviceId ?? 'device-test'
   const prefix = options.idPrefix ?? (options.deviceId ? `${options.deviceId}-` : '')
-  const store = options.stores?.store ?? createMemoryStore()
-  const localStore = options.stores?.localStore ?? createMemoryStore()
+  const { store, localStore } = options.stores ?? (options.backend ?? memoryBackend).open()
   const files = createFakeFiles()
   const server = options.server ?? createMemorySyncServer()
   const { bus, sync, syncLock } = createDevice({
@@ -93,6 +117,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     ...(options.lastHlc ? { lastHlc: options.lastHlc } : {}),
     ...(options.confirm ? { confirm: options.confirm } : {}),
     ...(options.onListenerError ? { onListenerError: options.onListenerError } : {}),
+    ...(options.sync ? { sync: options.sync } : {}),
   })
   const runs: RunRecord[] = []
   bus.onRun((record) => runs.push(record))
@@ -129,8 +154,9 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
 export async function restart(app: TestApp): Promise<TestApp> {
   const { restartOptions } = app
   // Opened again, like a database after a restart: only what the stores persist carries over.
-  const store = reopenMemoryStore(restartOptions.stores.store)
-  const localStore = reopenMemoryStore(restartOptions.stores.localStore)
+  const { store, localStore } = (restartOptions.backend ?? memoryBackend).reopen(
+    restartOptions.stores,
+  )
   const { lastHlc } = await prepareStores(store, localStore)
   const restarts = restartOptions.restarts + 1
   return createTestApp({
