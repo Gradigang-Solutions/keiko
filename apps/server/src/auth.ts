@@ -121,7 +121,9 @@ export function createAuth(config: AuthConfig): Auth {
     basePath: '/auth',
     trustedOrigins: origins,
     advanced: {
-      database: { generateId: 'uuid' },
+      // No schema check as it starts: the server migrates Better Auth's tables at every start,
+      // and a failed migration stops it. The check ran before them, logging every table missing.
+      database: { generateId: 'uuid', validateSchema: false },
       // The client's address as the proxy in front (Coolify's Traefik) sets it, overwriting
       // whatever the client sent: for rate limits.
       ipAddress: { ipAddressHeaders: ['x-real-ip'] },
