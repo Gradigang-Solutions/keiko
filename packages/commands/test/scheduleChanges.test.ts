@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest'
+import * as fc from 'fast-check'
 import { addDays, nextStudyDayStart, studyDay } from '@keiko/core'
 import type { TestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
-import { DAY, nextReviewId } from './study.ts'
+import { DAY, endSession, nextReviewId } from './study.ts'
 
 /** The study day `days` from the app's today. */
 const inDays = (app: TestApp, days: number) =>
@@ -165,5 +166,102 @@ describe('schedule changes', () => {
       state: 'review',
       interval: 3,
     })
+  })
+
+  test('the queue, a session and the next-due time agree, and answers that don’t reschedule end a session', async () => {
+    type Step =
+      | { kind: 'grade'; rating: 'again' | 'hard' | 'good' | 'easy'; reschedule: boolean }
+      | { kind: 'forget'; pick: number }
+      | { kind: 'bury'; pick: number }
+      | { kind: 'dueDate'; pick: number; days: number; interval: number | null }
+      | { kind: 'wait'; minutes: number }
+    const step: fc.Arbitrary<Step> = fc.oneof(
+      fc.record({
+        kind: fc.constant('grade' as const),
+        rating: fc.constantFrom('again', 'hard', 'good', 'easy'),
+        reschedule: fc.boolean(),
+      }),
+      fc.record({ kind: fc.constant('forget' as const), pick: fc.nat() }),
+      fc.record({ kind: fc.constant('bury' as const), pick: fc.nat() }),
+      fc.record({
+        kind: fc.constant('dueDate' as const),
+        pick: fc.nat(),
+        days: fc.integer({ min: 0, max: 3 }),
+        interval: fc.option(fc.integer({ min: 1, max: 5 })),
+      }),
+      fc.record({
+        kind: fc.constant('wait' as const),
+        minutes: fc.constantFrom(1, 10, 30, 240, 1440),
+      }),
+    )
+    const answer = async (app: TestApp, rating: Step & { kind: 'grade' }) => {
+      const current = await app.bus.query('review.current.get')
+      if (!current?.cardId) return false
+      await app.bus.execute('review.grade', {
+        sessionId: current.sessionId,
+        cardId: current.cardId,
+        rating: rating.rating,
+        durationMs: 1000,
+        revealMs: 500,
+        reviewId: nextReviewId(),
+        reschedule: rating.reschedule,
+      })
+      return true
+    }
+
+    await fc.assert(
+      fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 12 }), async (steps) => {
+        const app = await seededApp()
+        const { krebs, acid, cloze } = app.ids.cards
+        const cards = [krebs, ...acid, ...cloze]
+        const some = (pick: number) =>
+          cards.filter((_, i) => (pick >> i) & 1).concat(cards[pick % cards.length]!)
+        for (const s of steps) {
+          if (s.kind === 'grade') {
+            await app.bus.execute('review.start', { scope: { kind: 'all' } })
+            await answer(app, s)
+            await endSession(app)
+          } else if (s.kind === 'forget') {
+            await app.bus.execute('card.forget', { cardIds: some(s.pick) })
+          } else if (s.kind === 'bury') {
+            await app.bus.execute('card.bury', { cardIds: some(s.pick) })
+          } else if (s.kind === 'dueDate') {
+            await app.bus.execute('card.dueDate.set', {
+              cardIds: some(s.pick),
+              day: inDays(app, s.days),
+              ...(s.interval === null ? {} : { interval: s.interval }),
+            })
+          } else {
+            app.clock.advance(s.minutes * 60_000)
+          }
+
+          // A session has a card exactly when today's queue does; when it hasn't, the next-due
+          // time says when one comes (every card here can be studied again, none is suspended).
+          const today = await app.bus.query('review.queue.get', {})
+          const started = await app.bus.execute('review.start', { scope: { kind: 'all' } })
+          const empty = 'empty' in started
+          const nextDueAt = 'empty' in started ? started.nextDueAt : null
+          expect({
+            sessionWithoutCards: !empty && today.total === 0,
+            cardsWithoutSession: empty ? today.review + today.new : 0,
+            emptyWithoutNextDue: empty && nextDueAt === null,
+            nextDueNotAhead: nextDueAt !== null && nextDueAt <= app.clock.now(),
+          }).toEqual({
+            sessionWithoutCards: false,
+            cardsWithoutSession: 0,
+            emptyWithoutNextDue: false,
+            nextDueNotAhead: false,
+          })
+          await endSession(app)
+        }
+
+        // Answering every card shown without rescheduling ends a session: none comes back.
+        await app.bus.execute('review.start', { scope: { kind: 'all' } })
+        const cram = { kind: 'grade', rating: 'again', reschedule: false } as const
+        for (let i = 0; i <= cards.length && (await answer(app, cram)); i++);
+        expect((await app.bus.query('review.current.get'))?.cardId ?? null).toBeNull()
+      }),
+      { numRuns: 100 },
+    )
   })
 })

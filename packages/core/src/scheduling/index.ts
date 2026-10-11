@@ -95,10 +95,10 @@ export function replayReviews(
 }
 
 /**
- * Until when a learning card is held back after a cram: its last answer (in replay order) didn't
- * reschedule and came once its step was due, so it's still due and would come straight back. It's
- * done for that study day, as Anki's preview cards leave once answered. A card crammed before its
- * step comes back at its step. Null when nothing holds it.
+ * Until when a learning card is held back after a cram, its last answer (in replay order) not
+ * rescheduling it: it's still due, or nearly, and would come straight back. Answered once its step
+ * was due, it's done for that study day, as Anki's preview cards leave once answered; answered
+ * before (learning ahead), it comes back at its step, not sooner. Null when nothing holds it.
  */
 export function crammedUntil(
   state: SchedulingState | null,
@@ -111,6 +111,6 @@ export function crammedUntil(
   for (const entry of [...reviews, ...changes]) {
     if (!last || byReplayOrder(last, entry) < 0) last = entry
   }
-  if (!last || !('rating' in last) || last.scheduled || last.at < state.due) return null
-  return nextStudyDayStartAt(last.at, last.utcOffset, dayStart)
+  if (!last || !('rating' in last) || last.scheduled) return null
+  return last.at < state.due ? state.due : nextStudyDayStartAt(last.at, last.utcOffset, dayStart)
 }

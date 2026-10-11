@@ -66,8 +66,9 @@ export interface ScheduleRow {
   /** Null for a card never reviewed. */
   state: SchedulingState | null
   /**
-   * A learning card crammed once its step was due is held back until this (`crammedUntil`): the
-   * due fields below count from it, so every reader agrees. Null otherwise.
+   * A crammed learning card is held back until this (`crammedUntil`): the next study day, or its
+   * step when crammed ahead of it (then it isn't learned ahead). The due fields below count from
+   * it, so every reader agrees. Null otherwise.
    */
   heldUntil: number | null
   /** When it's next due; null for a new, suspended or deleted card (so it's never read as due). */

@@ -211,6 +211,8 @@ export interface StudyView {
   newOrderOf(cardId: string): string
   /** When a studied card is next due for the queue: its due time, or later while held back. */
   dueOf(cardId: string): number
+  /** Until when a crammed learning card is held back (`ScheduleRow.heldUntil`), or null. */
+  heldUntil(cardId: string): number | null
   dayOf(ms: number): string
 }
 
@@ -278,6 +280,7 @@ export function createStudyView(input: {
     stateFor,
     newOrderOf,
     dueOf,
+    heldUntil: (cardId: string) => schedules.get(cardId)?.heldUntil ?? null,
     dayOf,
   }
 }
@@ -417,7 +420,10 @@ export function sessionProgress(
   const learning = inScope
     .filter((card) => dueKind(view, card) === 'learning')
     .map((card) => ({ id: card.id, due: view.dueOf(card.id) }))
-    .filter((card) => card.due <= view.now + LEARN_AHEAD_MS)
+    // A held card isn't learned ahead: it comes back when its hold ends.
+    .filter(
+      (card) => card.due <= view.now + LEARN_AHEAD_MS && (view.heldUntil(card.id) ?? 0) <= view.now,
+    )
     .toSorted((a, b) => a.due - b.due || (a.id < b.id ? -1 : 1))
   const remainingQueue = session.queue.filter((id) => {
     const card = live.get(id)

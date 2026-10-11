@@ -44,16 +44,34 @@ async function nextDueAfter(
   let next = nextDueAt(study, cardsInScope(study, scope))
   if (next !== null && next < study.dayEnd) return next
   for (const deckId of scopeDecks([...study.decks.values()], scope)) {
-    const [due] = await ctx.synced.range('schedules', 'deckDue', {
-      prefix: deckId,
-      from: study.now,
-      limit: 1,
-    })
-    if (due?.due != null && (next === null || due.due < next)) next = due.due
+    const due = await firstDueAfter(ctx, deckId, study.now)
+    if (due !== null && (next === null || due < next)) next = due
     const [fresh] = await ctx.synced.range('schedules', 'deckNew', { prefix: deckId, limit: 1 })
     if (fresh && (next === null || study.dayEnd < next)) next = study.dayEnd
   }
   return next
+}
+
+/**
+ * When a deck's next card becomes due after `now`, from its due index: a buried card counts from
+ * when its burial ends. Rows come in due order, a few at a time, until none can come sooner.
+ */
+async function firstDueAfter(ctx: CommandContext, deckId: string, now: number) {
+  let next: number | null = null
+  for (let limit = 16; ; limit *= 4) {
+    const rows = await ctx.synced.range('schedules', 'deckDue', {
+      prefix: deckId,
+      from: now,
+      limit,
+    })
+    for (const row of rows) {
+      if (row.due === null || (next !== null && row.due >= next)) break
+      const card = await ctx.synced.get('cards', row.id)
+      const due = Math.max(row.due, card?.buriedUntil ?? 0)
+      if (due > now && (next === null || due < next)) next = due
+    }
+    if (rows.length < limit || (next !== null && rows.at(-1)!.due! >= next)) return next
+  }
 }
 
 const sessionId = entityId
@@ -71,7 +89,11 @@ function nextDueAt(study: StudyView, cards: ReturnType<typeof cardsInScope>): nu
   for (const card of cards) {
     if (card.suspended) continue
     const state = study.states.get(card.id)
-    const due = !state || state.state === 'new' ? study.dayEnd : study.dueOf(card.id)
+    // A buried card counts from when its burial ends.
+    const due = Math.max(
+      !state || state.state === 'new' ? study.dayEnd : study.dueOf(card.id),
+      card.buriedUntil ?? 0,
+    )
     if (due > study.now && (next === null || due < next)) next = due
   }
   return next
