@@ -23,7 +23,8 @@ storeContract('postgres', {
     // Each store is a user of its own, as on the server.
     const userId = `test-${randomUUID()}`
     users.push(userId)
-    return openPostgresStore({ pool, userId, ...options })
+    // A listener that throws is part of the contract: its error is expected, not logged.
+    return openPostgresStore({ pool, userId, onListenerError: () => {}, ...options })
   },
   async cleanup() {
     for (const userId of users.splice(0)) await deleteUserData(pool, userId)
