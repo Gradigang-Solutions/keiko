@@ -12,15 +12,15 @@ This catalog covers every behaviour described in the screen inventories (`docs/s
 | [review.md](review.md) | `review` | 5 |
 | [note.md](note.md) | `note`, `noteType` | 14 |
 | [card.md](card.md) | `card` | 7 |
-| [deck.md](deck.md) | `deck` | 7 |
+| [deck.md](deck.md) | `deck`, `preset` | 12 |
 | [topic.md](topic.md) | `topic`, `doc` | 18 |
 | [ai.md](ai.md) | `ai` | 22 |
 | [proposal.md](proposal.md) | `proposal` | 5 |
 | [settings.md](settings.md) | `settings`, `shortcut` | 33 |
 | [data.md](data.md) | `account`, `device`, `sync`, `import`, `export`, `backup`, `stats`, `onboarding` | 19 |
-| [queries.md](queries.md) | read-only queries | 42 |
+| [queries.md](queries.md) | read-only queries | 44 |
 
-**Total: 195 commands + 42 queries.**
+**Total: 200 commands + 44 queries.**
 
 ## Naming
 

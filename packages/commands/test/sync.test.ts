@@ -266,6 +266,33 @@ describe('sync', () => {
     }
   })
 
+  test('edits to different settings of a preset on two devices both stay; the same one conflicts', async () => {
+    const { mac, phone } = await twoDevices()
+    const presetId = '0199d000-0000-7000-8000-000000000003'
+    await mac.bus.execute('preset.create', { name: 'Exam', presetId })
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('sync.run')
+
+    await mac.bus.execute('preset.update', { presetId, newPerDay: 7 })
+    await phone.bus.execute('preset.update', { presetId, learningSteps: ['3m'] })
+    await mac.bus.execute('sync.run')
+    expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+    await mac.bus.execute('sync.run')
+    for (const app of [mac, phone]) {
+      expect(await app.bus.query('preset.get', { presetId })).toMatchObject({
+        settings: { newPerDay: 7, learningSteps: ['3m'] },
+      })
+    }
+
+    await mac.bus.execute('preset.update', { presetId, newPerDay: 8 })
+    await phone.bus.execute('preset.update', { presetId, newPerDay: 9 })
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('sync.run')
+    expect(await conflicts(phone)).toMatchObject([
+      { kind: 'field', fields: [{ field: 'settings.newPerDay', mine: 9, theirs: 8 }] },
+    ])
+  })
+
   test('Mine never brings back a note whose note type was deleted', async () => {
     const { mac, phone, ids } = await twoDevices()
     const noteTypeId = '0199d000-0000-7000-8000-000000000002'

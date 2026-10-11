@@ -1,4 +1,10 @@
-import type { CardSnapshot, DeckSnapshot, NoteSnapshot, TopicSnapshot } from '../events/content.ts'
+import type {
+  CardSnapshot,
+  DeckSnapshot,
+  NoteSnapshot,
+  PresetSnapshot,
+  TopicSnapshot,
+} from '../events/content.ts'
 import type { NoteTypeSnapshot } from '../domain/notes.ts'
 import type { HighlightSnapshot, MaterialSnapshot } from '../events/material.ts'
 import type { ProposalItem } from '../events/proposal.ts'
@@ -38,6 +44,7 @@ export type NoteTypeRow = { id: string; deleted: boolean } & NoteTypeSnapshot
 /** A note; tombstones keep their values (a restore brings them back). */
 export type NoteRow = { id: string; deleted: boolean } & NoteSnapshot
 export type DeckRow = { id: string; deleted: boolean } & DeckSnapshot
+export type PresetRow = { id: string; deleted: boolean } & PresetSnapshot
 export type TopicRow = { id: string; deleted: boolean } & TopicSnapshot
 
 /** One grade. `id` is the review id; `hlc` orders reviews for replay. */
@@ -122,6 +129,7 @@ export interface TableRows {
   notes: NoteRow
   cards: CardRow
   decks: DeckRow
+  presets: PresetRow
   topics: TopicRow
   reviews: ReviewRow
   interactions: InteractionRow
@@ -143,6 +151,7 @@ export const tableNames: readonly TableName[] = [
   'notes',
   'cards',
   'decks',
+  'presets',
   'topics',
   'reviews',
   'interactions',

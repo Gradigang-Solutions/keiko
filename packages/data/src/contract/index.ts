@@ -6,6 +6,7 @@
 import {
   eventCatalog,
   newOrderKey,
+  presetSettings,
   projections,
   tableNames,
   type DeviceStore,
@@ -68,39 +69,45 @@ function settingChanged(key: string, value: string): KeikoEvent {
   }
 }
 
-/** A deck snapshot as version 1 wrote it, before the per-deck scheduling settings existed. */
-function deckCreatedV1(): StoredEvent {
+/** A deck, with every study setting unset but its new-card limit. */
+function deckCreated(): StoredEvent {
+  const settings = Object.fromEntries(
+    Object.keys(presetSettings.shape).map((key) => [key, key === 'newPerDay' ? 5 : null]),
+  )
   return {
-    id: 'event-deck-v1',
+    id: 'event-deck-1',
     seq: 1,
     epoch: 'epoch-1',
     type: 'DeckCreated',
-    version: 1,
+    version: eventCatalog.DeckCreated.version,
     entity: { kind: 'deck', id: 'deck-1' },
     data: {
       deck: {
-        name: 'Old deck',
+        name: 'A deck',
         color: 'blue',
         parentId: null,
-        settings: {
-          newPerDay: 5,
-          maxReviewsPerDay: null,
-          scheduler: null,
-          desiredRetention: null,
-          order: null,
-          inheritFromParent: false,
-        },
+        presetId: null,
+        settings: { ...settings, inheritFromParent: false },
         createdAt: 0,
       },
     },
     meta: {
       commandId: 'deck.create',
-      commandRunId: 'run-old',
+      commandRunId: 'run-deck',
       actor: 'user',
       deviceId: 'device-1',
       hlc: '000000000000000:00000:device-1',
     },
   }
+}
+
+/** A review as version 1 wrote it, before reviews carried their UTC offset. */
+function reviewRecordedV1(): StoredEvent {
+  const { utcOffset: _utcOffset, ...data } = reviewRecorded('card-1', 'review-1', 5).data as Record<
+    string,
+    unknown
+  >
+  return { ...reviewRecorded('card-1', 'review-1', 5), version: 1, data }
 }
 
 const confirmed = (event: KeikoEvent, seq: number): KeikoEvent => ({ ...event, seq })
@@ -353,24 +360,22 @@ export function storeContract(name: string, backend: ContractBackend) {
     test('an event written by an older version is kept as written and projected as the current one', async () => {
       const store = await createStore()
 
-      await store.transaction(async (tx) => tx.append(deckCreatedV1()))
+      await store.transaction(async (tx) => tx.append(reviewRecordedV1()))
       expect(await store.events()).toMatchObject([{ version: 1 }])
-      expect(await store.get('decks', 'deck-1')).toMatchObject({
-        settings: { newPerDay: 5, learningSteps: null, fsrsWeights: null },
-      })
+      expect(await store.get('reviews', 'review-1')).toMatchObject({ utcOffset: 0 })
 
       // A store rebuilt from that log reads it the same way.
       const copy = await createStore()
       await copy.transaction(async (tx) => {
         for (const event of await store.events()) await tx.append(event)
       })
-      expect(await copy.get('decks', 'deck-1')).toEqual(await store.get('decks', 'deck-1'))
+      expect(await copy.get('reviews', 'review-1')).toEqual(await store.get('reviews', 'review-1'))
     })
 
     test('where finds rows by an indexed field, inside and outside a transaction', async () => {
       const store = await createStore()
       await store.transaction(async (tx) => {
-        await tx.append(deckCreatedV1())
+        await tx.append(deckCreated())
         expect(await tx.where('decks', 'parentId', null)).toHaveLength(1)
       })
 
@@ -419,7 +424,7 @@ export function storeContract(name: string, backend: ContractBackend) {
         ),
       })
       await store.transaction(async (tx) => {
-        await tx.append(deckCreatedV1())
+        await tx.append(deckCreated())
         await tx.append(settingChanged('appearance.theme', 'dark'))
         await tx.append(settingChanged('general.weekStart', 'sunday'))
       })
@@ -456,7 +461,7 @@ export function storeContract(name: string, backend: ContractBackend) {
     test('a partial rebuild rebuilds only the named projections, records their versions and reports progress', async () => {
       const store = await createStore()
       await store.transaction(async (tx) => {
-        await tx.append(deckCreatedV1())
+        await tx.append(deckCreated())
         await tx.append(settingChanged('appearance.theme', 'dark'))
       })
       const before = await tablesOf(store)

@@ -51,8 +51,9 @@ Columns: Name · New · Learn · Due · Maturity · ▶.
 | Counts | due 38 · learning 14 · new 10 · total 912. |
 | Actions | **▶ Study deck** (primary), **Browse cards** (opens Browse filtered to this deck). |
 | Topics in this deck | Top 5 tags by card count, with mastery bar and count; "All 22" → Topics. |
-| Study settings | New cards/day 20 · Max reviews/day 300 · Scheduler FSRS · 90% · Order "Reviews first, then new, mixed by topic". Each a dropdown. |
-| Advanced scheduling | Collapsed group: Learning steps · Relearning steps · Maximum interval · FSRS parameters. Each shows the inherited value (from the parent deck or Review settings) until overridden; "Use inherited" clears one override. Not in the mockups yet. |
+| Preset | Dropdown: "No preset" (the parent's settings, or Review settings) or a shared preset, with the number of decks using it. Edit preset (opens its settings, which apply to every deck using it) · New preset · Rename · Delete. Not in the mockups yet. |
+| Study settings | New cards/day 20 · Max reviews/day 300 · Scheduler FSRS · 90% · Order "Reviews first, then new, mixed by topic". Each a dropdown, showing the value the deck gets (its own, its preset's, its parent's or the global one); changing one here overrides it for this deck only. |
+| Advanced scheduling | Collapsed group: Learning steps · Relearning steps · Maximum interval · FSRS parameters · SM-2 settings (starting ease, easy bonus, hard multiplier, interval modifier, lapse multiplier, minimum lapse interval, graduating and easy intervals; shown under SM-2). Each shows the inherited value (from the preset, the parent deck or Review settings) until overridden; "Use inherited" clears one override. Not in the mockups yet. |
 
 ## 5. Shortcuts
 
@@ -73,13 +74,14 @@ Columns: Name · New · Learn · Due · Maturity · ▶.
 | Browse deck cards | `nav.browse.open` (filter `deck:`) |
 | Rename / recolour / move / delete deck | `deck.rename`, `deck.color.set`, `deck.move`, `deck.delete` |
 | Change study settings | `deck.settings.update` (newPerDay, maxReviews, scheduler, retention, order) |
+| Choose / edit presets | `deck.preset.set`, `preset.create`, `preset.update`, `preset.rename`, `preset.delete` |
 | Import deck | `import.run` |
 | Filter decks | `ui.decks.filter.set` |
 
 ## 8. Open questions
 
 1. Contents of the ⋯ menu.
-2. Can study settings be shared presets (Anki-style options groups)?
+2. ~~Can study settings be shared presets (Anki-style options groups)?~~ Yes: presets (see Decisions).
 3. Drag to reorder / re-parent decks?
 
 ## 9. Decisions log
@@ -88,3 +90,4 @@ Columns: Name · New · Learn · Due · Maturity · ▶.
 - Filter and Import moved into the list as a borderless toolbar; New deck moved to the top bar.
 - Detail panel is permanent with a preselected deck, never a pop-in.
 - Study settings gained an Advanced scheduling group (steps, maximum interval, FSRS parameters per deck); values shown are the effective ones from `deck.get`.
+- Shared presets (Anki's options groups, import.md §2): a deck uses one or none; its own overrides win; Anki's SM-2 settings are part of them.

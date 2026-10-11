@@ -95,13 +95,26 @@ describe('scheduling', () => {
             fc.shuffledSubarray(history, { minLength: history.length }),
           ),
         ),
-        async (scheduler, [inOrder, shuffled]) => {
+        // Anki's SM-2 settings, anywhere in their ranges (FSRS ignores them).
+        fc.record({
+          startingEase: fc.double({ min: 1.3, max: 5, noNaN: true }),
+          easyBonus: fc.double({ min: 1, max: 5, noNaN: true }),
+          hardMultiplier: fc.double({ min: 0.5, max: 3, noNaN: true }),
+          intervalModifier: fc.double({ min: 0.1, max: 5, noNaN: true }),
+          lapseMultiplier: fc.double({ min: 0, max: 1, noNaN: true }),
+          minimumLapseInterval: fc.integer({ min: 1, max: 365 }),
+          graduatingInterval: fc.integer({ min: 1, max: 365 }),
+          easyInterval: fc.integer({ min: 1, max: 365 }),
+        }),
+        async (scheduler, [inOrder, shuffled], sm2) => {
           const scheduleAfter = async (arrival: Review[]) => {
             // The card exists before its first review (later reviews only count for a card
             // made earlier); the queries run after the last one.
             const app = createTestApp({ start: inOrder[0]!.at - 60_000 })
             await app.bus.execute('settings.review.scheduler.set', { value: scheduler })
             const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
+            const { presetId } = await app.bus.execute('preset.create', { name: 'P', ...sm2 })
+            await app.bus.execute('deck.preset.set', { deckId, presetId })
             const [cardId] = (
               await app.bus.execute('note.create', {
                 deckId,

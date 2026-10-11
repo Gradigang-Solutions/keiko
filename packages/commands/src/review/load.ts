@@ -56,11 +56,14 @@ export async function loadStudyView(
     timeZone,
   }
   const decks = await liveDecks(synced)
+  // Few: every deck resolves its settings through them.
+  const presets = await synced.all('presets')
   if (window === 'all') {
     return createStudyView({
       now,
       defaults,
       decks,
+      presets,
       cards: await liveCards(synced),
       reviews: await synced.all('reviews'),
       schedules: await synced.all('schedules'),
@@ -93,6 +96,7 @@ export async function loadStudyView(
       reviews.set(review.id, review)
     }
     const deckMap = new Map(decks.map((deck) => [deck.id, deck]))
+    const presetMap = new Map(presets.map((preset) => [preset.id, preset]))
     const inScope = scopeDecks(decks, window.scope ?? { kind: 'all' })
     // New and review cards studied today count against each deck's daily limits.
     const studied = { new: new Map<string, number>(), review: new Map<string, number>() }
@@ -127,7 +131,7 @@ export async function loadStudyView(
     }
     for (const kind of ['review', 'new'] as const) {
       for (const deckId of inScope) {
-        const limits = effectiveDeckSettings(deckMap, deckId, defaults)
+        const limits = effectiveDeckSettings(deckMap, deckId, defaults, presetMap)
         const limit = kind === 'review' ? limits.maxReviewsPerDay : limits.newPerDay
         const left = limit - (studied[kind].get(deckId) ?? 0)
         const reading = { cardOf, usable, into: schedules }
@@ -141,6 +145,7 @@ export async function loadStudyView(
       now,
       defaults,
       decks,
+      presets,
       cards: await liveCards(synced),
       reviews: [...reviews.values()],
       schedules: await synced.all('schedules'),
@@ -162,6 +167,7 @@ export async function loadStudyView(
     now,
     defaults,
     decks,
+    presets,
     cards,
     reviews: [...reviews.values()],
     schedules: [...schedules.values()],

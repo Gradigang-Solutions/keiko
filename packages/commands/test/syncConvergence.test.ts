@@ -29,6 +29,7 @@ const NOTE = '0199b000-0000-7000-8000-000000000002'
 const DOC = '0199b000-0000-7000-8000-000000000003'
 const HIGHLIGHT = '0199b000-0000-7000-8000-000000000004'
 const BLOB = 'blob-paper'
+const PRESET = '0199b000-0000-7000-8000-000000000005'
 
 /** Changes the assistant may ask for (P commands). */
 function proposable(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
@@ -81,6 +82,13 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
       'note.type.set',
       fc.record({ noteId: note, noteTypeId: fc.constantFrom('basic', 'basicReverse') }),
     ),
+    // Made on several devices with one id and name: one preset after sync.
+    call('preset.create', fc.constant({ name: 'Exam', presetId: PRESET })),
+    call(
+      'preset.update',
+      fc.record({ presetId: fc.constant(PRESET), newPerDay: fc.integer({ min: 1, max: 9 }) }),
+    ),
+    call('deck.preset.set', fc.record({ deckId: deck, presetId: fc.constantFrom(PRESET, null) })),
     // Made on several devices under the same name: one note type after sync.
     call('noteType.create', fc.constant({ name: 'Custom', from: 'basicReverse' })),
     call('noteType.create', fc.constant({ name: 'Custom', from: 'basic' })),
@@ -146,6 +154,7 @@ const tables: TableName[] = [
   'notes',
   'cards',
   'decks',
+  'presets',
   'topics',
   'settings',
   'shortcuts',

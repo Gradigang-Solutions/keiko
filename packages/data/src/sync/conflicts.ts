@@ -86,7 +86,12 @@ export function touchOf(event: KeikoEvent): Touch {
     case 'DeckMoved':
       return { kind: 'fields', fields: { parentId: event.data.parentId } }
     case 'DeckSettingsUpdated':
+    case 'PresetSettingsUpdated':
       return { kind: 'fields', fields: fieldsOf(event.data.settings, 'settings.') }
+    case 'DeckPresetSet':
+      return { kind: 'fields', fields: { presetId: event.data.presetId } }
+    case 'PresetRenamed':
+      return { kind: 'fields', fields: { name: event.data.name } }
     case 'TopicRenamed':
       return { kind: 'fields', fields: { path: event.data.path } }
     case 'TopicPinned':
@@ -111,6 +116,8 @@ export function touchOf(event: KeikoEvent): Touch {
       return { kind: 'fields', fields: fieldsOf(event.data.card) }
     case 'DeckRestored':
       return { kind: 'fields', fields: fieldsOf(event.data.deck) }
+    case 'PresetRestored':
+      return { kind: 'fields', fields: fieldsOf(event.data.preset) }
     case 'TopicRestored':
       return { kind: 'fields', fields: fieldsOf(event.data.topic) }
     case 'MaterialRestored':
@@ -118,6 +125,7 @@ export function touchOf(event: KeikoEvent): Touch {
     case 'HighlightRestored':
       return { kind: 'fields', fields: fieldsOf(event.data.highlight) }
     case 'NoteTypeDeleted':
+    case 'PresetDeleted':
     case 'NoteDeleted':
     case 'CardDeleted':
     case 'DeckDeleted':
@@ -126,6 +134,7 @@ export function touchOf(event: KeikoEvent): Touch {
     case 'HighlightDeleted':
       return { kind: 'deleted' }
     case 'NoteTypeCreated':
+    case 'PresetCreated':
     case 'NoteCreated':
     case 'CardCreated':
     case 'DeckCreated':
@@ -350,6 +359,7 @@ export type NaturalKey =
   | { kind: 'topic'; path: string }
   | { kind: 'deck'; name: string; parentId: string | null }
   | { kind: 'noteType'; name: string }
+  | { kind: 'preset'; name: string }
 
 /**
  * Things a run created that its replay didn't: the same thing already exists (made on another
@@ -370,6 +380,9 @@ export function unmadeCreations(
     if (event.type === 'DeckCreated') {
       const { name, parentId } = event.data.deck
       unmade.push({ id: event.entity.id, key: { kind: 'deck', name, parentId } })
+    }
+    if (event.type === 'PresetCreated') {
+      unmade.push({ id: event.entity.id, key: { kind: 'preset', name: event.data.preset.name } })
     }
     if (event.type === 'NoteTypeCreated') {
       unmade.push({

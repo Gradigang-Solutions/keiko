@@ -6,6 +6,7 @@ export type EntityKind =
   | 'note'
   | 'card'
   | 'deck'
+  | 'preset'
   | 'topic'
   | 'material'
   | 'highlight'
