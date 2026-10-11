@@ -490,15 +490,15 @@ describe('sync', () => {
     await mac.bus.execute('sync.run')
     await phone.bus.execute('card.suspend', { cardIds: [ids.cards.krebs] })
 
-    // The phone's store, wrapped so that a rename commits right before sync's first rebuild: like
+    // The phone's store, wrapped so that a rename commits right before sync's first rebase: like
     // a command that passed the lock check just before the rebase took the lock.
     let late: (() => Promise<void>) | null = null
     const store = Object.create(phone.store) as DeviceStore
-    store.rebuild = async (build, options) => {
+    store.rebase = async (build, options) => {
       const commit = late
       late = null
       await commit?.()
-      return phone.store.rebuild(build, options)
+      return phone.store.rebase(build, options)
     }
     const device = createTestApp({
       server,
@@ -875,5 +875,20 @@ describe('sync', () => {
     const card = await phone.bus.query('card.get', { cardId: ids.cards.krebs })
     expect(card.stability).toBeGreaterThan(0)
     expect(card.due).toBeGreaterThan(real + 3 * HOUR)
+  })
+
+  test('a push gives the server each run’s command, params, time and time zone', async () => {
+    const { mac, server, ids } = await twoDevices()
+    await mac.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flagged: true })
+    await mac.bus.execute('sync.run')
+
+    const run = mac.runs.findLast((r) => r.commandId === 'card.flag')!
+    expect(server.run('user-test', run.runId)).toMatchObject({
+      commandId: 'card.flag',
+      actor: 'user',
+      params: { cardIds: [ids.cards.krebs], flagged: true },
+      at: mac.clock.now(),
+      timeZone: 'Europe/Paris',
+    })
   })
 })

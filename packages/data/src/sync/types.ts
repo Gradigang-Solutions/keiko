@@ -20,6 +20,12 @@ export interface PendingCommand {
   proposal?: { proposalId?: string; chatId?: string; requestId?: string }
 }
 
+/**
+ * A pushed command run, without its events: what the server needs to re-execute it (sync.md §9)
+ * and to audit it. Stored with the events, in the same step.
+ */
+export type PushedRun = Omit<PendingCommand, 'events'>
+
 export type ReplayOutcome =
   { ok: true; events: KeikoEvent[] } | { ok: false; error: { code: string; message: string } }
 
@@ -61,6 +67,8 @@ export interface SyncServer {
     epoch: string | null
     basedOn: number
     events: readonly KeikoEvent[]
+    /** The runs that produced `events`, in order. */
+    runs: readonly PushedRun[]
   }): Promise<PushResult>
   /**
    * Force push: starts a new epoch whose history is `events`. Refused unless `replaces` is still

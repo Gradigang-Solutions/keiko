@@ -217,8 +217,6 @@ function readOutbox(entries: readonly JsonValue[]): PendingCommand[] {
   })
 }
 
-const serverLogOf = <E extends StoredEvent>(events: readonly E[]) =>
-  events.filter((event) => event.seq !== null)
 /** Pulled events as this app reads them (stored as written; interpreted at the current version). */
 const upcastAll = (events: readonly StoredEvent[]) => events.map(upcastEvent)
 const eventsOf = (pending: readonly PendingCommand[]) => pending.flatMap((p) => p.events)
@@ -274,6 +272,30 @@ async function orphansOf(events: readonly KeikoEvent[], rebased: Store): Promise
     }
   }
   return null
+}
+
+/** The device's new contents after a rebase onto `pulled`, keeping `kept` pending. */
+function rebaseContents(
+  current: Pick<DeviceContents, 'meta'>,
+  pulled: PullResult,
+  kept: readonly PendingCommand[],
+  meta: SyncMeta,
+) {
+  return {
+    remote: pulled.events,
+    fromScratch: pulled.fromScratch,
+    local: eventsOf(kept),
+    outbox: asOutbox(kept),
+    meta: {
+      ...current.meta,
+      [META]: {
+        ...meta,
+        epoch: pulled.epoch,
+        base: pulled.head,
+        head: pulled.head,
+      } as unknown as JsonValue,
+    },
+  }
 }
 
 /** The id of a live topic (by path) or deck (by name within its parent) in `rebased`. */
@@ -479,13 +501,22 @@ export function createSyncEngine(options: SyncEngineOptions) {
   }
 
   /** Replays pending commands on the remote state per the decisions, then commits and pushes. */
+  /**
+   * The server's state after `pulled`, in a scratch store: the base tables (what the confirmed
+   * log projects to) plus the pulled events. Costs what changed, not the whole history.
+   */
+  async function remoteState(pulled: PullResult) {
+    const scratch = createMemoryStore({ tables: pulled.fromScratch ? {} : await store.base() })
+    await scratch.transaction(async (tx) => {
+      for (const event of pulled.events) await tx.append(event)
+    })
+    return scratch
+  }
+
   async function finish(): Promise<SyncResult> {
     const { pulled, conflicts, attempts, planned } = waiting!
-    const serverLog = serverLogOf(await store.events())
-    const remoteLog = [...(pulled.fromScratch ? [] : serverLog), ...pulled.events]
     const decisions = new Map(conflicts.map((c) => [c.id, c]))
-    const scratch = createMemoryStore()
-    await scratch.rebuild(() => ({ events: remoteLog, outbox: [], meta: {} }))
+    const scratch = await remoteState(pulled)
     const replayer = options.replayerFor(scratch)
     const all = await pendingOf()
     if (all.some((p) => !planned.has(p.runId))) return startOver()
@@ -609,25 +640,13 @@ export function createSyncEngine(options: SyncEngineOptions) {
     // Checked again inside the rebuild, which runs after any transaction already queued.
     let late = false
     try {
-      await store.rebuild(
+      await store.rebase(
         (current) => {
           if (readOutbox(current.outbox).some((p) => !planned.has(p.runId))) {
             late = true
             throw new LateCommands()
           }
-          return {
-            events: [...remoteLog, ...eventsOf(kept)],
-            outbox: asOutbox(kept),
-            meta: {
-              ...current.meta,
-              [META]: {
-                ...meta,
-                epoch: pulled.epoch,
-                base: pulled.head,
-                head: pulled.head,
-              } as unknown as JsonValue,
-            },
-          }
+          return rebaseContents(current, pulled, kept, meta)
         },
         { projected: scratch },
       )
@@ -658,6 +677,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
       epoch: meta.epoch,
       basedOn: meta.base,
       events: eventsOf(batch),
+      runs: batch.map(({ events: _events, ...run }) => run),
     })
     if (result.ok) {
       const pushed = new Set(batch.map((p) => p.runId))
@@ -741,26 +761,27 @@ export function createSyncEngine(options: SyncEngineOptions) {
   async function discardLocal() {
     const backup = await newBackup()
     const meta = await readMeta()
-    const pulled = waiting?.pulled
+    const pulled: PullResult = waiting?.pulled ?? {
+      epoch: meta.epoch ?? '',
+      head: meta.base,
+      events: [],
+      fromScratch: false,
+    }
     let discarded = 0
-    // One step: the backup holds exactly what's discarded, even if a command just committed.
-    await store.rebuild(
-      (current: DeviceContents) => {
+    // The server's state with nothing of this device's on top. One step: the backup holds
+    // exactly what's discarded, even if a command just committed.
+    const scratch = await remoteState(pulled)
+    await store.rebase(
+      (current) => {
         discarded = current.outbox.length
-        const serverLog = serverLogOf(current.events)
-        const events = pulled
-          ? [...(pulled.fromScratch ? [] : serverLog), ...pulled.events]
-          : serverLog
-        const sync = pulled ? { ...meta, epoch: pulled.epoch, base: pulled.head } : meta
-        return {
-          events,
-          outbox: [],
-          meta: { ...current.meta, [META]: sync as unknown as JsonValue },
-        }
+        const next = rebaseContents(current, pulled, [], meta)
+        return waiting
+          ? next
+          : { ...next, meta: { ...current.meta, [META]: meta as unknown as JsonValue } }
       },
-      { backup },
+      { projected: scratch, backup },
     )
-    if (pulled) epoch = pulled.epoch
+    if (waiting) epoch = pulled.epoch
     waiting = null
     options.onRebased?.()
     if (phase === 'conflicts' || phase === 'rebasing') options.lock.unlock()

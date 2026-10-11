@@ -1,6 +1,6 @@
 import { parseHlc, type KeikoEvent, type Store, type StoredEvent } from '@keiko/core'
 import { createMemoryStore } from '../memory/memoryStore.ts'
-import type { OverwriteResult, PullResult, PushResult, SyncServer } from './types.ts'
+import type { OverwriteResult, PullResult, PushedRun, PushResult, SyncServer } from './types.ts'
 
 /** Events are plain JSON: a round-trip is a full copy (no shared references with the client). */
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
@@ -11,6 +11,8 @@ interface Stream {
   events: StoredEvent[]
   /** Every stored event id, to refuse an event stored already. */
   ids: Set<string>
+  /** The command runs pushed with the events, by run id (for re-execution, sync.md §9). */
+  runs: Map<string, PushedRun>
   /** Server-side projection, used to validate pushed events. */
   projection: Store
 }
@@ -42,6 +44,7 @@ export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = 
     epoch: newEpoch(),
     events: [],
     ids: new Set(),
+    runs: new Map(),
     projection: createMemoryStore(),
   })
 
@@ -79,7 +82,7 @@ export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = 
         const events = fromScratch ? s.events : s.events.filter((event) => (event.seq ?? 0) > after)
         return { epoch: s.epoch, head: s.events.length, events: clone(events), fromScratch }
       },
-      async push({ epoch, basedOn, events }): Promise<PushResult> {
+      async push({ epoch, basedOn, events, runs }): Promise<PushResult> {
         const s = stream(userId)
         const head = s.events.length
         if (epoch !== null && epoch !== s.epoch)
@@ -109,6 +112,7 @@ export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = 
           }
         }
         store(s, accepted)
+        for (const run of runs) s.runs.set(run.runId, clone(run))
         return { ok: true, head: s.events.length, events: clone(accepted) }
       },
       async overwrite(events, replaces): Promise<OverwriteResult> {
@@ -143,6 +147,8 @@ export function createMemorySyncServer(serverOptions: MemorySyncServerOptions = 
     /** The server's projection of a user's stream, for tests to compare devices against. */
     projection: (userId: string) => stream(userId).projection,
     head: (userId: string) => stream(userId).events.length,
+    /** A pushed run as the server stored it. */
+    run: (userId: string, runId: string) => stream(userId).runs.get(runId),
   }
 }
 

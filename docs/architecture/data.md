@@ -44,6 +44,9 @@ The `meta` block is the audit trail: who changed what, from where, through which
 
 - Projection tables hold current state: `cards`, `reviews`, `decks`, `topics`, `materials`, `highlights`, `settings`, `proposals`, `chats`, `ai_requests`. Card scheduling has no table: it's computed from `reviews` when read (and can be cached).
 - On the server, projections are updated **in the same transaction** as the event insert, so reads are always consistent. No eventual-consistency layer.
+- A transaction's callback may await anything (the device's other store, a service): backends buffer its writes and commit them in one step at the end. A backend whose transactions can't stay open across unrelated awaits (IndexedDB) can't map one store transaction to one database transaction.
+- Every indexed field must be findable by `null` too (root decks). A backend that can't index `null` (IndexedDB) stores a sentinel value in the index instead.
+- A sync device also keeps **base tables**: the projection of the server-confirmed events alone (sync.md). Accepting a push and rebasing move them forward by the new events only.
 - Projection code lives in `packages/core` and is shared: the server builds Postgres tables, the web app builds Dexie (IndexedDB) tables, mobile builds SQLite tables — from the same events.
 - **Card scheduling is a projection of its reviews.** Replaying a card's `ReviewRecorded` events through the scheduler gives its state, so improving FSRS later means recomputing, not migrating.
 
@@ -51,7 +54,7 @@ The `meta` block is the audit trail: who changed what, from where, through which
 
 - **One Postgres** for the server: an `events` table (indexed by user, seq) plus projection tables.
 - **Blobs** (PDFs, images, imports): object storage, **content-addressed** (key = hash). Events reference blobs by hash; blobs upload before the event that references them.
-- **Snapshots** per user (and per hot entity) so rebuilds don't start from the first event.
+- **Snapshots** per user (and per hot entity) so rebuilds don't start from the first event. On a device, the base tables are that snapshot: syncing never replays the whole log.
 
 ## 4. Ordering & concurrency
 
@@ -61,7 +64,7 @@ The `meta` block is the audit trail: who changed what, from where, through which
 
 ## 5. Versioning
 
-- Every event type carries a `version`. Old versions are **upcast** when read; history is never rewritten.
+- Every event type carries a `version`. Old versions are **upcast** when read; history is never rewritten: an event is stored exactly as written, unknown fields included.
 - Event types are a storage API, stricter than command ids: add new types or fields; don't change the meaning of existing ones.
 
 ## 6. Deletion & privacy
@@ -72,5 +75,5 @@ The `meta` block is the audit trail: who changed what, from where, through which
 
 ## 7. Rebuilds
 
-- Any projection can be rebuilt from events in the background (new projection shape, bug fix).
+- Any projection can be rebuilt from events in the background (new projection shape, bug fix). `PROJECTION_VERSION` names what the projections build; a device whose tables were built with another version rebuilds them from its log when it starts. Readers keep the old tables until the new ones are ready.
 - Rebuild = latest snapshot + events after it, per user.

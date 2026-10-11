@@ -186,6 +186,11 @@ export interface CommandDefinition<Id extends string, S extends Schema, R> {
   readonly writes?: 'none'
   isEnabled?(ctx: AvailabilityContext): boolean | Promise<boolean>
   /**
+   * Blobs the params refer to. The bus checks they're uploaded before a top-level call opens its
+   * transaction; replays skip the check, so they never depend on what this device has uploaded.
+   */
+  blobs?(params: ParamsOut<S>): readonly string[]
+  /**
    * A create that accepts a caller-chosen id (`deckId`, `noteId`…) and may return an existing
    * item instead must return its id under the same key: proposals redirect later items by
    * comparing the chosen id with the returned one (`returnedIdRedirects`).

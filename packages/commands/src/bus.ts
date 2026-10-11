@@ -785,6 +785,11 @@ export function createBus(options: BusOptions): Bus {
       if (def.isEnabled && !(await def.isEnabled(availability(actor)))) {
         throw new CommandError('unavailable', `${id} is not available right now`)
       }
+      for (const blobId of def.blobs?.(parsed) ?? []) {
+        if (services.blobs && !(await services.blobs.has(blobId))) {
+          throw new CommandError('failed', `Blob ${blobId} hasn't been uploaded`)
+        }
+      }
       const proposing = isExternal(actor) && def.flags.includes('P')
       if (isExternal(actor)) {
         if (isHiddenFrom(def.flags)) {

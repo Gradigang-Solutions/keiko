@@ -13,6 +13,7 @@ Keiko is offline-first. Every device keeps a full local copy and works without a
 | **Base** | The `seq` a device last synced to. |
 | **Pending commands** | Commands executed locally since the base, not yet accepted by the server. Stored with their original inputs: params, actor, clock time, generated ids. |
 | **Local state** | Projection of (server events up to base) + (events produced by pending commands). |
+| **Base tables** | The projection of the server events up to base alone, kept by the device next to its tables. A rebase starts from them, so its cost is what changed, not the whole history. |
 | **Epoch** | A history generation. A force push or a restored backup starts a new epoch. |
 
 Commands are intents; events are facts. The server stores **events** (with the originating command id and actor as metadata). Devices **replay commands**, not events, when rebasing, so validation and business logic run against the new state.
@@ -24,7 +25,7 @@ Commands are intents; events are facts. The server stores **events** (with the o
 ```
 1. Fetch      background   pull server events after base (base → head)
 2. Rebase     BLOCKING     one local transaction:
-                             a. roll local state back to base
+                             a. start from the base tables (state at base)
                              b. apply fetched server events
                              c. replay pending commands in order, with their original inputs
                              d. detect conflicts (§4)
@@ -143,7 +144,8 @@ Both require typed confirmation.
 - Accept a push only if `basedOn == head` (and the epoch matches); otherwise reject with the current head.
 - Validate pushed events against the server projection; reject the batch if any event is invalid (the device rebases again). Invalid includes a malformed envelope (ids, actor, HLC), an event id already stored, and an HLC more than a day ahead of the server's clock: one bad event must never stop other devices from reading the stream.
 - A force push is accepted only if the epoch and head it names are still current.
-- Optionally re-execute the originating command server-side for authority (commands are deterministic: no wall clock, no random ids — §3).
+- A push carries the command runs that produced its events (command, params, actor, HLC and wall-clock time, time zone, ids by key), stored with them in the same step.
+- Optionally re-execute the originating command server-side for authority from those runs (commands are deterministic: no wall clock, no random ids — §3).
 - Projections are updated in the same transaction as the event insert.
 
 ---

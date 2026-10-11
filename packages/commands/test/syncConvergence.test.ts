@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
 import { createMemorySyncServer, type MemorySyncServer } from '@keiko/data'
-import type { Store, TableName } from '@keiko/core'
+import { PROJECTION_VERSION, type Store, type TableContents, type TableName } from '@keiko/core'
 import { CommandError } from '../src/index.ts'
 import { createTestApp, type TestApp } from '../src/testing/index.ts'
 import { seed } from './fixture.ts'
@@ -69,13 +69,18 @@ const tables: TableName[] = [
   'proposals',
 ]
 
-async function contents(store: Store) {
+async function contents(store: Pick<Store, 'all'>) {
   const result: Record<string, unknown[]> = {}
   for (const table of tables) {
     result[table] = (await store.all(table)).toSorted((a, b) => (a.id < b.id ? -1 : 1))
   }
   return result
 }
+
+/** Base tables, readable like a store's. */
+const readable = (rows: TableContents): Pick<Store, 'all'> => ({
+  all: async (table) => (rows[table] ?? []) as never,
+})
 
 const LOST = 'The connection dropped before the server replied'
 
@@ -241,6 +246,11 @@ describe('sync convergence', () => {
               pending: 0,
               base: shared.head('user-test'),
             })
+            expect(await contents(device.store)).toEqual(expected)
+            // What syncs built step by step equals what the log rebuilds from scratch, and the
+            // base tables (nothing pending now) equal the server's projection.
+            expect(await contents(readable(await device.store.base()))).toEqual(expected)
+            await device.store.rebuildProjections(PROJECTION_VERSION)
             expect(await contents(device.store)).toEqual(expected)
           }
         },
