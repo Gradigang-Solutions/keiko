@@ -2,13 +2,17 @@
 
 Keiko is meant to be open source: this stack runs anywhere Docker Compose does. Coolify is what we use; the notes below say what it fills in, and what you set by hand elsewhere.
 
-Draft, with `compose.yaml`: the server image comes with `apps/server` (the server milestone). Design: [`docs/architecture/server.md`](../docs/architecture/server.md) §13.
+Draft: the server image comes with `apps/server` (the server milestone). Design: [`docs/architecture/server.md`](../docs/architecture/server.md) §13.
 
-## Resources
+## Locally
+
+`docker compose up` at the repository root runs Postgres (`127.0.0.1:5432`, user and password `keiko`; `POSTGRES_PORT` moves it) and Garage (S3 on `127.0.0.1:3900`, bucket `keiko`), with development values only. `docker compose down -v` removes their data. The server joins with `--profile server` once `apps/server` exists.
+
+## Coolify resources
 
 One Coolify resource per environment (staging, production), each a **Docker Compose** application from this repository:
 
-- Docker Compose location: `deploy/compose.yaml`.
+- Docker Compose location: `/docker-compose.coolify.yml` (independent of the local `docker-compose.yml`; keep the two in step).
 - Domains: the `server` service (the API, e.g. `api.keiko.app`) and the `garage` service (files, e.g. `files.keiko.app`). Coolify issues their TLS certificates.
 
 ## Variables to set

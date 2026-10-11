@@ -11,7 +11,7 @@ It implements what `data.md` and `sync.md` already describe on the server side (
 ## 1. Principles
 
 - **Don't build identity.** Sign-in, sessions, OAuth flows, passkeys and token handling come from a maintained auth system, not our code.
-- **Self-hosted, on Coolify.** Everything runs as containers on our own [Coolify](https://coolify.io) instance: the server, Postgres and object storage, deployed from one Docker Compose file (`deploy/compose.yaml`, §13). No hosted service holds user data.
+- **Self-hosted, on Coolify.** Everything runs as containers on our own [Coolify](https://coolify.io) instance: the server, Postgres and object storage, deployed from Docker Compose (§13). No hosted service holds user data.
 - **Open source, so anyone can run it.** Keiko is meant to be open source: the same stack must run for anyone, on Coolify or plain Docker Compose, with nothing specific to our instance (domains, keys and providers come from configuration). AI features stay optional and switch off globally (`ai.enabled`), so a Keiko without any AI provider is complete.
 - **The server runs Keiko's own code.** Projections, event schemas and validation come from `packages/core` and the bus from `packages/commands`, as on devices: one implementation of the rules.
 - **The same contracts as devices.** The Postgres store passes the storage contract suite (`@keiko/data/contract`); the HTTP sync server passes the same sync tests the in-memory one does.
@@ -149,7 +149,7 @@ Three different things:
 
 | # | Decision | Recommended |
 |---|---|---|
-| D1 | Hosting | Self-hosted on Coolify, from `deploy/compose.yaml` (owner's decision) |
+| D1 | Hosting | Self-hosted on Coolify, from `docker-compose.coolify.yml` (owner's decision) |
 | D2 | Auth system | Better Auth, inside the server (hosted identity services are ruled out by self-hosting) |
 | D3 | Object storage | Garage, single node to start |
 | D4 | After a server restore | Devices re-upload the confirmed events the server lost (§7.3); the host's daily backup covers the rest |
@@ -168,15 +168,18 @@ Three different things:
 3. Auth: Better Auth, OAuth providers and passkeys, sessions, devices; the sync API behind it.
 4. Files: pre-signed uploads and downloads, the file check on push.
 5. Backups: automatic and on demand, restore as a new epoch.
-6. Deployment: the server's image, `deploy/compose.yaml` on Coolify (staging, then production), migrations on start, secrets, CI against a real Postgres; self-hosting instructions for anyone running Keiko.
+6. Deployment: the server's image, `docker-compose.coolify.yml` on Coolify (staging, then production), migrations on start, secrets, CI against a real Postgres; self-hosting instructions for anyone running Keiko.
 
 The web app (milestone after) then talks to this server from day one.
 
 ## 13. Deployment on Coolify
 
-`deploy/compose.yaml` (draft) describes the stack Coolify deploys:
+Two independent Compose files describe the same stack, kept in step:
 
-| Service | Image | Exposed | Data |
+- **`docker-compose.yml`** runs it locally as is (`docker compose up`): Postgres and Garage with development values, ports on `127.0.0.1`; the server joins with `--profile server` once `apps/server` exists. It's also what anyone self-hosting starts from.
+- **`docker-compose.coolify.yml`** is the one Coolify deploys: Coolify's domains and generated secrets, nothing published on the host.
+
+| Service | Image | Exposed (Coolify) | Data |
 |---|---|---|---|
 | `server` | Built from `apps/server/Dockerfile` | The API domain (Coolify's proxy, TLS) | None: stateless |
 | `postgres` | `postgres:18` | Internal only | `postgres-data` volume |

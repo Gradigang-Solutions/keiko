@@ -1,24 +1,25 @@
-# Keiko's server stack, deployed by Coolify (architecture/server.md §13).
+# Keiko's server stack on Coolify (architecture/server.md §13, deploy/README.md).
 #
-# DRAFT: the `server` image comes with `apps/server` (the server milestone); Postgres and Garage
-# run as they are. Set the variables marked "set in Coolify" (deploy/README.md) before deploying.
-# Coolify fills the SERVICE_* ones: domains (SERVICE_FQDN_* / SERVICE_URL_*) and generated
-# secrets (SERVICE_PASSWORD_*), kept between deploys.
+# Independent of docker-compose.yml (the local stack): keep the two in step. Here Coolify fills
+# the SERVICE_* variables (domains: SERVICE_FQDN_* / SERVICE_URL_*; generated secrets:
+# SERVICE_PASSWORD_*, kept between deploys), and the operator sets those marked "set in Coolify".
+# Nothing is published on the host: Coolify's proxy serves the domains, with TLS.
+#
+# DRAFT until apps/server exists: the server image is built from its Dockerfile.
 
 services:
   server:
     build:
-      context: ..
+      context: .
       dockerfile: apps/server/Dockerfile
     environment:
-      # The API's public domain, proxied by Coolify to port 3000 with TLS.
+      # The API's public domain, proxied to port 3000.
       - SERVICE_FQDN_SERVER_3000
       - PUBLIC_URL=${SERVICE_URL_SERVER}
       - PORT=3000
       - DATABASE_URL=postgres://keiko:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/keiko
-      # Better Auth: signs sessions and tokens.
       - BETTER_AUTH_SECRET=${SERVICE_PASSWORD_64_AUTH}
-      # Files: the server talks to Garage inside the stack; pre-signed URLs use its public domain.
+      # Files: Garage inside the stack; pre-signed URLs use its public domain.
       - S3_ENDPOINT=http://garage:3900
       - S3_PUBLIC_ENDPOINT=${SERVICE_URL_GARAGE}
       - S3_REGION=garage
@@ -59,7 +60,6 @@ services:
       - POSTGRES_PASSWORD=${SERVICE_PASSWORD_POSTGRES}
       - POSTGRES_DB=keiko
     volumes:
-      # Postgres 18 keeps its data under /var/lib/postgresql/<version>/docker.
       - postgres-data:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U keiko -d keiko']
@@ -67,46 +67,46 @@ services:
       timeout: 5s
       retries: 10
     restart: unless-stopped
-    # Not exposed: only the server reaches it. Disaster recovery is the host's daily backup
-    # (server.md §7.3).
 
   garage:
     image: dxflrs/garage:v2.4.1
     command: ['/garage', 'server', '--single-node', '--default-bucket']
     environment:
-      # S3 API on 3900, proxied by Coolify for pre-signed uploads and downloads (path-style URLs).
+      # S3 API on 3900, proxied for pre-signed uploads and downloads (path-style URLs).
       - SERVICE_FQDN_GARAGE_3900
       - GARAGE_RPC_SECRET=${GARAGE_RPC_SECRET:?set in Coolify}
       - GARAGE_ADMIN_TOKEN=${GARAGE_ADMIN_TOKEN:?set in Coolify}
-      # `--default-bucket` creates this bucket and key on first start.
       - GARAGE_DEFAULT_BUCKET=keiko
       - GARAGE_DEFAULT_ACCESS_KEY=${GARAGE_ACCESS_KEY:?set in Coolify}
       - GARAGE_DEFAULT_SECRET_KEY=${GARAGE_SECRET_KEY:?set in Coolify}
+    configs:
+      - source: garage
+        target: /etc/garage.toml
     volumes:
       - garage-meta:/var/lib/garage/meta
       - garage-data:/var/lib/garage/data
-      # Coolify writes this file from `content` (its file-storage extension to Compose).
-      - type: bind
-        source: ./garage.toml
-        target: /etc/garage.toml
-        content: |
-          metadata_dir = "/var/lib/garage/meta"
-          data_dir = "/var/lib/garage/data"
-          db_engine = "sqlite"
-          replication_factor = 1
-
-          rpc_bind_addr = "[::]:3901"
-          rpc_public_addr = "127.0.0.1:3901"
-
-          [s3_api]
-          s3_region = "garage"
-          api_bind_addr = "[::]:3900"
-
-          [admin]
-          api_bind_addr = "[::]:3903"
     restart: unless-stopped
 
 volumes:
   postgres-data:
   garage-meta:
   garage-data:
+
+# The same settings as deploy/garage.toml (the local stack mounts that file).
+configs:
+  garage:
+    content: |
+      metadata_dir = "/var/lib/garage/meta"
+      data_dir = "/var/lib/garage/data"
+      db_engine = "sqlite"
+      replication_factor = 1
+
+      rpc_bind_addr = "[::]:3901"
+      rpc_public_addr = "127.0.0.1:3901"
+
+      [s3_api]
+      s3_region = "garage"
+      api_bind_addr = "[::]:3900"
+
+      [admin]
+      api_bind_addr = "[::]:3903"
