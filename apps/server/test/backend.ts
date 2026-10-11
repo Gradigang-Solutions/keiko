@@ -3,6 +3,7 @@ import type { SyncSuiteBackend } from '@keiko/commands/sync-suite'
 import {
   createHttpSyncServer,
   createTestSyncServer,
+  type Fetch,
   type SyncServiceOptions,
   type TestSyncServer,
 } from '@keiko/data'
@@ -45,10 +46,7 @@ export async function createHttpTestServer({
     users.add(id)
     return id
   }
-  const fetch = async (
-    input: string,
-    init: { method: string; headers: Record<string, string>; body?: string },
-  ) => app.fetch(new Request(input, init))
+  const fetch: Fetch = async (input, init) => app.fetch(new Request(input, init as RequestInit))
   const server: TestSyncServer = {
     forUser: (userId) =>
       createHttpSyncServer({

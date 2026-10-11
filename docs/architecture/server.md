@@ -64,7 +64,7 @@ Self-hosting rules out hosted identity services (Auth0, WorkOS, Clerk). Better A
 
 ### 3.5 Deleting an account
 
-`account.delete` (confirmed by a fresh sign-in: a session under 10 minutes old): Better Auth's deletion, whose `beforeDelete` hook first removes the user's stream, projections, snapshots, backups, files and devices; then its auth records go and devices are signed out on their next request. If the auth deletion failed after the hook, the account would remain, empty, and deleting it again finishes. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out (§7.3).
+`account.delete` (confirmed by a fresh sign-in: a session under 10 minutes old): Better Auth's deletion, whose `beforeDelete` hook first signs every device out (revoking the user's sessions), then removes the user's stream, projections, snapshots, backups, files and devices; then the auth records go, and `afterDelete` clears the server's records again. A request already under way, or an upload URL signed before, can still leave a stray file or row for the deleted user: accepted, as it needs a device busy during its own account's deletion (garbage collection of unreferenced files, later, removes stray files). If the auth deletion failed after the hook, the account would remain, empty, and deleting it again finishes. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out (§7.3).
 
 ## 4. Sync API
 
@@ -85,11 +85,12 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 
 ## 5. Files
 
-- **Content-addressed, per user**: key `users/<userId>/blobs/<sha256>` in Garage's `keiko` bucket. The same file twice is stored once.
-- **Upload before use**: the device asks for a pre-signed upload URL (`POST /files`, with the hash and size), uploads directly to Garage through its public files domain, then pushes events that reference the hash. A push referencing a file the server doesn't have is refused (the device uploads, then pushes again).
-- **Download**: pre-signed URLs, short-lived; devices cache what they show.
+- **Content-addressed, per user**: key `users/<userId>/blobs/<sha256>` in Garage's `keiko` bucket; a file's id is the SHA-256 of its bytes, in lowercase hex, and the server takes nothing else as one. The same file twice is stored once.
+- **Upload before use**: the device asks for a signed upload URL (`POST /files`, with the hash and size; at most 200 MB by default, `FILES_MAX_SIZE`), uploads directly to Garage through its public files domain, then pushes events that reference the hash. The URL signs the size and the SHA-256 (`x-amz-checksum-sha256`), so Garage refuses any other bytes. When the file is stored already, the server says so and there's nothing to upload.
+- **The check on push**: a push or force push whose events reference a file the server doesn't have is refused (`invalid`: the device uploads, then pushes again). The events checked are those whose files other devices show: media (`MediaAdded`) and topic material (`MaterialAdded`, `MaterialRestored`). `keiko_files` records the files known to be stored, so most checks are a database read; a file not recorded yet is looked up in Garage, and recorded when found.
+- **Download**: signed URLs, short-lived (5 minutes): `POST /files/urls` signs many at once (a device fetching an import's media), and `GET /files/:hash` redirects to one, for image and audio elements loading with the session cookie. Devices cache what they show.
 - **CORS**: the browser uploads and downloads straight from Garage, so its bucket allows the app's origins (`APP_URL`, `TRUSTED_ORIGINS`) for `GET`, `PUT` and `HEAD`. The server sets the bucket's CORS rules at start (an S3 `PutBucketCors`, the same every time).
-- **What's stored**: media (images, audio from imports and the editor), documents (topic material), uploaded import packages (kept while an import runs on that device; not needed after it finishes), backups (§7).
+- **What's stored**: media (images, audio from imports and the editor), documents (topic material), backups (§7). Not an import's package: it stays on the device that runs the import (an interrupted import resumes there), and no other device needs it.
 - **Garbage collection (later)**: files no event references, after a grace period.
 
 ## 6. Storage on Postgres

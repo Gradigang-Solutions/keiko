@@ -31,6 +31,8 @@ export interface AuthConfig {
   freshAge?: number
   /** Better Auth's own request limits (off in tests). */
   rateLimit?: boolean
+  /** Deletes a user's files (account deletion), when files are set up. */
+  deleteFiles?: (userId: string) => Promise<void>
 }
 
 /** What a passkey registration's `context` carries (`POST /account/passkey-signup` / `recover`). */
@@ -111,7 +113,7 @@ export function createAuth(config: AuthConfig): Auth {
     throw new APIError('UNAUTHORIZED', { message: 'Start again: this sign-up has expired' })
   }
 
-  return betterAuth({
+  const auth = betterAuth({
     database: pool,
     secret: config.secret,
     baseURL: config.publicUrl,
@@ -158,10 +160,17 @@ export function createAuth(config: AuthConfig): Auth {
       },
       deleteUser: {
         enabled: true,
-        // Keiko's data goes first: if Better Auth's own deletion then failed, the account
-        // would remain, empty, and deleting it again finishes the job (server.md §3.5).
+        // The user's devices are signed out first, so none adds anything while the rest goes.
+        // Keiko's data goes next: if Better Auth's own deletion then failed, the account would
+        // remain, empty, and deleting it again finishes the job (server.md §3.5).
         async beforeDelete(user) {
+          await (await auth.$context).internalAdapter.deleteUserSessions(user.id)
           await deleteUserData(pool, user.id)
+          await config.deleteFiles?.(user.id)
+          await deleteServerData(pool, user.id)
+        },
+        // Once the user is gone: what a request already under way recorded meanwhile.
+        async afterDelete(user) {
           await deleteServerData(pool, user.id)
         },
       },
@@ -236,6 +245,7 @@ export function createAuth(config: AuthConfig): Auth {
       }),
     ],
   })
+  return auth
 }
 
 /** A new id for a passkey-only account. */
