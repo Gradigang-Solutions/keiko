@@ -1,5 +1,11 @@
 import {
+  builtInNoteTypes,
   normalizeTopicPath,
+  type NoteRow,
+  type NoteSnapshot,
+  type NoteType,
+  type NoteTypeRow,
+  type NoteTypeSnapshot,
   type CardRow,
   type CardSnapshot,
   type DeckRow,
@@ -34,6 +40,10 @@ export async function liveCards(store: ReadTables): Promise<CardRow[]> {
   return (await store.all('cards')).filter((card) => !card.deleted)
 }
 
+export async function liveNotes(store: ReadTables): Promise<NoteRow[]> {
+  return (await store.all('notes')).filter((note) => !note.deleted)
+}
+
 export async function liveDecks(store: ReadTables): Promise<DeckRow[]> {
   return (await store.all('decks')).filter((deck) => !deck.deleted)
 }
@@ -53,7 +63,7 @@ export async function requireCard(store: ReadTables, id: string): Promise<CardRo
  * nothing, so two devices deleting the same thing agree), and an error if it never existed.
  */
 export async function unlessDeleted<
-  T extends 'cards' | 'decks' | 'topics' | 'materials' | 'highlights',
+  T extends 'notes' | 'cards' | 'decks' | 'topics' | 'materials' | 'highlights',
 >(store: ReadTables, table: T, id: string): Promise<Row<T> | null> {
   const row = await store.get(table, id)
   if (!row) throw new CommandError('notFound', `No ${table.slice(0, -1)} ${id}`)
@@ -62,6 +72,48 @@ export async function unlessDeleted<
 
 export async function requireCards(store: ReadTables, ids: readonly string[]): Promise<CardRow[]> {
   return Promise.all([...new Set(ids)].map((id) => requireCard(store, id)))
+}
+
+const builtIns = new Map(builtInNoteTypes.map((type) => [type.id, type]))
+
+/** A note type by id: a built-in one, or a live user one. */
+export async function noteTypeOf(store: ReadTables, id: string): Promise<NoteType | undefined> {
+  const builtIn = builtIns.get(id)
+  if (builtIn) return builtIn
+  const row = await store.get('noteTypes', id)
+  return row && !row.deleted
+    ? { ...noteTypeSnapshotOf(row), id: row.id, builtIn: false }
+    : undefined
+}
+
+export async function requireNoteType(store: ReadTables, id: string): Promise<NoteType> {
+  const type = await noteTypeOf(store, id)
+  if (!type) throw new CommandError('notFound', `No note type ${id}`)
+  return type
+}
+
+/** Built-in note types and the live user ones. */
+export async function allNoteTypes(store: ReadTables): Promise<NoteType[]> {
+  const rows = (await store.all('noteTypes')).filter((row) => !row.deleted)
+  return [
+    ...builtInNoteTypes,
+    ...rows.map((row) => ({ ...noteTypeSnapshotOf(row), id: row.id, builtIn: false })),
+  ]
+}
+
+export async function requireNote(store: ReadTables, id: string): Promise<NoteRow> {
+  const note = await store.get('notes', id)
+  if (!note || note.deleted) throw new CommandError('notFound', `No note ${id}`)
+  return note
+}
+
+export async function requireNotes(store: ReadTables, ids: readonly string[]): Promise<NoteRow[]> {
+  return Promise.all([...new Set(ids)].map((id) => requireNote(store, id)))
+}
+
+/** A note's live cards. */
+export async function cardsOfNote(store: ReadTables, noteId: string): Promise<CardRow[]> {
+  return (await store.where('cards', 'noteId', noteId)).filter((card) => !card.deleted)
 }
 
 export async function requireDeck(store: ReadTables, id: string): Promise<DeckRow> {
@@ -84,9 +136,20 @@ export function cardSnapshotOf({
   id: _id,
   deleted: _deleted,
   createdHlc: _createdHlc,
+  createdPosition: _createdPosition,
+  tags: _tags,
   ...card
 }: CardRow): CardSnapshot {
   return card
+}
+
+export function noteSnapshotOf({ id: _id, deleted: _deleted, ...note }: NoteRow): NoteSnapshot {
+  return note
+}
+
+export function noteTypeSnapshotOf(type: NoteTypeRow | NoteType): NoteTypeSnapshot {
+  const { name, kind, fields, templates, css, createdAt } = type
+  return { name, kind, fields, templates, css, createdAt }
 }
 
 export function deckSnapshotOf({ id: _id, deleted: _deleted, ...deck }: DeckRow): DeckSnapshot {

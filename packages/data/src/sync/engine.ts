@@ -97,6 +97,8 @@ interface Restorable {
 
 /** Restore event per entity kind, for "Mine" on a change to something deleted remotely. */
 const restorable: Record<string, Restorable> = {
+  noteType: { table: 'noteTypes', event: 'NoteTypeRestored', field: 'noteType' },
+  note: { table: 'notes', event: 'NoteRestored', field: 'note' },
   card: {
     table: 'cards',
     event: 'CardRestored',
@@ -342,6 +344,11 @@ async function findByNaturalKey(
   if (key.kind === 'topic') {
     return (await rebased.all('topics')).find((t) => !t.deleted && t.path === key.path)?.id
   }
+  if (key.kind === 'noteType') {
+    const name = key.name.toLowerCase()
+    return (await rebased.all('noteTypes')).find((t) => !t.deleted && t.name.toLowerCase() === name)
+      ?.id
+  }
   const parentId = key.parentId === null ? null : (aliases.get(key.parentId) ?? key.parentId)
   const name = key.name.toLowerCase()
   return (await rebased.all('decks')).find(
@@ -546,22 +553,26 @@ export function createSyncEngine(options: SyncEngineOptions) {
   ): Promise<KeikoEvent[] | string> {
     const restores: KeikoEvent[] = []
     const seen = new Set<string>()
-    for (const event of command.events) {
-      const target = restorable[event.entity.kind]
-      const key = `${event.entity.kind}:${event.entity.id}`
-      if (!target || seen.has(key)) continue
+    const meta = command.events[0]?.meta
+    const restore = async (kind: string, id: string): Promise<string | null> => {
+      const target = restorable[kind]
+      const key = `${kind}:${id}`
+      if (!target || seen.has(key) || !meta) return null
       seen.add(key)
-      const current = (await rebased.get(target.table, event.entity.id)) as
-        { deleted?: boolean } | undefined
-      if (!current?.deleted) continue
-      const row = (await store.get(target.table, event.entity.id)) as
-        Record<string, unknown> | undefined
-      if (!row || row.deleted) continue
+      const current = (await rebased.get(target.table, id)) as { deleted?: boolean } | undefined
+      if (!current?.deleted) return null
+      const row = (await store.get(target.table, id)) as Record<string, unknown> | undefined
+      if (!row || row.deleted) return null
       const parentId = target.parent ? (row[target.parent.key] as string | null) : null
       if (target.parent && parentId) {
         const parent = (await rebased.get(target.parent.table, parentId)) as
           { deleted?: boolean } | undefined
         if (!parent || parent.deleted) return `Its ${target.parent.name} was deleted`
+      }
+      // A card comes back with its note (restored first: the card reads its note's tags).
+      if (kind === 'card') {
+        const reason = await restore('note', row.noteId as string)
+        if (reason) return reason
       }
       const { id: _id, deleted: _deleted, cardIds: _cardIds, ...snapshot } = row
       restores.push({
@@ -570,10 +581,23 @@ export function createSyncEngine(options: SyncEngineOptions) {
         epoch: epoch ?? '',
         type: target.event,
         version: isEventType(target.event) ? eventCatalog[target.event].version : 1,
-        entity: { kind: event.entity.kind, id: event.entity.id },
+        entity: { kind, id },
         data: { [target.field]: snapshot },
-        meta: { ...event.meta, commandId: 'sync.conflict.resolve' },
+        meta: { ...meta, commandId: 'sync.conflict.resolve' },
       } as KeikoEvent)
+      // A note comes back with the cards it had here.
+      if (kind === 'note') {
+        for (const card of await store.where('cards', 'noteId', id)) {
+          if (card.deleted) continue
+          const reason = await restore('card', card.id)
+          if (reason) return reason
+        }
+      }
+      return null
+    }
+    for (const event of command.events) {
+      const reason = await restore(event.entity.kind, event.entity.id)
+      if (reason) return reason
     }
     return restores
   }

@@ -59,9 +59,10 @@ Floating light bar centred at the bottom of the table area, shown when ≥ 1 car
 | Element | Behaviour |
 |---|---|
 | Header | "Card · 2 of 38", previous / next, preview as in review, full screen, close (`Esc`). Resize grip on the left edge. |
-| Front / Back | **Markdown source fields** (Markdown, KaTeX, HTML), mono with light syntax colouring, line numbers on multi-line fields. Write / Split / Preview per field; Split shows a serif preview below. |
+| Note type | The card's note type; changing it opens a mapping of fields and card templates (`note.type.set`). |
+| Fields | One per field of the note type, in order. Edits change the **note**: every card of the note shows them. **Markdown source fields** (Markdown, KaTeX, HTML), mono with light syntax colouring, line numbers on multi-line fields; HTML fields (imported) edit as HTML. Write / Split / Preview per field; Split shows a serif preview below. |
 | Footer note | "Markdown · KaTeX · HTML", "Toggle preview" shortcut, "Syntax help". |
-| Tags · Topics | Chip input; typing a non-existent topic creates it on save. "Inherits material from N topics". |
+| Tags · Topics | The note's: chip input; typing a non-existent topic creates it on save. "Inherits material from N topics". |
 | Deck | Dropdown. |
 | Card info | Reviews, lapses, interval, difficulty, stability, created. |
 | History | Coloured squares per review (grade colours). |
@@ -87,8 +88,8 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 | Search / filter cards | `ui.browse.query.set`, `ui.browse.filter.add`, `ui.browse.filter.remove` |
 | Sort / choose columns | `ui.browse.sort.set`, `ui.browse.columns.set` |
 | Select cards | `ui.browse.selection.set` |
-| Edit card fields | `card.update` |
-| Retag cards | `card.tags.update` |
+| Edit card fields | `note.update` |
+| Retag cards | `note.tags.update` |
 | Move cards | `card.move` |
 | Suspend / unsuspend | `card.suspend` |
 | Delete cards | `card.delete` |
@@ -100,7 +101,8 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 
 1. Final shortcut for preview toggle (`⌘⇧P` vs `⌘/`), given `⌘P` is now the command palette.
 2. Saved searches were removed — needed later?
-3. Flag filter and "Reschedule / reset" bulk actions?
+3. "Reschedule / reset" bulk actions? (flag colours exist: a filter per colour?)
+4. A notes view (one row per note) next to the cards view?
 
 ## 12. Decisions log
 
@@ -109,3 +111,4 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 - Editor: docked, resizable, closable, 440 px default.
 - Bulk bar redesigned in the light theme; ⌘J hint removed from Edit with AI.
 - Saved searches button removed.
+- The editor edits the card's note (fields by note type, tags on the note); changing note type maps fields and templates (import.md §2).

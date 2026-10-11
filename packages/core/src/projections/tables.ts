@@ -1,4 +1,5 @@
-import type { CardSnapshot, DeckSnapshot, TopicSnapshot } from '../events/content.ts'
+import type { CardSnapshot, DeckSnapshot, NoteSnapshot, TopicSnapshot } from '../events/content.ts'
+import type { NoteTypeSnapshot } from '../domain/notes.ts'
 import type { HighlightSnapshot, MaterialSnapshot } from '../events/material.ts'
 import type { ProposalItem } from '../events/proposal.ts'
 import type { ReviewData, ReviewScope } from '../events/review.ts'
@@ -18,8 +19,9 @@ export interface ShortcutRow {
 }
 
 /**
- * Deleted entities stay as tombstones (`deleted: true`) so sync can propagate the delete; card
- * tombstones drop their content (review history stays in the log).
+ * Deleted entities stay as tombstones (`deleted: true`) so sync can propagate the delete. A card
+ * keeps a copy of its note's tags, kept in step by the notes projection, so topic reads and
+ * stats read cards alone.
  */
 export type CardRow = {
   id: string
@@ -28,7 +30,13 @@ export type CardRow = {
   createdHlc: string
   /** Its place among the cards created in the same command run. */
   createdPosition: number
+  /** Its note's tags. */
+  tags: string[]
 } & CardSnapshot
+/** A user note type (built-in ones aren't rows: see `builtInNoteTypes`). */
+export type NoteTypeRow = { id: string; deleted: boolean } & NoteTypeSnapshot
+/** A note; tombstones keep their values (a restore brings them back). */
+export type NoteRow = { id: string; deleted: boolean } & NoteSnapshot
 export type DeckRow = { id: string; deleted: boolean } & DeckSnapshot
 export type TopicRow = { id: string; deleted: boolean } & TopicSnapshot
 
@@ -110,6 +118,8 @@ export interface ProposalRow {
 export interface TableRows {
   settings: SettingRow
   shortcuts: ShortcutRow
+  noteTypes: NoteTypeRow
+  notes: NoteRow
   cards: CardRow
   decks: DeckRow
   topics: TopicRow
@@ -129,6 +139,8 @@ export type Row<T extends TableName> = TableRows[T]
 export const tableNames: readonly TableName[] = [
   'settings',
   'shortcuts',
+  'noteTypes',
+  'notes',
   'cards',
   'decks',
   'topics',
@@ -144,6 +156,7 @@ export const tableNames: readonly TableName[] = [
 
 /** The fields backends index, for `where` lookups (every backend must support exactly these). */
 export const tableIndexes = {
+  notes: ['noteTypeId', 'source'],
   cards: ['deckId', 'noteId'],
   decks: ['parentId'],
   topics: ['path'],

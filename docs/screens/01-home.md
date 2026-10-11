@@ -203,7 +203,7 @@ Same content, simplified:
 | Start review (all decks) | `review.start` |
 | Start review for one deck | `review.start` (scope: deck) |
 | Open deck / topic | `nav.deck.open`, `nav.topic.open` |
-| Create card / deck | `card.create`, `deck.create` |
+| Create card / deck | `note.create`, `deck.create` |
 | Sort decks | `ui.home.deckSort.set` |
 | Open forecast | `nav.stats.open` (section: forecast) |
 | Pin / unpin topic | `topic.pin`, `topic.unpin` |

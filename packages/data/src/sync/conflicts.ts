@@ -26,10 +26,16 @@ export function touchOf(event: KeikoEvent): Touch {
       return { kind: 'fields', fields: { value: event.data.value } }
     case 'ShortcutChanged':
       return { kind: 'fields', fields: { keys: event.data.keys } }
-    case 'CardFieldsUpdated':
+    case 'NoteTypeUpdated':
     case 'TopicUpdated':
     case 'MaterialUpdated':
       return { kind: 'fields', fields: fieldsOf(event.data) }
+    case 'NoteFieldsUpdated':
+      return { kind: 'fields', fields: fieldsOf(event.data.fields, 'fields.') }
+    case 'NoteRetyped':
+      return { kind: 'fields', fields: { noteTypeId: event.data.noteTypeId } }
+    case 'CardSlotChanged':
+      return { kind: 'fields', fields: { slot: event.data.slot } }
     case 'CardMoved':
       return { kind: 'fields', fields: { deckId: event.data.deckId } }
     case 'CardSuspended':
@@ -37,7 +43,7 @@ export function touchOf(event: KeikoEvent): Touch {
     case 'CardBuried':
       return { kind: 'fields', fields: { buriedUntil: event.data.buriedUntil } }
     case 'CardFlagged':
-      return { kind: 'fields', fields: { flagged: event.data.flagged } }
+      return { kind: 'fields', fields: { flag: event.data.flag } }
     case 'DeckRenamed':
       return { kind: 'fields', fields: { name: event.data.name } }
     case 'DeckColorChanged':
@@ -60,6 +66,12 @@ export function touchOf(event: KeikoEvent): Touch {
       return { kind: 'fields', fields: { status: event.data.status } }
     // Restoring a deleted copy sets every field of it: an undo of a delete (or "Mine" on one)
     // must meet the normal conflict check, not silently overwrite edits made since.
+    case 'NoteTypeRestored':
+      return { kind: 'fields', fields: fieldsOf(event.data.noteType) }
+    case 'NoteRestored': {
+      const { fields, ...note } = event.data.note
+      return { kind: 'fields', fields: { ...fieldsOf(note), ...fieldsOf(fields, 'fields.') } }
+    }
     case 'CardRestored':
       return { kind: 'fields', fields: fieldsOf(event.data.card) }
     case 'DeckRestored':
@@ -70,12 +82,16 @@ export function touchOf(event: KeikoEvent): Touch {
       return { kind: 'fields', fields: fieldsOf(event.data.material) }
     case 'HighlightRestored':
       return { kind: 'fields', fields: fieldsOf(event.data.highlight) }
+    case 'NoteTypeDeleted':
+    case 'NoteDeleted':
     case 'CardDeleted':
     case 'DeckDeleted':
     case 'TopicDeleted':
     case 'MaterialRemoved':
     case 'HighlightDeleted':
       return { kind: 'deleted' }
+    case 'NoteTypeCreated':
+    case 'NoteCreated':
     case 'CardCreated':
     case 'DeckCreated':
     case 'TopicCreated':
@@ -95,7 +111,7 @@ const same = (a: JsonValue, b: JsonValue) => JSON.stringify(a) === JSON.stringif
 /** What remote events did since the base, per entity. */
 function indexRemote(remote: readonly KeikoEvent[]) {
   const values = new Map<string, { value: JsonValue; event: KeikoEvent }>()
-  /** Tag changes are set operations with no field value: tracked per card to catch restores. */
+  /** Tag changes are set operations with no field value: tracked per note to catch restores. */
   const tagged = new Map<string, KeikoEvent>()
   const deleted = new Map<string, KeikoEvent>()
   const changed = new Map<string, KeikoEvent>()
@@ -108,7 +124,7 @@ function indexRemote(remote: readonly KeikoEvent[]) {
       for (const [field, value] of Object.entries(touch.fields))
         values.set(`${key}|${field}`, { value, event })
     }
-    if (event.type === 'CardTagsChanged') {
+    if (event.type === 'NoteTagsChanged') {
       changed.set(key, event)
       tagged.set(key, event)
     }
@@ -167,14 +183,14 @@ export function detectConflicts(
       const entity = { kind: event.entity.kind, id: event.entity.id }
       // Any change to something deleted remotely, tag changes included (sync.md §4).
       const deletion = deleted.get(key)
-      if (deletion && (touch.kind === 'fields' || event.type === 'CardTagsChanged')) {
+      if (deletion && (touch.kind === 'fields' || event.type === 'NoteTagsChanged')) {
         found = conflict(command, { kind: 'remoteDeleted', entity, theirs: theirsOf(deletion) })
         break
       }
       if (touch.kind === 'fields') {
         // A restore sets the whole tag list; tags changed elsewhere since would be overwritten.
         const tagChange = 'tags' in touch.fields ? tagged.get(key) : undefined
-        if (tagChange && tagChange.type === 'CardTagsChanged') {
+        if (tagChange && tagChange.type === 'NoteTagsChanged') {
           found ??= conflict(command, { kind: 'field', entity, theirs: theirsOf(tagChange) })
           found.fields.push({
             field: 'tags',
@@ -271,7 +287,7 @@ export function widenedEffects(
   const deleted = new Set(original.filter((e) => touchOf(e).kind === 'deleted').map(entityKey))
   const untagged = new Set(
     original.flatMap((e) =>
-      e.type === 'CardTagsChanged' ? e.data.remove.map((tag) => `${entityKey(e)}|${tag}`) : [],
+      e.type === 'NoteTagsChanged' ? e.data.remove.map((tag) => `${entityKey(e)}|${tag}`) : [],
     ),
   )
   const extra: ExtraEffect[] = []
@@ -280,7 +296,7 @@ export function widenedEffects(
     if (touchOf(event).kind === 'deleted' && !deleted.has(entityKey(event))) {
       extra.push({ entity, effect: 'deleted' })
     }
-    if (event.type === 'CardTagsChanged') {
+    if (event.type === 'NoteTagsChanged') {
       if (tagsMove) continue
       for (const tag of event.data.remove) {
         if (!untagged.has(`${entityKey(event)}|${tag}`))
@@ -291,9 +307,14 @@ export function widenedEffects(
   return extra
 }
 
-/** What makes two creations the same thing: a topic's path; a deck's name within its parent. */
+/**
+ * What makes two creations the same thing: a topic's path; a deck's name within its parent; a
+ * note type's name.
+ */
 export type NaturalKey =
-  { kind: 'topic'; path: string } | { kind: 'deck'; name: string; parentId: string | null }
+  | { kind: 'topic'; path: string }
+  | { kind: 'deck'; name: string; parentId: string | null }
+  | { kind: 'noteType'; name: string }
 
 /**
  * Things a run created that its replay didn't: the same thing already exists (made on another
@@ -314,6 +335,12 @@ export function unmadeCreations(
     if (event.type === 'DeckCreated') {
       const { name, parentId } = event.data.deck
       unmade.push({ id: event.entity.id, key: { kind: 'deck', name, parentId } })
+    }
+    if (event.type === 'NoteTypeCreated') {
+      unmade.push({
+        id: event.entity.id,
+        key: { kind: 'noteType', name: event.data.noteType.name },
+      })
     }
   }
   return unmade

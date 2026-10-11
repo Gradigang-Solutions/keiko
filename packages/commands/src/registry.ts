@@ -1,6 +1,8 @@
 import { appRedo, appUndo } from './app/commands.ts'
 import { commandList } from './command/queries.ts'
 import * as cards from './content/cards.ts'
+import * as notes from './content/notes.ts'
+import * as noteTypes from './content/noteTypes.ts'
 import * as decks from './content/decks.ts'
 import * as contentQueries from './content/queries.ts'
 import * as materialQueries from './content/materialQueries.ts'
@@ -28,9 +30,20 @@ const definedCommands = [
   appRedo,
   shortcutUpdate,
   shortcutReset,
-  cards.cardCreate,
-  cards.cardUpdate,
-  cards.cardTagsUpdate,
+  noteTypes.noteTypeCreate,
+  noteTypes.noteTypeRename,
+  noteTypes.noteTypeUpdate,
+  noteTypes.noteTypeDelete,
+  noteTypes.noteTypeFieldAdd,
+  noteTypes.noteTypeFieldRename,
+  noteTypes.noteTypeFieldRemove,
+  noteTypes.noteTypeTemplateAdd,
+  noteTypes.noteTypeTemplateRemove,
+  notes.noteCreate,
+  notes.noteUpdate,
+  notes.noteTagsUpdate,
+  notes.noteDelete,
+  notes.noteTypeSet,
   cards.cardMove,
   cards.cardDelete,
   cards.cardSuspend,
@@ -103,6 +116,8 @@ export const commands: readonly AnyCommand[] = [...definedCommands, ...settingsC
 const definedQueries = [
   commandList,
   settingsGet,
+  noteTypes.noteTypeList,
+  noteTypes.noteTypeGet,
   contentQueries.cardGet,
   contentQueries.cardSearch,
   contentQueries.cardCount,

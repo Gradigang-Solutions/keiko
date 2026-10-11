@@ -16,14 +16,14 @@ export interface SourceSummary {
   from: number
   to: number
   reviews: { deckId: string | null; count: number }[]
-  cards: {
+  notes: {
     created: number
-    edited: { cardId: string; fields: FieldChange[] }[]
+    /** Field changes by field id. */
+    edited: { noteId: string; fields: FieldChange[] }[]
     retagged: number
-    moved: number
-    suspended: number
     deleted: number
   }
+  cards: { created: number; moved: number; suspended: number; deleted: number }
   topics: { created: number; renamed: { topicId: string; before: string; after: string }[] }
   material: { added: number; removed: number }
   decks: { created: number; changed: { deckId: string; fields: FieldChange[] }[] }
@@ -44,7 +44,8 @@ function emptySummary(source: ChangeSource, at: number): SourceSummary {
     from: at,
     to: at,
     reviews: [],
-    cards: { created: 0, edited: [], retagged: 0, moved: 0, suspended: 0, deleted: 0 },
+    notes: { created: 0, edited: [], retagged: 0, deleted: 0 },
+    cards: { created: 0, moved: 0, suspended: 0, deleted: 0 },
     topics: { created: 0, renamed: [] },
     material: { added: 0, removed: 0 },
     decks: { created: 0, changed: [] },
@@ -90,14 +91,22 @@ export function summarizeIncoming(
         else s.reviews.push({ deckId, count: 1 })
         break
       }
+      case 'NoteCreated':
+        s.notes.created++
+        break
+      case 'NoteFieldsUpdated': {
+        const { fields, previous } = event.data
+        s.notes.edited.push({ noteId: id, fields: changes({ ...fields, previous }) })
+        break
+      }
+      case 'NoteTagsChanged':
+        s.notes.retagged++
+        break
+      case 'NoteDeleted':
+        s.notes.deleted++
+        break
       case 'CardCreated':
         s.cards.created++
-        break
-      case 'CardFieldsUpdated':
-        s.cards.edited.push({ cardId: id, fields: changes(event.data) })
-        break
-      case 'CardTagsChanged':
-        s.cards.retagged++
         break
       case 'CardMoved':
         s.cards.moved++

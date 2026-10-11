@@ -2,7 +2,7 @@ import {
   isWithinTopic,
   rebaseTopicPath,
   topicLineage,
-  type CardRow,
+  type NoteRow,
   type TopicRow,
 } from '@keiko/core'
 import { z } from 'zod'
@@ -13,7 +13,7 @@ import { undoByRevert } from '../undo.ts'
 import { removeMaterial } from './material.ts'
 import {
   entityId,
-  liveCards,
+  liveNotes,
   liveTopics,
   newId,
   requireTopic,
@@ -57,24 +57,24 @@ function subtree(topics: readonly TopicRow[], root: string): TopicRow[] {
     .toSorted((a, b) => a.path.length - b.path.length)
 }
 
-/** Rewrites every card tag under `from` to sit under `to`. Returns how many cards changed. */
+/** Rewrites every note tag under `from` to sit under `to`. Returns how many notes changed. */
 async function retag(
   ctx: CommandContext,
-  cards: readonly CardRow[],
+  notes: readonly NoteRow[],
   from: string,
   to: string | null,
 ) {
   let retagged = 0
-  for (const card of cards) {
-    const remove = card.tags.filter((tag) => isWithinTopic(tag, from))
+  for (const note of notes) {
+    const remove = note.tags.filter((tag) => isWithinTopic(tag, from))
     if (remove.length === 0) continue
     const add =
       to === null
         ? []
         : remove
             .map((tag) => rebaseTopicPath(tag, from, to))
-            .filter((tag, i, all) => !card.tags.includes(tag) && all.indexOf(tag) === i)
-    await ctx.store.emit('CardTagsChanged', card.id, { add, remove })
+            .filter((tag, i, all) => !note.tags.includes(tag) && all.indexOf(tag) === i)
+    await ctx.store.emit('NoteTagsChanged', note.id, { add, remove })
     retagged++
   }
   return retagged
@@ -203,7 +203,7 @@ export const topicRename = defineCommand({
   flags: ['S', 'U', 'P'],
   async execute({ topicId, path }, ctx) {
     const topic = await requireTopic(ctx.store, topicId)
-    if (path === topic.path) return { retaggedCards: 0 }
+    if (path === topic.path) return { retaggedNotes: 0 }
     if (isWithinTopic(path, topic.path)) {
       throw new CommandError('failed', `Can't move ${topic.path} inside itself`)
     }
@@ -221,8 +221,8 @@ export const topicRename = defineCommand({
       const target = rebaseTopicPath(t.path, topic.path, path)
       await ctx.store.emit('TopicRenamed', t.id, { path: target, previous: t.path })
     }
-    const retaggedCards = await retag(ctx, await liveCards(ctx.store), topic.path, path)
-    return { retaggedCards }
+    const retaggedNotes = await retag(ctx, await liveNotes(ctx.store), topic.path, path)
+    return { retaggedNotes }
   },
   undo: undoByRevert,
 })
@@ -234,7 +234,7 @@ export const topicMerge = defineCommand({
   flags: ['S', 'U', 'D'],
   async execute({ sourceId, targetId }, ctx) {
     const source = await unlessDeleted(ctx.store, 'topics', sourceId)
-    if (!source) return { retaggedCards: 0 }
+    if (!source) return { retaggedNotes: 0 }
     const target = await requireTopic(ctx.store, targetId)
     if (isWithinTopic(target.path, source.path)) {
       throw new CommandError('failed', `Can't merge ${source.path} into itself or a subtopic`)
@@ -257,8 +257,8 @@ export const topicMerge = defineCommand({
         await ctx.store.emit('TopicRenamed', t.id, { path, previous: t.path })
       }
     }
-    const retaggedCards = await retag(ctx, await liveCards(ctx.store), source.path, target.path)
-    return { retaggedCards }
+    const retaggedNotes = await retag(ctx, await liveNotes(ctx.store), source.path, target.path)
+    return { retaggedNotes }
   },
   undo: undoByRevert,
 })
@@ -266,9 +266,9 @@ export const topicMerge = defineCommand({
 export const topicDelete = defineCommand({
   id: 'topic.delete',
   title: 'Delete topic',
-  schema: z.object({ topicId: entityId, untagCards: z.boolean() }),
+  schema: z.object({ topicId: entityId, untagNotes: z.boolean() }),
   flags: ['S', 'U', 'D'],
-  async execute({ topicId, untagCards }, ctx) {
+  async execute({ topicId, untagNotes }, ctx) {
     const topic = await unlessDeleted(ctx.store, 'topics', topicId)
     if (!topic) return
     const doomed = subtree(await liveTopics(ctx.store), topic.path).toReversed()
@@ -279,7 +279,7 @@ export const topicDelete = defineCommand({
     for (const t of doomed) {
       await ctx.store.emit('TopicDeleted', t.id, { topic: topicSnapshotOf(t) })
     }
-    if (untagCards) await retag(ctx, await liveCards(ctx.store), topic.path, null)
+    if (untagNotes) await retag(ctx, await liveNotes(ctx.store), topic.path, null)
   },
   undo: undoByRevert,
 })

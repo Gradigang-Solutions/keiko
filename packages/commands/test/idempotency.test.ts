@@ -7,11 +7,10 @@ import { seededApp } from './fixture.ts'
 async function setUp() {
   const app = await seededApp()
   app.files.upload(BLOB, ['Krebs cycle'])
-  const proposed = await app.bus.call('ai', 'card.create', {
+  const proposed = await app.bus.call('ai', 'note.create', {
     deckId: app.ids.decks.chemistry,
-    type: 'basic',
-    front: 'What is a base?',
-    back: 'A proton acceptor',
+    noteTypeId: 'basic',
+    fields: { Front: 'What is a base?', Back: 'A proton acceptor' },
     tags: [],
   })
   if (proposed.status !== 'proposed') throw new Error('expected a proposal')
@@ -41,10 +40,12 @@ function repeatable(ids: Ids) {
   })
   const deck = fc.constantFrom(...Object.values(ids.decks))
   const topic = fc.constantFrom(...Object.values(ids.topics))
+  const note = fc.constantFrom(...Object.values(ids.notes))
+  const notes = fc.subarray(Object.values(ids.notes), { minLength: 1 })
   return fc.oneof(
     call('card.delete', fc.record({ cardIds: cards })),
     call('deck.delete', fc.record({ deckId: deck, cards: fc.constant('delete') })),
-    call('topic.delete', fc.record({ topicId: topic, untagCards: fc.boolean() })),
+    call('topic.delete', fc.record({ topicId: topic, untagNotes: fc.boolean() })),
     call(
       'topic.merge',
       fc.record({
@@ -54,16 +55,21 @@ function repeatable(ids: Ids) {
     ),
     call('topic.create', fc.record({ path: fc.constantFrom('biology::cell', 'physics::optics') })),
     call(
-      'card.create',
+      'note.create',
       fc.record({
         deckId: deck,
-        type: fc.constant('basicReverse'),
-        front: fc.constant('Q'),
-        back: fc.constant('A'),
+        noteTypeId: fc.constant('basicReverse'),
+        fields: fc.constant({ Front: 'Q', Back: 'A' }),
         tags: fc.constant(['x']),
         noteId: uuid,
       }),
     ),
+    call('note.delete', fc.record({ noteIds: notes })),
+    call(
+      'noteType.create',
+      fc.record({ name: fc.constant('Custom'), from: fc.constant('basic'), noteTypeId: uuid }),
+    ),
+    call('note.type.set', fc.record({ noteId: note, noteTypeId: fc.constant('basicReverse') })),
     call(
       'deck.create',
       fc.record({ name: fc.constant('Physics'), color: fc.constant('blue'), deckId: uuid }),
@@ -78,26 +84,23 @@ function repeatable(ids: Ids) {
       }),
     ),
     call(
-      'card.tags.update',
+      'note.tags.update',
       fc.record({
-        cardIds: cards,
+        noteIds: notes,
         add: fc.constant(['y']),
         remove: fc.constant(['biology::cell']),
       }),
     ),
-    call('card.update', fc.record({ cardId: card, back: fc.constant('B') })),
-    call('card.flag', fc.record({ cardIds: cards, flagged: fc.boolean() })),
+    call('note.update', fc.record({ noteId: note, fields: fc.constant({ Back: 'B' }) })),
+    call('card.flag', fc.record({ cardIds: cards, flag: fc.constantFrom('red', null) })),
     call('card.move', fc.record({ cardIds: cards, deckId: deck })),
     call('deck.rename', fc.record({ deckId: deck, name: fc.constant('Renamed') })),
     call('topic.rename', fc.record({ topicId: topic, path: fc.constant('science') })),
     call('topic.pin', fc.record({ topicId: topic })),
     call('settings.appearance.theme.set', fc.record({ value: fc.constant('dark') })),
     call('settings.review.learningSteps.set', fc.record({ value: fc.constant(['5m', '1h']) })),
-    // Switching a reverse card to basic removes its sibling: repeating it names a removed card.
-    call(
-      'card.update',
-      fc.record({ cardId: fc.constantFrom(...ids.cards.acid), type: fc.constant('basic') }),
-    ),
+    // Switching a reverse note to basic removes the reverse card.
+    call('note.type.set', fc.record({ noteId: note, noteTypeId: fc.constant('basic') })),
     call('card.suspend', fc.record({ cardIds: cards })),
     call('card.unsuspend', fc.record({ cardIds: cards })),
     call('card.bury', fc.record({ cardIds: cards })),
@@ -169,7 +172,13 @@ function repeatable(ids: Ids) {
     call('review.end', fc.constant({ sessionId: SESSION })),
     call('proposal.item.accept', fc.constant(ids.proposal)),
     call('proposal.item.reject', fc.constant(ids.proposal)),
-    call('proposal.item.update', fc.constant({ ...ids.proposal, patch: { front: 'A base?' } })),
+    call(
+      'proposal.item.update',
+      fc.constant({
+        ...ids.proposal,
+        patch: { fields: { Front: 'A base?', Back: 'A proton acceptor' } },
+      }),
+    ),
     call('proposal.apply', fc.constant({ proposalId: ids.proposal.proposalId })),
     call('proposal.discard', fc.constant({ proposalId: ids.proposal.proposalId })),
   )
@@ -213,21 +222,20 @@ describe('idempotency', () => {
 
   test('redo recreates what it undid with the same ids, so later redos still apply', async () => {
     const { bus, ids } = await seededApp()
-    const { cardIds } = await bus.execute('card.create', {
+    const { cardIds } = await bus.execute('note.create', {
       deckId: ids.decks.chemistry,
-      type: 'basic',
-      front: 'Q',
-      back: 'A',
+      noteTypeId: 'basic',
+      fields: { Front: 'Q', Back: 'A' },
       tags: [],
     })
-    await bus.execute('card.flag', { cardIds, flagged: true })
+    await bus.execute('card.flag', { cardIds, flag: 'red' })
     // A caller-chosen id comes back under the same id too.
     await bus.execute('topic.create', { path: 'physics', topicId: TOPIC })
 
     for (let i = 0; i < 3; i++) await bus.execute('app.undo')
     for (let i = 0; i < 3; i++) await bus.execute('app.redo')
 
-    expect(await bus.query('card.get', { cardId: cardIds[0]! })).toMatchObject({ flagged: true })
+    expect(await bus.query('card.get', { cardId: cardIds[0]! })).toMatchObject({ flag: 'red' })
     expect(await bus.query('topic.get', { topicId: TOPIC })).toMatchObject({ path: 'physics' })
   })
 })

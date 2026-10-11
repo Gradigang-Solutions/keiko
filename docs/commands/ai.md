@@ -1,6 +1,6 @@
 # ai
 
-AI commands generate explanations, analyses and **proposals**. A proposal is a stored list of domain commands (`card.update`, `card.create`, `topic.create`, …) shown for review; applying it runs them through the bus (see [proposal.md](proposal.md)).
+AI commands generate explanations, analyses and **proposals**. A proposal is a stored list of domain commands (`note.update`, `note.create`, `topic.create`, …) shown for review; applying it runs them through the bus (see [proposal.md](proposal.md)).
 
 All `ai.*` commands require `settings.ai.enabled` (via `isEnabled`).
 

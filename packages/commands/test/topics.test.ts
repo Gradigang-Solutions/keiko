@@ -75,15 +75,16 @@ describe('topic', () => {
     })
   })
 
-  test('topic.rename moves the topic with its subtopics and retags their cards', async () => {
+  test('topic.rename moves the topic with its subtopics and retags their notes', async () => {
     const { bus, ids } = await seededApp()
 
-    const { retaggedCards } = await bus.execute('topic.rename', {
+    const { retaggedNotes } = await bus.execute('topic.rename', {
       topicId: ids.topics.biology,
       path: 'science::biology',
     })
 
-    expect(retaggedCards).toBe(3)
+    // The Krebs note and the cloze note (two cards).
+    expect(retaggedNotes).toBe(2)
     expect(await bus.query('card.get', { cardId: ids.cards.krebs })).toMatchObject({
       tags: ['science::biology::krebs-cycle'],
     })
@@ -92,16 +93,17 @@ describe('topic', () => {
     })
   })
 
-  test('topic.merge folds the source into the target and retags its cards', async () => {
+  test('topic.merge folds the source into the target and retags its notes', async () => {
     const { bus, ids } = await seededApp()
 
-    const { retaggedCards } = await bus.execute(
+    const { retaggedNotes } = await bus.execute(
       'topic.merge',
       { sourceId: ids.topics.cell, targetId: ids.topics.krebs },
       { confirmed: true },
     )
 
-    expect(retaggedCards).toBe(2)
+    // The cloze note (two cards).
+    expect(retaggedNotes).toBe(1)
     expect(await bus.query('card.count', { query: 'tag:biology::krebs-cycle' })).toBe(3)
     expect((await bus.query('topic.list', {})).map((topic) => topic.path)).toEqual([
       'biology',
@@ -135,7 +137,7 @@ describe('topic', () => {
 
     await bus.execute(
       'topic.delete',
-      { topicId: ids.topics.biology, untagCards: true },
+      { topicId: ids.topics.biology, untagNotes: true },
       { confirmed: true },
     )
 

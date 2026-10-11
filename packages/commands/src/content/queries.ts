@@ -1,5 +1,7 @@
 import {
   dueKind,
+  fieldsByName,
+  type FlagColor,
   isWithinTopic,
   matchesSearch,
   parseSearch,
@@ -19,6 +21,7 @@ import { CommandError } from '../errors.ts'
 import { studyView } from '../review/queries.ts'
 import { masteryOf } from '../stats/queries.ts'
 import { deckPath, entityId, liveTopics } from './lookup.ts'
+import { cardContents, type CardContent } from './render.ts'
 
 interface Content {
   cards: readonly CardRow[]
@@ -27,6 +30,8 @@ interface Content {
   view: StudyView
   /** Live material per topic id. */
   materials: ReadonlyMap<string, number>
+  /** A card's note, note type and faces. */
+  contentOf: (card: CardRow) => Promise<CardContent>
 }
 
 async function load(ctx: QueryContext): Promise<Content> {
@@ -41,6 +46,7 @@ async function load(ctx: QueryContext): Promise<Content> {
     topics: await liveTopics(ctx.store),
     view,
     materials,
+    contentOf: cardContents(ctx.store, view.decks),
   }
 }
 
@@ -51,7 +57,7 @@ function statusesOf(view: StudyView, card: CardRow): Set<CardStatus> {
   if (kind === 'review' || kind === 'learning') statuses.add('due')
   if (card.suspended) statuses.add('suspended')
   if (card.buriedUntil !== null && card.buriedUntil > view.now) statuses.add('buried')
-  if (card.flagged) statuses.add('flagged')
+  if (card.flag !== null) statuses.add('flagged')
   return statuses
 }
 
@@ -64,33 +70,37 @@ function parse(query: string): SearchTerm[] {
   }
 }
 
-function search(content: Content, query: string): CardRow[] {
+async function search(content: Content, query: string): Promise<CardRow[]> {
   const terms = parse(query)
-  return content.cards
-    .filter((card) =>
-      matchesSearch(
-        {
-          ...card,
-          deckPath: deckPath(content.decks, card.deckId),
-          statuses: statusesOf(content.view, card),
-        },
-        terms,
-      ),
-    )
-    .toSorted((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1))
+  const needsText = terms.some((term) => term.field === 'text')
+  const matches: CardRow[] = []
+  for (const card of content.cards) {
+    const searchable = {
+      text: needsText ? (await content.contentOf(card)).text : '',
+      tags: card.tags,
+      deckPath: deckPath(content.decks, card.deckId),
+      statuses: statusesOf(content.view, card),
+    }
+    if (matchesSearch(searchable, terms)) matches.push(card)
+  }
+  return matches.toSorted((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1))
 }
 
 export interface CardSummary {
   id: string
   noteId: string
+  noteTypeId: string
+  noteTypeName: string
+  /** Which card of its note: a template id, or `c1`, `c2`… for a cloze deletion. */
+  slot: string
   deckId: string
   deckName: string
-  type: CardRow['type']
-  ord: number
+  /** Question and answer, as HTML (Markdown fields not rendered yet). */
   front: string
   back: string
+  /** Its note's tags. */
   tags: string[]
-  flagged: boolean
+  flag: FlagColor | null
   suspended: boolean
   buried: boolean
   createdAt: number
@@ -106,20 +116,22 @@ export interface CardSummary {
   difficulty: number | null
 }
 
-function summarize(card: CardRow, content: Content): CardSummary {
+async function summarize(card: CardRow, content: Content): Promise<CardSummary> {
   const now = content.view.now
   const state = content.view.states.get(card.id) ?? null
+  const { noteType, front, back } = await content.contentOf(card)
   return {
     id: card.id,
     noteId: card.noteId,
+    noteTypeId: noteType?.id ?? '',
+    noteTypeName: noteType?.name ?? '',
+    slot: card.slot,
     deckId: card.deckId,
     deckName: content.decks.get(card.deckId)?.name ?? '',
-    type: card.type,
-    ord: card.ord,
-    front: card.front,
-    back: card.back,
+    front,
+    back,
     tags: card.tags,
-    flagged: card.flagged,
+    flag: card.flag,
     suspended: card.suspended,
     buried: card.buriedUntil !== null && card.buriedUntil > now,
     createdAt: card.createdAt,
@@ -143,10 +155,23 @@ export const cardGet = defineQuery({
   async run({ cardId }, ctx) {
     // This card, its schedule and its reviews: never the collection.
     const view = await studyView(ctx, { cardIds: [cardId] })
-    const content = { cards: view.cards, decks: view.decks, topics: [], view, materials: new Map() }
+    const content: Content = {
+      cards: view.cards,
+      decks: view.decks,
+      topics: [],
+      view,
+      materials: new Map(),
+      contentOf: cardContents(ctx.store, view.decks),
+    }
     const card = content.cards.find((c) => c.id === cardId)
     if (!card) throw new CommandError('notFound', `No card ${cardId}`)
-    return { ...summarize(card, content), deckPath: deckPath(content.decks, card.deckId) }
+    const { note, noteType } = await content.contentOf(card)
+    return {
+      ...(await summarize(card, content)),
+      deckPath: deckPath(content.decks, card.deckId),
+      /** The note's values by field name, for the editor. */
+      fields: note && noteType ? fieldsByName(noteType, note.fields) : {},
+    }
   },
 })
 
@@ -161,11 +186,11 @@ export const cardSearch = defineQuery({
   }),
   async run({ query, limit = 50, cursor }, ctx) {
     const content = await load(ctx)
-    const matches = search(content, query)
+    const matches = await search(content, query)
     const offset = cursor ? Number(cursor) : 0
     const page = matches.slice(offset, offset + limit)
     return {
-      cards: page.map((card) => summarize(card, content)),
+      cards: await Promise.all(page.map((card) => summarize(card, content))),
       total: matches.length,
       nextCursor: offset + limit < matches.length ? String(offset + limit) : null,
     }
@@ -177,7 +202,7 @@ export const cardCount = defineQuery({
   title: 'Count cards',
   schema: z.object({ query: z.string() }),
   async run({ query }, ctx) {
-    return search(await load(ctx), query).length
+    return (await search(await load(ctx), query)).length
   },
 })
 
@@ -426,17 +451,15 @@ export const searchResultsGet = defineQuery({
     const hit = (...texts: (string | null)[]) =>
       needle !== '' && texts.some((t) => t?.toLowerCase().includes(needle))
     const want = (kind: 'cards' | 'topics' | 'decks') => filter === 'all' || filter === kind
+    const cards: { id: string; front: string; deckName: string }[] = []
+    for (const card of want('cards') && needle !== '' ? content.cards : []) {
+      if (cards.length >= SEARCH_LIMIT) break
+      const { front, text } = await content.contentOf(card)
+      if (!hit(text)) continue
+      cards.push({ id: card.id, front, deckName: content.decks.get(card.deckId)?.name ?? '' })
+    }
     return {
-      cards: want('cards')
-        ? content.cards
-            .filter((card) => hit(card.front, card.back))
-            .slice(0, SEARCH_LIMIT)
-            .map((card) => ({
-              id: card.id,
-              front: card.front,
-              deckName: content.decks.get(card.deckId)?.name ?? '',
-            }))
-        : [],
+      cards,
       topics: want('topics')
         ? content.topics
             .filter((topic) => hit(topic.path, topic.title))

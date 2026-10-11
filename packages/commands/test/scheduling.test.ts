@@ -71,11 +71,10 @@ const longer = (days: number) => Math.min(days + 1, SCHEDULER_DEFAULTS.maxInterv
 const secondStep = async (first: number) => {
   const app = createTestApp({ start: first })
   const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
-  await app.bus.execute('card.create', {
+  await app.bus.execute('note.create', {
     deckId,
-    type: 'basic',
-    front: 'Q',
-    back: 'A',
+    noteTypeId: 'basic',
+    fields: { Front: 'Q', Back: 'A' },
     tags: [],
   })
   await app.bus.execute('review.start', { scope: { kind: 'all' } })
@@ -104,11 +103,10 @@ describe('scheduling', () => {
             await app.bus.execute('settings.review.scheduler.set', { value: scheduler })
             const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
             const [cardId] = (
-              await app.bus.execute('card.create', {
+              await app.bus.execute('note.create', {
                 deckId,
-                type: 'basic',
-                front: 'Q',
-                back: 'A',
+                noteTypeId: 'basic',
+                fields: { Front: 'Q', Back: 'A' },
                 tags: [],
               })
             ).cardIds

@@ -42,11 +42,10 @@ const grade = (app: TestApp, cardId: string, rating: 'good' | 'easy', sessionId 
   })
 
 async function card(app: TestApp, deckId: string, front: string) {
-  const { cardIds } = await app.bus.execute('card.create', {
+  const { cardIds } = await app.bus.execute('note.create', {
     deckId,
-    type: 'basic',
-    front,
-    back: 'A',
+    noteTypeId: 'basic',
+    fields: { Front: front, Back: 'A' },
     tags: [],
   })
   return cardIds[0]!
@@ -120,11 +119,13 @@ describe('scale', () => {
     const { deckId: big } = await app.bus.execute('deck.create', { name: 'Big', color: 'blue' })
     const { deckId: small } = await app.bus.execute('deck.create', { name: 'Small', color: 'teal' })
     // The big deck's new cards come first in creation order, one import sharing a time.
-    const { cardIds: imported } = await app.bus.execute('card.create', {
+    const { cardIds: imported } = await app.bus.execute('note.create', {
       deckId: big,
-      type: 'cloze',
-      front: Array.from({ length: 150 }, (_, i) => `{{c${i + 1}::part ${i}}}`).join(' '),
-      back: '',
+      noteTypeId: 'cloze',
+      fields: {
+        Text: Array.from({ length: 150 }, (_, i) => `{{c${i + 1}::part ${i}}}`).join(' '),
+        'Back Extra': '',
+      },
       tags: [],
     })
     const mine = [await card(app, small, 'small 1'), await card(app, small, 'small 2')]

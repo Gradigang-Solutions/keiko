@@ -28,7 +28,7 @@ Re-running commands to rebuild state is fragile: business logic changes between 
   entity: { kind: 'card', id: string },
   data: { … },           // the fact
   meta: {
-    commandId: 'card.update',
+    commandId: 'note.update',
     commandRunId: string, // groups events from one command run (one undo step)
     actor: 'user' | 'shortcut' | 'palette' | 'ai' | 'mcp',
     deviceId: string,
@@ -42,7 +42,8 @@ The `meta` block is the audit trail: who changed what, from where, through which
 
 ## 2. Read side: projections
 
-- Projection tables hold current state: `cards`, `reviews`, `decks`, `topics`, `materials`, `highlights`, `settings`, `proposals`, `chats`, `ai_requests`. `schedules` holds each card's scheduling state and due time.
+- Projection tables hold current state: `noteTypes`, `notes`, `cards`, `reviews`, `decks`, `topics`, `materials`, `highlights`, `settings`, `proposals`, `chats`, `ai_requests`. `schedules` holds each card's scheduling state and due time.
+- **Notes and note types** (import.md §2). A note type is data: fields (with stable ids and a format, Markdown or HTML), card templates in Anki's template language, styling. Built-in note types (Basic, Basic and reversed card, Cloze) are defined in code, the same on every device, never events. A note holds field values by field id and its tags (topics); its cards are what its note type makes of its values: one per template whose front shows a field, or one per cloze number. A card points at its note and its slot (a template id, or `c1`, `c2`…) and keeps its deck, flag (one of seven colours), suspension and burying; one projection owns notes and cards and keeps a copy of the note's tags on each live card, so topic reads and stats read cards alone. Reads render a card's question and answer from its note's values.
 - On the server, projections are updated **in the same transaction** as the event insert, so reads are always consistent. No eventual-consistency layer.
 - A transaction's callback may await anything (the device's other store, a service): backends buffer its writes and commit them in one step at the end. A backend whose transactions can't stay open across unrelated awaits (IndexedDB) can't map one store transaction to one database transaction.
 - Every indexed field must be findable by `null` too (root decks). A backend that can't index `null` (IndexedDB) stores a sentinel value in the index instead.

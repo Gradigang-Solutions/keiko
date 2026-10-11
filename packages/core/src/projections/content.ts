@@ -2,7 +2,7 @@ import { defineProjection } from './define.ts'
 import type { Row, WriteTables } from './tables.ts'
 
 /** Applies `change` to an existing row; events for unknown rows are ignored. */
-async function patch<T extends 'cards' | 'decks' | 'topics'>(
+async function patch<T extends 'noteTypes' | 'notes' | 'cards' | 'decks' | 'topics'>(
   tables: WriteTables,
   table: T,
   id: string,
@@ -25,16 +25,50 @@ function fieldsOf<D extends { previous: unknown }>(data: D): Defined<Omit<D, 'pr
   return defined(fields)
 }
 
-export const cardsProjection = defineProjection({
-  name: 'cards',
-  version: 3,
-  tables: ['cards'],
+export const noteTypesProjection = defineProjection({
+  name: 'noteTypes',
+  version: 1,
+  tables: ['noteTypes'],
+  handles: ['NoteTypeCreated', 'NoteTypeRestored', 'NoteTypeDeleted', 'NoteTypeUpdated'],
+  async apply(event, tables) {
+    const id = event.entity.id
+    switch (event.type) {
+      case 'NoteTypeCreated':
+      case 'NoteTypeRestored':
+        return tables.put('noteTypes', { id, deleted: false, ...event.data.noteType })
+      case 'NoteTypeDeleted':
+        return tables.put('noteTypes', { id, deleted: true, ...event.data.noteType })
+      case 'NoteTypeUpdated':
+        return patch(tables, 'noteTypes', id, () => fieldsOf(event.data))
+    }
+  },
+})
+
+/** Tags are a set: kept sorted so the result doesn't depend on the order of changes. */
+function retag(tags: readonly string[], add: readonly string[], remove: readonly string[]) {
+  return [...new Set([...tags.filter((tag) => !remove.includes(tag)), ...add])].toSorted()
+}
+
+/**
+ * Notes and their cards, in one projection: a card keeps a copy of its note's tags (topic reads
+ * and stats read cards alone), which this keeps in step. A deleted card keeps the tags it had, so
+ * its reviews still count where it was.
+ */
+export const notesProjection = defineProjection({
+  name: 'notes',
+  version: 1,
+  tables: ['notes', 'cards'],
   handles: [
+    'NoteCreated',
+    'NoteRestored',
+    'NoteDeleted',
+    'NoteFieldsUpdated',
+    'NoteTagsChanged',
+    'NoteRetyped',
     'CardCreated',
     'CardRestored',
     'CardDeleted',
-    'CardFieldsUpdated',
-    'CardTagsChanged',
+    'CardSlotChanged',
     'CardMoved',
     'CardSuspended',
     'CardBuried',
@@ -43,21 +77,44 @@ export const cardsProjection = defineProjection({
   async apply(event, tables) {
     const id = event.entity.id
     switch (event.type) {
+      case 'NoteCreated':
+      case 'NoteRestored':
+        return tables.put('notes', { id, deleted: false, ...event.data.note })
+      case 'NoteDeleted':
+        return tables.put('notes', { id, deleted: true, ...event.data.note })
+      case 'NoteFieldsUpdated':
+        return patch(tables, 'notes', id, (row) => ({
+          fields: { ...row.fields, ...event.data.fields },
+        }))
+      case 'NoteRetyped':
+        return patch(tables, 'notes', id, () => ({
+          noteTypeId: event.data.noteTypeId,
+          fields: event.data.fields,
+        }))
+      case 'NoteTagsChanged': {
+        const { add, remove } = event.data
+        await patch(tables, 'notes', id, (row) => ({ tags: retag(row.tags, add, remove) }))
+        for (const card of await tables.where('cards', 'noteId', id)) {
+          if (!card.deleted)
+            await tables.put('cards', { ...card, tags: retag(card.tags, add, remove) })
+        }
+        return
+      }
       case 'CardCreated':
-        return tables.put('cards', {
-          id,
-          deleted: false,
-          createdHlc: event.meta.hlc,
-          createdPosition: event.data.position,
-          ...event.data.card,
-        })
       case 'CardRestored': {
         const existing = await tables.get('cards', id)
+        const note = await tables.get('notes', event.data.card.noteId)
         return tables.put('cards', {
           id,
           deleted: false,
-          createdHlc: existing?.createdHlc ?? event.meta.hlc,
-          createdPosition: existing?.createdPosition ?? 0,
+          // A restored card keeps when it was made; one made again starts over.
+          createdHlc:
+            event.type === 'CardRestored'
+              ? (existing?.createdHlc ?? event.meta.hlc)
+              : event.meta.hlc,
+          createdPosition:
+            event.type === 'CardCreated' ? event.data.position : (existing?.createdPosition ?? 0),
+          tags: note?.tags ?? [],
           ...event.data.card,
         })
       }
@@ -68,23 +125,12 @@ export const cardsProjection = defineProjection({
           deleted: true,
           createdHlc: existing?.createdHlc ?? event.meta.hlc,
           createdPosition: existing?.createdPosition ?? 0,
+          tags: existing?.tags ?? [],
           ...event.data.card,
-          // Content goes; the deck and tags stay, so the card's reviews still count in the
-          // stats of the deck and topics it had (only live cards' tags are ever retagged).
-          front: '',
-          back: '',
         })
       }
-      case 'CardFieldsUpdated':
-        return patch(tables, 'cards', id, () => fieldsOf(event.data))
-      case 'CardTagsChanged': {
-        const { add, remove } = event.data
-        return patch(tables, 'cards', id, (row) => {
-          // Tags are a set: kept sorted so the result doesn't depend on the order of changes.
-          const kept = row.tags.filter((tag) => !remove.includes(tag))
-          return { tags: [...new Set([...kept, ...add])].toSorted() }
-        })
-      }
+      case 'CardSlotChanged':
+        return patch(tables, 'cards', id, () => ({ slot: event.data.slot }))
       case 'CardMoved':
         return patch(tables, 'cards', id, () => ({ deckId: event.data.deckId }))
       case 'CardSuspended':
@@ -92,7 +138,7 @@ export const cardsProjection = defineProjection({
       case 'CardBuried':
         return patch(tables, 'cards', id, () => ({ buriedUntil: event.data.buriedUntil }))
       case 'CardFlagged':
-        return patch(tables, 'cards', id, () => ({ flagged: event.data.flagged }))
+        return patch(tables, 'cards', id, () => ({ flag: event.data.flag }))
     }
   },
 })

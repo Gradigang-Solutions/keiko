@@ -104,7 +104,7 @@ Replaces the content area; tree pane stays.
 | Remove / rename material | `topic.material.remove`, `topic.material.rename` |
 | Open document | `nav.material.open` |
 | Highlight text | `doc.highlight.create` |
-| Make card from selection | `card.create` (prefilled) |
+| Make card from selection | `note.create` (prefilled) |
 | Explain selection | `ai.selection.explain` |
 | Draft cards from highlights | `ai.card.draftFromHighlights` |
 | Ask AI about weak spots | `ai.topic.analyze` |

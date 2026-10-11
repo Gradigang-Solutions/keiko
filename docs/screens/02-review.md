@@ -62,7 +62,7 @@ The two toggles are the **only** switch between panel contents; the panel itself
 | Explain with AI | ✦ button + `E` | Same as the toolbar toggle; placed where the eye is after reading the answer. |
 | Topic material | 📖 button + `R` | Same as the toolbar toggle. |
 | Edit | ✎ icon | Opens the card in the editor (mid-session edit; returns to the same card). |
-| Flag | ⚑ icon | Marks the card for later attention. |
+| Flag | ⚑ icon | Marks the card for later attention, in one of seven colours (red, orange, green, blue, pink, turquoise, purple; as in Anki). |
 
 Topics are **not** shown on the card. They're reached through Material.
 
@@ -185,7 +185,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 ## 11. Open questions
 
 1. Contents of the ⋯ menu in the session bar.
-2. Does flagging have a meaning elsewhere (a Browse filter, a colour)?
+2. Does flagging have a meaning elsewhere (a Browse filter per colour)?
 3. Undo depth: last grade only, or several?
 4. Should the session bar show elapsed time?
 
@@ -197,3 +197,4 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 - Mobile: tap-to-reveal, card height 500 px.
 - Session complete keeps only "Analyze with AI".
 - Grading names the session and card, and carries a review id the screen makes per shown card; "answer side only" is enforced by the screen, not the command.
+- Flags have seven colours (import.md §2).
