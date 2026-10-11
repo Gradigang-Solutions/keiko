@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
 import { createMemorySyncServer, type MemorySyncServer } from '@keiko/data'
-import { PROJECTION_VERSION, type Store, type TableName } from '@keiko/core'
+import { projections, type Store, type TableName } from '@keiko/core'
 import { CommandError } from '../src/index.ts'
 import { createTestApp, type TestApp } from '../src/testing/index.ts'
 import { seed } from './fixture.ts'
@@ -58,6 +58,8 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
 }
 
 const tables: TableName[] = [
+  'schedules',
+  'reviewBuckets',
   'cards',
   'decks',
   'topics',
@@ -252,7 +254,7 @@ describe('sync convergence', () => {
             // What syncs built step by step equals what the log rebuilds from scratch, and the
             // base tables (nothing pending now) equal the server's projection.
             expect(await contents(device.store.base())).toEqual(expected)
-            await device.store.rebuildProjections(PROJECTION_VERSION)
+            await device.store.rebuildProjections(projections.map((projection) => projection.name))
             expect(await contents(device.store)).toEqual(expected)
           }
         },

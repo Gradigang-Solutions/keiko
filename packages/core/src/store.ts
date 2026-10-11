@@ -1,13 +1,7 @@
 import type { KeikoEvent, StoredEvent } from './events/catalog.ts'
 import type { JsonValue } from './json.ts'
+import type { RebuildProgress } from './projections/define.ts'
 import type { ReadTables, Row, TableName } from './projections/tables.ts'
-
-/**
- * Version of what the projections build. Bump it when a projection changes what it writes for
- * the same events: devices rebuild their tables from the log when they start (`rebuildProjections`).
- * That includes the scheduler: schedules are a projection. 2: the `schedules` table.
- */
-export const PROJECTION_VERSION = 2
 
 /**
  * One atomic unit of change. Commands write only by appending events; the store validates each
@@ -83,12 +77,21 @@ export interface Store extends ReadTables {
   /** The highest HLC timestamp in the log: where a restarted device's clock carries on. */
   lastHlc(): Promise<string | undefined>
   /**
-   * Reruns every projection from the log, replacing the tables, and records `version` as the
-   * version they were built with. Readers keep seeing the old tables until it's done.
+   * Rebuilds the named projections' tables (and base tables), and records their current
+   * `version`s. Projections that rebuild from other tables (`Projection.rebuild`) do so; the rest
+   * replay the log through themselves alone. Rebuilding a projection also rebuilds those after it
+   * that read other tables, as they may read its own. Readers keep seeing the old tables until
+   * it's done. `onProgress` reports the step in progress.
    */
-  rebuildProjections(version: number): Promise<void>
-  /** The `PROJECTION_VERSION` the tables were built with; `null` when never recorded. */
-  projectionVersion(): Promise<number | null>
+  rebuildProjections(
+    names: readonly string[],
+    options?: { onProgress?: (progress: RebuildProgress) => void },
+  ): Promise<void>
+  /**
+   * The version each projection's tables were built with, by name. A projection missing from it
+   * (added by an app update) was never built.
+   */
+  projectionVersions(): Promise<Readonly<Record<string, number>>>
   /**
    * Called after every commit that appended events. Returns an unsubscribe function. A listener
    * that throws doesn't affect the commit or the other listeners.

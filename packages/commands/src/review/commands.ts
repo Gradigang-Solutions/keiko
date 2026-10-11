@@ -7,6 +7,7 @@ import {
   reviewScope,
   sessionProgress,
   type CardRow,
+  type ReviewScope,
   type ReadTables,
   type StudyView,
 } from '@keiko/core'
@@ -15,14 +16,45 @@ import { entityId, newId, requireCard } from '../content/lookup.ts'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { undoByRevert } from '../undo.ts'
-import { cardsInScope, loadStudyView, reviewsInSession, sessionCards } from './load.ts'
+import { cardsInScope, loadStudyView, reviewsInSession, scopeDecks, sessionCards } from './load.ts'
 
-/** Today's reviews and the session's: grading and starting a review never read them all. */
-function view(ctx: CommandContext, sessionId?: string): Promise<StudyView> {
+/**
+ * Today's due and new cards in `scope`, and a session's cards and reviews: what grading and
+ * starting a review read, whatever the size of the collection.
+ */
+function view(
+  ctx: CommandContext,
+  window: { scope: ReviewScope; session?: { id: string; queue: readonly string[] } },
+): Promise<StudyView> {
   return loadStudyView(ctx.synced, ctx.settings, ctx.clock.now(), ctx.clock.timeZone, {
     today: true,
-    ...(sessionId ? { sessionId } : {}),
+    scope: window.scope,
+    ...(window.session ? { sessionId: window.session.id, queue: window.session.queue } : {}),
   })
+}
+
+/**
+ * When something next becomes due in `scope`, today's loaded cards first, then the due and
+ * new-card indexes (one row per deck): the next study day when new cards wait.
+ */
+async function nextDueAfter(
+  ctx: CommandContext,
+  study: StudyView,
+  scope: ReviewScope,
+): Promise<number | null> {
+  let next = nextDueAt(study, cardsInScope(study, scope))
+  if (next !== null && next < study.dayEnd) return next
+  for (const deckId of scopeDecks([...study.decks.values()], scope)) {
+    const [due] = await ctx.synced.range('schedules', 'deckDue', {
+      prefix: deckId,
+      from: study.now,
+      limit: 1,
+    })
+    if (due?.due != null && (next === null || due.due < next)) next = due.due
+    const [fresh] = await ctx.synced.range('schedules', 'deckNew', { prefix: deckId, limit: 1 })
+    if (fresh && (next === null || study.dayEnd < next)) next = study.dayEnd
+  }
+  return next
 }
 
 const sessionId = entityId
@@ -61,18 +93,21 @@ export const reviewStart = defineCommand({
     { scope, sessionId: requested },
     ctx,
   ): Promise<{ sessionId: string; total: number } | { empty: true; nextDueAt: number | null }> {
-    const study = await view(ctx, requested)
     const existing = requested ? await ctx.store.get('sessions', requested) : undefined
     if (existing) {
+      const study = await view(ctx, { scope: existing.scope, session: existing })
       const progress = sessionProgress(study, existing, sessionCards(study, existing.scope))
       return { sessionId: existing.id, total: progress.total }
     }
+    const study = await view(ctx, { scope })
     const cards = cardsInScope(study, scope)
     const order = scope.kind === 'deck' ? study.settingsOf(scope.deckId).order : DEFAULT_ORDER
     const { queue } = buildDailyQueue(study, cards, order)
     const id = requested ?? ctx.ids.next('session')
     const progress = sessionProgress(study, { id, queue }, cards)
-    if (progress.current === null) return { empty: true, nextDueAt: nextDueAt(study, cards) }
+    if (progress.current === null) {
+      return { empty: true, nextDueAt: await nextDueAfter(ctx, study, scope) }
+    }
     await ctx.store.emit('SessionStarted', id, { scope, queue, startedAt: ctx.clock.now() })
     return { sessionId: id, total: progress.total }
   },
@@ -125,8 +160,7 @@ export const reviewGrade = defineCommand({
   // A synced fact: `sessionId` only groups reviews; nothing here depends on this device's
   // session, so a rebase (or the server) can re-run it anywhere.
   async execute({ sessionId: id, cardId, rating, durationMs, revealMs, reviewId }, ctx) {
-    const card = await requireKnownCard(ctx.synced, cardId)
-    const before = await view(ctx, id)
+    await requireKnownCard(ctx.synced, cardId)
     const recorded = await ctx.synced.get('reviews', reviewId)
     if (recorded && recorded.cardId !== cardId) {
       throw new CommandError('failed', `Review ${reviewId} is already a review of another card`)
@@ -142,21 +176,20 @@ export const reviewGrade = defineCommand({
         at: ctx.clock.now(),
         durationMs,
         revealMs,
-        position: before.reviews.filter((review) => review.sessionId === id).length + 1,
+        position: (await ctx.synced.where('reviews', 'sessionId', id)).length + 1,
         panelsOpened: [...new Set(interactions.map((i) => i.type))],
-        previousState: before.stateFor(card)?.state ?? 'new',
+        previousState: (await ctx.synced.get('schedules', cardId))?.state?.state ?? 'new',
       })
     }
-    const after = await view(ctx, id)
-    const state = after.stateFor(card)
-    // The next card comes from this device's session, when it has one.
+    const state = (await ctx.synced.get('schedules', cardId))?.state ?? null
+    // The next card comes from this device's session, when it has one: one study view, after.
     const session = await ctx.local.get('sessions', id)
-    const next = session
-      ? sessionProgress(after, session, sessionCards(after, session.scope))
-      : null
+    const after = session ? await view(ctx, { scope: session.scope, session }) : null
+    const next =
+      session && after ? sessionProgress(after, session, sessionCards(after, session.scope)) : null
     return {
       ...(next?.current ? { nextCardId: next.current } : {}),
-      intervalDays: state ? Math.max(0, (state.due - after.now) / DAY_MS) : 0,
+      intervalDays: state ? Math.max(0, (state.due - ctx.clock.now()) / DAY_MS) : 0,
       sessionComplete: next ? next.current === null : true,
     }
   },

@@ -7,7 +7,7 @@ import {
 } from '../scheduling/study.ts'
 import type { Scheduler } from '../scheduling/types.ts'
 import { defineProjection } from './define.ts'
-import type { DeckRow, ReadTables, WriteTables } from './tables.ts'
+import { newOrderKey, type DeckRow, type ReadTables, type WriteTables } from './tables.ts'
 
 /** The global settings a schedule depends on, and the default each falls back to. */
 const schedulerSettings = {
@@ -47,10 +47,17 @@ async function reschedule(tables: WriteTables, cardIds: Iterable<string>) {
       (review) => review.hlc > card.createdHlc,
     )
     const state = replayReviews(scheduler, reviews)
+    // Only cards that can be studied are in the due and new-card indexes: a suspended or
+    // deleted card is never read (and discarded) by the queue.
+    const active = !card.deleted && !card.suspended
     await tables.put('schedules', {
       id: cardId,
+      deckId: card.deckId,
       state,
-      due: state && state.state !== 'new' ? state.due : null,
+      due: active && state ? state.due : null,
+      reviewDue: active && state?.state === 'review' ? state.due : null,
+      learningDue: active && state && state.state !== 'review' ? state.due : null,
+      newOrder: active && !state ? newOrderKey(card.createdHlc, card.createdPosition) : null,
     })
   }
 }
@@ -72,17 +79,24 @@ async function cardsIn(tables: ReadTables, deckId: string): Promise<string[]> {
   return ids
 }
 
+const REBUILD_BATCH = 1000
+
 /**
  * Each card's schedule (`schedules`), kept as reviews and settings change: the replay of its
  * reviews through its deck's scheduler. Runs after the projections it reads. A change to a
  * deck's or the global scheduler settings recomputes every card it affects, in the same
- * transaction: heavy, but rare. Changing the scheduler code means bumping `PROJECTION_VERSION`.
+ * transaction: heavy, but rare. Changing the scheduler code means bumping `version`: devices
+ * then recompute every card from the cards and reviews tables, without replaying the log.
  */
 export const schedulesProjection = defineProjection({
   name: 'schedules',
+  version: 3,
+  tables: ['schedules'],
   handles: [
     'CardCreated',
     'CardRestored',
+    'CardDeleted',
+    'CardSuspended',
     'CardMoved',
     'ReviewRecorded',
     'ReviewUndone',
@@ -105,6 +119,13 @@ export const schedulesProjection = defineProjection({
         )
       default:
         return reschedule(tables, [event.entity.id])
+    }
+  },
+  async rebuild(tables, progress) {
+    const ids = (await tables.all('cards')).map((card) => card.id)
+    for (let done = 0; done < ids.length; done += REBUILD_BATCH) {
+      await reschedule(tables, ids.slice(done, done + REBUILD_BATCH))
+      progress({ done: Math.min(done + REBUILD_BATCH, ids.length), total: ids.length })
     }
   },
 })

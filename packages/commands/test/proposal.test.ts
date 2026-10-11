@@ -281,4 +281,37 @@ describe('proposal', () => {
     ])
     expect(await bus.query('proposal.list', { status: 'applied' })).toEqual([])
   })
+
+  test('cards applied from one proposal come out as new cards in the order they were proposed', async () => {
+    const app = await seededApp()
+    // Note ids chosen so that id order is the reverse of the proposed order.
+    const noteIds = ['f', 'e', 'd'].map((c) => `0199a000-0000-7000-8000-${c.repeat(12)}`)
+    let proposalId: string | undefined
+    for (const [i, noteId] of noteIds.entries()) {
+      const outcome = await app.bus.call(
+        'ai',
+        'card.create',
+        {
+          deckId: app.ids.decks.chemistry,
+          type: 'basic',
+          front: `Q${i}`,
+          back: 'A',
+          tags: [],
+          noteId,
+        },
+        proposalId ? { proposalId } : {},
+      )
+      if (outcome.status !== 'proposed') throw new Error('expected a proposal')
+      proposalId = outcome.proposalId
+    }
+    await app.bus.execute('proposal.apply', { proposalId: proposalId! })
+
+    await app.bus.execute('review.start', {
+      scope: { kind: 'deck', deckId: app.ids.decks.chemistry },
+    })
+    const session = (await app.bus.query('review.current.get'))!
+    const queue = (await app.localStore.get('sessions', session.sessionId))!.queue
+    const proposed = noteIds.map((noteId) => `${noteId}.0`)
+    expect(queue.filter((id) => proposed.includes(id))).toEqual(proposed)
+  })
 })

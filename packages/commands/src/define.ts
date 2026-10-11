@@ -68,7 +68,16 @@ export interface CommandContext {
   readonly local: ReadTables
   readonly settings: SettingsReader
   /** Fixed for the whole run: one HLC timestamp and one time zone per command run. */
-  readonly clock: { now(): number; readonly hlc: string; readonly timeZone: string }
+  readonly clock: {
+    now(): number
+    readonly hlc: string
+    readonly timeZone: string
+    /**
+     * 0, 1, 2… for the run (nested runs included): orders what one run creates, as its HLC is
+     * shared. A replay asks in the same order, so it gets the same numbers.
+     */
+    order(): number
+  }
   /** Ids for what the command creates, each asked for by a key unique within the run. */
   readonly ids: KeyedIds
   readonly actor: Actor

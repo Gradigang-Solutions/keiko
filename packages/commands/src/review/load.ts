@@ -1,8 +1,13 @@
 import {
   createStudyView,
   DAY_MS,
+  effectiveDeckSettings,
+  nextStudyDayStart,
   studyDay,
+  type DeckRow,
+  type RangeValue,
   type ReviewRow,
+  type ScheduleRow,
   type CardRow,
   type ReadTables,
   type ReviewScope,
@@ -14,24 +19,24 @@ import { CommandError } from '../errors.ts'
 import type { SettingsReader } from '../settings/read.ts'
 
 /**
- * Which reviews a read needs: all of them (stats, history), or just today's plus a session's,
- * for the hot paths (showing, grading, starting a review), so those don't read every review.
+ * What a read loads. `all`: every card, schedule and review (stats, search). Otherwise only what
+ * the window names, so the cost follows what's due today, not the collection:
+ * - `today`: today's due and new cards (from the due and new-card indexes, per deck in `scope`,
+ *   new cards only up to each deck's remaining daily limit) and today's reviews;
+ * - `sessionId` / `queue`: a session's reviews and the cards it queued;
+ * - `cardIds`: these cards and their reviews;
+ * - `allCards`: every live card and schedule, and no reviews (per-deck and per-topic stats).
  */
-export type ReviewWindow = 'all' | { today: true; sessionId?: string }
-
-async function reviewsFor(
-  synced: ReadTables,
-  window: ReviewWindow,
-  now: number,
-): Promise<ReviewRow[]> {
-  if (window === 'all') return synced.all('reviews')
-  // Two days back covers today's study day in any time zone, day start or DST change.
-  const recent = await synced.range('reviews', 'at', { from: now - 2 * DAY_MS })
-  const session = window.sessionId
-    ? await synced.where('reviews', 'sessionId', window.sessionId)
-    : []
-  return [...new Map([...recent, ...session].map((review) => [review.id, review])).values()]
-}
+export type StudyWindow =
+  | 'all'
+  | {
+      today?: true
+      scope?: ReviewScope
+      sessionId?: string
+      queue?: readonly string[]
+      cardIds?: readonly string[]
+      allCards?: true
+    }
 
 /** Reads what study needs from the synced store and settings, at `now` in `timeZone`. */
 export async function loadStudyView(
@@ -39,24 +44,166 @@ export async function loadStudyView(
   settings: SettingsReader,
   now: number,
   timeZone: string,
-  window: ReviewWindow,
+  window: StudyWindow,
 ): Promise<StudyView> {
+  const defaults = {
+    scheduler: await settings.get('review.scheduler'),
+    desiredRetention: await settings.get('review.retention'),
+    learningSteps: await settings.get('review.learningSteps'),
+    maxInterval: await settings.get('review.maxInterval'),
+    buryRelated: await settings.get('review.buryRelated'),
+    dayStart: await settings.get('general.dayStart'),
+    timeZone,
+  }
+  const decks = await liveDecks(synced)
+  if (window === 'all') {
+    return createStudyView({
+      now,
+      defaults,
+      decks,
+      cards: await liveCards(synced),
+      reviews: await synced.all('reviews'),
+      schedules: await synced.all('schedules'),
+    })
+  }
+
+  const reviews = new Map<string, ReviewRow>()
+  const schedules = new Map<string, ScheduleRow>()
+  /** Cards read so far, each once. */
+  const read = new Map<string, CardRow | undefined>()
+  const cardOf = async (id: string) => {
+    if (!read.has(id)) read.set(id, await synced.get('cards', id))
+    return read.get(id)
+  }
+  const wanted = new Set<string>(window.queue ?? [])
+  for (const id of window.cardIds ?? []) {
+    wanted.add(id)
+    for (const review of await synced.where('reviews', 'cardId', id)) reviews.set(review.id, review)
+  }
+  if (window.sessionId) {
+    for (const review of await synced.where('reviews', 'sessionId', window.sessionId)) {
+      reviews.set(review.id, review)
+    }
+  }
+  if (window.today) {
+    const dayEnd = nextStudyDayStart(now, timeZone, defaults.dayStart)
+    const today = studyDay(now, timeZone, defaults.dayStart)
+    const from = studyDayStart(now, timeZone, defaults.dayStart)
+    for (const review of await synced.range('reviews', 'at', { from })) {
+      reviews.set(review.id, review)
+    }
+    const deckMap = new Map(decks.map((deck) => [deck.id, deck]))
+    const inScope = scopeDecks(decks, window.scope ?? { kind: 'all' })
+    // New and review cards studied today count against each deck's daily limits.
+    const studied = { new: new Map<string, number>(), review: new Map<string, number>() }
+    for (const review of reviews.values()) {
+      const kind = review.previousState
+      if (kind !== 'new' && kind !== 'review') continue
+      if (studyDay(review.at, timeZone, defaults.dayStart) !== today) continue
+      const card = await cardOf(review.cardId)
+      if (card) studied[kind].set(card.deckId, (studied[kind].get(card.deckId) ?? 0) + 1)
+    }
+    for (const deckId of inScope) {
+      const limits = effectiveDeckSettings(deckMap, deckId, defaults)
+      // Every learning card due today (few), the earliest-due reviews up to the deck's
+      // remaining limit, and its next new cards up to that limit: what today's queue can take.
+      const learning = await synced.range('schedules', 'deckLearning', {
+        prefix: deckId,
+        to: dayEnd,
+      })
+      for (const row of learning) schedules.set(row.id, row)
+      const reviewsLeft = limits.maxReviewsPerDay - (studied.review.get(deckId) ?? 0)
+      await readUpTo(synced, cardOf, 'deckReview', deckId, reviewsLeft, now, dayEnd, schedules)
+      const newLeft = limits.newPerDay - (studied.new.get(deckId) ?? 0)
+      await readUpTo(synced, cardOf, 'deckNew', deckId, newLeft, now, undefined, schedules)
+    }
+  }
+  if (window.allCards) {
+    return createStudyView({
+      now,
+      defaults,
+      decks,
+      cards: await liveCards(synced),
+      reviews: [...reviews.values()],
+      schedules: await synced.all('schedules'),
+    })
+  }
+  for (const review of reviews.values()) wanted.add(review.cardId)
+  for (const id of schedules.keys()) wanted.add(id)
+  const cards: CardRow[] = []
+  for (const id of wanted) {
+    const card = await cardOf(id)
+    if (!card) continue
+    if (!schedules.has(id)) {
+      const row = await synced.get('schedules', id)
+      if (row) schedules.set(id, row)
+    }
+    if (!card.deleted) cards.push(card)
+  }
   return createStudyView({
     now,
-    defaults: {
-      scheduler: await settings.get('review.scheduler'),
-      desiredRetention: await settings.get('review.retention'),
-      learningSteps: await settings.get('review.learningSteps'),
-      maxInterval: await settings.get('review.maxInterval'),
-      buryRelated: await settings.get('review.buryRelated'),
-      dayStart: await settings.get('general.dayStart'),
-      timeZone,
-    },
-    decks: await liveDecks(synced),
-    cards: await liveCards(synced),
-    reviews: await reviewsFor(synced, window, now),
-    schedules: await synced.all('schedules'),
+    defaults,
+    decks,
+    cards,
+    reviews: [...reviews.values()],
+    schedules: [...schedules.values()],
   })
+}
+
+/** When the study day containing `now` began (DST-safe: walks the day boundaries). */
+function studyDayStart(now: number, timeZone: string, dayStart: string): number {
+  let start = nextStudyDayStart(now - 2 * DAY_MS, timeZone, dayStart)
+  for (;;) {
+    const next = nextStudyDayStart(start, timeZone, dayStart)
+    if (next > now) return start
+    start = next
+  }
+}
+
+/** The decks a scope covers. */
+export function scopeDecks(decks: readonly DeckRow[], scope: ReviewScope): string[] {
+  if (scope.kind === 'all') return decks.map((deck) => deck.id)
+  if (!decks.some((deck) => deck.id === scope.deckId)) return []
+  return scope.includeSubdecks === false
+    ? [scope.deckId]
+    : deckSubtree(decks, scope.deckId).map((deck) => deck.id)
+}
+
+/**
+ * A deck's first rows of an ordered index (its earliest-due reviews, its next new cards), page
+ * by page, until `wanted` can be studied today (buried ones don't count) or there are no more.
+ */
+async function readUpTo(
+  synced: ReadTables,
+  cardOf: (id: string) => Promise<CardRow | undefined>,
+  index: 'deckReview' | 'deckNew',
+  deckId: string,
+  wanted: number,
+  now: number,
+  to: number | undefined,
+  into: Map<string, ScheduleRow>,
+) {
+  let usable = 0
+  let after: { value: RangeValue; id: string } | undefined
+  const field = index === 'deckReview' ? 'reviewDue' : 'newOrder'
+  while (usable < wanted) {
+    // A margin for buried cards and related ones the queue skips.
+    const limit = wanted - usable + 10
+    const page = await synced.range('schedules', index, {
+      prefix: deckId,
+      limit,
+      ...(to === undefined ? {} : { to }),
+      ...(after ? { after } : {}),
+    })
+    for (const row of page) {
+      into.set(row.id, row)
+      const card = await cardOf(row.id)
+      if (card && (card.buriedUntil === null || card.buriedUntil <= now)) usable++
+    }
+    const last = page.at(-1)
+    if (page.length < limit || !last) break
+    after = { value: last[field]!, id: last.id }
+  }
 }
 
 /**

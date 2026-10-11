@@ -172,6 +172,12 @@ importers:
       '@keiko/config':
         specifier: workspace:*
         version: link:packages/config
+      '@keiko/core':
+        specifier: workspace:*
+        version: link:packages/core
+      '@keiko/data':
+        specifier: workspace:*
+        version: link:packages/data
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.5

@@ -8,6 +8,8 @@ function reviewRow({ reviewId, ...review }: ReviewData, cardId: string, hlc: str
 
 export const reviewsProjection = defineProjection({
   name: 'reviews',
+  version: 1,
+  tables: ['reviews', 'interactions'],
   handles: ['ReviewRecorded', 'ReviewUndone', 'ReviewInteractionRecorded'],
   async apply(event, tables) {
     switch (event.type) {
@@ -29,6 +31,8 @@ export const reviewsProjection = defineProjection({
 
 export const sessionsProjection = defineProjection({
   name: 'sessions',
+  version: 1,
+  tables: ['sessions'],
   handles: ['SessionStarted', 'SessionRevealed', 'SessionEnded'],
   async apply(event, tables) {
     const id = event.entity.id

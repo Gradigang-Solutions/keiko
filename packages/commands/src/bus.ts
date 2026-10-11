@@ -204,6 +204,8 @@ interface HistoryEntry {
 
 interface Run {
   runId: string
+  /** Next value of `ctx.clock.order()`. */
+  order: number
   actor: Actor
   hlc: string
   /**
@@ -457,6 +459,8 @@ export function createBus(options: BusOptions): Bus {
   ): Run {
     return {
       runId: options.eventIds.next(),
+
+      order: 0,
       actor,
       hlc: options.clock.tick(),
       at: now(),
@@ -551,7 +555,7 @@ export function createBus(options: BusOptions): Bus {
       synced,
       local,
       settings,
-      clock: { now: () => run.at, hlc: run.hlc, timeZone: run.timeZone },
+      clock: { now: () => run.at, hlc: run.hlc, timeZone: run.timeZone, order: () => run.order++ },
       ids,
       actor: run.actor,
       execute: (id, params, nested) => {
@@ -716,6 +720,8 @@ export function createBus(options: BusOptions): Bus {
       const parsed = parse(def, record.params)
       const run: Run = {
         runId: record.runId,
+
+        order: 0,
         actor: record.actor,
         hlc: record.hlc,
         at: record.at,

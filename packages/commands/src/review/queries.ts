@@ -18,11 +18,11 @@ import {
   cardsInScope,
   loadStudyView,
   sessionCards,
-  type ReviewWindow,
+  type StudyWindow,
 } from './load.ts'
 
 /** The study view for a query: every review by default (stats, history), or a window. */
-export function studyView(ctx: QueryContext, window: ReviewWindow = 'all'): Promise<StudyView> {
+export function studyView(ctx: QueryContext, window: StudyWindow = 'all'): Promise<StudyView> {
   return loadStudyView(ctx.store, ctx.settings, ctx.now, ctx.timeZone, window)
 }
 
@@ -37,12 +37,15 @@ export const reviewQueueGet = defineQuery({
   title: 'Due today',
   schema: z.object({ scope: deckScope }),
   async run({ scope }, ctx) {
-    const view = await studyView(ctx)
+    // Home shows this for every deck: today's cards, from the due and new-card indexes.
+    const view = await studyView(ctx, { today: true, scope: scopeOf(scope) })
     const order = scope?.deckId ? view.settingsOf(scope.deckId).order : 'reviewsFirst'
     const { counts } = buildDailyQueue(view, cardsInScope(view, scopeOf(scope)), order)
-    const recent = view.reviews.toSorted((a, b) => b.at - a.at).slice(0, 200)
-    const seconds = recent.length
-      ? recent.reduce((sum, r) => sum + r.durationMs, 0) / recent.length / 1000
+    // Time per card over the last 30 days, from the review buckets.
+    const buckets = await ctx.store.range('reviewBuckets', 'start', { from: ctx.now - 30 * DAY_MS })
+    const reviewed = buckets.reduce((sum, b) => sum + b.reviews, 0)
+    const seconds = reviewed
+      ? buckets.reduce((sum, b) => sum + b.durationMs, 0) / reviewed / 1000
       : DEFAULT_SECONDS_PER_CARD
     const total = counts.review + counts.learning + counts.new
     return { ...counts, total, estimatedMinutes: Math.ceil((total * seconds) / 60) }
@@ -174,9 +177,13 @@ export const reviewSessionList = defineQuery({
 
 const weekStartDay = { sunday: 0, monday: 1, saturday: 6 } as const
 
-/** Study days with at least one review. */
-export function studiedDays(view: StudyView): Set<string> {
-  return new Set(view.reviews.map((review) => view.dayOf(review.at)))
+/**
+ * Study days with at least one review, from the review buckets. A bucket counts on the day it
+ * starts in: a day start that isn't on a quarter hour can shift a few minutes of reviews.
+ */
+export async function studiedDays(ctx: QueryContext, view: StudyView): Promise<Set<string>> {
+  const buckets = await ctx.store.range('reviewBuckets', 'start', {})
+  return new Set(buckets.map((bucket) => view.dayOf(bucket.start)))
 }
 
 export function currentStreak(view: StudyView, days: ReadonlySet<string>): number {
@@ -193,8 +200,8 @@ export const reviewStreakGet = defineQuery({
   id: 'review.streak.get',
   title: 'Streak',
   async run(_params, ctx) {
-    const view = await studyView(ctx)
-    const days = studiedDays(view)
+    const view = await studyView(ctx, {})
+    const days = await studiedDays(ctx, view)
     let best = 0
     for (const day of days) {
       if (days.has(addDays(day, -1))) continue
@@ -233,7 +240,12 @@ export const reviewCurrentGet = defineQuery({
     const session = await activeSession(ctx.local)
     if (!session) return null
     // Shown for every card: today's and the session's reviews are all it needs.
-    const view = await studyView(ctx, { today: true, sessionId: session.id })
+    const view = await studyView(ctx, {
+      today: true,
+      scope: session.scope,
+      sessionId: session.id,
+      queue: session.queue,
+    })
     const progress = sessionProgress(view, session, sessionCards(view, session.scope))
     return {
       sessionId: session.id,

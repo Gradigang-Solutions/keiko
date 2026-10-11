@@ -26,6 +26,8 @@ export type CardRow = {
   deleted: boolean
   /** HLC of the event that created the card (kept when it's deleted and restored). */
   createdHlc: string
+  /** Its place among the cards created in the same command run. */
+  createdPosition: number
 } & CardSnapshot
 export type DeckRow = { id: string; deleted: boolean } & DeckSnapshot
 export type TopicRow = { id: string; deleted: boolean } & TopicSnapshot
@@ -39,10 +41,36 @@ export type ReviewRow = { id: string; cardId: string; hlc: string } & Omit<Revie
  */
 export interface ScheduleRow {
   id: string
+  /** The card's deck, for per-deck range reads. */
+  deckId: string
   /** Null for a card never reviewed. */
   state: SchedulingState | null
-  /** When it's next due; null for a new card. Indexed for range reads. */
+  /** When it's next due; null for a new, suspended or deleted card (so it's never read as due). */
   due: number | null
+  /** `due` of a card in the review state, null otherwise: the queue reads reviews up to a limit. */
+  reviewDue: number | null
+  /** `due` of a card in learning or relearning, null otherwise: all of today's are read. */
+  learningDue: number | null
+  /**
+   * Creation order of a new card: its creating event's HLC, then its position in that run
+   * (`newOrderKey`). Null otherwise, or while suspended or deleted. The same on every device.
+   */
+  newOrder: string | null
+}
+
+/**
+ * Reviews in one 15-minute UTC bucket, for stats over all time: the same on every device (no
+ * time zone or day start); readers roll buckets up into their study days. `id` is the bucket's
+ * start, as a string.
+ */
+export interface ReviewBucketRow {
+  id: string
+  /** Bucket start, ms (a multiple of 15 minutes). */
+  start: number
+  reviews: number
+  durationMs: number
+  /** Reviews by previous state, then by rating. */
+  counts: Record<string, Record<string, number>>
 }
 
 export interface InteractionRow {
@@ -92,6 +120,7 @@ export interface TableRows {
   highlights: HighlightRow
   proposals: ProposalRow
   schedules: ScheduleRow
+  reviewBuckets: ReviewBucketRow
 }
 
 export type TableName = keyof TableRows
@@ -110,6 +139,7 @@ export const tableNames: readonly TableName[] = [
   'highlights',
   'proposals',
   'schedules',
+  'reviewBuckets',
 ]
 
 /** The fields backends index, for `where` lookups (every backend must support exactly these). */
@@ -126,22 +156,57 @@ export const tableIndexes = {
 export type IndexedTable = keyof typeof tableIndexes
 export type IndexedField<T extends IndexedTable> = (typeof tableIndexes)[T][number]
 
-/** Numeric fields backends index in order, for `range` reads (every backend supports these). */
+/**
+ * Ordered indexes for `range` reads, by name: a numeric `field`, optionally after an equality
+ * `prefix` field (a compound index). Every backend supports exactly these.
+ */
 export const tableRanges = {
-  reviews: ['at'],
-  schedules: ['due'],
-} as const satisfies { [T in TableName]?: readonly (keyof Row<T> & string)[] }
+  reviews: { at: { field: 'at' } },
+  schedules: {
+    due: { field: 'due' },
+    deckDue: { prefix: 'deckId', field: 'due' },
+    deckReview: { prefix: 'deckId', field: 'reviewDue' },
+    deckLearning: { prefix: 'deckId', field: 'learningDue' },
+    deckNew: { prefix: 'deckId', field: 'newOrder' },
+  },
+  reviewBuckets: { start: { field: 'start' } },
+} as const satisfies {
+  [T in TableName]?: Record<
+    string,
+    { prefix?: keyof Row<T> & string; field: keyof Row<T> & string }
+  >
+}
 
 export type RangedTable = keyof typeof tableRanges
-export type RangedField<T extends RangedTable> = (typeof tableRanges)[T][number]
+export type RangeIndex<T extends RangedTable> = keyof (typeof tableRanges)[T] & string
+
+/** Values an ordered index holds: numbers, or strings in code-unit order. */
+export type RangeValue = number | string
+
+export interface RangeOptions {
+  /** The prefix field's value, for an index with a prefix. */
+  prefix?: string
+  /** Inclusive lower bound of the field. */
+  from?: RangeValue
+  /** Exclusive upper bound. */
+  to?: RangeValue
+  /** Resume after this row (the last of a previous page): many rows can share one value. */
+  after?: { value: RangeValue; id: string }
+  limit?: number
+}
 
 /** Whether `value` is in `[from, to)`; a bound left out is open. Null never is. */
-export function inRange(value: unknown, from?: number, to?: number): boolean {
+export function inRange(value: unknown, from?: RangeValue, to?: RangeValue): boolean {
   return (
-    typeof value === 'number' &&
+    (typeof value === 'number' || typeof value === 'string') &&
     (from === undefined || value >= from) &&
     (to === undefined || value < to)
   )
+}
+
+/** A new card's place in creation order: its creating run's HLC, then its position in the run. */
+export function newOrderKey(createdHlc: string, position: number): string {
+  return `${createdHlc}#${String(position).padStart(8, '0')}`
 }
 
 /** Read access to projection tables. Shared by every storage backend. */
@@ -155,13 +220,14 @@ export interface ReadTables {
     value: string | null,
   ): Promise<Row<T>[]>
   /**
-   * Rows whose ranged `field` is in `[from, to)` (a bound left out is open; rows where it's null
-   * are never included), without a table scan.
+   * Rows of an ordered index (`tableRanges`) whose field is in `[from, to)` (and whose prefix
+   * field equals `prefix`), in order of the field, then id; rows where it's null are never
+   * included. `after` and `limit` page through it. Costs what it returns, without a table scan.
    */
   range<T extends RangedTable>(
     table: T,
-    field: RangedField<T>,
-    bounds: { from?: number; to?: number },
+    index: RangeIndex<T>,
+    options: RangeOptions,
   ): Promise<Row<T>[]>
 }
 
