@@ -17,7 +17,7 @@ One Coolify resource, production (preview deployments come later), a **Docker Co
 
 ## Variables to set
 
-Coolify generates the database passwords (the owner's and the requests' role's) and the auth secret. Set these yourself:
+Coolify generates the database password and the auth secret. Set these yourself:
 
 | Variable                                                             | How                                                                                                                                                                                          |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -29,10 +29,6 @@ Coolify generates the database passwords (the owner's and the requests' role's) 
 | `GOOGLE_CLIENT_ID` / `_SECRET`, `APPLE_…`, `GITHUB_…`, `MICROSOFT_…` | From each provider's console. Redirect URI: `https://<api domain>/api/auth/callback/<provider>`.                                                                                             |
 
 Keep production's values to production: a later preview environment gets its own.
-
-## Database roles
-
-On its first start (an empty volume), Postgres runs `deploy/postgres-init.sh`: it makes `keiko_app`, the role the server's requests use (not a superuser, so row-level security holds it). The server's migrations run as the owner, `keiko`, and grant `keiko_app` what it needs.
 
 ## Backups
 

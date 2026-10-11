@@ -20,9 +20,7 @@ services:
       APP_URL: http://localhost:5173
       TRUSTED_ORIGINS: ''
       PORT: '3000'
-      # Requests use keiko_app (row-level security holds it); migrations use the owner.
-      DATABASE_URL: postgres://keiko_app:keiko_app@postgres:5432/keiko
-      DATABASE_OWNER_URL: postgres://keiko:keiko@postgres:5432/keiko
+      DATABASE_URL: postgres://keiko:keiko@postgres:5432/keiko
       BETTER_AUTH_SECRET: local-development-secret-not-for-production
       S3_ENDPOINT: http://garage:3900
       S3_PUBLIC_ENDPOINT: http://localhost:3900
@@ -47,14 +45,11 @@ services:
       POSTGRES_USER: keiko
       POSTGRES_PASSWORD: keiko
       POSTGRES_DB: keiko
-      # The requests' role, made on first start (deploy/postgres-init.sh).
-      APP_DB_PASSWORD: keiko_app
     ports:
       - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
     volumes:
       # Postgres 18 keeps its data under /var/lib/postgresql/<version>/docker.
       - postgres-data:/var/lib/postgresql
-      - ./deploy/postgres-init.sh:/docker-entrypoint-initdb.d/10-keiko-app.sh:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U keiko -d keiko']
       interval: 2s

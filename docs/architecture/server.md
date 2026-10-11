@@ -34,12 +34,12 @@ MinIO, the usual self-hosted S3, is out: its open-source edition stopped publish
 
 ### 3.1 Methods
 
-- **OAuth providers**: Google, Apple, GitHub and Microsoft at launch (more are configuration). The account gets the provider's verified email.
+- **OAuth providers**: Google, Apple, GitHub and Microsoft at launch (more are configuration). The account keeps the email the provider reports, marked verified only when the provider verifies it (Google, Apple, GitHub); a Microsoft email is never treated as verified.
 - **Passkey-only accounts**: sign up with a passkey and nothing else: no email, no provider, nothing that identifies the person. The passkey lives in their password manager or their platform's keychain and syncs to their other devices, so each device signs in with the same passkey (as Tailscale's passkey sign-in). Better Auth's passkey-first registration does this: a passkey registers without a session, and the account is made when it's verified.
 - **Passkeys on any account**: an OAuth account can add passkeys too, and sign in with them (WebAuthn: the browser's or the phone's passkey UI, autofill included).
 - **No passwords.** Nothing to leak, reset or rate-limit.
 - **Recovery**: an account with a provider recovers through it. A passkey-only account has nothing else to recover through: at sign-up, Keiko shows a **recovery key** once (the server keeps only its hash) that can register a new passkey; the screen says plainly that without it, a lost passkey is a lost account. More passkeys, or a provider, can be added at any time.
-- **Linking**: signing in with another provider that gives the same email links to the same account only for providers that verify the email they report: Google, Apple and GitHub (its verified primary email). **Never Microsoft**: in multi-tenant Azure AD, a tenant's admin sets the email claim without verification (the "nOAuth" attack), so a Microsoft sign-in links only from Settings, while signed in. A passkey-only account links a provider from Settings.
+- **Linking**: a sign-in with a provider links to an existing account with the same email only when **both** emails are verified (the new sign-in's provider and the one the account's email came from are among Google, Apple and GitHub). **Never Microsoft**, on either side: in multi-tenant Azure AD, a tenant's admin sets the email claim without verification (the "nOAuth" attack), so an account made through Microsoft never receives automatic links, and a Microsoft sign-in links only from Settings, while signed in. Any other provider links from Settings too, as does a passkey-only account.
 - No email is needed by the server for any of this: it sends none.
 
 ### 3.2 Why Better Auth
@@ -98,9 +98,7 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 - `runs (user_id, run_id, …)`: the command runs pushed with events.
 - Projection tables from `packages/core`'s table definitions, each with `user_id` first in every key and index. `store-postgres` implements `Store` (and the build-aside rebuild: new tables, then a rename, `data.md` §7).
 - Auth tables (Better Auth's schema), `devices`, `backups`.
-- **Isolation**: every query takes the user id from the session; Postgres row-level security on `user_id` as a second guard, which only holds with the right roles: superusers and table owners bypass it. So two roles:
-  - `keiko` owns the schema: migrations run as it, at start (§13), and nothing else does.
-  - `keiko_app`, the role the server's requests use: not a superuser, owns no table, granted only what requests need. Each request sets the user (`SET LOCAL app.user_id`) in its transaction, and the policies compare `user_id` with it. Tables also get `FORCE ROW LEVEL SECURITY`, so even the owner is held by the policies.
+- **Isolation**: every request's user comes from its session, and the server reaches the database through a `store-postgres` store bound to that user: every query it builds includes `user_id`, so no request reads or writes another user's rows. Jobs across users (backups, expiry, file clean-up) take each user's store in turn. One database role; no row-level security (its roles and policies cost more than they guard against parameterised queries).
 - **Snapshots** (`data.md` §3) come with scale: a server rebuild then starts from the latest one.
 
 ## 7. Backups
@@ -141,7 +139,7 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 ## 10. Changes this implies
 
 - **CLAUDE.md**: `apps/server`, `packages/store-postgres` and `deploy/` in the repository layout.
-- **data.md** §3: the Postgres layout (§6), files per user (§5), the two roles and row-level security; §6: account deletion as in §3.5.
+- **data.md** §3: the Postgres layout (§6), files per user (§5), stores bound to one user; §6: account deletion as in §3.5.
 - **sync.md**: the HTTP endpoints (§4) and the file check on push; §8: restore and force push keep the replaced epoch 30 days.
 - **Command catalog**: `account.signIn` takes a method (provider or passkey); `account.signUp` with a passkey alone; `account.passkey.add` / `account.passkey.remove`; `account.recovery.use` (recovery key → a new passkey); `account.provider.link`; `device.register`; `backup.create` / `backup.restore` server-side; `account.attach` for the offline-first case (§3.4).
 - **Screens**: O1 sign-in (providers, passkey), 08g Sync & account (devices, passkeys, linked providers, delete account), 08h Backups (list, restore), the attach choice when an offline library meets an account with data.
