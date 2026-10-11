@@ -171,6 +171,8 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 | 2026-10-11 | A discard's backup holds only the pending changes (and their outbox entries). | The confirmed history is on the server; copying a 2M-event log inside the rebase was the costly part. |
 | 2026-10-11 | Commands wait for a rebuild: tables are built aside and switched in one step with their versions, reads continue on the old tables meanwhile, and the app shell shows "rebuilding your library". | Letting commits continue and catching the new tables up before the switch is much more complex; a full rebuild is rare (about 50 s at 2M events in memory). |
 | 2026-10-11 | `DeviceStore.scratch()` returns a `ScratchStore` that hands over its written rows and appended events; `rebase` takes `fromScratch`, outbox and meta only. A store refuses an event id it already holds. The store contract states which methods can't be called inside a transaction and that strings compare by UTF-16 code units. | The memory store found a scratch store's rows through a module-level map, which no other backend could do, and the caller-supplied pending events could differ from what the rows reflected. |
+| 2026-10-11 | Anki import design (`architecture/import.md`): schedules stay a replay of the reviews (forget and set-due-date become events; the import reports the due-date drift); Keiko gains note types with Anki's template language, HTML fields, media, colour flags; ids derive from Anki's (guid, ordinal, log id) and notes keep their guid; the import runs in batches under one import id, undone in one step. | Most users arrive with an Anki collection and expect their progress and notes intact; widening Keiko's model beats flattening Anki's; derived ids make re-import, resume and two-device imports idempotent. |
+| 2026-10-11 | Tags move to notes; `card.create` / `card.update` / `card.tags.update` become `note.create` / `note.update` / `note.tags.update`; shared presets (options groups) with per-deck overrides; Anki's SM-2 settings in presets. Replaces the 2026-10-10 per-card tags decision. | Matches Anki's model, which imports must keep; renaming ids now costs nothing, no interface uses them yet. |
 
 ## Open questions
 
@@ -195,4 +197,4 @@ None right now.
 
 ## Next
 
-Plan milestone 2 (web app: Dexie store package passing `@keiko/data/contract`, app shell, screens), with the remaining review PRs (adapter surface, read paths, refactors) placed in it; then Anki .apkg import.
+Once `architecture/import.md` is approved: plan the note-type model (note types, notes, presets, SM-2 settings, the renames) and the Anki import, before milestone 2 (web app: Dexie store package passing `@keiko/data/contract`, app shell, screens, with the remaining review PRs placed in it).

@@ -1,6 +1,6 @@
 # Import (Anki)
 
-> **Draft for approval.** Nothing here is built. Section 9 lists the decisions this draft needs; section 8 lists the changes it implies to `data.md`, `sync.md` and the command catalog.
+> **Draft for approval.** Nothing here is built. Section 9 records the decisions taken on it; section 8 lists the changes it implies to `data.md`, `sync.md` and the command catalog.
 
 Most people arrive with an Anki collection. Importing it must keep their **progress**, their **notes as they wrote them** (any note type, with media) and their **study settings**, at any size: 100k cards and 2M reviews is a heavy but real collection.
 
@@ -40,13 +40,15 @@ The collection is an SQLite database:
 Anki's model being wider than Keiko's is a reason to widen Keiko's, not to flatten Anki's (section 8):
 
 - **Note types** become data: fields, card templates (front and back, with Anki's template language), styling. Basic, Basic and reverse, and Cloze become built-in note types instead of hard-coded card types.
-- **Notes** hold field values and tags; each template a note type defines produces a card. A card keeps its deck, schedule and per-card state (suspended, buried, flag).
+- **Notes** hold field values and tags (topics), as in Anki; each template a note type defines produces a card. A card keeps its deck, schedule and per-card state (suspended, buried, flag); its topics are its note's.
 - **Fields know their format**: imported fields are HTML and render as HTML; fields written in Keiko are Markdown. Reading Anki's HTML as Markdown would mangle it (`*`, `_`, indentation).
 - **Templates** support what Anki's do: field replacements, conditional sections, `FrontSide`, the special fields (Tags, Deck, Subdeck, Card, CardFlag, Type), and the filters `text`, `cloze`, `cloze-only`, `hint`, `type` (type-in answers), `furigana`, `kana`, `kanji`, `tts`. Rendering lives in `packages/markdown`.
 - **Image occlusion** is a cloze note type whose deletions are shapes over an image: it imports as a note type like any other; the reviewer draws the masks.
 - **Media** (images, audio) are blobs, content-addressed like documents. Audio plays in review.
 - **Flags** have Anki's seven colours.
 - **Reschedules are events**: "forget" (back to new) and "set due date" are card commands in Keiko too, recorded as events the schedule replays.
+- **Shared presets**: study settings live in presets that several decks can use (Anki's options groups); a deck uses a preset and may still override single values.
+- **SM-2 settings**: presets carry Anki's SM-2 settings (starting ease, easy and hard multipliers, interval modifier, lapse multiplier, minimum lapse interval, graduating intervals), and Keiko's SM-2 uses them.
 
 ## 3. Progress: replay, with the drift measured
 
@@ -72,7 +74,7 @@ The import measures the drift: after replaying, it compares each card's Keiko du
 | Card (note, ordinal) | Card |
 | Deck `A::B` | Deck B under deck A |
 | Filtered deck | Not imported: its cards go to their original deck |
-| Preset | Each deck's own settings (Keiko has no shared presets yet: section 9) |
+| Preset | Preset, used by the same decks |
 | Tag `a::b` | Topic `a::b` (tags become topics; characters a topic path refuses are replaced, the original kept as the title) |
 | Suspended / buried | Suspended / buried until the next study day |
 | Flag 1–7 | Flag of the same colour |
@@ -81,7 +83,7 @@ The import measures the drift: after replaying, it compares each card's Keiko du
 | Media file | Blob; references in fields point to it |
 | FSRS on, rollover hour | Scheduler (FSRS or SM-2), day start |
 
-Settings: new and review limits, steps (minutes become `1m`, `6h`, `1d` steps), maximum interval, desired retention, FSRS parameters (FSRS-6, else FSRS-5, else FSRS-4.5, converted) and the scheduler. SM-2 settings Keiko doesn't have yet (starting ease, multipliers, graduating intervals) are section 9.
+Preset settings: new and review limits, steps (minutes become `1m`, `6h`, `1d` steps), maximum interval, desired retention, FSRS parameters (FSRS-6, else FSRS-5, else FSRS-4.5, converted), the SM-2 settings, and the scheduler. A deck's own limits (Anki's per-deck overrides) become the deck's overrides.
 
 ## 5. Identity and re-import
 
@@ -107,15 +109,17 @@ Settings: new and review limits, steps (minutes become `1m`, `6h`, `1d` steps), 
 
 ## 8. Changes this implies
 
-- **data.md** §2: projections for note types and notes; cards point at their note and template; tags on notes (section 9); field formats; flags with colours; reviews that don't count for scheduling; forget and due-date events in the schedule replay; reviews of one card in one run replay in time order. §5: the card events change (versioned, upcast).
+- **data.md** §2: projections for note types, notes and presets; cards point at their note and template; tags on notes; field formats; flags with colours; reviews that don't count for scheduling; forget and due-date events in the schedule replay; reviews of one card in one run replay in time order; a deck's settings resolve deck override → preset → parent → global. §5: the card events change (versioned, upcast).
 - **sync.md**: runs that share an import id and are undone together; a rebase replays pending import batches from the file.
-- **Command catalog**: note-type commands; note commands (creating and editing a note replaces creating and editing a card: the card ids `card.create` and `card.update` either keep their names or change, section 9); `card.forget`, `card.dueDate.set`; `card.flag` with a colour; `import.inspect` (query) and `import.run`; `import.undo` replaces "one undo step" in the `import.run` note.
-- **Screens**: the import flow (inspect, choose decks, progress, drift report); the card editor edits notes by note type; Browse shows notes or cards; a note-type editor (Settings or Decks).
+- **Command catalog**: note-type commands; `note.create` and `note.update` replace `card.create` and `card.update`, and `note.tags.update` replaces `card.tags.update` (tags are on notes); preset commands (create, rename, update, delete, assign to a deck); `card.forget`, `card.dueDate.set`; `card.flag` with a colour; `import.inspect` (query) and `import.run`; `import.undo` replaces "one undo step" in the `import.run` note.
+- **Screens**: the import flow (inspect, choose decks, progress, drift report); the card editor edits notes by note type; Browse shows notes or cards; a note-type editor (Settings or Decks); deck options choose and edit a preset (`05-decks.md` open question 2 answered).
 
-## 9. Decisions needed
+## 9. Decisions
 
-1. **Tags on notes or on cards.** Anki tags notes; Keiko tags cards (decision 2026-10-10). Moving tags to notes matches Anki and the way people tag; a card's topics are then its note's.
-2. **Command ids.** Keep `card.create` / `card.update` (they create and edit notes) or rename them `note.create` / `note.update`. Ids are a public API: renaming now, before any interface exists, is cheapest.
-3. **Shared presets.** Import each preset's values into each deck that uses it (no new concept), or add shared presets (Anki's options groups; already an open question in `05-decks.md`).
-4. **SM-2 settings.** Add Anki's SM-2 settings to deck settings (starting ease, multipliers, graduating intervals) so SM-2 users' replays match better, or keep Keiko's fixed SM-2 and let the drift report show the difference.
-5. **Where it falls in the plan.** The note-type change touches cards everywhere, so it should land before the web screens are built; the import itself (reader, service, flow) could come right after, before or alongside the first screens.
+Taken 2026-10-11:
+
+1. **Tags are on notes**, as in Anki: a card's topics are its note's. Replaces the 2026-10-10 decision that tags stay per card.
+2. **`card.create` / `card.update` / `card.tags.update` become `note.create` / `note.update` / `note.tags.update`**, now, before any interface uses them.
+3. **Shared presets** are added: decks use a preset and may override single values.
+4. **Anki's SM-2 settings** are added to presets, and Keiko's SM-2 uses them.
+5. **Order**: the note-type model (with presets and SM-2 settings) lands before the web screens; the import (reader, service, flow) comes right after.
