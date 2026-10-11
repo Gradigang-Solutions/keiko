@@ -25,8 +25,8 @@ describe('preset', () => {
 
     expect(await effective(chemistry)).toMatchObject({ newPerDay: 9, learningSteps: ['5m', '1h'] })
     expect(await effective(biology)).toMatchObject({ newPerDay: 5 })
-    // A retry with the caller's id returns it, whatever changed since; another name's settings
-    // are refused rather than applied.
+    // A retry with the caller's id returns it, whatever changed since; the same name with other
+    // settings is refused rather than applied.
     await app.bus.execute('preset.update', { presetId, newPerDay: 6 })
     expect(
       await app.bus.execute('preset.create', { name: 'Exam', newPerDay: 5, presetId }),
