@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { parseHlc } from '../hlc.ts'
 import type { EntityKind } from './define.ts'
 import * as content from './content.ts'
+import * as imports from './import.ts'
 import * as material from './material.ts'
 import * as proposal from './proposal.ts'
 import * as review from './review.ts'
@@ -71,6 +72,13 @@ export const eventCatalog = {
   ProposalItemStatusChanged: proposal.ProposalItemStatusChanged,
   ProposalItemUpdated: proposal.ProposalItemUpdated,
   ProposalStatusChanged: proposal.ProposalStatusChanged,
+  ImportStarted: imports.ImportStarted,
+  ImportStepDone: imports.ImportStepDone,
+  ImportFinished: imports.ImportFinished,
+  ImportAborted: imports.ImportAborted,
+  ImportedHistoryRemoved: imports.ImportedHistoryRemoved,
+  MediaAdded: imports.MediaAdded,
+  MediaRemoved: imports.MediaRemoved,
 } as const
 
 export type EventType = keyof typeof eventCatalog

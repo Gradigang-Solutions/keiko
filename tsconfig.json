@@ -17,6 +17,9 @@
       "path": "packages/anki/tsconfig.node.json"
     },
     {
+      "path": "packages/commands/tsconfig.node.json"
+    },
+    {
       "path": "scripts"
     }
   ]

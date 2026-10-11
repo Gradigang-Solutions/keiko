@@ -32,14 +32,17 @@ Sync otherwise runs on its own (after sessions, on start and resume, on reconnec
 
 | Command | Title | Flags | Screens |
 |---|---|---|---|
-| `import.run` | Import | S U H A | 08h, 05, O2, E1 |
+| `import.run` | Import | S H A | 08h, 05, O2, E1 |
+| `import.abort` | Abort import | S H D A | 08h, 05 |
 | `export.run` | Export | L H A | 08h |
 | `backup.create` | Back up now | L H A | 08h |
 | `backup.restore` | Restore backup | S H D A | 08h |
 | `stats.export` | Export stats | L H A | 07 |
 
 Notes:
-- `import.run` is one undo step: undoing it removes everything it created.
+- An import (Anki `.apkg` / `.colpkg`, import.md) runs as steps, each one `import.run` call: a setup (note types, decks, presets), media and notes in batches, then the finish. The app's import driver runs them in turn with progress and cancel; an interrupted import resumes from where it stopped, and a step repeated changes nothing.
+- A finished import isn't undone: its notes are ordinary data. Until it finishes, `import.abort` removes what it brought (notes, cards, the history it added, and the decks, presets, note types, topics and media it created that nothing else uses); steps arriving after an abort, from another device too, no longer apply.
+- Anki's day rollover isn't imported: Keiko keeps your day start. Each preset the import makes uses FSRS or SM-2 as the Anki collection did.
 - `backup.restore` is not undoable through the bus; it creates an automatic backup first.
 
 ## onboarding

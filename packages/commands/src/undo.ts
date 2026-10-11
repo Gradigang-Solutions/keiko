@@ -168,6 +168,16 @@ async function revert(ctx: CommandContext, event: KeikoEvent): Promise<void> {
     case 'SessionRevealed':
     case 'SessionEnded':
       return
+    // Imports aren't undone: an unfinished one is aborted (`import.abort`), a finished one is
+    // ordinary data.
+    case 'ImportStarted':
+    case 'ImportStepDone':
+    case 'ImportFinished':
+    case 'ImportAborted':
+    case 'ImportedHistoryRemoved':
+    case 'MediaAdded':
+    case 'MediaRemoved':
+      return
     default: {
       // A new event type must say how it's undone (or that it isn't): never a silent partial undo.
       const unhandled: never = event

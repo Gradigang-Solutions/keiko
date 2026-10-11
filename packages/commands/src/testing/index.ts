@@ -7,6 +7,7 @@ import {
   type SyncEngine,
 } from '@keiko/data'
 import type { Bus, ConfirmationRequest, RunRecord } from '../bus.ts'
+import type { AnkiService } from '../define.ts'
 import { createDevice, prepareStores } from '../device.ts'
 import type { createSyncLock } from '../syncLock.ts'
 
@@ -89,6 +90,8 @@ export interface TestAppOptions {
   restarts?: number
   /** Where a failing `onRun` listener's error goes. */
   onListenerError?: (error: unknown) => void
+  /** Anki packages for `import.*` (the import tests bring a Node one). */
+  anki?: AnkiService
 }
 
 /**
@@ -113,7 +116,11 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     syncIds: createSequentialIds(`${prefix}sync`),
     now,
     timeZone: () => options.timeZone ?? 'Europe/Paris',
-    services: { blobs: files.blobs, documents: files.documents },
+    services: {
+      blobs: files.blobs,
+      documents: files.documents,
+      ...(options.anki ? { anki: options.anki } : {}),
+    },
     ...(options.lastHlc ? { lastHlc: options.lastHlc } : {}),
     ...(options.confirm ? { confirm: options.confirm } : {}),
     ...(options.onListenerError ? { onListenerError: options.onListenerError } : {}),

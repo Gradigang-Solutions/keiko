@@ -28,7 +28,8 @@
   "dependencies": {
     "@keiko/core": "workspace:*",
     "zod": "^4.6.5",
-    "@keiko/data": "workspace:*"
+    "@keiko/data": "workspace:*",
+    "@keiko/anki": "workspace:*"
   },
   "devDependencies": {
     "fast-check": "^4.10.2"

@@ -35,6 +35,8 @@ export const noteSnapshot = z.object({
   tags: z.array(z.string()),
   source: noteSource,
   createdAt: z.number(),
+  /** The import that brought it; absent for notes made in Keiko. */
+  importId: z.string().min(1).optional(),
 })
 export type NoteSnapshot = z.infer<typeof noteSnapshot>
 
@@ -206,6 +208,11 @@ export const CardCreated = defineEvent({
     card: cardSnapshot,
     /** Its place among the cards its command run created (a run shares one HLC time). */
     position: z.number().int().min(0),
+    /**
+     * An imported card's place among new cards, kept from its source: the import's start, then
+     * its position there, so cards imported over many runs keep the source's order.
+     */
+    order: z.object({ hlc: z.string().min(1), position: z.number().int().min(0) }).optional(),
   }),
 })
 export const CardDeleted = defineEvent({

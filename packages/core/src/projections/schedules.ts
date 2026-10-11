@@ -87,7 +87,13 @@ async function reschedule(
       due: active ? dueAt : null,
       reviewDue: active && state?.state === 'review' ? dueAt : null,
       learningDue: active && state && state.state !== 'review' ? dueAt : null,
-      newOrder: active && !state ? newOrderKey(card.createdHlc, card.createdPosition) : null,
+      newOrder:
+        active && !state
+          ? newOrderKey(
+              card.order?.hlc ?? card.createdHlc,
+              card.order?.position ?? card.createdPosition,
+            )
+          : null,
     })
   }
 }
@@ -142,7 +148,7 @@ const REBUILD_BATCH = 1000
  */
 export const schedulesProjection = defineProjection({
   name: 'schedules',
-  version: 6,
+  version: 7,
   tables: ['schedules'],
   handles: [
     'CardCreated',
@@ -154,6 +160,7 @@ export const schedulesProjection = defineProjection({
     'ReviewUndone',
     'ScheduleChanged',
     'ScheduleChangeUndone',
+    'ImportedHistoryRemoved',
     'DeckSettingsUpdated',
     'DeckPresetSet',
     'DeckMoved',
