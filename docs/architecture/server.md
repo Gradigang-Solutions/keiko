@@ -64,7 +64,7 @@ Self-hosting rules out hosted identity services (Auth0, WorkOS, Clerk). Better A
 
 ### 3.5 Deleting an account
 
-`account.delete` (confirmed by a fresh sign-in: a session under 10 minutes old): Better Auth's deletion, whose `beforeDelete` hook first removes the user's stream, projections, snapshots, backups, files and devices; then its auth records go and devices are signed out on their next request. If the auth deletion failed after the hook, the account would remain, empty, and deleting it again finishes. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out (§7.3).
+`account.delete` (confirmed by a fresh sign-in: a session under 10 minutes old): Better Auth's deletion, whose `beforeDelete` hook first signs every device out (revoking the user's sessions, so none adds anything meanwhile), then removes the user's stream, projections, snapshots, backups, files and devices; then the auth records go, and `afterDelete` clears what a request already under way recorded meanwhile. If the auth deletion failed after the hook, the account would remain, empty, and deleting it again finishes. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out (§7.3).
 
 ## 4. Sync API
 

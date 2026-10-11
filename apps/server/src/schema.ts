@@ -44,7 +44,8 @@ async function createTables(pool: PoolClient): Promise<void> {
   )`)
 }
 
-/** Removes the server's rows of a user (account deletion). */
+/** Removes the server's rows of a user (account deletion): devices, file records. */
 export async function deleteServerData(pool: Pool, userId: string): Promise<void> {
   await pool.query('DELETE FROM keiko_devices WHERE user_id = $1', [userId])
+  await pool.query('DELETE FROM keiko_files WHERE user_id = $1', [userId])
 }
