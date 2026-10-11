@@ -209,6 +209,8 @@ export interface StudyView {
   stateFor(card: CardRow): SchedulingState | null
   /** A new card's place in creation order (see `ScheduleRow.newOrder`). */
   newOrderOf(cardId: string): string
+  /** When a studied card is next due for the queue: its due time, or later while held back. */
+  dueOf(cardId: string): number
   dayOf(ms: number): string
 }
 
@@ -257,6 +259,10 @@ export function createStudyView(input: {
   const states = new Map<string, SchedulingState | null>()
   for (const card of input.cards) states.set(card.id, stateFor(card))
   const dayOf = (ms: number) => studyDay(ms, defaults.timeZone, defaults.dayStart)
+  const dueOf = (cardId: string) => {
+    const row = schedules.get(cardId)
+    return Math.max(row?.state?.due ?? 0, row?.heldUntil ?? 0)
+  }
   return {
     now,
     today: dayOf(now),
@@ -271,6 +277,7 @@ export function createStudyView(input: {
     schedulerOf,
     stateFor,
     newOrderOf,
+    dueOf,
     dayOf,
   }
 }
@@ -282,7 +289,7 @@ export function dueKind(view: StudyView, card: CardRow): QueueKind | null {
   if (card.suspended || (card.buriedUntil !== null && card.buriedUntil > view.now)) return null
   const state = view.states.get(card.id) ?? null
   if (!state || state.state === 'new') return 'new'
-  if (state.due >= view.dayEnd) return null
+  if (view.dueOf(card.id) >= view.dayEnd) return null
   return state.state === 'review' ? 'review' : 'learning'
 }
 
@@ -409,7 +416,7 @@ export function sessionProgress(
   const live = new Map(inScope.map((card) => [card.id, card]))
   const learning = inScope
     .filter((card) => dueKind(view, card) === 'learning')
-    .map((card) => ({ id: card.id, due: view.states.get(card.id)!.due }))
+    .map((card) => ({ id: card.id, due: view.dueOf(card.id) }))
     .filter((card) => card.due <= view.now + LEARN_AHEAD_MS)
     .toSorted((a, b) => a.due - b.due || (a.id < b.id ? -1 : 1))
   const remainingQueue = session.queue.filter((id) => {

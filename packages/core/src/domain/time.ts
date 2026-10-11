@@ -135,6 +135,16 @@ export function studyDayShift(utcOffset: number, dayStart: string): number {
   return (utcOffset - (start.hour * 60 + start.minute)) * 60 * 1000
 }
 
+/**
+ * The instant the study day after the one containing `ms` begins, for a device `utcOffset` minutes
+ * ahead of UTC: from a review's own offset, with no time-zone data.
+ */
+export function nextStudyDayStartAt(ms: number, utcOffset: number, dayStart: string): number {
+  const shift = studyDayShift(utcOffset, dayStart)
+  const day = new Date(ms + shift).toISOString().slice(0, 10)
+  return utcOfDay(day, 1) - shift
+}
+
 /** `YYYY-MM-DD` plus `days` (may be negative). */
 export function addDays(day: string, days: number): string {
   return new Date(utcOfDay(day, days)).toISOString().slice(0, 10)

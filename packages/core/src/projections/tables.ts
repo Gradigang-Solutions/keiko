@@ -65,6 +65,11 @@ export interface ScheduleRow {
   deckId: string
   /** Null for a card never reviewed. */
   state: SchedulingState | null
+  /**
+   * A learning card crammed once its step was due is held back until this (`crammedUntil`): the
+   * due fields below count from it, so every reader agrees. Null otherwise.
+   */
+  heldUntil: number | null
   /** When it's next due; null for a new, suspended or deleted card (so it's never read as due). */
   due: number | null
   /** `due` of a card in the review state, null otherwise: the queue reads reviews up to a limit. */

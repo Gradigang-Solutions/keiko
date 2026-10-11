@@ -1,4 +1,4 @@
-import { createScheduler, replayReviews, sinceCreation } from '../scheduling/index.ts'
+import { createScheduler, crammedUntil, replayReviews, sinceCreation } from '../scheduling/index.ts'
 import {
   effectiveDeckSettings,
   SCHEDULER_DEFAULTS,
@@ -47,10 +47,6 @@ async function reschedule(
   const presets = new Map((await tables.all('presets')).map((preset) => [preset.id, preset]))
   const defaults = await defaultsFrom(tables)
   const schedulers = new Map<string, Scheduler>()
-  // Each card's changes are read with its reviews, one read each, so a recompute costs the same
-  // whatever the table holds (an import can bring many); a recompute of every card reads them all
-  // at once instead.
-  const changesByCard = preloaded
   for (const cardId of cardIds) {
     const card = await tables.get('cards', cardId)
     if (!card) continue
@@ -69,12 +65,17 @@ async function reschedule(
     const reviews = (await tables.where('reviews', 'cardId', cardId)).filter((review) =>
       sinceCreation(card, review),
     )
-    const changes = (
-      changesByCard
-        ? (changesByCard.get(cardId) ?? [])
-        : await tables.where('scheduleChanges', 'cardId', cardId)
-    ).filter((change) => sinceCreation(card, change))
+    const changes =
+      // Each card's changes are read with its reviews, one read each, whatever the table holds
+      // (an import can bring many); a recompute of every card reads them all at once instead.
+      (
+        preloaded
+          ? (preloaded.get(cardId) ?? [])
+          : await tables.where('scheduleChanges', 'cardId', cardId)
+      ).filter((change) => sinceCreation(card, change))
     const state = replayReviews(scheduler, reviews, changes)
+    const heldUntil = crammedUntil(state, reviews, changes, defaults.dayStart)
+    const dueAt = state ? Math.max(state.due, heldUntil ?? -Infinity) : null
     // Only cards that can be studied are in the due and new-card indexes: a suspended or
     // deleted card is never read (and discarded) by the queue.
     const active = !card.deleted && !card.suspended
@@ -82,9 +83,10 @@ async function reschedule(
       id: cardId,
       deckId: card.deckId,
       state,
-      due: active && state ? state.due : null,
-      reviewDue: active && state?.state === 'review' ? state.due : null,
-      learningDue: active && state && state.state !== 'review' ? state.due : null,
+      heldUntil,
+      due: active ? dueAt : null,
+      reviewDue: active && state?.state === 'review' ? dueAt : null,
+      learningDue: active && state && state.state !== 'review' ? dueAt : null,
       newOrder: active && !state ? newOrderKey(card.createdHlc, card.createdPosition) : null,
     })
   }

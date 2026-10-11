@@ -3,7 +3,6 @@ import {
   DEFAULT_ORDER,
   buildDailyQueue,
   interactionTypes,
-  nextStudyDayStart,
   ratings,
   reviewScope,
   sessionProgress,
@@ -45,10 +44,9 @@ async function nextDueAfter(
   let next = nextDueAt(study, cardsInScope(study, scope))
   if (next !== null && next < study.dayEnd) return next
   for (const deckId of scopeDecks([...study.decks.values()], scope)) {
-    // From tomorrow: today's learning cards are all loaded, and reviews due today are due now.
     const [due] = await ctx.synced.range('schedules', 'deckDue', {
       prefix: deckId,
-      from: study.dayEnd,
+      from: study.now,
       limit: 1,
     })
     if (due?.due != null && (next === null || due.due < next)) next = due.due
@@ -73,8 +71,7 @@ function nextDueAt(study: StudyView, cards: ReturnType<typeof cardsInScope>): nu
   for (const card of cards) {
     if (card.suspended) continue
     const state = study.states.get(card.id)
-    let due = !state || state.state === 'new' ? study.dayEnd : state.due
-    if (card.buriedUntil !== null) due = Math.max(due, card.buriedUntil)
+    const due = !state || state.state === 'new' ? study.dayEnd : study.dueOf(card.id)
     if (due > study.now && (next === null || due < next)) next = due
   }
   return next
@@ -160,7 +157,7 @@ export const reviewGrade = defineCommand({
     { sessionId: id, cardId, rating, durationMs, revealMs, reviewId, reschedule = true },
     ctx,
   ) {
-    const card = await requireKnownCard(ctx.synced, cardId)
+    await requireKnownCard(ctx.synced, cardId)
     const recorded = await ctx.synced.get('reviews', reviewId)
     if (recorded && recorded.cardId !== cardId) {
       throw new CommandError('failed', `Review ${reviewId} is already a review of another card`)
@@ -183,15 +180,6 @@ export const reviewGrade = defineCommand({
         utcOffset: utcOffsetAt(ctx.clock.now(), ctx.clock.timeZone),
         scheduled: reschedule,
       })
-      // A learning card answered without rescheduling is still due: it's done for the day (as
-      // Anki's preview cards leave once answered), buried like any card set aside for today.
-      if (!reschedule && (previousState === 'learning' || previousState === 'relearning')) {
-        const dayStart = await ctx.settings.get('general.dayStart')
-        const buriedUntil = nextStudyDayStart(ctx.clock.now(), ctx.clock.timeZone, dayStart)
-        if (card.buriedUntil !== buriedUntil) {
-          await ctx.store.emit('CardBuried', cardId, { buriedUntil, previous: card.buriedUntil })
-        }
-      }
     }
     const state = (await ctx.synced.get('schedules', cardId))?.state ?? null
     // The next card comes from this device's session, when it has one: one study view, after.

@@ -1,3 +1,4 @@
+import { nextStudyDayStartAt } from '../domain/time.ts'
 import { createFsrsScheduler } from './fsrs.ts'
 import { createSm2Scheduler } from './sm2.ts'
 import type {
@@ -70,11 +71,8 @@ export function replayReviews(
   reviews: readonly ScheduledReview[],
   changes: readonly ScheduledChange[] = [],
 ): SchedulingState | null {
-  type Entry = ({ kind: 'review' } & ScheduledReview) | ScheduledChange
-  const entries: Entry[] = [
-    ...reviews
-      .filter((review) => review.scheduled)
-      .map((review) => ({ ...review, kind: 'review' as const })),
+  const entries: (ScheduledReview | ScheduledChange)[] = [
+    ...reviews.filter((review) => review.scheduled),
     ...changes,
   ].toSorted(byReplayOrder)
   let state: SchedulingState | null = null
@@ -83,7 +81,7 @@ export function replayReviews(
     // Entries replay in HLC order, but each is dated by its own device's clock: with skewed
     // clocks a later review can be dated earlier. Time never runs backwards for the scheduler.
     previous = Math.max(previous, entry.at)
-    if (entry.kind === 'review') {
+    if ('rating' in entry) {
       state = scheduler.next(state, entry.rating, previous, entry.utcOffset)
     } else if (entry.kind === 'forget') {
       state = null
@@ -94,4 +92,25 @@ export function replayReviews(
     }
   }
   return state
+}
+
+/**
+ * Until when a learning card is held back after a cram: its last answer (in replay order) didn't
+ * reschedule and came once its step was due, so it's still due and would come straight back. It's
+ * done for that study day, as Anki's preview cards leave once answered. A card crammed before its
+ * step comes back at its step. Null when nothing holds it.
+ */
+export function crammedUntil(
+  state: SchedulingState | null,
+  reviews: readonly ScheduledReview[],
+  changes: readonly ScheduledChange[],
+  dayStart: string,
+): number | null {
+  if (state?.state !== 'learning' && state?.state !== 'relearning') return null
+  let last: ScheduledReview | ScheduledChange | null = null
+  for (const entry of [...reviews, ...changes]) {
+    if (!last || byReplayOrder(last, entry) < 0) last = entry
+  }
+  if (!last || !('rating' in last) || last.scheduled || last.at < state.due) return null
+  return nextStudyDayStartAt(last.at, last.utcOffset, dayStart)
 }
