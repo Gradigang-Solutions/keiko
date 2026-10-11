@@ -221,7 +221,7 @@ export const reviewGrade = defineCommand({
       ...(next?.current ? { nextCardId: next.current } : {}),
       intervalDays: state ? Math.max(0, (state.due - ctx.clock.now()) / DAY_MS) : 0,
       sessionComplete: next ? next.current === null : true,
-      // Done for now: learning cards come later today, in the next session (as in Anki).
+      // Done for now (as in Anki): learning cards come back later today, once due.
       ...(next?.nextDueAt ? { nextDueAt: next.nextDueAt } : {}),
     }
   },

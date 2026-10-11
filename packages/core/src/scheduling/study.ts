@@ -404,8 +404,8 @@ export interface SessionProgress {
   total: number
   /**
    * When the session is complete but learning cards are due later today, beyond the learn-ahead
-   * limit: when the first is due. As in Anki, the session is done for now; they come in the
-   * next one. Null otherwise.
+   * limit: when the first is due. As in Anki, the session is done for now; each comes back once
+   * it's due (in this session if it's still open). Null otherwise.
    */
   nextDueAt: number | null
 }
