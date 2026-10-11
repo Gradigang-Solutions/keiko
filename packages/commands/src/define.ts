@@ -167,6 +167,8 @@ export interface BackupService {
   create(): Promise<{ backupId: string }>
   /** Starts a new epoch from a backup; the history it replaces stays restorable. */
   restore(backupId: string): Promise<void>
+  /** Deletes a backup; deleting it again changes nothing. */
+  delete(backupId: string): Promise<void>
 }
 
 /** External services. Tests pass in-memory fakes; packages add more (AI) as they arrive. */

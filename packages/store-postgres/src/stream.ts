@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { tableNames, type Projection, type StoredEvent } from '@keiko/core'
-import type { PushedRun, StreamWrite, SyncStorage } from '@keiko/data'
+import { ReplaceRefused, type PushedRun, type StreamWrite, type SyncStorage } from '@keiko/data'
 import type { Pool } from 'pg'
+import { backupsFull, MAX_BACKUPS } from './backups.ts'
 import { tableOf } from './schema.ts'
 import { openStore } from './store.ts'
 
@@ -129,9 +130,15 @@ export function createPostgresSyncStorage(options: PostgresSyncStorageOptions): 
             }
           },
           async replace() {
-            // The replaced epoch's events stay restorable (server.md §7), as a `replaced`
-            // backup; its projection and runs go, and the new history is projected from scratch.
+            // The replaced epoch's events stay restorable (server.md §7.1), as a `replaced`
+            // backup, which needs room among the user's backups; its projection and runs go,
+            // and the new history is projected from scratch.
             if (head > 0) {
+              const count = await client.query<{ count: string }>(
+                'SELECT count(*) FROM keiko_backups WHERE user_id = $1',
+                [userId],
+              )
+              if (Number(count.rows[0]?.count) >= MAX_BACKUPS) throw new ReplaceRefused(backupsFull)
               await client.query(
                 `INSERT INTO keiko_backups (user_id, id, kind, epoch, head, created_at)
                  VALUES ($1, $2, 'replaced', $3, $4, now())`,

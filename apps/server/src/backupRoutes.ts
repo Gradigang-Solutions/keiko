@@ -1,6 +1,6 @@
 import type { SyncStorage } from '@keiko/data'
-import { createSyncService } from '@keiko/data'
-import type { PostgresBackups } from '@keiko/store-postgres'
+import { createSyncService, ReplaceRefused } from '@keiko/data'
+import { backupsFull, type PostgresBackups } from '@keiko/store-postgres'
 import { Hono } from 'hono'
 import type { Auth } from './auth.ts'
 import { signedIn } from './signedIn.ts'
@@ -15,15 +15,28 @@ export function backupRoutes(auth: Auth, backups: PostgresBackups, storage: Sync
 
   app.post('/backups', user, async (c) => {
     const backup = await backups.create(c.get('userId'))
-    return backup ? c.json({ backup }) : c.json({ error: 'Nothing to back up yet' }, 409)
+    if (backup === 'empty') return c.json({ error: 'Nothing to back up yet' }, 409)
+    if (backup === 'full') return c.json({ error: backupsFull }, 409)
+    return c.json({ backup })
   })
+
+  // Only the user deletes backups; deleting one again changes nothing.
+  app.delete('/backups/:backupId', user, async (c) =>
+    c.json({ deleted: await backups.delete(c.get('userId'), c.req.param('backupId')) }),
+  )
 
   // The epoch it replaces becomes a `replaced` backup: restoring is never a loss.
   app.post('/backups/:backupId/restore', user, async (c) => {
     const userId = c.get('userId')
     const events = await backups.eventsOf(userId, c.req.param('backupId'))
     if (!events) return c.json({ error: 'This backup is gone or can’t be read whole' }, 404)
-    return c.json(await service.restore(userId, events))
+    try {
+      return c.json(await service.restore(userId, events))
+    } catch (error) {
+      // The history it would replace needs room among the backups.
+      if (error instanceof ReplaceRefused) return c.json({ error: error.message }, 409)
+      throw error
+    }
   })
 
   return app

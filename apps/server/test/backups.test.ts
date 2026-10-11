@@ -6,7 +6,6 @@ import { testServer } from './server.ts'
 
 const server = testServer()
 const { newUser, signIn } = server
-const DAY = 24 * 60 * 60 * 1000
 
 /** A signed-in device of a new user, and how to read the user's decks on the server. */
 async function library() {
@@ -66,27 +65,27 @@ test('a force push keeps the epoch it replaces restorable', async () => {
   expect(await decks()).toEqual(['Old'])
 })
 
-test('backing up keeps the latest 30, and lets a replaced epoch go after 30 days', async () => {
-  const { userId, device } = await library()
+test('a user keeps at most 30 backups, deletes them themselves, and nothing goes on its own', async () => {
+  const { userId, session, device } = await library()
   await device.bus.execute('deck.create', { name: 'Before', color: 'blue', deckId })
   await device.bus.execute('sync.run')
-  await device.bus.execute(
-    'sync.remote.overwrite',
-    { confirmation: 'overwrite' },
-    { confirmed: true },
-  )
-  const kinds = async () =>
-    (await server.backups.list(userId)).map((backup) => backup.kind).toSorted()
+  const overwrite = () =>
+    device.bus.execute('sync.remote.overwrite', { confirmation: 'overwrite' }, { confirmed: true })
+  await overwrite()
   const archived = async () =>
     (await pool.query('SELECT 1 FROM keiko_archived_events WHERE user_id = $1', [userId])).rowCount
-  expect(await kinds()).toEqual(['replaced'])
-  expect(await archived()).toBeGreaterThan(0)
+  const [replaced] = await session.backups.list()
+  expect(replaced).toMatchObject({ kind: 'replaced' })
 
-  const start = Date.now()
-  for (let day = 1; day <= 31; day++) {
-    await server.backups.create(userId, new Date(start + day * DAY))
-  }
+  for (let i = 0; i < 29; i++) await session.backups.create()
+  const full = { status: 409, message: expect.stringContaining('delete one to make room') }
+  await expect(session.backups.create()).rejects.toMatchObject(full)
+  await expect(session.backups.restore(replaced!.id)).rejects.toMatchObject(full)
+  await expect(overwrite()).rejects.toThrow('delete one to make room')
+  expect(await session.backups.list()).toHaveLength(30)
 
-  expect(await kinds()).toEqual(Array(30).fill('manual'))
+  await session.backups.delete(replaced!.id)
   expect(await archived()).toBe(0)
+  await session.backups.create()
+  expect(await session.backups.list()).toHaveLength(30)
 })

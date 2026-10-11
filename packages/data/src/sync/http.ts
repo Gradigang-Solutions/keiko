@@ -185,5 +185,8 @@ export function createHttpBackups(options: HttpSyncServerOptions) {
     async restore(backupId: string): Promise<void> {
       await request('POST', `/backups/${encodeURIComponent(backupId)}/restore`, {})
     },
+    async delete(backupId: string): Promise<void> {
+      await request('DELETE', `/backups/${encodeURIComponent(backupId)}`)
+    },
   }
 }

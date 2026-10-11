@@ -40,13 +40,14 @@ Sync otherwise runs on its own (after sessions, on start and resume, on reconnec
 | `export.run` | Export | L H A | 08h |
 | `backup.create` | Back up now | L H A | 08h |
 | `backup.restore` | Restore backup | S H D A | 08h |
+| `backup.delete` | Delete backup | L H D A | 08h |
 | `stats.export` | Export stats | L H A | 07 |
 
 Notes:
 - An import (Anki `.apkg` / `.colpkg`, import.md) runs as steps, each one `import.run` call: a setup (note types, decks, presets), media and notes in batches, then the finish. The app's import driver runs them in turn with progress and cancel; an interrupted import resumes from where it stopped, and a step repeated changes nothing. One import at a time: a new one can't start while another is unfinished (or aborted with removal under way). Only the decks chosen bring cards; their parent decks are made but bring none of their own.
 - A finished import isn't undone: its notes are ordinary data. Until it finishes, `import.abort` removes what it brought (notes, cards, the history it added, and the decks, presets, note types, topics and media it created that nothing else uses); steps arriving after an abort, from another device too, no longer apply.
 - Anki's day rollover isn't imported: Keiko keeps your day start. Each preset the import makes uses FSRS or SM-2 as the Anki collection did.
-- `backup.restore` is not undoable through the bus; the history it replaces stays restorable for 30 days (a `replaced` backup). `backup.create` and `backup.restore` act on the server and write nothing on the device; the device sees a restore as an epoch change at its next sync.
+- `backup.restore` is not undoable through the bus; the history it replaces becomes a backup too. A user keeps at most 30 backups and deletes them themselves (`backup.delete`): nothing is deleted on its own, and with 30, backing up, restoring and overwriting the server are refused until one is deleted. `backup.create`, `backup.restore` and `backup.delete` act on the server and write nothing on the device; the device sees a restore as an epoch change at its next sync.
 
 ## onboarding
 

@@ -36,7 +36,8 @@ export interface StreamWrite {
   addRuns(runs: readonly PushedRun[]): Promise<void>
   /**
    * Starts a new, empty epoch, with an empty projection, and returns its id. The replaced
-   * epoch's events are kept aside (restorable for a while: server.md §7).
+   * epoch's events are kept aside, restorable (server.md §7.1); a storage that can't keep them
+   * throws `ReplaceRefused`, and nothing is replaced.
    */
   replace(): Promise<string>
   /** The force push being uploaded, if one is: its id and the next part it expects. */
@@ -82,6 +83,14 @@ export interface SyncServiceOptions {
 
 /** How far ahead of the server's clock an event's time may be (device clocks drift). */
 const MAX_AHEAD_MS = 24 * 60 * 60 * 1000
+
+/** A storage can't replace the epoch (the user's backups are full); the message says why. */
+export class ReplaceRefused extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'ReplaceRefused'
+  }
+}
 
 /** Thrown inside a write so the storage drops it, carrying the answer to give. */
 class Refused<R> extends Error {
@@ -256,7 +265,17 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
                 message: notUploaded(unfiled.blobId),
               } satisfies OverwriteResult)
             }
-            const newEpoch = await s.replace()
+            let newEpoch: string
+            try {
+              newEpoch = await s.replace()
+            } catch (error) {
+              if (!(error instanceof ReplaceRefused)) throw error
+              throw new Refused({
+                ...moved,
+                reason: 'invalid',
+                message: error.message,
+              } satisfies OverwriteResult)
+            }
             await appendAll(s, sequence(newEpoch, events, 0), (message) => ({
               ...moved,
               reason: 'invalid' as const,

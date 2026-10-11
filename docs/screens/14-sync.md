@@ -88,8 +88,7 @@ Full screen: nav bar "3 conflicts" + More; summary sentence; Keep all theirs / K
 ## 8. Open questions
 
 1. Where sync status lives when idle (the sidebar account line already says "Synced · just now"). It must also show the **blocked** state (`sync.status.get` returns `state: 'blocked'` with a reason) as "Update Keiko to keep syncing" when this device's stored sync data comes from a newer app version.
-2. Retention of the previous epoch after a force push (proposed: 30 days).
-3. Should incoming AI/MCP changes always be highlighted differently in Y2b?
+2. Should incoming AI/MCP changes always be highlighted differently in Y2b?
 
 ## 9. Decisions log
 
@@ -97,3 +96,4 @@ Full screen: nav bar "3 conflicts" + More; summary sentence; Keep all theirs / K
 - **Mine** on a change to something deleted elsewhere holds until the change is pushed: if another device syncs first, the next rebase restores it again rather than asking anew.
 - "Does more now" conflicts list extra deletions and untaggings a replay would cause; a change undone before syncing never shows up (it cancels out).
 - Import steps that no longer apply (the import was aborted elsewhere) are grouped per import.
+- The previous epoch after a force push is kept as a backup the user deletes (at most 30 backups); with 30, overwriting the server asks to delete one first.

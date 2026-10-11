@@ -23,6 +23,16 @@ export const backupCreate = defineCommand({
   execute: (_params, ctx) => backups(ctx.services, (b) => b.create()),
 })
 
+export const backupDelete = defineCommand({
+  id: 'backup.delete',
+  title: 'Delete backup',
+  schema: z.object({ backupId: z.string().min(1).max(100) }),
+  // On the server: a user keeps at most 30 backups and deletes them themselves (server.md §7.1).
+  flags: ['L', 'H', 'D', 'A'],
+  writes: 'none',
+  execute: ({ backupId }, ctx) => backups(ctx.services, (b) => b.delete(backupId)),
+})
+
 export const backupRestore = defineCommand({
   id: 'backup.restore',
   title: 'Restore backup',

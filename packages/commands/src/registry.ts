@@ -1,5 +1,5 @@
 import { accountDelete, deviceRemove } from './account/commands.ts'
-import { backupCreate, backupRestore } from './backup/commands.ts'
+import { backupCreate, backupDelete, backupRestore } from './backup/commands.ts'
 import { appRedo, appUndo } from './app/commands.ts'
 import { commandList } from './command/queries.ts'
 import * as cards from './content/cards.ts'
@@ -109,6 +109,7 @@ const definedCommands = [
   deviceRemove,
   backupCreate,
   backupRestore,
+  backupDelete,
 ] as const
 
 /**

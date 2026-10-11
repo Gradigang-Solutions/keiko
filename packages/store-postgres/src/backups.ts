@@ -3,8 +3,10 @@ import type { StoredEvent } from '@keiko/core'
 import type { Pool } from 'pg'
 
 /**
- * - `manual`: Back up now (keep 30).
- * - `replaced`: the epoch a force push or restore replaced, kept 30 days.
+ * - `manual`: Back up now.
+ * - `replaced`: the epoch a force push or restore replaced.
+ *
+ * Both count towards `MAX_BACKUPS`, and both stay until the user deletes them.
  */
 export type BackupKind = 'manual' | 'replaced'
 
@@ -16,8 +18,10 @@ export interface Backup {
   createdAt: Date
 }
 
-const KEEP = 30
-const DAY_MS = 24 * 60 * 60 * 1000
+/** The most backups a user keeps; past it, nothing is backed up until they delete one. */
+export const MAX_BACKUPS = 30
+
+export const backupsFull = `You have ${MAX_BACKUPS} backups: delete one to make room`
 
 interface BackupRow {
   id: string
@@ -52,19 +56,54 @@ export function createPostgresBackups(pool: Pool) {
     },
 
     /**
-     * A backup of the stream as it is (Back up now), or null when it holds nothing yet. Old
-     * backups are pruned as it's made.
+     * A backup of the stream as it is (Back up now): `empty` when it holds nothing yet, `full`
+     * when the user has `MAX_BACKUPS` already.
      */
-    async create(userId: string, now = new Date()) {
+    async create(userId: string, now = new Date()): Promise<Backup | 'empty' | 'full'> {
       const row = await pool.query<BackupRow>(
         `INSERT INTO keiko_backups (user_id, id, kind, epoch, head, created_at)
          SELECT user_id, $2, 'manual', epoch, head, $3 FROM keiko_streams
          WHERE user_id = $1 AND head > 0
+           AND (SELECT count(*) FROM keiko_backups WHERE user_id = $1) < $4
          RETURNING id, kind, epoch, head, created_at`,
-        [userId, randomUUID(), now],
+        [userId, randomUUID(), now, MAX_BACKUPS],
       )
-      await prune(pool, userId, now)
-      return row.rows[0] ? backupOf(row.rows[0]) : null
+      if (row.rows[0]) return backupOf(row.rows[0])
+      const stream = await pool.query(
+        'SELECT 1 FROM keiko_streams WHERE user_id = $1 AND head > 0',
+        [userId],
+      )
+      return stream.rowCount ? 'full' : 'empty'
+    },
+
+    /**
+     * Deletes a backup, and the archived events of its epoch when no other backup points into
+     * it. Deleting it again changes nothing.
+     */
+    async delete(userId: string, backupId: string): Promise<boolean> {
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        const deleted = await client.query<{ epoch: string }>(
+          'DELETE FROM keiko_backups WHERE user_id = $1 AND id = $2 RETURNING epoch',
+          [userId, backupId],
+        )
+        const epoch = deleted.rows[0]?.epoch
+        if (epoch) {
+          await client.query(
+            `DELETE FROM keiko_archived_events WHERE user_id = $1 AND epoch = $2
+               AND NOT EXISTS (SELECT 1 FROM keiko_backups WHERE user_id = $1 AND epoch = $2)`,
+            [userId, epoch],
+          )
+        }
+        await client.query('COMMIT')
+        return Boolean(epoch)
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => undefined)
+        throw error
+      } finally {
+        client.release()
+      }
     },
 
     /**
@@ -103,30 +142,4 @@ export function createPostgresBackups(pool: Pool) {
     },
   }
 }
-/**
- * Keeps the latest 30 manual backups, `replaced` ones for 30 days, and the archived events of an
- * epoch while a backup points into it.
- */
-async function prune(pool: Pool, userId: string, now: Date) {
-  await pool.query(
-    `DELETE FROM keiko_backups b USING (
-       SELECT user_id, id, row_number() OVER (ORDER BY created_at DESC, id) AS rank
-       FROM keiko_backups WHERE kind = 'manual' AND user_id = $1
-     ) ranked
-     WHERE b.user_id = ranked.user_id AND b.id = ranked.id AND ranked.rank > $2`,
-    [userId, KEEP],
-  )
-  await pool.query(
-    `DELETE FROM keiko_backups WHERE kind = 'replaced' AND created_at < $2 AND user_id = $1`,
-    [userId, new Date(now.getTime() - KEEP * DAY_MS)],
-  )
-  await pool.query(
-    `DELETE FROM keiko_archived_events a
-     WHERE a.user_id = $1
-       AND NOT EXISTS (SELECT 1 FROM keiko_backups b
-                       WHERE b.user_id = a.user_id AND b.epoch = a.epoch)`,
-    [userId],
-  )
-}
-
 export type PostgresBackups = ReturnType<typeof createPostgresBackups>

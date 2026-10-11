@@ -67,6 +67,9 @@ export function createFakeBackups() {
         }
         state.restored = backupId
       },
+      async delete(backupId: string) {
+        state.backups = state.backups.filter((id) => id !== backupId)
+      },
     },
   }
 }
