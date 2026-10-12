@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
-import type { JsonValue } from '@keiko/core'
+import { interfaceLanguages, type JsonValue } from '@keiko/core'
 import { settingKeys, type SettingKey } from '../src/index.ts'
 import { createTestApp } from '../src/testing/index.ts'
 
@@ -12,7 +12,7 @@ const reminder = fc.record({ enabled: fc.boolean(), time })
 
 /** A valid `value` param for every setting. Adding a setting without one fails to compile. */
 const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
-  'general.language': fc.constantFrom('en', 'fr', 'es', 'de', 'ja'),
+  'general.language': fc.constantFrom('system', ...interfaceLanguages),
   'general.weekStart': fc.constantFrom('monday', 'sunday', 'saturday'),
   'general.dayStart': time,
   'general.startScreen': fc.constantFrom('home', 'decks', 'topics', 'lastScreen'),

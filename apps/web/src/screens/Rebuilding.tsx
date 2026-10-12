@@ -1,12 +1,14 @@
 import type { RebuildProgress } from '@keiko/core'
+import { useT } from '../language'
 
 /** While an app update rebuilds the library's tables, before anything else can run. */
 export function Rebuilding({ progress }: { progress: RebuildProgress | null }) {
+  const t = useT()
   const share = progress && progress.total > 0 ? progress.done / progress.total : 0
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper">
       <p className="font-serif text-2xl">
-        {progress ? 'Rebuilding your library' : 'Opening Keiko'}
+        {t(progress ? 'startup.rebuilding' : 'startup.opening')}
       </p>
       {progress && (
         <div

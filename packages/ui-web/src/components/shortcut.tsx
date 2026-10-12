@@ -1,4 +1,5 @@
 import { ArrowBigUp, ChevronUp, Command, Option } from 'lucide-react'
+import { useDirection } from '@keiko/ui-web/components/direction'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { cn } from 'cn'
 
@@ -33,13 +34,29 @@ const spoken: Record<string, string> = isApple
   : { Mod: 'Control' }
 
 /**
+ * A shortcut's arrow keys as pressed: bindings are written for left-to-right ("ArrowLeft" is
+ * previous), and right to left the other key means the same (i18n.md).
+ */
+export function physicalKeys(keys: string, direction: 'ltr' | 'rtl'): string {
+  if (direction === 'ltr') return keys
+  return keys.replace(/Arrow(Left|Right)/, (_, side: string) =>
+    side === 'Left' ? 'ArrowRight' : 'ArrowLeft',
+  )
+}
+
+/**
  * A command's shortcut (`Mod+Shift+Z`, as `command.list` gives it) as one key hint, the way the
  * design system shows them: modifiers drawn as icons, the same height as the letter.
  */
 export function Shortcut({ keys, className }: { keys: string; className?: string }) {
-  const parts = keys.split('+')
+  const parts = physicalKeys(keys, useDirection() ?? 'ltr').split('+')
   return (
-    <Kbd aria-label={parts.map((p) => spoken[p] ?? p).join(' ')} className={cn(className)}>
+    // Key combinations read left to right in every language, as phone numbers do.
+    <Kbd
+      dir="ltr"
+      aria-label={parts.map((p) => spoken[p] ?? p).join(' ')}
+      className={cn(className)}
+    >
       {parts.map((part, i) => (
         <Part key={i} part={part} />
       ))}

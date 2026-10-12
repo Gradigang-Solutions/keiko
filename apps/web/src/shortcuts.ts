@@ -1,5 +1,5 @@
 import { CommandError, type CommandId } from '@keiko/commands'
-import { isApple } from '@keiko/ui-web/components/shortcut'
+import { isApple, physicalKeys } from '@keiko/ui-web/components/shortcut'
 import { useEffect, useState } from 'react'
 import { useDevice } from './deviceContext'
 
@@ -121,8 +121,10 @@ export function useKeyboard() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return
-      const keys = keysOf(event)
-      if (!keys) return
+      const pressed = keysOf(event)
+      if (!pressed) return
+      // The binding the key means on screen: right to left, ← is "next" (`physicalKeys`).
+      const keys = physicalKeys(pressed, document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr')
       if (typing(event) && (!/^(Mod|Ctrl|Alt)\+/.test(keys) || editing(keys))) return
       const id = bindings.get(keys)
       if (!id) return

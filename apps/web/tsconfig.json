@@ -32,6 +32,9 @@
     },
     {
       "path": "../../packages/ui-web"
+    },
+    {
+      "path": "../../packages/i18n"
     }
   ]
 }

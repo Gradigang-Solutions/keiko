@@ -61,6 +61,8 @@ Background `#141417`, surface `#1C1C21`, line `#2A2A30`, ink `#ECECEF` / `#C4C4C
 | Tags, numbers, keys, Markdown source | Geist Mono 400–500 | 11–13 |
 | Logo | 稽 in Noto Serif JP 600 on accent + "Keiko" in Newsreader 500 | — |
 
+Other scripts (Japanese, Chinese, Korean, Arabic) take their own fonts beside these, chosen by the interface language: [`architecture/i18n.md`](../architecture/i18n.md) §6.
+
 ## Space, shape, depth
 
 - Spacing: 4 px base — 4, 8, 12, 16, 20, 24, 28, 32, 40.

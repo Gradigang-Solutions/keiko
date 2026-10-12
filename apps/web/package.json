@@ -12,10 +12,17 @@
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
     "@fontsource-variable/newsreader": "^5.3.0",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
+    "@fontsource/noto-sans-jp": "^5.3.1",
+    "@fontsource/noto-sans-kr": "^5.3.1",
+    "@fontsource/noto-sans-sc": "^5.3.1",
     "@fontsource/noto-serif-jp": "^5.3.1",
+    "@fontsource/noto-serif-kr": "^5.3.1",
+    "@fontsource/noto-serif-sc": "^5.3.1",
     "@keiko/commands": "workspace:*",
     "@keiko/core": "workspace:*",
     "@keiko/data": "workspace:*",
+    "@keiko/i18n": "workspace:*",
     "@keiko/store-dexie": "workspace:*",
     "@keiko/tokens": "workspace:*",
     "@keiko/ui-web": "workspace:*",
@@ -23,7 +30,8 @@
     "cn": "^0.4.0",
     "lucide-react": "^1.55.0",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "react-intl": "^12.1.4"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",

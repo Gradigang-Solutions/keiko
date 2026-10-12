@@ -1,16 +1,17 @@
 import { BarChart3, Home, Layers, Search, Settings, Tags } from 'lucide-react'
 import { useLocation } from '@tanstack/react-router'
 import { useDevice } from '../deviceContext'
+import { useT } from '../language'
 import { useRead } from '../read'
 import { pathOf } from '../routes'
 import { NavItem } from './NavItem'
 
 const items = [
-  { command: 'nav.home.open', label: 'Home', icon: <Home />, path: '/' },
-  { command: 'nav.decks.open', label: 'Decks', icon: <Layers />, path: '/decks' },
-  { command: 'nav.topics.open', label: 'Topics', icon: <Tags />, path: '/topics' },
-  { command: 'nav.browse.open', label: 'Browse', icon: <Search />, path: '/browse' },
-  { command: 'nav.stats.open', label: 'Stats', icon: <BarChart3 />, path: '/stats' },
+  { command: 'nav.home.open', label: 'screen.home', icon: <Home />, path: '/' },
+  { command: 'nav.decks.open', label: 'screen.decks', icon: <Layers />, path: '/decks' },
+  { command: 'nav.topics.open', label: 'screen.topics', icon: <Tags />, path: '/topics' },
+  { command: 'nav.browse.open', label: 'screen.browse', icon: <Search />, path: '/browse' },
+  { command: 'nav.stats.open', label: 'screen.stats', icon: <BarChart3 />, path: '/stats' },
 ] as const
 
 /** Whether `path` is the screen shown, or one of its items (a deck under Decks). */
@@ -18,6 +19,7 @@ const within = (pathname: string, path: string) =>
   path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`)
 
 export function Sidebar() {
+  const t = useT()
   const { bus } = useDevice()
   const { pathname } = useLocation()
   const pinned = useRead(
@@ -33,7 +35,7 @@ export function Sidebar() {
 
   return (
     <nav
-      aria-label="Primary"
+      aria-label={t('shell.primaryNav')}
       className="flex w-sidebar shrink-0 flex-col gap-[18px] bg-sidebar px-2.5 py-3.5"
     >
       <div className="flex items-center gap-2.5 px-2 py-1">
@@ -55,7 +57,7 @@ export function Sidebar() {
             active={within(pathname, item.path)}
             icon={item.icon}
           >
-            {item.label}
+            {t(item.label)}
           </NavItem>
         ))}
       </div>
@@ -63,7 +65,7 @@ export function Sidebar() {
       {pinned && pinned.length > 0 && (
         <div className="flex flex-col gap-px">
           <div className="px-2.5 pb-1.5 text-[11.5px] font-medium tracking-[0.02em] text-ink-4">
-            Pinned topics
+            {t('shell.pinnedTopics')}
           </div>
           {pinned.map((topic) => {
             const route = { screen: 'topic', topicId: topic.id } as const
@@ -80,7 +82,9 @@ export function Sidebar() {
                 className="h-[30px] gap-[9px] font-mono text-[12.5px]"
                 icon={<span className="size-2 shrink-0 rounded-[2px] bg-ink-4" />}
               >
-                <span className="truncate">{topic.path}</span>
+                <span dir="auto" className="truncate">
+                  {topic.path}
+                </span>
               </NavItem>
             )
           })}
@@ -94,12 +98,12 @@ export function Sidebar() {
           active={within(pathname, '/settings')}
           icon={<Settings />}
         >
-          Settings
+          {t('screen.settings')}
         </NavItem>
         <div className="mt-2 flex flex-col border-t border-line px-2.5 pt-2.5 pb-1 leading-tight">
           {/* Sign-in and sync status come with accounts (W3). */}
-          <span className="text-[13px] font-medium">This device</span>
-          <span className="text-[11.5px] text-ink-4">Not syncing</span>
+          <span className="text-[13px] font-medium">{t('shell.device')}</span>
+          <span className="text-[11.5px] text-ink-4">{t('shell.notSyncing')}</span>
         </div>
       </div>
     </nav>

@@ -35,6 +35,33 @@
   --radius: 8px;
 }
 
+/*
+ * Font stacks by language (i18n.md): Geist and Newsreader for Latin and Cyrillic; each CJK
+ * language its own Noto font (Han characters are drawn differently in Japanese, Chinese and
+ * Korean), then the system's; IBM Plex Sans Arabic for Arabic. The `lang` attribute picks them.
+ */
+:root {
+  --sans-stack: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --serif-stack: 'Newsreader Variable', Georgia, serif;
+}
+:lang(ja) {
+  --sans-stack: 'Geist Variable', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  --serif-stack: 'Newsreader Variable', 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+}
+:lang(zh) {
+  --sans-stack: 'Geist Variable', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --serif-stack: 'Newsreader Variable', 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+}
+:lang(ko) {
+  --sans-stack:
+    'Geist Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --serif-stack: 'Newsreader Variable', 'Noto Serif KR', 'AppleMyungjo', 'Batang', serif;
+}
+:lang(ar) {
+  --sans-stack: 'Geist Variable', 'IBM Plex Sans Arabic', 'Geeza Pro', 'Segoe UI', sans-serif;
+  --serif-stack: 'Newsreader Variable', 'IBM Plex Sans Arabic', 'Geeza Pro', serif;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -78,8 +105,8 @@
   --color-warn-tint: var(--warn-tint);
   --color-ok-tint: var(--ok-tint);
 
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-serif: 'Newsreader Variable', Georgia, serif;
+  --font-sans: var(--sans-stack);
+  --font-serif: var(--serif-stack);
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
   --font-logo: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
 
