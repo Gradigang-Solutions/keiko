@@ -49,8 +49,8 @@ export interface Registry {
   open: Library
   /** The library of an account on this browser, if it has one. */
   forAccount(accountId: string): Promise<Library | undefined>
-  /** A new library for an account. */
-  create(accountId: string): Promise<Library>
+  /** The library of an account on this browser, made if it has none (one per account). */
+  libraryFor(accountId: string): Promise<Library>
   /**
    * A library made without an account becomes `accountId`'s (attaching it: server.md §3.4).
    * Refused for a library that belongs to an account, or an account that has one here.
@@ -89,10 +89,15 @@ export async function openRegistry(): Promise<Registry> {
     deviceId,
     open,
     forAccount: (accountId) => db.libraries.where('accountId').equals(accountId).first(),
-    async create(accountId) {
-      const library = { id: ids.next(), accountId, createdAt: Date.now(), openedAt: 0 }
-      await db.libraries.put(library)
-      return library
+    libraryFor(accountId) {
+      // Looked up and made in one transaction, as `attach` checks: never two for one account.
+      return db.transaction('rw', db.libraries, async () => {
+        const existing = await db.libraries.where('accountId').equals(accountId).first()
+        if (existing) return existing
+        const library = { id: ids.next(), accountId, createdAt: Date.now(), openedAt: 0 }
+        await db.libraries.put(library)
+        return library
+      })
     },
     attach(libraryId, accountId) {
       // Only a library made without an account, for an account with none here: anything else
