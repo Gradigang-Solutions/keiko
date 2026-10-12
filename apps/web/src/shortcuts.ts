@@ -3,8 +3,10 @@ import { isApple } from '@keiko/ui-web/components/shortcut'
 import { useEffect, useState } from 'react'
 import { useDevice } from './deviceContext'
 
-/** Keys by their `KeyboardEvent.code`, where `key` changes with Shift or the layout. */
-const codes: Record<string, string> = {
+/** Keys with no character of their own, by their `KeyboardEvent.code`. */
+const named: Record<string, string> = { Space: 'Space' }
+/** Punctuation shortcuts use, as `KeyboardEvent.code` places it on a US layout. */
+const punctuation: Record<string, string> = {
   Comma: ',',
   Period: '.',
   Slash: '/',
@@ -13,17 +15,27 @@ const codes: Record<string, string> = {
   BracketRight: ']',
   Minus: '-',
   Equal: '=',
-  Space: 'Space',
+}
+const bound = new Set(Object.values(punctuation))
+
+/**
+ * The key pressed, as shortcuts name it. A letter is the one the user's layout types (AZERTY's Z
+ * is Z), so hints and keys agree; on a layout without Latin letters (Russian, Arabic) it's the
+ * key's place, as browsers do for Ctrl+C there. Digits are by place, since some layouts (AZERTY)
+ * need Shift to type them. Punctuation is the character typed when it's one shortcuts use.
+ */
+function keyName(event: KeyboardEvent): string {
+  const { code, key } = event
+  if (/^[a-z]$/i.test(key)) return key.toUpperCase()
+  if (code.startsWith('Key')) return code.slice(3)
+  if (code.startsWith('Digit')) return code.slice(5)
+  if (bound.has(key)) return key
+  return named[code] ?? punctuation[code] ?? (key.length === 1 ? key.toUpperCase() : key)
 }
 
 /** A key press as `command.list` writes shortcuts (`Mod+Shift+Z`). */
 export function keysOf(event: KeyboardEvent): string | null {
-  const { code } = event
-  const key = code.startsWith('Key')
-    ? code.slice(3)
-    : code.startsWith('Digit')
-      ? code.slice(5)
-      : (codes[code] ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key))
+  const key = keyName(event)
   if (['Meta', 'Control', 'Alt', 'Shift'].includes(key)) return null
   const parts: string[] = []
   if (isApple ? event.metaKey : event.ctrlKey) parts.push('Mod')
@@ -31,6 +43,18 @@ export function keysOf(event: KeyboardEvent): string | null {
   if (event.altKey) parts.push('Alt')
   if (event.shiftKey) parts.push('Shift')
   return [...parts, key].join('+')
+}
+
+/**
+ * Keys a text field handles itself: undo and redo of the typing, selection, the clipboard, and
+ * moving or deleting by word or line. In a field they're the field's, never a shortcut's
+ * (`app.undo` would otherwise undo the last saved change, not the typo).
+ */
+function editing(keys: string) {
+  return (
+    /^Mod\+(Shift\+)?[ZYACXV]$/.test(keys) ||
+    /(^|\+)(Arrow\w+|Backspace|Delete|Home|End|PageUp|PageDown)$/.test(keys)
+  )
 }
 
 /** Typing in a field: plain keys are the field's, only modifier combinations are shortcuts. */
@@ -75,7 +99,7 @@ export function useKeyboard() {
       if (event.defaultPrevented || event.isComposing) return
       const keys = keysOf(event)
       if (!keys) return
-      if (typing(event) && !/^(Mod|Ctrl|Alt)\+/.test(keys)) return
+      if (typing(event) && (!/^(Mod|Ctrl|Alt)\+/.test(keys) || editing(keys))) return
       const id = bindings.get(keys)
       if (!id) return
       event.preventDefault()

@@ -23,16 +23,20 @@ function tracking(tables: ReadTables, read: Set<TableName>): ReadTables {
 const touches = (change: StoreChange, read: ReadonlySet<TableName>) =>
   change.reset === true || [...change.tables].some((name) => read.has(name))
 
+const sameDeps = (a: readonly unknown[], b: readonly unknown[]) =>
+  a.length === b.length && a.every((value, i) => Object.is(value, b[i]))
+
 /**
  * Reads the stores, and reads again when a commit changes a table the read used (or a rebuild
- * replaces them). `undefined` until the first read resolves. `deps` are the read's inputs.
+ * replaces them). `deps` are the read's inputs: `undefined` until a read for the current ones
+ * resolves, never a value read for others (deck A's name under deck B).
  */
 export function useRead<T>(
   read: (reads: Reads) => Promise<T>,
   deps: readonly unknown[],
 ): T | undefined {
   const { store, localStore } = useDevice()
-  const [value, setValue] = useState<T>()
+  const [state, setState] = useState<{ deps: readonly unknown[]; value: T }>()
   const latest = useRef(read)
   latest.current = read
 
@@ -54,7 +58,7 @@ export function useRead<T>(
         settings: createSettingsReader(reads.synced, reads.local),
       })
       // A later read started meanwhile: its answer is the one to show.
-      if (live && mine === generation) setValue(() => result)
+      if (live && mine === generation) setState({ deps, value: result })
     }
     const onError = (error: unknown) => console.error(error)
     run().catch(onError)
@@ -72,5 +76,5 @@ export function useRead<T>(
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `deps` are the read's own inputs
   }, [store, localStore, ...deps])
 
-  return value
+  return state && sameDeps(state.deps, deps) ? state.value : undefined
 }

@@ -28,7 +28,9 @@ function Part({ part }: { part: string }) {
   return <>{named[part] ?? part}</>
 }
 
-const spoken: Record<string, string> = { Mod: isApple ? 'Command' : 'Control', Alt: 'Option' }
+const spoken: Record<string, string> = isApple
+  ? { Mod: 'Command', Alt: 'Option' }
+  : { Mod: 'Control' }
 
 /**
  * A command's shortcut (`Mod+Shift+Z`, as `command.list` gives it) as one key hint, the way the

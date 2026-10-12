@@ -10,12 +10,19 @@ function useBreadcrumb(): string[] {
   const [, section = '', id] = pathname.split('/')
   const itemId = id ? decodeURIComponent(id) : undefined
   const item = useRead(
+    // The item's name; null when it doesn't exist or was deleted.
     async ({ synced }) => {
-      if (!itemId) return undefined
-      if (section === 'decks') return (await synced.get('decks', itemId))?.name
-      if (section === 'topics') return (await synced.get('topics', itemId))?.path
-      if (section === 'materials') return (await synced.get('materials', itemId))?.title
-      return undefined
+      if (!itemId) return null
+      const row =
+        section === 'decks'
+          ? await synced.get('decks', itemId)
+          : section === 'topics'
+            ? await synced.get('topics', itemId)
+            : section === 'materials'
+              ? await synced.get('materials', itemId)
+              : undefined
+      if (!row || row.deleted) return null
+      return 'name' in row ? row.name : 'path' in row ? row.path : row.title
     },
     [section, itemId],
   )
@@ -29,7 +36,8 @@ function useBreadcrumb(): string[] {
     settings: 'Settings',
   }
   const crumbs = [titles[section] ?? 'Home']
-  if (itemId) crumbs.push(item ?? '…')
+  // `undefined` while it's read.
+  if (itemId) crumbs.push(item === undefined ? '…' : (item ?? 'Not found'))
   return crumbs
 }
 

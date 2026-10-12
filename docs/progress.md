@@ -272,6 +272,7 @@ None right now.
 - **Passkey ceremonies in tests:** a software authenticator for the server tests (a WebAuthn registration and assertion made in Node), to cover passkey-only sign-up and recovery end to end, the one-transaction and used-once rules included; until then they rest on Better Auth's code, read for the 1.7.7 behaviour.
 - **Dexie contract test time:** the 150,000-event rebuild takes ~12 s on `fake-indexeddb` in Node (storing the records is most of it), within the test's 30 s.
 - **Browser-reserved shortcuts:** in a browser tab, ⌘1–⌘5 switch tabs in most browsers before the page sees them; the installed app (its own window) gets them. Alternatives or a note in Settings → Shortcuts when the shortcuts screen is built.
+- **Two tabs on a first launch:** two tabs opened at the same instant on a new browser can each make a device id, and each rebuild what an update changed (the second rebuild repeats the first). Accepted: it needs two tabs started together on first use; a Web Lock around the start would close it.
 - **Preview deployments:** a Coolify environment per pull request (or a staging one), with its own database, bucket and secrets; to work out once production runs.
 
 - **FSRS parameter optimization** from a deck's own reviews (a long-running command with progress). Step 8 makes the parameters configurable per deck; optimizing them needs an optimizer library and a UI for the results.
