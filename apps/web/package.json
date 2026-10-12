@@ -28,6 +28,7 @@
     "@keiko/ui-web": "workspace:*",
     "@tanstack/react-router": "^1.170.42",
     "cn": "^0.4.0",
+    "dexie": "^4.4.6",
     "lucide-react": "^1.55.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

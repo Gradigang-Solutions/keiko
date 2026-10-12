@@ -3,14 +3,19 @@ import { createDevice, prepareStores, type Device } from '@keiko/commands/device
 import { createUuidV7Ids, type RebuildProgress } from '@keiko/core'
 import { SyncHttpError, type SyncServer } from '@keiko/data'
 import { openDexieStore, type DexieStore } from '@keiko/store-dexie'
+import { libraryDatabases, openRegistry, type Library, type Registry } from './libraries'
 
-/** The device as the app runs it: the bus and sync engine over its two IndexedDB stores. */
+/** The device as the app runs it: the bus and sync engine over the open library's stores. */
 export interface WebDevice extends Device {
   bus: Bus
   /** Synced data and the sync outbox. */
   store: DexieStore
   /** Device-only data (sessions, local settings). */
   localStore: DexieStore
+  deviceId: string
+  /** The library open (see `libraries.ts`), and the registry of this browser's libraries. */
+  library: Library
+  registry: Registry
 }
 
 /** Until sign-in (W3), every sync request is refused as an unsigned one would be. */
@@ -20,21 +25,19 @@ const refuse = () => Promise.reject(new SyncHttpError(401, 'Sign in to sync'))
 const signedOut: SyncServer = { pull: refuse, push: refuse, overwrite: refuse }
 
 /**
- * Opens the device's stores, rebuilds what an app update changed (reporting progress), and
- * brings up the bus. The device id is made on the first start and kept with the device's data.
+ * Opens the open library's stores (see `libraries.ts`), rebuilds what an app update changed
+ * (reporting progress), and brings up the bus.
  */
 export async function startDevice(options: {
   ui: UiService
   onProgress: (progress: RebuildProgress) => void
 }): Promise<WebDevice> {
-  const store = await openDexieStore({ name: 'keiko' })
-  const localStore = await openDexieStore({ name: 'keiko-local' })
+  const registry = await openRegistry()
+  const { deviceId, open: library } = registry
+  const names = libraryDatabases(library)
+  const store = await openDexieStore({ name: names.store })
+  const localStore = await openDexieStore({ name: names.local })
   const { lastHlc } = await prepareStores(store, localStore, { onProgress: options.onProgress })
-  let deviceId = (await localStore.meta('deviceId')) as string | undefined
-  if (!deviceId) {
-    deviceId = createUuidV7Ids().next()
-    await localStore.setMeta('deviceId', deviceId)
-  }
   const device = createDevice({
     store,
     localStore,
@@ -48,5 +51,5 @@ export async function startDevice(options: {
     ...(lastHlc ? { lastHlc } : {}),
     services: { ui: options.ui },
   })
-  return { ...device, store, localStore }
+  return { ...device, store, localStore, deviceId, library, registry }
 }

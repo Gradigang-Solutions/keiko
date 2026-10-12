@@ -56,11 +56,13 @@ Self-hosting rules out hosted identity services (Auth0, WorkOS, Clerk). Better A
 
 ### 3.4 Offline-first accounts
 
+- A device keeps a library per account that signs in on it, and one made without an account. Several accounts can be signed in at once, with one library open; switching makes another session active and opens its library.
 - "Use without an account" keeps everything on the device, with no server (onboarding O1).
-- Signing in later attaches the device's library to the account:
-  - **The account is new or empty**: the device's history becomes the account's first epoch (an upload, as a force push into an empty stream; the device's events keep their ids and HLCs).
+- The first account that signs in attaches the library made without an account:
+  - **The account is new or empty**: the library becomes the account's first epoch (an upload, as a force push into an empty stream; the device's events keep their ids and HLCs).
   - **The account has data** (another device synced): the user chooses: keep the account's and drop this device's, or merge (this device's pending commands rebase onto the account's history, as any sync: `sync.md`). A device used offline for long has a long outbox; the rebase handles it in pages.
-- Signing out keeps the device's data until the user removes it (Settings), so signing back in is a sync, not a download.
+- Signing in with any other account opens that account's library on the device, made and synced down the first time. Nothing is merged across accounts.
+- Signing out keeps that account's library until the user removes it (Settings), so signing back in is a sync, not a download.
 
 ### 3.5 Deleting an account
 
