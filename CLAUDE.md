@@ -39,7 +39,7 @@ Commands (Node ≥ 24, pnpm 12; use `pnpm run <script>`, pnpm 12 has no `-s`):
 - `pnpm lint` — oxlint + prettier check; `pnpm format` to fix formatting.
 - `pnpm build` — tsdown builds each package to `dist/`.
 - `pnpm check:catalog` — fails if a registered command or query id is missing from `docs/commands/`.
-- `pnpm --filter @keiko/web dev` — the web app on `http://localhost:5173`, with `/api` sent to a local server on port 3000 (`docker compose --profile server up`).
+- `pnpm --filter @keiko/web dev` — the web app on `http://localhost:5173`, with `/api` sent to a local server on port 3000 (`docker compose --profile server up`). In development, `keiko` in the browser's console is the running device (`keiko.bus.execute(…)`).
 
 Packages import each other's TypeScript source in dev and tests through the `@keiko/source` export condition (`customConditions` in tsconfig, `resolve.conditions` in Vitest), so no build is needed before typechecking or testing.
 

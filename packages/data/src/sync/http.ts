@@ -99,6 +99,15 @@ export class AccountError extends Error {
   }
 }
 
+/** A device of the account, as the server lists it. */
+export interface DeviceInfo {
+  deviceId: string
+  name: string
+  platform: string
+  /** Its last sync request, ms; null before its first. */
+  lastSyncAt: number | null
+}
+
 /** The signed-in account on the server (server.md §3), as the account commands use it. */
 export function createHttpAccountService(options: HttpSyncServerOptions) {
   const request = createApiClient(options, (status, message) =>
@@ -110,6 +119,12 @@ export function createHttpAccountService(options: HttpSyncServerOptions) {
   return {
     async deleteAccount(): Promise<void> {
       await request('POST', '/auth/delete-user', {})
+    },
+    async listDevices(): Promise<DeviceInfo[]> {
+      return (await request<{ devices: DeviceInfo[] }>('GET', '/devices')).devices
+    },
+    async registerDevice(device: { deviceId: string; name: string; platform: string }) {
+      await request('POST', '/devices', device)
     },
     async removeDevice(deviceId: string): Promise<void> {
       await request('DELETE', `/devices/${encodeURIComponent(deviceId)}`)

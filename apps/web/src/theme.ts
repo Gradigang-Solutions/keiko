@@ -19,8 +19,11 @@ export function applySystemTheme() {
   applyTheme(dark().matches ? 'dark' : 'light', 'fuji')
 }
 
-/** Keeps the page on the theme and accent the settings choose (`system` follows the system). */
-export function useThemeFromSettings() {
+/**
+ * Keeps the page on the theme and accent the settings choose (`system` follows the system);
+ * the theme in use.
+ */
+export function useThemeFromSettings(): ThemeName {
   const [systemDark, setSystemDark] = useState(() => dark().matches)
   useEffect(() => {
     const query = dark()
@@ -35,9 +38,10 @@ export function useThemeFromSettings() {
     }),
     [],
   )
+  const chosen = appearance?.theme ?? 'system'
+  const theme: ThemeName = chosen === 'system' ? (systemDark ? 'dark' : 'light') : chosen
   useEffect(() => {
-    if (!appearance) return
-    const theme = appearance.theme === 'system' ? (systemDark ? 'dark' : 'light') : appearance.theme
-    applyTheme(theme, appearance.accent)
-  }, [appearance, systemDark])
+    if (appearance) applyTheme(theme, appearance.accent)
+  }, [appearance, theme])
+  return theme
 }

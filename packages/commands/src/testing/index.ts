@@ -32,9 +32,22 @@ const refuse = (message: string) => Object.assign(new Error(message), { name: 'A
  * makes deletion refuse, as a server does for an old session.
  */
 export function createFakeAccount(devices: readonly string[] = []) {
-  const state = { deleted: false, freshSignIn: true, devices: new Set(devices) }
+  const state = {
+    deleted: false,
+    freshSignIn: true,
+    devices: new Set(devices),
+    names: new Map<string, string>(),
+    /** Server sign-outs. */
+    signOuts: 0,
+  }
   return {
     state,
+    /** The session on the server, signed out by `auth.signOut`. */
+    auth: {
+      async signOut() {
+        state.signOuts++
+      },
+    },
     service: {
       async deleteAccount() {
         if (state.deleted) throw refuse('Sign in first')
@@ -45,6 +58,19 @@ export function createFakeAccount(devices: readonly string[] = []) {
       async removeDevice(deviceId: string) {
         if (state.deleted) throw refuse('Sign in first')
         state.devices.delete(deviceId)
+      },
+      async listDevices() {
+        return [...state.devices].map((deviceId) => ({
+          deviceId,
+          name: state.names.get(deviceId) ?? deviceId,
+          platform: 'web',
+          lastSyncAt: null,
+        }))
+      },
+      async registerDevice(device: { deviceId: string; name: string; platform: string }) {
+        if (state.deleted) throw refuse('Sign in first')
+        state.devices.add(device.deviceId)
+        state.names.set(device.deviceId, device.name)
       },
     },
   }
@@ -77,8 +103,11 @@ export function createFakeBackups() {
 /** An in-memory interface: the screens shown, newest last, starting at Home. */
 export function createFakeUi() {
   const history: Route[] = [{ screen: 'home' }]
+  /** Surfaces opened over the screen, in order. */
+  const opened: string[] = []
   return {
     history,
+    opened,
     /** The screen on show. */
     current: () => history.at(-1)!,
     service: {
@@ -88,6 +117,9 @@ export function createFakeUi() {
       canGoBack: () => history.length > 1,
       back() {
         if (history.length > 1) history.pop()
+      },
+      open(surface: 'syncSummary') {
+        opened.push(surface)
       },
     },
   }
@@ -195,6 +227,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
       blobs: files.blobs,
       documents: files.documents,
       account: account.service,
+      auth: account.auth,
       backups: backups.service,
       ui: ui.service,
       ...(options.anki ? { anki: options.anki } : {}),

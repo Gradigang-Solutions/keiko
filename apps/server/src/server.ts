@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import type { Pool } from 'pg'
 import { accountRoutes } from './auth/routes.ts'
+import { ACCOUNT_HEADER, sessionOf } from './auth/signedIn.ts'
 import { syncRoutes } from './sync/routes.ts'
 import { backupRoutes } from './backups/routes.ts'
 import { createAuth, type AuthConfig } from './auth/auth.ts'
@@ -47,7 +48,7 @@ export function createServer(config: ServerConfig) {
     cors({
       origin: [config.appUrl, ...config.trustedOrigins],
       credentials: true,
-      allowHeaders: ['content-type', 'authorization'],
+      allowHeaders: ['content-type', 'authorization', ACCOUNT_HEADER],
       allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
       exposeHeaders: ['set-auth-token'],
     }),
@@ -78,6 +79,9 @@ export function createServer(config: ServerConfig) {
       tokens,
       publicLimit: createRateLimit({ max: config.publicPerMinute ?? 10, windowMs: 60_000 }),
       clientOf,
+      providers: (['google', 'github', 'discord'] as const).filter(
+        (name) => config.providers[name],
+      ),
     }),
   )
   const storage = createPostgresSyncStorage({ pool })
@@ -93,7 +97,7 @@ export function createServer(config: ServerConfig) {
       ...(config.syncPerMinute ? { syncPerMinute: config.syncPerMinute } : {}),
       // The session's user (cookie, or a bearer token); its device's last sync moves on.
       async userOf(request) {
-        const session = await auth.api.getSession({ headers: request.headers })
+        const session = await sessionOf(auth, request)
         if (!session) return null
         await pool.query('UPDATE keiko_devices SET last_sync_at = now() WHERE session_id = $1', [
           session.session.id,

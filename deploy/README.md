@@ -1,13 +1,14 @@
-# Deploying the server
+# Deploying Keiko
 
 Keiko is meant to be open source: this stack runs anywhere Docker Compose does. Coolify is what we use; the notes below say what it fills in, and what you set by hand elsewhere. Design: [`docs/architecture/server.md`](../docs/architecture/server.md) §13.
 
-The stack is three containers: the server (built from [`apps/server/Dockerfile`](../apps/server/Dockerfile)), Postgres 18 and Garage (S3-compatible object storage). The web app isn't part of it.
+The stack is four containers: the web app (static files served by Caddy, built from [`apps/web/Dockerfile`](../apps/web/Dockerfile)), the server (built from [`apps/server/Dockerfile`](../apps/server/Dockerfile)), Postgres 18 and Garage (S3-compatible object storage). The web app and the API share one origin: the app at its root, the API under `/api`.
 
 ## Locally
 
 - `docker compose up` at the repository root runs Postgres (`127.0.0.1:5432`, user and password `keiko`; `POSTGRES_PORT` moves it) and Garage (S3 on `127.0.0.1:3900`, bucket `keiko`), with development values only. That's what `pnpm test:server` needs.
-- `docker compose --profile server up --build` adds the server on `127.0.0.1:3000` (`/health` says whether it reaches both). The web app's dev server is expected on `http://localhost:5173`.
+- `docker compose --profile server up --build` adds the server on `127.0.0.1:3000` (`/health` says whether it reaches both).
+- `pnpm --filter @keiko/web dev` runs the web app on `http://localhost:5173`, sending `/api` to that server, as the proxy does in production.
 - `docker compose down -v` removes their data.
 
 Without a proxy in front, Better Auth warns that it can't tell clients apart for its rate limits: expected locally.
@@ -16,7 +17,7 @@ Without a proxy in front, Better Auth warns that it can't tell clients apart for
 
 Start from `docker-compose.yml` and replace every development value:
 
-1. Put a reverse proxy with TLS in front of two names: the API (to the server's port 3000) and files (to Garage's port 3900). The proxy must set `X-Real-Ip` to the client's address, overwriting any a client sends: rate limits count by it.
+1. Put a reverse proxy with TLS in front of two names: the app (its root to the web container's port 80, and `/api` to the server's port 3000, the prefix stripped) and files (to Garage's port 3900). The proxy must set `X-Real-Ip` to the client's address, overwriting any a client sends: rate limits count by it.
 2. Set the variables below; the server refuses to start without the required ones.
 3. `docker compose --profile server up -d --build`. The server migrates the database and sets the bucket's CORS when it starts; a failed migration stops it.
 
@@ -44,14 +45,15 @@ Garage's own: `GARAGE_RPC_SECRET` (`openssl rand -hex 32`), `GARAGE_ADMIN_TOKEN`
 One resource, production (preview deployments come later), a **Docker Compose** application from this repository:
 
 - Docker Compose location: `/docker-compose.coolify.yml` (independent of the local `docker-compose.yml`; keep the two in step).
-- Domains: the `server` service (the API, e.g. `api.keiko.app`) and the `garage` service (files, e.g. `files.keiko.app`). Coolify issues their TLS certificates, and its proxy (Traefik) sets `X-Real-Ip`.
-- Coolify generates the database password and `BETTER_AUTH_SECRET`, and fills `PUBLIC_URL` and `S3_PUBLIC_ENDPOINT` from the domains. Set `APP_URL`, Garage's four values and the providers you use.
+- Domains: the `web` service (the app, e.g. `https://keiko.app`), the `server` service (the same origin with `/api`, e.g. `https://keiko.app/api`: Coolify's proxy routes the longer path to it and strips the prefix) and the `garage` service (files, e.g. `files.keiko.app`). Coolify issues their TLS certificates, and its proxy (Traefik) sets `X-Real-Ip`.
+- Coolify generates the database password and `BETTER_AUTH_SECRET`, and fills `PUBLIC_URL` and `S3_PUBLIC_ENDPOINT` from the domains. Set `APP_URL` (the `web` domain), Garage's four values and the providers you use.
 
 First deploy, then check:
 
 1. The `server` container turns healthy (`/health` reaches Postgres and Garage).
-2. `https://<api domain>/health` answers `{"ok":true}`, and `/sync/status` answers 401 (sign in first).
-3. Each provider's redirect URI matches `<PUBLIC_URL>/auth/callback/<provider>`.
+2. `https://<app domain>/api/health` answers `{"ok":true}`, and `/api/sync/status` answers 401 (sign in first).
+3. `https://<app domain>/` opens the sign-in screen, and a passkey account can be made there.
+4. Each provider's redirect URI matches `<PUBLIC_URL>/auth/callback/<provider>`.
 
 Keep production's values to production: a later preview environment gets its own.
 

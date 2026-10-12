@@ -4,6 +4,7 @@ import { useDevice } from '../deviceContext'
 import { useT } from '../language'
 import { useRead } from '../read'
 import { pathOf } from '../routes'
+import { AccountStatus } from './AccountStatus'
 import { NavItem } from './NavItem'
 
 const items = [
@@ -100,11 +101,7 @@ export function Sidebar() {
         >
           {t('screen.settings')}
         </NavItem>
-        <div className="mt-2 flex flex-col border-t border-line px-2.5 pt-2.5 pb-1 leading-tight">
-          {/* Sign-in and sync status come with accounts (W3). */}
-          <span className="text-[13px] font-medium">{t('shell.device')}</span>
-          <span className="text-[11.5px] text-ink-4">{t('shell.notSyncing')}</span>
-        </div>
+        <AccountStatus />
       </div>
     </nav>
   )

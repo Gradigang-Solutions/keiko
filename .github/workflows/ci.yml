@@ -48,3 +48,5 @@ jobs:
       - run: pnpm --filter @keiko/web build
       - name: Build the server image
         run: docker build -f apps/server/Dockerfile -t keiko-server .
+      - name: Build the web app's image
+        run: docker build -f apps/web/Dockerfile -t keiko-web .

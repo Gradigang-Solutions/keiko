@@ -1,0 +1,233 @@
+import { CommandError } from '@keiko/commands'
+import { SyncHttpError } from '@keiko/data'
+import { useSyncExternalStore } from 'react'
+import type { WebDevice } from '../device'
+
+/** What the sidebar and the sync screens show (screen 14). */
+export interface SyncView {
+  /**
+   * `signedOut`: no account on the device, or its session ended (`expired`); `offline`: the
+   * server can't be reached; `blocked`: stored sync data this app can't read (update Keiko).
+   */
+  state: 'idle' | 'syncing' | 'offline' | 'signedOut' | 'blocked' | 'failed'
+  /** The engine's step while syncing (`rebasing` blocks editing: Y1). */
+  phase: string
+  expired: boolean
+  pending: number
+  lastSyncedAt: number | null
+  /** Why it failed, or what to do when blocked. */
+  reason: string | null
+  /**
+   * The sync screen open: conflicts to resolve (Y3), incoming changes to apply (manual rebase),
+   * the last sync's changes (Y2b), or attaching a library made without an account.
+   */
+  dialog:
+    | null
+    | { kind: 'conflicts' }
+    | { kind: 'awaitingReview' }
+    | { kind: 'changes' }
+    | { kind: 'attach'; count: number }
+  /** The last sync that brought changes, for the "Synced" toast (Y2a). */
+  synced: null | { at: number; incoming: number; reapplied: number }
+}
+
+const TEN_MINUTES = 10 * 60 * 1000
+
+/** The device's meta: the user chose to merge its library into the account's (server.md §3.4). */
+const MERGE_CHOSEN = 'attachMerge'
+
+/** What a failed run means for the user. */
+function failure(error: unknown): Partial<SyncView> {
+  if (error instanceof SyncHttpError && error.status === 401) {
+    return { state: 'signedOut', expired: true, reason: null }
+  }
+  // `fetch` rejects with a TypeError when there's no connection.
+  if (error instanceof TypeError || !navigator.onLine) return { state: 'offline', reason: null }
+  if (error instanceof CommandError && error.code === 'unavailable') {
+    // A review is in progress: it syncs after the session.
+    return { state: 'idle', reason: null }
+  }
+  return { state: 'failed', reason: error instanceof Error ? error.message : String(error) }
+}
+
+/**
+ * Runs sync for the app: on its own (at start, when the tab comes back, on reconnect, after a
+ * review session, every 10 minutes; while `sync.auto` is on and an account is signed in), and
+ * when asked. One run at a time; every run goes through the bus (`sync.run`).
+ */
+export function createSyncController(device: WebDevice, signedIn: () => Promise<boolean>) {
+  const { bus } = device
+  let view: SyncView = {
+    state: 'idle',
+    phase: 'idle',
+    expired: false,
+    pending: 0,
+    lastSyncedAt: null,
+    reason: null,
+    dialog: null,
+    synced: null,
+  }
+  const listeners = new Set<() => void>()
+  const set = (patch: Partial<SyncView>) => {
+    view = { ...view, ...patch }
+    for (const listener of listeners) listener()
+  }
+  let running: Promise<void> | null = null
+
+  /** The engine's own status: pending changes, last sync, blocked. */
+  async function refresh() {
+    const status = await bus.query('sync.status.get')
+    const blocked = status.state === 'blocked'
+    set({
+      pending: status.pending,
+      lastSyncedAt: status.lastSyncedAt,
+      phase: status.state,
+      ...(blocked ? { state: 'blocked', reason: status.reason ?? null } : {}),
+      ...(status.state === 'conflicts' ? { dialog: { kind: 'conflicts' } } : {}),
+      ...(status.state === 'awaitingReview' ? { dialog: { kind: 'awaitingReview' } } : {}),
+    })
+  }
+
+  /** The step a run is at, for Y1 (the engine reports no progress events). */
+  function watch(): () => void {
+    const timer = setInterval(() => {
+      bus
+        .query('sync.status.get')
+        .then((status) => set({ phase: status.state }))
+        .catch(() => {})
+    }, 250)
+    return () => clearInterval(timer)
+  }
+
+  /**
+   * Whether this sync must first ask how to attach the library (server.md §3.4): one that never
+   * synced, holding changes, meeting an account that has a library. Asked by every sync until
+   * the user chooses, whatever started it (a reload included).
+   */
+  async function mustAsk(): Promise<number | null> {
+    const status = await bus.query('sync.status.get')
+    if (status.epoch !== null || status.pending === 0) return null
+    if ((await device.localStore.meta(MERGE_CHOSEN)) === true) return null
+    // Unknown is no answer: a sync that can't tell doesn't run (it would merge without asking).
+    const server = await device.serverStatus()
+    return server.head > 0 ? status.pending : null
+  }
+
+  async function run(merge: boolean): Promise<void> {
+    // Attaching a library waits for the user's choice: a sync before it would decide for them.
+    if (view.dialog?.kind === 'attach') return
+    // The choice holds until a sync attaches the library, should this one fail.
+    if (merge) await device.localStore.setMeta(MERGE_CHOSEN, true)
+    if (!(await signedIn())) {
+      set({ state: 'signedOut', expired: false })
+      await refresh()
+      return
+    }
+    let ask: number | null = null
+    if (!merge) {
+      try {
+        ask = await mustAsk()
+      } catch (error) {
+        set(failure(error))
+        return
+      }
+    }
+    if (ask !== null) {
+      set({ dialog: { kind: 'attach', count: ask } })
+      return
+    }
+    if (view.state === 'blocked') return
+    set({ state: 'syncing', reason: null })
+    const stop = watch()
+    try {
+      const result = await bus.execute('sync.run')
+      set({ state: 'idle', expired: false })
+      // Once the library is attached (it has an epoch), the choice has done its work; a sync
+      // stopped on conflicts or waiting for review hasn't attached it yet.
+      if (
+        (await device.localStore.meta(MERGE_CHOSEN)) !== undefined &&
+        (await bus.query('sync.status.get')).epoch !== null
+      ) {
+        await device.localStore.setMeta(MERGE_CHOSEN, undefined)
+      }
+      if (result.status === 'synced' && result.incoming > 0) {
+        set({ synced: { at: Date.now(), incoming: result.incoming, reapplied: result.reapplied } })
+      }
+    } catch (error) {
+      set(failure(error))
+    } finally {
+      stop()
+      await refresh().catch(() => {})
+    }
+  }
+
+  /**
+   * Syncs now, unless a sync is already running (then its result is the answer). `merge`: the
+   * user chose to merge a library made without an account into the account's.
+   */
+  function syncNow({ merge = false } = {}): Promise<void> {
+    running ??= run(merge).finally(() => {
+      running = null
+    })
+    return running
+  }
+
+  /** Syncs on its own, when `sync.auto` is on. */
+  async function auto() {
+    const settings = await bus.query('settings.get', { section: 'sync' })
+    if (settings['sync.auto'] !== false) await syncNow()
+  }
+
+  const onOffline = () => set({ state: 'offline' })
+
+  function start(): () => void {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void auto()
+    }
+    const onOnline = () => void auto()
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', onOffline)
+    const timer = setInterval(() => void auto(), TEN_MINUTES)
+    // After a review session: the sync it held back.
+    const stopRuns = bus.onRun((record) => {
+      if (record.commandId === 'review.end') void auto()
+    })
+    void auto()
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('offline', onOffline)
+      clearInterval(timer)
+      stopRuns()
+    }
+  }
+
+  return {
+    get: () => view,
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    start,
+    syncNow,
+    refresh,
+    /** Shows a sync screen (or closes it, with null). */
+    show(dialog: SyncView['dialog']) {
+      set({ dialog })
+    },
+    dismissSynced() {
+      set({ synced: null })
+    },
+    /** After the account changed (signed in or out): the sidebar follows at once. */
+    async accountChanged() {
+      set({ expired: false, state: (await signedIn()) ? 'idle' : 'signedOut' })
+    },
+  }
+}
+
+export type SyncController = ReturnType<typeof createSyncController>
+
+export function useSyncView(controller: SyncController): SyncView {
+  return useSyncExternalStore(controller.subscribe, controller.get)
+}

@@ -18,6 +18,22 @@ test('a signed-in session syncs as its own user', async () => {
   expect((await store.all('decks')).map((deck) => deck.name)).toEqual(['Mine'])
 })
 
+test('a request for another account’s library is refused, whatever its session', async () => {
+  const userId = await newUser()
+  const { authorization } = await signIn(userId)
+  const status = async (path: string, account?: string) =>
+    (
+      await fetch(`${URL}${path}`, {
+        method: 'GET',
+        headers: { authorization, ...(account ? { 'x-keiko-account': account } : {}) },
+      })
+    ).status
+  for (const path of ['/sync/status', '/devices', '/backups']) {
+    expect([await status(path), await status(path, userId)]).toEqual([200, 200])
+    expect(await status(path, 'someone-else')).toBe(401)
+  }
+})
+
 test('a removed device’s session is refused; the other devices go on', async () => {
   const userId = await newUser()
   const mac = await signIn(userId)

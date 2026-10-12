@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { createMemorySyncServer } from '@keiko/data'
 import { createTestApp } from '../src/testing/index.ts'
 
 test('account.delete deletes the account on the server', async () => {
@@ -12,4 +13,84 @@ test('device.remove signs a device out; removing it again changes nothing', asyn
   await app.bus.execute('device.remove', { deviceId: 'phone' }, { confirmed: true })
   await app.bus.execute('device.remove', { deviceId: 'phone' }, { confirmed: true })
   expect([...app.account.state.devices]).toEqual(['device-test'])
+})
+
+const ada = { userId: 'user-ada', name: 'Ada', email: 'ada@example.org', image: null }
+const accountRow = (app: ReturnType<typeof createTestApp>) =>
+  app.localStore.get('account', 'device')
+const deckNames = async (app: ReturnType<typeof createTestApp>) =>
+  (await app.store.all('decks')).map((deck) => deck.name).toSorted()
+
+test('account.signIn records the account on the device; account.signOut forgets it, keeping the library', async () => {
+  const app = createTestApp()
+  await app.bus.execute('account.signIn', { account: ada })
+  await app.bus.execute('account.signIn', { account: ada })
+  expect(await accountRow(app)).toMatchObject({
+    userId: 'user-ada',
+    name: 'Ada',
+    libraryUserId: 'user-ada',
+  })
+  expect(await app.localStore.events()).toHaveLength(1)
+
+  await app.bus.execute('account.signOut', undefined, { confirmed: true })
+  expect(await accountRow(app)).toMatchObject({
+    userId: null,
+    name: null,
+    libraryUserId: 'user-ada',
+  })
+  expect(app.account.state.signOuts).toBe(1)
+})
+
+test('a library that never synced attaches to the first account; another account is refused', async () => {
+  const app = createTestApp()
+  await app.bus.execute('deck.create', { name: 'Offline', color: 'blue' })
+  await app.bus.execute('account.signIn', { account: ada })
+  await app.bus.execute('account.signOut', undefined, { confirmed: true })
+
+  await expect(
+    app.bus.execute('account.signIn', { account: { ...ada, userId: 'user-bob', name: 'Bob' } }),
+  ).rejects.toThrow('another account’s library')
+  // The refused session was ended on the server, and the device still holds Ada's library.
+  expect(app.account.state.signOuts).toBe(2)
+  expect(await accountRow(app)).toMatchObject({ userId: null, libraryUserId: 'user-ada' })
+})
+
+test('account.useOffline records the choice once', async () => {
+  const app = createTestApp()
+  await app.bus.execute('account.useOffline')
+  await app.bus.execute('account.useOffline')
+  expect(await accountRow(app)).toMatchObject({ offline: true, userId: null })
+  expect(await app.localStore.events()).toHaveLength(1)
+})
+
+test('device.register makes the session this device, listed by device.list; registering again changes nothing', async () => {
+  const app = createTestApp()
+  const device = { deviceId: 'laptop', name: 'Chrome on macOS', platform: 'web' }
+  await app.bus.execute('device.register', device)
+  await app.bus.execute('device.register', device)
+  expect([...app.account.state.devices]).toEqual(['device-test', 'phone', 'laptop'])
+  expect(await app.bus.query('device.list')).toContainEqual({
+    deviceId: 'laptop',
+    name: 'Chrome on macOS',
+    platform: 'web',
+    lastSyncAt: null,
+  })
+})
+
+test('an offline library reaches an empty account as it is, and rebases onto one with data', async () => {
+  const server = createMemorySyncServer()
+  const first = createTestApp({ server, deviceId: 'first' })
+  const second = createTestApp({ server, deviceId: 'second' })
+  // Both used offline, then signed in to the same account.
+  await first.bus.execute('deck.create', { name: 'From the first', color: 'blue' })
+  await second.bus.execute('deck.create', { name: 'From the second', color: 'green' })
+  for (const app of [first, second]) await app.bus.execute('account.signIn', { account: ada })
+
+  await first.bus.execute('sync.run')
+  expect(await server.head('user-test')).toBeGreaterThan(0)
+  await second.bus.execute('sync.run')
+  await first.bus.execute('sync.run')
+
+  expect(await deckNames(first)).toEqual(['From the first', 'From the second'])
+  expect(await deckNames(second)).toEqual(await deckNames(first))
 })

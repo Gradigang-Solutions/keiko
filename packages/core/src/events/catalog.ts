@@ -7,6 +7,7 @@ import * as material from './material.ts'
 import * as proposal from './proposal.ts'
 import * as review from './review.ts'
 import { SettingChanged, ShortcutChanged } from './settings.ts'
+import { AccountSignedIn, AccountSignedOut, OfflineChosen } from './account.ts'
 
 /** Every event type Keiko stores. Add new definitions here. */
 export const eventCatalog = {
@@ -79,6 +80,9 @@ export const eventCatalog = {
   ImportedHistoryRemoved: imports.ImportedHistoryRemoved,
   MediaAdded: imports.MediaAdded,
   MediaRemoved: imports.MediaRemoved,
+  AccountSignedIn,
+  AccountSignedOut,
+  OfflineChosen,
 } as const
 
 export type EventType = keyof typeof eventCatalog

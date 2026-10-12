@@ -33,16 +33,27 @@ export interface AccountRoutesOptions {
   /** For the routes anyone can call (sign-up, recovery), per client address. */
   publicLimit: RateLimit
   clientOf(request: Request): string
+  /** The sign-in providers set up, for the app's sign-in screen. */
+  providers: readonly string[]
 }
 
 /**
  * Passkey-only sign-up and recovery (server.md §3.1). Sign-in itself, OAuth and passkeys, is
  * Better Auth's (`/auth`).
  */
-export function accountRoutes({ auth, tokens, publicLimit, clientOf }: AccountRoutesOptions) {
+export function accountRoutes({
+  auth,
+  tokens,
+  publicLimit,
+  clientOf,
+  providers,
+}: AccountRoutesOptions) {
   const app = new Hono()
   const sessionOf = (request: Request) => auth.api.getSession({ headers: request.headers })
   const limited = (request: Request) => !publicLimit.take(clientOf(request))
+
+  // How to sign in here: the providers set up (passkeys always work).
+  app.get('/account/providers', (c) => c.json({ providers }))
 
   // A grant to register the first passkey of a new account (the passkey's `context`).
   app.post('/account/passkey-signup', (c) => {

@@ -1,5 +1,6 @@
+import type { ReadTables } from '@keiko/core'
 import { z } from 'zod'
-import { defineCommand, type AccountService, type Services } from '../define.ts'
+import { defineCommand, defineQuery, type AccountService, type Services } from '../define.ts'
 import { CommandError } from '../errors.ts'
 
 /** Runs a call to the account on the server, turning its refusals into command errors. */
@@ -31,4 +32,87 @@ export const deviceRemove = defineCommand({
   flags: ['S', 'H', 'D'],
   writes: 'none',
   execute: ({ deviceId }, ctx) => account(ctx.services, (a) => a.removeDevice(deviceId)),
+})
+
+const signedIn = z.object({
+  userId: z.string().min(1).max(200),
+  name: z.string().max(200),
+  email: z.string().max(320).nullable(),
+  image: z.string().max(2000).nullable(),
+})
+
+/** Who uses this device, as recorded (a device that never signed in has no row yet). */
+const accountOf = async (ctx: { local: ReadTables }) => ctx.local.get('account', 'device')
+
+export const accountSignIn = defineCommand({
+  id: 'account.signIn',
+  title: 'Sign in',
+  // The account the interface's sign-in (a provider's page, a passkey) ended with: this device
+  // records it, and its library is that account's from now on (server.md §3.4).
+  schema: z.object({ account: signedIn }),
+  flags: ['L', 'H'],
+  async execute({ account: next }, ctx) {
+    const row = await accountOf(ctx)
+    if (row?.libraryUserId && row.libraryUserId !== next.userId) {
+      // One library, one account: this session can't sync here, so it ends.
+      await ctx.services.auth?.signOut()
+      throw new CommandError(
+        'failed',
+        'This device holds another account’s library. Remove it in Settings first, then sign in.',
+        [],
+        { reason: 'anotherLibrary' },
+      )
+    }
+    const same =
+      row?.userId === next.userId &&
+      row.name === next.name &&
+      row.email === next.email &&
+      row.image === next.image
+    if (!same) await ctx.store.emit('AccountSignedIn', 'device', next)
+    return { userId: next.userId }
+  },
+})
+
+export const accountUseOffline = defineCommand({
+  id: 'account.useOffline',
+  title: 'Use without an account',
+  flags: ['L', 'H'],
+  async execute(_params, ctx) {
+    if (!(await accountOf(ctx))?.offline) await ctx.store.emit('OfflineChosen', 'device', {})
+  },
+})
+
+export const accountSignOut = defineCommand({
+  id: 'account.signOut',
+  title: 'Sign out',
+  // The library stays on the device, still this account's (server.md §3.4).
+  flags: ['L', 'H', 'D'],
+  async execute(_params, ctx) {
+    if (!(await accountOf(ctx))?.userId) return
+    await ctx.store.emit('AccountSignedOut', 'device', {})
+    // Offline, the server's session outlives this; the device no longer uses it.
+    await ctx.services.auth?.signOut().catch(() => undefined)
+  },
+})
+
+export const deviceRegister = defineCommand({
+  id: 'device.register',
+  title: 'Register this device',
+  schema: z.object({
+    deviceId: z.string().min(1).max(100),
+    name: z.string().min(1).max(100),
+    platform: z.string().min(1).max(50),
+  }),
+  // The signed-in session becomes this device on the server (server.md §3.3); nothing is
+  // written here, and registering again changes nothing.
+  flags: ['L', 'H', 'A'],
+  writes: 'none',
+  execute: (device, ctx) => account(ctx.services, (a) => a.registerDevice(device)),
+})
+
+export const deviceList = defineQuery({
+  id: 'device.list',
+  title: 'Devices',
+  flags: ['H'],
+  run: (_params, ctx) => account(ctx.services, (a) => a.listDevices()),
 })

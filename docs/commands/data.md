@@ -11,10 +11,12 @@ Data lifecycle and account. Most are **H**: the AI and MCP don't sign out, sync,
 | `account.profile.update` | Edit profile | S U H | 08g |
 | `account.signOut` | Sign out | L H D | 08g |
 | `account.delete` | Delete account | S H D A | 08g |
+| `device.register` | Register this device | L H A | after sign-in |
 | `device.remove` | Remove device | S H D | 08g |
 
 Notes:
-- `account.delete` and `device.remove` act on the server and write nothing on the device. Deleting needs a fresh sign-in (a session under 10 minutes old); removing a device signs it out for good, and removing it again changes nothing. Sign-in and registering a device come with the web app.
+- `account.delete`, `device.register` and `device.remove` act on the server and write nothing on the device. Deleting needs a fresh sign-in (a session under 10 minutes old); removing a device signs it out for good, and removing it again changes nothing. A device registers itself after each sign-in, and registering again changes nothing.
+- Signing in is the interface's ceremony (a provider's page, a passkey, a recovery key): it can wait on the user for minutes, so no command runs it. `account.signIn` records the account it ended with on the device: the library is that account's from then on (server.md §3.4), and a device whose library belongs to another account refuses it until that library is removed. `account.signOut` keeps the library.
 
 ## sync
 

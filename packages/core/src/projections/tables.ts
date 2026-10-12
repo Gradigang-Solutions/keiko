@@ -167,6 +167,23 @@ export interface ImportRow {
 /** A media file by name. `id` is derived from the name. */
 export type MediaRow = { id: string; deleted: boolean } & MediaFile
 
+/**
+ * Who uses this device (device-only, one row: `device`). `libraryUserId` is the account its
+ * library belongs to: set by the first sign-in, kept after signing out, so another account
+ * can't take it over.
+ */
+export interface AccountRow {
+  id: 'device'
+  /** The account signed in now; null when signed out or never signed in. */
+  userId: string | null
+  name: string | null
+  email: string | null
+  image: string | null
+  libraryUserId: string | null
+  /** Chose to use the device without an account. */
+  offline: boolean
+}
+
 /** Every projection table and its row type. Every row has a string `id`. */
 export interface TableRows {
   settings: SettingRow
@@ -188,6 +205,7 @@ export interface TableRows {
   reviewBuckets: ReviewBucketRow
   imports: ImportRow
   media: MediaRow
+  account: AccountRow
 }
 
 export type TableName = keyof TableRows
@@ -213,6 +231,7 @@ export const tableNames: readonly TableName[] = [
   'reviewBuckets',
   'imports',
   'media',
+  'account',
 ]
 
 /** The fields backends index, for `where` lookups (every backend must support exactly these). */

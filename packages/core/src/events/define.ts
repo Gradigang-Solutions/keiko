@@ -17,6 +17,7 @@ export type EntityKind =
   | 'session'
   | 'import'
   | 'media'
+  | 'account'
 
 /** Converts event data stored at version `n` to version `n + 1`. */
 export type Upcaster = (data: unknown) => unknown

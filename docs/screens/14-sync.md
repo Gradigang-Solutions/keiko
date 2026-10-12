@@ -25,7 +25,7 @@ Small centred dialog over the dimmed screen, not dismissable.
 | Element | Behaviour |
 |---|---|
 | Title | "Syncing…" with the sync icon in an accent tile. |
-| Steps | Downloaded N changes (source) ✓ · Applying remote changes (x / N, spinner) · Reapplying your N changes · Uploading. |
+| Steps | Downloading changes ✓ · Applying remote changes (spinner) · Reapplying your changes (spinner) · Uploading. Counts ("46 changes", "x / N") when the engine reports progress. |
 | Progress bar | Overall progress. |
 | Note | "Editing and reviews are paused for a moment. You can keep reading." |
 
@@ -87,7 +87,7 @@ Full screen: nav bar "3 conflicts" + More; summary sentence; Keep all theirs / K
 
 ## 8. Open questions
 
-1. Where sync status lives when idle (the sidebar account line already says "Synced · just now"). It must also show the **blocked** state (`sync.status.get` returns `state: 'blocked'` with a reason) as "Update Keiko to keep syncing" when this device's stored sync data comes from a newer app version.
+1. ~~Where sync status lives when idle.~~ In the sidebar's account line, blocked included (decided).
 2. Should incoming AI/MCP changes always be highlighted differently in Y2b?
 
 ## 9. Decisions log
@@ -97,3 +97,6 @@ Full screen: nav bar "3 conflicts" + More; summary sentence; Keep all theirs / K
 - "Does more now" conflicts list extra deletions and untaggings a replay would cause; a change undone before syncing never shows up (it cancels out).
 - Import steps that no longer apply (the import was aborted elsewhere) are grouped per import.
 - The previous epoch after a force push is kept as a backup the user deletes (at most 30 backups); with 30, overwriting the server asks to delete one first.
+- Sync status lives in the sidebar's account line: Synced · when, Syncing…, Offline, N changes waiting, Changes conflict, Changes to review, Sign in (again) to sync, and **Update Keiko to keep syncing** when blocked. Clicking it syncs now, or opens what's waiting (conflicts, changes to review), or signs in.
+- Keiko runs in one tab at a time: a rebase in one tab would race another tab's changes.
+- Signing in with a library made without an account: an empty account takes the library as it is; when both hold changes, the user picks **Merge** (a rebase) or **Use the account's library** (this device's changes dropped, with a backup).

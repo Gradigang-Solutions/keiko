@@ -14,7 +14,7 @@ Full-screen, no app shell. Header: Keiko logo left, step indicator right (pills 
 
 | Step | Content | Actions |
 |---|---|---|
-| O1 Welcome | "Learn anything, and keep it." + one-line promise. Card with **Sign in with a passkey** (also creates an account with a passkey alone), then Continue with Google / GitHub / Discord (those configured on the server). No email or password sign-in (server.md §3.1). | "Use offline, without an account" · Terms · Privacy |
+| O1 Welcome | "Learn anything, and keep it." + one-line promise. Card with **Sign in with a passkey** (the browser's passkey dialog), then Continue with Google / GitHub / Discord (those set up on the server). Below: "New to Keiko? Create an account with a passkey" (an account with a passkey alone, signed in to at once; then its recovery key, shown once over the app: Copy, Download, and "I've saved my recovery key" before Continue, the only way to close it) · "Lost your passkey?" (the recovery key, then a new passkey, signed in to at once, and a new key shown the same way). No email or password sign-in (server.md §3.1). | "Use offline, without an account" · Terms · Privacy (when those pages exist) |
 | O2 How to start | Three options (radio cards): **Import from Anki** (default; tags become topics; continues into the import flow, 15, which warns that due dates can move a little) · **Build a deck with AI** (needs a provider) · **Start empty**. | Back · Choose a file… |
 | O3 AI tutor | Optional. What AI does (Explain, Build decks, Spot patterns); providers (Anthropic key field, OpenAI, On this device); keys stay on device; changes are previews. | Back · Skip for now · Finish |
 
@@ -39,3 +39,6 @@ MO1: logo, headline, passkey and provider buttons, offline link. MO2: back + ste
 
 - Import from Anki continues into the import flow (15), which warns that due dates can move a little.
 - Sign-in is passkeys and Google / GitHub / Discord; no Apple, no email sign-in (server.md §3.1).
+- The sign-in screen shows until the device has an account or chose to go without one; a device whose library belongs to an account, signed out, gets the same sign-in from the sidebar's account line.
+- Signing in with a passkey is the button alone (no passkey autofill, which needs a sign-in field to show its suggestions); a new account with a passkey and recovery are links below, so the main path stays one button.
+- Signing in records the account at once; the recovery key follows over the app and can't be dismissed until saved. While a passkey ceremony runs, the screen (and the sign-in dialog) can't be left, and "Use offline" is hidden.

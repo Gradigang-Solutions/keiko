@@ -159,6 +159,29 @@ export interface AccountService {
   deleteAccount(): Promise<void>
   /** Signs a device out for good; removing it again changes nothing. */
   removeDevice(deviceId: string): Promise<void>
+  /** The account's devices, newest first. */
+  listDevices(): Promise<
+    { deviceId: string; name: string; platform: string; lastSyncAt: number | null }[]
+  >
+  /** Makes the signed-in session this device (or renames it); registering again changes nothing. */
+  registerDevice(device: { deviceId: string; name: string; platform: string }): Promise<void>
+}
+
+/** An account as the device keeps it (`account.signIn`). */
+export interface SignedInAccount {
+  userId: string
+  name: string
+  email: string | null
+  image: string | null
+}
+
+/**
+ * The session on the server (server.md §3.3). Signing in is the interface's ceremony (a
+ * provider's page, the passkey dialog), never a command's: it can wait on the user for minutes.
+ */
+export interface AuthService {
+  /** Ends the session on the server. */
+  signOut(): Promise<void>
 }
 
 /** Library backups on the server (server.md §7.1). Refusals are `BackupError`s. */
@@ -191,11 +214,14 @@ export interface UiService {
   canGoBack(): boolean
   /** Shows the previous screen. */
   back(): void
+  /** Opens a surface over the screen: `syncSummary`, what the last sync brought (Y2b). */
+  open(surface: 'syncSummary'): void
 }
 
 /** External services. Tests pass in-memory fakes; packages add more (AI) as they arrive. */
 export interface Services {
   ui?: UiService
+  auth?: AuthService
   account?: AccountService
   backups?: BackupService
   blobs?: BlobService
