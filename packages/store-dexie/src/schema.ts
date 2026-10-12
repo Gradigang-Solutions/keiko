@@ -16,8 +16,13 @@ import type { Dexie } from 'dexie'
  * in one transaction (data.md §7).
  *
  * Dexie adds tables and indexes added since a database was created (with a warning), so the
- * declared version stays 1 until a change needs an upgrade function.
+ * declared version stays 1 until a change needs an upgrade function. A new index starts empty,
+ * though: the rows stored before it lack its keys. So the store records the layout its rows' keys
+ * follow (`indexLayout`) and, when core's differs, rewrites every row's keys before use.
  */
+
+/** What the keys of a stored row depend on: changes when core's indexes or ranges do. */
+export const indexLayout = JSON.stringify({ tableIndexes, tableRanges })
 
 export const objectStoreOf = (name: TableName) => `t_${name}`
 export const equalityKey = (field: string) => `e_${field}`

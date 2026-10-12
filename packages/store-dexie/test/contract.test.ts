@@ -1,4 +1,7 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
+import { Dexie } from 'dexie'
+import { expect, test } from 'vitest'
+import { eventCatalog, type KeikoEvent } from '@keiko/core'
 import { deviceStoreContract, storeContract } from '@keiko/data/contract'
 import { openDexieStore, type DexieStore } from '../src/index.ts'
 
@@ -39,4 +42,46 @@ deviceStoreContract('dexie', {
     return reopened
   },
   cleanup,
+})
+
+test('rows stored before an index existed are in it once the store opens', async () => {
+  const store = await create()
+  const card = { noteId: 'note-1', deckId: 'deck-a', slot: 'card1', flag: null }
+  const created = {
+    id: 'event-card',
+    seq: null,
+    epoch: 'epoch-1',
+    type: 'CardCreated',
+    version: eventCatalog.CardCreated.version,
+    entity: { kind: 'card', id: 'card-1' },
+    data: { card: { ...card, suspended: false, buriedUntil: null, createdAt: 0 }, position: 0 },
+    meta: {
+      commandId: 'card.create',
+      commandRunId: 'run-card',
+      actor: 'user',
+      deviceId: 'device-1',
+      hlc: '000000000000001:00000:device-1',
+      index: 0,
+    },
+  } as KeikoEvent
+  await store.transaction(async (tx) => tx.append(created))
+  const name = names.get(store)!
+  store.close()
+
+  // As an older app left it: the cards' `deckId` index didn't exist, so no row has its key.
+  const raw = new Dexie(name, { indexedDB, IDBKeyRange })
+  await raw.open()
+  await raw
+    .table('t_cards')
+    .toCollection()
+    .modify((record: Record<string, unknown>) => {
+      delete record['e_deckId']
+    })
+  await raw.table('system').put({ key: 'layout', value: 'older' })
+  raw.close()
+
+  const reopened = await openStore(name)
+  expect((await reopened.where('cards', 'deckId', 'deck-a')).map((row) => row.id)).toEqual([
+    'card-1',
+  ])
 })

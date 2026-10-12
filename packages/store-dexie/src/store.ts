@@ -25,6 +25,7 @@ import { createOverlay, createScratchStore } from '@keiko/data'
 import { cmp, Dexie, type DexieOptions, type Table } from 'dexie'
 import {
   declareSchema,
+  indexLayout,
   equalityIndex,
   objectStoreOf,
   rangeIndex,
@@ -139,17 +140,37 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
   const rowTable = (name: TableName) => db.table<RowRecord, [number, string]>(objectStoreOf(name))
   const allRowTables = tableNames.map(rowTable)
 
+  const locks = (globalThis as { navigator?: { locks?: LockManager } }).navigator?.locks
+  const lockName = `keiko:store:${options.name}`
+  const locked = <T>(op: () => Promise<T>) => (locks ? locks.request(lockName, op) : op())
+
   // A new database starts with the current projection versions; an existing one keeps its own,
   // so a projection added since is missing and the caller builds it. Tables added since start
-  // with empty slots.
-  await db.transaction('rw', system, async () => {
-    if (!(await system.get('versions'))) {
-      const versions = Object.fromEntries(projections.map((p) => [p.name, p.version]))
-      await system.put({ key: 'versions', value: versions })
+  // with empty slots. Rows stored under another index layout get their keys rewritten (see
+  // `indexLayout`), every slot's, each table in one transaction.
+  await locked(async () => {
+    const fresh = await db.transaction('rw', system, async () => {
+      const isNew = !(await system.get('versions'))
+      if (isNew) {
+        const versions = Object.fromEntries(projections.map((p) => [p.name, p.version]))
+        await system.put({ key: 'versions', value: versions })
+        await system.put({ key: 'layout', value: indexLayout })
+      }
+      const slots = ((await system.get('slots'))?.value ?? {}) as Slots
+      for (const name of tableNames) slots[name] ??= { live: 0, base: 1 }
+      await system.put({ key: 'slots', value: slots })
+      return isNew
+    })
+    if (fresh || (await system.get('layout'))?.value === indexLayout) return
+    for (const name of tableNames) {
+      const table = rowTable(name)
+      await db.transaction('rw', table, () =>
+        table.toCollection().modify((record, ref) => {
+          ref.value = rowRecord(name, record.slot, record.row)
+        }),
+      )
     }
-    const slots = ((await system.get('slots'))?.value ?? {}) as Slots
-    for (const name of tableNames) slots[name] ??= { live: 0, base: 1 }
-    await system.put({ key: 'slots', value: slots })
+    await system.put({ key: 'layout', value: indexLayout })
   })
 
   const slotsNow = async () => (await system.get('slots'))!.value as Slots
@@ -197,12 +218,10 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
   const reset = () => announce({ events: [], tables: new Set<TableName>(tableNames), reset: true })
 
   let queue: Promise<unknown> = Promise.resolve()
-  const locks = (globalThis as { navigator?: { locks?: LockManager } }).navigator?.locks
-  const lockName = `keiko:store:${options.name}`
 
   /** Runs `op` after every queued write here, holding the database's lock across tabs. */
   function serial<T>(op: () => Promise<T>): Promise<T> {
-    const next = queue.then(() => (locks ? locks.request(lockName, op) : op()))
+    const next = queue.then(() => locked(op))
     queue = next.catch(() => undefined)
     return next
   }
