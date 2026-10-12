@@ -4,9 +4,11 @@ import { createAppRouter, routerUi, type AppRouter } from './router'
 
 /**
  * The router and the device, made once per page, outside React: a component's effects can run
- * twice (StrictMode), and two starts would rebuild the same database at once. In development, a
- * hot update that runs this module again reuses them (`import.meta.hot.data`), so an edit never
- * starts a second device; a change to the routes needs a page reload.
+ * twice (StrictMode), and two starts would rebuild the same database at once.
+ *
+ * In development, an edit that reaches this module (the router, the shell, shortcuts) reloads
+ * the page: fast refresh can't swap a running router, and running this module again would start
+ * a second device. It keeps what it made (`import.meta.hot.data`) until the reload.
  */
 interface Boot {
   router: AppRouter
@@ -28,6 +30,7 @@ function boot(): Boot {
 }
 
 const kept = import.meta.hot?.data['boot'] as Boot | undefined
+if (kept) location.reload()
 const current = kept ?? boot()
 if (import.meta.hot) import.meta.hot.data['boot'] = current
 

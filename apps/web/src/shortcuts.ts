@@ -43,10 +43,11 @@ function keyName(event: KeyboardEvent): string {
   // Option on Apple platforms types another character (Ω, ≤) or a dead key: the layout's own
   // character for that key instead, where the browser tells it, else the key's place.
   const typed = isApple && event.altKey ? (layout?.get(code) ?? '') : key
+  // Digits first: on some layouts the digit keys type punctuation unshifted (AZERTY's 6 is -).
+  if (code.startsWith('Digit')) return code.slice(5)
   if (bound.has(typed)) return typed
   if (/^[a-z]$/i.test(typed)) return typed.toUpperCase()
   if (code.startsWith('Key')) return code.slice(3)
-  if (code.startsWith('Digit')) return code.slice(5)
   return named[code] ?? punctuation[code] ?? (key.length === 1 ? key.toUpperCase() : key)
 }
 
