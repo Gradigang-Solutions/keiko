@@ -45,5 +45,6 @@ jobs:
       - run: pnpm test:server
       - run: pnpm check:catalog
       - run: pnpm build
+      - run: pnpm --filter @keiko/web build
       - name: Build the server image
         run: docker build -f apps/server/Dockerfile -t keiko-server .

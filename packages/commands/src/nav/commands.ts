@@ -1,0 +1,101 @@
+import { z } from 'zod'
+import { defineCommand, type Route, type Services, type UiService } from '../define.ts'
+import { CommandError } from '../errors.ts'
+
+/** The interface to navigate in; an adapter without one (MCP, tests that don't need it) can't. */
+function ui(services: Services): UiService {
+  if (!services.ui) throw new CommandError('unavailable', 'There is no screen to show')
+  return services.ui
+}
+
+/** `nav.<screen>.open` for a screen that takes no params. */
+function open<const Id extends string>(id: Id, title: string, keys: string | null, route: Route) {
+  return defineCommand({
+    id,
+    title,
+    flags: ['L', 'H'],
+    ...(keys ? { keys } : {}),
+    writes: 'none',
+    async execute(_params, ctx) {
+      ui(ctx.services).navigate(route)
+    },
+  })
+}
+
+const id = z.string().min(1).max(100)
+
+export const navHomeOpen = open('nav.home.open', 'Go to Home', 'Mod+1', { screen: 'home' })
+export const navDecksOpen = open('nav.decks.open', 'Go to Decks', 'Mod+2', { screen: 'decks' })
+export const navTopicsOpen = open('nav.topics.open', 'Go to Topics', 'Mod+3', { screen: 'topics' })
+export const navStatsOpen = open('nav.stats.open', 'Go to Stats', 'Mod+5', { screen: 'stats' })
+export const navSettingsOpen = open('nav.settings.open', 'Open Settings', 'Mod+,', {
+  screen: 'settings',
+})
+
+export const navBrowseOpen = defineCommand({
+  id: 'nav.browse.open',
+  title: 'Go to Browse',
+  // A query shows those cards (a deck's, a topic's); without one, every card.
+  schema: z.object({ query: z.string().max(2000).optional() }).optional(),
+  flags: ['L', 'H'],
+  keys: 'Mod+4',
+  writes: 'none',
+  async execute(params, ctx) {
+    const query = params?.query
+    ui(ctx.services).navigate({ screen: 'browse', ...(query ? { query } : {}) })
+  },
+})
+
+export const navDeckOpen = defineCommand({
+  id: 'nav.deck.open',
+  title: 'Open deck',
+  schema: z.object({ deckId: id }),
+  flags: ['L', 'H'],
+  writes: 'none',
+  async execute({ deckId }, ctx) {
+    const deck = await ctx.synced.get('decks', deckId)
+    if (!deck || deck.deleted) throw new CommandError('notFound', `No deck ${deckId}`)
+    ui(ctx.services).navigate({ screen: 'deck', deckId })
+  },
+})
+
+export const navTopicOpen = defineCommand({
+  id: 'nav.topic.open',
+  title: 'Open topic',
+  schema: z.object({ topicId: id }),
+  flags: ['L', 'H'],
+  writes: 'none',
+  async execute({ topicId }, ctx) {
+    const topic = await ctx.synced.get('topics', topicId)
+    if (!topic || topic.deleted) throw new CommandError('notFound', `No topic ${topicId}`)
+    ui(ctx.services).navigate({ screen: 'topic', topicId })
+  },
+})
+
+export const navMaterialOpen = defineCommand({
+  id: 'nav.material.open',
+  title: 'Open material',
+  schema: z.object({ materialId: id }),
+  flags: ['L', 'H'],
+  writes: 'none',
+  async execute({ materialId }, ctx) {
+    const material = await ctx.synced.get('materials', materialId)
+    if (!material || material.deleted) {
+      throw new CommandError('notFound', `No material ${materialId}`)
+    }
+    ui(ctx.services).navigate({ screen: 'material', materialId })
+  },
+})
+
+export const navBack = defineCommand({
+  id: 'nav.back',
+  title: 'Go back',
+  flags: ['L', 'H'],
+  keys: 'Mod+[',
+  writes: 'none',
+  async execute(_params, ctx) {
+    const screens = ui(ctx.services)
+    if (!screens.canGoBack()) throw new CommandError('unavailable', 'Nothing to go back to')
+    screens.back()
+  },
+})

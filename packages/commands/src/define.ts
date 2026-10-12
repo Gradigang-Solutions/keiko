@@ -171,8 +171,31 @@ export interface BackupService {
   delete(backupId: string): Promise<void>
 }
 
+/** A screen of the app, as plain data: each app maps it to its own navigation (URLs on web). */
+export type Route =
+  | { screen: 'home' }
+  | { screen: 'decks' }
+  | { screen: 'deck'; deckId: string }
+  | { screen: 'topics' }
+  | { screen: 'topic'; topicId: string }
+  | { screen: 'material'; materialId: string }
+  | { screen: 'browse'; query?: string }
+  | { screen: 'stats' }
+  | { screen: 'settings' }
+
+/** The interface `nav.*` and `ui.*` act on: what's on screen, never stored data. */
+export interface UiService {
+  /** Shows a screen, after the current one in the history. */
+  navigate(route: Route): void
+  /** Whether there's a screen to go back to. */
+  canGoBack(): boolean
+  /** Shows the previous screen. */
+  back(): void
+}
+
 /** External services. Tests pass in-memory fakes; packages add more (AI) as they arrive. */
 export interface Services {
+  ui?: UiService
   account?: AccountService
   backups?: BackupService
   blobs?: BlobService

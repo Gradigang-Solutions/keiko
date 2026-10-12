@@ -10,7 +10,7 @@ export {
   type SettingValue,
   type SettingInput,
 } from './settings/catalog.ts'
-export type { SettingsReader } from './settings/read.ts'
+export { createSettingsReader, type SettingsReader } from './settings/read.ts'
 export type { SettingsCommandMap } from './settings/commands.ts'
 export type { CommandListItem } from './command/queries.ts'
 export { normalizeKeys } from './shortcut/keys.ts'

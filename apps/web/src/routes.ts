@@ -1,0 +1,25 @@
+import type { Route } from '@keiko/commands'
+
+/** A screen's URL. */
+export function pathOf(route: Route): string {
+  switch (route.screen) {
+    case 'home':
+      return '/'
+    case 'decks':
+      return '/decks'
+    case 'deck':
+      return `/decks/${encodeURIComponent(route.deckId)}`
+    case 'topics':
+      return '/topics'
+    case 'topic':
+      return `/topics/${encodeURIComponent(route.topicId)}`
+    case 'material':
+      return `/materials/${encodeURIComponent(route.materialId)}`
+    case 'browse':
+      return route.query ? `/browse?q=${encodeURIComponent(route.query)}` : '/browse'
+    case 'stats':
+      return '/stats'
+    case 'settings':
+      return '/settings'
+  }
+}
