@@ -279,6 +279,7 @@ None right now.
 - **Two tabs on a first launch:** two tabs opened at the same instant on a new browser can each make a device id, and each rebuild what an update changed (the second rebuild repeats the first). Accepted: it needs two tabs started together on first use; a Web Lock around the start would close it.
 - **Native review of translations:** every catalog but English is machine-drafted (marked in each file); each needs a native speaker's pass before release.
 - **Font CSS size:** the CJK and Arabic `@font-face` rules (one per slice and weight) make the stylesheet ~1.4 MB; the fonts themselves are fetched only as used.
+- **Several tabs on one library:** Keiko runs in one tab at a time, because each tab has its own bus and sync engine, and a rebase's sync lock in one tab can't see another tab's changes, which a rebase would then drop. The robust way to allow several tabs is to run the device (bus, stores, sync engine) once in a SharedWorker, with each tab a view that sends commands and receives store changes: one engine and one lock. A step of its own when several tabs matter.
 - **Preview deployments:** a Coolify environment per pull request (or a staging one), with its own database, bucket and secrets; to work out once production runs.
 
 - **FSRS parameter optimization** from a deck's own reviews (a long-running command with progress). Step 8 makes the parameters configurable per deck; optimizing them needs an optimizer library and a UI for the results.
