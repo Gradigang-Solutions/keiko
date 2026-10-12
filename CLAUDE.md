@@ -19,7 +19,7 @@ packages/
   commands/       command + query registry and the bus — no framework code
   data/           storage-neutral: the in-memory store, the sync engine and a fake sync server
   store-postgres/ the server's Store on Postgres (one user per store), passing the storage contract
-  store-dexie/    later (web milestone): Dexie backend for Store / DeviceStore
+  store-dexie/    the device store on IndexedDB (Dexie) for the web app, passing the storage contract
   store-sqlite/   later (mobile milestone): SQLite backend for Store / DeviceStore
   anki/           Anki package reader (.apkg, .colpkg, every generation) — no framework code; Node adapter in `anki/node`
   ai/             providers, prompts, tool definitions generated from the registry

@@ -23,6 +23,9 @@
       "path": "packages/store-postgres"
     },
     {
+      "path": "packages/store-dexie"
+    },
+    {
       "path": "apps/server"
     },
     {
