@@ -28,6 +28,11 @@ export function App() {
     }
   }, [])
 
+  // In development, the device from the console (`keiko.bus.execute(…)`), for trying things out.
+  useEffect(() => {
+    if (device && import.meta.env.DEV) Object.assign(globalThis, { keiko: device })
+  }, [device])
+
   // Until the library opens, its language setting can't be read: the browser's languages.
   if (failure) {
     return (
