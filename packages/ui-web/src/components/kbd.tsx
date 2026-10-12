@@ -1,4 +1,4 @@
-import { cn } from '@keiko/ui-web/lib/utils'
+import { cn } from 'cn'
 
 /** One key, as the design system draws it: mono, hairline border, a heavier bottom edge. */
 function Kbd({ className, ...props }: React.ComponentProps<'kbd'>) {

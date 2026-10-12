@@ -1,6 +1,6 @@
 import { ArrowBigUp, ChevronUp, Command, Option } from 'lucide-react'
 import { Kbd } from '@keiko/ui-web/components/kbd'
-import { cn } from '@keiko/ui-web/lib/utils'
+import { cn } from 'cn'
 
 /** Whether `Mod` is ⌘ (Apple platforms) rather than Ctrl. */
 export const isApple =

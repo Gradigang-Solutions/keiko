@@ -101,7 +101,7 @@ Before adding more than 3 tests in one task, stop and tell me which ones you pla
 
 ## UI
 
-- Web UI components are built on **shadcn/ui** (in `packages/ui-web`), themed with our design tokens so they match `docs/design/design-system.md`. The `shadcn` MCP server is configured in `.mcp.json`: use it to look up, search and add components instead of writing them from scratch. Add components from `apps/web` (`pnpm dlx shadcn@latest add <name>`): they land in `packages/ui-web`. The registry currently writes `import { cn } from "cn"` and adds a `cn` package: change the import to `@keiko/ui-web/lib/utils` and remove the package.
+- Web UI components are built on **shadcn/ui** (in `packages/ui-web`), themed with our design tokens so they match `docs/design/design-system.md`. The `shadcn` MCP server is configured in `.mcp.json`: use it to look up, search and add components instead of writing them from scratch. Add components from `apps/web` (`pnpm dlx shadcn@latest add <name>`): they land in `packages/ui-web`. Components import `cn` from shadcn's `cn` package.
 - Follow `docs/design/design-system.md` and the screen inventories. Mockups in `docs/design/mockups/` are the visual reference; inventories win when they disagree.
 - Every shortcut is bound to a command id. Visible shortcut hints use the shared kbd component.
 - The review card never moves: side panels overlay, never reflow.
