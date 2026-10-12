@@ -24,6 +24,7 @@ packages/
   anki/           Anki package reader (.apkg, .colpkg, every generation) — no framework code; Node adapter in `anki/node`
   ai/             providers, prompts, tool definitions generated from the registry
   markdown/       Markdown + KaTeX + HTML rendering and sanitising
+  i18n/           interface languages: message catalogs (FormatJS), language resolution, direction
   tokens/         design tokens for CSS and React Native
   ui-web/         React components for web
   config/         shared tsconfig, oxlint, prettier
@@ -106,6 +107,8 @@ Before adding more than 3 tests in one task, stop and tell me which ones you pla
 - Every shortcut is bound to a command id. Visible shortcut hints use the shared kbd component.
 - The review card never moves: side panels overlay, never reflow.
 - Card fields are Markdown source (KaTeX, HTML) rendered by `packages/markdown`.
+- Every interface string comes from `packages/i18n` (`useT`), in all launch languages, never written in a component; English is complete, others fall back per message (`docs/architecture/i18n.md`).
+- The layout mirrors right to left: use start/end classes (`ms-`, `pe-`, `start-`, `text-start`), never left/right ones (`pnpm lint` checks); show the user's own content with `dir="auto"`.
 
 ## Docs
 

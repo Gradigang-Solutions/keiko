@@ -3,6 +3,7 @@ import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/re
 import { useKeyboard } from './shortcuts'
 import { useThemeFromSettings } from './theme'
 import { pathOf } from './routes'
+import type { MessageKey } from '@keiko/i18n'
 import { Placeholder } from './screens/Placeholder'
 import { Sidebar } from './shell/Sidebar'
 import { TopBar } from './shell/TopBar'
@@ -23,7 +24,7 @@ function Shell() {
 }
 
 const root = createRootRoute({ component: Shell })
-const screen = (path: string, title: string, step: string) =>
+const screen = (path: string, title: MessageKey, step: string) =>
   createRoute({
     getParentRoute: () => root,
     path,
@@ -31,21 +32,21 @@ const screen = (path: string, title: string, step: string) =>
   })
 
 const tree = root.addChildren([
-  screen('/', 'Home', 'W4'),
-  screen('/decks', 'Decks', 'W5'),
-  screen('/decks/$deckId', 'Deck', 'W5'),
-  screen('/topics', 'Topics', 'W6'),
-  screen('/topics/$topicId', 'Topic', 'W6'),
-  screen('/materials/$materialId', 'Material', 'W6'),
-  screen('/browse', 'Browse', 'W5'),
-  screen('/stats', 'Stats', 'W7'),
-  screen('/settings', 'Settings', 'W7'),
+  screen('/', 'screen.home', 'W4'),
+  screen('/decks', 'screen.decks', 'W5'),
+  screen('/decks/$deckId', 'screen.deck', 'W5'),
+  screen('/topics', 'screen.topics', 'W6'),
+  screen('/topics/$topicId', 'screen.topic', 'W6'),
+  screen('/materials/$materialId', 'screen.material', 'W6'),
+  screen('/browse', 'screen.browse', 'W5'),
+  screen('/stats', 'screen.stats', 'W7'),
+  screen('/settings', 'screen.settings', 'W7'),
 ])
 
 export function createAppRouter() {
   return createRouter({
     routeTree: tree,
-    defaultNotFoundComponent: () => <Placeholder title="Not found" step="no step" />,
+    defaultNotFoundComponent: () => <Placeholder title="screen.notFound" />,
   })
 }
 

@@ -1,4 +1,4 @@
-import { SCHEDULER_DEFAULTS } from '@keiko/core'
+import { interfaceLanguages, SCHEDULER_DEFAULTS } from '@keiko/core'
 import { z } from 'zod'
 
 export type SettingSection = 'general' | 'review' | 'ai' | 'appearance' | 'sync' | 'backup'
@@ -49,8 +49,9 @@ export const settingSpecs = {
     title: 'Interface language',
     section: 'general',
     scope: 'synced',
-    schema: z.enum(['en', 'fr', 'es', 'de', 'ja']),
-    default: 'en',
+    // `system`: each device follows its own preferred languages (i18n.md).
+    schema: z.enum(['system', ...interfaceLanguages]),
+    default: 'system',
   }),
   'general.weekStart': setting({
     title: 'Week starts on',

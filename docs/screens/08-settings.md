@@ -23,7 +23,7 @@ Controls used: dropdown value, segmented control, switch (with a locked variant 
 
 | Group | Rows |
 |---|---|
-| Language & region | Interface language · Week starts on · Next day starts at (04:00) |
+| Language & region | Interface language (System by default: the device's preferred language; or one of English, Français, Español, Deutsch, Italiano, 日本語, 中文（简体）, 한국어, Русский, العربية, each named in its own language) · Week starts on · Next day starts at (04:00) |
 | Startup | Open on (Home) · Resume unfinished session |
 | Reminders | Daily review reminder (time + switch; only when cards are due) · Streak reminder (time + switch) |
 
@@ -147,3 +147,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - The import flow moved to its own inventory (15); Recent imports keeps Resume, Abort and the drift report.
 - Learn ahead limit added to Review (Anki's Preferences setting, 20 minutes by default).
 - Backups are manual only: no automatic daily backups, whose server round could prune a backup while it was being restored. A user keeps at most 30 and deletes them (Delete); nothing goes on its own, and with 30, backing up, restoring and overwriting the server ask to delete one first. A force push or a restore keeps the history it replaced as a backup.
+- Interface language follows the device's preferred languages by default (System), and lists the ten launch languages by their own names; Arabic mirrors the whole interface (architecture/i18n.md).

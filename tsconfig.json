@@ -35,6 +35,9 @@
       "path": "packages/tokens"
     },
     {
+      "path": "packages/i18n"
+    },
+    {
       "path": "packages/ui-web"
     },
     {

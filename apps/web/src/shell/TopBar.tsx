@@ -2,10 +2,13 @@ import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { Button } from '@keiko/ui-web/components/button'
 import { Plus, Search } from 'lucide-react'
 import { useLocation } from '@tanstack/react-router'
+import type { MessageKey } from '@keiko/i18n'
+import { useT } from '../language'
 import { useRead } from '../read'
 
 /** Where the screen shown sits: its section, then the item open in it. */
-function useBreadcrumb(): string[] {
+function useBreadcrumb(): { text: string; item: boolean }[] {
+  const t = useT()
   const { pathname } = useLocation()
   const [, section = '', id] = pathname.split('/')
   const itemId = id ? decodeURIComponent(id) : undefined
@@ -26,22 +29,31 @@ function useBreadcrumb(): string[] {
     },
     [section, itemId],
   )
-  const titles: Record<string, string> = {
-    '': 'Home',
-    decks: 'Decks',
-    topics: 'Topics',
-    materials: 'Topics',
-    browse: 'Browse',
-    stats: 'Stats',
-    settings: 'Settings',
+  const titles: Record<string, MessageKey> = {
+    '': 'screen.home',
+    decks: 'screen.decks',
+    topics: 'screen.topics',
+    materials: 'screen.topics',
+    browse: 'screen.browse',
+    stats: 'screen.stats',
+    settings: 'screen.settings',
   }
-  const crumbs = [titles[section] ?? 'Home']
-  // `undefined` while it's read.
-  if (itemId) crumbs.push(item === undefined ? '…' : (item ?? 'Not found'))
+  const crumbs = [{ text: t(titles[section] ?? 'screen.home'), item: false }]
+  // `undefined` while it's read; null when it doesn't exist or was deleted.
+  if (itemId) {
+    crumbs.push(
+      item === undefined
+        ? { text: '…', item: false }
+        : item === null
+          ? { text: t('screen.notFound'), item: false }
+          : { text: item, item: true },
+    )
+  }
   return crumbs
 }
 
 export function TopBar() {
+  const t = useT()
   const crumbs = useBreadcrumb()
   return (
     <header className="flex min-h-topbar flex-wrap items-center gap-3 border-b border-line-soft px-7">
@@ -49,23 +61,29 @@ export function TopBar() {
         {crumbs.map((crumb, i) => (
           <span key={i} className="flex items-center gap-2">
             {i > 0 && <span className="text-faint">/</span>}
-            <span className={i === crumbs.length - 1 ? 'text-ink-1' : 'text-ink-4'}>{crumb}</span>
+            {/* An item's name is the user's: its own direction, whatever the interface's. */}
+            <span
+              dir={crumb.item ? 'auto' : undefined}
+              className={i === crumbs.length - 1 ? 'text-ink-1' : 'text-ink-4'}
+            >
+              {crumb.text}
+            </span>
           </span>
         ))}
       </div>
-      <div className="ml-auto flex flex-wrap items-center gap-3">
+      <div className="ms-auto flex flex-wrap items-center gap-3">
         {/* Search (⌘K) and the New … modals arrive with their screens (W8, W5). */}
         <div
           aria-disabled
-          className="flex h-8 w-search max-w-full items-center gap-2 rounded-md border border-line bg-surface pr-2 pl-2.5 text-[13px] text-ink-4"
+          className="flex h-8 w-search max-w-full items-center gap-2 rounded-md border border-line bg-surface pe-2 ps-2.5 text-[13px] text-ink-4"
         >
           <Search className="size-4" />
-          <span className="flex-1">Search cards, decks, topics…</span>
+          <span className="flex-1">{t('shell.searchPlaceholder')}</span>
           <Shortcut keys="Mod+K" />
         </div>
-        <Button variant="outline" size="sm" disabled className="w-new-button">
+        <Button variant="outline" size="sm" disabled className="min-w-new-button">
           <Plus />
-          New card
+          {t('shell.newCard')}
         </Button>
       </div>
     </header>

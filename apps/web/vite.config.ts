@@ -27,14 +27,14 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
-        // The logo's font comes in a hundred subsets for one glyph: the browser fetches the one it
-        // needs, kept once fetched; a missing one falls back to the system's mincho.
-        globIgnores: ['**/noto-serif-jp-*'],
+        // CJK and Arabic fonts come in a hundred slices each: the browser fetches the ones a page
+        // needs, kept once fetched; one not fetched yet, offline, falls back to a system font.
+        globIgnores: ['**/noto-{sans,serif}-{jp,sc,kr}-*', '**/ibm-plex-sans-arabic-*'],
         runtimeCaching: [
           {
-            urlPattern: /noto-serif-jp-.*\.woff2$/,
+            urlPattern: /(noto-(sans|serif)-(jp|sc|kr)|ibm-plex-sans-arabic)-.*\.woff2$/,
             handler: 'CacheFirst',
-            options: { cacheName: 'logo-font' },
+            options: { cacheName: 'language-fonts' },
           },
         ],
         // The API is never cached: it's the server's answer or nothing.

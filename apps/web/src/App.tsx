@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { onStartProgress, router, starting } from './boot'
 import type { WebDevice } from './device'
 import { DeviceContext } from './deviceContext'
+import { LanguageFromSettings, LanguageProvider, useT } from './language'
 import { Rebuilding } from './screens/Rebuilding'
 
 export function App() {
@@ -27,20 +28,38 @@ export function App() {
     }
   }, [])
 
+  // Until the library opens, its language setting can't be read: the browser's languages.
   if (failure) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-2 bg-paper">
-        <p className="font-serif text-2xl">Keiko couldn’t open your library</p>
-        <p className="text-ink-3">{failure}</p>
-      </div>
+      <LanguageProvider setting="system">
+        <Failure message={failure} />
+      </LanguageProvider>
     )
   }
-  if (!device) return <Rebuilding progress={progress} />
+  if (!device) {
+    return (
+      <LanguageProvider setting="system">
+        <Rebuilding progress={progress} />
+      </LanguageProvider>
+    )
+  }
   return (
     <DeviceContext.Provider value={device}>
-      <TooltipProvider>
-        <RouterProvider router={router} />
-      </TooltipProvider>
+      <LanguageFromSettings>
+        <TooltipProvider>
+          <RouterProvider router={router} />
+        </TooltipProvider>
+      </LanguageFromSettings>
     </DeviceContext.Provider>
+  )
+}
+
+function Failure({ message }: { message: string }) {
+  const t = useT()
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-2 bg-paper">
+      <p className="font-serif text-2xl">{t('startup.failed')}</p>
+      <p className="text-ink-3">{message}</p>
+    </div>
   )
 }

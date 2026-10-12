@@ -6,5 +6,12 @@
     "types": ["node"]
   },
   "include": ["."],
-  "references": [{ "path": "../packages/commands" }]
+  "references": [
+    {
+      "path": "../packages/commands"
+    },
+    {
+      "path": "../packages/i18n"
+    }
+  ]
 }
