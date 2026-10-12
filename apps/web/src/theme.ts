@@ -1,0 +1,43 @@
+import { cssVariables, type AccentSetting, type ThemeName } from '@keiko/tokens'
+import { useEffect, useState } from 'react'
+import { useRead } from './read'
+
+const dark = () => window.matchMedia('(prefers-color-scheme: dark)')
+
+/** Sets the tokens' CSS variables on the page, and the `dark` class shadcn's styles read. */
+export function applyTheme(theme: ThemeName, accent: AccentSetting) {
+  const root = document.documentElement
+  for (const [name, value] of Object.entries(cssVariables(theme, accent))) {
+    root.style.setProperty(name, value)
+  }
+  root.classList.toggle('dark', theme === 'dark')
+  root.style.colorScheme = theme
+}
+
+/** Before the stores open: the system's theme, the default accent. */
+export function applySystemTheme() {
+  applyTheme(dark().matches ? 'dark' : 'light', 'fuji')
+}
+
+/** Keeps the page on the theme and accent the settings choose (`system` follows the system). */
+export function useThemeFromSettings() {
+  const [systemDark, setSystemDark] = useState(() => dark().matches)
+  useEffect(() => {
+    const query = dark()
+    const onChange = () => setSystemDark(query.matches)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
+  const appearance = useRead(
+    async ({ settings }) => ({
+      theme: await settings.get('appearance.theme'),
+      accent: await settings.get('appearance.accent'),
+    }),
+    [],
+  )
+  useEffect(() => {
+    if (!appearance) return
+    const theme = appearance.theme === 'system' ? (systemDark ? 'dark' : 'light') : appearance.theme
+    applyTheme(theme, appearance.accent)
+  }, [appearance, systemDark])
+}

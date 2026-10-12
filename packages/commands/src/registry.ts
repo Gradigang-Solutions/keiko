@@ -2,6 +2,7 @@ import { accountDelete, deviceRemove } from './account/commands.ts'
 import { backupCreate, backupDelete, backupRestore } from './backup/commands.ts'
 import { appRedo, appUndo } from './app/commands.ts'
 import { commandList } from './command/queries.ts'
+import * as nav from './nav/commands.ts'
 import * as cards from './content/cards.ts'
 import * as notes from './content/notes.ts'
 import * as presets from './content/presets.ts'
@@ -33,6 +34,16 @@ import { shortcutReset, shortcutUpdate } from './shortcut/commands.ts'
 const definedCommands = [
   appUndo,
   appRedo,
+  nav.navHomeOpen,
+  nav.navDecksOpen,
+  nav.navDeckOpen,
+  nav.navTopicsOpen,
+  nav.navTopicOpen,
+  nav.navMaterialOpen,
+  nav.navBrowseOpen,
+  nav.navStatsOpen,
+  nav.navSettingsOpen,
+  nav.navBack,
   shortcutUpdate,
   shortcutReset,
   noteTypes.noteTypeCreate,

@@ -38,6 +38,7 @@ Commands (Node ≥ 24, pnpm 12; use `pnpm run <script>`, pnpm 12 has no `-s`):
 - `pnpm lint` — oxlint + prettier check; `pnpm format` to fix formatting.
 - `pnpm build` — tsdown builds each package to `dist/`.
 - `pnpm check:catalog` — fails if a registered command or query id is missing from `docs/commands/`.
+- `pnpm --filter @keiko/web dev` — the web app on `http://localhost:5173`, with `/api` sent to a local server on port 3000 (`docker compose --profile server up`).
 
 Packages import each other's TypeScript source in dev and tests through the `@keiko/source` export condition (`customConditions` in tsconfig, `resolve.conditions` in Vitest), so no build is needed before typechecking or testing.
 
@@ -100,7 +101,7 @@ Before adding more than 3 tests in one task, stop and tell me which ones you pla
 
 ## UI
 
-- Web UI components are built on **shadcn/ui** (in `packages/ui-web`), themed with our design tokens so they match `docs/design/design-system.md`. The `shadcn` MCP server is configured in `.mcp.json`: use it to look up, search and add components instead of writing them from scratch.
+- Web UI components are built on **shadcn/ui** (in `packages/ui-web`), themed with our design tokens so they match `docs/design/design-system.md`. The `shadcn` MCP server is configured in `.mcp.json`: use it to look up, search and add components instead of writing them from scratch. Add components from `apps/web` (`pnpm dlx shadcn@latest add <name>`): they land in `packages/ui-web`. The registry currently writes `import { cn } from "cn"` and adds a `cn` package: change the import to `@keiko/ui-web/lib/utils` and remove the package.
 - Follow `docs/design/design-system.md` and the screen inventories. Mockups in `docs/design/mockups/` are the visual reference; inventories win when they disagree.
 - Every shortcut is bound to a command id. Visible shortcut hints use the shared kbd component.
 - The review card never moves: side panels overlay, never reflow.

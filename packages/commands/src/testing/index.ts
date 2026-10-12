@@ -7,7 +7,7 @@ import {
   type SyncEngine,
 } from '@keiko/data'
 import type { Bus, ConfirmationRequest, RunRecord } from '../bus.ts'
-import type { AnkiService } from '../define.ts'
+import type { AnkiService, Route } from '../define.ts'
 import { createDevice, prepareStores } from '../device.ts'
 import type { createSyncLock } from '../syncLock.ts'
 
@@ -74,6 +74,25 @@ export function createFakeBackups() {
   }
 }
 
+/** An in-memory interface: the screens shown, newest last, starting at Home. */
+export function createFakeUi() {
+  const history: Route[] = [{ screen: 'home' }]
+  return {
+    history,
+    /** The screen on show. */
+    current: () => history.at(-1)!,
+    service: {
+      navigate(route: Route) {
+        history.push(route)
+      },
+      canGoBack: () => history.length > 1,
+      back() {
+        if (history.length > 1) history.pop()
+      },
+    },
+  }
+}
+
 export interface TestApp {
   bus: Bus
   store: DeviceStore
@@ -85,6 +104,7 @@ export interface TestApp {
   files: ReturnType<typeof createFakeFiles>
   account: ReturnType<typeof createFakeAccount>
   backups: ReturnType<typeof createFakeBackups>
+  ui: ReturnType<typeof createFakeUi>
   sync: SyncEngine
   server: SyncServerHost
   /** How to bring the same device back up (used by `restart`). */
@@ -159,6 +179,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   const files = createFakeFiles()
   const account = createFakeAccount(['device-test', 'phone'])
   const backups = createFakeBackups()
+  const ui = createFakeUi()
   const server = options.server ?? createMemorySyncServer()
   const { bus, sync, syncLock } = createDevice({
     store,
@@ -175,6 +196,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
       documents: files.documents,
       account: account.service,
       backups: backups.service,
+      ui: ui.service,
       ...(options.anki ? { anki: options.anki } : {}),
     },
     ...(options.lastHlc ? { lastHlc: options.lastHlc } : {}),
@@ -200,6 +222,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     files,
     account,
     backups,
+    ui,
     sync,
     server,
     restartOptions: {

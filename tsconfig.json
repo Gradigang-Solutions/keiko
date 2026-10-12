@@ -30,6 +30,15 @@
     },
     {
       "path": "scripts"
+    },
+    {
+      "path": "packages/tokens"
+    },
+    {
+      "path": "packages/ui-web"
+    },
+    {
+      "path": "apps/web"
     }
   ]
 }
