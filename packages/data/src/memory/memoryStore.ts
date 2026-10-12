@@ -112,6 +112,38 @@ function direct(target: Tables): WriteTables {
 
 const isConfirmed = (event: StoredEvent) => event.seq !== null
 
+/** Writes held in memory over `under` (see `createOverlay`). */
+export interface Overlay extends WriteTables {
+  /** The rows written, in no particular order; `row` null where one was removed. */
+  written(): ScratchRow[]
+}
+
+/**
+ * Writes held in memory, read over `under` (or nothing): a database backend's buffer for a
+ * transaction or a rebuild, written to the database in one step afterwards.
+ */
+export function createOverlay(under?: ReadTables): Overlay {
+  const own: Tables = {}
+  return {
+    ...layered((name) => table(own, name), under),
+    async put(name, row) {
+      table(own, name).set(row.id, clone(row))
+    },
+    async delete(name, id) {
+      table(own, name).set(id, DELETED)
+    },
+    written() {
+      const rows: ScratchRow[] = []
+      for (const name of Object.keys(own) as TableName[]) {
+        for (const [id, row] of own[name]!.entries()) {
+          rows.push({ table: name, id, row: row === DELETED ? null : (row as never) })
+        }
+      }
+      return rows
+    },
+  }
+}
+
 export interface MemoryStoreOptions {
   projections?: readonly Projection[]
   /** The versions the tables count as built with (to simulate an older app's store). */
@@ -163,6 +195,17 @@ export function reopenMemoryStore(
 /** The in-memory `Store`: backs `createTestApp()` and serves as the reference implementation. */
 export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore {
   return openMemoryStore(options)
+}
+
+/**
+ * A scratch store (`DeviceStore.scratch`) for a database backend: in memory, reading through to
+ * `under` (the backend's base tables), or to nothing.
+ */
+export function createScratchStore(
+  under: ReadTables | undefined,
+  options: Pick<MemoryStoreOptions, 'projections' | 'onListenerError'> = {},
+): ScratchStore {
+  return openMemoryStore({ ...options, ...(under ? { under } : {}) })
 }
 
 /** A memory store; as a scratch store (`under` the base tables), `written` is its own writes. */
