@@ -1,6 +1,6 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
 import { Dexie } from 'dexie'
-import { expect, test } from 'vitest'
+import { afterEach, expect, test } from 'vitest'
 import { eventCatalog, type KeikoEvent } from '@keiko/core'
 import { deviceStoreContract, storeContract } from '@keiko/data/contract'
 import { openDexieStore, type DexieStore } from '../src/index.ts'
@@ -31,6 +31,9 @@ async function create(options = {}) {
 async function cleanup() {
   for (const store of open.splice(0)) store.close()
 }
+
+// The suites clean up after their own tests; this covers the ones below.
+afterEach(cleanup)
 
 storeContract('dexie', { create, cleanup })
 deviceStoreContract('dexie', {
