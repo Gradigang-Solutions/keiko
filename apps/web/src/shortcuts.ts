@@ -18,18 +18,35 @@ const punctuation: Record<string, string> = {
 }
 const bound = new Set(Object.values(punctuation))
 
+/** What the user's layout types on each key, unmodified (Chromium browsers tell it). */
+let layout: ReadonlyMap<string, string> | undefined
+function loadLayout() {
+  const { keyboard } = navigator as {
+    keyboard?: { getLayoutMap(): Promise<ReadonlyMap<string, string>> }
+  }
+  keyboard
+    ?.getLayoutMap()
+    .then((map) => {
+      layout = map
+    })
+    .catch(() => {})
+}
+
 /**
- * The key pressed, as shortcuts name it. A letter is the one the user's layout types (AZERTY's Z
- * is Z), so hints and keys agree; on a layout without Latin letters (Russian, Arabic) it's the
- * key's place, as browsers do for Ctrl+C there. Digits are by place, since some layouts (AZERTY)
- * need Shift to type them. Punctuation is the character typed when it's one shortcuts use.
+ * The key pressed, as shortcuts name it. Punctuation a shortcut uses, and letters, are what the
+ * user's layout types (AZERTY's Z is Z, its `,` is `,`), so hints and keys agree; on a layout
+ * without Latin letters (Russian, Arabic) a letter is the key's place, as browsers do for Ctrl+C
+ * there. Digits are by place, since some layouts (AZERTY) need Shift to type them.
  */
 function keyName(event: KeyboardEvent): string {
   const { code, key } = event
-  if (/^[a-z]$/i.test(key)) return key.toUpperCase()
+  // Option on Apple platforms types another character (Ω, ≤) or a dead key: the layout's own
+  // character for that key instead, where the browser tells it, else the key's place.
+  const typed = isApple && event.altKey ? (layout?.get(code) ?? '') : key
+  if (bound.has(typed)) return typed
+  if (/^[a-z]$/i.test(typed)) return typed.toUpperCase()
   if (code.startsWith('Key')) return code.slice(3)
   if (code.startsWith('Digit')) return code.slice(5)
-  if (bound.has(key)) return key
   return named[code] ?? punctuation[code] ?? (key.length === 1 ? key.toUpperCase() : key)
 }
 
@@ -94,6 +111,12 @@ export function useShortcuts(): ReadonlyMap<string, string> {
 export function useKeyboard() {
   const { bus } = useDevice()
   const bindings = useShortcuts()
+  useEffect(() => {
+    // The layout can change while the app is open: read it again when the window comes back.
+    loadLayout()
+    window.addEventListener('focus', loadLayout)
+    return () => window.removeEventListener('focus', loadLayout)
+  }, [])
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return

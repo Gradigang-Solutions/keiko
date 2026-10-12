@@ -2,35 +2,19 @@ import type { RebuildProgress } from '@keiko/core'
 import { TooltipProvider } from '@keiko/ui-web/components/tooltip'
 import { RouterProvider } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { startDevice, type WebDevice } from './device'
+import { onStartProgress, router, starting } from './boot'
+import type { WebDevice } from './device'
 import { DeviceContext } from './deviceContext'
-import { createAppRouter, routerUi } from './router'
 import { Rebuilding } from './screens/Rebuilding'
-
-const router = createAppRouter()
-
-/**
- * The device starts once per page, outside React: a component's effects can run twice
- * (StrictMode), and two starts would rebuild the same database at once.
- */
-let progressNow: RebuildProgress | null = null
-const progressListeners = new Set<(progress: RebuildProgress) => void>()
-const starting = startDevice({
-  ui: routerUi(router),
-  onProgress(progress) {
-    progressNow = progress
-    for (const listener of progressListeners) listener(progress)
-  },
-})
 
 export function App() {
   const [device, setDevice] = useState<WebDevice | null>(null)
-  const [progress, setProgress] = useState<RebuildProgress | null>(progressNow)
+  const [progress, setProgress] = useState<RebuildProgress | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
 
   useEffect(() => {
     let live = true
-    progressListeners.add(setProgress)
+    const stopProgress = onStartProgress(setProgress)
     starting
       .then((started) => live && setDevice(started))
       .catch((error: unknown) => {
@@ -39,7 +23,7 @@ export function App() {
       })
     return () => {
       live = false
-      progressListeners.delete(setProgress)
+      stopProgress()
     }
   }, [])
 
