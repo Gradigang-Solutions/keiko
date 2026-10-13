@@ -39,6 +39,7 @@ MO1: logo, headline, passkey and provider buttons, offline link. MO2: back + ste
 
 - Import from Anki continues into the import flow (15), which warns that due dates can move a little.
 - Sign-in is passkeys and Google / GitHub / Discord; no Apple, no email sign-in (server.md §3.1).
+- Each provider's button shows its mark in its own colours (GitHub's follows the theme) and takes a faint tint of that colour on hover; the buttons stay outlined, as in the mockup.
 - The sign-in screen shows until the device has an account or chose to go without one; a device whose library belongs to an account, signed out, gets the same sign-in from the sidebar's account line.
 - Signing in with a passkey is the button alone (no passkey autofill, which needs a sign-in field to show its suggestions); a new account with a passkey and recovery are links below, so the main path stays one button.
 - Signing in records the account at once; the recovery key follows over the app and can't be dismissed until saved. While a passkey ceremony runs, the screen (and the sign-in dialog) can't be left, and "Use offline" is hidden.

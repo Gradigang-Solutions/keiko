@@ -19,6 +19,7 @@ import { askName } from './nameStep'
 import { useT } from '../language'
 import { useSync } from '../sync/context'
 import { isAnotherLibrary, routeSignIn } from './flow'
+import { providerStyle } from './providerIcons'
 import { showRecoveryKey } from './recoveryKey'
 
 const providerNames: Record<Provider, string> = {
@@ -179,22 +180,26 @@ export function SignInPanel({
         <KeyRound />
         {busy ? t('signIn.waiting') : t('signIn.passkey')}
       </Button>
-      {available.map((provider) => (
-        <Button
-          key={provider}
-          variant="outline"
-          className={cardButton}
-          disabled={busy}
-          onClick={() =>
-            void attempt(
-              () => signInWithProvider(provider).then(() => null),
-              () => {},
-            )
-          }
-        >
-          {t('signIn.provider', { provider: providerNames[provider] })}
-        </Button>
-      ))}
+      {available.map((provider) => {
+        const { icon: Icon, tint } = providerStyle[provider]
+        return (
+          <Button
+            key={provider}
+            variant="outline"
+            className={`${cardButton} ${tint}`}
+            disabled={busy}
+            onClick={() =>
+              void attempt(
+                () => signInWithProvider(provider).then(() => null),
+                () => {},
+              )
+            }
+          >
+            <Icon />
+            {t('signIn.provider', { provider: providerNames[provider] })}
+          </Button>
+        )
+      })}
       {!signInUnderway() && (
         <>
           <div className="my-1.5 flex items-center gap-3 text-[12px] text-ink-4">
