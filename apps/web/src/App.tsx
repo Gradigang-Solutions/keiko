@@ -17,7 +17,7 @@ import { Rebuilding } from './screens/Rebuilding'
 import { SyncContext } from './sync/context'
 import { createSyncController } from './sync/controller'
 import { SyncScreens } from './sync/screens'
-import { useThemeFromSettings } from './theme'
+import { ThemeContext, useThemeFromSettings } from './theme'
 
 export function App() {
   const [device, setDevice] = useState<WebDevice | null>(null)
@@ -132,17 +132,19 @@ function Running({ device }: { device: WebDevice }) {
     !account?.offline
   return (
     <SyncContext.Provider value={sync}>
-      <TooltipProvider>
-        {account === undefined ? null : choosing ? (
-          <SignInPage />
-        ) : (
-          <RouterProvider router={router} />
-        )}
-        <SyncScreens />
-        <RecoveryKeyDialog />
-        <NameDialog />
-        <Toaster theme={theme} position="bottom-right" />
-      </TooltipProvider>
+      <ThemeContext.Provider value={theme}>
+        <TooltipProvider>
+          {account === undefined ? null : choosing ? (
+            <SignInPage />
+          ) : (
+            <RouterProvider router={router} />
+          )}
+          <SyncScreens />
+          <RecoveryKeyDialog />
+          <NameDialog />
+          <Toaster theme={theme} position="bottom-right" />
+        </TooltipProvider>
+      </ThemeContext.Provider>
     </SyncContext.Provider>
   )
 }

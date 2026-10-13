@@ -14,8 +14,12 @@ import {
   type ReviewScope,
   type SessionRow,
   type StudyView,
+  isWithinTopic,
+  sessionProgress,
 } from '@keiko/core'
 import { deckSubtree, liveCards, liveDecks } from '../content/lookup.ts'
+import { cardContents } from '../content/render.ts'
+import { searchCards } from '../content/search.ts'
 import { CommandError } from '../errors.ts'
 import type { SettingsReader } from '../settings/read.ts'
 
@@ -26,7 +30,8 @@ import type { SettingsReader } from '../settings/read.ts'
  *   new cards only up to each deck's remaining daily limit) and today's reviews;
  * - `sessionId` / `queue`: a session's reviews and the cards it queued;
  * - `cardIds`: these cards and their reviews;
- * - `allCards`: every live card and schedule, and no reviews (per-deck and per-topic stats).
+ * - `allCards`: every live card and schedule, and no reviews (per-deck and per-topic stats);
+ * - `reviewsSince`: the reviews from this time on.
  */
 export type StudyWindow =
   | 'all'
@@ -37,6 +42,7 @@ export type StudyWindow =
       queue?: readonly string[]
       cardIds?: readonly string[]
       allCards?: true
+      reviewsSince?: number
     }
 
 /** Reads what study needs from the synced store and settings, at `now` in `timeZone`. */
@@ -84,6 +90,11 @@ export async function loadStudyView(
   for (const id of window.cardIds ?? []) {
     wanted.add(id)
     for (const review of await synced.where('reviews', 'cardId', id)) reviews.set(review.id, review)
+  }
+  if (window.reviewsSince !== undefined) {
+    for (const review of await synced.range('reviews', 'at', { from: window.reviewsSince })) {
+      reviews.set(review.id, review)
+    }
   }
   if (window.sessionId) {
     for (const review of await synced.where('reviews', 'sessionId', window.sessionId)) {
@@ -172,9 +183,35 @@ export async function loadStudyView(
   })
 }
 
-/** The decks a scope covers. */
+/**
+ * What showing and grading a session read: a custom session's own cards and reviews; otherwise
+ * today's cards in its scope and the session's reviews.
+ */
+export function loadSessionView(
+  synced: ReadTables,
+  settings: SettingsReader,
+  now: number,
+  timeZone: string,
+  session: Pick<SessionRow, 'id' | 'scope' | 'queue' | 'custom'>,
+): Promise<StudyView> {
+  const window = session.custom
+    ? { sessionId: session.id, queue: session.queue }
+    : { today: true as const, scope: session.scope, sessionId: session.id, queue: session.queue }
+  return loadStudyView(synced, settings, now, timeZone, window)
+}
+
+/** A session's progress, from its view (`loadSessionView`). */
+export function progressOf(
+  view: StudyView,
+  session: Pick<SessionRow, 'id' | 'scope' | 'queue' | 'custom'>,
+) {
+  return sessionProgress(view, session, sessionCards(view, session.scope))
+}
+
+/** The decks a scope covers: every deck for a topic or a search, which can reach any of them. */
 export function scopeDecks(decks: readonly DeckRow[], scope: ReviewScope): string[] {
-  if (scope.kind === 'all') return decks.map((deck) => deck.id)
+  if (scope.kind === 'all' || scope.kind === 'topic' || scope.kind === 'search')
+    return decks.map((deck) => deck.id)
   if (!decks.some((deck) => deck.id === scope.deckId)) return []
   return scope.includeSubdecks === false
     ? [scope.deckId]
@@ -227,13 +264,21 @@ async function readUpTo(
  * go on.
  */
 export function sessionCards(view: StudyView, scope: ReviewScope): CardRow[] {
+  // A custom session's progress keeps to its own cards (`sessionProgress`).
+  if (scope.kind === 'topic' || scope.kind === 'search') return []
   if (scope.kind === 'deck' && !view.decks.has(scope.deckId)) return []
   return cardsInScope(view, scope)
 }
 
-/** Cards a scope covers: all cards, or a deck with (by default) its subdecks. */
+/**
+ * Cards a deck scope covers: all cards, or a deck with (by default) its subdecks. Topic and search
+ * scopes are read with `customCards`.
+ */
 export function cardsInScope(view: StudyView, scope: ReviewScope): CardRow[] {
   if (scope.kind === 'all') return [...view.cards]
+  if (scope.kind === 'topic' || scope.kind === 'search') {
+    throw new CommandError('invalidParams', `A ${scope.kind} scope is for custom sessions`)
+  }
   if (!view.decks.has(scope.deckId)) throw new CommandError('notFound', `No deck ${scope.deckId}`)
   const deckIds = new Set(
     scope.includeSubdecks === false
@@ -241,6 +286,27 @@ export function cardsInScope(view: StudyView, scope: ReviewScope): CardRow[] {
       : deckSubtree([...view.decks.values()], scope.deckId).map((deck) => deck.id),
   )
   return view.cards.filter((card) => deckIds.has(card.deckId))
+}
+
+/**
+ * The cards any scope covers, from a view of every card (`allCards`): a topic's are those tagged
+ * with it or a topic nested under it; a search's are those the Browse query finds.
+ */
+export async function customCards(
+  synced: ReadTables,
+  view: StudyView,
+  scope: ReviewScope,
+): Promise<CardRow[]> {
+  if (scope.kind === 'topic') {
+    const topic = await synced.get('topics', scope.topicId)
+    if (!topic || topic.deleted) throw new CommandError('notFound', `No topic ${scope.topicId}`)
+    return view.cards.filter((card) => card.tags.some((tag) => isWithinTopic(tag, topic.path)))
+  }
+  if (scope.kind === 'search') {
+    const { textOf } = cardContents(synced, view.decks)
+    return searchCards(view, textOf, scope.query)
+  }
+  return cardsInScope(view, scope)
 }
 
 /**

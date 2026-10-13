@@ -4,6 +4,7 @@ import { createUuidV7Ids, type RebuildProgress } from '@keiko/core'
 import { createHttpAccountService, createHttpSyncServer, type ServerStatus } from '@keiko/data'
 import { authService } from './auth'
 import { openDexieStore, type DexieStore } from '@keiko/store-dexie'
+import { viewsFor } from './views'
 import { libraryDatabases, openRegistry, type Library, type Registry } from './libraries'
 
 /** The device as the app runs it: the bus and sync engine over the open library's stores. */
@@ -33,6 +34,7 @@ export async function startDevice(options: {
 }): Promise<WebDevice> {
   const registry = await openRegistry()
   const { deviceId, open: library } = registry
+  viewsFor(library.id)
   const names = libraryDatabases(library)
   const store = await openDexieStore({ name: names.store })
   const localStore = await openDexieStore({ name: names.local })

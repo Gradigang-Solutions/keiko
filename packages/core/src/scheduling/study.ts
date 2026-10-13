@@ -1,8 +1,8 @@
 import type { DeckSettings } from '../events/content.ts'
 import type { CardRow, DeckRow, PresetRow, ReviewRow, ScheduleRow } from '../projections/tables.ts'
-import { nextStudyDayStart, studyDay } from '../domain/time.ts'
-import { reviewKind } from '../events/review.ts'
-import { createScheduler } from './index.ts'
+import { addDays, nextStudyDayStart, studyDay, studyDayStart } from '../domain/time.ts'
+import { reviewKind, type CustomPreset, type CustomStudy } from '../events/review.ts'
+import { byReplayOrder, createScheduler } from './index.ts'
 import type { Scheduler, SchedulerParams, SchedulingState } from './types.ts'
 
 export type StudyOrder = NonNullable<DeckSettings['order']>
@@ -410,41 +410,187 @@ export interface SessionProgress {
   nextDueAt: number | null
 }
 
+/** At most this many cards in a custom session (Anki's filtered decks take a limit too). */
+export const CUSTOM_SESSION_LIMIT = 1000
+
+/**
+ * When a preview answer (one that doesn't reschedule) brings its card back, as in Anki: Again
+ * after a minute, Hard after ten. Good and Easy end the card for the session.
+ */
+export const PREVIEW_DELAYS = { again: 60_000, hard: 600_000 } as const
+
+/** Whether a card can be studied now at all: not suspended, not buried. */
+const available = (view: StudyView, card: CardRow) =>
+  !card.suspended && (card.buriedUntil === null || card.buriedUntil <= view.now)
+
+/** When study day `today + days` starts. */
+const dayStartAfter = (view: StudyView, days: number) =>
+  studyDayStart(addDays(view.today, days), view.defaults.timeZone, view.defaults.dayStart)
+
+/**
+ * A custom session's cards, in study order, at most `CUSTOM_SESSION_LIMIT`: those of `cards` the
+ * preset takes, suspended and buried ones left out. Daily limits don't apply (as in Anki's
+ * filtered decks). `forgotten` reads the reviews the view loaded: load those of its days.
+ */
+export function buildCustomQueue(
+  view: StudyView,
+  cards: readonly CardRow[],
+  preset: CustomPreset,
+): string[] {
+  const state = (card: CardRow) => view.states.get(card.id) ?? null
+  const isNew = (card: CardRow) => (state(card)?.state ?? 'new') === 'new'
+  const creation = (card: CardRow) => `${view.newOrderOf(card.id)}|${card.id}`
+  // Studied cards by due time, then new ones in creation order.
+  const studyOrder = (a: CardRow, b: CardRow) =>
+    isNew(a) !== isNew(b)
+      ? isNew(a)
+        ? 1
+        : -1
+      : isNew(a)
+        ? creation(a) < creation(b)
+          ? -1
+          : 1
+        : view.dueOf(a.id) - view.dueOf(b.id) || (a.id < b.id ? -1 : 1)
+  const usable = cards.filter((card) => available(view, card))
+  let picked: CardRow[]
+  switch (preset.kind) {
+    case 'due':
+      picked = usable
+        .filter((card) => {
+          const kind = dueKind(view, card)
+          return kind === 'review' || kind === 'learning'
+        })
+        .toSorted(studyOrder)
+      break
+    case 'forgotten': {
+      const from = dayStartAfter(view, 1 - preset.days)
+      const lapsed = new Map<string, number>()
+      for (const review of view.reviews) {
+        if (review.rating !== 'again' || review.at < from) continue
+        lapsed.set(review.cardId, Math.max(lapsed.get(review.cardId) ?? 0, review.at))
+      }
+      picked = usable
+        .filter((card) => lapsed.has(card.id))
+        .toSorted((a, b) => lapsed.get(a.id)! - lapsed.get(b.id)! || (a.id < b.id ? -1 : 1))
+      break
+    }
+    case 'ahead': {
+      const until = dayStartAfter(view, preset.days + 1)
+      picked = usable
+        .filter((card) => state(card)?.state === 'review' && view.dueOf(card.id) < until)
+        .toSorted(studyOrder)
+      break
+    }
+    case 'previewNew': {
+      const from = dayStartAfter(view, 1 - preset.days)
+      picked = usable.filter((card) => isNew(card) && card.createdAt >= from).toSorted(studyOrder)
+      break
+    }
+    case 'flag':
+      picked = usable.filter((card) => card.flag === preset.flag).toSorted(studyOrder)
+      break
+  }
+  return picked.slice(0, CUSTOM_SESSION_LIMIT).map((card) => card.id)
+}
+
+/** A card a session has seen that comes back: when, and whether it may come early. */
+interface Returning {
+  id: string
+  due: number
+  /** It may come early, within the learn-ahead limit, when nothing else is left. */
+  early: boolean
+}
+
+/**
+ * The next card from what's left: a returning card that is due, else the next unseen card, else
+ * a returning card due within the learn-ahead limit. Done for now when only later ones are left.
+ */
+function pickNext(
+  view: StudyView,
+  done: number,
+  unseen: readonly string[],
+  returning: readonly Returning[],
+): SessionProgress {
+  const soon = (card: Returning) =>
+    card.early && card.due <= view.now + view.defaults.learnAhead * 60_000
+  const ready = returning
+    .filter((card) => card.due <= view.now || soon(card))
+    .toSorted((a, b) => a.due - b.due || (a.id < b.id ? -1 : 1))
+  const current =
+    ready.find((card) => card.due <= view.now)?.id ?? unseen[0] ?? ready[0]?.id ?? null
+  const pending = new Set([...unseen, ...ready.map((card) => card.id)])
+  const later = returning.filter((card) => !ready.includes(card)).map((card) => card.due)
+  return {
+    current,
+    done,
+    total: done + pending.size,
+    nextDueAt: current === null && later.length > 0 ? Math.min(...later) : null,
+  }
+}
+
 /**
  * Picks the next card of a session: a learning card that is due, else the next unseen queue card,
- * else a learning card due within the learn-ahead window.
+ * else a learning card due within the learn-ahead window. A custom session keeps to its own cards
+ * (see `customProgress`).
  */
 export function sessionProgress(
   view: StudyView,
-  session: { id: string; queue: readonly string[] },
+  session: { id: string; queue: readonly string[]; custom?: CustomStudy | undefined },
   inScope: readonly CardRow[],
 ): SessionProgress {
+  if (session.custom) return customProgress(view, session)
   const sessionReviews = view.reviews.filter((review) => review.sessionId === session.id)
   const seen = new Set(sessionReviews.map((review) => review.cardId))
   const live = new Map(inScope.map((card) => [card.id, card]))
-  const dueToday = inScope
-    .filter((card) => dueKind(view, card) === 'learning')
-    .map((card) => ({ id: card.id, due: view.dueOf(card.id) }))
   // A held card isn't learned ahead: it comes back when its hold ends.
-  const now = (card: { id: string; due: number }) =>
-    card.due <= view.now + view.defaults.learnAhead * 60_000 &&
-    (view.heldUntil(card.id) ?? 0) <= view.now
-  const learning = dueToday.filter(now).toSorted((a, b) => a.due - b.due || (a.id < b.id ? -1 : 1))
-  const remainingQueue = session.queue.filter((id) => {
+  const returning = inScope
+    .filter((card) => dueKind(view, card) === 'learning')
+    .map((card) => ({
+      id: card.id,
+      due: view.dueOf(card.id),
+      early: (view.heldUntil(card.id) ?? 0) <= view.now,
+    }))
+  const unseen = session.queue.filter((id) => {
     const card = live.get(id)
     return card !== undefined && !seen.has(id) && dueKind(view, card) !== null
   })
-  const current =
-    learning.find((card) => card.due <= view.now)?.id ??
-    remainingQueue[0] ??
-    learning[0]?.id ??
-    null
-  const pending = new Set([...remainingQueue, ...learning.map((card) => card.id)])
-  const later = dueToday.filter((card) => !now(card)).map((card) => card.due)
-  return {
-    current,
-    done: sessionReviews.length,
-    total: sessionReviews.length + pending.size,
-    nextDueAt: current === null && later.length > 0 ? Math.min(...later) : null,
+  return pickNext(view, sessionReviews.length, unseen, returning)
+}
+
+/**
+ * A custom session's progress, over its own cards only (the view must hold them): each comes
+ * once, then again only when its last answer in the session brings it back. A rescheduling
+ * answer does when it leaves the card learning, due today; a preview answer after its delay
+ * (`PREVIEW_DELAYS`), Good and Easy never.
+ */
+function customProgress(
+  view: StudyView,
+  session: { id: string; queue: readonly string[] },
+): SessionProgress {
+  const sessionReviews = view.reviews
+    .filter((review) => review.sessionId === session.id)
+    .toSorted(byReplayOrder)
+  const last = new Map(sessionReviews.map((review) => [review.cardId, review]))
+  const cards = new Map(view.cards.map((card) => [card.id, card]))
+  const usable = (id: string) => {
+    const card = cards.get(id)
+    return card !== undefined && available(view, card)
   }
+  const returning: Returning[] = []
+  for (const [id, review] of last) {
+    if (!usable(id)) continue
+    if (!review.scheduled) {
+      const delay =
+        review.rating === 'again' || review.rating === 'hard' ? PREVIEW_DELAYS[review.rating] : null
+      if (delay !== null) returning.push({ id, due: review.at + delay, early: true })
+      continue
+    }
+    const state = view.states.get(id)
+    const learning = state?.state === 'learning' || state?.state === 'relearning'
+    if (learning && view.dueOf(id) < view.dayEnd) {
+      returning.push({ id, due: view.dueOf(id), early: true })
+    }
+  }
+  const unseen = session.queue.filter((id) => !last.has(id) && usable(id))
+  return pickNext(view, sessionReviews.length, unseen, returning)
 }

@@ -1,3 +1,4 @@
+import { setView } from './views'
 import type { RebuildProgress } from '@keiko/core'
 import { startDevice, type WebDevice } from './device'
 import { createAppRouter, routerUi, type AppRouter } from './router'
@@ -72,6 +73,7 @@ function boot(): Boot {
         open(surface) {
           for (const listener of surfaces) listener(surface)
         },
+        setView,
       },
       onProgress(step) {
         progress.now = step

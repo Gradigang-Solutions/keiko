@@ -221,7 +221,13 @@ export interface UiService {
   back(): void
   /** Opens a surface over the screen: `syncSummary`, what the last sync brought (Y2b). */
   open(surface: 'syncSummary'): void
+  /** Remembers how a screen shows its content on this device: `home.deckSort`, Home's decks. */
+  setView(name: 'home.deckSort', value: DeckSort): void
 }
+
+/** How Home lists decks: most due first, by name, most recently studied, most mature. */
+export const deckSorts = ['due', 'name', 'studied', 'maturity'] as const
+export type DeckSort = (typeof deckSorts)[number]
 
 /** External services. Tests pass in-memory fakes; packages add more (AI) as they arrive. */
 export interface Services {

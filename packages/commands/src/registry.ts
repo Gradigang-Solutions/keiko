@@ -12,7 +12,7 @@ import { backupCreate, backupDelete, backupRestore } from './backup/commands.ts'
 import { appRedo, appUndo } from './app/commands.ts'
 import { commandList } from './command/queries.ts'
 import * as nav from './nav/commands.ts'
-import { uiSyncSummaryOpen } from './ui/commands.ts'
+import { uiHomeDeckSortSet, uiSyncSummaryOpen } from './ui/commands.ts'
 import * as cards from './content/cards.ts'
 import * as notes from './content/notes.ts'
 import * as presets from './content/presets.ts'
@@ -55,6 +55,7 @@ const definedCommands = [
   nav.navSettingsOpen,
   nav.navBack,
   uiSyncSummaryOpen,
+  uiHomeDeckSortSet,
   shortcutUpdate,
   shortcutReset,
   noteTypes.noteTypeCreate,

@@ -1,7 +1,13 @@
 import { z } from 'zod'
+import { flagColors } from '../domain/notes.ts'
 import { ratings } from '../scheduling/types.ts'
 import { defineEvent } from './define.ts'
 
+/**
+ * What a session studies: every deck, a deck (with its subdecks unless told otherwise), a topic
+ * (with the topics nested under it) or the cards a Browse search finds. Topic and search scopes
+ * are for custom sessions only: daily limits are per deck.
+ */
 export const reviewScope = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('all') }),
   z.object({
@@ -9,8 +15,33 @@ export const reviewScope = z.discriminatedUnion('kind', [
     deckId: z.string().min(1),
     includeSubdecks: z.boolean().optional(),
   }),
+  z.object({ kind: z.literal('topic'), topicId: z.string().min(1) }),
+  z.object({ kind: z.literal('search'), query: z.string().trim().min(1) }),
 ])
 export type ReviewScope = z.infer<typeof reviewScope>
+
+const days = z.number().int().min(1).max(365)
+
+/**
+ * Which cards a custom session takes from its scope (Anki's Custom Study): those due today, those
+ * forgotten (answered Again) in the last `days` study days, reviews due within the next `days`
+ * study days (reviewing ahead), new cards added in the last `days` study days, or those with a flag.
+ */
+export const customPreset = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('due') }),
+  z.object({ kind: z.literal('forgotten'), days }),
+  z.object({ kind: z.literal('ahead'), days }),
+  z.object({ kind: z.literal('previewNew'), days }),
+  z.object({ kind: z.literal('flag'), flag: z.enum(flagColors) }),
+])
+export type CustomPreset = z.infer<typeof customPreset>
+
+/**
+ * A custom session: a preset over its scope, and whether its answers count toward the schedule.
+ * Off, it's a preview: answers count in stats and history but don't reschedule.
+ */
+export const customStudy = z.object({ preset: customPreset, reschedule: z.boolean() })
+export type CustomStudy = z.infer<typeof customStudy>
 
 export const interactionTypes = ['panelOpened', 'explainAsked', 'materialOpened', 'edited'] as const
 
@@ -103,7 +134,13 @@ export const ReviewInteractionRecorded = defineEvent({
 export const SessionStarted = defineEvent({
   type: 'SessionStarted',
   entity: 'session',
-  schema: z.object({ scope: reviewScope, queue: z.array(z.string()), startedAt: z.number() }),
+  schema: z.object({
+    scope: reviewScope,
+    queue: z.array(z.string()),
+    startedAt: z.number(),
+    /** A custom session's preset and reschedule switch; absent for today's queue. */
+    custom: customStudy.optional(),
+  }),
 })
 export const SessionRevealed = defineEvent({
   type: 'SessionRevealed',

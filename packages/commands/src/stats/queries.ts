@@ -204,12 +204,16 @@ const weekStartDay = { sunday: 0, monday: 1, saturday: 6 } as const
 export const statsRetentionGet = defineQuery({
   id: 'stats.retention.get',
   title: 'Retention trend',
-  schema: z.object({ range, scope: statsScope, bucket: z.enum(['week', 'month']) }),
+  schema: z.object({ range, scope: statsScope, bucket: z.enum(['day', 'week', 'month']) }),
   async run({ range: r, scope, bucket }, ctx) {
     const { view, tallies } = await scoped(ctx, r, scope)
     const start = weekStartDay[await ctx.settings.get('general.weekStart')]
     const bucketOf = (day: string) =>
-      bucket === 'month' ? `${day.slice(0, 7)}-01` : addDays(day, -((weekday(day) - start + 7) % 7))
+      bucket === 'day'
+        ? day
+        : bucket === 'month'
+          ? `${day.slice(0, 7)}-01`
+          : addDays(day, -((weekday(day) - start + 7) % 7))
     const groups = new Map<string, Tally[]>()
     for (const tally of tallies) {
       const key = bucketOf(view.dayOf(tally.at))
@@ -221,6 +225,9 @@ export const statsRetentionGet = defineQuery({
         start: startDay,
         retention: retentionOf(list),
         reviews: sumOf(list, (t) => t.reviews),
+        /** Reviews of mature-state cards, and how many were forgotten: what retention counts. */
+        graded: sumOf(list, (t) => countOf(t, 'review', null)),
+        forgotten: sumOf(list, (t) => countOf(t, 'review', 'again')),
       }))
   },
 })

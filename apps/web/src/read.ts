@@ -1,4 +1,11 @@
-import { createSettingsReader, type SettingsReader } from '@keiko/commands'
+import {
+  CommandError,
+  createSettingsReader,
+  type QueryId,
+  type QueryMap,
+  type QueryOptions,
+  type SettingsReader,
+} from '@keiko/commands'
 import type { ReadTables, StoreChange, TableName } from '@keiko/core'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from './deviceContext'
@@ -29,11 +36,13 @@ const sameDeps = (a: readonly unknown[], b: readonly unknown[]) =>
 /**
  * Reads the stores, and reads again when a commit changes a table the read used (or a rebuild
  * replaces them). `deps` are the read's inputs: `undefined` until a read for the current ones
- * resolves, never a value read for others (deck A's name under deck B).
+ * resolves, never a value read for others (deck A's name under deck B). `refresh` only reads
+ * again (the minute, for what's due now): the last value stays until the new one arrives.
  */
 export function useRead<T>(
   read: (reads: Reads) => Promise<T>,
   deps: readonly unknown[],
+  refresh: readonly unknown[] = [],
 ): T | undefined {
   const { store, localStore } = useDevice()
   const [state, setState] = useState<{ deps: readonly unknown[]; value: T }>()
@@ -74,7 +83,62 @@ export function useRead<T>(
       stopLocal()
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `deps` are the read's own inputs
-  }, [store, localStore, ...deps])
+  }, [store, localStore, ...deps, ...refresh])
 
   return state && sameDeps(state.deps, deps) ? state.value : undefined
+}
+
+/**
+ * A query's answer (`bus.query`), run again when a table it read changes, or when `refresh`
+ * changes (the minute, for "due now" reads) without losing the answer shown meanwhile.
+ */
+export function useQuery<K extends QueryId>(
+  id: K,
+  params: QueryMap[K]['params'],
+  refresh: readonly unknown[] = [],
+): QueryMap[K]['result'] | undefined {
+  const { bus } = useDevice()
+  const query = bus.query as (
+    id: K,
+    params: QueryMap[K]['params'],
+    options: QueryOptions,
+  ) => Promise<QueryMap[K]['result']>
+  return useRead(
+    ({ synced, local }) => query(id, params, { reads: { store: synced, local } }),
+    [id, JSON.stringify(params)],
+    refresh,
+  )
+}
+
+/** `useQuery`, with null when what it asks for isn't there (a `notFound` error). */
+export function useQueryOrNull<K extends QueryId>(
+  id: K,
+  params: QueryMap[K]['params'],
+  refresh: readonly unknown[] = [],
+): QueryMap[K]['result'] | null | undefined {
+  const { bus } = useDevice()
+  const query = bus.query as (
+    id: K,
+    params: QueryMap[K]['params'],
+    options: QueryOptions,
+  ) => Promise<QueryMap[K]['result']>
+  return useRead(
+    ({ synced, local }) =>
+      query(id, params, { reads: { store: synced, local } }).catch((error: unknown) => {
+        if (error instanceof CommandError && error.code === 'notFound') return null
+        throw error
+      }),
+    [id, JSON.stringify(params)],
+    refresh,
+  )
+}
+
+/** The current minute, updated as it changes: for reads of what's due now. */
+export function useMinute(): number {
+  const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60_000))
+  useEffect(() => {
+    const timer = setInterval(() => setMinute(Math.floor(Date.now() / 60_000)), 5_000)
+    return () => clearInterval(timer)
+  }, [])
+  return minute
 }

@@ -7,7 +7,7 @@ import {
   type SyncEngine,
 } from '@keiko/data'
 import type { Bus, ConfirmationRequest, RunRecord } from '../bus.ts'
-import type { AnkiService, Route } from '../define.ts'
+import type { AnkiService, DeckSort, Route } from '../define.ts'
 import { createDevice, prepareStores } from '../device.ts'
 import type { createSyncLock } from '../syncLock.ts'
 
@@ -111,9 +111,12 @@ export function createFakeUi() {
   const history: Route[] = [{ screen: 'home' }]
   /** Surfaces opened over the screen, in order. */
   const opened: string[] = []
+  /** How screens show their content. */
+  const views: { 'home.deckSort'?: DeckSort } = {}
   return {
     history,
     opened,
+    views,
     /** The screen on show. */
     current: () => history.at(-1)!,
     service: {
@@ -126,6 +129,9 @@ export function createFakeUi() {
       },
       open(surface: 'syncSummary') {
         opened.push(surface)
+      },
+      setView(name: 'home.deckSort', value: DeckSort) {
+        views[name] = value
       },
     },
   }

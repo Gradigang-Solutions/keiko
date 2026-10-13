@@ -178,10 +178,24 @@ export function renderCard(input: {
   /** Full deck path, `A::B`. */
   deckPath: string
   flag: FlagColor | null
+  /**
+   * Renders a field's value as its format says before the templates use it (an interface's
+   * Markdown renderer); values go in as they are without it.
+   */
+  renderField?: (value: string, format: FieldFormat) => string
 }): { front: string; back: string } {
   const found = templateOf(input.noteType, input.slot)
   if (!found) return { front: '', back: '' }
-  const fields = fieldsByName(input.noteType, input.values)
+  const { renderField } = input
+  const values = renderField
+    ? Object.fromEntries(
+        input.noteType.fields.map((field) => [
+          field.id,
+          renderField(input.values[field.id] ?? '', field.format),
+        ]),
+      )
+    : input.values
+  const fields = fieldsByName(input.noteType, values)
   const special = {
     Tags: input.tags.join(' '),
     Type: input.noteType.name,

@@ -3,15 +3,10 @@ import {
   fieldsByName,
   type FlagColor,
   isWithinTopic,
-  matchesSearch,
-  parseSearch,
-  SearchSyntaxError,
   topicName,
   type CardRow,
-  type CardStatus,
   type DeckRow,
   type DeckSettings,
-  type SearchTerm,
   type StudyView,
   type TopicRow,
 } from '@keiko/core'
@@ -20,8 +15,9 @@ import { defineQuery, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { studyView } from '../review/queries.ts'
 import { masteryOf } from '../stats/queries.ts'
-import { deckPath, entityId, liveTopics } from './lookup.ts'
+import { deckPath, deckSubtree, entityId, liveTopics } from './lookup.ts'
 import { cardContents } from './render.ts'
+import { searchCards } from './search.ts'
 
 interface Content {
   cards: readonly CardRow[]
@@ -50,40 +46,9 @@ async function load(ctx: QueryContext): Promise<Content> {
   }
 }
 
-function statusesOf(view: StudyView, card: CardRow): Set<CardStatus> {
-  const state = view.states.get(card.id)?.state ?? 'new'
-  const statuses = new Set<CardStatus>([state === 'relearning' ? 'learning' : state])
-  const kind = dueKind(view, card)
-  if (kind === 'review' || kind === 'learning') statuses.add('due')
-  if (card.suspended) statuses.add('suspended')
-  if (card.buriedUntil !== null && card.buriedUntil > view.now) statuses.add('buried')
-  if (card.flag !== null) statuses.add('flagged')
-  return statuses
-}
-
-function parse(query: string): SearchTerm[] {
-  try {
-    return parseSearch(query)
-  } catch (error) {
-    if (error instanceof SearchSyntaxError) throw new CommandError('invalidParams', error.message)
-    throw error
-  }
-}
-
-async function search(content: Content, query: string): Promise<CardRow[]> {
-  const terms = parse(query)
-  const needsText = terms.some((term) => term.field === 'text')
-  const matches: CardRow[] = []
-  for (const card of content.cards) {
-    const searchable = {
-      text: needsText ? await content.contentOf.textOf(card) : '',
-      tags: card.tags,
-      deckPath: deckPath(content.decks, card.deckId),
-      statuses: statusesOf(content.view, card),
-    }
-    if (matchesSearch(searchable, terms)) matches.push(card)
-  }
-  return matches.toSorted((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1))
+/** The cards of `content` that `query` finds, newest first. */
+function search(content: Content, query: string): Promise<CardRow[]> {
+  return searchCards(content.view, content.contentOf.textOf, query)
 }
 
 export interface CardSummary {
@@ -221,8 +186,20 @@ export interface DeckNode {
   due: number
   /** Share of cards with a mature interval (≥ 21 days), 0–100. */
   maturity: number
+  /** Topics (tags) its cards have, subdecks included. */
+  topics: number
   lastStudied: number | null
   children: DeckNode[]
+}
+
+/** When any of these cards was last reviewed, from the reviews the view loaded; null if never. */
+function lastReviewOf(view: StudyView, cards: readonly CardRow[]): number | null {
+  // A loop, not Math.max(...): a big deck's reviews would overflow the argument list.
+  let last = -Infinity
+  for (const card of cards) {
+    for (const review of view.reviewsByCard.get(card.id) ?? []) last = Math.max(last, review.at)
+  }
+  return Number.isFinite(last) ? last : null
 }
 
 /** Ids of the presets that aren't deleted. */
@@ -240,6 +217,15 @@ export const deckList = defineQuery({
     const decks = [...content.decks.values()]
     const { view } = content
     const live = await livePresetIds(ctx)
+    const ownTags = new Map<string, Set<string>>()
+    for (const card of content.cards) {
+      const tags = ownTags.get(card.deckId) ?? new Set<string>()
+      for (const tag of card.tags) tags.add(tag)
+      ownTags.set(card.deckId, tags)
+    }
+    /** The tags of a deck's cards, its subdecks' included. */
+    const topicsOf = (deck: DeckRow): Set<string> =>
+      new Set(deckSubtree(decks, deck.id).flatMap((d) => [...(ownTags.get(d.id) ?? [])]))
     const node = (deck: DeckRow): DeckNode => {
       const children = decks
         .filter((d) => d.parentId === deck.id)
@@ -252,13 +238,7 @@ export const deckList = defineQuery({
       const mature =
         states.filter((st) => st?.state === 'review' && st.interval >= 21).length +
         sum((c) => Math.round((c.maturity * c.total) / 100))
-      // A loop, not Math.max(...): a big deck's reviews would overflow the argument list.
-      let lastStudied = -Infinity
-      for (const card of own) {
-        for (const review of view.reviewsByCard.get(card.id) ?? []) {
-          lastStudied = Math.max(lastStudied, review.at)
-        }
-      }
+      let lastStudied = lastReviewOf(view, own) ?? -Infinity
       for (const child of children)
         lastStudied = Math.max(lastStudied, child.lastStudied ?? -Infinity)
       return {
@@ -273,6 +253,7 @@ export const deckList = defineQuery({
           own.filter((card) => dueKind(view, card) === 'learning').length + sum((c) => c.learning),
         due: own.filter((card) => dueKind(view, card) === 'review').length + sum((c) => c.due),
         maturity: total ? Math.round((100 * mature) / total) : 0,
+        topics: topicsOf(deck).size,
         lastStudied: Number.isFinite(lastStudied) ? lastStudied : null,
         children,
       }
@@ -371,7 +352,8 @@ export const topicList = defineQuery({
   title: 'Topics',
   schema: z.object({
     filter: z.enum(['all', 'with', 'without']).optional(),
-    sort: z.enum(['mastery', 'name', 'cards', 'recent']).optional(),
+    /** `recent`: newest topics first; `studied`: most recently studied first. */
+    sort: z.enum(['mastery', 'name', 'cards', 'recent', 'studied']).optional(),
     query: z.string().optional(),
   }),
   async run({ filter = 'all', sort = 'name', query }, ctx) {
@@ -397,6 +379,7 @@ export const topicList = defineQuery({
           mastery: masteryOf(content.view, cards),
           decks: new Set(cards.map((card) => card.deckId)).size,
           materials: content.materials.get(topic.id) ?? 0,
+          lastStudied: lastReviewOf(content.view, cards),
           createdAt: topic.createdAt,
         }
       })
@@ -408,6 +391,8 @@ export const topicList = defineQuery({
       mastery: (a, b) => a.mastery - b.mastery || a.path.localeCompare(b.path),
       cards: (a, b) => b.cards - a.cards || a.path.localeCompare(b.path),
       recent: (a, b) => b.createdAt - a.createdAt || a.path.localeCompare(b.path),
+      studied: (a, b) =>
+        (b.lastStudied ?? -Infinity) - (a.lastStudied ?? -Infinity) || a.path.localeCompare(b.path),
     }
     return rows.toSorted(order[sort]).map(({ createdAt: _createdAt, ...row }) => row)
   },
