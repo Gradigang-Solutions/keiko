@@ -39,7 +39,7 @@ import {
 } from '@keiko/ui-web/components/select'
 import { cn } from 'cn'
 import { ArrowLeft, ChevronRight, MoreHorizontal, Play } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { deckTerm } from '../browse/cards'
 import { Swatch } from '../create/NewDeck'
 import { DeckSelect, NONE } from '../create/shared'
@@ -317,14 +317,12 @@ function RenameDialog({
 }) {
   const t = useT()
   const [name, setName] = useState(value)
+  // Each time it opens, the current name (the dialog stays mounted, and can be another preset's).
+  useEffect(() => {
+    if (open) setName(value)
+  }, [open, value])
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(on) => {
-        if (on) setName(value)
-        else onClose()
-      }}
-    >
+    <Dialog open={open} onOpenChange={(on) => !on && onClose()}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -360,6 +358,27 @@ function RenameDialog({
   )
 }
 
+/** A deck and every deck under it. */
+function useSubtree(deckId: string): ReadonlySet<string> | undefined {
+  return useRead(
+    async ({ synced }) => {
+      const all = await synced.all('decks')
+      const under = new Set([deckId])
+      for (let grew = true; grew;) {
+        grew = false
+        for (const d of all) {
+          if (d.parentId && under.has(d.parentId) && !under.has(d.id)) {
+            under.add(d.id)
+            grew = true
+          }
+        }
+      }
+      return under
+    },
+    [deckId],
+  )
+}
+
 /** Move: under another deck, or to the top level. */
 function MoveDeckDialog({
   deck,
@@ -374,23 +393,7 @@ function MoveDeckDialog({
   const { bus } = useDevice()
   const [parentId, setParentId] = useState<string | null>(deck.parentId)
   // Not into itself or a deck under it.
-  const subtree = useRead(
-    async ({ synced }) => {
-      const all = await synced.all('decks')
-      const under = new Set([deck.id])
-      for (let grew = true; grew;) {
-        grew = false
-        for (const d of all) {
-          if (d.parentId && under.has(d.parentId) && !under.has(d.id)) {
-            under.add(d.id)
-            grew = true
-          }
-        }
-      }
-      return under
-    },
-    [deck.id],
-  )
+  const subtree = useSubtree(deck.id)
   return (
     <Dialog open={open} onOpenChange={(on) => !on && onClose()}>
       <DialogContent className="sm:max-w-md">
@@ -439,7 +442,10 @@ function DeleteDeckDialog({
   const { bus } = useDevice()
   const [cards, setCards] = useState<'delete' | 'moveTo'>('delete')
   const [target, setTarget] = useState<string | null>(null)
-  const ready = cards === 'delete' || (target !== null && target !== deck.id)
+  // The deck's subdecks go with it: none of them can take its cards.
+  const doomed = useSubtree(deck.id)
+  const ready =
+    cards === 'delete' || (target !== null && doomed !== undefined && !doomed.has(target))
   return (
     <AlertDialog open={open} onOpenChange={(on) => !on && onClose()}>
       <AlertDialogContent>
@@ -458,7 +464,7 @@ function DeleteDeckDialog({
           </label>
         </RadioGroup>
         {cards === 'moveTo' && (
-          <DeckSelect value={target} onChange={setTarget} exclude={new Set([deck.id])} />
+          <DeckSelect value={target} onChange={setTarget} exclude={doomed ?? new Set([deck.id])} />
         )}
         <AlertDialogFooter>
           <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>

@@ -28,6 +28,7 @@ import { reportFailure } from '../errors'
 import { useFormat } from '../format'
 import { useT } from '../language'
 import { usePhone } from '../phone'
+import { useRead } from '../read'
 import type { CardSummary } from './cards'
 
 type Open = 'retag' | 'move' | 'dueDate' | 'delete' | null
@@ -55,7 +56,15 @@ export function BulkBar({
   const cards = [...selected.values()]
   const cardIds = cards.map((card) => card.id)
   const noteIds = [...new Set(cards.map((card) => card.noteId))]
-  const suspended = cards.every((card) => card.suspended)
+  // From the store, not the copies taken at selection: they'd keep the label from before a suspend.
+  const suspended =
+    useRead(
+      async ({ synced }) => {
+        for (const id of cardIds) if (!(await synced.get('cards', id))?.suspended) return false
+        return cardIds.length > 0
+      },
+      [cardIds.join(' ')],
+    ) ?? false
   const fail = (error: unknown) => reportFailure(t, error)
 
   const actions: { key: string; label: string; run: () => void; tone?: string; phone?: boolean }[] =

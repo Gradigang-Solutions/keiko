@@ -112,6 +112,11 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
 
   // A new query starts over: selection kept, list from the top.
   useEffect(() => setWant(200), [query, sort])
+  // More cards, once the ones asked for have arrived: asking again before that would restart
+  // the read for each request.
+  const loadMore = () => {
+    if (results?.more && cards.length >= want) setWant(cards.length + 200)
+  }
   // The editor shows a card: the one chosen, else the first.
   const shown = active && cards.some((c) => c.id === active) ? active : (cards[0]?.id ?? null)
 
@@ -123,7 +128,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
     const i = cards.findIndex((c) => c.id === shown)
     const next = cards[Math.max(0, Math.min(cards.length - 1, i + by))]
     if (next) setActive(next.id)
-    if (i + by >= cards.length - 20 && results?.more) setWant((w) => w + 200)
+    if (i + by >= cards.length - 20) loadMore()
   }
   const toggle = (card: CardSummary) =>
     setSelected((current) => {
@@ -293,7 +298,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
                 setActive(card.id)
                 setEditing(card.id)
               }}
-              onEnd={() => results?.more && setWant((w) => w + 200)}
+              onEnd={loadMore}
             />
           ) : (
             <CardTable
@@ -319,7 +324,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
                 setActive(card.id)
                 if (!editor.open) run('ui.browse.editor.set', { open: true })
               }}
-              onEnd={() => results?.more && setWant((w) => w + 200)}
+              onEnd={loadMore}
             />
           )}
           {selected.size > 0 && (

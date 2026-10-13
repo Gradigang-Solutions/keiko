@@ -9,7 +9,7 @@ import {
 } from '@keiko/ui-web/components/select'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { cn } from 'cn'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DeckSelect, FieldLabel, useNoteTypeName } from '../create/shared'
 import { useDevice } from '../deviceContext'
 import { reportFailure } from '../errors'
@@ -70,15 +70,19 @@ export function CardEditor({
   const [changingType, setChangingType] = useState<string | null>(null)
 
   // What's saved, and what's being edited (null: nothing changed yet).
-  const saved: Draft | null = card
-    ? {
-        cardId,
-        noteId: card.noteId,
-        fields: card.fields,
-        tags: card.tags,
-        deckId: card.deckId,
-      }
-    : null
+  const saved: Draft | null = useMemo(
+    () =>
+      card
+        ? {
+            cardId,
+            noteId: card.noteId,
+            fields: card.fields,
+            tags: card.tags,
+            deckId: card.deckId,
+          }
+        : null,
+    [card, cardId],
+  )
   const [draft, setDraft] = useState<Draft | null>(null)
   const current = draft?.cardId === cardId ? draft : saved
   const dirty = Boolean(draft && saved && draft.cardId === cardId && !sameDraft(draft, saved))
@@ -98,9 +102,18 @@ export function CardEditor({
     }
   }
 
-  // Leaving a card (another one, or closing) saves its changes.
+  // Leaving a card (another one, or closing) saves its changes. What's pending is kept by an
+  // effect, not during render: React runs every cleanup before new effects, so the cleanup for
+  // the card being left still sees its own changes.
   const pending = useRef<{ edit: Draft; base: Draft } | null>(null)
-  pending.current = dirty && draft && saved ? { edit: draft, base: saved } : null
+  const pendingNow = dirty && draft && saved ? { edit: draft, base: saved } : null
+  useEffect(() => {
+    pending.current = pendingNow
+  })
+  // Once what's stored matches the edit (after a save), there's nothing left to keep.
+  useEffect(() => {
+    if (draft && saved && draft.cardId === cardId && sameDraft(draft, saved)) setDraft(null)
+  }, [draft, saved, cardId])
   useEffect(
     () => () => {
       const left = pending.current
@@ -112,11 +125,12 @@ export function CardEditor({
   )
 
   const saveNow = async () => {
-    if (!pending.current) return
-    const { edit, base } = pending.current
+    if (!pendingNow) return
+    const { edit, base } = pendingNow
     try {
+      // The draft stays until the stored note matches it (the effect above): cleared now, the
+      // fields would show the old note for a moment.
       await save(edit, base)
-      setDraft(null)
     } catch (error) {
       reportFailure(t, error)
     }

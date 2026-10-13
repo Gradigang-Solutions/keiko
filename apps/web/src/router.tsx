@@ -70,22 +70,24 @@ const review = createRoute({
   },
 })
 
+/**
+ * Decks, with the deck shown as a child route: going from one deck to another, or back to the
+ * list, keeps the screen (its filter, its collapsed decks).
+ */
+const decks = createRoute({
+  getParentRoute: () => shell,
+  path: '/decks',
+  component: function DecksRoute() {
+    const { deckId } = useParams({ strict: false }) as { deckId?: string }
+    return <Decks deckId={deckId ?? null} />
+  },
+})
+const deck = createRoute({ getParentRoute: () => decks, path: '$deckId', component: () => null })
+
 const tree = root.addChildren([
   shell.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/', component: Home }),
-    createRoute({
-      getParentRoute: () => shell,
-      path: '/decks',
-      component: () => <Decks deckId={null} />,
-    }),
-    createRoute({
-      getParentRoute: () => shell,
-      path: '/decks/$deckId',
-      component: function DeckRoute() {
-        const { deckId } = useParams({ strict: false }) as { deckId: string }
-        return <Decks deckId={deckId} />
-      },
-    }),
+    decks.addChildren([deck]),
     screen('/topics', 'screen.topics', 'W6'),
     screen('/topics/$topicId', 'screen.topic', 'W6'),
     screen('/materials/$materialId', 'screen.material', 'W6'),

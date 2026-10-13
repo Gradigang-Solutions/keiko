@@ -2,7 +2,7 @@ import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { html } from '@codemirror/lang-html'
 import { markdown } from '@codemirror/lang-markdown'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
-import { EditorState } from '@codemirror/state'
+import { Annotation, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, placeholder as placeholderText } from '@codemirror/view'
 import type { EditorMode } from '@keiko/commands'
 import { clozeNumbersIn, type FieldFormat } from '@keiko/core'
@@ -102,6 +102,9 @@ const keyBar: { label: string; run: (view: EditorView) => void }[] = [
   { label: '#', run: (view) => prefixLine(view, '# ') },
 ]
 
+/** Marks a change that brings the field to its value from outside: not something typed. */
+const fromOutside = Annotation.define<boolean>()
+
 /** Which field the preview shortcut acts on: the last one focused. */
 let focusedField: string | null = null
 
@@ -187,7 +190,10 @@ export function MarkdownField({
             blur: () => setFocused(false),
           }),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged) latest.current(update.state.doc.toString())
+            const typed = update.transactions.some(
+              (transaction) => transaction.docChanged && !transaction.annotation(fromOutside),
+            )
+            if (typed) latest.current(update.state.doc.toString())
           }),
           theme,
         ],
@@ -208,7 +214,10 @@ export function MarkdownField({
     if (!editor) return
     const current = editor.state.doc.toString()
     if (current !== value) {
-      editor.dispatch({ changes: { from: 0, to: current.length, insert: value } })
+      editor.dispatch({
+        changes: { from: 0, to: current.length, insert: value },
+        annotations: [fromOutside.of(true), Transaction.addToHistory.of(false)],
+      })
     }
   }, [value])
 

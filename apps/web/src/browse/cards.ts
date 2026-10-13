@@ -1,4 +1,5 @@
 import { CommandError, type BrowseOrder, type QueryMap, type QueryOptions } from '@keiko/commands'
+import { cardStatuses } from '@keiko/core'
 import { useDevice } from '../deviceContext'
 import { useRead } from '../read'
 
@@ -74,9 +75,16 @@ export function queryTerms(query: string): { raw: string; field: string | null; 
   const terms: { raw: string; field: string | null; value: string }[] = []
   for (const match of query.matchAll(/(-?)(?:(\w+):)?(?:"([^"]*)"|(\S+))/g)) {
     const [raw, , key, quoted, bare] = match
+    const value = quoted ?? bare ?? ''
+    const named = key?.toLowerCase()
+    // A status the parser doesn't know (`is:su` while typing) is no filter yet.
     const field =
-      key && ['tag', 'deck', 'is'].includes(key.toLowerCase()) ? key.toLowerCase() : null
-    terms.push({ raw, field, value: quoted ?? bare ?? '' })
+      named === 'tag' || named === 'deck'
+        ? named
+        : named === 'is' && (cardStatuses as readonly string[]).includes(value.toLowerCase())
+          ? named
+          : null
+    terms.push({ raw, field, value })
   }
   return terms
 }
