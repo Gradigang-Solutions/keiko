@@ -80,7 +80,7 @@ Columns: Name · New · Learn · Due · Maturity · ▶.
 
 ## 8. Open questions
 
-1. Contents of the ⋯ menu.
+1. ~~Contents of the ⋯ menu.~~ Rename, Change colour, Move, Delete (with its cards deleted or moved to another deck).
 2. ~~Can study settings be shared presets (Anki-style options groups)?~~ Yes: presets (see Decisions).
 3. Drag to reorder / re-parent decks?
 
@@ -92,3 +92,4 @@ Columns: Name · New · Learn · Due · Maturity · ▶.
 - Study settings gained an Advanced scheduling group (steps, maximum interval, FSRS parameters per deck); values shown are the effective ones from `deck.get`.
 - Shared presets (Anki's options groups, import.md §2): a deck uses one or none; its own overrides win; Anki's SM-2 settings are part of them.
 - Import creates decks by Anki path (merging by name with existing ones, which keep their settings) and presets named after Anki's ("(Anki)" when the name is taken by other settings).
+- Built (W5, 2026-10-13): the deck tree (subdecks indented, collapsible) with today's counts and a filter (`/`), ↑ ↓ to move the selection and ↵ to study it; the panel shows the deck in the URL, else the last one shown, else the last studied or the most due. Study settings show each value in effect, marked inherited until overridden ("Use inherited" clears an override); a preset is edited in its own dialog, its changes reaching every deck using it. On a phone, the list (M06) and a deck on its own screen (M07), with the same settings. Import .apkg waits for the import screen (W7).

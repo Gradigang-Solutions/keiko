@@ -66,7 +66,7 @@ Opens from **every** screen (top bar on most, `⌘N`).
 
 ## 7. Open questions
 
-1. Cloze editing affordance (how `{{c1::…}}` is inserted and previewed).
+1. ~~Cloze editing affordance~~: ⌘⇧C wraps the selection in the next cloze number, ⌘⌥⇧C in the last one (Anki's keys); the phone's key bar has […]. The preview shows the source's deletions as written.
 2. Duplicate-card detection on add.
 3. Visual "new topic" mark on chips created by typing.
 
@@ -75,3 +75,4 @@ Opens from **every** screen (top bar on most, `⌘N`).
 - Topic suggestions are a floating combobox; no "Create topic" option.
 - Deck colour: subtle dropdown at the end of the name row, no initials.
 - "Card type" became "Note type", with a field per note-type field (import.md §2).
+- Built (W5, 2026-10-13): New card remembers the last deck and note type on the device, its fields are Markdown or HTML by the note type (Split for all but the first), topics typed but not known are dashed until saved; ⌘↵ adds. New deck shows what the deck will inherit (its parent's settings, else the Review settings); "Start with" (import, AI) waits for the import (W7) and `packages/ai`. New topic's Material waits for W6. On a phone: New card full screen, New deck and New topic as bottom sheets, each with Cancel and its action across the top; the note type stays a list (user note types don't fit buttons).
