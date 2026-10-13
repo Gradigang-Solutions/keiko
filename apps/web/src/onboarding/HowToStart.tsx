@@ -12,9 +12,11 @@ import { useSyncView, type SyncController } from '../sync/controller'
 /**
  * Whether the first-run step shows (13 · O2): not done or skipped on this device, and the
  * library is empty (no decks, no import). A library that has something counts as set up. Signed
- * in, it waits for the first sync: an account's library may arrive with it.
+ * in, an empty library waits for its first sync (`wait`), as an account's library may arrive
+ * with it: deciding before could swap the app for this step mid-session. A sync that can't run
+ * (offline, failed) stops the wait.
  */
-export function useNeedsOnboarding(controller: SyncController): boolean | undefined {
+export function useNeedsOnboarding(controller: SyncController): boolean | 'wait' | undefined {
   const { bus } = useDevice()
   const sync = useSyncView(controller)
   const state = useRead(
@@ -24,8 +26,11 @@ export function useNeedsOnboarding(controller: SyncController): boolean | undefi
         !(await synced.all('decks')).some((deck) => !deck.deleted) &&
         (await synced.all('imports')).length === 0,
       signedIn: Boolean((await local.get('account', 'device'))?.userId),
+      // Read here, not from the sync view: the view hasn't loaded it yet as the app starts.
+      everSynced: (await bus.query('sync.status.get')).lastSyncedAt !== null,
     }),
     [],
+    [sync.lastSyncedAt, sync.state],
   )
   // Something here already: setup is done, whatever happened before.
   useEffect(() => {
@@ -34,9 +39,9 @@ export function useNeedsOnboarding(controller: SyncController): boolean | undefi
     }
   }, [bus, state])
   if (!state) return undefined
-  // Signed in, the account's library may come with the first sync: wait for it.
-  const waiting = state.signedIn && sync.lastSyncedAt === null
-  return !state.onboarded && state.empty && !waiting
+  if (state.onboarded || !state.empty) return false
+  const syncing = sync.state === 'idle' || sync.state === 'syncing'
+  return state.signedIn && !state.everSynced && syncing ? 'wait' : true
 }
 
 type Choice = 'import' | 'empty'

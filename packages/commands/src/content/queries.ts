@@ -578,11 +578,12 @@ export const searchResultsGet = defineQuery({
     const limit = filter === 'all' ? SEARCH_LIMIT : SEARCH_LIMIT_ONE_KIND
     const show = (kind: 'cards' | 'topics' | 'decks') => filter === 'all' || filter === kind
 
-    // Cards: their note's text and their topics (tags).
-    const matched: CardRow[] = []
-    for (const card of content.cards) {
-      if (hit(await content.contentOf.textOf(card), ...card.tags)) matched.push(card)
-    }
+    // Cards: what Browse finds for the same query, so "Show all" there lists these. A query
+    // Browse can't read (an unclosed quote, an unknown `is:`) finds none.
+    const matched = await search(content, query).catch((error: unknown) => {
+      if (error instanceof CommandError && error.code === 'invalidParams') return []
+      throw error
+    })
     const cards = []
     for (const card of show('cards') ? matched.slice(0, limit) : []) {
       const summary = await summarize(card, content)
@@ -635,7 +636,12 @@ export const searchResultsGet = defineQuery({
     for (const card of matched) perDeck.set(card.deckId, (perDeck.get(card.deckId) ?? 0) + 1)
     const decksMatched = [...content.decks.values()]
       .filter((deck) => hit(deck.name) || perDeck.has(deck.id))
-      .toSorted((a, b) => (perDeck.get(b.id) ?? 0) - (perDeck.get(a.id) ?? 0))
+      // Decks the query names first, then by how many matching cards they hold.
+      .toSorted(
+        (a, b) =>
+          Number(hit(b.name)) - Number(hit(a.name)) ||
+          (perDeck.get(b.id) ?? 0) - (perDeck.get(a.id) ?? 0),
+      )
     const decks = (show('decks') ? decksMatched.slice(0, limit) : []).map((deck) => ({
       id: deck.id,
       name: deck.name,

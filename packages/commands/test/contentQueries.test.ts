@@ -157,6 +157,20 @@ describe('content queries', () => {
     expect(results.decks).toMatchObject([{ name: 'Molecular', matching: 1 }])
   })
 
+  test('search.results.get finds the cards Browse finds, and lists decks it names first', async () => {
+    const { bus } = await seededApp()
+    await bus.execute('deck.create', { name: 'Cycle facts', color: 'blue' })
+
+    for (const query of ['cell atp', 'acids', 'krebs', 'say "hi', 'is:x']) {
+      const found = await bus.query('search.results.get', { query, filter: 'cards' })
+      const browse = await bus.query('card.count', { query }).catch(() => 0)
+      expect(found.totals.cards).toBe(browse)
+    }
+    // "Molecular" holds the matching card, but "Cycle facts" is named by the query.
+    const results = await bus.query('search.results.get', { query: 'cycle' })
+    expect(results.decks.map((deck) => deck.name)).toEqual(['Cycle facts', 'Molecular'])
+  })
+
   test('search.results.get groups cards, topics and decks', async () => {
     const { bus } = await seededApp()
 

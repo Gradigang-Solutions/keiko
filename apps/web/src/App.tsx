@@ -141,6 +141,8 @@ function Running({ device }: { device: WebDevice }) {
         <TooltipProvider>
           {account === undefined || (!choosing && onboarding === undefined) ? null : choosing ? (
             <SignInPage />
+          ) : onboarding === 'wait' ? (
+            <Rebuilding progress={null} />
           ) : onboarding ? (
             <HowToStart />
           ) : (

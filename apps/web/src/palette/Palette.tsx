@@ -268,13 +268,14 @@ export function Palette() {
   const shownChoices = choicesOf(options, text)
   const count = options ? shownChoices.length : rows.length
   // What's highlighted first: the current value among a setting's options (so nothing changes
-  // until you move), the first row otherwise. Set with the change, not after it, so the preview
-  // never shows another value in between.
+  // until you move), none when it isn't one of them (a custom accent) and nothing is typed, the
+  // first row otherwise. Set with the change, not after it, so the preview never shows another
+  // value in between.
   const startOn = (item: CommandListItem | null, filter: string) => {
     const at = choicesOf(item, filter).findIndex(
       (value) => JSON.stringify(value) === JSON.stringify(item?.value),
     )
-    return Math.max(0, at)
+    return at >= 0 ? at : item && !filter.trim() ? -1 : 0
   }
   const filterBy = (next: string) => {
     setText(next)

@@ -62,14 +62,17 @@ export function Highlight({ text, needle }: { text: string; needle: string }) {
   return <>{parts}</>
 }
 
-/** The query, after typing pauses: searching scans every card, so not on each key. */
-function useSettled(value: string, ms = 150): string {
+/**
+ * The query, after typing pauses: searching scans every card, so not on each key. `now` settles
+ * it at once.
+ */
+function useSettled(value: string, ms = 150): [settled: string, now: () => void] {
   const [settled, setSettled] = useState(value)
   useEffect(() => {
     const timer = setTimeout(() => setSettled(value), ms)
     return () => clearTimeout(timer)
   }, [value, ms])
-  return settled
+  return [settled, () => setSettled(value)]
 }
 
 /**
@@ -87,7 +90,7 @@ export function SearchDialog() {
   const [filter, setFilter] = useState<SearchFilter>('all')
   const [active, setActive] = useState(0)
   const list = useRef<HTMLDivElement>(null)
-  const settled = useSettled(query)
+  const [settled, settleNow] = useSettled(query)
   const needle = settled.trim().toLowerCase()
   const minute = useMinute()
   const fresh = useQuery('search.results.get', open && needle ? { query: settled, filter } : null, [
@@ -270,20 +273,44 @@ export function SearchDialog() {
     list.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' })
   }, [active])
 
+  // The rows show what's typed and filtered now (not the query as it was before the pause, or
+  // another filter's results), so Enter can act on them.
+  const current =
+    query.trim().toLowerCase() === needle &&
+    (needle ? fresh !== undefined : topics !== undefined && decks !== undefined)
+  // Enter before they do: the first row, once they're in.
+  const openWhenCurrent = useRef(false)
+  useEffect(() => {
+    if (!current || !openWhenCurrent.current) return
+    openWhenCurrent.current = false
+    rows[0]?.open()
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once the rows are current
+  }, [current, rows])
+
   useUiAction('search.open', ({ query: given }) => {
+    openWhenCurrent.current = false
     setOpen(true)
     setQuery(given ?? '')
     setFilter('all')
   })
   useUiAction('search.close', () => setOpen(false))
-  useUiAction('search.query.set', ({ query: next }) => setQuery(next))
+  useUiAction('search.query.set', ({ query: next }) => {
+    openWhenCurrent.current = false
+    setQuery(next)
+  })
   useUiAction('search.filter.set', ({ filter: next }) =>
     setFilter(
-      (current) =>
-        next ?? searchFilters[(searchFilters.indexOf(current) + 1) % searchFilters.length]!,
+      (was) => next ?? searchFilters[(searchFilters.indexOf(was) + 1) % searchFilters.length]!,
     ),
   )
-  useUiAction('search.result.open', () => rows[active]?.open())
+  useUiAction('search.result.open', () => {
+    if (current) {
+      rows[active]?.open()
+      return
+    }
+    openWhenCurrent.current = true
+    settleNow()
+  })
 
   const exec = (id: 'ui.search.filter.set' | 'ui.search.result.open') =>
     void bus.execute(id).catch(console.error)
