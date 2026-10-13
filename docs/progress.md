@@ -284,7 +284,7 @@ None right now.
 - **Leftover upcasters:** review v1 and outbox formats 1–2 are still read (deck snapshot v1 went with presets); with no released data they can go, keeping one upcaster for the store contract's upcasting test.
 - **Rebuild time:** a full rebuild of 2.1M events takes ~50 s in memory; per-projection versions make that rare, and the app shell (milestone 3, W2) shows the progress `rebuildProjections` reports.
 
-- **Documented, not built yet, no milestone set:** `onboarding.complete` / `onboarding.skip` (web milestone, with onboarding screens), `stats.export` (with import/export), `home.insight.get` (with `packages/ai`).
+- **Documented, not built yet, no milestone set:** `stats.export` (with import/export), `home.insight.get` (with `packages/ai`).
 - **Mobile milestone:** the SQLite store and sync-state storage, passing the same suite.
 
 - **Bulk card changes and schedules:** each card's event recomputes its schedule on its own, reading every deck, preset and scheduler setting again; resetting thousands of cards in Browse pays that per card. Cache them per transaction when bulk actions get a UI.
