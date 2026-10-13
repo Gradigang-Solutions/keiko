@@ -133,22 +133,30 @@ const SWITCH_MS = 3000
  */
 export async function switchAccount(device: WebDevice, library: Library): Promise<void> {
   leaving = true
-  let active = false
-  if (library.accountId && navigator.onLine) {
-    const session = (await deviceSessions(SWITCH_MS).catch(() => [])).find(
-      (s) => s.account.userId === library.accountId,
-    )
-    if (session) {
-      active = await makeActive(session.token, SWITCH_MS).then(
-        () => true,
-        () => false,
+  try {
+    let active = false
+    if (library.accountId && navigator.onLine) {
+      const session = (await deviceSessions(SWITCH_MS).catch(() => [])).find(
+        (s) => s.account.userId === library.accountId,
       )
+      if (session) {
+        active = await makeActive(session.token, SWITCH_MS).then(
+          () => true,
+          () => false,
+        )
+      }
     }
+    // Switched without the server: its session becomes the active one once it can be reached.
+    if (library.accountId && !active) sessionStorage.setItem(switchedOffline, library.id)
+    else sessionStorage.removeItem(switchedOffline)
+    await device.registry.switchTo(library.id)
+  } catch (error) {
+    // The open library stays, and syncs again. Should the other account's session be the active
+    // one by now, the server refuses those syncs and the user picks which account to use.
+    sessionStorage.removeItem(switchedOffline)
+    leaving = false
+    throw error
   }
-  // Switched without the server: its session becomes the active one once it can be reached.
-  if (library.accountId && !active) sessionStorage.setItem(switchedOffline, library.id)
-  else sessionStorage.removeItem(switchedOffline)
-  await device.registry.switchTo(library.id)
   location.reload()
 }
 

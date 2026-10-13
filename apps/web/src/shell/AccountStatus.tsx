@@ -167,7 +167,11 @@ export function AccountStatus() {
                 return (
                   <DropdownMenuItem
                     key={library.id}
-                    onSelect={() => void switchAccount(device, library)}
+                    onSelect={() =>
+                      void switchAccount(device, library).catch((error: unknown) =>
+                        console.error(error),
+                      )
+                    }
                   >
                     <Avatar name={label} image={library.profile?.image} />
                     <span className="flex min-w-0 flex-col leading-tight">

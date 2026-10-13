@@ -14,10 +14,18 @@ export const ACCOUNT_HEADER = 'x-keiko-account'
 /** Each request's session, read once whatever reads it (the account check, then the route). */
 const sessions = new WeakMap<Request, Promise<Session | null>>()
 
-/** The request's session (cookie or bearer token); null without one. */
+/**
+ * The request's session (cookie or bearer token); null without one. Read without refreshing
+ * it: a refresh here would extend the session but not its cookies (this answer sets none), and
+ * the browser would drop them while the session lives on. The app's own session read
+ * (`/auth/get-session`) refreshes both.
+ */
 export function sessionOf(auth: Auth, request: Request): Promise<Session | null> {
   let session = sessions.get(request)
-  if (!session) sessions.set(request, (session = auth.api.getSession({ headers: request.headers })))
+  if (!session) {
+    session = auth.api.getSession({ headers: request.headers, query: { disableRefresh: true } })
+    sessions.set(request, session)
+  }
   return session
 }
 

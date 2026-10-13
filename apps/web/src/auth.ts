@@ -348,10 +348,15 @@ export async function settleSignOut(): Promise<void> {
   setOwed(left)
 }
 
+/** The accounts one browser can hold signed in at once (the server's limit, server.md §3.4). */
+const MAXIMUM_SESSIONS = 5
+
 /**
  * Before any sign-in: the sign-outs still owed are made now if they can be. Those that can't
  * stay owed, each naming its session (resolved by `settleSignOut`'s read of the sessions), so
- * none can end the session this sign-in starts.
+ * none can end the session this sign-in starts. Refused when the browser holds as many
+ * accounts as it can: past the limit, the server would make the new session the active one
+ * without listing it, and the app would never find it.
  */
 async function beginSignIn(): Promise<void> {
   await settleSignOut()
@@ -359,5 +364,11 @@ async function beginSignIn(): Promise<void> {
   // the server anyway.
   if (owed().some((entry) => entry.token === null)) {
     throw new SignInError('The server can’t be reached. Check your connection and try again.')
+  }
+  const held = await deviceSessions().catch(() => null)
+  if (held && held.length >= MAXIMUM_SESSIONS) {
+    throw new SignInError(
+      `${MAXIMUM_SESSIONS} accounts are signed in on this browser. Sign out of one first.`,
+    )
   }
 }

@@ -2,8 +2,9 @@ import { createHash, randomUUID } from 'node:crypto'
 import { passkey } from '@better-auth/passkey'
 import { deleteUserData } from '@keiko/store-postgres'
 import { betterAuth, type BetterAuthOptions, type Session, type User } from 'better-auth'
-import { APIError, getSessionFromCtx } from 'better-auth/api'
-import { getCurrentAdapter } from 'better-auth'
+import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
+import { getCurrentAdapter, type BetterAuthPlugin } from 'better-auth'
+import { parseCookies } from 'better-auth/cookies'
 import { bearer, multiSession } from 'better-auth/plugins'
 import type { Pool } from 'pg'
 import { deleteServerData } from '../schema.ts'
@@ -58,7 +59,10 @@ const providerNames: Record<string, string> = {
 export interface Auth {
   handler(request: Request): Promise<Response>
   api: {
-    getSession(args: { headers: Headers }): Promise<{ session: Session; user: User } | null>
+    getSession(args: {
+      headers: Headers
+      query?: { disableRefresh?: boolean }
+    }): Promise<{ session: Session; user: User } | null>
   }
   options: BetterAuthOptions
   $context: Promise<{
@@ -90,6 +94,67 @@ export interface Auth {
 /** Whether a session counts as a fresh sign-in: younger than `freshAge` seconds. */
 export const isFresh = (session: Pick<Session, 'createdAt'>, freshAge: number) =>
   Date.now() - new Date(session.createdAt).getTime() < freshAge * 1000
+
+/** The accounts one browser can hold signed in at once (server.md §3.4). */
+export const MAXIMUM_SESSIONS = 5
+
+/**
+ * Keeps the multi-session plugin's per-account cookies in step with the sessions (server.md
+ * §3.4). The plugin writes an account's cookie once, as the session starts, and never extends
+ * it: when the session is refreshed (or made active), its cookie gets the session's lifetime
+ * again, or the browser would drop it while the session lives on, and the account would drop
+ * out of the listing. And the listing clears the cookies of sessions that are gone (ended from
+ * another device), which would otherwise count towards the limit.
+ */
+const multiSessionCookies = (): BetterAuthPlugin => ({
+  id: 'keiko-multi-session-cookies',
+  hooks: {
+    after: [
+      {
+        matcher: () => true,
+        handler: createAuthMiddleware(async (ctx) => {
+          const made = ctx.context.newSession
+          if (!made) return
+          const cookie = ctx.context.authCookies.sessionToken
+          const name = `${cookie.name}_multi-${made.session.token.toLowerCase()}`
+          // A new sign-in's cookie is the plugin's to write (or not, past the limit).
+          if (!parseCookies(ctx.headers?.get('cookie') ?? '').has(name)) return
+          await ctx.setSignedCookie(name, made.session.token, ctx.context.secret, {
+            ...cookie.attributes,
+            maxAge: ctx.context.sessionConfig.expiresIn,
+          })
+        }),
+      },
+      {
+        matcher: (context) => context.path === '/multi-session/list-device-sessions',
+        handler: createAuthMiddleware(async (ctx) => {
+          const cookies = [...parseCookies(ctx.headers?.get('cookie') ?? '').keys()].filter((key) =>
+            key.includes('_multi-'),
+          )
+          const tokens = new Map<string, string>()
+          for (const key of cookies) {
+            const token = await ctx.getSignedCookie(key, ctx.context.secret)
+            if (typeof token === 'string') tokens.set(key, token)
+          }
+          if (tokens.size === 0) return
+          const live = new Set(
+            (await ctx.context.internalAdapter.findSessions([...tokens.values()]))
+              .filter((found) => found.session.expiresAt > new Date())
+              .map((found) => found.session.token),
+          )
+          for (const [key, token] of tokens) {
+            if (!live.has(token)) {
+              ctx.setCookie(key, '', {
+                ...ctx.context.authCookies.sessionToken.attributes,
+                maxAge: 0,
+              })
+            }
+          }
+        }),
+      },
+    ],
+  },
+})
 
 /** Better Auth for Keiko (server.md §3). */
 export function createAuth(config: AuthConfig): Auth {
@@ -182,7 +247,8 @@ export function createAuth(config: AuthConfig): Auth {
     plugins: [
       bearer(),
       // Several accounts signed in at once in one browser, one active (server.md §3.4).
-      multiSession({ maximumSessions: 5 }),
+      multiSession({ maximumSessions: MAXIMUM_SESSIONS }),
+      multiSessionCookies(),
       passkey({
         rpID: new URL(config.appUrl).hostname,
         rpName: 'Keiko',
