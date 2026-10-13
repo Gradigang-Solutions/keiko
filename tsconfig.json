@@ -38,6 +38,9 @@
       "path": "packages/i18n"
     },
     {
+      "path": "packages/markdown"
+    },
+    {
       "path": "packages/ui-web"
     },
     {
