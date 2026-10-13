@@ -68,6 +68,19 @@ Out of milestone 1: `nav.*` / `ui.*`, `packages/ai` and AI generators, import / 
 
 Out of milestone 3: Ask AI and every AI feature (screen 09, the AI panels in Review), which come with `packages/ai`.
 
+### Milestone 3b — Fixes and polish
+
+What milestone 3 and its reviews left, before new features. PRs: F1 + F3 + F6, then F2, F4 and F5 each on their own.
+
+| # | Step | Status |
+|---|---|---|
+| F1 | Review and undo | planned: Space grades Good (3) once the answer shows, as Anki does by default; ⌘Z and Backspace undo the last grade in Review (⌘Z is bound but doesn't work there: to investigate); the undo history kept on the device per library, so it survives a reload; a redone undo keeps its original HLC, so it can't replay after another device's review made in between. Owner's notes (2026-10-13). |
+| F2 | Scheduling correctness | planned: the forecast and Browse count a card held by a cram session (`heldUntil`) as due today; the incoming summary counts resets of cards that were already new; a `card.dueDate.set` retry is matched by its computed due time, so one after a time-zone or day-start change is refused (store the requested day and compare that). Cleanups from the same review: burial in the schedules projection like the hold, the next-due time reading due-index rows and cards on each pass, `dueOf` repeating the projection's merged due time, `domain/time.ts` taking `DAY_MS` from the scheduling layer. |
+| F3 | Sign-in and shortcuts | planned: the passkey sign-in, sign-up and recovery hidden when the browser has no WebAuthn (owner's note, 2026-10-13); ⌘1–⌘5, which most browsers take in a tab, get alternatives or a note in Settings → Shortcuts; a Web Lock around the start, so two tabs opened at once on a first launch don't each make a device id. |
+| F4 | Finishing screens | planned: Export (`export.run`, `stats.export`); "Open material after Again" (Review's material panel); the palette's inline params for commands needing typed input; the topic page's "updated N days ago" and weekly mastery change; step counts in the syncing overlay (Y1: "Downloaded 46 changes", "12 / 46", progress events from the engine); the media storage bar (the server reporting usage). |
+| F5 | Performance | planned: small files uploaded and downloaded in batches through the server, which checks each hash and writes them to Garage inside the stack (an import's ~500 images: about 5–10 requests instead of ~1,000), large files keeping direct signed URLs (changes `architecture/server.md` §5, approved by the owner, 2026-10-14); per-deck aggregates for the stats summary, per-deck and per-topic stats and the deck list, which read every card and schedule; bulk schedule changes cached per transaction; a rebase's fetched events and an epoch change's new state built aside and read by pages, and a force push sent from the log by pages. |
+| F6 | Cleanup | planned: the leftover upcasters (review v1, outbox formats 1–2) removed, keeping one for the store contract's upcasting test; Later pruned of what's built. |
+
 ## Decisions
 
 | Date | Decision | Why |
@@ -270,6 +283,7 @@ Out of milestone 3: Ask AI and every AI feature (screen 09, the AI panels in Rev
 | 2026-10-13 | W8 plan, agreed with the owner: ⌘K shows pinned and recently studied topics and decks before typing (nothing new stored); it searches notes, summaries and material titles, PDF text later (it needs an index); the palette lists only what runs directly, settings included (typed input stays in screens' menus); onboarding builds How to start (O2) and the empty Home (E1), the AI tutor (O3) waiting for `packages/ai`. | Each from existing data; what needs new machinery (a text index, inline params, AI) waits. |
 | 2026-10-13 | `search.results.get` counts every match per kind and adds what the rows show (a card's topic, due date, lapses; a topic's cards, documents, notes, mastery; decks holding matching cards; material matches with an excerpt). `command.list` says whether a command takes params. A setting can list its options when its schema can't (the accent: named accents or a custom colour). `onboarding.complete` / `onboarding.skip` set the device-only `general.onboarded`. A search result card opens in the card editor. ⌘K finds cards with Browse's query language rather than its own matching. | The screens read what they show from queries; a card is easiest to look at and edit where you are; "Show all N cards" must list the cards it counted. |
 | 2026-10-13 | The web app's code is precached whatever its size (Workbox's limit raised to 16 MiB, PR #40) rather than split: Keiko opens offline. CI runs the web build, which caught it after #39 merged. | Size limits aren't a reason to restructure code; offline start needs the whole app cached. |
+| 2026-10-14 | Milestone 3b plan, agreed with the owner: before `packages/ai`, a step of fixes and polish (F1–F6) from the owner's notes, review follow-ups and screens' gaps; what waits on AI, mockups, design or release stays in Later; the passkey test authenticator is dropped. | The gaps were spread through Later; gathered into steps they get done, and Later keeps only what waits on something. |
 
 ## Open questions
 
@@ -277,41 +291,27 @@ None right now.
 
 ## Later (not scheduled)
 
-- **Sync, deferred from step 7:** snapshots (rebuilds replay the whole server log), the 30-day divergence rule, the "update Keiko" rule for a server event schema newer than the app, removed devices (`device.remove`), and restoring a backup (`backup.restore`).
-- **Stats over the collection:** the stats summary's mature count, the per-deck and per-topic stats and the deck list (totals, maturity, last studied) still read every card and schedule (~200k rows at bench size, ~250 ms in memory). Per-deck aggregates would fix them. Topic-scoped stats read their cards' reviews.
-- **Large fetches in memory:** a rebase still holds the fetched events, and on an epoch change the scratch store holds the whole new state (millions of events at 2M); a force push reads the whole log to send it. Fix: build the new base tables from the stage aside, with the scratch store reading through to them, and send a force push straight from the log by pages.
+- **Sync, deferred from step 7:** snapshots (rebuilds replay the whole server log), the 30-day divergence rule, and the "update Keiko" rule for a server event schema newer than the app.
 - **Async test-app openers:** the contract suite accepts async openers and a cleanup hook; `createTestApp`'s `TestBackend` is still synchronous (Dexie and synchronous SQLite openers fit). Make it async if a backend needs it.
-- **Leftover upcasters:** review v1 and outbox formats 1–2 are still read (deck snapshot v1 went with presets); with no released data they can go, keeping one upcaster for the store contract's upcasting test.
 - **Rebuild time:** a full rebuild of 2.1M events takes ~50 s in memory; per-projection versions make that rare, and the app shell (milestone 3, W2) shows the progress `rebuildProjections` reports.
 
-- **Documented, not built yet, no milestone set:** `stats.export` (with import/export), `home.insight.get` (with `packages/ai`).
+- **Documented, not built yet, no milestone set:** `home.insight.get` (with `packages/ai`).
 - **Mobile milestone:** the SQLite store and sync-state storage, passing the same suite.
 
-- **Bulk card changes and schedules:** each card's event recomputes its schedule on its own, reading every deck, preset and scheduler setting again; resetting thousands of cards in Browse pays that per card. Cache them per transaction when bulk actions get a UI.
 
-- **Schedule changes follow-ups (PR N review):** the forecast and Browse read a card's due time without a cram hold (`heldUntil`), so they count a held card as due today; the incoming summary counts resets of cards that were already new; the next-due time reads due-index rows and cards again on each pass, and burial could live in the schedules projection like the hold; `dueOf` repeats the projection's merged due time; `domain/time.ts` takes `DAY_MS` from the scheduling layer (the wrong direction). A `card.dueDate.set` retry is matched to its first call by the computed due time, so a retry after a time-zone or day-start change is refused rather than skipped: store the requested day in the change and compare that.
-- **Sync work:** redoing an undo re-emits the change in a new run, with a new HLC, so it can replay after a review another device made in between (how undo by revert works in general).
 
 - **Re-import updates:** a re-import of a changed Anki file updates the notes (fields, tags) and note types changed in Anki since, with a stored Anki modification time and a rule for notes edited in Keiko meanwhile.
 - **Available-from time per deck or preset (idea):** before that time of day, a deck's due cards stay out of Home and the queue (an "evening" collection with a 17:00 rollover in Anki); a queue filter, not a second day start.
 
 - **Force push with full backups:** with 30 backups, a force push is refused only once its last part arrives (where the epoch is replaced), after the whole upload, and the device words it as its history being refused. Checking at the first part, and a clearer message, when it matters.
 - **Strays from an account's deletion:** a request already under way, or an upload URL signed before, can leave a file or row for a deleted user (accepted: it needs a device busy during its own account's deletion). Garbage collection of unreferenced files would remove the files.
-- **Passkey ceremonies in tests:** a software authenticator for the server tests (a WebAuthn registration and assertion made in Node), to cover passkey-only sign-up and recovery end to end, the one-transaction and used-once rules included; until then they rest on Better Auth's code, read for the 1.7.7 behaviour.
 - **Dexie contract test time:** the 150,000-event rebuild takes ~12 s on `fake-indexeddb` in Node (storing the records is most of it), within the test's 30 s.
-- **Browser-reserved shortcuts:** in a browser tab, ⌘1–⌘5 switch tabs in most browsers before the page sees them; the installed app (its own window) gets them. Alternatives or a note in Settings → Shortcuts when the shortcuts screen is built.
-- **Sync progress counts:** the syncing overlay (Y1) lists its steps without the counts the inventory shows ("Downloaded 46 changes", "12 / 46"): the engine reports its phase only. Progress events from the engine, when a large rebase makes them worth it.
-- **Passkeys without WebAuthn:** hide the passkey sign-in and sign-up buttons (and recovery, which saves a new passkey) when the browser has no WebAuthn (`window.PublicKeyCredential` missing), leaving the providers and "Use offline". Owner's note (2026-10-13).
-- **Undo across reloads, and in Review:** the undo history is in memory, so reloading the page clears it: a grade can't be taken back after a reload. Keep it on the device (the local store) per library. Also, in Review ⌘Z doesn't undo the last grade (`app.undo` is bound and Review runs the global keys: to investigate), and Backspace should undo there too. Owner's note (2026-10-13).
-- **Space grades Good:** in Review, once the answer shows, Space answers Good (3), Anki's default; today Space only reveals. Owner's note (2026-10-13).
-- **Search and palette, later:** PDF text in ⌘K (an index of each document's text on the device); "Ask AI about …" and ⌘↵ (`packages/ai`); recent searches if pinned and recent items aren't enough; the palette's inline params for commands needing typed input.
-- **Batched small files (for the fixes step after milestone 3):** syncing an imported deck uploads each file on its own, a signing request and a PUT per file (about 1,000 requests for ~500 images), and a new device downloads them one by one. Small files would go in batches through the server, which checks each hash and writes them to Garage inside the stack, both ways (about 5–10 requests per import); large files keep the direct signed URLs. Changes `architecture/server.md` §5 (bytes going straight to the store), approved by the owner (2026-10-14).
+- **Search and palette, later:** PDF text in ⌘K (an index of each document's text on the device); "Ask AI about …" and ⌘↵ (`packages/ai`); recent searches if pinned and recent items aren't enough.
 - **Note types (08i):** needs its mockups before it's built (owner's note, 2026-10-13): the list, fields, and templates with a live preview and CSS.
-- **Settings left out of W7:** reminders (notifications), "Open material after Again" (Review's material panel), the retention slider's workload estimate (a simulation), the media storage bar (the server would report usage), Export (`export.run`), and Stats' "Explain a trend" (`packages/ai`).
-- **Topic page extras (W6):** mastery's weekly change ("−6 this week") needs a history of mastery, and "updated 3 days ago" a time of the topic's last change; the due count's time estimate needs a per-card answer time. Card media still show placeholders: the files store can resolve them by name once the import (W7) puts media on the device. PDFs whose text needs pdf.js's character maps (many CJK documents) or standard fonts render without selectable text until those files ship with the app (copied into the build and precached).
+- **Settings left out of W7:** reminders (notifications), the retention slider's workload estimate (a simulation), and Stats' "Explain a trend" (`packages/ai`).
+- **Topic page extras (W6):** the due count's time estimate needs a per-card answer time. PDFs whose text needs pdf.js's character maps (many CJK documents) or standard fonts render without selectable text until those files ship with the app (copied into the build and precached).
 - **Terms and Privacy:** the sign-in screen's footer links (O1) wait for those pages.
 - **Sign-in edge cases, accepted:** reading the session can fail in the second after a passkey is saved: then the next reload records the account, but trying "Create an account" again first makes a second one. A sign-up or recovery's recovery key is lost if its screen is reloaded (the account stays signed in; a new key comes from Settings). A provider sign-in can't be tried locally until the local stack passes provider credentials.
-- **Two tabs on a first launch:** two tabs opened at the same instant on a new browser can each make a device id, and each rebuild what an update changed (the second rebuild repeats the first). Accepted: it needs two tabs started together on first use; a Web Lock around the start would close it.
 - **Native review of translations:** every catalog but English is machine-drafted (marked in each file); each needs a native speaker's pass before release.
 - **Font CSS size:** the CJK and Arabic `@font-face` rules (one per slice and weight) make the stylesheet ~1.4 MB; the fonts themselves are fetched only as used.
 - **Several tabs on one library:** Keiko runs in one tab at a time, because each tab has its own bus and sync engine, and a rebase's sync lock in one tab can't see another tab's changes, which a rebase would then drop. The robust way to allow several tabs is to run the device (bus, stores, sync engine) once in a SharedWorker, with each tab a view that sends commands and receives store changes: one engine and one lock. A step of its own when several tabs matter.
@@ -321,4 +321,4 @@ None right now.
 
 ## Next
 
-Review W8. Then milestone 3 is done: the next step is `packages/ai` (Ask AI, Explain, drafting) or the gaps in Later.
+Milestone 3b, starting with F1 + F3 + F6 (review and undo, sign-in and shortcuts, cleanup) in one PR. Then F2, F4 and F5. After it, `packages/ai`.
