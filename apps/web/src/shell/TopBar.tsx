@@ -38,6 +38,7 @@ function useBreadcrumb(): { text: string; item: boolean }[] {
     browse: 'screen.browse',
     stats: 'screen.stats',
     settings: 'screen.settings',
+    more: 'shell.more',
   }
   const crumbs = [{ text: t(titles[section] ?? 'screen.home'), item: false }]
   // `undefined` while it's read; null when it doesn't exist or was deleted.
