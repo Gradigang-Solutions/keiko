@@ -180,8 +180,11 @@ export interface SignedInAccount {
  * provider's page, the passkey dialog), never a command's: it can wait on the user for minutes.
  */
 export interface AuthService {
-  /** Ends the session on the server. */
-  signOut(): Promise<void>
+  /**
+   * Ends an account's session in this browser, on the server. The browser may hold several
+   * accounts' sessions (server.md §3.4); the others stay.
+   */
+  signOut(userId: string): Promise<void>
 }
 
 /** Library backups on the server (server.md §7.1). Refusals are `BackupError`s. */

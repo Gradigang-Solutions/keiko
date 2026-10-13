@@ -2,7 +2,6 @@ import { Hono } from 'hono'
 import type { Pool } from 'pg'
 import { z } from 'zod'
 import type { Auth } from '../auth/auth.ts'
-import { sessionOf } from '../auth/signedIn.ts'
 
 const device = z.object({
   deviceId: z.string().min(1).max(100),
@@ -13,11 +12,11 @@ const device = z.object({
 /** A user's devices (server.md §3.3): each a signed-in session with a name. */
 export function deviceRoutes(pool: Pool, auth: Auth) {
   const app = new Hono()
-  const sessionFor = (request: Request) => sessionOf(auth, request)
+  const sessionOf = (request: Request) => auth.api.getSession({ headers: request.headers })
 
   // The account's devices, newest first: for showing who made a change, and Settings.
   app.get('/devices', async (c) => {
-    const session = await sessionFor(c.req.raw)
+    const session = await sessionOf(c.req.raw)
     if (!session) return c.json({ error: 'Sign in first' }, 401)
     const rows = await pool.query<{
       device_id: string
@@ -41,7 +40,7 @@ export function deviceRoutes(pool: Pool, auth: Auth) {
 
   // The signed-in session becomes a device (or the device takes this session).
   app.post('/devices', async (c) => {
-    const session = await sessionFor(c.req.raw)
+    const session = await sessionOf(c.req.raw)
     if (!session) return c.json({ error: 'Sign in first' }, 401)
     const body = device.safeParse(await c.req.json().catch(() => null))
     if (!body.success) return c.json({ error: 'Invalid device' }, 400)
@@ -59,7 +58,7 @@ export function deviceRoutes(pool: Pool, auth: Auth) {
   // Removes a device: its session is revoked, so its next request is refused and it signs in
   // again (its pending changes stay in its outbox). Removing it again changes nothing.
   app.delete('/devices/:deviceId', async (c) => {
-    const session = await sessionFor(c.req.raw)
+    const session = await sessionOf(c.req.raw)
     if (!session) return c.json({ error: 'Sign in first' }, 401)
     const removed = await pool.query<{ session_id: string | null }>(
       'DELETE FROM keiko_devices WHERE user_id = $1 AND device_id = $2 RETURNING session_id',

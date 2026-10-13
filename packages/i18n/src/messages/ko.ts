@@ -48,10 +48,16 @@ export const ko: Catalog = {
   'signIn.lost': '패스키를 잃어버렸나요?',
   'signIn.waiting': '패스키를 기다리는 중…',
   'signIn.needsConnection': '오프라인 상태입니다. 로그인하려면 연결이 필요합니다.',
-  'signIn.anotherLibrary':
-    '이 기기에는 다른 계정의 라이브러리가 있습니다. 먼저 설정에서 삭제한 뒤 로그인하세요.',
+  'signIn.anotherLibrary': '다른 계정의 라이브러리입니다.',
   'signIn.noRecoveryKey':
     '계정이 준비되었지만 복구 키를 만들지 못했습니다. 설정 › 동기화 및 계정에서 만드세요.',
+  'switcher.accounts': '이 기기의 계정',
+  'switcher.withoutAccount': '계정 없음',
+  'switcher.addAccount': '계정 추가',
+  'switcher.signOut': '로그아웃',
+  'switcher.addTitle': '계정 추가',
+  'switcher.addBody':
+    '다른 계정으로 로그인하거나 새로 만드세요. 그 계정의 라이브러리가 이 라이브러리 대신 열리고, 이 라이브러리는 기기에 그대로 남습니다.',
   'recover.title': '계정 복구',
   'recover.body': '복구 키를 입력하세요. 새 패스키를 저장하고 새 복구 키를 받게 됩니다.',
   'recover.field': '복구 키',

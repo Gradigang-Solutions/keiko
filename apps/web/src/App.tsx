@@ -122,9 +122,13 @@ function Running({ device }: { device: WebDevice }) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as the app starts
   }, [device, sync])
 
-  // A device that has never signed in, nor chosen to go without an account, starts there.
+  // A library made without an account, before the user signs in or chooses to go without one,
+  // starts there. An account's library never does: signed out, it shows "Sign in to sync".
   const choosing =
-    account !== undefined && !account?.userId && !account?.libraryUserId && !account?.offline
+    account !== undefined &&
+    device.library.accountId === null &&
+    !account?.userId &&
+    !account?.offline
   return (
     <SyncContext.Provider value={sync}>
       <TooltipProvider>

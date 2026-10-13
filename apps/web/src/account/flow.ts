@@ -1,5 +1,16 @@
 import { CommandError, type SignedInAccount } from '@keiko/commands'
-import { currentAccountWithin, settleSignOut, signInSettled, signInUnderway } from '../auth'
+import {
+  currentAccount,
+  deviceSessions,
+  makeActive,
+  sessionMade,
+  settleSignOut,
+  signInSettled,
+  signInUnderway,
+  signOutOwed,
+  type DeviceSession,
+} from '../auth'
+import type { Library } from '../libraries'
 import type { WebDevice } from '../device'
 
 /** This browser and system, as the device's name on the account ("Chrome · macOS"). */
@@ -35,13 +46,20 @@ export const isAnotherLibrary = (error: unknown) =>
   error instanceof CommandError && error.data?.['reason'] === 'anotherLibrary'
 
 /**
- * After a sign-in ceremony: records the account (`account.signIn`) and registers this device.
- * Attaching the library is the next sync's (the sync controller asks when it must choose).
+ * Records the account in the open library (`account.signIn`), and its profile in the registry
+ * (for the account switcher), and registers this device.
  */
 export async function finishSignIn(device: WebDevice, account: SignedInAccount): Promise<void> {
   const { bus } = device
   await bus.execute('account.signIn', { account })
   signInSettled()
+  await device.registry.setProfile(account.userId, {
+    name: account.name,
+    email: account.email,
+    image: account.image,
+  })
+  // The open library as the registry now has it (attached, its profile), for the app to show.
+  Object.assign(device.library, await device.registry.get(device.library.id))
   // Not waited for: a device that isn't registered still syncs, and shows in the device list
   // once it is.
   void bus
@@ -49,14 +67,60 @@ export async function finishSignIn(device: WebDevice, account: SignedInAccount):
     .catch((error: unknown) => console.error(error))
 }
 
-/** One look at the session per page (React may run the start-up effect twice in development). */
+/**
+ * After a sign-in ceremony, where the account goes (server.md §3.4): its own library on this
+ * device, the open one made without an account (attached: the next sync asks how, when both
+ * hold changes), or a new library. `here` when it's the open library (recorded now);
+ * `elsewhere` when the app must reload into another (it records the account as it starts).
+ */
+export async function routeSignIn(
+  device: WebDevice,
+  account: SignedInAccount,
+): Promise<'here' | 'elsewhere'> {
+  const { registry } = device
+  // As the registry has it now: attached or renamed since the app started, perhaps.
+  const library = (await registry.get(device.library.id)) ?? device.library
+  const own = await registry.forAccount(account.userId)
+  if (own?.id === library.id || (!own && library.accountId === null)) {
+    if (!own) await registry.attach(library.id, account.userId)
+    await finishSignIn(device, account)
+    return 'here'
+  }
+  const target = own ?? (await registry.libraryFor(account.userId))
+  await registry.setProfile(account.userId, {
+    name: account.name,
+    email: account.email,
+    image: account.image,
+  })
+  await registry.switchTo(target.id)
+  signInSettled()
+  return 'elsewhere'
+}
+
+/**
+ * Opens another account's library: its session becomes the active one, when the browser still
+ * holds it (otherwise the library opens signed out), and the app reloads into it.
+ */
+export async function switchAccount(device: WebDevice, library: Library): Promise<void> {
+  if (library.accountId) {
+    const session = (await deviceSessions().catch(() => [])).find(
+      (s) => s.account.userId === library.accountId,
+    )
+    if (session) await makeActive(session.token).catch(() => {})
+  }
+  await device.registry.switchTo(library.id)
+  location.reload()
+}
+
+/** One look at the sessions per page (React may run the start-up effect twice in development). */
 const resumed = new WeakMap<WebDevice, Promise<void>>()
 
 /**
- * At start, online: a sign-out owed to the server is made, and a sign-in under way in this tab
- * (a provider's, or a passkey sign-up or recovery interrupted by a reload) is recorded. Any
- * other session is left as it is: the device uses only the account it recorded. When the
- * session can't be read (offline, a failure, too slow), the sign-in waits for the next start.
+ * At start, online: sign-outs owed to the server are made; a sign-in under way in this tab (a
+ * provider's, or a passkey ceremony a reload cut short) is routed (`routeSignIn`, which may
+ * reload); and the open library's account, if the browser holds its session, becomes the active
+ * one and is recorded. Other sessions are left as they are. When the sessions can't be read
+ * (offline, a failure, too slow), this waits for the next start, or the connection.
  */
 export function resumeSession(device: WebDevice): Promise<void> {
   let once = resumed.get(device)
@@ -64,10 +128,7 @@ export function resumeSession(device: WebDevice): Promise<void> {
   return once
 }
 
-/**
- * Finishes a sign-in still under way in this tab (one the start couldn't: offline, a failed
- * read), when the connection comes back.
- */
+/** Finishes a sign-in still under way in this tab when the connection comes back. */
 export async function finishUnderway(device: WebDevice): Promise<boolean> {
   if (!signInUnderway()) return false
   await resume(device)
@@ -76,19 +137,32 @@ export async function finishUnderway(device: WebDevice): Promise<boolean> {
 
 async function resume(device: WebDevice): Promise<void> {
   if (!navigator.onLine) return
-  // Given up (cancelled) after 10 seconds: an owed sign-out then waits for the next start.
   await settleSignOut()
-  if (!signInUnderway()) return
-  let account
+  let sessions: DeviceSession[]
   try {
-    account = await currentAccountWithin(10_000)
+    sessions = await deviceSessions(10_000)
   } catch {
     return
   }
-  const recorded = await device.localStore.get('account', 'device')
-  if (!account || recorded?.userId === account.userId) {
-    signInSettled()
-    return
+  if (signInUnderway()) {
+    const made = await sessionMade(sessions)
+    if (!made) signInSettled()
+    else if ((await routeSignIn(device, made.account)) === 'elsewhere') {
+      location.reload()
+      return
+    }
   }
-  await finishSignIn(device, account)
+  const owner = device.library.accountId
+  const own = owner ? sessions.find((s) => s.account.userId === owner) : undefined
+  // A session whose sign-out couldn't be made yet stays unused: the user signed out.
+  if (!own || signOutOwed(own.account.userId)) return
+  const active = await currentAccount().catch(() => null)
+  if (active?.userId !== own.account.userId) await makeActive(own.token)
+  const recorded = await device.localStore.get('account', 'device')
+  const same =
+    recorded?.userId === own.account.userId &&
+    recorded.name === own.account.name &&
+    recorded.email === own.account.email &&
+    recorded.image === own.account.image
+  if (!same) await finishSignIn(device, own.account)
 }

@@ -1,17 +1,46 @@
 import { passkeyClient } from '@better-auth/passkey/client'
 import type { AuthService, SignedInAccount } from '@keiko/commands'
 import { createAuthClient } from 'better-auth/client'
+import { multiSessionClient } from 'better-auth/client/plugins'
 
 /**
- * Sign-in ceremonies against the server (server.md §3): Better Auth's browser client, a session
- * cookie on this origin (`/api`). These run in the interface, never in a command: a passkey
- * dialog or a provider's page can wait on the user for minutes. `account.signIn` then records
- * the account they ended with.
+ * Sign-in ceremonies against the server (server.md §3): Better Auth's browser client, session
+ * cookies on this origin (`/api`). The browser may hold several accounts' sessions, one active
+ * (the one requests carry): the app keeps the open library's account active (`flow.ts`). The
+ * ceremonies run in the interface, never in a command: a passkey dialog or a provider's page
+ * can wait on the user for minutes. `account.signIn` then records the account they ended with.
  */
 const api = '/api'
+
+/**
+ * While a passkey ceremony starts a new sign-in (signing in, signing up, recovering): its
+ * requests are marked so the server drops the session they carry (another account's, when one
+ * is signed in), which Better Auth would tie the ceremony to: offering only that account's
+ * passkeys, or registering the new passkey for it.
+ */
+let startingSignIn = false
+
+/** Runs a ceremony that starts a new sign-in (see `startingSignIn`). */
+async function asNewSignIn<T>(ceremony: () => Promise<T>): Promise<T> {
+  startingSignIn = true
+  try {
+    return await ceremony()
+  } finally {
+    startingSignIn = false
+  }
+}
+
 const client = createAuthClient({
   baseURL: `${location.origin}${api}/auth`,
-  plugins: [passkeyClient()],
+  plugins: [passkeyClient(), multiSessionClient()],
+  fetchOptions: {
+    onRequest(context) {
+      if (startingSignIn && /\/passkey\//.test(String(context.url))) {
+        context.headers.set('x-keiko-new-sign-in', '1')
+      }
+      return context
+    },
+  },
 })
 
 export type Provider = 'google' | 'github' | 'discord'
@@ -91,37 +120,78 @@ export async function providers(): Promise<Provider[]> {
   return ((await response.json()) as { providers: Provider[] }).providers
 }
 
+/** An account's session in this browser. */
+export interface DeviceSession {
+  token: string
+  account: SignedInAccount
+}
+
+/** The accounts signed in in this browser, each with its session; a failure after `ms`. */
+export async function deviceSessions(ms = LIMIT_MS): Promise<DeviceSession[]> {
+  const { data, error } = await client.multiSession.listDeviceSessions({
+    fetchOptions: { signal: AbortSignal.timeout(ms) },
+  })
+  if (error) throw new SignInError(error.message ?? 'The sessions couldn’t be read')
+  return (data ?? []).map((item) => ({ token: item.session.token, account: accountOf(item.user) }))
+}
+
+/** Makes a session the active one: the one this browser's requests carry. */
+export async function makeActive(token: string): Promise<void> {
+  const { error } = await client.multiSession.setActive({
+    sessionToken: token,
+    fetchOptions: { signal: AbortSignal.timeout(LIMIT_MS) },
+  })
+  if (error) throw new SignInError(error.message ?? 'The session couldn’t be switched')
+}
+
 /** Signs in with a passkey the user picks in the browser's passkey dialog. */
 export async function signInWithPasskey(): Promise<SignedInAccount | null> {
   await beginSignIn()
-  const data = unwrap(await client.signIn.passkey())
+  const data = unwrap(await asNewSignIn(() => client.signIn.passkey()))
   return data ? accountOf(data.user) : null
 }
 
 /**
  * A sign-in under way in this tab: the app left for a provider's page, or a passkey ceremony
- * (sign-up, recovery) is saving a passkey whose account isn't recorded yet. A start in between
- * (the provider sending the browser back, a reload mid-ceremony) knows the session is one it
- * asked for. The device records the account as soon as the session exists, so the note lasts
- * only that long.
+ * (sign-up, recovery) is saving a passkey whose account isn't routed yet. Noted with the
+ * sessions the browser held before it (their tokens), so a start in between (the provider
+ * sending the browser back, a reload mid-ceremony) finds the session it made: the one that
+ * wasn't there. `unknown` when they couldn't be read: then the active session is the new one.
  */
 const underway = 'keiko:signingIn'
 
 /** Whether a sign-in is under way in this tab (see `underway`). */
-export const signInUnderway = () => sessionStorage.getItem(underway) === '1'
+export const signInUnderway = () => sessionStorage.getItem(underway) !== null
 
-/** The sign-in under way is over: its account recorded, or its session gone. */
+/** The sign-in under way is over: its account routed, or its session gone. */
 export const signInSettled = () => sessionStorage.removeItem(underway)
 
+/** Notes a sign-in under way, with the sessions this browser holds now. */
+async function noteSignIn(): Promise<void> {
+  const before = await deviceSessions()
+    .then((sessions) => sessions.map((session) => session.token))
+    .catch(() => 'unknown' as const)
+  sessionStorage.setItem(underway, JSON.stringify(before))
+}
+
+/** The session the sign-in under way made, if it's among `sessions`. */
+export async function sessionMade(sessions: DeviceSession[]): Promise<DeviceSession | null> {
+  const noted = sessionStorage.getItem(underway)
+  if (noted === null) return null
+  const before = JSON.parse(noted) as string[] | 'unknown'
+  if (before !== 'unknown')
+    return sessions.find((session) => !before.includes(session.token)) ?? null
+  const active = await currentAccount().catch(() => null)
+  return sessions.find((session) => session.account.userId === active?.userId) ?? null
+}
+
 /**
- * Leaves for the provider's page; the app comes back signed in (`signInUnderway`). Any session
- * the browser holds ends first, so a session found on the way back is the provider's new one,
- * never an older one (the user may come back without finishing).
+ * Leaves for the provider's page; the app comes back signed in (`sessionMade`). The sessions
+ * already in the browser stay: the provider's becomes the active one.
  */
 export async function signInWithProvider(provider: Provider): Promise<void> {
   await beginSignIn()
-  await endSession()
-  sessionStorage.setItem(underway, '1')
+  await noteSignIn()
   const result = await client.signIn.social({ provider, callbackURL: location.origin })
   if (result.error) signInSettled()
   unwrap(result)
@@ -136,10 +206,14 @@ async function registerWithGrant(
   context: string,
 ): Promise<{ account: SignedInAccount; recoveryKey: string | null } | null> {
   await beginSignIn()
-  sessionStorage.setItem(underway, '1')
+  await noteSignIn()
   let added
   try {
-    added = unwrap(await client.passkey.addPasskey({ context, createSession: true, name: 'Keiko' }))
+    added = unwrap(
+      await asNewSignIn(() =>
+        client.passkey.addPasskey({ context, createSession: true, name: 'Keiko' }),
+      ),
+    )
   } catch (error) {
     signInSettled()
     throw error
@@ -177,15 +251,33 @@ export async function newRecoveryKey(): Promise<string | null> {
     .catch(() => null)
 }
 
-/** A sign-out the server didn't get (offline): owed, and made at the next start online. */
-const signOutOwed = 'keiko:signOutOwed'
+/** Sign-outs the server didn't get (offline), by account: owed, made at the next start online. */
+const signOutsOwed = 'keiko:signOutOwed'
 
-/** Ends the browser's session on the server, unless `ms` pass first (then it's cancelled). */
-async function endSession(ms = 10_000): Promise<boolean> {
+const owed = (): string[] => {
   try {
-    // Cancelled rather than waited out: a late answer would clear the cookie of a session
-    // started since.
-    const { error } = await client.signOut({ fetchOptions: { signal: AbortSignal.timeout(ms) } })
+    return JSON.parse(localStorage.getItem(signOutsOwed) ?? '[]') as string[]
+  } catch {
+    return []
+  }
+}
+const setOwed = (userIds: string[]) =>
+  userIds.length > 0
+    ? localStorage.setItem(signOutsOwed, JSON.stringify(userIds))
+    : localStorage.removeItem(signOutsOwed)
+
+/**
+ * Ends an account's session in this browser, unless `ms` pass first (then it's cancelled: a
+ * late answer could change the browser's cookies after a newer sign-in).
+ */
+async function endSessionOf(userId: string, ms = 10_000): Promise<boolean> {
+  try {
+    const session = (await deviceSessions(ms)).find((s) => s.account.userId === userId)
+    if (!session) return true
+    const { error } = await client.multiSession.revoke({
+      sessionToken: session.token,
+      fetchOptions: { signal: AbortSignal.timeout(ms) },
+    })
     return !error
   } catch {
     return false
@@ -193,28 +285,32 @@ async function endSession(ms = 10_000): Promise<boolean> {
 }
 
 /**
- * The session ends on the server (`account.signOut` and a refused sign-in use it). When the
- * server can't be reached, the sign-out is owed (`settleSignOut`): the device is signed out
- * already, and the session must not outlive it.
+ * An account's session ends (`account.signOut`, and a refused sign-in): the browser's other
+ * accounts stay signed in. When the server can't be reached, the sign-out is owed
+ * (`settleSignOut`): the library is signed out already, and the session must not outlive it.
  */
 export const authService: AuthService = {
-  async signOut() {
-    if (await endSession()) localStorage.removeItem(signOutOwed)
-    else localStorage.setItem(signOutOwed, '1')
+  async signOut(userId) {
+    const rest = owed().filter((id) => id !== userId)
+    setOwed((await endSessionOf(userId)) ? rest : [...rest, userId])
   },
 }
 
-/** At start, online: ends the session a sign-out left on the server, if one did. */
+/** Whether an account's sign-out is still owed: its session must not be used meanwhile. */
+export const signOutOwed = (userId: string) => owed().includes(userId)
+
+/** At start, online: ends the sessions sign-outs left on the server. */
 export async function settleSignOut(): Promise<void> {
-  if (localStorage.getItem(signOutOwed) !== '1') return
-  if (await endSession()) localStorage.removeItem(signOutOwed)
+  const left: string[] = []
+  for (const userId of owed()) if (!(await endSessionOf(userId))) left.push(userId)
+  setOwed(left)
 }
 
 /**
- * Before any sign-in: a sign-out still owed is made now if it can be, and forgotten either way,
- * so it never ends the session this sign-in starts.
+ * Before any sign-in: the sign-outs still owed are made now if they can be, and forgotten
+ * either way, so none ends the session this sign-in starts (it may be the same account's).
  */
 async function beginSignIn(): Promise<void> {
-  if (localStorage.getItem(signOutOwed) === '1') await endSession()
-  localStorage.removeItem(signOutOwed)
+  await settleSignOut()
+  setOwed([])
 }

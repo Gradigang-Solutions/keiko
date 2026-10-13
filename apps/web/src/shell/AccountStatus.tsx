@@ -5,9 +5,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@keiko/ui-web/components/dropdown-menu'
 import { useCallback, useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
+import { switchAccount } from '../account/flow'
 import { SignInPanel, type SignInState } from '../account/SignIn'
+import { useDevice } from '../deviceContext'
+import type { Library } from '../libraries'
 import { useT } from '../language'
 import { useRead } from '../read'
 import { useSync } from '../sync/context'
@@ -52,74 +63,151 @@ function statusLine(view: SyncView, since: string | null, t: ReturnType<typeof u
   return since ? t('sync.synced', { when: since }) : t('sync.notYet')
 }
 
+/** An account's picture, or its initial. */
+function Avatar({ name, image }: { name: string; image: string | null | undefined }) {
+  return image ? (
+    <img src={image} alt="" className="size-[26px] shrink-0 rounded-full" />
+  ) : (
+    <span
+      aria-hidden
+      className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-brand-soft-2 text-[11.5px] font-semibold text-brand-text"
+    >
+      {name.slice(0, 1).toUpperCase()}
+    </span>
+  )
+}
+
 /**
- * The sidebar's footer: who is signed in, and how sync stands (14). Clicking it signs in, opens
- * what's waiting (conflicts, changes to review), or syncs now.
+ * The sidebar's footer: who is signed in, and how sync stands (14). It opens the account menu:
+ * the action sync calls for (sync now, sign in, what's waiting), the other accounts with a
+ * library on this device to switch to, adding an account, and signing out.
  */
 export function AccountStatus() {
   const t = useT()
+  const device = useDevice()
   const sync = useSync()
   const view = useSyncView(sync)
   const since = useSince(view.lastSyncedAt)
   const account = useRead(({ local }) => local.get('account', 'device'), [])
-  const [signingIn, setSigningIn] = useState(false)
+  const [others, setOthers] = useState<Library[]>([])
+  const [dialog, setDialog] = useState<null | 'signIn' | 'add'>(null)
   // While a ceremony runs, the dialog stays: by its end the browser may be signed in.
   const [ceremony, setCeremony] = useState(false)
   const onSignInState = useCallback((state: SignInState) => setCeremony(state.busy), [])
   const signedIn = Boolean(account?.userId)
-  const name = account?.name || t('shell.device')
+  const name = account?.name || device.library.profile?.name || t('shell.device')
   const line = signedIn
     ? statusLine(
         view.state === 'signedOut' && !view.expired ? { ...view, state: 'idle' } : view,
         since,
         t,
       )
-    : account?.offline && !account.libraryUserId
+    : account?.offline && device.library.accountId === null
       ? t('sync.thisDeviceOnly')
       : t('sync.signedOut')
   const warn = view.state === 'blocked' || view.state === 'failed' || view.phase === 'conflicts'
 
-  const onClick = () => {
-    if (!signedIn || view.expired) setSigningIn(true)
-    else if (view.phase === 'conflicts') sync.show({ kind: 'conflicts' })
-    else if (view.phase === 'awaitingReview') sync.show({ kind: 'awaitingReview' })
-    else void sync.syncNow()
+  const loadOthers = () => {
+    device.registry
+      .list()
+      .then((libraries) => setOthers(libraries.filter((l) => l.id !== device.library.id)))
+      .catch(() => {})
+  }
+
+  /** What sync calls for now: signing in, what's waiting, or syncing. */
+  const primary: { label: string; run: () => void } =
+    !signedIn || view.expired
+      ? {
+          label: t(view.expired ? 'sync.signInAgain' : 'sync.signedOut'),
+          run: () => setDialog('signIn'),
+        }
+      : view.phase === 'conflicts'
+        ? { label: t('sync.conflicts'), run: () => sync.show({ kind: 'conflicts' }) }
+        : view.phase === 'awaitingReview'
+          ? { label: t('sync.toReview'), run: () => sync.show({ kind: 'awaitingReview' }) }
+          : { label: t('sync.now'), run: () => void sync.syncNow() }
+
+  const signOut = () => {
+    device.bus
+      .execute('account.signOut', undefined, { confirmed: true })
+      .then(() => sync.accountChanged())
+      .catch((error: unknown) => console.error(error))
   }
 
   return (
     <>
-      <button
-        type="button"
-        onClick={onClick}
-        title={view.reason ?? (signedIn ? t('sync.now') : t('sync.signedOut'))}
-        className="mt-2 flex items-center gap-2.5 rounded-nav border-t border-line px-2.5 pt-2.5 pb-1 text-start hover:bg-pane"
-      >
-        {account?.image ? (
-          <img src={account.image} alt="" className="size-[26px] shrink-0 rounded-full" />
-        ) : (
-          <span
-            aria-hidden
-            className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-brand-soft-2 text-[11.5px] font-semibold text-brand-text"
+      <DropdownMenu onOpenChange={(open) => open && loadOthers()}>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            title={view.reason ?? undefined}
+            className="mt-2 flex items-center gap-2.5 rounded-nav border-t border-line px-2.5 pt-2.5 pb-1 text-start hover:bg-pane"
           >
-            {name.slice(0, 1).toUpperCase()}
-          </span>
-        )}
-        <span className="flex min-w-0 flex-col leading-tight">
-          <span dir="auto" className="truncate text-[13px] font-medium">
-            {name}
-          </span>
-          <span className={warn ? 'text-[11.5px] text-amber' : 'text-[11.5px] text-ink-4'}>
-            {line}
-          </span>
-        </span>
-      </button>
-      <Dialog open={signingIn} onOpenChange={(open) => !ceremony && setSigningIn(open)}>
+            <Avatar name={name} image={account?.image ?? device.library.profile?.image} />
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span dir="auto" className="truncate text-[13px] font-medium">
+                {name}
+              </span>
+              <span className={warn ? 'text-[11.5px] text-amber' : 'text-[11.5px] text-ink-4'}>
+                {line}
+              </span>
+            </span>
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="top" align="start" className="w-64">
+          <DropdownMenuItem onSelect={primary.run}>{primary.label}</DropdownMenuItem>
+          {others.length > 0 && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="text-[11.5px] font-medium text-ink-4">
+                {t('switcher.accounts')}
+              </DropdownMenuLabel>
+              {others.map((library) => {
+                const label = library.profile?.name ?? t('switcher.withoutAccount')
+                return (
+                  <DropdownMenuItem
+                    key={library.id}
+                    onSelect={() => void switchAccount(device, library)}
+                  >
+                    <Avatar name={label} image={library.profile?.image} />
+                    <span className="flex min-w-0 flex-col leading-tight">
+                      <span dir="auto" className="truncate">
+                        {label}
+                      </span>
+                      {library.profile?.email && (
+                        <span dir="auto" className="truncate text-[11.5px] text-ink-4">
+                          {library.profile.email}
+                        </span>
+                      )}
+                    </span>
+                  </DropdownMenuItem>
+                )
+              })}
+            </>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setDialog('add')}>
+            {t('switcher.addAccount')}
+          </DropdownMenuItem>
+          {signedIn && (
+            <DropdownMenuItem onSelect={signOut}>{t('switcher.signOut')}</DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Dialog
+        open={dialog !== null}
+        onOpenChange={(open) => !ceremony && setDialog(open ? dialog : null)}
+      >
         <DialogContent className="max-w-md" showCloseButton={!ceremony}>
           <DialogHeader>
-            <DialogTitle>{t('signIn.title')}</DialogTitle>
-            <DialogDescription>{t('signIn.body')}</DialogDescription>
+            <DialogTitle>{t(dialog === 'add' ? 'switcher.addTitle' : 'signIn.title')}</DialogTitle>
+            <DialogDescription>
+              {t(dialog === 'add' ? 'switcher.addBody' : 'signIn.body')}
+            </DialogDescription>
           </DialogHeader>
-          {signingIn && <SignInPanel onDone={() => setSigningIn(false)} onState={onSignInState} />}
+          {dialog !== null && (
+            <SignInPanel onDone={() => setDialog(null)} onState={onSignInState} />
+          )}
         </DialogContent>
       </Dialog>
     </>

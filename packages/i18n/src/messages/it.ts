@@ -48,10 +48,16 @@ export const it: Catalog = {
   'signIn.lost': 'Hai perso la tua passkey?',
   'signIn.waiting': 'In attesa della tua passkey…',
   'signIn.needsConnection': 'Sei offline: per accedere serve una connessione.',
-  'signIn.anotherLibrary':
-    'Questo dispositivo contiene la libreria di un altro account. Rimuovila prima nelle Impostazioni, poi accedi.',
+  'signIn.anotherLibrary': 'Questa è la libreria di un altro account.',
   'signIn.noRecoveryKey':
     'Il tuo account è pronto, ma non è stato possibile creare la sua chiave di recupero. Creane una in Impostazioni › Sincronizzazione e account.',
+  'switcher.accounts': 'Account su questo dispositivo',
+  'switcher.withoutAccount': 'Senza account',
+  'switcher.addAccount': 'Aggiungi un account',
+  'switcher.signOut': 'Esci',
+  'switcher.addTitle': 'Aggiungi un account',
+  'switcher.addBody':
+    'Accedi con un altro account o creane uno. La sua libreria si apre al posto di questa, che resta su questo dispositivo.',
   'recover.title': 'Recupera il tuo account',
   'recover.body':
     'Inserisci la tua chiave di recupero. Salverai una nuova passkey e riceverai una nuova chiave di recupero.',

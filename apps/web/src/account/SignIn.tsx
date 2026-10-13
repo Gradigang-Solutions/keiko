@@ -15,10 +15,9 @@ import {
   type Provider,
 } from '../auth'
 import { useDevice } from '../deviceContext'
-import { useRead } from '../read'
 import { useT } from '../language'
 import { useSync } from '../sync/context'
-import { finishSignIn, isAnotherLibrary } from './flow'
+import { isAnotherLibrary, routeSignIn } from './flow'
 import { showRecoveryKey } from './recoveryKey'
 
 const providerNames: Record<Provider, string> = {
@@ -59,13 +58,6 @@ export function SignInPanel({
   useEffect(() => onState?.({ view, busy }), [view, busy, onState])
   const [error, setError] = useState<string | null>(null)
   const [available, setAvailable] = useState<Provider[]>([])
-  // A library that belongs to an account signs back into that account, never a new one; and
-  // while a sign-in is under way (a passkey saved whose account isn't recorded yet), a second
-  // account would be one too many: the saved passkey, or a reload, finishes it.
-  const library = useRead(
-    async ({ local }) => (await local.get('account', 'device'))?.libraryUserId ?? null,
-    [],
-  )
   const [recoveryKey, setRecoveryKey] = useState('')
 
   useEffect(() => {
@@ -75,31 +67,43 @@ export function SignInPanel({
   }, [])
 
   /**
-   * The account a ceremony ended with: recorded at once, then synced (or attached by choice).
-   * Whether it was recorded (a refusal shows its error).
+   * The account a ceremony ended with goes to its library (`routeSignIn`): this one, recorded at
+   * once, then synced (or attached by choice); or another, which the app reloads into (now, or
+   * after `reload: false`, the caller's). Where it went; null when refused (its error shows).
    */
-  async function complete(account: SignedInAccount): Promise<boolean> {
+  async function complete(
+    account: SignedInAccount,
+    { reload = true } = {},
+  ): Promise<'here' | 'elsewhere' | null> {
     try {
-      await finishSignIn(device, account)
-      await sync.accountChanged()
-      void sync.syncNow()
-      onDone?.()
-      return true
+      const where = await routeSignIn(device, account)
+      if (where === 'here') {
+        await sync.accountChanged()
+        void sync.syncNow()
+        onDone?.()
+      } else if (reload) location.reload()
+      return where
     } catch (failure) {
       setError(isAnotherLibrary(failure) ? t('signIn.anotherLibrary') : message(failure))
-      return false
+      return null
     }
   }
 
   /**
-   * A passkey sign-up or recovery: the account is recorded at once, then its new recovery key is
-   * shown by the app until saved. The key shows even when recording was refused: it's the only
-   * key that account has now.
+   * A passkey sign-up or recovery: the account goes to its library, then its new recovery key is
+   * shown by the app until saved, and only then does the app reload into another library. The
+   * key shows even when the account was refused: it's the only key that account has now.
    */
   async function completeWithKey(result: { account: SignedInAccount; recoveryKey: string | null }) {
-    const recorded = await complete(result.account)
-    if (result.recoveryKey !== null) showRecoveryKey(result.recoveryKey)
-    else if (recorded) toast.warning(t('signIn.noRecoveryKey'))
+    const where = await complete(result.account, { reload: false })
+    const reload = () => location.reload()
+    if (result.recoveryKey !== null) {
+      showRecoveryKey(result.recoveryKey, where === 'elsewhere' ? reload : undefined)
+      return
+    }
+    if (where !== null) toast.warning(t('signIn.noRecoveryKey'))
+    // The warning stays a moment before the app reloads into the account's library.
+    if (where === 'elsewhere') setTimeout(reload, 4000)
   }
 
   /** Runs a ceremony; null (cancelled) leaves the panel as it was. */
@@ -188,7 +192,7 @@ export function SignInPanel({
           {t('signIn.provider', { provider: providerNames[provider] })}
         </Button>
       ))}
-      {library === null && !signInUnderway() && (
+      {!signInUnderway() && (
         <>
           <div className="my-1.5 flex items-center gap-3 text-[12px] text-ink-4">
             <span className="h-px flex-1 bg-line-soft" />

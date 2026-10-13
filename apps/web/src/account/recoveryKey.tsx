@@ -18,6 +18,8 @@ import { useT } from '../language'
  * Kept in memory only: a reload loses it, and a new one comes from Settings.
  */
 let pending: string | null = null
+/** What follows once the key is saved (reloading into the account's library). */
+let after: (() => void) | undefined
 const listeners = new Set<() => void>()
 
 function set(key: string | null) {
@@ -25,8 +27,11 @@ function set(key: string | null) {
   for (const listener of listeners) listener()
 }
 
-/** Shows a new recovery key, once. */
-export const showRecoveryKey = (key: string) => set(key)
+/** Shows a new recovery key, once; `then` runs when the user has saved it. */
+export const showRecoveryKey = (key: string, then?: () => void) => {
+  after = then
+  set(key)
+}
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener)
@@ -55,6 +60,9 @@ export function RecoveryKeyDialog() {
     setSaved(false)
     setCopied(false)
     set(null)
+    const next = after
+    after = undefined
+    next?.()
   }
   return (
     <Dialog open>

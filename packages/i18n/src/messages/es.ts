@@ -48,10 +48,16 @@ export const es: Catalog = {
   'signIn.lost': '¿Perdiste tu llave de acceso?',
   'signIn.waiting': 'Esperando tu llave de acceso…',
   'signIn.needsConnection': 'Estás sin conexión: iniciar sesión necesita conexión.',
-  'signIn.anotherLibrary':
-    'Este dispositivo tiene la biblioteca de otra cuenta. Elimínala primero en Ajustes y luego inicia sesión.',
+  'signIn.anotherLibrary': 'Esta es la biblioteca de otra cuenta.',
   'signIn.noRecoveryKey':
     'Tu cuenta está lista, pero no se pudo crear su clave de recuperación. Crea una en Ajustes › Sincronización y cuenta.',
+  'switcher.accounts': 'Cuentas en este dispositivo',
+  'switcher.withoutAccount': 'Sin cuenta',
+  'switcher.addAccount': 'Añadir una cuenta',
+  'switcher.signOut': 'Cerrar sesión',
+  'switcher.addTitle': 'Añadir una cuenta',
+  'switcher.addBody':
+    'Inicia sesión con otra cuenta o crea una. Su biblioteca se abre en lugar de esta, que se queda en este dispositivo.',
   'recover.title': 'Recuperar tu cuenta',
   'recover.body':
     'Introduce tu clave de recuperación. Guardarás una nueva llave de acceso y recibirás una nueva clave de recuperación.',

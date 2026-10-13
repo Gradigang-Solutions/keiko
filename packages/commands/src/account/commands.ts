@@ -47,21 +47,19 @@ const accountOf = async (ctx: { local: ReadTables }) => ctx.local.get('account',
 export const accountSignIn = defineCommand({
   id: 'account.signIn',
   title: 'Sign in',
-  // The account the interface's sign-in (a provider's page, a passkey) ended with: this device
-  // records it, and its library is that account's from now on (server.md §3.4).
+  // The account the interface's sign-in (a provider's page, a passkey) ended with: this library
+  // records it, and is that account's from now on (server.md §3.4). The interface opens each
+  // account's own library first; another account here is refused, as a safety net.
   schema: z.object({ account: signedIn }),
   flags: ['L', 'H'],
   async execute({ account: next }, ctx) {
     const row = await accountOf(ctx)
     if (row?.libraryUserId && row.libraryUserId !== next.userId) {
-      // One library, one account: this session can't sync here, so it ends.
-      await ctx.services.auth?.signOut()
-      throw new CommandError(
-        'failed',
-        'This device holds another account’s library. Remove it in Settings first, then sign in.',
-        [],
-        { reason: 'anotherLibrary' },
-      )
+      // This session can't sync this library, so it ends.
+      await ctx.services.auth?.signOut(next.userId)
+      throw new CommandError('failed', 'This is another account’s library.', [], {
+        reason: 'anotherLibrary',
+      })
     }
     const same =
       row?.userId === next.userId &&
@@ -85,13 +83,15 @@ export const accountUseOffline = defineCommand({
 export const accountSignOut = defineCommand({
   id: 'account.signOut',
   title: 'Sign out',
-  // The library stays on the device, still this account's (server.md §3.4).
+  // The library stays on the device, still this account's, and other accounts stay signed in
+  // (server.md §3.4).
   flags: ['L', 'H', 'D'],
   async execute(_params, ctx) {
-    if (!(await accountOf(ctx))?.userId) return
+    const userId = (await accountOf(ctx))?.userId
+    if (!userId) return
     await ctx.store.emit('AccountSignedOut', 'device', {})
     // Offline, the server's session outlives this; the device no longer uses it.
-    await ctx.services.auth?.signOut().catch(() => undefined)
+    await ctx.services.auth?.signOut(userId).catch(() => undefined)
   },
 })
 

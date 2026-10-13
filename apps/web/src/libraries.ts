@@ -18,6 +18,14 @@ export interface Library {
   createdAt: number
   /** When the app last opened it. */
   openedAt: number
+  /** Its account's name, email and avatar, for the account switcher (null until signed in). */
+  profile: Profile | null
+}
+
+export interface Profile {
+  name: string
+  email: string | null
+  image: string | null
 }
 
 /** A library's two databases: its synced store, and its device-only store. */
@@ -47,6 +55,12 @@ export interface Registry {
   deviceId: string
   /** The open library: the one to start on (a library made without an account, the first time). */
   open: Library
+  /** A library, as the registry has it now. */
+  get(libraryId: string): Promise<Library | undefined>
+  /** This browser's libraries, the last opened first. */
+  list(): Promise<Library[]>
+  /** Records the name, email and avatar of an account's library. */
+  setProfile(accountId: string, profile: Profile): Promise<void>
   /** The library of an account on this browser, if it has one. */
   forAccount(accountId: string): Promise<Library | undefined>
   /** The library of an account on this browser, made if it has none (one per account). */
@@ -79,7 +93,7 @@ export async function openRegistry(): Promise<Registry> {
     const now = Date.now()
     library = library
       ? { ...library, openedAt: now }
-      : { id: ids.next(), accountId: null, createdAt: now, openedAt: now }
+      : { id: ids.next(), accountId: null, createdAt: now, openedAt: now, profile: null }
     await db.libraries.put(library)
     await db.system.put({ key: 'open', value: library.id })
     return { deviceId: device, open: library }
@@ -88,13 +102,25 @@ export async function openRegistry(): Promise<Registry> {
   return {
     deviceId,
     open,
+    get: (libraryId) => db.libraries.get(libraryId),
+    // oxlint-disable-next-line unicorn/no-array-reverse -- Dexie's collection order, not Array#reverse
+    list: async () => await db.libraries.orderBy('openedAt').reverse().toArray(),
+    async setProfile(accountId, profile) {
+      await db.libraries.where('accountId').equals(accountId).modify({ profile })
+    },
     forAccount: (accountId) => db.libraries.where('accountId').equals(accountId).first(),
     libraryFor(accountId) {
       // Looked up and made in one transaction, as `attach` checks: never two for one account.
       return db.transaction('rw', db.libraries, async () => {
         const existing = await db.libraries.where('accountId').equals(accountId).first()
         if (existing) return existing
-        const library = { id: ids.next(), accountId, createdAt: Date.now(), openedAt: 0 }
+        const library = {
+          id: ids.next(),
+          accountId,
+          createdAt: Date.now(),
+          openedAt: 0,
+          profile: null,
+        }
         await db.libraries.put(library)
         return library
       })

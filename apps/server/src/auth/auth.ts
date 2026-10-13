@@ -4,7 +4,7 @@ import { deleteUserData } from '@keiko/store-postgres'
 import { betterAuth, type BetterAuthOptions, type Session, type User } from 'better-auth'
 import { APIError, getSessionFromCtx } from 'better-auth/api'
 import { getCurrentAdapter } from 'better-auth'
-import { bearer } from 'better-auth/plugins'
+import { bearer, multiSession } from 'better-auth/plugins'
 import type { Pool } from 'pg'
 import { deleteServerData } from '../schema.ts'
 import type { Tokens } from './tokens.ts'
@@ -181,6 +181,8 @@ export function createAuth(config: AuthConfig): Auth {
     },
     plugins: [
       bearer(),
+      // Several accounts signed in at once in one browser, one active (server.md §3.4).
+      multiSession({ maximumSessions: 5 }),
       passkey({
         rpID: new URL(config.appUrl).hostname,
         rpName: 'Keiko',

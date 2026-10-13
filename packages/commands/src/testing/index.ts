@@ -44,7 +44,7 @@ export function createFakeAccount(devices: readonly string[] = []) {
     state,
     /** The session on the server, signed out by `auth.signOut`. */
     auth: {
-      async signOut() {
+      async signOut(_userId: string) {
         state.signOuts++
       },
     },

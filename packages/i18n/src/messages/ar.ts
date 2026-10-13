@@ -48,10 +48,16 @@ export const ar: Catalog = {
   'signIn.lost': 'فقدت مفتاح المرور؟',
   'signIn.waiting': 'في انتظار مفتاح المرور…',
   'signIn.needsConnection': 'أنت غير متصل: تسجيل الدخول يحتاج إلى اتصال.',
-  'signIn.anotherLibrary':
-    'يحتوي هذا الجهاز على مكتبة حساب آخر. احذفها أولًا من الإعدادات، ثم سجّل الدخول.',
+  'signIn.anotherLibrary': 'هذه مكتبة حساب آخر.',
   'signIn.noRecoveryKey':
     'حسابك جاهز، لكن تعذّر إنشاء مفتاح الاستعادة. أنشئ واحدًا من الإعدادات › المزامنة والحساب.',
+  'switcher.accounts': 'الحسابات على هذا الجهاز',
+  'switcher.withoutAccount': 'بلا حساب',
+  'switcher.addAccount': 'إضافة حساب',
+  'switcher.signOut': 'تسجيل الخروج',
+  'switcher.addTitle': 'إضافة حساب',
+  'switcher.addBody':
+    'سجّل الدخول بحساب آخر أو أنشئ حسابًا. تُفتح مكتبته بدل هذه المكتبة، التي تبقى على هذا الجهاز.',
   'recover.title': 'استعادة حسابك',
   'recover.body': 'أدخل مفتاح الاستعادة. ستحفظ مفتاح مرور جديدًا، وتحصل على مفتاح استعادة جديد.',
   'recover.field': 'مفتاح الاستعادة',

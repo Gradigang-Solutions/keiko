@@ -48,10 +48,16 @@ export const de: Catalog = {
   'signIn.lost': 'Passkey verloren?',
   'signIn.waiting': 'Warte auf deinen Passkey…',
   'signIn.needsConnection': 'Du bist offline: Für die Anmeldung braucht es eine Verbindung.',
-  'signIn.anotherLibrary':
-    'Dieses Gerät enthält die Bibliothek eines anderen Kontos. Entferne sie zuerst in den Einstellungen und melde dich dann an.',
+  'signIn.anotherLibrary': 'Das ist die Bibliothek eines anderen Kontos.',
   'signIn.noRecoveryKey':
     'Dein Konto ist bereit, aber sein Wiederherstellungsschlüssel konnte nicht erstellt werden. Erstelle einen unter Einstellungen › Synchronisierung & Konto.',
+  'switcher.accounts': 'Konten auf diesem Gerät',
+  'switcher.withoutAccount': 'Ohne Konto',
+  'switcher.addAccount': 'Konto hinzufügen',
+  'switcher.signOut': 'Abmelden',
+  'switcher.addTitle': 'Konto hinzufügen',
+  'switcher.addBody':
+    'Melde dich mit einem anderen Konto an oder erstelle eines. Seine Bibliothek öffnet sich anstelle dieser, die auf diesem Gerät bleibt.',
   'recover.title': 'Konto wiederherstellen',
   'recover.body':
     'Gib deinen Wiederherstellungsschlüssel ein. Du speicherst einen neuen Passkey und erhältst einen neuen Wiederherstellungsschlüssel.',

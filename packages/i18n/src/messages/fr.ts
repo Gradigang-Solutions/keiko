@@ -48,10 +48,16 @@ export const fr: Catalog = {
   'signIn.lost': 'Clé d’accès perdue ?',
   'signIn.waiting': 'En attente de votre clé d’accès…',
   'signIn.needsConnection': 'Vous êtes hors ligne : la connexion nécessite le réseau.',
-  'signIn.anotherLibrary':
-    'Cet appareil contient la bibliothèque d’un autre compte. Supprimez-la d’abord dans les Réglages, puis connectez-vous.',
+  'signIn.anotherLibrary': 'Cette bibliothèque est celle d’un autre compte.',
   'signIn.noRecoveryKey':
     'Votre compte est prêt, mais sa clé de récupération n’a pas pu être créée. Créez-en une dans Réglages › Synchronisation et compte.',
+  'switcher.accounts': 'Comptes sur cet appareil',
+  'switcher.withoutAccount': 'Sans compte',
+  'switcher.addAccount': 'Ajouter un compte',
+  'switcher.signOut': 'Se déconnecter',
+  'switcher.addTitle': 'Ajouter un compte',
+  'switcher.addBody':
+    'Connectez-vous avec un autre compte, ou créez-en un. Sa bibliothèque s’ouvre à la place de celle-ci, qui reste sur cet appareil.',
   'recover.title': 'Récupérer votre compte',
   'recover.body':
     'Saisissez votre clé de récupération. Vous enregistrerez une nouvelle clé d’accès et recevrez une nouvelle clé de récupération.',

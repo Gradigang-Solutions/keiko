@@ -42,10 +42,16 @@ export const en = {
   'signIn.lost': 'Lost your passkey?',
   'signIn.waiting': 'Waiting for your passkey…',
   'signIn.needsConnection': 'You’re offline: signing in needs a connection.',
-  'signIn.anotherLibrary':
-    'This device holds another account’s library. Remove it in Settings first, then sign in.',
+  'signIn.anotherLibrary': 'This is another account’s library.',
   'signIn.noRecoveryKey':
     'Your account is ready, but its recovery key couldn’t be made. Make one in Settings › Sync & account.',
+  'switcher.accounts': 'Accounts on this device',
+  'switcher.withoutAccount': 'Without an account',
+  'switcher.addAccount': 'Add an account',
+  'switcher.signOut': 'Sign out',
+  'switcher.addTitle': 'Add an account',
+  'switcher.addBody':
+    'Sign in with another account, or create one. Its library opens in place of this one, which stays on this device.',
   'recover.title': 'Recover your account',
   'recover.body': 'Enter your recovery key. You’ll save a new passkey, and get a new recovery key.',
   'recover.field': 'Recovery key',

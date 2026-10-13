@@ -48,10 +48,16 @@ export const ja: Catalog = {
   'signIn.lost': 'パスキーをなくしましたか？',
   'signIn.waiting': 'パスキーを待っています…',
   'signIn.needsConnection': 'オフラインです。サインインには接続が必要です。',
-  'signIn.anotherLibrary':
-    'このデバイスには別のアカウントのライブラリがあります。先に設定で削除してから、サインインしてください。',
+  'signIn.anotherLibrary': 'これは別のアカウントのライブラリです。',
   'signIn.noRecoveryKey':
     'アカウントの準備ができましたが、復旧キーを作成できませんでした。設定 › 同期とアカウント で作成してください。',
+  'switcher.accounts': 'このデバイスのアカウント',
+  'switcher.withoutAccount': 'アカウントなし',
+  'switcher.addAccount': 'アカウントを追加',
+  'switcher.signOut': 'サインアウト',
+  'switcher.addTitle': 'アカウントを追加',
+  'switcher.addBody':
+    '別のアカウントでサインインするか、新しく作成します。そのライブラリがこのライブラリの代わりに開き、このライブラリはデバイスに残ります。',
   'recover.title': 'アカウントを復旧',
   'recover.body':
     '復旧キーを入力してください。新しいパスキーを保存し、新しい復旧キーを受け取ります。',
