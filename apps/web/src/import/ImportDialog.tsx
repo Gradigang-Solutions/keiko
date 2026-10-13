@@ -44,6 +44,12 @@ type Step =
   | { kind: 'done'; importId: string }
   | { kind: 'failed'; message: string }
 
+/** A step showing why something failed. */
+const failed = (error: unknown): Step => ({
+  kind: 'failed',
+  message: error instanceof Error ? error.message : String(error),
+})
+
 const sizeOf = (bytes: number, format: ReturnType<typeof useFormat>) =>
   bytes >= 1024 * 1024
     ? `${format.number(Math.round((bytes / 1024 / 1024) * 10) / 10)} MB`
@@ -64,21 +70,25 @@ export function ImportDialog() {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const controller = useRef<AbortController | null>(null)
   const running = step.kind === 'running'
+  // Each opening (and closing) of the dialog: work started for an earlier one, ending late,
+  // leaves the dialog alone.
+  const attempt = useRef(0)
 
-  const read = async (file: File) => {
+  const read = async (file: File, mine: number) => {
     setStep({ kind: 'reading', name: file.name })
     try {
       const blobId = await files.put(file)
       const inspection = await bus.query('import.inspect', { blobId })
-      setStep({ kind: 'inspect', file, blobId, inspection })
+      if (mine === attempt.current) setStep({ kind: 'inspect', file, blobId, inspection })
     } catch (error) {
-      setStep({ kind: 'failed', message: error instanceof Error ? error.message : String(error) })
+      if (mine === attempt.current) setStep(failed(error))
     }
   }
 
   const run = async (
     importId: string,
     params: { blobId: string; name?: string; sourceDecks?: number[] },
+    mine: number,
   ) => {
     controller.current = new AbortController()
     setProgress(null)
@@ -89,33 +99,47 @@ export function ImportDialog() {
         { importId, ...params },
         {
           signal: controller.current.signal,
-          onProgress: (p) => setProgress({ done: p.done, total: p.total ?? 0 }),
+          onProgress: (p) => {
+            if (mine === attempt.current) setProgress({ done: p.done, total: p.total ?? 0 })
+          },
         },
       )
+      if (mine !== attempt.current) return
       setStep(result.status === 'finished' ? { kind: 'done', importId } : { kind: 'choose' })
       if (result.status !== 'finished') setOpen(false)
     } catch (error) {
-      setStep({ kind: 'failed', message: error instanceof Error ? error.message : String(error) })
+      if (mine === attempt.current) setStep(failed(error))
     }
   }
 
   useUiAction('import.open', ({ importId }) => {
+    const mine = ++attempt.current
     setOpen(true)
     if (importId) {
-      void bus.query('import.get', { importId }).then((row) => {
-        if (row.status === 'finished') setStep({ kind: 'done', importId })
-        else void run(importId, { blobId: row.blobId })
-      })
+      // Resuming: "Starting…" until the import is read, then on with it, or why it can't.
+      setProgress(null)
+      setStep({ kind: 'running', importId })
+      bus
+        .query('import.get', { importId })
+        .then((row) => {
+          if (mine !== attempt.current) return
+          if (row.status === 'finished') setStep({ kind: 'done', importId })
+          else void run(importId, { blobId: row.blobId }, mine)
+        })
+        .catch((error: unknown) => {
+          if (mine === attempt.current) setStep(failed(error))
+        })
       return
     }
     const file = handed
     handed = null
-    if (file) void read(file)
+    if (file) void read(file, mine)
     else setStep({ kind: 'choose' })
   })
 
   const close = () => {
     if (running) return
+    attempt.current++
     setOpen(false)
     setStep({ kind: 'choose' })
   }
@@ -140,7 +164,7 @@ export function ImportDialog() {
               detail={t('import.dropDetail')}
               accept={ANKI_TYPES}
               multiple={false}
-              onFiles={(chosen) => chosen[0] && void read(chosen[0])}
+              onFiles={(chosen) => chosen[0] && void read(chosen[0], attempt.current)}
             />
           )}
           {step.kind === 'reading' && (
@@ -153,11 +177,11 @@ export function ImportDialog() {
             <ChooseDecks
               inspection={step.inspection}
               onImport={(sourceDecks) =>
-                void run(crypto.randomUUID(), {
-                  blobId: step.blobId,
-                  name: step.file.name,
-                  sourceDecks,
-                })
+                void run(
+                  crypto.randomUUID(),
+                  { blobId: step.blobId, name: step.file.name, sourceDecks },
+                  attempt.current,
+                )
               }
               onBack={() => setStep({ ...step, kind: 'inspect' })}
             />

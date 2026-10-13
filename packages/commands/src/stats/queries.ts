@@ -283,12 +283,13 @@ export const statsTimeGet = defineQuery({
     const ms = new Map<string, number>()
     let view: StudyView
     if (scope?.deckId || scope?.topicId) {
-      // The scope's own reviews: a year covers every length asked for.
-      const read = await scoped(ctx, '1y', scope)
+      // The scope's own reviews (each card's are read whole either way), from the first day asked.
+      const read = await scoped(ctx, 'all', scope)
       view = read.view
+      const first = addDays(view.today, -(days - 1))
       for (const tally of read.tallies) {
         const day = view.dayOf(tally.at)
-        ms.set(day, (ms.get(day) ?? 0) + tally.durationMs)
+        if (day >= first) ms.set(day, (ms.get(day) ?? 0) + tally.durationMs)
       }
     } else {
       view = await studyView(ctx, {})
