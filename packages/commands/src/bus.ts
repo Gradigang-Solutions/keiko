@@ -10,6 +10,7 @@ import {
   type JsonValue,
   type KeikoEvent,
   type DeviceStore,
+  type ReadTables,
   type Store,
   OUTBOX_FORMAT,
   reportError,
@@ -57,6 +58,11 @@ export interface ExecuteOptions {
 
 export interface QueryOptions {
   actor?: Actor
+  /**
+   * Read through these instead of the device's stores: views of them, such as ones that record
+   * which tables a query reads so an interface can run it again when those change.
+   */
+  reads?: { store: ReadTables; local: ReadTables }
 }
 
 export interface ConfirmationRequest {
@@ -875,11 +881,12 @@ export function createBus(options: BusOptions): Bus {
       if (isExternal(actor) && def.flags.includes('H')) {
         throw new CommandError('forbidden', `${id} is not available to ${actor}`)
       }
+      const reads = queryOptions?.reads
       const ctx: QueryContext = {
         services,
-        store: options.store,
-        local: options.localStore,
-        settings: committedSettings,
+        store: reads?.store ?? options.store,
+        local: reads?.local ?? options.localStore,
+        settings: reads ? createSettingsReader(reads.store, reads.local) : committedSettings,
         actor,
         commands: commandList,
         now: now(),

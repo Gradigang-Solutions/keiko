@@ -9,7 +9,7 @@ import type { NoteTypeSnapshot } from '../domain/notes.ts'
 import type { HighlightSnapshot, MaterialSnapshot } from '../events/material.ts'
 import type { ProposalItem } from '../events/proposal.ts'
 import type { ImportCreated, ImportDrift, ImportTotals, MediaFile } from '../events/import.ts'
-import type { ReviewData, ReviewScope } from '../events/review.ts'
+import type { CustomStudy, ReviewData, ReviewScope } from '../events/review.ts'
 import type { JsonValue } from '../json.ts'
 import type { ScheduledChange, SchedulingState } from '../scheduling/types.ts'
 
@@ -117,6 +117,8 @@ export interface SessionRow {
   /** Cards picked at the start, in order. Learning cards re-enter on top of these. */
   queue: string[]
   startedAt: number
+  /** A custom session's preset and reschedule switch; absent for today's queue. */
+  custom?: CustomStudy | undefined
   endedAt: number | null
   /** The answer showing for the card at this position. */
   revealed: { cardId: string; position: number; at: number } | null

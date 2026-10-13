@@ -3,15 +3,10 @@ import {
   fieldsByName,
   type FlagColor,
   isWithinTopic,
-  matchesSearch,
-  parseSearch,
-  SearchSyntaxError,
   topicName,
   type CardRow,
-  type CardStatus,
   type DeckRow,
   type DeckSettings,
-  type SearchTerm,
   type StudyView,
   type TopicRow,
 } from '@keiko/core'
@@ -22,6 +17,7 @@ import { studyView } from '../review/queries.ts'
 import { masteryOf } from '../stats/queries.ts'
 import { deckPath, entityId, liveTopics } from './lookup.ts'
 import { cardContents } from './render.ts'
+import { searchCards } from './search.ts'
 
 interface Content {
   cards: readonly CardRow[]
@@ -50,40 +46,9 @@ async function load(ctx: QueryContext): Promise<Content> {
   }
 }
 
-function statusesOf(view: StudyView, card: CardRow): Set<CardStatus> {
-  const state = view.states.get(card.id)?.state ?? 'new'
-  const statuses = new Set<CardStatus>([state === 'relearning' ? 'learning' : state])
-  const kind = dueKind(view, card)
-  if (kind === 'review' || kind === 'learning') statuses.add('due')
-  if (card.suspended) statuses.add('suspended')
-  if (card.buriedUntil !== null && card.buriedUntil > view.now) statuses.add('buried')
-  if (card.flag !== null) statuses.add('flagged')
-  return statuses
-}
-
-function parse(query: string): SearchTerm[] {
-  try {
-    return parseSearch(query)
-  } catch (error) {
-    if (error instanceof SearchSyntaxError) throw new CommandError('invalidParams', error.message)
-    throw error
-  }
-}
-
-async function search(content: Content, query: string): Promise<CardRow[]> {
-  const terms = parse(query)
-  const needsText = terms.some((term) => term.field === 'text')
-  const matches: CardRow[] = []
-  for (const card of content.cards) {
-    const searchable = {
-      text: needsText ? await content.contentOf.textOf(card) : '',
-      tags: card.tags,
-      deckPath: deckPath(content.decks, card.deckId),
-      statuses: statusesOf(content.view, card),
-    }
-    if (matchesSearch(searchable, terms)) matches.push(card)
-  }
-  return matches.toSorted((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1))
+/** The cards of `content` that `query` finds, newest first. */
+function search(content: Content, query: string): Promise<CardRow[]> {
+  return searchCards(content.view, content.contentOf.textOf, query)
 }
 
 export interface CardSummary {

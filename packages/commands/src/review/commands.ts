@@ -1,13 +1,16 @@
 import {
   DAY_MS,
   DEFAULT_ORDER,
+  buildCustomQueue,
   buildDailyQueue,
+  customStudy,
   interactionTypes,
   ratings,
   reviewScope,
   sessionProgress,
   utcOffsetAt,
   type ReviewScope,
+  type SessionRow,
   type StudyView,
 } from '@keiko/core'
 import { z } from 'zod'
@@ -15,21 +18,27 @@ import { entityId, newId, requireCard, requireKnownCard } from '../content/looku
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { undoByRevert } from '../undo.ts'
-import { cardsInScope, loadStudyView, reviewsInSession, scopeDecks, sessionCards } from './load.ts'
+import {
+  cardsInScope,
+  customCards,
+  loadSessionView,
+  loadStudyView,
+  progressOf,
+  reviewsInSession,
+  scopeDecks,
+} from './load.ts'
 
-/**
- * Today's due and new cards in `scope`, and a session's cards and reviews: what grading and
- * starting a review read, whatever the size of the collection.
- */
-function view(
-  ctx: CommandContext,
-  window: { scope: ReviewScope; session?: { id: string; queue: readonly string[] } },
-): Promise<StudyView> {
+/** Today's due and new cards in `scope`: what starting a review reads. */
+function view(ctx: CommandContext, scope: ReviewScope): Promise<StudyView> {
   return loadStudyView(ctx.synced, ctx.settings, ctx.clock.now(), ctx.clock.timeZone, {
     today: true,
-    scope: window.scope,
-    ...(window.session ? { sessionId: window.session.id, queue: window.session.queue } : {}),
+    scope,
   })
+}
+
+/** What showing and grading `session` read (see `loadSessionView`). */
+function sessionView(ctx: CommandContext, session: SessionRow): Promise<StudyView> {
+  return loadSessionView(ctx.synced, ctx.settings, ctx.clock.now(), ctx.clock.timeZone, session)
 }
 
 /**
@@ -110,25 +119,63 @@ function nextDueAt(study: StudyView, cards: ReturnType<typeof cardsInScope>): nu
 export const reviewStart = defineCommand({
   id: 'review.start',
   title: 'Start review',
-  schema: z.object({
-    scope: reviewScope,
-    /** Chosen by the caller to make retries safe; generated otherwise. */
-    sessionId: newId.optional(),
-  }),
+  schema: z
+    .object({
+      scope: reviewScope,
+      /**
+       * A custom session (Anki's Custom Study): the cards a preset takes from the scope, and
+       * whether answers reschedule. Without it, today's queue for the scope.
+       */
+      custom: customStudy.optional(),
+      /** Chosen by the caller to make retries safe; generated otherwise. */
+      sessionId: newId.optional(),
+    })
+    .refine(
+      ({ scope, custom }) => custom !== undefined || scope.kind === 'all' || scope.kind === 'deck',
+      { message: 'A topic or search scope needs a custom session', path: ['custom'] },
+    ),
   flags: ['L', 'H'],
   keys: 'Space',
   keysScope: 'home',
   async execute(
-    { scope, sessionId: requested },
+    { scope, custom, sessionId: requested },
     ctx,
   ): Promise<{ sessionId: string; total: number } | { empty: true; nextDueAt: number | null }> {
     const existing = requested ? await ctx.store.get('sessions', requested) : undefined
     if (existing) {
-      const study = await view(ctx, { scope: existing.scope, session: existing })
-      const progress = sessionProgress(study, existing, sessionCards(study, existing.scope))
+      const progress = progressOf(await sessionView(ctx, existing), existing)
       return { sessionId: existing.id, total: progress.total }
     }
-    const study = await view(ctx, { scope })
+    if (custom) {
+      // Every card (a topic or search reaches any deck), and the reviews a forgotten preset
+      // looks back on, with a day to spare for the study day's start.
+      const since =
+        custom.preset.kind === 'forgotten'
+          ? { reviewsSince: ctx.clock.now() - (custom.preset.days + 1) * DAY_MS }
+          : {}
+      const study = await loadStudyView(
+        ctx.synced,
+        ctx.settings,
+        ctx.clock.now(),
+        ctx.clock.timeZone,
+        { allCards: true, ...since },
+      )
+      const queue = buildCustomQueue(
+        study,
+        await customCards(ctx.synced, study, scope),
+        custom.preset,
+      )
+      if (queue.length === 0) return { empty: true, nextDueAt: null }
+      const id = requested ?? ctx.ids.next('session')
+      await ctx.store.emit('SessionStarted', id, {
+        scope,
+        queue,
+        startedAt: ctx.clock.now(),
+        custom,
+      })
+      return { sessionId: id, total: queue.length }
+    }
+    const study = await view(ctx, scope)
     const cards = cardsInScope(study, scope)
     const order = scope.kind === 'deck' ? study.settingsOf(scope.deckId).order : DEFAULT_ORDER
     const { queue } = buildDailyQueue(study, cards, order)
@@ -214,9 +261,7 @@ export const reviewGrade = defineCommand({
     const state = (await ctx.synced.get('schedules', cardId))?.state ?? null
     // The next card comes from this device's session, when it has one: one study view, after.
     const session = await ctx.local.get('sessions', id)
-    const after = session ? await view(ctx, { scope: session.scope, session }) : null
-    const next =
-      session && after ? sessionProgress(after, session, sessionCards(after, session.scope)) : null
+    const next = session ? progressOf(await sessionView(ctx, session), session) : null
     return {
       ...(next?.current ? { nextCardId: next.current } : {}),
       intervalDays: state ? Math.max(0, (state.due - ctx.clock.now()) / DAY_MS) : 0,
