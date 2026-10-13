@@ -3,6 +3,7 @@ import {
   addDays,
   buildDailyQueue,
   byReplayOrder,
+  isWithinTopic,
   ratings,
   reviewKind,
   utcOffsetAt,
@@ -30,6 +31,10 @@ export function studyView(ctx: QueryContext, window: StudyWindow = 'all'): Promi
 }
 
 const deckScope = z.object({ deckId: entityId.optional() }).optional()
+/** A deck's cards, or a topic's (with its subtopics'). */
+const forecastScope = z
+  .object({ deckId: entityId.optional(), topicId: entityId.optional() })
+  .optional()
 const scopeOf = (scope: { deckId?: string | undefined } | undefined) =>
   scope?.deckId ? ({ kind: 'deck', deckId: scope.deckId } as const) : ({ kind: 'all' } as const)
 
@@ -58,12 +63,18 @@ export const reviewQueueGet = defineQuery({
 export const reviewForecastGet = defineQuery({
   id: 'review.forecast.get',
   title: 'Upcoming reviews',
-  schema: z.object({ days: z.number().int().min(1).max(365), scope: deckScope }),
+  schema: z.object({ days: z.number().int().min(1).max(365), scope: forecastScope }),
   async run({ days, scope }, ctx) {
     // Schedules alone: no reviews.
     const view = await studyView(ctx, { allCards: true })
     const counts = new Map<string, number>()
-    for (const card of cardsInScope(view, scopeOf(scope))) {
+    let cards = cardsInScope(view, scopeOf(scope))
+    if (scope?.topicId) {
+      const topic = await ctx.store.get('topics', scope.topicId)
+      if (!topic || topic.deleted) throw new CommandError('notFound', `No topic ${scope.topicId}`)
+      cards = cards.filter((card) => card.tags.some((tag) => isWithinTopic(tag, topic.path)))
+    }
+    for (const card of cards) {
       const state = view.states.get(card.id)
       if (card.suspended || !state || state.state === 'new') continue
       const day = state.due <= view.now ? view.today : view.dayOf(state.due)

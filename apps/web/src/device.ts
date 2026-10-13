@@ -1,10 +1,18 @@
 import type { Bus, UiService } from '@keiko/commands'
 import { createDevice, prepareStores, type Device } from '@keiko/commands/device'
 import { createUuidV7Ids, type RebuildProgress } from '@keiko/core'
-import { createHttpAccountService, createHttpSyncServer, type ServerStatus } from '@keiko/data'
+import {
+  createHttpAccountService,
+  createHttpBackups,
+  createHttpSyncServer,
+  type HttpSyncServerOptions,
+  type ServerStatus,
+} from '@keiko/data'
+import type { BackupService } from '@keiko/commands'
 import { authService } from './auth'
 import { openDexieStore, type DexieStore } from '@keiko/store-dexie'
 import { documentService } from './doc/pdf'
+import { ankiService } from './import/anki'
 import { openDeviceFiles, type DeviceFiles } from './files'
 import { viewsFor } from './views'
 import { libraryDatabases, openRegistry, type Library, type Registry } from './libraries'
@@ -27,6 +35,23 @@ export interface WebDevice extends Device {
 }
 
 const now = () => Date.now()
+
+/** The server's backups, their times as ms. */
+function webBackups(api: HttpSyncServerOptions): BackupService {
+  const backups = createHttpBackups(api)
+  return {
+    async list() {
+      return (await backups.list()).map((backup) => ({
+        id: backup.id,
+        kind: backup.kind,
+        createdAt: Date.parse(backup.createdAt),
+      }))
+    },
+    create: () => backups.create(),
+    restore: (backupId) => backups.restore(backupId),
+    delete: (backupId) => backups.delete(backupId),
+  }
+}
 
 /**
  * Opens the open library's stores (see `libraries.ts`), rebuilds what an app update changed
@@ -70,6 +95,8 @@ export async function startDevice(options: {
       account: createHttpAccountService(api),
       blobs: files.blobs,
       documents: documentService(files.get),
+      anki: ankiService(files),
+      backups: webBackups(api),
     },
     sync: { files },
   })

@@ -190,7 +190,17 @@ export interface AuthService {
 }
 
 /** Library backups on the server (server.md §7.1). Refusals are `BackupError`s. */
+/** A backup on the server: `manual` (Back up now) or `replaced` (history a force push or restore replaced). */
+export interface BackupInfo {
+  id: string
+  kind: string
+  /** When it was made, ms. */
+  createdAt: number
+}
+
 export interface BackupService {
+  /** The user's backups, newest first. */
+  list(): Promise<BackupInfo[]>
   /** Backs up the library as the server has it; its id. */
   create(): Promise<{ backupId: string }>
   /** Starts a new epoch from a backup; the history it replaces stays restorable. */
@@ -209,7 +219,7 @@ export type Route =
   | { screen: 'material'; materialId: string }
   | { screen: 'browse'; query?: string }
   | { screen: 'stats' }
-  | { screen: 'settings' }
+  | { screen: 'settings'; section?: SettingsSection }
   /** At phone width, the screens the tab bar has no room for, and the account (01 M03). */
   | { screen: 'more' }
 
@@ -228,6 +238,21 @@ export interface UiService {
   /** Does what a `ui.*` command asks: state the interface keeps (see `UiAction`). */
   act(action: UiAction): void
 }
+
+/** The sections of Settings (08) built so far: each a page of its own. */
+export const settingsSections = [
+  'general',
+  'review',
+  'appearance',
+  'shortcuts',
+  'sync',
+  'data',
+] as const
+export type SettingsSection = (typeof settingsSections)[number]
+
+/** Stats' ranges (07): a month, three, a year, all time. */
+export const statsRanges = ['1m', '3m', '1y', 'all'] as const
+export type StatsRange = (typeof statsRanges)[number]
 
 /** Columns Browse can show. */
 export const browseColumns = [
@@ -313,6 +338,13 @@ export type UiAction =
   | { type: 'doc.zoom.set'; zoom?: number | undefined; step?: 1 | -1 | undefined }
   | { type: 'doc.search.set'; open?: boolean | undefined }
   | { type: 'doc.highlights.set'; open?: boolean | undefined }
+  | { type: 'stats.range.set'; range: StatsRange }
+  | { type: 'import.open'; importId?: string | undefined }
+  | {
+      type: 'stats.scope.set'
+      deckId?: string | undefined
+      topicId?: string | undefined
+    }
 
 /** How Home lists decks: most due first, by name, most recently studied, most mature. */
 export const deckSorts = ['due', 'name', 'studied', 'maturity'] as const

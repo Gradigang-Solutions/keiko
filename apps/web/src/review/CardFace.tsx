@@ -2,6 +2,7 @@ import { builtInNoteTypes, renderCard, type NoteType, type ReadTables } from '@k
 import { fieldToHtml, renderHtml } from '@keiko/markdown'
 import { cn } from 'cn'
 import { useMemo } from 'react'
+import { useMedia } from '../media'
 import { useRead } from '../read'
 import { useTheme } from '../theme'
 
@@ -23,12 +24,6 @@ async function deckPathOf(synced: ReadTables, deckId: string): Promise<string> {
   }
   return names.join('::')
 }
-
-/**
- * Where media named in a card is served from. Media reach the device with the Anki import
- * (import.md §2); until then every named file shows as missing.
- */
-const media = () => null
 
 export interface CardFaces {
   /** The question, safe HTML. */
@@ -83,6 +78,8 @@ export function useCardFaces(cardId: string | null, scope: string): CardFaces | 
     },
     [cardId],
   )
+  // Media named in the card: the files an import put on this device (import.md §2).
+  const { resolve: media, version } = useMedia()
   return useMemo(() => {
     if (!read) return read
     const { card, note, noteType, deckPath } = read
@@ -102,7 +99,9 @@ export function useCardFaces(cardId: string | null, scope: string): CardFaces | 
       whole: answer.whole,
       css: noteType.builtIn ? '' : scopedCss(noteType.css, scope),
     }
-  }, [read, scope])
+    // `version`: media found since the last render.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `media` reads what `version` counts
+  }, [read, scope, version])
 }
 
 /**

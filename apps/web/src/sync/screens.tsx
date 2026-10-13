@@ -377,7 +377,7 @@ function TypedConfirm({
 }
 
 /** The two ways out of a sync that can't go on: drop this device's changes, or the server's. */
-function useDrastic(onDone: () => void) {
+export function useDrastic(onDone: () => void) {
   const { bus } = useDevice()
   const sync = useSync()
   const [asking, setAsking] = useState<null | 'discard' | 'overwrite'>(null)

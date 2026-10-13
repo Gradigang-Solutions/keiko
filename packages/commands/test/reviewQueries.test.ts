@@ -38,6 +38,18 @@ describe('review and stats queries', () => {
     expect(forecast[0]).toMatchObject({ date: '2026-01-05' })
     expect(forecast.reduce((sum, day) => sum + day.count, 0)).toBe(3)
     expect(reviewed).toBeGreaterThanOrEqual(3)
+
+    // A topic's forecast: its scheduled cards alone.
+    const acids = (await app.bus.query('topic.list', {})).find(
+      (t) => t.path === 'chemistry::acids',
+    )!
+    const scoped = await app.bus.query('review.forecast.get', {
+      days: 60,
+      scope: { topicId: acids.id },
+    })
+    expect(scoped.reduce((sum, day) => sum + day.count, 0)).toBe(
+      await app.bus.query('card.count', { query: 'tag:chemistry::acids -is:new' }),
+    )
   })
 
   test('review.intervals.get gives the next interval for each grade, under either scheduler', async () => {
@@ -110,6 +122,7 @@ describe('review and stats queries', () => {
       minutes: Math.round(((day1 + day2) * 8) / 60),
       learned: 5 - stillNew,
       streak: 2,
+      previousReviews: 0,
     })
   })
 
@@ -169,6 +182,8 @@ describe('review and stats queries', () => {
       ['Chemistry', 2],
     ])
     expect(rows[1]!.reviews).toBeGreaterThan(0)
+    expect(rows[1]!.minutes).toBe(Math.round((rows[1]!.reviews * 8) / 60))
+    expect(rows[1]!.mature).toBe(0)
 
     // A deleted card's reviews still count, in the deck it was in.
     await bus.execute('card.delete', { cardIds: ids.cards.acid }, { confirmed: true })
@@ -184,6 +199,7 @@ describe('review and stats queries', () => {
     const mastery = rows.map((row) => row.mastery)
     expect(mastery).toEqual(mastery.toSorted((a, b) => a - b))
     expect(mastery.every((m) => m > 0 && m <= 100)).toBe(true)
+    expect(rows.reduce((sum, row) => sum + row.lapses, 0)).toBeGreaterThan(0)
 
     // A deleted card's reviews still count, under the tags it had.
     const acids = rows.find((row) => row.path === 'chemistry::acids')!

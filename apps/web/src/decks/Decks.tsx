@@ -1,7 +1,7 @@
 import type { DeckColor } from '@keiko/core'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { cn } from 'cn'
-import { ChevronDown, ChevronRight, Play, Search } from 'lucide-react'
+import { ChevronDown, ChevronRight, Play, Search, Upload } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useUiAction } from '../actions'
 import { useDevice } from '../deviceContext'
@@ -171,6 +171,18 @@ export function Decks({ deckId }: { deckId: string | null }) {
               }
             />
             {!phone && <Kbd>/</Kbd>}
+            <span className="h-5 border-s border-line-soft" />
+            <button
+              type="button"
+              className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[13px] text-ink-3 hover:bg-pane hover:text-ink-1"
+              onClick={(event) => {
+                event.preventDefault()
+                void bus.execute('ui.import.open').catch(console.error)
+              }}
+            >
+              <Upload className="size-3.5" />
+              {phone ? t('decks.importShort') : t('decks.import')}
+            </button>
           </label>
           <DeckRows
             rows={rows}

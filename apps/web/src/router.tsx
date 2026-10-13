@@ -1,4 +1,4 @@
-import type { Route, UiService } from '@keiko/commands'
+import { settingsSections, type Route, type SettingsSection, type UiService } from '@keiko/commands'
 import {
   createRootRoute,
   createRoute,
@@ -8,8 +8,8 @@ import {
   useSearch,
 } from '@tanstack/react-router'
 import { useKeyboard } from './shortcuts'
+import { useStartScreen } from './startScreen'
 import { pathOf } from './routes'
-import type { MessageKey } from '@keiko/i18n'
 import { Browse } from './browse/Browse'
 import { Decks } from './decks/Decks'
 import { MaterialScreen } from './doc/MaterialScreen'
@@ -22,7 +22,9 @@ import { Surfaces } from './surfaces'
 import { CaughtUp } from './review/CaughtUp'
 import { ReviewScreen } from './review/Review'
 import { Placeholder } from './screens/Placeholder'
+import { Settings } from './settings/Settings'
 import { Sidebar } from './shell/Sidebar'
+import { Stats } from './stats/Stats'
 import { TopBar } from './shell/TopBar'
 import { TopicPage } from './topics/TopicPage'
 import { Topics } from './topics/Topics'
@@ -34,6 +36,7 @@ import { Topics } from './topics/Topics'
  */
 function Shell() {
   useKeyboard()
+  useStartScreen()
   const phone = usePhone()
   return (
     <div
@@ -63,12 +66,6 @@ const root = createRootRoute({
 })
 /** Every screen in the app shell; Review is a focus mode outside it. */
 const shell = createRoute({ getParentRoute: () => root, id: 'shell', component: Shell })
-const screen = (path: string, title: MessageKey, step: string) =>
-  createRoute({
-    getParentRoute: () => shell,
-    path,
-    component: () => <Placeholder title={title} step={step} />,
-  })
 
 const caughtUp = createRoute({
   getParentRoute: () => root,
@@ -103,6 +100,29 @@ const decks = createRoute({
 })
 const deck = createRoute({ getParentRoute: () => decks, path: '$deckId', component: () => null })
 
+/** Settings, with the section as a child route: changing section keeps the screen. */
+const settings = createRoute({
+  getParentRoute: () => shell,
+  path: '/settings',
+  component: function SettingsRoute() {
+    const { section } = useParams({ strict: false }) as { section?: string }
+    return (
+      <Settings
+        section={
+          section && (settingsSections as readonly string[]).includes(section)
+            ? (section as SettingsSection)
+            : null
+        }
+      />
+    )
+  },
+})
+const settingsSection = createRoute({
+  getParentRoute: () => settings,
+  path: '$section',
+  component: () => null,
+})
+
 const tree = root.addChildren([
   shell.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/', component: Home }),
@@ -135,8 +155,8 @@ const tree = root.addChildren([
         return <Browse initialQuery={search.q ?? ''} />
       },
     }),
-    screen('/stats', 'screen.stats', 'W7'),
-    screen('/settings', 'screen.settings', 'W7'),
+    createRoute({ getParentRoute: () => shell, path: '/stats', component: Stats }),
+    settings.addChildren([settingsSection]),
   ]),
   caughtUp,
   review,

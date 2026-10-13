@@ -7,6 +7,16 @@ test('backup.create backs the library up on the server', async () => {
   expect(app.backups.state.backups).toEqual(['backup-1'])
 })
 
+test('backup.list lists the backups on the server, newest first', async () => {
+  const app = createTestApp()
+  await app.bus.execute('backup.create')
+  await app.bus.execute('backup.create')
+  expect((await app.bus.query('backup.list')).map((backup) => backup.id)).toEqual([
+    'backup-2',
+    'backup-1',
+  ])
+})
+
 test('backup.restore restores a backup on the server', async () => {
   const app = createTestApp()
   const { backupId } = await app.bus.execute('backup.create')

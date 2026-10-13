@@ -2,6 +2,7 @@ import type {
   BrowseColumn,
   BrowseOrder,
   DeckSort,
+  StatsRange,
   TopicFilter,
   TopicOrder,
   TopicView,
@@ -33,6 +34,11 @@ export interface Views {
   'topic.sidePanel': boolean
   /** The document viewer's zoom (1 is the page at its reading width). */
   'doc.zoom': number
+  /** The last screen shown, for "Open on: Last screen". */
+  'app.lastScreen': string
+  'stats.range': StatsRange
+  /** A deck's or a topic's stats; neither: everything. */
+  'stats.scope': { deckId?: string; topicId?: string }
 }
 
 const defaults: Views = {
@@ -49,6 +55,9 @@ const defaults: Views = {
   'topicTree.open': [],
   'topic.sidePanel': true,
   'doc.zoom': 1,
+  'app.lastScreen': '/',
+  'stats.range': '1y',
+  'stats.scope': {},
 }
 
 let library = 'none'

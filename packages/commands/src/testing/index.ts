@@ -89,6 +89,12 @@ export function createFakeBackups() {
   return {
     state,
     service: {
+      // Newest first; a fake's backups are made a minute apart.
+      async list() {
+        return state.backups
+          .map((id, i) => ({ id, kind: 'manual', createdAt: Date.UTC(2026, 0, 5) + i * 60_000 }))
+          .toReversed()
+      },
       async create() {
         const backupId = `backup-${state.backups.length + 1}`
         state.backups.push(backupId)

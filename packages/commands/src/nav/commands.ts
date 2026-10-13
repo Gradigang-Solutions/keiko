@@ -1,5 +1,11 @@
 import { z } from 'zod'
-import { defineCommand, type Route, type Services, type UiService } from '../define.ts'
+import {
+  defineCommand,
+  settingsSections,
+  type Route,
+  type Services,
+  type UiService,
+} from '../define.ts'
 import { CommandError } from '../errors.ts'
 
 /** The interface to navigate in; an adapter without one (MCP, tests that don't need it) can't. */
@@ -29,8 +35,18 @@ export const navDecksOpen = open('nav.decks.open', 'Go to Decks', 'Mod+2', { scr
 export const navTopicsOpen = open('nav.topics.open', 'Go to Topics', 'Mod+3', { screen: 'topics' })
 export const navStatsOpen = open('nav.stats.open', 'Go to Stats', 'Mod+5', { screen: 'stats' })
 export const navMoreOpen = open('nav.more.open', 'Go to More', null, { screen: 'more' })
-export const navSettingsOpen = open('nav.settings.open', 'Open Settings', 'Mod+,', {
-  screen: 'settings',
+export const navSettingsOpen = defineCommand({
+  id: 'nav.settings.open',
+  title: 'Open Settings',
+  /** Without a section, the first (on a phone, the index of sections). */
+  schema: z.object({ section: z.enum(settingsSections).optional() }).optional(),
+  flags: ['L', 'H'],
+  keys: 'Mod+,',
+  writes: 'none',
+  async execute(params, ctx) {
+    const section = params?.section
+    ui(ctx.services).navigate({ screen: 'settings', ...(section ? { section } : {}) })
+  },
 })
 
 export const navBrowseOpen = defineCommand({

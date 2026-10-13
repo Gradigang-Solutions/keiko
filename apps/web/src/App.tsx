@@ -17,6 +17,7 @@ import { Rebuilding } from './screens/Rebuilding'
 import { SyncContext } from './sync/context'
 import { createSyncController } from './sync/controller'
 import { SyncScreens } from './sync/screens'
+import { useAppearanceFromSettings } from './appearance'
 import { ThemeContext, useThemeFromSettings } from './theme'
 
 export function App() {
@@ -75,6 +76,7 @@ export function App() {
 function Running({ device }: { device: WebDevice }) {
   const t = useT()
   const theme = useThemeFromSettings()
+  useAppearanceFromSettings()
   const [sync] = useState(() =>
     createSyncController(device, async () =>
       Boolean((await device.localStore.get('account', 'device'))?.userId),

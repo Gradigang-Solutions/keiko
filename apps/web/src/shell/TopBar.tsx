@@ -1,5 +1,6 @@
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { Button } from '@keiko/ui-web/components/button'
+import { settingsSections, type SettingsSection } from '@keiko/commands'
 import { TOPIC_SEPARATOR } from '@keiko/core'
 import { cn } from 'cn'
 import { PanelLeft, Plus, Search } from 'lucide-react'
@@ -9,6 +10,15 @@ import { useDevice } from '../deviceContext'
 import { useT } from '../language'
 import { useRead } from '../read'
 import { useView } from '../views'
+
+const sectionTitles: Record<SettingsSection, MessageKey> = {
+  general: 'settings.general',
+  review: 'settings.review',
+  appearance: 'settings.appearance',
+  shortcuts: 'settings.shortcuts',
+  sync: 'settings.sync',
+  data: 'settings.data',
+}
 
 const run = (execute: () => Promise<unknown>) => () => void execute().catch(console.error)
 
@@ -84,8 +94,17 @@ function useBreadcrumb(): { crumbs: Crumb[]; topicId: string | null; panel: bool
       ...(topical && itemId ? { run: run(() => bus.execute('nav.topics.open')) } : {}),
     },
   ]
+  // A section of Settings: its name, under Settings (which opens the first).
+  const settingsSection =
+    section === 'settings' && itemId && (settingsSections as readonly string[]).includes(itemId)
+      ? (itemId as SettingsSection)
+      : null
+  if (settingsSection) {
+    crumbs[0]!.run = run(() => bus.execute('nav.settings.open'))
+    crumbs.push({ text: t(sectionTitles[settingsSection]), item: false })
+  }
   // `undefined` while it's read; null when it doesn't exist or was deleted.
-  if (itemId) {
+  else if (itemId) {
     if (item === undefined) crumbs.push({ text: '…', item: false })
     else if (item === null) crumbs.push({ text: t('screen.notFound'), item: false })
     else {

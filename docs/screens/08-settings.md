@@ -134,7 +134,7 @@ Every row is a setting, so every row is a command of the form `settings.<section
 
 1. Request detail view (prompt, sources, response, timing).
 2. Interface language vs AI response language (decided: AI language belongs in AI assistant; not yet added).
-3. Delete account confirmation flow.
+3. ~~Delete account confirmation flow~~: type `delete`, then a fresh sign-in (a passkey, or the account's provider) if the session is older than ten minutes.
 
 ## 14. Decisions log
 
@@ -150,3 +150,8 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Interface language follows the device's preferred languages by default (System), and lists the ten launch languages by their own names; Arabic mirrors the whole interface (architecture/i18n.md).
 - A passkey account can make a new recovery key here (one shown once, replacing the last): the way back when sign-up couldn't make one, or the key shown at sign-up was lost.
 - Several accounts can be signed in on one device, each with its own library; Sign out ends the open account's session only. Switching between them is in the sidebar's account menu (14).
+- Built (W7, 2026-10-13): General, Review, Appearance, Keyboard shortcuts, Sync & account and Import & export, each a page at `/settings/<section>` (`nav.settings.open` takes the section); a phone shows the index (M11), the review settings inline, then each section on its own page. Not yet: AI assistant and the request log (`packages/ai`), Note types (needs its mockups first), reminders (notifications), "Open material after Again" (Review's material panel), the retention slider's workload estimate, the media storage bar (the server doesn't report usage) and Export (`export.run`).
+- Card text size (−2 to +3, 10% a step) and card font apply to review cards; Compact tightens every spacing step a little; Reduce motion stops animations and transitions; "Open on" (Home, Decks, Topics or the last screen) applies when the app starts on Home's address; with "Resume unfinished session" off, Home doesn't offer the session left open.
+- Keyboard shortcuts lists every command with a key by where it works; the pencil records the next combination (Esc cancels), refused with the other command's name when it's taken there; a changed one shows Custom with its reset, and Reset all.
+- Deleting the account signs this device out and keeps its copy of the library, to use without an account. A new recovery key, like deleting, needs a fresh sign-in: "Confirm it's you" signs in again with a passkey (then the action runs) or the account's provider (then the user tries again).
+- Backups (Import & export) list the server's with Restore and Delete, both confirmed; Back up now is disabled at 30. Signed out, they say they need an account.

@@ -16,19 +16,26 @@
     },
     "./testing": {
       "@keiko/source": "./testing/index.ts"
+    },
+    "./browser": {
+      "@keiko/source": "./browser/index.ts",
+      "types": "./dist/browser/index.d.mts",
+      "default": "./dist/browser/index.mjs"
     }
   },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsdown src/index.ts node/index.ts --dts --format esm --tsconfig tsconfig.build.json"
+    "build": "tsdown src/index.ts node/index.ts browser/index.ts --dts --format esm --tsconfig tsconfig.build.json"
   },
   "dependencies": {
     "fflate": "^0.8.3",
-    "fzstd": "^0.1.1"
+    "fzstd": "^0.1.1",
+    "sql.js": "^1.14.2"
   },
   "devDependencies": {
+    "@types/sql.js": "^1.4.11",
     "fast-check": "^4.10.2"
   }
 }

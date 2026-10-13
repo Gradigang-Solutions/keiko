@@ -13,6 +13,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useUiAction } from '../actions'
 import { usePhone } from '../phone'
 import { useT } from '../language'
+import { useMedia } from '../media'
 
 /** Source colouring on the design system's tokens, light in both themes. */
 const highlight = HighlightStyle.define([
@@ -221,9 +222,18 @@ export function MarkdownField({
     }
   }, [value])
 
+  // Media named in the field: the files an import put on this device.
+  const { resolve: media, version } = useMedia()
   const preview = useMemo(
-    () => (mode === 'write' ? '' : format === 'html' ? renderHtml(value) : renderMarkdown(value)),
-    [mode, format, value],
+    () =>
+      mode === 'write'
+        ? ''
+        : format === 'html'
+          ? renderHtml(value, { media })
+          : renderMarkdown(value, { media }),
+    // `version`: media found since the last render.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `media` reads what `version` counts
+    [mode, format, value, version],
   )
   const modes: EditorMode[] = phone ? ['write', 'preview'] : ['write', 'split', 'preview']
   return (

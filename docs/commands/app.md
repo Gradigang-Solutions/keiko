@@ -24,7 +24,7 @@ Interface-level commands. All `nav.*` and `ui.*` commands are **L** (local) and 
 | `nav.more.open` | Go to More | L H | | tab bar (phone) |
 | `nav.ai.open` | Go to Ask AI | L H | ⌘J | sidebar |
 | `nav.aiLog.open` | Open AI request log | L H | | 08b |
-| `nav.settings.open` | Open Settings | L H | ⌘, | sidebar, 08 |
+| `nav.settings.open` | Open Settings (a section) | L H | ⌘, | sidebar, 08 |
 | `nav.back` | Go back | L H | ⌘[ | all |
 
 ## ui — global
@@ -47,6 +47,7 @@ Interface-level commands. All `nav.*` and `ui.*` commands are **L** (local) and 
 | `ui.newCard.open` | New card… | L H | ⌘N | top bar, 04b |
 | `ui.newTopic.open` | New topic… | L H | | top bar |
 | `ui.newDeck.open` | New deck… | L H | | top bar |
+| `ui.import.open` | Import… | L H | | 08h, 05, 01, More |
 | `ui.editor.preview.set` | Set field preview | L H | ⌘⇧P | 06, 10a, 04 |
 
 ## ui — Home
