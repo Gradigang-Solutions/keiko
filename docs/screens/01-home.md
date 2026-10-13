@@ -128,8 +128,8 @@ Header row:
 | Element | Behaviour |
 |---|---|
 | Title + count | "Decks · 6". |
-| Sort: Due | Changes row order. **Options undefined** — see open questions. |
-| New deck | Opens the New deck modal (10c). |
+| Sort: Due | Changes row order: Due (most to study first), Name, Last studied, Maturity. Remembered on the device. |
+| New deck | Opens the New deck modal (10c). Not shown until the modal is built (W5). |
 
 Columns: Name · New · Learn · Due · Maturity · Last studied · (play).
 
@@ -175,12 +175,12 @@ Rows are 58 px tall, hover fills `#F7F7F4`.
 
 | State | What changes |
 |---|---|
-| Nothing due | Covered by `02f · Review — nothing due` when starting a review. On Home itself: total shows `0`, Start review is disabled (behaviour to confirm). |
-| No cards at all | Replaced by `E1 · Home — no cards` (three ways to start + "How Keiko works"). |
+| Nothing due | Total shows `0`; Start review stays enabled and opens `02f · You're all caught up`. |
+| No cards at all | Replaced by `E1 · Home — no cards` (three ways to start + "How Keiko works"). Until onboarding (W8): a short card saying the library is empty and how to add cards. |
 | AI turned off | The insight half of the summary sentence is hidden; nothing else on Home depends on AI. |
 | Streak at risk | Today's cell stays dashed; optional evening reminder (Settings → General). |
 | Loading / syncing | Account line shows "Syncing…"; counts update in place without layout shift. |
-| Session left open | The app closed mid-session today: a **Resume session** card above Due today, with End. Until it's ended, it holds back sync for the rest of that study day. |
+| Session left open | The app closed mid-session today (or the user left it): a **Session left open** card above Due today with progress, Resume and End. Until it's ended, it holds back sync for the rest of that study day. Starting another review ends it first. |
 | Import unfinished | An import was cancelled or interrupted: a **Resume import** card (file name, progress) with Resume and Abort; it opens the import flow (15). |
 
 ---
@@ -220,10 +220,10 @@ Same content, simplified:
 
 1. ~~**Custom session**~~: defined in §4.2 (Anki's Custom Study as a session, with a "Count toward my schedule" switch).
 2. **New deck in the decks header** — keep as a local shortcut, or remove for consistency with the top-bar pattern?
-3. **Sort options** for the decks table (Due, Name, Last studied, Maturity?).
+3. ~~**Sort options**~~: Due, Name, Last studied, Maturity (§4.5).
 4. **Home's sidebar** is still a separate copy of the shared sidebar component; it should use the component so links and changes stay in sync.
 5. **Clickable stats** — should Due today, Streak and Retention open 07 Stats at the matching chart?
-6. **Nothing due on Home** — disabled Start review, or a different card?
+6. ~~**Nothing due on Home**~~: Start review stays enabled and opens 02f (§6).
 
 ## 10. Decisions log
 
@@ -234,3 +234,4 @@ Same content, simplified:
 - Accent: Fuji 藤 `#5847C2`.
 - Custom session proposed as Keiko's Custom Study (scope, presets, "Count toward my schedule"), a session rather than a temporary deck; Resume session and Resume import cards added.
 - Custom session agreed as defined in §4.2 (owner, 2026-10-11).
+- Built (W4, 2026-10-13): decks table sorts by Due, Name, Last studied or Maturity, remembered per device; Start review stays enabled with nothing due and opens 02f; the decks table lists top-level decks with today's counts (subdecks included); Recently studied topics are the five studied most recently; the Retention change compares the last 30 days with the 30 before; the summary sentence has no insight half until AI. New deck and the E1 onboarding wait for W5 and W8.

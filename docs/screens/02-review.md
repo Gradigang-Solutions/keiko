@@ -150,7 +150,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 | Panel open | Toggle pressed; panel overlays the right side. Card unchanged. |
 | AI off | Explain toggle, "Explain with AI" button and Sources disappear. Material stays. |
 | Learning card returns | Counter total increases; meta line shows "LEARNING". It comes back when its step is due, or **early** when nothing else is left and it's due within the learn-ahead limit (Settings → Review, 20 minutes by default, as in Anki), so a 10-minute step doesn't mean waiting 10 minutes. |
-| Session complete / nothing due | See §6. |
+| Session complete / nothing due | See §6. Session complete ends the session, so sync can run; leaving it (Home, Esc) goes back Home. |
 | Done for now | Only learning cards due later today are left, beyond the learn-ahead limit: the session completes as in Anki, with "Finished for now · more cards later today, next in 45 min" on the session-complete screen. Each comes back once it's due: in this session if it's still open, otherwise in the next one. |
 | Preview (custom session, Count toward my schedule off) | A "Preview" chip in the session bar. Answers count in stats and history but don't reschedule. As in Anki, **Again** and **Hard** bring the card back after a short delay (1 and 10 minutes, Anki's defaults), shown under the buttons; **Good** and **Easy** end it for the session. A card brought back comes early under the same learn-ahead as learning cards. |
 | Resumed | A session left open when the app closed, resumed from Home: same queue, done count and position. |
@@ -189,7 +189,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 
 ## 11. Open questions
 
-1. ~~Contents of the ⋯ menu in the session bar.~~ As Anki's reviewer More menu (§2).
+1. ~~Contents of the ⋯ menu in the session bar.~~ As Anki's reviewer More menu (§2): flag, bury card / note, suspend card / note, Reset to new, Set due date…, undo; card info and edit arrive with the editor (W5).
 2. Does flagging have a meaning elsewhere (a Browse filter per colour)?
 3. Undo depth: last grade only, or several?
 4. Should the session bar show elapsed time?
@@ -209,3 +209,4 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 - A preview mode (custom session, Count toward my schedule off) where answers don't reschedule; Again and Hard bring the card back after a short delay, as in Anki (owner, 2026-10-11).
 - Learn-ahead (a setting, 20 minutes by default as in Anki) documented here: learning cards, and preview cards brought back after their delay, come early when nothing else is left.
 - "Done for now" (as in Anki) when only learning cards due later today are left: the session completes and says when the next is due.
+- Built (W4, 2026-10-13): fields render through `packages/markdown` (Markdown with KaTeX, imported HTML, both sanitised); the back shows below an ANSWER divider when its template has Anki's answer line (`<hr id=answer>`), else whole, as Anki shows it; an imported note type's CSS applies inside the card only, built-in types use the design here; media show a placeholder until the import brings files. Explain and Material stay hidden (as with AI off) until `packages/ai` and the topic material (W6); Edit and Card info until W5. A closed menu leaves focus on the page, so Space still shows the answer. The counter reads left to right in every language. In a preview, Good and Easy show "Done" under the buttons.
