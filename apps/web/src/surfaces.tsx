@@ -5,6 +5,8 @@ import { NewCardDialog, type NewCardRequest } from './create/NewCard'
 import { NewDeckDialog } from './create/NewDeck'
 import { NewTopicDialog } from './create/NewTopic'
 import { ImportDialog } from './import/ImportDialog'
+import { Palette } from './palette/Palette'
+import { SearchDialog } from './search/Search'
 import { CardEditor } from './editor/CardEditor'
 import { useT } from './language'
 
@@ -29,6 +31,8 @@ export function Surfaces() {
       <NewDeckDialog request={newDeck} onClose={() => setNewDeck(null)} />
       <NewTopicDialog request={newTopic} onClose={() => setNewTopic(null)} />
       <ImportDialog />
+      <SearchDialog />
+      <Palette />
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent
           showCloseButton={false}

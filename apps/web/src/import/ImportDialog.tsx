@@ -12,7 +12,7 @@ import {
 import { Progress } from '@keiko/ui-web/components/progress'
 import { cn } from 'cn'
 import { Check, FileArchive, Info } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useUiAction } from '../actions'
 import type { DeckNode } from '../decks/Decks'
 import { useDevice } from '../deviceContext'
@@ -33,6 +33,8 @@ let handed: File | null = null
 export const handImportFile = (file: File) => {
   handed = file
 }
+/** The dialog is opening on a handed file. */
+let openingHanded = false
 
 type Inspection = QueryMap['import.inspect']['result']
 type Step =
@@ -144,6 +146,20 @@ export function ImportDialog() {
     if (file) void read(file, mine)
     else setStep({ kind: 'choose' })
   })
+
+  // A file handed over before the dialog was there (How to start): open on it, once (a mount
+  // that runs its effects twice mustn't open it a second time, without the file).
+  useEffect(() => {
+    if (!handed || openingHanded) return
+    openingHanded = true
+    void bus
+      .execute('ui.import.open')
+      .catch(console.error)
+      .finally(() => {
+        openingHanded = false
+      })
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as the app opens
+  }, [])
 
   const close = () => {
     if (running) return

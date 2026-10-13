@@ -24,6 +24,8 @@ export interface SettingSpec<S extends z.ZodType, I extends z.ZodType> {
   /** Shape of the stored value. */
   readonly schema: S
   readonly default: z.output<S>
+  /** The values to pick from, when the schema doesn't list them (a union with a custom value). */
+  readonly options?: readonly z.output<S>[]
   /** Shape of the command's `value` param when it differs from the stored value. */
   readonly input?: I
   /** Builds the stored value from the previous one and the param (for partial updates). */
@@ -81,6 +83,15 @@ export const settingSpecs = {
     scope: 'local',
     schema: z.boolean(),
     default: true,
+  }),
+  /** The first-run step (13 · O2) is done or skipped on this device: it doesn't show again. */
+  'general.onboarded': setting({
+    title: 'Setup done',
+    section: 'general',
+    scope: 'local',
+    hidden: true,
+    schema: z.boolean(),
+    default: false,
   }),
   'general.dailyReminder': setting({
     title: 'Daily review reminder',
@@ -235,6 +246,7 @@ export const settingSpecs = {
       z.enum(['fuji', 'aiIro', 'ruri', 'aotake']),
       z.object({ custom: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Expected a colour like #5847C2') }),
     ]),
+    options: ['fuji', 'aiIro', 'ruri', 'aotake'],
     default: 'fuji',
   }),
   'appearance.cardTextSize': setting({

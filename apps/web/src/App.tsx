@@ -15,6 +15,7 @@ import { LanguageFromSettings, LanguageProvider, useT } from './language'
 import { useRead } from './read'
 import { Rebuilding } from './screens/Rebuilding'
 import { SyncContext } from './sync/context'
+import { HowToStart, useNeedsOnboarding } from './onboarding/HowToStart'
 import { createSyncController } from './sync/controller'
 import { SyncScreens } from './sync/screens'
 import { useAppearanceFromSettings } from './appearance'
@@ -132,12 +133,16 @@ function Running({ device }: { device: WebDevice }) {
     device.library.accountId === null &&
     !account?.userId &&
     !account?.offline
+  // Then, on a new library, how to start (13 · O2).
+  const onboarding = useNeedsOnboarding(sync)
   return (
     <SyncContext.Provider value={sync}>
       <ThemeContext.Provider value={theme}>
         <TooltipProvider>
-          {account === undefined ? null : choosing ? (
+          {account === undefined || (!choosing && onboarding === undefined) ? null : choosing ? (
             <SignInPage />
+          ) : onboarding ? (
+            <HowToStart />
           ) : (
             <RouterProvider router={router} />
           )}

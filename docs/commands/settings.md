@@ -13,6 +13,7 @@ Account-wide settings sync (**S**). Device settings stay local (**L**).
 | `settings.general.dayStart.set` | Next day starts at | S U P |
 | `settings.general.startScreen.set` | Open on | L U |
 | `settings.general.resumeSession.set` | Resume unfinished session | L U |
+| `settings.general.onboarded.set` | Setup done | L U H |
 | `settings.general.dailyReminder.set` | Daily review reminder | L U |
 | `settings.general.streakReminder.set` | Streak reminder | L U |
 

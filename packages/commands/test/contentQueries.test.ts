@@ -134,6 +134,29 @@ describe('content queries', () => {
     })
   })
 
+  test('search.results.get counts every match, and finds material and decks holding matches', async () => {
+    const { bus, ids } = await seededApp()
+    await bus.execute('topic.material.add', {
+      topicId: ids.topics.krebs,
+      kind: 'note',
+      title: 'Yield table',
+      markdown: 'Each turn yields three NADH and one FADH2.',
+    })
+
+    const results = await bus.query('search.results.get', { query: 'nadh' })
+
+    expect(results.totals).toEqual({ cards: 1, topics: 0, decks: 1, material: 1 })
+    expect(results.material).toMatchObject([
+      {
+        title: 'Yield table',
+        topicPath: 'biology::krebs-cycle',
+        excerpt: expect.stringContaining('NADH'),
+      },
+    ])
+    // The deck holding the matching card, though its name doesn't match.
+    expect(results.decks).toMatchObject([{ name: 'Molecular', matching: 1 }])
+  })
+
   test('search.results.get groups cards, topics and decks', async () => {
     const { bus } = await seededApp()
 

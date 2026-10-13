@@ -25,14 +25,13 @@ import { usePhone } from '../phone'
 import { DeckTile, initials } from '../decks/Decks'
 import { CustomSessionDialog } from './CustomSession'
 import { TopicDot } from '../topics/shared'
+import { EmptyHome } from './EmptyHome'
 import { ResumeImport } from '../import/ResumeImport'
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 /** Home (01): how much there is to do today, whether it's kept up, and where to look next. */
 export function Home() {
-  const t = useT()
-  const { bus } = useDevice()
   const minute = useMinute()
   const decks = useQuery('deck.list', undefined, [minute])
   const startReview = useStartReview()
@@ -44,25 +43,14 @@ export function Home() {
   const empty = decks.every((deck) => deck.total === 0)
   return (
     <div className="mx-auto flex w-full max-w-content flex-col gap-5 px-4 pt-1 pb-10 sm:gap-7 sm:px-7 sm:pt-8 sm:pb-24">
-      <Greeting decks={empty ? 0 : decks.filter((d) => d.due + d.learning + d.new > 0).length} />
+      <Greeting
+        empty={empty}
+        decks={empty ? 0 : decks.filter((d) => d.due + d.learning + d.new > 0).length}
+      />
       <Resume />
       <ResumeImport />
       {empty ? (
-        <section className="flex flex-col gap-2 rounded-xl border border-line bg-surface px-6 py-[22px]">
-          <h2 className="text-[15px] font-semibold">{t('home.emptyTitle')}</h2>
-          <p className="max-w-[560px] text-[14px] text-ink-3">{t('home.emptyBody')}</p>
-          <div className="mt-2 flex gap-2">
-            <Button onClick={() => void bus.execute('ui.newDeck.open').catch(console.error)}>
-              {t('home.newDeck')}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => void bus.execute('ui.newCard.open').catch(console.error)}
-            >
-              {t('shell.newCard')}
-            </Button>
-          </div>
-        </section>
+        <EmptyHome />
       ) : (
         <>
           {phone ? (
@@ -100,7 +88,7 @@ export function Home() {
 }
 
 /** The study day's date, a greeting by the time of day, and today's work in a sentence. */
-function Greeting({ decks }: { decks: number }) {
+function Greeting({ decks, empty }: { decks: number; empty: boolean }) {
   const t = useT()
   const format = useFormat()
   const { library } = useDevice()
@@ -127,18 +115,22 @@ function Greeting({ decks }: { decks: number }) {
         })}
       </div>
       <h1 className="font-serif text-[36px] leading-[1.1] font-normal tracking-[-0.015em]">
-        {t('home.greeting', { time, name })}
+        {empty ? t('home.welcome', { name }) : t('home.greeting', { time, name })}
       </h1>
-      {queue && (
-        <p className="text-[15px] text-ink-3">
-          {queue.total > 0
-            ? t('home.summary', {
-                reviews: queue.total,
-                decks: Math.max(1, decks),
-                minutes: queue.estimatedMinutes,
-              })
-            : t('home.summaryNothing')}
-        </p>
+      {empty ? (
+        <p className="text-[15px] text-ink-3">{t('home.emptyLead')}</p>
+      ) : (
+        queue && (
+          <p className="text-[15px] text-ink-3">
+            {queue.total > 0
+              ? t('home.summary', {
+                  reviews: queue.total,
+                  decks: Math.max(1, decks),
+                  minutes: queue.estimatedMinutes,
+                })
+              : t('home.summaryNothing')}
+          </p>
+        )
       )}
     </section>
   )

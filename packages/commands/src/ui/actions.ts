@@ -1,3 +1,4 @@
+import type { JsonValue } from '@keiko/core'
 import { z } from 'zod'
 import { entityId } from '../content/lookup.ts'
 import {
@@ -9,6 +10,7 @@ import {
   topicOrders,
   topicViews,
   statsRanges,
+  searchFilters,
   type KeysScope,
   type ParamsOut,
   type Schema,
@@ -40,6 +42,18 @@ function uiAction<const Id extends `ui.${string}`, S extends Schema = undefined>
     },
   })
 }
+
+/** A setting's value: plain JSON. */
+const jsonValue: z.ZodType<JsonValue> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.null(),
+    z.array(jsonValue),
+    z.record(z.string(), jsonValue),
+  ]),
+)
 
 /** Drops keys whose value is undefined, so an action carries only what was given. */
 const given = <T extends object>(value: T): T =>
@@ -352,4 +366,67 @@ export const uiImportOpen = uiAction(
     schema: z.object({ importId: entityId.optional() }).optional(),
   },
   (params) => ({ type: 'import.open', ...given(params ?? {}) }),
+)
+
+export const uiSearchOpen = uiAction(
+  {
+    id: 'ui.search.open',
+    title: 'Search',
+    /** With a query: search for it at once. */
+    schema: z.object({ query: z.string().max(500).optional() }).optional(),
+    keys: 'Mod+K',
+  },
+  (params) => ({ type: 'search.open', ...given(params ?? {}) }),
+)
+
+export const uiSearchClose = uiAction({ id: 'ui.search.close', title: 'Close search' }, () => ({
+  type: 'search.close',
+}))
+
+export const uiSearchQuerySet = uiAction(
+  {
+    id: 'ui.search.query.set',
+    title: 'Set search query',
+    schema: z.object({ query: z.string().max(500) }),
+  },
+  ({ query }) => ({ type: 'search.query.set', query }),
+)
+
+export const uiSearchFilterSet = uiAction(
+  {
+    id: 'ui.search.filter.set',
+    title: 'Filter search results',
+    /** Without a filter, the next one (Tab). */
+    schema: z.object({ filter: z.enum(searchFilters).optional() }).optional(),
+  },
+  (params) => ({ type: 'search.filter.set', ...given(params ?? {}) }),
+)
+
+export const uiSearchResultOpen = uiAction(
+  { id: 'ui.search.result.open', title: 'Open search result' },
+  () => ({ type: 'search.result.open' }),
+)
+
+export const uiPaletteOpen = uiAction(
+  { id: 'ui.palette.open', title: 'Command palette', keys: 'Mod+P' },
+  () => ({ type: 'palette.open' }),
+)
+
+export const uiPaletteClose = uiAction({ id: 'ui.palette.close', title: 'Close palette' }, () => ({
+  type: 'palette.close',
+}))
+
+export const uiSettingPreviewSet = uiAction(
+  {
+    id: 'ui.settingPreview.set',
+    title: 'Preview a setting',
+    /** A setting and the value to show it with, without changing it. */
+    schema: z.object({ key: z.string().min(1).max(100), value: jsonValue }),
+  },
+  ({ key, value }) => ({ type: 'settingPreview.set', key, value }),
+)
+
+export const uiSettingPreviewClear = uiAction(
+  { id: 'ui.settingPreview.clear', title: 'Stop previewing' },
+  () => ({ type: 'settingPreview.clear' }),
 )

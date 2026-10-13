@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { usePreview } from './preview'
 import { useRead } from './read'
 
 /**
@@ -15,13 +16,16 @@ export function useAppearanceFromSettings() {
     }),
     [],
   )
+  // The palette's preview, over what's stored.
+  const previewFont = usePreview('appearance.cardFont') as 'serif' | 'sans' | undefined
+  const previewDensity = usePreview('appearance.density') as 'comfortable' | 'compact' | undefined
   useEffect(() => {
     if (!appearance) return
     const root = document.documentElement
     root.style.setProperty('--card-scale', String(1 + appearance.size * 0.1))
-    root.dataset['cardFont'] = appearance.font
-    root.dataset['density'] = appearance.density
+    root.dataset['cardFont'] = previewFont ?? appearance.font
+    root.dataset['density'] = previewDensity ?? appearance.density
     if (appearance.reduceMotion) root.dataset['reduceMotion'] = ''
     else delete root.dataset['reduceMotion']
-  }, [appearance])
+  }, [appearance, previewFont, previewDensity])
 }

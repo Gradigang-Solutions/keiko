@@ -250,6 +250,10 @@ export const settingsSections = [
 ] as const
 export type SettingsSection = (typeof settingsSections)[number]
 
+/** What ⌘K shows: everything, or one kind of result. */
+export const searchFilters = ['all', 'cards', 'topics', 'decks'] as const
+export type SearchFilter = (typeof searchFilters)[number]
+
 /** Stats' ranges (07): a month, three, a year, all time. */
 export const statsRanges = ['1m', '3m', '1y', 'all'] as const
 export type StatsRange = (typeof statsRanges)[number]
@@ -340,6 +344,15 @@ export type UiAction =
   | { type: 'doc.highlights.set'; open?: boolean | undefined }
   | { type: 'stats.range.set'; range: StatsRange }
   | { type: 'import.open'; importId?: string | undefined }
+  | { type: 'search.open'; query?: string | undefined }
+  | { type: 'search.close' }
+  | { type: 'search.query.set'; query: string }
+  | { type: 'search.filter.set'; filter?: SearchFilter | undefined }
+  | { type: 'search.result.open' }
+  | { type: 'palette.open' }
+  | { type: 'palette.close' }
+  | { type: 'settingPreview.set'; key: string; value: JsonValue }
+  | { type: 'settingPreview.clear' }
   | {
       type: 'stats.scope.set'
       deckId?: string | undefined

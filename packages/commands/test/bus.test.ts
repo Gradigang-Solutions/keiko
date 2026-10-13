@@ -124,10 +124,11 @@ describe('bus', () => {
         location: 'Settings › Appearance',
         value: 'dark',
         options: ['light', 'dark', 'system'],
+        params: 'required',
       },
     ])
     expect(await bus.query('command.list', { query: 'undo' })).toMatchObject([
-      { id: 'app.undo', keys: 'Mod+Z' },
+      { id: 'app.undo', keys: 'Mod+Z', params: 'none' },
     ])
 
     const forAi = await bus.query('command.list', { actor: 'ai' })

@@ -39,6 +39,8 @@ export interface Views {
   'stats.range': StatsRange
   /** A deck's or a topic's stats; neither: everything. */
   'stats.scope': { deckId?: string; topicId?: string }
+  /** The commands run last from the palette, newest first. */
+  'palette.recent': string[]
 }
 
 const defaults: Views = {
@@ -58,6 +60,7 @@ const defaults: Views = {
   'app.lastScreen': '/',
   'stats.range': '1y',
   'stats.scope': {},
+  'palette.recent': [],
 }
 
 let library = 'none'
