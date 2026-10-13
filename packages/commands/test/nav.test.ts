@@ -133,6 +133,19 @@ test('ui.* commands hand what was asked to the screen', async () => {
     ['ui.doc.highlights.set', undefined, { type: 'doc.highlights.set' }],
     ['ui.stats.range.set', { range: '3m' }, { type: 'stats.range.set', range: '3m' }],
     ['ui.import.open', undefined, { type: 'import.open' }],
+    ['ui.search.open', { query: 'krebs' }, { type: 'search.open', query: 'krebs' }],
+    ['ui.search.close', undefined, { type: 'search.close' }],
+    ['ui.search.query.set', { query: 'atp' }, { type: 'search.query.set', query: 'atp' }],
+    ['ui.search.filter.set', undefined, { type: 'search.filter.set' }],
+    ['ui.search.result.open', undefined, { type: 'search.result.open' }],
+    ['ui.palette.open', undefined, { type: 'palette.open' }],
+    ['ui.palette.close', undefined, { type: 'palette.close' }],
+    [
+      'ui.settingPreview.set',
+      { key: 'appearance.accent', value: 'ruri' },
+      { type: 'settingPreview.set', key: 'appearance.accent', value: 'ruri' },
+    ],
+    ['ui.settingPreview.clear', undefined, { type: 'settingPreview.clear' }],
     ['ui.stats.scope.set', { topicId: card }, { type: 'stats.scope.set', topicId: card }],
   ] as const
   const execute = app.bus.execute as (id: string, params: unknown) => Promise<unknown>

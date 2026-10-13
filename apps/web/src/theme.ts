@@ -1,5 +1,6 @@
 import { cssVariables, type AccentSetting, type ThemeName } from '@keiko/tokens'
 import { createContext, useContext, useEffect, useState } from 'react'
+import { usePreview } from './preview'
 import { useRead } from './read'
 
 const dark = () => window.matchMedia('(prefers-color-scheme: dark)')
@@ -38,11 +39,14 @@ export function useThemeFromSettings(): ThemeName {
     }),
     [],
   )
-  const chosen = appearance?.theme ?? 'system'
+  // The palette's preview, over what's stored.
+  const previewTheme = usePreview('appearance.theme') as 'light' | 'dark' | 'system' | undefined
+  const previewAccent = usePreview('appearance.accent') as AccentSetting | undefined
+  const chosen = previewTheme ?? appearance?.theme ?? 'system'
   const theme: ThemeName = chosen === 'system' ? (systemDark ? 'dark' : 'light') : chosen
   useEffect(() => {
-    if (appearance) applyTheme(theme, appearance.accent)
-  }, [appearance, theme])
+    if (appearance) applyTheme(theme, previewAccent ?? appearance.accent)
+  }, [appearance, theme, previewAccent])
   return theme
 }
 

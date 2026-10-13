@@ -11,6 +11,8 @@ export interface CommandListItem {
   location?: string
   keys?: string
   keysScope?: string
+  /** Whether it runs without params (`none`, `optional`) or needs some (`required`). */
+  params: 'none' | 'optional' | 'required'
   value?: JsonValue
   options?: readonly JsonValue[]
 }
@@ -37,6 +39,11 @@ export const commandList = defineQuery({
         id: command.id,
         title: command.title,
         flags: command.flags,
+        params: !command.schema
+          ? 'none'
+          : command.schema.safeParse(undefined).success
+            ? 'optional'
+            : 'required',
         ...(command.location ? { location: command.location } : {}),
         ...(keys ? { keys, keysScope: command.keysScope ?? 'global' } : {}),
         ...(command.value ? { value: await command.value(ctx) } : {}),

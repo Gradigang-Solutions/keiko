@@ -17,6 +17,7 @@ const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
   'general.dayStart': time,
   'general.startScreen': fc.constantFrom('home', 'decks', 'topics', 'lastScreen'),
   'general.resumeSession': fc.boolean(),
+  'general.onboarded': fc.boolean(),
   'general.dailyReminder': reminder,
   'general.streakReminder': reminder,
   'review.scheduler': fc.constantFrom('fsrs', 'sm2'),
@@ -93,6 +94,20 @@ describe('settings', () => {
       }),
       { numRuns: 50 },
     )
+  })
+
+  test('onboarding.complete and onboarding.skip mark this device as set up', async () => {
+    for (const id of ['onboarding.complete', 'onboarding.skip'] as const) {
+      const app = createTestApp()
+      expect(
+        (await app.bus.query('settings.get', { section: 'general' }))['general.onboarded'],
+      ).toBe(false)
+      await app.bus.execute(id)
+      await app.bus.execute(id)
+      expect(
+        (await app.bus.query('settings.get', { section: 'general' }))['general.onboarded'],
+      ).toBe(true)
+    }
   })
 
   test('constrained settings reject values outside their rules and change nothing', async () => {

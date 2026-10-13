@@ -15,6 +15,7 @@ import { LanguageFromSettings, LanguageProvider, useT } from './language'
 import { useRead } from './read'
 import { Rebuilding } from './screens/Rebuilding'
 import { SyncContext } from './sync/context'
+import { HowToStart, useNeedsOnboarding } from './onboarding/HowToStart'
 import { createSyncController } from './sync/controller'
 import { SyncScreens } from './sync/screens'
 import { useAppearanceFromSettings } from './appearance'
@@ -82,6 +83,8 @@ function Running({ device }: { device: WebDevice }) {
       Boolean((await device.localStore.get('account', 'device'))?.userId),
     ),
   )
+  // The browser's session for this library looked up (and the account recorded), or given up.
+  const [resumed, setResumed] = useState(false)
   // null: no row yet (a device that never signed in); undefined: not read yet.
   const account = useRead(async ({ local }) => (await local.get('account', 'device')) ?? null, [])
 
@@ -116,7 +119,9 @@ function Running({ device }: { device: WebDevice }) {
         toast.error(isAnotherLibrary(error) ? t('signIn.anotherLibrary') : String(error))
       })
       .finally(() => {
-        if (live) stop = sync.start()
+        if (!live) return
+        setResumed(true)
+        stop = sync.start()
       })
     return () => {
       live = false
@@ -132,12 +137,18 @@ function Running({ device }: { device: WebDevice }) {
     device.library.accountId === null &&
     !account?.userId &&
     !account?.offline
+  // Then, on a new library, how to start (13 · O2).
+  const onboarding = useNeedsOnboarding(sync, resumed)
   return (
     <SyncContext.Provider value={sync}>
       <ThemeContext.Provider value={theme}>
         <TooltipProvider>
-          {account === undefined ? null : choosing ? (
+          {account === undefined || (!choosing && onboarding === undefined) ? null : choosing ? (
             <SignInPage />
+          ) : onboarding === 'wait' ? (
+            <Rebuilding progress={null} />
+          ) : onboarding ? (
+            <HowToStart />
           ) : (
             <RouterProvider router={router} />
           )}

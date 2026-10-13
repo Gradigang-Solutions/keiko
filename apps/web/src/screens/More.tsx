@@ -1,4 +1,4 @@
-import { BarChart3, ChevronRight, Search, Settings, Upload } from 'lucide-react'
+import { BarChart3, ChevronRight, Command, Search, Settings, Upload } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useDevice } from '../deviceContext'
 import { useFormat } from '../format'
@@ -30,7 +30,15 @@ export function More() {
   const { bus } = useDevice()
   const cards = useQuery('card.count', { query: '' })
   const go =
-    (id: 'nav.browse.open' | 'nav.stats.open' | 'nav.settings.open' | 'ui.import.open') => () =>
+    (
+      id:
+        | 'nav.browse.open'
+        | 'nav.stats.open'
+        | 'nav.settings.open'
+        | 'ui.import.open'
+        | 'ui.palette.open',
+    ) =>
+    () =>
       void bus.execute(id).catch(console.error)
   return (
     <div className="flex flex-col gap-5 px-4 pt-1 pb-8">
@@ -45,6 +53,7 @@ export function More() {
         {row(<BarChart3 />, t('screen.stats'), go('nav.stats.open'))}
         {row(<Settings />, t('screen.settings'), go('nav.settings.open'))}
         {row(<Upload />, t('more.import'), go('ui.import.open'))}
+        {row(<Command />, t('more.commands'), go('ui.palette.open'))}
       </section>
       <AccountStatus variant="row" />
     </div>

@@ -539,7 +539,21 @@ export const topicGet = defineQuery({
   },
 })
 
+/** Results per kind under All; a single kind shows more. */
 const SEARCH_LIMIT = 5
+const SEARCH_LIMIT_ONE_KIND = 25
+/** Characters around a match in material's text. */
+const EXCERPT_AROUND = 60
+
+/** A piece of `text` around the first `needle`, for showing a match in its context. */
+function excerptAround(text: string, needle: string): string {
+  const flat = text.replace(/\s+/g, ' ').trim()
+  const at = flat.toLowerCase().indexOf(needle)
+  if (at < 0) return flat.slice(0, EXCERPT_AROUND * 2)
+  const from = Math.max(0, at - EXCERPT_AROUND)
+  const to = Math.min(flat.length, at + needle.length + EXCERPT_AROUND)
+  return `${from > 0 ? '…' : ''}${flat.slice(from, to)}${to < flat.length ? '…' : ''}`
+}
 
 export const searchResultsGet = defineQuery({
   id: 'search.results.get',
@@ -549,36 +563,105 @@ export const searchResultsGet = defineQuery({
     filter: z.enum(['all', 'cards', 'topics', 'decks']).optional(),
   }),
   async run({ query, filter = 'all' }, ctx) {
-    const content = await load(ctx)
     const needle = query.trim().toLowerCase()
-    const hit = (...texts: (string | null)[]) =>
-      needle !== '' && texts.some((t) => t?.toLowerCase().includes(needle))
-    const want = (kind: 'cards' | 'topics' | 'decks') => filter === 'all' || filter === kind
-    const cards: { id: string; front: string; deckName: string }[] = []
-    for (const card of want('cards') && needle !== '' ? content.cards : []) {
-      if (cards.length >= SEARCH_LIMIT) break
-      if (!hit(await content.contentOf.textOf(card))) continue
-      const { front } = await content.contentOf(card)
-      cards.push({ id: card.id, front, deckName: content.decks.get(card.deckId)?.name ?? '' })
+    const empty = {
+      totals: { cards: 0, topics: 0, decks: 0, material: 0 },
+      cards: [],
+      topics: [],
+      decks: [],
+      material: [],
     }
+    if (!needle) return empty
+    const content = await load(ctx)
+    const hit = (...texts: (string | null | undefined)[]) =>
+      texts.some((t) => t?.toLowerCase().includes(needle))
+    const limit = filter === 'all' ? SEARCH_LIMIT : SEARCH_LIMIT_ONE_KIND
+    const show = (kind: 'cards' | 'topics' | 'decks') => filter === 'all' || filter === kind
+
+    // Cards: what Browse finds for the same query, so "Show all" there lists these. A query
+    // Browse can't read (an unclosed quote, an unknown `is:`) finds none.
+    const matched = await search(content, query).catch((error: unknown) => {
+      if (error instanceof CommandError && error.code === 'invalidParams') return []
+      throw error
+    })
+    const cards = []
+    for (const card of show('cards') ? matched.slice(0, limit) : []) {
+      const summary = await summarize(card, content)
+      cards.push({
+        id: card.id,
+        front: summary.front,
+        deckName: summary.deckName,
+        /** The topic that matched, else the card's first. */
+        topic: card.tags.find((tag) => tag.toLowerCase().includes(needle)) ?? card.tags[0] ?? null,
+        state: summary.state,
+        due: summary.due,
+        lapses: summary.lapses,
+      })
+    }
+
+    // Topics: their path, title and summary.
+    const topicsMatched = content.topics
+      .filter((topic) => hit(topic.path, topic.title, topic.summary))
+      .toSorted((a, b) => a.path.localeCompare(b.path))
+    const topics = (show('topics') ? topicsMatched.slice(0, limit) : []).map((topic) => {
+      const within = cardsTaggedWithin(content.cards, topic.path)
+      const kinds = content.materials.get(topic.id) ?? noMaterial
+      return {
+        id: topic.id,
+        path: topic.path,
+        title: topic.title,
+        cards: within.length,
+        documents: kinds.document,
+        notes: kinds.note,
+        mastery: masteryOf(content.view, within),
+      }
+    })
+
+    // Material: notes' text and every material's title (PDF text comes with an index, later).
+    const paths = new Map(content.topics.map((topic) => [topic.id, topic.path]))
+    const materialMatched = (await ctx.store.all('materials')).filter(
+      (m) => !m.deleted && paths.has(m.topicId) && hit(m.title, m.markdown),
+    )
+    const material = (show('topics') ? materialMatched.slice(0, limit) : []).map((m) => ({
+      id: m.id,
+      kind: m.kind,
+      title: m.title,
+      topicId: m.topicId,
+      topicPath: paths.get(m.topicId)!,
+      excerpt: m.markdown && hit(m.markdown) ? excerptAround(m.markdown, needle) : null,
+    }))
+
+    // Decks: by name, or holding matching cards.
+    const perDeck = new Map<string, number>()
+    for (const card of matched) perDeck.set(card.deckId, (perDeck.get(card.deckId) ?? 0) + 1)
+    const decksMatched = [...content.decks.values()]
+      .filter((deck) => hit(deck.name) || perDeck.has(deck.id))
+      // Decks the query names first, then by how many matching cards they hold.
+      .toSorted(
+        (a, b) =>
+          Number(hit(b.name)) - Number(hit(a.name)) ||
+          (perDeck.get(b.id) ?? 0) - (perDeck.get(a.id) ?? 0),
+      )
+    const decks = (show('decks') ? decksMatched.slice(0, limit) : []).map((deck) => ({
+      id: deck.id,
+      name: deck.name,
+      color: deck.color,
+      path: deckPath(content.decks, deck.id),
+      /** Its cards that match the query. */
+      matching: perDeck.get(deck.id) ?? 0,
+    }))
+
     return {
+      totals: {
+        cards: matched.length,
+        topics: topicsMatched.length,
+        decks: decksMatched.length,
+        material: materialMatched.length,
+      },
       cards,
-      topics: want('topics')
-        ? content.topics
-            .filter((topic) => hit(topic.path, topic.title))
-            .slice(0, SEARCH_LIMIT)
-            .map((topic) => ({ id: topic.id, path: topic.path, title: topic.title }))
-        : [],
-      decks: want('decks')
-        ? [...content.decks.values()]
-            .filter((deck) => hit(deck.name))
-            .slice(0, SEARCH_LIMIT)
-            .map((deck) => ({
-              id: deck.id,
-              name: deck.name,
-              path: deckPath(content.decks, deck.id),
-            }))
-        : [],
+      topics,
+      decks,
+      material,
     }
   },
 })

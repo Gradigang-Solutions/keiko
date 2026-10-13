@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { Home, Layers, Menu, Plus, Tags } from 'lucide-react'
+import { Home, Layers, Menu, Plus, Search, Tags } from 'lucide-react'
 import { useLocation } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useDevice } from '../deviceContext'
@@ -22,6 +22,14 @@ export function PhoneTopBar() {
   const { bus } = useDevice()
   return (
     <header className="flex h-11 shrink-0 items-center justify-end gap-3 px-4">
+      <button
+        type="button"
+        aria-label={t('search.title')}
+        className="flex size-8 items-center justify-center rounded-full text-ink-2 hover:bg-pane"
+        onClick={() => void bus.execute('ui.search.open').catch(console.error)}
+      >
+        <Search className="size-[18px]" />
+      </button>
       <button
         type="button"
         aria-label={t('shell.newCard')}

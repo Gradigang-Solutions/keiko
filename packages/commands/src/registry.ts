@@ -48,6 +48,15 @@ import {
   uiStatsRangeSet,
   uiStatsScopeSet,
   uiImportOpen,
+  uiSearchOpen,
+  uiSearchClose,
+  uiSearchQuerySet,
+  uiSearchFilterSet,
+  uiSearchResultOpen,
+  uiPaletteOpen,
+  uiPaletteClose,
+  uiSettingPreviewSet,
+  uiSettingPreviewClear,
 } from './ui/actions.ts'
 import * as cards from './content/cards.ts'
 import * as notes from './content/notes.ts'
@@ -75,6 +84,7 @@ import type {
 import { settingsCommands, type SettingsCommandMap } from './settings/commands.ts'
 import { settingsGet } from './settings/queries.ts'
 import { shortcutReset, shortcutUpdate } from './shortcut/commands.ts'
+import { onboardingComplete, onboardingSkip } from './onboarding/commands.ts'
 
 /** Commands defined one by one. Add new ones here; the typed map below follows. */
 const definedCommands = [
@@ -127,6 +137,17 @@ const definedCommands = [
   uiStatsRangeSet,
   uiStatsScopeSet,
   uiImportOpen,
+  uiSearchOpen,
+  uiSearchClose,
+  uiSearchQuerySet,
+  uiSearchFilterSet,
+  uiSearchResultOpen,
+  uiPaletteOpen,
+  uiPaletteClose,
+  uiSettingPreviewSet,
+  uiSettingPreviewClear,
+  onboardingComplete,
+  onboardingSkip,
   shortcutUpdate,
   shortcutReset,
   noteTypes.noteTypeCreate,

@@ -34,6 +34,10 @@ Each command defines: `id` · label · location/category · icon · shortcut · 
 
 ## 5. Open questions
 
-1. Parameter entry for commands needing free text (e.g. "Rename deck") — inline input step?
-2. Mobile equivalent (long-press search? a "Commands" entry in More?).
-3. Ranking: recency vs frequency vs context.
+1. ~~Parameter entry~~: the palette lists only what runs directly (commands without params, navigation, settings); commands needing typed input or an item stay in their screens' menus.
+2. ~~Mobile equivalent~~: a "Commands" entry in More.
+3. Ranking: recent commands first, then by kind; a filter ranks by fuzzy match (letters in a row and at word starts count more).
+
+## 6. Decisions log
+
+- Built (W8, 2026-10-13): Recent (the last five run, kept per library on the device), then Navigate, Create, Review, App, Sync & account and Settings; a setting shows its value and opens its options (current one checked), Appearance's previewed live as the highlight moves (`ui.settingPreview.set`) until Enter applies or Esc keeps the current one; a setting without options (a number, a time, steps) opens its Settings page. Destructive commands, screen-specific `ui.*` commands and the AI's settings aren't listed. An unavailable command says so. "Ask AI to run something" waits for `packages/ai`.

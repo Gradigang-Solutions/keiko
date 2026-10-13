@@ -134,6 +134,43 @@ describe('content queries', () => {
     })
   })
 
+  test('search.results.get counts every match, and finds material and decks holding matches', async () => {
+    const { bus, ids } = await seededApp()
+    await bus.execute('topic.material.add', {
+      topicId: ids.topics.krebs,
+      kind: 'note',
+      title: 'Yield table',
+      markdown: 'Each turn yields three NADH and one FADH2.',
+    })
+
+    const results = await bus.query('search.results.get', { query: 'nadh' })
+
+    expect(results.totals).toEqual({ cards: 1, topics: 0, decks: 1, material: 1 })
+    expect(results.material).toMatchObject([
+      {
+        title: 'Yield table',
+        topicPath: 'biology::krebs-cycle',
+        excerpt: expect.stringContaining('NADH'),
+      },
+    ])
+    // The deck holding the matching card, though its name doesn't match.
+    expect(results.decks).toMatchObject([{ name: 'Molecular', matching: 1 }])
+  })
+
+  test('search.results.get finds the cards Browse finds, and lists decks it names first', async () => {
+    const { bus } = await seededApp()
+    await bus.execute('deck.create', { name: 'Cycle facts', color: 'blue' })
+
+    for (const query of ['cell atp', 'acids', 'krebs', 'say "hi', 'is:x']) {
+      const found = await bus.query('search.results.get', { query, filter: 'cards' })
+      const browse = await bus.query('card.count', { query }).catch(() => 0)
+      expect(found.totals.cards).toBe(browse)
+    }
+    // "Molecular" holds the matching card, but "Cycle facts" is named by the query.
+    const results = await bus.query('search.results.get', { query: 'cycle' })
+    expect(results.decks.map((deck) => deck.name)).toEqual(['Cycle facts', 'Molecular'])
+  })
+
   test('search.results.get groups cards, topics and decks', async () => {
     const { bus } = await seededApp()
 

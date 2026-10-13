@@ -180,14 +180,15 @@ export function TopBar() {
         ))}
       </nav>
       <div className="ms-auto flex flex-wrap items-center gap-3">
-        <div
-          aria-disabled
-          className="flex h-8 w-search max-w-full items-center gap-2 rounded-md border border-line bg-surface pe-2 ps-2.5 text-[13px] text-ink-4"
+        <button
+          type="button"
+          className="flex h-8 w-search max-w-full items-center gap-2 rounded-md border border-line bg-surface pe-2 ps-2.5 text-start text-[13px] text-ink-4 hover:border-ink-4/40"
+          onClick={() => void bus.execute('ui.search.open').catch(console.error)}
         >
           <Search className="size-4" />
           <span className="flex-1">{t('shell.searchPlaceholder')}</span>
           <Shortcut keys="Mod+K" />
-        </div>
+        </button>
         {topical ? (
           <Button
             variant="outline"
