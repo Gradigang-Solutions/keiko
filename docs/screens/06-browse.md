@@ -101,7 +101,7 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 
 ## 11. Open questions
 
-1. Final shortcut for preview toggle (`⌘⇧P` vs `⌘/`), given `⌘P` is now the command palette.
+1. ~~Final shortcut for preview toggle~~: `⌘⇧P` (a field's next mode: Write, Split, Preview).
 2. Saved searches were removed — needed later?
 3. Flag colours exist: a filter per colour?
 4. A notes view (one row per note) next to the cards view?
@@ -116,3 +116,4 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 - The editor edits the card's note (fields by note type, tags on the note); changing note type maps fields and templates (import.md §2).
 - Bulk "Reset to new" and "Set due date" actions (as Anki's Forget and Set due date), resolving the reschedule / reset question.
 - History shows previews (hollow), resets and due-date changes (markers), and imported entries.
+- Built (W5, 2026-10-13): the query is the one state; filter pills are its `deck:`, `tag:` and `is:` terms, removed with × (changing one is removing it and adding another), Add filter adds a term. The table is virtualised and reads more as it scrolls; Select all selects every card the query finds. Esc clears a selection first, then closes the editor. The editor saves a card's changes when another card is shown or it closes (as Anki does); Discard and Save act at once. Edit with AI waits for `packages/ai`. On a phone: the list with Select (selection mode, Select all / Done, the action bar: Retag · Move · Suspend · Delete), and a card opens in the full-screen editor (M09: Cancel discards, Save keeps; fields in Write or Preview, the Markdown key bar while writing).

@@ -1,14 +1,6 @@
 import { flagColors, PREVIEW_DELAYS, type FlagColor, type ReviewRating } from '@keiko/core'
 import { createUuidV7Ids } from '@keiko/core'
-import { Button } from '@keiko/ui-web/components/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@keiko/ui-web/components/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,18 +11,19 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
-import { Input } from '@keiko/ui-web/components/input'
 import { Kbd } from '@keiko/ui-web/components/kbd'
-import { Label } from '@keiko/ui-web/components/label'
+import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { cn } from 'cn'
 import { ArrowLeft, Flag, MoreHorizontal } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useDevice } from '../deviceContext'
 import { reportFailure } from '../errors'
 import { useFormat } from '../format'
 import { useT } from '../language'
 import { useMinute, useQuery, useRead } from '../read'
 import { useKeyboard, useScreenKeys } from '../shortcuts'
+import { CardInfo } from '../editor/CardEditor'
+import { DueDateDialog } from '../editor/DueDateDialog'
 import { Face, useCardFaces } from './CardFace'
 import { SessionComplete } from './SessionComplete'
 
@@ -147,7 +140,12 @@ function Studying({ current }: { current: Current }) {
 
   useScreenKeys(
     'review',
-    { 'review.reveal': () => void reveal(), 'review.end': () => void end() },
+    {
+      'review.reveal': () => void reveal(),
+      'review.end': () => void end(),
+      'ui.cardEditor.open': () =>
+        void bus.execute('ui.cardEditor.open', { cardId }).catch(console.error),
+    },
     {
       1: () => grade('again'),
       2: () => grade('hard'),
@@ -448,6 +446,7 @@ function MoreMenu({ cardId }: { cardId: string }) {
   const t = useT()
   const { bus, store } = useDevice()
   const [dueDate, setDueDate] = useState(false)
+  const [info, setInfo] = useState(false)
   const card = useRead(async ({ synced }) => (await synced.get('cards', cardId)) ?? null, [cardId])
   /** The live cards of the card's note, for burying or suspending the whole note. */
   const noteCardIds = async (noteId: string) =>
@@ -508,75 +507,28 @@ function MoreMenu({ cardId }: { cardId: string }) {
             {t('review.dueDate')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setInfo(true)}>{t('editor.info')}</DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => void bus.execute('ui.cardEditor.open', { cardId }).catch(fail)}
+          >
+            {t('review.edit')}
+            <Shortcut keys="Mod+E" className="ms-auto" />
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => void bus.execute('app.undo').catch(fail)}>
             {t('review.undo')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <DueDateDialog cardId={cardId} open={dueDate} onOpenChange={setDueDate} />
+      <DueDateDialog cardIds={[cardId]} open={dueDate} onOpenChange={setDueDate} />
+      <Dialog open={info} onOpenChange={setInfo}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('editor.info')}</DialogTitle>
+          </DialogHeader>
+          <CardInfo cardId={cardId} />
+        </DialogContent>
+      </Dialog>
     </>
-  )
-}
-
-const pad = (n: number) => String(n).padStart(2, '0')
-
-/** A local date as `YYYY-MM-DD`, `days` from today. */
-function localDay(days: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + days)
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-
-/** Set due date: the card becomes a review card due on the day chosen (today or later). */
-function DueDateDialog({
-  cardId,
-  open,
-  onOpenChange,
-}: {
-  cardId: string
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}) {
-  const t = useT()
-  const { bus } = useDevice()
-  const [day, setDay] = useState(() => localDay(1))
-  useEffect(() => {
-    if (open) setDay(localDay(1))
-  }, [open])
-  const submit = () => {
-    if (!day) return
-    bus
-      .execute('card.dueDate.set', { cardIds: [cardId], day })
-      .then(() => onOpenChange(false))
-      .catch((error: unknown) => reportFailure(t, error))
-  }
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{t('review.dueDateTitle')}</DialogTitle>
-          <DialogDescription>{t('review.dueDateBody')}</DialogDescription>
-        </DialogHeader>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            submit()
-          }}
-          className="flex flex-col gap-2"
-        >
-          <Label htmlFor="due-day">{t('review.dueDateDay')}</Label>
-          <Input
-            id="due-day"
-            type="date"
-            min={localDay(0)}
-            value={day}
-            onChange={(event) => setDay(event.target.value)}
-          />
-          <DialogFooter className="mt-2">
-            <Button type="submit">{t('review.dueDateSet')}</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   )
 }

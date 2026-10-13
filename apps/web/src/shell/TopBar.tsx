@@ -3,6 +3,7 @@ import { Button } from '@keiko/ui-web/components/button'
 import { Plus, Search } from 'lucide-react'
 import { useLocation } from '@tanstack/react-router'
 import type { MessageKey } from '@keiko/i18n'
+import { useDevice } from '../deviceContext'
 import { useT } from '../language'
 import { useRead } from '../read'
 
@@ -52,9 +53,10 @@ function useBreadcrumb(): { text: string; item: boolean }[] {
   return crumbs
 }
 
-/** The top bar: the breadcrumb, then search (⌘K) and New card, which arrive with their screens. */
+/** The top bar: the breadcrumb, then search (⌘K, which arrives with its screen) and New card. */
 export function TopBar() {
   const t = useT()
+  const { bus } = useDevice()
   const crumbs = useBreadcrumb()
   return (
     <header className="flex min-h-topbar flex-wrap items-center gap-3 border-b border-line-soft px-7">
@@ -80,7 +82,12 @@ export function TopBar() {
           <span className="flex-1">{t('shell.searchPlaceholder')}</span>
           <Shortcut keys="Mod+K" />
         </div>
-        <Button variant="outline" size="sm" disabled className="min-w-new-button">
+        <Button
+          variant="outline"
+          size="sm"
+          className="min-w-new-button"
+          onClick={() => void bus.execute('ui.newCard.open').catch(console.error)}
+        >
           <Plus />
           {t('shell.newCard')}
         </Button>

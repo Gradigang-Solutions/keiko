@@ -21,6 +21,7 @@ import { useScreenKeys } from '../shortcuts'
 import { reviewPath, useStartReview } from '../review/start'
 import { WeekStrip } from '../review/SessionComplete'
 import { useView } from '../views'
+import { initials } from '../decks/Decks'
 import { CustomSessionDialog } from './CustomSession'
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -28,6 +29,7 @@ const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 /** Home (01): how much there is to do today, whether it's kept up, and where to look next. */
 export function Home() {
   const t = useT()
+  const { bus } = useDevice()
   const minute = useMinute()
   const decks = useQuery('deck.list', undefined, [minute])
   const startReview = useStartReview()
@@ -44,6 +46,17 @@ export function Home() {
         <section className="flex flex-col gap-2 rounded-xl border border-line bg-surface px-6 py-[22px]">
           <h2 className="text-[15px] font-semibold">{t('home.emptyTitle')}</h2>
           <p className="max-w-[560px] text-[14px] text-ink-3">{t('home.emptyBody')}</p>
+          <div className="mt-2 flex gap-2">
+            <Button onClick={() => void bus.execute('ui.newDeck.open').catch(console.error)}>
+              {t('home.newDeck')}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => void bus.execute('ui.newCard.open').catch(console.error)}
+            >
+              {t('shell.newCard')}
+            </Button>
+          </div>
         </section>
       ) : (
         <>
@@ -407,6 +420,14 @@ function DecksTable({ decks, minute }: { decks: DeckNode[]; minute: number }) {
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 text-[12.5px] font-normal"
+          onClick={() => void bus.execute('ui.newDeck.open').catch(console.error)}
+        >
+          {t('home.newDeck')}
+        </Button>
       </div>
       <div className="overflow-x-auto">
         <div className="min-w-[640px]">
@@ -431,18 +452,6 @@ function DecksTable({ decks, minute }: { decks: DeckNode[]; minute: number }) {
       </div>
     </div>
   )
-}
-
-/** A deck's initials for its tile: the first letters of its first two words, or its first two. */
-function initials(name: string): string {
-  const words = name.split(/[\s·:/_-]+/u).filter(Boolean)
-  const letters = words.length > 1 ? words.map((w) => [...w][0]!) : [...(words[0] ?? '')]
-  // One character for scripts with no case, where one already says a lot (漢, 한).
-  if (letters[0] && !/\p{Lu}|\p{Ll}/u.test(letters[0])) return letters[0]
-  return letters
-    .slice(0, 2)
-    .join('')
-    .replace(/^(.)(.)/u, (_, a: string, b: string) => a.toUpperCase() + b.toLowerCase())
 }
 
 function DeckLine({ deck, minute }: { deck: DeckNode; minute: number }) {

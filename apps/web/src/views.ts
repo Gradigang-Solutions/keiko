@@ -1,43 +1,80 @@
-import type { DeckSort, UiService } from '@keiko/commands'
+import type { BrowseColumn, BrowseOrder, DeckSort, UiService } from '@keiko/commands'
 import { useSyncExternalStore } from 'react'
 
 /**
- * How screens show their content on this device (`ui.*` view commands): remembered per library
- * in the browser's storage, a convenience that can be lost (a private window, cleared data).
+ * How screens show their content on this device (`ui.*` commands, choices remembered between
+ * visits): kept per library in the browser's storage, a convenience that can be lost (a private
+ * window, cleared data).
  */
-interface Views {
+export interface Views {
   'home.deckSort': DeckSort
+  'browse.sort': { by: BrowseOrder; descending?: boolean }
+  'browse.columns': BrowseColumn[]
+  'browse.editor': { open: boolean; width: number }
+  /** The deck and note type the last card was added with. */
+  'newCard.deck': string | null
+  'newCard.noteType': string
+  /** The deck last shown on Decks. */
+  'decks.selected': string | null
 }
 
-const defaults: Views = { 'home.deckSort': 'due' }
+const defaults: Views = {
+  'home.deckSort': 'due',
+  'browse.sort': { by: 'created' },
+  'browse.columns': ['front', 'tags', 'status', 'due', 'lapses', 'deck', 'interval'],
+  'browse.editor': { open: true, width: 440 },
+  'newCard.deck': null,
+  'newCard.noteType': 'basic',
+  'decks.selected': null,
+}
 
 let library = 'none'
 const listeners = new Set<() => void>()
+/** Values read, by key, so a read returns the same value until it changes. */
+const cache = new Map<string, unknown>()
 const key = (name: keyof Views) => `keiko.view.${library}.${name}`
 
 /** The library the views belong to (set when it opens). */
 export function viewsFor(libraryId: string) {
   library = libraryId
+  cache.clear()
 }
 
 function read<K extends keyof Views>(name: K): Views[K] {
+  const k = key(name)
+  if (cache.has(k)) return cache.get(k) as Views[K]
+  let value: Views[K] = defaults[name]
   try {
-    return (localStorage.getItem(key(name)) as Views[K] | null) ?? defaults[name]
+    const stored = localStorage.getItem(k)
+    if (stored !== null) {
+      try {
+        value = JSON.parse(stored) as Views[K]
+      } catch {
+        // Written before views were JSON: a plain string.
+        value = stored as Views[K]
+      }
+    }
   } catch {
-    return defaults[name]
+    // Storage unavailable: the default.
   }
+  cache.set(k, value)
+  return value
 }
 
-/** The `ui` service's part that remembers views. */
-export const setView: UiService['setView'] = (name, value) => {
+/** Remembers a view's value. */
+export function saveView<K extends keyof Views>(name: K, value: Views[K]) {
+  const k = key(name)
+  cache.set(k, value)
   try {
-    localStorage.setItem(key(name), value)
+    localStorage.setItem(k, JSON.stringify(value))
   } catch {
     // Storage unavailable: the choice holds until the page is left.
-    defaults[name] = value
   }
   for (const listener of listeners) listener()
 }
+
+/** The `ui` service's part that remembers views. */
+export const setView: UiService['setView'] = (name, value) => saveView(name, value)
 
 export function useView<K extends keyof Views>(name: K): Views[K] {
   return useSyncExternalStore(

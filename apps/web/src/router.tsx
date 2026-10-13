@@ -1,9 +1,19 @@
 import type { Route, UiService } from '@keiko/commands'
-import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  useParams,
+  useSearch,
+} from '@tanstack/react-router'
 import { useKeyboard } from './shortcuts'
 import { pathOf } from './routes'
 import type { MessageKey } from '@keiko/i18n'
+import { Browse } from './browse/Browse'
+import { Decks } from './decks/Decks'
 import { Home } from './home/Home'
+import { Surfaces } from './surfaces'
 import { CaughtUp } from './review/CaughtUp'
 import { ReviewScreen } from './review/Review'
 import { Placeholder } from './screens/Placeholder'
@@ -24,7 +34,14 @@ function Shell() {
   )
 }
 
-const root = createRootRoute({ component: Outlet })
+const root = createRootRoute({
+  component: () => (
+    <>
+      <Outlet />
+      <Surfaces />
+    </>
+  ),
+})
 /** Every screen in the app shell; Review is a focus mode outside it. */
 const shell = createRoute({ getParentRoute: () => root, id: 'shell', component: Shell })
 const screen = (path: string, title: MessageKey, step: string) =>
@@ -53,15 +70,37 @@ const review = createRoute({
   },
 })
 
+/**
+ * Decks, with the deck shown as a child route: going from one deck to another, or back to the
+ * list, keeps the screen (its filter, its collapsed decks).
+ */
+const decks = createRoute({
+  getParentRoute: () => shell,
+  path: '/decks',
+  component: function DecksRoute() {
+    const { deckId } = useParams({ strict: false }) as { deckId?: string }
+    return <Decks deckId={deckId ?? null} />
+  },
+})
+const deck = createRoute({ getParentRoute: () => decks, path: '$deckId', component: () => null })
+
 const tree = root.addChildren([
   shell.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/', component: Home }),
-    screen('/decks', 'screen.decks', 'W5'),
-    screen('/decks/$deckId', 'screen.deck', 'W5'),
+    decks.addChildren([deck]),
     screen('/topics', 'screen.topics', 'W6'),
     screen('/topics/$topicId', 'screen.topic', 'W6'),
     screen('/materials/$materialId', 'screen.material', 'W6'),
-    screen('/browse', 'screen.browse', 'W5'),
+    createRoute({
+      getParentRoute: () => shell,
+      path: '/browse',
+      validateSearch: (search: Record<string, unknown>): { q?: string } =>
+        typeof search['q'] === 'string' ? { q: search['q'] } : {},
+      component: function BrowseRoute() {
+        const search: { q?: string } = useSearch({ strict: false })
+        return <Browse initialQuery={search.q ?? ''} />
+      },
+    }),
     screen('/stats', 'screen.stats', 'W7'),
     screen('/settings', 'screen.settings', 'W7'),
   ]),

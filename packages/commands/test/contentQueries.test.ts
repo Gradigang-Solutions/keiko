@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { seededApp } from './fixture.ts'
+import { endSession, grade } from './study.ts'
 
 describe('content queries', () => {
   test('card.get returns a card with its deck', async () => {
@@ -36,6 +37,32 @@ describe('content queries', () => {
     })
     expect(second.nextCursor).toBeNull()
     expect(new Set([...first.cards, ...second.cards].map((card) => card.id)).size).toBe(5)
+  })
+
+  test('card.search orders cards by when they’re due or by their question', async () => {
+    const app = await seededApp()
+    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    for (const rating of ['easy', 'good', 'again'] as const) await grade(app, rating)
+    await endSession(app)
+    const search = async (sort: { by: 'due' | 'front'; descending?: boolean }) =>
+      (await app.bus.query('card.search', { query: '', sort })).cards
+
+    const byDue = await search({ by: 'due' })
+    const dues = byDue.map((card) => card.due ?? Number.POSITIVE_INFINITY)
+    expect(dues).toEqual(dues.toSorted((a, b) => a - b))
+    expect(byDue.slice(-2).every((card) => card.state === 'new')).toBe(true)
+    const latestFirst = (await search({ by: 'due', descending: true })).map(
+      (card) => card.due ?? Number.POSITIVE_INFINITY,
+    )
+    expect(latestFirst).toEqual(dues.toSorted((a, b) => b - a))
+    const { notes } = app.ids
+    expect((await search({ by: 'front' })).map((card) => card.noteId)).toEqual([
+      notes.acid,
+      notes.acid,
+      notes.cloze,
+      notes.cloze,
+      notes.krebs,
+    ])
   })
 
   test('card.count counts matching cards', async () => {

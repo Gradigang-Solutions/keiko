@@ -17,7 +17,7 @@ import type { SettingsReader } from './settings/read.ts'
  */
 export type Flag = 'S' | 'L' | 'U' | 'D' | 'P' | 'H' | 'A'
 
-type Schema = z.ZodType | undefined
+export type Schema = z.ZodType | undefined
 export type ParamsIn<S extends Schema> = S extends z.ZodType ? z.input<S> : undefined
 export type ParamsOut<S extends Schema> = S extends z.ZodType ? z.output<S> : undefined
 
@@ -223,7 +223,57 @@ export interface UiService {
   open(surface: 'syncSummary'): void
   /** Remembers how a screen shows its content on this device: `home.deckSort`, Home's decks. */
   setView(name: 'home.deckSort', value: DeckSort): void
+  /** Does what a `ui.*` command asks: state the interface keeps (see `UiAction`). */
+  act(action: UiAction): void
 }
+
+/** Columns Browse can show. */
+export const browseColumns = [
+  'front',
+  'tags',
+  'status',
+  'due',
+  'lapses',
+  'deck',
+  'interval',
+] as const
+export type BrowseColumn = (typeof browseColumns)[number]
+
+/** How Browse orders cards (`card.search`'s orders). */
+export const browseOrders = ['created', 'due', 'front', 'deck', 'interval', 'lapses'] as const
+export type BrowseOrder = (typeof browseOrders)[number]
+
+/** How a Markdown field shows: its source, source and preview, or the preview alone. */
+export const editorModes = ['write', 'split', 'preview'] as const
+export type EditorMode = (typeof editorModes)[number]
+
+/**
+ * What a `ui.*` command asks the interface to do. The interface holds the state they act on
+ * (the selection, the query on show), so a command only says what was asked; with no value, a
+ * toggle or a step acts on what the screen shows (Space selects the card in the editor).
+ */
+export type UiAction =
+  | { type: 'newCard.open'; deckId?: string | undefined; topicIds?: string[] | undefined }
+  | { type: 'newDeck.open'; parentId?: string | undefined }
+  | { type: 'newTopic.open'; parentId?: string | undefined }
+  | { type: 'cardEditor.open'; cardId: string }
+  | { type: 'cardEditor.close' }
+  | { type: 'editor.preview.set'; mode?: EditorMode | undefined }
+  | { type: 'pageFilter.focus' }
+  | { type: 'decks.filter.set'; text: string }
+  | { type: 'browse.query.set'; query: string }
+  | { type: 'browse.filter.add'; term: string }
+  | { type: 'browse.filter.remove'; term: string }
+  | { type: 'browse.filter.clear' }
+  | { type: 'browse.sort.set'; by: BrowseOrder; descending?: boolean | undefined }
+  | { type: 'browse.columns.set'; columns: BrowseColumn[] }
+  | { type: 'browse.selection.set'; cardIds?: string[] | undefined }
+  | { type: 'browse.selection.all' }
+  | { type: 'browse.selection.clear' }
+  | { type: 'browse.active.set'; cardId?: string | undefined; step?: 1 | -1 | undefined }
+  | { type: 'browse.editor.set'; open?: boolean | undefined }
+  | { type: 'browse.editor.resize'; width: number }
+  | { type: 'browse.editor.maximize'; maximized?: boolean | undefined }
 
 /** How Home lists decks: most due first, by name, most recently studied, most mature. */
 export const deckSorts = ['due', 'name', 'studied', 'maturity'] as const
