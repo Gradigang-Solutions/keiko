@@ -96,7 +96,7 @@ export const isFresh = (session: Pick<Session, 'createdAt'>, freshAge: number) =
   Date.now() - new Date(session.createdAt).getTime() < freshAge * 1000
 
 /** The accounts one browser can hold signed in at once (server.md §3.4). */
-export const MAXIMUM_SESSIONS = 5
+export const MAXIMUM_SESSIONS = 20
 
 /**
  * Keeps the multi-session plugin's per-account cookies in step with the sessions (server.md

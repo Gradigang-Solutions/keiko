@@ -349,7 +349,7 @@ export async function settleSignOut(): Promise<void> {
 }
 
 /** The accounts one browser can hold signed in at once (the server's limit, server.md §3.4). */
-const MAXIMUM_SESSIONS = 5
+const MAXIMUM_SESSIONS = 20
 
 /**
  * Before any sign-in: the sign-outs still owed are made now if they can be. Those that can't
