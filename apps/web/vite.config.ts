@@ -27,6 +27,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        // The app's code must be precached to open offline, whatever its size (Workbox skips
+        // files over 2 MiB by default, and the build fails).
+        maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
         // CJK and Arabic fonts come in a hundred slices each: the browser fetches the ones a page
         // needs, kept once fetched; one not fetched yet, offline, falls back to a system font.
         globIgnores: ['**/noto-{sans,serif}-{jp,sc,kr}-*', '**/ibm-plex-sans-arabic-*'],
