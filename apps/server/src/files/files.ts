@@ -52,7 +52,17 @@ export function createFiles(config: FilesConfig, pool: Pool) {
       responseChecksumValidation: 'WHEN_REQUIRED',
     })
   const internal = client(config.endpoint)
-  const signer = client(config.publicEndpoint)
+  // The store may sit under a path of a public domain (`https://app.example/files`) behind a
+  // proxy that strips it. The store checks a signature against the path it receives, so URLs
+  // are signed for the domain alone and the path goes in afterwards.
+  const publicUrl = new URL(config.publicEndpoint)
+  const publicPath = publicUrl.pathname.replace(/\/+$/, '')
+  const signer = client(publicUrl.origin)
+  const sign: typeof getSignedUrl = async (...args) => {
+    const url = new URL(await getSignedUrl(...args))
+    url.pathname = `${publicPath}${url.pathname}`
+    return url.toString()
+  }
   const { bucket } = config
 
   /** The file's size in the store, or null when it isn't there. */
@@ -135,7 +145,7 @@ export function createFiles(config: FilesConfig, pool: Pool) {
     async upload(userId: string, hash: string, size: number) {
       if ((await missing(userId, [hash])).length === 0) return { exists: true as const }
       const checksum = Buffer.from(hash, 'hex').toString('base64')
-      const url = await getSignedUrl(
+      const url = await sign(
         signer,
         new PutObjectCommand({
           Bucket: bucket,
@@ -154,7 +164,7 @@ export function createFiles(config: FilesConfig, pool: Pool) {
       const urls: Record<string, string> = {}
       for (const hash of new Set(hashes)) {
         if (absent.has(hash)) continue
-        urls[hash] = await getSignedUrl(
+        urls[hash] = await sign(
           signer,
           new GetObjectCommand({ Bucket: bucket, Key: keyOf(userId, hash) }),
           { expiresIn: DOWNLOAD_TTL_S },

@@ -1,7 +1,6 @@
 import type { Route, UiService } from '@keiko/commands'
 import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
 import { useKeyboard } from './shortcuts'
-import { useThemeFromSettings } from './theme'
 import { pathOf } from './routes'
 import type { MessageKey } from '@keiko/i18n'
 import { Placeholder } from './screens/Placeholder'
@@ -10,7 +9,6 @@ import { TopBar } from './shell/TopBar'
 
 /** The sidebar and top bar around every screen. */
 function Shell() {
-  useThemeFromSettings()
   useKeyboard()
   return (
     <div className="flex h-screen overflow-hidden bg-paper">
@@ -53,7 +51,7 @@ export function createAppRouter() {
 export type AppRouter = ReturnType<typeof createAppRouter>
 
 /** `nav.*` on the router: screens are URLs, and the browser's history is the history. */
-export function routerUi(router: AppRouter): UiService {
+export function routerUi(router: AppRouter): Omit<UiService, 'open'> {
   return {
     navigate(route: Route) {
       void router.navigate({ href: pathOf(route) })

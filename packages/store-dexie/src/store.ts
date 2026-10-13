@@ -142,7 +142,23 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
 
   const locks = (globalThis as { navigator?: { locks?: LockManager } }).navigator?.locks
   const lockName = `keiko:store:${options.name}`
-  const locked = <T>(op: () => Promise<T>) => (locks ? locks.request(lockName, op) : op())
+  /**
+   * Runs `op` holding the database's lock. A lock refused outright (some embedded contexts) runs
+   * it without, as where there are no Web Locks; an error from `op` itself goes through.
+   */
+  async function locked<T>(op: () => Promise<T>): Promise<T> {
+    if (!locks) return op()
+    let started = false
+    try {
+      return await locks.request(lockName, () => {
+        started = true
+        return op()
+      })
+    } catch (error) {
+      if (started) throw error
+      return op()
+    }
+  }
 
   // A new database starts with the current projection versions; an existing one keeps its own,
   // so a projection added since is missing and the caller builds it. Tables added since start

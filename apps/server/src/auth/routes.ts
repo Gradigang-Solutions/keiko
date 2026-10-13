@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { hashRecoveryKey, isFresh, newUserId, type Auth } from './auth.ts'
 import type { RateLimit } from '../rateLimit.ts'
+import { sessionOf } from './signedIn.ts'
 import type { Tokens } from './tokens.ts'
 
 /** How long a sign-up or recovery grant stays usable: one passkey ceremony. */
@@ -33,16 +34,27 @@ export interface AccountRoutesOptions {
   /** For the routes anyone can call (sign-up, recovery), per client address. */
   publicLimit: RateLimit
   clientOf(request: Request): string
+  /** The sign-in providers set up, for the app's sign-in screen. */
+  providers: readonly string[]
 }
 
 /**
  * Passkey-only sign-up and recovery (server.md §3.1). Sign-in itself, OAuth and passkeys, is
  * Better Auth's (`/auth`).
  */
-export function accountRoutes({ auth, tokens, publicLimit, clientOf }: AccountRoutesOptions) {
+export function accountRoutes({
+  auth,
+  tokens,
+  publicLimit,
+  clientOf,
+  providers,
+}: AccountRoutesOptions) {
   const app = new Hono()
-  const sessionOf = (request: Request) => auth.api.getSession({ headers: request.headers })
+  const sessionFor = (request: Request) => sessionOf(auth, request)
   const limited = (request: Request) => !publicLimit.take(clientOf(request))
+
+  // How to sign in here: the providers set up (passkeys always work).
+  app.get('/account/providers', (c) => c.json({ providers }))
 
   // A grant to register the first passkey of a new account (the passkey's `context`).
   app.post('/account/passkey-signup', (c) => {
@@ -55,7 +67,7 @@ export function accountRoutes({ auth, tokens, publicLimit, clientOf }: AccountRo
   // A new recovery key for the signed-in account, shown once; it replaces the previous one.
   // Only from a fresh sign-in, as adding a passkey: a key registers passkeys.
   app.post('/account/recovery-key', async (c) => {
-    const session = await sessionOf(c.req.raw)
+    const session = await sessionFor(c.req.raw)
     if (!session) return c.json({ error: 'Sign in first' }, 401)
     const context = await auth.$context
     if (!isFresh(session.session, context.sessionConfig.freshAge)) {

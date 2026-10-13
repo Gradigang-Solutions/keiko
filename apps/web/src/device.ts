@@ -1,7 +1,8 @@
 import type { Bus, UiService } from '@keiko/commands'
 import { createDevice, prepareStores, type Device } from '@keiko/commands/device'
 import { createUuidV7Ids, type RebuildProgress } from '@keiko/core'
-import { SyncHttpError, type SyncServer } from '@keiko/data'
+import { createHttpAccountService, createHttpSyncServer, type ServerStatus } from '@keiko/data'
+import { authService } from './auth'
 import { openDexieStore, type DexieStore } from '@keiko/store-dexie'
 import { libraryDatabases, openRegistry, type Library, type Registry } from './libraries'
 
@@ -16,13 +17,11 @@ export interface WebDevice extends Device {
   /** The library open (see `libraries.ts`), and the registry of this browser's libraries. */
   library: Library
   registry: Registry
+  /** Where the account's library is on the server (attaching a library: server.md §3.4). */
+  serverStatus(): Promise<ServerStatus>
 }
 
-/** Until sign-in (W3), every sync request is refused as an unsigned one would be. */
 const now = () => Date.now()
-
-const refuse = () => Promise.reject(new SyncHttpError(401, 'Sign in to sync'))
-const signedOut: SyncServer = { pull: refuse, push: refuse, overwrite: refuse }
 
 /**
  * Opens the open library's stores (see `libraries.ts`), rebuilds what an app update changed
@@ -38,10 +37,19 @@ export async function startDevice(options: {
   const store = await openDexieStore({ name: names.store })
   const localStore = await openDexieStore({ name: names.local })
   const { lastHlc } = await prepareStores(store, localStore, { onProgress: options.onProgress })
+  // The API on this origin, as the signed-in user (the session cookie: server.md §3.3). Each
+  // request names the library's account, and the server refuses it when the browser's active
+  // session is another account's (server.md §3.4).
+  const api = {
+    url: '/api',
+    headers: (): Record<string, string> =>
+      library.accountId ? { 'x-keiko-account': library.accountId } : {},
+  }
+  const server = createHttpSyncServer(api)
   const device = createDevice({
     store,
     localStore,
-    server: signedOut,
+    server,
     deviceId,
     ids: createUuidV7Ids({ now }),
     eventIds: createUuidV7Ids({ now }),
@@ -49,7 +57,15 @@ export async function startDevice(options: {
     now,
     timeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
     ...(lastHlc ? { lastHlc } : {}),
-    services: { ui: options.ui },
+    services: { ui: options.ui, auth: authService, account: createHttpAccountService(api) },
   })
-  return { ...device, store, localStore, deviceId, library, registry }
+  return {
+    ...device,
+    store,
+    localStore,
+    deviceId,
+    library,
+    registry,
+    serverStatus: () => server.status(),
+  }
 }

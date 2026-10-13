@@ -6,7 +6,7 @@ import type { MessageKey } from '@keiko/i18n'
 import { useT } from '../language'
 import { useRead } from '../read'
 
-/** Where the screen shown sits: its section, then the item open in it. */
+/** Where the screen shown sits: its section, then the item open in it (the user's name for it, in its own direction). */
 function useBreadcrumb(): { text: string; item: boolean }[] {
   const t = useT()
   const { pathname } = useLocation()
@@ -52,6 +52,7 @@ function useBreadcrumb(): { text: string; item: boolean }[] {
   return crumbs
 }
 
+/** The top bar: the breadcrumb, then search (⌘K) and New card, which arrive with their screens. */
 export function TopBar() {
   const t = useT()
   const crumbs = useBreadcrumb()
@@ -61,7 +62,6 @@ export function TopBar() {
         {crumbs.map((crumb, i) => (
           <span key={i} className="flex items-center gap-2">
             {i > 0 && <span className="text-faint">/</span>}
-            {/* An item's name is the user's: its own direction, whatever the interface's. */}
             <span
               dir={crumb.item ? 'auto' : undefined}
               className={i === crumbs.length - 1 ? 'text-ink-1' : 'text-ink-4'}
@@ -72,7 +72,6 @@ export function TopBar() {
         ))}
       </div>
       <div className="ms-auto flex flex-wrap items-center gap-3">
-        {/* Search (⌘K) and the New … modals arrive with their screens (W8, W5). */}
         <div
           aria-disabled
           className="flex h-8 w-search max-w-full items-center gap-2 rounded-md border border-line bg-surface pe-2 ps-2.5 text-[13px] text-ink-4"

@@ -64,3 +64,9 @@ describe('nav', () => {
     expect(app.ui.history).toEqual([{ screen: 'home' }])
   })
 })
+
+test('ui.syncSummary.open shows what the last sync brought', async () => {
+  const app = createTestApp()
+  await app.bus.execute('ui.syncSummary.open')
+  expect(app.ui.opened).toEqual(['syncSummary'])
+})

@@ -80,7 +80,7 @@ Each row has a pencil to rebind.
 
 | Group | Rows |
 |---|---|
-| Account | Avatar, name, email · Edit profile · Sign out |
+| Account | Avatar, name, email · Edit profile (the name) · Recovery key (passkey accounts): make a new one, shown once, replacing the old (needs a fresh sign-in) · Sign out (this account only: the browser's other accounts stay signed in) |
 | Sync | Status "Up to date" + Sync now · Sync automatically · Sync media · **Rebase automatically** (on by default) · Media storage bar (1.2 of 5 GB) |
 | Troubleshooting | **Discard local changes** (`reset --hard`) · **Overwrite server with this device** (`push --force`, new epoch). Both back up first and need typed confirmation. See `docs/architecture/sync.md`. |
 | Devices | MacBook Pro (this device) · iPhone 16 · iPad Air, each with Remove |
@@ -148,3 +148,5 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Learn ahead limit added to Review (Anki's Preferences setting, 20 minutes by default).
 - Backups are manual only: no automatic daily backups, whose server round could prune a backup while it was being restored. A user keeps at most 30 and deletes them (Delete); nothing goes on its own, and with 30, backing up, restoring and overwriting the server ask to delete one first. A force push or a restore keeps the history it replaced as a backup.
 - Interface language follows the device's preferred languages by default (System), and lists the ten launch languages by their own names; Arabic mirrors the whole interface (architecture/i18n.md).
+- A passkey account can make a new recovery key here (one shown once, replacing the last): the way back when sign-up couldn't make one, or the key shown at sign-up was lost.
+- Several accounts can be signed in on one device, each with its own library; Sign out ends the open account's session only. Switching between them is in the sidebar's account menu (14).

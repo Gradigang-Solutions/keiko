@@ -178,6 +178,11 @@ async function revert(ctx: CommandContext, event: KeikoEvent): Promise<void> {
     case 'MediaAdded':
     case 'MediaRemoved':
       return
+    // Who uses the device: signing in and out are never undone.
+    case 'AccountSignedIn':
+    case 'AccountSignedOut':
+    case 'OfflineChosen':
+      return
     default: {
       // A new event type must say how it's undone (or that it isn't): never a silent partial undo.
       const unhandled: never = event
