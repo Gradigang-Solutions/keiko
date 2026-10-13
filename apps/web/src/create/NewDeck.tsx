@@ -1,0 +1,219 @@
+import { deckColors, type DeckColor } from '@keiko/core'
+import { Button } from '@keiko/ui-web/components/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@keiko/ui-web/components/dialog'
+import { Input } from '@keiko/ui-web/components/input'
+import { Kbd } from '@keiko/ui-web/components/kbd'
+import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
+import { cn } from 'cn'
+import { Check, ChevronDown } from 'lucide-react'
+import { useState } from 'react'
+import { useDevice } from '../deviceContext'
+import { reportFailure } from '../errors'
+import { useFormat } from '../format'
+import { useT } from '../language'
+import { useQueryOrNull, useRead } from '../read'
+import { DeckSelect, FieldLabel } from './shared'
+
+/** A deck colour as a swatch: its tint, with a dot of its ink. */
+export function Swatch({ color, className }: { color: DeckColor; className?: string }) {
+  return (
+    <span
+      className={cn('flex size-6 items-center justify-center rounded-md', className)}
+      style={{ background: `var(--deck-${color}-tint)` }}
+    >
+      <span className="size-2 rounded-full" style={{ background: `var(--deck-${color}-ink)` }} />
+    </span>
+  )
+}
+
+/** The nine deck colours in a small grid, behind a swatch button. */
+export function ColorPicker({
+  value,
+  onChange,
+  label,
+}: {
+  value: DeckColor
+  onChange: (color: DeckColor) => void
+  label: string
+}) {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={label}
+          className="flex h-9 items-center gap-1 rounded-md border border-line bg-surface ps-1.5 pe-1 hover:bg-pane"
+        >
+          <Swatch color={value} className="size-6" />
+          <ChevronDown className="size-3.5 text-ink-4" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="grid w-auto grid-cols-3 gap-1.5 p-2">
+        {deckColors.map((color) => (
+          <button
+            key={color}
+            type="button"
+            aria-label={t(`color.${color}`)}
+            aria-pressed={color === value}
+            className="relative rounded-md p-0.5 hover:bg-pane"
+            onClick={() => {
+              onChange(color)
+              setOpen(false)
+            }}
+          >
+            <Swatch color={color} className="size-8" />
+            {color === value && (
+              <Check className="absolute -end-0.5 -top-0.5 size-3.5 rounded-full bg-surface text-ink-1" />
+            )}
+          </button>
+        ))}
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/** New deck (10c): a name and colour, an optional parent, and the settings it inherits. */
+export function NewDeckDialog({
+  request,
+  onClose,
+}: {
+  request: { parentId?: string | undefined } | null
+  onClose: () => void
+}) {
+  const t = useT()
+  return (
+    <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="top-14 translate-y-0 gap-[18px] rounded-2xl sm:max-w-[560px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            {t('newDeck.title')}
+            <Kbd className="ms-auto me-8">Esc</Kbd>
+          </DialogTitle>
+          <DialogDescription>{t('newDeck.body')}</DialogDescription>
+        </DialogHeader>
+        {request && <NewDeckForm parentId={request.parentId ?? null} onClose={onClose} />}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function NewDeckForm({
+  parentId: initial,
+  onClose,
+}: {
+  parentId: string | null
+  onClose: () => void
+}) {
+  const t = useT()
+  const format = useFormat()
+  const { bus } = useDevice()
+  const [name, setName] = useState('')
+  const [parentId, setParentId] = useState<string | null>(initial)
+  const parent = useQueryOrNull('deck.get', parentId ? { deckId: parentId } : null)
+  const [chosen, setChosen] = useState<DeckColor | null>(null)
+  // A subdeck takes its parent's colour unless one is chosen.
+  const color = chosen ?? (parentId && parent ? parent.color : 'blue')
+  const presets = useRead(async ({ synced }) => synced.all('presets'), [])
+  const defaults = useRead(
+    async ({ settings }) => ({
+      retention: await settings.get('review.retention'),
+    }),
+    [],
+  )
+  const [busy, setBusy] = useState(false)
+
+  // What the new deck starts with: its parent's settings, else the Review settings.
+  const inherited =
+    parentId && parent
+      ? {
+          preset: presets?.find((p) => p.id === parent.presetId)?.name ?? null,
+          newPerDay: parent.effective.newPerDay,
+          retention: parent.effective.desiredRetention,
+        }
+      : defaults
+        ? { preset: null, newPerDay: 20, retention: defaults.retention }
+        : null
+
+  const submit = async () => {
+    if (!name.trim() || busy) return
+    setBusy(true)
+    try {
+      const { deckId } = await bus.execute('deck.create', {
+        name: name.trim(),
+        color,
+        ...(parentId ? { parentId } : {}),
+      })
+      onClose()
+      await bus.execute('nav.deck.open', { deckId })
+    } catch (error) {
+      reportFailure(t, error)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-[18px]"
+      onSubmit={(event) => {
+        event.preventDefault()
+        void submit()
+      }}
+    >
+      <div className="flex flex-col gap-1.5">
+        <FieldLabel htmlFor="new-deck-name">{t('newDeck.name')}</FieldLabel>
+        <div className="flex gap-2">
+          <Input
+            id="new-deck-name"
+            dir="auto"
+            autoFocus
+            value={name}
+            maxLength={100}
+            placeholder={t('newDeck.namePlaceholder')}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <ColorPicker value={color} onChange={setChosen} label={t('newDeck.color')} />
+        </div>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <FieldLabel htmlFor="new-deck-parent">{t('newDeck.inside')}</FieldLabel>
+        <DeckSelect
+          id="new-deck-parent"
+          value={parentId}
+          onChange={setParentId}
+          none={t('newDeck.topLevel')}
+        />
+      </div>
+      {inherited && (
+        <div className="flex flex-col gap-1.5">
+          <FieldLabel>{t('newDeck.settings')}</FieldLabel>
+          <p className="rounded-md bg-pane px-3 py-2.5 text-[13px] text-ink-3">
+            {t(parentId ? 'newDeck.inheritsParent' : 'newDeck.inheritsReview', {
+              preset: inherited.preset ?? t('deck.noPreset'),
+              newPerDay: format.number(inherited.newPerDay),
+              retention: format.percent(inherited.retention),
+            })}
+          </p>
+        </div>
+      )}
+      <DialogFooter className="items-center gap-3 sm:justify-start">
+        <span className="text-[12px] text-ink-4">{t('newDeck.later')}</span>
+        <Button type="button" variant="ghost" className="ms-auto" onClick={onClose}>
+          {t('dialog.cancel')}
+        </Button>
+        <Button type="submit" disabled={!name.trim() || busy}>
+          {t('newDeck.create')}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}

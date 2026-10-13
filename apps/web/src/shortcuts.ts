@@ -1,6 +1,6 @@
 import { CommandError, type CommandId } from '@keiko/commands'
 import { isApple, physicalKeys } from '@keiko/ui-web/components/shortcut'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useDevice } from './deviceContext'
 
 /** Keys with no character of their own, by their `KeyboardEvent.code`. */
@@ -136,6 +136,8 @@ export function useScreenKeys(
   scope: string,
   handlers: Partial<Record<CommandId, () => void>>,
   extra: Readonly<Record<string, () => void>> = {},
+  /** Where the keys' screen is, when it's itself in a dialog (a form): that dialog doesn't block. */
+  container?: RefObject<HTMLElement | null>,
 ) {
   const bindings = useShortcuts(scope)
   const latest = useRef({ handlers, extra })
@@ -146,7 +148,10 @@ export function useScreenKeys(
       if (!keys) return
       // A dialog or menu over the screen takes the keys: Space, Esc or a digit there never acts
       // on what's behind it.
-      if (document.querySelector(OPEN_OVERLAY)) return
+      const own = container?.current
+      for (const overlay of document.querySelectorAll(OPEN_OVERLAY)) {
+        if (!own || !overlay.contains(own)) return
+      }
       // A button or link in focus does its own thing with Space and Enter.
       const target = event.target as HTMLElement | null
       if ((keys === 'Space' || keys === 'Enter') && target?.closest('button, a, [role="menuitem"]'))
@@ -159,7 +164,7 @@ export function useScreenKeys(
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [bindings])
+  }, [bindings, container])
 }
 
 /** Runs the command bound to each key press, as the `shortcut` actor. */

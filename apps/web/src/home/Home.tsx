@@ -28,6 +28,7 @@ const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 /** Home (01): how much there is to do today, whether it's kept up, and where to look next. */
 export function Home() {
   const t = useT()
+  const { bus } = useDevice()
   const minute = useMinute()
   const decks = useQuery('deck.list', undefined, [minute])
   const startReview = useStartReview()
@@ -44,6 +45,17 @@ export function Home() {
         <section className="flex flex-col gap-2 rounded-xl border border-line bg-surface px-6 py-[22px]">
           <h2 className="text-[15px] font-semibold">{t('home.emptyTitle')}</h2>
           <p className="max-w-[560px] text-[14px] text-ink-3">{t('home.emptyBody')}</p>
+          <div className="mt-2 flex gap-2">
+            <Button onClick={() => void bus.execute('ui.newDeck.open').catch(console.error)}>
+              {t('home.newDeck')}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => void bus.execute('ui.newCard.open').catch(console.error)}
+            >
+              {t('shell.newCard')}
+            </Button>
+          </div>
         </section>
       ) : (
         <>
@@ -407,6 +419,14 @@ function DecksTable({ decks, minute }: { decks: DeckNode[]; minute: number }) {
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 text-[12.5px] font-normal"
+          onClick={() => void bus.execute('ui.newDeck.open').catch(console.error)}
+        >
+          {t('home.newDeck')}
+        </Button>
       </div>
       <div className="overflow-x-auto">
         <div className="min-w-[640px]">

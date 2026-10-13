@@ -1,0 +1,221 @@
+import { Button } from '@keiko/ui-web/components/button'
+import { Checkbox } from '@keiko/ui-web/components/checkbox'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@keiko/ui-web/components/dialog'
+import { Kbd } from '@keiko/ui-web/components/kbd'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@keiko/ui-web/components/select'
+import { Shortcut } from '@keiko/ui-web/components/shortcut'
+import { toast } from '@keiko/ui-web/components/sonner'
+import { useEffect, useRef, useState } from 'react'
+import { useDevice } from '../deviceContext'
+import { MarkdownField } from '../editor/MarkdownField'
+import { TopicsInput } from '../editor/TopicsInput'
+import { reportFailure } from '../errors'
+import { useT } from '../language'
+import { useQuery, useRead } from '../read'
+import { useScreenKeys } from '../shortcuts'
+import { saveView, useView } from '../views'
+import { DeckSelect, FieldLabel, useDeckOptions, useNoteTypeName } from './shared'
+
+export interface NewCardRequest {
+  deckId?: string | undefined
+  topicIds?: string[] | undefined
+}
+
+/**
+ * New card (10a): a note in a deck, its fields as Markdown, its topics. The deck and note type
+ * start as the last ones used; "Keep open after adding" clears the fields for the next note.
+ */
+export function NewCardDialog({
+  request,
+  onClose,
+}: {
+  request: NewCardRequest | null
+  onClose: () => void
+}) {
+  const t = useT()
+  return (
+    <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="top-14 max-h-[calc(100vh-7rem)] translate-y-0 gap-[18px] overflow-y-auto rounded-2xl sm:max-w-[720px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            {t('newCard.title')}
+            <Kbd className="ms-auto me-8">Esc</Kbd>
+          </DialogTitle>
+          <DialogDescription>{t('newCard.body')}</DialogDescription>
+        </DialogHeader>
+        {request && <NewCardForm request={request} onClose={onClose} />}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function NewCardForm({ request, onClose }: { request: NewCardRequest; onClose: () => void }) {
+  const t = useT()
+  const { bus } = useDevice()
+  const form = useRef<HTMLFormElement>(null)
+  const decks = useDeckOptions()
+  const lastDeck = useView('newCard.deck')
+  const lastType = useView('newCard.noteType')
+  const noteTypes = useQuery('noteType.list', undefined)
+  const typeName = useNoteTypeName()
+  const [deckId, setDeckId] = useState<string | null>(request.deckId ?? null)
+  const [noteTypeId, setNoteTypeId] = useState(lastType)
+  const [values, setValues] = useState<Record<string, string>>({})
+  const [keepOpen, setKeepOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  // A fresh form each time a note is added: the editors start over.
+  const [round, setRound] = useState(0)
+  const noteType = useQuery('noteType.get', { noteTypeId })
+  const prefilled = useRead(
+    async ({ synced }) => {
+      const paths: string[] = []
+      for (const id of request.topicIds ?? []) {
+        const topic = await synced.get('topics', id)
+        if (topic && !topic.deleted) paths.push(topic.path)
+      }
+      return paths
+    },
+    [JSON.stringify(request.topicIds ?? [])],
+  )
+  const [topics, setTopics] = useState<string[] | null>(null)
+  const shownTopics = topics ?? prefilled ?? []
+
+  // The deck: the one asked for, else the last used while it exists, else the first.
+  useEffect(() => {
+    if (deckId || !decks) return
+    const last = decks.find((deck) => deck.id === lastDeck)
+    setDeckId(last?.id ?? decks[0]?.id ?? null)
+  }, [decks, deckId, lastDeck])
+  // A note type that no longer exists falls back to Basic.
+  useEffect(() => {
+    if (noteTypes && !noteTypes.some((type) => type.id === noteTypeId)) setNoteTypeId('basic')
+  }, [noteTypes, noteTypeId])
+
+  const filled = Object.values(values).some((value) => value.trim() !== '')
+  const submit = async () => {
+    if (!deckId || !noteType || !filled || busy) return
+    setBusy(true)
+    try {
+      const fields = Object.fromEntries(
+        noteType.fields.map((field) => [field.name, values[field.name] ?? '']),
+      )
+      const { cardIds } = await bus.execute('note.create', {
+        deckId,
+        noteTypeId,
+        fields,
+        tags: shownTopics,
+      })
+      saveView('newCard.deck', deckId)
+      saveView('newCard.noteType', noteTypeId)
+      toast(t('newCard.added', { count: cardIds.length }))
+      if (keepOpen) {
+        setValues({})
+        setRound((n) => n + 1)
+      } else {
+        onClose()
+      }
+    } catch (error) {
+      reportFailure(t, error)
+    } finally {
+      setBusy(false)
+    }
+  }
+  useScreenKeys(
+    'cardForm',
+    {
+      'note.create': () => void submit(),
+      'ui.editor.preview.set': () => void bus.execute('ui.editor.preview.set').catch(console.error),
+    },
+    {},
+    form,
+  )
+
+  return (
+    <form
+      ref={form}
+      className="flex flex-col gap-[18px]"
+      onSubmit={(event) => {
+        event.preventDefault()
+        void submit()
+      }}
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1.5">
+          <FieldLabel htmlFor="new-card-deck">
+            {t('newCard.deck')}
+            {deckId && deckId === lastDeck && (
+              <span className="ms-1.5 normal-case text-ink-4">· {t('newCard.lastUsed')}</span>
+            )}
+          </FieldLabel>
+          <DeckSelect
+            id="new-card-deck"
+            value={deckId}
+            onChange={setDeckId}
+            placeholder={decks?.length === 0 ? t('newCard.noDeck') : undefined}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <FieldLabel htmlFor="new-card-type">{t('newCard.noteType')}</FieldLabel>
+          <Select
+            value={noteTypeId}
+            onValueChange={(id) => {
+              setNoteTypeId(id)
+              setValues({})
+              setRound((n) => n + 1)
+            }}
+          >
+            <SelectTrigger id="new-card-type" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(noteTypes ?? []).map((type) => (
+                <SelectItem key={type.id} value={type.id}>
+                  {typeName(type)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      {noteType?.fields.map((field, i) => (
+        <MarkdownField
+          key={`${round}:${noteTypeId}:${field.id}`}
+          label={field.name}
+          format={field.format}
+          value={values[field.name] ?? ''}
+          onChange={(value) => setValues((current) => ({ ...current, [field.name]: value }))}
+          defaultMode={i === 0 ? 'write' : 'split'}
+          autoFocus={i === 0}
+        />
+      ))}
+      <TopicsInput label={t('newCard.topics')} value={shownTopics} onChange={setTopics} />
+      <DialogFooter className="items-center gap-3 sm:justify-start">
+        <span className="text-[12px] text-ink-4">{t('editor.formats')}</span>
+        <label className="ms-auto flex items-center gap-2 text-[13px] text-ink-2">
+          <Checkbox checked={keepOpen} onCheckedChange={(on) => setKeepOpen(on === true)} />
+          {t('newCard.keepOpen')}
+        </label>
+        <Button type="button" variant="ghost" onClick={onClose}>
+          {t('dialog.cancel')}
+        </Button>
+        <Button type="submit" disabled={!deckId || !filled || busy}>
+          {t('newCard.add')}
+          <Shortcut keys="Mod+Enter" className="border-white/30 bg-white/15 text-white" />
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}

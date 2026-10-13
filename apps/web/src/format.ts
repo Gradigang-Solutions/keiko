@@ -70,6 +70,10 @@ export function useFormat() {
     number(value: number): string {
       return intl.formatNumber(value)
     },
+    /** A moment's local date (or date and time) in the given style. */
+    date(ms: number, options: Intl.DateTimeFormatOptions): string {
+      return intl.formatDate(ms, options)
+    },
     /** A day (`YYYY-MM-DD`) in the given style. */
     day(day: string, options: Intl.DateTimeFormatOptions): string {
       const [y, m, d] = day.split('-').map(Number)

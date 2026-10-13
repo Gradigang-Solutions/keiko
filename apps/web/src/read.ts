@@ -90,11 +90,12 @@ export function useRead<T>(
 
 /**
  * A query's answer (`bus.query`), run again when a table it read changes, or when `refresh`
- * changes (the minute, for "due now" reads) without losing the answer shown meanwhile.
+ * changes (the minute, for "due now" reads) without losing the answer shown meanwhile. Null
+ * params: nothing to ask yet (no deck chosen), and no answer.
  */
 export function useQuery<K extends QueryId>(
   id: K,
-  params: QueryMap[K]['params'],
+  params: QueryMap[K]['params'] | null,
   refresh: readonly unknown[] = [],
 ): QueryMap[K]['result'] | undefined {
   const { bus } = useDevice()
@@ -104,7 +105,8 @@ export function useQuery<K extends QueryId>(
     options: QueryOptions,
   ) => Promise<QueryMap[K]['result']>
   return useRead(
-    ({ synced, local }) => query(id, params, { reads: { store: synced, local } }),
+    async ({ synced, local }) =>
+      params === null ? undefined : query(id, params, { reads: { store: synced, local } }),
     [id, JSON.stringify(params)],
     refresh,
   )
@@ -113,7 +115,7 @@ export function useQuery<K extends QueryId>(
 /** `useQuery`, with null when what it asks for isn't there (a `notFound` error). */
 export function useQueryOrNull<K extends QueryId>(
   id: K,
-  params: QueryMap[K]['params'],
+  params: QueryMap[K]['params'] | null,
   refresh: readonly unknown[] = [],
 ): QueryMap[K]['result'] | null | undefined {
   const { bus } = useDevice()
@@ -123,11 +125,13 @@ export function useQueryOrNull<K extends QueryId>(
     options: QueryOptions,
   ) => Promise<QueryMap[K]['result']>
   return useRead(
-    ({ synced, local }) =>
-      query(id, params, { reads: { store: synced, local } }).catch((error: unknown) => {
-        if (error instanceof CommandError && error.code === 'notFound') return null
-        throw error
-      }),
+    async ({ synced, local }) =>
+      params === null
+        ? null
+        : query(id, params, { reads: { store: synced, local } }).catch((error: unknown) => {
+            if (error instanceof CommandError && error.code === 'notFound') return null
+            throw error
+          }),
     [id, JSON.stringify(params)],
     refresh,
   )

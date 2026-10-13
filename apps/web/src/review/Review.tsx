@@ -22,6 +22,7 @@ import {
 import { Input } from '@keiko/ui-web/components/input'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { Label } from '@keiko/ui-web/components/label'
+import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { cn } from 'cn'
 import { ArrowLeft, Flag, MoreHorizontal } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -31,6 +32,7 @@ import { useFormat } from '../format'
 import { useT } from '../language'
 import { useMinute, useQuery, useRead } from '../read'
 import { useKeyboard, useScreenKeys } from '../shortcuts'
+import { CardInfo } from '../editor/CardEditor'
 import { Face, useCardFaces } from './CardFace'
 import { SessionComplete } from './SessionComplete'
 
@@ -147,7 +149,12 @@ function Studying({ current }: { current: Current }) {
 
   useScreenKeys(
     'review',
-    { 'review.reveal': () => void reveal(), 'review.end': () => void end() },
+    {
+      'review.reveal': () => void reveal(),
+      'review.end': () => void end(),
+      'ui.cardEditor.open': () =>
+        void bus.execute('ui.cardEditor.open', { cardId }).catch(console.error),
+    },
     {
       1: () => grade('again'),
       2: () => grade('hard'),
@@ -448,6 +455,7 @@ function MoreMenu({ cardId }: { cardId: string }) {
   const t = useT()
   const { bus, store } = useDevice()
   const [dueDate, setDueDate] = useState(false)
+  const [info, setInfo] = useState(false)
   const card = useRead(async ({ synced }) => (await synced.get('cards', cardId)) ?? null, [cardId])
   /** The live cards of the card's note, for burying or suspending the whole note. */
   const noteCardIds = async (noteId: string) =>
@@ -508,12 +516,28 @@ function MoreMenu({ cardId }: { cardId: string }) {
             {t('review.dueDate')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setInfo(true)}>{t('editor.info')}</DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => void bus.execute('ui.cardEditor.open', { cardId }).catch(fail)}
+          >
+            {t('review.edit')}
+            <Shortcut keys="Mod+E" className="ms-auto" />
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => void bus.execute('app.undo').catch(fail)}>
             {t('review.undo')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <DueDateDialog cardId={cardId} open={dueDate} onOpenChange={setDueDate} />
+      <Dialog open={info} onOpenChange={setInfo}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('editor.info')}</DialogTitle>
+          </DialogHeader>
+          <CardInfo cardId={cardId} />
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

@@ -4,6 +4,7 @@ import { useKeyboard } from './shortcuts'
 import { pathOf } from './routes'
 import type { MessageKey } from '@keiko/i18n'
 import { Home } from './home/Home'
+import { Surfaces } from './surfaces'
 import { CaughtUp } from './review/CaughtUp'
 import { ReviewScreen } from './review/Review'
 import { Placeholder } from './screens/Placeholder'
@@ -24,7 +25,14 @@ function Shell() {
   )
 }
 
-const root = createRootRoute({ component: Outlet })
+const root = createRootRoute({
+  component: () => (
+    <>
+      <Outlet />
+      <Surfaces />
+    </>
+  ),
+})
 /** Every screen in the app shell; Review is a focus mode outside it. */
 const shell = createRoute({ getParentRoute: () => root, id: 'shell', component: Shell })
 const screen = (path: string, title: MessageKey, step: string) =>
