@@ -258,16 +258,28 @@ export function Palette() {
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `titleOf` follows the language
   }, [commands, text, recent])
 
-  // In a setting's options: its values, the current one first highlighted.
-  const choices = options?.options ?? []
-  const shownChoices = choices.filter((value) =>
-    valueLabel(settingKey(options?.id ?? '') ?? '', value)
-      .toLowerCase()
-      .includes(text.trim().toLowerCase()),
-  )
+  // In a setting's options: its values, the ones the filter keeps.
+  const choicesOf = (item: CommandListItem | null, filter: string) =>
+    (item?.options ?? []).filter((value) =>
+      valueLabel(settingKey(item?.id ?? '') ?? '', value)
+        .toLowerCase()
+        .includes(filter.trim().toLowerCase()),
+    )
+  const shownChoices = choicesOf(options, text)
   const count = options ? shownChoices.length : rows.length
-
-  useEffect(() => setActive(0), [text, options])
+  // What's highlighted first: the current value among a setting's options (so nothing changes
+  // until you move), the first row otherwise. Set with the change, not after it, so the preview
+  // never shows another value in between.
+  const startOn = (item: CommandListItem | null, filter: string) => {
+    const at = choicesOf(item, filter).findIndex(
+      (value) => JSON.stringify(value) === JSON.stringify(item?.value),
+    )
+    return Math.max(0, at)
+  }
+  const filterBy = (next: string) => {
+    setText(next)
+    setActive(startOn(options, next))
+  }
   useEffect(() => {
     list.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' })
   }, [active])
@@ -283,6 +295,7 @@ export function Palette() {
 
   useUiAction('palette.open', () => {
     setText('')
+    setActive(0)
     setOptions(null)
     setOpen(true)
   })
@@ -300,6 +313,7 @@ export function Palette() {
     if (key && item.options) {
       setText('')
       setOptions(item)
+      setActive(startOn(item, ''))
       return
     }
     remember(item.id)
@@ -335,6 +349,7 @@ export function Palette() {
     void bus.execute('ui.settingPreview.clear').catch(console.error)
     setOptions(null)
     setText('')
+    setActive(0)
     input.current?.focus()
   }
 
@@ -377,7 +392,7 @@ export function Palette() {
             placeholder={options ? t('palette.filter') : t('palette.placeholder')}
             aria-label={t('palette.title')}
             className="min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-ink-4"
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => filterBy(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'ArrowDown') {
                 event.preventDefault()
