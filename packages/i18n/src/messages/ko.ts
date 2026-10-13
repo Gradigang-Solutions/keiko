@@ -532,4 +532,13 @@ export const ko: Catalog = {
   'topics.placeholder': '주제 추가…',
   'topics.remove': '{topic} 제거',
   'review.edit': '편집',
+
+  // Phone layouts (W5b).
+  'shell.more': '더 보기',
+  'shell.review': '복습',
+  'more.browse': '카드 둘러보기',
+  'home.recentTopicsShort': '최근 주제',
+  'home.all': '전체',
+  'review.tapToReveal': '아무 곳이나 탭해 답 보기',
+  'review.done': '완료',
 }

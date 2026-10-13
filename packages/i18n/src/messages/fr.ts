@@ -565,4 +565,13 @@ export const fr: Catalog = {
   'topics.placeholder': 'Ajouter des sujets…',
   'topics.remove': 'Retirer {topic}',
   'review.edit': 'Modifier',
+
+  // Phone layouts (W5b).
+  'shell.more': 'Plus',
+  'shell.review': 'Réviser',
+  'more.browse': 'Parcourir les cartes',
+  'home.recentTopicsShort': 'Sujets récents',
+  'home.all': 'Tout',
+  'review.tapToReveal': 'Touchez n’importe où pour révéler',
+  'review.done': 'Terminé',
 }

@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
 import { cn } from 'cn'
-import { FileText, Play, Sparkles } from 'lucide-react'
+import { ChevronRight, FileText, Play, Sparkles } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useDevice } from '../deviceContext'
@@ -21,7 +21,8 @@ import { useScreenKeys } from '../shortcuts'
 import { reviewPath, useStartReview } from '../review/start'
 import { WeekStrip } from '../review/SessionComplete'
 import { useView } from '../views'
-import { initials } from '../decks/Decks'
+import { usePhone } from '../phone'
+import { DeckTile, initials } from '../decks/Decks'
 import { CustomSessionDialog } from './CustomSession'
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -34,12 +35,13 @@ export function Home() {
   const decks = useQuery('deck.list', undefined, [minute])
   const startReview = useStartReview()
   const [custom, setCustom] = useState(false)
+  const phone = usePhone()
   useScreenKeys('home', { 'review.start': () => void startReview({ scope: { kind: 'all' } }) })
 
   if (decks === undefined) return null
   const empty = decks.every((deck) => deck.total === 0)
   return (
-    <div className="mx-auto flex w-full max-w-content flex-col gap-7 px-7 pt-8 pb-24">
+    <div className="mx-auto flex w-full max-w-content flex-col gap-5 px-4 pt-1 pb-10 sm:gap-7 sm:px-7 sm:pt-8 sm:pb-24">
       <Greeting decks={empty ? 0 : decks.filter((d) => d.due + d.learning + d.new > 0).length} />
       <Resume />
       {empty ? (
@@ -60,17 +62,33 @@ export function Home() {
         </section>
       ) : (
         <>
-          <section className="flex flex-wrap gap-4">
-            <DueToday minute={minute} onCustom={() => setCustom(true)} />
-            <div className="flex min-w-[260px] flex-[1_1_260px] flex-col gap-4">
-              <Streak />
-              <Retention />
-            </div>
-          </section>
-          <section className="flex flex-wrap items-start gap-4">
-            <DecksTable decks={decks} minute={minute} />
-            <RecentTopics />
-          </section>
+          {phone ? (
+            // M01: Due today, then Streak and Retention side by side, the decks as a list and the
+            // recent topics as a row.
+            <>
+              <DueToday minute={minute} onCustom={() => setCustom(true)} phone />
+              <section className="grid grid-cols-2 gap-3">
+                <Streak />
+                <Retention />
+              </section>
+              <PhoneDecks decks={decks} minute={minute} />
+              <RecentTopics phone />
+            </>
+          ) : (
+            <>
+              <section className="flex flex-wrap gap-4">
+                <DueToday minute={minute} onCustom={() => setCustom(true)} phone={false} />
+                <div className="flex min-w-[260px] flex-[1_1_260px] flex-col gap-4">
+                  <Streak />
+                  <Retention />
+                </div>
+              </section>
+              <section className="flex flex-wrap items-start gap-4">
+                <DecksTable decks={decks} minute={minute} />
+                <RecentTopics phone={false} />
+              </section>
+            </>
+          )}
         </>
       )}
       <CustomSessionDialog open={custom} onOpenChange={setCustom} />
@@ -173,7 +191,16 @@ function Resume() {
 }
 
 /** Today's cards, split by kind; starting a review; and the week ahead. */
-function DueToday({ minute, onCustom }: { minute: number; onCustom: () => void }) {
+function DueToday({
+  minute,
+  onCustom,
+  phone,
+}: {
+  minute: number
+  onCustom: () => void
+  /** On a phone: no forecast and no Custom session, Start review across the card. */
+  phone: boolean
+}) {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
@@ -187,7 +214,12 @@ function DueToday({ minute, onCustom }: { minute: number; onCustom: () => void }
   ] as const
   const busiest = Math.max(1, ...(forecast ?? []).map((day) => day.count))
   return (
-    <div className="flex min-w-0 flex-[2_1_460px] flex-wrap gap-7 rounded-xl border border-line bg-surface px-6 py-[22px] shadow-[0_1px_2px_rgba(20,20,30,0.03)]">
+    <div
+      className={cn(
+        'flex min-w-0 flex-wrap gap-7 rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgba(20,20,30,0.03)]',
+        phone ? 'px-5 py-[18px]' : 'flex-[2_1_460px] px-6 py-[22px]',
+      )}
+    >
       <div className="flex flex-[1_1_240px] flex-col gap-4">
         <div className="text-[13px] font-medium text-ink-3">{t('home.dueToday')}</div>
         <div className="flex items-baseline gap-2.5">
@@ -219,56 +251,62 @@ function DueToday({ minute, onCustom }: { minute: number; onCustom: () => void }
         </div>
         <div className="mt-1 flex flex-wrap gap-2">
           <Button
-            className="h-10 gap-2 rounded-[9px] ps-3.5 pe-4"
+            className={cn('h-10 gap-2 rounded-[9px] ps-3.5 pe-4', phone && 'h-11 w-full')}
             onClick={() => void startReview({ scope: { kind: 'all' } })}
           >
             <Play className="size-4 fill-current" />
             {t('home.startReview')}
-            <span className="rounded-[4px] bg-white/20 px-[5px] py-0.5 font-mono text-[11px]">
-              Space
-            </span>
+            {!phone && (
+              <span className="rounded-[4px] bg-white/20 px-[5px] py-0.5 font-mono text-[11px]">
+                Space
+              </span>
+            )}
           </Button>
-          <Button variant="outline" className="h-10 rounded-[9px] px-3.5" onClick={onCustom}>
-            {t('home.customSession')}
-          </Button>
+          {!phone && (
+            <Button variant="outline" className="h-10 rounded-[9px] px-3.5" onClick={onCustom}>
+              {t('home.customSession')}
+            </Button>
+          )}
         </div>
       </div>
-      <div className="flex flex-[1_1_220px] flex-col gap-3 border-line-soft ps-6 sm:border-s">
-        <div className="flex items-center justify-between">
-          <div className="text-[13px] font-medium text-ink-3">{t('home.next7Days')}</div>
-          <button
-            type="button"
-            className="text-[12.5px] text-brand-text hover:underline"
-            onClick={() => void bus.execute('nav.stats.open').catch(console.error)}
-          >
-            {t('home.forecast')}
-          </button>
-        </div>
-        <div className="flex h-24 items-end gap-2 pt-2">
-          {(forecast ?? []).map((day, i) => (
-            <div key={day.date} className="flex flex-1 flex-col items-center gap-1.5">
-              <div className="font-mono text-[10.5px] text-ink-4">{format.number(day.count)}</div>
-              <div
-                className={cn('w-full rounded', i === 0 ? 'bg-brand' : 'bg-line')}
-                style={{ height: `${Math.max(2, (64 * day.count) / busiest)}px` }}
-              />
-            </div>
-          ))}
-        </div>
-        <div className="flex gap-2">
-          {(forecast ?? []).map((day, i) => (
-            <div
-              key={day.date}
-              className={cn(
-                'flex-1 text-center text-[11px]',
-                i === 0 ? 'text-ink-1' : 'text-ink-4',
-              )}
+      {!phone && (
+        <div className="flex flex-[1_1_220px] flex-col gap-3 border-line-soft ps-6 sm:border-s">
+          <div className="flex items-center justify-between">
+            <div className="text-[13px] font-medium text-ink-3">{t('home.next7Days')}</div>
+            <button
+              type="button"
+              className="text-[12.5px] text-brand-text hover:underline"
+              onClick={() => void bus.execute('nav.stats.open').catch(console.error)}
             >
-              {i === 0 ? t('home.today') : format.day(day.date, { weekday: 'short' })}
-            </div>
-          ))}
+              {t('home.forecast')}
+            </button>
+          </div>
+          <div className="flex h-24 items-end gap-2 pt-2">
+            {(forecast ?? []).map((day, i) => (
+              <div key={day.date} className="flex flex-1 flex-col items-center gap-1.5">
+                <div className="font-mono text-[10.5px] text-ink-4">{format.number(day.count)}</div>
+                <div
+                  className={cn('w-full rounded', i === 0 ? 'bg-brand' : 'bg-line')}
+                  style={{ height: `${Math.max(2, (64 * day.count) / busiest)}px` }}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            {(forecast ?? []).map((day, i) => (
+              <div
+                key={day.date}
+                className={cn(
+                  'flex-1 text-center text-[11px]',
+                  i === 0 ? 'text-ink-1' : 'text-ink-4',
+                )}
+              >
+                {i === 0 ? t('home.today') : format.day(day.date, { weekday: 'short' })}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }
@@ -341,7 +379,12 @@ function Retention() {
           )}
         </div>
       </div>
-      {points.length > 1 && <Sparkline values={points.map((d) => d.retention!)} />}
+      {points.length > 1 && (
+        // Half a phone's width has no room for the trend.
+        <span className="hidden sm:block">
+          <Sparkline values={points.map((d) => d.retention!)} />
+        </span>
+      )}
     </Card>
   )
 }
@@ -521,13 +564,110 @@ function DeckLine({ deck, minute }: { deck: DeckNode; minute: number }) {
   )
 }
 
+/** M01's decks: a list of the top-level decks with today's counts; a deck opens on tap. */
+function PhoneDecks({ decks, minute }: { decks: DeckNode[]; minute: number }) {
+  const t = useT()
+  const sorted = decks.toSorted((a, b) => sorts.due(a, b) || a.name.localeCompare(b.name))
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="flex items-baseline gap-3 pe-11">
+        <h2 className="flex-1 text-[17px] font-semibold">{t('home.decks')}</h2>
+        {(['home.column.new', 'decks.lrn', 'home.column.due'] as const).map((key) => (
+          <span key={key} className="w-7 text-end text-[11px] text-ink-4">
+            {t(key)}
+          </span>
+        ))}
+      </div>
+      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+        {sorted.map((deck) => (
+          <PhoneDeckRow key={deck.id} deck={deck} minute={minute} />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function PhoneDeckRow({ deck, minute }: { deck: DeckNode; minute: number }) {
+  const format = useFormat()
+  const { bus } = useDevice()
+  const today = useQuery('review.queue.get', { scope: { deckId: deck.id } }, [minute])
+  const count = (value: number | undefined, tone: string) => (
+    <span className={cn('w-7 text-end font-mono text-[13px]', value ? tone : 'text-ink-4/60')}>
+      {value === undefined ? '' : format.number(value)}
+    </span>
+  )
+  return (
+    <button
+      type="button"
+      className="flex w-full items-center gap-3 border-b border-line-soft px-4 py-3 text-start last:border-b-0"
+      onClick={() => void bus.execute('nav.deck.open', { deckId: deck.id }).catch(console.error)}
+    >
+      <DeckTile deck={deck} size={30} />
+      <span dir="auto" className="min-w-0 flex-1 truncate font-medium">
+        {deck.name}
+      </span>
+      {count(today?.new, 'text-brand-text')}
+      {count(today?.learning, 'text-amber')}
+      {count(today?.review, 'font-medium text-ink-1')}
+      <ChevronRight className="size-4 shrink-0 text-ink-4 rtl:-scale-x-100" />
+    </button>
+  )
+}
+
 /** The topics studied most recently, with mastery and material. */
-function RecentTopics() {
+function RecentTopics({ phone }: { phone: boolean }) {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
   const topics = useQuery('topic.list', { sort: 'studied' }, [useMinute()])
   const recent = (topics ?? []).filter((topic) => topic.lastStudied !== null).slice(0, 5)
+  const open = (topicId: string) =>
+    void bus.execute('nav.topic.open', { topicId }).catch(console.error)
+  if (phone) {
+    // M01: a row of cards, scrolled sideways.
+    if (recent.length === 0) return null
+    return (
+      <section className="flex flex-col gap-2">
+        <div className="flex items-baseline">
+          <h2 className="text-[17px] font-semibold">{t('home.recentTopicsShort')}</h2>
+          <button
+            type="button"
+            className="ms-auto text-[13px] text-brand-text"
+            onClick={() => void bus.execute('nav.topics.open').catch(console.error)}
+          >
+            {t('home.all')}
+          </button>
+        </div>
+        <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
+          {recent.map((topic) => (
+            <button
+              key={topic.id}
+              type="button"
+              className="flex w-[200px] shrink-0 snap-start flex-col gap-2 rounded-xl border border-line bg-surface p-3.5 text-start"
+              onClick={() => open(topic.id)}
+            >
+              <span dir="auto" className="truncate font-mono text-[12.5px]">
+                {topic.path}
+              </span>
+              <span className="text-[12px] text-ink-4">
+                {topic.materials > 0
+                  ? t('home.materials', { count: topic.materials })
+                  : t('home.noMaterial')}
+              </span>
+              <span className="mt-auto flex items-center gap-2">
+                <span className="h-1 flex-1 overflow-hidden rounded-sm bg-line-soft">
+                  <span className="block h-full bg-green" style={{ width: `${topic.mastery}%` }} />
+                </span>
+                <span className="font-mono text-[11.5px] text-ink-3">
+                  {format.percent(topic.mastery / 100)}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+    )
+  }
   return (
     <div className="min-w-0 flex-[1_1_320px] overflow-hidden rounded-xl border border-line bg-surface">
       <div className="flex items-center gap-2.5 border-b border-line-soft px-5 py-4">

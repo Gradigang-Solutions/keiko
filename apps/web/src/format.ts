@@ -33,8 +33,15 @@ export function useFormat() {
       if (days < 365) return unit(days / 30, 'month', 1)
       return unit(days / 365, 'year', 1)
     },
-    /** A wait in milliseconds: "3 h 20 min", "12 min". */
+    /** A wait in milliseconds: "12 min", "3 h 20 min", "8 days". */
     wait(ms: number): string {
+      // A day or more: in days ("8 days"), hours and minutes would be noise.
+      if (ms >= DAY)
+        return intl.formatNumber(Math.round(ms / DAY), {
+          style: 'unit',
+          unit: 'day',
+          unitDisplay: 'long',
+        })
       const minutes = Math.max(1, Math.ceil(ms / MINUTE))
       const hours = Math.floor(minutes / 60)
       const rest = minutes % 60

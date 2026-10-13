@@ -82,7 +82,12 @@ function Avatar({ name, image }: { name: string; image: string | null | undefine
  * the action sync calls for (sync now, sign in, what's waiting), the other accounts with a
  * library on this device to switch to, adding an account, and signing out.
  */
-export function AccountStatus() {
+export function AccountStatus({
+  variant = 'sidebar',
+}: {
+  /** Where it shows: the sidebar's footer, the phone's top bar (the avatar), More's account row. */
+  variant?: 'sidebar' | 'avatar' | 'row'
+}) {
   const t = useT()
   const device = useDevice()
   const sync = useSync()
@@ -138,23 +143,45 @@ export function AccountStatus() {
     <>
       <DropdownMenu onOpenChange={(open) => open && loadOthers()}>
         <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            title={view.reason ?? undefined}
-            className="mt-2 flex items-center gap-2.5 rounded-nav border-t border-line px-2.5 pt-2.5 pb-1 text-start hover:bg-pane"
-          >
-            <Avatar name={name} image={account?.image ?? device.library.profile?.image} />
-            <span className="flex min-w-0 flex-col leading-tight">
-              <span dir="auto" className="truncate text-[13px] font-medium">
-                {name}
+          {variant === 'avatar' ? (
+            <button
+              type="button"
+              aria-label={`${name} · ${line}`}
+              title={view.reason ?? undefined}
+              className="relative rounded-full"
+            >
+              <Avatar name={name} image={account?.image ?? device.library.profile?.image} />
+              {warn && (
+                <span className="absolute -end-0.5 -top-0.5 size-2 rounded-full border border-surface bg-amber" />
+              )}
+            </button>
+          ) : (
+            <button
+              type="button"
+              title={view.reason ?? undefined}
+              className={
+                variant === 'row'
+                  ? 'flex w-full items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-start'
+                  : 'mt-2 flex items-center gap-2.5 rounded-nav border-t border-line px-2.5 pt-2.5 pb-1 text-start hover:bg-pane'
+              }
+            >
+              <Avatar name={name} image={account?.image ?? device.library.profile?.image} />
+              <span className="flex min-w-0 flex-col leading-tight">
+                <span dir="auto" className="truncate text-[13px] font-medium">
+                  {name}
+                </span>
+                <span className={warn ? 'text-[11.5px] text-amber' : 'text-[11.5px] text-ink-4'}>
+                  {line}
+                </span>
               </span>
-              <span className={warn ? 'text-[11.5px] text-amber' : 'text-[11.5px] text-ink-4'}>
-                {line}
-              </span>
-            </span>
-          </button>
+            </button>
+          )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" className="w-64">
+        <DropdownMenuContent
+          side={variant === 'sidebar' ? 'top' : 'bottom'}
+          align={variant === 'avatar' ? 'end' : 'start'}
+          className="w-64"
+        >
           <DropdownMenuItem onSelect={primary.run}>{primary.label}</DropdownMenuItem>
           {others.length > 0 && (
             <>
