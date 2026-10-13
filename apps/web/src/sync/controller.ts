@@ -17,6 +17,11 @@ export interface SyncView {
   expired: boolean
   pending: number
   lastSyncedAt: number | null
+  /**
+   * A sync was tried this session, whatever came of it (done, failed, or nothing to do yet);
+   * set once the run is over, its status (`lastSyncedAt`) read.
+   */
+  tried: boolean
   /** Why it failed, or what to do when blocked. */
   reason: string | null
   /**
@@ -74,6 +79,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     expired: false,
     pending: 0,
     lastSyncedAt: null,
+    tried: false,
     reason: null,
     dialog: null,
     synced: null,
@@ -210,6 +216,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
   function syncNow({ merge = false } = {}): Promise<void> {
     running ??= run(merge).finally(() => {
       running = null
+      if (!view.tried) set({ tried: true })
     })
     return running
   }

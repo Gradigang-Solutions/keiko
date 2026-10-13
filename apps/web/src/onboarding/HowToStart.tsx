@@ -34,9 +34,6 @@ export function useNeedsOnboarding(controller: SyncController): boolean | 'wait'
     [],
     [sync.lastSyncedAt, sync.state],
   )
-  // A sync ran this session: the first attempt is over once it stops.
-  const [triedSync, setTriedSync] = useState(false)
-  if (sync.state === 'syncing' && !triedSync) setTriedSync(true)
   const [decided, setDecided] = useState(false)
   // Something here already: setup is done, whatever happened before.
   useEffect(() => {
@@ -55,7 +52,7 @@ export function useNeedsOnboarding(controller: SyncController): boolean | 'wait'
     (sync.state === 'syncing' ||
       // Synced, and this read not caught up yet.
       sync.lastSyncedAt !== null ||
-      (state.auto && !triedSync && sync.state === 'idle' && sync.dialog === null))
+      (state.auto && !sync.tried && sync.dialog === null))
   if (firstSyncComing && !decided) return 'wait'
   if (!decided) setDecided(true)
   return true
