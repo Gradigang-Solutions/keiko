@@ -1,8 +1,15 @@
 import type { Route, UiService } from '@keiko/commands'
-import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  useSearch,
+} from '@tanstack/react-router'
 import { useKeyboard } from './shortcuts'
 import { pathOf } from './routes'
 import type { MessageKey } from '@keiko/i18n'
+import { Browse } from './browse/Browse'
 import { Home } from './home/Home'
 import { Surfaces } from './surfaces'
 import { CaughtUp } from './review/CaughtUp'
@@ -69,7 +76,16 @@ const tree = root.addChildren([
     screen('/topics', 'screen.topics', 'W6'),
     screen('/topics/$topicId', 'screen.topic', 'W6'),
     screen('/materials/$materialId', 'screen.material', 'W6'),
-    screen('/browse', 'screen.browse', 'W5'),
+    createRoute({
+      getParentRoute: () => shell,
+      path: '/browse',
+      validateSearch: (search: Record<string, unknown>): { q?: string } =>
+        typeof search['q'] === 'string' ? { q: search['q'] } : {},
+      component: function BrowseRoute() {
+        const search: { q?: string } = useSearch({ strict: false })
+        return <Browse initialQuery={search.q ?? ''} />
+      },
+    }),
     screen('/stats', 'screen.stats', 'W7'),
     screen('/settings', 'screen.settings', 'W7'),
   ]),

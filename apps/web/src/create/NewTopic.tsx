@@ -1,15 +1,7 @@
 import { normalizeTopicPath, TOPIC_SEPARATOR } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
+import { Dialog, DialogFooter } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
-import { Kbd } from '@keiko/ui-web/components/kbd'
 import {
   Select,
   SelectContent,
@@ -17,13 +9,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useDevice } from '../deviceContext'
 import { MarkdownField } from '../editor/MarkdownField'
 import { reportFailure } from '../errors'
 import { useT } from '../language'
 import { useQuery } from '../read'
-import { FieldLabel, NONE } from './shared'
+import { FieldLabel, ModalFrame, NONE } from './shared'
 
 /**
  * New topic (10b): a name under an optional parent (the tag path), a display title and a summary.
@@ -37,18 +29,27 @@ export function NewTopicDialog({
   onClose: () => void
 }) {
   const t = useT()
+  const [canSubmit, setCanSubmit] = useState(false)
   return (
     <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="top-14 max-h-[calc(100vh-7rem)] translate-y-0 gap-[18px] overflow-y-auto rounded-2xl sm:max-w-[600px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {t('newTopic.title')}
-            <Kbd className="ms-auto me-8">Esc</Kbd>
-          </DialogTitle>
-          <DialogDescription>{t('newTopic.body')}</DialogDescription>
-        </DialogHeader>
-        {request && <NewTopicForm parentId={request.parentId ?? null} onClose={onClose} />}
-      </DialogContent>
+      <ModalFrame
+        title={t('newTopic.title')}
+        description={t('newTopic.body')}
+        width="sm:max-w-[600px]"
+        phoneLayout="sheet"
+        form="new-topic"
+        action={t('newTopic.createShort')}
+        canSubmit={canSubmit}
+        onCancel={onClose}
+      >
+        {request && (
+          <NewTopicForm
+            parentId={request.parentId ?? null}
+            onClose={onClose}
+            onReady={setCanSubmit}
+          />
+        )}
+      </ModalFrame>
     </Dialog>
   )
 }
@@ -56,9 +57,12 @@ export function NewTopicDialog({
 function NewTopicForm({
   parentId: initial,
   onClose,
+  onReady,
 }: {
   parentId: string | null
   onClose: () => void
+  /** Whether the form can be submitted, for a submit button outside it (on a phone). */
+  onReady: (ready: boolean) => void
 }) {
   const t = useT()
   const { bus } = useDevice()
@@ -73,6 +77,9 @@ function NewTopicForm({
     ? normalizeTopicPath(parent ? `${parent.path}${TOPIC_SEPARATOR}${name}` : name)
     : null
   const existing = path ? topics?.find((topic) => topic.path === path) : undefined
+
+  const ready = path !== null && !busy
+  useEffect(() => onReady(ready), [ready, onReady])
 
   const submit = async () => {
     if (!path || busy) return
@@ -94,13 +101,14 @@ function NewTopicForm({
 
   return (
     <form
+      id="new-topic"
       className="flex flex-col gap-[18px]"
       onSubmit={(event) => {
         event.preventDefault()
         void submit()
       }}
     >
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <FieldLabel htmlFor="new-topic-parent">{t('newTopic.parent')}</FieldLabel>
           <Select
@@ -167,7 +175,7 @@ function NewTopicForm({
         onChange={setSummary}
         defaultMode="split"
       />
-      <DialogFooter className="items-center gap-3 sm:justify-start">
+      <DialogFooter className="hidden items-center gap-3 sm:flex sm:justify-start">
         <span className="text-[12px] text-ink-4">{t('newTopic.byTagging')}</span>
         <Button type="button" variant="ghost" className="ms-auto" onClick={onClose}>
           {t('dialog.cancel')}

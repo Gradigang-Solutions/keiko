@@ -11,6 +11,7 @@ import { tags } from '@lezer/highlight'
 import { cn } from 'cn'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useUiAction } from '../actions'
+import { usePhone } from '../phone'
 import { useT } from '../language'
 
 /** Source colouring on the design system's tokens, light in both themes. */
@@ -70,6 +71,37 @@ function cloze(same: boolean) {
   }
 }
 
+/** Wraps the selection in `before` and `after` (`**bold**`), or puts the cursor between them. */
+function wrap(view: EditorView, before: string, after = before) {
+  const { from, to } = view.state.selection.main
+  const text = view.state.sliceDoc(from, to)
+  view.dispatch({
+    changes: { from, to, insert: `${before}${text}${after}` },
+    selection: text
+      ? { anchor: from, head: from + before.length + text.length + after.length }
+      : { anchor: from + before.length },
+  })
+  view.focus()
+}
+
+/** Starts the cursor's line with `prefix` (`# ` for a heading). */
+function prefixLine(view: EditorView, prefix: string) {
+  const line = view.state.doc.lineAt(view.state.selection.main.head)
+  view.dispatch({ changes: { from: line.from, insert: prefix } })
+  view.focus()
+}
+
+/** The Markdown key bar a phone shows under a field being written (06 M09). */
+const keyBar: { label: string; run: (view: EditorView) => void }[] = [
+  { label: '**', run: (view) => wrap(view, '**') },
+  { label: '*', run: (view) => wrap(view, '*') },
+  { label: '$', run: (view) => wrap(view, '$') },
+  { label: '$$', run: (view) => wrap(view, '$$\n', '\n$$') },
+  { label: '[…]', run: (view) => void cloze(false)(view) },
+  { label: '</>', run: (view) => wrap(view, '`') },
+  { label: '#', run: (view) => prefixLine(view, '# ') },
+]
+
 /** Which field the preview shortcut acts on: the last one focused. */
 let focusedField: string | null = null
 
@@ -106,7 +138,11 @@ export function MarkdownField({
 }) {
   const t = useT()
   const id = useId()
-  const [mode, setMode] = useState<EditorMode>(defaultMode)
+  const phone = usePhone()
+  const [chosen, setMode] = useState<EditorMode>(defaultMode)
+  // A phone has no room for Split: the source, or the preview.
+  const mode: EditorMode = phone && chosen === 'split' ? 'write' : chosen
+  const [focused, setFocused] = useState(false)
   const parent = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const latest = useRef(onChange)
@@ -146,7 +182,9 @@ export function MarkdownField({
           EditorView.domEventHandlers({
             focus: () => {
               focusedField = id
+              setFocused(true)
             },
+            blur: () => setFocused(false),
           }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) latest.current(update.state.doc.toString())
@@ -178,7 +216,7 @@ export function MarkdownField({
     () => (mode === 'write' ? '' : format === 'html' ? renderHtml(value) : renderMarkdown(value)),
     [mode, format, value],
   )
-  const modes: EditorMode[] = ['write', 'split', 'preview']
+  const modes: EditorMode[] = phone ? ['write', 'preview'] : ['write', 'split', 'preview']
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
       <div className="flex items-center gap-2">
@@ -210,6 +248,24 @@ export function MarkdownField({
       </div>
       <div className="overflow-hidden rounded-md border border-line bg-surface focus-within:border-brand/60">
         <div ref={parent} className={mode === 'preview' ? 'hidden' : undefined} />
+        {phone && focused && format === 'markdown' && mode === 'write' && (
+          <div className="flex gap-1 overflow-x-auto border-t border-line-soft bg-pane px-2 py-1.5">
+            {keyBar.map((key) => (
+              <button
+                key={key.label}
+                type="button"
+                className="min-w-9 shrink-0 rounded-md border border-line bg-surface px-2 py-1 font-mono text-[13px]"
+                onMouseDown={(event) => {
+                  // The field keeps focus (and the keyboard stays up).
+                  event.preventDefault()
+                  if (view.current) key.run(view.current)
+                }}
+              >
+                {key.label}
+              </button>
+            ))}
+          </div>
+        )}
         {mode !== 'write' && (
           <div
             dir="auto"

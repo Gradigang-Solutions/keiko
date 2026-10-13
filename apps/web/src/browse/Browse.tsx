@@ -1,0 +1,943 @@
+import { browseColumns, type BrowseColumn, type BrowseOrder } from '@keiko/commands'
+import { cardStatuses } from '@keiko/core'
+import { Button } from '@keiko/ui-web/components/button'
+import { Checkbox } from '@keiko/ui-web/components/checkbox'
+import { Dialog, DialogContent, DialogTitle } from '@keiko/ui-web/components/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@keiko/ui-web/components/dropdown-menu'
+import { Kbd } from '@keiko/ui-web/components/kbd'
+import { stripHtml } from '@keiko/core'
+import { markdownToHtml } from '@keiko/markdown'
+import { useVirtualizer } from '@tanstack/react-virtual'
+import { cn } from 'cn'
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Maximize2,
+  Minimize2,
+  Plus,
+  Search,
+  Settings2,
+  X,
+} from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useUiAction } from '../actions'
+import { useDeckOptions } from '../create/shared'
+import { useDevice } from '../deviceContext'
+import { CardEditor } from '../editor/CardEditor'
+import { reportFailure } from '../errors'
+import { useFormat } from '../format'
+import { useT } from '../language'
+import { usePhone } from '../phone'
+import { useQuery } from '../read'
+import { useScreenKeys } from '../shortcuts'
+import { saveView, useView } from '../views'
+import { BulkBar } from './BulkBar'
+import {
+  allCards,
+  deckTerm,
+  queryTerms,
+  useCardPages,
+  withoutTerm,
+  withTerm,
+  type CardSummary,
+} from './cards'
+
+const ROW = 44
+const PHONE_ROW = 76
+
+/** Grid widths per column; Front takes the rest. */
+const widths: Record<BrowseColumn, string> = {
+  front: 'minmax(0,1fr)',
+  tags: '160px',
+  status: '96px',
+  due: '96px',
+  lapses: '64px',
+  deck: '150px',
+  interval: '80px',
+}
+
+/** The order a column sorts by, for those that sort. */
+const orderOf: Partial<Record<BrowseColumn, BrowseOrder>> = {
+  front: 'front',
+  due: 'due',
+  lapses: 'lapses',
+  deck: 'deck',
+  interval: 'interval',
+}
+
+/**
+ * Browse (06): the cards a query finds, in a table with a docked editor on a desktop, a list with
+ * a full-screen editor on a phone. Filters are views of the query: the query is the one state.
+ */
+export function Browse({ initialQuery }: { initialQuery: string }) {
+  const t = useT()
+  const phone = usePhone()
+  const { bus } = useDevice()
+  const [query, setQuery] = useState(initialQuery)
+  const [typed, setTyped] = useState(initialQuery)
+  useEffect(() => {
+    setQuery(initialQuery)
+    setTyped(initialQuery)
+  }, [initialQuery])
+  // What's typed searches after a pause.
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(typed), 250)
+    return () => clearTimeout(timer)
+  }, [typed])
+
+  const sort = useView('browse.sort')
+  const columns = useView('browse.columns')
+  const editor = useView('browse.editor')
+  const [maximized, setMaximized] = useState(false)
+  const [want, setWant] = useState(200)
+  const results = useCardPages(query, sort, want)
+  const cards = results?.cards ?? []
+  const [selected, setSelected] = useState<ReadonlyMap<string, CardSummary>>(new Map())
+  const [active, setActive] = useState<string | null>(null)
+  const [selecting, setSelecting] = useState(false)
+  // On a phone, the card being edited full screen (a tap opens it).
+  const [editing, setEditing] = useState<string | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+
+  // A new query starts over: selection kept, list from the top.
+  useEffect(() => setWant(200), [query, sort])
+  // The editor shows a card: the one chosen, else the first.
+  const shown = active && cards.some((c) => c.id === active) ? active : (cards[0]?.id ?? null)
+
+  const setTerms = (next: string) => {
+    setTyped(next)
+    setQuery(next)
+  }
+  const step = (by: 1 | -1) => {
+    const i = cards.findIndex((c) => c.id === shown)
+    const next = cards[Math.max(0, Math.min(cards.length - 1, i + by))]
+    if (next) setActive(next.id)
+    if (i + by >= cards.length - 20 && results?.more) setWant((w) => w + 200)
+  }
+  const toggle = (card: CardSummary) =>
+    setSelected((current) => {
+      const next = new Map(current)
+      if (next.has(card.id)) next.delete(card.id)
+      else next.set(card.id, card)
+      return next
+    })
+  const selectAll = async () => {
+    try {
+      const every = await allCards(bus, query)
+      setSelected(new Map(every.map((card) => [card.id, card])))
+    } catch (error) {
+      reportFailure(t, error)
+    }
+  }
+
+  useUiAction('pageFilter.focus', () => input.current?.focus())
+  useUiAction('browse.query.set', ({ query: next }) => setTerms(next))
+  useUiAction('browse.filter.add', ({ term }) => setTerms(withTerm(query, term)))
+  useUiAction('browse.filter.remove', ({ term }) => setTerms(withoutTerm(query, term)))
+  useUiAction('browse.filter.clear', () => setTerms(''))
+  useUiAction('browse.sort.set', ({ by, descending }) =>
+    saveView('browse.sort', { by, ...(descending === undefined ? {} : { descending }) }),
+  )
+  useUiAction('browse.columns.set', ({ columns: next }) => saveView('browse.columns', next))
+  useUiAction('browse.selection.set', ({ cardIds }) => {
+    if (cardIds) {
+      const byId = new Map(cards.map((c) => [c.id, c]))
+      setSelected(new Map(cardIds.flatMap((id) => (byId.has(id) ? [[id, byId.get(id)!]] : []))))
+    } else {
+      const card = cards.find((c) => c.id === shown)
+      if (card) toggle(card)
+    }
+  })
+  useUiAction('browse.selection.all', () => void selectAll())
+  useUiAction('browse.selection.clear', () => {
+    setSelected(new Map())
+    setSelecting(false)
+  })
+  useUiAction('browse.active.set', ({ cardId, step: by }) => {
+    if (cardId) setActive(cardId)
+    else if (by) step(by)
+  })
+  useUiAction('browse.editor.set', ({ open }) =>
+    saveView('browse.editor', { ...editor, open: open ?? !editor.open }),
+  )
+  useUiAction('browse.editor.resize', ({ width }) =>
+    saveView('browse.editor', { ...editor, width }),
+  )
+  useUiAction('browse.editor.maximize', ({ maximized: on }) => setMaximized((m) => on ?? !m))
+  useUiAction('cardEditor.close', () => {
+    if (phone) setEditing(null)
+    else saveView('browse.editor', { ...editor, open: false })
+  })
+
+  const run = (id: Parameters<typeof bus.execute>[0], params?: unknown) => {
+    const execute = bus.execute as (id: string, params?: unknown) => Promise<unknown>
+    execute(id, params).catch((error: unknown) => reportFailure(t, error))
+  }
+  useScreenKeys(
+    'browse',
+    {
+      'ui.browse.selection.set': () => run('ui.browse.selection.set'),
+      'ui.browse.selection.all': () => run('ui.browse.selection.all'),
+      // Esc clears a selection; with none, it closes the editor.
+      'ui.browse.selection.clear': () =>
+        selected.size > 0 || selecting
+          ? run('ui.browse.selection.clear')
+          : editor.open && run('ui.cardEditor.close'),
+    },
+    {
+      ArrowDown: () => run('ui.browse.active.set', { step: 1 }),
+      ArrowUp: () => run('ui.browse.active.set', { step: -1 }),
+    },
+  )
+
+  const editorOpen = !phone && editor.open && shown !== null
+  // With the editor open, the table drops Deck and Interval.
+  const visible = browseColumns.filter(
+    (c) => columns.includes(c) && !(editorOpen && (c === 'deck' || c === 'interval')),
+  )
+  const terms = queryTerms(query).filter((term) => term.field !== null)
+
+  return (
+    <div className="flex min-h-0 flex-1">
+      {!(editorOpen && maximized) && (
+        <div className="relative flex min-w-0 flex-1 flex-col gap-3 px-4 pt-4 sm:px-7 sm:pt-6">
+          {phone && (selecting || selected.size > 0) && (
+            <div className="flex items-center justify-between text-[15px]">
+              <button type="button" className="text-brand-text" onClick={() => void selectAll()}>
+                {t('browse.selectAll')}
+              </button>
+              <span className="font-semibold">
+                {t('browse.selected', { count: selected.size })}
+              </span>
+              <button
+                type="button"
+                className="font-semibold text-brand-text"
+                onClick={() => run('ui.browse.selection.clear')}
+              >
+                {t('browse.done')}
+              </button>
+            </div>
+          )}
+          <label className="flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 focus-within:border-brand/60">
+            <Search className="size-4 text-ink-4" />
+            <input
+              ref={input}
+              dir="auto"
+              value={typed}
+              spellCheck={false}
+              aria-label={t('browse.query')}
+              placeholder={t('browse.queryPlaceholder')}
+              className="min-w-0 flex-1 bg-transparent font-mono text-[13px] outline-none placeholder:font-sans placeholder:text-ink-4"
+              onChange={(event) => setTyped(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') setQuery(typed)
+                if (event.key === 'Escape') input.current?.blur()
+              }}
+            />
+            {!phone && <Kbd>/</Kbd>}
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            {terms.map((term) => (
+              <Pill
+                key={term.raw}
+                term={term}
+                onRemove={() => run('ui.browse.filter.remove', { term: term.raw })}
+              />
+            ))}
+            <AddFilter onAdd={(term) => run('ui.browse.filter.add', { term })} />
+            <span className="ms-auto text-[12.5px] text-ink-4">
+              {results?.error ? (
+                <span className="text-red">{results.error}</span>
+              ) : (
+                results && t('browse.count', { count: results.total })
+              )}
+            </span>
+            {phone ? (
+              !selecting && (
+                <button
+                  type="button"
+                  className="text-[13px] text-brand-text"
+                  onClick={() => setSelecting(true)}
+                >
+                  {t('browse.select')}
+                </button>
+              )
+            ) : (
+              <ColumnsMenu
+                columns={columns}
+                onChange={(next) => run('ui.browse.columns.set', { columns: next })}
+              />
+            )}
+          </div>
+          {results && results.total === 0 && !results.error ? (
+            <NoResults query={query} terms={terms} onSet={setTerms} />
+          ) : phone ? (
+            <CardList
+              cards={cards}
+              total={results?.total ?? 0}
+              selected={selected}
+              selecting={selecting || selected.size > 0}
+              onToggle={toggle}
+              onOpen={(card) => {
+                setActive(card.id)
+                setEditing(card.id)
+              }}
+              onEnd={() => results?.more && setWant((w) => w + 200)}
+            />
+          ) : (
+            <CardTable
+              cards={cards}
+              total={results?.total ?? 0}
+              columns={visible}
+              sort={sort}
+              selected={selected}
+              active={editorOpen ? shown : null}
+              onSort={(by) =>
+                run('ui.browse.sort.set', {
+                  by,
+                  descending: sort.by === by ? !(sort.descending ?? by === 'created') : false,
+                })
+              }
+              onToggle={toggle}
+              onToggleAll={() =>
+                selected.size > 0
+                  ? run('ui.browse.selection.clear')
+                  : run('ui.browse.selection.all')
+              }
+              onActivate={(card) => {
+                setActive(card.id)
+                if (!editor.open) run('ui.browse.editor.set', { open: true })
+              }}
+              onEnd={() => results?.more && setWant((w) => w + 200)}
+            />
+          )}
+          {selected.size > 0 && (
+            <BulkBar
+              selected={selected}
+              onClear={() => run('ui.browse.selection.clear')}
+              onDone={() => setSelected(new Map())}
+            />
+          )}
+        </div>
+      )}
+      {editorOpen && shown && (
+        <DockedEditor
+          cardId={shown}
+          width={editor.width}
+          maximized={maximized}
+          position={cards.findIndex((c) => c.id === shown) + 1}
+          total={results?.total ?? 0}
+          onStep={(by) => run('ui.browse.active.set', { step: by })}
+          onResize={(width) => run('ui.browse.editor.resize', { width })}
+          onMaximize={() => run('ui.browse.editor.maximize')}
+          onClose={() => run('ui.cardEditor.close')}
+        />
+      )}
+      {phone && (
+        <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
+          <DialogContent
+            showCloseButton={false}
+            className="inset-0 h-dvh w-full max-w-none translate-x-0 translate-y-0 gap-0 rounded-none p-0"
+          >
+            <DialogTitle className="sr-only">{t('editor.card')}</DialogTitle>
+            {editing && <CardEditor cardId={editing} onClose={() => setEditing(null)} />}
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  )
+}
+
+/** A filter of the query as a pill: what it filters and its value, removable. */
+function Pill({
+  term,
+  onRemove,
+}: {
+  term: { raw: string; field: string | null; value: string }
+  onRemove: () => void
+}) {
+  const t = useT()
+  const negated = term.raw.startsWith('-')
+  return (
+    <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface ps-2 pe-1 text-[12.5px]">
+      <span className="text-ink-4">
+        {negated && `${t('browse.not')} `}
+        {t(`browse.field.${term.field as 'tag' | 'deck' | 'is'}`)}
+      </span>
+      <span dir="auto" className="font-mono text-ink-1">
+        {term.field === 'is' ? t(`browse.status.${term.value.toLowerCase() as 'new'}`) : term.value}
+      </span>
+      <button
+        type="button"
+        aria-label={t('browse.removeFilter', { filter: term.raw })}
+        className="rounded-sm p-0.5 text-ink-4 hover:text-ink-1"
+        onClick={onRemove}
+      >
+        <X className="size-3" />
+      </button>
+    </span>
+  )
+}
+
+/** Add filter: a deck, a topic or a status. */
+function AddFilter({ onAdd }: { onAdd: (term: string) => void }) {
+  const t = useT()
+  const decks = useDeckOptions()
+  const topics = useQuery('topic.list', { sort: 'name' })
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-line px-2 text-[12.5px] text-ink-3 hover:bg-pane"
+        >
+          <Plus className="size-3.5" />
+          {t('browse.addFilter')}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>{t('browse.field.deck')}</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
+            {(decks ?? []).map((deck) => (
+              <DropdownMenuItem key={deck.id} onSelect={() => onAdd(deckTerm(deck.path))}>
+                <span dir="auto">{deck.path}</span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>{t('browse.field.tag')}</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
+            {(topics ?? []).map((topic) => (
+              <DropdownMenuItem key={topic.id} onSelect={() => onAdd(`tag:${topic.path}`)}>
+                <span dir="auto" className="font-mono text-[12.5px]">
+                  {topic.path}
+                </span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>{t('browse.field.is')}</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            {cardStatuses.map((status) => (
+              <DropdownMenuItem key={status} onSelect={() => onAdd(`is:${status}`)}>
+                {t(`browse.status.${status}`)}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function ColumnsMenu({
+  columns,
+  onChange,
+}: {
+  columns: readonly BrowseColumn[]
+  onChange: (columns: BrowseColumn[]) => void
+}) {
+  const t = useT()
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={t('browse.columns')}
+          className="flex size-7 items-center justify-center rounded-md text-ink-3 hover:bg-pane"
+        >
+          <Settings2 className="size-4" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {browseColumns.map((column) => (
+          <DropdownMenuCheckboxItem
+            key={column}
+            checked={columns.includes(column)}
+            // Front always shows.
+            disabled={column === 'front'}
+            onSelect={(event) => event.preventDefault()}
+            onCheckedChange={(on) =>
+              onChange(
+                on
+                  ? browseColumns.filter((c) => c === column || columns.includes(c))
+                  : columns.filter((c) => c !== column),
+              )
+            }
+          >
+            {t(`browse.column.${column}`)}
+          </DropdownMenuCheckboxItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** A card's question as one line of text: its Markdown read, its markup gone. */
+const questions = new Map<string, { front: string; text: string }>()
+function questionOf(card: CardSummary): string {
+  const known = questions.get(card.id)
+  if (known?.front === card.front) return known.text
+  const text = stripHtml(markdownToHtml(stripHtml(card.front)))
+    .replace(/\s+/g, ' ')
+    .trim()
+  questions.set(card.id, { front: card.front, text })
+  return text
+}
+
+/** How a card's state shows: its colour, and suspended or buried over it. */
+function useStatus() {
+  const t = useT()
+  return (card: CardSummary): { text: string; tone: string } => {
+    if (card.suspended) return { text: t('browse.status.suspended'), tone: 'text-ink-4' }
+    if (card.buried) return { text: t('browse.status.buried'), tone: 'text-ink-4' }
+    const state = card.state === 'relearning' ? 'learning' : card.state
+    const tone =
+      state === 'new' ? 'text-brand-text' : state === 'learning' ? 'text-amber' : 'text-ink-2'
+    return { text: t(`browse.status.${state}`), tone }
+  }
+}
+
+function CardTable({
+  cards,
+  total,
+  columns,
+  sort,
+  selected,
+  active,
+  onSort,
+  onToggle,
+  onToggleAll,
+  onActivate,
+  onEnd,
+}: {
+  cards: CardSummary[]
+  total: number
+  columns: BrowseColumn[]
+  sort: { by: BrowseOrder; descending?: boolean | undefined }
+  selected: ReadonlyMap<string, CardSummary>
+  active: string | null
+  onSort: (by: BrowseOrder) => void
+  onToggle: (card: CardSummary) => void
+  onToggleAll: () => void
+  onActivate: (card: CardSummary) => void
+  onEnd: () => void
+}) {
+  const t = useT()
+  const format = useFormat()
+  const status = useStatus()
+  const scroller = useRef<HTMLDivElement>(null)
+  const rows = useVirtualizer({
+    count: cards.length,
+    getScrollElement: () => scroller.current,
+    estimateSize: () => ROW,
+    overscan: 12,
+  })
+  const items = rows.getVirtualItems()
+  useEffect(() => {
+    if ((items.at(-1)?.index ?? 0) >= cards.length - 20) onEnd()
+  }, [items, cards.length, onEnd])
+  // The card in the editor stays in view as ↑ and ↓ move it.
+  useEffect(() => {
+    const i = cards.findIndex((c) => c.id === active)
+    if (i >= 0) rows.scrollToIndex(i, { align: 'auto' })
+  }, [active, cards, rows])
+  const template = `40px ${columns.map((c) => widths[c]).join(' ')}`
+  const now = Date.now()
+  const cell = (card: CardSummary, column: BrowseColumn): ReactNode => {
+    switch (column) {
+      case 'front':
+        return (
+          <span dir="auto" className={cn('truncate', card.id === active && 'font-semibold')}>
+            {questionOf(card)}
+          </span>
+        )
+      case 'tags':
+        return (
+          <span className="truncate font-mono text-[12px] text-ink-3">
+            {card.tags[0] ?? ''}
+            {card.tags.length > 1 && <span className="text-ink-4"> +{card.tags.length - 1}</span>}
+          </span>
+        )
+      case 'status': {
+        const { text, tone } = status(card)
+        return <span className={cn('text-[12.5px]', tone)}>{text}</span>
+      }
+      case 'due':
+        return (
+          <span className="text-[12.5px] text-ink-3">
+            {card.due === null || card.state === 'new' ? '' : format.daysAgo(card.due, now)}
+          </span>
+        )
+      case 'lapses':
+        return (
+          <span
+            className={cn(
+              'font-mono text-[12.5px]',
+              card.lapses >= 3 ? 'text-amber' : 'text-ink-3',
+            )}
+          >
+            {format.number(card.lapses)}
+          </span>
+        )
+      case 'deck':
+        return (
+          <span dir="auto" className="truncate text-[12.5px] text-ink-3">
+            {card.deckName}
+          </span>
+        )
+      case 'interval':
+        return (
+          <span className="font-mono text-[12.5px] text-ink-3">
+            {card.state === 'new' ? '' : format.interval(card.interval)}
+          </span>
+        )
+    }
+  }
+  return (
+    <div className="mb-[88px] flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface">
+      <div
+        role="row"
+        className="grid h-10 shrink-0 items-center gap-3 border-b border-line-soft px-4 text-[11.5px] font-medium tracking-[0.02em] text-ink-4"
+        style={{ gridTemplateColumns: template }}
+      >
+        <Checkbox
+          aria-label={t('browse.selectAll')}
+          checked={selected.size === 0 ? false : selected.size >= total ? true : 'indeterminate'}
+          onCheckedChange={onToggleAll}
+        />
+        {columns.map((column) => {
+          const order = orderOf[column]
+          const sorted = order && sort.by === order
+          return (
+            <button
+              key={column}
+              type="button"
+              disabled={!order}
+              className="flex items-center gap-1 text-start disabled:cursor-default"
+              onClick={() => order && onSort(order)}
+            >
+              {t(`browse.column.${column}`)}
+              {sorted &&
+                ((sort.descending ?? sort.by === 'created') ? (
+                  <ChevronDown className="size-3" />
+                ) : (
+                  <ChevronUp className="size-3" />
+                ))}
+            </button>
+          )
+        })}
+      </div>
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
+        <div className="relative" style={{ height: rows.getTotalSize() }}>
+          {items.map((item) => {
+            const card = cards[item.index]!
+            const isSelected = selected.has(card.id)
+            return (
+              <div
+                key={card.id}
+                role="row"
+                aria-selected={isSelected}
+                className={cn(
+                  'absolute inset-x-0 grid cursor-pointer items-center gap-3 border-b border-line-soft px-4 text-[13.5px]',
+                  isSelected ? 'bg-brand-soft/60' : 'hover:bg-pane',
+                  card.id === active &&
+                    'shadow-[inset_2px_0_0_var(--accent)] rtl:shadow-[inset_-2px_0_0_var(--accent)]',
+                )}
+                style={{ gridTemplateColumns: template, height: ROW, top: item.start }}
+                onClick={() => onActivate(card)}
+              >
+                <Checkbox
+                  aria-label={t('browse.selectCard')}
+                  checked={isSelected}
+                  onClick={(event) => event.stopPropagation()}
+                  onCheckedChange={() => onToggle(card)}
+                />
+                {columns.map((column) => (
+                  <div key={column} className="flex min-w-0 items-center">
+                    {cell(card, column)}
+                  </div>
+                ))}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** The phone's list (M08): question, topic, status and lapses; round checks while selecting. */
+function CardList({
+  cards,
+  total: _total,
+  selected,
+  selecting,
+  onToggle,
+  onOpen,
+  onEnd,
+}: {
+  cards: CardSummary[]
+  total: number
+  selected: ReadonlyMap<string, CardSummary>
+  selecting: boolean
+  onToggle: (card: CardSummary) => void
+  onOpen: (card: CardSummary) => void
+  onEnd: () => void
+}) {
+  const t = useT()
+  const format = useFormat()
+  const status = useStatus()
+  const scroller = useRef<HTMLDivElement>(null)
+  const rows = useVirtualizer({
+    count: cards.length,
+    getScrollElement: () => scroller.current,
+    estimateSize: () => PHONE_ROW,
+    overscan: 8,
+  })
+  const items = rows.getVirtualItems()
+  useEffect(() => {
+    if ((items.at(-1)?.index ?? 0) >= cards.length - 10) onEnd()
+  }, [items, cards.length, onEnd])
+  const now = Date.now()
+  return (
+    <div ref={scroller} className="-mx-4 min-h-0 flex-1 overflow-y-auto pb-24">
+      <div className="relative" style={{ height: rows.getTotalSize() }}>
+        {items.map((item) => {
+          const card = cards[item.index]!
+          const { text, tone } = status(card)
+          const isSelected = selected.has(card.id)
+          return (
+            <button
+              key={card.id}
+              type="button"
+              className="absolute inset-x-0 flex items-center gap-3 border-b border-line-soft px-4 text-start"
+              style={{ top: item.start, height: PHONE_ROW }}
+              onClick={() => (selecting ? onToggle(card) : onOpen(card))}
+            >
+              {selecting && (
+                <span
+                  aria-hidden
+                  className={cn(
+                    'flex size-5 shrink-0 items-center justify-center rounded-full border',
+                    isSelected ? 'border-brand bg-brand text-white' : 'border-line',
+                  )}
+                >
+                  {isSelected && '✓'}
+                </span>
+              )}
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span dir="auto" className="truncate font-serif text-[16px] text-ink-1">
+                  {questionOf(card)}
+                </span>
+                <span className="flex items-center gap-1.5 text-[12px] text-ink-4">
+                  {card.tags[0] && (
+                    <span dir="auto" className="truncate font-mono">
+                      {card.tags[0].split('::').at(-1)}
+                    </span>
+                  )}
+                  {card.tags[0] && <span>·</span>}
+                  <span className={tone}>{text}</span>
+                  {card.due !== null && card.state !== 'new' && (
+                    <span>· {format.daysAgo(card.due, now)}</span>
+                  )}
+                </span>
+              </span>
+              <span
+                className={cn(
+                  'shrink-0 text-[12px]',
+                  card.lapses >= 3 ? 'text-amber' : 'text-ink-4',
+                )}
+              >
+                {t('browse.lapses', { count: card.lapses })}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/** E3: no cards match; what the last filter leaves out, and ways back. */
+function NoResults({
+  query,
+  terms,
+  onSet,
+}: {
+  query: string
+  terms: { raw: string }[]
+  onSet: (query: string) => void
+}) {
+  const t = useT()
+  const { bus } = useDevice()
+  const last = terms.at(-1)
+  const without = useQuery('card.count', last ? { query: withoutTerm(query, last.raw) } : null)
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-line bg-surface px-6 py-12 text-center">
+      <p className="text-[15px] font-semibold">
+        {query.trim() ? t('browse.noMatch') : t('browse.noCards')}
+      </p>
+      {last && without !== undefined && without > 0 && (
+        <p className="text-[13.5px] text-ink-3">
+          {t('browse.withoutFilter', { count: without, filter: last.raw })}
+        </p>
+      )}
+      <div className="flex gap-2">
+        {query.trim() ? (
+          <>
+            <Button variant="outline" onClick={() => onSet('')}>
+              {t('browse.clearFilters')}
+            </Button>
+            {last && (
+              <Button variant="outline" onClick={() => onSet(withoutTerm(query, last.raw))}>
+                {t('browse.removeFilter', { filter: last.raw })}
+              </Button>
+            )}
+          </>
+        ) : (
+          <Button onClick={() => void bus.execute('ui.newCard.open').catch(console.error)}>
+            {t('shell.newCard')}
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** The editor docked at the end: resizable by its start edge, full screen, closable. */
+function DockedEditor({
+  cardId,
+  width,
+  maximized,
+  position,
+  total,
+  onStep,
+  onResize,
+  onMaximize,
+  onClose,
+}: {
+  cardId: string
+  width: number
+  maximized: boolean
+  position: number
+  total: number
+  onStep: (by: 1 | -1) => void
+  onResize: (width: number) => void
+  onMaximize: () => void
+  onClose: () => void
+}) {
+  const t = useT()
+  const format = useFormat()
+  const [dragging, setDragging] = useState<number | null>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (dragging === null) return
+    const rtl = document.documentElement.dir === 'rtl'
+    const move = (event: PointerEvent) => {
+      const rect = panel.current?.getBoundingClientRect()
+      if (!rect) return
+      const next = rtl ? event.clientX - rect.left : rect.right - event.clientX
+      const max = Math.round(window.innerWidth * 0.6)
+      setDragging(Math.min(max, Math.max(360, Math.round(next))))
+    }
+    const up = () => {
+      if (dragging !== null) onResize(dragging)
+      setDragging(null)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+    }
+  }, [dragging, onResize])
+  return (
+    <div
+      ref={panel}
+      className={cn(
+        'relative flex min-h-0 shrink-0 flex-col border-s border-line bg-surface',
+        maximized && 'flex-1',
+      )}
+      style={maximized ? undefined : { width: dragging ?? width }}
+    >
+      {!maximized && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t('browse.resizeEditor')}
+          className="absolute inset-y-0 -start-1 z-10 w-2 cursor-col-resize hover:bg-brand/20"
+          onPointerDown={(event) => {
+            event.preventDefault()
+            setDragging(width)
+          }}
+        />
+      )}
+      <CardEditor
+        cardId={cardId}
+        escapeCloses={false}
+        onClose={onClose}
+        header={
+          <>
+            <span className="text-[12.5px] text-ink-4">
+              {t('browse.position', {
+                position: format.number(position),
+                total: format.number(total),
+              })}
+            </span>
+            <button
+              type="button"
+              aria-label={t('browse.previous')}
+              className="rounded-sm p-1 text-ink-3 hover:bg-pane"
+              onClick={() => onStep(-1)}
+            >
+              <ChevronLeft className="size-4 rtl:-scale-x-100" />
+            </button>
+            <button
+              type="button"
+              aria-label={t('browse.next')}
+              className="rounded-sm p-1 text-ink-3 hover:bg-pane"
+              onClick={() => onStep(1)}
+            >
+              <ChevronRight className="size-4 rtl:-scale-x-100" />
+            </button>
+          </>
+        }
+        controls={
+          <>
+            <button
+              type="button"
+              aria-label={t(maximized ? 'browse.restoreEditor' : 'browse.maximizeEditor')}
+              className="rounded-sm p-1 text-ink-3 hover:bg-pane"
+              onClick={onMaximize}
+            >
+              {maximized ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+            </button>
+            <button
+              type="button"
+              aria-label={t('browse.closeEditor')}
+              className="rounded-sm p-1 text-ink-3 hover:bg-pane"
+              onClick={onClose}
+            >
+              <X className="size-4" />
+            </button>
+          </>
+        }
+      />
+    </div>
+  )
+}

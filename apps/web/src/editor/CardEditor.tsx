@@ -16,6 +16,7 @@ import { reportFailure } from '../errors'
 import { useFormat } from '../format'
 import { useT } from '../language'
 import { useQuery, useRead } from '../read'
+import { usePhone } from '../phone'
 import { useScreenKeys } from '../shortcuts'
 import { Face, useCardFaces } from '../review/CardFace'
 import { MarkdownField } from './MarkdownField'
@@ -44,14 +45,21 @@ const SCOPE = 'editor-card'
 export function CardEditor({
   cardId,
   header,
+  controls,
+  escapeCloses = true,
   onClose,
 }: {
   cardId: string
-  /** What sits in the header besides the title: position, previous / next, window controls. */
+  /** What sits in the header after the title: position, previous / next. */
   header?: ReactNode
+  /** What ends the header: window controls (full screen, close). */
+  controls?: ReactNode
+  /** Whether Esc closes it; Browse gives Esc to the selection first. */
+  escapeCloses?: boolean
   onClose?: () => void
 }) {
   const t = useT()
+  const phone = usePhone()
   const { bus } = useDevice()
   const root = useRef<HTMLDivElement>(null)
   const card = useQuery('card.get', { cardId })
@@ -121,7 +129,7 @@ export function CardEditor({
     'cardEditor',
     {
       'note.update': () => void saveNow(),
-      'ui.cardEditor.close': () => onClose?.(),
+      'ui.cardEditor.close': () => escapeCloses && onClose?.(),
     },
     {},
     root,
@@ -137,19 +145,47 @@ export function CardEditor({
 
   return (
     <div ref={root} className="flex h-full min-h-0 flex-col">
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line-soft px-4">
-        <span className="text-[13px] font-semibold">{t('editor.card')}</span>
-        {header}
-        <Button
-          variant="ghost"
-          size="sm"
-          className={cn('ms-auto h-7 text-[12.5px]', preview && 'bg-pane')}
-          aria-pressed={preview}
-          onClick={() => setPreview((on) => !on)}
-        >
-          {t('editor.asInReview')}
-        </Button>
-      </div>
+      {phone ? (
+        // M09: Cancel throws the changes away, Save keeps them; both close.
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line-soft px-4">
+          <button
+            type="button"
+            className="text-[15px] text-brand-text"
+            onClick={() => {
+              setDraft(null)
+              pending.current = null
+              onClose?.()
+            }}
+          >
+            {t('dialog.cancel')}
+          </button>
+          <span className="flex-1 text-center text-[15px] font-semibold">
+            {t('editor.editCard')}
+          </span>
+          <button
+            type="button"
+            className="text-[15px] font-semibold text-brand-text"
+            onClick={() => void saveNow().then(() => onClose?.())}
+          >
+            {t('editor.save')}
+          </button>
+        </div>
+      ) : (
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line-soft px-4">
+          <span className="text-[13px] font-semibold">{t('editor.card')}</span>
+          {header}
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn('ms-auto h-7 text-[12.5px]', preview && 'bg-pane')}
+            aria-pressed={preview}
+            onClick={() => setPreview((on) => !on)}
+          >
+            {t('editor.asInReview')}
+          </Button>
+          {controls}
+        </div>
+      )}
       {!card || !current || !noteType ? (
         <div className="flex-1" />
       ) : (
@@ -203,7 +239,12 @@ export function CardEditor({
           <CardInfo cardId={cardId} />
         </div>
       )}
-      <div className="flex h-14 shrink-0 items-center gap-2 border-t border-line-soft px-4">
+      <div
+        className={cn(
+          'h-14 shrink-0 items-center gap-2 border-t border-line-soft px-4',
+          phone ? 'hidden' : 'flex',
+        )}
+      >
         {dirty && <span className="text-[12.5px] text-amber">{t('editor.unsaved')}</span>}
         <span className="text-[12px] text-ink-4">{!dirty && t('editor.formats')}</span>
         <Button

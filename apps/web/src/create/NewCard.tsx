@@ -1,14 +1,6 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
-import { Kbd } from '@keiko/ui-web/components/kbd'
+import { Dialog, DialogFooter } from '@keiko/ui-web/components/dialog'
 import {
   Select,
   SelectContent,
@@ -27,7 +19,7 @@ import { useT } from '../language'
 import { useQuery, useRead } from '../read'
 import { useScreenKeys } from '../shortcuts'
 import { saveView, useView } from '../views'
-import { DeckSelect, FieldLabel, useDeckOptions, useNoteTypeName } from './shared'
+import { DeckSelect, FieldLabel, ModalFrame, useDeckOptions, useNoteTypeName } from './shared'
 
 export interface NewCardRequest {
   deckId?: string | undefined
@@ -46,23 +38,35 @@ export function NewCardDialog({
   onClose: () => void
 }) {
   const t = useT()
+  const [canSubmit, setCanSubmit] = useState(false)
   return (
     <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="top-14 max-h-[calc(100vh-7rem)] translate-y-0 gap-[18px] overflow-y-auto rounded-2xl sm:max-w-[720px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {t('newCard.title')}
-            <Kbd className="ms-auto me-8">Esc</Kbd>
-          </DialogTitle>
-          <DialogDescription>{t('newCard.body')}</DialogDescription>
-        </DialogHeader>
-        {request && <NewCardForm request={request} onClose={onClose} />}
-      </DialogContent>
+      <ModalFrame
+        title={t('newCard.title')}
+        description={t('newCard.body')}
+        width="sm:max-w-[720px]"
+        phoneLayout="full"
+        form="new-card"
+        action={t('newCard.addShort')}
+        canSubmit={canSubmit}
+        onCancel={onClose}
+      >
+        {request && <NewCardForm request={request} onClose={onClose} onReady={setCanSubmit} />}
+      </ModalFrame>
     </Dialog>
   )
 }
 
-function NewCardForm({ request, onClose }: { request: NewCardRequest; onClose: () => void }) {
+function NewCardForm({
+  request,
+  onClose,
+  onReady,
+}: {
+  request: NewCardRequest
+  onClose: () => void
+  /** Whether the form can be submitted, for a submit button outside it (on a phone). */
+  onReady: (ready: boolean) => void
+}) {
   const t = useT()
   const { bus } = useDevice()
   const form = useRef<HTMLFormElement>(null)
@@ -105,6 +109,8 @@ function NewCardForm({ request, onClose }: { request: NewCardRequest; onClose: (
   }, [noteTypes, noteTypeId])
 
   const filled = Object.values(values).some((value) => value.trim() !== '')
+  const ready = Boolean(deckId) && filled && !busy
+  useEffect(() => onReady(ready), [ready, onReady])
   const submit = async () => {
     if (!deckId || !noteType || !filled || busy) return
     setBusy(true)
@@ -146,13 +152,14 @@ function NewCardForm({ request, onClose }: { request: NewCardRequest; onClose: (
   return (
     <form
       ref={form}
+      id="new-card"
       className="flex flex-col gap-[18px]"
       onSubmit={(event) => {
         event.preventDefault()
         void submit()
       }}
     >
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <FieldLabel htmlFor="new-card-deck">
             {t('newCard.deck')}
@@ -202,7 +209,7 @@ function NewCardForm({ request, onClose }: { request: NewCardRequest; onClose: (
         />
       ))}
       <TopicsInput label={t('newCard.topics')} value={shownTopics} onChange={setTopics} />
-      <DialogFooter className="items-center gap-3 sm:justify-start">
+      <DialogFooter className="hidden items-center gap-3 sm:flex sm:justify-start">
         <span className="text-[12px] text-ink-4">{t('editor.formats')}</span>
         <label className="ms-auto flex items-center gap-2 text-[13px] text-ink-2">
           <Checkbox checked={keepOpen} onCheckedChange={(on) => setKeepOpen(on === true)} />

@@ -1,25 +1,17 @@
 import { deckColors, type DeckColor } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
+import { Dialog, DialogFooter } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
-import { Kbd } from '@keiko/ui-web/components/kbd'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { cn } from 'cn'
 import { Check, ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useDevice } from '../deviceContext'
 import { reportFailure } from '../errors'
 import { useFormat } from '../format'
 import { useT } from '../language'
 import { useQueryOrNull, useRead } from '../read'
-import { DeckSelect, FieldLabel } from './shared'
+import { DeckSelect, FieldLabel, ModalFrame } from './shared'
 
 /** A deck colour as a swatch: its tint, with a dot of its ink. */
 export function Swatch({ color, className }: { color: DeckColor; className?: string }) {
@@ -90,18 +82,27 @@ export function NewDeckDialog({
   onClose: () => void
 }) {
   const t = useT()
+  const [canSubmit, setCanSubmit] = useState(false)
   return (
     <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="top-14 translate-y-0 gap-[18px] rounded-2xl sm:max-w-[560px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {t('newDeck.title')}
-            <Kbd className="ms-auto me-8">Esc</Kbd>
-          </DialogTitle>
-          <DialogDescription>{t('newDeck.body')}</DialogDescription>
-        </DialogHeader>
-        {request && <NewDeckForm parentId={request.parentId ?? null} onClose={onClose} />}
-      </DialogContent>
+      <ModalFrame
+        title={t('newDeck.title')}
+        description={t('newDeck.body')}
+        width="sm:max-w-[560px]"
+        phoneLayout="sheet"
+        form="new-deck"
+        action={t('newDeck.createShort')}
+        canSubmit={canSubmit}
+        onCancel={onClose}
+      >
+        {request && (
+          <NewDeckForm
+            parentId={request.parentId ?? null}
+            onClose={onClose}
+            onReady={setCanSubmit}
+          />
+        )}
+      </ModalFrame>
     </Dialog>
   )
 }
@@ -109,9 +110,12 @@ export function NewDeckDialog({
 function NewDeckForm({
   parentId: initial,
   onClose,
+  onReady,
 }: {
   parentId: string | null
   onClose: () => void
+  /** Whether the form can be submitted, for a submit button outside it (on a phone). */
+  onReady: (ready: boolean) => void
 }) {
   const t = useT()
   const format = useFormat()
@@ -143,6 +147,9 @@ function NewDeckForm({
         ? { preset: null, newPerDay: 20, retention: defaults.retention }
         : null
 
+  const ready = Boolean(name.trim()) && !busy
+  useEffect(() => onReady(ready), [ready, onReady])
+
   const submit = async () => {
     if (!name.trim() || busy) return
     setBusy(true)
@@ -163,6 +170,7 @@ function NewDeckForm({
 
   return (
     <form
+      id="new-deck"
       className="flex flex-col gap-[18px]"
       onSubmit={(event) => {
         event.preventDefault()
@@ -205,7 +213,7 @@ function NewDeckForm({
           </p>
         </div>
       )}
-      <DialogFooter className="items-center gap-3 sm:justify-start">
+      <DialogFooter className="hidden items-center gap-3 sm:flex sm:justify-start">
         <span className="text-[12px] text-ink-4">{t('newDeck.later')}</span>
         <Button type="button" variant="ghost" className="ms-auto" onClick={onClose}>
           {t('dialog.cancel')}

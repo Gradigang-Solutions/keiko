@@ -33,6 +33,46 @@ function defaults(to: readonly string[], from: readonly string[]): Record<string
   )
 }
 
+/** For each new name, a choice of the old one it takes (or `none`). */
+function MapRows({
+  names,
+  choices,
+  map,
+  onChange,
+  none,
+}: {
+  names: readonly string[]
+  choices: readonly string[]
+  map: Record<string, string | null>
+  onChange: (map: Record<string, string | null>) => void
+  none: string
+}) {
+  return names.map((name) => (
+    <div key={name} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+      <span dir="auto" className="truncate text-[13px] font-medium">
+        {name}
+      </span>
+      <ArrowLeft className="size-3.5 text-ink-4 rtl:-scale-x-100" />
+      <Select
+        value={map[name] ?? NONE}
+        onValueChange={(value) => onChange({ ...map, [name]: value === NONE ? null : value })}
+      >
+        <SelectTrigger className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NONE}>{none}</SelectItem>
+          {choices.map((choice) => (
+            <SelectItem key={choice} value={choice}>
+              <span dir="auto">{choice}</span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  ))
+}
+
 /**
  * Changing a note's type (`note.type.set`): which old field fills each new one, and which old
  * card (with its history) each new template takes over. Cloze to cloze keeps the cards of each
@@ -92,38 +132,6 @@ export function NoteTypeDialog({
     }
   }
 
-  const rows = (
-    names: readonly string[],
-    choices: readonly string[],
-    map: Record<string, string | null>,
-    set: (map: Record<string, string | null>) => void,
-    none: string,
-  ) =>
-    names.map((name) => (
-      <div key={name} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <span dir="auto" className="truncate text-[13px] font-medium">
-          {name}
-        </span>
-        <ArrowLeft className="size-3.5 text-ink-4 rtl:-scale-x-100" />
-        <Select
-          value={map[name] ?? NONE}
-          onValueChange={(value) => set({ ...map, [name]: value === NONE ? null : value })}
-        >
-          <SelectTrigger className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NONE}>{none}</SelectItem>
-            {choices.map((choice) => (
-              <SelectItem key={choice} value={choice}>
-                <span dir="auto">{choice}</span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-    ))
-
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-[520px]">
@@ -139,26 +147,26 @@ export function NoteTypeDialog({
               <span className="text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
                 {t('noteTypeChange.fields')}
               </span>
-              {rows(
-                to.fields.map((f) => f.name),
-                oldFields,
-                fieldMap,
-                setFieldMap,
-                t('noteTypeChange.empty'),
-              )}
+              <MapRows
+                names={to.fields.map((f) => f.name)}
+                choices={oldFields}
+                map={fieldMap}
+                onChange={setFieldMap}
+                none={t('noteTypeChange.empty')}
+              />
             </div>
             {mapsTemplates && to.kind !== 'cloze' && (
               <div className="flex flex-col gap-2">
                 <span className="text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
                   {t('noteTypeChange.cards')}
                 </span>
-                {rows(
-                  to.templates.map((tpl) => tpl.name),
-                  oldTemplates,
-                  templateMap,
-                  setTemplateMap,
-                  t('noteTypeChange.newCard'),
-                )}
+                <MapRows
+                  names={to.templates.map((tpl) => tpl.name)}
+                  choices={oldTemplates}
+                  map={templateMap}
+                  onChange={setTemplateMap}
+                  none={t('noteTypeChange.newCard')}
+                />
               </div>
             )}
           </div>
