@@ -3,6 +3,9 @@ import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/re
 import { useKeyboard } from './shortcuts'
 import { pathOf } from './routes'
 import type { MessageKey } from '@keiko/i18n'
+import { Home } from './home/Home'
+import { CaughtUp } from './review/CaughtUp'
+import { ReviewScreen } from './review/Review'
 import { Placeholder } from './screens/Placeholder'
 import { Sidebar } from './shell/Sidebar'
 import { TopBar } from './shell/TopBar'
@@ -21,24 +24,49 @@ function Shell() {
   )
 }
 
-const root = createRootRoute({ component: Shell })
+const root = createRootRoute({ component: Outlet })
+/** Every screen in the app shell; Review is a focus mode outside it. */
+const shell = createRoute({ getParentRoute: () => root, id: 'shell', component: Shell })
 const screen = (path: string, title: MessageKey, step: string) =>
   createRoute({
-    getParentRoute: () => root,
+    getParentRoute: () => shell,
     path,
     component: () => <Placeholder title={title} step={step} />,
   })
 
+const caughtUp = createRoute({
+  getParentRoute: () => root,
+  path: '/review/caught-up',
+  validateSearch: (search: Record<string, unknown>): { next?: number } =>
+    Number.isFinite(Number(search['next'])) ? { next: Number(search['next']) } : {},
+  component: function CaughtUpRoute() {
+    const { next } = caughtUp.useSearch()
+    return <CaughtUp nextDueAt={next ?? null} />
+  },
+})
+const review = createRoute({
+  getParentRoute: () => root,
+  path: '/review/$sessionId',
+  component: function ReviewRoute() {
+    const { sessionId } = review.useParams()
+    return <ReviewScreen key={sessionId} sessionId={sessionId} />
+  },
+})
+
 const tree = root.addChildren([
-  screen('/', 'screen.home', 'W4'),
-  screen('/decks', 'screen.decks', 'W5'),
-  screen('/decks/$deckId', 'screen.deck', 'W5'),
-  screen('/topics', 'screen.topics', 'W6'),
-  screen('/topics/$topicId', 'screen.topic', 'W6'),
-  screen('/materials/$materialId', 'screen.material', 'W6'),
-  screen('/browse', 'screen.browse', 'W5'),
-  screen('/stats', 'screen.stats', 'W7'),
-  screen('/settings', 'screen.settings', 'W7'),
+  shell.addChildren([
+    createRoute({ getParentRoute: () => shell, path: '/', component: Home }),
+    screen('/decks', 'screen.decks', 'W5'),
+    screen('/decks/$deckId', 'screen.deck', 'W5'),
+    screen('/topics', 'screen.topics', 'W6'),
+    screen('/topics/$topicId', 'screen.topic', 'W6'),
+    screen('/materials/$materialId', 'screen.material', 'W6'),
+    screen('/browse', 'screen.browse', 'W5'),
+    screen('/stats', 'screen.stats', 'W7'),
+    screen('/settings', 'screen.settings', 'W7'),
+  ]),
+  caughtUp,
+  review,
 ])
 
 export function createAppRouter() {
@@ -51,7 +79,7 @@ export function createAppRouter() {
 export type AppRouter = ReturnType<typeof createAppRouter>
 
 /** `nav.*` on the router: screens are URLs, and the browser's history is the history. */
-export function routerUi(router: AppRouter): Omit<UiService, 'open'> {
+export function routerUi(router: AppRouter): Pick<UiService, 'navigate' | 'canGoBack' | 'back'> {
   return {
     navigate(route: Route) {
       void router.navigate({ href: pathOf(route) })

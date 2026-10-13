@@ -1,4 +1,11 @@
-import { createSettingsReader, type SettingsReader } from '@keiko/commands'
+import {
+  CommandError,
+  createSettingsReader,
+  type QueryId,
+  type QueryMap,
+  type QueryOptions,
+  type SettingsReader,
+} from '@keiko/commands'
 import type { ReadTables, StoreChange, TableName } from '@keiko/core'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from './deviceContext'
@@ -77,4 +84,57 @@ export function useRead<T>(
   }, [store, localStore, ...deps])
 
   return state && sameDeps(state.deps, deps) ? state.value : undefined
+}
+
+/**
+ * A query's answer (`bus.query`), run again when a table it read changes. `deps` add inputs the
+ * params don't show, such as the minute for "due now" reads.
+ */
+export function useQuery<K extends QueryId>(
+  id: K,
+  params: QueryMap[K]['params'],
+  deps: readonly unknown[] = [],
+): QueryMap[K]['result'] | undefined {
+  const { bus } = useDevice()
+  const query = bus.query as (
+    id: K,
+    params: QueryMap[K]['params'],
+    options: QueryOptions,
+  ) => Promise<QueryMap[K]['result']>
+  return useRead(
+    ({ synced, local }) => query(id, params, { reads: { store: synced, local } }),
+    [id, JSON.stringify(params), ...deps],
+  )
+}
+
+/** `useQuery`, with null when what it asks for isn't there (a `notFound` error). */
+export function useQueryOrNull<K extends QueryId>(
+  id: K,
+  params: QueryMap[K]['params'],
+  deps: readonly unknown[] = [],
+): QueryMap[K]['result'] | null | undefined {
+  const { bus } = useDevice()
+  const query = bus.query as (
+    id: K,
+    params: QueryMap[K]['params'],
+    options: QueryOptions,
+  ) => Promise<QueryMap[K]['result']>
+  return useRead(
+    ({ synced, local }) =>
+      query(id, params, { reads: { store: synced, local } }).catch((error: unknown) => {
+        if (error instanceof CommandError && error.code === 'notFound') return null
+        throw error
+      }),
+    [id, JSON.stringify(params), ...deps],
+  )
+}
+
+/** The current minute, updated as it changes: for reads of what's due now. */
+export function useMinute(): number {
+  const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60_000))
+  useEffect(() => {
+    const timer = setInterval(() => setMinute(Math.floor(Date.now() / 60_000)), 5_000)
+    return () => clearInterval(timer)
+  }, [])
+  return minute
 }

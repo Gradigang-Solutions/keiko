@@ -1,0 +1,79 @@
+import { useIntl } from 'react-intl'
+
+const MINUTE = 60_000
+const DAY = 24 * 60 * MINUTE
+
+/** The local midnight starting the day `ms` falls in. */
+function midnight(ms: number): number {
+  const d = new Date(ms)
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+}
+
+/**
+ * Durations and dates as the interface shows them, in its language: `10m`, `6d`, `2.5mo` for
+ * intervals; "Today", "Yesterday", "4 days ago" for when something last happened.
+ */
+export function useFormat() {
+  const intl = useIntl()
+  const unit = (value: number, name: string, digits = 0) =>
+    intl.formatNumber(value, {
+      style: 'unit',
+      unit: name,
+      unitDisplay: 'narrow',
+      maximumFractionDigits: digits,
+    })
+
+  return {
+    /** An interval in days, short: minutes under an hour, hours under a day, then days, months, years. */
+    interval(days: number): string {
+      const minutes = days * 24 * 60
+      if (minutes < 60) return unit(Math.max(1, Math.round(minutes)), 'minute')
+      if (days < 1) return unit(Math.round(minutes / 60), 'hour')
+      if (days < 30) return unit(Math.round(days), 'day')
+      if (days < 365) return unit(days / 30, 'month', 1)
+      return unit(days / 365, 'year', 1)
+    },
+    /** A wait in milliseconds: "3 h 20 min", "12 min". */
+    wait(ms: number): string {
+      const minutes = Math.max(1, Math.ceil(ms / MINUTE))
+      const hours = Math.floor(minutes / 60)
+      const rest = minutes % 60
+      const parts = [
+        ...(hours > 0 ? [intl.formatNumber(hours, { style: 'unit', unit: 'hour' })] : []),
+        ...(rest > 0 || hours === 0
+          ? [intl.formatNumber(rest, { style: 'unit', unit: 'minute' })]
+          : []),
+      ]
+      return intl.formatList(parts, { type: 'unit', style: 'narrow' })
+    },
+    /** When something last happened, by calendar day: "today", "yesterday", "4 days ago". */
+    daysAgo(at: number, now: number): string {
+      const days = Math.round((midnight(now) - midnight(at)) / DAY)
+      return intl.formatRelativeTime(-days, 'day', { numeric: 'auto' })
+    },
+    /** How long since something happened, short ("now", "3 min ago", "6 days ago"). */
+    ago(at: number, now: number): string {
+      const minutes = Math.max(0, Math.round((now - at) / MINUTE))
+      if (minutes === 0) return intl.formatRelativeTime(0, 'second', { numeric: 'auto' })
+      if (minutes < 60) return intl.formatRelativeTime(-minutes, 'minute', { style: 'narrow' })
+      if (minutes < 24 * 60)
+        return intl.formatRelativeTime(-Math.round(minutes / 60), 'hour', { style: 'narrow' })
+      return intl.formatRelativeTime(-Math.round(minutes / (24 * 60)), 'day', { style: 'narrow' })
+    },
+    percent(share: number, digits = 0): string {
+      return intl.formatNumber(share, {
+        style: 'percent',
+        maximumFractionDigits: digits,
+        minimumFractionDigits: digits,
+      })
+    },
+    number(value: number): string {
+      return intl.formatNumber(value)
+    },
+    /** A day (`YYYY-MM-DD`) in the given style. */
+    day(day: string, options: Intl.DateTimeFormatOptions): string {
+      const [y, m, d] = day.split('-').map(Number)
+      return intl.formatDate(new Date(y!, m! - 1, d!), options)
+    },
+  }
+}

@@ -1,0 +1,111 @@
+/*
+ * Card content (rendered Markdown, imported HTML) in Keiko's reading style. A note type's own
+ * styles, scoped to its card, come after and win where they say something.
+ */
+.card-face {
+  overflow-wrap: anywhere;
+}
+.card-face > :first-child {
+  margin-top: 0;
+}
+.card-face > :last-child {
+  margin-bottom: 0;
+}
+.card-face p,
+.card-face ul,
+.card-face ol,
+.card-face pre,
+.card-face table,
+.card-face blockquote {
+  margin: 0.6em 0;
+}
+.card-face ul,
+.card-face ol {
+  padding-inline-start: 1.4em;
+}
+.card-face ul {
+  list-style: disc;
+}
+.card-face ol {
+  list-style: decimal;
+}
+.card-face strong,
+.card-face b {
+  font-weight: 600;
+}
+.card-face a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.card-face img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+}
+.card-face code {
+  font-family: 'Geist Mono Variable', ui-monospace, monospace;
+  font-size: 0.85em;
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background: var(--pane);
+}
+.card-face pre {
+  overflow-x: auto;
+}
+.card-face pre code {
+  display: block;
+  padding: 0.8em 1em;
+}
+.card-face blockquote {
+  padding-inline-start: 1em;
+  border-inline-start: 3px solid var(--line);
+  color: var(--ink-3);
+}
+.card-face table {
+  border-collapse: collapse;
+  font-family: var(--sans-stack);
+  font-size: 13px;
+}
+.card-face th,
+.card-face td {
+  border: 1px solid var(--line-soft);
+  padding: 8px 12px;
+  text-align: start;
+}
+.card-face th {
+  background: var(--pane);
+  color: var(--ink-4);
+  font-weight: 500;
+}
+.card-face hr {
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  margin: 1em 0;
+}
+.card-face .cloze {
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.card-face .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.card-face details.keiko-hint {
+  display: inline-block;
+}
+.card-face details.keiko-hint summary {
+  cursor: pointer;
+  color: var(--accent-text);
+  font-family: var(--sans-stack);
+  font-size: 13px;
+}
+.card-face .keiko-media-missing {
+  display: inline-block;
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: middle;
+  border-radius: 4px;
+  border: 1px dashed var(--line);
+  background: var(--pane);
+}

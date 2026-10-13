@@ -1,5 +1,5 @@
 import { cssVariables, type AccentSetting, type ThemeName } from '@keiko/tokens'
-import { useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { useRead } from './read'
 
 const dark = () => window.matchMedia('(prefers-color-scheme: dark)')
@@ -45,3 +45,8 @@ export function useThemeFromSettings(): ThemeName {
   }, [appearance, theme])
   return theme
 }
+
+/** The theme in use, for what draws differently in the dark (a card's night-mode styles). */
+export const ThemeContext = createContext<ThemeName>('light')
+
+export const useTheme = () => useContext(ThemeContext)

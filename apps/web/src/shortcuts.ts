@@ -1,6 +1,6 @@
 import { CommandError, type CommandId } from '@keiko/commands'
 import { isApple, physicalKeys } from '@keiko/ui-web/components/shortcut'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useDevice } from './deviceContext'
 
 /** Keys with no character of their own, by their `KeyboardEvent.code`. */
@@ -83,18 +83,18 @@ function typing(event: KeyboardEvent) {
 }
 
 /**
- * The shortcuts in effect (defaults, with the user's own over them): the global ones, by keys.
- * Read again when the user changes one.
+ * The shortcuts in effect (defaults, with the user's own over them) in a scope (the global ones
+ * by default), by keys. Read again when the user changes one.
  */
-export function useShortcuts(): ReadonlyMap<string, string> {
+export function useShortcuts(scope = 'global'): ReadonlyMap<string, string> {
   const { bus, store } = useDevice()
   const [bindings, setBindings] = useState<ReadonlyMap<string, string>>(new Map())
   useEffect(() => {
     let live = true
     const load = async () => {
       const commands = await bus.query('command.list', {})
-      const global = commands.filter((c) => c.keys && c.keysScope === 'global')
-      if (live) setBindings(new Map(global.map((c) => [c.keys!, c.id])))
+      const inScope = commands.filter((c) => c.keys && c.keysScope === scope)
+      if (live) setBindings(new Map(inScope.map((c) => [c.keys!, c.id])))
     }
     load().catch((error: unknown) => console.error(error))
     const stop = store.subscribe((change) => {
@@ -104,8 +104,54 @@ export function useShortcuts(): ReadonlyMap<string, string> {
       live = false
       stop()
     }
-  }, [bus, store])
+  }, [bus, store, scope])
   return bindings
+}
+
+/**
+ * The key pressed, as bindings name it, unless a field the user types in takes it (plain keys,
+ * and editing keys with modifiers); null otherwise.
+ */
+function pressedKeys(event: KeyboardEvent): string | null {
+  if (event.defaultPrevented || event.isComposing) return null
+  const pressed = keysOf(event)
+  if (!pressed) return null
+  // The binding the key means on screen: right to left, ← is "next" (`physicalKeys`).
+  const keys = physicalKeys(pressed, document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr')
+  if (typing(event) && (!/^(Mod|Ctrl|Alt)\+/.test(keys) || editing(keys))) return null
+  return keys
+}
+
+/**
+ * A screen's own shortcuts (a scope's bindings, the user's included), run by the screen: their
+ * commands take params a key alone can't give (Space on Home starts a review of all decks).
+ * `extra` are keys no command binds (the grade keys, 1 to 4).
+ */
+export function useScreenKeys(
+  scope: string,
+  handlers: Partial<Record<CommandId, () => void>>,
+  extra: Readonly<Record<string, () => void>> = {},
+) {
+  const bindings = useShortcuts(scope)
+  const latest = useRef({ handlers, extra })
+  latest.current = { handlers, extra }
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const keys = pressedKeys(event)
+      if (!keys) return
+      // A button or link in focus does its own thing with Space and Enter.
+      const target = event.target as HTMLElement | null
+      if ((keys === 'Space' || keys === 'Enter') && target?.closest('button, a, [role="menuitem"]'))
+        return
+      const id = bindings.get(keys) as CommandId | undefined
+      const run = (id && latest.current.handlers[id]) ?? latest.current.extra[keys]
+      if (!run || event.repeat) return
+      event.preventDefault()
+      run()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [bindings])
 }
 
 /** Runs the command bound to each key press, as the `shortcut` actor. */
@@ -120,12 +166,8 @@ export function useKeyboard() {
   }, [])
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) return
-      const pressed = keysOf(event)
-      if (!pressed) return
-      // The binding the key means on screen: right to left, ← is "next" (`physicalKeys`).
-      const keys = physicalKeys(pressed, document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr')
-      if (typing(event) && (!/^(Mod|Ctrl|Alt)\+/.test(keys) || editing(keys))) return
+      const keys = pressedKeys(event)
+      if (!keys) return
       const id = bindings.get(keys)
       if (!id) return
       event.preventDefault()

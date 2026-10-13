@@ -293,6 +293,9 @@ importers:
       '@keiko/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@keiko/markdown':
+        specifier: workspace:*
+        version: link:../../packages/markdown
       '@keiko/store-dexie':
         specifier: workspace:*
         version: link:../../packages/store-dexie

@@ -24,6 +24,7 @@
     "@keiko/core": "workspace:*",
     "@keiko/data": "workspace:*",
     "@keiko/i18n": "workspace:*",
+    "@keiko/markdown": "workspace:*",
     "@keiko/store-dexie": "workspace:*",
     "@keiko/tokens": "workspace:*",
     "@keiko/ui-web": "workspace:*",
