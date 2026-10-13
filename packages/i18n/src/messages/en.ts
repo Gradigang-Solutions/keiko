@@ -542,6 +542,7 @@ export const en = {
   'topics.expand': 'Show subtopics',
   'topics.collapse': 'Hide subtopics',
   'topics.hasMaterial': 'has material',
+  'topics.pinned': 'Pinned',
   'topics.documents': '{count, plural, one {# PDF} other {# PDFs}}',
   'topics.notes': '{count, plural, one {# note} other {# notes}}',
   'topics.links': '{count, plural, one {# link} other {# links}}',

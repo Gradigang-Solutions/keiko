@@ -10,6 +10,7 @@ import { AccountStatus } from './AccountStatus'
 import { useDueToday } from './PhoneShell'
 import { NavItem } from './NavItem'
 import { TopicDot } from '../topics/shared'
+import { TopicContextMenu } from '../topics/TopicMenu'
 
 const items = [
   { command: 'nav.home.open', label: 'screen.home', icon: <Home />, path: '/' },
@@ -102,22 +103,25 @@ export function Sidebar() {
           {pinned.map((topic) => {
             const route = { screen: 'topic', topicId: topic.id } as const
             return (
-              <NavItem
-                key={topic.id}
-                href={pathOf(route)}
-                run={() => {
-                  bus
-                    .execute('nav.topic.open', { topicId: topic.id })
-                    .catch((error: unknown) => console.error(error))
-                }}
-                active={pathname === pathOf(route)}
-                className="h-[30px] gap-[9px] font-mono text-[12.5px]"
-                icon={<TopicDot path={topic.path} />}
-              >
-                <span dir="auto" className="truncate">
-                  {topic.path}
-                </span>
-              </NavItem>
+              <TopicContextMenu key={topic.id} topic={topic}>
+                <div>
+                  <NavItem
+                    href={pathOf(route)}
+                    run={() => {
+                      bus
+                        .execute('nav.topic.open', { topicId: topic.id })
+                        .catch((error: unknown) => console.error(error))
+                    }}
+                    active={pathname === pathOf(route)}
+                    className="h-[30px] gap-[9px] font-mono text-[12.5px]"
+                    icon={<TopicDot path={topic.path} />}
+                  >
+                    <span dir="auto" className="truncate">
+                      {topic.path}
+                    </span>
+                  </NavItem>
+                </div>
+              </TopicContextMenu>
             )
           })}
         </div>

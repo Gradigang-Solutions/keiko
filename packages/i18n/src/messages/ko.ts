@@ -556,6 +556,7 @@ export const ko: Catalog = {
   'topics.expand': '하위 주제 보기',
   'topics.collapse': '하위 주제 숨기기',
   'topics.hasMaterial': '자료 있음',
+  'topics.pinned': '고정됨',
   'topics.documents': 'PDF {count}개',
   'topics.notes': '메모 {count}개',
   'topics.links': '링크 {count}개',

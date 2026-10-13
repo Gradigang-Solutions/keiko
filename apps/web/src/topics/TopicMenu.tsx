@@ -53,7 +53,6 @@ export interface MenuTopic {
   id: string
   path: string
   pinned: boolean
-  cards: number
 }
 
 type Open = 'rename' | 'merge' | 'delete' | null
@@ -310,6 +309,8 @@ function DeleteTopicDialog({
   useEffect(() => {
     if (open) setUntag(false)
   }, [open])
+  // Its cards (subtopics' included), read when the dialog opens.
+  const cards = useQuery('topic.get', open ? { topicId: topic.id } : null)?.cards ?? 0
   return (
     <AlertDialog open={open} onOpenChange={(on) => !on && onClose()}>
       <AlertDialogContent>
@@ -317,10 +318,10 @@ function DeleteTopicDialog({
           <AlertDialogTitle>{t('topic.deleteTitle', { topic: topic.path })}</AlertDialogTitle>
           <AlertDialogDescription>{t('topic.deleteBody')}</AlertDialogDescription>
         </AlertDialogHeader>
-        {topic.cards > 0 && (
+        {cards > 0 && (
           <label className="flex items-center gap-2.5 text-[13.5px]">
             <Checkbox checked={untag} onCheckedChange={(on) => setUntag(on === true)} />
-            {t('topic.deleteUntag', { count: topic.cards })}
+            {t('topic.deleteUntag', { count: cards })}
           </label>
         )}
         <AlertDialogFooter>
