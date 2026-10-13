@@ -288,9 +288,13 @@ export function Palette() {
   useEffect(() => {
     const key = options ? settingKey(options.id) : null
     const value = shownChoices[active]
-    if (key?.startsWith('appearance.') && value !== undefined) {
-      void bus.execute('ui.settingPreview.set', { key, value }).catch(console.error)
-    }
+    if (!key?.startsWith('appearance.')) return
+    // Nothing highlighted (a custom accent, before moving): the stored value shows.
+    const preview =
+      value === undefined
+        ? bus.execute('ui.settingPreview.clear')
+        : bus.execute('ui.settingPreview.set', { key, value })
+    void preview.catch(console.error)
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the option highlighted
   }, [options, active, text])
 

@@ -12,9 +12,10 @@ import { useSyncView, type SyncController } from '../sync/controller'
 /**
  * Whether the first-run step shows (13 · O2): not done or skipped on this device, and the
  * library is empty (no decks, no import). A library that has something counts as set up. Signed
- * in, an empty library waits for its first sync (`wait`), as an account's library may arrive
- * with it: deciding before could swap the app for this step mid-session. A sync that can't run
- * (offline, failed) stops the wait.
+ * in, a library that never synced waits (`wait`) while its first sync runs or is about to run on
+ * its own, as the account's library may arrive with it; once that attempt is over (or automatic
+ * sync is off), it decides. Decided, it never waits again this session, so neither screen
+ * replaces the other while it's in use.
  */
 export function useNeedsOnboarding(controller: SyncController): boolean | 'wait' | undefined {
   const { bus } = useDevice()
@@ -26,12 +27,17 @@ export function useNeedsOnboarding(controller: SyncController): boolean | 'wait'
         !(await synced.all('decks')).some((deck) => !deck.deleted) &&
         (await synced.all('imports')).length === 0,
       signedIn: Boolean((await local.get('account', 'device'))?.userId),
+      auto: (await settings.get('sync.auto')) !== false,
       // Read here, not from the sync view: the view hasn't loaded it yet as the app starts.
       everSynced: (await bus.query('sync.status.get')).lastSyncedAt !== null,
     }),
     [],
     [sync.lastSyncedAt, sync.state],
   )
+  // A sync ran this session: the first attempt is over once it stops.
+  const [triedSync, setTriedSync] = useState(false)
+  if (sync.state === 'syncing' && !triedSync) setTriedSync(true)
+  const [decided, setDecided] = useState(false)
   // Something here already: setup is done, whatever happened before.
   useEffect(() => {
     if (state && !state.onboarded && !state.empty) {
@@ -39,9 +45,20 @@ export function useNeedsOnboarding(controller: SyncController): boolean | 'wait'
     }
   }, [bus, state])
   if (!state) return undefined
-  if (state.onboarded || !state.empty) return false
-  const syncing = sync.state === 'idle' || sync.state === 'syncing'
-  return state.signedIn && !state.everSynced && syncing ? 'wait' : true
+  if (state.onboarded || !state.empty) {
+    if (!decided) setDecided(true)
+    return false
+  }
+  const firstSyncComing =
+    state.signedIn &&
+    !state.everSynced &&
+    (sync.state === 'syncing' ||
+      // Synced, and this read not caught up yet.
+      sync.lastSyncedAt !== null ||
+      (state.auto && !triedSync && sync.state === 'idle' && sync.dialog === null))
+  if (firstSyncComing && !decided) return 'wait'
+  if (!decided) setDecided(true)
+  return true
 }
 
 type Choice = 'import' | 'empty'
