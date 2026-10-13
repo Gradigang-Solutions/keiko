@@ -90,11 +90,19 @@ export function SearchDialog() {
   const settled = useSettled(query)
   const needle = settled.trim().toLowerCase()
   const minute = useMinute()
-  const results = useQuery(
-    'search.results.get',
-    open && needle ? { query: settled, filter } : null,
-    [minute],
+  const fresh = useQuery('search.results.get', open && needle ? { query: settled, filter } : null, [
+    minute,
+  ])
+  // While another filter or query loads, the last results stay (with the filter and words they
+  // were found for), so the list doesn't empty for a moment.
+  const [kept, setKept] = useState<{ results: Results; filter: SearchFilter; needle: string }>()
+  if (fresh && kept?.results !== fresh) setKept({ results: fresh, filter, needle })
+  const found = useMemo(
+    () => (needle ? (fresh ? { results: fresh, filter, needle } : kept) : undefined),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `filter` and `needle` are the ones `fresh` was asked for
+    [fresh, kept, needle],
   )
+  const results = found?.results
   const topics = useQuery('topic.list', open && !needle ? { sort: 'studied' } : null)
   const decks = useQuery('deck.list', open && !needle ? undefined : null) as DeckNode[] | undefined
 
@@ -144,8 +152,8 @@ export function SearchDialog() {
       }
       return recent
     }
-    if (!results) return []
-    const r: Results = results
+    if (!found) return []
+    const { results: r, needle: words } = found
     const out: Row[] = []
     for (const topic of r.topics) {
       const tone = masteryTone(topic.mastery)
@@ -154,7 +162,7 @@ export function SearchDialog() {
         group: 'topics',
         icon: <Hash />,
         mono: true,
-        title: <Highlight text={topic.path} needle={needle} />,
+        title: <Highlight text={topic.path} needle={words} />,
         detail: [
           topic.title,
           t('home.cards', { count: topic.cards }),
@@ -178,14 +186,14 @@ export function SearchDialog() {
         group: 'material',
         icon:
           item.kind === 'note' ? <AlignLeft /> : item.kind === 'link' ? <Link2 /> : <FileText />,
-        title: <Highlight text={item.title} needle={needle} />,
+        title: <Highlight text={item.title} needle={words} />,
         detail: (
           <>
             <span className="font-mono">{item.topicPath}</span>
             {item.excerpt && (
               <>
                 {' · '}
-                <Highlight text={item.excerpt} needle={needle} />
+                <Highlight text={item.excerpt} needle={words} />
               </>
             )}
           </>
@@ -204,14 +212,14 @@ export function SearchDialog() {
         key: `c${card.id}`,
         group: 'cards',
         icon: <SquarePlay />,
-        title: <Highlight text={questionOf(card)} needle={needle} />,
+        title: <Highlight text={questionOf(card)} needle={words} />,
         detail: (
           <>
             {card.deckName}
             {card.topic && (
               <>
                 {' · '}
-                <Highlight text={card.topic} needle={needle} />
+                <Highlight text={card.topic} needle={words} />
               </>
             )}
             {when && ` · ${when}`}
@@ -236,14 +244,14 @@ export function SearchDialog() {
         key: `d${deck.id}`,
         group: 'decks',
         icon: <DeckTile deck={deck} size={22} />,
-        title: <Highlight text={deck.path.split('::').join(' · ')} needle={needle} />,
+        title: <Highlight text={deck.path.split('::').join(' · ')} needle={words} />,
         detail: deck.matching ? t('search.deckMatching', { count: deck.matching }) : undefined,
         open: () => run(() => bus.execute('nav.deck.open', { deckId: deck.id })),
       })
     }
     // Actions: a card tagged with the first topic found.
     const first = r.topics[0]
-    if (first && filter === 'all') {
+    if (first && found.filter === 'all') {
       out.push({
         key: 'new-card',
         group: 'actions',
@@ -255,7 +263,7 @@ export function SearchDialog() {
     }
     return out
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `run` and `t` follow the render
-  }, [needle, results, topics, decks, filter, minute, settled])
+  }, [needle, found, topics, decks, minute, settled])
 
   useEffect(() => setActive(0), [rows.length, needle, filter])
   useEffect(() => {
