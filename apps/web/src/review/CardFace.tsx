@@ -43,7 +43,10 @@ export interface CardFaces {
   css: string
 }
 
-/** Rules of a note type's CSS, each kept to elements under `scope` (and the scope itself). */
+/**
+ * Rules of a note type's CSS, each kept to elements inside `scope`, a class. Inside `@scope` a
+ * rule never matches the scoping element itself, so the face that takes Anki's classes sits in it.
+ */
 function scopedCss(css: string, scope: string): string {
   if (!css.trim()) return ''
   const sheet = new CSSStyleSheet()
@@ -103,8 +106,9 @@ export function useCardFaces(cardId: string | null, scope: string): CardFaces | 
 }
 
 /**
- * Rendered card content in a scope of its own: the note type's styles reach only it (Anki's
- * `.card` is the face itself, `.nightMode` in the dark), and nothing in it can draw outside it.
+ * Rendered card content in a scope of its own: the note type's styles reach only it, and nothing
+ * in it can draw outside it. The face inside the scope takes Anki's classes: `.card`, and
+ * `.nightMode` in the dark.
  */
 export function Face({
   html,
@@ -122,17 +126,13 @@ export function Face({
   return (
     <>
       {css && <style>{css}</style>}
-      <div
-        dir="auto"
-        className={cn(
-          'card-face card',
-          scope,
-          dark && 'nightMode night_mode',
-          'contain-paint',
-          className,
-        )}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
+      <div className={cn(scope, 'contain-paint')}>
+        <div
+          dir="auto"
+          className={cn('card-face card', dark && 'nightMode night_mode', className)}
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      </div>
     </>
   )
 }

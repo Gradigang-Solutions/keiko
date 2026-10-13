@@ -180,6 +180,18 @@ function sounds() {
 /** A file named by the content, not a web address. */
 const isMediaName = (src: string) => !/^[a-z][a-z0-9+.-]*:|^\/\//i.test(src)
 
+/**
+ * The file an image's `src` names: decoded (`my%20cell.png`), or as written when it doesn't decode
+ * (`50%_off.png`, a name Anki keeps as it is).
+ */
+function fileName(src: string): string {
+  try {
+    return decodeURIComponent(src)
+  } catch {
+    return src
+  }
+}
+
 /** A placeholder for a media file the device doesn't have. */
 const missing = (name: string, kind: 'image' | 'sound') =>
   element('span', { className: ['keiko-media-missing'], dataKind: kind, title: name })
@@ -200,7 +212,7 @@ function drawn(options: RenderOptions) {
       if (node.tagName === 'img') {
         const src = String(node.properties['src'] ?? '')
         if (!isMediaName(src)) return
-        const url = options.media?.(decodeURIComponent(src)) ?? null
+        const url = options.media?.(fileName(src)) ?? null
         if (url) node.properties['src'] = url
         else replace(() => [missing(src, 'image')])
       } else if (node.tagName === 'keiko-sound') {

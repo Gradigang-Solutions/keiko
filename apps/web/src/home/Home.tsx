@@ -128,6 +128,7 @@ function Resume() {
           .toSorted((a, b) => b.startedAt - a.startedAt)[0] ?? null
       )
     },
+    [],
     [minute],
   )
   const current = useQuery('review.current.get', undefined, [minute])
