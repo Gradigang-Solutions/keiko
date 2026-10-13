@@ -139,10 +139,10 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     setPage(Math.min(pages, Math.max(1, to)))
     setSelection(null)
   }
+  // The next preset past the zoom shown (any zoom, presets or not); none past the last.
   const zoomBy = (step: 1 | -1) => {
-    const i = ZOOMS.findIndex((z) => z >= zoom)
-    const next = ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, (i < 0 ? ZOOMS.length : i) + step))]!
-    saveView('doc.zoom', next)
+    const next = step > 0 ? ZOOMS.find((z) => z > zoom) : ZOOMS.findLast((z) => z < zoom)
+    if (next !== undefined) saveView('doc.zoom', next)
   }
   useUiAction('doc.page.set', (action) => go(action.page ?? page + (action.step ?? 0)))
   useUiAction('doc.zoom.set', (action) =>
@@ -234,10 +234,11 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     }
   })
 
-  // Search: every page's text, read once a search starts.
+  // Search: every page's text, read once a search opens (typing doesn't start it over).
   const [texts, setTexts] = useState<string[] | null>(null)
+  const searching = search !== null
   useEffect(() => {
-    if (!search || texts || !pdf) return
+    if (!searching || texts || !pdf) return
     let live = true
     void (async () => {
       const all: string[] = []
@@ -250,7 +251,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     return () => {
       live = false
     }
-  }, [search, texts, pdf])
+  }, [searching, texts, pdf])
   const runSearch = (text: string) => {
     const needle = text.trim().toLowerCase()
     const matches: Match[] = []
@@ -268,6 +269,12 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     setSearch({ text, matches, at })
     if (matches[at]) go(matches[at].page)
   }
+  // What was typed before the texts arrived is searched once they do.
+  const typed = search?.text
+  useEffect(() => {
+    if (texts && typed) runSearch(typed)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- only when the texts arrive
+  }, [texts])
   const stepMatch = (step: 1 | -1) => {
     if (!search || search.matches.length === 0) return
     const at = (search.at + step + search.matches.length) % search.matches.length

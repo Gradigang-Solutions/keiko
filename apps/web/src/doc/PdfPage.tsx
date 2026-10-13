@@ -77,6 +77,11 @@ export const PdfPage = forwardRef<
         viewport,
         transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0],
       })
+      // Cancellable from now: the next page or width draws on the same canvas, which pdf.js
+      // refuses while this render runs.
+      cancel = () => render.cancel()
+      // A render cancelled before it's awaited below rejects unawaited: that's expected.
+      render.promise.catch(() => {})
       const content = await proxy.getTextContent()
       if (!live) return
       layer.replaceChildren()
