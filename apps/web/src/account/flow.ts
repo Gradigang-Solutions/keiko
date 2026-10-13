@@ -105,6 +105,23 @@ export async function routeSignIn(
   return 'elsewhere'
 }
 
+/** The library a switch opened without the server (see `settleOfflineSwitch`). */
+const switchedOffline = 'keiko:switchedOffline'
+
+/**
+ * After a switch made offline, back online: the open library's session becomes the active one,
+ * without asking (switching was the choice); `signedOut` when the browser no longer holds it.
+ * Null when no such switch waits.
+ */
+export async function settleOfflineSwitch(
+  device: WebDevice,
+): Promise<'active' | 'signedOut' | null> {
+  if (sessionStorage.getItem(switchedOffline) !== device.library.id) return null
+  const active = await activateLibraryAccount(device)
+  sessionStorage.removeItem(switchedOffline)
+  return active ? 'active' : 'signedOut'
+}
+
 /** How long a switch waits on the server: switching works offline, and never hangs on it. */
 const SWITCH_MS = 3000
 
@@ -116,12 +133,21 @@ const SWITCH_MS = 3000
  */
 export async function switchAccount(device: WebDevice, library: Library): Promise<void> {
   leaving = true
+  let active = false
   if (library.accountId && navigator.onLine) {
     const session = (await deviceSessions(SWITCH_MS).catch(() => [])).find(
       (s) => s.account.userId === library.accountId,
     )
-    if (session) await makeActive(session.token, SWITCH_MS).catch(() => {})
+    if (session) {
+      active = await makeActive(session.token, SWITCH_MS).then(
+        () => true,
+        () => false,
+      )
+    }
   }
+  // Switched without the server: its session becomes the active one once it can be reached.
+  if (library.accountId && !active) sessionStorage.setItem(switchedOffline, library.id)
+  else sessionStorage.removeItem(switchedOffline)
   await device.registry.switchTo(library.id)
   location.reload()
 }
@@ -204,6 +230,7 @@ async function resume(device: WebDevice): Promise<void> {
   if (signOutOwed(own)) return
   const active = await currentAccount().catch(() => null)
   if (active?.userId !== own.account.userId) await makeActive(own.token)
+  sessionStorage.removeItem(switchedOffline)
   const same =
     recorded?.userId === own.account.userId &&
     recorded.name === own.account.name &&

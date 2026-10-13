@@ -1,7 +1,7 @@
 import { CommandError } from '@keiko/commands'
 import { SyncHttpError } from '@keiko/data'
 import { useSyncExternalStore } from 'react'
-import { leavingLibrary } from '../account/flow'
+import { leavingLibrary, settleOfflineSwitch } from '../account/flow'
 import { signInUnderway } from '../auth'
 import type { WebDevice } from '../device'
 
@@ -40,10 +40,13 @@ const TEN_MINUTES = 10 * 60 * 1000
 /** The device's meta: the user chose to merge its library into the account's (server.md §3.4). */
 const MERGE_CHOSEN = 'attachMerge'
 
+/** The server refused the browser's active session: another account's than the library's. */
+const refusedAccount = (error: unknown) =>
+  error instanceof SyncHttpError && error.reason === 'anotherAccount'
+
 /** What a failed run means for the user. */
 function failure(error: unknown): Partial<SyncView> {
-  // The server refused the browser's active session: another account's than the library's.
-  if (error instanceof SyncHttpError && error.reason === 'anotherAccount') {
+  if (refusedAccount(error)) {
     return { state: 'idle', reason: null, dialog: { kind: 'anotherAccount' } }
   }
   if (error instanceof SyncHttpError && error.status === 401) {
@@ -121,7 +124,25 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     return server.head > 0 ? status.pending : null
   }
 
+  /**
+   * A sync. Refused because the browser's active account isn't the library's: after a switch
+   * made offline (the user chose this library), its session becomes the active one and the sync
+   * runs again; otherwise the user is asked which account to use.
+   */
   async function run(merge: boolean): Promise<void> {
+    const error = await attempt(merge)
+    if (!error) return
+    const settled = await settleOfflineSwitch(device).catch(() => null)
+    if (settled === 'signedOut') {
+      await accountChanged()
+      return
+    }
+    const again = settled === 'active' ? await attempt(merge) : error
+    if (again) set(failure(again))
+  }
+
+  /** One sync; the server's refusal of the active account, if that's how it ended. */
+  async function attempt(merge: boolean): Promise<SyncHttpError | undefined> {
     // Attaching a library, or the account to use, waits for the user's choice.
     if (view.dialog?.kind === 'attach' || view.dialog?.kind === 'anotherAccount') return
     // A sign-in under way, or one taking the app to another library, may have made another
@@ -139,6 +160,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
       try {
         ask = await mustAsk()
       } catch (error) {
+        if (refusedAccount(error)) return error as SyncHttpError
         set(failure(error))
         return
       }
@@ -165,6 +187,10 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
         set({ synced: { at: Date.now(), incoming: result.incoming, reapplied: result.reapplied } })
       }
     } catch (error) {
+      if (refusedAccount(error)) {
+        set({ state: 'idle' })
+        return error as SyncHttpError
+      }
       set(failure(error))
     } finally {
       stop()
@@ -187,6 +213,11 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
   async function auto() {
     const settings = await bus.query('settings.get', { section: 'sync' })
     if (settings['sync.auto'] !== false) await syncNow()
+  }
+
+  /** After the account changed (signed in or out): the sidebar follows at once. */
+  async function accountChanged() {
+    set({ expired: false, state: (await signedIn()) ? 'idle' : 'signedOut' })
   }
 
   const onOffline = () => set({ state: 'offline' })
@@ -230,10 +261,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     dismissSynced() {
       set({ synced: null })
     },
-    /** After the account changed (signed in or out): the sidebar follows at once. */
-    async accountChanged() {
-      set({ expired: false, state: (await signedIn()) ? 'idle' : 'signedOut' })
-    },
+    accountChanged,
   }
 }
 
