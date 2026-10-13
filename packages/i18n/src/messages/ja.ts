@@ -555,7 +555,6 @@ export const ja: Catalog = {
   'topics.expand': 'サブトピックを表示',
   'topics.collapse': 'サブトピックを隠す',
   'topics.hasMaterial': '資料あり',
-  'topics.pinned': 'ピン留め済み',
   'topics.documents': 'PDF {count}件',
   'topics.notes': 'メモ {count}件',
   'topics.links': 'リンク {count}件',

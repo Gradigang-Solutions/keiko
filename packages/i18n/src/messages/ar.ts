@@ -577,7 +577,6 @@ export const ar: Catalog = {
   'topics.expand': 'أظهر المواضيع الفرعية',
   'topics.collapse': 'أخفِ المواضيع الفرعية',
   'topics.hasMaterial': 'فيه مادة',
-  'topics.pinned': 'مثبّت',
   'topics.documents':
     '{count, plural, one {ملف PDF واحد} two {ملفا PDF} few {# ملفات PDF} many {# ملف PDF} other {# ملف PDF}}',
   'topics.notes':

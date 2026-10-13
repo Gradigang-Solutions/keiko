@@ -587,7 +587,6 @@ export const de: Catalog = {
   'topics.expand': 'Unterthemen zeigen',
   'topics.collapse': 'Unterthemen ausblenden',
   'topics.hasMaterial': 'mit Material',
-  'topics.pinned': 'Angeheftet',
   'topics.documents': '{count, plural, one {# PDF} other {# PDFs}}',
   'topics.notes': '{count, plural, one {# Notiz} other {# Notizen}}',
   'topics.links': '{count, plural, one {# Link} other {# Links}}',

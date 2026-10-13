@@ -548,7 +548,6 @@ export const zh: Catalog = {
   'topics.expand': '显示子主题',
   'topics.collapse': '隐藏子主题',
   'topics.hasMaterial': '有资料',
-  'topics.pinned': '已固定',
   'topics.documents': '{count} 个 PDF',
   'topics.notes': '{count} 条笔记',
   'topics.links': '{count} 个链接',

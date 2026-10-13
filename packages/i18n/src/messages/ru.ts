@@ -590,7 +590,6 @@ export const ru: Catalog = {
   'topics.expand': 'Показать подтемы',
   'topics.collapse': 'Скрыть подтемы',
   'topics.hasMaterial': 'есть материалы',
-  'topics.pinned': 'Закреплено',
   'topics.documents': '{count, plural, one {# PDF} few {# PDF} many {# PDF} other {# PDF}}',
   'topics.notes':
     '{count, plural, one {# заметка} few {# заметки} many {# заметок} other {# заметки}}',

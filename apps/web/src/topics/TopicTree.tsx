@@ -1,7 +1,7 @@
 import { isWithinTopic } from '@keiko/core'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { cn } from 'cn'
-import { ChevronRight, FileText, Pin, Search } from 'lucide-react'
+import { ChevronRight, FileText, Search } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useUiAction } from '../actions'
 import { useDevice } from '../deviceContext'
@@ -10,7 +10,7 @@ import { useT } from '../language'
 import { useQuery } from '../read'
 import { saveView, useView } from '../views'
 import { masteryTone } from './shared'
-import { TopicContextMenu } from './TopicMenu'
+import { PinToggle, TopicContextMenu } from './TopicMenu'
 
 export interface TreeNode {
   id: string
@@ -186,9 +186,7 @@ export function TopicTree({
                   >
                     {node.name}
                   </button>
-                  {node.pinned && (
-                    <Pin aria-label={t('topics.pinned')} className="size-3 shrink-0 text-ink-4" />
-                  )}
+                  <PinToggle topic={node} reveal />
                   {node.hasMaterial && (
                     <FileText
                       aria-label={t('topics.hasMaterial')}

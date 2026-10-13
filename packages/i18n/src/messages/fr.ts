@@ -589,7 +589,6 @@ export const fr: Catalog = {
   'topics.expand': 'Afficher les sous-sujets',
   'topics.collapse': 'Masquer les sous-sujets',
   'topics.hasMaterial': 'a des ressources',
-  'topics.pinned': 'Épinglé',
   'topics.documents': '{count, plural, one {# PDF} other {# PDF}}',
   'topics.notes': '{count, plural, one {# note} other {# notes}}',
   'topics.links': '{count, plural, one {# lien} other {# liens}}',

@@ -583,7 +583,6 @@ export const it: Catalog = {
   'topics.expand': 'Mostra i sottoargomenti',
   'topics.collapse': 'Nascondi i sottoargomenti',
   'topics.hasMaterial': 'ha materiale',
-  'topics.pinned': 'Fissato',
   'topics.documents': '{count, plural, one {# PDF} other {# PDF}}',
   'topics.notes': '{count, plural, one {# nota} other {# note}}',
   'topics.links': '{count, plural, one {# link} other {# link}}',

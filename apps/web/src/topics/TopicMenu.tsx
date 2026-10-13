@@ -41,7 +41,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
-import { MoreHorizontal } from 'lucide-react'
+import { cn } from 'cn'
+import { MoreHorizontal, Pin } from 'lucide-react'
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { useDevice } from '../deviceContext'
 import { reportFailure } from '../errors'
@@ -92,6 +93,48 @@ function Items({
         {t('topic.delete')}
       </Item>
     </>
+  )
+}
+
+/**
+ * The topic's pin: pinned, it stays shown and darker; unpinned, it's dim, and with `reveal` only
+ * shows while its row is hovered or it has focus (never on touch, where the row's long press
+ * pins). A click pins or unpins.
+ */
+export function PinToggle({
+  topic,
+  reveal = false,
+  className,
+}: {
+  topic: { id: string; pinned: boolean }
+  reveal?: boolean
+  className?: string
+}) {
+  const t = useT()
+  const { bus } = useDevice()
+  const label = topic.pinned ? t('topic.unpin') : t('topic.pin')
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={topic.pinned}
+      title={label}
+      className={cn(
+        'flex size-5 shrink-0 items-center justify-center rounded transition-opacity [&_svg]:size-3',
+        topic.pinned ? 'text-ink-2 hover:text-ink-1' : 'text-faint hover:text-ink-3',
+        !topic.pinned &&
+          reveal &&
+          'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden',
+        className,
+      )}
+      onClick={() =>
+        void bus
+          .execute(topic.pinned ? 'topic.unpin' : 'topic.pin', { topicId: topic.id })
+          .catch((error: unknown) => reportFailure(t, error))
+      }
+    >
+      <Pin className={cn(topic.pinned && 'fill-current')} />
+    </button>
   )
 }
 

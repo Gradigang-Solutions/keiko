@@ -11,7 +11,7 @@ import {
 } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
 import { cn } from 'cn'
-import { AlignLeft, ArrowLeft, ChevronRight, Hash, Pencil, Pin, Upload } from 'lucide-react'
+import { AlignLeft, ArrowLeft, ChevronRight, Hash, Pencil, Upload } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '../actions'
 import { questionOf, useStatus } from '../browse/Browse'
@@ -38,7 +38,7 @@ import {
   type MaterialItem,
 } from './Material'
 import { leafName, masteryTone, MasteryBar, TopicDot } from './shared'
-import { TopicMenu } from './TopicMenu'
+import { PinToggle, TopicMenu } from './TopicMenu'
 import { TopicTree } from './TopicTree'
 
 type Topic = NonNullable<ReturnType<typeof useTopic>>
@@ -104,7 +104,7 @@ function TopicHeader({ topic, phone = false }: { topic: Topic; phone?: boolean }
             {topic.path}
           </span>
         </span>
-        {topic.pinned && <Pin aria-label={t('topics.pinned')} className="size-3.5 text-ink-4" />}
+        <PinToggle topic={topic} className="size-7 [&_svg]:size-3.5" />
         {!phone && <TopicMenu topic={topic} />}
         {topic.subtopics.length > 0 && (
           <span className="text-[12.5px] text-ink-4">
