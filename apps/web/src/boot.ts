@@ -1,3 +1,4 @@
+import { act } from './actions'
 import { setView } from './views'
 import type { RebuildProgress } from '@keiko/core'
 import { startDevice, type WebDevice } from './device'
@@ -74,6 +75,7 @@ function boot(): Boot {
           for (const listener of surfaces) listener(surface)
         },
         setView,
+        act,
       },
       onProgress(step) {
         progress.now = step

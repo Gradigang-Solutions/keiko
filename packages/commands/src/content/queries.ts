@@ -13,6 +13,7 @@ import {
 import { z } from 'zod'
 import { defineQuery, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
+import type { StudyWindow } from '../review/load.ts'
 import { studyView } from '../review/queries.ts'
 import { masteryOf } from '../stats/queries.ts'
 import { deckPath, deckSubtree, entityId, liveTopics } from './lookup.ts'
@@ -30,8 +31,9 @@ interface Content {
   contentOf: ReturnType<typeof cardContents>
 }
 
-async function load(ctx: QueryContext): Promise<Content> {
-  const view = await studyView(ctx)
+/** Every card and what's shown of them; `window` narrows the reviews read (see `StudyWindow`). */
+async function load(ctx: QueryContext, window: StudyWindow = 'all'): Promise<Content> {
+  const view = await studyView(ctx, window)
   const materials = new Map<string, number>()
   for (const m of await ctx.store.all('materials')) {
     if (!m.deleted) materials.set(m.topicId, (materials.get(m.topicId) ?? 0) + 1)
@@ -140,6 +142,56 @@ export const cardGet = defineQuery({
   },
 })
 
+const searchOrders = ['created', 'due', 'front', 'deck', 'interval', 'lapses'] as const
+
+/**
+ * Orders search results: by creation (newest first unless `descending` is false), when due (new
+ * cards last), the question's text, deck, interval or lapses (ascending unless `descending`).
+ * Ties go by id.
+ */
+async function sortCards(
+  content: Content,
+  cards: readonly CardRow[],
+  sort: { by: (typeof searchOrders)[number]; descending?: boolean | undefined },
+): Promise<CardRow[]> {
+  const { view } = content
+  const state = (card: CardRow) => view.states.get(card.id) ?? null
+  const keyOf = async (card: CardRow): Promise<number | string> => {
+    switch (sort.by) {
+      case 'created':
+        return card.createdAt
+      case 'due': {
+        const s = state(card)
+        return !s || s.state === 'new' ? Number.POSITIVE_INFINITY : view.dueOf(card.id)
+      }
+      case 'front':
+        return (await content.contentOf.textOf(card)).toLocaleLowerCase()
+      case 'deck':
+        return deckPath(content.decks, card.deckId).toLocaleLowerCase()
+      case 'interval':
+        return state(card)?.interval ?? 0
+      case 'lapses':
+        return state(card)?.lapses ?? 0
+    }
+  }
+  const keyed = await Promise.all(cards.map(async (card) => ({ card, key: await keyOf(card) })))
+  const descending = sort.descending ?? sort.by === 'created'
+  const direction = descending ? -1 : 1
+  return keyed
+    .toSorted((a, b) => {
+      const order =
+        typeof a.key === 'string' && typeof b.key === 'string'
+          ? a.key.localeCompare(b.key)
+          : a.key < b.key
+            ? -1
+            : a.key > b.key
+              ? 1
+              : 0
+      return order * direction || (a.card.id < b.card.id ? -1 : 1)
+    })
+    .map(({ card }) => card)
+}
+
 export const cardSearch = defineQuery({
   id: 'card.search',
   title: 'Search cards',
@@ -148,10 +200,14 @@ export const cardSearch = defineQuery({
     limit: z.number().int().min(1).max(500).optional(),
     /** Opaque; pass back `nextCursor`. */
     cursor: z.string().regex(/^\d+$/).optional(),
+    /** How the matches are ordered; newest first by default. */
+    sort: z.object({ by: z.enum(searchOrders), descending: z.boolean().optional() }).optional(),
   }),
-  async run({ query, limit = 50, cursor }, ctx) {
-    const content = await load(ctx)
-    const matches = await search(content, query)
+  async run({ query, limit = 50, cursor, sort }, ctx) {
+    // Statuses come from the schedules: no reviews are read.
+    const content = await load(ctx, { allCards: true })
+    const found = await search(content, query)
+    const matches = sort ? await sortCards(content, found, sort) : found
     const offset = cursor ? Number(cursor) : 0
     const page = matches.slice(offset, offset + limit)
     return {
@@ -167,7 +223,7 @@ export const cardCount = defineQuery({
   title: 'Count cards',
   schema: z.object({ query: z.string() }),
   async run({ query }, ctx) {
-    return (await search(await load(ctx), query)).length
+    return (await search(await load(ctx, { allCards: true }), query)).length
   },
 })
 

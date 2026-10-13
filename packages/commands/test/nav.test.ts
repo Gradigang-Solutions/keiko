@@ -76,3 +76,38 @@ test('ui.home.deckSort.set sorts Home’s decks on this device', async () => {
   await app.bus.execute('ui.home.deckSort.set', { sort: 'studied' })
   expect(app.ui.views).toEqual({ 'home.deckSort': 'studied' })
 })
+
+test('ui.* commands hand what was asked to the screen', async () => {
+  const app = createTestApp()
+  const card = '00000000-0000-7000-8000-000000000001'
+  const asked = [
+    ['ui.newCard.open', { deckId: card }, { type: 'newCard.open', deckId: card }],
+    ['ui.newDeck.open', undefined, { type: 'newDeck.open' }],
+    ['ui.newTopic.open', { parentId: card }, { type: 'newTopic.open', parentId: card }],
+    ['ui.cardEditor.open', { cardId: card }, { type: 'cardEditor.open', cardId: card }],
+    ['ui.cardEditor.close', undefined, { type: 'cardEditor.close' }],
+    ['ui.editor.preview.set', { mode: 'split' }, { type: 'editor.preview.set', mode: 'split' }],
+    ['ui.pageFilter.focus', undefined, { type: 'pageFilter.focus' }],
+    ['ui.decks.filter.set', { text: 'bio' }, { type: 'decks.filter.set', text: 'bio' }],
+    ['ui.browse.query.set', { query: 'is:due' }, { type: 'browse.query.set', query: 'is:due' }],
+    ['ui.browse.filter.add', { term: 'tag:x' }, { type: 'browse.filter.add', term: 'tag:x' }],
+    ['ui.browse.filter.remove', { term: 'tag:x' }, { type: 'browse.filter.remove', term: 'tag:x' }],
+    ['ui.browse.filter.clear', undefined, { type: 'browse.filter.clear' }],
+    ['ui.browse.sort.set', { by: 'due' }, { type: 'browse.sort.set', by: 'due' }],
+    [
+      'ui.browse.columns.set',
+      { columns: ['front', 'due', 'front'] },
+      { type: 'browse.columns.set', columns: ['front', 'due'] },
+    ],
+    ['ui.browse.selection.set', undefined, { type: 'browse.selection.set' }],
+    ['ui.browse.selection.all', undefined, { type: 'browse.selection.all' }],
+    ['ui.browse.selection.clear', undefined, { type: 'browse.selection.clear' }],
+    ['ui.browse.active.set', { step: -1 }, { type: 'browse.active.set', step: -1 }],
+    ['ui.browse.editor.set', { open: false }, { type: 'browse.editor.set', open: false }],
+    ['ui.browse.editor.resize', { width: 520 }, { type: 'browse.editor.resize', width: 520 }],
+    ['ui.browse.editor.maximize', undefined, { type: 'browse.editor.maximize' }],
+  ] as const
+  const execute = app.bus.execute as (id: string, params: unknown) => Promise<unknown>
+  for (const [id, params] of asked) await execute(id, params)
+  expect(app.ui.actions).toEqual(asked.map(([, , action]) => action))
+})

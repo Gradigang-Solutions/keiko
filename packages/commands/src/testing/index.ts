@@ -7,7 +7,7 @@ import {
   type SyncEngine,
 } from '@keiko/data'
 import type { Bus, ConfirmationRequest, RunRecord } from '../bus.ts'
-import type { AnkiService, DeckSort, Route } from '../define.ts'
+import type { AnkiService, DeckSort, Route, UiAction } from '../define.ts'
 import { createDevice, prepareStores } from '../device.ts'
 import type { createSyncLock } from '../syncLock.ts'
 
@@ -113,10 +113,13 @@ export function createFakeUi() {
   const opened: string[] = []
   /** How screens show their content. */
   const views: { 'home.deckSort'?: DeckSort } = {}
+  /** What `ui.*` commands asked for, in order. */
+  const actions: UiAction[] = []
   return {
     history,
     opened,
     views,
+    actions,
     /** The screen on show. */
     current: () => history.at(-1)!,
     service: {
@@ -132,6 +135,9 @@ export function createFakeUi() {
       },
       setView(name: 'home.deckSort', value: DeckSort) {
         views[name] = value
+      },
+      act(action: UiAction) {
+        actions.push(action)
       },
     },
   }
