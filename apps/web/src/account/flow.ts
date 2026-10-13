@@ -154,11 +154,19 @@ async function resume(device: WebDevice): Promise<void> {
   }
   const owner = device.library.accountId
   const own = owner ? sessions.find((s) => s.account.userId === owner) : undefined
+  const recorded = await device.localStore.get('account', 'device')
+  if (!own) {
+    // The browser no longer holds this library's session (it expired, or was ended from another
+    // device): the session it does hold is another account's, which must never sync this
+    // library. The library counts as signed out.
+    if (recorded?.userId)
+      await device.bus.execute('account.signOut', undefined, { confirmed: true })
+    return
+  }
   // A session whose sign-out couldn't be made yet stays unused: the user signed out.
-  if (!own || signOutOwed(own.account.userId)) return
+  if (signOutOwed(own.account.userId)) return
   const active = await currentAccount().catch(() => null)
   if (active?.userId !== own.account.userId) await makeActive(own.token)
-  const recorded = await device.localStore.get('account', 'device')
   const same =
     recorded?.userId === own.account.userId &&
     recorded.name === own.account.name &&
