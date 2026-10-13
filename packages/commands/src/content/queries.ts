@@ -3,6 +3,7 @@ import {
   fieldsByName,
   type FlagColor,
   isWithinTopic,
+  type MaterialKind,
   topicName,
   type CardRow,
   type DeckRow,
@@ -11,22 +12,24 @@ import {
   type TopicRow,
 } from '@keiko/core'
 import { z } from 'zod'
-import { defineQuery, type QueryContext } from '../define.ts'
+import { defineQuery, topicOrders, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import type { StudyWindow } from '../review/load.ts'
 import { studyView } from '../review/queries.ts'
-import { masteryOf } from '../stats/queries.ts'
+import { MATURE_DAYS, masteryOf } from '../stats/queries.ts'
 import { deckPath, deckSubtree, entityId, liveTopics } from './lookup.ts'
 import { cardContents } from './render.ts'
 import { searchCards } from './search.ts'
+
+type MaterialCounts = Record<MaterialKind, number>
 
 interface Content {
   cards: readonly CardRow[]
   decks: ReadonlyMap<string, DeckRow>
   topics: TopicRow[]
   view: StudyView
-  /** Live material per topic id. */
-  materials: ReadonlyMap<string, number>
+  /** Live material per topic id, by kind. */
+  materials: ReadonlyMap<string, MaterialCounts>
   /** A card's note, note type and faces; `textOf` its note's text alone. */
   contentOf: ReturnType<typeof cardContents>
 }
@@ -34,9 +37,12 @@ interface Content {
 /** Every card and what's shown of them; `window` narrows the reviews read (see `StudyWindow`). */
 async function load(ctx: QueryContext, window: StudyWindow = 'all'): Promise<Content> {
   const view = await studyView(ctx, window)
-  const materials = new Map<string, number>()
+  const materials = new Map<string, MaterialCounts>()
   for (const m of await ctx.store.all('materials')) {
-    if (!m.deleted) materials.set(m.topicId, (materials.get(m.topicId) ?? 0) + 1)
+    if (m.deleted) continue
+    const counts = materials.get(m.topicId) ?? { document: 0, note: 0, link: 0, image: 0 }
+    counts[m.kind] += 1
+    materials.set(m.topicId, counts)
   }
   return {
     cards: view.cards,
@@ -114,6 +120,17 @@ async function summarize(card: CardRow, content: Content): Promise<CardSummary> 
 
 const cardsTaggedWithin = (cards: readonly CardRow[], path: string) =>
   cards.filter((card) => card.tags.some((tag) => isWithinTopic(tag, path)))
+
+const noMaterial: MaterialCounts = { document: 0, note: 0, link: 0, image: 0 }
+const materialTotal = (counts: MaterialCounts | undefined) =>
+  counts ? counts.document + counts.note + counts.link + counts.image : 0
+
+/** Cards due today among `cards` (review and learning; daily limits aside). */
+const dueToday = (view: StudyView, cards: readonly CardRow[]) =>
+  cards.filter((card) => {
+    const kind = dueKind(view, card)
+    return kind === 'review' || kind === 'learning'
+  }).length
 
 export const cardGet = defineQuery({
   id: 'card.get',
@@ -388,7 +405,7 @@ export const topicTreeGet = defineQuery({
       pinned: topic.pinned,
       cards: cardsTaggedWithin(content.cards, topic.path).length,
       mastery: masteryOf(content.view, cardsTaggedWithin(content.cards, topic.path)),
-      hasMaterial: (content.materials.get(topic.id) ?? 0) > 0,
+      hasMaterial: materialTotal(content.materials.get(topic.id)) > 0,
       children: byPath
         .filter(
           (t) =>
@@ -412,7 +429,7 @@ export const topicList = defineQuery({
   schema: z.object({
     filter: z.enum(['all', 'with', 'without']).optional(),
     /** `recent`: newest topics first; `studied`: most recently studied first. */
-    sort: z.enum(['mastery', 'name', 'cards', 'recent', 'studied']).optional(),
+    sort: z.enum(topicOrders).optional(),
     query: z.string().optional(),
   }),
   async run({ filter = 'all', sort = 'name', query }, ctx) {
@@ -420,7 +437,7 @@ export const topicList = defineQuery({
     const needle = query?.trim().toLowerCase()
     const rows = content.topics
       .filter((topic) => {
-        const has = (content.materials.get(topic.id) ?? 0) > 0
+        const has = materialTotal(content.materials.get(topic.id)) > 0
         return filter === 'all' || (filter === 'with') === has
       })
       .filter(
@@ -428,6 +445,7 @@ export const topicList = defineQuery({
       )
       .map((topic) => {
         const cards = cardsTaggedWithin(content.cards, topic.path)
+        const kinds = content.materials.get(topic.id) ?? noMaterial
         return {
           id: topic.id,
           path: topic.path,
@@ -435,9 +453,12 @@ export const topicList = defineQuery({
           summary: topic.summary,
           pinned: topic.pinned,
           cards: cards.length,
+          due: dueToday(content.view, cards),
           mastery: masteryOf(content.view, cards),
           decks: new Set(cards.map((card) => card.deckId)).size,
-          materials: content.materials.get(topic.id) ?? 0,
+          materials: materialTotal(kinds),
+          /** Material by kind. */
+          kinds: { ...kinds },
           lastStudied: lastReviewOf(content.view, cards),
           createdAt: topic.createdAt,
         }
@@ -449,6 +470,8 @@ export const topicList = defineQuery({
       name: (a, b) => a.path.localeCompare(b.path),
       mastery: (a, b) => a.mastery - b.mastery || a.path.localeCompare(b.path),
       cards: (a, b) => b.cards - a.cards || a.path.localeCompare(b.path),
+      due: (a, b) => b.due - a.due || a.path.localeCompare(b.path),
+      materials: (a, b) => b.materials - a.materials || a.path.localeCompare(b.path),
       recent: (a, b) => b.createdAt - a.createdAt || a.path.localeCompare(b.path),
       studied: (a, b) =>
         (b.lastStudied ?? -Infinity) - (a.lastStudied ?? -Infinity) || a.path.localeCompare(b.path),
@@ -468,6 +491,15 @@ export const topicGet = defineQuery({
     const cards = cardsTaggedWithin(content.cards, topic.path)
     const perDeck = new Map<string, number>()
     for (const card of cards) perDeck.set(card.deckId, (perDeck.get(card.deckId) ?? 0) + 1)
+    // Cards by maturity: mature from a 21-day interval (as Anki), relearning counts as learning.
+    const states = { mature: 0, young: 0, learning: 0, new: 0 }
+    for (const card of cards) {
+      const state = content.view.states.get(card.id) ?? null
+      if (!state || state.state === 'new') states.new += 1
+      else if (state.state !== 'review') states.learning += 1
+      else if (state.interval >= MATURE_DAYS) states.mature += 1
+      else states.young += 1
+    }
     return {
       id: topic.id,
       path: topic.path,
@@ -476,7 +508,10 @@ export const topicGet = defineQuery({
       summary: topic.summary,
       pinned: topic.pinned,
       cards: cards.length,
+      due: dueToday(content.view, cards),
+      states,
       mastery: masteryOf(content.view, cards),
+      materials: { ...(content.materials.get(topic.id) ?? noMaterial) },
       subtopics: content.topics
         .filter(
           (t) =>
@@ -489,9 +524,16 @@ export const topicGet = defineQuery({
           path: t.path,
           title: t.title,
           cards: cardsTaggedWithin(content.cards, t.path).length,
+          mastery: masteryOf(content.view, cardsTaggedWithin(content.cards, t.path)),
+          hasMaterial: materialTotal(content.materials.get(t.id)) > 0,
         })),
       decks: [...perDeck]
-        .map(([id, count]) => ({ id, name: content.decks.get(id)?.name ?? '', cards: count }))
+        .map(([id, count]) => ({
+          id,
+          name: content.decks.get(id)?.name ?? '',
+          color: content.decks.get(id)?.color ?? 'grey',
+          cards: count,
+        }))
         .toSorted((a, b) => b.cards - a.cards || a.name.localeCompare(b.name)),
     }
   },

@@ -494,7 +494,7 @@ function ColumnsMenu({
 
 /** A card's question as one line of text: its Markdown read, its markup gone. */
 const questions = new Map<string, { front: string; text: string }>()
-function questionOf(card: CardSummary): string {
+export function questionOf(card: Pick<CardSummary, 'id' | 'front'>): string {
   const known = questions.get(card.id)
   if (known?.front === card.front) return known.text
   const text = stripHtml(markdownToHtml(stripHtml(card.front)))
@@ -505,7 +505,7 @@ function questionOf(card: CardSummary): string {
 }
 
 /** How a card's state shows: its colour, and suspended or buried over it. */
-function useStatus() {
+export function useStatus() {
   const t = useT()
   return (card: CardSummary): { text: string; tone: string } => {
     if (card.suspended) return { text: t('browse.status.suspended'), tone: 'text-ink-4' }

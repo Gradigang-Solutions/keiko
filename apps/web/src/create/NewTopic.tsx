@@ -9,17 +9,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
+import { FileText, Link2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useDevice } from '../deviceContext'
 import { MarkdownField } from '../editor/MarkdownField'
 import { reportFailure } from '../errors'
 import { useT } from '../language'
 import { useQuery } from '../read'
+import { AddLinkForm, DropZone, useAddMaterial } from '../topics/Material'
 import { FieldLabel, ModalFrame, NONE } from './shared'
 
 /**
- * New topic (10b): a name under an optional parent (the tag path), a display title and a summary.
- * Its material comes with the topic page (W6).
+ * New topic (10b): a name under an optional parent (the tag path), a display title, a summary,
+ * and material (files and links), added once the topic is made.
  */
 export function NewTopicDialog({
   request,
@@ -71,7 +73,10 @@ function NewTopicForm({
   const [name, setName] = useState('')
   const [title, setTitle] = useState('')
   const [summary, setSummary] = useState('')
+  const [files, setFiles] = useState<File[]>([])
+  const [links, setLinks] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
+  const material = useAddMaterial()
   const parent = topics?.find((topic) => topic.id === parentId)
   const path = name.trim()
     ? normalizeTopicPath(parent ? `${parent.path}${TOPIC_SEPARATOR}${name}` : name)
@@ -90,6 +95,8 @@ function NewTopicForm({
         ...(title.trim() ? { title: title.trim() } : {}),
         ...(summary.trim() ? { summary } : {}),
       })
+      await material.addFiles(topicId, files)
+      for (const link of links) await material.addLink(topicId, link)
       onClose()
       await bus.execute('nav.topic.open', { topicId })
     } catch (error) {
@@ -175,6 +182,61 @@ function NewTopicForm({
         onChange={setSummary}
         defaultMode="split"
       />
+      <div className="flex flex-col gap-2">
+        <FieldLabel>
+          {t('material.section')}
+          <span className="ms-1.5 normal-case text-ink-4">· {t('material.sectionHint')}</span>
+        </FieldLabel>
+        <DropZone
+          title={t('topic.dropFiles')}
+          detail={t('newTopic.browseFiles')}
+          onFiles={(added) => setFiles((current) => [...current, ...added])}
+        />
+        <AddLinkForm
+          onAdd={async (url) => {
+            setLinks((current) =>
+              current.includes(url.trim()) ? current : [...current, url.trim()],
+            )
+            return true
+          }}
+        />
+        {(files.length > 0 || links.length > 0) && (
+          <ul className="flex flex-col gap-1">
+            {[
+              ...files.map((file, i) => ({
+                key: `f${i}`,
+                icon: <FileText className="size-3.5" />,
+                text: file.name,
+                remove: () => setFiles((current) => current.filter((_, j) => j !== i)),
+              })),
+              ...links.map((link) => ({
+                key: link,
+                icon: <Link2 className="size-3.5" />,
+                text: link,
+                remove: () => setLinks((current) => current.filter((l) => l !== link)),
+              })),
+            ].map((entry) => (
+              <li
+                key={entry.key}
+                className="flex items-center gap-2 rounded-md bg-pane px-2.5 py-1.5 text-[12.5px] text-ink-2"
+              >
+                {entry.icon}
+                <span dir="auto" className="min-w-0 flex-1 truncate">
+                  {entry.text}
+                </span>
+                <button
+                  type="button"
+                  aria-label={t('topics.remove', { topic: entry.text })}
+                  className="text-ink-4 hover:text-ink-1"
+                  onClick={entry.remove}
+                >
+                  <X className="size-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <DialogFooter className="hidden items-center gap-3 sm:flex sm:justify-start">
         <span className="text-[12px] text-ink-4">{t('newTopic.byTagging')}</span>
         <Button type="button" variant="ghost" className="ms-auto" onClick={onClose}>

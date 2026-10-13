@@ -127,6 +127,8 @@ describe('content queries', () => {
     expect(await bus.query('topic.get', { topicId: ids.topics.biology })).toMatchObject({
       path: 'biology',
       cards: 3,
+      due: 0,
+      states: { mature: 0, young: 0, learning: 0, new: 3 },
       subtopics: [{ path: 'biology::cell' }, { path: 'biology::krebs-cycle' }],
       decks: [{ id: ids.decks.molecular, name: 'Molecular', cards: 3 }],
     })

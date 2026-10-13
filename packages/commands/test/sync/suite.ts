@@ -51,6 +51,35 @@ export function syncSuite(backend: SyncSuiteBackend) {
   describe('sync', () => {
     afterAll(async () => backend.cleanup?.())
 
+    test('a push uploads the files its events need, which the server requires', async () => {
+      const onServer = new Set<string>()
+      const server = await backend.create({
+        files: { missing: async (_user, blobIds) => blobIds.filter((id) => !onServer.has(id)) },
+      })
+      const devices: TestApp[] = []
+      const upload = async (blobIds: readonly string[]) => {
+        for (const id of blobIds) if (await devices[0]!.files.blobs.has(id)) onServer.add(id)
+      }
+      const mac = createTestApp({ server, deviceId: 'mac', sync: { files: { upload } } })
+      devices.push(mac)
+      const phone = createTestApp({ server, deviceId: 'phone' })
+      const ids = await seed(mac)
+      mac.files.upload('blob-krebs', ['Page one.'])
+      const { materialId } = await mac.bus.execute('topic.material.add', {
+        topicId: ids.topics.krebs,
+        kind: 'document',
+        title: 'Lehninger ch. 16',
+        blobId: 'blob-krebs',
+      })
+
+      expect(await mac.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+      expect([...onServer]).toEqual(['blob-krebs'])
+      await phone.bus.execute('sync.run')
+      expect(await phone.bus.query('topic.material.list', { topicId: ids.topics.krebs })).toEqual([
+        expect.objectContaining({ id: materialId, blobId: 'blob-krebs' }),
+      ])
+    })
+
     test('sync.run pushes local changes and pulls the other device’s, with a summary', async () => {
       const { mac, phone, ids } = await twoDevices()
       await mac.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flag: 'red' })

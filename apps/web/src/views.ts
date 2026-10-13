@@ -1,4 +1,12 @@
-import type { BrowseColumn, BrowseOrder, DeckSort, UiService } from '@keiko/commands'
+import type {
+  BrowseColumn,
+  BrowseOrder,
+  DeckSort,
+  TopicFilter,
+  TopicOrder,
+  TopicView,
+  UiService,
+} from '@keiko/commands'
 import { useSyncExternalStore } from 'react'
 
 /**
@@ -16,6 +24,15 @@ export interface Views {
   'newCard.noteType': string
   /** The deck last shown on Decks. */
   'decks.selected': string | null
+  'topics.filter': TopicFilter
+  'topics.sort': { by: TopicOrder; descending?: boolean }
+  'topics.view': TopicView
+  /** The topics expanded in the tree. */
+  'topicTree.open': string[]
+  /** Whether the topic page shows the tree beside it. */
+  'topic.sidePanel': boolean
+  /** The document viewer's zoom (1 is the page at its reading width). */
+  'doc.zoom': number
 }
 
 const defaults: Views = {
@@ -26,6 +43,12 @@ const defaults: Views = {
   'newCard.deck': null,
   'newCard.noteType': 'basic',
   'decks.selected': null,
+  'topics.filter': 'all',
+  'topics.sort': { by: 'mastery' },
+  'topics.view': 'grid',
+  'topicTree.open': [],
+  'topic.sidePanel': true,
+  'doc.zoom': 1,
 }
 
 let library = 'none'

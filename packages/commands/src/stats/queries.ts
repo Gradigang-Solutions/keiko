@@ -93,7 +93,7 @@ async function bucketTallies(ctx: QueryContext, view: StudyView, r: Range): Prom
 }
 
 /** Interval (days) from which a card counts as mature. */
-const MATURE_DAYS = 21
+export const MATURE_DAYS = 21
 
 /** Mastery 0–100: mean probability of recall right now; never-reviewed cards count as 0. */
 export function masteryOf(view: StudyView, cards: readonly CardRow[]): number {

@@ -9,6 +9,7 @@ import { useStartReview } from '../review/start'
 import { AccountStatus } from './AccountStatus'
 import { useDueToday } from './PhoneShell'
 import { NavItem } from './NavItem'
+import { TopicDot } from '../topics/shared'
 
 const items = [
   { command: 'nav.home.open', label: 'screen.home', icon: <Home />, path: '/' },
@@ -111,7 +112,7 @@ export function Sidebar() {
                 }}
                 active={pathname === pathOf(route)}
                 className="h-[30px] gap-[9px] font-mono text-[12.5px]"
-                icon={<span className="size-2 shrink-0 rounded-[2px] bg-ink-4" />}
+                icon={<TopicDot path={topic.path} />}
               >
                 <span dir="auto" className="truncate">
                   {topic.path}

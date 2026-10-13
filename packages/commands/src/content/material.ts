@@ -218,3 +218,35 @@ export const positionSet = defineCommand({
     await ctx.store.emit('ReadingPositionSet', materialId, { page, previous: material.lastPage })
   },
 })
+
+export const docCardCreate = defineCommand({
+  id: 'doc.card.create',
+  title: 'Make card from selection',
+  /** The selection becomes the first field; a highlight it was made from gets the card. */
+  schema: z.object({
+    materialId: entityId,
+    text: z.string().trim().min(1),
+    highlightId: entityId.optional(),
+  }),
+  flags: ['L', 'H'],
+  writes: 'none',
+  async execute({ materialId, text, highlightId }, ctx) {
+    if (!ctx.services.ui) throw new CommandError('unavailable', 'There is no screen to show')
+    const material = await ctx.synced.get('materials', materialId)
+    if (!material || material.deleted) {
+      throw new CommandError('notFound', `No material ${materialId}`)
+    }
+    if (highlightId) {
+      const highlight = await ctx.synced.get('highlights', highlightId)
+      if (!highlight || highlight.deleted || highlight.materialId !== materialId) {
+        throw new CommandError('notFound', `No highlight ${highlightId} in ${materialId}`)
+      }
+    }
+    ctx.services.ui.act({
+      type: 'newCard.open',
+      topicIds: [material.topicId],
+      front: text,
+      ...(highlightId ? { highlightId } : {}),
+    })
+  },
+})

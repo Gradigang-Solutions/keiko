@@ -5,6 +5,9 @@ import {
   browseOrders,
   defineCommand,
   editorModes,
+  topicFilters,
+  topicOrders,
+  topicViews,
   type KeysScope,
   type ParamsOut,
   type Schema,
@@ -221,4 +224,102 @@ export const uiBrowseEditorMaximize = uiAction(
     schema: z.object({ maximized: z.boolean().optional() }).optional(),
   },
   (params) => ({ type: 'browse.editor.maximize', ...given(params ?? {}) }),
+)
+
+export const uiTopicsFilterSet = uiAction(
+  { id: 'ui.topics.filter.set', title: 'Filter topics', schema: z.object({ text: z.string() }) },
+  ({ text }) => ({ type: 'topics.filter.set', text }),
+)
+
+export const uiTopicsMaterialFilterSet = uiAction(
+  {
+    id: 'ui.topics.materialFilter.set',
+    title: 'Show topics by material',
+    schema: z.object({ filter: z.enum(topicFilters) }),
+  },
+  ({ filter }) => ({ type: 'topics.materialFilter.set', filter }),
+)
+
+export const uiTopicsSortSet = uiAction(
+  {
+    id: 'ui.topics.sort.set',
+    title: 'Sort topics',
+    schema: z.object({ by: z.enum(topicOrders), descending: z.boolean().optional() }),
+  },
+  (params) => ({ type: 'topics.sort.set', ...given(params) }),
+)
+
+export const uiTopicsViewSet = uiAction(
+  {
+    id: 'ui.topics.view.set',
+    title: 'Topics view',
+    /** Without a view, it toggles. */
+    schema: z.object({ view: z.enum(topicViews).optional() }).optional(),
+  },
+  (params) => ({ type: 'topics.view.set', ...given(params ?? {}) }),
+)
+
+export const uiTopicTreeNodeSet = uiAction(
+  {
+    id: 'ui.topicTree.node.set',
+    title: 'Expand/collapse topic',
+    /** Without a value, it toggles. */
+    schema: z.object({ topicId: entityId, open: z.boolean().optional() }),
+  },
+  (params) => ({ type: 'topicTree.node.set', ...given(params) }),
+)
+
+export const uiSidePanelSet = uiAction(
+  {
+    id: 'ui.sidePanel.set',
+    title: 'Show or hide side panel',
+    /** Without a value, it toggles. */
+    schema: z.object({ open: z.boolean().optional() }).optional(),
+    keys: 'Mod+\\',
+  },
+  (params) => ({ type: 'sidePanel.set', ...given(params ?? {}) }),
+)
+
+const step = z.union([z.literal(1), z.literal(-1)])
+
+export const uiDocPageSet = uiAction(
+  {
+    id: 'ui.doc.page.set',
+    title: 'Go to page',
+    /** A page, or a step (→ next, ← previous). */
+    schema: z.union([z.object({ page: z.number().int().min(1) }), z.object({ step })]),
+  },
+  (params) => ({ type: 'doc.page.set', ...params }),
+)
+
+export const uiDocZoomSet = uiAction(
+  {
+    id: 'ui.doc.zoom.set',
+    title: 'Zoom',
+    /** A zoom (1 is 100%), or a step in or out. */
+    schema: z.union([z.object({ zoom: z.number().min(0.25).max(4) }), z.object({ step })]),
+  },
+  (params) => ({ type: 'doc.zoom.set', ...params }),
+)
+
+export const uiDocSearchSet = uiAction(
+  {
+    id: 'ui.doc.search.set',
+    title: 'Find in document',
+    /** Without a value, it opens (and focuses) the search. */
+    schema: z.object({ open: z.boolean().optional() }).optional(),
+    keys: 'Mod+F',
+    keysScope: 'documentViewer',
+  },
+  (params) => ({ type: 'doc.search.set', ...given(params ?? {}) }),
+)
+
+export const uiDocHighlightsSet = uiAction(
+  {
+    id: 'ui.doc.highlights.set',
+    title: 'Show or hide highlights panel',
+    /** Without a value, it toggles. */
+    schema: z.object({ open: z.boolean().optional() }).optional(),
+  },
+  (params) => ({ type: 'doc.highlights.set', ...given(params ?? {}) }),
 )

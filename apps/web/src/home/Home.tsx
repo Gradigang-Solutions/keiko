@@ -24,6 +24,7 @@ import { useView } from '../views'
 import { usePhone } from '../phone'
 import { DeckTile, initials } from '../decks/Decks'
 import { CustomSessionDialog } from './CustomSession'
+import { TopicDot } from '../topics/shared'
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
@@ -701,7 +702,7 @@ function RecentTopics({ phone }: { phone: boolean }) {
               }
             >
               <div className="flex w-full items-center gap-2">
-                <span className="size-2 shrink-0 rounded-[2px] bg-ink-4" />
+                <TopicDot path={topic.path} />
                 <span dir="auto" className="truncate font-mono text-[12.5px]">
                   {topic.path}
                 </span>
