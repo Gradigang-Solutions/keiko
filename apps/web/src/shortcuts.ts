@@ -122,8 +122,10 @@ function pressedKeys(event: KeyboardEvent): string | null {
   return keys
 }
 
-/** A dialog open over the screen (shadcn's, on Radix: they mark their state). */
-const OPEN_DIALOG = '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]'
+/** A dialog or menu open over the screen (shadcn's, on Radix: they mark their state). */
+const OPEN_OVERLAY = ['dialog', 'alertdialog', 'menu']
+  .map((role) => `[role="${role}"][data-state="open"]`)
+  .join(', ')
 
 /**
  * A screen's own shortcuts (a scope's bindings, the user's included), run by the screen: their
@@ -142,9 +144,9 @@ export function useScreenKeys(
     const onKeyDown = (event: KeyboardEvent) => {
       const keys = pressedKeys(event)
       if (!keys) return
-      // A dialog over the screen takes the keys: Space or a digit there never acts on what's
-      // behind it.
-      if (document.querySelector(OPEN_DIALOG)) return
+      // A dialog or menu over the screen takes the keys: Space, Esc or a digit there never acts
+      // on what's behind it.
+      if (document.querySelector(OPEN_OVERLAY)) return
       // A button or link in focus does its own thing with Space and Enter.
       const target = event.target as HTMLElement | null
       if ((keys === 'Space' || keys === 'Enter') && target?.closest('button, a, [role="menuitem"]'))
