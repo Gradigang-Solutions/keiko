@@ -1,0 +1,32 @@
+/*
+ * What Settings → Appearance changes beyond the theme (appearance.ts sets these on the root):
+ * the card's text size and font, the interface's density, and motion.
+ */
+:root {
+  --card-scale: 1;
+  --card-font: var(--serif-stack);
+}
+
+:root[data-card-font='sans'] {
+  --card-font: var(--sans-stack);
+}
+
+/* A card's text, in its size and font: `font-size` is the size at 100%. */
+.card-text {
+  font-family: var(--card-font);
+  font-size: calc(var(--card-size) * var(--card-scale));
+}
+
+/* Compact: every spacing step a little tighter, so more rows fit. */
+:root[data-density='compact'] {
+  --spacing: 0.21rem;
+}
+
+:root[data-reduce-motion] *,
+:root[data-reduce-motion] *::before,
+:root[data-reduce-motion] *::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition-duration: 0s !important;
+  scroll-behavior: auto !important;
+}

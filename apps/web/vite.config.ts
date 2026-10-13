@@ -26,8 +26,9 @@ export default defineConfig({
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }],
       },
       workbox: {
-        // `mjs`: pdf.js's worker, which the document viewer needs offline.
-        globPatterns: ['**/*.{js,mjs,css,html,svg,woff2}'],
+        // `mjs`: pdf.js's worker, which the document viewer needs offline; `wasm`: SQLite, which
+        // the Anki import reads packages with.
+        globPatterns: ['**/*.{js,mjs,wasm,css,html,svg,woff2}'],
         // The app's code must be precached to open offline, whatever its size (Workbox skips
         // files over 2 MiB by default, and the build fails).
         maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,

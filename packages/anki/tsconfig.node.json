@@ -5,7 +5,7 @@
     "outDir": ".tsbuild/node",
     "types": ["node"]
   },
-  "include": ["node", "test", "testing"],
+  "include": ["node", "browser", "test", "testing"],
   "references": [
     {
       "path": "./tsconfig.json"

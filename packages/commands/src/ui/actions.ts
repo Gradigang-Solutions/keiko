@@ -8,6 +8,7 @@ import {
   topicFilters,
   topicOrders,
   topicViews,
+  statsRanges,
   type KeysScope,
   type ParamsOut,
   type Schema,
@@ -322,4 +323,33 @@ export const uiDocHighlightsSet = uiAction(
     schema: z.object({ open: z.boolean().optional() }).optional(),
   },
   (params) => ({ type: 'doc.highlights.set', ...given(params ?? {}) }),
+)
+
+export const uiStatsRangeSet = uiAction(
+  {
+    id: 'ui.stats.range.set',
+    title: 'Stats range',
+    schema: z.object({ range: z.enum(statsRanges) }),
+  },
+  ({ range }) => ({ type: 'stats.range.set', range }),
+)
+
+export const uiStatsScopeSet = uiAction(
+  {
+    id: 'ui.stats.scope.set',
+    title: 'Stats scope',
+    /** A deck, a topic, or neither (everything). */
+    schema: z.object({ deckId: entityId.optional(), topicId: entityId.optional() }).optional(),
+  },
+  (params) => ({ type: 'stats.scope.set', ...given(params ?? {}) }),
+)
+
+export const uiImportOpen = uiAction(
+  {
+    id: 'ui.import.open',
+    title: 'Import…',
+    /** An unfinished import to resume; without one, choosing a file. */
+    schema: z.object({ importId: entityId.optional() }).optional(),
+  },
+  (params) => ({ type: 'import.open', ...given(params ?? {}) }),
 )

@@ -250,6 +250,14 @@ export async function recover(recoveryKey: string) {
 }
 
 /**
+ * A new recovery key for the signed-in account, replacing the earlier one (Settings): refused
+ * without a fresh sign-in (`SignInError`, "Sign in again…").
+ */
+export function replaceRecoveryKey(): Promise<string> {
+  return post<{ recoveryKey: string }>('/account/recovery-key').then((answer) => answer.recoveryKey)
+}
+
+/**
  * A new recovery key for the signed-in account, replacing any earlier one, to show once; null
  * when it couldn't be made (the user makes one in Settings).
  */

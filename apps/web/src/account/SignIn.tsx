@@ -22,7 +22,7 @@ import { isAnotherLibrary, routeSignIn } from './flow'
 import { providerStyle } from './providerIcons'
 import { showRecoveryKey } from './recoveryKey'
 
-const providerNames: Record<Provider, string> = {
+export const providerNames: Record<Provider, string> = {
   google: 'Google',
   github: 'GitHub',
   discord: 'Discord',

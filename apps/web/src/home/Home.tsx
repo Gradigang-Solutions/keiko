@@ -25,6 +25,7 @@ import { usePhone } from '../phone'
 import { DeckTile, initials } from '../decks/Decks'
 import { CustomSessionDialog } from './CustomSession'
 import { TopicDot } from '../topics/shared'
+import { ResumeImport } from '../import/ResumeImport'
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
@@ -45,6 +46,7 @@ export function Home() {
     <div className="mx-auto flex w-full max-w-content flex-col gap-5 px-4 pt-1 pb-10 sm:gap-7 sm:px-7 sm:pt-8 sm:pb-24">
       <Greeting decks={empty ? 0 : decks.filter((d) => d.due + d.learning + d.new > 0).length} />
       <Resume />
+      <ResumeImport />
       {empty ? (
         <section className="flex flex-col gap-2 rounded-xl border border-line bg-surface px-6 py-[22px]">
           <h2 className="text-[15px] font-semibold">{t('home.emptyTitle')}</h2>
@@ -149,6 +151,8 @@ function Resume() {
   const minute = useMinute()
   const open = useRead(
     async ({ local, settings }) => {
+      // "Resume unfinished session" off: Home doesn't offer it (Start review ends it).
+      if (!(await settings.get('general.resumeSession'))) return null
       const dayStart = await settings.get('general.dayStart')
       const today = studyDay(Date.now(), timeZone(), dayStart)
       const sessions = await local.all('sessions')

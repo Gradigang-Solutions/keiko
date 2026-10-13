@@ -20,7 +20,7 @@ export function pathOf(route: Route): string {
     case 'stats':
       return '/stats'
     case 'settings':
-      return '/settings'
+      return route.section ? `/settings/${route.section}` : '/settings'
     case 'more':
       return '/more'
   }

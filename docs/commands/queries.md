@@ -109,6 +109,7 @@ Notes:
 | `command.list` | Commands |
 | `settings.get` | Settings |
 | `device.list` | Devices **H** |
+| `backup.list` | Backups **H** |
 | `sync.status.get` | Sync status **H** |
 | `sync.incoming.get` | Incoming changes **H** |
 | `sync.conflict.list` | Sync conflicts **H** |

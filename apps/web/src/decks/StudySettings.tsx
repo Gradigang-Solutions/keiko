@@ -24,7 +24,7 @@ export type Own = { [K in StudyKey]?: EffectiveDeckSettings[K] | null }
 const STEP = /^[1-9]\d*[mhd]$/
 
 /** A list of steps typed as `1m 10m 1d`; null when one isn't a step. */
-const parseSteps = (text: string): string[] | null => {
+export const parseSteps = (text: string): string[] | null => {
   const steps = text
     .trim()
     .split(/[\s,]+/)
@@ -70,7 +70,7 @@ function Row({
 }
 
 /** A text box that commits on Enter or leaving it, when what's typed parses. */
-function Field({
+export function Field({
   value,
   parse,
   onCommit,
@@ -113,7 +113,7 @@ function Field({
   )
 }
 
-const number =
+export const number =
   (min: number, max: number, integer = true) =>
   (text: string) => {
     const value = Number(text.replace(',', '.'))

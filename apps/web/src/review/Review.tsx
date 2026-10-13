@@ -224,8 +224,8 @@ function Studying({ current }: { current: Current }) {
                 scope={SCOPE}
                 css={faces.css}
                 className={cn(
-                  'font-serif leading-[1.28] font-normal tracking-[-0.012em] text-ink-1',
-                  phone ? 'mt-6 text-[25px]' : 'mt-9 text-[30px]',
+                  'card-text leading-[1.28] font-normal tracking-[-0.012em] text-ink-1',
+                  phone ? 'mt-6 [--card-size:25px]' : 'mt-9 [--card-size:30px]',
                 )}
               />
               {revealed && !faces.whole && (
@@ -241,7 +241,7 @@ function Studying({ current }: { current: Current }) {
                     html={faces.back}
                     scope={SCOPE}
                     css={faces.css}
-                    className="font-serif text-[20px] leading-[1.5] text-ink-1"
+                    className="card-text leading-[1.5] text-ink-1 [--card-size:20px]"
                   />
                 </>
               )}

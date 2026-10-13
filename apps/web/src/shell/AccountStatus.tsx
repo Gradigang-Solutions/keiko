@@ -25,7 +25,7 @@ import { useSync } from '../sync/context'
 import { useSyncView, type SyncView } from '../sync/controller'
 
 /** "Synced · 3 minutes ago", following the clock. */
-function useSince(at: number | null): string | null {
+export function useSince(at: number | null): string | null {
   const t = useT()
   const intl = useIntl()
   const [now, setNow] = useState(() => Date.now())
@@ -44,7 +44,11 @@ function useSince(at: number | null): string | null {
 }
 
 /** The status line under the account's name. */
-function statusLine(view: SyncView, since: string | null, t: ReturnType<typeof useT>): string {
+export function statusLine(
+  view: SyncView,
+  since: string | null,
+  t: ReturnType<typeof useT>,
+): string {
   switch (view.state) {
     case 'syncing':
       return t('sync.syncing')
@@ -64,7 +68,7 @@ function statusLine(view: SyncView, since: string | null, t: ReturnType<typeof u
 }
 
 /** An account's picture, or its initial. */
-function Avatar({ name, image }: { name: string; image: string | null | undefined }) {
+export function Avatar({ name, image }: { name: string; image: string | null | undefined }) {
   return image ? (
     <img src={image} alt="" className="size-[26px] shrink-0 rounded-full" />
   ) : (
@@ -96,9 +100,6 @@ export function AccountStatus({
   const account = useRead(({ local }) => local.get('account', 'device'), [])
   const [others, setOthers] = useState<Library[]>([])
   const [dialog, setDialog] = useState<null | 'signIn' | 'add'>(null)
-  // While a ceremony runs, the dialog stays: by its end the browser may be signed in.
-  const [ceremony, setCeremony] = useState(false)
-  const onSignInState = useCallback((state: SignInState) => setCeremony(state.busy), [])
   const signedIn = Boolean(account?.userId)
   const name = account?.name || device.library.profile?.name || t('shell.device')
   const line = signedIn
@@ -225,22 +226,36 @@ export function AccountStatus({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Dialog
-        open={dialog !== null}
-        onOpenChange={(open) => !ceremony && setDialog(open ? dialog : null)}
-      >
-        <DialogContent className="max-w-md" showCloseButton={!ceremony}>
-          <DialogHeader>
-            <DialogTitle>{t(dialog === 'add' ? 'switcher.addTitle' : 'signIn.title')}</DialogTitle>
-            <DialogDescription>
-              {t(dialog === 'add' ? 'switcher.addBody' : 'signIn.body')}
-            </DialogDescription>
-          </DialogHeader>
-          {dialog !== null && (
-            <SignInPanel onDone={() => setDialog(null)} onState={onSignInState} />
-          )}
-        </DialogContent>
-      </Dialog>
+      <SignInDialog mode={dialog} onClose={() => setDialog(null)} />
     </>
+  )
+}
+
+/**
+ * Signing in over the screen: to the open library's account (`signIn`), or another one (`add`).
+ * While a ceremony runs it stays: by its end the browser may be signed in.
+ */
+export function SignInDialog({
+  mode,
+  onClose,
+}: {
+  mode: null | 'signIn' | 'add'
+  onClose: () => void
+}) {
+  const t = useT()
+  const [ceremony, setCeremony] = useState(false)
+  const onSignInState = useCallback((state: SignInState) => setCeremony(state.busy), [])
+  return (
+    <Dialog open={mode !== null} onOpenChange={(open) => !ceremony && !open && onClose()}>
+      <DialogContent className="max-w-md" showCloseButton={!ceremony}>
+        <DialogHeader>
+          <DialogTitle>{t(mode === 'add' ? 'switcher.addTitle' : 'signIn.title')}</DialogTitle>
+          <DialogDescription>
+            {t(mode === 'add' ? 'switcher.addBody' : 'signIn.body')}
+          </DialogDescription>
+        </DialogHeader>
+        {mode !== null && <SignInPanel onDone={onClose} onState={onSignInState} />}
+      </DialogContent>
+    </Dialog>
   )
 }

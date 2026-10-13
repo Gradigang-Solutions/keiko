@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { defineCommand, type BackupService, type Services } from '../define.ts'
+import { defineCommand, defineQuery, type BackupService, type Services } from '../define.ts'
 import { CommandError } from '../errors.ts'
 
 /** Runs a call to the server's backups, turning its refusals into command errors. */
@@ -13,6 +13,13 @@ async function backups<T>(services: Services, call: (backups: BackupService) => 
     throw error
   }
 }
+
+export const backupList = defineQuery({
+  id: 'backup.list',
+  title: 'Backups',
+  flags: ['H'],
+  run: (_params, ctx) => backups(ctx.services, (b) => b.list()),
+})
 
 export const backupCreate = defineCommand({
   id: 'backup.create',

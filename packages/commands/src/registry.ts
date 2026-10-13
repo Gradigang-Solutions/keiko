@@ -8,7 +8,7 @@ import {
   deviceRegister,
   deviceRemove,
 } from './account/commands.ts'
-import { backupCreate, backupDelete, backupRestore } from './backup/commands.ts'
+import { backupCreate, backupDelete, backupList, backupRestore } from './backup/commands.ts'
 import { appRedo, appUndo } from './app/commands.ts'
 import { commandList } from './command/queries.ts'
 import * as nav from './nav/commands.ts'
@@ -45,6 +45,9 @@ import {
   uiDocZoomSet,
   uiDocSearchSet,
   uiDocHighlightsSet,
+  uiStatsRangeSet,
+  uiStatsScopeSet,
+  uiImportOpen,
 } from './ui/actions.ts'
 import * as cards from './content/cards.ts'
 import * as notes from './content/notes.ts'
@@ -121,6 +124,9 @@ const definedCommands = [
   uiDocZoomSet,
   uiDocSearchSet,
   uiDocHighlightsSet,
+  uiStatsRangeSet,
+  uiStatsScopeSet,
+  uiImportOpen,
   shortcutUpdate,
   shortcutReset,
   noteTypes.noteTypeCreate,
@@ -229,6 +235,7 @@ export const commands: readonly AnyCommand[] = [...definedCommands, ...settingsC
 const definedQueries = [
   commandList,
   deviceList,
+  backupList,
   settingsGet,
   presets.presetList,
   presets.presetGet,

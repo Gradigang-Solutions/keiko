@@ -1,8 +1,11 @@
 import { existsSync, readdirSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { describe, expect, onTestFinished, test } from 'vitest'
 import * as fc from 'fast-check'
 import { openAnkiPackage, type AnkiBatch, type AnkiPackage, type Generation } from '../src/index.ts'
+import { sqlJsOpener } from '../browser/index.ts'
 import { fileSource, openNodeSqlite } from '../node/index.ts'
 import { buildPackage, bytesSource } from '../testing/build.ts'
 import { sample } from '../testing/sample.ts'
@@ -58,6 +61,19 @@ describe('reading Anki packages', () => {
       expect(media).toEqual(written.map(({ name, data }) => ({ name, size: data.length })))
     },
   )
+
+  test('a package opened with sql.js (the browser) reads as with node:sqlite', async () => {
+    const wasm = await readFile(createRequire(import.meta.url).resolve('sql.js/dist/sql-wasm.wasm'))
+    const openSqlJs = sqlJsOpener({ binary: wasm.buffer.slice(0) as ArrayBuffer })
+    for (const generation of ['legacy2', 'latest'] as const) {
+      const bytes = await buildPackage(sample, generation)
+      const browser = await openAnkiPackage(bytesSource(bytes), openSqlJs)
+      onTestFinished(() => browser.close())
+      const node = await open(generation)
+      expect(await contents(browser)).toEqual(await contents(node))
+      expect(await browser.deckCardCounts()).toEqual(await node.deckCardCounts())
+    }
+  })
 
   test('batches of any size return every note once, with its cards and log', async () => {
     const pkg = await open('latest')

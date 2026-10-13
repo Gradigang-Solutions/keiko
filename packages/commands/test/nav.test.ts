@@ -18,6 +18,8 @@ describe('nav', () => {
       await app.bus.execute(id, undefined)
       expect(app.ui.current()).toEqual(route)
     }
+    await app.bus.execute('nav.settings.open', { section: 'shortcuts' })
+    expect(app.ui.current()).toEqual({ screen: 'settings', section: 'shortcuts' })
     await app.bus.execute('nav.browse.open', { query: 'deck:Biology' })
     expect(app.ui.current()).toEqual({ screen: 'browse', query: 'deck:Biology' })
   })
@@ -129,6 +131,9 @@ test('ui.* commands hand what was asked to the screen', async () => {
     ['ui.doc.zoom.set', { step: -1 }, { type: 'doc.zoom.set', step: -1 }],
     ['ui.doc.search.set', { open: false }, { type: 'doc.search.set', open: false }],
     ['ui.doc.highlights.set', undefined, { type: 'doc.highlights.set' }],
+    ['ui.stats.range.set', { range: '3m' }, { type: 'stats.range.set', range: '3m' }],
+    ['ui.import.open', undefined, { type: 'import.open' }],
+    ['ui.stats.scope.set', { topicId: card }, { type: 'stats.scope.set', topicId: card }],
   ] as const
   const execute = app.bus.execute as (id: string, params: unknown) => Promise<unknown>
   for (const [id, params] of asked) await execute(id, params)

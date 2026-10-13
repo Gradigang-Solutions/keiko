@@ -26,6 +26,7 @@
     "@fontsource/noto-serif-jp": "^5.3.1",
     "@fontsource/noto-serif-kr": "^5.3.1",
     "@fontsource/noto-serif-sc": "^5.3.1",
+    "@keiko/anki": "workspace:*",
     "@keiko/commands": "workspace:*",
     "@keiko/core": "workspace:*",
     "@keiko/data": "workspace:*",
@@ -44,7 +45,8 @@
     "pdfjs-dist": "^6.4.299",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "react-intl": "^12.1.4"
+    "react-intl": "^12.1.4",
+    "sql.js": "^1.14.2"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",

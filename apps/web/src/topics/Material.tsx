@@ -135,11 +135,16 @@ export function DropZone({
   title,
   detail,
   className,
+  accept = MATERIAL_TYPES,
+  multiple = true,
 }: {
   onFiles: (files: File[]) => void
   title: string
   detail: string
   className?: string
+  /** The files the picker offers (material by default). */
+  accept?: string
+  multiple?: boolean
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
@@ -173,8 +178,8 @@ export function DropZone({
       <input
         ref={input}
         type="file"
-        multiple
-        accept={MATERIAL_TYPES}
+        multiple={multiple}
+        accept={accept}
         className="hidden"
         onChange={(event) => {
           onFiles([...(event.target.files ?? [])])

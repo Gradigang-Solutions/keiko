@@ -64,3 +64,4 @@ Back to More; range segmented control; KPI 2×2; 26-week heatmap; 14-day forecas
 
 - Scope and range controls moved from the top bar to the header so the top bar matches every other screen.
 - Previews count as reviews and time, not in retention or learned; imported history counts as is.
+- Built (W7, 2026-10-13): KPIs (reviews against the period before, retention against the review settings' goal, time with its daily average, cards learned and mature, streak with the best), the review history (53 weeks, 26 on a phone), retention by week (by month over all time), the 30-day forecast (14 on a phone), time studied over 14 days, answer buttons, by deck, and by topic weakest first; a deck or topic scope and the range, kept per library on the device, re-compute each section (the deck and topic tables follow the range). Charts are drawn in SVG with the design tokens, no library. "Explain a trend" waits for `packages/ai`; export for `stats.export`.
