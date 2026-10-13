@@ -45,7 +45,7 @@ Garage's own: `GARAGE_RPC_SECRET` (`openssl rand -hex 32`), `GARAGE_ADMIN_TOKEN`
 One resource, production (preview deployments come later), a **Docker Compose** application from this repository:
 
 - Docker Compose location: `/docker-compose.coolify.yml` (independent of the local `docker-compose.yml`; keep the two in step).
-- Domains: the `web` service (the app, e.g. `https://keiko.app`), the `server` service (the same origin with `/api`, e.g. `https://keiko.app/api`: Coolify's proxy routes the longer path to it and strips the prefix) and the `garage` service (files, e.g. `files.keiko.app`). Coolify issues their TLS certificates, and its proxy (Traefik) sets `X-Real-Ip`.
+- Domains: the `web` service (the app, e.g. `https://keiko.app`), the `server` service (the same origin with `/api`, e.g. `https://keiko.app/api`: Coolify's proxy routes the longer path to it and strips the prefix) and the `garage` service (files: the same origin with `/files`, e.g. `https://keiko.app/files`, or a domain of its own, e.g. `files.keiko.app`). Coolify issues their TLS certificates, and its proxy (Traefik) sets `X-Real-Ip`. Traefik sends each domain to the port its container exposes; Garage's image exposes none, so the stack declares 3900 (without it, `/files` reaches the web app, and uploads fail with 405).
 - Coolify generates the database password and `BETTER_AUTH_SECRET`, and fills `PUBLIC_URL` and `S3_PUBLIC_ENDPOINT` from the domains. Set `APP_URL` (the `web` domain), Garage's four values and the providers you use.
 
 First deploy, then check:
