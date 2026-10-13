@@ -14,11 +14,16 @@ import { useSyncView, type SyncController } from '../sync/controller'
  * library is empty (no decks, no import). A library that has something counts as set up. Signed
  * in, a library that never synced waits (`wait`) while its first sync runs or is about to run on
  * its own, as the account's library may arrive with it; once that attempt is over (or automatic
- * sync is off), it decides. Decided, it never waits again this session, so neither screen
- * replaces the other while it's in use.
+ * sync is off), it decides. A library an account owns whose sign-in isn't recorded on the
+ * device yet (just switched to, the session still being looked up: `resumed` false) waits for
+ * that first. Decided, it never waits again this session, so neither screen replaces the other
+ * while it's in use.
  */
-export function useNeedsOnboarding(controller: SyncController): boolean | 'wait' | undefined {
-  const { bus } = useDevice()
+export function useNeedsOnboarding(
+  controller: SyncController,
+  resumed: boolean,
+): boolean | 'wait' | undefined {
+  const { bus, library } = useDevice()
   const sync = useSyncView(controller)
   const state = useRead(
     async ({ synced, local, settings }) => ({
@@ -30,9 +35,11 @@ export function useNeedsOnboarding(controller: SyncController): boolean | 'wait'
       auto: (await settings.get('sync.auto')) !== false,
       // Read here, not from the sync view: the view hasn't loaded it yet as the app starts.
       everSynced: (await bus.query('sync.status.get')).lastSyncedAt !== null,
+      // Made after the session was looked up: `signedIn` includes what that recorded.
+      resumed,
     }),
     [],
-    [sync.lastSyncedAt, sync.state],
+    [sync.lastSyncedAt, sync.state, resumed],
   )
   const [decided, setDecided] = useState(false)
   // Something here already: setup is done, whatever happened before.
@@ -46,6 +53,7 @@ export function useNeedsOnboarding(controller: SyncController): boolean | 'wait'
     if (!decided) setDecided(true)
     return false
   }
+  const accountComing = !state.signedIn && library.accountId !== null && !state.resumed
   const firstSyncComing =
     state.signedIn &&
     !state.everSynced &&
@@ -53,7 +61,7 @@ export function useNeedsOnboarding(controller: SyncController): boolean | 'wait'
       // Synced, and this read not caught up yet.
       sync.lastSyncedAt !== null ||
       (state.auto && !sync.tried && sync.dialog === null))
-  if (firstSyncComing && !decided) return 'wait'
+  if ((accountComing || firstSyncComing) && !decided) return 'wait'
   if (!decided) setDecided(true)
   return true
 }

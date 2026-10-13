@@ -83,6 +83,8 @@ function Running({ device }: { device: WebDevice }) {
       Boolean((await device.localStore.get('account', 'device'))?.userId),
     ),
   )
+  // The browser's session for this library looked up (and the account recorded), or given up.
+  const [resumed, setResumed] = useState(false)
   // null: no row yet (a device that never signed in); undefined: not read yet.
   const account = useRead(async ({ local }) => (await local.get('account', 'device')) ?? null, [])
 
@@ -117,7 +119,9 @@ function Running({ device }: { device: WebDevice }) {
         toast.error(isAnotherLibrary(error) ? t('signIn.anotherLibrary') : String(error))
       })
       .finally(() => {
-        if (live) stop = sync.start()
+        if (!live) return
+        setResumed(true)
+        stop = sync.start()
       })
     return () => {
       live = false
@@ -134,7 +138,7 @@ function Running({ device }: { device: WebDevice }) {
     !account?.userId &&
     !account?.offline
   // Then, on a new library, how to start (13 · O2).
-  const onboarding = useNeedsOnboarding(sync)
+  const onboarding = useNeedsOnboarding(sync, resumed)
   return (
     <SyncContext.Provider value={sync}>
       <ThemeContext.Provider value={theme}>
