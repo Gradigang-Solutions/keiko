@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { Home, Layers, Menu, Plus, Tags } from 'lucide-react'
-import { Outlet, useLocation, useRouter } from '@tanstack/react-router'
+import { useLocation } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useDevice } from '../deviceContext'
 import { useFormat } from '../format'
@@ -16,40 +16,30 @@ export function useDueToday(): number | undefined {
 /** The screens More lists: More's tab is current on them too. */
 const underMore = ['/more', '/browse', '/stats', '/settings']
 
-/**
- * The app at phone width (01 §7): a slim bar with New card and the account, the screen (which
- * shows its own large title), and the tab bar. Search comes with its screen (W8), Ask AI with
- * `packages/ai`.
- */
-export function PhoneShell() {
+/** The phone's top bar (01 §7): New card and the account; each screen shows its own title. */
+export function PhoneTopBar() {
   const t = useT()
   const { bus } = useDevice()
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-paper pt-[env(safe-area-inset-top)]">
-      <header className="flex h-11 shrink-0 items-center justify-end gap-3 px-4">
-        <button
-          type="button"
-          aria-label={t('shell.newCard')}
-          className="flex size-8 items-center justify-center rounded-full text-brand-text hover:bg-pane"
-          onClick={() => void bus.execute('ui.newCard.open').catch(console.error)}
-        >
-          <Plus className="size-5" />
-        </button>
-        <AccountStatus variant="avatar" />
-      </header>
-      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <Outlet />
-      </main>
-      <TabBar />
-    </div>
+    <header className="flex h-11 shrink-0 items-center justify-end gap-3 px-4">
+      <button
+        type="button"
+        aria-label={t('shell.newCard')}
+        className="flex size-8 items-center justify-center rounded-full text-brand-text hover:bg-pane"
+        onClick={() => void bus.execute('ui.newCard.open').catch(console.error)}
+      >
+        <Plus className="size-5" />
+      </button>
+      <AccountStatus variant="avatar" />
+    </header>
   )
 }
 
-function TabBar() {
+/** The phone's tab bar: Home (with today's due count), Decks, Topics, More. */
+export function TabBar() {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
-  const router = useRouter()
   const { pathname } = useLocation()
   const due = useDueToday()
   const tabs: { label: string; icon: ReactNode; path: string; run: () => void; badge?: number }[] =
@@ -77,7 +67,7 @@ function TabBar() {
         label: t('shell.more'),
         icon: <Menu />,
         path: '/more',
-        run: () => void router.navigate({ href: '/more' }),
+        run: () => void bus.execute('nav.more.open').catch(console.error),
       },
     ]
   const current = (path: string) =>

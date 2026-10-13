@@ -60,7 +60,7 @@ export function ReviewScreen({ sessionId }: { sessionId: string }) {
   // Read again each minute: a learning card comes back when its step is due.
   const minute = useMinute()
   const current = useQuery('review.current.get', undefined, [minute])
-  if (current === undefined) return <div className="h-screen bg-paper" />
+  if (current === undefined) return <div className="h-dvh bg-paper" />
   if (current?.sessionId === sessionId && current.cardId) {
     return <Studying current={{ ...current, cardId: current.cardId }} />
   }
@@ -157,7 +157,7 @@ function Studying({ current }: { current: Current }) {
   )
 
   return (
-    <div className="relative flex h-screen flex-col overflow-hidden bg-paper">
+    <div className="relative flex h-dvh px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] flex-col overflow-hidden bg-paper">
       <SessionBar
         start={
           phone ? (
@@ -194,8 +194,17 @@ function Studying({ current }: { current: Current }) {
           'flex-1 overflow-y-auto',
           phone ? 'px-3 pt-3 pb-[96px]' : 'px-6 pt-10 pb-[132px]',
         )}
-        // A phone reveals with a tap anywhere (02 §9).
-        onClick={phone && !revealed ? () => void reveal() : undefined}
+        // A phone reveals with a tap anywhere (02 §9), but a link or control in the card does its
+        // own thing.
+        onClick={
+          phone && !revealed
+            ? (event) => {
+                const target = event.target as HTMLElement
+                if (target.closest('a, button, input, summary, audio, video, label')) return
+                void reveal()
+              }
+            : undefined
+        }
       >
         <article
           className={cn(

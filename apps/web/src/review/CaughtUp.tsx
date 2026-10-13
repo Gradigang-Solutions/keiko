@@ -3,6 +3,8 @@ import { useDevice } from '../deviceContext'
 import { useFormat } from '../format'
 import { useT } from '../language'
 import { useQuery } from '../read'
+import { Button } from '@keiko/ui-web/components/button'
+import { usePhone } from '../phone'
 import { useKeyboard } from '../shortcuts'
 import { DoneBar } from './SessionComplete'
 
@@ -15,12 +17,13 @@ export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
+  const phone = usePhone()
   const forecast = useQuery('review.forecast.get', { days: 8 })
   const days = forecast?.slice(1)
   const busiest = Math.max(1, ...(days ?? []).map((day) => day.count))
   const wait = nextDueAt === null ? null : nextDueAt - Date.now()
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-paper">
+    <div className="flex h-dvh px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] flex-col overflow-hidden bg-paper">
       <DoneBar
         label={t('review.allDecks')}
         onHome={() => void bus.execute('nav.home.open').catch(console.error)}
@@ -40,6 +43,14 @@ export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
                 : t('review.caughtUpNothing')}
             </p>
           </div>
+          {phone && (
+            <Button
+              className="order-last h-11 w-full"
+              onClick={() => void bus.execute('nav.home.open').catch(console.error)}
+            >
+              {t('review.done')}
+            </Button>
+          )}
           {days && (
             <section className="rounded-xl border border-line bg-surface px-[18px] py-4">
               <div className="mb-3 text-[13px] font-semibold">{t('review.comingUp')}</div>

@@ -587,6 +587,7 @@ export const en = {
   'command.nav.material.open': 'Open material',
   'command.nav.browse.open': 'Go to Browse',
   'command.nav.stats.open': 'Go to Stats',
+  'command.nav.more.open': 'Go to More',
   'command.nav.settings.open': 'Open Settings',
   'command.nav.back': 'Go back',
   'command.ui.syncSummary.open': 'View synced changes',

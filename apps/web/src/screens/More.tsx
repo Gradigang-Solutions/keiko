@@ -1,5 +1,6 @@
 import { BarChart3, ChevronRight, Search, Settings } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { usePhone } from '../phone'
 import { useDevice } from '../deviceContext'
 import { useFormat } from '../format'
 import { useT } from '../language'
@@ -29,6 +30,11 @@ export function More() {
   const format = useFormat()
   const { bus } = useDevice()
   const cards = useQuery('card.count', { query: '' })
+  const phone = usePhone()
+  // A desktop has these in its sidebar: More is a phone's screen.
+  useEffect(() => {
+    if (!phone) void bus.execute('nav.home.open').catch(console.error)
+  }, [phone, bus])
   const go = (id: 'nav.browse.open' | 'nav.stats.open' | 'nav.settings.open') => () =>
     void bus.execute(id).catch(console.error)
   return (

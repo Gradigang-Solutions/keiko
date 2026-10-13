@@ -21,5 +21,7 @@ export function pathOf(route: Route): string {
       return '/stats'
     case 'settings':
       return '/settings'
+    case 'more':
+      return '/more'
   }
 }

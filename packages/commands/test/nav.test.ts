@@ -10,6 +10,7 @@ describe('nav', () => {
       ['nav.topics.open', { screen: 'topics' }],
       ['nav.browse.open', { screen: 'browse' }],
       ['nav.stats.open', { screen: 'stats' }],
+      ['nav.more.open', { screen: 'more' }],
       ['nav.settings.open', { screen: 'settings' }],
       ['nav.home.open', { screen: 'home' }],
     ] as const

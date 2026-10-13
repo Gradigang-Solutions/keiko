@@ -133,7 +133,7 @@ export function SessionComplete({
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-paper">
+    <div className="flex h-dvh px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] flex-col overflow-hidden bg-paper">
       <DoneBar
         label={label}
         preview={session?.custom?.reschedule === false}

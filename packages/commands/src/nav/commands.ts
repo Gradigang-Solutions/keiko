@@ -28,6 +28,7 @@ export const navHomeOpen = open('nav.home.open', 'Go to Home', 'Mod+1', { screen
 export const navDecksOpen = open('nav.decks.open', 'Go to Decks', 'Mod+2', { screen: 'decks' })
 export const navTopicsOpen = open('nav.topics.open', 'Go to Topics', 'Mod+3', { screen: 'topics' })
 export const navStatsOpen = open('nav.stats.open', 'Go to Stats', 'Mod+5', { screen: 'stats' })
+export const navMoreOpen = open('nav.more.open', 'Go to More', null, { screen: 'more' })
 export const navSettingsOpen = open('nav.settings.open', 'Open Settings', 'Mod+,', {
   screen: 'settings',
 })
