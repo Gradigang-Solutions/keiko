@@ -4,12 +4,14 @@ import {
   createRoute,
   createRouter,
   Outlet,
+  useParams,
   useSearch,
 } from '@tanstack/react-router'
 import { useKeyboard } from './shortcuts'
 import { pathOf } from './routes'
 import type { MessageKey } from '@keiko/i18n'
 import { Browse } from './browse/Browse'
+import { Decks } from './decks/Decks'
 import { Home } from './home/Home'
 import { Surfaces } from './surfaces'
 import { CaughtUp } from './review/CaughtUp'
@@ -71,8 +73,19 @@ const review = createRoute({
 const tree = root.addChildren([
   shell.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/', component: Home }),
-    screen('/decks', 'screen.decks', 'W5'),
-    screen('/decks/$deckId', 'screen.deck', 'W5'),
+    createRoute({
+      getParentRoute: () => shell,
+      path: '/decks',
+      component: () => <Decks deckId={null} />,
+    }),
+    createRoute({
+      getParentRoute: () => shell,
+      path: '/decks/$deckId',
+      component: function DeckRoute() {
+        const { deckId } = useParams({ strict: false }) as { deckId: string }
+        return <Decks deckId={deckId} />
+      },
+    }),
     screen('/topics', 'screen.topics', 'W6'),
     screen('/topics/$topicId', 'screen.topic', 'W6'),
     screen('/materials/$materialId', 'screen.material', 'W6'),

@@ -21,6 +21,7 @@ import { useScreenKeys } from '../shortcuts'
 import { reviewPath, useStartReview } from '../review/start'
 import { WeekStrip } from '../review/SessionComplete'
 import { useView } from '../views'
+import { initials } from '../decks/Decks'
 import { CustomSessionDialog } from './CustomSession'
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -451,18 +452,6 @@ function DecksTable({ decks, minute }: { decks: DeckNode[]; minute: number }) {
       </div>
     </div>
   )
-}
-
-/** A deck's initials for its tile: the first letters of its first two words, or its first two. */
-function initials(name: string): string {
-  const words = name.split(/[\s·:/_-]+/u).filter(Boolean)
-  const letters = words.length > 1 ? words.map((w) => [...w][0]!) : [...(words[0] ?? '')]
-  // One character for scripts with no case, where one already says a lot (漢, 한).
-  if (letters[0] && !/\p{Lu}|\p{Ll}/u.test(letters[0])) return letters[0]
-  return letters
-    .slice(0, 2)
-    .join('')
-    .replace(/^(.)(.)/u, (_, a: string, b: string) => a.toUpperCase() + b.toLowerCase())
 }
 
 function DeckLine({ deck, minute }: { deck: DeckNode; minute: number }) {

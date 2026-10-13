@@ -348,7 +348,10 @@ export const deckGet = defineQuery({
        * inheriting), then the Review settings.
        */
       effective: content.view.settingsOf(deck.id),
+      createdAt: deck.createdAt,
       total: cards.length,
+      /** Topics (tags) its cards have. */
+      topics: byTopic.size,
       topTopics: [...byTopic]
         .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
         .slice(0, 5)
