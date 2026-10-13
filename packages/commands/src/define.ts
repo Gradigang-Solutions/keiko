@@ -165,6 +165,8 @@ export interface AccountService {
   >
   /** Makes the signed-in session this device (or renames it); registering again changes nothing. */
   registerDevice(device: { deviceId: string; name: string; platform: string }): Promise<void>
+  /** Renames the account; the same name again changes nothing. */
+  updateProfile(profile: { name: string }): Promise<void>
 }
 
 /** An account as the device keeps it (`account.signIn`). */

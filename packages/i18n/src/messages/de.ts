@@ -64,6 +64,14 @@ export const de: Catalog = {
   'recover.field': 'Wiederherstellungsschlüssel',
   'recover.submit': 'Wiederherstellen',
   'recover.back': 'Zurück',
+  'name.title': 'Wie sollen wir dich nennen?',
+  'name.body':
+    'Dein Name in Keiko, auf deinen Geräten angezeigt. Du kannst ihn in den Einstellungen ändern.',
+  'name.label': 'Dein Name',
+  'name.save': 'Weiter',
+  'name.skip': 'Nicht jetzt',
+  'name.failed':
+    'Dein Name konnte nicht gespeichert werden. Versuche es erneut oder ändere ihn später in den Einstellungen.',
   'recoveryKey.title': 'Speichere deinen Wiederherstellungsschlüssel',
   'recoveryKey.body':
     'Wenn du deinen Passkey verlierst, ist dieser Schlüssel der einzige Weg zurück in dein Konto. Keiko zeigt ihn nur einmal.',

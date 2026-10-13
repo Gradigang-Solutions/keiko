@@ -15,6 +15,7 @@ import {
   type Provider,
 } from '../auth'
 import { useDevice } from '../deviceContext'
+import { askName } from './nameStep'
 import { useT } from '../language'
 import { useSync } from '../sync/context'
 import { isAnotherLibrary, routeSignIn } from './flow'
@@ -96,14 +97,16 @@ export function SignInPanel({
    */
   async function completeWithKey(result: { account: SignedInAccount; recoveryKey: string | null }) {
     const where = await complete(result.account, { reload: false })
-    const reload = () => location.reload()
     if (result.recoveryKey !== null) {
-      showRecoveryKey(result.recoveryKey, where === 'elsewhere' ? reload : undefined)
+      showRecoveryKey(
+        result.recoveryKey,
+        where === 'elsewhere' ? () => location.reload() : undefined,
+      )
       return
     }
     if (where !== null) toast.warning(t('signIn.noRecoveryKey'))
     // The warning stays a moment before the app reloads into the account's library.
-    if (where === 'elsewhere') setTimeout(reload, 4000)
+    if (where === 'elsewhere') setTimeout(() => location.reload(), 4000)
   }
 
   /** Runs a ceremony; null (cancelled) leaves the panel as it was. */
@@ -203,7 +206,12 @@ export function SignInPanel({
             variant="outline"
             className={cardButton}
             disabled={busy}
-            onClick={() => void attempt(signUpWithPasskey, completeWithKey)}
+            onClick={() =>
+              void attempt(signUpWithPasskey, async (result) => {
+                await completeWithKey(result)
+                askName(result.account.userId)
+              })
+            }
           >
             {t('signIn.createPasskey')}
           </Button>

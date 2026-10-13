@@ -64,6 +64,13 @@ export const es: Catalog = {
   'recover.field': 'Clave de recuperación',
   'recover.submit': 'Recuperar',
   'recover.back': 'Atrás',
+  'name.title': '¿Cómo quieres que te llamemos?',
+  'name.body': 'Tu nombre en Keiko, visible en tus dispositivos. Puedes cambiarlo en Ajustes.',
+  'name.label': 'Tu nombre',
+  'name.save': 'Continuar',
+  'name.skip': 'Ahora no',
+  'name.failed':
+    'No se pudo guardar tu nombre. Inténtalo de nuevo o cámbialo más tarde en Ajustes.',
   'recoveryKey.title': 'Guarda tu clave de recuperación',
   'recoveryKey.body':
     'Si pierdes tu llave de acceso, esta clave es la única forma de volver a tu cuenta. Keiko la muestra una sola vez.',

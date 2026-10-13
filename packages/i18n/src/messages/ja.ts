@@ -64,6 +64,12 @@ export const ja: Catalog = {
   'recover.field': '復旧キー',
   'recover.submit': '復旧',
   'recover.back': '戻る',
+  'name.title': '何とお呼びすればよいですか？',
+  'name.body': 'Keiko での名前で、お使いのデバイスに表示されます。設定でいつでも変更できます。',
+  'name.label': '名前',
+  'name.save': '続ける',
+  'name.skip': 'あとで',
+  'name.failed': '名前を保存できませんでした。もう一度試すか、あとで設定から変更してください。',
   'recoveryKey.title': '復旧キーを保存してください',
   'recoveryKey.body':
     'パスキーをなくしたとき、このキーがアカウントに戻る唯一の方法です。Keiko がこのキーを表示するのは一度だけです。',

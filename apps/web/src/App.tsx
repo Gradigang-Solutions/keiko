@@ -5,6 +5,7 @@ import { TooltipProvider } from '@keiko/ui-web/components/tooltip'
 import { RouterProvider } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { finishUnderway, isAnotherLibrary, resumeSession } from './account/flow'
+import { NameDialog } from './account/nameStep'
 import { RecoveryKeyDialog } from './account/recoveryKey'
 import { SignInPage } from './account/SignIn'
 import { onStartProgress, onSurface, OpenElsewhere, router, starting, takeOver } from './boot'
@@ -139,6 +140,7 @@ function Running({ device }: { device: WebDevice }) {
         )}
         <SyncScreens />
         <RecoveryKeyDialog />
+        <NameDialog />
         <Toaster theme={theme} position="bottom-right" />
       </TooltipProvider>
     </SyncContext.Provider>

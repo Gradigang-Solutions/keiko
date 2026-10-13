@@ -55,6 +55,14 @@ test('a library that never synced attaches to the first account; another account
   expect(await accountRow(app)).toMatchObject({ userId: null, libraryUserId: 'user-ada' })
 })
 
+test('account.profile.update renames the account on the server and here', async () => {
+  const app = createTestApp()
+  await app.bus.execute('account.signIn', { account: { ...ada, name: 'Keiko' } })
+  await app.bus.execute('account.profile.update', { name: ' Ada ' })
+  expect(app.account.state.name).toBe('Ada')
+  expect(await accountRow(app)).toMatchObject({ userId: 'user-ada', name: 'Ada' })
+})
+
 test('account.useOffline records the choice once', async () => {
   const app = createTestApp()
   await app.bus.execute('account.useOffline')

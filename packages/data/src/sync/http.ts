@@ -126,6 +126,9 @@ export function createHttpAccountService(options: HttpSyncServerOptions) {
     async registerDevice(device: { deviceId: string; name: string; platform: string }) {
       await request('POST', '/devices', device)
     },
+    async updateProfile(profile: { name: string }): Promise<void> {
+      await request('POST', '/auth/update-user', profile)
+    },
     async removeDevice(deviceId: string): Promise<void> {
       await request('DELETE', `/devices/${encodeURIComponent(deviceId)}`)
     },

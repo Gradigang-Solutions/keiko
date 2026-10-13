@@ -37,6 +37,8 @@ export function createFakeAccount(devices: readonly string[] = []) {
     freshSignIn: true,
     devices: new Set(devices),
     names: new Map<string, string>(),
+    /** The account's name on the server. */
+    name: null as string | null,
     /** Server sign-outs. */
     signOuts: 0,
   }
@@ -71,6 +73,10 @@ export function createFakeAccount(devices: readonly string[] = []) {
         if (state.deleted) throw refuse('Sign in first')
         state.devices.add(device.deviceId)
         state.names.set(device.deviceId, device.name)
+      },
+      async updateProfile(profile: { name: string }) {
+        if (state.deleted) throw refuse('Sign in first')
+        state.name = profile.name
       },
     },
   }

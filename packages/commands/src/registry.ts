@@ -1,5 +1,6 @@
 import {
   accountDelete,
+  accountProfileUpdate,
   accountSignIn,
   accountSignOut,
   accountUseOffline,
@@ -126,6 +127,7 @@ const definedCommands = [
   sync.syncRemoteOverwrite,
   importCommands.importRun,
   importCommands.importAbort,
+  accountProfileUpdate,
   accountSignIn,
   accountUseOffline,
   accountSignOut,

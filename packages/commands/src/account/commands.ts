@@ -71,6 +71,27 @@ export const accountSignIn = defineCommand({
   },
 })
 
+export const accountProfileUpdate = defineCommand({
+  id: 'account.profile.update',
+  title: 'Edit profile',
+  // The account's name is the server's (the account switcher and other devices show it, at their
+  // next start): renamed there, then recorded here.
+  schema: z.object({ name: z.string().trim().min(1).max(100) }),
+  flags: ['L', 'H', 'A'],
+  async execute({ name }, ctx) {
+    const row = await accountOf(ctx)
+    if (!row?.userId) throw new CommandError('failed', 'Sign in to an account first')
+    if (row.name === name) return
+    await account(ctx.services, (a) => a.updateProfile({ name }))
+    await ctx.store.emit('AccountSignedIn', 'device', {
+      userId: row.userId,
+      name,
+      email: row.email,
+      image: row.image,
+    })
+  },
+})
+
 export const accountUseOffline = defineCommand({
   id: 'account.useOffline',
   title: 'Use without an account',

@@ -38,6 +38,9 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener)
 }
 
+/** Whether a recovery key is waiting to be saved. */
+export const useRecoveryKeyShown = () => useSyncExternalStore(subscribe, () => pending !== null)
+
 /**
  * The recovery key to save, over everything: it can't be dismissed (Escape, a click outside)
  * until the user says it's saved.

@@ -63,6 +63,12 @@ export const ko: Catalog = {
   'recover.field': '복구 키',
   'recover.submit': '복구',
   'recover.back': '뒤로',
+  'name.title': '어떻게 불러 드릴까요?',
+  'name.body': 'Keiko에서 사용할 이름으로, 기기에 표시됩니다. 설정에서 바꿀 수 있습니다.',
+  'name.label': '이름',
+  'name.save': '계속',
+  'name.skip': '나중에',
+  'name.failed': '이름을 저장하지 못했습니다. 다시 시도하거나 나중에 설정에서 변경하세요.',
   'recoveryKey.title': '복구 키를 저장하세요',
   'recoveryKey.body':
     '패스키를 잃어버리면 이 키가 계정으로 돌아갈 유일한 방법입니다. Keiko는 이 키를 한 번만 보여 줍니다.',

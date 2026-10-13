@@ -64,6 +64,14 @@ export const fr: Catalog = {
   'recover.field': 'Clé de récupération',
   'recover.submit': 'Récupérer',
   'recover.back': 'Retour',
+  'name.title': 'Comment devons-nous vous appeler ?',
+  'name.body':
+    'Votre nom sur Keiko, affiché sur vos appareils. Vous pourrez le modifier dans les Réglages.',
+  'name.label': 'Votre nom',
+  'name.save': 'Continuer',
+  'name.skip': 'Plus tard',
+  'name.failed':
+    'Votre nom n’a pas pu être enregistré. Réessayez, ou modifiez-le plus tard dans les Réglages.',
   'recoveryKey.title': 'Conservez votre clé de récupération',
   'recoveryKey.body':
     'Si vous perdez votre clé d’accès, cette clé est le seul moyen de retrouver votre compte. Keiko ne l’affiche qu’une fois.',

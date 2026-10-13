@@ -63,6 +63,12 @@ export const ar: Catalog = {
   'recover.field': 'مفتاح الاستعادة',
   'recover.submit': 'استعادة',
   'recover.back': 'رجوع',
+  'name.title': 'بماذا نناديك؟',
+  'name.body': 'اسمك في Keiko، ويظهر على أجهزتك. يمكنك تغييره من الإعدادات.',
+  'name.label': 'اسمك',
+  'name.save': 'متابعة',
+  'name.skip': 'ليس الآن',
+  'name.failed': 'تعذّر حفظ اسمك. حاول مرة أخرى، أو غيّره لاحقًا من الإعدادات.',
   'recoveryKey.title': 'احفظ مفتاح الاستعادة',
   'recoveryKey.body':
     'إذا فقدت مفتاح المرور، فهذا المفتاح هو الطريق الوحيد للعودة إلى حسابك. يعرضه Keiko مرة واحدة فقط.',
