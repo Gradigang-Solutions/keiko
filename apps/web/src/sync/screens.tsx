@@ -853,7 +853,11 @@ function AnotherAccountDialog({ onClose }: { onClose: () => void }) {
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">
-          {option(true, t('anotherAccount.stay', { library }), t('anotherAccount.stayHint'))}
+          {option(
+            true,
+            t('anotherAccount.stay', { library }),
+            t('anotherAccount.stayHint', { library }),
+          )}
           {active !== null &&
             option(false, t('anotherAccount.leave', { active }), t('anotherAccount.leaveHint'))}
         </div>
