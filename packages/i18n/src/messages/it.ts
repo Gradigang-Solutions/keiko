@@ -82,6 +82,14 @@ export const it: Catalog = {
     'La tua chiave di recupero Keiko. Conservala al sicuro: registra una nuova passkey sul tuo account.',
   'recoveryKey.saved': 'Ho salvato la mia chiave di recupero',
   'recoveryKey.continue': 'Continua',
+  'anotherAccount.title': 'È attivo un altro account',
+  'anotherAccount.body':
+    'Questa libreria è di {library}, ma l’account attivo in questo browser è {active}. Non si sincronizzerà finché non scegli.',
+  'anotherAccount.stay': 'Usa qui l’account di {library}',
+  'anotherAccount.stayHint':
+    'Questa libreria torna a sincronizzarsi. Se nel frattempo {library} è uscito, accedi di nuovo.',
+  'anotherAccount.leave': 'Vai alla libreria di {active}',
+  'anotherAccount.leaveHint': 'L’app apre la libreria dell’account attivo.',
   'attach.title': 'Questo account ha già una libreria',
   'attach.body':
     'Questo dispositivo ha {count, plural, one {# modifica fatta} other {# modifiche fatte}} senza account.',

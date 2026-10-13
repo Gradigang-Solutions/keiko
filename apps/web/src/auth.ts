@@ -127,19 +127,27 @@ export interface DeviceSession {
 }
 
 /** The accounts signed in in this browser, each with its session; a failure after `ms`. */
+/** Each account's session token, as the browser's sessions were last read (owed sign-outs). */
+let known = new Map<string, string>()
+
 export async function deviceSessions(ms = LIMIT_MS): Promise<DeviceSession[]> {
   const { data, error } = await client.multiSession.listDeviceSessions({
     fetchOptions: { signal: AbortSignal.timeout(ms) },
   })
   if (error) throw new SignInError(error.message ?? 'The sessions couldn’t be read')
-  return (data ?? []).map((item) => ({ token: item.session.token, account: accountOf(item.user) }))
+  const sessions = (data ?? []).map((item) => ({
+    token: item.session.token,
+    account: accountOf(item.user),
+  }))
+  known = new Map(sessions.map((session) => [session.account.userId, session.token]))
+  return sessions
 }
 
 /** Makes a session the active one: the one this browser's requests carry. */
-export async function makeActive(token: string): Promise<void> {
+export async function makeActive(token: string, ms = LIMIT_MS): Promise<void> {
   const { error } = await client.multiSession.setActive({
     sessionToken: token,
-    fetchOptions: { signal: AbortSignal.timeout(LIMIT_MS) },
+    fetchOptions: { signal: AbortSignal.timeout(ms) },
   })
   if (error) throw new SignInError(error.message ?? 'The session couldn’t be switched')
 }
@@ -251,31 +259,38 @@ export async function newRecoveryKey(): Promise<string | null> {
     .catch(() => null)
 }
 
-/** Sign-outs the server didn't get (offline), by account: owed, made at the next start online. */
+/**
+ * Sign-outs the server didn't get (offline): owed, made at the next start online. Each names
+ * the session to end, so a later sign-in of the same account (a new session) is never ended by
+ * it; the account alone when its session wasn't known (the page started offline), resolved to
+ * its session the next time the sessions are read, before any sign-in.
+ */
+interface Owed {
+  userId: string
+  token: string | null
+}
 const signOutsOwed = 'keiko:signOutOwed'
 
-const owed = (): string[] => {
+const owed = (): Owed[] => {
   try {
-    return JSON.parse(localStorage.getItem(signOutsOwed) ?? '[]') as string[]
+    return JSON.parse(localStorage.getItem(signOutsOwed) ?? '[]') as Owed[]
   } catch {
     return []
   }
 }
-const setOwed = (userIds: string[]) =>
-  userIds.length > 0
-    ? localStorage.setItem(signOutsOwed, JSON.stringify(userIds))
+const setOwed = (entries: Owed[]) =>
+  entries.length > 0
+    ? localStorage.setItem(signOutsOwed, JSON.stringify(entries))
     : localStorage.removeItem(signOutsOwed)
 
 /**
- * Ends an account's session in this browser, unless `ms` pass first (then it's cancelled: a
- * late answer could change the browser's cookies after a newer sign-in).
+ * Ends a session, unless `ms` pass first (then it's cancelled: a late answer could change the
+ * browser's cookies after a newer sign-in).
  */
-async function endSessionOf(userId: string, ms = 10_000): Promise<boolean> {
+async function revoke(token: string, ms = 10_000): Promise<boolean> {
   try {
-    const session = (await deviceSessions(ms)).find((s) => s.account.userId === userId)
-    if (!session) return true
     const { error } = await client.multiSession.revoke({
-      sessionToken: session.token,
+      sessionToken: token,
       fetchOptions: { signal: AbortSignal.timeout(ms) },
     })
     return !error
@@ -291,26 +306,58 @@ async function endSessionOf(userId: string, ms = 10_000): Promise<boolean> {
  */
 export const authService: AuthService = {
   async signOut(userId) {
-    const rest = owed().filter((id) => id !== userId)
-    setOwed((await endSessionOf(userId)) ? rest : [...rest, userId])
+    const token =
+      known.get(userId) ??
+      (await deviceSessions(10_000)
+        .then((sessions) => sessions.find((s) => s.account.userId === userId)?.token)
+        .catch(() => null)) ??
+      null
+    const rest = owed().filter((entry) => entry.userId !== userId || entry.token !== token)
+    const ended = token !== null && (await revoke(token))
+    if (token !== null) known.delete(userId)
+    setOwed(ended ? rest : [...rest, { userId, token }])
   },
 }
 
-/** Whether an account's sign-out is still owed: its session must not be used meanwhile. */
-export const signOutOwed = (userId: string) => owed().includes(userId)
+/** Whether a session's sign-out is still owed: it must not be used meanwhile. */
+export const signOutOwed = (session: DeviceSession) =>
+  owed().some(
+    (entry) =>
+      entry.token === session.token ||
+      (entry.token === null && entry.userId === session.account.userId),
+  )
 
-/** At start, online: ends the sessions sign-outs left on the server. */
+/** Online: ends the sessions sign-outs left on the server (at start, and before any sign-in). */
 export async function settleSignOut(): Promise<void> {
-  const left: string[] = []
-  for (const userId of owed()) if (!(await endSessionOf(userId))) left.push(userId)
+  const entries = owed()
+  if (entries.length === 0) return
+  let sessions: DeviceSession[]
+  try {
+    sessions = await deviceSessions(10_000)
+  } catch {
+    return
+  }
+  const left: Owed[] = []
+  for (const entry of entries) {
+    const token =
+      entry.token ?? sessions.find((s) => s.account.userId === entry.userId)?.token ?? null
+    // Gone already (expired, or ended elsewhere): nothing left to end.
+    if (token === null || !sessions.some((s) => s.token === token)) continue
+    if (!(await revoke(token))) left.push({ userId: entry.userId, token })
+  }
   setOwed(left)
 }
 
 /**
- * Before any sign-in: the sign-outs still owed are made now if they can be, and forgotten
- * either way, so none ends the session this sign-in starts (it may be the same account's).
+ * Before any sign-in: the sign-outs still owed are made now if they can be. Those that can't
+ * stay owed, each naming its session (resolved by `settleSignOut`'s read of the sessions), so
+ * none can end the session this sign-in starts.
  */
 async function beginSignIn(): Promise<void> {
   await settleSignOut()
-  setOwed([])
+  // One whose session couldn't be resolved would take the new session for it: a sign-in needs
+  // the server anyway.
+  if (owed().some((entry) => entry.token === null)) {
+    throw new SignInError('The server can’t be reached. Check your connection and try again.')
+  }
 }

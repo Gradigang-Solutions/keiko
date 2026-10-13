@@ -80,6 +80,14 @@ export const ja: Catalog = {
     'Keiko の復旧キーです。安全な場所に保管してください。アカウントに新しいパスキーを登録できます。',
   'recoveryKey.saved': '復旧キーを保存しました',
   'recoveryKey.continue': '続ける',
+  'anotherAccount.title': '別のアカウントが有効です',
+  'anotherAccount.body':
+    'このライブラリは {library} のものですが、このブラウザで有効なアカウントは {active} です。選択するまで同期されません。',
+  'anotherAccount.stay': 'ここで {library} のアカウントを使う',
+  'anotherAccount.stayHint':
+    'このライブラリの同期が再開されます。{library} がその間にサインアウトしていた場合は、もう一度サインインしてください。',
+  'anotherAccount.leave': '{active} のライブラリに移動',
+  'anotherAccount.leaveHint': '有効なアカウントのライブラリを開きます。',
   'attach.title': 'このアカウントにはすでにライブラリがあります',
   'attach.body': 'このデバイスにはアカウントなしで行った変更が {count} 件あります。',
   'attach.merge': '統合する',

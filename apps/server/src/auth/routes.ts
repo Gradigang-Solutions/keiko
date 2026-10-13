@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { hashRecoveryKey, isFresh, newUserId, type Auth } from './auth.ts'
 import type { RateLimit } from '../rateLimit.ts'
+import { sessionOf } from './signedIn.ts'
 import type { Tokens } from './tokens.ts'
 
 /** How long a sign-up or recovery grant stays usable: one passkey ceremony. */
@@ -49,7 +50,7 @@ export function accountRoutes({
   providers,
 }: AccountRoutesOptions) {
   const app = new Hono()
-  const sessionOf = (request: Request) => auth.api.getSession({ headers: request.headers })
+  const sessionFor = (request: Request) => sessionOf(auth, request)
   const limited = (request: Request) => !publicLimit.take(clientOf(request))
 
   // How to sign in here: the providers set up (passkeys always work).
@@ -66,7 +67,7 @@ export function accountRoutes({
   // A new recovery key for the signed-in account, shown once; it replaces the previous one.
   // Only from a fresh sign-in, as adding a passkey: a key registers passkeys.
   app.post('/account/recovery-key', async (c) => {
-    const session = await sessionOf(c.req.raw)
+    const session = await sessionFor(c.req.raw)
     if (!session) return c.json({ error: 'Sign in first' }, 401)
     const context = await auth.$context
     if (!isFresh(session.session, context.sessionConfig.freshAge)) {

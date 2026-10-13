@@ -81,6 +81,14 @@ export const es: Catalog = {
     'Tu clave de recuperación de Keiko. Guárdala en un lugar seguro: registra una nueva llave de acceso en tu cuenta.',
   'recoveryKey.saved': 'He guardado mi clave de recuperación',
   'recoveryKey.continue': 'Continuar',
+  'anotherAccount.title': 'Hay otra cuenta activa',
+  'anotherAccount.body':
+    'Esta biblioteca es de {library}, pero la cuenta activa en este navegador es {active}. No se sincronizará hasta que elijas.',
+  'anotherAccount.stay': 'Usar aquí la cuenta de {library}',
+  'anotherAccount.stayHint':
+    'Esta biblioteca vuelve a sincronizarse. Si {library} cerró sesión mientras tanto, inicia sesión de nuevo.',
+  'anotherAccount.leave': 'Ir a la biblioteca de {active}',
+  'anotherAccount.leaveHint': 'La app abre la biblioteca de la cuenta activa.',
   'attach.title': 'Esta cuenta ya tiene una biblioteca',
   'attach.body':
     'Este dispositivo tiene {count, plural, one {# cambio hecho} other {# cambios hechos}} sin cuenta.',

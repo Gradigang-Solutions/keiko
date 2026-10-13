@@ -82,6 +82,14 @@ export const de: Catalog = {
     'Dein Keiko-Wiederherstellungsschlüssel. Bewahre ihn sicher auf: Er registriert einen neuen Passkey für dein Konto.',
   'recoveryKey.saved': 'Ich habe meinen Wiederherstellungsschlüssel gespeichert',
   'recoveryKey.continue': 'Weiter',
+  'anotherAccount.title': 'Ein anderes Konto ist aktiv',
+  'anotherAccount.body':
+    'Diese Bibliothek gehört {library}, aber in diesem Browser ist {active} aktiv. Sie wird erst synchronisiert, wenn du wählst.',
+  'anotherAccount.stay': 'Das Konto von {library} hier verwenden',
+  'anotherAccount.stayHint':
+    'Diese Bibliothek wird wieder synchronisiert. Wurde {library} inzwischen abgemeldet, melde dich erneut an.',
+  'anotherAccount.leave': 'Zur Bibliothek von {active}',
+  'anotherAccount.leaveHint': 'Die App öffnet die Bibliothek des aktiven Kontos.',
   'attach.title': 'Dieses Konto hat schon eine Bibliothek',
   'attach.body':
     'Dieses Gerät hat {count, plural, one {# Änderung} other {# Änderungen}} ohne Konto gemacht.',

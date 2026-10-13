@@ -37,8 +37,14 @@ export async function startDevice(options: {
   const store = await openDexieStore({ name: names.store })
   const localStore = await openDexieStore({ name: names.local })
   const { lastHlc } = await prepareStores(store, localStore, { onProgress: options.onProgress })
-  // The API on this origin, as the signed-in user (the session cookie: server.md §3.3).
-  const api = { url: '/api' }
+  // The API on this origin, as the signed-in user (the session cookie: server.md §3.3). Each
+  // request names the library's account, and the server refuses it when the browser's active
+  // session is another account's (server.md §3.4).
+  const api = {
+    url: '/api',
+    headers: (): Record<string, string> =>
+      library.accountId ? { 'x-keiko-account': library.accountId } : {},
+  }
   const server = createHttpSyncServer(api)
   const device = createDevice({
     store,

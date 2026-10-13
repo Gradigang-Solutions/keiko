@@ -68,6 +68,13 @@ export async function finishSignIn(device: WebDevice, account: SignedInAccount):
 }
 
 /**
+ * The app is leaving the open library for another (a sign-in or a switch went there): the
+ * browser's active session may be the other account's already, so nothing syncs meanwhile.
+ */
+let leaving = false
+export const leavingLibrary = () => leaving
+
+/**
  * After a sign-in ceremony, where the account goes (server.md §3.4): its own library on this
  * device, the open one made without an account (attached: the next sync asks how, when both
  * hold changes), or a new library. `here` when it's the open library (recorded now);
@@ -93,23 +100,53 @@ export async function routeSignIn(
     image: account.image,
   })
   await registry.switchTo(target.id)
+  leaving = true
   signInSettled()
   return 'elsewhere'
 }
 
+/** How long a switch waits on the server: switching works offline, and never hangs on it. */
+const SWITCH_MS = 3000
+
 /**
- * Opens another account's library: its session becomes the active one, when the browser still
- * holds it (otherwise the library opens signed out), and the app reloads into it.
+ * Opens another account's library, online or not: its session becomes the active one when the
+ * server can be reached in time and the browser still holds it, and the app reloads into it.
+ * Otherwise the active session is still another account's: the library's syncs are refused
+ * until the user picks which account to use (the sync screens' dialog).
  */
 export async function switchAccount(device: WebDevice, library: Library): Promise<void> {
-  if (library.accountId) {
-    const session = (await deviceSessions().catch(() => [])).find(
+  leaving = true
+  if (library.accountId && navigator.onLine) {
+    const session = (await deviceSessions(SWITCH_MS).catch(() => [])).find(
       (s) => s.account.userId === library.accountId,
     )
-    if (session) await makeActive(session.token).catch(() => {})
+    if (session) await makeActive(session.token, SWITCH_MS).catch(() => {})
   }
   await device.registry.switchTo(library.id)
   location.reload()
+}
+
+/**
+ * The browser's active account isn't the library's (the server refused it): the library's own
+ * session becomes the active one. False when the browser no longer holds it: the library then
+ * counts as signed out, and its account signs in again.
+ */
+export async function activateLibraryAccount(device: WebDevice): Promise<boolean> {
+  const owner = device.library.accountId
+  const own = (await deviceSessions()).find((s) => s.account.userId === owner)
+  if (own) {
+    await makeActive(own.token)
+    return true
+  }
+  await device.bus.execute('account.signOut', undefined, { confirmed: true })
+  return false
+}
+
+/** The other way: the app opens the active account's library (made if it has none here). */
+export async function goToActiveAccount(device: WebDevice): Promise<void> {
+  const active = await currentAccount()
+  if (!active) return
+  if ((await routeSignIn(device, active)) === 'elsewhere') location.reload()
 }
 
 /** One look at the sessions per page (React may run the start-up effect twice in development). */
@@ -164,7 +201,7 @@ async function resume(device: WebDevice): Promise<void> {
     return
   }
   // A session whose sign-out couldn't be made yet stays unused: the user signed out.
-  if (signOutOwed(own.account.userId)) return
+  if (signOutOwed(own)) return
   const active = await currentAccount().catch(() => null)
   if (active?.userId !== own.account.userId) await makeActive(own.token)
   const same =

@@ -24,6 +24,8 @@ import { Check, ChevronDown, Flag, Loader2, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { toast } from '@keiko/ui-web/components/sonner'
+import { goToActiveAccount, activateLibraryAccount } from '../account/flow'
+import { currentAccount } from '../auth'
 import { useDevice } from '../deviceContext'
 import { useT } from '../language'
 import { useRead } from '../read'
@@ -44,6 +46,7 @@ export function SyncScreens() {
       {view.dialog?.kind === 'awaitingReview' && <IncomingDialog onClose={close} />}
       {view.dialog?.kind === 'conflicts' && <ConflictsDialog onClose={close} />}
       {view.dialog?.kind === 'attach' && <AttachDialog count={view.dialog.count} onClose={close} />}
+      {view.dialog?.kind === 'anotherAccount' && <AnotherAccountDialog onClose={close} />}
     </>
   )
 }
@@ -784,6 +787,75 @@ function AttachDialog({ count, onClose }: { count: number; onClose: () => void }
         <div className="flex flex-col gap-2">
           {option(true, 'attach.merge', 'attach.mergeHint')}
           {option(false, 'attach.useAccount', 'attach.useAccountHint')}
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/**
+ * The browser's active account isn't this library's (the server refused a sync: server.md
+ * §3.4), say after switching libraries offline. Nothing syncs until the user picks: this
+ * library's account, or the active account's library.
+ */
+function AnotherAccountDialog({ onClose }: { onClose: () => void }) {
+  const t = useT()
+  const device = useDevice()
+  const sync = useSync()
+  const account = useRead(({ local }) => local.get('account', 'device'), [])
+  const [active, setActive] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    currentAccount()
+      .then((current) => setActive(current?.name ?? null))
+      .catch(() => {})
+  }, [])
+  const library = account?.name || device.library.profile?.name || t('shell.device')
+  const choose = async (stay: boolean) => {
+    setBusy(true)
+    try {
+      if (!stay) return await goToActiveAccount(device)
+      const synced = await activateLibraryAccount(device)
+      onClose()
+      if (synced) void sync.syncNow()
+      else await sync.accountChanged()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const option = (stay: boolean, title: string, hint: string) => (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => void choose(stay)}
+      className="flex flex-col gap-1 rounded-md border border-line bg-surface p-4 text-start transition-colors hover:bg-pane"
+    >
+      <span dir="auto" className="text-[14px] font-semibold">
+        {title}
+      </span>
+      <span className="text-[13px] text-ink-3">{hint}</span>
+    </button>
+  )
+  return (
+    <Dialog open>
+      <DialogContent
+        showCloseButton={false}
+        onEscapeKeyDown={(event) => event.preventDefault()}
+        onPointerDownOutside={(event) => event.preventDefault()}
+        className="max-w-md"
+      >
+        <DialogHeader>
+          <DialogTitle>{t('anotherAccount.title')}</DialogTitle>
+          <DialogDescription>
+            {t('anotherAccount.body', { library, active: active ?? '…' })}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-2">
+          {option(true, t('anotherAccount.stay', { library }), t('anotherAccount.stayHint'))}
+          {active !== null &&
+            option(false, t('anotherAccount.leave', { active }), t('anotherAccount.leaveHint'))}
         </div>
       </DialogContent>
     </Dialog>

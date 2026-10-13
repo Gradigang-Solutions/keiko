@@ -82,6 +82,14 @@ export const fr: Catalog = {
     'Votre clé de récupération Keiko. Gardez-la en lieu sûr : elle enregistre une nouvelle clé d’accès sur votre compte.',
   'recoveryKey.saved': 'J’ai conservé ma clé de récupération',
   'recoveryKey.continue': 'Continuer',
+  'anotherAccount.title': 'Un autre compte est actif',
+  'anotherAccount.body':
+    'Cette bibliothèque est celle de {library}, mais le compte actif dans ce navigateur est {active}. Elle ne se synchronisera pas avant votre choix.',
+  'anotherAccount.stay': 'Utiliser le compte de {library} ici',
+  'anotherAccount.stayHint':
+    'Cette bibliothèque se synchronise à nouveau. Si {library} a été déconnecté entre-temps, reconnectez-vous.',
+  'anotherAccount.leave': 'Aller à la bibliothèque de {active}',
+  'anotherAccount.leaveHint': 'L’app ouvre la bibliothèque du compte actif.',
   'attach.title': 'Ce compte a déjà une bibliothèque',
   'attach.body':
     'Cet appareil a {count, plural, one {# modification faite} other {# modifications faites}} sans compte.',

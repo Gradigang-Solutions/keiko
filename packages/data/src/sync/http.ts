@@ -16,13 +16,19 @@ export interface HttpSyncServerOptions {
   headers?: () => Record<string, string> | Promise<Record<string, string>>
 }
 
-/** A request the server answered with an error: `status` says which (401: sign in again). */
+/**
+ * A request the server answered with an error: `status` says which (401: sign in again), and
+ * `reason` what kind, when the server names one (`anotherAccount`: the session is another
+ * account's than the library's).
+ */
 export class SyncHttpError extends Error {
   readonly status: number
-  constructor(status: number, message: string) {
+  readonly reason: string | null
+  constructor(status: number, message: string, reason: string | null = null) {
     super(message)
     this.name = 'SyncHttpError'
     this.status = status
+    this.reason = reason
   }
 }
 
@@ -39,7 +45,7 @@ export interface ServerStatus {
  */
 export function createApiClient(
   options: HttpSyncServerOptions,
-  failed: (status: number, message: string) => Error,
+  failed: (status: number, message: string, reason: string | null) => Error,
 ) {
   // Called on `globalThis`: a detached `fetch` throws in some browsers.
   const send: Fetch =
@@ -62,10 +68,12 @@ export function createApiClient(
       const answer = (await response.json().catch(() => null)) as {
         error?: string
         message?: string
+        reason?: string
       } | null
       throw failed(
         response.status,
         answer?.error ?? answer?.message ?? `The server answered ${response.status}`,
+        answer?.reason ?? null,
       )
     }
     return (await response.json()) as R
@@ -76,7 +84,10 @@ export function createApiClient(
 export function createHttpSyncServer(
   options: HttpSyncServerOptions,
 ): SyncServer & { status(): Promise<ServerStatus> } {
-  const request = createApiClient(options, (status, message) => new SyncHttpError(status, message))
+  const request = createApiClient(
+    options,
+    (status, message, reason) => new SyncHttpError(status, message, reason),
+  )
 
   return {
     pull(after, epoch) {

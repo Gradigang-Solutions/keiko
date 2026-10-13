@@ -75,6 +75,14 @@ export const en = {
   'recoveryKey.continue': 'Continue',
 
   // Attaching a library made without an account (server.md §3.4).
+  'anotherAccount.title': 'Another account is active',
+  'anotherAccount.body':
+    'This library is {library}’s, but {active} is the account active in this browser. It won’t sync until you choose.',
+  'anotherAccount.stay': 'Use {library}’s account here',
+  'anotherAccount.stayHint':
+    'This library syncs again. If {library} was signed out meanwhile, sign in again.',
+  'anotherAccount.leave': 'Go to {active}’s library',
+  'anotherAccount.leaveHint': 'The app opens the active account’s library.',
   'attach.title': 'This account already has a library',
   'attach.body':
     'This device has {count, plural, one {# change} other {# changes}} made without an account.',

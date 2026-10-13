@@ -75,6 +75,13 @@ export const zh: Catalog = {
   'recoveryKey.file': '你的 Keiko 恢复密钥。请妥善保管：它可以为你的账户注册新的通行密钥。',
   'recoveryKey.saved': '我已保存恢复密钥',
   'recoveryKey.continue': '继续',
+  'anotherAccount.title': '另一个账户处于活动状态',
+  'anotherAccount.body':
+    '此资料库属于 {library}，但此浏览器中的活动账户是 {active}。在你选择之前不会同步。',
+  'anotherAccount.stay': '在这里使用 {library} 的账户',
+  'anotherAccount.stayHint': '此资料库将恢复同步。如果 {library} 在此期间已退出，请重新登录。',
+  'anotherAccount.leave': '前往 {active} 的资料库',
+  'anotherAccount.leaveHint': '应用将打开活动账户的资料库。',
   'attach.title': '此账户已有资料库',
   'attach.body': '此设备有 {count} 项在无账户时做的更改。',
   'attach.merge': '合并',

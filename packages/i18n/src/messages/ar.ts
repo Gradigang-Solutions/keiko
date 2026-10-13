@@ -79,6 +79,14 @@ export const ar: Catalog = {
     'مفتاح الاستعادة الخاص بك في Keiko. احفظه في مكان آمن: فهو يسجّل مفتاح مرور جديدًا لحسابك.',
   'recoveryKey.saved': 'حفظت مفتاح الاستعادة',
   'recoveryKey.continue': 'متابعة',
+  'anotherAccount.title': 'حساب آخر نشط',
+  'anotherAccount.body':
+    'هذه المكتبة تخص {library}، لكن الحساب النشط في هذا المتصفح هو {active}. لن تتم مزامنتها حتى تختار.',
+  'anotherAccount.stay': 'استخدام حساب {library} هنا',
+  'anotherAccount.stayHint':
+    'تعود مزامنة هذه المكتبة. إن سُجّل خروج {library} في الأثناء، فسجّل الدخول مجددًا.',
+  'anotherAccount.leave': 'الانتقال إلى مكتبة {active}',
+  'anotherAccount.leaveHint': 'يفتح التطبيق مكتبة الحساب النشط.',
   'attach.title': 'لهذا الحساب مكتبة بالفعل',
   'attach.body':
     'على هذا الجهاز {count, plural, zero {لا تغيير} one {تغيير واحد} two {تغييران} few {# تغييرات} many {# تغييرًا} other {# تغيير}} أُجريت دون حساب.',

@@ -1,6 +1,8 @@
 import { CommandError } from '@keiko/commands'
 import { SyncHttpError } from '@keiko/data'
 import { useSyncExternalStore } from 'react'
+import { leavingLibrary } from '../account/flow'
+import { signInUnderway } from '../auth'
 import type { WebDevice } from '../device'
 
 /** What the sidebar and the sync screens show (screen 14). */
@@ -19,7 +21,8 @@ export interface SyncView {
   reason: string | null
   /**
    * The sync screen open: conflicts to resolve (Y3), incoming changes to apply (manual rebase),
-   * the last sync's changes (Y2b), or attaching a library made without an account.
+   * the last sync's changes (Y2b), attaching a library made without an account, or the
+   * browser's active account being another than the library's.
    */
   dialog:
     | null
@@ -27,6 +30,7 @@ export interface SyncView {
     | { kind: 'awaitingReview' }
     | { kind: 'changes' }
     | { kind: 'attach'; count: number }
+    | { kind: 'anotherAccount' }
   /** The last sync that brought changes, for the "Synced" toast (Y2a). */
   synced: null | { at: number; incoming: number; reapplied: number }
 }
@@ -38,6 +42,10 @@ const MERGE_CHOSEN = 'attachMerge'
 
 /** What a failed run means for the user. */
 function failure(error: unknown): Partial<SyncView> {
+  // The server refused the browser's active session: another account's than the library's.
+  if (error instanceof SyncHttpError && error.reason === 'anotherAccount') {
+    return { state: 'idle', reason: null, dialog: { kind: 'anotherAccount' } }
+  }
   if (error instanceof SyncHttpError && error.status === 401) {
     return { state: 'signedOut', expired: true, reason: null }
   }
@@ -114,8 +122,11 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
   }
 
   async function run(merge: boolean): Promise<void> {
-    // Attaching a library waits for the user's choice: a sync before it would decide for them.
-    if (view.dialog?.kind === 'attach') return
+    // Attaching a library, or the account to use, waits for the user's choice.
+    if (view.dialog?.kind === 'attach' || view.dialog?.kind === 'anotherAccount') return
+    // A sign-in under way, or one taking the app to another library, may have made another
+    // account's session the active one: this library syncs once that's settled.
+    if (signInUnderway() || leavingLibrary()) return
     // The choice holds until a sync attaches the library, should this one fail.
     if (merge) await device.localStore.setMeta(MERGE_CHOSEN, true)
     if (!(await signedIn())) {

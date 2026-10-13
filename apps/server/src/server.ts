@@ -6,6 +6,7 @@ import { accountRoutes } from './auth/routes.ts'
 import { syncRoutes } from './sync/routes.ts'
 import { backupRoutes } from './backups/routes.ts'
 import { createAuth, type AuthConfig } from './auth/auth.ts'
+import { sameAccount, sessionOf } from './auth/signedIn.ts'
 import { createFiles, type FilesConfig } from './files/files.ts'
 import { deviceRoutes } from './devices/routes.ts'
 import { fileRoutes } from './files/routes.ts'
@@ -39,6 +40,7 @@ export function createServer(config: ServerConfig) {
     ...(files ? { deleteFiles: (userId: string) => files.deleteUser(userId) } : {}),
   })
   const app = new Hono()
+  app.use('*', sameAccount(auth))
 
   // Up when the database and the object store answer (Coolify restarts what isn't: §13).
   app.get('/health', async (c) => {
@@ -85,7 +87,7 @@ export function createServer(config: ServerConfig) {
       ...(config.syncPerMinute ? { syncPerMinute: config.syncPerMinute } : {}),
       // The session's user (cookie, or a bearer token); its device's last sync moves on.
       async userOf(request) {
-        const session = await auth.api.getSession({ headers: request.headers })
+        const session = await sessionOf(auth, request)
         if (!session) return null
         await pool.query('UPDATE keiko_devices SET last_sync_at = now() WHERE session_id = $1', [
           session.session.id,

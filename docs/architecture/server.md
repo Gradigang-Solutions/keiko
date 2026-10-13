@@ -63,6 +63,7 @@ Self-hosting rules out hosted identity services (Auth0, WorkOS, Clerk). Better A
   - **The account has data** (another device synced): the user chooses: keep the account's and drop this device's, or merge (this device's pending commands rebase onto the account's history, as any sync: `sync.md`). A device used offline for long has a long outbox; the rebase handles it in pages.
 - Signing in with any other account opens that account's library on the device, made and synced down the first time. Nothing is merged across accounts.
 - Signing out keeps that account's library until the user removes it (Settings), so signing back in is a sync, not a download.
+- **Which account a request is for**: the browser sends its active session with every request, whichever library is open, and switching works offline, when the active session can't change (setting it is a server call). So the device names the open library's account in each request (`X-Keiko-Account`), and the server refuses a request whose session is another account's (403, `anotherAccount`); the device then asks the user to make the library's account the active one or to open the active account's library. Authentication stays the session; requests that name no account (mobile, MCP) aren't checked.
 
 ### 3.5 Deleting an account
 

@@ -79,6 +79,14 @@ export const ko: Catalog = {
     'Keiko 복구 키입니다. 안전한 곳에 보관하세요. 계정에 새 패스키를 등록할 수 있습니다.',
   'recoveryKey.saved': '복구 키를 저장했습니다',
   'recoveryKey.continue': '계속',
+  'anotherAccount.title': '다른 계정이 활성 상태입니다',
+  'anotherAccount.body':
+    '이 라이브러리는 {library}의 것이지만, 이 브라우저에서 활성 계정은 {active}입니다. 선택할 때까지 동기화되지 않습니다.',
+  'anotherAccount.stay': '여기서 {library} 계정 사용',
+  'anotherAccount.stayHint':
+    '이 라이브러리가 다시 동기화됩니다. 그동안 {library}이(가) 로그아웃되었다면 다시 로그인하세요.',
+  'anotherAccount.leave': '{active}의 라이브러리로 이동',
+  'anotherAccount.leaveHint': '활성 계정의 라이브러리를 엽니다.',
   'attach.title': '이 계정에는 이미 라이브러리가 있습니다',
   'attach.body': '이 기기에는 계정 없이 만든 변경 사항이 {count}개 있습니다.',
   'attach.merge': '합치기',
