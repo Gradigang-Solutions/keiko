@@ -89,8 +89,10 @@ export function ImportDialog() {
     importId: string,
     params: { blobId: string; name?: string; sourceDecks?: number[] },
     mine: number,
+    /** Its Cancel: made earlier when the dialog already shows the import (a resume). */
+    cancel = new AbortController(),
   ) => {
-    controller.current = new AbortController()
+    controller.current = cancel
     setProgress(null)
     setStep({ kind: 'running', importId })
     try {
@@ -98,7 +100,7 @@ export function ImportDialog() {
         bus,
         { importId, ...params },
         {
-          signal: controller.current.signal,
+          signal: cancel.signal,
           onProgress: (p) => {
             if (mine === attempt.current) setProgress({ done: p.done, total: p.total ?? 0 })
           },
@@ -116,7 +118,10 @@ export function ImportDialog() {
     const mine = ++attempt.current
     setOpen(true)
     if (importId) {
-      // Resuming: "Starting…" until the import is read, then on with it, or why it can't.
+      // Resuming: "Starting…" until the import is read, then on with it, or why it can't. Its
+      // Cancel works from the start: cancelled before the import is read, it stays unfinished.
+      const cancel = new AbortController()
+      controller.current = cancel
       setProgress(null)
       setStep({ kind: 'running', importId })
       bus
@@ -124,7 +129,10 @@ export function ImportDialog() {
         .then((row) => {
           if (mine !== attempt.current) return
           if (row.status === 'finished') setStep({ kind: 'done', importId })
-          else void run(importId, { blobId: row.blobId }, mine)
+          else if (cancel.signal.aborted) {
+            setStep({ kind: 'choose' })
+            setOpen(false)
+          } else void run(importId, { blobId: row.blobId }, mine, cancel)
         })
         .catch((error: unknown) => {
           if (mine === attempt.current) setStep(failed(error))
