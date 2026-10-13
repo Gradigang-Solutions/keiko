@@ -31,8 +31,13 @@ interface Draft {
   deckId: string
 }
 
+/** Tags are a set: the store keeps them sorted, the editor in the order they were added. */
+const sameTags = (a: readonly string[], b: readonly string[]) =>
+  JSON.stringify(a.toSorted()) === JSON.stringify(b.toSorted())
+
 const sameDraft = (a: Draft, b: Draft) =>
-  JSON.stringify([a.fields, a.tags, a.deckId]) === JSON.stringify([b.fields, b.tags, b.deckId])
+  JSON.stringify([a.fields, a.deckId]) === JSON.stringify([b.fields, b.deckId]) &&
+  sameTags(a.tags, b.tags)
 
 /** The class a previewed card's scoped styles name. */
 const SCOPE = 'editor-card'
@@ -94,7 +99,7 @@ export function CardEditor({
     if (Object.keys(fields).length > 0) {
       await bus.execute('note.update', { noteId: edit.noteId, fields })
     }
-    if (JSON.stringify(edit.tags) !== JSON.stringify(base.tags)) {
+    if (!sameTags(edit.tags, base.tags)) {
       await bus.execute('note.tags.update', { noteIds: [edit.noteId], set: edit.tags })
     }
     if (edit.deckId !== base.deckId) {
