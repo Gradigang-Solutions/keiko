@@ -41,8 +41,8 @@ export interface DeviceOptions {
   confirm?: (request: ConfirmationRequest) => Promise<boolean>
   /** Where a failing `onRun` listener's error goes (see `BusOptions.onListenerError`). */
   onListenerError?: (error: unknown) => void
-  /** Sync batch sizes (see `SyncEngineOptions`). */
-  sync?: Pick<SyncEngineOptions, 'pushBatch' | 'overwritePart'>
+  /** Sync batch sizes, and the files uploaded before a push (see `SyncEngineOptions`). */
+  sync?: Pick<SyncEngineOptions, 'pushBatch' | 'overwritePart' | 'files'>
 }
 
 export interface Device {

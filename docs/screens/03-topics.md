@@ -88,10 +88,11 @@ Large title + "+"; search field; segmented filter; "Continue" (two recent topic 
 
 1. Should the tree also exist as a collapsible pane here (as in 04) so library → topic doesn't shift layout?
 2. Is the subtitle needed, or is it design commentary? (It was removed on Decks.)
-3. List view content and columns.
+3. ~~List view content and columns~~: a table of tag, title, cards, due, material count and mastery bar, sorted by its headers.
 
 ## 12. Decisions log
 
 - "Needs work" badge, filter and stat removed.
 - Filter moved into the tree (with `/`); New topic lives only in the top bar.
 - A topic made from an Anki tag that needed changing (characters a topic path refuses) shows the tag as Anki had it as its title.
+- Built (W6, 2026-10-13): the grid and the list view (a table: tag, title, cards, due, material count, mastery bar; a header sorts by its column, again reverses it), the sort menu, the material filter, and the tree with its filter (`/`), each kept per library on the device. A topic's colour is its root tag's, picked from the deck colours by the root's name. A tree row's right-click (a long press on touch) opens the topic's menu (rename / move, merge, pin, delete), as does a pinned topic in the sidebar (to unpin it there); each tree row has a pin that pins or unpins it: dim and shown on hover (or focus) while unpinned, darker and always shown once pinned; on touch, the long press pins. "Draft with AI" waits for `packages/ai`. On a phone (M04): the two most recently studied topics, then the roots, each opening onto its subtopics with a way back and "Open <topic>"; typing in the search lists matching topics.

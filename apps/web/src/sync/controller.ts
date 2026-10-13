@@ -186,6 +186,11 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
       if (result.status === 'synced' && result.incoming > 0) {
         set({ synced: { at: Date.now(), incoming: result.incoming, reapplied: result.reapplied } })
       }
+      // The library's files come after, in the background, while "Sync media" is on.
+      const settings = await bus.query('settings.get', { section: 'sync' })
+      if (settings['sync.media'] !== false) {
+        device.files.download(device.store).catch((error: unknown) => console.error(error))
+      }
     } catch (error) {
       if (refusedAccount(error)) {
         set({ state: 'idle' })

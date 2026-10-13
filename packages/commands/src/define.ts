@@ -245,6 +245,26 @@ export type BrowseColumn = (typeof browseColumns)[number]
 export const browseOrders = ['created', 'due', 'front', 'deck', 'interval', 'lapses'] as const
 export type BrowseOrder = (typeof browseOrders)[number]
 
+/** Which topics Topics shows: all, those with material, those without. */
+export const topicFilters = ['all', 'with', 'without'] as const
+export type TopicFilter = (typeof topicFilters)[number]
+
+/** How topics are ordered (`topic.list`'s orders). */
+export const topicOrders = [
+  'mastery',
+  'name',
+  'cards',
+  'due',
+  'materials',
+  'recent',
+  'studied',
+] as const
+export type TopicOrder = (typeof topicOrders)[number]
+
+/** Topics as a grid of cards or a table. */
+export const topicViews = ['grid', 'list'] as const
+export type TopicView = (typeof topicViews)[number]
+
 /** How a Markdown field shows: its source, source and preview, or the preview alone. */
 export const editorModes = ['write', 'split', 'preview'] as const
 export type EditorMode = (typeof editorModes)[number]
@@ -255,7 +275,14 @@ export type EditorMode = (typeof editorModes)[number]
  * toggle or a step acts on what the screen shows (Space selects the card in the editor).
  */
 export type UiAction =
-  | { type: 'newCard.open'; deckId?: string | undefined; topicIds?: string[] | undefined }
+  | {
+      type: 'newCard.open'
+      deckId?: string | undefined
+      topicIds?: string[] | undefined
+      /** The first field's text (a document's selection), and the highlight the note comes from. */
+      front?: string | undefined
+      highlightId?: string | undefined
+    }
   | { type: 'newDeck.open'; parentId?: string | undefined }
   | { type: 'newTopic.open'; parentId?: string | undefined }
   | { type: 'cardEditor.open'; cardId: string }
@@ -276,6 +303,16 @@ export type UiAction =
   | { type: 'browse.editor.set'; open?: boolean | undefined }
   | { type: 'browse.editor.resize'; width: number }
   | { type: 'browse.editor.maximize'; maximized?: boolean | undefined }
+  | { type: 'topics.filter.set'; text: string }
+  | { type: 'topics.materialFilter.set'; filter: TopicFilter }
+  | { type: 'topics.sort.set'; by: TopicOrder; descending?: boolean | undefined }
+  | { type: 'topics.view.set'; view?: TopicView | undefined }
+  | { type: 'topicTree.node.set'; topicId: string; open?: boolean | undefined }
+  | { type: 'sidePanel.set'; open?: boolean | undefined }
+  | { type: 'doc.page.set'; page?: number | undefined; step?: 1 | -1 | undefined }
+  | { type: 'doc.zoom.set'; zoom?: number | undefined; step?: 1 | -1 | undefined }
+  | { type: 'doc.search.set'; open?: boolean | undefined }
+  | { type: 'doc.highlights.set'; open?: boolean | undefined }
 
 /** How Home lists decks: most due first, by name, most recently studied, most mature. */
 export const deckSorts = ['due', 'name', 'studied', 'maturity'] as const

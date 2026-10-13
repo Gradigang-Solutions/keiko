@@ -53,6 +53,19 @@ export function useFormat() {
       ]
       return intl.formatList(parts, { type: 'unit', style: 'narrow' })
     },
+    /** Time spent, in hours and minutes whatever its length: "2 h 10 min", "45 min". */
+    duration(ms: number): string {
+      const minutes = Math.round(ms / MINUTE)
+      const hours = Math.floor(minutes / 60)
+      const rest = minutes % 60
+      const parts = [
+        ...(hours > 0 ? [intl.formatNumber(hours, { style: 'unit', unit: 'hour' })] : []),
+        ...(rest > 0 || hours === 0
+          ? [intl.formatNumber(rest, { style: 'unit', unit: 'minute' })]
+          : []),
+      ]
+      return intl.formatList(parts, { type: 'unit', style: 'narrow' })
+    },
     /** When something last happened, by calendar day: "today", "yesterday", "4 days ago". */
     daysAgo(at: number, now: number): string {
       const days = Math.round((midnight(now) - midnight(at)) / DAY)

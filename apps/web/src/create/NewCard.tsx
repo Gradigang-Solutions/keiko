@@ -24,6 +24,10 @@ import { DeckSelect, FieldLabel, ModalFrame, useDeckOptions, useNoteTypeName } f
 export interface NewCardRequest {
   deckId?: string | undefined
   topicIds?: string[] | undefined
+  /** The first field's text (a document's selection). */
+  front?: string | undefined
+  /** The highlight the note is made from: it's marked "card made". */
+  highlightId?: string | undefined
 }
 
 /**
@@ -78,11 +82,20 @@ function NewCardForm({
   const [deckId, setDeckId] = useState<string | null>(request.deckId ?? null)
   const [noteTypeId, setNoteTypeId] = useState(lastType)
   const [values, setValues] = useState<Record<string, string>>({})
+  // The highlight the first note comes from (a later one, kept open, is a note of its own).
+  const [source, setSource] = useState(request.highlightId)
   const [keepOpen, setKeepOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   // A fresh form each time a note is added: the editors start over.
   const [round, setRound] = useState(0)
   const noteType = useQuery('noteType.get', { noteTypeId })
+  // A selection made into a card starts as the first field.
+  const firstField = noteType?.fields[0]?.name
+  useEffect(() => {
+    if (request.front && firstField) {
+      setValues((current) => (firstField in current ? current : { [firstField]: request.front! }))
+    }
+  }, [request.front, firstField])
   const prefilled = useRead(
     async ({ synced }) => {
       const paths: string[] = []
@@ -123,7 +136,9 @@ function NewCardForm({
         noteTypeId,
         fields,
         tags: shownTopics,
+        ...(source ? { source: { highlightId: source } } : {}),
       })
+      setSource(undefined)
       saveView('newCard.deck', deckId)
       saveView('newCard.noteType', noteTypeId)
       toast(t('newCard.added', { count: cardIds.length }))

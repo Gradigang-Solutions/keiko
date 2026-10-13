@@ -32,6 +32,7 @@ export interface Profile {
 export const libraryDatabases = (library: Pick<Library, 'id'>) => ({
   store: `keiko-library-${library.id}`,
   local: `keiko-library-${library.id}-local`,
+  files: `keiko-library-${library.id}-files`,
 })
 
 interface System {

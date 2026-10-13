@@ -4,6 +4,8 @@ import { createUuidV7Ids, type RebuildProgress } from '@keiko/core'
 import { createHttpAccountService, createHttpSyncServer, type ServerStatus } from '@keiko/data'
 import { authService } from './auth'
 import { openDexieStore, type DexieStore } from '@keiko/store-dexie'
+import { documentService } from './doc/pdf'
+import { openDeviceFiles, type DeviceFiles } from './files'
 import { viewsFor } from './views'
 import { libraryDatabases, openRegistry, type Library, type Registry } from './libraries'
 
@@ -14,6 +16,8 @@ export interface WebDevice extends Device {
   store: DexieStore
   /** Device-only data (sessions, local settings). */
   localStore: DexieStore
+  /** The library's documents and images on this device. */
+  files: DeviceFiles
   deviceId: string
   /** The library open (see `libraries.ts`), and the registry of this browser's libraries. */
   library: Library
@@ -48,6 +52,7 @@ export async function startDevice(options: {
       library.accountId ? { 'x-keiko-account': library.accountId } : {},
   }
   const server = createHttpSyncServer(api)
+  const files = openDeviceFiles(names.files, api)
   const device = createDevice({
     store,
     localStore,
@@ -59,12 +64,20 @@ export async function startDevice(options: {
     now,
     timeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
     ...(lastHlc ? { lastHlc } : {}),
-    services: { ui: options.ui, auth: authService, account: createHttpAccountService(api) },
+    services: {
+      ui: options.ui,
+      auth: authService,
+      account: createHttpAccountService(api),
+      blobs: files.blobs,
+      documents: documentService(files.get),
+    },
+    sync: { files },
   })
   return {
     ...device,
     store,
     localStore,
+    files,
     deviceId,
     library,
     registry,

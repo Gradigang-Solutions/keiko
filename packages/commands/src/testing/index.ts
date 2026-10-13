@@ -5,6 +5,7 @@ import {
   reopenMemoryStore,
   type SyncServerHost,
   type SyncEngine,
+  type SyncEngineOptions,
 } from '@keiko/data'
 import type { Bus, ConfirmationRequest, RunRecord } from '../bus.ts'
 import type { AnkiService, DeckSort, Route, UiAction } from '../define.ts'
@@ -190,8 +191,8 @@ export const memoryBackend: TestBackend = {
 export interface TestAppOptions {
   /** Where the stores come from. Defaults to `memoryBackend`. */
   backend?: TestBackend
-  /** Sync batch sizes (small ones exercise paging). */
-  sync?: { pushBatch?: number; overwritePart?: number }
+  /** Sync batch sizes (small ones exercise paging), and the files uploaded before a push. */
+  sync?: Pick<SyncEngineOptions, 'pushBatch' | 'overwritePart' | 'files'>
   /** Wall-clock start, ms. Defaults to Monday 5 January 2026, 09:00 UTC. */
   start?: number
   confirm?: (request: ConfirmationRequest) => Promise<boolean>

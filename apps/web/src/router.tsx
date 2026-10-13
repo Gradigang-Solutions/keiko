@@ -12,6 +12,7 @@ import { pathOf } from './routes'
 import type { MessageKey } from '@keiko/i18n'
 import { Browse } from './browse/Browse'
 import { Decks } from './decks/Decks'
+import { MaterialScreen } from './doc/MaterialScreen'
 import { Home } from './home/Home'
 import { usePhone } from './phone'
 import { More } from './screens/More'
@@ -23,6 +24,8 @@ import { ReviewScreen } from './review/Review'
 import { Placeholder } from './screens/Placeholder'
 import { Sidebar } from './shell/Sidebar'
 import { TopBar } from './shell/TopBar'
+import { TopicPage } from './topics/TopicPage'
+import { Topics } from './topics/Topics'
 
 /**
  * The sidebar and top bar around every screen; at phone width, the tab bar and the slim top bar
@@ -105,9 +108,23 @@ const tree = root.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/', component: Home }),
     createRoute({ getParentRoute: () => shell, path: '/more', component: More }),
     decks.addChildren([deck]),
-    screen('/topics', 'screen.topics', 'W6'),
-    screen('/topics/$topicId', 'screen.topic', 'W6'),
-    screen('/materials/$materialId', 'screen.material', 'W6'),
+    createRoute({ getParentRoute: () => shell, path: '/topics', component: Topics }),
+    createRoute({
+      getParentRoute: () => shell,
+      path: '/topics/$topicId',
+      component: function TopicRoute() {
+        const { topicId } = useParams({ strict: false }) as { topicId: string }
+        return <TopicPage key={topicId} topicId={topicId} />
+      },
+    }),
+    createRoute({
+      getParentRoute: () => shell,
+      path: '/materials/$materialId',
+      component: function MaterialRoute() {
+        const { materialId } = useParams({ strict: false }) as { materialId: string }
+        return <MaterialScreen key={materialId} materialId={materialId} />
+      },
+    }),
     createRoute({
       getParentRoute: () => shell,
       path: '/browse',

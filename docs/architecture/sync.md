@@ -39,6 +39,8 @@ Commands are intents; events are facts. The server stores **events** (with the o
 5. Done       notify       summary of incoming changes (§6)
 ```
 
+**Files go before their events.** Before each push request (and each part of a force push), the device uploads the files its events refer to (media, documents, images: server.md §5) that it holds; the server refuses a push referring to a file it doesn't have. Other devices fetch a file when it's opened, and in the background after a sync while "Sync media" (`sync.media`) is on.
+
 The base only moves when a rebase commits (to the last staged event it applied) or a push is accepted (to the head the server returns): never to a head the device hasn't fetched.
 
 ### 2.1 What "blocking" means

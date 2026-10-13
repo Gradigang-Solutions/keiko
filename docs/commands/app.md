@@ -40,7 +40,7 @@ Interface-level commands. All `nav.*` and `ui.*` commands are **L** (local) and 
 | `ui.palette.close` | Close palette | L H | Esc | 12 |
 | `ui.settingPreview.set` | Preview a setting | L H | | 12 (S4) |
 | `ui.settingPreview.clear` | Stop previewing | L H | Esc | 12 |
-| `ui.sidePanel.set` | Show or hide side panel | L H | ⌘\ | 04 (tree), 09 (chat list) |
+| `ui.sidePanel.set` | Show or hide side panel | L H | ⌘\ | 04, 04b (tree), 09 (chat list) |
 | `ui.pageFilter.focus` | Focus page filter | L H | / | 03, 04, 05, 06, 08c, 09 |
 | `ui.cardEditor.open` | Edit card | L H | ⌘E | 02, 06 |
 | `ui.cardEditor.close` | Close card editor | L H | Esc | 06 |
@@ -70,7 +70,7 @@ Interface-level commands. All `nav.*` and `ui.*` commands are **L** (local) and 
 | `ui.topics.materialFilter.set` | Show topics by material | L H | | 03 |
 | `ui.topics.sort.set` | Sort topics | L H | | 03 |
 | `ui.topics.view.set` | Topics view | L H | | 03 |
-| `ui.topicTree.node.set` | Expand/collapse topic | L H | ← / → | 03, 04 |
+| `ui.topicTree.node.set` | Expand/collapse topic | L H | | 03, 04 |
 
 ## ui — Document viewer
 

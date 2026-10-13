@@ -4,6 +4,7 @@ import {
   actors,
   redirectIds,
   eventCatalog,
+  filesOf,
   isEventType,
   isReadableEvent,
   OUTBOX_FORMAT,
@@ -63,6 +64,12 @@ export interface SyncEngineOptions {
   onRebased?(): void
   now(): number
   ids: IdGenerator
+  /**
+   * Puts the files of events about to be pushed on the server first (server.md §5): those this
+   * device holds. One it doesn't hold isn't uploaded, and the server refuses the push if it
+   * lacks it too.
+   */
+  files?: { upload(blobIds: readonly string[]): Promise<void> }
   /** Pending runs per push request (whole runs, oldest first). Defaults to 500. */
   pushBatch?: number
   /** Events per part of a force push. Defaults to 5000. */
@@ -803,6 +810,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
         return { status: 'synced', incoming, reapplied }
       }
       phase = 'pushing'
+      await uploadFiles(eventsOf(batch))
       const meta = await readMeta()
       const result = await server.push({
         epoch: meta.epoch,
@@ -828,6 +836,13 @@ export function createSyncEngine(options: SyncEngineOptions) {
       epoch = acceptedEpoch
       for (const p of batch) planned.delete(p.runId)
     }
+  }
+
+  /** Uploads the files `events` reference (each once), before they're sent. */
+  async function uploadFiles(events: readonly StoredEvent[]) {
+    if (!options.files) return
+    const blobIds = [...new Set(events.flatMap(filesOf))]
+    if (blobIds.length > 0) await options.files.upload(blobIds)
   }
 
   async function pushRefused(
@@ -948,6 +963,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     let result: OverwriteResult = { ok: true, done: false }
     for (let part = 0; part < parts && result.ok; part++) {
       const last = part === parts - 1
+      await uploadFiles(local.slice(part * partSize, (part + 1) * partSize))
       result = await server.overwrite({
         uploadId,
         part,

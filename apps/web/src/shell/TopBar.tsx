@@ -1,32 +1,68 @@
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { Button } from '@keiko/ui-web/components/button'
-import { Plus, Search } from 'lucide-react'
+import { TOPIC_SEPARATOR } from '@keiko/core'
+import { cn } from 'cn'
+import { PanelLeft, Plus, Search } from 'lucide-react'
 import { useLocation } from '@tanstack/react-router'
 import type { MessageKey } from '@keiko/i18n'
 import { useDevice } from '../deviceContext'
 import { useT } from '../language'
 import { useRead } from '../read'
+import { useView } from '../views'
 
-/** Where the screen shown sits: its section, then the item open in it (the user's name for it, in its own direction). */
-function useBreadcrumb(): { text: string; item: boolean }[] {
+const run = (execute: () => Promise<unknown>) => () => void execute().catch(console.error)
+
+interface Crumb {
+  text: string
+  /** The user's own name for it (shown in its own direction). */
+  item: boolean
+  /** What clicking it opens; the last crumb, and plain sections, open nothing. */
+  run?: () => void
+}
+
+/**
+ * Where the screen shown sits: its section, then the item open in it (the user's name for it,
+ * in its own direction). A topic, or a document of one, shows each level of its tag, each
+ * opening its topic.
+ */
+function useBreadcrumb(): { crumbs: Crumb[]; topicId: string | null; panel: boolean } {
   const t = useT()
+  const { bus } = useDevice()
   const { pathname } = useLocation()
   const [, section = '', id] = pathname.split('/')
   const itemId = id ? decodeURIComponent(id) : undefined
   const item = useRead(
-    // The item's name; null when it doesn't exist or was deleted.
+    // The item's name, and for a topic or material the topic's levels; null when it doesn't
+    // exist or was deleted.
     async ({ synced }) => {
       if (!itemId) return null
-      const row =
-        section === 'decks'
-          ? await synced.get('decks', itemId)
-          : section === 'topics'
-            ? await synced.get('topics', itemId)
-            : section === 'materials'
-              ? await synced.get('materials', itemId)
-              : undefined
+      if (section === 'topics' || section === 'materials') {
+        const material = section === 'materials' ? await synced.get('materials', itemId) : null
+        if (material?.deleted) return null
+        const topicId = material ? material.topicId : itemId
+        const topic = await synced.get('topics', topicId)
+        if (section === 'materials' && !material) return null
+        if (!topic || topic.deleted) return null
+        const byPath = new Map(
+          (await synced.all('topics'))
+            .filter((row) => !row.deleted)
+            .map((row) => [row.path, row.id]),
+        )
+        const segments = topic.path.split(TOPIC_SEPARATOR)
+        const levels = segments.map((name, i) => ({
+          name,
+          topicId: byPath.get(segments.slice(0, i + 1).join(TOPIC_SEPARATOR)) ?? null,
+        }))
+        return {
+          name: material?.title ?? null,
+          levels,
+          topicId,
+          panel: !material || material.kind === 'document',
+        }
+      }
+      const row = section === 'decks' ? await synced.get('decks', itemId) : undefined
       if (!row || row.deleted) return null
-      return 'name' in row ? row.name : 'path' in row ? row.path : row.title
+      return { name: row.name, levels: null, topicId: null, panel: false }
     },
     [section, itemId],
   )
@@ -40,40 +76,90 @@ function useBreadcrumb(): { text: string; item: boolean }[] {
     settings: 'screen.settings',
     more: 'shell.more',
   }
-  const crumbs = [{ text: t(titles[section] ?? 'screen.home'), item: false }]
+  const topical = section === 'topics' || section === 'materials'
+  const crumbs: Crumb[] = [
+    {
+      text: t(titles[section] ?? 'screen.home'),
+      item: false,
+      ...(topical && itemId ? { run: run(() => bus.execute('nav.topics.open')) } : {}),
+    },
+  ]
   // `undefined` while it's read; null when it doesn't exist or was deleted.
   if (itemId) {
-    crumbs.push(
-      item === undefined
-        ? { text: '…', item: false }
-        : item === null
-          ? { text: t('screen.notFound'), item: false }
-          : { text: item, item: true },
-    )
+    if (item === undefined) crumbs.push({ text: '…', item: false })
+    else if (item === null) crumbs.push({ text: t('screen.notFound'), item: false })
+    else {
+      for (const level of item.levels ?? []) {
+        const topicId = level.topicId
+        crumbs.push({
+          text: level.name,
+          item: true,
+          ...(topicId ? { run: run(() => bus.execute('nav.topic.open', { topicId })) } : {}),
+        })
+      }
+      if (item.name !== null) crumbs.push({ text: item.name, item: true })
+    }
   }
-  return crumbs
+  // The last crumb is where you are.
+  const last = crumbs.at(-1)
+  if (last) delete last.run
+  return {
+    crumbs,
+    topicId: item ? item.topicId : null,
+    panel: Boolean(item?.panel),
+  }
 }
 
 /** The top bar: the breadcrumb, then search (⌘K, which arrives with its screen) and New card. */
 export function TopBar() {
   const t = useT()
   const { bus } = useDevice()
-  const crumbs = useBreadcrumb()
+  const { pathname } = useLocation()
+  const { crumbs, topicId, panel } = useBreadcrumb()
+  const panelOpen = useView('topic.sidePanel')
+  const topical = pathname.startsWith('/topics') || pathname.startsWith('/materials')
   return (
     <header className="flex min-h-topbar flex-wrap items-center gap-3 border-b border-line-soft px-7">
-      <div className="flex items-center gap-2 text-[13px]">
+      {panel && (
+        <button
+          type="button"
+          aria-label={t('topic.showTree')}
+          aria-pressed={panelOpen}
+          title={t('topic.showTree')}
+          className="-ms-2 flex size-8 items-center justify-center border-e border-line-soft pe-1 text-ink-3 hover:text-ink-1 max-lg:hidden"
+          onClick={() => void bus.execute('ui.sidePanel.set').catch(console.error)}
+        >
+          <PanelLeft className="size-4 rtl:-scale-x-100" />
+        </button>
+      )}
+      <nav
+        aria-label={t('shell.breadcrumb')}
+        className="flex min-w-0 items-center gap-2 text-[13px]"
+      >
         {crumbs.map((crumb, i) => (
-          <span key={i} className="flex items-center gap-2">
+          <span key={i} className="flex min-w-0 items-center gap-2">
             {i > 0 && <span className="text-faint">/</span>}
-            <span
-              dir={crumb.item ? 'auto' : undefined}
-              className={i === crumbs.length - 1 ? 'text-ink-1' : 'text-ink-4'}
-            >
-              {crumb.text}
-            </span>
+            {crumb.run ? (
+              <button
+                type="button"
+                dir={crumb.item ? 'auto' : undefined}
+                className="truncate text-ink-4 hover:text-ink-1"
+                onClick={crumb.run}
+              >
+                {crumb.text}
+              </button>
+            ) : (
+              <span
+                dir={crumb.item ? 'auto' : undefined}
+                aria-current={i === crumbs.length - 1 ? 'page' : undefined}
+                className={cn('truncate', i === crumbs.length - 1 ? 'text-ink-1' : 'text-ink-4')}
+              >
+                {crumb.text}
+              </span>
+            )}
           </span>
         ))}
-      </div>
+      </nav>
       <div className="ms-auto flex flex-wrap items-center gap-3">
         <div
           aria-disabled
@@ -83,15 +169,31 @@ export function TopBar() {
           <span className="flex-1">{t('shell.searchPlaceholder')}</span>
           <Shortcut keys="Mod+K" />
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="min-w-new-button"
-          onClick={() => void bus.execute('ui.newCard.open').catch(console.error)}
-        >
-          <Plus />
-          {t('shell.newCard')}
-        </Button>
+        {topical ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="min-w-new-button"
+            onClick={() =>
+              void bus
+                .execute('ui.newTopic.open', topicId ? { parentId: topicId } : undefined)
+                .catch(console.error)
+            }
+          >
+            <Plus />
+            {t('newTopic.title')}
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            className="min-w-new-button"
+            onClick={() => void bus.execute('ui.newCard.open').catch(console.error)}
+          >
+            <Plus />
+            {t('shell.newCard')}
+          </Button>
+        )}
       </div>
     </header>
   )

@@ -207,6 +207,27 @@ describe('material', () => {
     ])
   })
 
+  test('doc.card.create opens New card with the selection, tagged with the topic', async () => {
+    const { bus, ids, ui, materialId } = await withDocument()
+    const { highlightId } = await bus.execute('doc.highlight.create', {
+      materialId,
+      page: 2,
+      range: { start: 10, end: 20 },
+      text: 'acetyl-CoA',
+    })
+
+    await bus.execute('doc.card.create', { materialId, text: 'acetyl-CoA', highlightId })
+
+    expect(ui.actions).toEqual([
+      {
+        type: 'newCard.open',
+        topicIds: [ids.topics.krebs],
+        front: 'acetyl-CoA',
+        highlightId,
+      },
+    ])
+  })
+
   test('material follows its topic through a merge and goes with it on delete', async () => {
     const { bus, ids, materialId } = await withDocument()
     await bus.execute('topic.create', { path: 'chemistry::krebs-cycle' })

@@ -107,6 +107,28 @@ test('ui.* commands hand what was asked to the screen', async () => {
     ['ui.browse.editor.set', { open: false }, { type: 'browse.editor.set', open: false }],
     ['ui.browse.editor.resize', { width: 520 }, { type: 'browse.editor.resize', width: 520 }],
     ['ui.browse.editor.maximize', undefined, { type: 'browse.editor.maximize' }],
+    ['ui.topics.filter.set', { text: 'bio' }, { type: 'topics.filter.set', text: 'bio' }],
+    [
+      'ui.topics.materialFilter.set',
+      { filter: 'with' },
+      { type: 'topics.materialFilter.set', filter: 'with' },
+    ],
+    [
+      'ui.topics.sort.set',
+      { by: 'due', descending: true },
+      { type: 'topics.sort.set', by: 'due', descending: true },
+    ],
+    ['ui.topics.view.set', undefined, { type: 'topics.view.set' }],
+    [
+      'ui.topicTree.node.set',
+      { topicId: card, open: true },
+      { type: 'topicTree.node.set', topicId: card, open: true },
+    ],
+    ['ui.sidePanel.set', { open: false }, { type: 'sidePanel.set', open: false }],
+    ['ui.doc.page.set', { page: 16 }, { type: 'doc.page.set', page: 16 }],
+    ['ui.doc.zoom.set', { step: -1 }, { type: 'doc.zoom.set', step: -1 }],
+    ['ui.doc.search.set', { open: false }, { type: 'doc.search.set', open: false }],
+    ['ui.doc.highlights.set', undefined, { type: 'doc.highlights.set' }],
   ] as const
   const execute = app.bus.execute as (id: string, params: unknown) => Promise<unknown>
   for (const [id, params] of asked) await execute(id, params)

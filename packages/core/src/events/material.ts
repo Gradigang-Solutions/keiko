@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { defineEvent } from './define.ts'
 
 export const materialKinds = ['document', 'note', 'link', 'image'] as const
+export type MaterialKind = (typeof materialKinds)[number]
 
 /** Reference material attached to a topic: shared by every card that uses the tag. */
 export const materialSnapshot = z.object({
