@@ -15,15 +15,20 @@ export const ACCOUNT_HEADER = 'x-keiko-account'
 const sessions = new WeakMap<Request, Promise<Session | null>>()
 
 /**
- * The request's session (cookie or bearer token); null without one. Read without refreshing
- * it: a refresh here would extend the session but not its cookies (this answer sets none), and
- * the browser would drop them while the session lives on. The app's own session read
- * (`/auth/get-session`) refreshes both.
+ * The request's session (cookie or bearer token); null without one. A cookie's session is read
+ * without refreshing it: a refresh here would extend the session but not its cookies (this
+ * answer sets none), and the browser would drop them while the session lives on; the app's own
+ * session read (`/auth/get-session`) refreshes both. A bearer token's is refreshed here: the
+ * token stays the same, and these requests are what keeps its session going.
  */
 export function sessionOf(auth: Auth, request: Request): Promise<Session | null> {
   let session = sessions.get(request)
   if (!session) {
-    session = auth.api.getSession({ headers: request.headers, query: { disableRefresh: true } })
+    const bearer = request.headers.has('authorization')
+    session = auth.api.getSession({
+      headers: request.headers,
+      query: { disableRefresh: !bearer },
+    })
     sessions.set(request, session)
   }
   return session
