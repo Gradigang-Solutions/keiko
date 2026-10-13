@@ -13,6 +13,10 @@ import type { MessageKey } from '@keiko/i18n'
 import { Browse } from './browse/Browse'
 import { Decks } from './decks/Decks'
 import { Home } from './home/Home'
+import { usePhone } from './phone'
+import { More } from './screens/More'
+import { PhoneTopBar, TabBar } from './shell/PhoneShell'
+import { cn } from 'cn'
 import { Surfaces } from './surfaces'
 import { CaughtUp } from './review/CaughtUp'
 import { ReviewScreen } from './review/Review'
@@ -20,16 +24,28 @@ import { Placeholder } from './screens/Placeholder'
 import { Sidebar } from './shell/Sidebar'
 import { TopBar } from './shell/TopBar'
 
-/** The sidebar and top bar around every screen. */
+/**
+ * The sidebar and top bar around every screen; at phone width, the tab bar and the slim top bar
+ * instead (W5b). One tree either way, so crossing the width (a phone turned) keeps the screen
+ * and what's on it. The safe area's sides are kept clear (a notch in landscape).
+ */
 function Shell() {
   useKeyboard()
+  const phone = usePhone()
   return (
-    <div className="flex h-screen overflow-hidden bg-paper">
-      <Sidebar />
-      <main className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-        <TopBar />
+    <div
+      className={cn(
+        'flex h-dvh overflow-hidden bg-paper px-[max(env(safe-area-inset-left),env(safe-area-inset-right))]',
+        phone && 'flex-col pt-[env(safe-area-inset-top)]',
+      )}
+    >
+      {!phone && <Sidebar />}
+      {phone && <PhoneTopBar />}
+      <main className={cn('flex flex-1 flex-col overflow-y-auto', phone ? 'min-h-0' : 'min-w-0')}>
+        {!phone && <TopBar />}
         <Outlet />
       </main>
+      {phone && <TabBar />}
     </div>
   )
 }
@@ -87,6 +103,7 @@ const deck = createRoute({ getParentRoute: () => decks, path: '$deckId', compone
 const tree = root.addChildren([
   shell.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/', component: Home }),
+    createRoute({ getParentRoute: () => shell, path: '/more', component: More }),
     decks.addChildren([deck]),
     screen('/topics', 'screen.topics', 'W6'),
     screen('/topics/$topicId', 'screen.topic', 'W6'),

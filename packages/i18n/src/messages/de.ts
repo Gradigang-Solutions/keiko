@@ -563,4 +563,13 @@ export const de: Catalog = {
   'topics.placeholder': 'Themen hinzufügen…',
   'topics.remove': '{topic} entfernen',
   'review.edit': 'Bearbeiten',
+
+  // Phone layouts (W5b).
+  'shell.more': 'Mehr',
+  'shell.review': 'Lernen',
+  'more.browse': 'Karten durchsuchen',
+  'home.recentTopicsShort': 'Zuletzt gelernte Themen',
+  'home.all': 'Alle',
+  'review.tapToReveal': 'Irgendwo tippen zum Aufdecken',
+  'review.done': 'Fertig',
 }

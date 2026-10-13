@@ -21,6 +21,7 @@ Interface-level commands. All `nav.*` and `ui.*` commands are **L** (local) and 
 | `nav.material.open` | Open material | L H | | 02, 04, 04b |
 | `nav.browse.open` | Go to Browse | L H | ⌘4 | sidebar, 04, 05, 06 |
 | `nav.stats.open` | Go to Stats | L H | ⌘5 | sidebar, 01 |
+| `nav.more.open` | Go to More | L H | | tab bar (phone) |
 | `nav.ai.open` | Go to Ask AI | L H | ⌘J | sidebar |
 | `nav.aiLog.open` | Open AI request log | L H | | 08b |
 | `nav.settings.open` | Open Settings | L H | ⌘, | sidebar, 08 |

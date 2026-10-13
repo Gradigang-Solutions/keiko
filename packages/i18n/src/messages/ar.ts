@@ -552,4 +552,13 @@ export const ar: Catalog = {
   'topics.placeholder': 'أضف مواضيع…',
   'topics.remove': 'أزل {topic}',
   'review.edit': 'عدّل',
+
+  // Phone layouts (W5b).
+  'shell.more': 'المزيد',
+  'shell.review': 'المراجعة',
+  'more.browse': 'تصفح البطاقات',
+  'home.recentTopicsShort': 'المواضيع الأخيرة',
+  'home.all': 'الكل',
+  'review.tapToReveal': 'المس أي مكان لكشف الإجابة',
+  'review.done': 'تم',
 }

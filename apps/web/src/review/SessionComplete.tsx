@@ -1,12 +1,14 @@
 import type { ReviewRating, ReviewScope } from '@keiko/core'
 import { Kbd } from '@keiko/ui-web/components/kbd'
-import { ArrowLeft, Check, ChevronRight } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, X } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { useDevice } from '../deviceContext'
 import { reportFailure } from '../errors'
 import { useFormat } from '../format'
 import { useT } from '../language'
 import { useQuery, useQueryOrNull, useRead } from '../read'
+import { Button } from '@keiko/ui-web/components/button'
+import { usePhone } from '../phone'
 import { useScreenKeys } from '../shortcuts'
 import { PreviewChip, SessionBar } from './Review'
 
@@ -45,19 +47,31 @@ export function DoneBar({
   onHome: () => void
 }) {
   const t = useT()
+  const phone = usePhone()
   useScreenKeys('review', { 'review.end': onHome })
   return (
     <SessionBar
       start={
-        <button
-          type="button"
-          onClick={onHome}
-          className="inline-flex h-8 items-center gap-1.5 rounded-md ps-2 pe-2.5 text-[13px] font-medium text-ink-2 hover:bg-pane"
-        >
-          <ArrowLeft className="size-4 rtl:-scale-x-100" />
-          {t('review.home')}
-          <Kbd>Esc</Kbd>
-        </button>
+        phone ? (
+          <button
+            type="button"
+            aria-label={t('review.home')}
+            onClick={onHome}
+            className="-ms-2 flex size-9 items-center justify-center rounded-full text-ink-2 hover:bg-pane"
+          >
+            <X className="size-5" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onHome}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md ps-2 pe-2.5 text-[13px] font-medium text-ink-2 hover:bg-pane"
+          >
+            <ArrowLeft className="size-4 rtl:-scale-x-100" />
+            {t('review.home')}
+            <Kbd>Esc</Kbd>
+          </button>
+        )
       }
       center={
         label && (
@@ -87,6 +101,7 @@ export function SessionComplete({
 }) {
   const t = useT()
   const format = useFormat()
+  const phone = usePhone()
   const { bus } = useDevice()
   const summary = useQueryOrNull('review.session.get', { sessionId })
   const session = useRead(
@@ -118,20 +133,20 @@ export function SessionComplete({
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-paper">
+    <div className="flex h-dvh px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] flex-col overflow-hidden bg-paper">
       <DoneBar
         label={label}
         preview={session?.custom?.reschedule === false}
         onHome={() => void home()}
       />
-      <div className="flex flex-1 justify-center overflow-y-auto px-6 pt-12 pb-16">
+      <div className="flex flex-1 justify-center overflow-y-auto px-4 pt-8 pb-[max(env(safe-area-inset-bottom),2rem)] sm:px-6 sm:pt-12 sm:pb-16">
         {summary && (
           <div className="flex w-full max-w-[640px] flex-col gap-[22px]">
             <div className="flex flex-col items-center gap-3 text-center">
               <span className="flex size-[52px] items-center justify-center rounded-full bg-brand text-white">
                 <Check className="size-6" />
               </span>
-              <h1 className="font-serif text-[38px] font-normal tracking-[-0.02em]">
+              <h1 className="font-serif text-[32px] font-normal tracking-[-0.02em] sm:text-[38px]">
                 {t(forNow ? 'review.forNowTitle' : 'review.completeTitle')}
               </h1>
               <p className="text-[15px] text-ink-3">
@@ -149,6 +164,11 @@ export function SessionComplete({
               <Slipped slipped={summary.slipped} />
               <ThisWeek />
             </section>
+            {phone && (
+              <Button className="h-11 w-full" onClick={() => void home()}>
+                {t('review.done')}
+              </Button>
+            )}
           </div>
         )}
       </div>

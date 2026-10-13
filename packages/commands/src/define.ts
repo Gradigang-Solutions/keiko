@@ -210,6 +210,8 @@ export type Route =
   | { screen: 'browse'; query?: string }
   | { screen: 'stats' }
   | { screen: 'settings' }
+  /** At phone width, the screens the tab bar has no room for, and the account (01 M03). */
+  | { screen: 'more' }
 
 /** The interface `nav.*` and `ui.*` act on: what's on screen, never stored data. */
 export interface UiService {

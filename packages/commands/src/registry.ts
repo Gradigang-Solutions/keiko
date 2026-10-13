@@ -75,6 +75,7 @@ const definedCommands = [
   nav.navMaterialOpen,
   nav.navBrowseOpen,
   nav.navStatsOpen,
+  nav.navMoreOpen,
   nav.navSettingsOpen,
   nav.navBack,
   uiSyncSummaryOpen,

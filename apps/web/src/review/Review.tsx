@@ -14,13 +14,14 @@ import {
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { cn } from 'cn'
-import { ArrowLeft, Flag, MoreHorizontal } from 'lucide-react'
+import { ArrowLeft, Flag, MoreHorizontal, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { useDevice } from '../deviceContext'
 import { reportFailure } from '../errors'
 import { useFormat } from '../format'
 import { useT } from '../language'
 import { useMinute, useQuery, useRead } from '../read'
+import { usePhone } from '../phone'
 import { useKeyboard, useScreenKeys } from '../shortcuts'
 import { CardInfo } from '../editor/CardEditor'
 import { DueDateDialog } from '../editor/DueDateDialog'
@@ -59,7 +60,7 @@ export function ReviewScreen({ sessionId }: { sessionId: string }) {
   // Read again each minute: a learning card comes back when its step is due.
   const minute = useMinute()
   const current = useQuery('review.current.get', undefined, [minute])
-  if (current === undefined) return <div className="h-screen bg-paper" />
+  if (current === undefined) return <div className="h-dvh bg-paper" />
   if (current?.sessionId === sessionId && current.cardId) {
     return <Studying current={{ ...current, cardId: current.cardId }} />
   }
@@ -89,6 +90,7 @@ function Studying({ current }: { current: Current }) {
   const { sessionId, cardId, revealed, done, total } = current
   const reschedule = current.custom?.reschedule ?? true
   const faces = useCardFaces(cardId, SCOPE)
+  const phone = usePhone()
 
   // Each showing of a card: a review id for its grade (a double press grades once), and when
   // it was shown and revealed.
@@ -155,20 +157,31 @@ function Studying({ current }: { current: Current }) {
   )
 
   return (
-    <div className="relative flex h-screen flex-col overflow-hidden bg-paper">
+    <div className="relative flex h-dvh px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] flex-col overflow-hidden bg-paper">
       <SessionBar
         start={
-          <button
-            type="button"
-            onClick={() => void end()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md ps-2 pe-2.5 text-[13px] font-medium text-ink-2 hover:bg-pane"
-          >
-            <ArrowLeft className="size-4 rtl:-scale-x-100" />
-            {t('review.end')}
-            <Kbd>Esc</Kbd>
-          </button>
+          phone ? (
+            <button
+              type="button"
+              aria-label={t('review.end')}
+              onClick={() => void end()}
+              className="-ms-2 flex size-9 items-center justify-center rounded-full text-ink-2 hover:bg-pane"
+            >
+              <X className="size-5" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void end()}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md ps-2 pe-2.5 text-[13px] font-medium text-ink-2 hover:bg-pane"
+            >
+              <ArrowLeft className="size-4 rtl:-scale-x-100" />
+              {t('review.end')}
+              <Kbd>Esc</Kbd>
+            </button>
+          )
         }
-        center={<Progress cardId={cardId} done={done} total={total} />}
+        center={<Progress cardId={cardId} done={done} total={total} phone={phone} />}
         end={
           <>
             {!reschedule && <PreviewChip />}
@@ -176,8 +189,31 @@ function Studying({ current }: { current: Current }) {
           </>
         }
       />
-      <div className="flex-1 overflow-y-auto px-6 pt-10 pb-[132px]">
-        <article className="mx-auto flex min-h-[560px] w-full max-w-[640px] flex-col rounded-2xl border border-line bg-surface px-10 pt-7 pb-8 shadow-[0_1px_2px_rgba(20,20,30,0.03),0_12px_32px_rgba(20,20,30,0.04)]">
+      <div
+        className={cn(
+          'flex-1 overflow-y-auto',
+          phone ? 'px-3 pt-3 pb-[96px]' : 'px-6 pt-10 pb-[132px]',
+        )}
+        // A phone reveals with a tap anywhere (02 §9), but a link or control in the card does its
+        // own thing.
+        onClick={
+          phone && !revealed
+            ? (event) => {
+                const target = event.target as HTMLElement
+                if (target.closest('a, button, input, summary, audio, video, label')) return
+                void reveal()
+              }
+            : undefined
+        }
+      >
+        <article
+          className={cn(
+            'mx-auto flex w-full max-w-[640px] flex-col border border-line bg-surface shadow-[0_1px_2px_rgba(20,20,30,0.03),0_12px_32px_rgba(20,20,30,0.04)]',
+            phone
+              ? 'min-h-[500px] rounded-[20px] px-6 pt-6 pb-6'
+              : 'min-h-[560px] rounded-2xl px-10 pt-7 pb-8',
+          )}
+        >
           <Meta cardId={cardId} />
           {faces === null ? (
             <p className="mt-9 text-[15px] text-ink-3">{t('review.missing')}</p>
@@ -187,7 +223,10 @@ function Studying({ current }: { current: Current }) {
                 html={faces.whole && revealed ? faces.back : faces.front}
                 scope={SCOPE}
                 css={faces.css}
-                className="mt-9 font-serif text-[30px] leading-[1.28] font-normal tracking-[-0.012em] text-ink-1"
+                className={cn(
+                  'font-serif leading-[1.28] font-normal tracking-[-0.012em] text-ink-1',
+                  phone ? 'mt-6 text-[25px]' : 'mt-9 text-[30px]',
+                )}
               />
               {revealed && !faces.whole && (
                 <>
@@ -213,15 +252,23 @@ function Studying({ current }: { current: Current }) {
               <FlagMenu cardId={cardId} />
             </div>
           ) : (
-            <p className="mt-auto pt-6 text-center text-[12.5px] text-ink-4">{t('review.hint')}</p>
+            <p className="mt-auto pt-6 text-center text-[12.5px] text-ink-4">
+              {t(phone ? 'review.tapToReveal' : 'review.hint')}
+            </p>
           )}
         </article>
       </div>
-      <div className="absolute inset-x-6 bottom-8">
+      <div
+        className={
+          phone
+            ? 'absolute inset-x-0 bottom-0 bg-paper/95 px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)]'
+            : 'absolute inset-x-6 bottom-8'
+        }
+      >
         <div className="mx-auto max-w-[640px]">
           {revealed ? (
-            <Grades cardId={cardId} reschedule={reschedule} onGrade={grade} />
-          ) : (
+            <Grades cardId={cardId} reschedule={reschedule} onGrade={grade} phone={phone} />
+          ) : phone ? null : (
             <button
               type="button"
               onClick={() => void reveal()}
@@ -270,7 +317,18 @@ export function PreviewChip() {
 }
 
 /** The current card's deck, and how far the session has come. */
-function Progress({ cardId, done, total }: { cardId: string; done: number; total: number }) {
+function Progress({
+  cardId,
+  done,
+  total,
+  phone,
+}: {
+  cardId: string
+  done: number
+  total: number
+  /** A phone shows the counter and the bar, not the deck. */
+  phone: boolean
+}) {
   const t = useT()
   const format = useFormat()
   const deck = useRead(
@@ -282,12 +340,12 @@ function Progress({ cardId, done, total }: { cardId: string; done: number; total
   )
   return (
     <>
-      {deck && (
+      {deck && !phone && (
         <span dir="auto" className="max-w-[240px] truncate text-[13px] text-ink-3">
           {deck}
         </span>
       )}
-      <div className="h-1 w-40 overflow-hidden rounded bg-line-soft">
+      <div className={cn('h-1 overflow-hidden rounded bg-line-soft', phone ? 'w-20' : 'w-40')}>
         <div
           className="h-full bg-brand transition-[width]"
           style={{ width: `${total ? (100 * done) / total : 0}%` }}
@@ -330,10 +388,13 @@ function Grades({
   cardId,
   reschedule,
   onGrade,
+  phone,
 }: {
   cardId: string
   reschedule: boolean
   onGrade: (rating: ReviewRating) => void
+  /** Across the bottom of a phone, taller, without key hints. */
+  phone: boolean
 }) {
   const t = useT()
   const format = useFormat()
@@ -355,17 +416,20 @@ function Grades({
       }
   const ratings: ReviewRating[] = ['again', 'hard', 'good', 'easy']
   return (
-    <div className="grid grid-cols-4 gap-2">
+    <div className={cn('grid grid-cols-4', phone ? 'gap-1.5' : 'gap-2')}>
       {ratings.map((rating, i) => (
         <button
           key={rating}
           type="button"
           onClick={() => onGrade(rating)}
-          className="flex h-[60px] flex-col items-center justify-center gap-1 rounded-lg border border-line bg-surface shadow-[0_1px_2px_rgba(20,20,30,0.04)] hover:bg-pane"
+          className={cn(
+            'flex flex-col items-center justify-center gap-1 rounded-lg border border-line bg-surface shadow-[0_1px_2px_rgba(20,20,30,0.04)] hover:bg-pane',
+            phone ? 'h-[62px]' : 'h-[60px]',
+          )}
         >
           <span className={cn('flex items-center gap-2 text-sm font-medium', ratingColors[rating])}>
             {t(`review.rating.${rating}`)}
-            <Kbd>{i + 1}</Kbd>
+            {!phone && <Kbd>{i + 1}</Kbd>}
           </span>
           {show !== false && (
             <span className="font-mono text-[11.5px] text-ink-4">{next?.[rating] ?? ' '}</span>

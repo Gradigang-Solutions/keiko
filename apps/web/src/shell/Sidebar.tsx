@@ -1,10 +1,13 @@
-import { BarChart3, Home, Layers, Search, Settings, Tags } from 'lucide-react'
+import { BarChart3, Home, Layers, Play, Search, Settings, Tags } from 'lucide-react'
 import { useLocation } from '@tanstack/react-router'
 import { useDevice } from '../deviceContext'
 import { useT } from '../language'
 import { useRead } from '../read'
 import { pathOf } from '../routes'
+import { useFormat } from '../format'
+import { useStartReview } from '../review/start'
 import { AccountStatus } from './AccountStatus'
+import { useDueToday } from './PhoneShell'
 import { NavItem } from './NavItem'
 
 const items = [
@@ -23,6 +26,9 @@ export function Sidebar() {
   const t = useT()
   const { bus } = useDevice()
   const { pathname } = useLocation()
+  const format = useFormat()
+  const due = useDueToday()
+  const startReview = useStartReview()
   const pinned = useRead(
     async ({ synced }) =>
       (await synced.all('topics'))
@@ -50,7 +56,31 @@ export function Sidebar() {
       </div>
 
       <div className="flex flex-col gap-px">
-        {items.map((item) => (
+        {items.slice(0, 1).map((item) => (
+          <NavItem
+            key={item.command}
+            href={item.path}
+            run={run(item.command)}
+            active={within(pathname, item.path)}
+            icon={item.icon}
+          >
+            {t(item.label)}
+          </NavItem>
+        ))}
+        <button
+          type="button"
+          className="flex h-8 items-center gap-2.5 rounded-nav px-2.5 text-ink-2 transition-colors hover:bg-pane [&_svg]:size-4 [&_svg]:shrink-0"
+          onClick={() => void startReview({ scope: { kind: 'all' } })}
+        >
+          <Play />
+          {t('shell.review')}
+          {due !== undefined && due > 0 && (
+            <span className="ms-auto rounded-full bg-brand px-1.5 font-mono text-[11px] leading-[18px] text-white">
+              {format.number(due)}
+            </span>
+          )}
+        </button>
+        {items.slice(1).map((item) => (
           <NavItem
             key={item.command}
             href={item.path}

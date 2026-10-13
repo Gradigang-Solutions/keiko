@@ -566,4 +566,13 @@ export const ru: Catalog = {
   'topics.placeholder': 'Добавить темы…',
   'topics.remove': 'Убрать {topic}',
   'review.edit': 'Изменить',
+
+  // Phone layouts (W5b).
+  'shell.more': 'Ещё',
+  'shell.review': 'Повторить',
+  'more.browse': 'Смотреть карточки',
+  'home.recentTopicsShort': 'Недавние темы',
+  'home.all': 'Все',
+  'review.tapToReveal': 'Коснитесь в любом месте, чтобы открыть ответ',
+  'review.done': 'Готово',
 }

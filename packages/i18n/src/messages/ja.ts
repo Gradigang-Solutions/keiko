@@ -531,4 +531,13 @@ export const ja: Catalog = {
   'topics.placeholder': 'トピックを追加…',
   'topics.remove': '{topic}を外す',
   'review.edit': '編集',
+
+  // Phone layouts (W5b).
+  'shell.more': 'その他',
+  'shell.review': '復習',
+  'more.browse': 'カードを表示',
+  'home.recentTopicsShort': '最近のトピック',
+  'home.all': 'すべて',
+  'review.tapToReveal': 'どこかをタップして答えを表示',
+  'review.done': '完了',
 }

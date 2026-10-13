@@ -525,4 +525,13 @@ export const zh: Catalog = {
   'topics.placeholder': '添加主题…',
   'topics.remove': '移除 {topic}',
   'review.edit': '编辑',
+
+  // Phone layouts (W5b).
+  'shell.more': '更多',
+  'shell.review': '复习',
+  'more.browse': '浏览卡片',
+  'home.recentTopicsShort': '最近的主题',
+  'home.all': '全部',
+  'review.tapToReveal': '轻点任意位置显示答案',
+  'review.done': '完成',
 }

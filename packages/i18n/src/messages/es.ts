@@ -556,4 +556,13 @@ export const es: Catalog = {
   'topics.placeholder': 'Añadir temas…',
   'topics.remove': 'Quitar {topic}',
   'review.edit': 'Editar',
+
+  // Phone layouts (W5b).
+  'shell.more': 'Más',
+  'shell.review': 'Repasar',
+  'more.browse': 'Ver tarjetas',
+  'home.recentTopicsShort': 'Temas recientes',
+  'home.all': 'Todos',
+  'review.tapToReveal': 'Toca en cualquier sitio para ver la respuesta',
+  'review.done': 'Listo',
 }
