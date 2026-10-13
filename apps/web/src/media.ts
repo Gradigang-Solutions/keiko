@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useDevice } from './deviceContext'
+import { typedBlob } from './files'
 
 /** Media files' addresses on this page, by name: made once, kept while the app runs. */
 const urls = new Map<string, string>()
@@ -32,7 +33,7 @@ export function useMedia(): { resolve: (name: string) => string | null; version:
         const row = (await store.where('media', 'name', name)).find((m) => !m.deleted)
         const blob = row ? await files.get(row.blobId) : null
         if (blob) {
-          urls.set(name, URL.createObjectURL(blob))
+          urls.set(name, URL.createObjectURL(await typedBlob(blob, name)))
           found = true
         }
         // Not here yet (a download under way): a later render looks again.

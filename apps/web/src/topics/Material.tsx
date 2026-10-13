@@ -20,6 +20,7 @@ import { cn } from 'cn'
 import { AlignLeft, ExternalLink, FileText, Link2, MoreHorizontal, Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useDevice } from '../deviceContext'
+import { typedBlob } from '../files'
 import { reportFailure } from '../errors'
 import { useT } from '../language'
 import { useQuery } from '../read'
@@ -115,9 +116,10 @@ export function useFileUrl(hash: string | null): string | null | undefined {
     let made: string | null = null
     files
       .get(hash)
-      .then((blob) => {
+      .then(async (blob) => {
+        const typed = blob && (await typedBlob(blob))
         if (!live) return
-        made = blob ? URL.createObjectURL(blob) : null
+        made = typed ? URL.createObjectURL(typed) : null
         setUrl({ hash, url: made })
       })
       .catch(() => live && setUrl({ hash, url: null }))
