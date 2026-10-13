@@ -26,14 +26,14 @@ services:
       # The API's public domain, proxied to port 3000.
       - SERVICE_FQDN_SERVER_3000
       - PUBLIC_URL=${SERVICE_URL_SERVER}
-      # The web app's origin (the `web` service's domain): passkeys, trusted origins, CORS
-      # (server.md §8).
+      # The web app's origin (the `web` service's domain): passkeys, trusted origins (server.md §8).
       - APP_URL=${APP_URL:?set in Coolify}
       - TRUSTED_ORIGINS=${TRUSTED_ORIGINS:-}
       - PORT=3000
       - DATABASE_URL=postgres://keiko:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/keiko
       - BETTER_AUTH_SECRET=${SERVICE_PASSWORD_64_AUTH}
-      # Files: Garage inside the stack; pre-signed URLs use its public domain.
+      # Files: Garage inside the stack; pre-signed URLs use its public address (`/files` on the
+      # app's domain, or a domain of its own: server.md §5).
       - S3_ENDPOINT=http://garage:3900
       - S3_PUBLIC_ENDPOINT=${SERVICE_URL_GARAGE}
       - S3_REGION=garage

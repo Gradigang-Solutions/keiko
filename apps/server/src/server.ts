@@ -1,7 +1,6 @@
 import { createPostgresBackups, createPostgresSyncStorage, migrate } from '@keiko/store-postgres'
 import { getMigrations } from 'better-auth/db/migration'
 import { Hono } from 'hono'
-import { cors } from 'hono/cors'
 import type { Pool } from 'pg'
 import { accountRoutes } from './auth/routes.ts'
 import { syncRoutes } from './sync/routes.ts'
@@ -41,17 +40,6 @@ export function createServer(config: ServerConfig) {
   })
   const app = new Hono()
 
-  // The browser app calls the API from its own origin, with its session cookie (server.md §8).
-  app.use(
-    '*',
-    cors({
-      origin: [config.appUrl, ...config.trustedOrigins],
-      credentials: true,
-      allowHeaders: ['content-type', 'authorization', NEW_SIGN_IN_HEADER],
-      allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-      exposeHeaders: ['set-auth-token'],
-    }),
-  )
   // Up when the database and the object store answer (Coolify restarts what isn't: §13).
   app.get('/health', async (c) => {
     try {

@@ -88,10 +88,10 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 ## 5. Files
 
 - **Content-addressed, per user**: key `users/<userId>/blobs/<sha256>` in Garage's `keiko` bucket; a file's id is the SHA-256 of its bytes, in lowercase hex, and the server takes nothing else as one. The same file twice is stored once.
-- **Upload before use**: the device asks for a signed upload URL (`POST /files`, with the hash and size; at most 200 MB by default, `FILES_MAX_SIZE`), uploads directly to Garage through its public files domain, then pushes events that reference the hash. The URL signs the size and the SHA-256 (`x-amz-checksum-sha256`), so Garage refuses any other bytes. When the file is stored already, the server says so and there's nothing to upload.
+- **Upload before use**: the device asks for a signed upload URL (`POST /files`, with the hash and size; at most 200 MB by default, `FILES_MAX_SIZE`), uploads directly to Garage at its public address, then pushes events that reference the hash. The URL signs the size and the SHA-256 (`x-amz-checksum-sha256`), so Garage refuses any other bytes. When the file is stored already, the server says so and there's nothing to upload.
 - **The check on push**: a push or force push whose events reference a file the server doesn't have is refused (`invalid`: the device uploads, then pushes again). The events checked are those whose files other devices show: media (`MediaAdded`) and topic material (`MaterialAdded`, `MaterialRestored`). `keiko_files` records the files known to be stored, so most checks are a database read; a file not recorded yet is looked up in Garage, and recorded when found.
 - **Download**: signed URLs, short-lived (5 minutes): `POST /files/urls` signs many at once (a device fetching an import's media), and `GET /files/:hash` redirects to one, for image and audio elements loading with the session cookie. Devices cache what they show.
-- **CORS**: the browser uploads and downloads straight from Garage, so its bucket allows the app's origins (`APP_URL`, `TRUSTED_ORIGINS`) for `GET`, `PUT` and `HEAD`. The server sets the bucket's CORS rules at start (an S3 `PutBucketCors`, the same every time).
+- **Garage's public address** (`S3_PUBLIC_ENDPOINT`) is a path of the app's domain (`/files`) or a domain of its own. Under a path the proxy strips, URLs are signed for the domain alone and the path is added after, since Garage checks a signature against the path it receives. On a domain of its own the browser calls it cross-origin, so its bucket allows the app's origins (`APP_URL`, `TRUSTED_ORIGINS`) for `GET`, `PUT` and `HEAD`; the server sets those CORS rules at start (an S3 `PutBucketCors`, the same every time).
 - **What's stored**: media (images, audio from imports and the editor), documents (topic material), backups (§7). Not an import's package: it stays on the device that runs the import (an interrupted import resumes there), and no other device needs it.
 - **Garbage collection (later)**: files no event references, after a grace period.
 
@@ -135,7 +135,8 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 
 - **One database role**, the owner, used by the server (the owner's decision: a second role costs more setup than it's worth here). The guards are the per-user store (§6) and parameterised queries only, never SQL built from input.
 - TLS everywhere; secure cookies; CSRF protection on cookie-authenticated endpoints (same-site plus an origin check).
-- **The app's origin is configuration** (`APP_URL`, more with `TRUSTED_ORIGINS`), apart from the API's own URL (`PUBLIC_URL`): it's what the browser runs, so it's the passkeys' relying party (its domain; the API can live on a subdomain of it), Better Auth's trusted origins, the CSRF origin check, and the API's CORS allowlist.
+- **The app's origin is configuration** (`APP_URL`, more with `TRUSTED_ORIGINS`), apart from the API's own URL (`PUBLIC_URL`): it's what the browser runs, so it's the passkeys' relying party (its domain), Better Auth's trusted origins and the CSRF origin check.
+- **No CORS on the API**: the app reaches it on its own origin (`/api`, a path the proxy strips; Vite's proxy in development), and native apps aren't browsers. The API sends no CORS headers, so browsers keep other sites from reading it or sending it custom headers.
 - Rate limits, counted in memory (one server process): Better Auth's on `/auth`; sign-up and recovery grants per client address (10 a minute); sync requests per user (1200 a minute: a first sync pulls page after page). The client's address is the `X-Real-Ip` header the proxy in front sets (Coolify's Traefik), overwriting any a client sent.
 - Secrets (database, object storage, OAuth client secrets) in the host's secret store; nothing in the repo.
 - Event validation (`sync.md` §9) means one bad client can't corrupt a stream or stop other devices reading it.
@@ -194,12 +195,13 @@ Two independent Compose files describe the same stack, kept in step:
 
 | Service | Image | Exposed (Coolify) | Data |
 |---|---|---|---|
-| `server` | Built from `apps/server/Dockerfile`: the workspace installed as is, `apps/server`'s TypeScript run by Node (type stripping), as in tests | The API domain (Coolify's proxy, TLS) | None: stateless |
+| `web` | Built from `apps/web/Dockerfile`: the app's static files served by Caddy | The app's domain (`APP_URL`) | None |
+| `server` | Built from `apps/server/Dockerfile`: the workspace installed as is, `apps/server`'s TypeScript run by Node (type stripping), as in tests | `/api` on the app's domain, stripped (Coolify's proxy, TLS) | None: stateless |
 | `postgres` | `postgres:18` | Internal only | `postgres-data` volume |
-| `garage` | `dxflrs/garage:v2.4.1` | The files domain, for pre-signed URLs (S3 API, path-style) | `garage-meta`, `garage-data` volumes |
+| `garage` | `dxflrs/garage:v2.4.1` | `/files` on the app's domain, stripped, for pre-signed URLs (S3 API, path-style) | `garage-meta`, `garage-data` volumes |
 
 - **Secrets** come from Coolify: generated ones (`SERVICE_PASSWORD_*`) for the database and the auth secret, set ones for the OAuth clients and Garage's keys; none in the repo.
-- **Domains**: Coolify assigns them through `SERVICE_FQDN_*` (the API and the files endpoint); the server reads its public URL from them for OAuth callbacks. The app's origin (`APP_URL`) is set separately: the web app isn't part of this stack, and passkeys belong to its domain.
+- **Domains**: Coolify assigns them through `SERVICE_FQDN_*` (the app, and the API and files under it); the server reads its public URL from them for OAuth callbacks. The app's origin (`APP_URL`) is set too: passkeys belong to its domain.
 - **Migrations** (Postgres schema, projection tables, Better Auth's tables) run when the server starts, before it accepts requests; a failed migration stops the deploy.
 - **Health**: the server's `/health` checks the database and Garage; Coolify restarts what fails. A stop (redeploy) lets requests under way finish.
 - **Scaling later**: the server is stateless (more replicas behind the proxy; the push lock is in Postgres); Garage grows to several nodes; Postgres moves to a replicated setup when needed.
