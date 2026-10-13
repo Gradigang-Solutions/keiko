@@ -83,6 +83,10 @@ services:
   garage:
     image: dxflrs/garage:v2.4.1
     command: ['/garage', 'server', '--single-node', '--default-bucket']
+    # The image declares no port: without one, the proxy (Traefik) can't tell where to send
+    # `/files` and drops its route, so uploads reach the web app instead (405).
+    expose:
+      - '3900'
     environment:
       # S3 API on 3900, proxied for pre-signed uploads and downloads (path-style URLs).
       - SERVICE_FQDN_GARAGE_3900
