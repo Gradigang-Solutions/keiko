@@ -113,7 +113,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 | Header | Accent check circle, "Session complete", "219 cards in 41 minutes. That's everything due today." |
 | Summary card | Retention for the session (vs goal), new cards learned (+ still learning), streak (+1 today). |
 | Grade split | Bar + legend: Again / Hard / Good / Easy percentages. |
-| Slipped today | Topics with the most lapses this session; each opens its topic page. |
+| Slipped today | Topics with the most lapses this session (Again on a review card; not a new or learning card's); each opens its topic page. |
 | This week | Streak week strip + "Tomorrow: 98 cards · ~17 min". |
 | Analyze with AI | The only action. Opens Ask AI on "Analyze my latest session" with the session as context. |
 
@@ -212,3 +212,4 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 - Built (W4, 2026-10-13): fields render through `packages/markdown` (Markdown with KaTeX, imported HTML, both sanitised); the back shows below an ANSWER divider when its template has Anki's answer line (`<hr id=answer>`), else whole, as Anki shows it; an imported note type's CSS applies inside the card only, built-in types use the design here; media show a placeholder until the import brings files. Explain and Material stay hidden (as with AI off) until `packages/ai` and the topic material (W6); Edit and Card info until W5. A closed menu leaves focus on the page, so Space still shows the answer. The counter reads left to right in every language. In a preview, Good and Easy show "Done" under the buttons.
 - Built for phones (W5b, 2026-10-13): × to end, the counter with a thin bar, ⋯; the card 500 px tall with 20 px corners; a tap anywhere reveals the answer ("Tap anywhere to reveal"); four 62 px grades across the bottom, within the safe area. Session complete and You're all caught up keep their content, with × in the bar and a full-width Done. Explain and Material sheets come with `packages/ai` and W6.
 - Built (M3b · F1, 2026-10-14): Space grades Good once the answer shows; Backspace undoes like ⌘Z; the undo history is kept on the device, so a grade can be taken back after a reload (a rebase that brings other devices' changes still clears it). The card's state label keeps what it showed until the next card, rather than flashing the grade's new state. On a phone, Session complete's "Slipped today" scrolls past about four topics, and the stats above it never shrink.
+- Built (M3b · F2, 2026-10-14): "Slipped today" counts lapses only (Again on a review card), as the session's own lapse count does: Again on a new or learning card isn't forgetting.

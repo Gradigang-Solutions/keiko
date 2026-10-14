@@ -76,6 +76,8 @@ export interface ScheduleRow {
   heldUntil: number | null
   /** When it's next due; null for a new, suspended or deleted card (so it's never read as due). */
   due: number | null
+  /** `due`, or when the card's burial ends if that's later: when it can next be studied. */
+  availableAt: number | null
   /** `due` of a card in the review state, null otherwise: the queue reads reviews up to a limit. */
   reviewDue: number | null
   /** `due` of a card in learning or relearning, null otherwise: all of today's are read. */

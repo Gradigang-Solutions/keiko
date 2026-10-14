@@ -26,6 +26,34 @@ const grade = (
   })
 
 describe('schedule changes', () => {
+  test('card.forget leaves a card that is already new alone', async () => {
+    const app = await seededApp()
+    const { krebs, acid } = app.ids.cards
+    await grade(app, krebs, 'easy')
+
+    await app.bus.execute('card.forget', { cardIds: [krebs, acid[0]!] })
+
+    // Only the studied card is reset: the new one gets no change to sync or count.
+    expect(app.runs.at(-1)!.events.map((event) => [event.type, event.entity.id])).toEqual([
+      ['ScheduleChanged', krebs],
+    ])
+  })
+
+  test('card.dueDate.set retried after the day start moved is the same change', async () => {
+    const app = await seededApp()
+    const call = {
+      cardIds: [app.ids.cards.krebs],
+      day: inDays(app, 3),
+      changeId: '01900000-0000-7000-8000-000000000001',
+    }
+    await app.bus.execute('card.dueDate.set', call)
+    await app.bus.execute('settings.general.dayStart.set', { value: '06:00' })
+
+    await app.bus.execute('card.dueDate.set', call)
+
+    expect(app.runs.at(-1)!.events).toEqual([])
+  })
+
   test('card.forget makes a studied card new again, at its place, keeping its reviews in stats', async () => {
     const app = await seededApp()
     const { krebs } = app.ids.cards

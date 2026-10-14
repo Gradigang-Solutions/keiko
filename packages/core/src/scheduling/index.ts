@@ -95,6 +95,13 @@ export function replayReviews(
 }
 
 /**
+ * When a card is next due, with a cram's hold (`crammedUntil`): the schedules projection stores
+ * it, and the study view reads it the same way.
+ */
+export const dueWithHold = (due: number, heldUntil: number | null): number =>
+  Math.max(due, heldUntil ?? -Infinity)
+
+/**
  * Until when a learning card is held back after a cram, its last answer (in replay order) not
  * rescheduling it: it's still due, or nearly, and would come straight back. Answered once its step
  * was due, it's done for that study day, as Anki's preview cards leave once answered; answered

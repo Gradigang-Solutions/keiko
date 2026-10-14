@@ -136,7 +136,7 @@ export const cardFlag = defineCommand({
  */
 async function changeIdFor(
   ctx: CommandContext,
-  change: { kind: 'forget' } | { kind: 'due'; due: number; interval: number | null },
+  change: { kind: 'forget' } | { kind: 'due'; due: number; day: string; interval: number | null },
   changeId: string | undefined,
   cardId: string,
 ): Promise<string | null> {
@@ -144,11 +144,14 @@ async function changeIdFor(
   const id = `${changeId}:${cardId}`
   const made = await ctx.store.get('scheduleChanges', id)
   if (!made) return id
-  // A retry is the same change; the id reused for another one is refused, as a review id is.
+  // A retry is the same change; the id reused for another one is refused, as a review id is. A
+  // due date is the same day asked for (its time moves with the time zone or day start).
   const same =
     made.kind === change.kind &&
     (change.kind === 'forget' ||
-      (made.kind === 'due' && made.due === change.due && made.interval === change.interval))
+      (made.kind === 'due' &&
+        (made.day === undefined ? made.due === change.due : made.day === change.day) &&
+        made.interval === change.interval))
   if (!same) throw new CommandError('failed', `Change ${changeId} was already made otherwise`)
   return null
 }
@@ -162,9 +165,12 @@ export const cardForget = defineCommand({
   schema: z.object({ cardIds: cardIdList, changeId: changeIdParam }),
   flags: ['S', 'U', 'P'],
   // Back to new, at their place in creation order. Their reviews stay (stats, history) but no
-  // longer schedule them; review and lapse counts start over.
+  // longer schedule them; review and lapse counts start over. A card already new (as this device
+  // sees it) is left alone: nothing to reset, and nothing for other devices to hear about.
   async execute({ cardIds, changeId }, ctx) {
     for (const card of await requireKnownCards(ctx.store, cardIds)) {
+      const state = (await ctx.store.get('schedules', card.id))?.state?.state ?? 'new'
+      if (state === 'new') continue
       const id = await changeIdFor(ctx, { kind: 'forget' }, changeId, card.id)
       if (id === null) continue
       await ctx.store.emit('ScheduleChanged', card.id, {
@@ -204,7 +210,7 @@ export const cardDueDateSet = defineCommand({
     if (days > 36500) throw new CommandError('failed', `${day} is more than 100 years away`)
     const due = studyDayStart(day, timeZone, dayStart)
     for (const card of await requireKnownCards(ctx.store, cardIds)) {
-      const id = await changeIdFor(ctx, { kind: 'due', due, interval }, changeId, card.id)
+      const id = await changeIdFor(ctx, { kind: 'due', due, day, interval }, changeId, card.id)
       if (id === null) continue
       await ctx.store.emit('ScheduleChanged', card.id, {
         change: {
@@ -212,6 +218,7 @@ export const cardDueDateSet = defineCommand({
           kind: 'due',
           at: now,
           due,
+          day,
           days,
           interval,
         },
