@@ -77,7 +77,7 @@ export function createServer(config: ServerConfig) {
   const storage = createPostgresSyncStorage({ pool })
   const backups = createPostgresBackups(pool)
   app.route('/', deviceRoutes(pool, auth))
-  if (files) app.route('/', fileRoutes(auth, files))
+  if (files) app.route('/', fileRoutes(auth, files, pool))
   app.route('/', backupRoutes(auth, backups, storage))
   app.route(
     '/',

@@ -6,7 +6,8 @@ import { pool } from './syncBackend.ts'
 import { testServer, URL } from './testServer.ts'
 
 // Needs the local stack's Garage as well as Postgres (`docker compose up`).
-const server = testServer({ files: true })
+// Each user may store a kilobyte: enough for these files, not for the one that fills it.
+const server = testServer({ files: true, quota: 1024 })
 const { fetch, newUser, signIn } = server
 
 const grant = async (authorization: string, hash: string, size: number) =>
@@ -60,6 +61,60 @@ test('a push referencing a file the server doesn’t have is refused, and goes t
   await mac.files.upload(bytes)
   await device.bus.execute('topic.material.add', { topicId, kind: 'image', blobId })
   expect(await device.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+})
+
+test('usage sums what a user stores, and an upload over the quota is refused', async () => {
+  const { authorization, files } = await signIn(await newUser())
+  const bytes = utf8('x'.repeat(600))
+  const hash = await files.upload(bytes)
+
+  // Counted once uploaded, before any push refers to it.
+  expect(await files.usage()).toEqual({ used: 600, quota: 1024 })
+  const more = utf8('y'.repeat(600))
+  expect((await grant(authorization, hex(sha256(more)), more.length)).status).toBe(413)
+  // A file stored already takes no more room.
+  expect(await (await grant(authorization, hash, bytes.length)).json()).toEqual({ exists: true })
+
+  // Grants count before their uploads land, even asked for at once.
+  const otherId = await newUser()
+  const other = await signIn(otherId)
+  const sizes = await Promise.all(
+    ['a', 'b', 'c'].map(
+      async (x) => (await grant(other.authorization, hex(sha256(utf8(x))), 500)).status,
+    ),
+  )
+  expect(sizes.toSorted()).toEqual([200, 200, 413])
+  // Asked again larger, a grant counts at the larger size.
+  expect((await grant(other.authorization, hex(sha256(utf8('a'))), 1000)).status).toBe(413)
+  // Just expired, a grant still counts: its upload may have started in time and be landing.
+  await pool.query(
+    "UPDATE keiko_file_grants SET expires_at = now() - interval '1 minute' WHERE user_id = $1",
+    [otherId],
+  )
+  expect((await grant(other.authorization, hex(sha256(utf8('d'))), 1000)).status).toBe(413)
+  // Expired without landing (and past the grace for an upload under way), the grants stop
+  // counting: the room is free again.
+  await pool.query(
+    "UPDATE keiko_file_grants SET expires_at = now() - interval '2 hours' WHERE user_id = $1",
+    [otherId],
+  )
+  expect((await grant(other.authorization, hex(sha256(utf8('d'))), 1000)).status).toBe(200)
+})
+
+test('an account’s picture is served to anyone, and no other file of theirs', async () => {
+  const userId = await newUser()
+  const { files } = await signIn(userId)
+  const picture = await files.upload(utf8('a square picture'))
+  const other = await files.upload(utf8('a private note'))
+  await pool.query('UPDATE "user" SET image = $2 WHERE id = $1', [
+    userId,
+    `${URL}/pictures/${userId}/${picture}`,
+  ])
+  const get = (hash: string) =>
+    fetch(`${URL}/pictures/${userId}/${hash}`, { method: 'GET', headers: {} }) as Promise<Response>
+
+  expect((await get(picture)).status).toBe(302)
+  expect((await get(other)).status).toBe(404)
 })
 
 test('deleting the account deletes its files', async () => {
