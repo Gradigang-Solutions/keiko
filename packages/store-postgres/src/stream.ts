@@ -158,12 +158,20 @@ export function createPostgresSyncStorage(options: PostgresSyncStorageOptions): 
                 [userId, randomUUID(), epoch, head, JSON.stringify(note)],
               )
             }
-            await client.query(
-              `INSERT INTO keiko_archived_events (user_id, epoch, seq, event)
-               SELECT user_id, $2, seq, event FROM keiko_events
-               WHERE user_id = $1 AND seq IS NOT NULL`,
+            // Archived only when a backup points into this epoch (server.md §6): one held through
+            // the place it restored points into the epoch it came from, archived already.
+            const pointedAt = await client.query(
+              'SELECT 1 FROM keiko_backups WHERE user_id = $1 AND epoch = $2 LIMIT 1',
               [userId, epoch],
             )
+            if (pointedAt.rowCount) {
+              await client.query(
+                `INSERT INTO keiko_archived_events (user_id, epoch, seq, event)
+                 SELECT user_id, $2, seq, event FROM keiko_events
+                 WHERE user_id = $1 AND seq IS NOT NULL`,
+                [userId, epoch],
+              )
+            }
             await client.query('DELETE FROM keiko_events WHERE user_id = $1', [userId])
             await client.query('DELETE FROM keiko_runs WHERE user_id = $1', [userId])
             for (const name of tableNames) {

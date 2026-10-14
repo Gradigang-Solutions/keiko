@@ -107,7 +107,7 @@ test('a backup is a point in the history: one per point, and restoring the point
 })
 
 test('a restore keeps the history it replaces as a backup saying so, unless a backup holds it already', async () => {
-  const { session, device } = await library()
+  const { userId, session, device } = await library()
   await device.bus.execute('deck.create', { name: 'Kept', color: 'blue', deckId })
   await device.bus.execute('sync.run')
   const { backupId } = await session.backups.create()
@@ -129,4 +129,11 @@ test('a restore keeps the history it replaces as a backup saying so, unless a ba
   expect(await session.backups.create()).toEqual({ backupId })
   expect(await session.backups.restore(replaced[0]!.id)).toEqual({ restored: true })
   expect(await session.backups.list()).toHaveLength(2)
+  // Only epochs a backup points into keep archived events.
+  const archived = await pool.query<{ epoch: string }>(
+    'SELECT DISTINCT epoch FROM keiko_archived_events WHERE user_id = $1',
+    [userId],
+  )
+  const pointedAt = new Set((await session.backups.list()).map((backup) => backup.epoch))
+  expect(archived.rows.every((row) => pointedAt.has(row.epoch))).toBe(true)
 })
