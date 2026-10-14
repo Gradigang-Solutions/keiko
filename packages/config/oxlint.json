@@ -5,5 +5,107 @@
     "correctness": "error",
     "suspicious": "warn"
   },
-  "ignorePatterns": ["**/dist/**", "**/.tsbuild/**", "docs/**"]
+  "ignorePatterns": ["**/dist/**", "**/.tsbuild/**", "docs/**"],
+  "overrides": [
+    {
+      "files": ["**/apps/web/src/features/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./",
+                "message": "Another feature: import it through @/features/<name> (its index.ts)."
+              },
+              {
+                "group": ["@/features/*/*"],
+                "message": "Only a feature's index.ts: import @/features/<name>."
+              },
+              {
+                "group": ["@/app", "@/app/*"],
+                "allowTypeImports": true,
+                "message": "Features don't import app/ (startup and wiring)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/apps/web/src/components/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features", "@/features/*", "@/app", "@/app/*"],
+                "allowTypeImports": true,
+                "message": "components never import features or app/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/apps/web/src/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/features",
+                  "@/features/*",
+                  "@/app",
+                  "@/app/*",
+                  "@/components/*",
+                  "@/theme",
+                  "@/theme/*"
+                ],
+                "allowTypeImports": true,
+                "message": "lib comes first: no features, app/, components or theme."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/apps/web/src/theme/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features", "@/features/*", "@/app", "@/app/*", "@/components/*"],
+                "allowTypeImports": true,
+                "message": "theme holds no UI: no features, app/ or components."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/apps/web/src/app/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features/*/*"],
+                "message": "Only a feature's index.ts: import @/features/<name>."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

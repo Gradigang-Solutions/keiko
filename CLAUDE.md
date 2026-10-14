@@ -110,6 +110,18 @@ Before adding more than 3 tests in one task, stop and tell me which ones you pla
 - Every interface string comes from `packages/i18n` (`useT`), in all launch languages, never written in a component; English is complete, others fall back per message (`docs/architecture/i18n.md`).
 - The layout mirrors right to left: use start/end classes (`ms-`, `pe-`, `start-`, `text-start`), never left/right ones (`pnpm lint` checks); show the user's own content with `dir="auto"`.
 
+## Web app layout
+
+`apps/web/src` has five folders, each importing only from the ones before it:
+
+- `lib/`: code over the device with no UI (`useDevice`, `useRead`, `useT`, formatting, views, files, auth).
+- `theme/`: the theme, appearance and fonts.
+- `components/`: app components shared by several features (deck tile, deck select, drop zone, card face…); shadcn's primitives stay in `packages/ui-web`.
+- `features/<name>/`: one folder per screen or flow (home, review, topics, settings, sync, editor…), flat. Another folder reaches a feature only through its `index.ts`, which exports what really belongs to it; a piece two features need goes to `components/` or `lib/`.
+- `app/`: startup and wiring (boot, device, router, surfaces); it may use any feature's index.
+
+Imports across folders use the `@/` alias (`@/lib/read`, `@/features/decks`), within a folder relative ones. `pnpm lint` checks these rules (`no-restricted-imports` in `packages/config/oxlint.json`). Plain logic that mobile would need the same goes to a package (`core`, `markdown`), not `lib/`.
+
 ## Docs
 
 - `docs/progress.md` tracks what has been built and why. Read it at the start of a task. At the end of a task, update its Status, add any decisions made (with the reason) and set Next, in the same change. Keep it surface-level: no file lists or code detail.

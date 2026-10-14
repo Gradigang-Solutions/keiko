@@ -1,0 +1,316 @@
+import { Button } from '@keiko/ui-web/components/button'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@keiko/ui-web/components/alert-dialog'
+import { toast } from '@keiko/ui-web/components/sonner'
+import { FileArchive } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { useDevice } from '@/lib/deviceContext'
+import { reportFailure } from '@/lib/errors'
+import { useFormat } from '@/lib/format'
+import { ANKI_TYPES, handImportFile, useAbortImport } from '@/features/import'
+import { useT } from '@/lib/language'
+import { useQuery, useRead } from '@/lib/read'
+import { useSync } from '@/lib/syncContext'
+import { Group, Row, SettingsPage } from './rows'
+import { DropZone } from '@/components/DropZone'
+
+/** At most this many backups (server.md §7.1): with as many, backing up waits for a deletion. */
+const MAX_BACKUPS = 30
+
+/**
+ * Import & export (08h): the Anki import with its recent imports (Resume, Abort, the report),
+ * and the server's backups. Export waits for `export.run`.
+ */
+export function ImportExportSettings() {
+  const t = useT()
+  const account = useRead(({ local }) => local.get('account', 'device'), [])
+  return (
+    <SettingsPage title={t('settings.data')}>
+      <ImportGroup />
+      {account !== undefined && <BackupsGroup signedIn={Boolean(account?.userId)} />}
+    </SettingsPage>
+  )
+}
+
+function ImportGroup() {
+  const t = useT()
+  const format = useFormat()
+  const { bus, files } = useDevice()
+  const imports = useQuery('import.list', undefined)
+  const { busy, abort } = useAbortImport()
+  const [aborting, setAborting] = useState<{ id: string; name: string } | null>(null)
+  // Which packages are on this device: one started elsewhere resumes there.
+  const here = useRead(async () => {
+    const found = new Set<string>()
+    for (const row of imports ?? []) if (await files.blobs.has(row.blobId)) found.add(row.blobId)
+    return found
+  }, [JSON.stringify((imports ?? []).map((row) => row.blobId))])
+  return (
+    <Group title={t('settings.group.import')} caption={t('settings.importBody')}>
+      <div className="p-3">
+        <DropZone
+          title={t('import.drop')}
+          detail={t('import.dropDetail')}
+          accept={ANKI_TYPES}
+          multiple={false}
+          onFiles={(chosen) => {
+            if (!chosen[0]) return
+            handImportFile(chosen[0])
+            void bus.execute('ui.import.open').catch(console.error)
+          }}
+        />
+      </div>
+      {imports && imports.length > 0 && (
+        <>
+          <div className="border-t border-line-soft px-5 pt-3 pb-1 text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
+            {t('settings.recentImports')}
+          </div>
+          {imports.map((row) => {
+            const onDevice = here?.has(row.blobId) ?? false
+            const unfinished = row.status === 'running'
+            return (
+              <div
+                key={row.id}
+                className="flex flex-wrap items-center gap-3 border-b border-line-soft px-4 py-3 last:border-b-0 sm:px-5"
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pane text-ink-3">
+                  <FileArchive className="size-4" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span dir="auto" className="truncate font-mono text-[13px]">
+                    {row.name}
+                  </span>
+                  <span className="text-[12.5px] text-ink-3">
+                    {[
+                      format.date(row.startedAt, { day: 'numeric', month: 'short' }),
+                      t('home.cards', { count: row.totals.cards }),
+                      unfinished
+                        ? t('settings.importProgress', {
+                            done: row.done.notes,
+                            total: row.totals.notes,
+                          })
+                        : null,
+                      unfinished && !onDevice ? t('settings.importElsewhere') : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </span>
+                {unfinished ? (
+                  <span className="flex gap-2">
+                    {onDevice && (
+                      <Button
+                        size="sm"
+                        onClick={() =>
+                          void bus
+                            .execute('ui.import.open', { importId: row.id })
+                            .catch(console.error)
+                        }
+                      >
+                        {t('settings.resume')}
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy === row.id}
+                      onClick={() => setAborting({ id: row.id, name: row.name })}
+                    >
+                      {t('settings.abort')}
+                    </Button>
+                  </span>
+                ) : row.status === 'finished' ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      void bus.execute('ui.import.open', { importId: row.id }).catch(console.error)
+                    }
+                  >
+                    {t('settings.importReport')}
+                  </Button>
+                ) : (
+                  <span className="text-[12.5px] text-ink-4">{t('settings.aborted')}</span>
+                )}
+              </div>
+            )
+          })}
+        </>
+      )}
+      <AlertDialog open={aborting !== null} onOpenChange={(open) => !open && setAborting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t('settings.abortTitle', { name: aborting?.name ?? '' })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>{t('settings.abortBody')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red text-white hover:bg-red/90"
+              onClick={() => {
+                if (!aborting) return
+                abort(aborting.id).catch((error: unknown) => reportFailure(t, error))
+              }}
+            >
+              {t('settings.abort')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Group>
+  )
+}
+
+/** The server's backups: Back up now, and each one's Restore and Delete. */
+function BackupsGroup({ signedIn }: { signedIn: boolean }) {
+  const t = useT()
+  const format = useFormat()
+  const { bus } = useDevice()
+  const sync = useSync()
+  const [backups, setBackups] = useState<{ id: string; kind: string; createdAt: number }[] | null>(
+    null,
+  )
+  const [failed, setFailed] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [asking, setAsking] = useState<{
+    kind: 'restore' | 'delete'
+    id: string
+    at: number
+  } | null>(null)
+  const load = useCallback(() => {
+    if (!signedIn) return
+    bus
+      .query('backup.list')
+      .then((list) => {
+        setBackups(list)
+        setFailed(false)
+      })
+      .catch(() => setFailed(true))
+  }, [bus, signedIn])
+  useEffect(load, [load])
+
+  const act = async (run: () => Promise<unknown>, done?: string) => {
+    setBusy(true)
+    try {
+      await run()
+      if (done) toast(done)
+      load()
+    } catch (error) {
+      reportFailure(t, error)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const when = (at: number) => format.date(at, { dateStyle: 'medium', timeStyle: 'short' })
+
+  return (
+    <Group title={t('settings.group.backups')} caption={t('settings.backupsBody')}>
+      {!signedIn ? (
+        <p className="px-5 py-4 text-[13px] text-ink-4">{t('settings.backupsSignedOut')}</p>
+      ) : (
+        <>
+          <Row
+            label={t('settings.backUpNow')}
+            description={t('settings.backupsCount', {
+              count: backups?.length ?? 0,
+              max: MAX_BACKUPS,
+            })}
+          >
+            <Button
+              size="sm"
+              disabled={busy || (backups?.length ?? 0) >= MAX_BACKUPS}
+              onClick={() => void act(() => bus.execute('backup.create'), t('settings.backedUp'))}
+            >
+              {t('settings.backUpNow')}
+            </Button>
+          </Row>
+          {failed && (
+            <p className="px-5 py-4 text-[13px] text-ink-4">{t('settings.backupsOffline')}</p>
+          )}
+          {backups?.map((backup) => (
+            <div
+              key={backup.id}
+              className="flex flex-wrap items-center gap-3 border-b border-line-soft px-4 py-3 last:border-b-0 sm:px-5"
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-[14px]">{when(backup.createdAt)}</span>
+                <span className="text-[12.5px] text-ink-4">
+                  {backup.kind === 'replaced'
+                    ? t('settings.backupReplaced')
+                    : t('settings.backupManual')}
+                </span>
+              </span>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => setAsking({ kind: 'restore', id: backup.id, at: backup.createdAt })}
+              >
+                {t('settings.restore')}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-red"
+                disabled={busy}
+                onClick={() => setAsking({ kind: 'delete', id: backup.id, at: backup.createdAt })}
+              >
+                {t('settings.delete')}
+              </Button>
+            </div>
+          ))}
+        </>
+      )}
+      <AlertDialog open={asking !== null} onOpenChange={(open) => !open && setAsking(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {asking?.kind === 'restore'
+                ? t('settings.restoreTitle', { when: asking ? when(asking.at) : '' })
+                : t('settings.deleteBackupTitle', { when: asking ? when(asking.at) : '' })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {asking?.kind === 'restore'
+                ? t('settings.restoreBody')
+                : t('settings.deleteBackupBody')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red text-white hover:bg-red/90"
+              onClick={() => {
+                if (!asking) return
+                const { kind, id } = asking
+                void act(
+                  async () => {
+                    if (kind === 'restore') {
+                      await bus.execute('backup.restore', { backupId: id }, { confirmed: true })
+                      // The restore is a new epoch: this device sees it at its next sync.
+                      void sync.syncNow()
+                    } else {
+                      await bus.execute('backup.delete', { backupId: id }, { confirmed: true })
+                    }
+                  },
+                  kind === 'restore' ? t('settings.restored') : undefined,
+                )
+              }}
+            >
+              {asking?.kind === 'restore' ? t('settings.restore') : t('settings.delete')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Group>
+  )
+}
