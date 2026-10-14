@@ -9,6 +9,7 @@ A **note** holds the content: field values and tags (topics). Its **note type** 
 | `note.tags.update` | Retag notes | S U P | | 06 bulk, 06 editor, 10a |
 | `note.delete` | Delete notes | S U D | | 06 bulk |
 | `note.type.set` | Change note type | S U P | | 06 editor |
+| `media.add` | Add media | S H | paste or drop in a field | 10a, 06 editor |
 | `noteType.create` | New note type | S U P | | 08i |
 | `noteType.rename` | Rename note type | S U P | | 08i |
 | `noteType.update` | Edit note type | S U P | | 08i |
@@ -27,6 +28,7 @@ Notes:
 - Deleting a note deletes its cards; deleting a note's last card deletes the note. Reviews stay and count in stats.
 - `note.type.set` maps fields (by name, then position, unless given) and templates (by position, unless given): a card whose template is mapped keeps its history; the others are deleted and their replacements start new. Cloze to cloze keeps each cloze number's card.
 - AI rewrites that keep history use `note.update`; AI splits use `note.create` + `card.suspend` on the original (see `proposal.apply`).
+- A picture, sound or video pasted or dropped into a card's field is stored on the device first, then kept as the library's media by `media.add` under its file name (or a name of its own when that name holds other content), and named where the cursor is (`![](name)`, `[sound:name]`, a video element). It uploads with the next sync.
 - A note made from a document highlight ("Make card" in the document viewer) links its cards to it.
 - Built-in note types (Basic, Basic and reversed card, Cloze) exist on every device and can't change; duplicate one (`noteType.create` from it) to make your own. A note type is identified by its name: creating one that exists returns it.
 - A note type that can't work is refused: two fields or templates with one name, a field named like a special field (Deck, Tags…), a template showing a field the type doesn't have, a cloze type whose template doesn't use the cloze filter.

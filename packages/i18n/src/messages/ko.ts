@@ -506,6 +506,8 @@ export const ko: Catalog = {
   'browse.closeEditor': '편집기 닫기',
   'editor.write': '작성',
   'editor.split': '분할',
+  'editor.media.tooLarge': '{name}이(가) 너무 큽니다. 파일은 최대 {size}까지 가능합니다.',
+  'editor.media.full': '서버 저장 공간이 가득 찼습니다. {name}을(를) 추가하지 않았습니다.',
   'editor.preview': '미리 보기',
   'editor.card': '카드',
   'editor.editCard': '카드 편집',

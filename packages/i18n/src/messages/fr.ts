@@ -539,6 +539,9 @@ export const fr: Catalog = {
   'browse.closeEditor': 'Fermer l’éditeur',
   'editor.write': 'Écrire',
   'editor.split': 'Partagé',
+  'editor.media.tooLarge':
+    '{name} est trop volumineux : les fichiers peuvent faire jusqu’à {size}.',
+  'editor.media.full': 'Votre espace sur le serveur est plein : {name} n’a pas été ajouté.',
   'editor.preview': 'Aperçu',
   'editor.card': 'Carte',
   'editor.editCard': 'Modifier la carte',

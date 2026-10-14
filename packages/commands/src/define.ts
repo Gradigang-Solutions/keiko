@@ -413,7 +413,7 @@ export interface ExportService {
 
 /** The user's files on the server: what they take and may take, in bytes. */
 export interface StorageService {
-  usage(): Promise<{ used: number; quota: number }>
+  usage(): Promise<{ used: number; quota: number; maxSize: number }>
 }
 
 export interface Services {

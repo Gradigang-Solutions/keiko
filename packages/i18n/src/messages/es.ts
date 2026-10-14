@@ -530,6 +530,8 @@ export const es: Catalog = {
   'browse.closeEditor': 'Cerrar el editor',
   'editor.write': 'Escribir',
   'editor.split': 'Dividido',
+  'editor.media.tooLarge': '{name} es demasiado grande: los archivos pueden ocupar hasta {size}.',
+  'editor.media.full': 'Tu almacenamiento en el servidor está lleno: no se añadió {name}.',
   'editor.preview': 'Vista previa',
   'editor.card': 'Tarjeta',
   'editor.editCard': 'Editar tarjeta',

@@ -104,6 +104,7 @@ const schema: Schema = {
     'keiko-tts',
     'keiko-hint',
     'keiko-sound',
+    'video',
   ],
   strip: ['script', 'style'],
   attributes: {
@@ -112,6 +113,7 @@ const schema: Schema = {
     code: [['className', ...MATH_CLASSES, /^language-./]],
     font: ['color', 'size', 'face'],
     img: [...(defaultSchema.attributes?.['img'] ?? []), 'width', 'height'],
+    video: ['src', 'controls', 'loop', 'muted', 'playsInline', 'width', 'height'],
     'keiko-hint': ['label'],
     'keiko-sound': ['dataName'],
   },
@@ -209,7 +211,7 @@ function fileName(src: string): string {
 }
 
 /** A placeholder for a media file the device doesn't have. */
-const missing = (name: string, kind: 'image' | 'sound') =>
+const missing = (name: string, kind: 'image' | 'sound' | 'video') =>
   element('span', { className: ['keiko-media-missing'], dataKind: kind, title: name })
 
 /**
@@ -231,6 +233,13 @@ function drawn(options: RenderOptions) {
         const url = options.media?.(fileName(src)) ?? null
         if (url) node.properties['src'] = url
         else replace(() => [missing(src, 'image')])
+      } else if (node.tagName === 'video') {
+        // A pasted video: resolved as an image is.
+        const src = String(node.properties['src'] ?? '')
+        if (!isMediaName(src)) return
+        const url = options.media?.(fileName(src)) ?? null
+        if (url) node.properties['src'] = url
+        else replace(() => [missing(src, 'video')])
       } else if (node.tagName === 'keiko-sound') {
         const name = String(node.properties['dataName'] ?? '')
         const url = options.media?.(name) ?? null

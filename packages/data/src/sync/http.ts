@@ -178,9 +178,9 @@ export function createHttpFiles(options: HttpSyncServerOptions) {
       if (!response.ok) throw new FileError(response.status, `The upload of ${hash} failed`)
       return hash
     },
-    /** What the user stores on the server and may store, in bytes. */
-    async usage(): Promise<{ used: number; quota: number }> {
-      return request<{ used: number; quota: number }>('GET', '/files/usage')
+    /** What the user stores on the server and may store, and the largest file, in bytes. */
+    async usage(): Promise<{ used: number; quota: number; maxSize: number }> {
+      return request<{ used: number; quota: number; maxSize: number }>('GET', '/files/usage')
     },
     /** Download URLs (short-lived) of the files of `hashes` the server has. */
     async urls(hashes: readonly string[]): Promise<Record<string, string>> {

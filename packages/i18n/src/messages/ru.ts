@@ -540,6 +540,8 @@ export const ru: Catalog = {
   'browse.closeEditor': 'Закрыть редактор',
   'editor.write': 'Текст',
   'editor.split': 'Вместе',
+  'editor.media.tooLarge': 'Файл {name} слишком большой: допустимо до {size}.',
+  'editor.media.full': 'Хранилище на сервере заполнено: {name} не добавлен.',
   'editor.preview': 'Просмотр',
   'editor.card': 'Карточка',
   'editor.editCard': 'Изменить карточку',

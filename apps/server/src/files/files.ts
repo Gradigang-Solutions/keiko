@@ -180,11 +180,14 @@ export function createFiles(config: FilesConfig, pool: Pool) {
     quota,
     missing,
 
-    /** What the user stores and may store, in bytes (uploads under way included). */
+    /**
+     * What the user stores and may store, and the largest file, in bytes (uploads under way
+     * included).
+     */
     usage(userId: string) {
       return locked(userId, async (db) => {
         await settle(userId, db)
-        return { used: await used(userId, db), quota }
+        return { used: await used(userId, db), quota, maxSize }
       })
     },
 

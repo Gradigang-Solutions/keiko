@@ -499,6 +499,8 @@ export const zh: Catalog = {
   'browse.closeEditor': '关闭编辑器',
   'editor.write': '编写',
   'editor.split': '分栏',
+  'editor.media.tooLarge': '{name} 太大：文件最大为 {size}。',
+  'editor.media.full': '服务器存储空间已满：未添加 {name}。',
   'editor.preview': '预览',
   'editor.card': '卡片',
   'editor.editCard': '编辑卡片',

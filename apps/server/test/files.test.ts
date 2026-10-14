@@ -69,7 +69,7 @@ test('usage sums what a user stores, and an upload over the quota is refused', a
   const hash = await files.upload(bytes)
 
   // Counted once uploaded, before any push refers to it.
-  expect(await files.usage()).toEqual({ used: 600, quota: 1024 })
+  expect(await files.usage()).toEqual({ used: 600, quota: 1024, maxSize: 200 * 1024 * 1024 })
   const more = utf8('y'.repeat(600))
   expect((await grant(authorization, hex(sha256(more)), more.length)).status).toBe(413)
   // A file stored already takes no more room.
