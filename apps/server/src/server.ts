@@ -94,6 +94,15 @@ export function createServer(config: ServerConfig) {
         ])
         return session.user.id
       },
+      async deviceOf(request) {
+        const session = await sessionOf(auth, request)
+        if (!session) return null
+        const row = await pool.query<{ name: string }>(
+          'SELECT name FROM keiko_devices WHERE session_id = $1',
+          [session.session.id],
+        )
+        return row.rows[0]?.name ?? null
+      },
     }),
   )
   return { app, auth, files, backups }

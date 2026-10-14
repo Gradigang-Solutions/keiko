@@ -139,7 +139,12 @@ export function createFakeBackups() {
       // Newest first; a fake's backups are made a minute apart.
       async list() {
         return state.backups
-          .map((id, i) => ({ id, kind: 'manual', createdAt: Date.UTC(2026, 0, 5) + i * 60_000 }))
+          .map((id, i) => ({
+            id,
+            kind: 'manual',
+            createdAt: Date.UTC(2026, 0, 5) + i * 60_000,
+            note: null,
+          }))
           .toReversed()
       },
       async create() {
@@ -152,6 +157,7 @@ export function createFakeBackups() {
           throw Object.assign(new Error('No such backup'), { name: 'BackupError' })
         }
         state.restored = backupId
+        return { restored: true }
       },
       async delete(backupId: string) {
         state.backups = state.backups.filter((id) => id !== backupId)

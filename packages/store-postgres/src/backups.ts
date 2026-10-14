@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import type { StoredEvent } from '@keiko/core'
+import { isAt, type ReplaceNote, type StreamPoint } from '@keiko/data'
 import type { Pool, PoolClient } from 'pg'
 
 /**
  * - `manual`: Back up now.
- * - `replaced`: the epoch a force push or restore replaced.
+ * - `replaced`: the history a force push or restore replaced, with what replaced it (`note`).
  *
- * Both count towards `MAX_BACKUPS`, and both stay until the user deletes them.
+ * Both are pointers into the history, so there's no limit; both stay until the user deletes them.
  */
 export type BackupKind = 'manual' | 'replaced'
 
@@ -16,12 +17,9 @@ export interface Backup {
   epoch: string
   head: number
   createdAt: Date
+  /** What replaced the history a `replaced` backup holds; null for a manual one. */
+  note: ReplaceNote | null
 }
-
-/** The most backups a user keeps; past it, nothing is backed up until they delete one. */
-export const MAX_BACKUPS = 30
-
-export const backupsFull = `You have ${MAX_BACKUPS} backups: delete one to make room`
 
 interface BackupRow {
   id: string
@@ -29,6 +27,7 @@ interface BackupRow {
   epoch: string
   head: string
   created_at: Date
+  note: ReplaceNote | null
 }
 
 const backupOf = (row: BackupRow): Backup => ({
@@ -37,7 +36,10 @@ const backupOf = (row: BackupRow): Backup => ({
   epoch: row.epoch,
   head: Number(row.head),
   createdAt: row.created_at,
+  note: row.note ?? null,
 })
+
+const COLUMNS = 'id, kind, epoch, head, created_at, note'
 
 /**
  * Library backups (server.md §7.1). A backup is a point in a stream's history: an epoch and a
@@ -48,33 +50,47 @@ export function createPostgresBackups(pool: Pool) {
   return {
     async list(userId: string): Promise<Backup[]> {
       const rows = await pool.query<BackupRow>(
-        'SELECT id, kind, epoch, head, created_at FROM keiko_backups WHERE user_id = $1 ' +
-          'ORDER BY created_at DESC, id',
+        `SELECT ${COLUMNS} FROM keiko_backups WHERE user_id = $1 ORDER BY created_at DESC, id`,
         [userId],
       )
       return rows.rows.map(backupOf)
     },
 
     /**
-     * A backup of the stream as it is (Back up now): `empty` when it holds nothing yet, `full`
-     * when the user has `MAX_BACKUPS` already.
+     * A backup of the stream as it is (Back up now): the one there already when a backup points
+     * at this very place (a backup is a point in the history: one per point), `empty` when the
+     * stream holds nothing yet.
      */
-    async create(userId: string, now = new Date()): Promise<Backup | 'empty' | 'full'> {
+    async create(userId: string, now = new Date()): Promise<Backup | 'empty'> {
       return underLock(pool, userId, async (client) => {
+        const stream = await client.query<{
+          epoch: string
+          head: string
+          origin: StreamPoint | null
+        }>('SELECT epoch, head, origin FROM keiko_streams WHERE user_id = $1 AND head > 0', [
+          userId,
+        ])
+        const point = stream.rows[0]
+        if (!point) return 'empty'
+        const here = { epoch: point.epoch, head: Number(point.head), origin: point.origin ?? null }
+        // The backup there already: at this point, or the one this epoch restored, if it's still
+        // where that left it.
+        const candidates = await client.query<BackupRow>(
+          `SELECT ${COLUMNS} FROM keiko_backups WHERE user_id = $1 AND head = $2
+           ORDER BY created_at, id`,
+          [userId, point.head],
+        )
+        const existing = candidates.rows.find((row) =>
+          isAt(here, { epoch: row.epoch, head: Number(row.head) }),
+        )
+        if (existing) return backupOf(existing)
         const row = await client.query<BackupRow>(
           `INSERT INTO keiko_backups (user_id, id, kind, epoch, head, created_at)
-           SELECT user_id, $2, 'manual', epoch, head, $3 FROM keiko_streams
-           WHERE user_id = $1 AND head > 0
-             AND (SELECT count(*) FROM keiko_backups WHERE user_id = $1) < $4
-           RETURNING id, kind, epoch, head, created_at`,
-          [userId, randomUUID(), now, MAX_BACKUPS],
+           VALUES ($1, $2, 'manual', $3, $4, $5)
+           RETURNING ${COLUMNS}`,
+          [userId, randomUUID(), point.epoch, point.head, now],
         )
-        if (row.rows[0]) return backupOf(row.rows[0])
-        const stream = await client.query(
-          'SELECT 1 FROM keiko_streams WHERE user_id = $1 AND head > 0',
-          [userId],
-        )
-        return stream.rowCount ? 'full' : 'empty'
+        return backupOf(row.rows[0]!)
       })
     },
 
@@ -101,15 +117,24 @@ export function createPostgresBackups(pool: Pool) {
     },
 
     /**
-     * The history up to a backup, in order: from the stream, or the archive once replaced. Read
-     * in one snapshot, and whole or not at all (null): a restore never rebuilds part of one.
+     * A backup's point and the history up to it, in order: from the stream, or the archive once
+     * replaced. Read in one snapshot, and whole or not at all (null): a restore never rebuilds
+     * part of one.
      */
-    async eventsOf(userId: string, backupId: string): Promise<StoredEvent[] | null> {
+    async historyOf(
+      userId: string,
+      backupId: string,
+    ): Promise<{ epoch: string; head: number; at: Date; events: StoredEvent[] } | null> {
       const client = await pool.connect()
       try {
         await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
-        const found = await client.query<{ epoch: string; head: string; current: boolean }>(
-          `SELECT b.epoch, b.head, b.epoch = s.epoch AS current FROM keiko_backups b
+        const found = await client.query<{
+          epoch: string
+          head: string
+          created_at: Date
+          current: boolean
+        }>(
+          `SELECT b.epoch, b.head, b.created_at, b.epoch = s.epoch AS current FROM keiko_backups b
            JOIN keiko_streams s ON s.user_id = b.user_id
            WHERE b.user_id = $1 AND b.id = $2`,
           [userId, backupId],
@@ -126,7 +151,12 @@ export function createPostgresBackups(pool: Pool) {
           : null
         await client.query('COMMIT')
         if (!backup || events?.rowCount !== Number(backup.head)) return null
-        return events.rows.map((row) => row.event)
+        return {
+          epoch: backup.epoch,
+          head: Number(backup.head),
+          at: backup.created_at,
+          events: events.rows.map((row) => row.event),
+        }
       } catch (error) {
         await client.query('ROLLBACK').catch(() => undefined)
         throw error
@@ -138,7 +168,8 @@ export function createPostgresBackups(pool: Pool) {
 }
 /**
  * Runs `fn` in a transaction holding the user's store lock, which every stream write holds too:
- * a user's backups, force pushes and restores change one at a time (the cap, the archive).
+ * a user's backups, force pushes and restores change one at a time (one backup per point, the
+ * archive).
  */
 async function underLock<T>(pool: Pool, userId: string, fn: (client: PoolClient) => Promise<T>) {
   const client = await pool.connect()

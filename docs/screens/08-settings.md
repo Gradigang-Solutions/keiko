@@ -92,7 +92,7 @@ Each row has a pencil to rebind.
 |---|---|
 | Import | Drop zone (.apkg, .colpkg, CSV, Markdown folder) · Choose file · Recent imports. Caption: tags become topics. An Anki file opens the import flow (15). Recent imports lists them: running ones with Resume and Abort, finished ones with their drift report. |
 | Export | What to export (Everything / a deck / a topic) · Format (.apkg / CSV) · Include review history (.apkg) · Export: the file downloads. Topic material and Markdown wait for a Markdown export; no size estimate. |
-| Backups | Back up now · list with Restore and Delete (at most 30, deleted only by the user; a force push or restore keeps the history it replaced as a backup) |
+| Backups | Back up now · list with Restore and Delete (no limit, deleted only by the user; a force push or restore keeps the history it replaced as a backup saying what replaced it) |
 
 ## 10. Note types (08i)
 
@@ -146,7 +146,7 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Anki import flow: inspect, choose decks, progress with Cancel; Resume or Abort while unfinished (no undo once finished); drift report at the end. Anki's day rollover isn't imported.
 - The import flow moved to its own inventory (15); Recent imports keeps Resume, Abort and the drift report.
 - Learn ahead limit added to Review (Anki's Preferences setting, 20 minutes by default).
-- Backups are manual only: no automatic daily backups, whose server round could prune a backup while it was being restored. A user keeps at most 30 and deletes them (Delete); nothing goes on its own, and with 30, backing up, restoring and overwriting the server ask to delete one first. A force push or a restore keeps the history it replaced as a backup.
+- Backups are manual only: no automatic daily backups, whose server round could prune a backup while it was being restored. A user keeps as many as they like and deletes them (Delete); nothing goes on its own. A force push or a restore keeps the history it replaced as a backup.
 - Interface language follows the device's preferred languages by default (System), and lists the ten launch languages by their own names; Arabic mirrors the whole interface (architecture/i18n.md).
 - A passkey account can make a new recovery key here (one shown once, replacing the last): the way back when sign-up couldn't make one, or the key shown at sign-up was lost.
 - Several accounts can be signed in on one device, each with its own library; Sign out ends the open account's session only. Switching between them is in the sidebar's account menu (14).
@@ -154,9 +154,10 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Card text size (−2 to +3, 10% a step) and card font apply to review cards; Compact tightens every spacing step a little; Reduce motion stops animations and transitions; "Open on" (Home, Decks, Topics or the last screen) applies when the app starts on Home's address; with "Resume unfinished session" off, Home doesn't offer the session left open.
 - Keyboard shortcuts lists every command with a key by where it works; the pencil records the next combination (Esc cancels), refused with the other command's name when it's taken there; a changed one shows Custom with its reset, and Reset all.
 - Deleting the account signs this device out and keeps its copy of the library, to use without an account. A new recovery key, like deleting, needs a fresh sign-in: "Confirm it's you" signs in again with a passkey (then the action runs) or the account's provider (then the user tries again).
-- Backups (Import & export) list the server's with Restore and Delete, both confirmed; Back up now is disabled at 30. Signed out, they say they need an account.
+- Backups (Import & export) list the server's with Restore and Delete, both confirmed; Back up now is always available. Signed out, they say they need an account.
 - Built (M3b · F3, 2026-10-14): in a browser tab (not the installed app), Keyboard shortcuts says the browser takes ⌘1–⌘5 (switching tabs) first, and to install Keiko or record other keys; the defaults stay.
 - Changed (M3b · F7, 2026-10-14): Sign out is only here, in its own row with a line saying the library stays on this device and stops syncing; the account menu no longer has it (signing out there turned the account into a local library with nothing seeming to happen).
 - Built (M3b · F4, 2026-10-14): Export (an Anki package with the review history if asked, or CSV; of everything, a deck or a topic), the media storage bar (signed in, read after each sync; amber past 90%), and the profile picture in Edit profile (shown by the account menu and other devices).
 - Changed (M3b · F4, 2026-10-14, owner's request): a backup always says when it's done ("Backed up"), wherever it started (here, the palette); a failure says so where it was asked for.
 - Changed (M3b · F4, 2026-10-14): Edit profile and New recovery key open over any screen (`ui.profileEditor.open`, `ui.recoveryKey.replace`), from here or the palette; a preset's settings too (`ui.presetEditor.open`).
+- Built (2026-10-14, owner's request): no limit on backups (pointers cost nothing), the list scrolls past about eight on a wide screen; one backup per point (Back up now with nothing new returns the last one); restoring the backup the library is at says so and changes nothing; a backup kept by a restore or an overwrite says what replaced it ("Before restoring the backup of …", "Before overwriting from <device>").

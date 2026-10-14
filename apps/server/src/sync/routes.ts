@@ -14,6 +14,8 @@ export interface SyncRoutesOptions extends SyncServiceOptions {
   storage: SyncStorage
   /** Whose request it is (the session's user), or null: refused. Never from the request body. */
   userOf(request: Request): string | null | Promise<string | null>
+  /** The name of the device making the request, when known: a force push's backup says it. */
+  deviceOf?(request: Request): string | null | Promise<string | null>
   /** The largest request body, in bytes. Defaults to 32 MB (a push batch or force push part). */
   maxBodySize?: number
   /** Sync requests per user and minute. Defaults to 1200 (a first sync pulls page after page). */
@@ -75,6 +77,7 @@ export function syncRoutes(options: SyncRoutesOptions) {
   const {
     storage,
     userOf,
+    deviceOf,
     maxBodySize = 32 * 1024 * 1024,
     syncPerMinute = 1200,
     ...rules
@@ -116,7 +119,9 @@ export function syncRoutes(options: SyncRoutesOptions) {
     const body = overwrite.safeParse(await c.req.json().catch(() => null))
     if (!body.success) return c.json({ error: 'Invalid overwrite' }, 400)
     return c.json(
-      await service.forUser(c.get('userId')).overwrite(body.data as unknown as OverwriteRequest),
+      await service
+        .forUser(c.get('userId'), { device: (await deviceOf?.(c.req.raw)) ?? null })
+        .overwrite(body.data as unknown as OverwriteRequest),
     )
   })
 

@@ -1,4 +1,5 @@
 import { hex, packFiles, sha256, unpackFiles, type PackedFile } from '@keiko/core'
+import type { ReplaceNote } from './service.ts'
 import type { SyncServer } from './types.ts'
 
 /** What the client needs of `fetch` (packages here have no DOM types). */
@@ -232,7 +233,14 @@ export function createHttpBackups(options: HttpSyncServerOptions) {
     async list() {
       return (
         await request<{
-          backups: { id: string; kind: string; epoch: string; head: number; createdAt: string }[]
+          backups: {
+            id: string
+            kind: string
+            epoch: string
+            head: number
+            createdAt: string
+            note: ReplaceNote | null
+          }[]
         }>('GET', '/backups')
       ).backups
     },
@@ -240,8 +248,14 @@ export function createHttpBackups(options: HttpSyncServerOptions) {
       const { backup } = await request<{ backup: { id: string } }>('POST', '/backups', {})
       return { backupId: backup.id }
     },
-    async restore(backupId: string): Promise<void> {
-      await request('POST', `/backups/${encodeURIComponent(backupId)}/restore`, {})
+    /** `restored` false: the history was at the backup's point already, and nothing changed. */
+    async restore(backupId: string): Promise<{ restored: boolean }> {
+      const { restored } = await request<{ restored: boolean }>(
+        'POST',
+        `/backups/${encodeURIComponent(backupId)}/restore`,
+        {},
+      )
+      return { restored }
     },
     async delete(backupId: string): Promise<void> {
       await request('DELETE', `/backups/${encodeURIComponent(backupId)}`)

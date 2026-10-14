@@ -96,7 +96,7 @@ Full screen: nav bar "3 conflicts" + More; summary sentence; Keep all theirs / K
 - **Mine** on a change to something deleted elsewhere holds until the change is pushed: if another device syncs first, the next rebase restores it again rather than asking anew.
 - "Does more now" conflicts list extra deletions and untaggings a replay would cause; a change undone before syncing never shows up (it cancels out).
 - Import steps that no longer apply (the import was aborted elsewhere) are grouped per import.
-- The previous epoch after a force push is kept as a backup the user deletes (at most 30 backups); with 30, overwriting the server asks to delete one first.
+- The previous epoch after a force push is kept as a backup the user deletes (no limit; none when a backup already points there).
 - Sync status lives in the sidebar's account line: Synced · when, Syncing…, Offline, N changes waiting, Changes conflict, Changes to review, Sign in (again) to sync, and **Update Keiko to keep syncing** when blocked. Clicking it opens the account menu: its first item syncs now, or opens what's waiting (conflicts, changes to review), or signs in; then the other accounts with a library on this device (switching opens that library), and Add an account. Sign out is in Settings → Sync & account.
 - Keiko runs in one tab at a time: a rebase in one tab would race another tab's changes.
 - Signing in with a library made without an account: an empty account takes the library as it is; when both hold changes, the user picks **Merge** (a rebase) or **Use the account's library** (this device's changes dropped, with a backup).

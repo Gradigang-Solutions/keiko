@@ -87,6 +87,8 @@ function statements(): string[] {
       epoch text NOT NULL,
       head bigint NOT NULL
     )`,
+    // The backup point the epoch was restored from (`StreamWrite.origin`).
+    `ALTER TABLE keiko_streams ADD COLUMN IF NOT EXISTS origin jsonb`,
     `CREATE TABLE IF NOT EXISTS keiko_runs (
       user_id text NOT NULL,
       run_id text NOT NULL,
@@ -111,6 +113,8 @@ function statements(): string[] {
       created_at timestamptz NOT NULL,
       PRIMARY KEY (user_id, id)
     )`,
+    // What replaced the history a `replaced` backup holds (a restore, a force push), for its label.
+    `ALTER TABLE keiko_backups ADD COLUMN IF NOT EXISTS note jsonb`,
     `CREATE TABLE IF NOT EXISTS keiko_archived_events (
       user_id text NOT NULL,
       epoch text NOT NULL,

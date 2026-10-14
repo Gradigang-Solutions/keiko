@@ -65,7 +65,7 @@ test('a force push keeps the epoch it replaces restorable', async () => {
   expect(await decks()).toEqual(['Old'])
 })
 
-test('a user keeps at most 30 backups, deletes them themselves, and nothing goes on its own', async () => {
+test('backups have no limit, go only when the user deletes them, and nothing goes on its own', async () => {
   const { userId, session, device } = await library()
   await device.bus.execute('deck.create', { name: 'Before', color: 'blue', deckId })
   await device.bus.execute('sync.run')
@@ -77,15 +77,63 @@ test('a user keeps at most 30 backups, deletes them themselves, and nothing goes
   const [replaced] = await session.backups.list()
   expect(replaced).toMatchObject({ kind: 'replaced' })
 
-  for (let i = 0; i < 29; i++) await session.backups.create()
-  const full = { status: 409, message: expect.stringContaining('delete one to make room') }
-  await expect(session.backups.create()).rejects.toMatchObject(full)
-  await expect(session.backups.restore(replaced!.id)).rejects.toMatchObject(full)
-  await expect(overwrite()).rejects.toThrow('delete one to make room')
-  expect(await session.backups.list()).toHaveLength(30)
+  // A backup at each of 31 points: more than the 30 there once were.
+  for (let i = 0; i < 31; i++) {
+    await device.bus.execute('deck.rename', { deckId, name: `Name ${i}` })
+    await device.bus.execute('sync.run')
+    await session.backups.create()
+  }
+  // The history this force push replaces is the last backup's point: it keeps no second one.
+  await overwrite()
+  expect(await session.backups.list()).toHaveLength(32)
 
   await session.backups.delete(replaced!.id)
-  expect(await archived()).toBe(0)
-  await session.backups.create()
-  expect(await session.backups.list()).toHaveLength(30)
+  expect(await session.backups.list()).toHaveLength(31)
+  expect(await archived()).toBeGreaterThan(0)
+})
+
+test('a backup is a point in the history: one per point, and restoring the point the history is at changes nothing', async () => {
+  const { session, device } = await library()
+  await device.bus.execute('deck.create', { name: 'Kept', color: 'blue', deckId })
+  await device.bus.execute('sync.run')
+
+  const { backupId } = await session.backups.create()
+  expect(await session.backups.create()).toEqual({ backupId })
+  const before = await session.sync.status()
+
+  expect(await session.backups.restore(backupId)).toEqual({ restored: false })
+  expect(await session.sync.status()).toMatchObject({ epoch: before.epoch, head: before.head })
+  expect(await session.backups.list()).toHaveLength(1)
+})
+
+test('a restore keeps the history it replaces as a backup saying so, unless a backup holds it already', async () => {
+  const { userId, session, device } = await library()
+  await device.bus.execute('deck.create', { name: 'Kept', color: 'blue', deckId })
+  await device.bus.execute('sync.run')
+  const { backupId } = await session.backups.create()
+  const made = (await session.backups.list())[0]!
+  await device.bus.execute('deck.create', { name: 'Later', color: 'teal' })
+  await device.bus.execute('sync.run')
+
+  expect(await session.backups.restore(backupId)).toEqual({ restored: true })
+  const replaced = (await session.backups.list()).filter((b) => b.kind === 'replaced')
+  expect(replaced).toMatchObject([
+    { note: { kind: 'restore', backupAt: Date.parse(made.createdAt) } },
+  ])
+
+  // Restored, the history is at the backup's place under a new epoch: restoring it again or
+  // backing up changes nothing, and replacing it keeps no second copy of that place.
+  const status = await session.sync.status()
+  expect(await session.backups.restore(backupId)).toEqual({ restored: false })
+  expect(await session.sync.status()).toMatchObject({ epoch: status.epoch, head: status.head })
+  expect(await session.backups.create()).toEqual({ backupId })
+  expect(await session.backups.restore(replaced[0]!.id)).toEqual({ restored: true })
+  expect(await session.backups.list()).toHaveLength(2)
+  // Only epochs a backup points into keep archived events.
+  const archived = await pool.query<{ epoch: string }>(
+    'SELECT DISTINCT epoch FROM keiko_archived_events WHERE user_id = $1',
+    [userId],
+  )
+  const pointedAt = new Set((await session.backups.list()).map((backup) => backup.epoch))
+  expect(archived.rows.every((row) => pointedAt.has(row.epoch))).toBe(true)
 })

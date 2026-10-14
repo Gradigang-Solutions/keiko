@@ -34,7 +34,7 @@ export const backupDelete = defineCommand({
   id: 'backup.delete',
   title: 'Delete backup',
   schema: z.object({ backupId: z.string().min(1).max(100) }),
-  // On the server: a user keeps at most 30 backups and deletes them themselves (server.md §7.1).
+  // On the server: backups go only when the user deletes them (server.md §7.1).
   flags: ['L', 'H', 'D', 'A'],
   writes: 'none',
   execute: ({ backupId }, ctx) => backups(ctx.services, (b) => b.delete(backupId)),
@@ -45,7 +45,8 @@ export const backupRestore = defineCommand({
   title: 'Restore backup',
   schema: z.object({ backupId: z.string().min(1).max(100) }),
   // A new epoch on the server; this device sees it at its next sync and reviews its pending
-  // changes (sync.md §8). Nothing is written here.
+  // changes (sync.md §8). Nothing is written here. At the backup's point already, nothing
+  // happens (`restored` false).
   flags: ['S', 'H', 'D', 'A'],
   writes: 'none',
   execute: ({ backupId }, ctx) => backups(ctx.services, (b) => b.restore(backupId)),

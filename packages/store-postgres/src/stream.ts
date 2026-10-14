@@ -1,8 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { tableNames, type Projection, type StoredEvent } from '@keiko/core'
-import { ReplaceRefused, type PushedRun, type StreamWrite, type SyncStorage } from '@keiko/data'
+import {
+  isAt,
+  type PushedRun,
+  type StreamPoint,
+  type StreamWrite,
+  type SyncStorage,
+} from '@keiko/data'
 import type { Pool } from 'pg'
-import { backupsFull, MAX_BACKUPS } from './backups.ts'
 import { tableOf } from './schema.ts'
 import { openStore } from './store.ts'
 
@@ -89,18 +94,22 @@ export function createPostgresSyncStorage(options: PostgresSyncStorageOptions): 
       await ensureStream(userId)
       const { transactionWith } = await storeOf(userId)
       return transactionWith(async (tx, client) => {
-        const row = await client.query<{ epoch: string; head: string }>(
-          'SELECT epoch, head FROM keiko_streams WHERE user_id = $1',
+        const row = await client.query<{ epoch: string; head: string; origin: StreamPoint | null }>(
+          'SELECT epoch, head, origin FROM keiko_streams WHERE user_id = $1',
           [userId],
         )
         let epoch = row.rows[0]!.epoch
         let head = Number(row.rows[0]!.head)
+        let origin = row.rows[0]!.origin ?? null
         const write: StreamWrite = {
           get epoch() {
             return epoch
           },
           get head() {
             return head
+          },
+          get origin() {
+            return origin
           },
           async hasRun(runId) {
             const found = await client.query(
@@ -129,28 +138,40 @@ export function createPostgresSyncStorage(options: PostgresSyncStorageOptions): 
               )
             }
           },
-          async replace() {
+          async replace(note, restores) {
             // The replaced epoch's events stay restorable (server.md §7.1), as a `replaced`
-            // backup, which needs room among the user's backups; its projection and runs go,
-            // and the new history is projected from scratch.
-            if (head > 0) {
-              const count = await client.query<{ count: string }>(
-                'SELECT count(*) FROM keiko_backups WHERE user_id = $1',
-                [userId],
+            // backup saying what replaced them, unless a backup holds that place already (one
+            // per point); its projection and runs go, and the new history is projected from
+            // scratch.
+            const held = (
+              await client.query<{ epoch: string; head: string }>(
+                'SELECT epoch, head FROM keiko_backups WHERE user_id = $1 AND head = $2',
+                [userId, head],
               )
-              if (Number(count.rows[0]?.count) >= MAX_BACKUPS) throw new ReplaceRefused(backupsFull)
+            ).rows.some((backup) =>
+              isAt({ epoch, head, origin }, { epoch: backup.epoch, head: Number(backup.head) }),
+            )
+            if (head > 0 && !held) {
               await client.query(
-                `INSERT INTO keiko_backups (user_id, id, kind, epoch, head, created_at)
-                 VALUES ($1, $2, 'replaced', $3, $4, now())`,
-                [userId, randomUUID(), epoch, head],
+                `INSERT INTO keiko_backups (user_id, id, kind, epoch, head, created_at, note)
+                 VALUES ($1, $2, 'replaced', $3, $4, now(), $5::jsonb)`,
+                [userId, randomUUID(), epoch, head, JSON.stringify(note)],
               )
             }
-            await client.query(
-              `INSERT INTO keiko_archived_events (user_id, epoch, seq, event)
-               SELECT user_id, $2, seq, event FROM keiko_events
-               WHERE user_id = $1 AND seq IS NOT NULL`,
+            // Archived only when a backup points into this epoch (server.md §6): one held through
+            // the place it restored points into the epoch it came from, archived already.
+            const pointedAt = await client.query(
+              'SELECT 1 FROM keiko_backups WHERE user_id = $1 AND epoch = $2 LIMIT 1',
               [userId, epoch],
             )
+            if (pointedAt.rowCount) {
+              await client.query(
+                `INSERT INTO keiko_archived_events (user_id, epoch, seq, event)
+                 SELECT user_id, $2, seq, event FROM keiko_events
+                 WHERE user_id = $1 AND seq IS NOT NULL`,
+                [userId, epoch],
+              )
+            }
             await client.query('DELETE FROM keiko_events WHERE user_id = $1', [userId])
             await client.query('DELETE FROM keiko_runs WHERE user_id = $1', [userId])
             for (const name of tableNames) {
@@ -158,6 +179,7 @@ export function createPostgresSyncStorage(options: PostgresSyncStorageOptions): 
             }
             epoch = randomUUID()
             head = 0
+            origin = restores ?? null
             return epoch
           },
           async upload() {
@@ -198,11 +220,10 @@ export function createPostgresSyncStorage(options: PostgresSyncStorageOptions): 
           },
         }
         const result = await fn(write)
-        await client.query('UPDATE keiko_streams SET epoch = $2, head = $3 WHERE user_id = $1', [
-          userId,
-          epoch,
-          head,
-        ])
+        await client.query(
+          'UPDATE keiko_streams SET epoch = $2, head = $3, origin = $4::jsonb WHERE user_id = $1',
+          [userId, epoch, head, origin === null ? null : JSON.stringify(origin)],
+        )
         return result
       })
     },

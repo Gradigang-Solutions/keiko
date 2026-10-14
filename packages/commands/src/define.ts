@@ -8,6 +8,7 @@ import type {
   KeikoEvent,
   ReadTables,
 } from '@keiko/core'
+import type { ReplaceNote } from '@keiko/data'
 import type { z } from 'zod'
 import type { SettingsReader } from './settings/read.ts'
 
@@ -207,15 +208,20 @@ export interface BackupInfo {
   kind: string
   /** When it was made, ms. */
   createdAt: number
+  /** What replaced the history a `replaced` backup holds; null otherwise. */
+  note: ReplaceNote | null
 }
 
 export interface BackupService {
   /** The user's backups, newest first. */
   list(): Promise<BackupInfo[]>
-  /** Backs up the library as the server has it; its id. */
+  /** Backs up the library as the server has it; its id (one there already, at the same point). */
   create(): Promise<{ backupId: string }>
-  /** Starts a new epoch from a backup; the history it replaces stays restorable. */
-  restore(backupId: string): Promise<void>
+  /**
+   * Starts a new epoch from a backup; the history it replaces stays restorable. `restored`
+   * false: the history was at the backup's point already, and nothing changed.
+   */
+  restore(backupId: string): Promise<{ restored: boolean }>
   /** Deletes a backup; deleting it again changes nothing. */
   delete(backupId: string): Promise<void>
 }

@@ -118,11 +118,11 @@ Three different things:
 
 ### 7.1 Library backups (user-facing)
 
-- **A backup is a pointer**: an epoch and a head (`keiko_backups`). History within an epoch is append-only, and a replaced epoch's events are archived (`keiko_archived_events`, §6), so the point is all a restore needs; files are content-addressed and stay. A compacted copy of the events in object storage can come when histories grow long; Postgres keeps every backup restorable until then.
+- **A backup is a pointer**: an epoch and a head (`keiko_backups`). History within an epoch is append-only, and a replaced epoch's events are archived (`keiko_archived_events`, §6), so the point is all a restore needs; files are content-addressed and stay. **One backup per point**: Back up now where a backup already points returns that one. A compacted copy of the events in object storage can come when histories grow long; Postgres keeps every backup restorable until then.
 - **Manual only** (`backup.create`, Back up now, Settings 08h). No automatic backups: a server round pruning while a restore read a backup is a race not worth having.
-- **Restore** (`backup.restore`): starts a **new epoch** whose history is the backup's events (`sync.md` §8), as a force push the server makes itself. The backup and its events are read in one snapshot, and a history that isn't whole (`head` events) is refused rather than half-restored. Devices see the epoch change and offer their pending changes as a review list. The epoch replaced becomes a `replaced` backup: that's the backup taken before a restore.
-- **Force push** keeps the replaced epoch the same way, as a `replaced` backup (`sync.md` §5.1).
-- **At most 30, deleted only by the user** (`backup.delete`): manual and replaced backups count alike, and nothing is ever deleted on its own. With 30, Back up now, a restore and a force push are refused ("delete one to make room"): a force push or restore never replaces history it can't keep. Deleting a backup deletes the archived events of its epoch when no other backup points into it.
+- **Restore** (`backup.restore`): starts a **new epoch** whose history is the backup's events (`sync.md` §8), as a force push the server makes itself. The backup and its events are read in one snapshot, and a history that isn't whole (`head` events) is refused rather than half-restored. Devices see the epoch change and offer their pending changes as a review list. The history replaced becomes a `replaced` backup saying what replaced it (a restore of the backup of a given time), unless a backup already points at that place. Restoring the backup the history is at changes nothing: no new epoch, no backup. The history is at a backup's place when it's at its epoch and head, or when its epoch restored that backup and nothing came since (the stream records the place its epoch was restored from); Back up now and the backup a restore or force push keeps go by the same rule.
+- **Force push** keeps the replaced epoch the same way, as a `replaced` backup naming the device that pushed (`sync.md` §5.1).
+- **No limit, deleted only by the user** (`backup.delete`): a backup is a pointer, so keeping many costs nothing but the archived events they hold; nothing is ever deleted on its own. Deleting a backup deletes the archived events of its epoch when no other backup points into it.
 - Endpoints: `GET /backups`, `POST /backups`, `DELETE /backups/:id`, `POST /backups/:id/restore`.
 
 ### 7.2 Device backups
@@ -155,7 +155,7 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 
 - **CLAUDE.md**: `apps/server`, `packages/store-postgres` and `deploy/` in the repository layout.
 - **data.md** §3: the Postgres layout (§6), files per user (§5), stores bound to one user; §6: account deletion as in §3.5.
-- **sync.md**: the HTTP endpoints (§4) and the file check on push; §8: restore and force push keep the replaced epoch as a backup (at most 30 backups, deleted only by the user).
+- **sync.md**: the HTTP endpoints (§4) and the file check on push; §8: restore and force push keep the replaced epoch as a backup (one per point, no limit, deleted only by the user).
 - **Command catalog**: `account.signIn` takes a method (provider or passkey); `account.signUp` with a passkey alone; `account.passkey.add` / `account.passkey.remove`; `account.recovery.use` (recovery key → a new passkey); `account.provider.link`; `device.register`; `backup.create` / `backup.restore` server-side; `account.attach` for the offline-first case (§3.4).
 - **Screens**: O1 sign-in (providers, passkey), 08g Sync & account (devices, passkeys, linked providers, delete account), 08h Backups (list, restore), the attach choice when an offline library meets an account with data.
 - **progress.md**: the server milestone comes before the web app.
@@ -171,7 +171,7 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 | D5 | API framework | Hono |
 | D6 | Passkey-only accounts | Yes, with no email at all: passkey-first registration, a recovery key shown once at sign-up |
 | D7 | Offline library meeting an account with data | Ask: keep the account's, or merge (rebase this device's changes onto it) |
-| D8 | User backups | Back up now only, at most 30, deleted only by the user (revised: no daily backups, no automatic deletion); restore as a new epoch |
+| D8 | User backups | Back up now only, one per point, no limit, deleted only by the user (revised: no daily backups, no automatic deletion, no cap of 30); restore as a new epoch, nothing when already there |
 | D9 | Realtime "head moved" channel | Later (server-sent events), after the first release |
 | D10 | Environments | Production only for now; preview deployments (per pull request) to work out later |
 | D11 | License | AGPL-3.0-or-later: a hosted modification of Keiko stays open, as Anki's |
