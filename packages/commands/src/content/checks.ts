@@ -30,27 +30,83 @@ function similarity(a: Set<string>, b: Set<string>): number {
   return shared / (a.size + b.size - shared)
 }
 
-/** A cloze card's deletions as written (HTML and line breaks kept), from its back. */
-const deletionsOf = (back: string) =>
-  [...back.matchAll(/<span class="cloze">(.*?)<\/span>/gs)].map((match) => match[1]!)
+type Range = readonly [start: number, end: number]
 
-/** A card's answer: its cloze deletions, or what its back adds to its front. */
+/**
+ * A cloze card's deletions on its rendered back (only its own number's are wrapped in
+ * `<span class="cloze">`): where each lies, tags included, and its content as written. Spans are
+ * counted inside one, so a span or a nested deletion within it doesn't end it early.
+ */
+function deletionsOf(back: string): { range: Range; content: string }[] {
+  const deletions: { range: Range; content: string }[] = []
+  let depth = 0
+  let start = 0
+  let contentStart = 0
+  for (const tag of back.matchAll(/<(\/?)span\b[^>]*>/gi)) {
+    const at = tag.index
+    if (tag[1]) {
+      if (depth === 0) continue
+      depth--
+      if (depth === 0) {
+        deletions.push({
+          range: [start, at + tag[0].length],
+          content: back.slice(contentStart, at),
+        })
+      }
+    } else if (depth > 0) {
+      depth++
+    } else if (/class="cloze"/.test(tag[0])) {
+      depth = 1
+      start = at
+      contentStart = at + tag[0].length
+    }
+  }
+  return deletions
+}
+
+/** A card's answer as plain text: its cloze deletions, or what its back adds to its front. */
 function answerOf(front: string, back: string, cloze: boolean): string {
-  if (cloze) return deletionsOf(back).map(plain).join(' ')
+  if (cloze)
+    return deletionsOf(back)
+      .map((deletion) => plain(deletion.content))
+      .join(' ')
   const question = plain(front)
   const whole = plain(back)
   return whole.startsWith(question) ? whole.slice(question.length).trim() : whole
 }
 
+/** Where `html`'s list items lie: Markdown list lines (`-`, `*`, `+`, `1.`) and `<li>` elements. */
+function listItems(html: string): Range[] {
+  const items: Range[] = []
+  let lineStart = 0
+  for (const end of [...html.matchAll(/\n|<br\s*\/?>/gi), null]) {
+    const lineEnd = end ? end.index : html.length
+    const line = html.slice(lineStart, lineEnd)
+    if (/^\s*([-*+]|\d+[.)])\s+\S/.test(stripHtml(line))) items.push([lineStart, lineEnd])
+    if (end) lineStart = end.index + end[0].length
+  }
+  for (const item of html.matchAll(/<li\b[^>]*>[\s\S]*?(?=<\/li>|<li\b|$)/gi))
+    items.push([item.index, item.index + item[0].length])
+  return items
+}
+
+const overlaps = ([a, b]: Range, [c, d]: Range) => a < d && c < b
+
 /**
- * An answer formatted as a list: three Markdown or HTML list items or more. Exact in every
- * language; a list written as a sentence ("A, B and C") is left to the instructions, as commas
- * can't tell it from one fact ("Monday, July 4, 1776"). `source` is the answer as written.
+ * Whether a card's answer is formatted as a list: three list items or more holding it. Exact in
+ * every language; a list written as a sentence ("A, B and C") is left to the instructions, as
+ * commas can't tell it from one fact ("Monday, July 4, 1776"). A cloze's answer is its own
+ * deletions: items holding them, whether the list is inside one deletion or each item is one; a
+ * list elsewhere on its back (Back Extra) isn't its answer.
  */
-function isList(source: string): boolean {
-  const lines = source.replace(/<br\s*\/?>/gi, '\n').split('\n')
-  const items = lines.filter((line) => /^\s*([-*+]|\d+[.)])\s+\S/.test(stripHtml(line)))
-  return items.length >= 3 || (source.match(/<li\b/gi) ?? []).length >= 3
+function answerIsList(front: string, back: string, cloze: boolean): boolean {
+  if (!cloze) {
+    const added = back.startsWith(front) ? back.slice(front.length) : back
+    return listItems(added).length >= 3
+  }
+  const deletions = deletionsOf(back).map((deletion) => deletion.range)
+  const held = listItems(back).filter((item) => deletions.some((range) => overlaps(item, range)))
+  return held.length >= 3
 }
 
 /** One kind of problem a note has, and what to tell the caller. */
@@ -107,13 +163,7 @@ export async function noteProblems(read: ReadTables, noteId: string): Promise<No
         'length',
         `The answer has ${length} words; keep it to 1–8, never more than ${MAX_ANSWER_WORDS}: one fact per card.`,
       )
-    // A cloze's back adds Back Extra, which may well hold a list; its answer is its deletions.
-    const source = cloze
-      ? deletionsOf(back).join('\n')
-      : back.startsWith(front)
-        ? back.slice(front.length)
-        : back
-    if (isList(source))
+    if (answerIsList(front, back, cloze))
       problem(
         'list',
         'The answer is a list: make one card per item, each with a cue that tells it apart (an ordered sequence as overlapping cloze deletions).',
