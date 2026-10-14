@@ -193,13 +193,6 @@ export const settingSpecs = {
     input: z.object({ feature: aiFeature, model: z.string().min(1) }),
     apply: (previous, { feature, model }) => ({ ...previous, [feature]: model }),
   }),
-  'ai.groundInMaterial': setting({
-    title: 'Ground answers in topic material',
-    section: 'ai',
-    scope: 'synced',
-    schema: z.boolean(),
-    default: true,
-  }),
   'ai.explanationDepth': setting({
     title: 'Explanation depth',
     section: 'ai',
@@ -213,22 +206,6 @@ export const settingSpecs = {
     scope: 'synced',
     schema: z.enum(['atomic', 'cloze', 'mixed']),
     default: 'atomic',
-  }),
-  'ai.useHistory': setting({
-    title: 'Use review history for insights',
-    section: 'ai',
-    scope: 'synced',
-    hidden: true,
-    schema: z.boolean(),
-    default: true,
-  }),
-  'ai.spendingLimit': setting({
-    title: 'Monthly spending limit',
-    section: 'ai',
-    scope: 'synced',
-    hidden: true,
-    schema: z.number().positive().nullable(),
-    default: null,
   }),
 
   'appearance.theme': setting({

@@ -112,15 +112,9 @@ What the AI is told, and how what it writes is checked. Much of it comes from Ke
 - A fake provider in `packages/ai` plays scripted streams (text, tool calls, search results, errors, a stop) with no network; command tests run the agent loop through the bus against it, as every other command test does.
 - Each real provider's mapping is checked against recorded responses, not live calls.
 
-## 12. What this changes elsewhere
+## 12. Changes made elsewhere
 
-These docs say otherwise and follow this one once it's agreed:
-
-- **Settings 08b–08c and M11:** no spending limit (`settings.ai.spendingLimit.set` goes), no amounts ("$3.40 this month", costs in the request log); no Ollama / "On this device" provider; the master switch shows §5's notice.
-- **commands/ai.md:** the request log records tokens, not cost; tools and proposals as in §4; `ai.chat.*` work on the chat store, not events (§7), so they lose the **S** flag.
-- **09 Ask AI:** context chips focus rather than gate ("the only way to add cards…" goes); proposals are reviewed in the notifications modal, the chat showing a card; Stop replaces Send while streaming.
-- **Home's insight** (`home.insight.get`): proactive, so it becomes something the user asks for, or goes.
-- **A notifications inventory and mockups** for the bell and the list before they're built; the review modal reuses the 09 proposal views and needs only its frame.
+Applied with this spec (2026-10-14): Settings 08b–08c and M11 (no spending limit or amounts, no Ollama, the notice when AI turns on; "Ground answers in topic material" and "Use review history for insights" removed, in code too); commands/ai.md (tokens, not cost; chats in the chat store, so `ai.chat.*` are **L**; `ai.chat.continue`, `ai.chat.search.set`); 09 Ask AI (context points rather than gates, proposals reviewed in the modal, Stop and Continue, Thinking, Search); Home's insight computed from review data, without AI; a notifications inventory (16), whose bell and list need mockups.
 
 ## 13. Open questions
 

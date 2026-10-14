@@ -38,11 +38,8 @@ const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
     feature: fc.constantFrom('explain', 'chat', 'generation'),
     model: fc.string({ minLength: 1, maxLength: 20 }),
   }),
-  'ai.groundInMaterial': fc.boolean(),
   'ai.explanationDepth': fc.constantFrom('brief', 'standard', 'deep'),
   'ai.cardStyle': fc.constantFrom('atomic', 'cloze', 'mixed'),
-  'ai.useHistory': fc.boolean(),
-  'ai.spendingLimit': fc.option(fc.double({ min: 0.01, max: 1000, noNaN: true }), { nil: null }),
   'appearance.theme': fc.constantFrom('light', 'dark', 'system'),
   'appearance.accent': fc.oneof(
     fc.constantFrom('fuji', 'aiIro', 'ruri', 'aotake'),

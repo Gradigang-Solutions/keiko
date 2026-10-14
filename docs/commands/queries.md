@@ -71,7 +71,7 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 | `stats.time.get` | Time studied |
 | `stats.byDeck.get` | Stats by deck |
 | `stats.byTopic.get` | Stats by topic |
-| `home.insight.get` | Today's insight |
+| `home.insight.get` | Today's insight (computed from review data, no AI) |
 
 ## AI
 

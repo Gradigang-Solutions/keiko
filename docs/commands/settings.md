@@ -36,11 +36,8 @@ Account-wide settings sync (**S**). Device settings stay local (**L**).
 |---|---|---|
 | `settings.ai.enabled.set` | AI features | S U H |
 | `settings.ai.model.set` | Model for a feature | S U |
-| `settings.ai.groundInMaterial.set` | Ground answers in topic material | S U |
 | `settings.ai.explanationDepth.set` | Explanation depth | S U |
 | `settings.ai.cardStyle.set` | Generated card style | S U |
-| `settings.ai.useHistory.set` | Use review history for insights | S U H |
-| `settings.ai.spendingLimit.set` | Monthly spending limit | S U H |
 
 `H` here: the AI can't change its own switch, its access to history or its budget.
 

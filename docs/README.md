@@ -29,6 +29,7 @@ Keiko is an offline-first spaced repetition app with a course layer built on tag
 | 13 | Onboarding & empty states | [13-onboarding.md](screens/13-onboarding.md) | [13-onboarding/](design/mockups/13-onboarding/) |
 | 14 | Sync | [14-sync.md](screens/14-sync.md) | [14-sync/](design/mockups/14-sync/) |
 | 15 | Import (Anki) | [15-import.md](screens/15-import.md) | none yet |
+| 16 | Notifications | [16-notifications.md](screens/16-notifications.md) | none yet (the review modal reuses 09's) |
 
 ## Keeping docs honest
 
