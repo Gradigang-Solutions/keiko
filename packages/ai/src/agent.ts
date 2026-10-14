@@ -70,6 +70,7 @@ export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<Ag
   for (let step = 0; step < maxSteps; step++) {
     let answer: Message | null = null
     let reason: AgentEndReason = 'done'
+    let paused = false
     const written: string[] = []
     const calls: Extract<Part, { type: 'toolCall' }>[] = []
     for await (const event of ai.stream(
@@ -90,7 +91,8 @@ export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<Ag
     )) {
       if (event.type === 'usage') continue
       if (event.type === 'end') {
-        reason = event.reason === 'toolCalls' ? 'done' : event.reason
+        if (event.reason === 'paused') paused = true
+        else reason = event.reason === 'toolCalls' ? 'done' : event.reason
         continue
       }
       if (event.type === 'message') {
@@ -109,6 +111,8 @@ export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<Ag
       return
     }
     yield add(answer)
+    // A paused turn (the provider's own long search) goes on when the conversation is sent again.
+    if (paused && calls.length === 0) continue
     if (calls.length === 0) {
       yield { type: 'end', reason }
       return

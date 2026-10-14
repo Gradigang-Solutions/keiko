@@ -58,8 +58,11 @@ export interface Usage {
   cached: number
 }
 
-/** Why an answer ended. */
-export type EndReason = 'done' | 'toolCalls' | 'maxTokens' | 'refused' | 'stopped'
+/**
+ * Why an answer ended. `paused`: the provider paused a long turn (its own web search), to go on
+ * when the conversation is sent again.
+ */
+export type EndReason = 'done' | 'toolCalls' | 'paused' | 'maxTokens' | 'refused' | 'stopped'
 
 /** What a provider streams back, in order. */
 export type StreamEvent =

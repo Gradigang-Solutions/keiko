@@ -104,7 +104,7 @@ const endReasons: Record<string, EndReason> = {
   tool_use: 'toolCalls',
   max_tokens: 'maxTokens',
   refusal: 'refused',
-  pause_turn: 'toolCalls',
+  pause_turn: 'paused',
 }
 
 /**
