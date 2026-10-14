@@ -109,7 +109,8 @@ async function summarize(card: CardRow, content: Content): Promise<CardSummary> 
     buried: card.buriedUntil !== null && card.buriedUntil > now,
     createdAt: card.createdAt,
     state: state?.state ?? 'new',
-    due: state && state.state !== 'new' ? state.due : null,
+    // With a cram session's hold, as the queue sees it.
+    due: state && state.state !== 'new' ? content.view.dueOf(card.id) : null,
     interval: state?.interval ?? 0,
     reps: state?.reps ?? 0,
     lapses: state?.lapses ?? 0,

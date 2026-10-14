@@ -1,3 +1,4 @@
+import { DAY_MS } from '../domain/time.ts'
 import type { ScheduleChange } from '../events/review.ts'
 
 export const ratings = ['again', 'hard', 'good', 'easy'] as const
@@ -98,7 +99,7 @@ export interface Scheduler {
   retrievability(state: SchedulingState | null, at: number): number
 }
 
-export const DAY_MS = 24 * 60 * 60 * 1000
+export { DAY_MS }
 
 /**
  * A review card that was never reviewed was, as Anki takes it, last reviewed its interval before

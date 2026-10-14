@@ -52,6 +52,56 @@ describe('review and stats queries', () => {
     )
   })
 
+  test('the forecast and Browse count a crammed learning card when its hold ends', async () => {
+    const app = await seededApp()
+    const cardId = app.ids.cards.krebs
+    const grade = (rating: 'again' | 'good', reschedule: boolean) =>
+      app.bus.execute('review.grade', {
+        sessionId: nextReviewId(),
+        cardId,
+        rating,
+        durationMs: 1000,
+        revealMs: 500,
+        reviewId: nextReviewId(),
+        ...(reschedule ? {} : { reschedule: false }),
+      })
+    await grade('again', true)
+    app.clock.advance(5 * 60_000)
+    // Crammed once its step was due: held until the next study day.
+    await grade('good', false)
+
+    const forecast = await app.bus.query('review.forecast.get', { days: 2 })
+    expect(forecast.map((day) => day.count)).toEqual([0, 1])
+    const card = await app.bus.query('card.get', { cardId })
+    expect(card.due).toBeGreaterThan(app.clock.now())
+  })
+
+  test('what slipped in a session counts lapses of review cards only', async () => {
+    const app = await seededApp()
+    const { krebs, acid } = app.ids.cards
+    const grade = (sessionId: string, cardId: string, rating: 'again' | 'easy') =>
+      app.bus.execute('review.grade', {
+        sessionId,
+        cardId,
+        rating,
+        durationMs: 1000,
+        revealMs: 500,
+        reviewId: nextReviewId(),
+      })
+    const session = nextReviewId()
+    // Again on a new card, then on it learning: nothing learned, nothing forgotten.
+    await grade(session, krebs, 'again')
+    app.clock.advance(5 * 60_000)
+    await grade(session, krebs, 'again')
+    // A card learned earlier, forgotten now.
+    await grade(nextReviewId(), acid[0]!, 'easy')
+    app.clock.advance(30 * DAY)
+    await grade(session, acid[0]!, 'again')
+
+    const { slipped } = await app.bus.query('review.session.get', { sessionId: session })
+    expect(slipped.map((topic) => [topic.path, topic.lapses])).toEqual([['chemistry::acids', 1]])
+  })
+
   test('review.intervals.get gives the next interval for each grade, under either scheduler', async () => {
     const { bus, ids } = await seededApp()
     const minute = 1 / 1440

@@ -2,7 +2,7 @@ import type { DeckSettings } from '../events/content.ts'
 import type { CardRow, DeckRow, PresetRow, ReviewRow, ScheduleRow } from '../projections/tables.ts'
 import { addDays, nextStudyDayStart, studyDay, studyDayStart } from '../domain/time.ts'
 import { reviewKind, type CustomPreset, type CustomStudy } from '../events/review.ts'
-import { byReplayOrder, createScheduler } from './index.ts'
+import { byReplayOrder, createScheduler, dueWithHold } from './index.ts'
 import type { Scheduler, SchedulerParams, SchedulingState } from './types.ts'
 
 export type StudyOrder = NonNullable<DeckSettings['order']>
@@ -262,7 +262,7 @@ export function createStudyView(input: {
   const dayOf = (ms: number) => studyDay(ms, defaults.timeZone, defaults.dayStart)
   const dueOf = (cardId: string) => {
     const row = schedules.get(cardId)
-    return Math.max(row?.state?.due ?? 0, row?.heldUntil ?? 0)
+    return row?.state ? dueWithHold(row.state.due, row.heldUntil) : 0
   }
   return {
     now,

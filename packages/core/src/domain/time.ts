@@ -4,7 +4,8 @@
  * Pure: the time zone is an input (recorded per command run), never read from the device here.
  */
 
-import { DAY_MS } from '../scheduling/types.ts'
+/** A day of 24 hours, in ms (a study day can be shorter or longer, across a clock change). */
+export const DAY_MS = 24 * 60 * 60 * 1000
 
 const formatters = new Map<string, Intl.DateTimeFormat>()
 

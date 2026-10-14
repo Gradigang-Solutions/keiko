@@ -70,24 +70,30 @@ async function nextDueAfter(
 }
 
 /**
- * When a deck's next card becomes due after `now`, from its due index: a buried card counts from
- * when its burial ends. Rows come in due order, a few at a time, until none can come sooner.
+ * When a deck's next card can be studied after `now`, from its due index: a buried card counts
+ * from when its burial ends (`availableAt`). Rows come in due order, a page at a time, until none
+ * can come sooner.
  */
 async function firstDueAfter(ctx: CommandContext, deckId: string, now: number) {
+  const page = 32
   let next: number | null = null
-  for (let limit = 16; ; limit *= 4) {
+  let after: { value: number; id: string } | undefined
+  for (;;) {
     const rows = await ctx.synced.range('schedules', 'deckDue', {
       prefix: deckId,
       from: now,
-      limit,
+      limit: page,
+      ...(after ? { after } : {}),
     })
     for (const row of rows) {
-      if (row.due === null || (next !== null && row.due >= next)) break
-      const card = await ctx.synced.get('cards', row.id)
-      const due = Math.max(row.due, card?.buriedUntil ?? 0)
-      if (due > now && (next === null || due < next)) next = due
+      // In due order: a card due no sooner than the best found, and every one after it, can't be.
+      if (row.due === null || (next !== null && row.due >= next)) return next
+      const available = row.availableAt ?? row.due
+      if (available > now && (next === null || available < next)) next = available
     }
-    if (rows.length < limit || (next !== null && rows.at(-1)!.due! >= next)) return next
+    if (rows.length < page) return next
+    const last = rows.at(-1)!
+    after = { value: last.due!, id: last.id }
   }
 }
 

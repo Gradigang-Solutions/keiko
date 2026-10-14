@@ -167,6 +167,11 @@ const dueChange = z.object({
   at: z.number(),
   /** When it's due (ms). */
   due: z.number(),
+  /**
+   * The study day asked for (`YYYY-MM-DD`): a retry is the same change when it asks for the same
+   * day, though the time zone or day start moved `due`. Absent in changes made before it.
+   */
+  day: z.iso.date().optional(),
   /** Study days from the day it was made (0: that day). */
   days: z.number().int().min(0),
   /** The interval it takes, in days; null: a review card keeps its own, others take `days`. */

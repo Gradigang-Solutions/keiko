@@ -77,7 +77,9 @@ export const reviewForecastGet = defineQuery({
     for (const card of cards) {
       const state = view.states.get(card.id)
       if (card.suspended || !state || state.state === 'new') continue
-      const day = state.due <= view.now ? view.today : view.dayOf(state.due)
+      // With a cram session's hold: a held card comes back when the hold ends.
+      const due = view.dueOf(card.id)
+      const day = due <= view.now ? view.today : view.dayOf(due)
       counts.set(day, (counts.get(day) ?? 0) + 1)
     }
     return Array.from({ length: days }, (_, i) => {
@@ -189,14 +191,15 @@ export const reviewSessionGet = defineQuery({
 })
 
 /**
- * The topics a session's cards were forgotten in most (Again), most first, at most five: a lapse
- * counts in each topic its card is tagged with.
+ * The topics a session's cards were forgotten in most, most first, at most five: a lapse (Again
+ * on a review card, as the session's own count has it; not a new or learning card's) counts in
+ * each topic its card is tagged with.
  */
 async function slippedTopics(ctx: QueryContext, view: StudyView, reviews: readonly ReviewRow[]) {
   const cards = new Map(view.cards.map((card) => [card.id, card]))
   const lapses = new Map<string, number>()
   for (const review of reviews) {
-    if (review.rating !== 'again') continue
+    if (review.rating !== 'again' || reviewKind(review) !== 'review') continue
     const card = cards.get(review.cardId)
     for (const tag of card?.tags ?? []) lapses.set(tag, (lapses.get(tag) ?? 0) + 1)
   }

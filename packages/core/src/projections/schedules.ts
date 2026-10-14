@@ -1,4 +1,10 @@
-import { createScheduler, crammedUntil, replayReviews, sinceCreation } from '../scheduling/index.ts'
+import {
+  createScheduler,
+  crammedUntil,
+  dueWithHold,
+  replayReviews,
+  sinceCreation,
+} from '../scheduling/index.ts'
 import {
   effectiveDeckSettings,
   SCHEDULER_DEFAULTS,
@@ -75,7 +81,7 @@ async function reschedule(
       ).filter((change) => sinceCreation(card, change))
     const state = replayReviews(scheduler, reviews, changes)
     const heldUntil = crammedUntil(state, reviews, changes, defaults.dayStart)
-    const dueAt = state ? Math.max(state.due, heldUntil ?? -Infinity) : null
+    const dueAt = state ? dueWithHold(state.due, heldUntil) : null
     // Only cards that can be studied are in the due and new-card indexes: a suspended or
     // deleted card is never read (and discarded) by the queue.
     const active = !card.deleted && !card.suspended
@@ -85,6 +91,7 @@ async function reschedule(
       state,
       heldUntil,
       due: active ? dueAt : null,
+      availableAt: active && dueAt !== null ? Math.max(dueAt, card.buriedUntil ?? 0) : null,
       reviewDue: active && state?.state === 'review' ? dueAt : null,
       learningDue: active && state && state.state !== 'review' ? dueAt : null,
       newOrder:
@@ -148,13 +155,14 @@ const REBUILD_BATCH = 1000
  */
 export const schedulesProjection = defineProjection({
   name: 'schedules',
-  version: 7,
+  version: 8,
   tables: ['schedules'],
   handles: [
     'CardCreated',
     'CardRestored',
     'CardDeleted',
     'CardSuspended',
+    'CardBuried',
     'CardMoved',
     'ReviewRecorded',
     'ReviewUndone',
