@@ -66,10 +66,12 @@ export function sinceCreation(
  * parameters is a recomputation, not a migration. Returns null for a card that was never
  * reviewed (or was forgotten since). Reviews that don't reschedule are skipped.
  */
-export function replayReviews(
+export function replayReviews<R extends ScheduledReview>(
   scheduler: Scheduler,
-  reviews: readonly ScheduledReview[],
+  reviews: readonly R[],
   changes: readonly ScheduledChange[] = [],
+  /** Called after each review rescheduled the card, with the state it left (an export's log). */
+  onReview?: (review: R, state: SchedulingState) => void,
 ): SchedulingState | null {
   const entries: (ScheduledReview | ScheduledChange)[] = [
     ...reviews.filter((review) => review.scheduled),
@@ -83,6 +85,7 @@ export function replayReviews(
     previous = Math.max(previous, entry.at)
     if ('rating' in entry) {
       state = scheduler.next(state, entry.rating, previous, entry.utcOffset)
+      onReview?.(entry as R, state)
     } else if (entry.kind === 'forget') {
       state = null
     } else {

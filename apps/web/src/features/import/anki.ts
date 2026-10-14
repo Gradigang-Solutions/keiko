@@ -1,11 +1,12 @@
-import type { AnkiService } from '@keiko/commands'
-import { openAnkiPackage, type AnkiPackage } from '@keiko/anki'
-import { blobSource, sqlJsOpener } from '@keiko/anki/browser'
+import type { AnkiService, ExportService } from '@keiko/commands'
+import { openAnkiPackage, writeAnkiPackage, type AnkiPackage } from '@keiko/anki'
+import { blobSource, sqlJsCreator, sqlJsOpener } from '@keiko/anki/browser'
 // oxlint-disable-next-line import/default -- Vite's `?url` import: the file's address, made at build
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url'
 import type { DeviceFiles } from '@/lib/files'
 
 const openSqlite = sqlJsOpener({ url: wasmUrl })
+const createSqlite = sqlJsCreator({ url: wasmUrl })
 
 /**
  * Anki packages in the browser (import.md): read from the device's files, where the package
@@ -33,6 +34,45 @@ export function ankiService(files: DeviceFiles): AnkiService {
       const pkg = opened.get(blobId)
       opened.delete(blobId)
       if (pkg) await (await pkg).close()
+    },
+  }
+}
+
+/** Exports made in the browser, kept until handed over (`take`): never in the library's files. */
+export type WebExports = ExportService & { take(blobId: string): Blob | undefined }
+
+/**
+ * Exports in the browser: an Anki package written with sql.js, its media read from the device's
+ * files. Each is kept in memory under an id of its own until the page takes it as a download, so
+ * an export never touches the library's files (one with the same bytes as a library file
+ * included).
+ */
+export function exportService(files: DeviceFiles): WebExports {
+  const made = new Map<string, Blob>()
+  const keep = (bytes: Uint8Array | string, name: string, type: string) => {
+    const blob = new Blob([typeof bytes === 'string' ? bytes : new Uint8Array(bytes)], { type })
+    const blobId = crypto.randomUUID()
+    made.set(blobId, blob)
+    return { blobId, name, type, size: blob.size }
+  }
+  return {
+    async ankiPackage(data, media, name) {
+      const found = []
+      for (const { name: fileName, blobId } of media) {
+        const file = await files.get(blobId)
+        // A file this device can't get (offline, never synced) is left out, not the export.
+        if (file) found.push({ name: fileName, data: new Uint8Array(await file.arrayBuffer()) })
+      }
+      const bytes = await writeAnkiPackage({ ...data, media: found }, createSqlite)
+      return keep(bytes, name, 'application/octet-stream')
+    },
+    async text(content, name, type) {
+      return keep(content, name, type)
+    },
+    take(blobId) {
+      const blob = made.get(blobId)
+      made.delete(blobId)
+      return blob
     },
   }
 }

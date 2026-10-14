@@ -49,6 +49,22 @@ export function markdownToHtml(source: string): string {
   return String(markdown.processSync(source))
 }
 
+/**
+ * Markdown as Anki shows a field: HTML, its math in MathJax's delimiters (`\(…\)`, `\[…\]`),
+ * which Anki renders. For export.
+ */
+export function markdownToAnki(source: string): string {
+  return markdownToHtml(source)
+    .replace(
+      /<pre><code class="language-math math-display">([\s\S]*?)<\/code><\/pre>/g,
+      (_, math: string) => `\\[${math}\\]`,
+    )
+    .replace(
+      /<code class="language-math math-inline">([\s\S]*?)<\/code>/g,
+      (_, math: string) => `\\(${math}\\)`,
+    )
+}
+
 /** A card field's value as HTML, by its format: what `renderCard`'s `renderField` takes. */
 export function fieldToHtml(value: string, format: 'markdown' | 'html'): string {
   return format === 'markdown' ? markdownToHtml(value) : value

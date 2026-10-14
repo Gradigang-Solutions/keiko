@@ -1,0 +1,100 @@
+import { describe, expect, test } from 'vitest'
+import { createNodeSqlite } from '@keiko/anki/node'
+import { stripHtml } from '@keiko/core'
+import { runImport } from '../../src/index.ts'
+import { createTestApp, type TestApp } from '../../src/testing/index.ts'
+import { seed } from '../fixture.ts'
+import { DAY, studyAll } from '../study.ts'
+import { ankiFiles } from './helpers.ts'
+
+/** A seeded library studied over two days (some cards forgotten), with a flag. */
+async function studied() {
+  const app = createTestApp({ sqlite: createNodeSqlite })
+  const ids = await seed(app)
+  await app.bus.execute('review.start', { scope: { kind: 'all' } })
+  await studyAll(app, ['again', 'good', 'easy'])
+  app.clock.advance(DAY)
+  await app.bus.execute('review.start', { scope: { kind: 'all' } })
+  await studyAll(app)
+  await app.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flag: 'blue' })
+  return { ...app, ids }
+}
+
+const reviews = async (app: TestApp) =>
+  (await app.bus.query('stats.summary.get', { range: 'all' })).reviews
+const exported = (app: TestApp, blobId: string) => app.exports.files.get(blobId)!
+const text = (app: TestApp, blobId: string) => new TextDecoder().decode(exported(app, blobId).bytes)
+
+/**
+ * What a card says and how it's scheduled, comparable across libraries: its text (Anki's
+ * fields are HTML, so Markdown comes back as it renders), and its due time to the minute (Anki
+ * dates each review by its own millisecond, so answers given at once are a millisecond apart).
+ */
+const cardsOf = async (app: TestApp) =>
+  (await app.bus.query('card.search', { query: '' })).cards
+    .map((card) => ({
+      front: stripHtml(card.front).trim(),
+      back: stripHtml(card.back).replaceAll(/\s+/g, ' ').trim(),
+      deck: card.deckName,
+      tags: card.tags,
+      flag: card.flag,
+      state: card.state,
+      due: card.due === null ? null : Math.round(card.due / 60_000),
+    }))
+    .toSorted((a, b) => (a.front + a.back < b.front + b.back ? -1 : 1))
+
+describe('export', () => {
+  test('export.run writes an Anki package that imports back as the same library', async () => {
+    const app = await studied()
+    const result = await app.bus.execute('export.run', {
+      scope: { kind: 'all' },
+      format: 'apkg',
+      history: true,
+    })
+    expect(result).toMatchObject({ name: 'Keiko - Library - 2026-01-06.apkg', notes: 3, cards: 5 })
+
+    const files = ankiFiles()
+    files.put('pkg', exported(app, result.blobId).bytes)
+    const copy = createTestApp({ anki: files.service, deviceId: 'copy', start: app.clock.now() })
+    await runImport(copy.bus, {
+      importId: '0199f000-0000-7000-8000-0000000000e1',
+      blobId: 'pkg',
+      name: result.name,
+    })
+
+    expect(await cardsOf(copy)).toEqual(await cardsOf(app))
+    expect(await reviews(copy)).toBe(await reviews(app))
+  })
+
+  test('export.run writes a deck’s notes as CSV: note type, deck, tags, then fields', async () => {
+    const app = await studied()
+    const result = await app.bus.execute('export.run', {
+      scope: { kind: 'deck', deckId: app.ids.decks.chemistry },
+      format: 'csv',
+      history: false,
+    })
+
+    const lines = text(app, result.blobId).trimEnd().split('\r\n')
+    expect(lines[0]).toBe('Note type,Deck,Tags,Field 1,Field 2')
+    expect(lines.slice(1)).toEqual([
+      'Basic (and reversed card),Chemistry,chemistry::acids,pH of a neutral solution,7',
+    ])
+  })
+
+  test('stats.export writes the review log of a range and scope as CSV', async () => {
+    const app = await studied()
+    const all = await app.bus.execute('stats.export', { range: '1m' })
+    const chemistry = await app.bus.execute('stats.export', {
+      range: '1m',
+      scope: { deckId: app.ids.decks.chemistry },
+    })
+
+    const rows = text(app, chemistry.blobId).trimEnd().split('\r\n')
+    expect(rows[0]).toBe('Answered at,Study day,Deck,Card,Rating,Kind,Seconds')
+    expect(rows).toHaveLength(chemistry.reviews + 1)
+    expect(rows[1]).toBe(
+      '2026-01-05T09:00:00.000Z,2026-01-05,Chemistry,pH of a neutral solution,good,new,8',
+    )
+    expect(chemistry.reviews).toBeLessThan(all.reviews)
+  })
+})

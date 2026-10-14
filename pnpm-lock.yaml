@@ -415,6 +415,9 @@ importers:
       '@keiko/data':
         specifier: workspace:*
         version: link:../data
+      '@keiko/markdown':
+        specifier: workspace:*
+        version: link:../markdown
       zod:
         specifier: ^4.6.5
         version: 4.6.5
