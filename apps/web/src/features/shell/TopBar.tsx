@@ -14,6 +14,8 @@ import { useView } from '@/lib/views'
 const sectionTitles: Record<SettingsSection, MessageKey> = {
   general: 'settings.general',
   review: 'settings.review',
+  ai: 'settings.ai',
+  aiLog: 'settings.aiLog',
   appearance: 'settings.appearance',
   shortcuts: 'settings.shortcuts',
   sync: 'settings.sync',
