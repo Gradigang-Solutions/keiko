@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { StoredEvent } from '@keiko/core'
-import type { ReplaceNote } from '@keiko/data'
+import { isAt, type ReplaceNote, type StreamPoint } from '@keiko/data'
 import type { Pool, PoolClient } from 'pg'
 
 /**
@@ -63,19 +63,27 @@ export function createPostgresBackups(pool: Pool) {
      */
     async create(userId: string, now = new Date()): Promise<Backup | 'empty'> {
       return underLock(pool, userId, async (client) => {
-        const stream = await client.query<{ epoch: string; head: string }>(
-          'SELECT epoch, head FROM keiko_streams WHERE user_id = $1 AND head > 0',
-          [userId],
-        )
+        const stream = await client.query<{
+          epoch: string
+          head: string
+          origin: StreamPoint | null
+        }>('SELECT epoch, head, origin FROM keiko_streams WHERE user_id = $1 AND head > 0', [
+          userId,
+        ])
         const point = stream.rows[0]
         if (!point) return 'empty'
-        const existing = await client.query<BackupRow>(
-          `SELECT ${COLUMNS} FROM keiko_backups
-           WHERE user_id = $1 AND epoch = $2 AND head = $3
-           ORDER BY created_at, id LIMIT 1`,
-          [userId, point.epoch, point.head],
+        const here = { epoch: point.epoch, head: Number(point.head), origin: point.origin ?? null }
+        // The backup there already: at this point, or the one this epoch restored, if it's still
+        // where that left it.
+        const candidates = await client.query<BackupRow>(
+          `SELECT ${COLUMNS} FROM keiko_backups WHERE user_id = $1 AND head = $2
+           ORDER BY created_at, id`,
+          [userId, point.head],
         )
-        if (existing.rows[0]) return backupOf(existing.rows[0])
+        const existing = candidates.rows.find((row) =>
+          isAt(here, { epoch: row.epoch, head: Number(row.head) }),
+        )
+        if (existing) return backupOf(existing)
         const row = await client.query<BackupRow>(
           `INSERT INTO keiko_backups (user_id, id, kind, epoch, head, created_at)
            VALUES ($1, $2, 'manual', $3, $4, $5)

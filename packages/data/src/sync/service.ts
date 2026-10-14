@@ -22,9 +22,20 @@ export interface StreamSnapshot {
  * One user's stream inside a write: no other write of that user runs meanwhile, and the write
  * stores all of its changes or, when it throws, none.
  */
+/** A place in a stream's history: an epoch, and a head in it (where a backup points). */
+export interface StreamPoint {
+  epoch: string
+  head: number
+}
+
 export interface StreamWrite {
   readonly epoch: string
   readonly head: number
+  /**
+   * The backup point the current epoch was restored from: its history up to `origin.head` is
+   * that point's, under a new epoch id. Null for an epoch a push or force push started.
+   */
+  readonly origin: StreamPoint | null
   hasRun(runId: string): Promise<boolean>
   /**
    * Projects an event (its `seq` is the next one) and appends it. Throws when the projection
@@ -36,9 +47,11 @@ export interface StreamWrite {
   addRuns(runs: readonly PushedRun[]): Promise<void>
   /**
    * Starts a new, empty epoch, with an empty projection, and returns its id. The replaced
-   * epoch's events are kept aside, restorable (server.md §7.1), with `note`: what replaced them.
+   * epoch's events are kept aside, restorable (server.md §7.1), with `note`: what replaced them,
+   * unless a backup holds that place already (`isAt`). `origin`: the backup point the new epoch
+   * restores.
    */
-  replace(note: ReplaceNote): Promise<string>
+  replace(note: ReplaceNote, origin?: StreamPoint): Promise<string>
   /** The force push being uploaded, if one is: its id and the next part it expects. */
   upload(): Promise<{ uploadId: string; next: number } | null>
   /** Holds a part aside; part 0 starts the upload, dropping any other. */
@@ -82,6 +95,21 @@ export interface SyncServiceOptions {
 
 /** How far ahead of the server's clock an event's time may be (device clocks drift). */
 const MAX_AHEAD_MS = 24 * 60 * 60 * 1000
+
+/**
+ * Whether a stream is at `point`: there, or still at the end of what it restored from there (a
+ * restore copies a backup's history under a new epoch id: the same place in history).
+ */
+export function isAt(
+  stream: { epoch: string; head: number; origin: StreamPoint | null },
+  point: StreamPoint,
+): boolean {
+  if (stream.head !== point.head) return false
+  return (
+    stream.epoch === point.epoch ||
+    (stream.origin?.epoch === point.epoch && stream.origin.head === point.head)
+  )
+}
 
 /**
  * What replaced a history (a backup of it says so): a restore of the backup made at `backupAt`
@@ -291,10 +319,11 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
       backup: { epoch: string; head: number; at: number; events: readonly StoredEvent[] },
     ) {
       return storage.write(userId, async (s) => {
-        if (s.epoch === backup.epoch && s.head === backup.head) {
-          return { epoch: s.epoch, head: s.head, restored: false }
-        }
-        const epoch = await s.replace({ kind: 'restore', backupAt: backup.at })
+        if (isAt(s, backup)) return { epoch: s.epoch, head: s.head, restored: false }
+        const epoch = await s.replace(
+          { kind: 'restore', backupAt: backup.at },
+          { epoch: backup.epoch, head: backup.head },
+        )
         await appendAll(s, sequence(epoch, backup.events, 0), (message, eventId) => {
           throw new Error(`The backup's event ${eventId} no longer applies: ${message}`)
         })

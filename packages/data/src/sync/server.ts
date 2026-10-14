@@ -2,6 +2,7 @@ import type { Store, StoredEvent, Transaction } from '@keiko/core'
 import { createMemoryStore } from '../memory/memoryStore.ts'
 import {
   createTestSyncServer,
+  type StreamPoint,
   type StreamWrite,
   type SyncServiceOptions,
   type SyncStorage,
@@ -13,6 +14,8 @@ const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
 interface Stream {
   epoch: string
+  /** The backup point the epoch was restored from (see `StreamWrite.origin`). */
+  origin: StreamPoint | null
   /** As written: a server never rewrites history. */
   events: StoredEvent[]
   /** The command runs pushed with the events, by run id (for re-execution, sync.md §9). */
@@ -62,6 +65,7 @@ export function createMemorySyncStorage(): SyncStorage {
     if (!s) {
       s = {
         epoch: newEpoch(),
+        origin: null,
         events: [],
         runs: new Map(),
         upload: null,
@@ -116,6 +120,9 @@ export function createMemorySyncStorage(): SyncStorage {
           get head() {
             return draft.events.length
           },
+          get origin() {
+            return draft.origin
+          },
           async hasRun(runId) {
             return draft.runs.has(runId)
           },
@@ -130,11 +137,12 @@ export function createMemorySyncStorage(): SyncStorage {
           async addRuns(runs) {
             for (const run of runs) draft.runs.set(run.runId, clone(run))
           },
-          async replace() {
+          async replace(_note, origin) {
             await open?.rollback()
             open = null
             draft = {
               epoch: newEpoch(),
+              origin: origin ?? null,
               events: [],
               runs: new Map(),
               upload: draft.upload,

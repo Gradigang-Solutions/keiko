@@ -121,8 +121,12 @@ test('a restore keeps the history it replaces as a backup saying so, unless a ba
     { note: { kind: 'restore', backupAt: Date.parse(made.createdAt) } },
   ])
 
-  // Backed up where it is, then replaced again: that backup holds the point, no second one.
-  await session.backups.create()
+  // Restored, the history is at the backup's place under a new epoch: restoring it again or
+  // backing up changes nothing, and replacing it keeps no second copy of that place.
+  const status = await session.sync.status()
+  expect(await session.backups.restore(backupId)).toEqual({ restored: false })
+  expect(await session.sync.status()).toMatchObject({ epoch: status.epoch, head: status.head })
+  expect(await session.backups.create()).toEqual({ backupId })
   expect(await session.backups.restore(replaced[0]!.id)).toEqual({ restored: true })
-  expect(await session.backups.list()).toHaveLength(3)
+  expect(await session.backups.list()).toHaveLength(2)
 })

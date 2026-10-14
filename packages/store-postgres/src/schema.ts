@@ -87,6 +87,8 @@ function statements(): string[] {
       epoch text NOT NULL,
       head bigint NOT NULL
     )`,
+    // The backup point the epoch was restored from (`StreamWrite.origin`).
+    `ALTER TABLE keiko_streams ADD COLUMN IF NOT EXISTS origin jsonb`,
     `CREATE TABLE IF NOT EXISTS keiko_runs (
       user_id text NOT NULL,
       run_id text NOT NULL,
