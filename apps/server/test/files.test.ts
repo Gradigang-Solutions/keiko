@@ -42,9 +42,10 @@ test('a file uploads through a signed URL, once, only as the bytes of its hash, 
   expect(new Uint8Array(await download.arrayBuffer())).toEqual(bytes)
 })
 
+const packed = (text: string) => ({ hash: hex(sha256(utf8(text))), bytes: utf8(text) })
+
 test('small files go up and come back in batches, only as the bytes of their hashes, within the quota', async () => {
   const { files } = await signIn(await newUser())
-  const packed = (text: string) => ({ hash: hex(sha256(utf8(text))), bytes: utf8(text) })
   const [first, second] = [packed('a picture of a cell'), packed('the sound of a word')]
   await files.uploadBatch([first, second])
 

@@ -176,6 +176,12 @@ interface InternalOptions extends MemoryStoreOptions {
   storage?: Storage
 }
 
+/** A staged scratch store's server state and the stage it was built from (`stagedScratch`). */
+const stagedScratches = new WeakMap<
+  ScratchStore,
+  { remote: Tables; events: StoredEvent[]; empty: boolean }
+>()
+
 /** Each store's storage, for `reopenMemoryStore`. */
 const storages = new WeakMap<Store, () => Storage>()
 
@@ -375,9 +381,24 @@ function openMemoryStore(options: InternalOptions): ScratchStore {
     },
     base: () => baseView,
     scratch: (scratchOptions) => scratchStore(scratchOptions),
+    stagedScratch({ empty = false, onProgress } = {}) {
+      return serial(async () => {
+        const events = stage.map(clone)
+        const remote = await project(empty ? {} : copyTables(baseTables), events)
+        onProgress?.({ done: events.length, total: events.length })
+        const scratch = openMemoryStore({
+          projections,
+          under: layered((name) => table(remote, name)),
+          onListenerError,
+        })
+        stagedScratches.set(scratch, { remote, events, empty })
+        return scratch
+      })
+    },
     rebase(build, { scratch, backup }) {
       return serial(async () => {
         const written = await scratch.written()
+        const staged = stagedScratches.get(scratch)
         // The rows the current pending events changed, found again from the events themselves
         // (they're few): nothing to keep in step, nothing lost when the app restarts.
         const pending = log.filter((event) => !isConfirmed(event))
@@ -390,8 +411,12 @@ function openMemoryStore(options: InternalOptions): ScratchStore {
           outbox: outbox.map(clone),
           meta: Object.fromEntries([...meta].map(([key, value]) => [key, clone(value)])),
         })
-        // What the scratch store appended: server events (with a seq), then the pending ones.
-        const remote = written.events.filter(isConfirmed).map(clone)
+        if (staged && staged.empty !== contents.fromScratch) {
+          throw new Error('A staged scratch store over nothing rebases a new epoch, and only it')
+        }
+        // What the scratch store appended: server events (with a seq), then the pending ones; a
+        // staged one's server events are the stage's.
+        const remote = [...(staged?.events ?? []), ...written.events.filter(isConfirmed)].map(clone)
         const local = written.events.filter((event) => !isConfirmed(event)).map(clone)
         if (!contents.fromScratch) {
           // A pending event can come back confirmed (a push whose reply was lost); a confirmed one
@@ -401,17 +426,24 @@ function openMemoryStore(options: InternalOptions): ScratchStore {
           if (again) throw new Error(`Event ${again.id} is already stored`)
         }
         // Built aside: until the swap, readers see the old tables, and a failure changes nothing.
-        const base = await project(contents.fromScratch ? {} : copyTables(baseTables), remote)
+        const base = staged
+          ? copyTables(staged.remote)
+          : await project(contents.fromScratch ? {} : copyTables(baseTables), remote)
         const confirmed = contents.fromScratch ? [] : log.filter(isConfirmed)
         // The delta: rows the old pending events changed go back to the new base, then the rows
         // the scratch store wrote (remote + replayed pending) go on top. (A database backend
         // writes just these rows; the copy here only keeps the old tables readable meanwhile.)
-        const nextTables = contents.fromScratch ? {} : copyTables(tables)
+        // A staged scratch store read through to the new base: the tables are it, and its rows.
+        const nextTables = staged
+          ? copyTables(staged.remote)
+          : contents.fromScratch
+            ? {}
+            : copyTables(tables)
         const set = (name: TableName, id: string, row: ReturnType<RowTable['get']>) => {
           if (row === undefined || row === DELETED) table(nextTables, name).delete(id)
           else table(nextTables, name).set(id, row)
         }
-        if (!contents.fromScratch) {
+        if (!contents.fromScratch && !staged) {
           for (const { table: name, id } of previouslyPending) {
             set(name, id, table(base, name).get(id))
           }
@@ -552,6 +584,36 @@ function openMemoryStore(options: InternalOptions): ScratchStore {
     clearStage() {
       return serial(() => {
         stage = []
+      })
+    },
+    async log({ offset, limit }) {
+      return log.slice(offset, offset + limit).map(clone)
+    },
+    logSize() {
+      return serial(() => ({ events: log.length, outbox: outbox.map(clone) }))
+    },
+    confirmLog(count, epoch, build) {
+      return serial(async () => {
+        if (count > log.length) throw new Error(`The log holds fewer than ${count} events`)
+        const contents = build({
+          outbox: outbox.map(clone),
+          meta: Object.fromEntries([...meta].map(([key, value]) => [key, clone(value)])),
+        })
+        const confirmed = log
+          .slice(0, count)
+          .map((event, i) => ({ ...clone(event), seq: i + 1, epoch }))
+        const pendingAfter = log.slice(count).map((event) => ({ ...clone(event), seq: null }))
+        const next = {
+          log: [...confirmed, ...pendingAfter],
+          tables,
+          base: await project({}, confirmed),
+        }
+        stage = []
+        outbox.length = 0
+        for (const item of contents.outbox.map(clone)) outbox.push(item)
+        meta.clear()
+        for (const [key, value] of Object.entries(contents.meta)) meta.set(key, clone(value))
+        replace(next)
       })
     },
     contents() {
