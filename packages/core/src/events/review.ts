@@ -89,7 +89,10 @@ export type ReviewKind = ReviewData['previousState'] | 'cram'
 export const reviewKind = (review: Pick<ReviewData, 'previousState' | 'scheduled'>): ReviewKind =>
   review.scheduled ? review.previousState : 'cram'
 
-/** Reviews recorded before they carried an offset count study days in UTC; all rescheduled. */
+/**
+ * Reviews recorded before they carried an offset count study days in UTC; all rescheduled. Kept
+ * as the store contract's example of upcasting (no such data was released).
+ */
 const withOffset = (review: object) => ({ utcOffset: 0, scheduled: true, ...review })
 
 /**
@@ -110,12 +113,6 @@ export const ReviewUndone = defineEvent({
   version: 2,
   entity: 'card',
   schema: z.object({ review: reviewData }),
-  upcasters: {
-    1: (data) => ({
-      ...(data as object),
-      review: withOffset((data as { review: object }).review),
-    }),
-  },
 })
 
 /** Something the learner did on a card mid-session (feeds session analysis). Entity is the card. */

@@ -9,6 +9,7 @@ import {
 import { useEffect, useState, type ReactNode } from 'react'
 import {
   deviceSessions,
+  hasPasskeys,
   makeActive,
   providers as loadProviders,
   signInWithPasskey,
@@ -108,9 +109,11 @@ export function useFreshSignIn(): {
           <DialogDescription>{t('fresh.body')}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">
-          <Button disabled={busy} onClick={() => void withPasskey()}>
-            {t('signIn.passkey')}
-          </Button>
+          {hasPasskeys() && (
+            <Button disabled={busy} onClick={() => void withPasskey()}>
+              {t('signIn.passkey')}
+            </Button>
+          )}
           {available.map((provider) => {
             const { icon: Icon } = providerStyle[provider]
             return (

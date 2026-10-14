@@ -60,7 +60,12 @@ export interface SyncEngineOptions {
   clock: { receive(hlc: string): void }
   autoRebase(): Promise<boolean>
   isReviewing(): Promise<boolean>
-  /** After a rebase rewrote local history (e.g. to clear undo). */
+  /**
+   * Before a rebase, a force push or a reset rewrites local history, awaited: what refers to the
+   * old history (the undo history) is cleared first, so a restart can't find it outliving it.
+   */
+  beforeRewrite?(): Promise<void>
+  /** After it rewrote local history: cleared again, for what changed between the two. */
   onRebased?(): void
   now(): number
   ids: IdGenerator
@@ -188,24 +193,6 @@ const outboxMatchesPending: SameKeys<
 > = true
 void outboxMatchesPending
 
-/** Format 2 had no `restoreDeleted`: nothing to change. */
-const pendingEntryV2 = pendingEntry
-  .omit({ restoreDeleted: true })
-  .extend({ v: z.literal(2) })
-  .strict()
-  .transform((entry) => ({ ...entry, v: OUTBOX_FORMAT }))
-
-/** Format 1 had no `at`: the run's time was its HLC's, the closest record of it there is. */
-const pendingEntryV1 = pendingEntry
-  .omit({ at: true, restoreDeleted: true })
-  .extend({ v: z.literal(1) })
-  .strict()
-  .transform(({ v: _v, ...entry }) => ({
-    ...entry,
-    v: OUTBOX_FORMAT,
-    at: parseHlc(entry.hlc).ms,
-  }))
-
 /** Outbox entries to store again: back in the bus's format. */
 const asOutbox = (pending: readonly PendingCommand[]) =>
   pending.map((p) => ({ v: OUTBOX_FORMAT, ...p })) as unknown as JsonValue[]
@@ -232,10 +219,8 @@ function unreadable(what: string): SyncError {
 
 function readOutbox(entries: readonly JsonValue[]): PendingCommand[] {
   return entries.map((entry) => {
-    const parsed = [pendingEntry, pendingEntryV2, pendingEntryV1]
-      .map((format) => format.safeParse(entry))
-      .find((result) => result.success)
-    if (!parsed?.success) throw unreadable('pending changes')
+    const parsed = pendingEntry.safeParse(entry)
+    if (!parsed.success) throw unreadable('pending changes')
     const { v: _v, ...pending } = parsed.data
     return pending as PendingCommand
   })
@@ -769,6 +754,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     // Checked again inside the rebuild, which runs after any transaction already queued.
     let late = false
     try {
+      await options.beforeRewrite?.()
       await store.rebase(
         (current) => {
           if (readOutbox(current.outbox).some((p) => !planned.has(p.runId))) {
@@ -921,6 +907,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     // The server's state with nothing of this device's on top. One step: the backup holds
     // exactly what's discarded, even if a command just committed.
     const scratch = await remoteState(pulled)
+    await options.beforeRewrite?.()
     await store.rebase(
       (current) => {
         discarded = current.outbox.length
@@ -988,6 +975,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     // The new epoch's history is what was sent, numbered 1…n: no need to get it back.
     const confirmed = local.map((event, i) => ({ ...event, seq: i + 1, epoch: started.epoch }))
     // Commands committed while the server was busy weren't sent: they stay pending.
+    await options.beforeRewrite?.()
     await store.rebuild((current) => {
       const remaining = readOutbox(current.outbox).filter((p) => !sent.has(p.runId))
       return {

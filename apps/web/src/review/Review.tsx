@@ -1,5 +1,6 @@
 import { flagColors, PREVIEW_DELAYS, type FlagColor, type ReviewRating } from '@keiko/core'
 import { createUuidV7Ids } from '@keiko/core'
+import { CommandError } from '@keiko/commands'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@keiko/ui-web/components/dialog'
 import {
   DropdownMenu,
@@ -140,10 +141,17 @@ function Studying({ current }: { current: Current }) {
       await bus.execute('nav.home.open')
     })
 
+  const undo = () =>
+    void bus.execute('app.undo', undefined, { actor: 'shortcut' }).catch((error: unknown) => {
+      // Nothing to undo: the key does nothing.
+      if (error instanceof CommandError && error.code === 'unavailable') return
+      reportFailure(t, error)
+    })
   useScreenKeys(
     'review',
     {
-      'review.reveal': () => void reveal(),
+      // Shown, the answer's key grades Good (3), as in Anki.
+      'review.reveal': () => (revealed ? grade('good') : void reveal()),
       'review.end': () => void end(),
       'ui.cardEditor.open': () =>
         void bus.execute('ui.cardEditor.open', { cardId }).catch(console.error),
@@ -153,6 +161,8 @@ function Studying({ current }: { current: Current }) {
       2: () => grade('hard'),
       3: () => grade('good'),
       4: () => grade('easy'),
+      // Undo's other key while studying, as in Anki (⌘Z works everywhere).
+      Backspace: undo,
     },
   )
 
@@ -214,7 +224,7 @@ function Studying({ current }: { current: Current }) {
               : 'min-h-[560px] rounded-2xl px-10 pt-7 pb-8',
           )}
         >
-          <Meta cardId={cardId} />
+          <Meta cardId={cardId} showing={showing} />
           {faces === null ? (
             <p className="mt-9 text-[15px] text-ink-3">{t('review.missing')}</p>
           ) : faces ? (
@@ -358,11 +368,14 @@ function Progress({
   )
 }
 
-/** The card's state, and how long since it was last seen. */
-function Meta({ cardId }: { cardId: string }) {
+/**
+ * The card's state, and how long since it was last seen, as they were when it was shown: a
+ * grade changes them before the next card comes up, and the label mustn't show that meanwhile.
+ */
+function Meta({ cardId, showing }: { cardId: string; showing: string }) {
   const t = useT()
   const format = useFormat()
-  const meta = useRead(
+  const live = useRead(
     async ({ synced }) => {
       const schedule = await synced.get('schedules', cardId)
       const reviews = await synced.where('reviews', 'cardId', cardId)
@@ -370,8 +383,11 @@ function Meta({ cardId }: { cardId: string }) {
       for (const review of reviews) if (last === null || review.at > last) last = review.at
       return { state: schedule?.state?.state ?? 'new', last }
     },
-    [cardId],
+    [cardId, showing],
   )
+  const [shown, setShown] = useState<{ showing: string; meta: NonNullable<typeof live> }>()
+  if (live && shown?.showing !== showing) setShown({ showing, meta: live })
+  const meta = shown?.showing === showing ? shown.meta : undefined
   if (!meta) return <div className="h-4" />
   return (
     <div className="font-mono text-[11.5px] text-ink-4 uppercase">

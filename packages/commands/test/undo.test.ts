@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
 import { addDays } from '@keiko/core'
 import { CommandError } from '../src/index.ts'
-import type { TestApp } from '../src/testing/index.ts'
+import { restart, type TestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
 
 type Ids = Awaited<ReturnType<typeof seededApp>>['ids'] & { material: string; highlight: string }
@@ -295,5 +295,69 @@ describe('undo', () => {
 
     await bus.execute('app.undo')
     expect((await bus.query('deck.get', { deckId: ids.decks.chemistry })).name).toBe('Chemistry')
+  })
+
+  test('the undo history outlives a restart', async () => {
+    const app = await seededApp()
+    const { ids } = app
+    await app.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flag: 'red' })
+    await app.bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Chem' })
+    await app.bus.execute('app.undo')
+
+    const { bus } = await restart(app)
+
+    await bus.execute('app.redo')
+    expect((await bus.query('deck.get', { deckId: ids.decks.chemistry })).name).toBe('Chem')
+    await bus.execute('app.undo')
+    await bus.execute('app.undo')
+    expect((await bus.query('deck.get', { deckId: ids.decks.chemistry })).name).toBe('Chemistry')
+    expect(await bus.query('card.count', { query: 'is:flagged' })).toBe(0)
+  })
+
+  test('a kept history older than the stores is dropped at restart', async () => {
+    const app = await seededApp()
+    await app.bus.execute('card.flag', { cardIds: [app.ids.cards.krebs], flag: 'red' })
+    // A change whose history save never happened (the app closed in between).
+    await app.store.transaction(async (tx) => {
+      await tx.append({
+        id: 'late',
+        seq: null,
+        epoch: 'e',
+        type: 'ProposalCreated',
+        version: 1,
+        entity: { kind: 'proposal', id: 'prop-late' },
+        data: { source: { actor: 'mcp', chatId: null }, createdAt: 0 },
+        meta: {
+          commandId: 'test',
+          commandRunId: 'run-late',
+          actor: 'mcp',
+          deviceId: 'other',
+          hlc: '999999999999999:00000:other',
+          index: 0,
+        },
+      })
+    })
+
+    const { bus } = await restart(app)
+
+    await expect(bus.execute('app.undo')).rejects.toMatchObject({ code: 'unavailable' })
+    expect(await bus.query('card.count', { query: 'is:flagged' })).toBe(1)
+  })
+
+  test('a rewrite of the synced store drops the kept history, whatever the device-only one holds', async () => {
+    const app = await seededApp()
+    await app.bus.execute('card.flag', { cardIds: [app.ids.cards.krebs], flag: 'red' })
+    const flag = app.runs.at(-1)!.runId
+    // The flag thrown away by a rewrite (a reset), then a device-only change, newer, kept with it.
+    await app.store.rebuild((current) => ({
+      ...current,
+      events: current.events.filter((event) => event.meta.commandRunId !== flag),
+      outbox: current.outbox.filter((entry) => (entry as { runId: string }).runId !== flag),
+    }))
+    await app.bus.execute('onboarding.complete')
+
+    const { bus } = await restart(app)
+
+    await expect(bus.execute('app.undo')).rejects.toMatchObject({ code: 'unavailable' })
   })
 })

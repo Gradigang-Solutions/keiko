@@ -5,7 +5,7 @@ The study session. Grades are **append-only review events**: they never conflict
 | Command | Title | Flags | Keys | Screens |
 |---|---|---|---|---|
 | `review.start` | Start review | L H | Space (Home) | 01, 05, 02f |
-| `review.reveal` | Show answer | L H | Space · tap | 02 |
+| `review.reveal` | Show answer | L H | Space · tap (shown: Space grades Good) | 02 |
 | `review.grade` | Grade card | S U H | 1 · 2 · 3 · 4 | 02 |
 | `review.end` | End session | L H | Esc | 02 |
 | `review.event.record` | Record review interaction | S H | — | 02 (feeds `ai.session.analyze`) |

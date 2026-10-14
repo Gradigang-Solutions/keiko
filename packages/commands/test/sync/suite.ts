@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from 'vitest'
-import type { DeviceStore, JsonValue } from '@keiko/core'
+import type { DeviceStore } from '@keiko/core'
 import type { TestSyncServer } from '@keiko/data'
 import { createTestApp, restart, type TestApp } from '../../src/testing/index.ts'
 import { seed } from '../fixture.ts'
@@ -1163,23 +1163,6 @@ export function syncSuite(backend: SyncSuiteBackend) {
       expect(await mac.bus.query('card.get', { cardId: cardId! })).toEqual(
         await fresh.bus.query('card.get', { cardId: cardId! }),
       )
-    })
-
-    test('pending changes saved by the previous app version still sync', async () => {
-      const { mac, phone, ids } = await twoDevices()
-      await phone.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flag: 'red' })
-      // As the previous version stored them: format 1, without the run's own time.
-      await phone.store.rebuild((current) => ({
-        ...current,
-        outbox: current.outbox.map((entry) => {
-          const { at: _at, ...previous } = entry as Record<string, JsonValue>
-          return { ...previous, v: 1 }
-        }),
-      }))
-
-      await phone.bus.execute('sync.run')
-      await mac.bus.execute('sync.run')
-      expect(await mac.bus.query('card.count', { query: 'is:flagged' })).toBe(1)
     })
 
     test('reviews from devices with skewed clocks never schedule a card back in time', async () => {

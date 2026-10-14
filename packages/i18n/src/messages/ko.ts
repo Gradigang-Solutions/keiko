@@ -1013,4 +1013,6 @@ export const ko: Catalog = {
   'home.how3Body': 'Keiko는 각 카드를 잊어버리기 직전에 복습하도록 일정을 잡아요.',
   'command.ui.search.open': '검색',
   'command.ui.palette.open': '명령 팔레트',
+  'shortcuts.inTab':
+    '브라우저 탭에서는 {first}~{last}가 탭 전환에 먼저 쓰여 Keiko에 전달되지 않습니다. 사용하려면 Keiko를 앱으로 설치하거나 여기에서 다른 키를 지정하세요.',
 }

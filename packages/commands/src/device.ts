@@ -5,6 +5,7 @@ import {
   type RebuildProgress,
   type DeviceStore,
   type IdGenerator,
+  type JsonValue,
   type Store,
 } from '@keiko/core'
 import {
@@ -13,7 +14,14 @@ import {
   type SyncEngineOptions,
   type SyncServer,
 } from '@keiko/data'
-import { createBus, type Bus, type ConfirmationRequest } from './bus.ts'
+import {
+  createBus,
+  historyEntryKey,
+  UNDO_HISTORY,
+  type Bus,
+  type HistoryStamp,
+  type ConfirmationRequest,
+} from './bus.ts'
 import type { Services } from './define.ts'
 import { reviewInProgress } from './review/load.ts'
 import { createSettingsReader } from './settings/read.ts'
@@ -37,6 +45,8 @@ export interface DeviceOptions {
   timeZone: () => string
   /** The last HLC timestamp stored on this device (see `prepareStores`), so the clock carries on. */
   lastHlc?: string
+  /** The undo history the device kept (see `prepareStores`), so undo outlives a reload. */
+  undoHistory?: JsonValue | undefined
   services?: Services
   confirm?: (request: ConfirmationRequest) => Promise<boolean>
   /** Where a failing `onRun` listener's error goes (see `BusOptions.onListenerError`). */
@@ -55,13 +65,13 @@ export interface Device {
  * What a device does with its stores before `createDevice`: rebuilds the projections an app
  * update changed (their `version` differs from what the tables were built with, or they're new),
  * reporting progress for a "rebuilding your library" screen, and finds where its clock carries on
- * (the last HLC timestamp stored).
+ * (the last HLC timestamp stored), and the undo history it kept.
  */
 export async function prepareStores(
-  store: Store,
+  store: DeviceStore,
   localStore: Store,
   options: { onProgress?: (progress: RebuildProgress) => void } = {},
-): Promise<{ lastHlc: string | undefined }> {
+): Promise<{ lastHlc: string | undefined; undoHistory: JsonValue | undefined }> {
   for (const each of [store, localStore]) {
     const built = await each.projectionVersions()
     const outdated = projections
@@ -72,7 +82,46 @@ export async function prepareStores(
   const stored = [await store.lastHlc(), await localStore.lastHlc()].filter(
     (hlc) => hlc !== undefined,
   )
-  return { lastHlc: stored.toSorted().at(-1) }
+  const stamp: HistoryStamp = {
+    synced: (await store.lastHlc()) ?? null,
+    local: (await localStore.lastHlc()) ?? null,
+  }
+  return { lastHlc: stored.toSorted().at(-1), undoHistory: await keptHistory(store, stamp) }
+}
+
+/**
+ * The undo history the device kept, if it still matches the stores: saved after the newest
+ * change in each (its stamps are the stores' newest events), else none, as a restart always
+ * did before; either way with the stores' stamps, for the bus to carry on from. Step keys the
+ * index lists but the kept stacks don't use (from a save cut short) are removed.
+ */
+async function keptHistory(store: DeviceStore, stamp: HistoryStamp): Promise<JsonValue> {
+  const index = (await store.meta(UNDO_HISTORY)) as
+    | { v: number; hlc: HistoryStamp | null; keys: string[]; undo: string[]; redo: string[] }
+    | undefined
+  const valid =
+    index?.hlc != null && index.hlc.synced === stamp.synced && index.hlc.local === stamp.local
+  const used = new Set(valid ? [...index.undo, ...index.redo] : [])
+  const read = async (runIds: string[]) => {
+    const entries: JsonValue[] = []
+    for (const runId of runIds) {
+      const entry = await store.meta(historyEntryKey(runId))
+      if (entry !== undefined) entries.push(entry)
+    }
+    return entries
+  }
+  const kept = {
+    v: index?.v ?? 0,
+    hlc: { ...stamp },
+    keys: [...used],
+    undo: valid ? await read(index.undo) : [],
+    redo: valid ? await read(index.redo) : [],
+  }
+  for (const runId of Array.isArray(index?.keys) ? index.keys : []) {
+    if (!used.has(runId)) await store.setMeta(historyEntryKey(runId), undefined)
+  }
+  if (index && !valid) await store.setMeta(UNDO_HISTORY, undefined)
+  return kept
 }
 
 /**
@@ -106,7 +155,12 @@ export function createDevice(options: DeviceOptions): Device {
     ...(options.confirm ? { confirm: options.confirm } : {}),
     ...(options.onListenerError ? { onListenerError: options.onListenerError } : {}),
   }
-  const bus = createBus(busOptions)
+  // The device's own bus keeps its undo history (a replaying one has none to keep).
+  const bus = createBus({
+    ...busOptions,
+    keepHistory: true,
+    ...(options.undoHistory ? { undoHistory: options.undoHistory } : {}),
+  })
   sync = createSyncEngine({
     store,
     server: options.server,
@@ -117,7 +171,10 @@ export function createDevice(options: DeviceOptions): Device {
       (await bus.query('settings.get', { section: 'sync' }))['sync.autoRebase'] === true,
     isReviewing: () =>
       reviewInProgress(localStore, createSettingsReader(store, localStore), now(), timeZone()),
-    onRebased: () => bus.clearHistory(),
+    // Before a rewrite, so a restart during it finds no history; after, for steps that came
+    // in between (a reset doesn't hold the sync lock).
+    beforeRewrite: () => bus.clearHistory(),
+    onRebased: () => void bus.clearHistory(),
     now,
     ids: options.syncIds,
     ...options.sync,

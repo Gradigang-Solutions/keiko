@@ -2,8 +2,8 @@ import { CommandError, type CommandListItem } from '@keiko/commands'
 import type { MessageKey } from '@keiko/i18n'
 import { Button } from '@keiko/ui-web/components/button'
 import { Kbd } from '@keiko/ui-web/components/kbd'
-import { Shortcut } from '@keiko/ui-web/components/shortcut'
-import { Pencil, RotateCcw, Search } from 'lucide-react'
+import { isApple, Shortcut } from '@keiko/ui-web/components/shortcut'
+import { Info, Pencil, RotateCcw, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useUiAction } from '../actions'
 import { useDevice } from '../deviceContext'
@@ -89,8 +89,23 @@ export function ShortcutSettings() {
       command.keys &&
       (!needle || `${titleOf(command)} ${command.keys}`.toLowerCase().includes(needle)),
   )
+  // In a browser tab (not the installed app), most browsers switch tabs on ⌘1–⌘9 first.
+  const inTab = !window.matchMedia('(display-mode: standalone)').matches
+  const tabKeys = read.commands.some(
+    (command) =>
+      (command.keysScope ?? 'global') === 'global' && /^Mod\+\d$/.test(command.keys ?? ''),
+  )
   return (
     <SettingsPage title={t('settings.shortcuts')} subtitle={t('shortcuts.body')}>
+      {inTab && tabKeys && (
+        <p className="flex items-start gap-2.5 rounded-lg border border-line bg-pane px-3.5 py-2.5 text-[13px] text-ink-2">
+          <Info className="mt-0.5 size-4 shrink-0 text-ink-4" />
+          {t('shortcuts.inTab', {
+            first: isApple ? '⌘1' : 'Ctrl+1',
+            last: isApple ? '⌘5' : 'Ctrl+5',
+          })}
+        </p>
+      )}
       <div className="flex items-center gap-3">
         <label className="flex h-10 flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3">
           <Search className="size-4 text-ink-4" />

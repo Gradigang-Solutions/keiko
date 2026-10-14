@@ -152,6 +152,12 @@ export async function makeActive(token: string, ms = LIMIT_MS): Promise<void> {
   if (error) throw new SignInError(error.message ?? 'The session couldn’t be switched')
 }
 
+/**
+ * Whether this browser can use passkeys (WebAuthn). Without it, the passkey buttons (sign-in,
+ * sign-up, recovery, which saves a new one) aren't shown: providers and offline use remain.
+ */
+export const hasPasskeys = () => typeof window !== 'undefined' && 'PublicKeyCredential' in window
+
 /** Signs in with a passkey the user picks in the browser's passkey dialog. */
 export async function signInWithPasskey(): Promise<SignedInAccount | null> {
   await beginSignIn()

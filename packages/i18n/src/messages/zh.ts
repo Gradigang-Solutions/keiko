@@ -996,4 +996,6 @@ export const zh: Catalog = {
   'home.how3Body': 'Keiko 会在你快要忘记每张卡片之前安排复习。',
   'command.ui.search.open': '搜索',
   'command.ui.palette.open': '命令面板',
+  'shortcuts.inTab':
+    '在浏览器标签页中，{first} 到 {last} 会先被浏览器用于切换标签页，Keiko 收不到。要使用它们，请将 Keiko 安装为应用，或在此录制其他按键。',
 }
