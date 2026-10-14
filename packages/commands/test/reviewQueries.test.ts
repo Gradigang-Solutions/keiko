@@ -308,6 +308,7 @@ describe('review and stats queries', () => {
       revealed: false,
       done: 0,
       total: 3,
+      upcoming: [app.ids.cards.acid[0], app.ids.cards.cloze[0]],
     })
   })
 

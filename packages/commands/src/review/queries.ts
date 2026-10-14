@@ -302,6 +302,8 @@ export const reviewCurrentGet = defineQuery({
         session.revealed.position === progress.done + 1,
       done: progress.done,
       total: progress.total,
+      /** The next cards, to read ahead (their faces and media). */
+      upcoming: progress.upcoming,
       // Done for now: when the next learning card is due later today.
       ...(progress.nextDueAt === null ? {} : { nextDueAt: progress.nextDueAt }),
     }

@@ -411,6 +411,8 @@ export interface SessionProgress {
    * it's due (in this session if it's still open). Null otherwise.
    */
   nextDueAt: number | null
+  /** The queue's next cards after the current one (a few), for an interface to read ahead. */
+  upcoming: string[]
 }
 
 /** At most this many cards in a custom session (Anki's filtered decks take a limit too). */
@@ -528,8 +530,12 @@ function pickNext(
     done,
     total: done + pending.size,
     nextDueAt: current === null && later.length > 0 ? Math.min(...later) : null,
+    upcoming: unseen.filter((id) => id !== current).slice(0, UPCOMING),
   }
 }
+
+/** How many of the next cards a session names ahead. */
+const UPCOMING = 2
 
 /**
  * Picks the next card of a session: a learning card that is due, else the next unseen queue card,

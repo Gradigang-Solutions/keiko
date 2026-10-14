@@ -1,7 +1,7 @@
 import { builtInNoteTypes, renderCard, type NoteType, type ReadTables } from '@keiko/core'
 import { fieldToHtml, renderHtml } from '@keiko/markdown'
 import { cn } from 'cn'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useMedia } from '@/lib/media'
 import { useRead } from '@/lib/read'
 import { useTheme } from '@/theme/theme'
@@ -65,7 +65,10 @@ function answerOf(back: string): { html: string; whole: boolean } {
   return { html: after.innerHTML, whole: false }
 }
 
-/** A card's faces, rendered from its note and note type; null when it can't be found. */
+/**
+ * A card's faces, rendered from its note and note type; null when it can't be found. Its last
+ * read shows at once (`keep`): a card read ahead (`CardPreload`) shows without waiting.
+ */
 export function useCardFaces(cardId: string | null, scope: string): CardFaces | null | undefined {
   const read = useRead(
     async ({ synced }) => {
@@ -77,6 +80,8 @@ export function useCardFaces(cardId: string | null, scope: string): CardFaces | 
       return { card, note, noteType, deckPath: await deckPathOf(synced, card.deckId) }
     },
     [cardId],
+    [],
+    cardId ? `cardFaces:${cardId}` : undefined,
   )
   // Media named in the card: the files an import put on this device (import.md §2).
   const { resolve: media, version } = useMedia()
@@ -102,6 +107,39 @@ export function useCardFaces(cardId: string | null, scope: string): CardFaces | 
     // `version`: media found since the last render.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `media` reads what `version` counts
   }, [read, scope, version])
+}
+
+/** Pictures decoded ahead, kept referenced so the browser keeps them decoded; the oldest go first. */
+const decoded = new Map<string, HTMLImageElement>()
+const DECODED = 24
+
+/** Decodes the pictures of `html` ahead of showing it. */
+function decodePictures(html: string) {
+  const template = document.createElement('template')
+  template.innerHTML = html
+  for (const element of template.content.querySelectorAll('img')) {
+    const src = element.getAttribute('src')
+    if (!src || decoded.has(src)) continue
+    const image = new Image()
+    image.src = src
+    image.decode().catch(() => decoded.delete(src))
+    decoded.set(src, image)
+    if (decoded.size > DECODED) decoded.delete(decoded.keys().next().value!)
+  }
+}
+
+/**
+ * Reads a card that comes next ahead of time: its faces (kept for when it shows), its media found
+ * on the device, and its pictures decoded. Renders nothing.
+ */
+export function CardPreload({ cardId, scope }: { cardId: string; scope: string }) {
+  const faces = useCardFaces(cardId, scope)
+  useEffect(() => {
+    if (!faces) return
+    decodePictures(faces.front)
+    decodePictures(faces.back)
+  }, [faces])
+  return null
 }
 
 /**
