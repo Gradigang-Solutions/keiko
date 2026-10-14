@@ -206,13 +206,19 @@ export const cardDueDateSet = defineCommand({
     const now = ctx.clock.now()
     const { timeZone } = ctx.clock
     const days = daysBetween(studyDay(now, timeZone, dayStart), day)
-    if (days < 0) throw new CommandError('failed', `${day} has passed`)
-    if (days > 36500) throw new CommandError('failed', `${day} is more than 100 years away`)
     const due = studyDayStart(day, timeZone, dayStart)
+    // Retries first: a call repeated once its day has passed is the same change, and changes
+    // nothing. Only a change still to make needs a day ahead.
+    const toChange: { cardId: string; id: string }[] = []
     for (const card of await requireKnownCards(ctx.store, cardIds)) {
       const id = await changeIdFor(ctx, { kind: 'due', due, day, interval }, changeId, card.id)
-      if (id === null) continue
-      await ctx.store.emit('ScheduleChanged', card.id, {
+      if (id !== null) toChange.push({ cardId: card.id, id })
+    }
+    if (toChange.length === 0) return
+    if (days < 0) throw new CommandError('failed', `${day} has passed`)
+    if (days > 36500) throw new CommandError('failed', `${day} is more than 100 years away`)
+    for (const { cardId, id } of toChange) {
+      await ctx.store.emit('ScheduleChanged', cardId, {
         change: {
           changeId: id,
           kind: 'due',

@@ -39,7 +39,7 @@ describe('schedule changes', () => {
     ])
   })
 
-  test('card.dueDate.set retried after the day start moved is the same change', async () => {
+  test('card.dueDate.set retried after the day start moved, or once the day has passed, is the same change', async () => {
     const app = await seededApp()
     const call = {
       cardIds: [app.ids.cards.krebs],
@@ -50,7 +50,10 @@ describe('schedule changes', () => {
     await app.bus.execute('settings.general.dayStart.set', { value: '06:00' })
 
     await app.bus.execute('card.dueDate.set', call)
+    expect(app.runs.at(-1)!.events).toEqual([])
 
+    app.clock.advance(5 * DAY)
+    await app.bus.execute('card.dueDate.set', call)
     expect(app.runs.at(-1)!.events).toEqual([])
   })
 
