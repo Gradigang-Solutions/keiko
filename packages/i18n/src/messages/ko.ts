@@ -54,7 +54,6 @@ export const ko: Catalog = {
   'switcher.accounts': '이 기기의 계정',
   'switcher.withoutAccount': '계정 없음',
   'switcher.addAccount': '계정 추가',
-  'switcher.signOut': '로그아웃',
   'switcher.addTitle': '계정 추가',
   'switcher.addBody':
     '다른 계정으로 로그인하거나 새로 만드세요. 그 계정의 라이브러리가 이 라이브러리 대신 열리고, 이 라이브러리는 기기에 그대로 남습니다.',
@@ -761,6 +760,9 @@ export const ko: Catalog = {
   'settings.signedOutBody': '로그인하면 이 라이브러리를 기기 간에 동기화하고 백업할 수 있어요.',
   'settings.editProfile': '프로필 편집',
   'settings.editProfileBody': '계정에 표시되는 이름.',
+  'settings.signOut': '로그아웃',
+  'settings.signOutBody':
+    '라이브러리는 이 기기에 남고 동기화가 멈춥니다. 다시 로그인하면 이어서 사용할 수 있습니다.',
   'settings.recoveryKey': '복구 키',
   'settings.recoveryKeyBody': '새 키는 이전 키를 대신하고 한 번만 보여요. 최근 로그인이 필요해요.',
   'settings.newRecoveryKey': '새 복구 키…',
@@ -912,7 +914,6 @@ export const ko: Catalog = {
   'stats.days': '{count}일',
   'stats.best': '최고 {count}일',
   'stats.history': '복습 기록',
-  'stats.last6Months': '최근 6개월',
   'stats.reviewsCount': '복습 {count}회',
   'stats.retentionWeek': '주별 기억률',
   'stats.retentionMonth': '월별 기억률',
@@ -987,7 +988,6 @@ export const ko: Catalog = {
   'palette.back': '뒤로',
   'palette.openOptions': '옵션 열기',
   'palette.count': '{count, plural, other {명령 #개}}',
-  'more.commands': '명령',
   'onboarding.step': '{steps}단계 중 {step}단계',
   'onboarding.title': '어떻게 시작할까요?',
   'onboarding.body': '나머지는 언제든 나중에 할 수 있어요.',

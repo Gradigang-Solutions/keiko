@@ -98,3 +98,4 @@ Full-screen sheets for I1–I4 with the same content; the deck tree as a grouped
 - No undo once finished; Abort while unfinished; one import at a time.
 - Anki's day rollover isn't imported; presets keep Anki's scheduler; existing decks keep their settings.
 - Built (W7, 2026-10-13): the flow as a modal (a sheet on a phone) opened with `ui.import.open` from Settings (whose drop zone hands it the file), Decks' Import, More, and to resume from Home's Resume import card or Recent imports. The package is read in the browser with sql.js and stays on the device (it's never uploaded); its media go to the device's files and reach the server with the events that add them. I2's deck tree has checkboxes. An import started on another device shows "started on another device", with Abort only.
+- Changed (M3b · F7, 2026-10-14): the drop zone fills the dialog's width (it sat at the start).

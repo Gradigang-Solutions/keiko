@@ -18,7 +18,7 @@ import { usePhone } from '../phone'
 import { useMinute, useQuery, useQueryOrNull } from '../read'
 import { MasteryBar } from '../topics/shared'
 import { saveView, useView } from '../views'
-import { addDay, Bars, Heatmap, Line, Shares } from './charts'
+import { addDay, Bars, daysBetween, Heatmap, Line, Shares } from './charts'
 
 const weekStartDay = { sunday: 0, monday: 1, saturday: 6 } as const
 
@@ -56,8 +56,8 @@ export function Stats() {
     >
       <Header range={range} scope={shown} phone={phone} />
       <Kpis range={range} scope={shown} goal={goal} phone={phone} />
-      <Card title={t('stats.history')} detail={phone ? t('stats.last6Months') : null}>
-        <History scope={shown} weekStart={weekStart} weeks={phone ? 26 : 53} />
+      <Card title={t('stats.history')}>
+        <History range={range} scope={shown} weekStart={weekStart} />
       </Card>
       {phone ? (
         <>
@@ -294,19 +294,29 @@ function Kpis({
   )
 }
 
-function History({ scope, weekStart, weeks }: { scope: Scope; weekStart: number; weeks: number }) {
+function History({
+  range,
+  scope,
+  weekStart,
+}: {
+  range: StatsRange
+  scope: Scope
+  weekStart: number
+}) {
   const t = useT()
   const format = useFormat()
   const minute = useMinute()
-  const heat = useQueryOrNull('stats.heatmap.get', { range: '1y', scope }, [minute])
+  const heat = useQueryOrNull('stats.heatmap.get', { range, scope }, [minute])
   const forecast = useQuery('review.forecast.get', { days: 1 }, [minute])
   const today = forecast?.[0]?.date
   if (!heat || !today) return <div className="h-[110px]" />
+  // The range's days; all of them from the first review, at least a year's.
+  const days = rangeDays[range] ?? Math.max(365, daysBetween(heat[0]?.date ?? today, today) + 1)
   return (
     <Heatmap
       counts={new Map(heat.map((day) => [day.date, day.count]))}
+      start={addDay(today, -(days - 1))}
       today={today}
-      weeks={weeks}
       weekStart={weekStart}
       label={(day, count) =>
         `${format.day(day, { day: 'numeric', month: 'short', year: 'numeric' })}: ${t('stats.reviewsCount', { count })}`

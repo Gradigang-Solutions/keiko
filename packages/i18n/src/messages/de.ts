@@ -54,7 +54,6 @@ export const de: Catalog = {
   'switcher.accounts': 'Konten auf diesem Gerät',
   'switcher.withoutAccount': 'Ohne Konto',
   'switcher.addAccount': 'Konto hinzufügen',
-  'switcher.signOut': 'Abmelden',
   'switcher.addTitle': 'Konto hinzufügen',
   'switcher.addBody':
     'Melde dich mit einem anderen Konto an oder erstelle eines. Seine Bibliothek öffnet sich anstelle dieser, die auf diesem Gerät bleibt.',
@@ -804,6 +803,9 @@ export const de: Catalog = {
     'Melde dich an, um diese Bibliothek zwischen deinen Geräten zu synchronisieren und zu sichern.',
   'settings.editProfile': 'Profil bearbeiten',
   'settings.editProfileBody': 'Der Name deines Kontos.',
+  'settings.signOut': 'Abmelden',
+  'settings.signOutBody':
+    'Deine Bibliothek bleibt auf diesem Gerät und wird nicht mehr synchronisiert. Melde dich wieder an, um dort weiterzumachen, wo du aufgehört hast.',
   'settings.recoveryKey': 'Wiederherstellungsschlüssel',
   'settings.recoveryKeyBody':
     'Ein neuer Schlüssel ersetzt den alten und wird einmal gezeigt. Er braucht eine frische Anmeldung.',
@@ -964,7 +966,6 @@ export const de: Catalog = {
   'stats.days': '{count, plural, one {# Tag} other {# Tage}}',
   'stats.best': '{count, plural, one {Rekord # Tag} other {Rekord # Tage}}',
   'stats.history': 'Verlauf der Wiederholungen',
-  'stats.last6Months': 'letzte 6 Monate',
   'stats.reviewsCount': '{count, plural, one {# Wiederholung} other {# Wiederholungen}}',
   'stats.retentionWeek': 'Behaltensrate je Woche',
   'stats.retentionMonth': 'Behaltensrate je Monat',
@@ -1039,7 +1040,6 @@ export const de: Catalog = {
   'palette.back': 'Zurück',
   'palette.openOptions': 'Optionen öffnen',
   'palette.count': '{count, plural, one {# Befehl} other {# Befehle}}',
-  'more.commands': 'Befehle',
   'onboarding.step': 'Schritt {step} von {steps}',
   'onboarding.title': 'Wie möchtest du anfangen?',
   'onboarding.body': 'Das andere kannst du jederzeit später machen.',

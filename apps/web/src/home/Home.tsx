@@ -98,6 +98,8 @@ function Greeting({ decks, empty }: { decks: number; empty: boolean }) {
       dayStart: await settings.get('general.dayStart'),
     }),
     [],
+    [],
+    'home.greeting',
   )
   const queue = useQuery('review.queue.get', {}, [useMinute()])
   if (!read) return <div className="h-[86px]" />
@@ -313,8 +315,18 @@ function Streak() {
   const t = useT()
   const format = useFormat()
   const streak = useQuery('review.streak.get', undefined, [useMinute()])
-  const weekStart = useRead(({ settings }) => settings.get('general.weekStart'), [])
-  const dayStart = useRead(({ settings }) => settings.get('general.dayStart'), [])
+  const weekStart = useRead(
+    ({ settings }) => settings.get('general.weekStart'),
+    [],
+    [],
+    'settings:weekStart',
+  )
+  const dayStart = useRead(
+    ({ settings }) => settings.get('general.dayStart'),
+    [],
+    [],
+    'settings:dayStart',
+  )
   if (!streak || !weekStart || !dayStart) return <Card className="h-[132px]" />
   const first = { monday: 1, sunday: 0, saturday: 6 }[weekStart]
   const today = new Date(`${studyDay(Date.now(), timeZone(), dayStart)}T12:00:00`).getDay()
@@ -344,7 +356,12 @@ function Retention() {
   const t = useT()
   const format = useFormat()
   const trend = useQuery('stats.retention.get', { range: '3m', bucket: 'day' }, [useMinute()])
-  const dayStart = useRead(({ settings }) => settings.get('general.dayStart'), [])
+  const dayStart = useRead(
+    ({ settings }) => settings.get('general.dayStart'),
+    [],
+    [],
+    'settings:dayStart',
+  )
   if (!trend || !dayStart) return <Card className="h-[84px]" />
   const today = studyDay(Date.now(), timeZone(), dayStart)
   const since = (days: number) => addDays(today, -days + 1)

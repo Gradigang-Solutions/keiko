@@ -54,7 +54,6 @@ export const fr: Catalog = {
   'switcher.accounts': 'Comptes sur cet appareil',
   'switcher.withoutAccount': 'Sans compte',
   'switcher.addAccount': 'Ajouter un compte',
-  'switcher.signOut': 'Se déconnecter',
   'switcher.addTitle': 'Ajouter un compte',
   'switcher.addBody':
     'Connectez-vous avec un autre compte, ou créez-en un. Sa bibliothèque s’ouvre à la place de celle-ci, qui reste sur cet appareil.',
@@ -807,6 +806,9 @@ export const fr: Catalog = {
     'Connectez-vous pour synchroniser cette bibliothèque entre vos appareils et la sauvegarder.',
   'settings.editProfile': 'Modifier le profil',
   'settings.editProfileBody': 'Le nom affiché par votre compte.',
+  'settings.signOut': 'Se déconnecter',
+  'settings.signOutBody':
+    'Votre bibliothèque reste sur cet appareil et cesse de se synchroniser. Reconnectez-vous pour reprendre là où vous en étiez.',
   'settings.recoveryKey': 'Clé de récupération',
   'settings.recoveryKeyBody':
     'Une nouvelle clé remplace l’ancienne et ne s’affiche qu’une fois. Elle demande une connexion récente.',
@@ -967,7 +969,6 @@ export const fr: Catalog = {
   'stats.days': '{count, plural, one {# jour} other {# jours}}',
   'stats.best': '{count, plural, one {Record : # jour} other {Record : # jours}}',
   'stats.history': 'Historique des révisions',
-  'stats.last6Months': '6 derniers mois',
   'stats.reviewsCount': '{count, plural, one {# révision} other {# révisions}}',
   'stats.retentionWeek': 'Rétention par semaine',
   'stats.retentionMonth': 'Rétention par mois',
@@ -1042,7 +1043,6 @@ export const fr: Catalog = {
   'palette.back': 'Retour',
   'palette.openOptions': 'Voir les options',
   'palette.count': '{count, plural, one {# commande} other {# commandes}}',
-  'more.commands': 'Commandes',
   'onboarding.step': 'Étape {step} sur {steps}',
   'onboarding.title': 'Comment voulez-vous commencer ?',
   'onboarding.body': 'Vous pourrez toujours faire le reste plus tard.',

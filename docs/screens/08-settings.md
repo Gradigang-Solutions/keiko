@@ -80,7 +80,7 @@ Each row has a pencil to rebind.
 
 | Group | Rows |
 |---|---|
-| Account | Avatar, name, email · Edit profile (the name) · Recovery key (passkey accounts): make a new one, shown once, replacing the old (needs a fresh sign-in) · Sign out (this account only: the browser's other accounts stay signed in) |
+| Account | Avatar, name, email · Edit profile (the name) · Recovery key (passkey accounts): make a new one, shown once, replacing the old (needs a fresh sign-in) · Sign out, its own row saying what it does: the library stays on this device and stops syncing (this account only: the browser's other accounts stay signed in) |
 | Sync | Status "Up to date" + Sync now · Sync automatically · Sync media · **Rebase automatically** (on by default) · Media storage bar (1.2 of 5 GB) |
 | Troubleshooting | **Discard local changes** (`reset --hard`) · **Overwrite server with this device** (`push --force`, new epoch). Both back up first and need typed confirmation. See `docs/architecture/sync.md`. |
 | Devices | MacBook Pro (this device) · iPhone 16 · iPad Air, each with Remove |
@@ -156,3 +156,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Deleting the account signs this device out and keeps its copy of the library, to use without an account. A new recovery key, like deleting, needs a fresh sign-in: "Confirm it's you" signs in again with a passkey (then the action runs) or the account's provider (then the user tries again).
 - Backups (Import & export) list the server's with Restore and Delete, both confirmed; Back up now is disabled at 30. Signed out, they say they need an account.
 - Built (M3b · F3, 2026-10-14): in a browser tab (not the installed app), Keyboard shortcuts says the browser takes ⌘1–⌘5 (switching tabs) first, and to install Keiko or record other keys; the defaults stay.
+- Changed (M3b · F7, 2026-10-14): Sign out is only here, in its own row with a line saying the library stays on this device and stops syncing; the account menu no longer has it (signing out there turned the account into a local library with nothing seeming to happen).

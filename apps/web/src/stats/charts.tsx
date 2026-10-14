@@ -1,4 +1,5 @@
 import { cn } from 'cn'
+import { useLayoutEffect, useRef } from 'react'
 import { useFormat } from '../format'
 
 /** A study day (`YYYY-MM-DD`) plus `days`. */
@@ -8,34 +9,48 @@ export function addDay(day: string, days: number): string {
   return date.toISOString().slice(0, 10)
 }
 
+/** Study days from `from` to `to` (`YYYY-MM-DD`), `to` excluded. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
+}
+
+/** A day's shade by its review count: fixed steps, so a busy day reads the same in any range. */
+const shadeSteps = [1, 50, 100, 200] as const
+const shades = ['bg-line-soft', 'bg-brand/20', 'bg-brand/40', 'bg-brand/65', 'bg-brand']
+const level = (count: number) => shadeSteps.filter((step) => count >= step).length
+
 /**
  * Reviews per day as a calendar of weeks (columns) and weekdays (rows), five shades of the
- * accent; `weeks` ending with the week of `today`, starting on `weekStart` (0 Sunday … 6).
+ * accent: the weeks from `start` to `today`, starting on `weekStart` (0 Sunday … 6). Wider than
+ * its space, it scrolls, showing today first.
  */
 export function Heatmap({
   counts,
+  start,
   today,
-  weeks,
   weekStart,
   label,
 }: {
   counts: ReadonlyMap<string, number>
+  start: string
   today: string
-  weeks: number
   weekStart: number
   label: (day: string, count: number) => string
 }) {
   const format = useFormat()
-  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay()
-  const first = addDay(today, -((weekday - weekStart + 7) % 7) - (weeks - 1) * 7)
-  const max = Math.max(1, ...counts.values())
-  const level = (count: number) => (count === 0 ? 0 : Math.min(4, Math.ceil((count / max) * 4)))
-  const shades = ['bg-line-soft', 'bg-brand/20', 'bg-brand/40', 'bg-brand/65', 'bg-brand']
+  const scroller = useRef<HTMLDivElement>(null)
+  const weekday = new Date(`${start}T00:00:00Z`).getUTCDay()
+  const first = addDay(start, -((weekday - weekStart + 7) % 7))
+  const weeks = Math.floor(daysBetween(first, today) / 7) + 1
   const columns = Array.from({ length: weeks }, (_week, w) =>
     Array.from({ length: 7 }, (_day, d) => addDay(first, w * 7 + d)),
   )
+  useLayoutEffect(() => {
+    const element = scroller.current
+    if (element) element.scrollLeft = element.scrollWidth
+  }, [weeks])
   return (
-    <div className="flex flex-col gap-1.5 overflow-x-auto" dir="ltr">
+    <div ref={scroller} className="flex flex-col gap-1.5 overflow-x-auto" dir="ltr">
       <div className="flex gap-[3px] ps-0 text-[10.5px] text-ink-4">
         {columns.map((days, w) => {
           const month = days[0]!.slice(0, 7)
@@ -52,13 +67,14 @@ export function Heatmap({
           <div key={w} className="flex flex-col gap-[3px]">
             {days.map((day) => {
               const count = counts.get(day) ?? 0
+              const shown = day >= start && day <= today
               return (
                 <span
                   key={day}
-                  title={day > today ? undefined : label(day, count)}
+                  title={shown ? label(day, count) : undefined}
                   className={cn(
                     'size-[13px] rounded-[3px]',
-                    day > today ? 'bg-transparent' : shades[level(count)],
+                    shown ? shades[level(count)] : 'bg-transparent',
                   )}
                 />
               )

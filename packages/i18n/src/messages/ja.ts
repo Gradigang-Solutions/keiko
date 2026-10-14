@@ -54,7 +54,6 @@ export const ja: Catalog = {
   'switcher.accounts': 'このデバイスのアカウント',
   'switcher.withoutAccount': 'アカウントなし',
   'switcher.addAccount': 'アカウントを追加',
-  'switcher.signOut': 'サインアウト',
   'switcher.addTitle': 'アカウントを追加',
   'switcher.addBody':
     '別のアカウントでサインインするか、新しく作成します。そのライブラリがこのライブラリの代わりに開き、このライブラリはデバイスに残ります。',
@@ -762,6 +761,9 @@ export const ja: Catalog = {
     'サインインすると、このライブラリをデバイス間で同期し、バックアップできます。',
   'settings.editProfile': 'プロフィールを編集',
   'settings.editProfileBody': 'アカウントに表示される名前。',
+  'settings.signOut': 'サインアウト',
+  'settings.signOutBody':
+    'ライブラリはこの端末に残り、同期が止まります。もう一度サインインすると、続きから再開できます。',
   'settings.recoveryKey': 'リカバリーキー',
   'settings.recoveryKeyBody':
     '新しいキーは古いキーに置き換わり、一度だけ表示されます。直近のサインインが必要です。',
@@ -919,7 +921,6 @@ export const ja: Catalog = {
   'stats.days': '{count}日',
   'stats.best': '最長 {count}日',
   'stats.history': '復習の履歴',
-  'stats.last6Months': '過去6か月',
   'stats.reviewsCount': '復習 {count}回',
   'stats.retentionWeek': '週ごとの定着率',
   'stats.retentionMonth': '月ごとの定着率',
@@ -994,7 +995,6 @@ export const ja: Catalog = {
   'palette.back': '戻る',
   'palette.openOptions': '選択肢を開く',
   'palette.count': '{count, plural, other {# 件のコマンド}}',
-  'more.commands': 'コマンド',
   'onboarding.step': 'ステップ {step}/{steps}',
   'onboarding.title': 'どのように始めますか？',
   'onboarding.body': 'ほかの方法はいつでも後からできます。',

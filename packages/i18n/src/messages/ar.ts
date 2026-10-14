@@ -54,7 +54,6 @@ export const ar: Catalog = {
   'switcher.accounts': 'الحسابات على هذا الجهاز',
   'switcher.withoutAccount': 'بلا حساب',
   'switcher.addAccount': 'إضافة حساب',
-  'switcher.signOut': 'تسجيل الخروج',
   'switcher.addTitle': 'إضافة حساب',
   'switcher.addBody':
     'سجّل الدخول بحساب آخر أو أنشئ حسابًا. تُفتح مكتبته بدل هذه المكتبة، التي تبقى على هذا الجهاز.',
@@ -791,6 +790,9 @@ export const ar: Catalog = {
   'settings.signedOutBody': 'سجّل الدخول لمزامنة هذه المكتبة بين أجهزتك ونسخها احتياطيًا.',
   'settings.editProfile': 'تعديل الملف الشخصي',
   'settings.editProfileBody': 'الاسم الذي يظهر به حسابك.',
+  'settings.signOut': 'تسجيل الخروج',
+  'settings.signOutBody':
+    'تبقى مكتبتك على هذا الجهاز وتتوقف مزامنتها. سجّل الدخول مجددًا لتكمل من حيث توقفت.',
   'settings.recoveryKey': 'مفتاح الاسترداد',
   'settings.recoveryKeyBody':
     'المفتاح الجديد يحل محل القديم ويُعرض مرة واحدة. يحتاج تسجيل دخول حديثًا.',
@@ -942,7 +944,6 @@ export const ar: Catalog = {
     '{count, plural, zero {لا أيام} one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}',
   'stats.best': 'الأفضل: {count}',
   'stats.history': 'سجل المراجعات',
-  'stats.last6Months': 'آخر 6 أشهر',
   'stats.reviewsCount': 'المراجعات: {count}',
   'stats.retentionWeek': 'نسبة التذكر أسبوعيًا',
   'stats.retentionMonth': 'نسبة التذكر شهريًا',
@@ -1018,7 +1019,6 @@ export const ar: Catalog = {
   'palette.back': 'رجوع',
   'palette.openOptions': 'افتح الخيارات',
   'palette.count': '{count, plural, one {أمر واحد} two {أمران} few {# أوامر} other {# أمر}}',
-  'more.commands': 'الأوامر',
   'onboarding.step': 'الخطوة {step} من {steps}',
   'onboarding.title': 'كيف تريد أن تبدأ؟',
   'onboarding.body': 'يمكنك دائمًا فعل الباقي لاحقًا.',

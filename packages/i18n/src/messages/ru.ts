@@ -54,7 +54,6 @@ export const ru: Catalog = {
   'switcher.accounts': 'Аккаунты на этом устройстве',
   'switcher.withoutAccount': 'Без аккаунта',
   'switcher.addAccount': 'Добавить аккаунт',
-  'switcher.signOut': 'Выйти',
   'switcher.addTitle': 'Добавить аккаунт',
   'switcher.addBody':
     'Войдите с другим аккаунтом или создайте новый. Его библиотека откроется вместо этой, а эта останется на устройстве.',
@@ -809,6 +808,9 @@ export const ru: Catalog = {
     'Войдите, чтобы синхронизировать библиотеку между устройствами и делать резервные копии.',
   'settings.editProfile': 'Изменить профиль',
   'settings.editProfileBody': 'Имя вашего аккаунта.',
+  'settings.signOut': 'Выйти',
+  'settings.signOutBody':
+    'Ваша библиотека останется на этом устройстве, но перестанет синхронизироваться. Войдите снова, чтобы продолжить с того же места.',
   'settings.recoveryKey': 'Ключ восстановления',
   'settings.recoveryKeyBody':
     'Новый ключ заменяет старый и показывается один раз. Нужен недавний вход.',
@@ -969,7 +971,6 @@ export const ru: Catalog = {
   'stats.best':
     '{count, plural, one {Рекорд: # день} few {Рекорд: # дня} many {Рекорд: # дней} other {Рекорд: # дня}}',
   'stats.history': 'История повторений',
-  'stats.last6Months': 'последние 6 месяцев',
   'stats.reviewsCount':
     '{count, plural, one {# повторение} few {# повторения} many {# повторений} other {# повторения}}',
   'stats.retentionWeek': 'Удержание по неделям',
@@ -1048,7 +1049,6 @@ export const ru: Catalog = {
   'palette.openOptions': 'Открыть варианты',
   'palette.count':
     '{count, plural, one {# команда} few {# команды} many {# команд} other {# команды}}',
-  'more.commands': 'Команды',
   'onboarding.step': 'Шаг {step} из {steps}',
   'onboarding.title': 'С чего хотите начать?',
   'onboarding.body': 'Остальное всегда можно сделать позже.',
