@@ -1,4 +1,5 @@
-import { isFileHash } from '@keiko/core'
+import { BATCH_BYTES, isFileHash, packFiles, unpackFiles, type PackedFile } from '@keiko/core'
+import { bodyLimit } from 'hono/body-limit'
 import { Hono } from 'hono'
 import type { Pool } from 'pg'
 import { z } from 'zod'
@@ -23,6 +24,39 @@ export function fileRoutes(auth: Auth, files: Files, pool: Pool) {
     const grant = await files.upload(c.get('userId'), body.data.hash, body.data.size)
     if ('full' in grant) return c.json({ error: 'Your storage on the server is full' }, 413)
     return c.json(grant)
+  })
+
+  // Small files sent in one body (`packFiles`), stored by the server; 413 over the quota.
+  app.post(
+    '/files/batch',
+    user,
+    bodyLimit({
+      // The files and their header.
+      maxSize: BATCH_BYTES + 64 * 1024,
+      onError: (c) => c.json({ error: 'The batch is too large' }, 413),
+    }),
+    async (c) => {
+      let sent: PackedFile[]
+      try {
+        sent = unpackFiles(new Uint8Array(await c.req.arrayBuffer()))
+      } catch {
+        return c.json({ error: 'Invalid batch' }, 400)
+      }
+      const result = await files.uploadBatch(c.get('userId'), sent)
+      if ('full' in result) return c.json({ error: 'Your storage on the server is full' }, 413)
+      if ('invalid' in result) return c.json({ error: result.invalid }, 400)
+      return c.json(result)
+    },
+  )
+
+  // The small files of these hashes in one body (`packFiles`): those left out by signed URL.
+  app.post('/files/fetch', user, async (c) => {
+    const body = z
+      .object({ hashes: z.array(hash).max(1000) })
+      .safeParse(await c.req.json().catch(() => null))
+    if (!body.success) return c.json({ error: 'Invalid request' }, 400)
+    const found = await files.downloadBatch(c.get('userId'), body.data.hashes)
+    return c.body(packFiles(found), 200, { 'content-type': 'application/octet-stream' })
   })
 
   // What the user stores and may store, in bytes (Settings' storage bar).

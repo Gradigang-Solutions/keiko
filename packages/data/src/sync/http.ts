@@ -1,11 +1,16 @@
-import { hex, sha256 } from '@keiko/core'
+import { hex, packFiles, sha256, unpackFiles, type PackedFile } from '@keiko/core'
 import type { SyncServer } from './types.ts'
 
 /** What the client needs of `fetch` (packages here have no DOM types). */
 export type Fetch = (
   input: string,
   init: { method: string; headers: Record<string, string>; body?: string | Uint8Array },
-) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
+) => Promise<{
+  ok: boolean
+  status: number
+  json(): Promise<unknown>
+  arrayBuffer(): Promise<ArrayBuffer>
+}>
 
 export interface HttpSyncServerOptions {
   /** The API's URL (`PUBLIC_URL`). */
@@ -52,17 +57,24 @@ export function createApiClient(
     options.fetch ??
     ((input, init) => (globalThis as unknown as { fetch: Fetch }).fetch(input, init))
   const base = options.url.replace(/\/$/, '')
+  /**
+   * `body`: JSON, or bytes as they are (a batch of files). `as`: the answer as JSON, or its
+   * bytes.
+   */
   return async function request<R>(
     method: 'GET' | 'POST' | 'DELETE',
     path: string,
     body?: unknown,
+    as: 'json' | 'bytes' = 'json',
   ): Promise<R> {
     const headers: Record<string, string> = { ...(await options.headers?.()) }
-    if (body !== undefined) headers['content-type'] = 'application/json'
+    const raw = body instanceof Uint8Array
+    if (body !== undefined)
+      headers['content-type'] = raw ? 'application/octet-stream' : 'application/json'
     const response = await send(`${base}${path}`, {
       method,
       headers,
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      ...(body === undefined ? {} : { body: raw ? body : JSON.stringify(body) }),
     })
     if (!response.ok) {
       const answer = (await response.json().catch(() => null)) as {
@@ -76,6 +88,7 @@ export function createApiClient(
         answer?.reason ?? null,
       )
     }
+    if (as === 'bytes') return new Uint8Array(await response.arrayBuffer()) as R
     return (await response.json()) as R
   }
 }
@@ -157,8 +170,9 @@ export class FileError extends Error {
 }
 
 /**
- * The signed-in user's files on the server (server.md §5): uploaded and downloaded straight
- * from the object store through URLs the server signs. A file's id is its SHA-256.
+ * The signed-in user's files on the server (server.md §5): small ones in batches through the
+ * server, others straight from the object store through URLs the server signs. A file's id is
+ * its SHA-256.
  */
 export function createHttpFiles(options: HttpSyncServerOptions) {
   const request = createApiClient(options, (status, message) => new FileError(status, message))
@@ -177,6 +191,17 @@ export function createHttpFiles(options: HttpSyncServerOptions) {
       const response = await send(grant.url, { method: 'PUT', headers: grant.headers, body: bytes })
       if (!response.ok) throw new FileError(response.status, `The upload of ${hash} failed`)
       return hash
+    },
+    /** Uploads small files in one request (`SMALL_FILE` each, `BATCH_BYTES` together). */
+    async uploadBatch(files: readonly PackedFile[]): Promise<void> {
+      await request('POST', '/files/batch', packFiles(files))
+    },
+    /**
+     * The small files of `hashes` the server has, in one request; the others (large, missing,
+     * or past a batch's size) are left out.
+     */
+    async fetchBatch(hashes: readonly string[]): Promise<PackedFile[]> {
+      return unpackFiles(await request<Uint8Array>('POST', '/files/fetch', { hashes }, 'bytes'))
     },
     /** What the user stores on the server and may store, and the largest file, in bytes. */
     async usage(): Promise<{ used: number; quota: number; maxSize: number }> {

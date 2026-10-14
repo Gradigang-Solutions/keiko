@@ -1,5 +1,5 @@
 import type { BlobService } from '@keiko/commands'
-import type { ReadTables } from '@keiko/core'
+import { BATCH_BYTES, BATCH_FILES, SMALL_FILE, type PackedFile, type ReadTables } from '@keiko/core'
 import { createHttpFiles, type HttpSyncServerOptions } from '@keiko/data'
 import { Dexie, type Table } from 'dexie'
 
@@ -18,7 +18,7 @@ class FilesDatabase extends Dexie {
 }
 
 /** The SHA-256 of `bytes`, in lowercase hex (a file's id). */
-async function hashOf(bytes: ArrayBuffer): Promise<string> {
+async function hashOf(bytes: ArrayBuffer | Uint8Array<ArrayBuffer>): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
   return [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
@@ -26,7 +26,8 @@ async function hashOf(bytes: ArrayBuffer): Promise<string> {
 /**
  * The library's files on this device (documents, images): stored by their id in a database of
  * the library's own, put on the server before the events that use them are pushed, and fetched
- * from it when opened here first (or after a sync, while `sync.media` is on).
+ * from it when opened here first (or after a sync, while `sync.media` is on). Small files go both
+ * ways in batches (server.md §5), larger ones one at a time.
  */
 export interface DeviceFiles {
   /** Stores a file the user added, and returns its id. */
@@ -80,10 +81,26 @@ export function openDeviceFiles(name: string, api: HttpSyncServerOptions): Devic
     },
     blobs: { has },
     async upload(hashes) {
+      let batch: PackedFile[] = []
+      let size = 0
+      const send = async () => {
+        if (batch.length > 0) await server.uploadBatch(batch)
+        batch = []
+        size = 0
+      }
       for (const hash of hashes) {
         const file = await db.files.get(hash)
-        if (file) await server.upload(new Uint8Array(await file.bytes.arrayBuffer()))
+        if (!file) continue
+        const bytes = new Uint8Array(await file.bytes.arrayBuffer())
+        if (bytes.length > SMALL_FILE) {
+          await server.upload(bytes)
+          continue
+        }
+        if (batch.length === BATCH_FILES || size + bytes.length > BATCH_BYTES) await send()
+        batch.push({ hash, bytes })
+        size += bytes.length
       }
+      await send()
     },
     async download(reads) {
       const wanted = new Set<string>()
@@ -93,7 +110,26 @@ export function openDeviceFiles(name: string, api: HttpSyncServerOptions): Devic
       for (const media of await reads.all('media')) {
         if (!media.deleted) wanted.add(media.blobId)
       }
-      for (const hash of wanted) if (!(await has(hash))) await fetchFile(hash)
+      let rest: string[] = []
+      for (const hash of wanted) if (!(await has(hash))) rest.push(hash)
+      // A batch at a time; what one leaves out (large, or past its size) is asked again, and
+      // once a batch brings nothing, fetched one at a time.
+      while (rest.length > 0) {
+        const asked = rest.slice(0, BATCH_FILES)
+        const received = new Set<string>()
+        for (const file of await server.fetchBatch(asked).catch(() => [])) {
+          if (!asked.includes(file.hash) || received.has(file.hash)) continue
+          const bytes = new Uint8Array(file.bytes)
+          // Content-addressed: bytes that aren't the file asked for aren't kept.
+          if ((await hashOf(bytes)) !== file.hash) continue
+          await db.files.put({ hash: file.hash, bytes: new Blob([bytes]) })
+          received.add(file.hash)
+        }
+        if (received.size === 0) {
+          for (const hash of asked) await fetchFile(hash)
+          rest = rest.slice(asked.length)
+        } else rest = rest.filter((hash) => !received.has(hash))
+      }
     },
   }
 }

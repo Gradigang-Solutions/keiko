@@ -9,7 +9,15 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
-import { isFileHash } from '@keiko/core'
+import {
+  BATCH_BYTES,
+  BATCH_FILES,
+  hex,
+  isFileHash,
+  sha256,
+  SMALL_FILE,
+  type PackedFile,
+} from '@keiko/core'
 import type { Pool, PoolClient } from 'pg'
 
 /** The pool, or a transaction's client. */
@@ -264,6 +272,93 @@ export function createFiles(config: FilesConfig, pool: Pool) {
       })
       if (!room) return { full: true as const }
       return { exists: false as const, url, headers: { 'x-amz-checksum-sha256': checksum } }
+    },
+
+    /**
+     * Stores small files the device sends in one request (server.md §5), each checked against its
+     * hash: those the user has already are skipped. `full` when the new ones would take the user
+     * over their quota (none is stored then); `invalid` when a file isn't small or isn't the
+     * file its hash names. The room is granted first, as for a signed upload, so a failure half
+     * way leaves grants that settle.
+     */
+    async uploadBatch(userId: string, files: readonly PackedFile[]) {
+      if (files.length > BATCH_FILES) return { invalid: 'Too many files in one batch' }
+      for (const file of files) {
+        if (!isFileHash(file.hash) || file.bytes.length > SMALL_FILE)
+          return { invalid: 'Only small files go in a batch' }
+        if (hex(sha256(file.bytes)) !== file.hash)
+          return { invalid: `The bytes sent aren't the file ${file.hash}` }
+      }
+      const absent = new Set(await missing(userId, [...new Set(files.map((file) => file.hash))]))
+      const fresh = files.filter((file) => absent.delete(file.hash))
+      if (fresh.length === 0) return { stored: 0 }
+      const expiresAt = new Date()
+      const room = await locked(userId, async (db) => {
+        await settle(userId, db)
+        const size = fresh.reduce((sum, file) => sum + file.bytes.length, 0)
+        if ((await used(userId, db)) + size > quota) return false
+        for (const file of fresh) {
+          await db.query(
+            `INSERT INTO keiko_file_grants (user_id, hash, size, expires_at)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (user_id, hash) DO UPDATE
+             SET size = GREATEST(keiko_file_grants.size, EXCLUDED.size)`,
+            [userId, file.hash, file.bytes.length, expiresAt],
+          )
+        }
+        return true
+      })
+      if (!room) return { full: true as const }
+      for (let i = 0; i < fresh.length; i += 8) {
+        await Promise.all(
+          fresh.slice(i, i + 8).map(async (file) => {
+            await internal.send(
+              new PutObjectCommand({
+                Bucket: bucket,
+                Key: keyOf(userId, file.hash),
+                Body: file.bytes,
+                ContentLength: file.bytes.length,
+                ChecksumSHA256: Buffer.from(file.hash, 'hex').toString('base64'),
+              }),
+            )
+            await record(userId, file.hash, file.bytes.length)
+          }),
+        )
+      }
+      return { stored: fresh.length }
+    },
+
+    /**
+     * The small files of `hashes` the user has, read from the store in one answer (server.md §5),
+     * up to a batch's size: the others (large, not stored, or past the batch) are left out, for
+     * the device to fetch by signed URL or ask again.
+     */
+    async downloadBatch(userId: string, hashes: readonly string[]): Promise<PackedFile[]> {
+      const wanted = [...new Set(hashes)].filter(isFileHash).slice(0, BATCH_FILES)
+      const known = await pool.query<{ hash: string; size: string }>(
+        'SELECT hash, size FROM keiko_files WHERE user_id = $1 AND hash = ANY($2) AND size <= $3',
+        [userId, wanted, SMALL_FILE],
+      )
+      const picked: string[] = []
+      let total = 0
+      for (const row of known.rows) {
+        if (total + Number(row.size) > BATCH_BYTES) break
+        total += Number(row.size)
+        picked.push(row.hash)
+      }
+      const files: PackedFile[] = []
+      for (let i = 0; i < picked.length; i += 8) {
+        await Promise.all(
+          picked.slice(i, i + 8).map(async (hash) => {
+            const object = await internal.send(
+              new GetObjectCommand({ Bucket: bucket, Key: keyOf(userId, hash) }),
+            )
+            const bytes = await object.Body?.transformToByteArray()
+            if (bytes) files.push({ hash, bytes })
+          }),
+        )
+      }
+      return files
     },
 
     /** Signed download URLs for the files of `hashes` the user has; the others are left out. */
