@@ -129,6 +129,10 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* Behind the app, where the phone's bottom bar shows through: the tab bar's colour. */
+  html {
+    @apply bg-surface;
+  }
   body {
     @apply bg-background text-foreground font-sans;
     font-size: 14px;

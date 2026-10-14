@@ -84,7 +84,8 @@ export function Avatar({ name, image }: { name: string; image: string | null | u
 /**
  * The sidebar's footer: who is signed in, and how sync stands (14). It opens the account menu:
  * the action sync calls for (sync now, sign in, what's waiting), the other accounts with a
- * library on this device to switch to, adding an account, and signing out.
+ * library on this device to switch to, and adding an account. Signing out is in Settings, where
+ * it says what it does.
  */
 export function AccountStatus({
   variant = 'sidebar',
@@ -132,13 +133,6 @@ export function AccountStatus({
         : view.phase === 'awaitingReview'
           ? { label: t('sync.toReview'), run: () => sync.show({ kind: 'awaitingReview' }) }
           : { label: t('sync.now'), run: () => void sync.syncNow() }
-
-  const signOut = () => {
-    device.bus
-      .execute('account.signOut', undefined, { confirmed: true })
-      .then(() => sync.accountChanged())
-      .catch((error: unknown) => console.error(error))
-  }
 
   return (
     <>
@@ -221,9 +215,6 @@ export function AccountStatus({
           <DropdownMenuItem onSelect={() => setDialog('add')}>
             {t('switcher.addAccount')}
           </DropdownMenuItem>
-          {signedIn && (
-            <DropdownMenuItem onSelect={signOut}>{t('switcher.signOut')}</DropdownMenuItem>
-          )}
         </DropdownMenuContent>
       </DropdownMenu>
       <SignInDialog mode={dialog} onClose={() => setDialog(null)} />

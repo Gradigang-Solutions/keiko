@@ -20,7 +20,7 @@ export default defineConfig({
         name: 'Keiko',
         short_name: 'Keiko',
         description: 'Spaced repetition, offline first.',
-        theme_color: '#5847C2',
+        theme_color: '#FAFAF8',
         background_color: '#FAFAF8',
         display: 'standalone',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }],

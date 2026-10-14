@@ -15,6 +15,7 @@ import { Decks } from './decks/Decks'
 import { MaterialScreen } from './doc/MaterialScreen'
 import { Home } from './home/Home'
 import { usePhone } from './phone'
+import { usePersistentStorage } from './persist'
 import { More } from './screens/More'
 import { PhoneTopBar, TabBar } from './shell/PhoneShell'
 import { cn } from 'cn'
@@ -32,17 +33,20 @@ import { Topics } from './topics/Topics'
 /**
  * The sidebar and top bar around every screen; at phone width, the tab bar and the slim top bar
  * instead (W5b). One tree either way, so crossing the width (a phone turned) keeps the screen
- * and what's on it. The safe area's sides are kept clear (a notch in landscape).
+ * and what's on it. The safe area's top and sides are kept clear (the status bar of an installed app, which the
+ * app draws under; a notch in landscape). Past onboarding,
+ * the library is worth keeping: the browser is asked not to clear it.
  */
 function Shell() {
+  usePersistentStorage()
   useKeyboard()
   useStartScreen()
   const phone = usePhone()
   return (
     <div
       className={cn(
-        'flex h-dvh overflow-hidden bg-paper px-[max(env(safe-area-inset-left),env(safe-area-inset-right))]',
-        phone && 'flex-col pt-[env(safe-area-inset-top)]',
+        'flex h-dvh overflow-hidden bg-paper px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)]',
+        phone && 'flex-col',
       )}
     >
       {!phone && <Sidebar />}

@@ -184,6 +184,7 @@ export function ImportDialog() {
         <div className="min-h-0 flex-1 overflow-y-auto">
           {step.kind === 'choose' && (
             <DropZone
+              className="w-full"
               title={t('import.drop')}
               detail={t('import.dropDetail')}
               accept={ANKI_TYPES}

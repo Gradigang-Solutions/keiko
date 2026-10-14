@@ -254,9 +254,20 @@ export type SettingsSection = (typeof settingsSections)[number]
 export const searchFilters = ['all', 'cards', 'topics', 'decks'] as const
 export type SearchFilter = (typeof searchFilters)[number]
 
-/** Stats' ranges (07): a month, three, a year, all time. */
-export const statsRanges = ['1m', '3m', '1y', 'all'] as const
+/** Stats' ranges (07): a month, three, the year so far, a year, all time. */
+export const statsRanges = ['1m', '3m', 'ytd', '1y', 'all'] as const
 export type StatsRange = (typeof statsRanges)[number]
+
+/**
+ * The study days a range covers, ending with `today` (`YYYY-MM-DD`): the year so far from its
+ * 1 January; null for all time.
+ */
+export function statsRangeDays(range: StatsRange, today: string): number | null {
+  if (range === 'all') return null
+  if (range !== 'ytd') return { '1m': 30, '3m': 90, '1y': 365 }[range]
+  const start = Date.parse(`${today.slice(0, 4)}-01-01T00:00:00Z`)
+  return Math.round((Date.parse(`${today}T00:00:00Z`) - start) / 86_400_000) + 1
+}
 
 /** Columns Browse can show. */
 export const browseColumns = [

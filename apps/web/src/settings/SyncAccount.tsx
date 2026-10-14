@@ -110,13 +110,15 @@ function AccountGroup() {
         <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
           {t('settings.editProfile')}
         </Button>
-        <Button variant="ghost" size="sm" onClick={signOut}>
-          {t('switcher.signOut')}
-        </Button>
       </div>
       <Row label={t('settings.recoveryKey')} description={t('settings.recoveryKeyBody')}>
         <Button variant="outline" size="sm" onClick={newKey}>
           {t('settings.newRecoveryKey')}
+        </Button>
+      </Row>
+      <Row label={t('settings.signOut')} description={t('settings.signOutBody')}>
+        <Button variant="outline" size="sm" onClick={signOut}>
+          {t('settings.signOut')}
         </Button>
       </Row>
       <ProfileDialog name={name} open={editing} onClose={() => setEditing(false)} />

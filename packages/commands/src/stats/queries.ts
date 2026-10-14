@@ -13,15 +13,14 @@ import {
 } from '@keiko/core'
 import { z } from 'zod'
 import { deckPath, deckSubtree, entityId, liveTopics } from '../content/lookup.ts'
-import { defineQuery } from '../define.ts'
+import { defineQuery, statsRangeDays, statsRanges, type StatsRange } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { cardContents } from '../content/render.ts'
 import type { QueryContext } from '../define.ts'
 import { currentStreak, studiedDays, studyView } from '../review/queries.ts'
 
-const range = z.enum(['1m', '3m', '1y', 'all'])
-type Range = z.infer<typeof range>
-const rangeDays: Record<Range, number | null> = { '1m': 30, '3m': 90, '1y': 365, all: null }
+const range = z.enum(statsRanges)
+type Range = StatsRange
 
 const statsScope = z
   .object({ deckId: entityId.optional(), topicId: entityId.optional() })
@@ -30,7 +29,7 @@ type StatsScope = z.infer<typeof statsScope>
 
 /** First study day included in a range, or null for all time. */
 function firstDay(view: StudyView, r: Range): string | null {
-  const days = rangeDays[r]
+  const days = statsRangeDays(r, view.today)
   return days === null ? null : addDays(view.today, -(days - 1))
 }
 
@@ -147,7 +146,7 @@ async function scoped(
   const unscoped = !scope?.deckId && !scope?.topicId
   // Unscoped tallies come from the buckets: the cards are read only when asked for.
   const view = await studyView(ctx, unscoped && !needsCards ? {} : { allCards: true })
-  const days = rangeDays[r]
+  const days = statsRangeDays(r, view.today)
   const first = firstDay(view, r)
   const earliest = days === null || !withEarlier ? first : addDays(first!, -days)
   const split = (all: Tally[]) => {
@@ -175,7 +174,7 @@ async function scoped(
 /** A range's reviews, by time: what per-deck and per-topic stats split up. */
 async function reviewsOf(ctx: QueryContext, view: StudyView, r: Range): Promise<ReviewRow[]> {
   const first = firstDay(view, r)
-  const days = rangeDays[r]
+  const days = statsRangeDays(r, view.today)
   if (days === null) return ctx.store.all('reviews')
   const recent = await ctx.store.range('reviews', 'at', { from: view.now - (days + 1) * DAY_MS })
   return recent.filter((review) => first === null || view.dayOf(review.at) >= first)

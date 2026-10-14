@@ -1,4 +1,4 @@
-import { statsRanges, type StatsRange } from '@keiko/commands'
+import { statsRangeDays, statsRanges, type StatsRange } from '@keiko/commands'
 import {
   Select,
   SelectContent,
@@ -18,7 +18,7 @@ import { usePhone } from '../phone'
 import { useMinute, useQuery, useQueryOrNull } from '../read'
 import { MasteryBar } from '../topics/shared'
 import { saveView, useView } from '../views'
-import { addDay, Bars, Heatmap, Line, Shares } from './charts'
+import { addDay, Bars, daysBetween, Heatmap, Line, Shares } from './charts'
 
 const weekStartDay = { sunday: 0, monday: 1, saturday: 6 } as const
 
@@ -56,8 +56,8 @@ export function Stats() {
     >
       <Header range={range} scope={shown} phone={phone} />
       <Kpis range={range} scope={shown} goal={goal} phone={phone} />
-      <Card title={t('stats.history')} detail={phone ? t('stats.last6Months') : null}>
-        <History scope={shown} weekStart={weekStart} weeks={phone ? 26 : 53} />
+      <Card title={t('stats.history')}>
+        <History range={range} scope={shown} weekStart={weekStart} />
       </Card>
       {phone ? (
         <>
@@ -96,6 +96,7 @@ function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phon
   const rangeLabels: Record<StatsRange, string> = {
     '1m': t('stats.range.1m'),
     '3m': t('stats.range.3m'),
+    ytd: t('stats.range.ytd'),
     '1y': t('stats.range.1y'),
     all: t('stats.range.all'),
   }
@@ -210,8 +211,6 @@ function Card({
   )
 }
 
-const rangeDays: Record<StatsRange, number | null> = { '1m': 30, '3m': 90, '1y': 365, all: null }
-
 function Kpis({
   range,
   scope,
@@ -228,12 +227,13 @@ function Kpis({
   const minute = useMinute()
   const summary = useQueryOrNull('stats.summary.get', { range, scope }, [minute])
   const streak = useQuery('review.streak.get', undefined, [minute])
-  if (!summary) return <div className="h-[112px]" />
+  const today = useQuery('review.forecast.get', { days: 1 }, [minute])?.[0]?.date
+  if (!summary || !today) return <div className="h-[112px]" />
   const change =
     summary.previousReviews === null || summary.previousReviews === 0
       ? null
       : summary.reviews / summary.previousReviews - 1
-  const days = rangeDays[range]
+  const days = statsRangeDays(range, today)
   const perDay = days ? Math.round(summary.minutes / days) : null
   const cells: { label: string; value: ReactNode; detail: string; tone?: string }[] = [
     {
@@ -294,19 +294,30 @@ function Kpis({
   )
 }
 
-function History({ scope, weekStart, weeks }: { scope: Scope; weekStart: number; weeks: number }) {
+function History({
+  range,
+  scope,
+  weekStart,
+}: {
+  range: StatsRange
+  scope: Scope
+  weekStart: number
+}) {
   const t = useT()
   const format = useFormat()
   const minute = useMinute()
-  const heat = useQueryOrNull('stats.heatmap.get', { range: '1y', scope }, [minute])
+  const heat = useQueryOrNull('stats.heatmap.get', { range, scope }, [minute])
   const forecast = useQuery('review.forecast.get', { days: 1 }, [minute])
   const today = forecast?.[0]?.date
-  if (!heat || !today) return <div className="h-[110px]" />
+  if (!heat || !today) return <div className="h-[126px]" />
+  // The range's days; all of them from the first review, at least a year's.
+  const days =
+    statsRangeDays(range, today) ?? Math.max(365, daysBetween(heat[0]?.date ?? today, today) + 1)
   return (
     <Heatmap
       counts={new Map(heat.map((day) => [day.date, day.count]))}
+      start={addDay(today, -(days - 1))}
       today={today}
-      weeks={weeks}
       weekStart={weekStart}
       label={(day, count) =>
         `${format.day(day, { day: 'numeric', month: 'short', year: 'numeric' })}: ${t('stats.reviewsCount', { count })}`

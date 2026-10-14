@@ -195,6 +195,8 @@ Same content, simplified:
 - Streak and retention side by side in two small cards.
 - Decks as a grouped list: tile, name, New/Learn/Due counts, chevron. No maturity, last studied, sort or New deck.
 - Recent topics as a horizontal row of cards.
+- More (M03): Browse cards, Stats, Settings, Import from Anki and the account; no Commands row (the palette is for the desktop).
+- The system bars take the app's colours: the top one its background, the bottom one (home indicator) the tab bar's, light or dark.
 
 ---
 
@@ -238,3 +240,4 @@ Same content, simplified:
 - Built for phones (W5b, 2026-10-13): below 640 px the sidebar gives way to a tab bar (Home with today's due count, Decks, Topics, More) and the top bar to a slim row with New card and the account (its menu as the sidebar's); each screen shows its own large title. More lists Browse cards (with the card count), Stats and Settings, and the account; Import and Keyboard & shortcuts come with W7. Ask AI joins the tab bar and the sidebar with `packages/ai`; the search icon with search (W8). Home at phone width: Due today with a full-width Start review (no forecast, no Custom session), Streak and Retention side by side (no trend line at half width), the decks as a list opening each deck, the recent topics as a row scrolled sideways. The sidebar gains its Review item with the due badge (§2), starting a session over all decks.
 - Built (W7, 2026-10-13): the Resume import card (file, notes done of all, Resume where its file is on this device, Abort confirmed).
 - Built (W8, 2026-10-13): the empty Home (E1, ME1): "Welcome, …", Import from Anki and Create a deck (Build with AI waits for `packages/ai`), and How Keiko works in three steps.
+- Changed (M3b · F7, 2026-10-14): Home keeps its last numbers while it reads again (a screen opened again shows what it showed, not "Due today 0" and a late greeting line); More drops its Commands row; the phone's system bars follow the app's background and tab bar instead of white and the accent; the app asks the browser to keep its storage (`navigator.storage.persist()`) once past onboarding, so the library and its media aren't cleared under storage pressure or after 7 days without a visit in Safari.

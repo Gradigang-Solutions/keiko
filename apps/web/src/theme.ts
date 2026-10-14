@@ -1,11 +1,14 @@
-import { cssVariables, type AccentSetting, type ThemeName } from '@keiko/tokens'
+import { cssVariables, palettes, type AccentSetting, type ThemeName } from '@keiko/tokens'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { usePreview } from './preview'
 import { useRead } from './read'
 
 const dark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
-/** Sets the tokens' CSS variables on the page, and the `dark` class shadcn's styles read. */
+/**
+ * Sets the tokens' CSS variables on the page, the `dark` class shadcn's styles read, and the
+ * colour the system's bars take around the app (its background).
+ */
 export function applyTheme(theme: ThemeName, accent: AccentSetting) {
   const root = document.documentElement
   for (const [name, value] of Object.entries(cssVariables(theme, accent))) {
@@ -13,6 +16,7 @@ export function applyTheme(theme: ThemeName, accent: AccentSetting) {
   }
   root.classList.toggle('dark', theme === 'dark')
   root.style.colorScheme = theme
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', palettes[theme].paper)
 }
 
 /** Before the stores open: the system's theme, the default accent. */
