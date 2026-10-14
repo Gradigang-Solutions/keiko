@@ -42,18 +42,14 @@ function answerOf(front: string, back: string, cloze: boolean): string {
 }
 
 /**
- * An answer that is a list: a Markdown or HTML list, or three items or more of one or two words
- * separated by commas ("red, green, blue"; not a sentence with commas, nor math: `f(x, y, z)`). Read from the answer, whatever the question's wording or language.
- * `source` is the answer as written, its lines kept.
+ * An answer formatted as a list: three Markdown or HTML list items or more. Exact in every
+ * language; a list written as a sentence ("A, B and C") is left to the instructions, as commas
+ * can't tell it from one fact ("Monday, July 4, 1776"). `source` is the answer as written.
  */
-function isList(source: string, answer: string): boolean {
+function isList(source: string): boolean {
   const lines = source.replace(/<br\s*\/?>/gi, '\n').split('\n')
   const items = lines.filter((line) => /^\s*([-*+]|\d+[.)])\s+\S/.test(stripHtml(line)))
-  if (items.length >= 3 || (source.match(/<li\b/gi) ?? []).length >= 3) return true
-  const parts = withoutMath(answer)
-    .split(/[,;]\s+/)
-    .filter((part) => part.trim())
-  return parts.length >= 3 && parts.every((part) => wordsOf(part).length <= 2)
+  return items.length >= 3 || (source.match(/<li\b/gi) ?? []).length >= 3
 }
 
 /** One kind of problem a note has, and what to tell the caller. */
@@ -112,7 +108,7 @@ export async function noteProblems(read: ReadTables, noteId: string): Promise<No
       )
     // A cloze's back adds Back Extra, which may well hold a list; its answer is its deletions.
     const source = cloze ? answer : back.startsWith(front) ? back.slice(front.length) : back
-    if (isList(source, answer))
+    if (isList(source))
       problem(
         'list',
         'The answer is a list: make one card per item, each with a cue that tells it apart (an ordered sequence as overlapping cloze deletions).',
