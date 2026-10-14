@@ -39,14 +39,45 @@ export interface CardFaces {
 }
 
 /**
- * Rules of a note type's CSS, each kept to elements inside `scope`, a class. Inside `@scope` a
- * rule never matches the scoping element itself, so the face that takes Anki's classes sits in it.
+ * What Anki writes into every note type it makes (`.card`, in every version since 2.1): a plain
+ * card in Arial, 20px, centred, black on white. Kept, an imported card would look like that on
+ * Keiko's page, a white box in the dark theme; dropped, it takes Keiko's own look. A value
+ * someone chose (another font, a colour) stays.
+ */
+const ankiDefaults: Record<string, string> = {
+  'font-family': 'arial',
+  'font-size': '20px',
+  'line-height': '1.5',
+  'text-align': 'center',
+  color: 'black',
+  'background-color': 'white',
+}
+
+/** Removes Anki's default declarations from the `.card` rules of `sheet`, and rules left empty. */
+function withoutAnkiDefaults(sheet: CSSStyleSheet) {
+  for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
+    const rule = sheet.cssRules[i]
+    if (!(rule instanceof CSSStyleRule) || rule.selectorText !== '.card') continue
+    for (const [property, value] of Object.entries(ankiDefaults)) {
+      if (rule.style.getPropertyValue(property).trim().toLowerCase() === value)
+        rule.style.removeProperty(property)
+    }
+    if (rule.style.length === 0) sheet.deleteRule(i)
+  }
+}
+
+/**
+ * Rules of a note type's CSS, each kept to elements inside `scope`, a class, without Anki's
+ * defaults. Inside `@scope` a rule never matches the scoping element itself, so the face that
+ * takes Anki's classes sits in it.
  */
 function scopedCss(css: string, scope: string): string {
   if (!css.trim()) return ''
   const sheet = new CSSStyleSheet()
   // A rule at a time, as the browser serialises them: a stray `}` can't escape the scope.
   sheet.replaceSync(css)
+  withoutAnkiDefaults(sheet)
+  if (sheet.cssRules.length === 0) return ''
   const rules = [...sheet.cssRules].map((rule) => rule.cssText).join('\n')
   return `@scope (.${scope}) {\n${rules}\n}`
 }
