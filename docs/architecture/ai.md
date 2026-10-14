@@ -42,9 +42,9 @@ The loop runs on the device, in `packages/ai`: it sends the conversation, runs t
 - **Tools are the command registry.** Every query and command not flagged **H** is offered as a tool, its parameters from its zod schema (as JSON Schema), its title and catalog notes as the description. The AI uses the same bus as every other interface, with `ctx.actor` set to `ai`.
 - **Reads run directly:** queries (search, cards, decks, topics, material, review history, stats) answer from the store.
 - **Changes become proposals:** a **P** command called by the AI is stored as a proposal item (`commands/proposal.md`) instead of running. The few commands the AI may run directly (none that changes the user's learning content) are listed in the catalog.
-- **Documents** in the library are sent as documents (PDFs) or text when a tool reads them; web search is the provider's own tool, its sources shown with the answer.
+- **Documents** in the library are sent as documents (PDFs) or text when a tool reads them; web search is the provider's own tool, its sources shown with the answer. It's **off by default** and turned on per chat (a Search toggle in the composer, as in other AI chats); work outside a chat (Explain, drafting from a screen) doesn't search.
 - **Every tool call is shown** in the conversation (09 §5), so the user sees what was read.
-- **Step limit.** An answer takes at most 25 rounds of tool calls. Each round is a request billed to the user's own account, and a model can loop (searching again and again for something that isn't there); at the limit the answer pauses with what it has and asks **Continue** or **Stop**, so a long job (building a whole deck) goes on only when the user says so.
+- **Step limit.** An answer takes at most 25 rounds of tool calls (a starting value, tuned with use). Each round is a request billed to the user's own account, and a model can loop (searching again and again for something that isn't there); at the limit the answer pauses with what it has and asks **Continue** or **Stop**, so a long job (building a whole deck) goes on only when the user says so.
 - **Stop** aborts the provider's stream and the loop (`ai.chat.stop`, through `ctx.signal`): what was written so far stays, marked as stopped; tool calls in flight are dropped; nothing half-proposed is kept.
 
 ## 5. Context and privacy
@@ -78,7 +78,8 @@ Chats sync, but outside the event log: they're conversations, not learning data.
 
 ## 9. Proposals and notifications
 
-- **Notifications** are one place, in the app shell, for what needs the user's attention or tells them something finished: AI proposals, and what today shows as passing toasts that matter later (a sync that brought changes or found conflicts, an import or export finished, a backup made or restored).
+- **Notifications** are one place, in the app shell, for everything the app tells the user: every message shown today as a toast lands there too (the toast still shows at the moment), to be read later. This starts broad on purpose, to see what's worth keeping.
+- **Important ones:** AI proposals are marked important: they show first, in the accent colour, counted apart on the bell, and stay until applied or discarded (opening the list doesn't clear them, as it does the others).
 - **Where:** a bell in the sidebar's header, beside the library's name (desktop), and at the top of Home (phone), each with a count of what's unread; the list opens as a panel over the screen. Review (a focus mode) shows no bell: a proposal made while reviewing (Propose a card) waits there for after the session.
 - **Proposals** land there as soon as the AI makes them, with their chat; pending ones stay until applied or discarded. They're synced like proposals already are, so a proposal made on one device waits on the others too. Other notifications are the device's own.
 - **Reviewing** opens a modal built from the proposal views of the Ask AI mockups (09 §6: 09a, 09b, M12b, M12c), not a new design: each item with its kind (SPLIT, REWRITE, NEW, RETAG), the old version struck through above the new one, a new card as the new version only, and **Accept** or **Reject** on each (the mockups' checkbox and Reject); **Accept all** / **Reject all** at the foot (their Apply N changes / Reject all). A whole deck uses the deck proposal view (09b: deck, parent, topics, cards). Applying runs the accepted items as one undo step (`proposal.apply`), as today.
@@ -123,6 +124,4 @@ These docs say otherwise and follow this one once it's agreed:
 
 ## 13. Open questions
 
-1. Notifications: which of today's toasts move into them (proposed: sync with changes or conflicts, import and export finished, backups); a toast still says it at the time.
-2. The step limit (25 rounds, then Continue): a number to tune once there are real tasks.
-3. Web search: on by default for every task, or chosen per chat.
+None left for now: the step limit and what notifications keep are tuned with use.
