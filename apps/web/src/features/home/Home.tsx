@@ -42,7 +42,7 @@ export function Home() {
   if (decks === undefined) return null
   const empty = decks.every((deck) => deck.total === 0)
   return (
-    <div className="mx-auto flex w-full max-w-content flex-col gap-5 px-4 pt-1 pb-10 sm:gap-7 sm:px-7 sm:pt-8 sm:pb-24">
+    <div className="mx-auto flex w-full max-w-content flex-col gap-5 px-4 pt-1 pb-4 sm:gap-7 sm:px-7 sm:pt-8 sm:pb-7">
       <Greeting
         empty={empty}
         decks={empty ? 0 : decks.filter((d) => d.due + d.learning + d.new > 0).length}

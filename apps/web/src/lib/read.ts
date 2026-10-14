@@ -174,3 +174,13 @@ export function useMinute(): number {
   }, [])
   return minute
 }
+
+/**
+ * The last answer a read gave, kept while it reads for new inputs (another range, another
+ * deck): what's shown changes once, to the new answer, rather than going empty in between.
+ */
+export function useLastAnswer<T>(value: T | undefined): T | undefined {
+  const last = useRef(value)
+  if (value !== undefined) last.current = value
+  return value ?? last.current
+}

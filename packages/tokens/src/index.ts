@@ -168,6 +168,10 @@ export function cssVariables(theme: ThemeName, accent: AccentSetting): Record<st
     variables[`--deck-${name}-tint`] =
       theme === 'light' ? tint : `color-mix(in srgb, ${ink} 45%, ${palette.surface})`
     variables[`--deck-${name}-ink`] = theme === 'light' ? ink : tint
+    // A small mark of the deck's colour (a select's swatch, a topic's dot): its strong colour on
+    // light; on dark, the tile's colour a little stronger, not the light tint its text uses.
+    variables[`--deck-${name}-dot`] =
+      theme === 'light' ? ink : `color-mix(in srgb, ${ink} 60%, ${tint})`
   }
   return variables
 }

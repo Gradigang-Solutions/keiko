@@ -49,7 +49,7 @@ export function Settings({ section }: { section: SettingsSection | null }) {
     if (!section) return <PhoneIndex />
     const title = sections.find((s) => s.section === section)!.title
     return (
-      <div className="flex flex-col gap-4 px-4 pt-1 pb-24">
+      <div className="flex flex-col gap-4 px-4 pt-1 pb-4">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -67,7 +67,7 @@ export function Settings({ section }: { section: SettingsSection | null }) {
   }
   const current = section ?? 'general'
   return (
-    <div className="mx-auto flex w-full max-w-content gap-8 px-7 pt-7 pb-24">
+    <div className="mx-auto flex w-full max-w-content gap-8 px-7 pt-7 pb-7">
       <nav aria-label={t('screen.settings')} className="flex w-[200px] shrink-0 flex-col gap-0.5">
         {sections.map(({ section: s, title }) => (
           <a
@@ -130,7 +130,7 @@ function PhoneIndex() {
   const card = 'overflow-hidden rounded-xl border border-line bg-surface'
   const heading = 'px-1 text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase'
   return (
-    <div className="flex flex-col gap-5 px-4 pt-1 pb-24">
+    <div className="flex flex-col gap-5 px-4 pt-1 pb-4">
       <h1 className="font-serif text-[32px] leading-tight">{t('screen.settings')}</h1>
       <section className="flex flex-col gap-2">
         <h2 className={heading}>{t('settings.group.scheduling')}</h2>

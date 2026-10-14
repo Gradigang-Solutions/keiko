@@ -6,14 +6,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
+import { Button } from '@keiko/ui-web/components/button'
 import { cn } from 'cn'
+import { Download } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
+import { reportFailure } from '@/lib/errors'
+import { saveFile } from '@/lib/files'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
+import { useLastAnswer, useMinute, useQuery, useQueryOrNull } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
 import { addDay, Bars, daysBetween, Heatmap, Line, Shares } from './charts'
 import { type DeckNode, flatDecks } from '@/lib/decks'
@@ -50,8 +54,8 @@ export function Stats() {
   return (
     <div
       className={cn(
-        'mx-auto flex w-full max-w-content flex-col gap-4 pb-24',
-        phone ? 'px-4 pt-1' : 'px-7 pt-8',
+        'mx-auto flex w-full max-w-content flex-col gap-4',
+        phone ? 'px-4 pt-1 pb-4' : 'px-7 pt-8 pb-7',
       )}
     >
       <Header range={range} scope={shown} phone={phone} />
@@ -90,7 +94,7 @@ type Scope = { deckId?: string; topicId?: string }
 
 function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phone: boolean }) {
   const t = useT()
-  const { bus } = useDevice()
+  const { bus, exports } = useDevice()
   const decks = useQuery('deck.list', undefined) as DeckNode[] | undefined
   const topics = useQuery('topic.list', { sort: 'name' })
   const rangeLabels: Record<StatsRange, string> = {
@@ -104,6 +108,21 @@ function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phon
   const topic = topics && scope.topicId ? topics.find((x) => x.id === scope.topicId) : null
   const setScope = (next: Scope) =>
     void bus.execute('ui.stats.scope.set', next).catch(console.error)
+  /** The review log behind what's shown (`stats.export`), as a download. */
+  const exportLog = async () => {
+    try {
+      const file = await bus.execute('stats.export', {
+        range,
+        scope: {
+          ...(scope.deckId ? { deckId: scope.deckId } : {}),
+          ...(scope.topicId ? { topicId: scope.topicId } : {}),
+        },
+      })
+      saveFile(exports, file)
+    } catch (error) {
+      reportFailure(t, error)
+    }
+  }
   const rangeControl = (
     <div
       role="radiogroup"
@@ -179,6 +198,18 @@ function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phon
       <div className={cn('flex flex-wrap items-center gap-2', phone && 'w-full')}>
         {scopeControls}
         {rangeControl}
+        {!phone && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8"
+            title={t('stats.exportLog')}
+            aria-label={t('stats.exportLog')}
+            onClick={() => void exportLog()}
+          >
+            <Download />
+          </Button>
+        )}
       </div>
     </header>
   )
@@ -225,10 +256,15 @@ function Kpis({
   const t = useT()
   const format = useFormat()
   const minute = useMinute()
-  const summary = useQueryOrNull('stats.summary.get', { range, scope }, [minute])
-  const streak = useQuery('review.streak.get', undefined, [minute])
-  const today = useQuery('review.forecast.get', { days: 1 }, [minute])?.[0]?.date
-  if (!summary || !today) return <div className="h-[112px]" />
+  const read = useQueryOrNull('stats.summary.get', { range, scope }, [minute], true)
+  // Another range or scope keeps the numbers shown until the new ones arrive (with the range
+  // they were for), so the cards don't empty and shift in between.
+  const kept = useLastAnswer(read === undefined ? undefined : { summary: read, range })
+  const summary = kept?.summary
+  const streak = useQuery('review.streak.get', undefined, [minute], true)
+  const today = useQuery('review.forecast.get', { days: 1 }, [minute], true)?.[0]?.date
+  if (!summary || !today || !kept) return <div className="h-[112px]" />
+  range = kept.range
   const change =
     summary.previousReviews === null || summary.previousReviews === 0
       ? null
@@ -306,10 +342,14 @@ function History({
   const t = useT()
   const format = useFormat()
   const minute = useMinute()
-  const heat = useQueryOrNull('stats.heatmap.get', { range, scope }, [minute])
-  const forecast = useQuery('review.forecast.get', { days: 1 }, [minute])
+  // Another range or scope keeps the calendar shown (with its range) until the new one is read.
+  const read = useQueryOrNull('stats.heatmap.get', { range, scope }, [minute], true)
+  const kept = useLastAnswer(read === undefined ? undefined : { heat: read, range })
+  const heat = kept?.heat
+  const forecast = useQuery('review.forecast.get', { days: 1 }, [minute], true)
   const today = forecast?.[0]?.date
-  if (!heat || !today) return <div className="h-[126px]" />
+  if (!heat || !today || !kept) return <div className="h-[126px]" />
+  range = kept.range
   // The range's days; all of them from the first review, at least a year's.
   const days =
     statsRangeDays(range, today) ?? Math.max(365, daysBetween(heat[0]?.date ?? today, today) + 1)
@@ -329,8 +369,17 @@ function History({
 function RetentionCard({ range, scope, goal }: { range: StatsRange; scope: Scope; goal: number }) {
   const t = useT()
   const format = useFormat()
-  const bucket = range === 'all' ? 'month' : 'week'
-  const trend = useQueryOrNull('stats.retention.get', { range, scope, bucket }, [useMinute()])
+  const wanted = range === 'all' ? 'month' : 'week'
+  const read = useQueryOrNull(
+    'stats.retention.get',
+    { range, scope, bucket: wanted },
+    [useMinute()],
+    true,
+  )
+  // Kept (with its bucket) while another range is read.
+  const kept = useLastAnswer(read === undefined ? undefined : { trend: read, bucket: wanted })
+  const trend = kept?.trend
+  const bucket = kept?.bucket ?? wanted
   const values = (trend ?? []).map((point) => point.retention)
   const known = values.filter((v): v is number => v !== null)
   const min = Math.min(goal - 0.05, ...known.map((v) => Math.floor(v * 20) / 20))
@@ -359,11 +408,15 @@ function RetentionCard({ range, scope, goal }: { range: StatsRange; scope: Scope
   )
 }
 
+/** The forecast for the scope, its last answer kept while another scope is read. */
 function useForecast(scope: Scope, days: number) {
-  return useQueryOrNull(
-    'review.forecast.get',
-    { days, ...(scope.deckId || scope.topicId ? { scope } : {}) },
-    [useMinute()],
+  return useLastAnswer(
+    useQueryOrNull(
+      'review.forecast.get',
+      { days, ...(scope.deckId || scope.topicId ? { scope } : {}) },
+      [useMinute()],
+      true,
+    ),
   )
 }
 
@@ -406,7 +459,9 @@ function Forecast({ scope, days }: { scope: Scope; days: number }) {
 function TimeCard({ scope }: { scope: Scope }) {
   const t = useT()
   const format = useFormat()
-  const time = useQueryOrNull('stats.time.get', { days: 14, scope }, [useMinute()])
+  const time = useLastAnswer(
+    useQueryOrNull('stats.time.get', { days: 14, scope }, [useMinute()], true),
+  )
   const average = time ? Math.round(time.reduce((sum, day) => sum + day.minutes, 0) / 14) : 0
   return (
     <Card title={t('stats.time14')} detail={t('stats.average', { minutes: average })}>
@@ -433,7 +488,9 @@ function TimeCard({ scope }: { scope: Scope }) {
 
 function AnswersCard({ range, scope }: { range: StatsRange; scope: Scope }) {
   const t = useT()
-  const answers = useQueryOrNull('stats.answers.get', { range, scope }, [useMinute()])
+  const answers = useLastAnswer(
+    useQueryOrNull('stats.answers.get', { range, scope }, [useMinute()], true),
+  )
   return (
     <Card title={t('stats.answers')} detail={t('stats.answersDetail')}>
       {answers && answers.total > 0 ? (
@@ -456,7 +513,7 @@ function ByDeck({ range }: { range: StatsRange }) {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
-  const rows = useQuery('stats.byDeck.get', { range }, [useMinute()])
+  const rows = useLastAnswer(useQuery('stats.byDeck.get', { range }, [useMinute()], true))
   return (
     <Card title={t('stats.byDeck')}>
       <div className="-mx-5 overflow-x-auto">
@@ -512,7 +569,9 @@ function WeakestTopics({ range, phone = false }: { range: StatsRange; phone?: bo
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
-  const rows = useQuery('stats.byTopic.get', { range, sort: 'weakest' }, [useMinute()])
+  const rows = useLastAnswer(
+    useQuery('stats.byTopic.get', { range, sort: 'weakest' }, [useMinute()], true),
+  )
   const weakest = (rows ?? []).filter((row) => row.cards > 0).slice(0, 6)
   const open = (topicId: string) =>
     void bus.execute('nav.topic.open', { topicId }).catch(console.error)

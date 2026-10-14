@@ -71,7 +71,7 @@ function Frame({
   const t = useT()
   const { bus } = useDevice()
   return (
-    <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 px-4 pt-5 pb-24 sm:px-7 sm:pt-7">
+    <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 px-4 pt-5 pb-4 sm:px-7 sm:pt-7 sm:pb-7">
       <button
         type="button"
         className="flex items-center gap-1 self-start text-[13.5px] text-brand-text"

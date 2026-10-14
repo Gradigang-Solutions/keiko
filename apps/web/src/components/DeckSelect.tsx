@@ -59,8 +59,8 @@ export function DeckSelect({
           .map((deck) => (
             <SelectItem key={deck.id} value={deck.id}>
               <span
-                className="size-2 shrink-0 rounded-[2px]"
-                style={{ background: `var(--deck-${deck.color}-ink)` }}
+                className="size-2.5 shrink-0 rounded-[3px]"
+                style={{ background: `var(--deck-${deck.color}-dot)` }}
               />
               <span dir="auto">{deck.path}</span>
             </SelectItem>
