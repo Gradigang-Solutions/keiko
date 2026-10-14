@@ -164,6 +164,8 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
 const tables: TableName[] = [
   'schedules',
   'reviewBuckets',
+  'deckCounts',
+  'deckBuckets',
   'noteTypes',
   'notes',
   'cards',

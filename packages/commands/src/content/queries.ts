@@ -1,10 +1,12 @@
 import {
   DAY_MS,
+  MATURE_DAYS,
   dueKind,
   fieldsByName,
   type FlagColor,
   isWithinTopic,
   type MaterialKind,
+  nextStudyDayStart,
   topicName,
   type CardRow,
   type DeckRow,
@@ -17,8 +19,8 @@ import { defineQuery, topicOrders, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import type { StudyWindow } from '../review/load.ts'
 import { studyView } from '../review/queries.ts'
-import { MATURE_DAYS, masteryAt, masteryOf } from '../stats/queries.ts'
-import { deckPath, deckSubtree, entityId, liveTopics } from './lookup.ts'
+import { masteryAt, masteryOf } from '../stats/queries.ts'
+import { deckPath, entityId, liveDecks, liveTopics } from './lookup.ts'
 import { cardContents } from './render.ts'
 import { searchCards } from './search.ts'
 
@@ -288,55 +290,69 @@ export const deckList = defineQuery({
   id: 'deck.list',
   title: 'Decks',
   async run(_params, ctx) {
-    const content = await load(ctx)
-    const decks = [...content.decks.values()]
-    const { view } = content
+    // From the per-deck counts and the schedules' indexes: never every card or review.
+    const decks = await liveDecks(ctx.store)
+    const byId = new Map(decks.map((deck) => [deck.id, deck]))
     const live = await livePresetIds(ctx)
-    const ownTags = new Map<string, Set<string>>()
-    for (const card of content.cards) {
-      const tags = ownTags.get(card.deckId) ?? new Set<string>()
-      for (const tag of card.tags) tags.add(tag)
-      ownTags.set(card.deckId, tags)
+    const dayEnd = nextStudyDayStart(
+      ctx.now,
+      ctx.timeZone,
+      await ctx.settings.get('general.dayStart'),
+    )
+    /** Cards due by the end of the study day in an index, buried ones left out. */
+    const dueIn = async (deckId: string, index: 'deckReview' | 'deckLearning') => {
+      let n = 0
+      for (const row of await ctx.store.range('schedules', index, { prefix: deckId, to: dayEnd })) {
+        const card = await ctx.store.get('cards', row.id)
+        if (card && (card.buriedUntil === null || card.buriedUntil <= ctx.now)) n += 1
+      }
+      return n
     }
-    /** The tags of a deck's cards, its subdecks' included. */
-    const topicsOf = (deck: DeckRow): Set<string> =>
-      new Set(deckSubtree(decks, deck.id).flatMap((d) => [...(ownTags.get(d.id) ?? [])]))
-    const node = (deck: DeckRow): DeckNode => {
-      const children = decks
-        .filter((d) => d.parentId === deck.id)
-        .toSorted((a, b) => a.name.localeCompare(b.name))
-        .map(node)
-      const own = content.cards.filter((card) => card.deckId === deck.id)
+    /** Each deck's mature cards and tags, subdecks included: what a parent sums up. */
+    const below = new Map<string, { mature: number; tags: Set<string> }>()
+    const node = async (deck: DeckRow): Promise<DeckNode> => {
+      const children = await Promise.all(
+        decks
+          .filter((d) => d.parentId === deck.id)
+          .toSorted((a, b) => a.name.localeCompare(b.name))
+          .map(node),
+      )
+      const own = await ctx.store.get('deckCounts', deck.id)
       const sum = (pick: (child: DeckNode) => number) => children.reduce((n, c) => n + pick(c), 0)
-      const states = own.map((card) => view.states.get(card.id) ?? null)
-      const total = own.length + sum((c) => c.total)
-      const mature =
-        states.filter((st) => st?.state === 'review' && st.interval >= 21).length +
-        sum((c) => Math.round((c.maturity * c.total) / 100))
-      let lastStudied = lastReviewOf(view, own) ?? -Infinity
+      const total = (own?.cards ?? 0) + sum((c) => c.total)
+      const mature = (own?.mature ?? 0) + sum((c) => below.get(c.id)!.mature)
+      const tags = new Set(Object.keys(own?.tags ?? {}))
+      for (const child of children) for (const tag of below.get(child.id)!.tags) tags.add(tag)
+      below.set(deck.id, { mature, tags })
+      const [recent] = await ctx.store.range('schedules', 'deckRecent', {
+        prefix: deck.id,
+        limit: 1,
+      })
+      let lastStudied = recent?.recency != null ? -recent.recency : -Infinity
       for (const child of children)
         lastStudied = Math.max(lastStudied, child.lastStudied ?? -Infinity)
       return {
         id: deck.id,
         name: deck.name,
         color: deck.color,
-        path: deckPath(content.decks, deck.id),
+        path: deckPath(byId, deck.id),
         presetId: deck.presetId && live.has(deck.presetId) ? deck.presetId : null,
         total,
-        new: states.filter((st) => !st || st.state === 'new').length + sum((c) => c.new),
-        learning:
-          own.filter((card) => dueKind(view, card) === 'learning').length + sum((c) => c.learning),
-        due: own.filter((card) => dueKind(view, card) === 'review').length + sum((c) => c.due),
+        new: (own?.new ?? 0) + sum((c) => c.new),
+        learning: (await dueIn(deck.id, 'deckLearning')) + sum((c) => c.learning),
+        due: (await dueIn(deck.id, 'deckReview')) + sum((c) => c.due),
         maturity: total ? Math.round((100 * mature) / total) : 0,
-        topics: topicsOf(deck).size,
+        topics: tags.size,
         lastStudied: Number.isFinite(lastStudied) ? lastStudied : null,
         children,
       }
     }
-    return decks
-      .filter((deck) => deck.parentId === null)
-      .toSorted((a, b) => a.name.localeCompare(b.name))
-      .map(node)
+    return Promise.all(
+      decks
+        .filter((deck) => deck.parentId === null)
+        .toSorted((a, b) => a.name.localeCompare(b.name))
+        .map(node),
+    )
   },
 })
 

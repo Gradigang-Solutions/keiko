@@ -95,6 +95,37 @@ export interface ScheduleRow {
    */
   last: { hlc: string; index: number; id: string } | null
   lastAt: number | null
+  /**
+   * When the card was last reviewed, negated (so the earliest in the `deckRecent` index is the
+   * deck's latest); null for a card never reviewed, or deleted.
+   */
+  recency: number | null
+  /** What the card adds to its deck's counts (`deckCounts`); null for a deleted card. */
+  counted: CardCount | null
+}
+
+/** What one card adds to its deck's counts. */
+export interface CardCount {
+  deckId: string
+  new: boolean
+  mature: boolean
+  tags: string[]
+}
+
+/**
+ * A deck's own cards, counted (its subdecks' not included), kept as cards and their schedules
+ * change, so the deck list never reads every card. `id` is the deck id. Deleted cards aren't
+ * counted; suspended ones are.
+ */
+export interface DeckCountRow {
+  id: string
+  cards: number
+  /** Never reviewed, or forgotten. */
+  new: number
+  /** In review, with an interval of `MATURE_DAYS` or more. */
+  mature: number
+  /** Cards by tag (of their note), each tag present at least once. */
+  tags: Record<string, number>
 }
 
 /**
@@ -111,6 +142,12 @@ export interface ReviewBucketRow {
   /** Reviews by previous state, then by rating. */
   counts: Record<string, Record<string, number>>
 }
+
+/**
+ * A review bucket for one deck's cards (deleted ones' too: their history counts), by the deck a
+ * card is in now: moving a card moves its history. `id` is the deck id and the bucket's start.
+ */
+export type DeckBucketRow = ReviewBucketRow & { deckId: string }
 
 export interface InteractionRow {
   id: string
@@ -215,6 +252,8 @@ export interface TableRows {
   proposals: ProposalRow
   schedules: ScheduleRow
   reviewBuckets: ReviewBucketRow
+  deckCounts: DeckCountRow
+  deckBuckets: DeckBucketRow
   imports: ImportRow
   media: MediaRow
   account: AccountRow
@@ -241,6 +280,8 @@ export const tableNames: readonly TableName[] = [
   'proposals',
   'schedules',
   'reviewBuckets',
+  'deckCounts',
+  'deckBuckets',
   'imports',
   'media',
   'account',
@@ -275,8 +316,10 @@ export const tableRanges = {
     deckReview: { prefix: 'deckId', field: 'reviewDue' },
     deckLearning: { prefix: 'deckId', field: 'learningDue' },
     deckNew: { prefix: 'deckId', field: 'newOrder' },
+    deckRecent: { prefix: 'deckId', field: 'recency' },
   },
   reviewBuckets: { start: { field: 'start' } },
+  deckBuckets: { deckStart: { prefix: 'deckId', field: 'start' } },
 } as const satisfies {
   [T in TableName]?: Record<
     string,

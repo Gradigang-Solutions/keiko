@@ -57,6 +57,9 @@ export interface SchedulerDefaults {
  * The global scheduler settings' values when never set (`settings.review.*`). Here, not in the
  * settings catalog, because the schedules projection needs them too.
  */
+/** Interval (days) from which a card counts as mature. */
+export const MATURE_DAYS = 21
+
 export const SCHEDULER_DEFAULTS: SchedulerDefaults = {
   scheduler: 'fsrs',
   desiredRetention: 0.9,

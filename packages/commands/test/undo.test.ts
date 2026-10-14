@@ -212,8 +212,10 @@ async function visibleState({ store }: TestApp) {
     (await store.all(table))
       .filter((row) => !row.deleted)
       .toSorted((a, b) => (a.id < b.id ? -1 : 1))
-  const sorted = async (table: 'reviews' | 'scheduleChanges' | 'schedules' | 'reviewBuckets') =>
-    (await store.all(table)).toSorted((a, b) => (a.id < b.id ? -1 : 1))
+  const sorted = async (
+    table:
+      'reviews' | 'scheduleChanges' | 'schedules' | 'reviewBuckets' | 'deckCounts' | 'deckBuckets',
+  ) => (await store.all(table)).toSorted((a, b) => (a.id < b.id ? -1 : 1))
   // Deleted cards keep a schedule row (their history counts): only live cards' are visible.
   const liveCards = new Set((await live('cards')).map((card) => card.id))
   return {
@@ -221,6 +223,8 @@ async function visibleState({ store }: TestApp) {
     scheduleChanges: await sorted('scheduleChanges'),
     schedules: (await sorted('schedules')).filter((row) => liveCards.has(row.id)),
     reviewBuckets: await sorted('reviewBuckets'),
+    deckCounts: await sorted('deckCounts'),
+    deckBuckets: await sorted('deckBuckets'),
     noteTypes: await live('noteTypes'),
     presets: await live('presets'),
     notes: await live('notes'),
