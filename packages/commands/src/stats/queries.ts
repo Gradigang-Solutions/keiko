@@ -3,7 +3,9 @@ import {
   DAY_MS,
   isWithinTopic,
   ratings,
+  replayReviews,
   reviewKind,
+  sinceCreation,
   weekday,
   type CardRow,
   type ReviewBucketRow,
@@ -106,6 +108,30 @@ export function masteryOf(view: StudyView, cards: readonly CardRow[]): number {
     const state = view.states.get(card.id) ?? null
     if (state && state.state !== 'new')
       sum += view.schedulerOf(card.deckId).retrievability(state, view.now)
+  }
+  return Math.round((100 * sum) / cards.length)
+}
+
+/**
+ * Mastery as it was at `at`: each card's state replayed from its reviews and schedule changes up
+ * to then, its recall then. Reads each card's history: for one topic's cards, not a library's.
+ */
+export async function masteryAt(
+  ctx: QueryContext,
+  view: StudyView,
+  cards: readonly CardRow[],
+  at: number,
+): Promise<number> {
+  if (cards.length === 0) return 0
+  let sum = 0
+  for (const card of cards) {
+    const before = (entry: { at: number; hlc: string; index: number }) =>
+      entry.at <= at && sinceCreation(card, entry)
+    const reviews = (await ctx.store.where('reviews', 'cardId', card.id)).filter(before)
+    const changes = (await ctx.store.where('scheduleChanges', 'cardId', card.id)).filter(before)
+    const scheduler = view.schedulerOf(card.deckId)
+    const state = replayReviews(scheduler, reviews, changes)
+    if (state && state.state !== 'new') sum += scheduler.retrievability(state, at)
   }
   return Math.round((100 * sum) / cards.length)
 }

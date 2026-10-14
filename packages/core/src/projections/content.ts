@@ -1,3 +1,5 @@
+import { topicLineage } from '../domain/topics.ts'
+import { parseHlc } from '../hlc.ts'
 import { defineProjection } from './define.ts'
 import type { Row, WriteTables } from './tables.ts'
 
@@ -214,9 +216,33 @@ export const presetsProjection = defineProjection({
   },
 })
 
+/**
+ * Marks topics changed at `at`: those with these paths and the topics above them (a note tagged
+ * `a::b` counts toward `a`), or with these ids.
+ */
+async function touchTopics(
+  tables: WriteTables,
+  at: number,
+  { paths = [], ids = [] }: { paths?: readonly string[]; ids?: readonly (string | undefined)[] },
+) {
+  const rows = [
+    ...(
+      await Promise.all(
+        [...new Set(paths.flatMap(topicLineage))].map((path) =>
+          tables.where('topics', 'path', path),
+        ),
+      )
+    ).flat(),
+    ...(await Promise.all(ids.map((id) => (id ? tables.get('topics', id) : undefined)))),
+  ]
+  for (const row of rows) {
+    if (row && row.updatedAt < at) await tables.put('topics', { ...row, updatedAt: at })
+  }
+}
+
 export const topicsProjection = defineProjection({
   name: 'topics',
-  version: 1,
+  version: 3,
   tables: ['topics'],
   handles: [
     'TopicCreated',
@@ -225,27 +251,61 @@ export const topicsProjection = defineProjection({
     'TopicUpdated',
     'TopicRenamed',
     'TopicPinned',
+    // When a topic last changed: its notes' and its material's changes count too.
+    'NoteCreated',
+    'NoteDeleted',
+    'NoteRestored',
+    'NoteFieldsUpdated',
+    'NoteTagsChanged',
+    'NoteRetyped',
+    'MaterialAdded',
+    'MaterialRemoved',
+    'MaterialRestored',
+    'MaterialUpdated',
   ],
   async apply(event, tables) {
     const id = event.entity.id
+    const at = parseHlc(event.meta.hlc).ms
     switch (event.type) {
       case 'TopicCreated':
       case 'TopicRestored':
-        return tables.put('topics', { id, deleted: false, ...event.data.topic })
+        return tables.put('topics', { id, deleted: false, updatedAt: at, ...event.data.topic })
       case 'TopicDeleted':
         return tables.put('topics', {
           id,
           deleted: true,
+          updatedAt: at,
           ...event.data.topic,
           description: null,
           summary: null,
         })
       case 'TopicUpdated':
-        return patch(tables, 'topics', id, () => fieldsOf(event.data))
+        return patch(tables, 'topics', id, () => ({ ...fieldsOf(event.data), updatedAt: at }))
       case 'TopicRenamed':
-        return patch(tables, 'topics', id, () => ({ path: event.data.path }))
+        return patch(tables, 'topics', id, () => ({ path: event.data.path, updatedAt: at }))
       case 'TopicPinned':
         return patch(tables, 'topics', id, () => ({ pinned: event.data.pinned }))
+      case 'NoteCreated':
+      case 'NoteDeleted':
+      case 'NoteRestored':
+        return touchTopics(tables, at, { paths: event.data.note.tags })
+      case 'NoteFieldsUpdated':
+      case 'NoteRetyped':
+        return touchTopics(tables, at, { paths: (await tables.get('notes', id))?.tags ?? [] })
+      case 'NoteTagsChanged':
+        return touchTopics(tables, at, { paths: [...event.data.add, ...event.data.remove] })
+      case 'MaterialAdded':
+      case 'MaterialRemoved':
+      case 'MaterialRestored':
+        return touchTopics(tables, at, { ids: [event.data.material.topicId] })
+      case 'MaterialUpdated':
+        return touchTopics(tables, at, {
+          ids: [
+            event.data.topicId,
+            event.data.previous.topicId,
+            (await tables.get('materials', id))?.topicId,
+          ],
+        })
     }
   },
 })
