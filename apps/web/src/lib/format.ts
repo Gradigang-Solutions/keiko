@@ -24,6 +24,13 @@ export function useFormat() {
     })
 
   return {
+    /** A size in bytes, in the largest unit under it: "640 kB", "1.2 GB" (powers of 1,000). */
+    bytes(bytes: number): string {
+      const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const
+      let i = 0
+      while (bytes >= 1000 ** (i + 1) && i < units.length - 1) i++
+      return unit(bytes / 1000 ** i, units[i]!, i >= 3 ? 1 : 0)
+    },
     /** An interval in days, short: minutes under an hour, hours under a day, then days, months, years. */
     interval(days: number): string {
       const minutes = days * 24 * 60

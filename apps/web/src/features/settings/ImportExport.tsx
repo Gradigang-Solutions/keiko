@@ -9,7 +9,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@keiko/ui-web/components/alert-dialog'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '@keiko/ui-web/components/select'
 import { toast } from '@keiko/ui-web/components/sonner'
+import { Switch } from '@keiko/ui-web/components/switch'
 import { FileArchive } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -19,15 +29,17 @@ import { ANKI_TYPES, handImportFile, useAbortImport } from '@/features/import'
 import { useT } from '@/lib/language'
 import { useQuery, useRead } from '@/lib/read'
 import { useSync } from '@/lib/syncContext'
-import { Group, Row, SettingsPage } from './rows'
+import { Group, Row, Segmented, SettingsPage } from './rows'
 import { DropZone } from '@/components/DropZone'
+import { useDeckOptions } from '@/components/DeckSelect'
+import { saveFile } from '@/lib/files'
 
 /** At most this many backups (server.md §7.1): with as many, backing up waits for a deletion. */
 const MAX_BACKUPS = 30
 
 /**
  * Import & export (08h): the Anki import with its recent imports (Resume, Abort, the report),
- * and the server's backups. Export waits for `export.run`.
+ * export (an Anki package or CSV, of everything, a deck or a topic), and the server's backups.
  */
 export function ImportExportSettings() {
   const t = useT()
@@ -35,6 +47,7 @@ export function ImportExportSettings() {
   return (
     <SettingsPage title={t('settings.data')}>
       <ImportGroup />
+      <ExportGroup />
       {account !== undefined && <BackupsGroup signedIn={Boolean(account?.userId)} />}
     </SettingsPage>
   )
@@ -172,6 +185,106 @@ function ImportGroup() {
 }
 
 /** The server's backups: Back up now, and each one's Restore and Delete. */
+/** What `export.run` takes as its scope, as the select's value: `all`, `deck:<id>`, `topic:<id>`. */
+function scopeOf(value: string) {
+  const [kind, id] = value.split(':') as [string, string]
+  return kind === 'deck'
+    ? ({ kind: 'deck', deckId: id } as const)
+    : kind === 'topic'
+      ? ({ kind: 'topic', topicId: id } as const)
+      : ({ kind: 'all' } as const)
+}
+
+/** Export (08h): what, in which format, with the review history or not; then the download. */
+function ExportGroup() {
+  const t = useT()
+  const format = useFormat()
+  const { bus, exports } = useDevice()
+  const decks = useDeckOptions()
+  const topics = useQuery('topic.list', { sort: 'name' })
+  const [what, setWhat] = useState('all')
+  const [kind, setKind] = useState<'apkg' | 'csv'>('apkg')
+  const [history, setHistory] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const run = async () => {
+    setBusy(true)
+    try {
+      const file = await bus.execute('export.run', { scope: scopeOf(what), format: kind, history })
+      saveFile(exports, file)
+      toast.success(t('settings.exported', { name: file.name, notes: format.number(file.notes) }))
+    } catch (error) {
+      reportFailure(t, error)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Group title={t('settings.group.export')}>
+      <Row label={t('settings.exportWhat')}>
+        <Select value={what} onValueChange={setWhat}>
+          <SelectTrigger className="w-56" aria-label={t('settings.exportWhat')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('settings.exportEverything')}</SelectItem>
+            {decks && decks.length > 0 && (
+              <SelectGroup>
+                <SelectLabel>{t('settings.exportDecks')}</SelectLabel>
+                {decks.map((deck) => (
+                  <SelectItem key={deck.id} value={`deck:${deck.id}`}>
+                    <span dir="auto">{deck.path}</span>
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            )}
+            {topics && topics.length > 0 && (
+              <SelectGroup>
+                <SelectLabel>{t('settings.exportTopics')}</SelectLabel>
+                {topics.map((topic) => (
+                  <SelectItem key={topic.id} value={`topic:${topic.id}`}>
+                    <span dir="auto" className="font-mono text-[12.5px]">
+                      {topic.path}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            )}
+          </SelectContent>
+        </Select>
+      </Row>
+      <Row label={t('settings.exportFormat')} description={t('settings.exportFormatBody')}>
+        <Segmented
+          label={t('settings.exportFormat')}
+          value={kind}
+          options={[
+            { value: 'apkg', label: '.apkg' },
+            { value: 'csv', label: 'CSV' },
+          ]}
+          onChange={setKind}
+        />
+      </Row>
+      {kind === 'apkg' && (
+        <Row
+          label={t('settings.exportHistory')}
+          description={t('settings.exportHistoryBody')}
+          htmlFor="export-history"
+        >
+          <Switch id="export-history" checked={history} onCheckedChange={setHistory} />
+        </Row>
+      )}
+      <div className="flex justify-end px-4 py-3 sm:px-5">
+        <Button disabled={busy} onClick={() => void run()}>
+          {t('settings.exportRun')}
+        </Button>
+      </div>
+    </Group>
+  )
+}
+
+/**
+ * The server's backups: Back up now, Restore and Delete. "Backed up" comes from the app, which
+ * says so wherever a backup starts (here, the palette).
+ */
 function BackupsGroup({ signedIn }: { signedIn: boolean }) {
   const t = useT()
   const format = useFormat()
@@ -229,7 +342,7 @@ function BackupsGroup({ signedIn }: { signedIn: boolean }) {
             <Button
               size="sm"
               disabled={busy || (backups?.length ?? 0) >= MAX_BACKUPS}
-              onClick={() => void act(() => bus.execute('backup.create'), t('settings.backedUp'))}
+              onClick={() => void act(() => bus.execute('backup.create'))}
             >
               {t('settings.backUpNow')}
             </Button>

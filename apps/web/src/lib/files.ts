@@ -141,3 +141,51 @@ export async function typedBlob(blob: Blob, name?: string): Promise<Blob> {
   }
   return blob
 }
+
+/**
+ * A picture cropped to a square from its centre and scaled down to `size` pixels (a profile
+ * picture): a WebP, or a PNG where the browser can't encode WebP.
+ */
+export async function squarePicture(file: Blob, size = 256): Promise<Blob> {
+  const bitmap = await createImageBitmap(file)
+  const side = Math.min(bitmap.width, bitmap.height)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = Math.min(size, side)
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('This browser can’t draw pictures')
+  context.drawImage(
+    bitmap,
+    (bitmap.width - side) / 2,
+    (bitmap.height - side) / 2,
+    side,
+    side,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  )
+  bitmap.close()
+  const encode = (type: string) =>
+    new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85))
+  const blob = (await encode('image/webp')) ?? (await encode('image/png'))
+  if (!blob) throw new Error('This picture couldn’t be read')
+  return blob
+}
+
+/** Hands a file an export made to the user as a download, under `name`. */
+export function saveFile(
+  exports: { take(blobId: string): Blob | undefined },
+  file: { blobId: string; name: string; type: string },
+) {
+  const blob = exports.take(file.blobId)
+  if (!blob) throw new Error('The export isn’t on this device anymore')
+  const url = URL.createObjectURL(new Blob([blob], { type: file.type }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = file.name
+  document.body.append(link)
+  link.click()
+  link.remove()
+  // The download has started from the URL by now; a moment later it can go.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}

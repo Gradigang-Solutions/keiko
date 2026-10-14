@@ -4,6 +4,7 @@ import { createUuidV7Ids, type RebuildProgress } from '@keiko/core'
 import {
   createHttpAccountService,
   createHttpBackups,
+  createHttpFiles,
   createHttpSyncServer,
   type HttpSyncServerOptions,
   type ServerStatus,
@@ -12,7 +13,7 @@ import type { BackupService } from '@keiko/commands'
 import { authService } from '@/lib/auth'
 import { openDexieStore, type DexieStore } from '@keiko/store-dexie'
 import { documentService } from '@/features/material'
-import { ankiService } from '@/features/import'
+import { ankiService, exportService, type WebExports } from '@/features/import'
 import { openDeviceFiles, type DeviceFiles } from '@/lib/files'
 import { viewsFor } from '@/lib/views'
 import { libraryDatabases, openRegistry, type Library, type Registry } from '@/lib/libraries'
@@ -26,6 +27,8 @@ export interface WebDevice extends Device {
   localStore: DexieStore
   /** The library's documents and images on this device. */
   files: DeviceFiles
+  /** Exports made, until handed over as downloads. */
+  exports: WebExports
   deviceId: string
   /** The library open (see `libraries.ts`), and the registry of this browser's libraries. */
   library: Library
@@ -80,6 +83,7 @@ export async function startDevice(options: {
   }
   const server = createHttpSyncServer(api)
   const files = openDeviceFiles(names.files, api)
+  const exports = exportService(files)
   const device = createDevice({
     store,
     localStore,
@@ -95,11 +99,21 @@ export async function startDevice(options: {
     services: {
       ui: options.ui,
       auth: authService,
-      account: createHttpAccountService(api),
+      account: {
+        ...createHttpAccountService(api),
+        // A picture is a file of the user's: uploaded, then shown through the server's public
+        // picture address, which redirects to a signed download (server.md §5).
+        async pictureUrl(userId, hash) {
+          await files.upload([hash])
+          return new URL(`${api.url}/pictures/${userId}/${hash}`, location.origin).href
+        },
+      },
       blobs: files.blobs,
       documents: documentService(files.get),
       anki: ankiService(files),
+      exports,
       backups: webBackups(api),
+      storage: createHttpFiles(api),
     },
     sync: { files },
   })
@@ -108,6 +122,7 @@ export async function startDevice(options: {
     store,
     localStore,
     files,
+    exports,
     deviceId,
     library,
     registry,
