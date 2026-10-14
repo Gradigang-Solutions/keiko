@@ -512,10 +512,15 @@ export interface CommandDefinition<Id extends string, S extends Schema, R> {
    */
   execute(params: ParamsOut<S>, ctx: CommandContext): Promise<R>
   /**
-   * A P command's check of what an AI or MCP proposes, read after it ran in the proposal's dry
-   * run (earlier items included): why it can't be proposed, or null. The caller gets the reason.
+   * A P command's check of what an AI or MCP proposes, read in the proposal's dry run (earlier
+   * items included): before it runs (`result` undefined) and after; a problem it finds after,
+   * of a kind it didn't find before, refuses the call with its message.
    */
-  checkProposal?(params: ParamsOut<S>, result: NoInfer<R>, read: ReadTables): Promise<string | null>
+  checkProposal?(
+    params: ParamsOut<S>,
+    result: NoInfer<R> | undefined,
+    read: ReadTables,
+  ): Promise<{ code: string; message: string } | null>
   undo?(
     params: ParamsOut<S>,
     result: NoInfer<R>,

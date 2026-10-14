@@ -175,7 +175,8 @@ export const noteCreate = defineCommand({
     }
     return { noteId, cardIds, createdTopicIds }
   },
-  checkProposal: (_params, { noteId }, read) => noteProblem(read, noteId),
+  checkProposal: async (_params, result, read) =>
+    result ? noteProblem(read, result.noteId) : null,
   undo: undoByRevert,
 })
 

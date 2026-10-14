@@ -62,16 +62,23 @@ function isList(source: string, answer: string): boolean {
  * that doesn't parse, no card at all, an answer too long, a list, an answer the question already
  * gives, or a near-duplicate of another note. Read from the proposal's dry run.
  */
-export async function noteProblem(read: ReadTables, noteId: string): Promise<string | null> {
+export async function noteProblem(
+  read: ReadTables,
+  noteId: string,
+): Promise<{ code: string; message: string } | null> {
+  const problem = (code: string, message: string) => ({ code, message })
   const note = await read.get('notes', noteId)
   const noteType = note && !note.deleted ? await noteTypeOf(read, note.noteTypeId) : undefined
   if (!note || !noteType) return null
   const cloze = noteType.kind === 'cloze'
   const cards = await cardsOfNote(read, noteId)
   if (cards.length === 0)
-    return cloze
-      ? 'This note makes no card: mark at least one deletion as {{c1::answer}}.'
-      : 'This note makes no card: its question is empty.'
+    return problem(
+      'noCard',
+      cloze
+        ? 'This note makes no card: mark at least one deletion as {{c1::answer}}.'
+        : 'This note makes no card: its question is empty.',
+    )
   for (const card of cards) {
     const { front, back } = renderCard({
       noteType,
@@ -82,24 +89,34 @@ export async function noteProblem(read: ReadTables, noteId: string): Promise<str
       flag: null,
     })
     if (/\{\{c\d+::/i.test(front + back))
-      return cloze
-        ? 'A cloze deletion isn’t closed: write {{c1::answer}}.'
-        : 'Cloze deletions only work in a Cloze note; use the Cloze type, or write a question and an answer.'
+      return problem(
+        'cloze',
+        cloze
+          ? 'A cloze deletion isn’t closed: write {{c1::answer}}.'
+          : 'Cloze deletions only work in a Cloze note; use the Cloze type, or write a question and an answer.',
+      )
     const question = plain(front)
     const answer = answerOf(front, back, cloze)
     const length = lengthOf(answer)
     if (length > MAX_ANSWER_WORDS)
-      return `The answer has ${length} words; keep it to 1–8, never more than ${MAX_ANSWER_WORDS}: one fact per card.`
+      return problem(
+        'length',
+        `The answer has ${length} words; keep it to 1–8, never more than ${MAX_ANSWER_WORDS}: one fact per card.`,
+      )
     // A cloze's back adds Back Extra, which may well hold a list; its answer is its deletions.
     const source = cloze ? answer : back.startsWith(front) ? back.slice(front.length) : back
     if (isList(source, answer))
-      return 'The answer is a list: make one card per item, each with a cue that tells it apart (an ordered sequence as overlapping cloze deletions).'
-    // Words that carry meaning (3 letters or more): an answer "A" isn't the article in the question.
+      return problem(
+        'list',
+        'The answer is a list: make one card per item, each with a cue that tells it apart (an ordered sequence as overlapping cloze deletions).',
+      )
+    // Words that carry meaning (3 letters or more), and at least three of them: an answer "A"
+    // isn't the article in the question, nor "Earth" one of the choices it offers.
     // Math aside: `\frac` in both isn't the answer given away.
     const asked = new Set(wordsOf(withoutMath(question)))
     const meant = wordsOf(withoutMath(answer)).filter((word) => word.length >= 3)
-    if (!cloze && meant.length > 0 && meant.every((word) => asked.has(word)))
-      return 'The question already contains the answer.'
+    if (!cloze && meant.length >= 3 && meant.every((word) => asked.has(word)))
+      return problem('givenAway', 'The question already contains the answer.')
   }
   const text = Object.values(note.fields).join(' ')
   const own = trigrams(text)
@@ -110,7 +127,10 @@ export async function noteProblem(read: ReadTables, noteId: string): Promise<str
     if (Math.min(text.length, otherText.length) < Math.max(text.length, otherText.length) / 2)
       continue
     if (similarity(own, trigrams(otherText)) >= DUPLICATE_SIMILARITY)
-      return `This is nearly the same as an existing note (${other.id}); don't add a duplicate.`
+      return problem(
+        'duplicate',
+        `This is nearly the same as an existing note (${other.id}); don't add a duplicate.`,
+      )
   }
   return null
 }

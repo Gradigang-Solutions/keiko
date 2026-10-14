@@ -118,11 +118,19 @@ export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<Ag
       return
     }
     const results: Part[] = []
+    // A tool that throws (a storage error, a bug) answers with the error: the call still gets
+    // its result, so the conversation stays one the providers take.
+    const run = async (call: (typeof calls)[number]): Promise<ToolOutcome> => {
+      try {
+        return await request.tools.run(call, signal)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        return { content: `The tool failed: ${message}`, error: true }
+      }
+    }
     for (const call of calls) {
       const skipped = signal?.aborted === true
-      const outcome = skipped
-        ? { content: stoppedResult, error: true }
-        : await request.tools.run(call, signal)
+      const outcome = skipped ? { content: stoppedResult, error: true } : await run(call)
       results.push({
         type: 'toolResult',
         id: call.id,
