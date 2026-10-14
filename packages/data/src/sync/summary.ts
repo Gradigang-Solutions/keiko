@@ -1,4 +1,4 @@
-import type { JsonValue, KeikoEvent } from '@keiko/core'
+import { sameJson, type JsonValue, type KeikoEvent } from '@keiko/core'
 
 export type ChangeSource =
   | { kind: 'device'; deviceId: string }
@@ -62,6 +62,22 @@ function emptySummary(source: ChangeSource, at: number): SourceSummary {
   }
 }
 
+/**
+ * Adds field changes to what's already summed up for one thing: a field changed again keeps its
+ * first value before and takes the last after (several changes are one line).
+ */
+function merge(into: FieldChange[], more: readonly FieldChange[]) {
+  for (const change of more) {
+    const known = into.find((c) => c.field === change.field)
+    if (known) known.after = change.after
+    else into.push({ ...change })
+  }
+}
+
+/** Changes that end where they started change nothing. */
+const changed = (change: { before: JsonValue; after: JsonValue }) =>
+  !sameJson(change.before, change.after)
+
 function changes(data: Record<string, unknown>): FieldChange[] {
   const previous = (data.previous ?? {}) as Record<string, JsonValue>
   return Object.entries(data)
@@ -73,7 +89,17 @@ function changes(data: Record<string, unknown>): FieldChange[] {
     }))
 }
 
-/** Groups incoming events by who made them, then by type (screen Y2). */
+/** Adds field changes to a deck's line, one per deck. */
+function changeDeck(s: SourceSummary, deckId: string, fields: readonly FieldChange[]) {
+  const known = s.decks.changed.find((deck) => deck.deckId === deckId)
+  if (known) merge(known.fields, fields)
+  else s.decks.changed.push({ deckId, fields: [...fields] })
+}
+
+/**
+ * Groups incoming events by who made them, then by type (screen Y2). Something changed several
+ * times is one line, from its first value to its last; one changed back is left out.
+ */
 export function summarizeIncoming(
   events: readonly KeikoEvent[],
   deckOfCard: (cardId: string) => string | null,
@@ -121,7 +147,10 @@ export function incomingSummary() {
           break
         case 'NoteFieldsUpdated': {
           const { fields, previous } = event.data
-          s.notes.edited.push({ noteId: id, fields: changes({ ...fields, previous }) })
+          const edits = changes({ ...fields, previous })
+          const known = s.notes.edited.find((edit) => edit.noteId === id)
+          if (known) merge(known.fields, edits)
+          else s.notes.edited.push({ noteId: id, fields: edits })
           break
         }
         case 'NoteTagsChanged':
@@ -157,13 +186,17 @@ export function incomingSummary() {
         case 'TopicCreated':
           s.topics.created++
           break
-        case 'TopicRenamed':
-          s.topics.renamed.push({
-            topicId: id,
-            before: event.data.previous,
-            after: event.data.path,
-          })
+        case 'TopicRenamed': {
+          const known = s.topics.renamed.find((r) => r.topicId === id)
+          if (known) known.after = event.data.path
+          else
+            s.topics.renamed.push({
+              topicId: id,
+              before: event.data.previous,
+              after: event.data.path,
+            })
           break
+        }
         case 'MaterialAdded':
           s.material.added++
           break
@@ -176,21 +209,22 @@ export function incomingSummary() {
         case 'DeckRenamed':
         case 'DeckColorChanged':
         case 'DeckMoved':
-          s.decks.changed.push({ deckId: id, fields: changes(event.data) })
+          changeDeck(s, id, changes(event.data))
           break
         case 'DeckSettingsUpdated':
-          s.decks.changed.push({
-            deckId: id,
-            fields: changes({ ...event.data.settings, previous: event.data.previous }),
-          })
+          changeDeck(s, id, changes({ ...event.data.settings, previous: event.data.previous }))
           break
-        case 'SettingChanged':
-          s.settings.push({
-            key: event.data.key,
-            before: event.data.previous,
-            after: event.data.value,
-          })
+        case 'SettingChanged': {
+          const known = s.settings.find((setting) => setting.key === event.data.key)
+          if (known) known.after = event.data.value
+          else
+            s.settings.push({
+              key: event.data.key,
+              before: event.data.previous,
+              after: event.data.value,
+            })
           break
+        }
       }
     }
   }
@@ -206,6 +240,15 @@ export function incomingSummary() {
         if (row) row.count += count
         else s.reviews.push({ deckId, count })
       }
+    }
+    // One line per thing changed, with where it started and ended; nothing for a round trip.
+    for (const s of bySource.values()) {
+      s.settings = s.settings.filter(changed)
+      s.topics.renamed = s.topics.renamed.filter(changed)
+      for (const edit of s.notes.edited) edit.fields = edit.fields.filter(changed)
+      s.notes.edited = s.notes.edited.filter((edit) => edit.fields.length > 0)
+      for (const deck of s.decks.changed) deck.fields = deck.fields.filter(changed)
+      s.decks.changed = s.decks.changed.filter((deck) => deck.fields.length > 0)
     }
     for (const { source, kind } of scheduleChanges.values()) {
       if (kind === 'forget') source.cards.forgotten++
