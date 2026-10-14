@@ -50,7 +50,32 @@
       }
     },
     {
-      "files": ["**/apps/web/src/lib/**", "**/apps/web/src/theme/**"],
+      "files": ["**/apps/web/src/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/features",
+                  "@/features/*",
+                  "@/app",
+                  "@/app/*",
+                  "@/components/*",
+                  "@/theme",
+                  "@/theme/*"
+                ],
+                "allowTypeImports": true,
+                "message": "lib comes first: no features, app/, components or theme."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/apps/web/src/theme/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -59,7 +84,7 @@
               {
                 "group": ["@/features", "@/features/*", "@/app", "@/app/*", "@/components/*"],
                 "allowTypeImports": true,
-                "message": "lib and theme hold no UI: no features, app/ or components."
+                "message": "theme holds no UI: no features, app/ or components."
               }
             ]
           }
