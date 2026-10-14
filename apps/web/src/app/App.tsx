@@ -1,0 +1,185 @@
+import type { RebuildProgress } from '@keiko/core'
+import { Button } from '@keiko/ui-web/components/button'
+import { toast, Toaster } from '@keiko/ui-web/components/sonner'
+import { TooltipProvider } from '@keiko/ui-web/components/tooltip'
+import { RouterProvider } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+import { finishUnderway, isAnotherLibrary, resumeSession } from '@/features/account/flow'
+import { NameDialog } from '@/features/account/nameStep'
+import { RecoveryKeyDialog } from '@/features/account/recoveryKey'
+import { SignInPage } from '@/features/account/SignIn'
+import { onStartProgress, onSurface, OpenElsewhere, router, starting, takeOver } from './boot'
+import type { WebDevice } from './device'
+import { DeviceContext } from '@/lib/deviceContext'
+import { LanguageFromSettings, LanguageProvider, useT } from '@/lib/language'
+import { useRead } from '@/lib/read'
+import { Rebuilding } from './Rebuilding'
+import { SyncContext } from '@/features/sync/context'
+import { HowToStart, useNeedsOnboarding } from '@/features/onboarding/HowToStart'
+import { createSyncController } from '@/features/sync/controller'
+import { SyncScreens } from '@/features/sync/screens'
+import { useAppearanceFromSettings } from '@/theme/appearance'
+import { ThemeContext, useThemeFromSettings } from '@/theme/theme'
+
+export function App() {
+  const [device, setDevice] = useState<WebDevice | null>(null)
+  const [progress, setProgress] = useState<RebuildProgress | null>(null)
+  const [failure, setFailure] = useState<unknown>(null)
+
+  useEffect(() => {
+    let live = true
+    const stopProgress = onStartProgress(setProgress)
+    starting
+      .then((started) => live && setDevice(started))
+      .catch((error: unknown) => {
+        if (!(error instanceof OpenElsewhere)) console.error(error)
+        if (live) setFailure(error)
+      })
+    return () => {
+      live = false
+      stopProgress()
+    }
+  }, [])
+
+  // In development, the device from the console (`keiko.bus.execute(…)`), for trying things out.
+  useEffect(() => {
+    if (device && import.meta.env.DEV) Object.assign(globalThis, { keiko: device })
+  }, [device])
+
+  // Until the library opens, its language setting can't be read: the browser's languages.
+  if (failure) {
+    return (
+      <LanguageProvider setting="system">
+        {failure instanceof OpenElsewhere ? <Elsewhere /> : <Failure error={failure} />}
+      </LanguageProvider>
+    )
+  }
+  if (!device) {
+    return (
+      <LanguageProvider setting="system">
+        <Rebuilding progress={progress} />
+      </LanguageProvider>
+    )
+  }
+  return (
+    <DeviceContext.Provider value={device}>
+      <LanguageFromSettings>
+        <Running device={device} />
+      </LanguageFromSettings>
+    </DeviceContext.Provider>
+  )
+}
+
+/**
+ * The device, running: sync on its own, a provider's sign-in picked up, and the first screen:
+ * signing in (13 · O1) until an account is used or declined, the app after.
+ */
+function Running({ device }: { device: WebDevice }) {
+  const t = useT()
+  const theme = useThemeFromSettings()
+  useAppearanceFromSettings()
+  const [sync] = useState(() =>
+    createSyncController(device, async () =>
+      Boolean((await device.localStore.get('account', 'device'))?.userId),
+    ),
+  )
+  // The browser's session for this library looked up (and the account recorded), or given up.
+  const [resumed, setResumed] = useState(false)
+  // null: no row yet (a device that never signed in); undefined: not read yet.
+  const account = useRead(async ({ local }) => (await local.get('account', 'device')) ?? null, [])
+
+  useEffect(() => onSurface(() => sync.show({ kind: 'changes' })), [sync])
+  useEffect(() => {
+    const onOnline = () => {
+      finishUnderway(device)
+        .then(async (tried) => {
+          if (!tried) return
+          await sync.accountChanged()
+          void sync.syncNow()
+        })
+        .catch((error: unknown) => {
+          toast.error(isAnotherLibrary(error) ? t('signIn.anotherLibrary') : String(error))
+        })
+    }
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `t` follows the language
+  }, [device, sync])
+  // In development, the device from the console (`keiko.bus.execute(…)`), for trying things out.
+  useEffect(() => {
+    if (import.meta.env.DEV) Object.assign(globalThis, { keiko: device })
+  }, [device])
+  // A provider's sign-in is picked up first; sync starts after, with the account it recorded.
+  useEffect(() => {
+    let live = true
+    let stop: (() => void) | undefined
+    resumeSession(device)
+      .then(() => sync.accountChanged())
+      .catch((error: unknown) => {
+        toast.error(isAnotherLibrary(error) ? t('signIn.anotherLibrary') : String(error))
+      })
+      .finally(() => {
+        if (!live) return
+        setResumed(true)
+        stop = sync.start()
+      })
+    return () => {
+      live = false
+      stop?.()
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as the app starts
+  }, [device, sync])
+
+  // A library made without an account, before the user signs in or chooses to go without one,
+  // starts there. An account's library never does: signed out, it shows "Sign in to sync".
+  const choosing =
+    account !== undefined &&
+    device.library.accountId === null &&
+    !account?.userId &&
+    !account?.offline
+  // Then, on a new library, how to start (13 · O2).
+  const onboarding = useNeedsOnboarding(sync, resumed)
+  return (
+    <SyncContext.Provider value={sync}>
+      <ThemeContext.Provider value={theme}>
+        <TooltipProvider>
+          {account === undefined || (!choosing && onboarding === undefined) ? null : choosing ? (
+            <SignInPage />
+          ) : onboarding === 'wait' ? (
+            <Rebuilding progress={null} />
+          ) : onboarding ? (
+            <HowToStart />
+          ) : (
+            <RouterProvider router={router} />
+          )}
+          <SyncScreens />
+          <RecoveryKeyDialog />
+          <NameDialog />
+          <Toaster theme={theme} position="bottom-right" />
+        </TooltipProvider>
+      </ThemeContext.Provider>
+    </SyncContext.Provider>
+  )
+}
+
+/** Another tab runs Keiko. */
+function Elsewhere() {
+  const t = useT()
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-paper px-4 text-center">
+      <p className="font-serif text-2xl">{t('startup.elsewhere')}</p>
+      <p className="max-w-md text-ink-3">{t('startup.elsewhereBody')}</p>
+      <Button onClick={takeOver}>{t('startup.useHere')}</Button>
+    </div>
+  )
+}
+
+function Failure({ error }: { error: unknown }) {
+  const t = useT()
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-2 bg-paper">
+      <p className="font-serif text-2xl">{t('startup.failed')}</p>
+      <p className="text-ink-3">{error instanceof Error ? error.message : String(error)}</p>
+    </div>
+  )
+}

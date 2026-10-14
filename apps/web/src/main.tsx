@@ -1,14 +1,14 @@
 // oxlint-disable import/no-unassigned-import -- fonts and styles are imported for their effect
-import './fonts'
+import './theme/fonts'
 import '@keiko/ui-web/globals.css'
 import '@keiko/markdown/styles.css'
-import './review/card.css'
-import './doc/doc.css'
-import './appearance.css'
+import './components/card.css'
+import './features/material/doc.css'
+import './theme/appearance.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { App } from './App'
-import { applySystemTheme } from './theme'
+import { App } from './app/App'
+import { applySystemTheme } from './theme/theme'
 
 applySystemTheme()
 
