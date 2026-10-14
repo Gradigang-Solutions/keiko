@@ -70,7 +70,7 @@ Out of milestone 3: Ask AI and every AI feature (screen 09, the AI panels in Rev
 
 ### Milestone 3b — Fixes and polish
 
-What milestone 3 and its reviews left, before new features. PRs: F1 + F3 + F6, then F2, F4 and F5 each on their own.
+What milestone 3 and its reviews left, before new features. PRs: F1 + F3 + F6, then F2, F4, F5 and F7 each on their own.
 
 | # | Step | Status |
 |---|---|---|
@@ -78,8 +78,9 @@ What milestone 3 and its reviews left, before new features. PRs: F1 + F3 + F6, t
 | F2 | Scheduling correctness | in review: the forecast and Browse's due column count a card a cram session holds (`heldUntil`) when the hold ends; `card.forget` leaves a card that's already new alone (owner's choice: no change to sync or count, rather than a flag on the change); a `card.dueDate.set` change records the day asked for, and a retry matches by day and interval, so one after a time-zone or day-start change is the same change; "Slipped today" counts lapses of review cards only. Cleanups: the schedules projection records when a card can next be studied (`availableAt`, burial included), so the next-due time reads due-index rows by pages and no cards; one helper for the due time with a hold; `DAY_MS` lives with the study-day arithmetic. |
 | F3 | Sign-in and shortcuts | done (PR #46): the passkey sign-in, sign-up and recovery hidden without WebAuthn (providers and offline use remain); in a browser tab, Settings → Keyboard shortcuts says the browser takes ⌘1–⌘5 first, the defaults unchanged. The Web Lock was already there: one tab runs Keiko (`keiko:app`), taken before the device starts, so two tabs can't both make a device |
 | F4 | Finishing screens | planned: Export (`export.run`, `stats.export`); "Open material after Again" (Review's material panel); the palette's inline params for commands needing typed input; the topic page's "updated N days ago" and weekly mastery change; step counts in the syncing overlay (Y1: "Downloaded 46 changes", "12 / 46", progress events from the engine); the media storage bar (the server reporting usage). |
-| F5 | Performance | planned: small files uploaded and downloaded in batches through the server, which checks each hash and writes them to Garage inside the stack (an import's ~500 images: about 5–10 requests instead of ~1,000), large files keeping direct signed URLs (changes `architecture/server.md` §5, approved by the owner, 2026-10-14); per-deck aggregates for the stats summary, per-deck and per-topic stats and the deck list, which read every card and schedule; the next cards' media preloaded during Review (fetched to the device and decoded ahead), so the next card shows its images and audio at once; bulk schedule changes cached per transaction; a rebase's fetched events and an epoch change's new state built aside and read by pages, and a force push sent from the log by pages. |
+| F5 | Performance | planned: small files uploaded and downloaded in batches through the server, which checks each hash and writes them to Garage inside the stack (an import's ~500 images: about 5–10 requests instead of ~1,000), large files keeping direct signed URLs (changes `architecture/server.md` §5, approved by the owner, 2026-10-14); per-deck aggregates for the stats summary, per-deck and per-topic stats and the deck list, which read every card and schedule; the next cards' media preloaded during Review (fetched to the device and decoded ahead), so the next card shows its images and audio at once, and Review on a phone made snappier (the next card's faces read ahead too; owner's note, 2026-10-14); bulk schedule changes cached per transaction; a rebase's fetched events and an epoch change's new state built aside and read by pages, and a force push sent from the log by pages. |
 | F6 | Cleanup | done (PR #46): the outbox format 1–2 readers and `ReviewUndone`'s upcaster removed (with the test of format 1), `ReviewRecorded`'s kept as the store contract's upcasting example; Later pruned of what's built |
+| F7 | Phone and visual fixes | planned (owner's notes, 2026-10-14): on a phone, the system bars follow the app: the bottom one (home indicator) the tab bar's colour, the top one the app's background, light or dark (today white and the accent); More drops its Commands row (the palette is for the desktop); Stats' review heatmap follows the range (1M, 3M, 1Y, All) and its shades scale with the count (a day of ~45 reviews light, 200 and more the darkest); Home keeps its last numbers while it reads again, so navigating back doesn't show "Due today 0" and the greeting's line appearing late; the import dialog's Anki button fills its container (it sits off to the start); "Signed out account in the menu" (to clarify with the owner). |
 
 ## Decisions
 
@@ -323,4 +324,4 @@ None right now.
 
 ## Next
 
-Review F2. Then F4 (finishing screens) and F5 (performance). After milestone 3b, `packages/ai`.
+Review F2. Then F4 (finishing screens), F5 (performance) and F7 (phone and visual fixes). After milestone 3b, `packages/ai`.
