@@ -1,3 +1,4 @@
+import type { BackupInfo } from '@keiko/commands'
 import { Button } from '@keiko/ui-web/components/button'
 import {
   AlertDialog,
@@ -33,9 +34,6 @@ import { Group, Row, Segmented, SettingsPage } from './rows'
 import { DropZone } from '@/components/DropZone'
 import { useDeckOptions } from '@/components/DeckSelect'
 import { saveFile } from '@/lib/files'
-
-/** At most this many backups (server.md §7.1): with as many, backing up waits for a deletion. */
-const MAX_BACKUPS = 30
 
 /**
  * Import & export (08h): the Anki import with its recent imports (Resume, Abort, the report),
@@ -290,9 +288,7 @@ function BackupsGroup({ signedIn }: { signedIn: boolean }) {
   const format = useFormat()
   const { bus } = useDevice()
   const sync = useSync()
-  const [backups, setBackups] = useState<{ id: string; kind: string; createdAt: number }[] | null>(
-    null,
-  )
+  const [backups, setBackups] = useState<BackupInfo[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState<{
@@ -325,6 +321,17 @@ function BackupsGroup({ signedIn }: { signedIn: boolean }) {
     }
   }
   const when = (at: number) => format.date(at, { dateStyle: 'medium', timeStyle: 'short' })
+  /** What a backup holds: one made with Back up now, or the history a restore or overwrite replaced. */
+  const label = ({ kind, note }: BackupInfo) =>
+    kind !== 'replaced'
+      ? t('settings.backupManual')
+      : note?.kind === 'restore'
+        ? t('settings.backupBeforeRestore', { when: when(note.backupAt) })
+        : note?.kind === 'overwrite'
+          ? note.device
+            ? t('settings.backupBeforeOverwrite', { device: note.device })
+            : t('settings.backupBeforeOverwriteUnknown')
+          : t('settings.backupReplaced')
 
   return (
     <Group title={t('settings.group.backups')} caption={t('settings.backupsBody')}>
@@ -334,14 +341,11 @@ function BackupsGroup({ signedIn }: { signedIn: boolean }) {
         <>
           <Row
             label={t('settings.backUpNow')}
-            description={t('settings.backupsCount', {
-              count: backups?.length ?? 0,
-              max: MAX_BACKUPS,
-            })}
+            description={t('settings.backupsCount', { count: backups?.length ?? 0 })}
           >
             <Button
               size="sm"
-              disabled={busy || (backups?.length ?? 0) >= MAX_BACKUPS}
+              disabled={busy}
               onClick={() => void act(() => bus.execute('backup.create'))}
             >
               {t('settings.backUpNow')}
@@ -350,38 +354,38 @@ function BackupsGroup({ signedIn }: { signedIn: boolean }) {
           {failed && (
             <p className="px-5 py-4 text-[13px] text-ink-4">{t('settings.backupsOffline')}</p>
           )}
-          {backups?.map((backup) => (
-            <div
-              key={backup.id}
-              className="flex flex-wrap items-center gap-3 border-b border-line-soft px-4 py-3 last:border-b-0 sm:px-5"
-            >
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[14px]">{when(backup.createdAt)}</span>
-                <span className="text-[12.5px] text-ink-4">
-                  {backup.kind === 'replaced'
-                    ? t('settings.backupReplaced')
-                    : t('settings.backupManual')}
+          <div className="sm:max-h-[496px] sm:overflow-y-auto">
+            {backups?.map((backup) => (
+              <div
+                key={backup.id}
+                className="flex flex-wrap items-center gap-3 border-b border-line-soft px-4 py-3 last:border-b-0 sm:px-5"
+              >
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-[14px]">{when(backup.createdAt)}</span>
+                  <span className="text-[12.5px] text-ink-4">{label(backup)}</span>
                 </span>
-              </span>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                onClick={() => setAsking({ kind: 'restore', id: backup.id, at: backup.createdAt })}
-              >
-                {t('settings.restore')}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="text-red"
-                disabled={busy}
-                onClick={() => setAsking({ kind: 'delete', id: backup.id, at: backup.createdAt })}
-              >
-                {t('settings.delete')}
-              </Button>
-            </div>
-          ))}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() =>
+                    setAsking({ kind: 'restore', id: backup.id, at: backup.createdAt })
+                  }
+                >
+                  {t('settings.restore')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-red"
+                  disabled={busy}
+                  onClick={() => setAsking({ kind: 'delete', id: backup.id, at: backup.createdAt })}
+                >
+                  {t('settings.delete')}
+                </Button>
+              </div>
+            ))}
+          </div>
         </>
       )}
       <AlertDialog open={asking !== null} onOpenChange={(open) => !open && setAsking(null)}>
@@ -405,18 +409,22 @@ function BackupsGroup({ signedIn }: { signedIn: boolean }) {
               onClick={() => {
                 if (!asking) return
                 const { kind, id } = asking
-                void act(
-                  async () => {
-                    if (kind === 'restore') {
-                      await bus.execute('backup.restore', { backupId: id }, { confirmed: true })
-                      // The restore is a new epoch: this device sees it at its next sync.
-                      void sync.syncNow()
-                    } else {
-                      await bus.execute('backup.delete', { backupId: id }, { confirmed: true })
-                    }
-                  },
-                  kind === 'restore' ? t('settings.restored') : undefined,
-                )
+                void act(async () => {
+                  if (kind === 'delete') {
+                    await bus.execute('backup.delete', { backupId: id }, { confirmed: true })
+                    return
+                  }
+                  const { restored } = await bus.execute(
+                    'backup.restore',
+                    { backupId: id },
+                    { confirmed: true },
+                  )
+                  // The library was at this backup already: nothing changed.
+                  if (!restored) return toast(t('settings.alreadyRestored'))
+                  toast(t('settings.restored'))
+                  // The restore is a new epoch: this device sees it at its next sync.
+                  void sync.syncNow()
+                })
               }}
             >
               {asking?.kind === 'restore' ? t('settings.restore') : t('settings.delete')}

@@ -36,10 +36,9 @@ export interface StreamWrite {
   addRuns(runs: readonly PushedRun[]): Promise<void>
   /**
    * Starts a new, empty epoch, with an empty projection, and returns its id. The replaced
-   * epoch's events are kept aside, restorable (server.md §7.1); a storage that can't keep them
-   * throws `ReplaceRefused`, and nothing is replaced.
+   * epoch's events are kept aside, restorable (server.md §7.1), with `note`: what replaced them.
    */
-  replace(): Promise<string>
+  replace(note: ReplaceNote): Promise<string>
   /** The force push being uploaded, if one is: its id and the next part it expects. */
   upload(): Promise<{ uploadId: string; next: number } | null>
   /** Holds a part aside; part 0 starts the upload, dropping any other. */
@@ -84,13 +83,12 @@ export interface SyncServiceOptions {
 /** How far ahead of the server's clock an event's time may be (device clocks drift). */
 const MAX_AHEAD_MS = 24 * 60 * 60 * 1000
 
-/** A storage can't replace the epoch (the user's backups are full); the message says why. */
-export class ReplaceRefused extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'ReplaceRefused'
-  }
-}
+/**
+ * What replaced a history (a backup of it says so): a restore of the backup made at `backupAt`
+ * (ms), or a force push from a device (its name, when the server knows it).
+ */
+export type ReplaceNote =
+  { kind: 'restore'; backupAt: number } | { kind: 'overwrite'; device: string | null }
 
 /** Thrown inside a write so the storage drops it, carrying the answer to give. */
 class Refused<R> extends Error {
@@ -166,7 +164,8 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
     return referenced.find((r) => missing.has(r.blobId)) ?? null
   }
 
-  function forUser(userId: string): SyncServer {
+  /** The sync API for one user; `context.device` names the device asking (a force push's label). */
+  function forUser(userId: string, context: { device?: string | null } = {}): SyncServer {
     return {
       pull(after, epoch): Promise<PullResult> {
         return storage.read(userId, async (s) => {
@@ -265,17 +264,7 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
                 message: notUploaded(unfiled.blobId),
               } satisfies OverwriteResult)
             }
-            let newEpoch: string
-            try {
-              newEpoch = await s.replace()
-            } catch (error) {
-              if (!(error instanceof ReplaceRefused)) throw error
-              throw new Refused({
-                ...moved,
-                reason: 'invalid',
-                message: error.message,
-              } satisfies OverwriteResult)
-            }
+            const newEpoch = await s.replace({ kind: 'overwrite', device: context.device ?? null })
             await appendAll(s, sequence(newEpoch, events, 0), (message) => ({
               ...moved,
               reason: 'invalid' as const,
@@ -292,16 +281,24 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
   return {
     forUser,
     /**
-     * Starts a new epoch whose history is `events` (a backup's: server.md §7.1), as a force push
+     * Starts a new epoch whose history is a backup's `events` (server.md §7.1), as a force push
      * the server makes itself; the replaced epoch stays restorable. Devices see the epoch change.
+     * When the stream is at the backup's very point, there's nothing to restore: nothing changes
+     * (`restored` false).
      */
-    restore(userId: string, events: readonly StoredEvent[]) {
+    restore(
+      userId: string,
+      backup: { epoch: string; head: number; at: number; events: readonly StoredEvent[] },
+    ) {
       return storage.write(userId, async (s) => {
-        const epoch = await s.replace()
-        await appendAll(s, sequence(epoch, events, 0), (message, eventId) => {
+        if (s.epoch === backup.epoch && s.head === backup.head) {
+          return { epoch: s.epoch, head: s.head, restored: false }
+        }
+        const epoch = await s.replace({ kind: 'restore', backupAt: backup.at })
+        await appendAll(s, sequence(epoch, backup.events, 0), (message, eventId) => {
           throw new Error(`The backup's event ${eventId} no longer applies: ${message}`)
         })
-        return { epoch, head: s.head }
+        return { epoch, head: s.head, restored: true }
       })
     },
     /** Where the user's stream is, and the server's time (for the device's clock checks). */

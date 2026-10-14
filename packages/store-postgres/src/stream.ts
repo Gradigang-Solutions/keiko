@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { tableNames, type Projection, type StoredEvent } from '@keiko/core'
-import { ReplaceRefused, type PushedRun, type StreamWrite, type SyncStorage } from '@keiko/data'
+import type { PushedRun, StreamWrite, SyncStorage } from '@keiko/data'
 import type { Pool } from 'pg'
-import { backupsFull, MAX_BACKUPS } from './backups.ts'
 import { tableOf } from './schema.ts'
 import { openStore } from './store.ts'
 
@@ -129,20 +128,18 @@ export function createPostgresSyncStorage(options: PostgresSyncStorageOptions): 
               )
             }
           },
-          async replace() {
+          async replace(note) {
             // The replaced epoch's events stay restorable (server.md §7.1), as a `replaced`
-            // backup, which needs room among the user's backups; its projection and runs go,
-            // and the new history is projected from scratch.
+            // backup saying what replaced them, unless a backup points there already (one per
+            // point); its projection and runs go, and the new history is projected from scratch.
             if (head > 0) {
-              const count = await client.query<{ count: string }>(
-                'SELECT count(*) FROM keiko_backups WHERE user_id = $1',
-                [userId],
-              )
-              if (Number(count.rows[0]?.count) >= MAX_BACKUPS) throw new ReplaceRefused(backupsFull)
               await client.query(
-                `INSERT INTO keiko_backups (user_id, id, kind, epoch, head, created_at)
-                 VALUES ($1, $2, 'replaced', $3, $4, now())`,
-                [userId, randomUUID(), epoch, head],
+                `INSERT INTO keiko_backups (user_id, id, kind, epoch, head, created_at, note)
+                 SELECT $1, $2, 'replaced', $3, $4, now(), $5::jsonb
+                 WHERE NOT EXISTS (
+                   SELECT 1 FROM keiko_backups WHERE user_id = $1 AND epoch = $3 AND head = $4
+                 )`,
+                [userId, randomUUID(), epoch, head, JSON.stringify(note)],
               )
             }
             await client.query(

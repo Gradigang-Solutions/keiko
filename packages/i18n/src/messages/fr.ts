@@ -895,11 +895,14 @@ export const fr: Catalog = {
   'settings.backupsSignedOut':
     'Les sauvegardes sont sur le serveur : connectez-vous pour en faire.',
   'settings.backUpNow': 'Sauvegarder maintenant',
-  'settings.backupsCount':
-    '{count} sauvegardes sur {max}. Supprimez-en une pour faire de la place.',
+  'settings.backupsCount': '{count, plural, one {# sauvegarde} other {# sauvegardes}}',
   'settings.backupsOffline': 'Les sauvegardes ne peuvent pas être listées hors ligne.',
   'settings.backupManual': 'Sauvegardé',
   'settings.backupReplaced': 'Historique remplacé par un écrasement ou une restauration',
+  'settings.backupBeforeRestore': 'Avant la restauration de la sauvegarde du {when}',
+  'settings.backupBeforeOverwrite': 'Avant l’écrasement depuis {device}',
+  'settings.backupBeforeOverwriteUnknown': 'Avant un écrasement depuis un autre appareil',
+  'settings.alreadyRestored': 'Déjà à cette sauvegarde : rien à restaurer',
   'settings.restore': 'Restaurer',
   'settings.delete': 'Supprimer',
   'settings.backedUp': 'Sauvegardé',

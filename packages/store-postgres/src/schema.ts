@@ -111,6 +111,8 @@ function statements(): string[] {
       created_at timestamptz NOT NULL,
       PRIMARY KEY (user_id, id)
     )`,
+    // What replaced the history a `replaced` backup holds (a restore, a force push), for its label.
+    `ALTER TABLE keiko_backups ADD COLUMN IF NOT EXISTS note jsonb`,
     `CREATE TABLE IF NOT EXISTS keiko_archived_events (
       user_id text NOT NULL,
       epoch text NOT NULL,

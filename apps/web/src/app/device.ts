@@ -48,6 +48,7 @@ function webBackups(api: HttpSyncServerOptions): BackupService {
         id: backup.id,
         kind: backup.kind,
         createdAt: Date.parse(backup.createdAt),
+        note: backup.note,
       }))
     },
     create: () => backups.create(),
