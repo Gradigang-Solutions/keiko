@@ -753,11 +753,11 @@ export function createBus(options: BusOptions): Bus {
         // there before (an edit to a note that already broke a rule) doesn't. A replay keeps
         // what was proposed.
         const check = replayed ? undefined : def.checkProposal
-        const prior = check ? await check(redirected, undefined, tx) : null
+        const prior = check ? await check(redirected, undefined, tx) : []
         const result = await invoke(current, def, redirected, undefined, scratch.scope('new'))
-        const problem = check ? await check(redirected, result, tx) : null
-        if (problem && problem.code !== prior?.code)
-          throw new CommandError('failed', problem.message)
+        const after = check ? await check(redirected, result, tx) : []
+        const brought = after.find((problem) => !prior.some((p) => p.code === problem.code))
+        if (brought) throw new CommandError('failed', brought.message)
         return tx.appended.slice(before)
       },
       { dryRun: true },

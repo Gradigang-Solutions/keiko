@@ -42,38 +42,45 @@ function answerOf(front: string, back: string, cloze: boolean): string {
 }
 
 /**
- * An answer that is a list: a Markdown or HTML list, or three items or more separated by commas
- * (math aside: `f(x, y, z)`). Read from the answer, whatever the question's wording or language.
+ * An answer that is a list: a Markdown or HTML list, or three items or more of one or two words
+ * separated by commas ("red, green, blue"; not a sentence with commas, nor math: `f(x, y, z)`). Read from the answer, whatever the question's wording or language.
  * `source` is the answer as written, its lines kept.
  */
 function isList(source: string, answer: string): boolean {
   const lines = source.replace(/<br\s*\/?>/gi, '\n').split('\n')
   const items = lines.filter((line) => /^\s*([-*+]|\d+[.)])\s+\S/.test(stripHtml(line)))
   if (items.length >= 3 || (source.match(/<li\b/gi) ?? []).length >= 3) return true
-  return (
-    withoutMath(answer)
-      .split(/[,;]\s+/)
-      .filter((item) => item.trim()).length >= 3
-  )
+  const parts = withoutMath(answer)
+    .split(/[,;]\s+/)
+    .filter((part) => part.trim())
+  return parts.length >= 3 && parts.every((part) => wordsOf(part).length <= 2)
+}
+
+/** One kind of problem a note has, and what to tell the caller. */
+export interface NoteProblem {
+  code: 'noCard' | 'cloze' | 'length' | 'list' | 'givenAway' | 'duplicate'
+  message: string
 }
 
 /**
- * Why a note an AI or MCP proposes isn't a good card (architecture/ai.md §10), or null: a cloze
- * that doesn't parse, no card at all, an answer too long, a list, an answer the question already
- * gives, or a near-duplicate of another note. Read from the proposal's dry run.
+ * Every kind of problem that keeps a note an AI or MCP proposes from being a good card
+ * (architecture/ai.md §10), each once: a cloze that doesn't parse, no card at all, an answer too
+ * long, a list, an answer the question already gives, a near-duplicate of another note. All are
+ * found, so an edit is judged on the kinds it brings. Read from the proposal's dry run.
  */
-export async function noteProblem(
-  read: ReadTables,
-  noteId: string,
-): Promise<{ code: string; message: string } | null> {
-  const problem = (code: string, message: string) => ({ code, message })
+export async function noteProblems(read: ReadTables, noteId: string): Promise<NoteProblem[]> {
+  const found = new Map<NoteProblem['code'], string>()
+  const problem = (code: NoteProblem['code'], message: string) => {
+    if (!found.has(code)) found.set(code, message)
+  }
+  const list = () => [...found].map(([code, message]) => ({ code, message }))
   const note = await read.get('notes', noteId)
   const noteType = note && !note.deleted ? await noteTypeOf(read, note.noteTypeId) : undefined
-  if (!note || !noteType) return null
+  if (!note || !noteType) return []
   const cloze = noteType.kind === 'cloze'
   const cards = await cardsOfNote(read, noteId)
   if (cards.length === 0)
-    return problem(
+    problem(
       'noCard',
       cloze
         ? 'This note makes no card: mark at least one deletion as {{c1::answer}}.'
@@ -89,7 +96,7 @@ export async function noteProblem(
       flag: null,
     })
     if (/\{\{c\d+::/i.test(front + back))
-      return problem(
+      problem(
         'cloze',
         cloze
           ? 'A cloze deletion isn’t closed: write {{c1::answer}}.'
@@ -99,14 +106,14 @@ export async function noteProblem(
     const answer = answerOf(front, back, cloze)
     const length = lengthOf(answer)
     if (length > MAX_ANSWER_WORDS)
-      return problem(
+      problem(
         'length',
         `The answer has ${length} words; keep it to 1–8, never more than ${MAX_ANSWER_WORDS}: one fact per card.`,
       )
     // A cloze's back adds Back Extra, which may well hold a list; its answer is its deletions.
     const source = cloze ? answer : back.startsWith(front) ? back.slice(front.length) : back
     if (isList(source, answer))
-      return problem(
+      problem(
         'list',
         'The answer is a list: make one card per item, each with a cue that tells it apart (an ordered sequence as overlapping cloze deletions).',
       )
@@ -116,7 +123,7 @@ export async function noteProblem(
     const asked = new Set(wordsOf(withoutMath(question)))
     const meant = wordsOf(withoutMath(answer)).filter((word) => word.length >= 3)
     if (!cloze && meant.length >= 3 && meant.every((word) => asked.has(word)))
-      return problem('givenAway', 'The question already contains the answer.')
+      problem('givenAway', 'The question already contains the answer.')
   }
   const text = Object.values(note.fields).join(' ')
   const own = trigrams(text)
@@ -126,11 +133,13 @@ export async function noteProblem(
     const otherText = Object.values(other.fields).join(' ')
     if (Math.min(text.length, otherText.length) < Math.max(text.length, otherText.length) / 2)
       continue
-    if (similarity(own, trigrams(otherText)) >= DUPLICATE_SIMILARITY)
-      return problem(
+    if (similarity(own, trigrams(otherText)) >= DUPLICATE_SIMILARITY) {
+      problem(
         'duplicate',
         `This is nearly the same as an existing note (${other.id}); don't add a duplicate.`,
       )
+      break
+    }
   }
-  return null
+  return list()
 }
