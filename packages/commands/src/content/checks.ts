@@ -35,7 +35,8 @@ type Range = readonly [start: number, end: number]
 /**
  * A cloze card's deletions on its rendered back (only its own number's are wrapped in
  * `<span class="cloze">`): where each lies, tags included, and its content as written. Spans are
- * counted inside one, so a span or a nested deletion within it doesn't end it early.
+ * counted inside one, so a nested deletion doesn't end it early; the back must have no spans but
+ * the renderer's (`noteProblems` renames the fields' own).
  */
 function deletionsOf(back: string): { range: Range; content: string }[] {
   const deletions: { range: Range; content: string }[] = []
@@ -139,10 +140,19 @@ export async function noteProblems(read: ReadTables, noteId: string): Promise<No
         ? 'This note makes no card: mark at least one deletion as {{c1::answer}}.'
         : 'This note makes no card: its question is empty.',
     )
+  // Spans written in the fields are renamed, so the only spans on a back are the renderer's own
+  // deletions, balanced and nested: one left open in a field (`{{c1::\`<span>\`}}`) can't hide
+  // where a deletion ends.
+  const checkedValues = Object.fromEntries(
+    Object.entries(note.fields).map(([id, value]) => [
+      id,
+      value.replace(/<(\/?)span\b/gi, '<$1x-span'),
+    ]),
+  )
   for (const card of cards) {
     const { front, back } = renderCard({
       noteType,
-      values: note.fields,
+      values: checkedValues,
       slot: card.slot,
       tags: note.tags,
       deckPath: '',
