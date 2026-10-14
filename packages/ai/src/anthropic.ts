@@ -82,10 +82,15 @@ export function anthropicBody(request: Request): Record<string, unknown> {
     max_tokens: request.maxOutputTokens ?? 16_000,
     stream: true,
     system: [{ type: 'text', text: request.instructions, cache_control: { type: 'ephemeral' } }],
-    messages: request.messages.map((message) => ({
-      role: message.role,
-      content: blocksOf(message),
-    })),
+    messages: request.messages.map((message, i) => {
+      const content = blocksOf(message)
+      // The conversation is cached up to its last message: each round of an answer, and each
+      // message after it, reads what came before from the cache.
+      const last = content.at(-1)
+      if (i === request.messages.length - 1 && message.role === 'user' && last)
+        content[content.length - 1] = { ...last, cache_control: { type: 'ephemeral' } }
+      return { role: message.role, content }
+    }),
     // Thinking is on by default on current models; its summary is shown (collapsed).
     thinking: { type: 'adaptive', display: 'summarized' },
     output_config: { effort: request.reasoning ?? 'medium' },
@@ -99,7 +104,7 @@ const endReasons: Record<string, EndReason> = {
   tool_use: 'toolCalls',
   max_tokens: 'maxTokens',
   refusal: 'refused',
-  pause_turn: 'toolCalls',
+  pause_turn: 'paused',
 }
 
 /**

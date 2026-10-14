@@ -16,6 +16,7 @@ import {
   topicPath,
   unlessDeleted,
 } from './lookup.ts'
+import { noteProblems } from './checks.ts'
 import { ensureTopics } from './topics.ts'
 
 const noteIdList = z.array(entityId).min(1)
@@ -174,6 +175,7 @@ export const noteCreate = defineCommand({
     }
     return { noteId, cardIds, createdTopicIds }
   },
+  checkProposal: async (_params, result, read) => (result ? noteProblems(read, result.noteId) : []),
   undo: undoByRevert,
 })
 
@@ -201,6 +203,7 @@ export const noteUpdate = defineCommand({
     // New cloze numbers or newly filled templates add cards; gone ones remove theirs.
     await reconcileCards(ctx, { id: noteId, fields: { ...note.fields, ...changes } }, noteType)
   },
+  checkProposal: ({ noteId }, _result, read) => noteProblems(read, noteId),
   undo: undoByRevert,
 })
 
