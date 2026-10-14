@@ -60,8 +60,11 @@ export interface SyncEngineOptions {
   clock: { receive(hlc: string): void }
   autoRebase(): Promise<boolean>
   isReviewing(): Promise<boolean>
-  /** After a rebase rewrote local history (e.g. to clear undo). */
-  onRebased?(): void
+  /**
+   * Before a rebase, a force push or a reset rewrites local history, awaited: what refers to the
+   * old history (the undo history) is cleared first, so a restart can't find it outliving it.
+   */
+  beforeRewrite?(): Promise<void>
   now(): number
   ids: IdGenerator
   /**
@@ -749,6 +752,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     // Checked again inside the rebuild, which runs after any transaction already queued.
     let late = false
     try {
+      await options.beforeRewrite?.()
       await store.rebase(
         (current) => {
           if (readOutbox(current.outbox).some((p) => !planned.has(p.runId))) {
@@ -766,7 +770,6 @@ export function createSyncEngine(options: SyncEngineOptions) {
     epoch = pulled.epoch
     for (const [runId, reason] of dropped) droppedRuns.push({ runId, reason })
     for (const runId of dropped.keys()) refused.delete(runId)
-    options.onRebased?.()
     await summarize(upcastAll(incoming), kept.length)
     waiting = null
     options.lock.unlock()
@@ -901,6 +904,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     // The server's state with nothing of this device's on top. One step: the backup holds
     // exactly what's discarded, even if a command just committed.
     const scratch = await remoteState(pulled)
+    await options.beforeRewrite?.()
     await store.rebase(
       (current) => {
         discarded = current.outbox.length
@@ -914,7 +918,6 @@ export function createSyncEngine(options: SyncEngineOptions) {
     if (waiting) epoch = pulled.epoch
     waiting = null
     refused.clear()
-    options.onRebased?.()
     if (phase === 'conflicts' || phase === 'rebasing') options.lock.unlock()
     phase = 'idle'
     return { discarded, backupId: backup.id }
@@ -968,6 +971,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     // The new epoch's history is what was sent, numbered 1…n: no need to get it back.
     const confirmed = local.map((event, i) => ({ ...event, seq: i + 1, epoch: started.epoch }))
     // Commands committed while the server was busy weren't sent: they stay pending.
+    await options.beforeRewrite?.()
     await store.rebuild((current) => {
       const remaining = readOutbox(current.outbox).filter((p) => !sent.has(p.runId))
       return {
@@ -987,7 +991,6 @@ export function createSyncEngine(options: SyncEngineOptions) {
     })
     epoch = started.epoch
     refused.clear()
-    options.onRebased?.()
     if (phase === 'conflicts' || phase === 'rebasing') options.lock.unlock()
     waiting = null
     phase = 'idle'

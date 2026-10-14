@@ -14,7 +14,13 @@ import {
   type SyncEngineOptions,
   type SyncServer,
 } from '@keiko/data'
-import { createBus, UNDO_HISTORY, type Bus, type ConfirmationRequest } from './bus.ts'
+import {
+  createBus,
+  historyEntryKey,
+  UNDO_HISTORY,
+  type Bus,
+  type ConfirmationRequest,
+} from './bus.ts'
 import type { Services } from './define.ts'
 import { reviewInProgress } from './review/load.ts'
 import { createSettingsReader } from './settings/read.ts'
@@ -75,7 +81,23 @@ export async function prepareStores(
   const stored = [await store.lastHlc(), await localStore.lastHlc()].filter(
     (hlc) => hlc !== undefined,
   )
-  return { lastHlc: stored.toSorted().at(-1), undoHistory: await store.meta(UNDO_HISTORY) }
+  return { lastHlc: stored.toSorted().at(-1), undoHistory: await keptHistory(store) }
+}
+
+/** The undo history the device kept: its index, with each step read (one missing is left out). */
+async function keptHistory(store: DeviceStore): Promise<JsonValue | undefined> {
+  const index = (await store.meta(UNDO_HISTORY)) as
+    { v: number; undo: string[]; redo: string[] } | undefined
+  if (!index || !Array.isArray(index.undo) || !Array.isArray(index.redo)) return undefined
+  const read = async (runIds: string[]) => {
+    const entries: JsonValue[] = []
+    for (const runId of runIds) {
+      const entry = await store.meta(historyEntryKey(runId))
+      if (entry !== undefined) entries.push(entry)
+    }
+    return entries
+  }
+  return { v: index.v, undo: await read(index.undo), redo: await read(index.redo) }
 }
 
 /**
@@ -125,7 +147,7 @@ export function createDevice(options: DeviceOptions): Device {
       (await bus.query('settings.get', { section: 'sync' }))['sync.autoRebase'] === true,
     isReviewing: () =>
       reviewInProgress(localStore, createSettingsReader(store, localStore), now(), timeZone()),
-    onRebased: () => bus.clearHistory(),
+    beforeRewrite: () => bus.clearHistory(),
     now,
     ids: options.syncIds,
     ...options.sync,
