@@ -88,6 +88,13 @@ export interface ScheduleRow {
    * (`newOrderKey`). Null otherwise, or while suspended or deleted. The same on every device.
    */
   newOrder: string | null
+  /**
+   * The newest entry replayed (a review or a schedule change, by replay order), and the latest
+   * time the replay reached: a review arriving after it extends the state one step instead of
+   * replaying the card's whole history. Null for a card with neither.
+   */
+  last: { hlc: string; index: number; id: string } | null
+  lastAt: number | null
 }
 
 /**
