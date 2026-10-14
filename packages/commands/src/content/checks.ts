@@ -30,12 +30,13 @@ function similarity(a: Set<string>, b: Set<string>): number {
   return shared / (a.size + b.size - shared)
 }
 
+/** A cloze card's deletions as written (HTML and line breaks kept), from its back. */
+const deletionsOf = (back: string) =>
+  [...back.matchAll(/<span class="cloze">(.*?)<\/span>/gs)].map((match) => match[1]!)
+
 /** A card's answer: its cloze deletions, or what its back adds to its front. */
 function answerOf(front: string, back: string, cloze: boolean): string {
-  if (cloze) {
-    const deletions = [...back.matchAll(/<span class="cloze">(.*?)<\/span>/gs)]
-    return deletions.map((match) => plain(match[1]!)).join(' ')
-  }
+  if (cloze) return deletionsOf(back).map(plain).join(' ')
   const question = plain(front)
   const whole = plain(back)
   return whole.startsWith(question) ? whole.slice(question.length).trim() : whole
@@ -107,7 +108,11 @@ export async function noteProblems(read: ReadTables, noteId: string): Promise<No
         `The answer has ${length} words; keep it to 1–8, never more than ${MAX_ANSWER_WORDS}: one fact per card.`,
       )
     // A cloze's back adds Back Extra, which may well hold a list; its answer is its deletions.
-    const source = cloze ? answer : back.startsWith(front) ? back.slice(front.length) : back
+    const source = cloze
+      ? deletionsOf(back).join('\n')
+      : back.startsWith(front)
+        ? back.slice(front.length)
+        : back
     if (isList(source))
       problem(
         'list',
