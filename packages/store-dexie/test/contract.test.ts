@@ -55,6 +55,9 @@ deviceStoreContract('dexie', {
     return reopened
   },
   cleanup,
+  // Storing 150,000 events in `fake-indexeddb` takes most of 30 s on CI; the store writes and
+  // builds by pages (and chunks of 16 here), so 30,000 crosses them as many times as matters.
+  largeLog: 30_000,
 })
 
 test('rows stored before an index existed are in it once the store opens', async () => {

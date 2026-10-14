@@ -35,6 +35,13 @@ export interface ContractBackend<S extends Store = Store> {
 export interface DeviceContractBackend extends ContractBackend<DeviceStore> {
   /** A second instance on the same storage, as an app restart opens it again. */
   reopen(store: DeviceStore): DeviceStore | Promise<DeviceStore>
+  /**
+   * How many events "a very large log rebuilds" uses: 150,000 by default, past the ~125k items
+   * spreading an array runs out of stack at. A store that pages everything it writes may pass
+   * fewer, enough to cross its pages many times, when storing that many is slow under test only
+   * (`fake-indexeddb`).
+   */
+  largeLog?: number
 }
 
 /** Every staged event, page by page (as a backend must serve them). */
@@ -830,13 +837,14 @@ export function deviceStoreContract(name: string, backend: DeviceContractBackend
 
     test('a very large log rebuilds', async () => {
       const store = await createStore()
-      const events = Array.from({ length: 150_000 }, (_, i) =>
+      const size = backend.largeLog ?? 150_000
+      const events = Array.from({ length: size }, (_, i) =>
         confirmed(settingChanged('appearance.theme', i % 2 ? 'dark' : 'light'), i + 1),
       )
 
       await store.rebuild(() => ({ events, outbox: [], meta: {} }))
 
-      expect(await store.events()).toHaveLength(150_000)
+      expect(await store.events()).toHaveLength(size)
       expect(await store.base().all('settings')).toEqual([
         { id: 'appearance.theme', value: 'dark' },
       ])
