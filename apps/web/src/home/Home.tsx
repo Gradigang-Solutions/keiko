@@ -33,7 +33,7 @@ const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 /** Home (01): how much there is to do today, whether it's kept up, and where to look next. */
 export function Home() {
   const minute = useMinute()
-  const decks = useQuery('deck.list', undefined, [minute])
+  const decks = useQuery('deck.list', undefined, [minute], true)
   const startReview = useStartReview()
   const [custom, setCustom] = useState(false)
   const phone = usePhone()
@@ -101,7 +101,7 @@ function Greeting({ decks, empty }: { decks: number; empty: boolean }) {
     [],
     'home.greeting',
   )
-  const queue = useQuery('review.queue.get', {}, [useMinute()])
+  const queue = useQuery('review.queue.get', {}, [useMinute()], true)
   if (!read) return <div className="h-[86px]" />
   const now = Date.now()
   const hour = new Date(now).getHours()
@@ -204,8 +204,8 @@ function DueToday({
   const format = useFormat()
   const { bus } = useDevice()
   const startReview = useStartReview()
-  const queue = useQuery('review.queue.get', {}, [minute])
-  const forecast = useQuery('review.forecast.get', { days: 7 }, [minute])
+  const queue = useQuery('review.queue.get', {}, [minute], true)
+  const forecast = useQuery('review.forecast.get', { days: 7 }, [minute], true)
   const kinds = [
     { kind: 'review', count: queue?.review ?? 0, color: 'bg-ink-1' },
     { kind: 'learning', count: queue?.learning ?? 0, color: 'bg-amber' },
@@ -314,7 +314,7 @@ function DueToday({
 function Streak() {
   const t = useT()
   const format = useFormat()
-  const streak = useQuery('review.streak.get', undefined, [useMinute()])
+  const streak = useQuery('review.streak.get', undefined, [useMinute()], true)
   const weekStart = useRead(
     ({ settings }) => settings.get('general.weekStart'),
     [],
@@ -355,7 +355,7 @@ function Streak() {
 function Retention() {
   const t = useT()
   const format = useFormat()
-  const trend = useQuery('stats.retention.get', { range: '3m', bucket: 'day' }, [useMinute()])
+  const trend = useQuery('stats.retention.get', { range: '3m', bucket: 'day' }, [useMinute()], true)
   const dayStart = useRead(
     ({ settings }) => settings.get('general.dayStart'),
     [],
@@ -516,7 +516,7 @@ function DeckLine({ deck, minute }: { deck: DeckNode; minute: number }) {
   const format = useFormat()
   const { bus } = useDevice()
   const startReview = useStartReview()
-  const today = useQuery('review.queue.get', { scope: { deckId: deck.id } }, [minute])
+  const today = useQuery('review.queue.get', { scope: { deckId: deck.id } }, [minute], true)
   const count = (value: number | undefined, tone: string) => (
     <div className={cn('text-end font-mono text-[13px]', value ? tone : 'text-ink-4/60')}>
       {value === undefined ? '' : format.number(value)}
@@ -604,7 +604,7 @@ function PhoneDecks({ decks, minute }: { decks: DeckNode[]; minute: number }) {
 function PhoneDeckRow({ deck, minute }: { deck: DeckNode; minute: number }) {
   const format = useFormat()
   const { bus } = useDevice()
-  const today = useQuery('review.queue.get', { scope: { deckId: deck.id } }, [minute])
+  const today = useQuery('review.queue.get', { scope: { deckId: deck.id } }, [minute], true)
   const count = (value: number | undefined, tone: string) => (
     <span className={cn('w-7 text-end font-mono text-[13px]', value ? tone : 'text-ink-4/60')}>
       {value === undefined ? '' : format.number(value)}
@@ -633,7 +633,7 @@ function RecentTopics({ phone }: { phone: boolean }) {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
-  const topics = useQuery('topic.list', { sort: 'studied' }, [useMinute()])
+  const topics = useQuery('topic.list', { sort: 'studied' }, [useMinute()], true)
   const recent = (topics ?? []).filter((topic) => topic.lastStudied !== null).slice(0, 5)
   const open = (topicId: string) =>
     void bus.execute('nav.topic.open', { topicId }).catch(console.error)

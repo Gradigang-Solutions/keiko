@@ -113,13 +113,15 @@ export function useRead<T>(
 /**
  * A query's answer (`bus.query`), run again when a table it read changes, or when `refresh`
  * changes (the minute, for "due now" reads) without losing the answer shown meanwhile. Null
- * params: nothing to ask yet (no deck chosen), and no answer. Its last answer shows until the
- * first read resolves (see `useRead`'s `keep`).
+ * params: nothing to ask yet (no deck chosen), and no answer. With `keep`, its last answer shows
+ * until the first read resolves (see `useRead`): only for reads that just display, never for one
+ * a screen acts on (the session in progress, a draft's fields), which would act on a stale answer.
  */
 export function useQuery<K extends QueryId>(
   id: K,
   params: QueryMap[K]['params'] | null,
   refresh: readonly unknown[] = [],
+  keep = false,
 ): QueryMap[K]['result'] | undefined {
   const { bus } = useDevice()
   const query = bus.query as (
@@ -132,7 +134,7 @@ export function useQuery<K extends QueryId>(
       params === null ? undefined : query(id, params, { reads: { store: synced, local } }),
     [id, JSON.stringify(params)],
     refresh,
-    params === null ? undefined : `query:${id}:${JSON.stringify(params)}`,
+    keep && params !== null ? `query:${id}:${JSON.stringify(params)}` : undefined,
   )
 }
 
@@ -141,6 +143,7 @@ export function useQueryOrNull<K extends QueryId>(
   id: K,
   params: QueryMap[K]['params'] | null,
   refresh: readonly unknown[] = [],
+  keep = false,
 ): QueryMap[K]['result'] | null | undefined {
   const { bus } = useDevice()
   const query = bus.query as (
@@ -158,7 +161,7 @@ export function useQueryOrNull<K extends QueryId>(
           }),
     [id, JSON.stringify(params)],
     refresh,
-    params === null ? undefined : `queryOrNull:${id}:${JSON.stringify(params)}`,
+    keep && params !== null ? `queryOrNull:${id}:${JSON.stringify(params)}` : undefined,
   )
 }
 
