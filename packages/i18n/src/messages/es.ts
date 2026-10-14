@@ -1057,4 +1057,6 @@ export const es: Catalog = {
   'home.how3Body': 'Keiko programa cada tarjeta justo antes de que la olvides.',
   'command.ui.search.open': 'Buscar',
   'command.ui.palette.open': 'Paleta de comandos',
+  'shortcuts.inTab':
+    'En una pestaña, el navegador usa {first} a {last} para cambiar de pestaña antes de que Keiko los reciba. Instala Keiko como aplicación para usarlos, o graba otras teclas aquí.',
 }

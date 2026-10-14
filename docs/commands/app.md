@@ -6,7 +6,7 @@ Interface-level commands. All `nav.*` and `ui.*` commands are **L** (local) and 
 
 | Command | Title | Flags | Keys | Screens |
 |---|---|---|---|---|
-| `app.undo` | Undo | L H | ⌘Z | all (02 "Undo last grade") |
+| `app.undo` | Undo | L H | ⌘Z (Review: also Backspace) | all (02 "Undo last grade") |
 | `app.redo` | Redo | L H | ⌘⇧Z | all |
 
 ## nav

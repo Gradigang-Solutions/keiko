@@ -131,12 +131,12 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 
 | Input | Result |
 |---|---|
-| `Space` | Show answer. |
+| `Space` | Show answer; once it shows, Good (3), as in Anki. |
 | `1` `2` `3` `4` | Again / Hard / Good / Easy (answer side only). The screen gives each shown card a new review id and sends it with the grade, so a double press grades once. |
 | `E` | Toggle Explain panel. |
 | `R` | Toggle Material panel. |
 | `⌘E` | Edit current card. |
-| `⌘Z` | Undo last grade. |
+| `⌘Z` · `Backspace` | Undo last grade (the undo history outlives a reload). |
 | `Esc` | Close panel if open, otherwise end session. |
 
 ---
@@ -211,3 +211,4 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 - "Done for now" (as in Anki) when only learning cards due later today are left: the session completes and says when the next is due.
 - Built (W4, 2026-10-13): fields render through `packages/markdown` (Markdown with KaTeX, imported HTML, both sanitised); the back shows below an ANSWER divider when its template has Anki's answer line (`<hr id=answer>`), else whole, as Anki shows it; an imported note type's CSS applies inside the card only, built-in types use the design here; media show a placeholder until the import brings files. Explain and Material stay hidden (as with AI off) until `packages/ai` and the topic material (W6); Edit and Card info until W5. A closed menu leaves focus on the page, so Space still shows the answer. The counter reads left to right in every language. In a preview, Good and Easy show "Done" under the buttons.
 - Built for phones (W5b, 2026-10-13): × to end, the counter with a thin bar, ⋯; the card 500 px tall with 20 px corners; a tap anywhere reveals the answer ("Tap anywhere to reveal"); four 62 px grades across the bottom, within the safe area. Session complete and You're all caught up keep their content, with × in the bar and a full-width Done. Explain and Material sheets come with `packages/ai` and W6.
+- Built (M3b · F1, 2026-10-14): Space grades Good once the answer shows; Backspace undoes like ⌘Z; the undo history is kept on the device, so a grade can be taken back after a reload (a rebase that brings other devices' changes still clears it). The card's state label keeps what it showed until the next card, rather than flashing the grade's new state. On a phone, Session complete's "Slipped today" scrolls past about four topics, and the stats above it never shrink.

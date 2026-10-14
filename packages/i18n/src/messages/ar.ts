@@ -1044,4 +1044,6 @@ export const ar: Catalog = {
   'home.how3Body': 'يجدول Keiko كل بطاقة قبيل أن تنساها.',
   'command.ui.search.open': 'البحث',
   'command.ui.palette.open': 'لوحة الأوامر',
+  'shortcuts.inTab':
+    'في علامة تبويب، يستخدم المتصفح {first} إلى {last} للتنقل بين علامات التبويب قبل أن يتلقاها Keiko. ثبّت Keiko كتطبيق لاستخدامها، أو سجّل مفاتيح أخرى هنا.',
 }

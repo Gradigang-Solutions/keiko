@@ -1,4 +1,4 @@
-import { createSequentialIds, type DeviceStore, type Store } from '@keiko/core'
+import { createSequentialIds, type DeviceStore, type JsonValue, type Store } from '@keiko/core'
 import {
   createMemoryStore,
   createMemorySyncServer,
@@ -215,6 +215,8 @@ export interface TestAppOptions {
   idPrefix?: string
   /** Last HLC timestamp the device stored, so its clock carries on after it. */
   lastHlc?: string
+  /** The undo history the device kept. */
+  undoHistory?: JsonValue | undefined
   /** How many times this device has restarted (numbers the ids of each restart). */
   restarts?: number
   /** Where a failing `onRun` listener's error goes. */
@@ -258,6 +260,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
       ...(options.anki ? { anki: options.anki } : {}),
     },
     ...(options.lastHlc ? { lastHlc: options.lastHlc } : {}),
+    ...(options.undoHistory ? { undoHistory: options.undoHistory } : {}),
     ...(options.confirm ? { confirm: options.confirm } : {}),
     ...(options.onListenerError ? { onListenerError: options.onListenerError } : {}),
     ...(options.sync ? { sync: options.sync } : {}),
@@ -303,7 +306,7 @@ export async function restart(app: TestApp): Promise<TestApp> {
   const { store, localStore } = (restartOptions.backend ?? memoryBackend).reopen(
     restartOptions.stores,
   )
-  const { lastHlc } = await prepareStores(store, localStore)
+  const { lastHlc, undoHistory } = await prepareStores(store, localStore)
   const restarts = restartOptions.restarts + 1
   return createTestApp({
     ...restartOptions,
@@ -312,5 +315,6 @@ export async function restart(app: TestApp): Promise<TestApp> {
     restarts,
     idPrefix: `${restartOptions.deviceId}-r${restarts}-`,
     ...(lastHlc ? { lastHlc } : {}),
+    ...(undoHistory ? { undoHistory } : {}),
   })
 }

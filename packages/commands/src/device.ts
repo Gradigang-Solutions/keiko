@@ -5,6 +5,7 @@ import {
   type RebuildProgress,
   type DeviceStore,
   type IdGenerator,
+  type JsonValue,
   type Store,
 } from '@keiko/core'
 import {
@@ -13,7 +14,7 @@ import {
   type SyncEngineOptions,
   type SyncServer,
 } from '@keiko/data'
-import { createBus, type Bus, type ConfirmationRequest } from './bus.ts'
+import { createBus, UNDO_HISTORY, type Bus, type ConfirmationRequest } from './bus.ts'
 import type { Services } from './define.ts'
 import { reviewInProgress } from './review/load.ts'
 import { createSettingsReader } from './settings/read.ts'
@@ -37,6 +38,8 @@ export interface DeviceOptions {
   timeZone: () => string
   /** The last HLC timestamp stored on this device (see `prepareStores`), so the clock carries on. */
   lastHlc?: string
+  /** The undo history the device kept (see `prepareStores`), so undo outlives a reload. */
+  undoHistory?: JsonValue | undefined
   services?: Services
   confirm?: (request: ConfirmationRequest) => Promise<boolean>
   /** Where a failing `onRun` listener's error goes (see `BusOptions.onListenerError`). */
@@ -55,13 +58,13 @@ export interface Device {
  * What a device does with its stores before `createDevice`: rebuilds the projections an app
  * update changed (their `version` differs from what the tables were built with, or they're new),
  * reporting progress for a "rebuilding your library" screen, and finds where its clock carries on
- * (the last HLC timestamp stored).
+ * (the last HLC timestamp stored), and the undo history it kept.
  */
 export async function prepareStores(
-  store: Store,
+  store: DeviceStore,
   localStore: Store,
   options: { onProgress?: (progress: RebuildProgress) => void } = {},
-): Promise<{ lastHlc: string | undefined }> {
+): Promise<{ lastHlc: string | undefined; undoHistory: JsonValue | undefined }> {
   for (const each of [store, localStore]) {
     const built = await each.projectionVersions()
     const outdated = projections
@@ -72,7 +75,7 @@ export async function prepareStores(
   const stored = [await store.lastHlc(), await localStore.lastHlc()].filter(
     (hlc) => hlc !== undefined,
   )
-  return { lastHlc: stored.toSorted().at(-1) }
+  return { lastHlc: stored.toSorted().at(-1), undoHistory: await store.meta(UNDO_HISTORY) }
 }
 
 /**
@@ -106,7 +109,12 @@ export function createDevice(options: DeviceOptions): Device {
     ...(options.confirm ? { confirm: options.confirm } : {}),
     ...(options.onListenerError ? { onListenerError: options.onListenerError } : {}),
   }
-  const bus = createBus(busOptions)
+  // The device's own bus keeps its undo history (a replaying one has none to keep).
+  const bus = createBus({
+    ...busOptions,
+    keepHistory: true,
+    ...(options.undoHistory ? { undoHistory: options.undoHistory } : {}),
+  })
   sync = createSyncEngine({
     store,
     server: options.server,

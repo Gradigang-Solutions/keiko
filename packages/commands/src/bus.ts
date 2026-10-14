@@ -118,6 +118,12 @@ export interface BusOptions {
   queries?: readonly AnyQuery[]
   undoLimit?: number
   /**
+   * Keep the undo history in the device store's meta (`UNDO_HISTORY`, never synced), so it outlives a reload:
+   * the device's own bus does, a replaying one doesn't. `undoHistory` is what was kept.
+   */
+  keepHistory?: boolean
+  undoHistory?: JsonValue | undefined
+  /**
    * Where an `onRun` listener's error goes. By default it's logged (`reportError`): the run
    * stands, and its caller never sees the error. A host that wants to fail hard passes its own.
    */
@@ -202,6 +208,10 @@ interface Step {
   result: unknown
   events: KeikoEvent[]
 }
+
+/** Where a device keeps its undo history: its device store's meta, which never syncs. */
+export const UNDO_HISTORY = 'undoHistory'
+const HISTORY_FORMAT = 1
 
 interface HistoryEntry {
   runId: string
@@ -300,6 +310,45 @@ export function createBus(options: BusOptions): Bus {
   const undoStack: HistoryEntry[] = []
   const redoStack: HistoryEntry[] = []
 
+  /** An entry as stored: its steps name their command, and everything else is data. */
+  const stored = (entry: HistoryEntry) => ({
+    ...entry,
+    steps: entry.steps.map(({ def, ...step }) => ({ commandId: def.id, ...step })),
+  })
+  // What the device kept: entries whose commands this app doesn't know any more are left out.
+  const kept = options.undoHistory as
+    { v: number; undo: ReturnType<typeof stored>[]; redo: ReturnType<typeof stored>[] } | undefined
+  if (kept?.v === HISTORY_FORMAT) {
+    const revive = (entries: ReturnType<typeof stored>[]) =>
+      entries.flatMap((entry): HistoryEntry[] => {
+        const steps = entry.steps.map(({ commandId, ...step }) => ({
+          ...step,
+          def: commandsById.get(commandId),
+        }))
+        if (!commandsById.has(entry.commandId) || steps.some((step) => !step.def)) return []
+        return [{ ...entry, steps: steps as Step[] }]
+      })
+    undoStack.push(...revive(kept.undo))
+    redoStack.push(...revive(kept.redo))
+  }
+  // Saved after each change, one save after another, so the last one written is the latest. A
+  // run returns once its step is kept.
+  let saving = Promise.resolve()
+  function keepHistory(): Promise<void> {
+    if (!options.keepHistory) return saving
+    const value = JSON.parse(
+      JSON.stringify({
+        v: HISTORY_FORMAT,
+        undo: undoStack.map(stored),
+        redo: redoStack.map(stored),
+      }),
+    ) as JsonValue
+    saving = saving
+      .then(() => options.store.setMeta(UNDO_HISTORY, value))
+      .catch((error: unknown) => onListenerError(error))
+    return saving
+  }
+
   const committedSettings = createSettingsReader(options.store, options.localStore)
 
   /** A transaction on the store a target writes to; synced ones can queue an outbox entry. */
@@ -375,6 +424,7 @@ export function createBus(options: BusOptions): Bus {
         throw error
       }
       redoStack.push(entry)
+      await keepHistory()
       emitRecord({
         ...recordOf(run, 'app.undo', undefined, startedAt, events),
         undoOf: entry.runId,
@@ -834,6 +884,7 @@ export function createBus(options: BusOptions): Bus {
           })
           if (undoStack.length > undoLimit) undoStack.shift()
           if (!mode.fromRedo) redoStack.length = 0
+          await keepHistory()
         }
       }
       done = {
@@ -909,6 +960,7 @@ export function createBus(options: BusOptions): Bus {
     clearHistory() {
       undoStack.length = 0
       redoStack.length = 0
+      void keepHistory()
     },
     onRun(listener) {
       listeners.add(listener)

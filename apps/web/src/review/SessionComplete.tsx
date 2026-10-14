@@ -1,5 +1,6 @@
 import type { ReviewRating, ReviewScope } from '@keiko/core'
 import { Kbd } from '@keiko/ui-web/components/kbd'
+import { cn } from 'cn'
 import { ArrowLeft, Check, ChevronRight, X } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { useDevice } from '../deviceContext'
@@ -141,8 +142,8 @@ export function SessionComplete({
       />
       <div className="flex flex-1 justify-center overflow-y-auto px-4 pt-8 pb-[max(env(safe-area-inset-bottom),2rem)] sm:px-6 sm:pt-12 sm:pb-16">
         {summary && (
-          <div className="flex w-full max-w-[640px] flex-col gap-[22px]">
-            <div className="flex flex-col items-center gap-3 text-center">
+          <div className="flex h-fit w-full max-w-[640px] flex-col gap-[22px]">
+            <div className="flex shrink-0 flex-col items-center gap-3 text-center">
               <span className="flex size-[52px] items-center justify-center rounded-full bg-brand text-white">
                 <Check className="size-6" />
               </span>
@@ -161,11 +162,11 @@ export function SessionComplete({
             </div>
             <Summary summary={summary} />
             <section className="flex flex-wrap gap-3.5">
-              <Slipped slipped={summary.slipped} />
+              <Slipped slipped={summary.slipped} phone={phone} />
               <ThisWeek />
             </section>
             {phone && (
-              <Button className="h-11 w-full" onClick={() => void home()}>
+              <Button className="h-11 w-full shrink-0" onClick={() => void home()}>
                 {t('review.done')}
               </Button>
             )}
@@ -215,7 +216,7 @@ function Summary({ summary }: { summary: SessionSummary }) {
   const ratings: ReviewRating[] = ['again', 'hard', 'good', 'easy']
   const graded = ratings.reduce((n, r) => n + summary.grades[r], 0)
   return (
-    <section className="overflow-hidden rounded-xl border border-line bg-surface">
+    <section className="shrink-0 overflow-hidden rounded-xl border border-line bg-surface">
       <div className="flex">
         <Stat
           label={t('review.retention')}
@@ -265,33 +266,40 @@ function Summary({ summary }: { summary: SessionSummary }) {
   )
 }
 
-/** The topics the session's lapses were in; each opens its page. */
-function Slipped({ slipped }: { slipped: SessionSummary['slipped'] }) {
+/**
+ * The topics the session's lapses were in; each opens its page. On a phone they scroll past
+ * about four, so the rest of the screen keeps its place.
+ */
+function Slipped({ slipped, phone }: { slipped: SessionSummary['slipped']; phone: boolean }) {
   const t = useT()
   const { bus } = useDevice()
   if (slipped.length === 0) return null
   return (
-    <div className="min-w-[260px] flex-[1.3] overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="px-3.5 pt-3 pb-1.5 text-[13px] font-semibold">{t('review.slipped')}</div>
-      {slipped.map((topic) => (
-        <button
-          key={topic.topicId}
-          type="button"
-          onClick={() =>
-            void bus.execute('nav.topic.open', { topicId: topic.topicId }).catch(console.error)
-          }
-          className="flex w-full items-center gap-2.5 border-line-soft px-3.5 py-2.5 text-start not-first:border-t hover:bg-pane"
-        >
-          <span className="size-2 rounded-[2px] bg-ink-4" />
-          <span dir="auto" className="truncate font-mono text-[13px]">
-            {topic.path}
-          </span>
-          <span className="ms-auto shrink-0 text-[12.5px] text-amber">
-            {t('review.lapses', { count: topic.lapses })}
-          </span>
-          <ChevronRight className="size-4 shrink-0 text-ink-4 rtl:-scale-x-100" />
-        </button>
-      ))}
+    <div className="flex min-w-[260px] flex-[1.3] flex-col overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="shrink-0 px-3.5 pt-3 pb-1.5 text-[13px] font-semibold">
+        {t('review.slipped')}
+      </div>
+      <div className={cn(phone && 'max-h-[min(40dvh,184px)] overflow-y-auto')}>
+        {slipped.map((topic) => (
+          <button
+            key={topic.topicId}
+            type="button"
+            onClick={() =>
+              void bus.execute('nav.topic.open', { topicId: topic.topicId }).catch(console.error)
+            }
+            className="flex w-full items-center gap-2.5 border-line-soft px-3.5 py-2.5 text-start not-first:border-t hover:bg-pane"
+          >
+            <span className="size-2 rounded-[2px] bg-ink-4" />
+            <span dir="auto" className="truncate font-mono text-[13px]">
+              {topic.path}
+            </span>
+            <span className="ms-auto shrink-0 text-[12.5px] text-amber">
+              {t('review.lapses', { count: topic.lapses })}
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-ink-4 rtl:-scale-x-100" />
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

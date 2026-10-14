@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
 import { addDays } from '@keiko/core'
 import { CommandError } from '../src/index.ts'
-import type { TestApp } from '../src/testing/index.ts'
+import { restart, type TestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
 
 type Ids = Awaited<ReturnType<typeof seededApp>>['ids'] & { material: string; highlight: string }
@@ -295,5 +295,22 @@ describe('undo', () => {
 
     await bus.execute('app.undo')
     expect((await bus.query('deck.get', { deckId: ids.decks.chemistry })).name).toBe('Chemistry')
+  })
+
+  test('the undo history outlives a restart', async () => {
+    const app = await seededApp()
+    const { ids } = app
+    await app.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flag: 'red' })
+    await app.bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Chem' })
+    await app.bus.execute('app.undo')
+
+    const { bus } = await restart(app)
+
+    await bus.execute('app.redo')
+    expect((await bus.query('deck.get', { deckId: ids.decks.chemistry })).name).toBe('Chem')
+    await bus.execute('app.undo')
+    await bus.execute('app.undo')
+    expect((await bus.query('deck.get', { deckId: ids.decks.chemistry })).name).toBe('Chemistry')
+    expect(await bus.query('card.count', { query: 'is:flagged' })).toBe(0)
   })
 })

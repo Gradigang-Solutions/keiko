@@ -1021,4 +1021,6 @@ export const ja: Catalog = {
   'home.how3Body': 'Keiko は忘れる直前に各カードを出題します。',
   'command.ui.search.open': '検索',
   'command.ui.palette.open': 'コマンドパレット',
+  'shortcuts.inTab':
+    'ブラウザのタブでは、{first}〜{last} はタブの切り替えに使われ、Keiko には届きません。使うには Keiko をアプリとしてインストールするか、ここで別のキーを記録してください。',
 }

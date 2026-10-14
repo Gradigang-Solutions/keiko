@@ -1066,4 +1066,6 @@ export const de: Catalog = {
   'home.how3Body': 'Keiko plant jede Karte kurz bevor du sie vergessen würdest.',
   'command.ui.search.open': 'Suche',
   'command.ui.palette.open': 'Befehlspalette',
+  'shortcuts.inTab':
+    'In einem Browser-Tab nutzt der Browser {first} bis {last} zum Tab-Wechsel, bevor Keiko sie erhält. Installiere Keiko als App, um sie zu verwenden, oder lege hier andere Tasten fest.',
 }

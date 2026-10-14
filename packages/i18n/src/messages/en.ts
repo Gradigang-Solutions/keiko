@@ -1081,6 +1081,8 @@ export const en = {
     'Sign in again to continue: this needs a sign-in from the last few minutes. With a provider, you come back here and try again.',
   'fresh.otherAccount': 'That passkey belongs to another account.',
   'shortcuts.body': 'Click the pencil to record a new combination.',
+  'shortcuts.inTab':
+    'In a browser tab, the browser takes {first} to {last} to switch tabs before Keiko sees them. Install Keiko as an app to use them, or record other keys here.',
   'shortcuts.filter': 'Filter shortcuts…',
   'shortcuts.global': 'Everywhere',
   'shortcuts.review': 'Review',

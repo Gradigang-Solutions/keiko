@@ -188,24 +188,6 @@ const outboxMatchesPending: SameKeys<
 > = true
 void outboxMatchesPending
 
-/** Format 2 had no `restoreDeleted`: nothing to change. */
-const pendingEntryV2 = pendingEntry
-  .omit({ restoreDeleted: true })
-  .extend({ v: z.literal(2) })
-  .strict()
-  .transform((entry) => ({ ...entry, v: OUTBOX_FORMAT }))
-
-/** Format 1 had no `at`: the run's time was its HLC's, the closest record of it there is. */
-const pendingEntryV1 = pendingEntry
-  .omit({ at: true, restoreDeleted: true })
-  .extend({ v: z.literal(1) })
-  .strict()
-  .transform(({ v: _v, ...entry }) => ({
-    ...entry,
-    v: OUTBOX_FORMAT,
-    at: parseHlc(entry.hlc).ms,
-  }))
-
 /** Outbox entries to store again: back in the bus's format. */
 const asOutbox = (pending: readonly PendingCommand[]) =>
   pending.map((p) => ({ v: OUTBOX_FORMAT, ...p })) as unknown as JsonValue[]
@@ -232,10 +214,8 @@ function unreadable(what: string): SyncError {
 
 function readOutbox(entries: readonly JsonValue[]): PendingCommand[] {
   return entries.map((entry) => {
-    const parsed = [pendingEntry, pendingEntryV2, pendingEntryV1]
-      .map((format) => format.safeParse(entry))
-      .find((result) => result.success)
-    if (!parsed?.success) throw unreadable('pending changes')
+    const parsed = pendingEntry.safeParse(entry)
+    if (!parsed.success) throw unreadable('pending changes')
     const { v: _v, ...pending } = parsed.data
     return pending as PendingCommand
   })

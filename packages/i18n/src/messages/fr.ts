@@ -1070,4 +1070,6 @@ export const fr: Catalog = {
   'home.how3Body': 'Keiko planifie chaque carte juste avant que vous ne l’oubliiez.',
   'command.ui.search.open': 'Rechercher',
   'command.ui.palette.open': 'Palette de commandes',
+  'shortcuts.inTab':
+    'Dans un onglet, le navigateur intercepte {first} à {last} pour changer d’onglet avant que Keiko ne les reçoive. Installez Keiko comme application pour les utiliser, ou enregistrez d’autres touches ici.',
 }

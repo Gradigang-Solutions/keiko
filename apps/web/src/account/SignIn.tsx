@@ -6,6 +6,7 @@ import { toast } from '@keiko/ui-web/components/sonner'
 import { KeyRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
+  hasPasskeys,
   providers as loadProviders,
   recover,
   signInUnderway,
@@ -59,6 +60,7 @@ export function SignInPanel({
   const [busy, setBusy] = useState(false)
   useEffect(() => onState?.({ view, busy }), [view, busy, onState])
   const [error, setError] = useState<string | null>(null)
+  const passkeys = hasPasskeys()
   const [available, setAvailable] = useState<Provider[]>([])
   const [recoveryKey, setRecoveryKey] = useState('')
 
@@ -172,14 +174,16 @@ export function SignInPanel({
 
   return (
     <div className="flex flex-col gap-2.5">
-      <Button
-        className={cardButton}
-        disabled={busy}
-        onClick={() => void attempt(() => signInWithPasskey(), complete)}
-      >
-        <KeyRound />
-        {busy ? t('signIn.waiting') : t('signIn.passkey')}
-      </Button>
+      {passkeys && (
+        <Button
+          className={cardButton}
+          disabled={busy}
+          onClick={() => void attempt(() => signInWithPasskey(), complete)}
+        >
+          <KeyRound />
+          {busy ? t('signIn.waiting') : t('signIn.passkey')}
+        </Button>
+      )}
       {available.map((provider) => {
         const { icon: Icon, tint } = providerStyle[provider]
         return (
@@ -200,7 +204,7 @@ export function SignInPanel({
           </Button>
         )
       })}
-      {!signInUnderway() && (
+      {passkeys && !signInUnderway() && (
         <>
           <div className="my-1.5 flex items-center gap-3 text-[12px] text-ink-4">
             <span className="h-px flex-1 bg-line-soft" />
@@ -227,17 +231,19 @@ export function SignInPanel({
           {error}
         </p>
       )}
-      <button
-        type="button"
-        className="mt-1.5 self-center text-[13px] text-brand-text underline-offset-4 hover:underline"
-        disabled={busy}
-        onClick={() => {
-          setError(null)
-          setView('recover')
-        }}
-      >
-        {t('signIn.lost')}
-      </button>
+      {passkeys && (
+        <button
+          type="button"
+          className="mt-1.5 self-center text-[13px] text-brand-text underline-offset-4 hover:underline"
+          disabled={busy}
+          onClick={() => {
+            setError(null)
+            setView('recover')
+          }}
+        >
+          {t('signIn.lost')}
+        </button>
+      )}
     </div>
   )
 }
