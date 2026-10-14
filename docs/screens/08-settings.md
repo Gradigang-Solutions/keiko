@@ -40,11 +40,11 @@ Subtitle: defaults for every deck; decks can override scheduling.
 
 | Group | Rows |
 |---|---|
-| Master switch | Accent-tinted panel: **AI features** on/off — turns Explain, Ask AI, insights and drafting on/off everywhere; cards and material unaffected. |
-| Providers | Anthropic (connected, masked key, Edit key / Disconnect) · OpenAI (Add key) · On this device / Ollama (Set up). Keys stored on device. |
-| Models | Explain during review → Claude Haiku 5.5 · Ask AI → Claude Sonnet 5.5 · Deck & material generation → Claude Sonnet 5.5 |
-| Behaviour | Preview every change (locked on) · Ground answers in topic material · Explanation depth (Brief/Standard/Deep) · Generated card style (Atomic Q&A/Cloze/Mixed) · Use review history for insights |
-| Usage | This month cost / tokens / requests · bar against monthly limit · Monthly spending limit · **View request log** → 08c |
+| Master switch | Accent-tinted panel: **AI features** on/off — turns Explain, Ask AI and drafting on/off everywhere; cards and material unaffected. Turning it on first says what it means (architecture/ai.md §5): the AI can search and read everything in the library, what's sent goes to the connected provider under the user's account, and nothing is sent unless they ask. |
+| Providers | Anthropic · OpenAI: Add key, or the masked key with Edit key / Disconnect. Keys stay on this device (each device connects its own). |
+| Models | Explain during review · Ask AI · Deck & material generation, each a model of a connected provider (ai.md §3); by default the provider's fast model for explanations and its strongest for the others. |
+| Behaviour | Preview every change (locked on) · Explanation depth (Brief/Standard/Deep) · Generated card style (Atomic Q&A/Cloze/Mixed) |
+| Usage | This month on this device: requests and tokens, as the providers report them · **View request log** → 08c. No prices or limits: the provider's dashboard has the costs. |
 
 ## 5. AI request log (08c)
 
@@ -52,9 +52,9 @@ Subtitle: defaults for every deck; decks can override scheduling.
 |---|---|
 | Back link | ← AI assistant. |
 | Title + range | "Request log" · 7 days / This month / 3 months / All. |
-| Summary card | Cost (of limit) · Requests (errors, cancelled) · Input tokens · Output tokens · Avg per request · cost split by feature (bar + legend). |
+| Summary card | Requests (errors, cancelled) · Input tokens · Output tokens · Cached tokens · Avg per request · tokens split by feature (bar + legend). The device's own requests. |
 | Toolbar | Borderless filter with `/` · Feature ▾ · Model ▾ · Export CSV. |
-| Table | Grouped by day. Time · Feature (icon) · Context (card / chat / topic, with Error / Cancelled tags) · Model · Input · Output · Cost · ›. Row opens request detail (not designed). |
+| Table | Grouped by day. Time · Feature (icon) · Context (card / chat / topic, with Error / Cancelled tags) · Model · Input · Output · ›. Row opens request detail (not designed). |
 | Footer | "Showing 11 of 684" · Load more. |
 
 ## 6. Appearance (08e)
@@ -106,7 +106,7 @@ No mockup yet.
 
 ## 11. Mobile
 
-Settings index (M11): Scheduling and Review groups inline, an **AI assistant** row (On · Anthropic · $3.40 this month), an **App** group linking General, Appearance, Sync & account, Import & export. Sub-pages use grouped lists with switches and value rows. No shortcuts page (More → Keyboard & shortcuts covers iPad).
+Settings index (M11): Scheduling and Review groups inline, an **AI assistant** row (On · Anthropic), an **App** group linking General, Appearance, Sync & account, Import & export. Sub-pages use grouped lists with switches and value rows. No shortcuts page (More → Keyboard & shortcuts covers iPad).
 
 ## 12. Actions
 
@@ -120,7 +120,6 @@ Every row is a setting, so every row is a command of the form `settings.<section
 | AI master switch | `settings.ai.enabled.set` |
 | Connect / disconnect provider | `ai.provider.connect`, `ai.provider.disconnect` |
 | Model per feature | `settings.ai.model.set` |
-| Spending limit | `settings.ai.spendingLimit.set` |
 | Open / filter / export request log | `nav.aiLog.open`, `ui.aiLog.filter.set`, `ai.log.export` |
 | Theme / accent / text size / font / density / motion | `settings.appearance.*.set` |
 | Rebind shortcut | `shortcut.update`, `shortcut.reset` |
@@ -161,3 +160,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Changed (M3b · F4, 2026-10-14, owner's request): a backup always says when it's done ("Backed up"), wherever it started (here, the palette); a failure says so where it was asked for.
 - Changed (M3b · F4, 2026-10-14): Edit profile and New recovery key open over any screen (`ui.profileEditor.open`, `ui.recoveryKey.replace`), from here or the palette; a preset's settings too (`ui.presetEditor.open`).
 - Built (2026-10-14, owner's request): no limit on backups (pointers cost nothing), the list scrolls past about eight on a wide screen; one backup per point (Back up now with nothing new returns the last one); restoring the backup the library is at says so and changes nothing; a backup kept by a restore or an overwrite says what replaced it ("Before restoring the backup of …", "Before overwriting from <device>").
+- AI assistant follows architecture/ai.md (2026-10-14, with the owner): keys per device, Anthropic and OpenAI only (Ollama out until a local model can search the web and read documents); no prices, estimates or spending limit, as the providers' APIs don't report costs (usage in tokens; costs in the provider's dashboard); "Ground answers in topic material" and "Use review history for insights" removed: grounding is a rule of every answer, and with AI on, the AI can read everything, said when it's turned on.

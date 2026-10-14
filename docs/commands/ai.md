@@ -17,15 +17,19 @@ All `ai.*` commands require `settings.ai.enabled` (via `isEnabled`).
 
 | Command | Title | Flags | Keys | Screens |
 |---|---|---|---|---|
-| `ai.chat.new` | New chat | S H | | 09, E4, 11 (⌘↵) |
-| `ai.chat.send` | Send message | S H A | ⌘↵ | 09 |
+| `ai.chat.new` | New chat | L H | | 09, E4, 11 (⌘↵) |
+| `ai.chat.send` | Send message | L H A | ⌘↵ | 09 |
+| `ai.chat.continue` | Continue | L H A | | 09 |
 | `ai.chat.stop` | Stop generating | L | Esc | 09 |
-| `ai.chat.rename` | Rename chat | S U H | | 09 |
-| `ai.chat.delete` | Delete chat | S D | | 09 |
-| `ai.context.add` | Add context | S H | | 09 (+ Context), 06 bulk |
-| `ai.context.remove` | Remove context | S H | | 09 |
+| `ai.chat.rename` | Rename chat | L H | | 09 |
+| `ai.chat.delete` | Delete chat | L D | | 09 |
+| `ai.chat.search.set` | Search the web | L H | | 09 |
+| `ai.context.add` | Add context | L H | | 09 (+ Context), 06 bulk |
+| `ai.context.remove` | Remove context | L H | | 09 |
 
-Chat context can be cards, a deck, a topic, a file or a review session.
+Chat context can be cards, a deck, a topic, a file or a review session: it points the AI at them, it doesn't limit what the AI can read (architecture/ai.md §5).
+
+Chats live in the chat store on the server, not in the event log (architecture/ai.md §7): `ai.chat.*` write no events (hence **L**), sync through the chat store, and aren't undone. `ai.chat.continue` resumes an answer paused at the step limit (§4); `ai.chat.search.set` turns web search on or off for a chat (off by default).
 
 ## Generators (return proposals)
 
@@ -55,4 +59,5 @@ Reviewing and applying proposals are user commands in [proposal.md](proposal.md)
 Notes:
 - Provider keys are device-local (**L**) and never synced.
 - Generators (`ai.deck.draft`, `ai.session.analyze`…) are what the AI exposes to itself as tools only indirectly: when the AI is the caller, it uses domain commands, which the actor middleware turns into proposals (flag **P**).
-- Every request made through these commands is written to the request log (feature, model, tokens, cost, status).
+- Every request made through these commands is written to the device's request log (feature, provider, model, tokens as the provider reports them, duration, status): no cost, which the providers' APIs don't report (architecture/ai.md §8).
+- Everything follows [architecture/ai.md](../architecture/ai.md): calls from the device with the user's key, Anthropic and OpenAI (Responses API) only, tools from the command registry.

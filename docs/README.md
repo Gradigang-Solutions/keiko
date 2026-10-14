@@ -7,7 +7,7 @@ Keiko is an offline-first spaced repetition app with a course layer built on tag
 | [`progress.md`](progress.md) | What has been built so far (surface level), the decisions made with their reasons, open questions, and the next step. |
 | [`screens/`](screens/) | One inventory per screen: layout, every element and its behaviour, states, mobile differences, actions (command ids), open questions, decisions. Start here when building a screen. |
 | [`commands/`](commands/) | The command catalog: every state-changing action and every read query, with flags, shortcuts and screens (params and results are defined by the schemas in code). [`README`](commands/README.md) defines the command model and bus middleware. |
-| [`architecture/`](architecture/) | [`data.md`](architecture/data.md) — event sourcing + CQRS. [`sync.md`](architecture/sync.md) — offline-first sync by rebase (no merges). [`import.md`](architecture/import.md) — importing Anki collections. [`server.md`](architecture/server.md) — the server: accounts, sync API, files, backups, self-hosted on Coolify (draft; stack in [`deploy/`](../deploy/)). [`i18n.md`](architecture/i18n.md) — languages, translations and right to left. |
+| [`architecture/`](architecture/) | [`data.md`](architecture/data.md) — event sourcing + CQRS. [`sync.md`](architecture/sync.md) — offline-first sync by rebase (no merges). [`import.md`](architecture/import.md) — importing Anki collections. [`server.md`](architecture/server.md) — the server: accounts, sync API, files, backups, self-hosted on Coolify (draft; stack in [`deploy/`](../deploy/)). [`i18n.md`](architecture/i18n.md) — languages, translations and right to left. [`ai.md`](architecture/ai.md) — the AI assistant: on-device calls with the user's own key, providers, tools and proposals (draft). |
 | [`design/`](design/) | [`design-system.md`](design/design-system.md) — tokens, type, components, layout rules. [`mockups/`](design/mockups/index.html) — static HTML of every screen (open `index.html`). |
 
 ## Screens
@@ -29,6 +29,7 @@ Keiko is an offline-first spaced repetition app with a course layer built on tag
 | 13 | Onboarding & empty states | [13-onboarding.md](screens/13-onboarding.md) | [13-onboarding/](design/mockups/13-onboarding/) |
 | 14 | Sync | [14-sync.md](screens/14-sync.md) | [14-sync/](design/mockups/14-sync/) |
 | 15 | Import (Anki) | [15-import.md](screens/15-import.md) | none yet |
+| 16 | Notifications | [16-notifications.md](screens/16-notifications.md) | none yet (the review modal reuses 09's) |
 
 ## Keeping docs honest
 

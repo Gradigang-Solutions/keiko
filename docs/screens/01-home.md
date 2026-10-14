@@ -90,7 +90,7 @@ Gap between search and button: 12 px. Right edge aligns with the 28 px content p
 |---|---|---|
 | Date line | `WED · 7 OCTOBER` | Mono, uppercase, muted. Uses the "next day starts at" setting. |
 | Greeting | "Good morning, Simon." | Changes with time of day (morning / afternoon / evening). Newsreader 36 px. |
-| Summary sentence | "142 reviews across 5 decks today — about 38 minutes. Krebs cycle is slipping; start there." | First half is computed from due counts. The second half is an insight; it only appears when there is one worth saying. |
+| Summary sentence | "142 reviews across 5 decks today — about 38 minutes. Krebs cycle is slipping; start there." | First half is computed from due counts. The second half is computed from review data (the topic losing the most, by recent lapses), without AI; it only appears when there is one worth saying. |
 
 ### 4.2 Due today
 
@@ -177,7 +177,7 @@ Rows are 58 px tall, hover fills `#F7F7F4`.
 |---|---|
 | Nothing due | Total shows `0`; Start review stays enabled and opens `02f · You're all caught up`. |
 | No cards at all | Replaced by `E1 · Home — no cards` (three ways to start + "How Keiko works"). Until onboarding (W8): a short card saying the library is empty and how to add cards. |
-| AI turned off | The insight half of the summary sentence is hidden; nothing else on Home depends on AI. |
+| AI turned off | Nothing on Home depends on AI (the AI only acts when asked). |
 | Streak at risk | Today's cell stays dashed; optional evening reminder (Settings → General). |
 | Loading / syncing | Account line shows "Syncing…"; counts update in place without layout shift. |
 | Session left open | The app closed mid-session today (or the user left it): a **Session left open** card above Due today with progress, Resume and End. Until it's ended, it holds back sync for the rest of that study day. Starting another review ends it first. |
@@ -241,3 +241,4 @@ Same content, simplified:
 - Built (W7, 2026-10-13): the Resume import card (file, notes done of all, Resume where its file is on this device, Abort confirmed).
 - Built (W8, 2026-10-13): the empty Home (E1, ME1): "Welcome, …", Import from Anki and Create a deck (Build with AI waits for `packages/ai`), and How Keiko works in three steps.
 - Changed (M3b · F7, 2026-10-14): Home keeps its last numbers while it reads again (a screen opened again shows what it showed, not "Due today 0" and a late greeting line); More drops its Commands row; the phone's system bars follow the app's background and tab bar instead of white and the accent; the app asks the browser to keep its storage (`navigator.storage.persist()`) once past onboarding, so the library and its media aren't cleared under storage pressure or after 7 days without a visit in Safari.
+- The summary sentence's second half is computed, not written by the AI (2026-10-14): the AI only acts when the user asks (architecture/ai.md §1).
