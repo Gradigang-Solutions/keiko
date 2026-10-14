@@ -93,7 +93,12 @@ export interface FetchResponse {
   ok: boolean
   status: number
   text(): Promise<string>
-  body: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }> } } | null
+  body: {
+    getReader(): {
+      read(): Promise<{ done: boolean; value?: Uint8Array }>
+      cancel?(): Promise<void>
+    }
+  } | null
 }
 
 /** The part of `AbortSignal` the providers use. */

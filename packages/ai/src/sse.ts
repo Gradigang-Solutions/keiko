@@ -27,23 +27,31 @@ export async function* serverEvents(
   const reader = response.body.getReader()
   const text = decoder()
   let buffer = ''
-  for (;;) {
-    if (signal?.aborted) throw stopped()
-    const { done, value } = await reader.read()
-    buffer += done ? text.decode() : text.decode(value, { stream: true })
-    // Events end with a blank line; a stream may use \r\n.
-    const blocks = buffer.replace(/\r\n/g, '\n').split('\n\n')
-    buffer = done ? '' : blocks.pop()!
-    for (const block of blocks) {
-      let event: string | null = null
-      const data: string[] = []
-      for (const line of block.split('\n')) {
-        if (line.startsWith('event:')) event = line.slice(6).trim()
-        else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''))
+  let finished = false
+  try {
+    for (;;) {
+      if (signal?.aborted) throw stopped()
+      const { done, value } = await reader.read()
+      finished = done
+      buffer += done ? text.decode() : text.decode(value, { stream: true })
+      // Events end with a blank line; a stream may use \r\n.
+      const blocks = buffer.replace(/\r\n/g, '\n').split('\n\n')
+      buffer = done ? '' : blocks.pop()!
+      for (const block of blocks) {
+        let event: string | null = null
+        const data: string[] = []
+        for (const line of block.split('\n')) {
+          if (line.startsWith('event:')) event = line.slice(6).trim()
+          else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''))
+        }
+        if (data.length > 0) yield { event, data: data.join('\n') }
       }
-      if (data.length > 0) yield { event, data: data.join('\n') }
+      if (done) return
     }
-    if (done) return
+  } finally {
+    // Left before the end (stopped, failed, or no longer read): close the connection, so the
+    // provider stops generating (and billing) the rest.
+    if (!finished) await reader.cancel?.().catch(() => {})
   }
 }
 

@@ -39,7 +39,16 @@ const kinds = [
 function useAiQuery<T>(run: () => Promise<T>, version: number | string): T | null {
   const [value, setValue] = useState<T | null>(null)
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `version` is when to read again
-  useEffect(() => void run().then(setValue).catch(console.error), [version])
+  useEffect(() => {
+    // A slower, older read must not land over a newer one.
+    let current = true
+    run()
+      .then((next) => current && setValue(() => next))
+      .catch(console.error)
+    return () => {
+      current = false
+    }
+  }, [version])
   return value
 }
 

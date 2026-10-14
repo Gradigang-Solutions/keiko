@@ -102,6 +102,15 @@ const endReasons: Record<string, EndReason> = {
   pause_turn: 'toolCalls',
 }
 
+/** The input side of Anthropic's usage: every input token (cache reads and writes too), and those read from the cache. */
+const inputUsage = (counts: Record<string, number>) => ({
+  input:
+    (counts.input_tokens ?? 0) +
+    (counts.cache_read_input_tokens ?? 0) +
+    (counts.cache_creation_input_tokens ?? 0),
+  cached: counts.cache_read_input_tokens ?? 0,
+})
+
 /** The stream of a Messages response, as our events (`events` are its server-sent events, parsed). */
 export async function* anthropicEvents(
   events: AsyncIterable<{ data: string }>,
@@ -112,86 +121,88 @@ export async function* anthropicEvents(
   const inputs = new Map<number, string>()
   let usage = { input: 0, output: 0, cached: 0 }
   let reason: EndReason = 'done'
-  for await (const { data } of events) {
-    const event = JSON.parse(data) as Record<string, unknown> & { type: string }
-    switch (event.type) {
-      case 'message_start': {
-        const counts = (event.message as { usage?: Record<string, number> }).usage ?? {}
-        usage = {
-          input:
-            (counts.input_tokens ?? 0) +
-            (counts.cache_read_input_tokens ?? 0) +
-            (counts.cache_creation_input_tokens ?? 0),
-          output: counts.output_tokens ?? 0,
-          cached: counts.cache_read_input_tokens ?? 0,
+  try {
+    for await (const { data } of events) {
+      const event = JSON.parse(data) as Record<string, unknown> & { type: string }
+      switch (event.type) {
+        case 'message_start': {
+          const counts = (event.message as { usage?: Record<string, number> }).usage ?? {}
+          usage = { ...inputUsage(counts), output: counts.output_tokens ?? 0 }
+          break
         }
-        break
-      }
-      case 'content_block_start': {
-        const block = { ...(event.content_block as Block) }
-        blocks[event.index as number] = block
-        if (block.type === 'tool_use' || block.type === 'server_tool_use') {
-          inputs.set(event.index as number, '')
-        }
-        break
-      }
-      case 'content_block_delta': {
-        const index = event.index as number
-        const block = blocks[index]!
-        const delta = event.delta as Record<string, unknown> & { type: string }
-        if (delta.type === 'text_delta') {
-          block.text = `${(block.text as string | undefined) ?? ''}${delta.text as string}`
-          yield { type: 'text', text: delta.text as string }
-        } else if (delta.type === 'thinking_delta') {
-          block.thinking = `${(block.thinking as string | undefined) ?? ''}${delta.thinking as string}`
-          if (delta.thinking) yield { type: 'reasoning', text: delta.thinking as string }
-        } else if (delta.type === 'signature_delta') {
-          block.signature = delta.signature
-        } else if (delta.type === 'input_json_delta') {
-          inputs.set(index, `${inputs.get(index) ?? ''}${delta.partial_json as string}`)
-        } else if (delta.type === 'citations_delta') {
-          const citation = delta.citation as { url?: string; title?: string }
-          block.citations = [...((block.citations as unknown[] | undefined) ?? []), citation]
-          if (citation.url) yield { type: 'source', url: citation.url, title: citation.title ?? '' }
-        }
-        break
-      }
-      case 'content_block_stop': {
-        const index = event.index as number
-        const block = blocks[index]!
-        if (inputs.has(index)) {
-          const json = inputs.get(index)!
-          block.input = json ? JSON.parse(json) : {}
-          inputs.delete(index)
-          if (block.type === 'tool_use') {
-            yield {
-              type: 'toolCall',
-              id: block.id as string,
-              name: block.name as string,
-              input: block.input,
-            }
-          } else if (block.type === 'server_tool_use' && block.name === 'web_search') {
-            yield { type: 'search', query: (block.input as { query?: string }).query ?? '' }
+        case 'content_block_start': {
+          const block = { ...(event.content_block as Block) }
+          blocks[event.index as number] = block
+          if (block.type === 'tool_use' || block.type === 'server_tool_use') {
+            inputs.set(event.index as number, '')
           }
+          break
         }
-        break
-      }
-      case 'message_delta': {
-        const counts = (event.usage as Record<string, number> | undefined) ?? {}
-        // Cumulative: the last one holds the totals.
-        if (counts.output_tokens !== undefined) usage.output = counts.output_tokens
-        const stop = (event.delta as { stop_reason?: string | null }).stop_reason
-        if (stop) reason = endReasons[stop] ?? 'done'
-        break
-      }
-      case 'error': {
-        const error = event.error as { type?: string; message?: string }
-        throw new AiError(
-          error.type === 'overloaded_error' ? 'overloaded' : 'failed',
-          error.message ?? 'The provider stopped with an error',
-        )
+        case 'content_block_delta': {
+          const index = event.index as number
+          const block = blocks[index]!
+          const delta = event.delta as Record<string, unknown> & { type: string }
+          if (delta.type === 'text_delta') {
+            block.text = `${(block.text as string | undefined) ?? ''}${delta.text as string}`
+            yield { type: 'text', text: delta.text as string }
+          } else if (delta.type === 'thinking_delta') {
+            block.thinking = `${(block.thinking as string | undefined) ?? ''}${delta.thinking as string}`
+            if (delta.thinking) yield { type: 'reasoning', text: delta.thinking as string }
+          } else if (delta.type === 'signature_delta') {
+            block.signature = delta.signature
+          } else if (delta.type === 'input_json_delta') {
+            inputs.set(index, `${inputs.get(index) ?? ''}${delta.partial_json as string}`)
+          } else if (delta.type === 'citations_delta') {
+            const citation = delta.citation as { url?: string; title?: string }
+            block.citations = [...((block.citations as unknown[] | undefined) ?? []), citation]
+            if (citation.url)
+              yield { type: 'source', url: citation.url, title: citation.title ?? '' }
+          }
+          break
+        }
+        case 'content_block_stop': {
+          const index = event.index as number
+          const block = blocks[index]!
+          if (inputs.has(index)) {
+            const json = inputs.get(index)!
+            block.input = json ? JSON.parse(json) : {}
+            inputs.delete(index)
+            if (block.type === 'tool_use') {
+              yield {
+                type: 'toolCall',
+                id: block.id as string,
+                name: block.name as string,
+                input: block.input,
+              }
+            } else if (block.type === 'server_tool_use' && block.name === 'web_search') {
+              yield { type: 'search', query: (block.input as { query?: string }).query ?? '' }
+            }
+          }
+          break
+        }
+        case 'message_delta': {
+          const counts = (event.usage as Record<string, number> | undefined) ?? {}
+          // Cumulative: the last one holds the totals, input included (a search adds its results).
+          if (counts.output_tokens !== undefined) usage.output = counts.output_tokens
+          if (counts.input_tokens !== undefined)
+            usage = { ...inputUsage(counts), output: usage.output }
+          const stop = (event.delta as { stop_reason?: string | null }).stop_reason
+          if (stop) reason = endReasons[stop] ?? 'done'
+          break
+        }
+        case 'error': {
+          const error = event.error as { type?: string; message?: string }
+          throw new AiError(
+            error.type === 'overloaded_error' ? 'overloaded' : 'failed',
+            error.message ?? 'The provider stopped with an error',
+          )
+        }
       }
     }
+  } catch (error) {
+    // Stopped: what the provider has counted so far (the input, at least) is still spent.
+    if (isAbort(error)) yield { type: 'usage', usage }
+    throw error
   }
   const parts: Part[] = blocks.flatMap((block): Part[] =>
     block.type === 'tool_use'
