@@ -20,7 +20,7 @@ On the device, straight to the provider, with the key stored on that device.
 
 ## 3. Providers and models
 
-First-class: **Anthropic** (Messages API) and **OpenAI** (Responses API). A provider or model qualifies only if it offers everything Keiko relies on, now and for any added later:
+First-class: **Anthropic** (Messages API) and **OpenAI**, through its newest **Responses API** only: streaming, reasoning (effort and reasoning summaries), tools, web search and file inputs on every model it offers, Luna 5.6 included. Never Chat Completions or an "OpenAI-compatible" path: Keiko v0 started there and moving its features to the Responses API afterwards was painful; there's one OpenAI provider, on the Responses API, from the start. A provider or model qualifies only if it offers everything Keiko relies on, now and for any added later:
 
 | Capability | Used for |
 |---|---|
