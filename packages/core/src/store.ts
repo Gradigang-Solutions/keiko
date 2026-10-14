@@ -240,7 +240,8 @@ export interface DeviceStore extends Store {
    * nothing) with every staged event projected, built aside and read by pages as the backend
    * needs (a whole epoch's history doesn't fit in memory). `written` lists only what its own
    * transactions write and append afterwards; a `rebase` with it takes the whole stage as the
-   * server events, before what it appended. The stage mustn't change until then.
+   * server events, before what it appended. The stage mustn't change until then. `onProgress`
+   * reports the staged events projected, from 0.
    */
   stagedScratch(options?: {
     empty?: boolean

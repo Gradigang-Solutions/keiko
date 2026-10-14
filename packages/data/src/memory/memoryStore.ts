@@ -384,6 +384,7 @@ function openMemoryStore(options: InternalOptions): ScratchStore {
     stagedScratch({ empty = false, onProgress } = {}) {
       return serial(async () => {
         const events = stage.map(clone)
+        onProgress?.({ done: 0, total: events.length })
         const remote = await project(empty ? {} : copyTables(baseTables), events)
         onProgress?.({ done: events.length, total: events.length })
         const scratch = openMemoryStore({

@@ -153,15 +153,18 @@ export function touchOf(event: KeikoEvent): Touch {
   }
 }
 
-/** What remote events did since the base, per entity. */
-function indexRemote(remote: readonly KeikoEvent[]) {
+/**
+ * What remote events did since the base, per entity, added a page at a time (`add`). With
+ * `keys`, only those entities are kept: the ones pending commands touch, all `detectConflicts`
+ * looks up, so a long history isn't held.
+ */
+export function remoteIndex(keys?: ReadonlySet<string>) {
   const values = new Map<string, { value: JsonValue; event: KeikoEvent }>()
   /** Tag changes are set operations with no field value: tracked per note to catch restores. */
   const tagged = new Map<string, KeikoEvent>()
   const deleted = new Map<string, KeikoEvent>()
   const changed = new Map<string, KeikoEvent>()
-  for (const event of remote) {
-    const key = entityKey(event)
+  const record = (event: KeikoEvent, key: string) => {
     const touch = touchOf(event)
     if (touch.kind === 'deleted') deleted.set(key, event)
     if (touch.kind === 'fields') {
@@ -182,7 +185,21 @@ function indexRemote(remote: readonly KeikoEvent[]) {
       }
     }
   }
-  return { values, deleted, changed, tagged }
+  const add = (remote: readonly KeikoEvent[]) => {
+    for (const event of remote) {
+      const key = entityKey(event)
+      if (keys && !keys.has(key)) continue
+      record(event, key)
+    }
+  }
+  return { values, deleted, changed, tagged, add }
+}
+
+export type RemoteIndex = ReturnType<typeof remoteIndex>
+
+/** The entities pending commands touch: all a conflict check looks up (see `remoteIndex`). */
+export function touchedBy(pending: readonly PendingCommand[]): Set<string> {
+  return new Set(pending.flatMap((command) => command.events.map(entityKey)))
 }
 
 const theirsOf = (event: KeikoEvent) => ({
@@ -216,9 +233,14 @@ function conflict(
  */
 export function detectConflicts(
   pending: readonly PendingCommand[],
-  remote: readonly KeikoEvent[],
+  remote: readonly KeikoEvent[] | RemoteIndex,
 ): Conflict[] {
-  const { values, deleted, changed, tagged } = indexRemote(remote)
+  let index: RemoteIndex
+  if (Array.isArray(remote)) {
+    index = remoteIndex()
+    index.add(remote as readonly KeikoEvent[])
+  } else index = remote as RemoteIndex
+  const { values, deleted, changed, tagged } = index
   const conflicts: Conflict[] = []
   for (const command of pending) {
     let found: Conflict | null = null

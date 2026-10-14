@@ -12,9 +12,19 @@ let n = 0
 
 // Listener errors are part of the contract under test, not reports to make.
 const quiet = { onListenerError: () => {} }
+// Tiny chunks, and a rebase builds aside from a few staged events: the tests reach the paths a
+// long history takes (tables written out by pages mid-build, the stage projected aside).
+const paged = { chunk: 16, asideFrom: 3 }
 
 async function openStore(name: string, options = {}) {
-  const store = await openDexieStore({ name, indexedDB, IDBKeyRange, ...quiet, ...options })
+  const store = await openDexieStore({
+    name,
+    indexedDB,
+    IDBKeyRange,
+    ...quiet,
+    ...paged,
+    ...options,
+  })
   open.push(store)
   return store
 }

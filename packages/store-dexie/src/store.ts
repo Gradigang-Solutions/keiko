@@ -708,6 +708,7 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
           flush: () => Promise<void> = async () => {},
         ) => {
           let done = 0
+          onProgress({ done, total })
           for (let after = -Infinity; ;) {
             const page = await stageTable.where('seq').above(after).limit(PAGE).toArray()
             for (const record of page) {
