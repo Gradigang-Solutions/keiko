@@ -63,6 +63,24 @@ test('account.profile.update renames the account on the server and here', async 
   expect(await accountRow(app)).toMatchObject({ userId: 'user-ada', name: 'Ada' })
 })
 
+test('account.profile.update sets a picture from a file on this device, and removes it', async () => {
+  const app = createTestApp()
+  await app.bus.execute('account.signIn', { account: ada })
+  const picture = 'a'.repeat(64)
+  app.files.upload(picture)
+
+  await app.bus.execute('account.profile.update', { image: picture })
+  expect(app.account.state.pictures).toEqual([picture])
+  expect(app.account.state.image).toBe(`https://keiko.test/pictures/user-ada/${picture}`)
+  expect(await accountRow(app)).toMatchObject({
+    image: `https://keiko.test/pictures/user-ada/${picture}`,
+  })
+
+  await app.bus.execute('account.profile.update', { image: null })
+  expect(app.account.state.image).toBeNull()
+  expect(await accountRow(app)).toMatchObject({ image: null, name: ada.name })
+})
+
 test('account.useOffline records the choice once', async () => {
   const app = createTestApp()
   await app.bus.execute('account.useOffline')

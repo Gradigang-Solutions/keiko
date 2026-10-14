@@ -16,6 +16,15 @@ function optionsOf(schema: z.ZodType): JsonValue[] | undefined {
   return undefined
 }
 
+/** A number setting's bounds, from its schema. */
+function rangeOf(schema: z.ZodType): { min: number; max: number } | undefined {
+  if (!(schema instanceof z.ZodNumber)) return undefined
+  const { minValue: min, maxValue: max } = schema
+  return min !== null && max !== null && Number.isFinite(min) && Number.isFinite(max)
+    ? { min, max }
+    : undefined
+}
+
 function settingCommand(key: SettingKey): AnyCommand {
   const spec = specOf(key)
   const flags: Flag[] = [spec.scope === 'synced' ? 'S' : 'L', 'U']
@@ -31,6 +40,7 @@ function settingCommand(key: SettingKey): AnyCommand {
     flags,
     location: `Settings › ${sectionTitles[spec.section]}`,
     ...(options ? { options } : {}),
+    ...(rangeOf(spec.input ?? spec.schema) ? { range: rangeOf(spec.input ?? spec.schema)! } : {}),
     async execute({ value }, ctx) {
       const previous = (await ctx.settings.get(key)) as JsonValue
       const next = (spec.apply ? spec.apply(previous, value) : value) as JsonValue

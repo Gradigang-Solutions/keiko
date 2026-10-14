@@ -110,6 +110,7 @@ Notes:
 | `settings.get` | Settings |
 | `device.list` | Devices **H** |
 | `backup.list` | Backups **H** |
+| `storage.usage.get` | Storage used: what the account's files take on the server, and its quota **H** |
 | `sync.status.get` | Sync status **H** |
 | `sync.incoming.get` | Incoming changes **H** |
 | `sync.conflict.list` | Sync conflicts **H** |

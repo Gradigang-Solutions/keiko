@@ -284,6 +284,47 @@ export const uiTopicTreeNodeSet = uiAction(
   (params) => ({ type: 'topicTree.node.set', ...given(params) }),
 )
 
+export const uiProfileEditorOpen = uiAction(
+  { id: 'ui.profileEditor.open', title: 'Edit profile' },
+  () => ({ type: 'profileEditor.open' }),
+)
+
+export const uiRecoveryKeyReplace = uiAction(
+  // A fresh sign-in first (it's you), then the new key, shown once.
+  { id: 'ui.recoveryKey.replace', title: 'New recovery key' },
+  () => ({ type: 'recoveryKey.replace' }),
+)
+
+export const uiPresetEditorOpen = uiAction(
+  {
+    id: 'ui.presetEditor.open',
+    title: 'Edit preset',
+    schema: z.object({ presetId: entityId }),
+  },
+  ({ presetId }) => ({ type: 'presetEditor.open', presetId }),
+)
+
+/** Review's side panels (02 §5): Material for now; Explain comes with the AI. */
+export const reviewPanels = ['material'] as const
+
+export const uiReviewPanelSet = uiAction(
+  {
+    id: 'ui.review.panel.set',
+    title: 'Show or hide review panel',
+    /** The panel shown already closes. */
+    schema: z.object({ panel: z.enum(reviewPanels) }),
+    keys: 'R',
+    keysScope: 'review',
+  },
+  ({ panel }) => ({ type: 'review.panel.set', panel }),
+)
+
+export const uiReviewPanelClose = uiAction(
+  // Esc in Review closes an open panel before it ends the session.
+  { id: 'ui.review.panel.close', title: 'Close panel' },
+  () => ({ type: 'review.panel.close' }),
+)
+
 export const uiSidePanelSet = uiAction(
   {
     id: 'ui.sidePanel.set',

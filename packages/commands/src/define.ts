@@ -1,4 +1,4 @@
-import type { AnkiPackage } from '@keiko/anki'
+import type { AnkiExport, AnkiPackage } from '@keiko/anki'
 import type {
   Actor,
   EventData,
@@ -133,6 +133,12 @@ export interface SyncService {
     head: number | null
     pending: number
     lastSyncedAt: number | null
+    /** How far a sync in progress is (step, changes done of total); null when none runs. */
+    progress?: {
+      step: 'download' | 'apply' | 'reapply' | 'upload'
+      done: number
+      total: number | null
+    } | null
   }>
   incoming(syncId?: string): unknown
   conflicts(): unknown[]
@@ -165,8 +171,13 @@ export interface AccountService {
   >
   /** Makes the signed-in session this device (or renames it); registering again changes nothing. */
   registerDevice(device: { deviceId: string; name: string; platform: string }): Promise<void>
-  /** Renames the account; the same name again changes nothing. */
-  updateProfile(profile: { name: string }): Promise<void>
+  /** Renames the account or changes its picture (a URL; null removes it). */
+  updateProfile(profile: { name?: string; image?: string | null }): Promise<void>
+  /**
+   * Uploads the picture file `hash` from this device; the address the account's picture is then
+   * (public, absolute: the account switcher, other devices and apps show it without a session).
+   */
+  pictureUrl(userId: string, hash: string): Promise<string>
 }
 
 /** An account as the device keeps it (`account.signIn`). */
@@ -349,6 +360,11 @@ export type UiAction =
   | { type: 'topics.view.set'; view?: TopicView | undefined }
   | { type: 'topicTree.node.set'; topicId: string; open?: boolean | undefined }
   | { type: 'sidePanel.set'; open?: boolean | undefined }
+  | { type: 'review.panel.set'; panel: 'material' }
+  | { type: 'review.panel.close' }
+  | { type: 'profileEditor.open' }
+  | { type: 'recoveryKey.replace' }
+  | { type: 'presetEditor.open'; presetId: string }
   | { type: 'doc.page.set'; page?: number | undefined; step?: 1 | -1 | undefined }
   | { type: 'doc.zoom.set'; zoom?: number | undefined; step?: 1 | -1 | undefined }
   | { type: 'doc.search.set'; open?: boolean | undefined }
@@ -375,11 +391,38 @@ export const deckSorts = ['due', 'name', 'studied', 'maturity'] as const
 export type DeckSort = (typeof deckSorts)[number]
 
 /** External services. Tests pass in-memory fakes; packages add more (AI) as they arrive. */
+/** A file an export made, kept on this device for the interface to hand over. */
+export interface ExportedFile {
+  blobId: string
+  name: string
+  type: string
+  size: number
+}
+
+/** Writes exports on this device (the platform's SQLite, its files). */
+export interface ExportService {
+  /** An Anki package of `data`, with `media` read from this device's files by their ids. */
+  ankiPackage(
+    data: Omit<AnkiExport, 'media'>,
+    media: readonly { name: string; blobId: string }[],
+    name: string,
+  ): Promise<ExportedFile>
+  /** A text file (CSV). */
+  text(content: string, name: string, type: string): Promise<ExportedFile>
+}
+
+/** The user's files on the server: what they take and may take, in bytes. */
+export interface StorageService {
+  usage(): Promise<{ used: number; quota: number }>
+}
+
 export interface Services {
   ui?: UiService
   auth?: AuthService
   account?: AccountService
   backups?: BackupService
+  storage?: StorageService
+  exports?: ExportService
   blobs?: BlobService
   documents?: DocumentService
   sync?: SyncService
@@ -441,6 +484,8 @@ export interface CommandDefinition<Id extends string, S extends Schema, R> {
   readonly location?: string
   /** Enumerable values for the palette. */
   readonly options?: readonly JsonValue[]
+  /** A number value's bounds, for the palette to show while it's typed. */
+  readonly range?: { readonly min: number; readonly max: number }
   /** `none`: the command writes nothing itself (e.g. `app.undo`); no transaction is opened. */
   readonly writes?: 'none'
   isEnabled?(ctx: AvailabilityContext): boolean | Promise<boolean>

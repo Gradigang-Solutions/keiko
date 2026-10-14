@@ -9,6 +9,8 @@ import {
   deviceRemove,
 } from './account/commands.ts'
 import { backupCreate, backupDelete, backupList, backupRestore } from './backup/commands.ts'
+import { storageUsageGet } from './storage/queries.ts'
+import { exportRun, statsExport } from './export/commands.ts'
 import { appRedo, appUndo } from './app/commands.ts'
 import { commandList } from './command/queries.ts'
 import * as nav from './nav/commands.ts'
@@ -41,6 +43,11 @@ import {
   uiTopicsViewSet,
   uiTopicTreeNodeSet,
   uiSidePanelSet,
+  uiReviewPanelSet,
+  uiReviewPanelClose,
+  uiProfileEditorOpen,
+  uiRecoveryKeyReplace,
+  uiPresetEditorOpen,
   uiDocPageSet,
   uiDocZoomSet,
   uiDocSearchSet,
@@ -130,6 +137,11 @@ const definedCommands = [
   uiTopicsViewSet,
   uiTopicTreeNodeSet,
   uiSidePanelSet,
+  uiReviewPanelSet,
+  uiReviewPanelClose,
+  uiProfileEditorOpen,
+  uiRecoveryKeyReplace,
+  uiPresetEditorOpen,
   uiDocPageSet,
   uiDocZoomSet,
   uiDocSearchSet,
@@ -229,6 +241,8 @@ const definedCommands = [
   deviceRegister,
   deviceRemove,
   backupCreate,
+  exportRun,
+  statsExport,
   backupRestore,
   backupDelete,
 ] as const
@@ -257,6 +271,7 @@ const definedQueries = [
   commandList,
   deviceList,
   backupList,
+  storageUsageGet,
   settingsGet,
   presets.presetList,
   presets.presetGet,

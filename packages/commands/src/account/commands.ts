@@ -1,3 +1,4 @@
+import { isFileHash } from '@keiko/core'
 import type { ReadTables } from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, defineQuery, type AccountService, type Services } from '../define.ts'
@@ -74,20 +75,38 @@ export const accountSignIn = defineCommand({
 export const accountProfileUpdate = defineCommand({
   id: 'account.profile.update',
   title: 'Edit profile',
-  // The account's name is the server's (the account switcher and other devices show it, at their
-  // next start): renamed there, then recorded here.
-  schema: z.object({ name: z.string().trim().min(1).max(100) }),
+  // The account's name and picture are the server's (the account switcher and other devices
+  // show them, at their next start): changed there, then recorded here. A picture is a file
+  // on this device (its hash), uploaded to the user's files; null removes it.
+  schema: z
+    .object({
+      name: z.string().trim().min(1).max(100).optional(),
+      image: z.string().refine(isFileHash, 'Expected a file hash').nullable().optional(),
+    })
+    .refine((p) => p.name !== undefined || p.image !== undefined, 'Nothing to change'),
   flags: ['L', 'H', 'A'],
-  async execute({ name }, ctx) {
+  async execute({ name, image }, ctx) {
     const row = await accountOf(ctx)
     if (!row?.userId) throw new CommandError('failed', 'Sign in to an account first')
-    if (row.name === name) return
-    await account(ctx.services, (a) => a.updateProfile({ name }))
+    const url =
+      image === undefined
+        ? row.image
+        : image === null
+          ? null
+          : await account(ctx.services, (a) => a.pictureUrl(row.userId!, image))
+    const next = { name: name ?? row.name ?? '', image: url }
+    if (next.name === row.name && next.image === row.image) return
+    await account(ctx.services, (a) =>
+      a.updateProfile({
+        ...(name !== undefined && name !== row.name ? { name } : {}),
+        ...(url !== row.image ? { image: url } : {}),
+      }),
+    )
     await ctx.store.emit('AccountSignedIn', 'device', {
       userId: row.userId,
-      name,
+      name: next.name,
       email: row.email,
-      image: row.image,
+      image: next.image,
     })
   },
 })
