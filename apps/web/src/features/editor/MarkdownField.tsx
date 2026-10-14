@@ -10,7 +10,11 @@ import { renderHtml, renderMarkdown } from '@keiko/markdown'
 import { tags } from '@lezer/highlight'
 import { cn } from 'cn'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { toast } from '@keiko/ui-web/components/sonner'
 import { useUiAction } from '@/lib/actions'
+import { useDevice } from '@/lib/deviceContext'
+import { reportFailure } from '@/lib/errors'
+import { useFormat } from '@/lib/format'
 import { usePhone } from '@/lib/phone'
 import { useT } from '@/lib/language'
 import { useMedia } from '@/lib/media'
@@ -103,6 +107,28 @@ const keyBar: { label: string; run: (view: EditorView) => void }[] = [
   { label: '#', run: (view) => prefixLine(view, '# ') },
 ]
 
+/** The pictures, sounds and videos among `files`: what a field takes when pasted or dropped. */
+const mediaIn = (files: FileList | undefined | null) =>
+  [...(files ?? [])].filter((file) => /^(image|audio|video)\//.test(file.type))
+
+/**
+ * A file's name as a field can name it: no spaces, brackets, quotes or slashes (they'd end the
+ * reference). A pasted picture has a generic one (`image.png`); a name taken by other content is
+ * made unique by `media.add`.
+ */
+function mediaName(file: File): string {
+  const extension = file.type.split('/')[1]?.split(/[+;]/)[0] ?? 'bin'
+  const name = file.name.replace(/[\s/\\[\]()<>"'`]+/g, '-').slice(-200)
+  return name && name !== '-' ? name : `pasted.${extension}`
+}
+
+/** How a field names a media file, by its kind. */
+function referenceTo(name: string, type: string, format: FieldFormat): string {
+  if (type.startsWith('audio/')) return `[sound:${name}]`
+  if (type.startsWith('video/')) return `<video src="${name}" controls></video>`
+  return format === 'html' ? `<img src="${name}">` : `![](${name})`
+}
+
 /** Marks a change that brings the field to its value from outside: not something typed. */
 const fromOutside = Annotation.define<boolean>()
 
@@ -130,6 +156,7 @@ export function MarkdownField({
   autoFocus = false,
   placeholder,
   className,
+  media: takesMedia = false,
 }: {
   label: string
   value: string
@@ -139,6 +166,11 @@ export function MarkdownField({
   autoFocus?: boolean
   placeholder?: string
   className?: string
+  /**
+   * Takes pictures, sounds and videos pasted or dropped in: each is stored on the device, kept as
+   * the library's media (`media.add`) and named where it lands. For a card's fields.
+   */
+  media?: boolean
 }) {
   const t = useT()
   const id = useId()
@@ -151,6 +183,45 @@ export function MarkdownField({
   const view = useRef<EditorView | null>(null)
   const latest = useRef(onChange)
   latest.current = onChange
+  const { bus, files } = useDevice()
+  const formatting = useFormat()
+
+  /**
+   * Adds media files and names them at `at` in the field. A file larger than the server takes, or
+   * than the storage left, is refused here: it would hold up every sync. Without an account (or
+   * offline) nothing limits it.
+   */
+  const addMedia = useRef<(list: File[], at: number) => Promise<void>>(async () => {})
+  addMedia.current = async (list, at) => {
+    const limits = await bus.query('storage.usage.get').catch(() => null)
+    let used = limits?.used ?? 0
+    const references: string[] = []
+    for (const file of list) {
+      if (limits && file.size > limits.maxSize) {
+        toast.error(
+          t('editor.media.tooLarge', { name: file.name, size: formatting.bytes(limits.maxSize) }),
+        )
+        continue
+      }
+      if (limits && used + file.size > limits.quota) {
+        toast.error(t('editor.media.full', { name: file.name }))
+        continue
+      }
+      const blobId = await files.put(file)
+      const { name } = await bus.execute('media.add', { name: mediaName(file), blobId })
+      used += file.size
+      references.push(referenceTo(name, file.type, format))
+    }
+    const editor = view.current
+    if (!editor || references.length === 0) return
+    const insert = references.join('\n')
+    const position = Math.min(at, editor.state.doc.length)
+    editor.dispatch({
+      changes: { from: position, insert },
+      selection: { anchor: position + insert.length },
+    })
+    editor.focus()
+  }
 
   useUiAction('editor.preview.set', (action) => {
     if (focusedField === id) setMode(action.mode ?? nextMode[mode])
@@ -189,6 +260,24 @@ export function MarkdownField({
               setFocused(true)
             },
             blur: () => setFocused(false),
+            paste: (event, target) => {
+              const list = takesMedia ? mediaIn(event.clipboardData?.files) : []
+              if (list.length === 0) return false
+              event.preventDefault()
+              const at = target.state.selection.main.from
+              addMedia.current(list, at).catch((error: unknown) => reportFailure(t, error))
+              return true
+            },
+            drop: (event, target) => {
+              const list = takesMedia ? mediaIn(event.dataTransfer?.files) : []
+              if (list.length === 0) return false
+              event.preventDefault()
+              const at =
+                target.posAtCoords({ x: event.clientX, y: event.clientY }) ??
+                target.state.selection.main.head
+              addMedia.current(list, at).catch((error: unknown) => reportFailure(t, error))
+              return true
+            },
           }),
           EditorView.updateListener.of((update) => {
             const typed = update.transactions.some(

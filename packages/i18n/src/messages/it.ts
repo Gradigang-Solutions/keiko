@@ -533,6 +533,8 @@ export const it: Catalog = {
   'browse.closeEditor': 'Chiudi l’editor',
   'editor.write': 'Scrivi',
   'editor.split': 'Diviso',
+  'editor.media.tooLarge': '{name} è troppo grande: i file possono arrivare a {size}.',
+  'editor.media.full': 'Lo spazio sul server è pieno: {name} non è stato aggiunto.',
   'editor.preview': 'Anteprima',
   'editor.card': 'Scheda',
   'editor.editCard': 'Modifica scheda',

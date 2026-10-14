@@ -505,6 +505,8 @@ export const ja: Catalog = {
   'browse.closeEditor': 'エディタを閉じる',
   'editor.write': '編集',
   'editor.split': '分割',
+  'editor.media.tooLarge': '{name} は大きすぎます。ファイルは {size} までです。',
+  'editor.media.full': 'サーバーの容量がいっぱいです。{name} は追加されませんでした。',
   'editor.preview': 'プレビュー',
   'editor.card': 'カード',
   'editor.editCard': 'カードを編集',

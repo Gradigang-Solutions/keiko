@@ -32,7 +32,6 @@ export const ids = {
   change: (cardId: number, logId: number) => derivedId(`anki:change:${cardId}:${logId}`),
   /** One session per study day for imported reviews. */
   session: (day: string) => derivedId(`anki:session:${day}`),
-  media: (name: string) => derivedId(`media:${name}`),
 }
 
 /** Field ids `f<ord>`, template ids `t<ord>`; imported fields are HTML. */

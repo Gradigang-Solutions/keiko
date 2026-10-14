@@ -26,7 +26,7 @@ import { useMinute, useQuery, useRead } from '@/lib/read'
 import { usePhone } from '@/lib/phone'
 import { useKeyboard, useScreenKeys } from '@/lib/shortcuts'
 import { CardInfo, DueDateDialog } from '@/features/editor'
-import { Face, useCardFaces } from '@/components/CardFace'
+import { CardPreload, Face, useCardFaces } from '@/components/CardFace'
 import { MaterialPanel } from './MaterialPanel'
 import { SessionComplete } from './SessionComplete'
 import { flagDots } from '@/components/flags'
@@ -73,6 +73,8 @@ interface Current {
   done: number
   total: number
   custom?: { reschedule: boolean } | undefined
+  /** The next cards, read ahead. */
+  upcoming?: string[] | undefined
 }
 
 /** One card at a time: its question, then its answer and the grades. */
@@ -219,6 +221,9 @@ function Studying({ current }: { current: Current }) {
           </>
         }
       />
+      {current.upcoming?.map((id) => (
+        <CardPreload key={id} cardId={id} scope={SCOPE} />
+      ))}
       {panel && (
         <MaterialPanel
           cardId={panel.cardId ?? cardId}

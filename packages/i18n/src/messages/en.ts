@@ -486,6 +486,8 @@ export const en = {
   // The Markdown field (06, 10).
   'editor.write': 'Write',
   'editor.split': 'Split',
+  'editor.media.tooLarge': '{name} is too large: files can be up to {size}.',
+  'editor.media.full': 'Your storage on the server is full: {name} wasn’t added.',
   'editor.preview': 'Preview',
   'editor.formats': 'Markdown · KaTeX · HTML',
   'editor.card': 'Card',
@@ -842,6 +844,7 @@ export const en = {
   'command.review.end': 'End session',
   'command.review.event.record': 'Record review interaction',
   'command.topic.material.add': 'Add material',
+  'command.media.add': 'Add media',
   'command.topic.material.update': 'Edit note',
   'command.topic.material.rename': 'Rename material',
   'command.topic.material.move': 'Move material to topic',

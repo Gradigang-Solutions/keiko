@@ -75,6 +75,7 @@ import * as importCommands from './import/commands.ts'
 import * as importQueries from './import/queries.ts'
 import * as materialQueries from './content/materialQueries.ts'
 import * as material from './content/material.ts'
+import * as media from './content/media.ts'
 import * as topics from './content/topics.ts'
 import * as proposals from './proposal/commands.ts'
 import * as review from './review/commands.ts'
@@ -210,6 +211,7 @@ const definedCommands = [
   review.reviewGrade,
   review.reviewEnd,
   review.reviewEventRecord,
+  media.mediaAdd,
   material.materialAdd,
   material.materialUpdate,
   material.materialRename,

@@ -80,6 +80,42 @@ describe('content queries', () => {
     ])
   })
 
+  test('deck.list keeps its counts through reviews, moves, retags, deletes and undo', async () => {
+    const app = await seededApp()
+    const { bus, ids } = app
+    await bus.execute('review.start', { scope: { kind: 'deck', deckId: ids.decks.chemistry } })
+    await grade(app, 'good')
+    await endSession(app)
+    await bus.execute('card.move', { cardIds: ids.cards.acid, deckId: ids.decks.molecular })
+    await bus.execute('card.move', { cardIds: [ids.cards.cloze[0]!], deckId: ids.decks.chemistry })
+    await bus.execute('note.tags.update', { noteIds: [ids.notes.krebs], add: ['biology::energy'] })
+    await bus.execute('card.delete', { cardIds: [ids.cards.krebs] }, { confirmed: true })
+
+    expect(await bus.query('deck.list')).toMatchObject([
+      {
+        name: 'Biology',
+        total: 3,
+        new: 2,
+        learning: 1,
+        topics: 2,
+        lastStudied: app.clock.now(),
+        children: [{ total: 3, learning: 1 }],
+      },
+      { name: 'Chemistry', total: 1, new: 1, learning: 0, topics: 1, lastStudied: null },
+    ])
+    // A card's reviews count in the deck it's in now.
+    expect(await bus.query('stats.byDeck.get', { range: 'all' })).toMatchObject([
+      { name: 'Biology', reviews: 0 },
+      { name: 'Molecular', cards: 3, reviews: 1 },
+      { name: 'Chemistry', cards: 1, reviews: 0 },
+    ])
+    await bus.execute('app.undo')
+    expect(await bus.query('deck.list')).toMatchObject([
+      { name: 'Biology', total: 4, new: 3, topics: 4 },
+      { name: 'Chemistry', total: 1 },
+    ])
+  })
+
   test('deck.get returns details, settings and top topics', async () => {
     const { bus, ids } = await seededApp()
 

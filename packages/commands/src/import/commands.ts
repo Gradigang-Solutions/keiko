@@ -32,6 +32,7 @@ import {
   topicSnapshotOf,
 } from '../content/lookup.ts'
 import { settingsChanges } from '../content/decks.ts'
+import { keepMedia } from '../content/media.ts'
 import { ensureTopics } from '../content/topics.ts'
 import {
   ankiDueOf,
@@ -302,7 +303,7 @@ async function importMedia(
   const renamed: Record<string, string> = {}
   for (const file of files) {
     const blobId = await anki.storeMedia(await file.read())
-    const kept = await addMedia(ctx, row.id, file.name, blobId)
+    const kept = await keepMedia(ctx, file.name, blobId, row.id)
     if (kept.added) added++
     if (kept.name !== file.name) renamed[file.name] = kept.name
   }
@@ -316,29 +317,6 @@ async function importMedia(
     drift: { compared: 0, withinDay: 0, furthest: [] },
     renamed,
   })
-}
-
-/**
- * Keeps a media file under its name, or under a name of its own when the name holds other content
- * (Anki does the same: the import's fields are rewritten to it). Returns the name it's kept
- * under, and whether it was added (an earlier import may have stored it already).
- */
-async function addMedia(ctx: CommandContext, importId: string, name: string, blobId: string) {
-  const row = await ctx.store.get('media', ids.media(name))
-  if (row && !row.deleted && row.blobId === blobId) return { name, added: false }
-  if (!row || row.deleted) {
-    await ctx.store.emit('MediaAdded', ids.media(name), { media: { name, blobId, importId } })
-    return { name, added: true }
-  }
-  const dot = name.lastIndexOf('.')
-  const [stem, extension] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
-  const own = `${stem}-${blobId.slice(0, 8)}${extension}`
-  const ownRow = await ctx.store.get('media', ids.media(own))
-  if (ownRow && !ownRow.deleted && ownRow.blobId === blobId) return { name: own, added: false }
-  await ctx.store.emit('MediaAdded', ids.media(own), {
-    media: { name: own, blobId, sourceName: name, importId },
-  })
-  return { name: own, added: true }
 }
 
 /** References to renamed media in a field (`src="…"`, `[sound:…]`), rewritten to the new names. */

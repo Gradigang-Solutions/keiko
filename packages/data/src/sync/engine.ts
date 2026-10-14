@@ -12,6 +12,7 @@ import {
   SYNC_META_FORMAT,
   type DeviceContents,
   type DeviceStore,
+  type ReadTables,
   type IdGenerator,
   type JsonValue,
   type KeikoEvent,
@@ -25,11 +26,13 @@ import {
   detectConflicts,
   entitiesOf,
   epochConflicts,
+  remoteIndex,
+  touchedBy,
   unmadeCreations,
   widenedEffects,
   type NaturalKey,
 } from './conflicts.ts'
-import { summarizeIncoming, type IncomingSummary } from './summary.ts'
+import { incomingSummary, type IncomingSummary } from './summary.ts'
 import type {
   Conflict,
   PendingCommand,
@@ -244,14 +247,17 @@ function readOutbox(entries: readonly JsonValue[]): PendingCommand[] {
  * What a fetch brought: the staged server events since the base, in order (sync.md §2), the
  * epoch they belong to and the `seq` they end at.
  */
+/** What a fetch staged: the events themselves stay in the stage, read by pages. */
 interface Fetched {
   epoch: string
   /** The last staged `seq` (the base, when nothing was staged): where the base moves to. */
   head: number
-  events: StoredEvent[]
-  /** The epoch was replaced: `events` are its whole stream. */
+  /** The epoch was replaced: the stage holds its whole stream. */
   fromScratch: boolean
 }
+
+/** Staged events read per page. */
+const PAGE = 1000
 
 /** Pulled events as this app reads them (stored as written; interpreted at the current version). */
 const upcastAll = (events: readonly StoredEvent[]) => events.map(upcastEvent)
@@ -264,28 +270,6 @@ const readable = (command: PendingCommand): PendingCommand => ({
   events: upcastAll(command.events),
 })
 const eventsOf = (pending: readonly PendingCommand[]) => pending.flatMap((p) => p.events)
-
-/**
- * Pending runs the server already has: a push it accepted whose reply never arrived. Their own
- * events come back in the pull, so they count as pushed, not as remote changes to rebase onto.
- */
-function acknowledged(pending: readonly PendingCommand[], pulled: Fetched): Set<string> {
-  const ids = new Set(pulled.events.map((event) => event.id))
-  return new Set(
-    pending
-      .filter((p) => p.events.length > 0 && p.events.every((event) => ids.has(event.id)))
-      .map((p) => p.runId),
-  )
-}
-
-/** Pulled events other devices made (without this device's own, see `acknowledged`). */
-function remoteOnly(pending: readonly PendingCommand[], pulled: Fetched): StoredEvent[] {
-  const acked = acknowledged(pending, pulled)
-  const own = new Set(
-    pending.filter((p) => acked.has(p.runId)).flatMap((p) => p.events.map((e) => e.id)),
-  )
-  return pulled.events.filter((event) => !own.has(event.id))
-}
 
 /**
  * What undoing would leave behind, replayed on the new state: things another device put in a
@@ -424,15 +408,59 @@ export function createSyncEngine(options: SyncEngineOptions) {
 
   const pendingOf = async () => readOutbox(await store.outbox())
 
-  async function summarize(events: readonly KeikoEvent[], reapplied: number) {
-    const decks = new Map((await store.all('cards')).map((card) => [card.id, card.deckId]))
-    const summary = summarizeIncoming(events, (cardId) => decks.get(cardId) ?? null, {
-      syncId: options.ids.next(),
-      at: options.now(),
-      reapplied,
-    })
-    summaries.push(summary)
-    return summary
+  /**
+   * Reads what a fetch staged, a page at a time: which pending runs came back (the server
+   * accepted them, every event of theirs is there, see `acknowledged`) with their events, and
+   * the other devices' events, handed to `incoming` page by page (their count is returned).
+   */
+  async function readPulled(
+    pending: readonly PendingCommand[],
+    incoming: (events: readonly KeikoEvent[]) => void = () => {},
+  ) {
+    const runOf = new Map<string, string>()
+    for (const p of pending) for (const event of p.events) runOf.set(event.id, p.runId)
+    /** Pending events that came back: few, as pending events are. */
+    const back: StoredEvent[] = []
+    let count = 0
+    for (let after: number | undefined; ;) {
+      const page = await store.staged(
+        after === undefined ? { limit: PAGE } : { after, limit: PAGE },
+      )
+      const others = page.filter((event) => !runOf.has(event.id))
+      for (const event of page) if (runOf.has(event.id)) back.push(event)
+      count += others.length
+      if (others.length > 0) incoming(upcastAll(others))
+      if (page.length < PAGE) break
+      after = page.at(-1)!.seq!
+    }
+    // Pending runs the server already has: a push it accepted whose reply never arrived. Their
+    // events count as pushed, not as remote changes to rebase onto; a run only partly back does.
+    const ids = new Set(back.map((event) => event.id))
+    const acked = new Set(
+      pending
+        .filter((p) => p.events.length > 0 && p.events.every((event) => ids.has(event.id)))
+        .map((p) => p.runId),
+    )
+    const partial = back.filter((event) => !acked.has(runOf.get(event.id)!))
+    count += partial.length
+    if (partial.length > 0) incoming(upcastAll(partial))
+    return { acked, own: back.filter((event) => acked.has(runOf.get(event.id)!)), incoming: count }
+  }
+
+  /** A summary of what other devices sent, with the decks of their reviews as `tables` has them. */
+  async function summaryOf(
+    summary: ReturnType<typeof incomingSummary>,
+    tables: ReadTables,
+    reapplied: number,
+  ): Promise<IncomingSummary> {
+    const decks = new Map<string, string | null>()
+    for (const cardId of summary.cards()) {
+      decks.set(cardId, (await tables.get('cards', cardId))?.deckId ?? null)
+    }
+    return summary.result(
+      { syncId: options.ids.next(), at: options.now(), reapplied },
+      (cardId) => decks.get(cardId) ?? null,
+    )
   }
 
   /**
@@ -473,20 +501,16 @@ export function createSyncEngine(options: SyncEngineOptions) {
     const end = await store.stageEnd()
     const fetched = end?.epoch ?? serverEpoch ?? ''
     const fromScratch = meta.epoch !== null && fetched !== meta.epoch
-    // Known limit: a rebase holds the fetched events (and, on a new epoch, its whole state in
-    // the scratch store) in memory; see progress.md, Later.
-    const events: StoredEvent[] = []
-    for (;;) {
-      const last = events.at(-1)?.seq
-      const page = await store.staged(
-        last === undefined || last === null ? { limit: 1000 } : { after: last, limit: 1000 },
-      )
-      events.push(...page)
-      if (page.length < 1000) break
-    }
     // Staged before a restart too: the clock carries on after every one of them.
-    for (const event of events) options.clock.receive(event.meta.hlc)
-    return { epoch: fetched, head: end?.seq ?? (fromScratch ? 0 : meta.base), events, fromScratch }
+    for (let after: number | undefined; ;) {
+      const page = await store.staged(
+        after === undefined ? { limit: PAGE } : { after, limit: PAGE },
+      )
+      for (const event of page) options.clock.receive(event.meta.hlc)
+      if (page.length < PAGE) break
+      after = page.at(-1)!.seq!
+    }
+    return { epoch: fetched, head: end?.seq ?? (fromScratch ? 0 : meta.base), fromScratch }
   }
 
   async function cycle(applyIncoming: boolean, attempts: number): Promise<SyncResult> {
@@ -499,13 +523,14 @@ export function createSyncEngine(options: SyncEngineOptions) {
     // A refusal of a run that's no longer pending (discarded, overwritten) means nothing now.
     const pendingIds = new Set(pending.map((p) => p.runId))
     for (const runId of refused.keys()) if (!pendingIds.has(runId)) refused.delete(runId)
-    const incoming = remoteOnly(pending, pulled)
-    if (incoming.length === 0 && !epochChanged && refused.size === 0) {
-      const acked = acknowledged(pending, pulled)
+    const summary = incomingSummary()
+    const read = await readPulled(pending, summary.add)
+    if (read.incoming === 0 && !epochChanged && refused.size === 0) {
+      const acked = read.acked
       if (acked.size > 0) {
         // Only this device's own push came back: it was accepted, so it's done. Stored as the
         // server has them, never as upcast copies.
-        await store.acceptPushed(pulled.events, {
+        await store.acceptPushed(read.own, {
           runIds: [...acked],
           meta: {
             [META]: {
@@ -522,8 +547,8 @@ export function createSyncEngine(options: SyncEngineOptions) {
     if (!applyIncoming && !(await options.autoRebase())) {
       phase = 'awaitingReview'
       waiting = { pulled, conflicts: [], attempts, planned: new Set() }
-      await summarize(upcastAll(incoming), 0)
-      return { status: 'awaitingReview', incoming: incoming.length, reapplied: 0 }
+      summaries.push(await summaryOf(summary, store, 0))
+      return { status: 'awaitingReview', incoming: read.incoming, reapplied: 0 }
     }
     return rebase(pulled, attempts)
   }
@@ -536,21 +561,22 @@ export function createSyncEngine(options: SyncEngineOptions) {
     options.lock.lock()
     phase = 'rebasing'
     const all = await pendingOf()
-    const acked = acknowledged(all, pulled)
-    const pending = all.filter((p) => !acked.has(p.runId))
-    const incoming = remoteOnly(all, pulled)
+    // What other devices did, kept only for what pending commands touch.
+    const index = remoteIndex(touchedBy(all))
+    const read = await readPulled(all, index.add)
+    const pending = all.filter((p) => !read.acked.has(p.runId))
     const cancelled = cancelledPairs(pending)
     const live = pending.filter((p) => !cancelled.has(p.runId))
     const epochChanged = pulled.fromScratch
     const conflicts = epochChanged
       ? epochConflicts(live)
-      : detectConflicts(live.map(readable), upcastAll(incoming))
+      : detectConflicts(live.map(readable), index)
     // When starting over (see `startOver`), what the user already decided still holds.
     for (const conflict of conflicts) conflict.decision = decided.get(conflict.id) ?? null
     waiting = { pulled, conflicts, attempts, planned: new Set(all.map((p) => p.runId)) }
     if (conflicts.some((c) => c.decision === null)) {
       phase = 'conflicts'
-      return { status: 'conflicts', incoming: incoming.length, reapplied: 0 }
+      return { status: 'conflicts', incoming: read.incoming, reapplied: 0 }
     }
     return finish()
   }
@@ -640,27 +666,24 @@ export function createSyncEngine(options: SyncEngineOptions) {
    * The server's state after `pulled`, in a scratch store: reads fall through to the base tables
    * (what the confirmed log projects to), and only the pulled events' writes are held.
    */
-  async function remoteState(pulled: Fetched) {
-    const scratch = store.scratch({ empty: pulled.fromScratch })
-    await scratch.transaction(async (tx) => {
-      for (const event of pulled.events) await tx.append(event)
+  function remoteState(pulled: Fetched) {
+    return store.stagedScratch({
+      empty: pulled.fromScratch,
+      onProgress: ({ done, total }) => report({ step: 'apply', done, total }),
     })
-    return scratch
   }
 
   async function finish(): Promise<SyncResult> {
     const { pulled, conflicts, attempts, planned } = waiting!
     const decisions = new Map(conflicts.map((c) => [c.id, c]))
-    report({ step: 'apply', done: 0, total: pulled.events.length })
     const scratch = await remoteState(pulled)
-    report({ step: 'apply', done: pulled.events.length, total: pulled.events.length })
     const replayer = options.replayerFor(scratch)
     const all = await pendingOf()
     if (all.some((p) => !planned.has(p.runId))) return startOver()
     // Runs the server already has are in the remote log: neither replayed nor kept pending.
-    const acked = acknowledged(all, pulled)
-    const pending = all.filter((p) => !acked.has(p.runId))
-    const incoming = remoteOnly(all, pulled)
+    const summary = incomingSummary()
+    const read = await readPulled(all, summary.add)
+    const pending = all.filter((p) => !read.acked.has(p.runId))
     const kept: PendingCommand[] = []
     const droppedEntities = new Set<string>()
     const dropped = new Map<string, (typeof droppedRuns)[number]['reason']>()
@@ -776,9 +799,11 @@ export function createSyncEngine(options: SyncEngineOptions) {
         })
       }
       phase = 'conflicts'
-      return { status: 'conflicts', incoming: incoming.length, reapplied: 0 }
+      return { status: 'conflicts', incoming: read.incoming, reapplied: 0 }
     }
 
+    // The decks of the reviews that came, as the rebased state has them.
+    const summarized = await summaryOf(summary, scratch, kept.length)
     const meta = await readMeta()
     // Checked again inside the rebuild, which runs after any transaction already queued.
     let late = false
@@ -802,10 +827,10 @@ export function createSyncEngine(options: SyncEngineOptions) {
     for (const [runId, reason] of dropped) droppedRuns.push({ runId, reason })
     for (const runId of dropped.keys()) refused.delete(runId)
     options.onRebased?.()
-    await summarize(upcastAll(incoming), kept.length)
+    summaries.push(summarized)
     waiting = null
     options.lock.unlock()
-    return push(incoming.length, kept.length, attempts)
+    return push(read.incoming, kept.length, attempts)
   }
 
   /**
@@ -932,13 +957,13 @@ export function createSyncEngine(options: SyncEngineOptions) {
     const pulled: Fetched = waiting?.pulled ?? {
       epoch: meta.epoch ?? '',
       head: meta.base,
-      events: [],
       fromScratch: false,
     }
     let discarded = 0
-    // The server's state with nothing of this device's on top. One step: the backup holds
-    // exactly what's discarded, even if a command just committed.
-    const scratch = await remoteState(pulled)
+    // The server's state with nothing of this device's on top: with the pull shown, else the base
+    // alone (a stage left by a fetch cut short isn't what the user saw). One step: the backup
+    // holds exactly what's discarded, even if a command just committed.
+    const scratch = waiting ? await remoteState(pulled) : store.scratch()
     await options.beforeRewrite?.()
     await store.rebase(
       (current) => {
@@ -964,30 +989,34 @@ export function createSyncEngine(options: SyncEngineOptions) {
     // The server holds history this app can't read: replacing it would lose it.
     if (blocked) throw new SyncError(blocked)
     const uploadId = options.ids.next()
-    // One read: the events sent and the runs marked as sent can't disagree. The backup comes
-    // after it, so it holds at least everything sent (a run committed in between is kept
-    // pending, and backed up too).
-    const contents = await store.contents()
+    // One read: the events sent (the log's first `sending`, read by pages: later commands only
+    // add after them) and the runs marked as sent can't disagree. The backup comes after it, so
+    // it holds at least everything sent (a run committed in between is kept pending, and backed
+    // up too).
+    const { events: sending, outbox: entries } = await store.logSize()
     const backup = await newBackup()
     await store.backup(backup)
-    const outbox = readOutbox(contents.outbox)
+    const outbox = readOutbox(entries)
     const sent = new Set(outbox.map((p) => p.runId))
-    const local = contents.events.map((event) => ({ ...event, seq: null }))
     // Only the history the user has seen: the pull shown on the conflict or review screen, else
     // the base. A head saved by a pull whose result was lost to a restart doesn't count: the user
     // never saw what it brought, so the server refuses if anyone pushed since the base.
     // In parts: the server holds them aside and switches only at the last (sync.md §9).
     const partSize = options.overwritePart ?? 5000
-    const parts = Math.max(1, Math.ceil(local.length / partSize))
+    const parts = Math.max(1, Math.ceil(sending / partSize))
     let result: OverwriteResult = { ok: true, done: false }
     for (let part = 0; part < parts && result.ok; part++) {
       const last = part === parts - 1
-      await uploadFiles(local.slice(part * partSize, (part + 1) * partSize))
+      const offset = part * partSize
+      const events = (await store.log({ offset, limit: Math.min(partSize, sending - offset) })).map(
+        (event) => ({ ...event, seq: null }),
+      )
+      await uploadFiles(events)
       result = await server.overwrite({
         uploadId,
         part,
         last,
-        events: local.slice(part * partSize, (part + 1) * partSize),
+        events,
         runs: last ? outbox.map(({ events: _events, ...run }) => run) : [],
         replaces: { epoch: meta.epoch, head: waiting?.pulled.head ?? meta.base },
       })
@@ -1001,17 +1030,15 @@ export function createSyncEngine(options: SyncEngineOptions) {
     if (!result.done) throw new SyncError('The server didn’t take the last part')
     const started = result
     // The device numbers what it sent: a server that dropped or merged events would misnumber it.
-    if (started.head !== local.length) {
-      throw new SyncError(`The server kept ${started.head} of ${local.length} events: try again`)
+    if (started.head !== sending) {
+      throw new SyncError(`The server kept ${started.head} of ${sending} events: try again`)
     }
-    // The new epoch's history is what was sent, numbered 1…n: no need to get it back.
-    const confirmed = local.map((event, i) => ({ ...event, seq: i + 1, epoch: started.epoch }))
-    // Commands committed while the server was busy weren't sent: they stay pending.
+    // The new epoch's history is what was sent, numbered 1…n: no need to get it back. Commands
+    // committed while the server was busy weren't sent: they stay pending.
     await options.beforeRewrite?.()
-    await store.rebuild((current) => {
+    await store.confirmLog(sending, started.epoch, (current) => {
       const remaining = readOutbox(current.outbox).filter((p) => !sent.has(p.runId))
       return {
-        events: [...confirmed, ...eventsOf(remaining)],
         outbox: asOutbox(remaining),
         meta: {
           ...current.meta,
@@ -1038,7 +1065,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     run(): Promise<SyncResult> {
       return exclusive(async () => {
         if ((phase === 'conflicts' || phase === 'awaitingReview') && waiting) {
-          const incoming = remoteOnly(await pendingOf(), waiting.pulled).length
+          const { incoming } = await readPulled(await pendingOf())
           return { status: phase, incoming, reapplied: 0 }
         }
         if (await options.isReviewing())

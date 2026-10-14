@@ -1,5 +1,6 @@
 import {
   addDays,
+  MATURE_DAYS,
   DAY_MS,
   isWithinTopic,
   ratings,
@@ -79,26 +80,32 @@ function gradeCounts(tallies: readonly Tally[]): Record<ReviewRating, number> {
   ) as Record<ReviewRating, number>
 }
 
-/** Unscoped tallies from study day `first` on (all time when null): the review buckets. */
+/**
+ * Tallies from study day `first` on (all time when null), from the review buckets: the library's,
+ * or these decks' (`deckIds`).
+ */
 async function bucketTallies(
   ctx: QueryContext,
   view: StudyView,
   r: Range,
   first: string | null = firstDay(view, r),
+  deckIds?: readonly string[],
 ): Promise<Tally[]> {
   // A day of margin before the first day, for any time zone; then by study day.
   const days = first === null ? null : Math.round((view.now - Date.parse(first)) / DAY_MS) + 2
   const from = days === null ? undefined : view.now - days * DAY_MS
-  const buckets = await ctx.store.range(
-    'reviewBuckets',
-    'start',
-    from === undefined ? {} : { from },
-  )
+  const bounds = from === undefined ? {} : { from }
+  const buckets: ReviewBucketRow[] = deckIds
+    ? (
+        await Promise.all(
+          deckIds.map((deckId) =>
+            ctx.store.range('deckBuckets', 'deckStart', { ...bounds, prefix: deckId }),
+          ),
+        )
+      ).flat()
+    : await ctx.store.range('reviewBuckets', 'start', bounds)
   return buckets.map(fromBucket).filter((tally) => first === null || view.dayOf(tally.at) >= first)
 }
-
-/** Interval (days) from which a card counts as mature. */
-export const MATURE_DAYS = 21
 
 /** Mastery 0–100: mean probability of recall right now; never-reviewed cards count as 0. */
 export function masteryOf(view: StudyView, cards: readonly CardRow[]): number {
@@ -169,9 +176,9 @@ async function scoped(
   /** Also the tallies of the period of the same length just before the range. */
   withEarlier = false,
 ) {
-  const unscoped = !scope?.deckId && !scope?.topicId
-  // Unscoped tallies come from the buckets: the cards are read only when asked for.
-  const view = await studyView(ctx, unscoped && !needsCards ? {} : { allCards: true })
+  // Unscoped or by deck, tallies come from the review buckets: the cards are read only when asked.
+  const byCard = Boolean(scope?.topicId)
+  const view = await studyView(ctx, !byCard && !needsCards ? {} : { allCards: true })
   const days = statsRangeDays(r, view.today)
   const first = firstDay(view, r)
   const earliest = days === null || !withEarlier ? first : addDays(first!, -days)
@@ -181,12 +188,15 @@ async function scoped(
       days === null || !withEarlier ? null : all.filter((t) => view.dayOf(t.at) < first!)
     return { tallies: inRange, earlier }
   }
-  if (unscoped) {
-    const all = await bucketTallies(ctx, view, r, earliest)
-    return { view, cards: view.cards, ...split(all) }
-  }
   const topicPaths = async () => new Map((await liveTopics(ctx.store)).map((t) => [t.id, t.path]))
   const cards = await scopedCards(view, view.cards, scope, topicPaths)
+  if (!byCard) {
+    const deckIds = scope?.deckId
+      ? deckSubtree([...view.decks.values()], scope.deckId).map((deck) => deck.id)
+      : undefined
+    const all = await bucketTallies(ctx, view, r, earliest, deckIds)
+    return { view, cards, ...split(all) }
+  }
   const reviewed = await scopedCards(view, await ctx.store.all('cards'), scope, topicPaths)
   const all: Tally[] = []
   for (const card of reviewed) {
@@ -214,7 +224,15 @@ export const statsSummaryGet = defineQuery({
   title: 'Stats summary',
   schema: z.object({ range, scope: statsScope }),
   async run({ range: r, scope }, ctx) {
-    const { view, cards, tallies, earlier } = await scoped(ctx, r, scope, true, true)
+    // Mature cards from the per-deck counts, but for a topic: its cards are read.
+    const byTopic = Boolean(scope?.topicId)
+    const { view, cards, tallies, earlier } = await scoped(ctx, r, scope, byTopic, true)
+    const deckIds = scope?.deckId
+      ? new Set(deckSubtree([...view.decks.values()], scope.deckId).map((deck) => deck.id))
+      : null
+    const counted = byTopic
+      ? []
+      : (await ctx.store.all('deckCounts')).filter((row) => !deckIds || deckIds.has(row.id))
     return {
       reviews: sumOf(tallies, (t) => t.reviews),
       /** Reviews in the period of the same length just before (null for all time). */
@@ -222,10 +240,12 @@ export const statsSummaryGet = defineQuery({
       retention: retentionOf(tallies),
       minutes: minutes(tallies),
       learned: sumOf(tallies, (t) => countOf(t, 'new', null)),
-      mature: cards.filter((card) => {
-        const state = view.states.get(card.id)
-        return state?.state === 'review' && state.interval >= MATURE_DAYS
-      }).length,
+      mature: byTopic
+        ? cards.filter((card) => {
+            const state = view.states.get(card.id)
+            return state?.state === 'review' && state.interval >= MATURE_DAYS
+          }).length
+        : counted.reduce((sum, row) => sum + row.mature, 0),
       streak: currentStreak(view, await studiedDays(ctx, view)),
     }
   },
@@ -336,36 +356,33 @@ export const statsByDeckGet = defineQuery({
   title: 'Stats by deck',
   schema: z.object({ range }),
   async run({ range: r }, ctx) {
+    // Cards and schedules for mastery; the reviews from each deck's buckets.
     const view = await studyView(ctx, { allCards: true })
-    const recent = await reviewsOf(ctx, view, r)
-    // Reviews of deleted cards count too, in the deck the card was in.
-    const everyCard = await ctx.store.all('cards')
-    return [...view.decks.values()]
-      .map((deck) => {
-        const cards = view.cards.filter((card) => card.deckId === deck.id)
-        const ids = new Set(
-          everyCard.filter((card) => card.deckId === deck.id).map((card) => card.id),
-        )
-        const reviews = recent.filter((review) => ids.has(review.cardId))
-        return {
-          deckId: deck.id,
-          name: deck.name,
-          path: deckPath(view.decks, deck.id),
-          cards: cards.length,
-          reviews: reviews.length,
-          retention: retentionOf(reviews.map(tallyOf)),
-          minutes: Math.round(reviews.reduce((sum, review) => sum + review.durationMs, 0) / 60_000),
-          /** Share of its cards that are mature (0–1; 0 without cards). */
-          mature: cards.length
-            ? cards.filter((card) => {
-                const state = view.states.get(card.id)
-                return state?.state === 'review' && state.interval >= MATURE_DAYS
-              }).length / cards.length
-            : 0,
-          mastery: masteryOf(view, cards),
-        }
-      })
-      .toSorted((a, b) => a.path.localeCompare(b.path))
+    return (
+      await Promise.all(
+        [...view.decks.values()].map(async (deck) => {
+          const cards = view.cards.filter((card) => card.deckId === deck.id)
+          const tallies = await bucketTallies(ctx, view, r, undefined, [deck.id])
+          return {
+            deckId: deck.id,
+            name: deck.name,
+            path: deckPath(view.decks, deck.id),
+            cards: cards.length,
+            reviews: sumOf(tallies, (t) => t.reviews),
+            retention: retentionOf(tallies),
+            minutes: minutes(tallies),
+            /** Share of its cards that are mature (0–1; 0 without cards). */
+            mature: cards.length
+              ? cards.filter((card) => {
+                  const state = view.states.get(card.id)
+                  return state?.state === 'review' && state.interval >= MATURE_DAYS
+                }).length / cards.length
+              : 0,
+            mastery: masteryOf(view, cards),
+          }
+        }),
+      )
+    ).toSorted((a, b) => a.path.localeCompare(b.path))
   },
 })
 

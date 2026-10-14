@@ -91,8 +91,14 @@ export interface BackupRecord {
   n?: number
   id: string
   at: number
-  events: unknown[]
   outbox: unknown[]
+}
+
+/** A backup's event, by the backup's id and its place in it: a long log is saved by pages. */
+export interface BackupEventRecord {
+  backup: string
+  position: number
+  event: unknown
 }
 
 /** Each table's two current slots: its rows and its base rows. */
@@ -105,6 +111,7 @@ export function declareSchema(db: Dexie) {
     meta: 'key',
     stage: 'seq, &id',
     backups: '++n, &id',
+    backupEvents: '[backup+position]',
     // `versions` (projection versions) and `slots`.
     system: 'key',
   }

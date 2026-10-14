@@ -133,6 +133,22 @@ export function syncSuite(backend: SyncSuiteBackend) {
         incoming: 1,
         sources: [{ source: { kind: 'device', deviceId: 'mac' } }],
       })
+
+      // A setting changed several times is one line, from first to last; one changed back is none.
+      await mac.bus.execute('settings.appearance.theme.set', { value: 'dark' })
+      await mac.bus.execute('sync.run')
+      await phone.bus.execute('sync.run')
+      for (const value of ['light', 'dark'] as const) {
+        await mac.bus.execute('settings.appearance.theme.set', { value })
+      }
+      for (const value of ['ruri', 'aotake'] as const) {
+        await mac.bus.execute('settings.appearance.accent.set', { value })
+      }
+      await mac.bus.execute('sync.run')
+      await phone.bus.execute('sync.run')
+      expect(await phone.bus.query('sync.incoming.get', {})).toMatchObject({
+        sources: [{ settings: [{ key: 'appearance.accent', after: 'aotake' }] }],
+      })
     })
 
     test('the same field changed differently on both sides is a conflict; Mine reapplies it on top', async () => {

@@ -240,6 +240,7 @@ export function CardEditor({
                     edit((d) => ({ ...d, fields: { ...d.fields, [field.name]: value } }))
                   }
                   defaultMode="split"
+                  media
                 />
               ))}
               <TopicsInput

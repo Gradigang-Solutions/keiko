@@ -223,6 +223,7 @@ function NewCardForm({
           onChange={(value) => setValues((current) => ({ ...current, [field.name]: value }))}
           defaultMode={i === 0 ? 'write' : 'split'}
           autoFocus={i === 0}
+          media
         />
       ))}
       <TopicsInput label={t('newCard.topics')} value={shownTopics} onChange={setTopics} />

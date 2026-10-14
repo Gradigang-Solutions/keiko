@@ -14,6 +14,7 @@ import {
   type ReadTables,
   type Row,
   type ScratchRow,
+  type ScratchStore,
   type StoreChange,
   type StoredEvent,
   type TableName,
@@ -31,6 +32,7 @@ import {
   rangeIndex,
   rangesOf,
   rowRecord,
+  type BackupEventRecord,
   type BackupRecord,
   type EventRecord,
   type RowRecord,
@@ -47,6 +49,13 @@ export interface DexieStoreOptions {
   /** IndexedDB itself, where there's no global one (tests in Node: `fake-indexeddb`). */
   indexedDB?: DexieOptions['indexedDB']
   IDBKeyRange?: DexieOptions['IDBKeyRange']
+  /**
+   * From how many staged events a rebase builds the server state aside, by pages, rather than in
+   * memory (always for a new epoch). Defaults to 10,000; tests make it small.
+   */
+  asideFrom?: number
+  /** Rows written aside per IndexedDB transaction, and held before they are. Defaults to 5,000. */
+  chunk?: number
 }
 
 /** A device store on IndexedDB, open until `close`. */
@@ -74,17 +83,6 @@ function eventRecord(event: StoredEvent): EventRecord {
     hlc: event.meta.hlc,
     event: clone(event),
     ...(event.seq === null ? { pending: 1 as const } : {}),
-  }
-}
-
-/** `lower`, with the tables `names` read as empty (a rebuild starts them over). */
-function without(lower: ReadTables, names: ReadonlySet<TableName>): ReadTables {
-  return {
-    get: async (name, id) => (names.has(name) ? undefined : lower.get(name, id)),
-    all: async (name) => (names.has(name) ? [] : lower.all(name)),
-    where: async (name, field, value) => (names.has(name) ? [] : lower.where(name, field, value)),
-    range: async (name, index, options) =>
-      names.has(name) ? [] : lower.range(name, index, options),
   }
 }
 
@@ -136,6 +134,9 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
   const metaTable = db.table<{ key: string; value: JsonValue }, string>('meta')
   const stageTable = db.table<StageRecord, number>('stage')
   const backupsTable = db.table<BackupRecord, number>('backups')
+  const backupEvents = db.table<BackupEventRecord, [string, number]>('backupEvents')
+  const chunkSize = options.chunk ?? CHUNK
+  const asideFrom = options.asideFrom ?? 10_000
   const system = db.table<{ key: string; value: unknown }, string>('system')
   const rowTable = (name: TableName) => db.table<RowRecord, [number, string]>(objectStoreOf(name))
   const allRowTables = tableNames.map(rowTable)
@@ -242,21 +243,26 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     return next
   }
 
-  /** Reads one table at its current slot of `kind`, in one IndexedDB transaction with the slot. */
+  /**
+   * Reads one table at its current slot of `kind`, in one IndexedDB transaction with the slot,
+   * or at a slot given (tables built aside).
+   */
   function at<R>(
     name: TableName,
-    kind: Kind,
+    kind: Kind | ((name: TableName) => number),
     query: (table: Table<RowRecord, [number, string]>, slot: number) => Promise<R>,
   ): Promise<R> {
     const table = rowTable(name)
+    if (typeof kind === 'function')
+      return db.transaction('r', table, () => query(table, kind(name)))
     return db.transaction('r', [system, table], async () => {
       const slot = (await slotsNow())[name]![kind]
       return query(table, slot)
     })
   }
 
-  /** The tables (`live`) or the base tables, as stored. */
-  function reads(kind: Kind): ReadTables {
+  /** The tables (`live`) or the base tables, as stored; or the tables at the slots given. */
+  function reads(kind: Kind | ((name: TableName) => number)): ReadTables {
     return {
       get: (name, id) =>
         at(name, kind, async (table, slot) => (await table.get([slot, id]))?.row as never),
@@ -327,18 +333,124 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     }
   }
 
-  /** Writes rows at new slots, aside: nothing reads them until a switch. */
+  /** Writes rows at new slots, aside (nothing reads them until a switch), a chunk at a time. */
   async function writeAside(rows: readonly ScratchRow[], slotOf: (name: TableName) => number) {
     for (const [name, list] of byTable(rows)) {
       const table = rowTable(name)
-      const kept = list.filter((r) => r.row !== null)
-      for (let i = 0; i < kept.length; i += CHUNK) {
-        const chunk = kept.slice(i, i + CHUNK)
-        await db.transaction('rw', table, () =>
-          table.bulkPut(chunk.map((r) => rowRecord(name, slotOf(name), r.row!))),
-        )
+      const slot = slotOf(name)
+      for (let i = 0; i < list.length; i += chunkSize) {
+        const chunk = list.slice(i, i + chunkSize)
+        await db.transaction('rw', table, async () => {
+          const removed = chunk.flatMap((r) =>
+            r.row === null ? [[slot, r.id] as [number, string]] : [],
+          )
+          const put = chunk.flatMap((r) => (r.row === null ? [] : [rowRecord(name, slot, r.row)]))
+          if (removed.length > 0) await table.bulkDelete(removed)
+          if (put.length > 0) await table.bulkPut(put)
+        })
       }
     }
+  }
+
+  /** Copies a table's rows from one slot to another, a chunk at a time. */
+  async function copySlot(name: TableName, from: number, to: number) {
+    const table = rowTable(name)
+    for (let after: string | null = null; ;) {
+      const lower: [number, unknown] = [from, after ?? Dexie.minKey]
+      const page: RowRecord[] = await table
+        .where('[slot+id]')
+        .between(lower, [from, Dexie.maxKey], after === null, false)
+        .limit(chunkSize)
+        .toArray()
+      if (page.length === 0) return
+      await db.transaction('rw', table, () =>
+        table.bulkPut(page.map((record) => rowRecord(name, to, record.row))),
+      )
+      if (page.length < chunkSize) return
+      after = page.at(-1)!.id
+    }
+  }
+
+  /**
+   * Tables built aside at their slots (`slotOf`), by pages: what projections write is held in
+   * memory and written out once it's a chunk (`flush`, between events), so a whole history never
+   * sits in memory. Tables not in `names` are read from `lower` (a projection rebuild's others).
+   */
+  function asideBuilder(
+    slotOf: (name: TableName) => number,
+    names: ReadonlySet<TableName>,
+    lower?: ReadTables,
+  ) {
+    const aside = reads(slotOf)
+    const under: ReadTables =
+      lower === undefined
+        ? aside
+        : {
+            get: (name, id) => (names.has(name) ? aside : lower).get(name, id),
+            all: (name) => (names.has(name) ? aside : lower).all(name),
+            where: (name, field, value) =>
+              (names.has(name) ? aside : lower).where(name, field, value),
+            range: (name, index, bounds) =>
+              (names.has(name) ? aside : lower).range(name, index, bounds),
+          }
+    let overlay = createOverlay(under)
+    let held = 0
+    const tables: WriteTables = {
+      get: (name, id) => overlay.get(name, id),
+      all: (name) => overlay.all(name),
+      where: (name, field, value) => overlay.where(name, field, value),
+      range: (name, index, bounds) => overlay.range(name, index, bounds),
+      async put(name, row) {
+        held++
+        await overlay.put(name, row)
+      },
+      async delete(name, id) {
+        held++
+        await overlay.delete(name, id)
+      },
+    }
+    return {
+      tables,
+      /** Writes out what's held once it's a chunk, or with `all`, whatever there is. */
+      async flush(all = false) {
+        if (!all && held < chunkSize) return
+        await writeAside(overlay.written(), slotOf)
+        overlay = createOverlay(under)
+        held = 0
+      },
+    }
+  }
+
+  /** Projects the log's events (the first `count`, else every one) onto `target`, by pages. */
+  async function replayLog(
+    builder: ReturnType<typeof asideBuilder>,
+    {
+      count = Infinity,
+      onlyConfirmed = false,
+      using = projections,
+      onEvent = () => {},
+    }: {
+      count?: number
+      onlyConfirmed?: boolean
+      using?: readonly Projection[]
+      onEvent?: () => void
+    } = {},
+  ) {
+    let done = 0
+    for (let after = 0; done < count;) {
+      const page = await events.where('position').above(after).limit(PAGE).toArray()
+      for (const record of page) {
+        if (done >= count) break
+        const event = record.event as StoredEvent
+        if (!onlyConfirmed || isConfirmed(event)) await apply(event, builder.tables, using)
+        done++
+        onEvent()
+        await builder.flush()
+      }
+      if (page.length < PAGE) break
+      after = page.at(-1)!.position!
+    }
+    await builder.flush(true)
   }
 
   /**
@@ -371,15 +483,40 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     }))
   }
 
-  async function saveBackup(info: BackupInfo, from: Pick<DeviceContents, 'events' | 'outbox'>) {
+  /**
+   * Saves a backup, inside a transaction over `backupsTable` and `backupEvents` (and `events`,
+   * without `from.events`): the events given, or the log's, read and written by pages.
+   */
+  async function saveBackup(
+    info: BackupInfo,
+    from: { events?: readonly StoredEvent[]; outbox: readonly JsonValue[] },
+  ) {
     const existing = await backupsTable.where('id').equals(info.id).first()
     await backupsTable.put({
       ...(existing?.n === undefined ? {} : { n: existing.n }),
       id: info.id,
       at: info.at,
-      events: from.events.map(clone),
       outbox: from.outbox.map(clone),
     })
+    await backupEvents
+      .where('[backup+position]')
+      .between([info.id, Dexie.minKey], [info.id, Dexie.maxKey])
+      .delete()
+    if (from.events) {
+      await backupEvents.bulkAdd(
+        from.events.map((event, position) => ({ backup: info.id, position, event: clone(event) })),
+      )
+      return
+    }
+    let position = 0
+    for (let after = 0; ;) {
+      const page = await events.where('position').above(after).limit(PAGE).toArray()
+      await backupEvents.bulkAdd(
+        page.map((record) => ({ backup: info.id, position: position++, event: record.event })),
+      )
+      if (page.length < PAGE) break
+      after = page.at(-1)!.position!
+    }
   }
 
   async function replaceOutboxAndMeta(
@@ -399,8 +536,8 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
    * one switch. The stage loses `unstage` (every event, or those ids).
    */
   async function replaceAll(next: {
-    live: readonly ScratchRow[]
-    base: readonly ScratchRow[]
+    /** Builds the tables and base tables at the new slots. */
+    fill: (fresh: Slots) => Promise<void>
     events: readonly StoredEvent[]
     outbox: readonly JsonValue[]
     meta: Record<string, JsonValue>
@@ -412,11 +549,10 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     const fresh = freshSlots(slots, tableNames)
     let switched = false
     try {
-      await writeAside(next.live, (name) => fresh[name]!.live)
-      await writeAside(next.base, (name) => fresh[name]!.base)
+      await next.fill(fresh)
       await db.transaction(
         'rw',
-        [events, outboxTable, metaTable, stageTable, backupsTable, system],
+        [events, outboxTable, metaTable, stageTable, backupsTable, backupEvents, system],
         async () => {
           if (next.backup) await saveBackup(next.backup.info, next.backup)
           await events.clear()
@@ -433,6 +569,73 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
       )
       switched = true
     } finally {
+      // The slots no one reads now; if this fails, the next rebuild clears them.
+      await clearAllBut(tableNames, switched ? fresh : slots).catch(() => undefined)
+    }
+  }
+
+  const allTables = new Set<TableName>(tableNames)
+  /** What a staged scratch store was built from (see `stagedScratch`). */
+  type Staged = { total: number; empty: boolean } & (
+    | { kind: 'memory'; remote: ReturnType<typeof createOverlay> }
+    | { kind: 'aside'; slots: Slots; fresh: Slots }
+  )
+  const stagedScratches = new WeakMap<ScratchStore, Staged>()
+  /** The last staged scratch store built aside: its slots are the only ones kept aside. */
+  let latestAside: ScratchStore | null = null
+
+  /**
+   * Commits a rebase on a scratch store built aside: the tables become its base tables (the
+   * server state) with its rows on top, the log takes the stage (by pages) and its pending
+   * events, all switched in one step.
+   */
+  async function commitAside(
+    staged: Extract<Staged, { kind: 'aside' }>,
+    next: {
+      rows: readonly ScratchRow[]
+      local: readonly StoredEvent[]
+      fromScratch: boolean
+      outbox: readonly JsonValue[]
+      meta: Record<string, JsonValue>
+      backup?: { info: BackupInfo; events: readonly StoredEvent[]; outbox: readonly JsonValue[] }
+    },
+  ) {
+    const { slots, fresh } = staged
+    let switched = false
+    try {
+      for (const name of tableNames) await copySlot(name, fresh[name]!.base, fresh[name]!.live)
+      await writeAside(next.rows, (name) => fresh[name]!.live)
+      await db.transaction(
+        'rw',
+        [events, outboxTable, metaTable, stageTable, backupsTable, backupEvents, system],
+        async () => {
+          if (next.backup) await saveBackup(next.backup.info, next.backup)
+          if (next.fromScratch) await events.clear()
+          else await events.where('pending').equals(1).delete()
+          for (let after = -Infinity; ;) {
+            const page = await stageTable.where('seq').above(after).limit(PAGE).toArray()
+            if (page.length === 0) break
+            // A pending event can come back confirmed (removed above); a confirmed one can't.
+            if (!next.fromScratch) {
+              const again = await events
+                .where('id')
+                .anyOf(page.map((record) => record.id))
+                .first()
+              if (again) throw new Error(`Event ${again.id} is already stored`)
+            }
+            await events.bulkAdd(page.map((record) => eventRecord(record.event as StoredEvent)))
+            if (page.length < PAGE) break
+            after = page.at(-1)!.seq
+          }
+          await events.bulkAdd(next.local.map(eventRecord))
+          await replaceOutboxAndMeta(next.outbox, next.meta)
+          await stageTable.clear()
+          await system.put({ key: 'slots', value: fresh })
+        },
+      )
+      switched = true
+    } finally {
+      latestAside = null
       // The slots no one reads now; if this fails, the next rebuild clears them.
       await clearAllBut(tableNames, switched ? fresh : slots).catch(() => undefined)
     }
@@ -496,31 +699,115 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     base: () => base,
     scratch: ({ empty = false } = {}) =>
       createScratchStore(empty ? undefined : base, { projections, onListenerError }),
+    stagedScratch({ empty = false, onProgress = () => {} } = {}) {
+      return serial(async () => {
+        const total = await stageTable.count()
+        /** Projects the stage onto `target`, by pages. */
+        const project = async (
+          target: WriteTables,
+          flush: () => Promise<void> = async () => {},
+        ) => {
+          let done = 0
+          onProgress({ done, total })
+          for (let after = -Infinity; ;) {
+            const page = await stageTable.where('seq').above(after).limit(PAGE).toArray()
+            for (const record of page) {
+              await apply(record.event as StoredEvent, target)
+              await flush()
+              if (++done % 10_000 === 0) onProgress({ done, total })
+            }
+            if (page.length < PAGE) break
+            after = page.at(-1)!.seq
+          }
+          onProgress({ done: total, total })
+        }
+        if (!empty && total < asideFrom) {
+          // Few: the server state is held in memory, over the base tables.
+          const remote = createOverlay(base)
+          await project(remote)
+          const scratch = createScratchStore(remote, { projections, onListenerError })
+          stagedScratches.set(scratch, { kind: 'memory', remote, total, empty })
+          return scratch
+        }
+        // Many, or a new epoch: built aside at new slots, from the base tables (or nothing).
+        const slots = await slotsNow()
+        await clearAllBut(tableNames, slots)
+        const fresh = freshSlots(slots, tableNames)
+        if (!empty) {
+          for (const name of tableNames) {
+            await copySlot(name, slots[name]!.base, fresh[name]!.base)
+          }
+        }
+        const builder = asideBuilder((name) => fresh[name]!.base, allTables)
+        await project(builder.tables, () => builder.flush())
+        await builder.flush(true)
+        const scratch = createScratchStore(
+          reads((name) => fresh[name]!.base),
+          { projections, onListenerError },
+        )
+        stagedScratches.set(scratch, { kind: 'aside', slots, fresh, total, empty })
+        latestAside = scratch
+        return scratch
+      })
+    },
     rebase(build, { scratch, backup }) {
       return serial(async () => {
+        const staged = stagedScratches.get(scratch)
         const written = await scratch.written()
         const pendingRecords = await events.where('pending').equals(1).toArray()
         const pending = pendingRecords.map((r) => r.event as StoredEvent)
-        // The rows the current pending events changed, found again from the events themselves
-        // (they're few): nothing to keep in step, nothing lost when the app restarts.
-        const probe = createOverlay(base)
-        for (const event of pending) await apply(event, probe)
         const current = await db.transaction('r', [outboxTable, metaTable], async () => ({
           outbox: (await outboxTable.orderBy('position').toArray()).map((r) => r.entry),
           meta: Object.fromEntries((await metaTable.toArray()).map((r) => [r.key, r.value])),
         }))
         const contents = build(current)
-        // What the scratch store appended: server events (with a seq), then the pending ones.
-        const remote = written.events.filter(isConfirmed).map(clone)
+        if (staged) {
+          if (staged.empty !== contents.fromScratch) {
+            throw new Error('A staged scratch store over nothing rebases a new epoch, and only it')
+          }
+          if ((await stageTable.count()) !== staged.total) {
+            throw new Error('The stage changed since the scratch store was made')
+          }
+        }
         const local = written.events.filter((event) => !isConfirmed(event)).map(clone)
         const backupOf = backup && { info: backup, events: pending, outbox: current.outbox }
 
+        if (staged?.kind === 'aside') {
+          if (
+            latestAside !== scratch ||
+            JSON.stringify(await slotsNow()) !== JSON.stringify(staged.slots)
+          ) {
+            throw new Error('The tables changed since the scratch store was made: sync again')
+          }
+          await commitAside(staged, {
+            rows: written.rows,
+            local,
+            fromScratch: contents.fromScratch,
+            outbox: contents.outbox,
+            meta: { ...contents.meta },
+            ...(backupOf ? { backup: backupOf } : {}),
+          })
+          reset()
+          return
+        }
+
+        // What the scratch store appended: server events (with a seq), then the pending ones; a
+        // staged one's server events are the stage's (few, here).
+        const remote = staged
+          ? (await stageTable.orderBy('seq').toArray()).map((r) => clone(r.event as StoredEvent))
+          : written.events.filter(isConfirmed).map(clone)
+
         if (contents.fromScratch) {
-          const nextBase = createOverlay()
-          for (const event of remote) await apply(event, nextBase)
           await replaceAll({
-            live: written.rows,
-            base: nextBase.written(),
+            fill: async (fresh) => {
+              await writeAside(written.rows, (name) => fresh[name]!.live)
+              const nextBase = asideBuilder((name) => fresh[name]!.base, allTables)
+              for (const event of remote) {
+                await apply(event, nextBase.tables)
+                await nextBase.flush()
+              }
+              await nextBase.flush(true)
+            },
             events: [...remote, ...local],
             outbox: contents.outbox,
             meta: { ...contents.meta },
@@ -540,25 +827,43 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
         const again = stored.find((record) => record.pending !== 1)
         if (again) throw new Error(`Event ${again.id} is already stored`)
 
-        const nextBase = createOverlay(base)
-        for (const event of remote) await apply(event, nextBase)
+        // The rows the current pending events changed, found again from the events themselves
+        // (they're few): nothing to keep in step, nothing lost when the app restarts.
+        const probe = createOverlay(base)
+        for (const event of pending) await apply(event, probe)
+        let nextBase = staged?.remote
+        if (!nextBase) {
+          nextBase = createOverlay(base)
+          for (const event of remote) await apply(event, nextBase)
+        }
+        const baseRows = nextBase.written()
         // The delta: rows the old pending events changed go back to the new base, then the rows
-        // the scratch store wrote (remote + replayed pending) go on top.
+        // the server events wrote, then those the scratch store wrote (replayed pending) on top.
         const delta = new Map<string, ScratchRow>()
         for (const { table, id } of probe.written()) {
           delta.set(`${table}\0${id}`, { table, id, row: (await nextBase.get(table, id)) ?? null })
         }
+        if (staged) for (const row of baseRows) delta.set(`${row.table}\0${row.id}`, row)
         for (const row of written.rows) delta.set(`${row.table}\0${row.id}`, row)
 
         await db.transaction(
           'rw',
-          [events, outboxTable, metaTable, stageTable, backupsTable, system, ...allRowTables],
+          [
+            events,
+            outboxTable,
+            metaTable,
+            stageTable,
+            backupsTable,
+            backupEvents,
+            system,
+            ...allRowTables,
+          ],
           async () => {
             const slots = await slotsNow()
             if (backupOf) await saveBackup(backup, backupOf)
             await events.bulkDelete(pendingRecords.map((r) => r.position!))
             await events.bulkAdd([...remote, ...local].map(eventRecord))
-            await writeRows(nextBase.written(), (name) => slots[name]!.base)
+            await writeRows(baseRows, (name) => slots[name]!.base)
             await writeRows([...delta.values()], (name) => slots[name]!.live)
             await replaceOutboxAndMeta(contents.outbox, { ...contents.meta })
             await stageTable
@@ -575,15 +880,20 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
         const current = await readContents()
         const contents = await build(current)
         const log = contents.events.map(clone)
-        const nextLive = createOverlay()
-        const nextBase = createOverlay()
-        for (const event of log) {
-          await apply(event, nextLive)
-          if (isConfirmed(event)) await apply(event, nextBase)
-        }
         await replaceAll({
-          live: nextLive.written(),
-          base: nextBase.written(),
+          fill: async (fresh) => {
+            const nextLive = asideBuilder((name) => fresh[name]!.live, allTables)
+            const nextBase = asideBuilder((name) => fresh[name]!.base, allTables)
+            for (const event of log) {
+              await apply(event, nextLive.tables)
+              await nextLive.flush()
+              if (!isConfirmed(event)) continue
+              await apply(event, nextBase.tables)
+              await nextBase.flush()
+            }
+            await nextLive.flush(true)
+            await nextBase.flush(true)
+          },
           events: log,
           outbox: contents.outbox,
           meta: { ...contents.meta },
@@ -606,34 +916,30 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
         const slots = await slotsNow()
         await clearAllBut(rebuilt, slots)
         const total = await events.count()
-
-        // Built in memory over the other tables, as stored, then written aside.
-        const rebuild = async (kind: Kind) => {
-          const target = createOverlay(without(reads(kind), rebuilt))
-          let done = 0
-          for (let after = 0; ;) {
-            const page = await events.where('position').above(after).limit(PAGE).toArray()
-            for (const record of page) {
-              const event = record.event as StoredEvent
-              if (kind === 'live' || isConfirmed(event)) await apply(event, target, replaying)
-              done++
-              if (done % 10_000 === 0) onProgress({ done, total })
-            }
-            if (page.length < PAGE) break
-            after = page.at(-1)!.position!
-          }
-          if (replaying.length > 0) onProgress({ done: total, total })
-          for (const projection of chosen) await projection.rebuild?.(target, onProgress)
-          return target.written()
-        }
-        const nextLive = await rebuild('live')
-        const nextBase = await rebuild('base')
-
         const fresh = freshSlots(slots, rebuilt)
+
+        // Built aside, by pages, over the other tables as stored.
+        const rebuild = async (kind: Kind) => {
+          const builder = asideBuilder((name) => fresh[name]![kind], rebuilt, reads(kind))
+          if (replaying.length > 0) {
+            let done = 0
+            await replayLog(builder, {
+              onlyConfirmed: kind === 'base',
+              using: replaying,
+              onEvent: () => {
+                if (++done % 10_000 === 0) onProgress({ done, total })
+              },
+            })
+            onProgress({ done: total, total })
+          }
+          for (const projection of chosen) await projection.rebuild?.(builder.tables, onProgress)
+          await builder.flush(true)
+        }
+
         let switched = false
         try {
-          await writeAside(nextLive, (name) => fresh[name]!.live)
-          await writeAside(nextBase, (name) => fresh[name]!.base)
+          await rebuild('live')
+          await rebuild('base')
           await db.transaction('rw', system, async () => {
             const versions = (await system.get('versions'))!.value as Record<string, number>
             for (const projection of chosen) versions[projection.name] = projection.version
@@ -643,6 +949,74 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
           switched = true
         } finally {
           await clearAllBut(rebuilt, switched ? fresh : slots).catch(() => undefined)
+        }
+        reset()
+      })
+    },
+    async log({ offset, limit }) {
+      if (limit === 0) return []
+      const page = await events.orderBy('position').offset(offset).limit(limit).toArray()
+      return page.map((r) => r.event as StoredEvent)
+    },
+    logSize() {
+      return serial(() =>
+        db.transaction('r', [events, outboxTable], async () => ({
+          events: await events.count(),
+          outbox: (await outboxTable.orderBy('position').toArray()).map((r) => r.entry),
+        })),
+      )
+    },
+    confirmLog(count, epoch, build) {
+      return serial(async () => {
+        if (count > (await events.count())) {
+          throw new Error(`The log holds fewer than ${count} events`)
+        }
+        const current = await db.transaction('r', [outboxTable, metaTable], async () => ({
+          outbox: (await outboxTable.orderBy('position').toArray()).map((r) => r.entry),
+          meta: Object.fromEntries((await metaTable.toArray()).map((r) => [r.key, r.value])),
+        }))
+        const contents = build(current)
+        const slots = await slotsNow()
+        await clearAllBut(tableNames, slots)
+        const fresh = freshSlots(slots, tableNames)
+        let switched = false
+        try {
+          // The tables stay as they are (the same events, in the same order), at the new slots;
+          // the base tables become the projection of the events confirmed.
+          for (const name of tableNames) {
+            await copySlot(name, slots[name]!.live, fresh[name]!.live)
+          }
+          await replayLog(
+            asideBuilder((name) => fresh[name]!.base, allTables),
+            { count },
+          )
+          await db.transaction(
+            'rw',
+            [events, outboxTable, metaTable, stageTable, system],
+            async () => {
+              let seq = 0
+              for (let after = 0; ;) {
+                const page = await events.where('position').above(after).limit(PAGE).toArray()
+                const confirmed: EventRecord[] = []
+                for (const record of page.slice(0, count - seq)) {
+                  seq++
+                  confirmed.push({
+                    ...eventRecord({ ...(record.event as StoredEvent), seq, epoch }),
+                    position: record.position!,
+                  })
+                }
+                await events.bulkPut(confirmed)
+                if (seq === count || page.length < PAGE) break
+                after = page.at(-1)!.position!
+              }
+              await replaceOutboxAndMeta(contents.outbox, { ...contents.meta })
+              await stageTable.clear()
+              await system.put({ key: 'slots', value: fresh })
+            },
+          )
+          switched = true
+        } finally {
+          await clearAllBut(tableNames, switched ? fresh : slots).catch(() => undefined)
         }
         reset()
       })
@@ -746,8 +1120,10 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     },
     backup(info) {
       return serial(() =>
-        db.transaction('rw', [events, outboxTable, metaTable, backupsTable], async () =>
-          saveBackup(info, await readContents()),
+        db.transaction('rw', [events, outboxTable, backupsTable, backupEvents], async () =>
+          saveBackup(info, {
+            outbox: (await outboxTable.orderBy('position').toArray()).map((r) => r.entry),
+          }),
         ),
       )
     },
@@ -755,15 +1131,29 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
       return (await backupsTable.orderBy('n').toArray()).map((r) => ({ id: r.id, at: r.at }))
     },
     async readBackup(id) {
-      const record = await backupsTable.where('id').equals(id).first()
-      return record
-        ? { events: record.events as StoredEvent[], outbox: record.outbox as JsonValue[] }
-        : undefined
+      return db.transaction('r', [backupsTable, backupEvents], async () => {
+        const record = await backupsTable.where('id').equals(id).first()
+        if (!record) return undefined
+        const saved = await backupEvents
+          .where('[backup+position]')
+          .between([id, Dexie.minKey], [id, Dexie.maxKey])
+          .toArray()
+        return {
+          events: saved.map((r) => r.event as StoredEvent),
+          outbox: record.outbox as JsonValue[],
+        }
+      })
     },
     deleteBackup(id) {
-      return serial(async () => {
-        await backupsTable.where('id').equals(id).delete()
-      })
+      return serial(() =>
+        db.transaction('rw', [backupsTable, backupEvents], async () => {
+          await backupsTable.where('id').equals(id).delete()
+          await backupEvents
+            .where('[backup+position]')
+            .between([id, Dexie.minKey], [id, Dexie.maxKey])
+            .delete()
+        }),
+      )
     },
     async events() {
       return (await events.orderBy('position').toArray()).map((r) => r.event as StoredEvent)

@@ -42,6 +42,27 @@ test('a file uploads through a signed URL, once, only as the bytes of its hash, 
   expect(new Uint8Array(await download.arrayBuffer())).toEqual(bytes)
 })
 
+const packed = (text: string) => ({ hash: hex(sha256(utf8(text))), bytes: utf8(text) })
+
+test('small files go up and come back in batches, only as the bytes of their hashes, within the quota', async () => {
+  const { files } = await signIn(await newUser())
+  const [first, second] = [packed('a picture of a cell'), packed('the sound of a word')]
+  await files.uploadBatch([first, second])
+
+  const found = await files.fetchBatch([first.hash, second.hash, packed('never sent').hash])
+  expect(found.toSorted((a, b) => (a.hash < b.hash ? -1 : 1))).toEqual(
+    [first, second].toSorted((a, b) => (a.hash < b.hash ? -1 : 1)),
+  )
+  // Bytes that aren't their hash's file are refused, and so is a batch over the quota.
+  await expect(
+    files.uploadBatch([{ hash: packed('one picture').hash, bytes: utf8('another picture') }]),
+  ).rejects.toMatchObject({ status: 400 })
+  await expect(
+    files.uploadBatch([packed('x'.repeat(600)), packed('y'.repeat(600))]),
+  ).rejects.toMatchObject({ status: 413 })
+  expect((await files.usage()).used).toBe(first.bytes.length + second.bytes.length)
+})
+
 test('a push referencing a file the server doesn’t have is refused, and goes through once uploaded', async () => {
   const mac = await signIn(await newUser())
   const device = createTestApp({ server: { forUser: () => mac.sync }, deviceId: 'mac' })
@@ -69,7 +90,7 @@ test('usage sums what a user stores, and an upload over the quota is refused', a
   const hash = await files.upload(bytes)
 
   // Counted once uploaded, before any push refers to it.
-  expect(await files.usage()).toEqual({ used: 600, quota: 1024 })
+  expect(await files.usage()).toEqual({ used: 600, quota: 1024, maxSize: 200 * 1024 * 1024 })
   const more = utf8('y'.repeat(600))
   expect((await grant(authorization, hex(sha256(more)), more.length)).status).toBe(413)
   // A file stored already takes no more room.

@@ -191,6 +191,27 @@ export interface DeviceStore extends Store {
   outbox(): Promise<readonly JsonValue[]>
   /** Events, outbox and meta read together, consistent with each other (between transactions). */
   contents(): Promise<DeviceContents>
+  /**
+   * A page of the log, in order: at most `limit` events from position `offset` (0 is the first).
+   * A long log is read this way, never in one go.
+   */
+  log(page: { offset: number; limit: number }): Promise<readonly StoredEvent[]>
+  /** How many events the log holds, and the outbox, read together (between transactions). */
+  logSize(): Promise<{ events: number; outbox: readonly JsonValue[] }>
+  /**
+   * The server took the log's first `count` events as a new epoch's whole history (a force
+   * push): they get `seq` 1…`count` in `epoch`, the events after them stay pending. The base
+   * tables are rebuilt from them, aside; the tables don't change (the same events, in the same
+   * order). `build` gives the outbox and meta from the current ones; the stage empties. Runs
+   * between transactions, atomically; on failure nothing changes. Notifies subscribers.
+   */
+  confirmLog(
+    count: number,
+    epoch: string,
+    build: (
+      current: Pick<DeviceContents, 'outbox' | 'meta'>,
+    ) => Pick<DeviceContents, 'outbox' | 'meta'>,
+  ): Promise<void>
   meta(key: string): Promise<JsonValue | undefined>
   /** Sets (or, with `undefined`, removes) a named value. */
   setMeta(key: string, value: JsonValue | undefined): Promise<void>
@@ -215,8 +236,21 @@ export interface DeviceStore extends Store {
    */
   scratch(options?: { empty?: boolean }): ScratchStore
   /**
+   * A scratch store holding the server state after the stage: the base tables (or, `empty`,
+   * nothing) with every staged event projected, built aside and read by pages as the backend
+   * needs (a whole epoch's history doesn't fit in memory). `written` lists only what its own
+   * transactions write and append afterwards; a `rebase` with it takes the whole stage as the
+   * server events, before what it appended. The stage mustn't change until then. `onProgress`
+   * reports the staged events projected, from 0.
+   */
+  stagedScratch(options?: {
+    empty?: boolean
+    onProgress?: (progress: RebuildProgress) => void
+  }): Promise<ScratchStore>
+  /**
    * A sync rebase, as a delta, committed in one step. From `scratch` (made by this store's
-   * `scratch()`), it takes the events its transactions appended: the server ones (with a `seq`)
+   * `scratch()` or `stagedScratch()`: then the stage's events come first), it takes the events
+   * its transactions appended: the server ones (with a `seq`)
    * go after the confirmed log and are projected onto the base tables (or, `fromScratch`, replace
    * the log and base tables, built aside), and the pending ones replace the current pending
    * events. So the pending events committed are exactly those whose effects are in the rows. It

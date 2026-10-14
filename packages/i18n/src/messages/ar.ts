@@ -526,6 +526,8 @@ export const ar: Catalog = {
   'browse.closeEditor': 'أغلق المحرر',
   'editor.write': 'كتابة',
   'editor.split': 'مقسوم',
+  'editor.media.tooLarge': '{name} كبير جدًا: الحد الأقصى لحجم الملف {size}.',
+  'editor.media.full': 'مساحة التخزين على الخادم ممتلئة: لم تتم إضافة {name}.',
   'editor.preview': 'معاينة',
   'editor.card': 'البطاقة',
   'editor.editCard': 'عدّل البطاقة',

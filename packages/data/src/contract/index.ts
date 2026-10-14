@@ -702,6 +702,111 @@ export function deviceStoreContract(name: string, backend: DeviceContractBackend
       expect(await store.meta('sync')).toEqual({ base: 2 })
     })
 
+    test('a rebase on the staged server state takes the stage, with pending changes replayed on top', async () => {
+      const store = await createStore()
+      const first = settingChanged('appearance.theme', 'dark')
+      await store.transaction(async (tx) => tx.append(first))
+      await store.acceptPushed([confirmed(first, 1)], { runIds: [] })
+      const mine = settingChanged('general.weekStart', 'sunday')
+      await store.transaction(async (tx) => {
+        await tx.append(mine)
+        tx.enqueue({ runId: 'mine' })
+      })
+      // Enough to be built aside, by pages, where a backend does that.
+      const staged = Array.from({ length: 40 }, (_, i) =>
+        confirmed(settingChanged(`staged.${i}`, `v${i}`), i + 2),
+      )
+      await store.stage(staged)
+
+      const scratch = await store.stagedScratch()
+      expect(await scratch.get('settings', 'staged.39')).toEqual({ id: 'staged.39', value: 'v39' })
+      expect(await scratch.get('settings', 'general.weekStart')).toBeUndefined()
+      const replayed = { ...mine, id: 'replayed' }
+      await scratch.transaction(async (tx) => tx.append(replayed))
+      await store.rebase(
+        (current) => ({ fromScratch: false, outbox: current.outbox, meta: { sync: { base: 41 } } }),
+        { scratch },
+      )
+
+      // As a store that took the same history step by step.
+      const reference = await createStore()
+      await reference.transaction(async (tx) => {
+        for (const event of [first, ...staged, replayed]) await tx.append(event)
+      })
+      expect(await tablesOf(store)).toEqual(await tablesOf(reference))
+      expect((await tablesOf(store.base())).settings).toHaveLength(41)
+      expect((await store.events()).map((e) => [e.id, e.seq])).toEqual([
+        [first.id, 1],
+        ...staged.map((event) => [event.id, event.seq]),
+        ['replayed', null],
+      ])
+      expect(await store.stageEnd()).toBeNull()
+      expect(await store.outbox()).toEqual([{ runId: 'mine' }])
+    })
+
+    test('a rebase onto a new epoch’s staged history replaces the log and base tables', async () => {
+      const store = await createStore()
+      const old = settingChanged('appearance.theme', 'dark')
+      await store.transaction(async (tx) => tx.append(old))
+      await store.acceptPushed([confirmed(old, 1)], { runIds: [] })
+      const staged = Array.from({ length: 40 }, (_, i) => ({
+        ...confirmed(settingChanged(`staged.${i}`, `v${i}`), i + 1),
+        epoch: 'epoch-2',
+      }))
+      await store.stage(staged)
+
+      const scratch = await store.stagedScratch({ empty: true })
+      expect(await scratch.get('settings', 'appearance.theme')).toBeUndefined()
+      const mine = settingChanged('general.weekStart', 'sunday')
+      await scratch.transaction(async (tx) => tx.append(mine))
+      await store.rebase((current) => ({ fromScratch: true, outbox: [], meta: current.meta }), {
+        scratch,
+      })
+
+      expect((await store.events()).map((e) => e.id)).toEqual([...ids(staged), mine.id])
+      expect((await store.all('settings')).length).toBe(41)
+      expect(await store.get('settings', 'appearance.theme')).toBeUndefined()
+      expect((await tablesOf(store.base())).settings).toHaveLength(40)
+      expect(await store.stageEnd()).toBeNull()
+    })
+
+    test('a log read by pages is confirmed in place, its tables kept and its base rebuilt', async () => {
+      const store = await createStore()
+      const events = Array.from({ length: 5 }, (_, i) => settingChanged(`key.${i}`, `v${i}`))
+      for (const [i, event] of events.entries()) {
+        await store.transaction(async (tx) => {
+          await tx.append(event)
+          tx.enqueue({ runId: `run-${i}` })
+        })
+      }
+      await store.stage([confirmed(settingChanged('staged', 'x'), 1)])
+      expect(ids(await store.log({ offset: 1, limit: 2 }))).toEqual(ids(events.slice(1, 3)))
+      expect(await store.logSize()).toEqual({
+        events: 5,
+        outbox: events.map((_, i) => ({ runId: `run-${i}` })),
+      })
+      const tables = await tablesOf(store)
+
+      await store.confirmLog(3, 'epoch-9', (current) => ({
+        outbox: current.outbox.slice(3),
+        meta: { sync: { base: 3 } },
+      }))
+
+      expect((await store.events()).map((e) => [e.id, e.seq, e.epoch])).toEqual([
+        ...events.slice(0, 3).map((event, i) => [event.id, i + 1, 'epoch-9']),
+        ...events.slice(3).map((event) => [event.id, null, event.epoch]),
+      ])
+      expect(await tablesOf(store)).toEqual(tables)
+      expect((await store.base().all('settings')).map((row) => row.id)).toEqual([
+        'key.0',
+        'key.1',
+        'key.2',
+      ])
+      expect(await store.outbox()).toEqual([{ runId: 'run-3' }, { runId: 'run-4' }])
+      expect(await store.meta('sync')).toEqual({ base: 3 })
+      expect(await store.stageEnd()).toBeNull()
+    })
+
     test('after a restart, a rebase that drops a pending change still leaves none of it', async () => {
       const before = await createStore()
       const first = settingChanged('appearance.theme', 'dark')
@@ -892,6 +997,20 @@ export function deviceStoreContract(name: string, backend: DeviceContractBackend
       expect((await tablesOf(reopened.base())).settings).toEqual([
         { id: 'appearance.theme', value: 'dark' },
       ])
+    })
+
+    test('a backup of a long log reads back whole, in order', async () => {
+      const store = await createStore()
+      const events = Array.from({ length: 1500 }, (_, i) =>
+        settingChanged('appearance.theme', `v${i}`),
+      )
+      await store.transaction(async (tx) => {
+        for (const event of events) await tx.append(event)
+      })
+
+      await store.backup({ id: 'long', at: 1 })
+
+      expect(ids((await store.readBackup('long'))!.events)).toEqual(ids(events))
     })
 
     test('backups keep a copy of events and outbox, taken atomically with a rebuild', async () => {

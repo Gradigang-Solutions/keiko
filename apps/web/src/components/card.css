@@ -38,7 +38,8 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.card-face img {
+.card-face img,
+.card-face video {
   display: inline-block;
   max-width: 100%;
   height: auto;
