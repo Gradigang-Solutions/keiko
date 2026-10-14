@@ -102,12 +102,16 @@ const endReasons: Record<string, EndReason> = {
   pause_turn: 'toolCalls',
 }
 
-/** The input side of Anthropic's usage: every input token (cache reads and writes too), and those read from the cache. */
-const inputUsage = (counts: Record<string, number>) => ({
+/**
+ * Usage from Anthropic's counts: every input token (cache reads and writes too), those read from
+ * the cache, and the output.
+ */
+const usageOf = (counts: Record<string, number>) => ({
   input:
     (counts.input_tokens ?? 0) +
     (counts.cache_read_input_tokens ?? 0) +
     (counts.cache_creation_input_tokens ?? 0),
+  output: counts.output_tokens ?? 0,
   cached: counts.cache_read_input_tokens ?? 0,
 })
 
@@ -119,15 +123,21 @@ export async function* anthropicEvents(
   const blocks: Block[] = []
   /** Partial JSON of tool inputs, by block index. */
   const inputs = new Map<number, string>()
-  let usage = { input: 0, output: 0, cached: 0 }
+  /** The latest value of each count; a later event may leave one out or send it as null. */
+  const counts: Record<string, number> = {}
+  const count = (next: Record<string, unknown> | undefined) => {
+    for (const [name, value] of Object.entries(next ?? {}))
+      if (typeof value === 'number') counts[name] = value
+    usage = usageOf(counts)
+  }
+  let usage = usageOf(counts)
   let reason: EndReason = 'done'
   try {
     for await (const { data } of events) {
       const event = JSON.parse(data) as Record<string, unknown> & { type: string }
       switch (event.type) {
         case 'message_start': {
-          const counts = (event.message as { usage?: Record<string, number> }).usage ?? {}
-          usage = { ...inputUsage(counts), output: counts.output_tokens ?? 0 }
+          count((event.message as { usage?: Record<string, unknown> }).usage)
           break
         }
         case 'content_block_start': {
@@ -181,11 +191,8 @@ export async function* anthropicEvents(
           break
         }
         case 'message_delta': {
-          const counts = (event.usage as Record<string, number> | undefined) ?? {}
           // Cumulative: the last one holds the totals, input included (a search adds its results).
-          if (counts.output_tokens !== undefined) usage.output = counts.output_tokens
-          if (counts.input_tokens !== undefined)
-            usage = { ...inputUsage(counts), output: usage.output }
+          count(event.usage as Record<string, unknown> | undefined)
           const stop = (event.delta as { stop_reason?: string | null }).stop_reason
           if (stop) reason = endReasons[stop] ?? 'done'
           break
