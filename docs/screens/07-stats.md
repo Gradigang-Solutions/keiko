@@ -20,14 +20,14 @@ Breadcrumb "Stats", global search `⌘K`, New card.
 
 ## 3. Header
 
-Title "Stats" + summary sentence ("Last 12 months, all decks. Retention is above your 90% goal for the sixth week running."). Right side: **scope** (All decks ▾, All topics ▾) and **range** (1M · 3M · 1Y · All).
+Title "Stats" + summary sentence ("Last 12 months, all decks. Retention is above your 90% goal for the sixth week running."). Right side: **scope** (All decks ▾, All topics ▾) and **range** (1M · 3M · YTD · 1Y · All; YTD from 1 January of the study day's year).
 
 ## 4. Sections
 
 | Section | Content |
 |---|---|
 | KPIs | Reviews 48,210 (+8%) · Retention 91.4% (goal 90%) · Time studied 231h (38 min/day) · Cards learned 3,912 (4,108 mature) · Streak 37 days (best 61). |
-| Review history | Heatmap over the range (1M, 3M, 1Y; All from the first review, at least a year), scrolled to today when wider than its card; Mon/Wed/Fri labels, month labels; 5 shades by count (none, 1–49, 50–99, 100–199, 200 and more); tooltip "N reviews". |
+| Review history | Heatmap over the range (1M, 3M, YTD, 1Y; All from the first review, at least a year), scrolled to today when wider than its card; Mon/Wed/Fri labels, month labels with the year above them (at the first and each January); 5 shades by count (none, 1–49, 50–99, 100–199, 200 and more); tooltip "N reviews". |
 | Retention by week | Line chart with dashed 90% goal, 85–95 axis. |
 | Forecast · next 30 days | Bars, today in accent, next 7 days darker; "2,926 reviews · 98 / day". |
 | Time studied · 14 days | Bars, average label. |
@@ -66,3 +66,4 @@ Back to More; range segmented control; KPI 2×2; heatmap over the range (scrolls
 - Previews count as reviews and time, not in retention or learned; imported history counts as is.
 - Built (W7, 2026-10-13): KPIs (reviews against the period before, retention against the review settings' goal, time with its daily average, cards learned and mature, streak with the best), the review history (53 weeks, 26 on a phone), retention by week (by month over all time), the 30-day forecast (14 on a phone), time studied over 14 days, answer buttons, by deck, and by topic weakest first; a deck or topic scope and the range, kept per library on the device, re-compute each section (the deck and topic tables follow the range). Charts are drawn in SVG with the design tokens, no library. "Explain a trend" waits for `packages/ai`; export for `stats.export`.
 - Changed (M3b · F7, 2026-10-14): the review history follows the range instead of always a year (26 weeks on a phone), and its shades are fixed steps by count rather than shares of the busiest day, so a day reads the same in any range.
+- Changed (M3b · F7, 2026-10-14, owner's note): a YTD range (from 1 January; Reviews compares it with the same number of days just before, as the other ranges do), and the heatmap shows the year above its month labels, at the first and at each January.

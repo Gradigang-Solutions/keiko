@@ -185,6 +185,16 @@ describe('review and stats queries', () => {
     ])
   })
 
+  test('the year to date starts on 1 January', async () => {
+    const { bus, clock, day1, day2 } = await twoDays()
+    clock.advance(361 * DAY) // Saturday 2 January 2027
+
+    expect(await bus.query('stats.summary.get', { range: 'ytd' })).toMatchObject({ reviews: 0 })
+    expect(await bus.query('stats.summary.get', { range: '1y' })).toMatchObject({
+      reviews: day1 + day2,
+    })
+  })
+
   test('stats.retention.get tracks recall of mature cards per week', async () => {
     const app = await seededApp()
     await app.bus.execute('review.start', { scope: { kind: 'all' } })

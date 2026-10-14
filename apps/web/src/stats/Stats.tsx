@@ -1,4 +1,4 @@
-import { statsRanges, type StatsRange } from '@keiko/commands'
+import { statsRangeDays, statsRanges, type StatsRange } from '@keiko/commands'
 import {
   Select,
   SelectContent,
@@ -96,6 +96,7 @@ function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phon
   const rangeLabels: Record<StatsRange, string> = {
     '1m': t('stats.range.1m'),
     '3m': t('stats.range.3m'),
+    ytd: t('stats.range.ytd'),
     '1y': t('stats.range.1y'),
     all: t('stats.range.all'),
   }
@@ -210,8 +211,6 @@ function Card({
   )
 }
 
-const rangeDays: Record<StatsRange, number | null> = { '1m': 30, '3m': 90, '1y': 365, all: null }
-
 function Kpis({
   range,
   scope,
@@ -228,12 +227,13 @@ function Kpis({
   const minute = useMinute()
   const summary = useQueryOrNull('stats.summary.get', { range, scope }, [minute])
   const streak = useQuery('review.streak.get', undefined, [minute])
-  if (!summary) return <div className="h-[112px]" />
+  const today = useQuery('review.forecast.get', { days: 1 }, [minute])?.[0]?.date
+  if (!summary || !today) return <div className="h-[112px]" />
   const change =
     summary.previousReviews === null || summary.previousReviews === 0
       ? null
       : summary.reviews / summary.previousReviews - 1
-  const days = rangeDays[range]
+  const days = statsRangeDays(range, today)
   const perDay = days ? Math.round(summary.minutes / days) : null
   const cells: { label: string; value: ReactNode; detail: string; tone?: string }[] = [
     {
@@ -309,9 +309,10 @@ function History({
   const heat = useQueryOrNull('stats.heatmap.get', { range, scope }, [minute])
   const forecast = useQuery('review.forecast.get', { days: 1 }, [minute])
   const today = forecast?.[0]?.date
-  if (!heat || !today) return <div className="h-[110px]" />
+  if (!heat || !today) return <div className="h-[126px]" />
   // The range's days; all of them from the first review, at least a year's.
-  const days = rangeDays[range] ?? Math.max(365, daysBetween(heat[0]?.date ?? today, today) + 1)
+  const days =
+    statsRangeDays(range, today) ?? Math.max(365, daysBetween(heat[0]?.date ?? today, today) + 1)
   return (
     <Heatmap
       counts={new Map(heat.map((day) => [day.date, day.count]))}

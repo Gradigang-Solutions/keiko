@@ -21,8 +21,8 @@ const level = (count: number) => shadeSteps.filter((step) => count >= step).leng
 
 /**
  * Reviews per day as a calendar of weeks (columns) and weekdays (rows), five shades of the
- * accent: the weeks from `start` to `today`, starting on `weekStart` (0 Sunday … 6). Wider than
- * its space, it scrolls, showing today first.
+ * accent: the weeks from `start` to `today`, starting on `weekStart` (0 Sunday … 6). Above the
+ * months, the year at the first one and at each January. Wider than its space, it scrolls, showing today first.
  */
 export function Heatmap({
   counts,
@@ -45,22 +45,45 @@ export function Heatmap({
   const columns = Array.from({ length: weeks }, (_week, w) =>
     Array.from({ length: 7 }, (_day, d) => addDay(first, w * 7 + d)),
   )
+  // A label where a month starts, but not in the last two columns or just before the next one (a
+  // first week that's mostly the month before); the first shown and each January also get the year, on the row above.
+  const starts = columns.flatMap((days, w) =>
+    w === 0 || columns[w - 1]![0]!.slice(0, 7) !== days[0]!.slice(0, 7) ? [w] : [],
+  )
+  const labels = new Map<number, { month: string; year: boolean }>()
+  starts.forEach((w, i) => {
+    const next = starts[i + 1] ?? weeks
+    if (w >= weeks - 2 || next - w < 3) return
+    const month = columns[w]![0]!.slice(0, 7)
+    labels.set(w, { month, year: labels.size === 0 || month.endsWith('-01') })
+  })
   useLayoutEffect(() => {
     const element = scroller.current
     if (element) element.scrollLeft = element.scrollWidth
   }, [weeks])
   return (
     <div ref={scroller} className="flex flex-col gap-1.5 overflow-x-auto" dir="ltr">
-      <div className="flex gap-[3px] ps-0 text-[10.5px] text-ink-4">
-        {columns.map((days, w) => {
-          const month = days[0]!.slice(0, 7)
-          const starts = w === 0 || columns[w - 1]![0]!.slice(0, 7) !== month
-          return (
-            <span key={w} className="w-[13px] shrink-0 overflow-visible whitespace-nowrap">
-              {starts && w < weeks - 2 ? format.day(`${month}-01`, { month: 'short' }) : ''}
-            </span>
-          )
-        })}
+      <div className="flex flex-col gap-0.5">
+        <div className="flex gap-[3px] text-[10.5px] text-ink-4">
+          {columns.map((_days, w) => {
+            const mark = labels.get(w)
+            return (
+              <span key={w} className="w-[13px] shrink-0 overflow-visible whitespace-nowrap">
+                {mark?.year ? format.day(`${mark.month}-01`, { year: 'numeric' }) : ''}
+              </span>
+            )
+          })}
+        </div>
+        <div className="flex gap-[3px] text-[10.5px] text-ink-4">
+          {columns.map((_days, w) => {
+            const mark = labels.get(w)
+            return (
+              <span key={w} className="w-[13px] shrink-0 overflow-visible whitespace-nowrap">
+                {mark ? format.day(`${mark.month}-01`, { month: 'short' }) : ''}
+              </span>
+            )
+          })}
+        </div>
       </div>
       <div className="flex gap-[3px]" role="img" aria-label={label(today, counts.get(today) ?? 0)}>
         {columns.map((days, w) => (
