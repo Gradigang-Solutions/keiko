@@ -1,0 +1,179 @@
+import { AiError, providerIds, type Ai } from '@keiko/ai'
+import { z } from 'zod'
+import { defineCommand, defineQuery, type Services } from '../define.ts'
+import { CommandError } from '../errors.ts'
+
+const provider = z.enum(providerIds)
+
+/** The AI on this device; refused where there's none (MCP, a server). */
+function aiOf(services: Services): Ai {
+  if (!services.ai) throw new CommandError('unavailable', 'AI isn’t available here')
+  return services.ai
+}
+
+/** Runs a call to the AI, turning its refusals into command errors with their message. */
+async function calling<T>(services: Services, call: (ai: Ai) => Promise<T>): Promise<T> {
+  try {
+    return await call(aiOf(services))
+  } catch (error) {
+    if (error instanceof AiError) throw new CommandError('failed', error.message)
+    throw error
+  }
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export const aiProviderConnect = defineCommand({
+  id: 'ai.provider.connect',
+  title: 'Connect provider',
+  schema: z.object({ provider, key: z.string().min(1).max(500) }),
+  // The key stays on this device: checked with the provider, never synced (architecture/ai.md §2).
+  flags: ['L', 'H', 'A'],
+  writes: 'none',
+  execute: ({ provider: id, key }, ctx) => calling(ctx.services, (ai) => ai.connect(id, key)),
+})
+
+export const aiProviderDisconnect = defineCommand({
+  id: 'ai.provider.disconnect',
+  title: 'Disconnect provider',
+  schema: z.object({ provider }),
+  flags: ['L', 'H', 'D'],
+  writes: 'none',
+  execute: ({ provider: id }, ctx) => calling(ctx.services, (ai) => ai.disconnect(id)),
+})
+
+export const aiProviderTest = defineCommand({
+  id: 'ai.provider.test',
+  title: 'Test connection',
+  schema: z.object({ provider }),
+  // A tiny request to the provider's cheapest model: its answer, or why it failed.
+  flags: ['L', 'H', 'A'],
+  writes: 'none',
+  execute: ({ provider: id }, ctx) =>
+    calling(ctx.services, async (ai) => {
+      const model = await ai.modelFor('test', {}, id)
+      if (!model) throw new CommandError('failed', 'Connect this provider first')
+      let text = ''
+      for await (const event of ai.stream(
+        'test',
+        {
+          model: model.id,
+          instructions: 'You check that a connection works.',
+          messages: [
+            { role: 'user', parts: [{ type: 'text', text: 'Reply with the single word OK.' }] },
+          ],
+          reasoning: 'low',
+          maxOutputTokens: 200,
+        },
+        { context: 'Test connection', ...(ctx.signal ? { signal: ctx.signal } : {}) },
+      )) {
+        if (event.type === 'text') text += event.text
+      }
+      return { model: model.id, answer: text.trim() }
+    }),
+})
+
+export const aiProviderList = defineQuery({
+  id: 'ai.provider.list',
+  title: 'AI providers',
+  flags: ['H'],
+  run: (_params, ctx) => calling(ctx.services, (ai) => ai.connections()),
+})
+
+export const aiModelList = defineQuery({
+  id: 'ai.model.list',
+  title: 'AI models',
+  flags: ['H'],
+  /** The models of the providers connected here, and the one each kind of work uses here. */
+  run: (_params, ctx) =>
+    calling(ctx.services, async (ai) => {
+      const chosen = await ctx.settings.get('ai.model')
+      const used = async (feature: 'explain' | 'chat' | 'generation') =>
+        (await ai.modelFor(feature, chosen))?.id ?? null
+      return {
+        models: await ai.models(),
+        used: {
+          explain: await used('explain'),
+          chat: await used('chat'),
+          generation: await used('generation'),
+        },
+      }
+    }),
+})
+
+const since = z.object({ days: z.number().int().min(1).max(366).nullable() })
+
+export const aiRequestList = defineQuery({
+  id: 'ai.request.list',
+  title: 'Request log',
+  schema: since,
+  flags: ['H'],
+  /** This device's requests in the last `days` (null: all it keeps), newest first. */
+  run: ({ days }, ctx) =>
+    calling(ctx.services, (ai) => ai.requests(days === null ? 0 : ctx.now - days * DAY_MS)),
+})
+
+export const aiUsageGet = defineQuery({
+  id: 'ai.usage.get',
+  title: 'AI usage',
+  schema: since,
+  flags: ['H'],
+  /** Requests and tokens in the last `days` on this device, as the providers reported them. */
+  run: ({ days }, ctx) =>
+    calling(ctx.services, async (ai) => {
+      const requests = await ai.requests(days === null ? 0 : ctx.now - days * DAY_MS)
+      const sum = (pick: (r: (typeof requests)[number]) => number) =>
+        requests.reduce((total, r) => total + pick(r), 0)
+      return {
+        requests: requests.length,
+        errors: requests.filter((r) => r.outcome === 'error').length,
+        stopped: requests.filter((r) => r.outcome === 'stopped').length,
+        input: sum((r) => r.usage.input),
+        output: sum((r) => r.usage.output),
+        cached: sum((r) => r.usage.cached),
+      }
+    }),
+})
+
+/** A CSV field: quoted when it holds a comma, a quote or a line break. */
+const field = (value: string | number) => {
+  const text = String(value)
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
+
+export const aiLogExport = defineCommand({
+  id: 'ai.log.export',
+  title: 'Export request log',
+  flags: ['L', 'H', 'A'],
+  writes: 'none',
+  /** The device's whole request log as CSV, a file for the interface to hand over. */
+  execute: (_params, ctx) =>
+    calling(ctx.services, async (ai) => {
+      if (!ctx.services.exports)
+        throw new CommandError('unavailable', 'Exports aren’t available here')
+      const rows = (await ai.requests(0)).map((r) =>
+        [
+          new Date(r.at).toISOString(),
+          r.feature,
+          r.provider,
+          r.model,
+          r.context,
+          r.usage.input,
+          r.usage.output,
+          r.usage.cached,
+          r.durationMs,
+          r.outcome,
+          r.error ?? '',
+        ]
+          .map(field)
+          .join(','),
+      )
+      const header =
+        'time,feature,provider,model,context,input_tokens,output_tokens,cached_tokens,duration_ms,outcome,error'
+      return ctx.services.exports.text(
+        [header, ...rows].join('\n'),
+        'keiko-ai-requests.csv',
+        'text/csv',
+      )
+    }),
+})

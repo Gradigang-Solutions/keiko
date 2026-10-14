@@ -9,16 +9,18 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { pathOf } from '@/lib/routes'
+import { AiLogSettings, AiSettings } from './Ai'
 import { ImportExportSettings } from './ImportExport'
 import { AppearanceSettings, GeneralSettings, ReviewSettings } from './Preferences'
 import { useSetting } from './rows'
 import { ShortcutSettings } from './Shortcuts'
 import { SyncAccountSettings } from './SyncAccount'
 
-/** The sections, in the order the list shows them (AI assistant comes with `packages/ai`). */
-const sections: { section: SettingsSection; title: MessageKey }[] = [
+/** The sections, in the order the list shows them; the request log is a page of AI assistant. */
+const sections: { section: Exclude<SettingsSection, 'aiLog'>; title: MessageKey }[] = [
   { section: 'general', title: 'settings.general' },
   { section: 'review', title: 'settings.review' },
+  { section: 'ai', title: 'settings.ai' },
   { section: 'appearance', title: 'settings.appearance' },
   { section: 'shortcuts', title: 'settings.shortcuts' },
   { section: 'sync', title: 'settings.sync' },
@@ -28,6 +30,8 @@ const sections: { section: SettingsSection; title: MessageKey }[] = [
 const pages: Record<SettingsSection, () => ReactNode> = {
   general: () => <GeneralSettings />,
   review: () => <ReviewSettings />,
+  ai: () => <AiSettings />,
+  aiLog: () => <AiLogSettings />,
   appearance: () => <AppearanceSettings />,
   shortcuts: () => <ShortcutSettings />,
   sync: () => <SyncAccountSettings />,
@@ -47,7 +51,8 @@ export function Settings({ section }: { section: SettingsSection | null }) {
   const { bus } = useDevice()
   if (phone) {
     if (!section) return <PhoneIndex />
-    const title = sections.find((s) => s.section === section)!.title
+    const title =
+      section === 'aiLog' ? 'settings.aiLog' : sections.find((s) => s.section === section)!.title
     return (
       <div className="flex flex-col gap-4 px-4 pt-1 pb-4">
         <div className="flex items-center gap-2">
@@ -73,10 +78,10 @@ export function Settings({ section }: { section: SettingsSection | null }) {
           <a
             key={s}
             href={pathOf({ screen: 'settings', section: s })}
-            aria-current={s === current ? 'page' : undefined}
+            aria-current={s === current || (s === 'ai' && current === 'aiLog') ? 'page' : undefined}
             className={cn(
               'flex h-9 items-center rounded-nav px-3 text-[13.5px] text-ink-2 hover:bg-pane',
-              s === current &&
+              (s === current || (s === 'ai' && current === 'aiLog')) &&
                 'bg-surface font-medium text-ink-1 shadow-[0_0_0_1px_var(--line)] hover:bg-surface',
             )}
             onClick={(event) => {

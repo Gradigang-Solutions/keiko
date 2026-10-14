@@ -10,6 +10,7 @@ import {
   type ServerStatus,
 } from '@keiko/data'
 import type { BackupService } from '@keiko/commands'
+import { openDeviceAi } from '@/lib/ai'
 import { authService } from '@/lib/auth'
 import { openDexieStore, type DexieStore } from '@keiko/store-dexie'
 import { documentService } from '@/features/material'
@@ -114,6 +115,7 @@ export async function startDevice(options: {
       anki: ankiService(files),
       exports,
       backups: webBackups(api),
+      ai: openDeviceAi(names.ai),
       storage: createHttpFiles(api),
     },
     sync: { files },

@@ -28,11 +28,15 @@ export interface Profile {
   image: string | null
 }
 
-/** A library's two databases: its synced store, and its device-only store. */
+/**
+ * A library's databases: its synced store, its device-only store, its files, and its AI keys and
+ * request log (never synced: architecture/ai.md §2).
+ */
 export const libraryDatabases = (library: Pick<Library, 'id'>) => ({
   store: `keiko-library-${library.id}`,
   local: `keiko-library-${library.id}-local`,
   files: `keiko-library-${library.id}-files`,
+  ai: `keiko-library-${library.id}-ai`,
 })
 
 interface System {

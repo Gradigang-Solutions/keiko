@@ -8,6 +8,7 @@ import {
   deviceRegister,
   deviceRemove,
 } from './account/commands.ts'
+import * as ai from './ai/commands.ts'
 import { backupCreate, backupDelete, backupList, backupRestore } from './backup/commands.ts'
 import { storageUsageGet } from './storage/queries.ts'
 import { exportRun, statsExport } from './export/commands.ts'
@@ -107,6 +108,7 @@ const definedCommands = [
   nav.navBrowseOpen,
   nav.navStatsOpen,
   nav.navMoreOpen,
+  nav.navAiLogOpen,
   nav.navSettingsOpen,
   nav.navBack,
   uiSyncSummaryOpen,
@@ -243,6 +245,10 @@ const definedCommands = [
   deviceRegister,
   deviceRemove,
   backupCreate,
+  ai.aiProviderConnect,
+  ai.aiProviderDisconnect,
+  ai.aiProviderTest,
+  ai.aiLogExport,
   exportRun,
   statsExport,
   backupRestore,
@@ -273,6 +279,10 @@ const definedQueries = [
   commandList,
   deviceList,
   backupList,
+  ai.aiProviderList,
+  ai.aiModelList,
+  ai.aiRequestList,
+  ai.aiUsageGet,
   storageUsageGet,
   settingsGet,
   presets.presetList,

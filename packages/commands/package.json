@@ -30,6 +30,7 @@
     "build": "tsdown src/index.ts src/device.ts src/testing/index.ts --dts --format esm"
   },
   "dependencies": {
+    "@keiko/ai": "workspace:*",
     "@keiko/anki": "workspace:*",
     "@keiko/core": "workspace:*",
     "@keiko/data": "workspace:*",

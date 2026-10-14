@@ -54,6 +54,7 @@ Reviewing and applying proposals are user commands in [proposal.md](proposal.md)
 |---|---|---|---|---|
 | `ai.provider.connect` | Connect provider | L H A | | 08b, O3 |
 | `ai.provider.disconnect` | Disconnect provider | L H D | | 08b |
+| `ai.provider.test` | Test connection | L H A | | 08b |
 | `ai.log.export` | Export request log | L H A | | 08c |
 
 Notes:

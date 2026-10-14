@@ -1,0 +1,47 @@
+import type { Feature, ProviderId } from './types.ts'
+
+/**
+ * A model Keiko offers: only those known to stream, reason, call tools and search the web
+ * (architecture/ai.md §3). `files`: reads PDFs itself; otherwise a document is sent as its text
+ * (none of today's need it).
+ */
+export interface Model {
+  id: string
+  provider: ProviderId
+  name: string
+  files: boolean
+}
+
+/** The curated list, updated as providers release models; cheapest first within a provider. */
+export const models: readonly Model[] = [
+  { id: 'claude-haiku-5-5', provider: 'anthropic', name: 'Claude Haiku 5.5', files: true },
+  { id: 'claude-sonnet-5-5', provider: 'anthropic', name: 'Claude Sonnet 5.5', files: true },
+  { id: 'claude-opus-5-5', provider: 'anthropic', name: 'Claude Opus 5.5', files: true },
+  { id: 'claude-fable-5-1', provider: 'anthropic', name: 'Claude Fable 5.1', files: true },
+  { id: 'gpt-6-luna', provider: 'openai', name: 'GPT-6 Luna', files: true },
+  { id: 'gpt-6.1-sol', provider: 'openai', name: 'GPT-6.1 Sol', files: true },
+  { id: 'gpt-6-astra', provider: 'openai', name: 'GPT-6 Astra', files: true },
+]
+
+/** Each provider's default for every kind of work: its cheapest (owner's choice, 2026-10-14). */
+export const defaultModels: Record<ProviderId, string> = {
+  anthropic: 'claude-haiku-5-5',
+  openai: 'gpt-6-luna',
+}
+
+export const modelOf = (id: string): Model | undefined => models.find((model) => model.id === id)
+
+/**
+ * The model for `feature` on this device: the one chosen, when its provider is connected here,
+ * else the default of the first connected provider (Anthropic first); null when none is.
+ */
+export function modelFor(
+  feature: Feature,
+  chosen: Partial<Record<Feature, string | null>>,
+  connected: readonly ProviderId[],
+): Model | null {
+  const picked = modelOf(chosen[feature] ?? '')
+  if (picked && connected.includes(picked.provider)) return picked
+  const provider = (['anthropic', 'openai'] as const).find((id) => connected.includes(id))
+  return provider ? modelOf(defaultModels[provider])! : null
+}

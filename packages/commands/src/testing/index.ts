@@ -1,3 +1,4 @@
+import { createAi, createFakeProvider, memoryAiStorage } from '@keiko/ai'
 import { writeAnkiPackage, type CreateSqlite } from '@keiko/anki'
 import {
   createSequentialIds,
@@ -130,6 +131,18 @@ export function createFakeExports(sqlite?: CreateSqlite) {
   return { files, service }
 }
 
+/**
+ * The AI over fake providers (`createFakeProvider`): Anthropic takes `sk-ant-good`, OpenAI
+ * `sk-good`; keys and log in memory, on the test clock.
+ */
+export function createFakeAi(now: () => number) {
+  const providers = {
+    anthropic: createFakeProvider('anthropic', { keys: ['sk-ant-good'] }),
+    openai: createFakeProvider('openai', { keys: ['sk-good'] }),
+  }
+  return { providers, service: createAi({ storage: memoryAiStorage(), providers, now }) }
+}
+
 /** In-memory backups on the server: those made, and the one last restored. */
 export function createFakeBackups() {
   const state = { backups: [] as string[], restored: null as string | null }
@@ -216,6 +229,7 @@ export interface TestApp {
   backups: ReturnType<typeof createFakeBackups>
   exports: ReturnType<typeof createFakeExports>
   ui: ReturnType<typeof createFakeUi>
+  ai: ReturnType<typeof createFakeAi>
   sync: SyncEngine
   server: SyncServerHost
   /** How to bring the same device back up (used by `restart`). */
@@ -296,6 +310,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   const backups = createFakeBackups()
   const exports = createFakeExports(options.sqlite)
   const ui = createFakeUi()
+  const ai = createFakeAi(now)
   const server = options.server ?? createMemorySyncServer()
   const { bus, sync, syncLock } = createDevice({
     store,
@@ -315,6 +330,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
       backups: backups.service,
       exports: exports.service,
       ui: ui.service,
+      ai: ai.service,
       ...(options.anki ? { anki: options.anki } : {}),
     },
     ...(options.lastHlc ? { lastHlc: options.lastHlc } : {}),
@@ -343,6 +359,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     backups,
     exports,
     ui,
+    ai,
     sync,
     server,
     restartOptions: {

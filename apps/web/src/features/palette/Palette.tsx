@@ -88,6 +88,7 @@ const settingKey = (id: string) => (id.startsWith('settings.') ? id.slice(9, -4)
 const sectionOf: Record<string, SettingsSection> = {
   general: 'general',
   review: 'review',
+  ai: 'ai',
   appearance: 'appearance',
   sync: 'sync',
 }

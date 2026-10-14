@@ -1,3 +1,4 @@
+import type { Ai } from '@keiko/ai'
 import type { AnkiExport, AnkiPackage } from '@keiko/anki'
 import type {
   Actor,
@@ -260,6 +261,8 @@ export interface UiService {
 export const settingsSections = [
   'general',
   'review',
+  'ai',
+  'aiLog',
   'appearance',
   'shortcuts',
   'sync',
@@ -423,6 +426,8 @@ export interface StorageService {
 }
 
 export interface Services {
+  /** The AI on this device: its providers, keys and request log (architecture/ai.md). */
+  ai?: Ai
   ui?: UiService
   auth?: AuthService
   account?: AccountService

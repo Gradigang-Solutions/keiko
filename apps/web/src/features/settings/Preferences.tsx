@@ -28,7 +28,7 @@ function ownName(language: string): string {
 const HOURS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`)
 
 /** A setting's dropdown: the value shown, the options to pick. */
-function Choice<V extends string>({
+export function Choice<V extends string>({
   id,
   value,
   options,
