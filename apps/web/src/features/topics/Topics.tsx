@@ -1,4 +1,4 @@
-import { topicLeaf } from '@keiko/core'
+import { topicName } from '@keiko/core'
 import type { TopicFilter, TopicOrder } from '@keiko/commands'
 import {
   Select,
@@ -73,7 +73,7 @@ export function Topics() {
   if (phone) return <PhoneTopics topics={topics} filter={filter} />
   const shown = topics.filter((topic) => shows(filter, topic))
   return (
-    <div className="mx-auto flex w-full max-w-content flex-col gap-6 px-7 pt-8 pb-24">
+    <div className="mx-auto flex w-full max-w-content flex-col gap-6 px-7 pt-8 pb-7">
       <Header topics={topics} />
       <div className="flex flex-wrap items-center gap-3">
         <FilterTabs topics={topics} filter={filter} />
@@ -295,7 +295,7 @@ function TopicGrid({ topics }: { topics: readonly TopicRow[] }) {
             </span>
           </span>
           <span dir="auto" className="font-serif text-[20px] leading-tight text-ink-1">
-            {topic.title ?? topicLeaf(topic.path)}
+            {topic.title ?? topicName(topic.path)}
           </span>
           {topic.materials > 0 ? (
             <>
@@ -422,7 +422,7 @@ function NoTopics({ phone }: { phone: boolean }) {
   const { bus } = useDevice()
   const chain = ['biology', 'biology::krebs-cycle', 'biology::krebs-cycle::yield']
   return (
-    <div className="mx-auto flex w-full max-w-content flex-col gap-6 px-4 pt-5 pb-24 sm:px-7 sm:pt-8">
+    <div className="mx-auto flex w-full max-w-content flex-col gap-6 px-4 pt-5 pb-4 sm:px-7 sm:pt-8 sm:pb-7">
       <h1 className="font-serif text-[32px] leading-tight sm:text-[34px]">{t('screen.topics')}</h1>
       <div className="flex flex-col items-center gap-4 rounded-xl border border-line bg-surface px-6 py-14 text-center">
         <span className="flex size-16 items-center justify-center rounded-xl border border-line bg-surface text-brand-text shadow-sm">
@@ -488,7 +488,7 @@ function PhoneTopics({ topics, filter }: { topics: readonly TopicRow[]; filter: 
     : []
 
   return (
-    <div className="flex flex-col gap-4 px-4 pt-3 pb-24">
+    <div className="flex flex-col gap-4 px-4 pt-3 pb-4">
       <div className="flex items-center justify-between">
         <h1 className="font-serif text-[32px] leading-tight">{t('screen.topics')}</h1>
         <button
@@ -541,7 +541,7 @@ function PhoneTopics({ topics, filter }: { topics: readonly TopicRow[]; filter: 
                       {topic.path}
                     </span>
                     <span dir="auto" className="font-serif text-[17px] leading-tight">
-                      {topic.title ?? topicLeaf(topic.path)}
+                      {topic.title ?? topicName(topic.path)}
                     </span>
                     <MasteryBar mastery={topic.mastery} className="mt-auto" />
                   </button>
@@ -558,7 +558,7 @@ function PhoneTopics({ topics, filter }: { topics: readonly TopicRow[]; filter: 
                   onClick={() => setTrail((current) => current.slice(0, -1))}
                 >
                   <ArrowLeft className="size-4 rtl:-scale-x-100" />
-                  {trail.length > 1 ? topicLeaf(trail.at(-2)!.path) : t('topics.library')}
+                  {trail.length > 1 ? topicName(trail.at(-2)!.path) : t('topics.library')}
                 </button>
                 <button
                   type="button"

@@ -16,6 +16,8 @@ import { cn } from 'cn'
 import { Check, ChevronRight, CornerDownLeft } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useIntl } from 'react-intl'
+import { useDeckOptions } from '@/components/DeckSelect'
+import { useStartReview } from '@/features/review'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -23,7 +25,8 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { setPreview } from '@/lib/preview'
-import { useQuery } from '@/lib/read'
+import { keysOf } from '@/lib/shortcuts'
+import { useQuery, useRead } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
 
 /**
@@ -40,9 +43,13 @@ const notListed = new Set([
   'onboarding.complete',
   'onboarding.skip',
   'settings.general.onboarded.set',
+  // More is a phone's screen (its tab bar's), and the palette is for the desktop.
+  'nav.more.open',
 ])
 /** `ui.*` commands that act anywhere (the others act on one screen's state). */
 const anywhere = new Set([
+  'ui.profileEditor.open',
+  'ui.recoveryKey.replace',
   'ui.newCard.open',
   'ui.newDeck.open',
   'ui.newTopic.open',
@@ -50,7 +57,7 @@ const anywhere = new Set([
   'ui.search.open',
 ])
 
-type Group = 'recent' | 'navigate' | 'create' | 'review' | 'app' | 'sync' | 'settings'
+type Group = 'recent' | 'navigate' | 'create' | 'review' | 'app' | 'sync' | 'settings' | 'shortcuts'
 const groupTitles: Record<Group, MessageKey> = {
   recent: 'palette.recent',
   navigate: 'palette.navigate',
@@ -59,8 +66,20 @@ const groupTitles: Record<Group, MessageKey> = {
   app: 'palette.app',
   sync: 'palette.sync',
   settings: 'screen.settings',
+  shortcuts: 'settings.shortcuts',
 }
-const groupOrder: Group[] = ['recent', 'navigate', 'create', 'review', 'app', 'sync', 'settings']
+// What people come for first (making things, studying, sync, settings); going places, and undo
+// and redo (their keys are quicker), last.
+const groupOrder: Group[] = [
+  'recent',
+  'create',
+  'review',
+  'sync',
+  'settings',
+  'shortcuts',
+  'navigate',
+  'app',
+]
 
 /** A setting's key from its command id (`settings.<key>.set`). */
 const settingKey = (id: string) => (id.startsWith('settings.') ? id.slice(9, -4) : null)
@@ -75,10 +94,12 @@ const sectionOf: Record<string, SettingsSection> = {
 
 function groupOf(item: CommandListItem): Group {
   const [namespace] = item.id.split('.')
-  if (namespace === 'nav') return 'navigate'
+  if (namespace === 'nav' || item.id === 'ui.search.open') return 'navigate'
   if (namespace === 'settings') return 'settings'
   if (namespace === 'review') return 'review'
   if (['sync', 'account', 'backup', 'device'].includes(namespace!)) return 'sync'
+  if (item.id === 'ui.profileEditor.open' || item.id === 'ui.recoveryKey.replace') return 'sync'
+  if (item.id === 'ui.presetEditor.open') return 'settings'
   if (item.id.startsWith('ui.new') || item.id === 'ui.import.open') return 'create'
   return 'app'
 }
@@ -94,6 +115,49 @@ function listed(item: CommandListItem): boolean {
   return true
 }
 
+/**
+ * Commands that act on one deck or topic: the palette lists them, and picks the item first. Study
+ * a deck is `review.start` too, with a deck (the plain one studies everything).
+ */
+interface Picker {
+  id: string
+  kind: 'deck' | 'topic' | 'preset'
+  /** Its own title, when it's a second row of a command listed already. */
+  title?: MessageKey
+}
+const pickers: readonly Picker[] = [
+  { id: 'nav.deck.open', kind: 'deck' },
+  { id: 'nav.topic.open', kind: 'topic' },
+  { id: 'review.start', kind: 'deck', title: 'palette.studyDeck' },
+  { id: 'ui.presetEditor.open', kind: 'preset' },
+]
+
+/** A typed value for a setting without options: as the field shows it, and back. */
+function typedText(key: string, value: JsonValue | undefined): string {
+  if (Array.isArray(value)) return value.join(' ')
+  if (key === 'review.retention' && typeof value === 'number')
+    return String(Math.round(value * 100))
+  return value === undefined || value === null ? '' : String(value)
+}
+function typedValue(
+  key: string,
+  current: JsonValue | undefined,
+  text: string,
+): JsonValue | undefined {
+  const raw = text.trim()
+  // Nothing typed isn't a value (an empty number would read as 0).
+  if (raw === '') return undefined
+  if (Array.isArray(current)) return raw.split(/[\s,]+/).filter(Boolean)
+  if (typeof current === 'number') {
+    const n = Number(raw.replace('%', '').replace(',', '.'))
+    return key === 'review.retention' && n > 1 ? n / 100 : n
+  }
+  return raw
+}
+
+/** Text as a search compares it: lower case, without spaces, dots, colons and path arrows. */
+const searchable = (text: string) => text.toLowerCase().replaceAll(/[\s.:›]+/g, '')
+
 /** Where `needle`'s letters fall in `text`, in order (a fuzzy match); null when they don't. */
 function fuzzy(text: string, needle: string): { score: number; at: number[] } | null {
   const lower = text.toLowerCase()
@@ -105,7 +169,7 @@ function fuzzy(text: string, needle: string): { score: number; at: number[] } | 
     if (i < 0) return null
     // Letters next to each other, and at word starts, count more.
     score += i === from ? 3 : 1
-    if (i === 0 || lower[i - 1] === ' ') score += 2
+    if (i === 0 || ' :'.includes(lower[i - 1]!)) score += 2
     at.push(i)
     from = i + 1
   }
@@ -194,8 +258,9 @@ function OptionMark({ settingKey: key, value }: { settingKey: string; value: Jso
 
 /**
  * The ⌘P palette (12): every command that runs directly, by kind, with its shortcut; settings
- * with their value, opening their options (Appearance's previewed live as you move); those
- * without options open their Settings page. Recent commands come first.
+ * with their value, opening their options (Appearance's previewed live as you move), or a field
+ * to type it when it has none; commands acting on one deck or topic pick it first. Recent
+ * commands come first.
  */
 export function Palette() {
   const t = useT()
@@ -210,12 +275,24 @@ export function Palette() {
   const [text, setText] = useState('')
   const [active, setActive] = useState(0)
   const [options, setOptions] = useState<CommandListItem | null>(null)
+  /** A setting without options, its value being typed. */
+  const [typing, setTyping] = useState<CommandListItem | null>(null)
+  /** A command acting on one deck or topic, the item being picked. */
+  const [picking, setPicking] = useState<{ item: CommandListItem; picker: Picker } | null>(null)
+  const decks = useDeckOptions()
+  const topics = useQuery('topic.list', open ? { sort: 'name' } : null)
+  const presets = useQuery('preset.list', open ? undefined : null)
+  const account = useRead(({ local }) => local.get('account', 'device'), [])
+  /** A command whose shortcut is being recorded: the next keys pressed. */
+  const [recording, setRecording] = useState<CommandListItem | null>(null)
+  const startReview = useStartReview()
   const recent = useView('palette.recent')
   const commands = useQuery('command.list', open ? {} : null)
   const list = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
 
-  const titleOf = (item: CommandListItem) => {
+  const titleOf = (item: CommandListItem, picker?: Picker) => {
+    if (picker?.title) return t(picker.title)
     const key = `command.${item.id}` as MessageKey
     const title = t(key)
     return title === key ? item.title : title
@@ -229,34 +306,88 @@ export function Palette() {
 
   const close = () => {
     setPreview(null)
+    // Whatever step it was in ends with it: no recording outlives the palette.
+    setRecording(null)
     setOpen(false)
   }
 
-  type Row = { item: CommandListItem; group: Group; at: number[] }
+  type Row = {
+    item: CommandListItem
+    group: Group
+    at: number[]
+    picker?: Picker
+    /** A row to change its command's shortcut. */
+    shortcut?: true
+  }
+  type Listed = { item: CommandListItem; picker?: Picker; shortcut?: true }
+  const groupOfRow = (row: Listed): Group => (row.shortcut ? 'shortcuts' : groupOf(row.item))
   const rows = useMemo<Row[]>(() => {
-    const all = (commands ?? []).filter(listed)
+    // The account's dialogs only with an account.
+    const accountOnly = new Set(['ui.profileEditor.open', 'ui.recoveryKey.replace'])
+    const all: Listed[] = (commands ?? [])
+      .filter((item) => listed(item) && (account?.userId || !accountOnly.has(item.id)))
+      .map((item) => ({ item }))
+    for (const picker of pickers) {
+      const item = commands?.find((command) => command.id === picker.id)
+      if (item) all.push({ item, picker })
+    }
+    // Every command with a key, to change it (Keyboard shortcuts, 08f).
+    for (const item of commands ?? []) if (item.keys) all.push({ item, shortcut: true })
+    const rowOf = (row: Listed, group: Group, at: number[]): Row => ({
+      item: row.item,
+      group,
+      at,
+      ...(row.picker ? { picker: row.picker } : {}),
+      ...(row.shortcut ? { shortcut: true as const } : {}),
+    })
     const needle = text.trim().toLowerCase()
     if (needle) {
+      // A row matches by its path (where it is, then its title: "settings appearance" finds
+      // Appearance's settings) as one run of letters or word by word, or by its id, before its
+      // title's letters anywhere in order; case, spaces and dots aside.
+      const wanted = searchable(needle)
+      const matchOf = (row: Listed) => {
+        const title = titleOf(row.item, row.picker)
+        const where = row.shortcut
+          ? t('settings.shortcuts')
+          : (locationOf(row.item) ?? t(groupTitles[groupOf(row.item)]))
+        const path = searchable(`${where} ${title}`)
+        const at = path.indexOf(wanted)
+        if (at >= 0) return { score: 1000 - at, at: [] as number[] }
+        // Its words in order, with others between ("navigate deck", "settings theme").
+        const words = needle
+          .split(/[\s.:›]+/)
+          .filter(Boolean)
+          .map(searchable)
+        let from = 0
+        for (const word of words) {
+          const found = path.indexOf(word, from)
+          from = found < 0 ? -1 : found + word.length
+          if (from < 0) break
+        }
+        if (words.length > 1 && from >= 0) return { score: 800 - from, at: [] as number[] }
+        // A shortcut row is found by its path; its command, by its id and title too.
+        if (row.shortcut) return null
+        if (wanted && searchable(row.item.id).includes(wanted)) return { score: 500, at: [] }
+        return fuzzy(title, needle)
+      }
       return all
-        .map((item) => ({ item, match: fuzzy(titleOf(item), needle) }))
-        .filter(
-          (row): row is { item: CommandListItem; match: { score: number; at: number[] } } =>
-            row.match !== null,
-        )
-        .toSorted((a, b) => b.match.score - a.match.score)
-        .map(({ item, match }) => ({ item, group: groupOf(item), at: match.at }))
+        .map((row) => ({ row, match: matchOf(row) }))
+        .filter((found) => found.match !== null)
+        .toSorted((a, b) => b.match!.score - a.match!.score)
+        .map(({ row, match }) => rowOf(row, groupOfRow(row), match!.at))
     }
     const recentRows = recent
-      .map((id) => all.find((item) => item.id === id))
-      .filter((item): item is CommandListItem => item !== undefined)
-      .map((item) => ({ item, group: 'recent' as const, at: [] }))
+      .map((id) => all.find((row) => row.item.id === id && !row.picker && !row.shortcut))
+      .filter((row) => row !== undefined)
+      .map((row) => rowOf(row, 'recent', []))
     const rest = all
-      .filter((item) => !recent.includes(item.id))
-      .map((item) => ({ item, group: groupOf(item), at: [] }))
+      .filter((row) => row.picker || row.shortcut || !recent.includes(row.item.id))
+      .map((row) => rowOf(row, groupOfRow(row), []))
       .toSorted((a, b) => groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group))
     return [...recentRows, ...rest]
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `titleOf` follows the language
-  }, [commands, text, recent])
+  }, [commands, text, recent, account])
 
   // In a setting's options: its values, the ones the filter keeps.
   const choicesOf = (item: CommandListItem | null, filter: string) =>
@@ -266,7 +397,26 @@ export function Palette() {
         .includes(filter.trim().toLowerCase()),
     )
   const shownChoices = choicesOf(options, text)
-  const count = options ? shownChoices.length : rows.length
+  // Picking: the decks or topics the filter keeps.
+  const picks = useMemo(() => {
+    if (!picking) return []
+    const items =
+      (picking.picker.kind === 'deck'
+        ? decks
+        : picking.picker.kind === 'topic'
+          ? topics
+          : presets?.map((preset) => ({ id: preset.id, path: preset.name }))) ?? []
+    // The path's letters in order, separators aside ("chemacid": chemistry::acids), the best
+    // matches first.
+    const needle = searchable(text)
+    if (!needle) return items.map((item) => ({ id: item.id, path: item.path }))
+    return items
+      .map((item) => ({ id: item.id, path: item.path, match: fuzzy(item.path, needle) }))
+      .filter((item) => item.match !== null)
+      .toSorted((a, b) => b.match!.score - a.match!.score)
+      .map(({ id, path }) => ({ id, path }))
+  }, [picking, decks, topics, text])
+  const count = options ? shownChoices.length : picking ? picks.length : typing ? 0 : rows.length
   // What's highlighted first: the current value among a setting's options (so nothing changes
   // until you move), none when it isn't one of them (a custom accent) and nothing is typed, the
   // first row otherwise. Set with the change, not after it, so the preview never shows another
@@ -302,6 +452,9 @@ export function Palette() {
     setText('')
     setActive(0)
     setOptions(null)
+    setTyping(null)
+    setPicking(null)
+    setRecording(null)
     setOpen(true)
   })
   useUiAction('palette.close', close)
@@ -315,20 +468,31 @@ export function Palette() {
     if (!row) return
     const { item } = row
     const key = settingKey(item.id)
+    if (row.shortcut) {
+      setText('')
+      setRecording(item)
+      return
+    }
+    if (row.picker) {
+      setText('')
+      setActive(0)
+      setPicking({ item, picker: row.picker })
+      return
+    }
     if (key && item.options) {
       setText('')
       setOptions(item)
       setActive(startOn(item, ''))
       return
     }
-    remember(item.id)
-    close()
     if (key) {
-      // No options to pick from: the setting's page, to type its value.
-      const section = sectionOf[key.split('.')[0]!]
-      void bus.execute('nav.settings.open', section ? { section } : undefined).catch(console.error)
+      // No options to pick from: its value, typed here.
+      setTyping(item)
+      setText(typedText(key, item.value))
       return
     }
+    remember(item.id)
+    close()
     const run = bus.execute as (
       id: string,
       params: undefined,
@@ -350,13 +514,97 @@ export function Palette() {
       .catch((error: unknown) => reportFailure(t, error))
       .finally(() => setPreview(null))
   }
+  /** The typed value, stored; refused (out of range, not a step), it says why and stays. */
+  const applyTyped = () => {
+    const key = typing && settingKey(typing.id)
+    if (!typing || !key) return
+    const value = typedValue(key, typing.value, text)
+    if (value === undefined) {
+      toast.error(t('palette.invalidValue'))
+      return
+    }
+    const execute = bus.execute as (id: string, params: unknown) => Promise<unknown>
+    execute(typing.id, { value })
+      .then(() => {
+        remember(typing.id)
+        close()
+      })
+      .catch((error: unknown) => {
+        if (error instanceof CommandError && error.code === 'invalidParams') {
+          toast.error(t('palette.invalidValue'))
+        } else reportFailure(t, error)
+      })
+  }
+  const pick = (target: { id: string } | undefined) => {
+    if (!picking || !target) return
+    const { item, picker } = picking
+    close()
+    if (item.id === 'review.start') {
+      void startReview({ scope: { kind: 'deck', deckId: target.id } })
+      return
+    }
+    const execute = bus.execute as (id: string, params: unknown) => Promise<unknown>
+    const params =
+      picker.kind === 'deck'
+        ? { deckId: target.id }
+        : picker.kind === 'topic'
+          ? { topicId: target.id }
+          : { presetId: target.id }
+    execute(item.id, params).catch((error: unknown) => reportFailure(t, error))
+  }
   const back = () => {
     void bus.execute('ui.settingPreview.clear').catch(console.error)
+    setTyping(null)
+    setPicking(null)
+    setRecording(null)
     setOptions(null)
     setText('')
     setActive(0)
     input.current?.focus()
   }
+
+  // Recording a shortcut, while the palette is open: the next keys pressed are the new
+  // combination, and nothing else acts on them; Esc cancels, Backspace resets it to its
+  // default. One combination at a time: keys pressed while it's being saved are ignored, and a
+  // refused one (taken) lets another be tried.
+  useEffect(() => {
+    if (!recording || !open) return
+    let saving = false
+    const onKeyDown = (event: KeyboardEvent) => {
+      event.preventDefault()
+      event.stopPropagation()
+      if (saving) return
+      if (event.key === 'Escape') return back()
+      const commandId = recording.id
+      const done = (work: Promise<unknown>) => {
+        saving = true
+        return work
+          .then(() => {
+            toast.success(t('palette.shortcutSaved', { command: titleOf(recording) }))
+            close()
+          })
+          .catch((error: unknown) => {
+            saving = false
+            const other =
+              error instanceof CommandError && error.data?.['conflictWith']
+                ? commands?.find((c) => c.id === error.data!['conflictWith'])
+                : undefined
+            if (other) toast.error(t('palette.shortcutTaken', { command: titleOf(other) }))
+            else reportFailure(t, error)
+          })
+      }
+      if (event.key === 'Backspace') {
+        void done(bus.execute('shortcut.reset', { commandId }))
+        return
+      }
+      const keys = keysOf(event)
+      // A modifier alone: wait for the key it goes with.
+      if (keys) void done(bus.execute('shortcut.update', { commandId, keys }))
+    }
+    window.addEventListener('keydown', onKeyDown, { capture: true })
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true })
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- while this command is recorded
+  }, [recording, open])
 
   return (
     <Dialog open={open} onOpenChange={(on) => !on && close()}>
@@ -369,7 +617,7 @@ export function Palette() {
             : 'top-24 max-h-[min(720px,calc(100dvh-8rem))] translate-y-0 sm:max-w-[640px]',
         )}
         onEscapeKeyDown={(event) => {
-          if (options) {
+          if (options || typing || picking) {
             event.preventDefault()
             back()
           }
@@ -379,13 +627,17 @@ export function Palette() {
         <DialogDescription className="sr-only">{t('palette.placeholder')}</DialogDescription>
         <div className="flex h-[58px] shrink-0 items-center gap-3 border-b border-line-soft px-5">
           <span className="font-mono text-[18px] text-brand-text">{'>'}</span>
-          {options && (
+          {(options ?? typing ?? picking ?? recording) && (
             <button
               type="button"
               className="flex shrink-0 items-center gap-1 rounded-md bg-pane px-2 py-1 text-[13px] text-ink-2"
               onClick={back}
             >
-              {titleOf(options)}
+              {picking
+                ? titleOf(picking.item, picking.picker)
+                : recording
+                  ? `${t('settings.shortcuts')} › ${titleOf(recording)}`
+                  : titleOf((options ?? typing)!)}
               <ChevronRight className="size-3.5 rtl:-scale-x-100" />
             </button>
           )}
@@ -394,7 +646,13 @@ export function Palette() {
             autoFocus
             dir="auto"
             value={text}
-            placeholder={options ? t('palette.filter') : t('palette.placeholder')}
+            placeholder={
+              typing
+                ? t('palette.typeValue')
+                : options || picking
+                  ? t('palette.filter')
+                  : t('palette.placeholder')
+            }
             aria-label={t('palette.title')}
             className="min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-ink-4"
             onChange={(event) => filterBy(event.target.value)}
@@ -408,16 +666,18 @@ export function Palette() {
               } else if (event.key === 'Enter') {
                 event.preventDefault()
                 if (options) apply(shownChoices[active])
+                else if (typing) applyTyped()
+                else if (picking) pick(picks[active])
                 else choose(rows[active])
-              } else if (event.key === forward && !options && text === '') {
+              } else if (event.key === forward && !options && !typing && !picking && text === '') {
                 const row = rows[active]
-                if (row && settingKey(row.item.id) && row.item.options) {
+                if (row && (row.picker || row.shortcut || settingKey(row.item.id))) {
                   event.preventDefault()
                   choose(row)
                 }
               } else if (
                 (event.key === backward || event.key === 'Backspace') &&
-                options &&
+                (options || picking || typing) &&
                 text === ''
               ) {
                 event.preventDefault()
@@ -433,7 +693,46 @@ export function Palette() {
           aria-label={t('palette.title')}
           className="min-h-0 flex-1 overflow-y-auto p-2"
         >
-          {options ? (
+          {recording ? (
+            <p className="px-3 py-3 text-[13px] text-ink-3">
+              {t('palette.recording', { command: titleOf(recording) })}
+              {recording.keys && (
+                <span className="ms-2 inline-flex align-middle">
+                  <Shortcut keys={recording.keys} />
+                </span>
+              )}
+            </p>
+          ) : typing ? (
+            <p className="px-3 py-3 text-[13px] text-ink-3">
+              {t('palette.typing', {
+                setting: [locationOf(typing), titleOf(typing)].filter(Boolean).join(' › '),
+                current: valueLabel(settingKey(typing.id)!, typing.value),
+              })}
+              {typing.range && (
+                <>
+                  {' '}
+                  {t('palette.range', {
+                    min: valueLabel(settingKey(typing.id)!, typing.range.min),
+                    max: valueLabel(settingKey(typing.id)!, typing.range.max),
+                  })}
+                </>
+              )}
+            </p>
+          ) : picking ? (
+            picks.map((target, i) => (
+              <PaletteRow
+                key={target.id}
+                active={i === active}
+                onHover={() => setActive(i)}
+                onClick={() => pick(target)}
+                title={
+                  <span dir="auto" className={cn(picking.picker.kind === 'topic' && 'font-mono')}>
+                    {target.path}
+                  </span>
+                }
+              />
+            ))
+          ) : options ? (
             <>
               <div className="px-3 pt-2 pb-1.5 text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
                 {[locationOf(options), titleOf(options)].filter(Boolean).join(' › ')}
@@ -474,7 +773,9 @@ export function Palette() {
               const heading = !text.trim() && (i === 0 || rows[i - 1]!.group !== row.group)
               const key = settingKey(row.item.id)
               return (
-                <div key={`${row.group}:${row.item.id}`}>
+                <div
+                  key={`${row.group}:${row.item.id}:${row.picker?.kind ?? ''}:${row.shortcut ? 's' : ''}`}
+                >
                   {heading && (
                     <div className="px-3 pt-3 pb-1.5 text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
                       {t(groupTitles[row.group])}
@@ -484,8 +785,8 @@ export function Palette() {
                     active={i === active}
                     onHover={() => setActive(i)}
                     onClick={() => choose(row)}
-                    title={<Letters text={titleOf(row.item)} at={row.at} />}
-                    detail={locationOf(row.item)}
+                    title={<Letters text={titleOf(row.item, row.picker)} at={row.at} />}
+                    detail={row.shortcut ? t('settings.shortcuts') : locationOf(row.item)}
                     end={
                       <>
                         {i === active && !phone && (
@@ -496,8 +797,8 @@ export function Palette() {
                             {valueLabel(key, row.item.value)}
                           </span>
                         )}
-                        {row.item.keys && <Shortcut keys={row.item.keys} />}
-                        {key && row.item.options && (
+                        {row.item.keys && !row.picker && <Shortcut keys={row.item.keys} />}
+                        {(row.picker || row.shortcut || key) && (
                           <ChevronRight className="size-4 text-ink-4 rtl:-scale-x-100" />
                         )}
                       </>
@@ -507,7 +808,7 @@ export function Palette() {
               )
             })
           )}
-          {count === 0 && (
+          {count === 0 && !typing && !recording && (
             <p className="px-3 py-10 text-center text-[14px] text-ink-4">{t('palette.nothing')}</p>
           )}
         </div>
@@ -522,11 +823,11 @@ export function Palette() {
               <Kbd>
                 <CornerDownLeft className="size-3" />
               </Kbd>
-              {options ? t('palette.apply') : t('palette.run')}
+              {options || typing ? t('palette.apply') : t('palette.run')}
             </span>
             <span className="flex items-center gap-1.5">
-              <Kbd>{(options ? !rtl : rtl) ? '←' : '→'}</Kbd>
-              {options ? t('palette.back') : t('palette.openOptions')}
+              <Kbd>{(options || typing || picking ? !rtl : rtl) ? '←' : '→'}</Kbd>
+              {options || typing || picking ? t('palette.back') : t('palette.openOptions')}
             </span>
             <span className="ms-auto">{t('palette.count', { count: rows.length })}</span>
           </div>

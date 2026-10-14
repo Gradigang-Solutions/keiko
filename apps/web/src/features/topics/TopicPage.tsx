@@ -1,4 +1,4 @@
-import { TOPIC_SEPARATOR, topicLeaf } from '@keiko/core'
+import { TOPIC_SEPARATOR, topicName } from '@keiko/core'
 import { renderMarkdown } from '@keiko/markdown'
 import { Button } from '@keiko/ui-web/components/button'
 import {
@@ -73,7 +73,7 @@ export function TopicPage({ topicId }: { topicId: string }) {
           <TopicTree currentId={topic.id} />
         </aside>
       )}
-      <div className="mx-auto flex w-full max-w-content min-w-0 flex-col gap-6 px-7 pt-7 pb-24">
+      <div className="mx-auto flex w-full max-w-content min-w-0 flex-col gap-6 px-7 pt-7 pb-7">
         <TopicHeader topic={topic} />
         <StatsStrip topic={topic} />
         <div className="flex flex-wrap items-start gap-6">
@@ -95,6 +95,7 @@ export function TopicPage({ topicId }: { topicId: string }) {
 
 function TopicHeader({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
   const t = useT()
+  const format = useFormat()
   const [editing, setEditing] = useState(false)
   return (
     <header className="flex flex-col gap-3">
@@ -107,11 +108,14 @@ function TopicHeader({ topic, phone = false }: { topic: Topic; phone?: boolean }
         </span>
         <PinToggle topic={topic} className="size-7 [&_svg]:size-3.5" />
         {!phone && <TopicMenu topic={topic} />}
-        {topic.subtopics.length > 0 && (
-          <span className="text-[12.5px] text-ink-4">
-            {t('topic.subtopicCount', { count: topic.subtopics.length })}
-          </span>
-        )}
+        <span className="text-[12.5px] text-ink-4">
+          {[
+            ...(topic.subtopics.length > 0
+              ? [t('topic.subtopicCount', { count: topic.subtopics.length })]
+              : []),
+            t('topic.updated', { when: format.daysAgo(topic.updatedAt, Date.now()) }),
+          ].join(' · ')}
+        </span>
       </div>
       <div className="group flex items-start gap-2">
         <h1
@@ -121,7 +125,7 @@ function TopicHeader({ topic, phone = false }: { topic: Topic; phone?: boolean }
             phone ? 'text-[32px]' : 'text-[42px]',
           )}
         >
-          {topic.title ?? topicLeaf(topic.path)}
+          {topic.title ?? topicName(topic.path)}
         </h1>
         <button
           type="button"
@@ -201,7 +205,7 @@ function DetailsDialog({
               dir="auto"
               className="font-serif text-[16px] text-ink-1"
               value={title}
-              placeholder={topicLeaf(topic.path)}
+              placeholder={topicName(topic.path)}
               onChange={(event) => setTitle(event.target.value)}
             />
           </label>
@@ -237,6 +241,7 @@ function StatsStrip({ topic, phone = false }: { topic: Topic; phone?: boolean })
   const ever = useQueryOrNull('stats.summary.get', { range: 'all', scope })
   const goal = useQuery('settings.get', { section: 'review' })?.['review.retention']
   const tone = masteryTone(topic.mastery)
+  const change = topic.mastery - topic.masteryWeekAgo
   const cells: { label: string; value: ReactNode; detail: ReactNode; wide?: boolean }[] = [
     {
       label: t('topic.mastery'),
@@ -244,7 +249,14 @@ function StatsStrip({ topic, phone = false }: { topic: Topic; phone?: boolean })
         topic.cards === 0 ? (
           '–'
         ) : (
-          <span className={tone.text}>{format.percent(topic.mastery / 100)}</span>
+          <span className="flex items-baseline gap-2">
+            <span className={tone.text}>{format.percent(topic.mastery / 100)}</span>
+            {change !== 0 && (
+              <span className="text-[12.5px] font-normal text-ink-4">
+                {t('topic.masteryWeek', { change: `${change > 0 ? '+' : '−'}${Math.abs(change)}` })}
+              </span>
+            )}
+          </span>
         ),
       detail: phone ? null : <MasteryStates states={topic.states} />,
       wide: true,
@@ -704,7 +716,7 @@ function PhoneTopic({ topic }: { topic: Topic }) {
   const add = useAddMaterial()
   const browse = useRef<HTMLInputElement>(null)
   return (
-    <div className="flex flex-col gap-5 px-4 pt-1 pb-24">
+    <div className="flex flex-col gap-5 px-4 pt-1 pb-4">
       <div className="flex items-center gap-1">
         <button
           type="button"
@@ -718,7 +730,7 @@ function PhoneTopic({ topic }: { topic: Topic }) {
           }
         >
           <ArrowLeft className="size-4 rtl:-scale-x-100" />
-          <span dir="auto">{parent ? topicLeaf(parent.path) : t('screen.topics')}</span>
+          <span dir="auto">{parent ? topicName(parent.path) : t('screen.topics')}</span>
         </button>
         <button
           type="button"
@@ -749,7 +761,7 @@ function PhoneTopic({ topic }: { topic: Topic }) {
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span dir="auto" className="truncate font-mono text-[14px]">
-                      {topicLeaf(sub.path)}
+                      {topicName(sub.path)}
                     </span>
                     <span className="text-[12.5px] text-ink-4">
                       {[
