@@ -1,4 +1,13 @@
-import { createSequentialIds, type DeviceStore, type JsonValue, type Store } from '@keiko/core'
+import { writeAnkiPackage, type CreateSqlite } from '@keiko/anki'
+import {
+  createSequentialIds,
+  hex,
+  sha256,
+  utf8,
+  type DeviceStore,
+  type JsonValue,
+  type Store,
+} from '@keiko/core'
 import {
   createMemoryStore,
   createMemorySyncServer,
@@ -8,7 +17,7 @@ import {
   type SyncEngineOptions,
 } from '@keiko/data'
 import type { Bus, ConfirmationRequest, RunRecord } from '../bus.ts'
-import type { AnkiService, DeckSort, Route, UiAction } from '../define.ts'
+import type { AnkiService, DeckSort, ExportService, Route, UiAction } from '../define.ts'
 import { createDevice, prepareStores } from '../device.ts'
 import type { createSyncLock } from '../syncLock.ts'
 
@@ -32,7 +41,11 @@ const refuse = (message: string) => Object.assign(new Error(message), { name: 'A
  * An in-memory account on the server: its devices, and whether it's deleted. `freshSignIn: false`
  * makes deletion refuse, as a server does for an old session.
  */
-export function createFakeAccount(devices: readonly string[] = []) {
+export function createFakeAccount(
+  devices: readonly string[] = [],
+  /** Whether this device holds a file: a picture is uploaded from it. */
+  holds: (hash: string) => Promise<boolean> = async () => true,
+) {
   const state = {
     deleted: false,
     freshSignIn: true,
@@ -42,6 +55,9 @@ export function createFakeAccount(devices: readonly string[] = []) {
     name: null as string | null,
     /** Server sign-outs. */
     signOuts: 0,
+    /** The account's picture on the server, and the files uploaded for pictures. */
+    image: null as string | null,
+    pictures: [] as string[],
   }
   return {
     state,
@@ -75,12 +91,43 @@ export function createFakeAccount(devices: readonly string[] = []) {
         state.devices.add(device.deviceId)
         state.names.set(device.deviceId, device.name)
       },
-      async updateProfile(profile: { name: string }) {
+      async updateProfile(profile: { name?: string; image?: string | null }) {
         if (state.deleted) throw refuse('Sign in first')
-        state.name = profile.name
+        if (profile.name !== undefined) state.name = profile.name
+        if (profile.image !== undefined) state.image = profile.image
+      },
+      async pictureUrl(userId: string, hash: string) {
+        if (!(await holds(hash))) throw refuse('No such file on this device')
+        state.pictures.push(hash)
+        return `https://keiko.test/pictures/${userId}/${hash}`
       },
     },
   }
+}
+
+/**
+ * Exports written as a device writes them, kept by their id: packages with the SQLite given
+ * (Node's, in tests that run there). A media file's bytes are its name: the fakes hold none.
+ */
+export function createFakeExports(sqlite?: CreateSqlite) {
+  const files = new Map<string, { name: string; type: string; bytes: Uint8Array }>()
+  const keep = (bytes: Uint8Array, name: string, type: string) => {
+    const blobId = hex(sha256(bytes))
+    files.set(blobId, { name, type, bytes })
+    return { blobId, name, type, size: bytes.length }
+  }
+  const service: ExportService = {
+    async ankiPackage(data, media, name) {
+      if (!sqlite) throw new Error('Pass `sqlite` to createTestApp to export packages')
+      const named = media.map((file) => ({ name: file.name, data: utf8(file.name) }))
+      const bytes = await writeAnkiPackage({ ...data, media: named }, sqlite)
+      return keep(bytes, name, 'application/octet-stream')
+    },
+    async text(content, name, type) {
+      return keep(utf8(content), name, type)
+    },
+  }
+  return { files, service }
 }
 
 /** In-memory backups on the server: those made, and the one last restored. */
@@ -161,6 +208,7 @@ export interface TestApp {
   files: ReturnType<typeof createFakeFiles>
   account: ReturnType<typeof createFakeAccount>
   backups: ReturnType<typeof createFakeBackups>
+  exports: ReturnType<typeof createFakeExports>
   ui: ReturnType<typeof createFakeUi>
   sync: SyncEngine
   server: SyncServerHost
@@ -198,7 +246,9 @@ export interface TestAppOptions {
   /** Where the stores come from. Defaults to `memoryBackend`. */
   backend?: TestBackend
   /** Sync batch sizes (small ones exercise paging), and the files uploaded before a push. */
-  sync?: Pick<SyncEngineOptions, 'pushBatch' | 'overwritePart' | 'files'>
+  sync?: Pick<SyncEngineOptions, 'pushBatch' | 'overwritePart' | 'files' | 'onProgress'>
+  /** A new SQLite database, for exporting Anki packages (Node's in tests that run there). */
+  sqlite?: CreateSqlite
   /** Wall-clock start, ms. Defaults to Monday 5 January 2026, 09:00 UTC. */
   start?: number
   confirm?: (request: ConfirmationRequest) => Promise<boolean>
@@ -236,8 +286,9 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   const prefix = options.idPrefix ?? (options.deviceId ? `${options.deviceId}-` : '')
   const { store, localStore } = options.stores ?? (options.backend ?? memoryBackend).open()
   const files = createFakeFiles()
-  const account = createFakeAccount(['device-test', 'phone'])
+  const account = createFakeAccount(['device-test', 'phone'], (hash) => files.blobs.has(hash))
   const backups = createFakeBackups()
+  const exports = createFakeExports(options.sqlite)
   const ui = createFakeUi()
   const server = options.server ?? createMemorySyncServer()
   const { bus, sync, syncLock } = createDevice({
@@ -256,6 +307,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
       account: account.service,
       auth: account.auth,
       backups: backups.service,
+      exports: exports.service,
       ui: ui.service,
       ...(options.anki ? { anki: options.anki } : {}),
     },
@@ -283,6 +335,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     files,
     account,
     backups,
+    exports,
     ui,
     sync,
     server,

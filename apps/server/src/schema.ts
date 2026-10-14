@@ -42,10 +42,19 @@ async function createTables(pool: PoolClient): Promise<void> {
     created_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (user_id, hash)
   )`)
+  // Uploads granted and not yet known to be stored, counted against the quota (server.md §5).
+  await pool.query(`CREATE TABLE IF NOT EXISTS keiko_file_grants (
+    user_id text NOT NULL,
+    hash text NOT NULL,
+    size bigint NOT NULL,
+    expires_at timestamptz NOT NULL,
+    PRIMARY KEY (user_id, hash)
+  )`)
 }
 
 /** Removes the server's rows of a user (account deletion): devices, file records. */
 export async function deleteServerData(pool: Pool, userId: string): Promise<void> {
   await pool.query('DELETE FROM keiko_devices WHERE user_id = $1', [userId])
   await pool.query('DELETE FROM keiko_files WHERE user_id = $1', [userId])
+  await pool.query('DELETE FROM keiko_file_grants WHERE user_id = $1', [userId])
 }

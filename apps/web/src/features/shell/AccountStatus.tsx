@@ -67,7 +67,7 @@ export function AccountStatus({
         ? { label: t('sync.conflicts'), run: () => sync.show({ kind: 'conflicts' }) }
         : view.phase === 'awaitingReview'
           ? { label: t('sync.toReview'), run: () => sync.show({ kind: 'awaitingReview' }) }
-          : { label: t('sync.now'), run: () => void sync.syncNow() }
+          : { label: t('sync.now'), run: () => void sync.syncNow({ asked: true }) }
 
   return (
     <>

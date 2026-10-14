@@ -15,6 +15,14 @@ import type {
   ByteSource,
   Generation,
 } from '../src/index.ts'
+import {
+  COL_TABLE,
+  contentStatements,
+  legacyColStatement,
+  proto,
+  SHARED_TABLES,
+  type ProtoField as Field,
+} from '../src/write.ts'
 
 /**
  * Writes Anki packages for tests: a collection described in the reader's own model, in any
@@ -42,72 +50,7 @@ export function bytesSource(bytes: Uint8Array): ByteSource {
   }
 }
 
-// --- protobuf writing (the reader's field numbers, from Anki's .proto files) ---
-
-type Field = [number, number | boolean | string | Uint8Array | number[] | 'float', number?]
-
-function varint(value: bigint): number[] {
-  const out: number[] = []
-  let rest = BigInt.asUintN(64, value)
-  do {
-    const byte = Number(rest & 0x7fn)
-    rest >>= 7n
-    out.push(rest > 0n ? byte | 0x80 : byte)
-  } while (rest > 0n)
-  return out
-}
-
-function float32(value: number): number[] {
-  const data = new DataView(new ArrayBuffer(4))
-  data.setFloat32(0, value, true)
-  return [...new Uint8Array(data.buffer)]
-}
-
-/** A message from `[field, value]` pairs; a number after `'float'` is written as a float. */
-function proto(fields: readonly Field[]): Uint8Array {
-  const out: number[] = []
-  const lengthDelimited = (field: number, bytes: Uint8Array | number[]) => {
-    out.push(...varint(BigInt((field << 3) | 2)), ...varint(BigInt(bytes.length)), ...bytes)
-  }
-  for (const [field, value, floatValue] of fields) {
-    if (value === 'float') {
-      out.push(...varint(BigInt((field << 3) | 5)), ...float32(floatValue ?? 0))
-    } else if (typeof value === 'number' || typeof value === 'boolean') {
-      out.push(...varint(BigInt(field << 3)), ...varint(BigInt(Number(value))))
-    } else if (typeof value === 'string') {
-      lengthDelimited(field, strToU8(value))
-    } else if (Array.isArray(value)) {
-      lengthDelimited(field, value.flatMap(float32))
-    } else {
-      lengthDelimited(field, value)
-    }
-  }
-  return new Uint8Array(out)
-}
-
 // --- the collection database ---
-
-const SHARED_TABLES = [
-  'CREATE TABLE notes (id integer PRIMARY KEY, guid text NOT NULL, mid integer NOT NULL, ' +
-    'mod integer NOT NULL, usn integer NOT NULL, tags text NOT NULL, flds text NOT NULL, ' +
-    'sfld integer NOT NULL, csum integer NOT NULL, flags integer NOT NULL, data text NOT NULL)',
-  'CREATE TABLE cards (id integer PRIMARY KEY, nid integer NOT NULL, did integer NOT NULL, ' +
-    'ord integer NOT NULL, mod integer NOT NULL, usn integer NOT NULL, type integer NOT NULL, ' +
-    'queue integer NOT NULL, due integer NOT NULL, ivl integer NOT NULL, factor integer NOT NULL, ' +
-    'reps integer NOT NULL, lapses integer NOT NULL, left integer NOT NULL, odue integer NOT NULL, ' +
-    'odid integer NOT NULL, flags integer NOT NULL, data text NOT NULL)',
-  'CREATE TABLE revlog (id integer PRIMARY KEY, cid integer NOT NULL, usn integer NOT NULL, ' +
-    'ease integer NOT NULL, ivl integer NOT NULL, lastIvl integer NOT NULL, factor integer NOT NULL, ' +
-    'time integer NOT NULL, type integer NOT NULL)',
-  'CREATE INDEX ix_cards_nid ON cards (nid)',
-  'CREATE INDEX ix_revlog_cid ON revlog (cid)',
-]
-
-const COL =
-  'CREATE TABLE col (id integer PRIMARY KEY, crt integer NOT NULL, mod integer NOT NULL, ' +
-  'scm integer NOT NULL, ver integer NOT NULL, dty integer NOT NULL, usn integer NOT NULL, ' +
-  'ls integer NOT NULL, conf text NOT NULL, models text NOT NULL, decks text NOT NULL, ' +
-  'dconf text NOT NULL, tags text NOT NULL)'
 
 /** Schema 18's tables, with Anki's `unicase` collation (the reader's opener must cope). */
 const LATEST_TABLES = [
@@ -126,8 +69,6 @@ const LATEST_TABLES = [
     'mtime_secs integer NOT NULL, val blob NOT NULL) without rowid',
 ]
 
-const reviewTypes = ['learning', 'review', 'relearning', 'filtered', 'manual', 'rescheduled']
-
 async function collectionFile(collection: Collection, latest: boolean): Promise<Uint8Array> {
   const dir = await mkdtemp(join(tmpdir(), 'keiko-anki-build-'))
   try {
@@ -135,7 +76,7 @@ async function collectionFile(collection: Collection, latest: boolean): Promise<
     // Unicase is declared, not used: SQLite only needs it to read, which this never does.
     const db = new DatabaseSync(file, { defensive: false })
     const run = (sql: string, ...values: SQLInputValue[]) => db.prepare(sql).run(...values)
-    for (const sql of [COL, ...SHARED_TABLES]) db.exec(sql)
+    for (const sql of [COL_TABLE, ...SHARED_TABLES]) db.exec(sql)
     const { settings } = collection
     const conf = { rollover: settings.rolloverHour, schedVer: settings.schedulerVersion }
     if (latest) {
@@ -150,24 +91,15 @@ async function collectionFile(collection: Collection, latest: boolean): Promise<
         settings.createdAt,
       )
     } else {
-      const legacy = legacySetup(collection)
-      run(
-        "INSERT INTO col VALUES (1, ?, 0, 0, 11, 0, 0, 0, ?, ?, ?, ?, '{}')",
-        settings.createdAt,
-        JSON.stringify(settings.fsrs ? { ...conf, fsrs: true } : conf),
-        JSON.stringify(legacy.models),
-        JSON.stringify(legacy.decks),
-        JSON.stringify(legacy.dconf),
-      )
+      const [sql, params] = legacyColStatement({ ...collection, ...collection.content })
+      run(sql, ...params)
     }
-    writeContent(
-      {
-        ...collection.content,
-        cards: [...collection.content.cards, ...collection.unreachable.cards],
-        reviews: [...collection.content.reviews, ...collection.unreachable.reviews],
-      },
-      run,
-    )
+    for (const [sql, params] of contentStatements({
+      ...collection.content,
+      cards: [...collection.content.cards, ...collection.unreachable.cards],
+      reviews: [...collection.content.reviews, ...collection.unreachable.reviews],
+    }))
+      run(sql, ...params)
     if (latest) {
       db.exec('PRAGMA writable_schema = ON')
       for (const sql of LATEST_TABLES) {
@@ -184,129 +116,6 @@ async function collectionFile(collection: Collection, latest: boolean): Promise<
 }
 
 type Run = (sql: string, ...values: SQLInputValue[]) => unknown
-
-function writeContent({ notes, cards, reviews }: AnkiBatch, run: Run) {
-  for (const note of notes) {
-    run(
-      "INSERT INTO notes VALUES (?, ?, ?, ?, 0, ?, ?, 0, 0, 0, '')",
-      note.id,
-      note.guid,
-      note.noteTypeId,
-      note.modified,
-      note.tags.length ? ` ${note.tags.join(' ')} ` : '',
-      note.fields.join('\u001f'),
-    )
-  }
-  for (const card of cards) {
-    const data: Record<string, number> = {}
-    if (card.memory) Object.assign(data, { s: card.memory.stability, d: card.memory.difficulty })
-    if (card.desiredRetention !== null) data['dr'] = card.desiredRetention
-    if (card.originalPosition !== null) data['pos'] = card.originalPosition
-    run(
-      'INSERT INTO cards VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)',
-      card.id,
-      card.noteId,
-      card.deckId,
-      card.ord,
-      card.modified,
-      card.type,
-      card.queue,
-      card.due,
-      card.interval,
-      Math.round(card.ease * 1000),
-      card.reps,
-      card.lapses,
-      card.originalDue,
-      card.originalDeckId,
-      card.flag,
-      JSON.stringify(data),
-    )
-  }
-  for (const review of reviews) {
-    run(
-      'INSERT INTO revlog VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?)',
-      review.id,
-      review.cardId,
-      review.button,
-      review.interval,
-      review.lastInterval,
-      review.factor,
-      review.durationMs,
-      reviewTypes.indexOf(review.kind),
-    )
-  }
-}
-
-function legacySetup({ noteTypes, decks, presets }: Collection) {
-  const models = Object.fromEntries(
-    noteTypes.map((type) => [
-      String(type.id),
-      {
-        id: type.id,
-        name: type.name,
-        type: type.kind === 'cloze' ? 1 : 0,
-        mod: type.modified,
-        sortf: type.sortField,
-        css: type.css,
-        flds: type.fields.map((field) => ({ ...field, font: 'Arial', size: 20 })),
-        tmpls: type.templates.map((template) => ({
-          name: template.name,
-          ord: template.ord,
-          qfmt: template.front,
-          afmt: template.back,
-        })),
-      },
-    ]),
-  )
-  const deckMap = Object.fromEntries(
-    decks.map((deck) => [
-      String(deck.id),
-      {
-        id: deck.id,
-        name: deck.path.join('::'),
-        desc: deck.description,
-        dyn: deck.filtered ? 1 : 0,
-        ...(deck.filtered ? { resched: deck.reschedule } : { conf: deck.presetId }),
-        newLimit: deck.newLimit,
-        reviewLimit: deck.reviewLimit,
-      },
-    ]),
-  )
-  const dconf = Object.fromEntries(
-    presets.map((preset) => [
-      String(preset.id),
-      {
-        id: preset.id,
-        name: preset.name,
-        new: {
-          delays: preset.learnSteps,
-          perDay: preset.newPerDay,
-          initialFactor: Math.round(preset.initialEase * 1000),
-          ints: [preset.graduatingGood, preset.graduatingEasy, 0],
-          bury: preset.buryNew,
-          order: preset.newCardOrder === 'random' ? 0 : 1,
-        },
-        lapse: {
-          delays: preset.relearnSteps,
-          mult: preset.lapseMultiplier,
-          minInt: preset.minimumLapseInterval,
-        },
-        rev: {
-          perDay: preset.reviewsPerDay,
-          ease4: preset.easyMultiplier,
-          hardFactor: preset.hardMultiplier,
-          ivlFct: preset.intervalMultiplier,
-          maxIvl: preset.maxInterval,
-          bury: preset.buryReviews,
-        },
-        buryInterdayLearning: preset.buryInterdayLearning,
-        desiredRetention: preset.desiredRetention,
-        fsrsParams6: preset.fsrsParams,
-      },
-    ]),
-  )
-  return { models, decks: deckMap, dconf }
-}
 
 function writeLatestSetup({ noteTypes, decks, presets }: Collection, run: Run) {
   for (const type of noteTypes) {

@@ -1,8 +1,8 @@
-import { mkdtemp, open, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
-import type { ByteSource, OpenSqlite, Row } from '../src/index.ts'
+import type { ByteSource, CreateSqlite, OpenSqlite, Row } from '../src/index.ts'
 
 /**
  * The reader's platform pieces on Node (tests, the server, MCP): a file as a byte source, and
@@ -62,6 +62,31 @@ export const openNodeSqlite: OpenSqlite = async (bytes) => {
     },
     async close() {
       db.close()
+      await rm(dir, { recursive: true, force: true })
+    },
+  }
+}
+
+/** A new database for the writer (`writeAnkiPackage`), in a temporary file. */
+export const createNodeSqlite: CreateSqlite = async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'keiko-anki-write-'))
+  const file = join(dir, 'collection.sqlite')
+  const db = new DatabaseSync(file)
+  let isOpen = true
+  return {
+    async exec(sql) {
+      db.exec(sql)
+    },
+    async run(sql, params) {
+      db.prepare(sql).run(...(params as SQLInputValue[]))
+    },
+    async bytes() {
+      db.close()
+      isOpen = false
+      return new Uint8Array(await readFile(file))
+    },
+    async close() {
+      if (isOpen) db.close()
       await rm(dir, { recursive: true, force: true })
     },
   }

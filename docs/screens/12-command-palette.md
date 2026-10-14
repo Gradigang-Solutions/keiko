@@ -18,7 +18,7 @@ Centred modal, 640 px wide, 96 px from the top, over the dimmed current screen. 
 | Groups (empty query) | Recent · Navigate · Cards · AI · Appearance (… all categories). |
 | Command row | Icon · name · location (e.g. "Settings › Scheduling") · current value for settings (90%, Match system, Fuji with swatch) · shortcut · › if it opens options. |
 | Active row | Accent tint + the **command id** in mono (`review.start`, `settings.review.retention.set`). |
-| Filtering (S3) | Fuzzy match; matched letters in the accent. Fallback line: "Ask AI to run something that isn't here" ⌘↵. |
+| Filtering (S3) | By path, then fuzzy: a row's path (its location, or its group, then its title: "Settings › Appearance › Theme") as one run of letters or its words in order, or its id (`settings.appearance.theme.set`), ignoring case, spaces, dots and arrows; else its title's letters in order (matched letters in the accent). Fallback line: "Ask AI to run something that isn't here" ⌘↵. |
 | Options (S4) | Selected command becomes a breadcrumb chip in the input ("Accent colour ›"); list of options with the current one checked; moving the highlight **live-previews** the option; note "Previewing Ai-iro. ↵ apply, Esc keep Fuji". |
 | Footer | ↑↓ Navigate · ↵ Run · → Open options (S2/S3) · ← Back · ↑↓ Preview · ↵ Apply (S4). Right: "412 commands · also available to Ask AI". |
 
@@ -34,7 +34,7 @@ Each command defines: `id` · label · location/category · icon · shortcut · 
 
 ## 5. Open questions
 
-1. ~~Parameter entry~~: the palette lists only what runs directly (commands without params, navigation, settings); commands needing typed input or an item stay in their screens' menus.
+1. ~~Parameter entry~~: the palette lists what runs directly, settings, and commands acting on one deck or topic; a setting without options takes its value typed in the palette, and Open deck, Open topic and Study a deck pick the item first. Commands needing more stay in their screens' menus.
 2. ~~Mobile equivalent~~: none; the palette is for the desktop (More's Commands entry was dropped in M3b · F7).
 3. Ranking: recent commands first, then by kind; a filter ranks by fuzzy match (letters in a row and at word starts count more).
 
@@ -42,3 +42,9 @@ Each command defines: `id` · label · location/category · icon · shortcut · 
 
 - Built (W8, 2026-10-13): Recent (the last five run, kept per library on the device), then Navigate, Create, Review, App, Sync & account and Settings; a setting shows its value and opens its options (current one checked), Appearance's previewed live as the highlight moves (`ui.settingPreview.set`) until Enter applies or Esc keeps the current one; a setting without options (a number, a time, steps) opens its Settings page. Destructive commands, screen-specific `ui.*` commands and the AI's settings aren't listed. An unavailable command says so. "Ask AI to run something" waits for `packages/ai`.
 - Changed (M3b · F7, 2026-10-14): no Commands entry in More: a phone has no keyboard, and its screens reach the same commands.
+- Changed (M3b · F4, 2026-10-14): a setting without options (a number, a time, steps) takes its value typed in the palette (retention in percent, steps separated by spaces), refused with a message when out of range; Open deck…, Open topic… and Study a deck… pick the deck or topic from a list first.
+- Changed (M3b · F4, 2026-10-14, owner's request): search by path: "settings" lists every setting, "settings appearance" Appearance's, "navigate deck" the deck commands, "settings.review" an id's start; case, spaces and dots don't matter. Path matches come before a title's fuzzy match.
+- Changed (M3b · F4, 2026-10-14, owner's request): Go to More isn't listed: More is the phone's screen, and the palette is for the desktop.
+- Changed (M3b · F4, 2026-10-14, owner's request): picking a deck or topic matches its path's letters in order, separators aside ("chemacid" finds `chemistry::acids`), the best matches first; `::` counts as a word start.
+- Changed (M3b · F4, 2026-10-14, owner's request): groups in the order people come for them: Recent, Create, Review, Sync & account, Settings, then Navigate (Search with it) and App (Undo, Redo) last.
+- Changed (M3b · F4, 2026-10-14, owner's notes): Sync & account lists Edit profile and New recovery key (signed in; they open over any screen, the key after a fresh sign-in); Settings lists Edit preset… (pick the preset, its settings open); a number setting typed in the palette shows its bounds ("Between 70% and 99%"); a Keyboard shortcuts group, after Settings, lists every command with a key: choosing one records the next keys pressed (Esc cancels, Backspace resets to the default; keys another command uses are refused with its name).

@@ -30,10 +30,11 @@
     "build": "tsdown src/index.ts src/device.ts src/testing/index.ts --dts --format esm"
   },
   "dependencies": {
+    "@keiko/anki": "workspace:*",
     "@keiko/core": "workspace:*",
-    "zod": "^4.6.5",
     "@keiko/data": "workspace:*",
-    "@keiko/anki": "workspace:*"
+    "@keiko/markdown": "workspace:*",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
     "fast-check": "^4.10.2"

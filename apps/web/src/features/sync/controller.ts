@@ -1,5 +1,5 @@
 import { CommandError } from '@keiko/commands'
-import { SyncHttpError } from '@keiko/data'
+import { SyncHttpError, type SyncProgress } from '@keiko/data'
 import { useSyncExternalStore } from 'react'
 import { leavingLibrary, settleOfflineSwitch } from '@/features/account'
 import { signInUnderway } from '@/lib/auth'
@@ -14,6 +14,8 @@ export interface SyncView {
   state: 'idle' | 'syncing' | 'offline' | 'signedOut' | 'blocked' | 'failed'
   /** The engine's step while syncing (`rebasing` blocks editing: Y1). */
   phase: string
+  /** How far the sync in progress is, for Y1's counts. */
+  progress: SyncProgress | null
   expired: boolean
   pending: number
   lastSyncedAt: number | null
@@ -38,6 +40,11 @@ export interface SyncView {
     | { kind: 'anotherAccount' }
   /** The last sync that brought changes, for the "Synced" toast (Y2a). */
   synced: null | { at: number; incoming: number; reapplied: number }
+  /**
+   * How a run ended, for a toast: synced (asked for, nothing came in: the changes toast says the
+   * rest), failed (once until a sync works again), or offline (asked for).
+   */
+  notice: null | { at: number; kind: 'synced' | 'failed' | 'offline'; reason?: string }
 }
 
 const TEN_MINUTES = 10 * 60 * 1000
@@ -76,6 +83,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
   let view: SyncView = {
     state: 'idle',
     phase: 'idle',
+    progress: null,
     expired: false,
     pending: 0,
     lastSyncedAt: null,
@@ -83,6 +91,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     reason: null,
     dialog: null,
     synced: null,
+    notice: null,
   }
   const listeners = new Set<() => void>()
   const set = (patch: Partial<SyncView>) => {
@@ -90,6 +99,12 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     for (const listener of listeners) listener()
   }
   let running: Promise<void> | null = null
+  /** The run under way was asked for (Sync now): it says how it went, even when all is well. */
+  let asked = false
+  /** A failure was shown, and no sync has worked since: the next ones fail quietly. */
+  let failing = false
+  /** The run under way pulled and pushed: `synced`, with what came in; else null. */
+  let finished: { incoming: number } | null = null
 
   /** The engine's own status: pending changes, last sync, blocked. */
   async function refresh() {
@@ -99,18 +114,19 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
       pending: status.pending,
       lastSyncedAt: status.lastSyncedAt,
       phase: status.state,
+      progress: status.progress ?? null,
       ...(blocked ? { state: 'blocked', reason: status.reason ?? null } : {}),
       ...(status.state === 'conflicts' ? { dialog: { kind: 'conflicts' } } : {}),
       ...(status.state === 'awaitingReview' ? { dialog: { kind: 'awaitingReview' } } : {}),
     })
   }
 
-  /** The step a run is at, for Y1 (the engine reports no progress events). */
+  /** The step a run is at and how far, for Y1: the engine's status, read as the run goes. */
   function watch(): () => void {
     const timer = setInterval(() => {
       bus
         .query('sync.status.get')
-        .then((status) => set({ phase: status.state }))
+        .then((status) => set({ phase: status.state, progress: status.progress ?? null }))
         .catch(() => {})
     }, 250)
     return () => clearInterval(timer)
@@ -181,6 +197,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     try {
       const result = await bus.execute('sync.run')
       set({ state: 'idle', expired: false })
+      if (result.status === 'synced') finished = { incoming: result.incoming }
       // Once the library is attached (it has an epoch), the choice has done its work; a sync
       // stopped on conflicts or waiting for review hasn't attached it yet.
       if (
@@ -213,12 +230,35 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
    * Syncs now, unless a sync is already running (then its result is the answer). `merge`: the
    * user chose to merge a library made without an account into the account's.
    */
-  function syncNow({ merge = false } = {}): Promise<void> {
+  function syncNow({ merge = false, asked: byUser = false } = {}): Promise<void> {
+    // Asked for while one runs: that run's outcome is the answer, and says how it went.
+    if (byUser) asked = true
     running ??= run(merge).finally(() => {
       running = null
       if (!view.tried) set({ tried: true })
+      notify()
     })
     return running
+  }
+
+  /** The toast a run that just ended calls for, if any (see `notice`). */
+  function notify() {
+    const byUser = asked
+    const done = finished
+    asked = false
+    finished = null
+    const at = Date.now()
+    if (done) {
+      failing = false
+      if (byUser && done.incoming === 0) set({ notice: { at, kind: 'synced' } })
+    } else if (view.state === 'failed') {
+      if (byUser || !failing) {
+        set({ notice: { at, kind: 'failed', ...(view.reason ? { reason: view.reason } : {}) } })
+      }
+      failing = true
+    } else if (view.state === 'offline' && byUser) {
+      set({ notice: { at, kind: 'offline' } })
+    }
   }
 
   /** Syncs on its own, when `sync.auto` is on. */
@@ -272,6 +312,9 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     },
     dismissSynced() {
       set({ synced: null })
+    },
+    dismissNotice() {
+      set({ notice: null })
     },
     accountChanged,
   }

@@ -1,5 +1,5 @@
 import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js'
-import type { ByteSource, OpenSqlite, Row, SqlValue } from '../src/index.ts'
+import type { ByteSource, CreateSqlite, OpenSqlite, Row, SqlValue } from '../src/index.ts'
 
 /**
  * The reader's platform pieces in a browser (and anywhere WebAssembly runs): a file as a byte
@@ -59,6 +59,37 @@ export function sqlJsOpener(wasm: { url: string } | { binary: ArrayBuffer }): Op
         } finally {
           statement.free()
         }
+      },
+      async close() {
+        db.close()
+      },
+    }
+  }
+}
+
+/** New databases for the writer (`writeAnkiPackage`), with sql.js in memory. */
+export function sqlJsCreator(wasm: { url: string } | { binary: ArrayBuffer }): CreateSqlite {
+  let sql: Promise<SqlJsStatic> | undefined
+  const load = () =>
+    (sql ??= initSqlJs(
+      'url' in wasm ? { locateFile: () => wasm.url } : { wasmBinary: wasm.binary },
+    ))
+  return async () => {
+    const db: Database = new (await load()).Database()
+    return {
+      async exec(query) {
+        db.exec(query)
+      },
+      async run(query, params) {
+        db.run(
+          query,
+          params.map((value) => (typeof value === 'bigint' ? Number(value) : value)) as (
+            string | number | null | Uint8Array
+          )[],
+        )
+      },
+      async bytes() {
+        return db.export()
       },
       async close() {
         db.close()

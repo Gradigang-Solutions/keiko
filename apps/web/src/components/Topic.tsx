@@ -8,7 +8,7 @@ export function TopicDot({ path, className }: { path: string; className?: string
     <span
       aria-hidden
       className={cn('size-2 shrink-0 rounded-[2px]', className)}
-      style={{ background: `var(--deck-${topicColor(path)}-ink)` }}
+      style={{ background: `var(--deck-${topicColor(path)}-dot)` }}
     />
   )
 }

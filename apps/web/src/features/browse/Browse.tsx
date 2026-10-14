@@ -693,8 +693,10 @@ function CardList({
     if ((items.at(-1)?.index ?? 0) >= cards.length - 10) onEnd()
   }, [items, cards.length, onEnd])
   const now = Date.now()
+  // The selection's bar covers the bottom while it shows: the last cards scroll above it.
+  const bottom = selected.size > 0 ? 'pb-24' : 'pb-4'
   return (
-    <div ref={scroller} className="-mx-4 min-h-0 flex-1 overflow-y-auto pb-24">
+    <div ref={scroller} className={cn('-mx-4 min-h-0 flex-1 overflow-y-auto', bottom)}>
       <div className="relative" style={{ height: rows.getTotalSize() }}>
         {items.map((item) => {
           const card = cards[item.index]!

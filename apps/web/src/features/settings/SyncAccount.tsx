@@ -23,8 +23,7 @@ import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from 'cn'
 import { Check, Laptop, RefreshCw, Smartphone, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { showRecoveryKey, SignInDialog, useFreshSignIn } from '@/features/account'
-import { replaceRecoveryKey } from '@/lib/auth'
+import { SignInDialog, useFreshSignIn } from '@/features/account'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
@@ -72,9 +71,7 @@ function AccountGroup() {
   const t = useT()
   const device = useDevice()
   const sync = useSync()
-  const fresh = useFreshSignIn()
   const account = useRead(({ local }) => local.get('account', 'device'), [])
-  const [editing, setEditing] = useState(false)
   if (!account?.userId) return null
   const name = account.name || device.library.profile?.name || ''
   const signOut = () =>
@@ -82,13 +79,9 @@ function AccountGroup() {
       .execute('account.signOut', undefined, { confirmed: true })
       .then(() => sync.accountChanged())
       .catch((error: unknown) => reportFailure(t, error))
-  const newKey = () =>
-    void fresh
-      .run(replaceRecoveryKey)
-      .then((key) => key && showRecoveryKey(key))
-      .catch((error: unknown) =>
-        toast.error(error instanceof Error ? error.message : String(error)),
-      )
+  // Both open over any screen (the palette too): the app's account surfaces.
+  const editProfile = () => void device.bus.execute('ui.profileEditor.open').catch(console.error)
+  const newKey = () => void device.bus.execute('ui.recoveryKey.replace').catch(console.error)
   return (
     <Group title={t('settings.group.account')}>
       <div className="flex flex-wrap items-center gap-4 border-b border-line-soft px-4 py-4 sm:px-5">
@@ -105,7 +98,7 @@ function AccountGroup() {
             </span>
           )}
         </span>
-        <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+        <Button variant="outline" size="sm" onClick={editProfile}>
           {t('settings.editProfile')}
         </Button>
       </div>
@@ -119,71 +112,46 @@ function AccountGroup() {
           {t('settings.signOut')}
         </Button>
       </Row>
-      <ProfileDialog name={name} open={editing} onClose={() => setEditing(false)} />
-      {fresh.dialog}
     </Group>
   )
 }
 
-/** The account's name (`account.profile.update`), remembered for the account switcher too. */
-function ProfileDialog({
-  name: current,
-  open,
-  onClose,
-}: {
-  name: string
-  open: boolean
-  onClose: () => void
-}) {
+/**
+ * What the account's files take on the server, against what it may take: read from the server
+ * when the page opens and after each sync; hidden while it can't be read (offline).
+ */
+function StorageRow({ syncedAt }: { syncedAt: number | null }) {
   const t = useT()
-  const device = useDevice()
-  const account = useRead(({ local }) => local.get('account', 'device'), [])
-  const [name, setName] = useState(current)
-  const [busy, setBusy] = useState(false)
+  const format = useFormat()
+  const { bus } = useDevice()
+  const [usage, setUsage] = useState<{ used: number; quota: number } | null>(null)
   useEffect(() => {
-    if (open) setName(current)
-  }, [open, current])
-  const save = async () => {
-    if (!account?.userId || !name.trim()) return
-    setBusy(true)
-    try {
-      await device.bus.execute('account.profile.update', { name: name.trim() })
-      const profile = { name: name.trim(), email: account.email, image: account.image }
-      await device.registry.setProfile(account.userId, profile)
-      device.library.profile = profile
-      onClose()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
-    } finally {
-      setBusy(false)
+    let live = true
+    bus
+      .query('storage.usage.get')
+      .then((next) => live && setUsage(next))
+      .catch(() => live && setUsage(null))
+    return () => {
+      live = false
     }
-  }
+  }, [bus, syncedAt])
+  if (!usage) return null
+  const share = usage.quota > 0 ? Math.min(1, usage.used / usage.quota) : 0
   return (
-    <Dialog open={open} onOpenChange={(on) => !on && onClose()}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{t('settings.editProfile')}</DialogTitle>
-          <DialogDescription>{t('settings.editProfileBody')}</DialogDescription>
-        </DialogHeader>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void save()
-          }}
-        >
-          <Input dir="auto" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>
-              {t('dialog.cancel')}
-            </Button>
-            <Button type="submit" disabled={busy || !name.trim() || name.trim() === current}>
-              {t('editor.save')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <Row
+      label={t('settings.storage')}
+      description={t('settings.storageUsed', {
+        used: format.bytes(usage.used),
+        quota: format.bytes(usage.quota),
+      })}
+    >
+      <span className="h-1.5 w-32 overflow-hidden rounded-sm bg-line-soft">
+        <span
+          className={cn('block h-full', share > 0.9 ? 'bg-amber' : 'bg-brand')}
+          style={{ width: `${share * 100}%` }}
+        />
+      </span>
+    </Row>
   )
 }
 
@@ -229,7 +197,7 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
             variant="outline"
             size="sm"
             disabled={view.state === 'syncing'}
-            onClick={() => void sync.syncNow()}
+            onClick={() => void sync.syncNow({ asked: true })}
           >
             <RefreshCw className={cn(view.state === 'syncing' && 'animate-spin')} />
             {t('sync.now')}
@@ -246,6 +214,7 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
       >
         <Switch id="sync-media" checked={media ?? true} onCheckedChange={setMedia} />
       </Row>
+      {signedIn && <StorageRow syncedAt={view.lastSyncedAt} />}
       <Row
         label={t('setting.sync.autoRebase')}
         description={t('settings.rebaseBody')}

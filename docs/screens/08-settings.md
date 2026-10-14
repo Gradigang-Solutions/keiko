@@ -80,8 +80,8 @@ Each row has a pencil to rebind.
 
 | Group | Rows |
 |---|---|
-| Account | Avatar, name, email · Edit profile (the name) · Recovery key (passkey accounts): make a new one, shown once, replacing the old (needs a fresh sign-in) · Sign out, its own row saying what it does: the library stays on this device and stops syncing (this account only: the browser's other accounts stay signed in) |
-| Sync | Status "Up to date" + Sync now · Sync automatically · Sync media · **Rebase automatically** (on by default) · Media storage bar (1.2 of 5 GB) |
+| Account | Avatar, name, email · Edit profile (the name and the picture: chosen, cropped to a square, or removed) · Recovery key (passkey accounts): make a new one, shown once, replacing the old (needs a fresh sign-in) · Sign out, its own row saying what it does: the library stays on this device and stops syncing (this account only: the browser's other accounts stay signed in) |
+| Sync | Status "Up to date" + Sync now · Sync automatically · Sync media · **Rebase automatically** (on by default) · Media storage bar (what the account stores on the server, of its quota: "1.2 GB of 5 GB") |
 | Troubleshooting | **Discard local changes** (`reset --hard`) · **Overwrite server with this device** (`push --force`, new epoch). Both back up first and need typed confirmation. See `docs/architecture/sync.md`. |
 | Devices | MacBook Pro (this device) · iPhone 16 · iPad Air, each with Remove |
 | Danger zone | Delete account (red outline) |
@@ -91,7 +91,7 @@ Each row has a pencil to rebind.
 | Group | Rows |
 |---|---|
 | Import | Drop zone (.apkg, .colpkg, CSV, Markdown folder) · Choose file · Recent imports. Caption: tags become topics. An Anki file opens the import flow (15). Recent imports lists them: running ones with Resume and Abort, finished ones with their drift report. |
-| Export | What to export (Everything / A deck / A topic) · Format (.apkg / CSV / Markdown) · Include review history · Include topic material · size estimate · Export |
+| Export | What to export (Everything / a deck / a topic) · Format (.apkg / CSV) · Include review history (.apkg) · Export: the file downloads. Topic material and Markdown wait for a Markdown export; no size estimate. |
 | Backups | Back up now · list with Restore and Delete (at most 30, deleted only by the user; a force push or restore keeps the history it replaced as a backup) |
 
 ## 10. Note types (08i)
@@ -157,3 +157,6 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Backups (Import & export) list the server's with Restore and Delete, both confirmed; Back up now is disabled at 30. Signed out, they say they need an account.
 - Built (M3b · F3, 2026-10-14): in a browser tab (not the installed app), Keyboard shortcuts says the browser takes ⌘1–⌘5 (switching tabs) first, and to install Keiko or record other keys; the defaults stay.
 - Changed (M3b · F7, 2026-10-14): Sign out is only here, in its own row with a line saying the library stays on this device and stops syncing; the account menu no longer has it (signing out there turned the account into a local library with nothing seeming to happen).
+- Built (M3b · F4, 2026-10-14): Export (an Anki package with the review history if asked, or CSV; of everything, a deck or a topic), the media storage bar (signed in, read after each sync; amber past 90%), and the profile picture in Edit profile (shown by the account menu and other devices).
+- Changed (M3b · F4, 2026-10-14, owner's request): a backup always says when it's done ("Backed up"), wherever it started (here, the palette); a failure says so where it was asked for.
+- Changed (M3b · F4, 2026-10-14): Edit profile and New recovery key open over any screen (`ui.profileEditor.open`, `ui.recoveryKey.replace`), from here or the palette; a preset's settings too (`ui.presetEditor.open`).

@@ -80,6 +80,38 @@ export function syncSuite(backend: SyncSuiteBackend) {
       ])
     })
 
+    test('a sync reports how far each step is', async () => {
+      const server = await backend.create()
+      const seen: unknown[] = []
+      const mac = createTestApp({ server, deviceId: 'mac' })
+      const phone = createTestApp({
+        server,
+        deviceId: 'phone',
+        sync: { onProgress: (progress) => seen.push(progress) },
+      })
+      const ids = await seed(mac)
+      await mac.bus.execute('sync.run')
+      await phone.bus.execute('sync.run')
+      await mac.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flag: 'red' })
+      await mac.bus.execute('sync.run')
+      await phone.bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Chem' })
+      await phone.bus.execute('deck.rename', { deckId: ids.decks.biology, name: 'Bio' })
+      seen.length = 0
+
+      await phone.bus.execute('sync.run')
+
+      expect(seen).toEqual([
+        { step: 'download', done: 1, total: 1 },
+        { step: 'apply', done: 0, total: 1 },
+        { step: 'apply', done: 1, total: 1 },
+        { step: 'reapply', done: 0, total: 2 },
+        { step: 'reapply', done: 1, total: 2 },
+        { step: 'upload', done: 0, total: 2 },
+        { step: 'upload', done: 2, total: 2 },
+      ])
+      expect(await phone.bus.query('sync.status.get')).toMatchObject({ progress: null })
+    })
+
     test('sync.run pushes local changes and pulls the other device’s, with a summary', async () => {
       const { mac, phone, ids } = await twoDevices()
       await mac.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flag: 'red' })

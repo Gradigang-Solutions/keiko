@@ -79,6 +79,8 @@ export interface SyncEngineOptions {
   pushBatch?: number
   /** Events per part of a force push. Defaults to 5000. */
   overwritePart?: number
+  /** Called as a sync moves through its steps (`status().progress` holds the latest). */
+  onProgress?(progress: SyncProgress): void
 }
 
 export interface SyncResult {
@@ -96,6 +98,18 @@ export interface SyncStatus {
   head: number | null
   pending: number
   lastSyncedAt: number | null
+  /** Where a sync in progress is (the syncing overlay's counts); null when none runs. */
+  progress?: SyncProgress | null
+}
+
+/**
+ * A sync's step and how far it is: changes downloaded, the server's changes applied, this
+ * device's changes reapplied over them, its changes uploaded. `total` is null when unknown.
+ */
+export interface SyncProgress {
+  step: 'download' | 'apply' | 'reapply' | 'upload'
+  done: number
+  total: number | null
 }
 
 const MAX_ATTEMPTS = 5
@@ -362,6 +376,11 @@ async function findByNaturalKey(
 export function createSyncEngine(options: SyncEngineOptions) {
   const { store, server } = options
   let phase: SyncPhase = 'idle'
+  let progress: SyncProgress | null = null
+  const report = (next: SyncProgress) => {
+    progress = next
+    options.onProgress?.(next)
+  }
   /**
    * Why sync can't go on (the server has events this app can't read), until the app updates.
    * Saved in the sync meta, so a restart doesn't forget it (and allow overwriting that history).
@@ -425,6 +444,12 @@ export function createSyncEngine(options: SyncEngineOptions) {
     for (;;) {
       const end = await store.stageEnd()
       const page = await server.pull(end?.seq ?? meta.base, end?.epoch ?? meta.epoch)
+      const from = page.fromScratch ? 0 : meta.base
+      report({
+        step: 'download',
+        done: (page.events.at(-1)?.seq ?? end?.seq ?? from) - from,
+        total: page.head - from,
+      })
       if (page.events.some((event) => !isReadableEvent(event))) {
         const reason =
           'The server has changes from a newer version of Keiko. Update Keiko to keep syncing.'
@@ -466,6 +491,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
 
   async function cycle(applyIncoming: boolean, attempts: number): Promise<SyncResult> {
     phase = 'fetching'
+    progress = null
     const meta = await readMeta()
     const pulled = await fetch(meta)
     const epochChanged = pulled.fromScratch
@@ -625,7 +651,9 @@ export function createSyncEngine(options: SyncEngineOptions) {
   async function finish(): Promise<SyncResult> {
     const { pulled, conflicts, attempts, planned } = waiting!
     const decisions = new Map(conflicts.map((c) => [c.id, c]))
+    report({ step: 'apply', done: 0, total: pulled.events.length })
     const scratch = await remoteState(pulled)
+    report({ step: 'apply', done: pulled.events.length, total: pulled.events.length })
     const replayer = options.replayerFor(scratch)
     const all = await pendingOf()
     if (all.some((p) => !planned.has(p.runId))) return startOver()
@@ -649,7 +677,8 @@ export function createSyncEngine(options: SyncEngineOptions) {
       for (const entity of entitiesOf(command)) droppedEntities.add(entity)
     }
 
-    for (const original of pending) {
+    for (const [index, original] of pending.entries()) {
+      report({ step: 'reapply', done: index, total: pending.length })
       if (cancelled.has(original.runId)) {
         // Like a drop: later changes that fail only because of it (on a card it created) go too.
         drop(original, 'cancelled')
@@ -786,12 +815,15 @@ export function createSyncEngine(options: SyncEngineOptions) {
    */
   async function push(incoming: number, reapplied: number, attempts: number): Promise<SyncResult> {
     const planned = new Set((await pendingOf()).map((p) => p.runId))
+    const total = planned.size
     for (;;) {
       const batch = (await pendingOf())
         .filter((p) => planned.has(p.runId))
         .slice(0, options.pushBatch ?? 500)
+      report({ step: 'upload', done: total - planned.size, total })
       if (batch.length === 0) {
         phase = 'idle'
+        progress = null
         await updateMeta({ lastSyncedAt: options.now() })
         return { status: 'synced', incoming, reapplied }
       }
@@ -1076,6 +1108,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
           head: meta.head,
           pending: (await pendingOf()).length,
           lastSyncedAt: meta.lastSyncedAt,
+          progress: phase === 'idle' ? null : progress,
         }
       } catch (error) {
         // Unreadable sync data: sync is blocked, and the status says why instead of failing.

@@ -5,7 +5,7 @@ import { useT } from '@/lib/language'
 export function Placeholder({ title, step }: { title: MessageKey; step?: string }) {
   const t = useT()
   return (
-    <div className="mx-auto flex w-full max-w-content flex-col gap-1.5 px-7 pt-8 pb-24">
+    <div className="mx-auto flex w-full max-w-content flex-col gap-1.5 px-7 pt-8 pb-7">
       <h1 className="font-serif text-[36px] leading-[1.1] font-normal tracking-[-0.015em]">
         {t(title)}
       </h1>

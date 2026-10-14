@@ -60,6 +60,9 @@ Interface-level commands. All `nav.*` and `ui.*` commands are **L** (local) and 
 
 | Command | Title | Flags | Keys | Screens |
 |---|---|---|---|---|
+| `ui.profileEditor.open` | Edit profile | L H | | 08g, palette |
+| `ui.recoveryKey.replace` | New recovery key | L H | | 08g, palette |
+| `ui.presetEditor.open` | Edit preset | L H | | 05, palette |
 | `ui.review.panel.set` | Show or hide review panel | L H | E / R | 02 |
 | `ui.review.panel.close` | Close panel | L H | Esc | 02 |
 

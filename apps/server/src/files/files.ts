@@ -10,7 +10,10 @@ import {
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { isFileHash } from '@keiko/core'
-import type { Pool } from 'pg'
+import type { Pool, PoolClient } from 'pg'
+
+/** The pool, or a transaction's client. */
+type Queryable = Pick<Pool | PoolClient, 'query'>
 
 export interface FilesConfig {
   /** The object store as the server reaches it (Garage inside the stack). */
@@ -23,14 +26,31 @@ export interface FilesConfig {
   secretAccessKey: string
   /** The largest file, in bytes. Defaults to 200 MB. */
   maxSize?: number
+  /** How much a user may store, in bytes. Defaults to 5 GB. */
+  quota?: number
 }
 
+/** What counts against the quota: the files recorded, and the uploads granted since. */
+async function used(userId: string, db: Queryable): Promise<number> {
+  const result = await db.query<{ used: string }>(
+    `SELECT (SELECT COALESCE(SUM(size), 0) FROM keiko_files WHERE user_id = $1)
+          + (SELECT COALESCE(SUM(size), 0) FROM keiko_file_grants WHERE user_id = $1) AS used`,
+    [userId],
+  )
+  return Number(result.rows[0]?.used ?? 0)
+}
 /** Where a user's files live in the bucket. */
 const prefixOf = (userId: string) => `users/${userId}/`
 const keyOf = (userId: string, hash: string) => `${prefixOf(userId)}blobs/${hash}`
 
 /** How long a signed upload or download URL works. */
 const UPLOAD_TTL_S = 15 * 60
+/**
+ * How long after its URL expires a grant still counts: the store checks the expiry when an
+ * upload starts, so one started just before can still be landing (the largest file on a slow
+ * connection), and clocks differ a little between the server, Postgres and the store.
+ */
+const UPLOAD_GRACE_S = 60 * 60
 const DOWNLOAD_TTL_S = 5 * 60
 
 /**
@@ -41,6 +61,7 @@ const DOWNLOAD_TTL_S = 5 * 60
  */
 export function createFiles(config: FilesConfig, pool: Pool) {
   const maxSize = config.maxSize ?? 200 * 1024 * 1024
+  const quota = config.quota ?? 5 * 1024 * 1024 * 1024
   const client = (endpoint: string) =>
     new S3Client({
       endpoint,
@@ -79,11 +100,13 @@ export function createFiles(config: FilesConfig, pool: Pool) {
     }
   }
 
-  async function record(userId: string, hash: string, size: number) {
-    await pool.query(
+  /** A file known to be stored: recorded, and no longer counted as a grant. */
+  async function record(userId: string, hash: string, size: number, db: Queryable = pool) {
+    await db.query(
       'INSERT INTO keiko_files (user_id, hash, size) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
       [userId, hash, size],
     )
+    await db.query('DELETE FROM keiko_file_grants WHERE user_id = $1 AND hash = $2', [userId, hash])
   }
 
   /** Of `hashes`, those the user hasn't uploaded (an id that isn't a hash never is). */
@@ -109,9 +132,61 @@ export function createFiles(config: FilesConfig, pool: Pool) {
     return absent
   }
 
+  /**
+   * Runs `work` in a transaction holding the user's quota lock: one user's checks and grants
+   * happen one at a time, across server processes, so parallel uploads can't share the room.
+   */
+  async function locked<T>(userId: string, work: (db: Queryable) => Promise<T>): Promise<T> {
+    const connection = await pool.connect()
+    try {
+      await connection.query('BEGIN')
+      await connection.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+        `keiko_quota:${userId}`,
+      ])
+      const result = await work(connection)
+      await connection.query('COMMIT')
+      return result
+    } catch (error) {
+      await connection.query('ROLLBACK').catch(() => {})
+      throw error
+    } finally {
+      connection.release()
+    }
+  }
+
+  /**
+   * Settles the user's expired grants: their URLs can't upload anymore, so the store says how
+   * each ended. Landed, the file is recorded; not, the grant goes.
+   */
+  async function settle(userId: string, db: Queryable) {
+    const expired = await db.query<{ hash: string }>(
+      `SELECT hash FROM keiko_file_grants
+       WHERE user_id = $1 AND expires_at + make_interval(secs => $2) <= now()`,
+      [userId, UPLOAD_GRACE_S],
+    )
+    for (const { hash } of expired.rows) {
+      const size = await stat(userId, hash)
+      if (size === null) {
+        await db.query('DELETE FROM keiko_file_grants WHERE user_id = $1 AND hash = $2', [
+          userId,
+          hash,
+        ])
+      } else await record(userId, hash, size, db)
+    }
+  }
+
   return {
     maxSize,
+    quota,
     missing,
+
+    /** What the user stores and may store, in bytes (uploads under way included). */
+    usage(userId: string) {
+      return locked(userId, async (db) => {
+        await settle(userId, db)
+        return { used: await used(userId, db), quota }
+      })
+    },
 
     /** Throws unless the store answers and holds the bucket (the health check). */
     async check() {
@@ -139,11 +214,15 @@ export function createFiles(config: FilesConfig, pool: Pool) {
     },
 
     /**
-     * A signed URL to upload the file with this hash and size, or `exists` when it's stored
-     * already. The URL signs the size and the hash, so the store refuses other bytes.
+     * A signed URL to upload the file with this hash and size, `exists` when it's stored
+     * already, or `full` when it would take the user over their quota. The URL signs the size
+     * and the hash, so the store refuses other bytes.
      */
     async upload(userId: string, hash: string, size: number) {
       if ((await missing(userId, [hash])).length === 0) return { exists: true as const }
+      // Signed first, so the grant records when this very URL expires.
+      const signedAt = new Date()
+      const expiresAt = new Date(signedAt.getTime() + UPLOAD_TTL_S * 1000)
       const checksum = Buffer.from(hash, 'hex').toString('base64')
       const url = await sign(
         signer,
@@ -153,8 +232,34 @@ export function createFiles(config: FilesConfig, pool: Pool) {
           ContentLength: size,
           ChecksumSHA256: checksum,
         }),
-        { expiresIn: UPLOAD_TTL_S, unhoistableHeaders: new Set(['x-amz-checksum-sha256']) },
+        {
+          expiresIn: UPLOAD_TTL_S,
+          signingDate: signedAt,
+          unhoistableHeaders: new Set(['x-amz-checksum-sha256']),
+        },
       )
+      // The grant counts until its file is known to be stored, or, its URL expired (and the
+      // grace for an upload under way passed), the store says it never landed. Asked again, at
+      // its largest size, until its newest URL expires. Refused, the URL is never handed out.
+      const room = await locked(userId, async (db) => {
+        await settle(userId, db)
+        const before = await db.query<{ size: string }>(
+          'SELECT size FROM keiko_file_grants WHERE user_id = $1 AND hash = $2',
+          [userId, hash],
+        )
+        const extra = Math.max(0, size - Number(before.rows[0]?.size ?? 0))
+        if ((await used(userId, db)) + extra > quota) return false
+        await db.query(
+          `INSERT INTO keiko_file_grants (user_id, hash, size, expires_at)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (user_id, hash) DO UPDATE
+           SET size = GREATEST(keiko_file_grants.size, EXCLUDED.size),
+               expires_at = GREATEST(keiko_file_grants.expires_at, EXCLUDED.expires_at)`,
+          [userId, hash, size, expiresAt],
+        )
+        return true
+      })
+      if (!room) return { full: true as const }
       return { exists: false as const, url, headers: { 'x-amz-checksum-sha256': checksum } }
     },
 
@@ -208,6 +313,7 @@ export function createFiles(config: FilesConfig, pool: Pool) {
         // ran too (other devices still check files until the account is gone). A file it left
         // is found in the store again when next checked.
         await pool.query('DELETE FROM keiko_files WHERE user_id = $1', [userId])
+        await pool.query('DELETE FROM keiko_file_grants WHERE user_id = $1', [userId])
       }
     },
   }

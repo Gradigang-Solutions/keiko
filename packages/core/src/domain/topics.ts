@@ -45,9 +45,6 @@ export function rebaseTopicPath(path: string, from: string, to: string): string 
   return to + path.slice(from.length)
 }
 
-/** A topic path's last segment: its name in the tree. */
-export const topicLeaf = (path: string) => path.split(TOPIC_SEPARATOR).at(-1) ?? path
-
 /** A topic's colour: its root tag's, picked from the deck colours by the root's name. */
 export function topicColor(path: string): DeckColor {
   const root = path.split(TOPIC_SEPARATOR)[0] ?? path

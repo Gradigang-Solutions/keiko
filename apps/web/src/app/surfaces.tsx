@@ -7,6 +7,8 @@ import {
   NewDeckDialog,
   NewTopicDialog,
 } from '@/features/create'
+import { AccountSurfaces } from '@/features/account'
+import { PresetDialog } from '@/features/decks'
 import { ImportDialog } from '@/features/import'
 import { Palette } from '@/features/palette'
 import { SearchDialog } from '@/features/search'
@@ -14,8 +16,8 @@ import { CardEditor } from '@/features/editor'
 import { useT } from '@/lib/language'
 
 /**
- * What `ui.*` commands open over any screen: the create modals (10) and the card editor for a
- * card shown elsewhere (Review's ⌘E). Browse docks its own editor.
+ * What `ui.*` commands open over any screen: the create modals (10), the card editor for a card
+ * shown elsewhere (Review's ⌘E), a preset's settings, and the account's dialogs. Browse docks its own editor.
  */
 export function Surfaces() {
   const t = useT()
@@ -23,11 +25,13 @@ export function Surfaces() {
   const [newDeck, setNewDeck] = useState<{ parentId?: string | undefined } | null>(null)
   const [newTopic, setNewTopic] = useState<{ parentId?: string | undefined } | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
+  const [preset, setPreset] = useState<string | null>(null)
   useUiAction('newCard.open', ({ type: _type, ...request }) => setNewCard(request))
   useUiAction('newDeck.open', ({ type: _type, ...request }) => setNewDeck(request))
   useUiAction('newTopic.open', ({ type: _type, ...request }) => setNewTopic(request))
   useUiAction('cardEditor.open', ({ cardId }) => setEditing(cardId))
   useUiAction('cardEditor.close', () => setEditing(null))
+  useUiAction('presetEditor.open', ({ presetId }) => setPreset(presetId))
   return (
     <>
       <NewCardDialog request={newCard} onClose={() => setNewCard(null)} />
@@ -36,6 +40,8 @@ export function Surfaces() {
       <ImportDialog />
       <SearchDialog />
       <Palette />
+      <AccountSurfaces />
+      {preset && <PresetDialog presetId={preset} open onClose={() => setPreset(null)} />}
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent
           showCloseButton={false}

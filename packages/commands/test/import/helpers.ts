@@ -50,6 +50,10 @@ export function ankiFiles() {
     ) {
       files.set(blobId, await buildPackage(collection, generation))
     },
+    /** A package's bytes as they are (one Keiko exported). */
+    put(blobId: string, bytes: Uint8Array) {
+      files.set(blobId, bytes)
+    },
   }
 }
 

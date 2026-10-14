@@ -15,6 +15,8 @@ export interface CommandListItem {
   params: 'none' | 'optional' | 'required'
   value?: JsonValue
   options?: readonly JsonValue[]
+  /** A number setting's bounds. */
+  range?: { min: number; max: number }
 }
 
 /** Commands for the ⌘P palette and AI/MCP tool discovery. */
@@ -48,6 +50,7 @@ export const commandList = defineQuery({
         ...(keys ? { keys, keysScope: command.keysScope ?? 'global' } : {}),
         ...(command.value ? { value: await command.value(ctx) } : {}),
         ...(command.options ? { options: command.options } : {}),
+        ...(command.range ? { range: { ...command.range } } : {}),
       })
     }
     return items

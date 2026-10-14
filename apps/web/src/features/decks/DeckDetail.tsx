@@ -1,4 +1,4 @@
-import { deckColors, effectiveDeckSettings, SCHEDULER_DEFAULTS, type DeckColor } from '@keiko/core'
+import { type DeckColor, deckColors } from '@keiko/core'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,18 +39,19 @@ import {
 } from '@keiko/ui-web/components/select'
 import { cn } from 'cn'
 import { ArrowLeft, ChevronRight, MoreHorizontal, Play } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useMinute, useQuery, useQueryOrNull, useRead } from '@/lib/read'
 import { useStartReview } from '@/features/review'
-import { StudySettings, type Own, type StudyKey } from './StudySettings'
+import { type Own, type StudyKey, StudySettings } from './StudySettings'
 import { DeckSelect, NONE } from '@/components/DeckSelect'
 import { deckTerm } from '@/lib/cards'
 import { DeckTile } from '@/components/DeckTile'
 import { Swatch } from '@/components/Swatch'
+import { PresetDialog } from './PresetDialog'
 
 function Section({
   title,
@@ -127,7 +128,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
     <div
       className={cn(
         'flex flex-col gap-5',
-        phone ? 'px-4 pt-3 pb-24' : 'rounded-xl border border-line bg-surface px-5 py-5',
+        phone ? 'px-4 pt-3 pb-4' : 'rounded-xl border border-line bg-surface px-5 py-5',
       )}
     >
       {phone && (
@@ -643,77 +644,5 @@ function PresetPicker({ deckId, presetId }: { deckId: string; presetId: string |
         </DialogContent>
       </Dialog>
     </div>
-  )
-}
-
-/** A preset's own settings, over the Review settings; changing one changes every deck using it. */
-function PresetDialog({
-  presetId,
-  open,
-  onClose,
-}: {
-  presetId: string
-  open: boolean
-  onClose: () => void
-}) {
-  const t = useT()
-  const { bus } = useDevice()
-  const preset = useQuery('preset.get', open ? { presetId } : null)
-  const defaults = useRead(
-    async ({ settings }) => ({
-      scheduler: await settings.get('review.scheduler'),
-      desiredRetention: await settings.get('review.retention'),
-      learningSteps: await settings.get('review.learningSteps'),
-      maxInterval: await settings.get('review.maxInterval'),
-      dayStart: await settings.get('general.dayStart'),
-    }),
-    [],
-  )
-  // What a deck using only this preset gets: the preset's values, else the Review settings.
-  const effective =
-    preset && defaults
-      ? effectiveDeckSettings(
-          new Map([
-            [
-              'preset',
-              {
-                id: 'preset',
-                deleted: false,
-                name: '',
-                color: 'blue',
-                parentId: null,
-                presetId,
-                settings: { inheritFromParent: false },
-                createdAt: 0,
-              } as never,
-            ],
-          ]),
-          'preset',
-          { ...SCHEDULER_DEFAULTS, ...defaults },
-          new Map([[presetId, preset as never]]),
-        )
-      : null
-  return (
-    <Dialog open={open} onOpenChange={(on) => !on && onClose()}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle dir="auto">{preset?.name ?? ''}</DialogTitle>
-          <DialogDescription>
-            {t('decks.presetBody', { count: preset?.deckIds.length ?? 0 })}
-          </DialogDescription>
-        </DialogHeader>
-        {preset && effective && (
-          <StudySettings
-            effective={effective}
-            own={preset.settings as Own}
-            onSet={(key, value) =>
-              void bus
-                .execute('preset.update', { presetId, [key]: value })
-                .catch((error: unknown) => reportFailure(t, error))
-            }
-          />
-        )}
-      </DialogContent>
-    </Dialog>
   )
 }

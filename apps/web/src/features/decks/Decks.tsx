@@ -103,7 +103,7 @@ export function Decks({ deckId }: { deckId: string | null }) {
   // A phone shows one deck on its own screen, or the list.
   if (phone && deckId) return <DeckDetail deckId={deckId} phone />
   return (
-    <div className="mx-auto flex w-full max-w-content flex-col gap-5 px-4 pt-5 pb-24 sm:px-7 sm:pt-8">
+    <div className="mx-auto flex w-full max-w-content flex-col gap-5 px-4 pt-5 pb-4 sm:px-7 sm:pt-8 sm:pb-7">
       {phone && <h1 className="font-serif text-[32px] leading-tight">{t('screen.decks')}</h1>}
       <div className="flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-[2_1_560px] overflow-hidden rounded-xl border border-line bg-surface max-sm:flex-[1_1_100%]">

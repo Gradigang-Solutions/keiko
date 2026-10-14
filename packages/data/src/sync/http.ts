@@ -137,7 +137,7 @@ export function createHttpAccountService(options: HttpSyncServerOptions) {
     async registerDevice(device: { deviceId: string; name: string; platform: string }) {
       await request('POST', '/devices', device)
     },
-    async updateProfile(profile: { name: string }): Promise<void> {
+    async updateProfile(profile: { name?: string; image?: string | null }): Promise<void> {
       await request('POST', '/auth/update-user', profile)
     },
     async removeDevice(deviceId: string): Promise<void> {
@@ -177,6 +177,10 @@ export function createHttpFiles(options: HttpSyncServerOptions) {
       const response = await send(grant.url, { method: 'PUT', headers: grant.headers, body: bytes })
       if (!response.ok) throw new FileError(response.status, `The upload of ${hash} failed`)
       return hash
+    },
+    /** What the user stores on the server and may store, in bytes. */
+    async usage(): Promise<{ used: number; quota: number }> {
+      return request<{ used: number; quota: number }>('GET', '/files/usage')
     },
     /** Download URLs (short-lived) of the files of `hashes` the server has. */
     async urls(hashes: readonly string[]): Promise<Record<string, string>> {

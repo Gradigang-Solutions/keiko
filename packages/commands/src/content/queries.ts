@@ -1,4 +1,5 @@
 import {
+  DAY_MS,
   dueKind,
   fieldsByName,
   type FlagColor,
@@ -16,7 +17,7 @@ import { defineQuery, topicOrders, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import type { StudyWindow } from '../review/load.ts'
 import { studyView } from '../review/queries.ts'
-import { MATURE_DAYS, masteryOf } from '../stats/queries.ts'
+import { MATURE_DAYS, masteryAt, masteryOf } from '../stats/queries.ts'
 import { deckPath, deckSubtree, entityId, liveTopics } from './lookup.ts'
 import { cardContents } from './render.ts'
 import { searchCards } from './search.ts'
@@ -512,6 +513,14 @@ export const topicGet = defineQuery({
       due: dueToday(content.view, cards),
       states,
       mastery: masteryOf(content.view, cards),
+      /** Mastery a week ago, over the same cards: the page shows the change. */
+      masteryWeekAgo: await masteryAt(ctx, content.view, cards, content.view.now - 7 * DAY_MS),
+      /** When it last changed (ms): it, a subtopic, their material, or a note tagged with them. */
+      updatedAt: Math.max(
+        ...content.topics
+          .filter((t) => t.path === topic.path || t.path.startsWith(`${topic.path}::`))
+          .map((t) => t.updatedAt),
+      ),
       materials: { ...(content.materials.get(topic.id) ?? noMaterial) },
       subtopics: content.topics
         .filter(

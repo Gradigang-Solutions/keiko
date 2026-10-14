@@ -15,8 +15,9 @@ import {
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { cn } from 'cn'
-import { ArrowLeft, Flag, MoreHorizontal, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, Flag, MoreHorizontal, X } from 'lucide-react'
 import { type ReactNode, useRef, useState } from 'react'
+import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
@@ -26,6 +27,7 @@ import { usePhone } from '@/lib/phone'
 import { useKeyboard, useScreenKeys } from '@/lib/shortcuts'
 import { CardInfo, DueDateDialog } from '@/features/editor'
 import { Face, useCardFaces } from '@/components/CardFace'
+import { MaterialPanel } from './MaterialPanel'
 import { SessionComplete } from './SessionComplete'
 import { flagDots } from '@/components/flags'
 
@@ -92,6 +94,14 @@ function Studying({ current }: { current: Current }) {
     revealedAt.current = null
   }
   const busy = useRef(false)
+  // The Material panel: following the card shown, or the card just forgotten (after Again).
+  const [panel, setPanel] = useState<{ cardId: string | null } | null>(null)
+  const togglePanel = () => setPanel((open) => (open ? null : { cardId: null }))
+  useUiAction('review.panel.set', togglePanel)
+  useUiAction('review.panel.close', () => setPanel(null))
+  const openOnAgain = useQuery('settings.get', { section: 'review' })?.[
+    'review.openMaterialOnAgain'
+  ]
 
   const run = async (work: () => Promise<unknown>) => {
     if (busy.current) return
@@ -111,6 +121,7 @@ function Studying({ current }: { current: Current }) {
     })
   const grade = (rating: ReviewRating) => {
     if (!revealed) return
+    if (rating === 'again' && openOnAgain === true) setPanel({ cardId })
     void run(() => {
       const now = Date.now()
       return bus.execute('review.grade', {
@@ -141,7 +152,9 @@ function Studying({ current }: { current: Current }) {
     {
       // Shown, the answer's key grades Good (3), as in Anki.
       'review.reveal': () => (revealed ? grade('good') : void reveal()),
-      'review.end': () => void end(),
+      // Esc closes the panel first, then ends the session.
+      'review.end': () => (panel ? setPanel(null) : void end()),
+      'ui.review.panel.set': togglePanel,
       'ui.cardEditor.open': () =>
         void bus.execute('ui.cardEditor.open', { cardId }).catch(console.error),
     },
@@ -184,10 +197,35 @@ function Studying({ current }: { current: Current }) {
         end={
           <>
             {!reschedule && <PreviewChip />}
+            <button
+              type="button"
+              aria-pressed={panel !== null}
+              aria-label={phone ? t('review.material') : undefined}
+              onClick={togglePanel}
+              className={cn(
+                'inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-ink-2 hover:bg-pane [&>svg]:size-4',
+                panel && 'bg-brand-soft text-brand-text hover:bg-brand-soft',
+              )}
+            >
+              <BookOpen />
+              {!phone && (
+                <>
+                  {t('review.material')}
+                  <Kbd>R</Kbd>
+                </>
+              )}
+            </button>
             <MoreMenu cardId={cardId} />
           </>
         }
       />
+      {panel && (
+        <MaterialPanel
+          cardId={panel.cardId ?? cardId}
+          phone={phone}
+          onClose={() => setPanel(null)}
+        />
+      )}
       <div
         className={cn(
           'flex-1 overflow-y-auto',

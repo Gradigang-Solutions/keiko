@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { createTestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
+import { DAY, studyAll } from './study.ts'
 
 describe('topic', () => {
   test('topic.create normalizes the path and creates missing ancestors', async () => {
@@ -20,6 +21,28 @@ describe('topic', () => {
     const decomposed = await bus.execute('topic.create', { path: 'Cafe\u0301 :: İstanbul' })
     expect(decomposed.topicId).toBe(precomposed.topicId)
     await bus.execute('topic.create', { path: 'हिन्दी' })
+  })
+
+  test('topic.get says when it last changed and how its mastery moved over the week', async () => {
+    const app = await seededApp()
+    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    await studyAll(app, [], 'easy')
+    app.clock.advance(3 * DAY)
+    const added = app.clock.now()
+    await app.bus.execute('topic.material.add', {
+      topicId: app.ids.topics.krebs,
+      kind: 'note',
+      title: 'Yield',
+      markdown: 'Three NADH per turn.',
+    })
+    app.clock.advance(5 * DAY)
+
+    const biology = await app.bus.query('topic.get', { topicId: app.ids.topics.biology })
+    // A subtopic's material dates its parent too.
+    expect(biology.updatedAt).toBe(added)
+    // A week ago the cards were fresher in memory than now.
+    expect(biology.masteryWeekAgo).toBeGreaterThan(biology.mastery)
+    expect(biology.mastery).toBeGreaterThan(0)
   })
 
   test('topic.create on an existing path fills an empty title but never overwrites one', async () => {
