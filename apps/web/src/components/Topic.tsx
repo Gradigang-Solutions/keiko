@@ -1,15 +1,6 @@
-import { deckColors, TOPIC_SEPARATOR, type DeckColor } from '@keiko/core'
+import { topicColor } from '@keiko/core'
 import { cn } from 'cn'
 import { useFormat } from '@/lib/format'
-
-/** A topic's colour: its root tag's, picked from the deck colours by the root's name. */
-export function topicColor(path: string): DeckColor {
-  const root = path.split(TOPIC_SEPARATOR)[0] ?? path
-  // FNV-1a: close names still land on different colours. Grey is left out.
-  let hash = 2166136261
-  for (const char of root) hash = Math.imul(hash ^ char.codePointAt(0)!, 16777619) >>> 0
-  return deckColors[hash % (deckColors.length - 1)]!
-}
 
 /** The square of a topic's colour, before its path. */
 export function TopicDot({ path, className }: { path: string; className?: string }) {
@@ -54,6 +45,3 @@ export function MasteryBar({
     </span>
   )
 }
-
-/** A topic path's last segment (its name in the tree). */
-export const leafName = (path: string) => path.split(TOPIC_SEPARATOR).at(-1) ?? path

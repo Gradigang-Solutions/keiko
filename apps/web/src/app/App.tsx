@@ -4,20 +4,23 @@ import { toast, Toaster } from '@keiko/ui-web/components/sonner'
 import { TooltipProvider } from '@keiko/ui-web/components/tooltip'
 import { RouterProvider } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { finishUnderway, isAnotherLibrary, resumeSession } from '@/features/account/flow'
-import { NameDialog } from '@/features/account/nameStep'
-import { RecoveryKeyDialog } from '@/features/account/recoveryKey'
-import { SignInPage } from '@/features/account/SignIn'
+import {
+  finishUnderway,
+  isAnotherLibrary,
+  NameDialog,
+  RecoveryKeyDialog,
+  resumeSession,
+  SignInPage,
+} from '@/features/account'
 import { onStartProgress, onSurface, OpenElsewhere, router, starting, takeOver } from './boot'
 import type { WebDevice } from './device'
 import { DeviceContext } from '@/lib/deviceContext'
 import { LanguageFromSettings, LanguageProvider, useT } from '@/lib/language'
 import { useRead } from '@/lib/read'
 import { Rebuilding } from './Rebuilding'
-import { SyncContext } from '@/features/sync/context'
-import { HowToStart, useNeedsOnboarding } from '@/features/onboarding/HowToStart'
-import { createSyncController } from '@/features/sync/controller'
-import { SyncScreens } from '@/features/sync/screens'
+import { createSyncController, SyncScreens } from '@/features/sync'
+import { SyncContext } from '@/lib/syncContext'
+import { HowToStart, useNeedsOnboarding } from '@/features/onboarding'
 import { useAppearanceFromSettings } from '@/theme/appearance'
 import { ThemeContext, useThemeFromSettings } from '@/theme/theme'
 

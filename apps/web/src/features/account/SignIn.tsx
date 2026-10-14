@@ -18,7 +18,7 @@ import {
 import { useDevice } from '@/lib/deviceContext'
 import { askName } from './nameStep'
 import { useT } from '@/lib/language'
-import { useSync } from '@/features/sync/context'
+import { useSync } from '@/lib/syncContext'
 import { isAnotherLibrary, routeSignIn } from './flow'
 import { providerStyle } from './providerIcons'
 import { showRecoveryKey } from './recoveryKey'

@@ -1,11 +1,4 @@
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -13,73 +6,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
-import { useCallback, useEffect, useState } from 'react'
-import { useIntl } from 'react-intl'
-import { switchAccount } from '@/features/account/flow'
-import { SignInPanel, type SignInState } from '@/features/account/SignIn'
+import { useState } from 'react'
+import { SignInDialog, switchAccount } from '@/features/account'
 import { useDevice } from '@/lib/deviceContext'
 import type { Library } from '@/lib/libraries'
 import { useT } from '@/lib/language'
 import { useRead } from '@/lib/read'
-import { useSync } from '@/features/sync/context'
-import { useSyncView, type SyncView } from '@/features/sync/controller'
-
-/** "Synced · 3 minutes ago", following the clock. */
-export function useSince(at: number | null): string | null {
-  const t = useT()
-  const intl = useIntl()
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30_000)
-    return () => clearInterval(timer)
-  }, [])
-  if (at === null) return null
-  const seconds = Math.round((at - now) / 1000)
-  if (seconds > -60) return t('sync.justNow')
-  const minutes = Math.round(seconds / 60)
-  if (minutes > -60) return intl.formatRelativeTime(minutes, 'minute')
-  const hours = Math.round(minutes / 60)
-  if (hours > -24) return intl.formatRelativeTime(hours, 'hour')
-  return intl.formatRelativeTime(Math.round(hours / 24), 'day')
-}
-
-/** The status line under the account's name. */
-export function statusLine(
-  view: SyncView,
-  since: string | null,
-  t: ReturnType<typeof useT>,
-): string {
-  switch (view.state) {
-    case 'syncing':
-      return t('sync.syncing')
-    case 'offline':
-      return t('sync.offline')
-    case 'blocked':
-      return t('sync.blocked')
-    case 'failed':
-      return t('sync.failed')
-    case 'signedOut':
-      return t(view.expired ? 'sync.signInAgain' : 'sync.signedOut')
-  }
-  if (view.phase === 'conflicts') return t('sync.conflicts')
-  if (view.phase === 'awaitingReview') return t('sync.toReview')
-  if (view.pending > 0) return t('sync.waiting', { count: view.pending })
-  return since ? t('sync.synced', { when: since }) : t('sync.notYet')
-}
-
-/** An account's picture, or its initial. */
-export function Avatar({ name, image }: { name: string; image: string | null | undefined }) {
-  return image ? (
-    <img src={image} alt="" className="size-[26px] shrink-0 rounded-full" />
-  ) : (
-    <span
-      aria-hidden
-      className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-brand-soft-2 text-[11.5px] font-semibold text-brand-text"
-    >
-      {name.slice(0, 1).toUpperCase()}
-    </span>
-  )
-}
+import { statusLine, useSince, useSyncView } from '@/features/sync'
+import { useSync } from '@/lib/syncContext'
+import { Avatar } from '@/components/Avatar'
 
 /**
  * The sidebar's footer: who is signed in, and how sync stands (14). It opens the account menu:
@@ -219,34 +154,5 @@ export function AccountStatus({
       </DropdownMenu>
       <SignInDialog mode={dialog} onClose={() => setDialog(null)} />
     </>
-  )
-}
-
-/**
- * Signing in over the screen: to the open library's account (`signIn`), or another one (`add`).
- * While a ceremony runs it stays: by its end the browser may be signed in.
- */
-export function SignInDialog({
-  mode,
-  onClose,
-}: {
-  mode: null | 'signIn' | 'add'
-  onClose: () => void
-}) {
-  const t = useT()
-  const [ceremony, setCeremony] = useState(false)
-  const onSignInState = useCallback((state: SignInState) => setCeremony(state.busy), [])
-  return (
-    <Dialog open={mode !== null} onOpenChange={(open) => !ceremony && !open && onClose()}>
-      <DialogContent className="max-w-md" showCloseButton={!ceremony}>
-        <DialogHeader>
-          <DialogTitle>{t(mode === 'add' ? 'switcher.addTitle' : 'signIn.title')}</DialogTitle>
-          <DialogDescription>
-            {t(mode === 'add' ? 'switcher.addBody' : 'signIn.body')}
-          </DialogDescription>
-        </DialogHeader>
-        {mode !== null && <SignInPanel onDone={onClose} onState={onSignInState} />}
-      </DialogContent>
-    </Dialog>
   )
 }

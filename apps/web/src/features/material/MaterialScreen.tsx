@@ -3,13 +3,13 @@ import { Button } from '@keiko/ui-web/components/button'
 import { ArrowLeft, ExternalLink, Pencil } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { MarkdownField } from '@/features/editor/MarkdownField'
+import { MarkdownField } from '@/features/editor'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useRead } from '@/lib/read'
 import { Placeholder } from '@/components/Placeholder'
-import { useFileUrl } from './Material'
 import { DocumentViewer } from './DocumentViewer'
+import { useFileUrl } from '@/lib/media'
 
 /** A topic's material on its own screen: a document in the viewer, a note, an image, a link. */
 export function MaterialScreen({ materialId }: { materialId: string }) {

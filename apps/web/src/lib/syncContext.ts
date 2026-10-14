@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { SyncController } from './controller'
+import type { SyncController } from '@/features/sync'
 
 export const SyncContext = createContext<SyncController | null>(null)
 

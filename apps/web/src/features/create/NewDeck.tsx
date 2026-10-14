@@ -1,9 +1,8 @@
-import { deckColors, type DeckColor } from '@keiko/core'
+import { type DeckColor, deckColors } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import { Dialog, DialogFooter } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
-import { cn } from 'cn'
 import { Check, ChevronDown } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -11,19 +10,10 @@ import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQueryOrNull, useRead } from '@/lib/read'
-import { DeckSelect, FieldLabel, ModalFrame } from './shared'
-
-/** A deck colour as a swatch: its tint, with a dot of its ink. */
-export function Swatch({ color, className }: { color: DeckColor; className?: string }) {
-  return (
-    <span
-      className={cn('flex size-6 items-center justify-center rounded-md', className)}
-      style={{ background: `var(--deck-${color}-tint)` }}
-    >
-      <span className="size-2 rounded-full" style={{ background: `var(--deck-${color}-ink)` }} />
-    </span>
-  )
-}
+import { DeckSelect } from '@/components/DeckSelect'
+import { ModalFrame } from '@/components/ModalFrame'
+import { FieldLabel } from '@/components/FieldLabel'
+import { Swatch } from '@/components/Swatch'
 
 /** The nine deck colours in a small grid, behind a swatch button. */
 export function ColorPicker({

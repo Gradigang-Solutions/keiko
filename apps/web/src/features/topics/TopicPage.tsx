@@ -1,4 +1,4 @@
-import { TOPIC_SEPARATOR } from '@keiko/core'
+import { TOPIC_SEPARATOR, topicLeaf } from '@keiko/core'
 import { renderMarkdown } from '@keiko/markdown'
 import { Button } from '@keiko/ui-web/components/button'
 import {
@@ -14,10 +14,8 @@ import { cn } from 'cn'
 import { AlignLeft, ArrowLeft, ChevronRight, Hash, Pencil, Upload } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
-import { questionOf, useStatus } from '@/features/browse/Browse'
-import { DeckTile } from '@/features/decks/Decks'
 import { useDevice } from '@/lib/deviceContext'
-import { MarkdownField } from '@/features/editor/MarkdownField'
+import { MarkdownField } from '@/features/editor'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
@@ -28,18 +26,21 @@ import { saveView, useView } from '@/lib/views'
 import {
   AddLinkForm,
   DocumentCards,
-  DropZone,
   ImageFigure,
   LinkRows,
   MATERIAL_TYPES,
+  type MaterialItem,
   Section,
   useAddMaterial,
   useMaterial,
-  type MaterialItem,
-} from '@/features/material/Material'
-import { leafName, masteryTone, MasteryBar, TopicDot } from './shared'
+} from './Material'
 import { PinToggle, TopicMenu } from './TopicMenu'
 import { TopicTree } from './TopicTree'
+import { MasteryBar, masteryTone, TopicDot } from '@/components/Topic'
+import { DropZone } from '@/components/DropZone'
+import { questionOf } from '@/lib/cards'
+import { useStatus } from '@/components/cardStatus'
+import { DeckTile } from '@/components/DeckTile'
 
 type Topic = NonNullable<ReturnType<typeof useTopic>>
 
@@ -120,7 +121,7 @@ function TopicHeader({ topic, phone = false }: { topic: Topic; phone?: boolean }
             phone ? 'text-[32px]' : 'text-[42px]',
           )}
         >
-          {topic.title ?? leafName(topic.path)}
+          {topic.title ?? topicLeaf(topic.path)}
         </h1>
         <button
           type="button"
@@ -200,7 +201,7 @@ function DetailsDialog({
               dir="auto"
               className="font-serif text-[16px] text-ink-1"
               value={title}
-              placeholder={leafName(topic.path)}
+              placeholder={topicLeaf(topic.path)}
               onChange={(event) => setTitle(event.target.value)}
             />
           </label>
@@ -451,6 +452,7 @@ function MaterialSections({ topicId }: { topicId: string }) {
         <div className="flex flex-wrap gap-3">
           <DocumentCards items={documents} />
           <DropZone
+            accept={MATERIAL_TYPES}
             className="min-w-[240px] flex-[1_1_240px] sm:max-w-[320px]"
             title={t('topic.dropFiles')}
             detail={t('topic.dropDetail')}
@@ -716,7 +718,7 @@ function PhoneTopic({ topic }: { topic: Topic }) {
           }
         >
           <ArrowLeft className="size-4 rtl:-scale-x-100" />
-          <span dir="auto">{parent ? leafName(parent.path) : t('screen.topics')}</span>
+          <span dir="auto">{parent ? topicLeaf(parent.path) : t('screen.topics')}</span>
         </button>
         <button
           type="button"
@@ -747,7 +749,7 @@ function PhoneTopic({ topic }: { topic: Topic }) {
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span dir="auto" className="truncate font-mono text-[14px]">
-                      {leafName(sub.path)}
+                      {topicLeaf(sub.path)}
                     </span>
                     <span className="text-[12.5px] text-ink-4">
                       {[

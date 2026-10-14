@@ -12,10 +12,11 @@ import { cn } from 'cn'
 import { Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
-import { Field, number, parseSteps } from '@/features/decks/StudySettings'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { Group, Row, Segmented, SettingsPage, useSetting } from './rows'
+import { parseSteps } from '@/lib/decks'
+import { Field, number } from '@/components/StudyField'
 
 /** A language's own name ("Français", "日本語"). */
 function ownName(language: string): string {

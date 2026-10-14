@@ -1,0 +1,129 @@
+import type { IncomingSummary } from '@keiko/data'
+import type { MessageKey } from '@keiko/i18n'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@keiko/ui-web/components/dialog'
+import { Progress } from '@keiko/ui-web/components/progress'
+import { Check, Loader2, RefreshCw } from 'lucide-react'
+import { useEffect } from 'react'
+import { useIntl } from 'react-intl'
+import { toast } from '@keiko/ui-web/components/sonner'
+import { useDevice } from '@/lib/deviceContext'
+import { useT } from '@/lib/language'
+import { useSync } from '@/lib/syncContext'
+import { useSyncView } from './controller'
+import { ChangesDialog, IncomingDialog } from './Changes'
+import { ConflictsDialog } from './Conflicts'
+import { AnotherAccountDialog, AttachDialog } from './Accounts'
+
+/** Every sync screen (14), shown as the sync's state calls for it. */
+export function SyncScreens() {
+  const sync = useSync()
+  const view = useSyncView(sync)
+  useSyncedToast()
+  const close = () => sync.show(null)
+  return (
+    <>
+      <SyncingOverlay open={view.state === 'syncing' && view.phase === 'rebasing'} />
+      {view.dialog?.kind === 'changes' && <ChangesDialog onClose={close} />}
+      {view.dialog?.kind === 'awaitingReview' && <IncomingDialog onClose={close} />}
+      {view.dialog?.kind === 'conflicts' && <ConflictsDialog onClose={close} />}
+      {view.dialog?.kind === 'attach' && <AttachDialog count={view.dialog.count} onClose={close} />}
+      {view.dialog?.kind === 'anotherAccount' && <AnotherAccountDialog onClose={close} />}
+    </>
+  )
+}
+
+/** Y1: while a rebase blocks editing. Not dismissable. */
+function SyncingOverlay({ open }: { open: boolean }) {
+  const t = useT()
+  const steps: { key: MessageKey; state: 'done' | 'now' }[] = [
+    { key: 'syncing.download', state: 'done' },
+    { key: 'syncing.apply', state: 'now' },
+    { key: 'syncing.reapply', state: 'now' },
+  ]
+  return (
+    <Dialog open={open}>
+      <DialogContent
+        showCloseButton={false}
+        onEscapeKeyDown={(event) => event.preventDefault()}
+        onPointerDownOutside={(event) => event.preventDefault()}
+        className="max-w-sm"
+      >
+        <DialogHeader>
+          <div className="flex items-center gap-3">
+            <span className="flex size-8 items-center justify-center rounded-md bg-brand text-white">
+              <RefreshCw className="size-4" />
+            </span>
+            <DialogTitle>{t('syncing.title')}</DialogTitle>
+          </div>
+        </DialogHeader>
+        <ul className="flex flex-col gap-2 text-[13px]">
+          {steps.map((step) => (
+            <li key={step.key} className="flex items-center gap-2">
+              {step.state === 'done' ? (
+                <Check className="size-4 text-green" />
+              ) : (
+                <Loader2 className="size-4 animate-spin text-ink-4" />
+              )}
+              {t(step.key)}
+            </li>
+          ))}
+          <li className="flex items-center gap-2 text-ink-4">
+            <span className="size-4" />
+            {t('syncing.upload')}
+          </li>
+        </ul>
+        <Progress value={50} />
+        <DialogDescription>{t('syncing.note')}</DialogDescription>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Y2a: after a sync that brought changes. */
+function useSyncedToast() {
+  const t = useT()
+  const sync = useSync()
+  const { bus } = useDevice()
+  const { synced } = useSyncView(sync)
+  const intl = useIntl()
+  const { deviceId: thisDevice } = useDevice()
+  useEffect(() => {
+    if (!synced) return
+    sync.dismissSynced()
+    const named = async () => {
+      const summary = (await bus.query('sync.incoming.get', {})) as IncomingSummary | null
+      // The account's devices, listed now: a signed-in device that just synced.
+      const devices = await bus.query('device.list').catch(() => [])
+      const name = (deviceId: string) =>
+        deviceId === thisDevice
+          ? t('changes.thisDevice')
+          : (devices.find((d) => d.deviceId === deviceId)?.name ?? t('changes.anotherDevice'))
+      const sources = summary
+        ? [...new Set(summary.sources.map((s) => name(s.source.deviceId)))]
+        : [t('changes.anotherDevice')]
+      return intl.formatList(sources, { type: 'conjunction' })
+    }
+    named()
+      .then((sources) => {
+        toast.success(t('synced.title'), {
+          description: t('synced.summary', {
+            incoming: synced.incoming,
+            reapplied: synced.reapplied,
+            sources,
+          }),
+          action: {
+            label: t('synced.view'),
+            onClick: () => void bus.execute('ui.syncSummary.open'),
+          },
+        })
+      })
+      .catch(() => {})
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per sync that brought changes
+  }, [synced])
+}

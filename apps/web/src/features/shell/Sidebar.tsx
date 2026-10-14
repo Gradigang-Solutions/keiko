@@ -5,12 +5,12 @@ import { useT } from '@/lib/language'
 import { useRead } from '@/lib/read'
 import { pathOf } from '@/lib/routes'
 import { useFormat } from '@/lib/format'
-import { useStartReview } from '@/features/review/start'
+import { useStartReview } from '@/features/review'
 import { AccountStatus } from './AccountStatus'
 import { useDueToday } from './PhoneShell'
 import { NavItem } from './NavItem'
-import { TopicDot } from '@/features/topics/shared'
-import { TopicContextMenu } from '@/features/topics/TopicMenu'
+import { TopicContextMenu } from '@/features/topics'
+import { TopicDot } from '@/components/Topic'
 
 const items = [
   { command: 'nav.home.open', label: 'screen.home', icon: <Home />, path: '/' },

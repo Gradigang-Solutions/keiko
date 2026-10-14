@@ -1,4 +1,4 @@
-import { flagColors, PREVIEW_DELAYS, type FlagColor, type ReviewRating } from '@keiko/core'
+import { type FlagColor, flagColors, PREVIEW_DELAYS, type ReviewRating } from '@keiko/core'
 import { createUuidV7Ids } from '@keiko/core'
 import { CommandError } from '@keiko/commands'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@keiko/ui-web/components/dialog'
@@ -16,7 +16,7 @@ import { Kbd } from '@keiko/ui-web/components/kbd'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { cn } from 'cn'
 import { ArrowLeft, Flag, MoreHorizontal, X } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
@@ -24,26 +24,15 @@ import { useT } from '@/lib/language'
 import { useMinute, useQuery, useRead } from '@/lib/read'
 import { usePhone } from '@/lib/phone'
 import { useKeyboard, useScreenKeys } from '@/lib/shortcuts'
-import { CardInfo } from '@/features/editor/CardEditor'
-import { DueDateDialog } from '@/features/editor/DueDateDialog'
+import { CardInfo, DueDateDialog } from '@/features/editor'
 import { Face, useCardFaces } from '@/components/CardFace'
 import { SessionComplete } from './SessionComplete'
+import { flagDots } from '@/components/flags'
 
 const reviewIds = createUuidV7Ids()
 
 /** The class the review card's scoped styles name. */
 const SCOPE = 'review-card'
-
-/** Flag colours as dots, matching Anki's flag colours. */
-export const flagDots: Record<FlagColor, string> = {
-  red: '#D9483B',
-  orange: '#E8862A',
-  green: '#3E9B5E',
-  blue: '#3A78D6',
-  pink: '#D6559C',
-  turquoise: '#2BA9A9',
-  purple: '#8A55C9',
-}
 
 const ratingColors: Record<ReviewRating, string> = {
   again: 'text-red',

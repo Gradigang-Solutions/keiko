@@ -1,13 +1,16 @@
 import { Dialog, DialogContent, DialogTitle } from '@keiko/ui-web/components/dialog'
 import { useState } from 'react'
 import { useUiAction } from '@/lib/actions'
-import { NewCardDialog, type NewCardRequest } from '@/features/create/NewCard'
-import { NewDeckDialog } from '@/features/create/NewDeck'
-import { NewTopicDialog } from '@/features/create/NewTopic'
-import { ImportDialog } from '@/features/import/ImportDialog'
-import { Palette } from '@/features/palette/Palette'
-import { SearchDialog } from '@/features/search/Search'
-import { CardEditor } from '@/features/editor/CardEditor'
+import {
+  NewCardDialog,
+  type NewCardRequest,
+  NewDeckDialog,
+  NewTopicDialog,
+} from '@/features/create'
+import { ImportDialog } from '@/features/import'
+import { Palette } from '@/features/palette'
+import { SearchDialog } from '@/features/search'
+import { CardEditor } from '@/features/editor'
 import { useT } from '@/lib/language'
 
 /**

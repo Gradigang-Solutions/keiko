@@ -1,4 +1,3 @@
-import type { DeckColor } from '@keiko/core'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { cn } from 'cn'
 import { ChevronDown, ChevronRight, Play, Search, Upload } from 'lucide-react'
@@ -9,60 +8,12 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useMinute, useQuery } from '@/lib/read'
-import { useStartReview } from '@/features/review/start'
+import { useStartReview } from '@/features/review'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { saveView, useView } from '@/lib/views'
 import { DeckDetail } from './DeckDetail'
-
-export interface DeckNode {
-  id: string
-  name: string
-  color: DeckColor
-  path: string
-  total: number
-  new: number
-  learning: number
-  due: number
-  maturity: number
-  topics: number
-  lastStudied: number | null
-  children: DeckNode[]
-}
-
-/** A deck's initials for its tile: the first letters of its first two words, or its first two. */
-export function initials(name: string): string {
-  const words = name.split(/[\s·:/_-]+/u).filter(Boolean)
-  const letters = words.length > 1 ? words.map((w) => [...w][0]!) : [...(words[0] ?? '')]
-  // One character for scripts with no case, where one already says a lot (漢, 한).
-  if (letters[0] && !/\p{Lu}|\p{Ll}/u.test(letters[0])) return letters[0]
-  return letters
-    .slice(0, 2)
-    .join('')
-    .replace(/^(.)(.)/u, (_, a: string, b: string) => a.toUpperCase() + b.toLowerCase())
-}
-
-export function DeckTile({
-  deck,
-  size = 30,
-}: {
-  deck: { name: string; color: DeckColor }
-  size?: number
-}) {
-  return (
-    <span
-      className="flex shrink-0 items-center justify-center rounded-lg font-semibold"
-      style={{
-        width: size,
-        height: size,
-        fontSize: Math.round(size * 0.4),
-        background: `var(--deck-${deck.color}-tint)`,
-        color: `var(--deck-${deck.color}-ink)`,
-      }}
-    >
-      {initials(deck.name)}
-    </span>
-  )
-}
+import type { DeckNode } from '@/lib/decks'
+import { DeckTile } from '@/components/DeckTile'
 
 /** The decks as a list, parents before subdecks, with their depth; collapsed ones hide theirs. */
 function rowsOf(decks: readonly DeckNode[], collapsed: ReadonlySet<string>, filter: string) {

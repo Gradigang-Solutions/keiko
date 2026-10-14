@@ -10,7 +10,6 @@ import {
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { cn } from 'cn'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { DeckSelect, FieldLabel, useNoteTypeName } from '@/features/create/shared'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
@@ -22,6 +21,9 @@ import { Face, useCardFaces } from '@/components/CardFace'
 import { MarkdownField } from './MarkdownField'
 import { NoteTypeDialog } from './NoteTypeDialog'
 import { TopicsInput } from './TopicsInput'
+import { DeckSelect } from '@/components/DeckSelect'
+import { FieldLabel } from '@/components/FieldLabel'
+import { useNoteTypeName } from '@/lib/noteTypes'
 
 interface Draft {
   cardId: string

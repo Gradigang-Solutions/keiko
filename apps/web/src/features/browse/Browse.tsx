@@ -1,4 +1,4 @@
-import { browseColumns, type BrowseColumn, type BrowseOrder } from '@keiko/commands'
+import { type BrowseColumn, browseColumns, type BrowseOrder } from '@keiko/commands'
 import { cardStatuses } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
@@ -14,8 +14,6 @@ import {
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Kbd } from '@keiko/ui-web/components/kbd'
-import { stripHtml } from '@keiko/core'
-import { markdownToHtml } from '@keiko/markdown'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { cn } from 'cn'
 import {
@@ -30,11 +28,10 @@ import {
   Settings2,
   X,
 } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
-import { useDeckOptions } from '@/features/create/shared'
 import { useDevice } from '@/lib/deviceContext'
-import { CardEditor } from '@/features/editor/CardEditor'
+import { CardEditor } from '@/features/editor'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
@@ -43,15 +40,17 @@ import { useQuery } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { saveView, useView } from '@/lib/views'
 import { BulkBar } from './BulkBar'
+import { allCards, useCardPages } from './cards'
+import { useDeckOptions } from '@/components/DeckSelect'
 import {
-  allCards,
+  type CardSummary,
   deckTerm,
   queryTerms,
-  useCardPages,
+  questionOf,
   withoutTerm,
   withTerm,
-  type CardSummary,
-} from './cards'
+} from '@/lib/cards'
+import { useStatus } from '@/components/cardStatus'
 
 const ROW = 44
 const PHONE_ROW = 76
@@ -490,31 +489,6 @@ function ColumnsMenu({
       </DropdownMenuContent>
     </DropdownMenu>
   )
-}
-
-/** A card's question as one line of text: its Markdown read, its markup gone. */
-const questions = new Map<string, { front: string; text: string }>()
-export function questionOf(card: Pick<CardSummary, 'id' | 'front'>): string {
-  const known = questions.get(card.id)
-  if (known?.front === card.front) return known.text
-  const text = stripHtml(markdownToHtml(stripHtml(card.front)))
-    .replace(/\s+/g, ' ')
-    .trim()
-  questions.set(card.id, { front: card.front, text })
-  return text
-}
-
-/** How a card's state shows: its colour, and suspended or buried over it. */
-export function useStatus() {
-  const t = useT()
-  return (card: CardSummary): { text: string; tone: string } => {
-    if (card.suspended) return { text: t('browse.status.suspended'), tone: 'text-ink-4' }
-    if (card.buried) return { text: t('browse.status.buried'), tone: 'text-ink-4' }
-    const state = card.state === 'relearning' ? 'learning' : card.state
-    const tone =
-      state === 'new' ? 'text-brand-text' : state === 'learning' ? 'text-amber' : 'text-ink-2'
-    return { text: t(`browse.status.${state}`), tone }
-  }
 }
 
 function CardTable({

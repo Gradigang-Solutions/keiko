@@ -15,12 +15,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
-import { ANKI_TYPES, handImportFile, useAbortImport } from '@/features/import/ImportDialog'
+import { ANKI_TYPES, handImportFile, useAbortImport } from '@/features/import'
 import { useT } from '@/lib/language'
 import { useQuery, useRead } from '@/lib/read'
-import { useSync } from '@/features/sync/context'
-import { DropZone } from '@/features/material/Material'
+import { useSync } from '@/lib/syncContext'
 import { Group, Row, SettingsPage } from './rows'
+import { DropZone } from '@/components/DropZone'
 
 /** At most this many backups (server.md §7.1): with as many, backing up waits for a deletion. */
 const MAX_BACKUPS = 30

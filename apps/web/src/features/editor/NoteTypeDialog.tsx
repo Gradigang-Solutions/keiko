@@ -17,11 +17,12 @@ import {
 } from '@keiko/ui-web/components/select'
 import { ArrowLeft } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { NONE, useNoteTypeName } from '@/features/create/shared'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
+import { NONE } from '@/components/DeckSelect'
+import { useNoteTypeName } from '@/lib/noteTypes'
 
 /** For each new name, the old one at the same name, else at the same position. */
 function defaults(to: readonly string[], from: readonly string[]): Record<string, string | null> {

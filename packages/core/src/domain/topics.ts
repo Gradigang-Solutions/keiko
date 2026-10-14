@@ -1,3 +1,5 @@
+import { deckColors, type DeckColor } from './decks.ts'
+
 /**
  * Topic paths. A topic is a tag; tags nest with `::` (`biology::krebs-cycle::yield`).
  * Paths are normalized: NFC (an accent typed as a combining mark is the same letter), segments
@@ -41,4 +43,16 @@ export function isWithinTopic(path: string, root: string): boolean {
 /** Moves `path` from under `from` to under `to` (`from` must contain it). */
 export function rebaseTopicPath(path: string, from: string, to: string): string {
   return to + path.slice(from.length)
+}
+
+/** A topic path's last segment: its name in the tree. */
+export const topicLeaf = (path: string) => path.split(TOPIC_SEPARATOR).at(-1) ?? path
+
+/** A topic's colour: its root tag's, picked from the deck colours by the root's name. */
+export function topicColor(path: string): DeckColor {
+  const root = path.split(TOPIC_SEPARATOR)[0] ?? path
+  // FNV-1a: close names still land on different colours. Grey is left out.
+  let hash = 2166136261
+  for (const char of root) hash = Math.imul(hash ^ char.codePointAt(0)!, 16777619) >>> 0
+  return deckColors[hash % (deckColors.length - 1)]!
 }

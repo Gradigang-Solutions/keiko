@@ -4,10 +4,10 @@ import { Copy, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
-import { ANKI_TYPES, handImportFile } from '@/features/import/ImportDialog'
+import { ANKI_TYPES, handImportFile } from '@/features/import'
 import { useT } from '@/lib/language'
 import { useRead } from '@/lib/read'
-import { useSyncView, type SyncController } from '@/features/sync/controller'
+import { type SyncController, useSyncView } from '@/features/sync'
 
 /**
  * Whether the first-run step shows (13 · O2): not done or skipped on this device, and the

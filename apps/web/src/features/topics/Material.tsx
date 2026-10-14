@@ -17,13 +17,13 @@ import {
 import { Input } from '@keiko/ui-web/components/input'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from 'cn'
-import { AlignLeft, ExternalLink, FileText, Link2, MoreHorizontal, Upload } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { AlignLeft, ExternalLink, FileText, Link2, MoreHorizontal } from 'lucide-react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { typedBlob } from '@/lib/files'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
+import { useFileUrl } from '@/lib/media'
 
 export type MaterialItem = NonNullable<ReturnType<typeof useMaterial>>[number]
 
@@ -104,92 +104,6 @@ export function isWebUrl(text: string) {
   } catch {
     return false
   }
-}
-
-/** The address of a file of this library, for an image (null until it's read, or if missing). */
-export function useFileUrl(hash: string | null): string | null | undefined {
-  const { files } = useDevice()
-  const [url, setUrl] = useState<{ hash: string; url: string | null }>()
-  useEffect(() => {
-    if (!hash) return
-    let live = true
-    let made: string | null = null
-    files
-      .get(hash)
-      .then(async (blob) => {
-        const typed = blob && (await typedBlob(blob))
-        if (!live) return
-        made = typed ? URL.createObjectURL(typed) : null
-        setUrl({ hash, url: made })
-      })
-      .catch(() => live && setUrl({ hash, url: null }))
-    return () => {
-      live = false
-      if (made) URL.revokeObjectURL(made)
-    }
-  }, [files, hash])
-  return hash && url?.hash === hash ? url.url : hash ? undefined : null
-}
-
-/** A drop zone for files (and a button to browse for them). */
-export function DropZone({
-  onFiles,
-  title,
-  detail,
-  className,
-  accept = MATERIAL_TYPES,
-  multiple = true,
-}: {
-  onFiles: (files: File[]) => void
-  title: string
-  detail: string
-  className?: string
-  /** The files the picker offers (material by default). */
-  accept?: string
-  multiple?: boolean
-}) {
-  const input = useRef<HTMLInputElement>(null)
-  const [over, setOver] = useState(false)
-  return (
-    <button
-      type="button"
-      className={cn(
-        'flex items-center gap-3 rounded-xl border border-dashed border-line px-4 py-4 text-start hover:bg-pane',
-        over && 'border-brand bg-brand/5',
-        className,
-      )}
-      onClick={() => input.current?.click()}
-      onDragOver={(event) => {
-        event.preventDefault()
-        setOver(true)
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(event) => {
-        event.preventDefault()
-        setOver(false)
-        onFiles([...event.dataTransfer.files])
-      }}
-    >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pane text-ink-3">
-        <Upload className="size-4" />
-      </span>
-      <span className="flex flex-col gap-0.5">
-        <span className="text-[13.5px] text-ink-1">{title}</span>
-        <span className="text-[12px] text-ink-4">{detail}</span>
-      </span>
-      <input
-        ref={input}
-        type="file"
-        multiple={multiple}
-        accept={accept}
-        className="hidden"
-        onChange={(event) => {
-          onFiles([...(event.target.files ?? [])])
-          event.target.value = ''
-        }}
-      />
-    </button>
-  )
 }
 
 /** A material's ⋯ menu: rename, remove. */

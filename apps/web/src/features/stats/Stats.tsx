@@ -9,16 +9,16 @@ import {
 import { cn } from 'cn'
 import { useEffect, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
-import { flatDecks, NONE } from '@/features/create/shared'
-import type { DeckNode } from '@/features/decks/Decks'
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
-import { MasteryBar } from '@/features/topics/shared'
 import { saveView, useView } from '@/lib/views'
 import { addDay, Bars, daysBetween, Heatmap, Line, Shares } from './charts'
+import { type DeckNode, flatDecks } from '@/lib/decks'
+import { NONE } from '@/components/DeckSelect'
+import { MasteryBar } from '@/components/Topic'
 
 const weekStartDay = { sunday: 0, monday: 1, saturday: 6 } as const
 

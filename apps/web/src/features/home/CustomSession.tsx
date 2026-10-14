@@ -23,8 +23,8 @@ import { Switch } from '@keiko/ui-web/components/switch'
 import { useState } from 'react'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
-import { flagDots } from '@/features/review/Review'
-import { useStartReview } from '@/features/review/start'
+import { useStartReview } from '@/features/review'
+import { flagDots } from '@/components/flags'
 
 type ScopeKind = 'all' | 'deck' | 'topic' | 'search'
 type PresetKind = CustomPreset['kind']

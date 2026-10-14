@@ -1,7 +1,7 @@
 import { CommandError } from '@keiko/commands'
 import { SyncHttpError } from '@keiko/data'
 import { useSyncExternalStore } from 'react'
-import { leavingLibrary, settleOfflineSwitch } from '@/features/account/flow'
+import { leavingLibrary, settleOfflineSwitch } from '@/features/account'
 import { signInUnderway } from '@/lib/auth'
 import type { WebDevice } from '@/app/device'
 

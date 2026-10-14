@@ -9,8 +9,8 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
-import { masteryTone } from './shared'
 import { PinToggle, TopicContextMenu } from './TopicMenu'
+import { masteryTone } from '@/components/Topic'
 
 export interface TreeNode {
   id: string

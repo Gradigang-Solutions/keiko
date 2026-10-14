@@ -1,3 +1,4 @@
+import { topicLeaf } from '@keiko/core'
 import type { TopicFilter, TopicOrder } from '@keiko/commands'
 import {
   Select,
@@ -31,8 +32,8 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useMinute, useQuery } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
-import { leafName, MasteryBar, TopicDot } from './shared'
 import { TopicTree, type TreeNode } from './TopicTree'
+import { MasteryBar, TopicDot } from '@/components/Topic'
 
 type TopicRow = NonNullable<ReturnType<typeof useTopicRows>>[number]
 
@@ -294,7 +295,7 @@ function TopicGrid({ topics }: { topics: readonly TopicRow[] }) {
             </span>
           </span>
           <span dir="auto" className="font-serif text-[20px] leading-tight text-ink-1">
-            {topic.title ?? leafName(topic.path)}
+            {topic.title ?? topicLeaf(topic.path)}
           </span>
           {topic.materials > 0 ? (
             <>
@@ -540,7 +541,7 @@ function PhoneTopics({ topics, filter }: { topics: readonly TopicRow[]; filter: 
                       {topic.path}
                     </span>
                     <span dir="auto" className="font-serif text-[17px] leading-tight">
-                      {topic.title ?? leafName(topic.path)}
+                      {topic.title ?? topicLeaf(topic.path)}
                     </span>
                     <MasteryBar mastery={topic.mastery} className="mt-auto" />
                   </button>
@@ -557,7 +558,7 @@ function PhoneTopics({ topics, filter }: { topics: readonly TopicRow[]; filter: 
                   onClick={() => setTrail((current) => current.slice(0, -1))}
                 >
                   <ArrowLeft className="size-4 rtl:-scale-x-100" />
-                  {trail.length > 1 ? leafName(trail.at(-2)!.path) : t('topics.library')}
+                  {trail.length > 1 ? topicLeaf(trail.at(-2)!.path) : t('topics.library')}
                 </button>
                 <button
                   type="button"

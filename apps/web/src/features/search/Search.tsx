@@ -20,14 +20,15 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
-import { questionOf } from '@/features/browse/Browse'
-import { DeckTile, type DeckNode } from '@/features/decks/Decks'
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useMinute, useQuery } from '@/lib/read'
-import { masteryTone } from '@/features/topics/shared'
+import type { DeckNode } from '@/lib/decks'
+import { masteryTone } from '@/components/Topic'
+import { questionOf } from '@/lib/cards'
+import { DeckTile } from '@/components/DeckTile'
 
 type Results = QueryMap['search.results.get']['result']
 

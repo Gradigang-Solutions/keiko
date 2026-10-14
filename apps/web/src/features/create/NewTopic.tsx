@@ -12,12 +12,15 @@ import {
 import { FileText, Link2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { MarkdownField } from '@/features/editor/MarkdownField'
+import { MarkdownField } from '@/features/editor'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
-import { AddLinkForm, DropZone, useAddMaterial } from '@/features/material/Material'
-import { FieldLabel, ModalFrame, NONE } from './shared'
+import { AddLinkForm, MATERIAL_TYPES, useAddMaterial } from '@/features/topics'
+import { NONE } from '@/components/DeckSelect'
+import { ModalFrame } from '@/components/ModalFrame'
+import { FieldLabel } from '@/components/FieldLabel'
+import { DropZone } from '@/components/DropZone'
 
 /**
  * New topic (10b): a name under an optional parent (the tag path), a display title, a summary,
@@ -188,6 +191,7 @@ function NewTopicForm({
           <span className="ms-1.5 normal-case text-ink-4">· {t('material.sectionHint')}</span>
         </FieldLabel>
         <DropZone
+          accept={MATERIAL_TYPES}
           title={t('topic.dropFiles')}
           detail={t('newTopic.browseFiles')}
           onFiles={(added) => setFiles((current) => [...current, ...added])}

@@ -4,7 +4,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@keiko/ui-web/components/collapsible'
-import { Input } from '@keiko/ui-web/components/input'
 import {
   Select,
   SelectContent,
@@ -13,24 +12,15 @@ import {
   SelectValue,
 } from '@keiko/ui-web/components/select'
 import { ChevronRight } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
+import { parseSteps } from '@/lib/decks'
+import { Field, number } from '@/components/StudyField'
 
 /** A study setting, as decks and presets store them: a value, or null to inherit. */
 export type StudyKey = Exclude<keyof EffectiveDeckSettings, never>
 export type Own = { [K in StudyKey]?: EffectiveDeckSettings[K] | null }
-
-const STEP = /^[1-9]\d*[mhd]$/
-
-/** A list of steps typed as `1m 10m 1d`; null when one isn't a step. */
-export const parseSteps = (text: string): string[] | null => {
-  const steps = text
-    .trim()
-    .split(/[\s,]+/)
-    .filter(Boolean)
-  return steps.length > 0 && steps.every((step) => STEP.test(step)) ? steps : null
-}
 
 /**
  * A setting's row: its label, the value in effect (its own or inherited, marked so), an editor,
@@ -68,59 +58,6 @@ function Row({
     </div>
   )
 }
-
-/** A text box that commits on Enter or leaving it, when what's typed parses. */
-export function Field({
-  value,
-  parse,
-  onCommit,
-  className,
-  suffix,
-  placeholder,
-}: {
-  value: string
-  parse: (text: string) => unknown
-  onCommit: (value: unknown) => void
-  className?: string
-  suffix?: string
-  placeholder?: string
-}) {
-  const [text, setText] = useState(value)
-  useEffect(() => setText(value), [value])
-  const parsed = parse(text)
-  const commit = () => {
-    if (text === value) return
-    if (parsed === null) setText(value)
-    else onCommit(parsed)
-  }
-  return (
-    <span className="flex items-center gap-1">
-      <Input
-        value={text}
-        // What's shown unchanged is never wrong (no FSRS parameters: the defaults).
-        aria-invalid={text !== value && parsed === null}
-        placeholder={placeholder}
-        className={className ?? 'h-8 w-20 text-end font-mono text-[12.5px]'}
-        onChange={(event) => setText(event.target.value)}
-        onBlur={commit}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') commit()
-          if (event.key === 'Escape') setText(value)
-        }}
-      />
-      {suffix && <span className="text-[12px] text-ink-4">{suffix}</span>}
-    </span>
-  )
-}
-
-export const number =
-  (min: number, max: number, integer = true) =>
-  (text: string) => {
-    const value = Number(text.replace(',', '.'))
-    if (!Number.isFinite(value) || value < min || value > max) return null
-    if (integer && !Number.isInteger(value)) return null
-    return value
-  }
 
 /**
  * Study settings (05 §4), for a deck's overrides or a preset's own values: each shows the value

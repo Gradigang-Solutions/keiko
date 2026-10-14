@@ -20,16 +20,15 @@ import {
 import { cn } from 'cn'
 import { X } from 'lucide-react'
 import { useState } from 'react'
-import { DeckSelect } from '@/features/create/shared'
 import { useDevice } from '@/lib/deviceContext'
-import { DueDateDialog } from '@/features/editor/DueDateDialog'
-import { TopicsInput } from '@/features/editor/TopicsInput'
+import { DueDateDialog, TopicsInput } from '@/features/editor'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useRead } from '@/lib/read'
-import type { CardSummary } from './cards'
+import { DeckSelect } from '@/components/DeckSelect'
+import type { CardSummary } from '@/lib/cards'
 
 type Open = 'retag' | 'move' | 'dueDate' | 'delete' | null
 

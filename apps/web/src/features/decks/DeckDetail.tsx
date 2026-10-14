@@ -40,17 +40,17 @@ import {
 import { cn } from 'cn'
 import { ArrowLeft, ChevronRight, MoreHorizontal, Play } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { deckTerm } from '@/features/browse/cards'
-import { Swatch } from '@/features/create/NewDeck'
-import { DeckSelect, NONE } from '@/features/create/shared'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useMinute, useQuery, useQueryOrNull, useRead } from '@/lib/read'
-import { useStartReview } from '@/features/review/start'
-import { DeckTile } from './Decks'
+import { useStartReview } from '@/features/review'
 import { StudySettings, type Own, type StudyKey } from './StudySettings'
+import { DeckSelect, NONE } from '@/components/DeckSelect'
+import { deckTerm } from '@/lib/cards'
+import { DeckTile } from '@/components/DeckTile'
+import { Swatch } from '@/components/Swatch'
 
 function Section({
   title,
