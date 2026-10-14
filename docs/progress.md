@@ -83,6 +83,19 @@ What milestone 3 and its reviews left, before new features. PRs: F1 + F3 + F6, t
 | F7 | Phone and visual fixes | done (PR #48) (owner's notes, 2026-10-14): on a phone, the system bars follow the app: the bottom one (home indicator) the tab bar's colour, the top one the app's background, light or dark (today white and the accent); More drops its Commands row (the palette is for the desktop); Stats' review heatmap follows the range (1M, 3M, 1Y, All; a YTD range added, and the year above the month labels) and its shades scale with the count (a day of ~45 reviews light, 200 and more the darkest); Home keeps its last numbers while it reads again, so navigating back doesn't show "Due today 0" and the greeting's line appearing late; the import dialog's Anki button fills its container (it sits off to the start); the account menu (sidebar and phone) drops Sign out: signing out there turned the account into a local library with nothing seeming to happen, so it stays in Settings → Sync & account only, where a line says what it does (the library stays on this device and stops syncing); the app asks the browser for persistent storage (`navigator.storage.persist()`), so the library, media included, isn't cleared under storage pressure or, in Safari, after 7 days without a visit: media are already kept on the device (the importing one stores them as it imports, others download them after each sync), but nothing protects that storage today. |
 | F8 | Web app layout | done (PR #49; owner's request, 2026-10-14): `apps/web/src` is 25 loose root files and 18 folders with no rule for what goes where, and screens import from each other (a deck tile from Decks, the drop zone from Material, a card's question from Browse, the avatar from the account menu…), so editing one screen can break others, with import cycles between editor, create and browse. One mechanical PR, no behaviour change: `app/` (startup and wiring), `lib/` (hooks over the device, no UI), `theme/`, `components/` (shared app components, not shadcn's), `features/` (one folder per screen spec, `screens/` and `doc/` gone, Material its own feature, `sync/screens.tsx` one file per screen); a feature reaches another only through its `index.ts`, `lib` and `components` never import features, checked by oxlint's `no-restricted-imports`; plain logic (`questionOf`, `flatDecks`, `parseSteps`…) moved to `lib/` or a package where it belongs. After F7 lands, on its own branch. |
 
+### Milestone 4 — The AI assistant (`architecture/ai.md`)
+
+Draft plan, for the owner to agree. Each step is a PR.
+
+| # | Step | Status |
+|---|---|---|
+| A1 | Providers and keys | planned: `packages/ai`'s provider interface; Anthropic (Messages API) and OpenAI (Responses API only), with streaming, reasoning, tools, web search, PDFs and images; the curated model list; a fake provider and recorded-response tests; keys per device (`ai.provider.connect`, `ai.provider.disconnect`); Settings 08b (master switch with its notice, providers, models, behaviour, usage) and the device's request log (08c). |
+| A2 | The agent loop | planned: tools from the command registry (zod to JSON Schema, actor `ai`), reads run directly and **P** commands become proposals; the card checks as tool errors; the step limit with Continue; Stop through `ctx.signal`; the preamble and versioned task instructions. |
+| A3 | Ask AI | planned: the chat store on the server (`keiko_chats` and its API) and its copy on the device; `ai.chat.*` and `ai.context.*`; the Ask AI page (09): chats, streaming answers, Thinking, tool rows, Stop and Continue, the Search toggle, context chips and attachments; Ask AI in the sidebar and the tab bar. |
+| A4 | Notifications and proposal review | planned: notifications on the device, every toast landing there too, proposals as the important ones; the bell and the list (16, after their mockups); the review modal from 09's proposal views. |
+| A5 | AI in Review and documents | planned: Explain with AI and its follow-ups (02), Propose a card, Explain selection (04b), fixing a flagged card. |
+| A6 | Generators | planned: Build a deck (the guided chat: goal, material, depth, familiarity, then a proposal), Draft material, Edit with AI (Browse), Draft cards from highlights, Analyze session, Ask AI why (weak spots), Explain a trend (Stats), Clean up my tags; the onboarding tutor (O3); "Ask AI about …" and ⌘↵ from search and the palette. May split in two. |
+
 ## Decisions
 
 | Date | Decision | Why |
@@ -332,4 +345,4 @@ None right now.
 
 ## Next
 
-Milestone 3b done. Next, `packages/ai`: agree `architecture/ai.md` (draft; its open questions and the changes it makes to the Settings, Ask AI and command docs), then plan the steps.
+Milestone 3b done. Next, milestone 4 (`packages/ai`): agree `architecture/ai.md` and the plan above, then A1. The notifications bell and list need mockups before A4.
