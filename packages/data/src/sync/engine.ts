@@ -65,6 +65,8 @@ export interface SyncEngineOptions {
    * old history (the undo history) is cleared first, so a restart can't find it outliving it.
    */
   beforeRewrite?(): Promise<void>
+  /** After it rewrote local history: cleared again, for what changed between the two. */
+  onRebased?(): void
   now(): number
   ids: IdGenerator
   /**
@@ -770,6 +772,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     epoch = pulled.epoch
     for (const [runId, reason] of dropped) droppedRuns.push({ runId, reason })
     for (const runId of dropped.keys()) refused.delete(runId)
+    options.onRebased?.()
     await summarize(upcastAll(incoming), kept.length)
     waiting = null
     options.lock.unlock()
@@ -918,6 +921,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     if (waiting) epoch = pulled.epoch
     waiting = null
     refused.clear()
+    options.onRebased?.()
     if (phase === 'conflicts' || phase === 'rebasing') options.lock.unlock()
     phase = 'idle'
     return { discarded, backupId: backup.id }
@@ -991,6 +995,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     })
     epoch = started.epoch
     refused.clear()
+    options.onRebased?.()
     if (phase === 'conflicts' || phase === 'rebasing') options.lock.unlock()
     waiting = null
     phase = 'idle'

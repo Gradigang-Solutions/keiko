@@ -81,14 +81,24 @@ export async function prepareStores(
   const stored = [await store.lastHlc(), await localStore.lastHlc()].filter(
     (hlc) => hlc !== undefined,
   )
-  return { lastHlc: stored.toSorted().at(-1), undoHistory: await keptHistory(store) }
+  const lastHlc = stored.toSorted().at(-1)
+  return { lastHlc, undoHistory: await keptHistory(store, lastHlc ?? null) }
 }
 
-/** The undo history the device kept: its index, with each step read (one missing is left out). */
-async function keptHistory(store: DeviceStore): Promise<JsonValue | undefined> {
+/**
+ * The undo history the device kept, if it still matches the stores: saved after the newest
+ * change (its HLC is the newest event's), else dropped, as a restart always did before. Step
+ * keys the index lists but the kept stacks don't use (from a save cut short) are removed.
+ */
+async function keptHistory(
+  store: DeviceStore,
+  lastHlc: string | null,
+): Promise<JsonValue | undefined> {
   const index = (await store.meta(UNDO_HISTORY)) as
-    { v: number; undo: string[]; redo: string[] } | undefined
-  if (!index || !Array.isArray(index.undo) || !Array.isArray(index.redo)) return undefined
+    { v: number; hlc: string | null; keys: string[]; undo: string[]; redo: string[] } | undefined
+  if (!index || !Array.isArray(index.keys)) return undefined
+  const valid = index.hlc !== null && index.hlc === lastHlc
+  const used = new Set(valid ? [...index.undo, ...index.redo] : [])
   const read = async (runIds: string[]) => {
     const entries: JsonValue[] = []
     for (const runId of runIds) {
@@ -97,7 +107,20 @@ async function keptHistory(store: DeviceStore): Promise<JsonValue | undefined> {
     }
     return entries
   }
-  return { v: index.v, undo: await read(index.undo), redo: await read(index.redo) }
+  const kept = valid
+    ? {
+        v: index.v,
+        hlc: index.hlc,
+        keys: [...used],
+        undo: await read(index.undo),
+        redo: await read(index.redo),
+      }
+    : undefined
+  for (const runId of index.keys) {
+    if (!used.has(runId)) await store.setMeta(historyEntryKey(runId), undefined)
+  }
+  if (!valid) await store.setMeta(UNDO_HISTORY, undefined)
+  return kept
 }
 
 /**
@@ -147,7 +170,10 @@ export function createDevice(options: DeviceOptions): Device {
       (await bus.query('settings.get', { section: 'sync' }))['sync.autoRebase'] === true,
     isReviewing: () =>
       reviewInProgress(localStore, createSettingsReader(store, localStore), now(), timeZone()),
+    // Before a rewrite, so a restart during it finds no history; after, for steps that came
+    // in between (a reset doesn't hold the sync lock).
     beforeRewrite: () => bus.clearHistory(),
+    onRebased: () => void bus.clearHistory(),
     now,
     ids: options.syncIds,
     ...options.sync,

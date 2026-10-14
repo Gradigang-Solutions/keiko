@@ -216,7 +216,19 @@ interface Step {
  */
 export const UNDO_HISTORY = 'undoHistory'
 export const historyEntryKey = (runId: string) => `${UNDO_HISTORY}:${runId}`
-const HISTORY_FORMAT = 2
+const HISTORY_FORMAT = 3
+
+/**
+ * The history as `prepareStores` hands it over: the index (both stacks' run ids, the HLC they
+ * match, every step key that may be stored) with the stacks' steps read.
+ */
+export interface KeptHistory {
+  v: number
+  hlc: string | null
+  keys: string[]
+  undo: StoredEntry[]
+  redo: StoredEntry[]
+}
 
 /** A history entry as kept: plain data, its steps naming their command. */
 type StoredEntry = Omit<HistoryEntry, 'steps'> & {
@@ -328,12 +340,21 @@ export function createBus(options: BusOptions): Bus {
         steps: entry.steps.map(({ def, ...step }) => ({ commandId: def.id, ...step })),
       }),
     ) as StoredEntry
-  // What the device kept: entries whose commands this app doesn't know any more are left out.
-  const kept = options.undoHistory as
-    { v: number; undo: StoredEntry[]; redo: StoredEntry[] } | undefined
-  /** The steps stored under their own key (`historyEntryKey`), by run. */
+  // What the device kept (`prepareStores` checked it still matches the stores): entries whose
+  // commands this app doesn't know any more are left out.
+  const kept = options.undoHistory as KeptHistory | undefined
+  /** The steps written under their own key (`historyEntryKey`), by run. */
   const keptSteps = new Set<string>()
+  /** Every step key that may be in the store: the index lists them, so a start can clean up. */
+  const knownKeys = new Set<string>()
+  /**
+   * The HLC of the last run this bus committed events for. A saved history carries it: a start
+   * finding a newer event in the stores (a change whose history save never happened) drops it.
+   */
+  let committedHlc: string | null = null
   if (kept?.v === HISTORY_FORMAT) {
+    committedHlc = kept.hlc
+    for (const runId of kept.keys) knownKeys.add(runId)
     const revive = (entries: StoredEntry[]) =>
       entries.flatMap((entry): HistoryEntry[] => {
         keptSteps.add(entry.runId)
@@ -348,34 +369,44 @@ export function createBus(options: BusOptions): Bus {
     redoStack.push(...revive(kept.redo))
   }
   /**
-   * Brings the kept history in line with the stacks, one save after another: each step is
-   * written once under its own key (a big one isn't written again with every grade), then the
-   * index of both stacks, then the steps neither holds any more are removed. Callers await it
-   * where order matters: an undo or a redo is kept before it runs, a new step once its run has
-   * committed, and a clear before sync rewrites history.
+   * Saves the history as it is now, after the change that made it so has committed; one save
+   * after another. New steps are listed in the index before they're written and written once
+   * (a big one isn't written again with every grade), then the index takes the stacks and the
+   * HLC they match, then steps neither stack holds are removed. A save cut short leaves an
+   * index whose HLC no longer matches the stores: the next start drops it, and removes every
+   * listed key it doesn't use.
    */
   let saving = Promise.resolve()
   function keepHistory(): Promise<void> {
     if (!options.keepHistory) return saving
     const entries = [...undoStack, ...redoStack]
-    const fresh = entries.filter((entry) => !keptSteps.has(entry.runId))
-    for (const entry of fresh) keptSteps.add(entry.runId)
-    const live = new Set(entries.map((entry) => entry.runId))
-    const gone = [...keptSteps].filter((runId) => !live.has(runId))
-    for (const runId of gone) keptSteps.delete(runId)
     const index = {
       v: HISTORY_FORMAT,
+      hlc: committedHlc,
       undo: undoStack.map((entry) => entry.runId),
       redo: redoStack.map((entry) => entry.runId),
     }
-    const values = fresh.map(
-      (entry) => [historyEntryKey(entry.runId), stored(entry) as unknown as JsonValue] as const,
-    )
+    const { store } = options
     saving = saving
       .then(async () => {
-        for (const [key, value] of values) await options.store.setMeta(key, value)
-        await options.store.setMeta(UNDO_HISTORY, index)
-        for (const runId of gone) await options.store.setMeta(historyEntryKey(runId), undefined)
+        const fresh = entries.filter((entry) => !keptSteps.has(entry.runId))
+        if (fresh.length > 0) {
+          for (const entry of fresh) knownKeys.add(entry.runId)
+          // Listed first (with the stacks as last saved, which no longer match): a write cut
+          // short leaves nothing unlisted.
+          await store.setMeta(UNDO_HISTORY, { ...index, hlc: null, keys: [...knownKeys] })
+          for (const entry of fresh) {
+            await store.setMeta(historyEntryKey(entry.runId), stored(entry) as unknown as JsonValue)
+            keptSteps.add(entry.runId)
+          }
+        }
+        await store.setMeta(UNDO_HISTORY, { ...index, keys: [...knownKeys] })
+        const live = new Set(entries.map((entry) => entry.runId))
+        for (const runId of [...knownKeys].filter((id) => !live.has(id))) {
+          await store.setMeta(historyEntryKey(runId), undefined)
+          keptSteps.delete(runId)
+          knownKeys.delete(runId)
+        }
       })
       .catch((error: unknown) => onListenerError(error))
     return saving
@@ -433,10 +464,6 @@ export function createBus(options: BusOptions): Bus {
       // a command finishing meanwhile stacks on top without being popped in its place.
       const position = undoStack.length - 1
       undoStack.pop()
-      // Kept as undone before it runs: a restart in between finds it to redo (a no-op, since
-      // commands are idempotent), never to undo twice.
-      redoStack.push(entry)
-      await keepHistory()
       const startedAt = now()
       const run = newRun('user', entry.target, {})
       let events: KeikoEvent[]
@@ -456,11 +483,12 @@ export function createBus(options: BusOptions): Bus {
           })
         }))
       } catch (error) {
-        redoStack.splice(redoStack.lastIndexOf(entry), 1)
         undoStack.splice(Math.min(position, undoStack.length), 0, entry)
-        await keepHistory()
         throw error
       }
+      if (events.length > 0) committedHlc = run.hlc
+      redoStack.push(entry)
+      await keepHistory()
       emitRecord({
         ...recordOf(run, 'app.undo', undefined, startedAt, events),
         undoOf: entry.runId,
@@ -470,8 +498,6 @@ export function createBus(options: BusOptions): Bus {
     async redo() {
       const entry = redoStack.pop()
       if (!entry) return null
-      // Kept before it runs, as an undo is.
-      await keepHistory()
       try {
         const { runId } = await runTop(
           entry.commandId,
@@ -482,7 +508,6 @@ export function createBus(options: BusOptions): Bus {
         return runId
       } catch (error) {
         redoStack.push(entry)
-        await keepHistory()
         throw error
       }
     },
@@ -909,9 +934,10 @@ export function createBus(options: BusOptions): Bus {
         )
       }
 
-      if (!mode.preview) {
-        // A run that changed nothing (an idempotent repeat) leaves no undo step.
-        if (def.flags.includes('U') && current.steps.length > 0 && outcome.events.length > 0) {
+      // A run that changed nothing (an idempotent repeat) leaves no undo step.
+      if (!mode.preview && outcome.events.length > 0) {
+        committedHlc = current.hlc
+        if (def.flags.includes('U') && current.steps.length > 0) {
           undoStack.push({
             runId: current.runId,
             commandId: id,
@@ -923,8 +949,9 @@ export function createBus(options: BusOptions): Bus {
           })
           if (undoStack.length > undoLimit) undoStack.shift()
           if (!mode.fromRedo) redoStack.length = 0
-          await keepHistory()
         }
+        // Every change moves the HLC the kept history must match, undoable or not.
+        await keepHistory()
       }
       done = {
         value: { ...outcome, runId: current.runId },

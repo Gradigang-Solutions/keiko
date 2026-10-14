@@ -313,4 +313,34 @@ describe('undo', () => {
     expect((await bus.query('deck.get', { deckId: ids.decks.chemistry })).name).toBe('Chemistry')
     expect(await bus.query('card.count', { query: 'is:flagged' })).toBe(0)
   })
+
+  test('a kept history older than the stores is dropped at restart', async () => {
+    const app = await seededApp()
+    await app.bus.execute('card.flag', { cardIds: [app.ids.cards.krebs], flag: 'red' })
+    // A change whose history save never happened (the app closed in between).
+    await app.store.transaction(async (tx) => {
+      await tx.append({
+        id: 'late',
+        seq: null,
+        epoch: 'e',
+        type: 'ProposalCreated',
+        version: 1,
+        entity: { kind: 'proposal', id: 'prop-late' },
+        data: { source: { actor: 'mcp', chatId: null }, createdAt: 0 },
+        meta: {
+          commandId: 'test',
+          commandRunId: 'run-late',
+          actor: 'mcp',
+          deviceId: 'other',
+          hlc: '999999999999999:00000:other',
+          index: 0,
+        },
+      })
+    })
+
+    const { bus } = await restart(app)
+
+    await expect(bus.execute('app.undo')).rejects.toMatchObject({ code: 'unavailable' })
+    expect(await bus.query('card.count', { query: 'is:flagged' })).toBe(1)
+  })
 })
