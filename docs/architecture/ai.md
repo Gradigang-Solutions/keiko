@@ -7,7 +7,7 @@ How Keiko's AI assistant works: where model calls run, which providers and model
 - **The user brings the model.** Keiko sells no plan: each user connects their own Anthropic or OpenAI account with an API key. Keiko's server never sees a key, a prompt or an answer.
 - **Only when asked.** The AI acts only on a user's action (Explain, a chat message, Build a deck…). Nothing runs in the background, on a timer or on its own initiative.
 - **One switch, full access.** AI is one global setting (`settings.ai.enabled`). When it's on, the AI can search and read everything stored in the user's library to help them; turning it on says so plainly (§5).
-- **It proposes, the user decides.** Changes to the user's data are proposals the user reviews and applies (§8). The AI never applies them itself.
+- **It proposes, the user decides.** Changes to the user's data are proposals the user reviews and applies (§9). The AI never applies them itself.
 
 ## 2. Where model calls run
 
@@ -15,7 +15,7 @@ On the device, straight to the provider, with the key stored on that device.
 
 - **Keys** are kept in the device's local store, per account (like the rest of a library's device-only data), never synced and never sent to Keiko's server. Each device is connected on its own (`ai.provider.connect`, flag **L**). Signing out leaves them; deleting the library on the device deletes them.
 - **Browsers** call the providers' APIs directly: OpenAI's allows it, and Anthropic's needs the `anthropic-dangerous-direct-browser-access` header. The key is visible to code running in the page, which is why it never leaves the device and the app loads no third-party scripts.
-- **What this costs.** AI needs a connection, the one part of Keiko that doesn't work offline: AI commands refuse with a clear message when the provider can't be reached. There's no server-side limit, cache or log: the request log is the device's own (§7).
+- **What this costs.** AI needs a connection, the one part of Keiko that doesn't work offline: AI commands refuse with a clear message when the provider can't be reached. There's no server-side limit, cache or log: the request log is the device's own (§8).
 - **MCP is different:** an MCP client brings its own model and calls Keiko's commands as tools (`apps/mcp`); no key is involved there.
 
 ## 3. Providers and models
@@ -44,6 +44,7 @@ The loop runs on the device, in `packages/ai`: it sends the conversation, runs t
 - **Changes become proposals:** a **P** command called by the AI is stored as a proposal item (`commands/proposal.md`) instead of running. The few commands the AI may run directly (none that changes the user's learning content) are listed in the catalog.
 - **Documents** in the library are sent as documents (PDFs) or text when a tool reads them; web search is the provider's own tool, its sources shown with the answer.
 - **Every tool call is shown** in the conversation (09 §5), so the user sees what was read.
+- **Step limit.** An answer takes at most 25 rounds of tool calls. Each round is a request billed to the user's own account, and a model can loop (searching again and again for something that isn't there); at the limit the answer pauses with what it has and asks **Continue** or **Stop**, so a long job (building a whole deck) goes on only when the user says so.
 - **Stop** aborts the provider's stream and the loop (`ai.chat.stop`, through `ctx.signal`): what was written so far stays, marked as stopped; tool calls in flight are dropped; nothing half-proposed is kept.
 
 ## 5. Context and privacy
@@ -58,38 +59,70 @@ The loop runs on the device, in `packages/ai`: it sends the conversation, runs t
 - Answers stream into the conversation as they're written, tool calls appearing as they happen.
 - While an answer streams, **Stop** replaces Send (and Esc stops it): a standard chat composer.
 - A dropped connection ends the answer as stopped, with Retry.
+- **Reasoning:** when the model thinks before answering, a summary of its thinking streams into a collapsed "Thinking" row above the answer; the user can open it. It isn't sent back to the model later in the chat.
+- **Language:** the AI answers in the language the user writes in. Its instructions are in English (models follow them best, and one wording serves every language); content it writes for the library (cards, material) is in the language of the material or deck it works on, unless the user asks otherwise.
 
-## 7. Usage
+## 7. Chats
+
+Chats sync, but outside the event log: they're conversations, not learning data.
+
+- **Why apart:** a chat is long (answers, tool results, documents read) and only ever grows; nothing else in the library depends on it; two devices never edit the same message; and nothing in it needs undo, rebase or conflicts. In the log, every message would be replayed by every rebuild and every new device forever.
+- **How:** the server keeps each user's chats in their own table (`keiko_chats`: a chat's title, its messages in order, each with an id), behind a small API (list, read, append messages, rename, delete). A device keeps the chats it has opened in its local store, to read them offline, and asks for those changed since its last look when Ask AI opens. A message is written once; renaming takes the last title; deleting removes the chat everywhere.
+- **What stays in the log:** what the AI proposed (proposals are library data, applied through the bus), each proposal naming the chat it came from.
+- Backups (`server.md` §7.1) don't hold chats: restoring a backup doesn't bring old conversations back, nor remove newer ones. Deleting the account deletes them.
+
+## 8. Usage
 
 - Neither provider's API says what a request cost, so Keiko shows **no prices, estimates or spending limits**. What the APIs do report is shown as reported: tokens in, out and from cache, per request.
 - The **request log** (08c) is the device's own: time, feature, provider, model, tokens, duration and outcome of each request. The user sees costs in their provider's dashboard.
 
-## 8. Proposals and notifications
+## 9. Proposals and notifications
 
 - **Notifications** are one place, in the app shell, for what needs the user's attention or tells them something finished: AI proposals, and what today shows as passing toasts that matter later (a sync that brought changes or found conflicts, an import or export finished, a backup made or restored).
+- **Where:** a bell in the sidebar's header, beside the library's name (desktop), and at the top of Home (phone), each with a count of what's unread; the list opens as a panel over the screen. Review (a focus mode) shows no bell: a proposal made while reviewing (Propose a card) waits there for after the session.
 - **Proposals** land there as soon as the AI makes them, with their chat; pending ones stay until applied or discarded. They're synced like proposals already are, so a proposal made on one device waits on the others too. Other notifications are the device's own.
 - **Reviewing** opens a modal built from the proposal views of the Ask AI mockups (09 §6: 09a, 09b, M12b, M12c), not a new design: each item with its kind (SPLIT, REWRITE, NEW, RETAG), the old version struck through above the new one, a new card as the new version only, and **Accept** or **Reject** on each (the mockups' checkbox and Reject); **Accept all** / **Reject all** at the foot (their Apply N changes / Reject all). A whole deck uses the deck proposal view (09b: deck, parent, topics, cards). Applying runs the accepted items as one undo step (`proposal.apply`), as today.
 - The chat shows a proposal as a compact card ("Proposed changes · 6 cards · Review") opening the same modal, so a proposal is reviewed the same way wherever it's found.
 
-## 9. Testing
+## 10. Instructions and card quality
+
+What the AI is told, and how what it writes is checked. Much of it comes from Keiko v0's prompts and AI spec, where it held up.
+
+- **One preamble, then the task.** Every request starts with the same English preamble (who Keiko is, what the AI may and may not do, how to write Markdown, KaTeX and cloze), so providers cache it; then the task's own instructions; then the library's material, also cached, before the conversation. Each task's instructions carry a version (`draft_cards@3`), recorded in the request log.
+- **Grounded.** Content comes from the user's material and library. Going beyond it is allowed (the user can ask for anything, and web search is there) but said in a few words ("Beyond your material: …"); nothing is invented as if it came from the material.
+- **Card rules** (Wozniak's twenty rules, those a card's wording can carry):
+  1. One fact per card; the answer 1 to 8 words, never more than 15.
+  2. Exactly one acceptable answer: a short cue in front narrows it when needed.
+  3. Never ask for a list: one card per member, each with a distinguishing cue; ordered sequences as overlapping cloze deletions.
+  4. Cloze for definitions and key sentences; basic for facts, causes and "why"; reversible only for term and meaning pairs (vocabulary), neither side a question.
+  5. Answerable without the material open: no "according to the text".
+  6. Test the subject, not the example: a card never asks who said a line in a dialogue or what comes next in an example.
+  7. Similar cards get contrasting cues, so they don't interfere.
+  8. Not what the user already knows well (their review history says), and not a duplicate of a card they have.
+- **Checked before it's proposed.** A card the AI proposes (`note.create`, `note.update`) is checked in code first: a cloze that doesn't parse, an answer whose words are all in the question, a near-duplicate of an existing card (by trigram similarity), a question asking for a list, an answer that's too long. A failed check refuses the call with the reason, as a tool error, so the model fixes the card within its answer; the user only sees cards that passed. A second model pass that critiques the drafts (v0's critic) is left for later.
+- **Large jobs in parts.** A deck is drafted a topic at a time, at most about 15 facts per reply, continuing until the topic is covered; each part's cards are proposed as they're written, into the same proposal.
+- **Long chats** keep their last 20 messages whole and earlier ones cut to their first sentence.
+- **Explain** (during review) answers first in at most 150 words (what the card says, why the answer is right, why it matters), then follows the user's questions; it never quizzes them or turns the answer into a card.
+- **Building a deck or a course** first finds out, one question at a time and with quick replies when the answer is a choice: the goal, the material, the depth (overview, working knowledge, deep) and how well the user knows the main topics; then proposes. A suggested pace uses v0's arithmetic: about 17 seconds a card shown, and N new cards a day settling at about 4N cards a day.
+- **Fixing a card** the user flags (wrong, ambiguous, too long) keeps the same fact, changes only what fixes the problem, and splits it into at most 3 cards.
+
+## 11. Testing
 
 - A fake provider in `packages/ai` plays scripted streams (text, tool calls, search results, errors, a stop) with no network; command tests run the agent loop through the bus against it, as every other command test does.
 - Each real provider's mapping is checked against recorded responses, not live calls.
 
-## 10. What this changes elsewhere
+## 12. What this changes elsewhere
 
 These docs say otherwise and follow this one once it's agreed:
 
 - **Settings 08b–08c and M11:** no spending limit (`settings.ai.spendingLimit.set` goes), no amounts ("$3.40 this month", costs in the request log); no Ollama / "On this device" provider; the master switch shows §5's notice.
-- **commands/ai.md:** the request log records tokens, not cost; tools and proposals as in §4.
+- **commands/ai.md:** the request log records tokens, not cost; tools and proposals as in §4; `ai.chat.*` work on the chat store, not events (§7), so they lose the **S** flag.
 - **09 Ask AI:** context chips focus rather than gate ("the only way to add cards…" goes); proposals are reviewed in the notifications modal, the chat showing a card; Stop replaces Send while streaming.
 - **Home's insight** (`home.insight.get`): proactive, so it becomes something the user asks for, or goes.
 - **A notifications inventory and mockups** for the bell and the list before they're built; the review modal reuses the 09 proposal views and needs only its frame.
 
-## 11. Open questions
+## 13. Open questions
 
-1. Notifications: where the bell sits (top bar, sidebar), and which of today's toasts move into it.
-2. The step limit of the agent loop, and whether reaching it asks to continue.
-3. Whether chats sync (the catalog has them **S**, so their messages, tool results included, are stored on Keiko's server like any other library data).
-4. Reasoning shown or hidden: providers stream a summary of the model's thinking; show it collapsed, or not at all.
-5. The AI's language: the interface language, the user's own setting (08 §11, decided, not yet added), or the language of the user's message.
+1. Notifications: which of today's toasts move into them (proposed: sync with changes or conflicts, import and export finished, backups); a toast still says it at the time.
+2. The step limit (25 rounds, then Continue): a number to tune once there are real tasks.
+3. Web search: on by default for every task, or chosen per chat.
