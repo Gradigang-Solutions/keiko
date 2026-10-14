@@ -1,0 +1,119 @@
+import type { AgentTools, Tool, ToolOutcome } from '@keiko/ai'
+import { z } from 'zod'
+import { isHiddenFrom } from '../actors.ts'
+import type { Bus } from '../bus.ts'
+import { CommandError } from '../errors.ts'
+import { commands, queries } from '../registry.ts'
+
+/** The most of a tool's result the model reads; past it, it's told to narrow its call. */
+const MAX_RESULT = 20_000
+
+/** Providers allow letters, digits, `_` and `-` in tool names: `note.create` is `note_create`. */
+export const toolName = (id: string) => id.replaceAll('.', '_')
+
+interface Entry {
+  id: string
+  kind: 'query' | 'proposed' | 'direct'
+  /** Whether it takes params: a model sends `{}` to one that doesn't. */
+  takesParams: boolean
+  tool: Tool
+}
+
+const descriptions = {
+  query: 'Reads the library.',
+  proposed: 'Proposed to the user, who accepts or rejects it: not applied by the call.',
+  direct: 'Applies at once.',
+}
+
+let entries: Entry[] | undefined
+
+/** Every query and command an AI or MCP may call, as tools (architecture/ai.md §4); built once. */
+function registryTools(): Entry[] {
+  entries ??= [
+    ...queries
+      .filter((query) => !query.flags.includes('H'))
+      .map((query) => ({
+        id: query.id,
+        kind: 'query' as const,
+        schema: query.schema,
+        title: query.title,
+      })),
+    ...commands
+      .filter((command) => !isHiddenFrom(command.flags))
+      .map((command) => ({
+        id: command.id,
+        kind: command.flags.includes('P') ? ('proposed' as const) : ('direct' as const),
+        schema: command.schema,
+        title: command.title,
+      })),
+  ].map(({ id, kind, schema, title }) => ({
+    id,
+    kind,
+    takesParams: schema !== undefined,
+    tool: {
+      name: toolName(id),
+      description: `${title} (${id}). ${descriptions[kind]}`,
+      parameters: parametersOf(schema),
+    },
+  }))
+  return entries
+}
+
+function parametersOf(schema: z.ZodType | undefined): Record<string, unknown> {
+  if (!schema) return { type: 'object', properties: {}, additionalProperties: false }
+  const { $schema: _, ...json } = z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' })
+  return json
+}
+
+function cut(content: string): string {
+  if (content.length <= MAX_RESULT) return content
+  return `${content.slice(0, MAX_RESULT)}\n[Cut at ${MAX_RESULT} of ${content.length} characters: narrow the call (a filter, a limit) to read the rest.]`
+}
+
+/**
+ * The library as an answer's tools, called through the bus as `actor`: queries read, P commands
+ * become items of one proposal per answer (`proposalId` once one is made), the others run.
+ * `include` narrows the tools a task offers. A refusal goes back to the model as a tool error,
+ * with its reason, for it to fix the call.
+ */
+export function agentTools(
+  bus: Bus,
+  options: { actor?: 'ai' | 'mcp'; chatId?: string; include?: (id: string) => boolean } = {},
+): AgentTools & { proposalId(): string | null } {
+  const actor = options.actor ?? 'ai'
+  const offered = registryTools().filter((entry) => options.include?.(entry.id) ?? true)
+  const byName = new Map(offered.map((entry) => [entry.tool.name, entry]))
+  let proposalId: string | null = null
+  return {
+    definitions: offered.map((entry) => entry.tool),
+    proposalId: () => proposalId,
+    async run(call): Promise<ToolOutcome> {
+      const entry = byName.get(call.name)
+      if (!entry) return { content: `There's no tool ${call.name}.`, error: true }
+      const input = entry.takesParams ? call.input : undefined
+      try {
+        if (entry.kind === 'query') {
+          const query = bus.query as (id: string, params: unknown, o: object) => Promise<unknown>
+          return {
+            content: cut(JSON.stringify((await query(entry.id, input, { actor })) ?? null)),
+          }
+        }
+        const outcome = await bus.call(actor, entry.id, input, {
+          ...(proposalId ? { proposalId } : {}),
+          ...(options.chatId ? { chatId: options.chatId } : {}),
+          requestId: call.id,
+        })
+        if (outcome.status === 'done')
+          return { content: cut(JSON.stringify(outcome.result ?? null)) }
+        proposalId = outcome.proposalId
+        return {
+          content: `Proposed to the user for review (item ${outcome.itemId}); not applied yet. Later changes in this answer can build on it.`,
+        }
+      } catch (error) {
+        if (!(error instanceof CommandError)) throw error
+        const issues = error.issues.length > 0 ? `\n${error.issues.join('\n')}` : ''
+        return { content: `Refused (${error.code}): ${error.message}${issues}`, error: true }
+      }
+    },
+  }
+}

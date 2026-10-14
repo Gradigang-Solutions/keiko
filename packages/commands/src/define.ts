@@ -511,6 +511,11 @@ export interface CommandDefinition<Id extends string, S extends Schema, R> {
    * comparing the chosen id with the returned one (`returnedIdRedirects`).
    */
   execute(params: ParamsOut<S>, ctx: CommandContext): Promise<R>
+  /**
+   * A P command's check of what an AI or MCP proposes, read after it ran in the proposal's dry
+   * run (earlier items included): why it can't be proposed, or null. The caller gets the reason.
+   */
+  checkProposal?(params: ParamsOut<S>, result: NoInfer<R>, read: ReadTables): Promise<string | null>
   undo?(
     params: ParamsOut<S>,
     result: NoInfer<R>,

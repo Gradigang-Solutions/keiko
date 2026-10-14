@@ -158,6 +158,7 @@ export const aiLogExport = defineCommand({
           r.provider,
           r.model,
           r.context,
+          r.task ?? '',
           r.usage.input,
           r.usage.output,
           r.usage.cached,
@@ -169,7 +170,7 @@ export const aiLogExport = defineCommand({
           .join(','),
       )
       const header =
-        'time,feature,provider,model,context,input_tokens,output_tokens,cached_tokens,duration_ms,outcome,error'
+        'time,feature,provider,model,context,task,input_tokens,output_tokens,cached_tokens,duration_ms,outcome,error'
       return ctx.services.exports.text(
         [header, ...rows].join('\n'),
         'keiko-ai-requests.csv',

@@ -60,5 +60,6 @@ Reviewing and applying proposals are user commands in [proposal.md](proposal.md)
 Notes:
 - Provider keys are device-local (**L**) and never synced.
 - Generators (`ai.deck.draft`, `ai.session.analyze`…) are what the AI exposes to itself as tools only indirectly: when the AI is the caller, it uses domain commands, which the actor middleware turns into proposals (flag **P**).
-- Every request made through these commands is written to the device's request log (feature, provider, model, tokens as the provider reports them, duration, status): no cost, which the providers' APIs don't report (architecture/ai.md §8).
+- Every request made through these commands is written to the device's request log (feature, provider, model, the task and its instructions' version, tokens as the provider reports them, duration, status): no cost, which the providers' APIs don't report (architecture/ai.md §8).
 - Everything follows [architecture/ai.md](../architecture/ai.md): calls from the device with the user's key, Anthropic and OpenAI (Responses API) only, tools from the command registry.
+- **Tools.** An answer offers the model every query and every command not hidden (**H**) or destructive (**D**) as a tool named after its id with `_` for `.` (`note_create`), its parameters from the command's schema. Queries answer; **P** commands become items of one proposal per answer; the others run. A refusal returns to the model with its reason. An answer makes at most 25 requests before it pauses for Continue.

@@ -748,7 +748,11 @@ export function createBus(options: BusOptions): Bus {
         const redirected = redirects.size
           ? validateParams(def, redirectIds(params, redirects))
           : parsed
-        await invoke(current, def, redirected, undefined, scratch.scope('new'))
+        const result = await invoke(current, def, redirected, undefined, scratch.scope('new'))
+        // What an AI or MCP writes is checked before the user sees it (a card's quality): a
+        // problem refuses the call, so the caller can fix it. A replay keeps what was proposed.
+        const problem = replayed ? null : await def.checkProposal?.(redirected, result, tx)
+        if (problem) throw new CommandError('failed', problem)
         return tx.appended.slice(before)
       },
       { dryRun: true },

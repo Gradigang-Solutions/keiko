@@ -1,0 +1,96 @@
+import { renderCard, stripHtml, type ReadTables } from '@keiko/core'
+import { cardsOfNote, noteTypeOf } from './lookup.ts'
+
+/** The longest answer a card may have, in words (architecture/ai.md §10, rule 1). */
+const MAX_ANSWER_WORDS = 15
+/** How alike two notes' text may be (trigram Jaccard) before one is a near-duplicate. */
+const DUPLICATE_SIMILARITY = 0.85
+
+const plain = (html: string) => stripHtml(html).replace(/\s+/g, ' ').trim()
+const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+
+function trigrams(text: string): Set<string> {
+  const normal = ` ${wordsOf(text).join(' ')} `
+  const grams = new Set<string>()
+  for (let i = 0; i + 3 <= normal.length; i++) grams.add(normal.slice(i, i + 3))
+  return grams
+}
+
+function similarity(a: Set<string>, b: Set<string>): number {
+  if (a.size === 0 || b.size === 0) return 0
+  let shared = 0
+  for (const gram of a) if (b.has(gram)) shared++
+  return shared / (a.size + b.size - shared)
+}
+
+/** A card's answer: its cloze deletions, or what its back adds to its front. */
+function answerOf(front: string, back: string, cloze: boolean): string {
+  if (cloze) {
+    const deletions = [...back.matchAll(/<span class="cloze">(.*?)<\/span>/gs)]
+    return deletions.map((match) => plain(match[1]!)).join(' ')
+  }
+  const question = plain(front)
+  const whole = plain(back)
+  return whole.startsWith(question) ? whole.slice(question.length).trim() : whole
+}
+
+/** A question asking for a list, or an answer that is one (math aside: `f(x, y, z)`). */
+function asksForList(question: string, answerHtml: string, answer: string): boolean {
+  if (/\b(list|enumerate)\b|\bname (all|every|each|the \w+)\b/i.test(question)) return true
+  if ((answerHtml.match(/<li\b/gi) ?? []).length >= 3) return true
+  const items = answer
+    .replace(/\$[^$]*\$/g, '')
+    .split(/[,;]\s+/)
+    .filter((item) => item.trim())
+  return items.length >= 3
+}
+
+/**
+ * Why a note an AI or MCP proposes isn't a good card (architecture/ai.md §10), or null: a cloze
+ * that doesn't parse, no card at all, an answer too long, a list, an answer the question already
+ * gives, or a near-duplicate of another note. Read from the proposal's dry run.
+ */
+export async function noteProblem(read: ReadTables, noteId: string): Promise<string | null> {
+  const note = await read.get('notes', noteId)
+  const noteType = note && !note.deleted ? await noteTypeOf(read, note.noteTypeId) : undefined
+  if (!note || !noteType) return null
+  const cloze = noteType.kind === 'cloze'
+  const cards = await cardsOfNote(read, noteId)
+  if (cards.length === 0)
+    return cloze
+      ? 'This note makes no card: mark at least one deletion as {{c1::answer}}.'
+      : 'This note makes no card: its question is empty.'
+  for (const card of cards) {
+    const { front, back } = renderCard({
+      noteType,
+      values: note.fields,
+      slot: card.slot,
+      tags: note.tags,
+      deckPath: '',
+      flag: null,
+    })
+    if (/\{\{c\d+::/i.test(front + back))
+      return cloze
+        ? 'A cloze deletion isn’t closed: write {{c1::answer}}.'
+        : 'Cloze deletions only work in a Cloze note; use the Cloze type, or write a question and an answer.'
+    const question = plain(front)
+    const answer = answerOf(front, back, cloze)
+    const words = wordsOf(answer)
+    if (words.length > MAX_ANSWER_WORDS)
+      return `The answer has ${words.length} words; keep it to 1–8, never more than ${MAX_ANSWER_WORDS}: one fact per card.`
+    if (asksForList(question, back, answer))
+      return 'The card asks for a list: make one card per item, each with a cue that tells it apart (an ordered sequence as overlapping cloze deletions).'
+    // Words that carry meaning (3 letters or more): an answer "A" isn't the article in the question.
+    const asked = new Set(wordsOf(question))
+    const meant = words.filter((word) => word.length >= 3)
+    if (!cloze && meant.length > 0 && meant.every((word) => asked.has(word)))
+      return 'The question already contains the answer.'
+  }
+  const own = trigrams(Object.values(note.fields).join(' '))
+  for (const other of await read.all('notes')) {
+    if (other.id === noteId || other.deleted) continue
+    if (similarity(own, trigrams(Object.values(other.fields).join(' '))) >= DUPLICATE_SIMILARITY)
+      return `This is nearly the same as an existing note (${other.id}); don't add a duplicate.`
+  }
+  return null
+}
