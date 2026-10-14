@@ -60,7 +60,7 @@ The loop runs on the device, in `packages/ai`: it sends the conversation, runs t
 - While an answer streams, **Stop** replaces Send (and Esc stops it): a standard chat composer.
 - A dropped connection ends the answer as stopped, with Retry.
 - **Reasoning:** when the model thinks before answering, a summary of its thinking streams into a collapsed "Thinking" row above the answer; the user can open it. It isn't sent back to the model later in the chat.
-- **Language:** the AI answers in the language the user writes in. Its instructions are in English (models follow them best, and one wording serves every language); content it writes for the library (cards, material) is in the language of the material or deck it works on, unless the user asks otherwise.
+- **Language:** the AI answers in the language the user writes in. Its instructions are in English (models follow them best, and one wording serves every language). Content it writes for a deck that has cards (cards, material) is in the deck's language; when the user writes in another language, the AI asks once which to use before writing any, suggesting the deck's, and keeps to the answer. A new or empty deck takes the material's language, or the user's without material; when the two differ, the AI asks the same way, suggesting the material's.
 
 ## 7. Chats
 
