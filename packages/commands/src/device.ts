@@ -19,6 +19,7 @@ import {
   historyEntryKey,
   UNDO_HISTORY,
   type Bus,
+  type HistoryStamp,
   type ConfirmationRequest,
 } from './bus.ts'
 import type { Services } from './define.ts'
@@ -81,23 +82,25 @@ export async function prepareStores(
   const stored = [await store.lastHlc(), await localStore.lastHlc()].filter(
     (hlc) => hlc !== undefined,
   )
-  const lastHlc = stored.toSorted().at(-1)
-  return { lastHlc, undoHistory: await keptHistory(store, lastHlc ?? null) }
+  const stamp: HistoryStamp = {
+    synced: (await store.lastHlc()) ?? null,
+    local: (await localStore.lastHlc()) ?? null,
+  }
+  return { lastHlc: stored.toSorted().at(-1), undoHistory: await keptHistory(store, stamp) }
 }
 
 /**
  * The undo history the device kept, if it still matches the stores: saved after the newest
- * change (its HLC is the newest event's), else dropped, as a restart always did before. Step
- * keys the index lists but the kept stacks don't use (from a save cut short) are removed.
+ * change in each (its stamps are the stores' newest events), else none, as a restart always
+ * did before; either way with the stores' stamps, for the bus to carry on from. Step keys the
+ * index lists but the kept stacks don't use (from a save cut short) are removed.
  */
-async function keptHistory(
-  store: DeviceStore,
-  lastHlc: string | null,
-): Promise<JsonValue | undefined> {
+async function keptHistory(store: DeviceStore, stamp: HistoryStamp): Promise<JsonValue> {
   const index = (await store.meta(UNDO_HISTORY)) as
-    { v: number; hlc: string | null; keys: string[]; undo: string[]; redo: string[] } | undefined
-  if (!index || !Array.isArray(index.keys)) return undefined
-  const valid = index.hlc !== null && index.hlc === lastHlc
+    | { v: number; hlc: HistoryStamp | null; keys: string[]; undo: string[]; redo: string[] }
+    | undefined
+  const valid =
+    index?.hlc != null && index.hlc.synced === stamp.synced && index.hlc.local === stamp.local
   const used = new Set(valid ? [...index.undo, ...index.redo] : [])
   const read = async (runIds: string[]) => {
     const entries: JsonValue[] = []
@@ -107,19 +110,17 @@ async function keptHistory(
     }
     return entries
   }
-  const kept = valid
-    ? {
-        v: index.v,
-        hlc: index.hlc,
-        keys: [...used],
-        undo: await read(index.undo),
-        redo: await read(index.redo),
-      }
-    : undefined
-  for (const runId of index.keys) {
+  const kept = {
+    v: index?.v ?? 0,
+    hlc: { ...stamp },
+    keys: [...used],
+    undo: valid ? await read(index.undo) : [],
+    redo: valid ? await read(index.redo) : [],
+  }
+  for (const runId of Array.isArray(index?.keys) ? index.keys : []) {
     if (!used.has(runId)) await store.setMeta(historyEntryKey(runId), undefined)
   }
-  if (!valid) await store.setMeta(UNDO_HISTORY, undefined)
+  if (index && !valid) await store.setMeta(UNDO_HISTORY, undefined)
   return kept
 }
 

@@ -343,4 +343,21 @@ describe('undo', () => {
     await expect(bus.execute('app.undo')).rejects.toMatchObject({ code: 'unavailable' })
     expect(await bus.query('card.count', { query: 'is:flagged' })).toBe(1)
   })
+
+  test('a rewrite of the synced store drops the kept history, whatever the device-only one holds', async () => {
+    const app = await seededApp()
+    await app.bus.execute('card.flag', { cardIds: [app.ids.cards.krebs], flag: 'red' })
+    const flag = app.runs.at(-1)!.runId
+    // The flag thrown away by a rewrite (a reset), then a device-only change, newer, kept with it.
+    await app.store.rebuild((current) => ({
+      ...current,
+      events: current.events.filter((event) => event.meta.commandRunId !== flag),
+      outbox: current.outbox.filter((entry) => (entry as { runId: string }).runId !== flag),
+    }))
+    await app.bus.execute('onboarding.complete')
+
+    const { bus } = await restart(app)
+
+    await expect(bus.execute('app.undo')).rejects.toMatchObject({ code: 'unavailable' })
+  })
 })
