@@ -250,7 +250,7 @@ After section 4's cuts and SQL aggregates, no screen is known to need them. They
 2. **No network inside a store transaction.** With transactions queued one at a time, a command that awaits an AI provider or the server inside its transaction holds the whole database, reviews included, for seconds. Today data.md §2 allows a transaction to await anything, and the AI's agent loop (ai.md §4) streams from the provider, runs its tools and stores proposals inside commands. Proposed: a command does its network calls before the bus opens its transaction (a `prepare` step whose result `execute` receives), or the bus opens the transaction only for the command's writes. To settle before step 5 of section 15.
 3. ~~**The inventory of section 10**, and the new R flag.~~ Taken (2026-10-15): as written, R on every command that only acts on the server (`device.register`, `backup.create` and `backup.delete` too); the reading position is gone altogether, not kept.
 4. ~~**Synced preferences never conflict** (section 10): a change to sync.md §4.~~ Taken (2026-10-15).
-5. **Batch events** as section 4 bounds them.
+5. ~~**Batch events** as section 4 bounds them.~~ Taken (2026-10-15), built in step 4.
 6. **Screens read through queries only** (`useRead` removed).
 7. **The library file** (section 11): export and import, import as a restore.
 8. **Long actions** (section 5): the number of cards below which a change runs without asking, and the 300 ms before the activity cue.

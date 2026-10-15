@@ -1,6 +1,7 @@
 import { z } from 'zod'
+import { CardCreated, CardRestored, NoteCreated, NoteRestored } from './content.ts'
 import { defineEvent } from './define.ts'
-import { reviewData, scheduleChange } from './review.ts'
+import { ReviewRecorded, reviewData, scheduleChange, ScheduleChanged } from './review.ts'
 
 const id = z.string().min(1)
 const count = z.number().int().min(0)
@@ -126,4 +127,51 @@ export const MediaRemoved = defineEvent({
   type: 'MediaRemoved',
   entity: 'media',
   schema: z.object({ media: mediaFile }),
+})
+
+/** About how much row data an import batch event holds, in bytes of JSON (storage.md §4). */
+export const BATCH_EVENT_BYTES = 1_000_000
+
+/** The row events an import batch holds (`ImportBatchAdded`), with their schemas. */
+const batchRowEvents = [
+  NoteCreated,
+  NoteRestored,
+  CardCreated,
+  CardRestored,
+  ScheduleChanged,
+  ReviewRecorded,
+] as const
+export type BatchRowType = (typeof batchRowEvents)[number]['type']
+export const batchRowTypes: ReadonlySet<string> = new Set(batchRowEvents.map((event) => event.type))
+
+/** A row of a batch: its row event's type, entity, position in the run (`meta.index`) and data. */
+const rowOf = <const T extends string, S extends z.ZodType>(event: { type: T; schema: S }) =>
+  z.object({
+    type: z.literal(event.type),
+    /** The entity the row is about (a note, a card). */
+    id,
+    /** Its position in the run, as the row event's `meta.index`: replays order by it. */
+    index: count,
+    data: event.schema,
+  })
+
+const batchRow = z.discriminatedUnion('type', [
+  rowOf(NoteCreated),
+  rowOf(NoteRestored),
+  rowOf(CardCreated),
+  rowOf(CardRestored),
+  rowOf(ScheduleChanged),
+  rowOf(ReviewRecorded),
+])
+
+/**
+ * Many rows of an import in one event (storage.md §4): the notes, cards, reviews and schedule
+ * changes a step brings, about a megabyte at most, instead of an event each. It stands for the
+ * row events it holds, in order (`batchRows`): projecting it reaches the state projecting them
+ * would, and projections may do it in bulk. Not undone (an import is aborted, by its import id).
+ */
+export const ImportBatchAdded = defineEvent({
+  type: 'ImportBatchAdded',
+  entity: 'import',
+  schema: z.object({ rows: z.array(batchRow).min(1) }),
 })

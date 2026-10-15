@@ -1,4 +1,6 @@
+import { batchRows } from '../events/batch.ts'
 import type { EventType, KeikoEvent } from '../events/catalog.ts'
+import { batchRowTypes } from '../events/import.ts'
 import type { TableName, WriteTables } from './tables.ts'
 
 /** Progress of a long rebuild, for a "rebuilding your library" screen. */
@@ -49,6 +51,11 @@ export interface Projection {
   rebuild?(tables: WriteTables, progress: (progress: RebuildProgress) => void): Promise<void>
 }
 
+/**
+ * A projection. One that handles any of the rows an import batch holds (`ImportBatchAdded`)
+ * handles the batch too: each row it handles in turn, or all of them at once with `applyBatch`,
+ * which must reach the same state (the storage contract checks it).
+ */
 export function defineProjection<const E extends EventType>(definition: {
   name: string
   version: number
@@ -59,7 +66,25 @@ export function defineProjection<const E extends EventType>(definition: {
     tables: WriteTables,
     run?: ProjectionRun,
   ): Promise<void>
+  /** An import batch's rows this projection handles, in order, in bulk. */
+  applyBatch?(
+    rows: readonly Extract<KeikoEvent, { type: E }>[],
+    tables: WriteTables,
+    run?: ProjectionRun,
+  ): Promise<void>
   rebuild?(tables: WriteTables, progress: (progress: RebuildProgress) => void): Promise<void>
 }): Projection {
-  return definition as Projection
+  const { applyBatch, ...rest } = definition
+  const handled = new Set<string>(definition.handles)
+  if (!definition.handles.some((type) => batchRowTypes.has(type))) return rest as Projection
+  return {
+    ...rest,
+    handles: [...definition.handles, 'ImportBatchAdded'],
+    async apply(event, tables, run) {
+      if (event.type !== 'ImportBatchAdded') return definition.apply(event as never, tables, run)
+      const rows = batchRows(event).filter((row) => handled.has(row.type)) as never[]
+      if (applyBatch) return applyBatch(rows, tables, run)
+      for (const row of rows) await definition.apply(row, tables, run)
+    },
+  }
 }

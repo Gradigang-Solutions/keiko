@@ -171,6 +171,7 @@ async function revert(ctx: CommandContext, event: KeikoEvent): Promise<void> {
     // ordinary data.
     case 'ImportStarted':
     case 'ImportStepDone':
+    case 'ImportBatchAdded':
     case 'ImportFinished':
     case 'ImportAborted':
     case 'ImportedHistoryRemoved':

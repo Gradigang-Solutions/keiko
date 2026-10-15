@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { sample } from '@keiko/anki/testing'
-import { derivedId } from '@keiko/core'
-import { createMemorySyncServer } from '@keiko/data'
+import { batchRows, derivedId, tableNames, upcastEvent, type StoredEvent } from '@keiko/core'
+import { createMemoryStore, createMemorySyncServer } from '@keiko/data'
 import { abortImport, runImport } from '../../src/index.ts'
 import { createTestApp, type TestApp } from '../../src/testing/index.ts'
 import { ankiFiles, importingApp, stopAfter, variant } from './helpers.ts'
@@ -21,6 +21,17 @@ const reviewCount = async (app: TestApp) =>
   (await app.bus.query('stats.summary.get', { range: 'all' })).reviews
 const deckNamed = async (app: TestApp, name: string) =>
   (await app.store.all('decks')).find((deck) => !deck.deleted && deck.name === name)
+
+/** The tables `events` project to, each event in its own transaction, as a device applies them. */
+async function project(events: readonly StoredEvent[]) {
+  const store = createMemoryStore()
+  for (const event of events) await store.transaction(async (tx) => tx.append(event))
+  const tables: Record<string, unknown[]> = {}
+  for (const name of tableNames) {
+    tables[name] = (await store.all(name)).toSorted((a, b) => (a.id < b.id ? -1 : 1))
+  }
+  return tables
+}
 
 describe('Anki import', () => {
   test('an Anki package imports with its decks, presets, notes, cards and history', async () => {
@@ -125,6 +136,25 @@ describe('Anki import', () => {
     )
     expect(partial.status).toBe('finished')
     expect(await cardCount(verbsOnly)).toBe(before + inVerbs.length)
+  })
+
+  test('an import’s batch events project as their rows would, one by one', async () => {
+    const files = ankiFiles()
+    const app = await importingApp(files)
+    await files.upload('pkg', sample)
+    await runImport(
+      app.bus,
+      { importId: IMPORT, blobId: 'pkg', name: 'sample.apkg' },
+      { notesPerStep: 5, mediaPerStep: 1 },
+    )
+    const log = await app.store.events()
+    expect(log.some((event) => event.type === 'ImportBatchAdded')).toBe(true)
+    const rows = log.flatMap((event) =>
+      event.type === 'ImportBatchAdded'
+        ? batchRows(upcastEvent(event) as Parameters<typeof batchRows>[0])
+        : [event],
+    )
+    expect(await project(log)).toEqual(await project(rows as StoredEvent[]))
   })
 
   test('an interrupted import resumes where it stopped; a re-import adds only what is missing', async () => {

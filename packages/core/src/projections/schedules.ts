@@ -15,7 +15,7 @@ import {
   type SchedulingInputs,
 } from '../scheduling/reschedule.ts'
 import type { ScheduledReview, Scheduler } from '../scheduling/types.ts'
-import { bucketStart, tallied } from './buckets.ts'
+import { bucketStart, tallied, tallyAll } from './buckets.ts'
 import { CancelledError, defineProjection, type ProjectionRun } from './define.ts'
 import {
   newOrderKey,
@@ -84,9 +84,11 @@ async function reschedule(
     preloaded?: ReadonlyMap<string, readonly ScheduleChangeRow[]> | undefined
     arrived?: Arrived
     run?: ProjectionRun | undefined
+    /** Reviews not counted in any deck's buckets yet (an import batch's): a move leaves them. */
+    uncounted?: ReadonlySet<string>
   } = {},
 ) {
-  const { preloaded, arrived, run } = options
+  const { preloaded, arrived, run, uncounted } = options
   const long = run && cardIds.length > PROGRESS_EVERY
   for (const [done, cardId] of cardIds.entries()) {
     if (long && done % PROGRESS_EVERY === 0) {
@@ -102,6 +104,7 @@ async function reschedule(
     // moves its reviews' buckets.
     if (before && before.deckId !== card.deckId) {
       for (const review of await tables.where('reviews', 'cardId', cardId)) {
+        if (uncounted?.has(review.id)) continue
         await addToDeckBucket(tables, before.deckId, review, -1)
         await addToDeckBucket(tables, card.deckId, review, 1)
       }
@@ -440,6 +443,34 @@ export const schedulesProjection = defineProjection({
       default:
         return reschedule(tables, [event.entity.id])
     }
+  },
+  /**
+   * An import batch: each card it touches recalculated once from all its history (not once per
+   * review), then its reviews added to their decks' buckets, each bucket written once.
+   */
+  async applyBatch(rows, tables, run) {
+    const cardIds = new Set<string>()
+    const reviews: ReviewData[] = []
+    const reviewCard = new Map<string, string>()
+    for (const row of rows) {
+      if (row.type === 'ReviewRecorded') {
+        reviews.push(row.data)
+        reviewCard.set(row.data.reviewId, row.entity.id)
+      }
+      cardIds.add(row.entity.id)
+    }
+    await reschedule(tables, [...cardIds], { run, uncounted: new Set(reviewCard.keys()) })
+    const deckOf = new Map<string, string | undefined>()
+    for (const cardId of new Set(reviewCard.values())) {
+      deckOf.set(cardId, (await tables.get('cards', cardId))?.deckId)
+    }
+    await tallyAll(tables, 'deckBuckets', reviews, (review) => {
+      const deckId = deckOf.get(reviewCard.get(review.reviewId)!)
+      if (!deckId) return null
+      const start = bucketStart(review.at)
+      const id = `${deckId}:${start}`
+      return { id, blank: { id, deckId, start, reviews: 0, durationMs: 0, counts: {} } }
+    })
   },
   async rebuild(tables, progress) {
     const cards = await tables.all('cards')
