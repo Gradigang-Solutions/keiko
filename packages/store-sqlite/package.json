@@ -1,0 +1,37 @@
+{
+  "name": "@keiko/store-sqlite",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@keiko/source": "./src/index.ts",
+      "types": "./dist/src/index.d.mts",
+      "default": "./dist/src/index.mjs"
+    },
+    "./web": {
+      "@keiko/source": "./web/index.ts",
+      "types": "./dist/web/index.d.mts",
+      "default": "./dist/web/index.mjs"
+    },
+    "./node": {
+      "@keiko/source": "./node/index.ts",
+      "types": "./dist/node/index.d.mts",
+      "default": "./dist/node/index.mjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown src/index.ts node/index.ts web/index.ts --dts --format esm --tsconfig tsconfig.build.json"
+  },
+  "dependencies": {
+    "@keiko/core": "workspace:*",
+    "@keiko/data": "workspace:*",
+    "@sqlite.org/sqlite-wasm": "3.53.4-build2"
+  },
+  "devDependencies": {
+    "fast-check": "^4.10.2"
+  }
+}

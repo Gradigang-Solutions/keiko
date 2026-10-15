@@ -1,5 +1,10 @@
 import { describe, expect, test, vi } from 'vitest'
 import { createTestApp } from '../src/testing/index.ts'
+import { createHlcClock, createSequentialIds } from '@keiko/core'
+import { createMemoryStore } from '@keiko/data'
+import { z } from 'zod'
+import { createBus, type ReplayRecord } from '../src/bus.ts'
+import { defineCommand } from '../src/define.ts'
 
 describe('bus', () => {
   test('the AI changes settings directly but cannot call hidden commands', async () => {
@@ -158,5 +163,64 @@ describe('bus with content', () => {
 
     await expect(bus.preview('app.undo')).rejects.toMatchObject({ code: 'unavailable' })
     expect(await bus.query('settings.get', {})).toMatchObject({ 'appearance.theme': 'dark' })
+  })
+})
+
+describe('prepare', () => {
+  test('a prepare step calls the network before the transaction; a transaction may not, and a replay reuses what it returned', async () => {
+    const names: string[] = []
+    const account = { updateProfile: async (p: { name?: string }) => void names.push(p.name!) }
+    const rename = defineCommand({
+      id: 'test.rename',
+      title: 'Rename',
+      schema: z.object({ name: z.string() }),
+      flags: ['S', 'H'],
+      async prepare({ name }, ctx) {
+        await ctx.services.account!.updateProfile({ name })
+        return { name: name.toUpperCase() }
+      },
+      async execute(_params, ctx, prepared) {
+        await ctx.store.emit('SettingChanged', 'general.weekStart', {
+          key: 'general.weekStart',
+          value: prepared.name,
+          previous: null,
+        })
+      },
+    })
+    const inside = defineCommand({
+      id: 'test.inside',
+      title: 'Network inside',
+      flags: ['L', 'H'],
+      async execute(_params, ctx) {
+        await ctx.services.account!.updateProfile({ name: 'never' })
+      },
+    })
+    const store = createMemoryStore()
+    const options = {
+      store,
+      localStore: createMemoryStore(),
+      deviceId: 'device-1',
+      clock: createHlcClock({ node: 'device-1', now: () => 1_000 }),
+      ids: createSequentialIds('id'),
+      eventIds: createSequentialIds('ev'),
+      commands: [rename, inside],
+      queries: [],
+      services: { account: account as never },
+    }
+    const bus = createBus(options)
+
+    await bus.execute('test.rename' as never, { name: 'ada' } as never)
+    expect(names).toEqual(['ada'])
+    const [entry] = (await store.outbox()) as unknown as ReplayRecord[]
+    expect(entry).toMatchObject({ prepared: { name: 'ADA' } })
+    await expect(bus.execute('test.inside' as never, undefined as never)).rejects.toMatchObject({
+      code: 'failed',
+    })
+    expect(names).toEqual(['ada'])
+
+    // Replayed elsewhere (a rebase), the prepared result is used: no network call again.
+    const replayer = createBus({ ...options, store: createMemoryStore() })
+    expect(await replayer.replay({ ...entry!, events: [] })).toMatchObject({ ok: true })
+    expect(names).toEqual(['ada'])
   })
 })

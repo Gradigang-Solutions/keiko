@@ -1,0 +1,10 @@
+{
+  "extends": "@keiko/config/tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": ".tsbuild/web",
+    "lib": ["es2023", "dom", "webworker"]
+  },
+  "include": ["web"],
+  "references": [{ "path": "./tsconfig.json" }]
+}

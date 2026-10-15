@@ -62,6 +62,8 @@ Commands and queries are defined in `packages/commands` (`defineCommand` / `defi
 
 A command that can recalculate schedules (a scheduling setting, a deck's or preset's settings, a preset or parent for a deck) says which decks, presets and settings it would leave changed (`reschedules`), so `review.reschedule.count` can say how many cards it reaches before it runs. While it runs, the schedules projection reports cards done through `ctx.progress`'s channel (`onProgress`) and stops when the caller's signal aborts: the run's transaction rolls back whole and the call fails with `cancelled`. Every top-level run is also reported as it starts, progresses and ends (`bus.onActivity`), for an interface's activity cue.
 
+A command that needs the network (an AI provider, the server) makes those calls in its `prepare` step, before the bus opens its transaction; `execute` receives what it returned, and a synced command's outbox entry keeps it, so a replay never calls it again. Inside a transaction, the network services throw. A command with a prepare step can't be nested, previewed or proposed.
+
 S commands write to the synced store; L commands write to a separate device-local store that never syncs. Undo usually appends the compensating events for `run.events`: events carry the `previous` value they replace.
 
 Rules carried by every command:
