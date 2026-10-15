@@ -8,7 +8,7 @@ Account-wide settings sync (**S**). Device settings stay local (**L**).
 
 | Command | Title | Flags |
 |---|---|---|
-| `settings.general.language.set` | Interface language | S U |
+| `settings.general.language.set` | Interface language | L U |
 | `settings.general.weekStart.set` | Week starts on | S U |
 | `settings.general.dayStart.set` | Next day starts at | S U P |
 | `settings.general.startScreen.set` | Open on | L U |
@@ -35,7 +35,7 @@ Account-wide settings sync (**S**). Device settings stay local (**L**).
 | Command | Title | Flags |
 |---|---|---|
 | `settings.ai.enabled.set` | AI features | S U H |
-| `settings.ai.model.set` | Model for a feature | S U |
+| `settings.ai.model.set` | Model for a feature | L U |
 | `settings.ai.explanationDepth.set` | Explanation depth | S U |
 | `settings.ai.cardStyle.set` | Generated card style | S U |
 
@@ -45,10 +45,10 @@ Account-wide settings sync (**S**). Device settings stay local (**L**).
 
 | Command | Title | Flags |
 |---|---|---|
-| `settings.appearance.theme.set` | Theme | S U |
-| `settings.appearance.accent.set` | Accent colour | S U |
+| `settings.appearance.theme.set` | Theme | L U |
+| `settings.appearance.accent.set` | Accent colour | L U |
 | `settings.appearance.cardTextSize.set` | Card text size | L U |
-| `settings.appearance.cardFont.set` | Card font | S U |
+| `settings.appearance.cardFont.set` | Card font | L U |
 | `settings.appearance.density.set` | Density | L U |
 | `settings.appearance.reduceMotion.set` | Reduce motion | L U |
 
@@ -64,8 +64,8 @@ Account-wide settings sync (**S**). Device settings stay local (**L**).
 
 | Command | Title | Flags |
 |---|---|---|
-| `shortcut.update` | Change shortcut | S U H |
-| `shortcut.reset` | Reset shortcut(s) | S U H |
+| `shortcut.update` | Change shortcut | L U H |
+| `shortcut.reset` | Reset shortcut(s) | L U H |
 
 Notes:
 - Shortcuts are bound to command ids, so any command can be given a key, including ones without a default.

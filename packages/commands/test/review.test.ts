@@ -206,7 +206,7 @@ describe('review', () => {
     expect(app.runs.at(-1)!.events).toEqual([])
   })
 
-  test('review.event.record notes what the learner opened during a card', async () => {
+  test('a grade records what the learner opened during the card', async () => {
     const app = await seededApp()
     const { sessionId } = (await app.bus.execute('review.start', { scope: { kind: 'all' } })) as {
       sessionId: string
@@ -217,7 +217,15 @@ describe('review', () => {
       cardId: app.ids.cards.krebs,
       type: 'materialOpened',
     })
-    await grade(app, 'good')
+    await app.bus.execute('review.grade', {
+      sessionId,
+      cardId: app.ids.cards.krebs,
+      rating: 'good',
+      durationMs: 5000,
+      revealMs: 2000,
+      reviewId: nextReviewId(),
+      panelsOpened: ['materialOpened'],
+    })
 
     expect(await app.bus.query('review.session.get', { sessionId: 'latest' })).toMatchObject({
       events: [{ cardId: app.ids.cards.krebs, panelsOpened: ['materialOpened'] }],

@@ -165,7 +165,6 @@ function repeatable(ids: Ids) {
     ),
     call('doc.highlight.update', fc.constant({ highlightId: HIGHLIGHT, note: 'why' })),
     call('doc.highlight.delete', fc.constant({ highlightId: HIGHLIGHT })),
-    call('doc.position.set', fc.constant({ materialId: DOC, page: 2 })),
     call('shortcut.update', fc.constant({ commandId: 'app.undo', keys: 'Mod+Shift+U' })),
     call('shortcut.reset', fc.constant({ commandId: 'app.undo' })),
     call('review.start', fc.constant({ scope: { kind: 'all' }, sessionId: SESSION })),

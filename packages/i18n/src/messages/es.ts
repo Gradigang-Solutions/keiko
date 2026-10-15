@@ -692,7 +692,6 @@ export const es: Catalog = {
   'material.note': 'Nota',
   'material.pdfHighlights':
     'PDF · {count, plural, =0 {sin resaltados} one {# resaltado} other {# resaltados}}',
-  'material.lastRead': 'Leído hasta la p. {page}',
   'material.actions': 'Acciones de {title}',
   'material.rename': 'Renombrar',
   'material.renameTitle': 'Renombrar material',

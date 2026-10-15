@@ -571,8 +571,11 @@ export function createSyncEngine(options: SyncEngineOptions) {
     const conflicts = epochChanged
       ? epochConflicts(live)
       : detectConflicts(live.map(readable), index)
-    // When starting over (see `startOver`), what the user already decided still holds.
-    for (const conflict of conflicts) conflict.decision = decided.get(conflict.id) ?? null
+    // When starting over (see `startOver`), what the user already decided still holds; a
+    // preference set later elsewhere comes decided (`detectConflicts`).
+    for (const conflict of conflicts) {
+      conflict.decision = decided.get(conflict.id) ?? conflict.decision
+    }
     waiting = { pulled, conflicts, attempts, planned: new Set(all.map((p) => p.runId)) }
     if (conflicts.some((c) => c.decision === null)) {
       phase = 'conflicts'

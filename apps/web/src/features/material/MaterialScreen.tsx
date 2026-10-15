@@ -31,7 +31,6 @@ export function MaterialScreen({ materialId }: { materialId: string }) {
           topicId: material.topicId,
           title: material.title,
           blobId: material.blobId,
-          lastPage: material.lastPage,
         }}
       />
     )

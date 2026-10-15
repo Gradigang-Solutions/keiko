@@ -664,7 +664,6 @@ export const ko: Catalog = {
   'topic.showTree': '주제 트리 보기',
   'material.note': '메모',
   'material.pdfHighlights': 'PDF · {count, plural, =0 {하이라이트 없음} other {하이라이트 #개}}',
-  'material.lastRead': '마지막으로 읽은 곳: {page}쪽',
   'material.actions': '{title} 작업',
   'material.rename': '이름 변경',
   'material.renameTitle': '자료 이름 변경',

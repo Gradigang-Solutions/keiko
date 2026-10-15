@@ -50,7 +50,7 @@ export const settingSpecs = {
   'general.language': setting({
     title: 'Interface language',
     section: 'general',
-    scope: 'synced',
+    scope: 'local',
     // `system`: each device follows its own preferred languages (i18n.md).
     schema: z.enum(['system', ...interfaceLanguages]),
     default: 'system',
@@ -183,7 +183,7 @@ export const settingSpecs = {
   'ai.model': setting({
     title: 'Model for a feature',
     section: 'ai',
-    scope: 'synced',
+    scope: 'local',
     schema: z.object({
       explain: z.string().nullable(),
       chat: z.string().nullable(),
@@ -211,14 +211,14 @@ export const settingSpecs = {
   'appearance.theme': setting({
     title: 'Theme',
     section: 'appearance',
-    scope: 'synced',
+    scope: 'local',
     schema: z.enum(['light', 'dark', 'system']),
     default: 'system',
   }),
   'appearance.accent': setting({
     title: 'Accent colour',
     section: 'appearance',
-    scope: 'synced',
+    scope: 'local',
     schema: z.union([
       z.enum(['fuji', 'aiIro', 'ruri', 'aotake']),
       z.object({ custom: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Expected a colour like #5847C2') }),
@@ -236,7 +236,7 @@ export const settingSpecs = {
   'appearance.cardFont': setting({
     title: 'Card font',
     section: 'appearance',
-    scope: 'synced',
+    scope: 'local',
     schema: z.enum(['serif', 'sans']),
     default: 'serif',
   }),

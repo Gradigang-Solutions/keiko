@@ -85,6 +85,7 @@ Only these. Everything else applies automatically.
 | Restored X (undo of a delete) | Changed X since | **Conflict** per field, like any other change |
 | Deleted X (undo of a create) | Added something to X since | **Conflict** (shown with the reason; drop the undo) |
 | Different fields of the same entity | — | No conflict |
+| A synced preference (a setting, a topic's pin) set to *a* | Set to *b* | No conflict — the later change (by HLC) wins: mine replays over theirs, or gives way to it unasked |
 | Review of a card | Review of the same card | No conflict — both reviews are facts; scheduling is recomputed from all reviews in time order |
 | Tag added / removed | Other tags added / removed | No conflict — set operations |
 | New items, highlights, chat messages | — | Never conflict |

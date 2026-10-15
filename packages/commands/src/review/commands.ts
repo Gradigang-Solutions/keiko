@@ -232,12 +232,26 @@ export const reviewGrade = defineCommand({
      * cramming; a cram or preview mode). Defaults to true.
      */
     reschedule: z.boolean().optional(),
+    /**
+     * The side panels opened while the card was shown (material, AI…), as the interface saw
+     * them: the review's summary of how it went, for every device (the interactions stay here).
+     */
+    panelsOpened: z.array(z.enum(interactionTypes)).max(20).optional(),
   }),
   flags: ['S', 'U', 'H'],
   // A synced fact: `sessionId` only groups reviews; nothing here depends on this device's
   // session, so a rebase (or the server) can re-run it anywhere.
   async execute(
-    { sessionId: id, cardId, rating, durationMs, revealMs, reviewId, reschedule = true },
+    {
+      sessionId: id,
+      cardId,
+      rating,
+      durationMs,
+      revealMs,
+      reviewId,
+      reschedule = true,
+      panelsOpened = [],
+    },
     ctx,
   ) {
     await requireKnownCard(ctx.synced, cardId)
@@ -246,9 +260,6 @@ export const reviewGrade = defineCommand({
       throw new CommandError('failed', `Review ${reviewId} is already a review of another card`)
     }
     if (!recorded) {
-      const interactions = (await ctx.synced.where('interactions', 'sessionId', id)).filter(
-        (i) => i.cardId === cardId,
-      )
       const previousState = (await ctx.synced.get('schedules', cardId))?.state?.state ?? 'new'
       await ctx.store.emit('ReviewRecorded', cardId, {
         reviewId,
@@ -258,7 +269,7 @@ export const reviewGrade = defineCommand({
         durationMs,
         revealMs,
         position: (await ctx.synced.where('reviews', 'sessionId', id)).length + 1,
-        panelsOpened: [...new Set(interactions.map((i) => i.type))],
+        panelsOpened: [...new Set(panelsOpened)],
         previousState,
         utcOffset: utcOffsetAt(ctx.clock.now(), ctx.clock.timeZone),
         scheduled: reschedule,
@@ -302,10 +313,11 @@ export const reviewEventRecord = defineCommand({
     /** Chosen by the caller to make retries safe; generated otherwise. */
     interactionId: newId.optional(),
   }),
-  flags: ['S', 'H'],
-  // A synced fact, like a grade: no lookup of this device's session.
+  // This device's: how a session went here feeds `ai.session.analyze` here (storage.md §10). A
+  // grade carries what other devices need (`panelsOpened`).
+  flags: ['L', 'H'],
   async execute({ sessionId: id, cardId, type, at, interactionId }, ctx) {
-    await requireKnownCard(ctx.store, cardId)
+    await requireKnownCard(ctx.synced, cardId)
     if (interactionId && (await ctx.store.get('interactions', interactionId))) return
     await ctx.store.emit('ReviewInteractionRecorded', cardId, {
       interactionId: interactionId ?? ctx.ids.next('interaction'),

@@ -211,7 +211,6 @@ Inventory of today's synced commands and settings (the code's flags; commands in
 **Stay synced, but never a conflict**: preferences that follow the person and don't depend on each other. When both devices changed one, the later change wins (by HLC), with no conflict screen:
 
 - the remaining synced settings: `general.weekStart`, `general.dayStart`, the review settings (`scheduler`, `retention`, `learningSteps`, `maxInterval`, `buryRelated`, `learnAhead`, `showIntervals`, `openMaterialOnAgain`) and AI preferences (`ai.enabled`, `ai.explanationDepth`, `ai.cardStyle`);
-- `doc.position.set` (the reading position: two devices reading the same document is not a conflict), written when the reader pauses or leaves, not on every page;
 - `topic.pin`, `topic.unpin`.
 
 **Stay as they are**: content (notes, cards, decks, presets, topics, material, highlights, media), reviews and grades, imports, AI proposals and their outcomes (a proposal made on a laptop can be reviewed on a phone).
@@ -249,8 +248,8 @@ After section 4's cuts and SQL aggregates, no screen is known to need them. They
 
 1. **The budgets** of section 2, and the owner's phone as the reference device.
 2. **No network inside a store transaction.** With transactions queued one at a time, a command that awaits an AI provider or the server inside its transaction holds the whole database, reviews included, for seconds. Today data.md §2 allows a transaction to await anything, and the AI's agent loop (ai.md §4) streams from the provider, runs its tools and stores proposals inside commands. Proposed: a command does its network calls before the bus opens its transaction (a `prepare` step whose result `execute` receives), or the bus opens the transaction only for the command's writes. To settle before step 5 of section 15.
-3. **The inventory of section 10**, and the new R flag.
-4. **Synced preferences never conflict** (section 10): a change to sync.md §4.
+3. ~~**The inventory of section 10**, and the new R flag.~~ Taken (2026-10-15): as written, R on every command that only acts on the server (`device.register`, `backup.create` and `backup.delete` too); the reading position is gone altogether, not kept.
+4. ~~**Synced preferences never conflict** (section 10): a change to sync.md §4.~~ Taken (2026-10-15).
 5. **Batch events** as section 4 bounds them.
 6. **Screens read through queries only** (`useRead` removed).
 7. **The library file** (section 11): export and import, import as a restore.

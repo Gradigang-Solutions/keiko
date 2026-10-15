@@ -700,7 +700,6 @@ export const de: Catalog = {
   'material.note': 'Notiz',
   'material.pdfHighlights':
     'PDF · {count, plural, =0 {keine Markierungen} one {# Markierung} other {# Markierungen}}',
-  'material.lastRead': 'Zuletzt gelesen: S. {page}',
   'material.actions': 'Aktionen für {title}',
   'material.rename': 'Umbenennen',
   'material.renameTitle': 'Material umbenennen',

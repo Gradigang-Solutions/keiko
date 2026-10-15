@@ -27,7 +27,6 @@ A topic is a tag. Tags nest with `::` (`biology::krebs-cycle::yield`). A topic c
 | `doc.highlight.create` | Highlight | S U P | H | 04b, M05b |
 | `doc.highlight.update` | Edit highlight note | S U P | | 04b |
 | `doc.highlight.delete` | Remove highlight | S U P | | 04b |
-| `doc.position.set` | Remember reading position | S H | — | 04b ("Last read p. 634") |
 | `doc.card.create` | Make card from selection | L H | | 04b, M05b |
 
 Notes:

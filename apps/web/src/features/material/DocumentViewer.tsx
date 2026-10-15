@@ -50,7 +50,6 @@ export interface ViewedDocument {
   topicId: string
   title: string
   blobId: string
-  lastPage: number | null
 }
 
 type Highlight = NonNullable<ReturnType<typeof useHighlights>>[number]
@@ -83,7 +82,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
   const highlights = useHighlights(doc.id)
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null)
   const [missing, setMissing] = useState(false)
-  const [page, setPage] = useState(doc.lastPage ?? 1)
+  const [page, setPage] = useState(1)
   const [selection, setSelection] = useState<(PageSelection & { x: number; y: number }) | null>(
     null,
   )
@@ -113,15 +112,6 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
   useEffect(() => {
     if (pages > 0 && page > pages) setPage(pages)
   }, [pages, page])
-
-  // The reading position follows, once the reader settles on a page.
-  useEffect(() => {
-    if (!pdf || page === doc.lastPage) return
-    const timer = setTimeout(() => {
-      void bus.execute('doc.position.set', { materialId: doc.id, page }).catch(console.error)
-    }, 800)
-    return () => clearTimeout(timer)
-  }, [bus, pdf, page, doc.id, doc.lastPage])
 
   // The page fits the surface on a narrow screen.
   useEffect(() => {

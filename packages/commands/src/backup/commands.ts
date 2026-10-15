@@ -25,7 +25,7 @@ export const backupCreate = defineCommand({
   id: 'backup.create',
   title: 'Back up now',
   // The server backs up the library as it has it (server.md §7.1); nothing is written here.
-  flags: ['L', 'H', 'A'],
+  flags: ['R', 'H', 'A'],
   writes: 'none',
   execute: (_params, ctx) => backups(ctx.services, (b) => b.create()),
 })
@@ -35,7 +35,7 @@ export const backupDelete = defineCommand({
   title: 'Delete backup',
   schema: z.object({ backupId: z.string().min(1).max(100) }),
   // On the server: backups go only when the user deletes them (server.md §7.1).
-  flags: ['L', 'H', 'D', 'A'],
+  flags: ['R', 'H', 'D', 'A'],
   writes: 'none',
   execute: ({ backupId }, ctx) => backups(ctx.services, (b) => b.delete(backupId)),
 })
@@ -47,7 +47,7 @@ export const backupRestore = defineCommand({
   // A new epoch on the server; this device sees it at its next sync and reviews its pending
   // changes (sync.md §8). Nothing is written here. At the backup's point already, nothing
   // happens (`restored` false).
-  flags: ['S', 'H', 'D', 'A'],
+  flags: ['R', 'H', 'D', 'A'],
   writes: 'none',
   execute: ({ backupId }, ctx) => backups(ctx.services, (b) => b.restore(backupId)),
 })
