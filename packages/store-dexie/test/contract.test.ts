@@ -101,3 +101,46 @@ test('rows stored before an index existed are in it once the store opens', async
     'card-1',
   ])
 })
+
+test('a store open in two contexts acts on what the other wrote, before or without its message', async () => {
+  let n = 0
+  const setting = (key: string, value: string) =>
+    ({
+      id: `event-setting-${++n}`,
+      seq: null,
+      epoch: 'epoch-1',
+      type: 'SettingChanged',
+      version: eventCatalog.SettingChanged.version,
+      entity: { kind: 'setting', id: key },
+      data: { key, value, previous: null },
+      meta: {
+        commandId: 'settings.set',
+        commandRunId: `run-setting-${n}`,
+        actor: 'user',
+        deviceId: 'device-1',
+        hlc: `${String(n).padStart(15, '0')}:00000:device-1`,
+        index: 0,
+      },
+    }) as KeikoEvent
+  // No messages between them: what each learns of the other, it learns from the database.
+  const channel = globalThis.BroadcastChannel
+  Reflect.deleteProperty(globalThis, 'BroadcastChannel')
+  try {
+    const one = await create()
+    const other = await openStore(names.get(one)!)
+    await other.transaction(async (tx) => tx.append(setting('appearance.theme', 'dark')))
+    expect(await one.get('settings', 'appearance.theme')).toMatchObject({ value: 'dark' })
+
+    await other.transaction(async (tx) => tx.append(setting('appearance.theme', 'light')))
+    await one.transaction(async (tx) => {
+      expect(await tx.get('settings', 'appearance.theme')).toMatchObject({ value: 'light' })
+    })
+
+    // The other rebuilds (new slots, the old ones cleared): a write here lands in the new ones.
+    await other.rebuildProjections(['settings'])
+    await one.transaction(async (tx) => tx.append(setting('general.weekStart', 'sunday')))
+    expect(await other.get('settings', 'general.weekStart')).toMatchObject({ value: 'sunday' })
+  } finally {
+    globalThis.BroadcastChannel = channel
+  }
+})

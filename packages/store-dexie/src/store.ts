@@ -264,6 +264,23 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     const kept = keptRows.get(keptKey(name, slot))
     if (kept) for (const id of ids) kept.delete(id)
   }
+  /**
+   * How many writes to rows or slots the database has had, counted in `system` by every context:
+   * one that finds the count moved since its last write or catch-up forgets everything it kept,
+   * so an operation under the lock never acts on slots or rows another context changed (its
+   * message may come later, or never without BroadcastChannel). Reads outside the lock learn of
+   * another context's writes from its message.
+   */
+  let seenWrites = 0
+  async function catchUp() {
+    const writes = ((await system.get('writes'))?.value ?? 0) as number
+    if (writes === seenWrites) return
+    forgetSlots()
+    seenWrites = writes
+  }
+  /** Counts a write, inside an IndexedDB transaction over `system`. */
+  const countWrite = () => system.put({ key: 'writes', value: ++seenWrites })
+
   /** Runs `op`, which writes new slots, with none kept meanwhile. */
   async function switchingSlots<T>(op: () => Promise<T>): Promise<T> {
     switching++
@@ -322,9 +339,17 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
 
   let queue: Promise<unknown> = Promise.resolve()
 
-  /** Runs `op` after every queued write here, holding the database's lock across tabs. */
+  /**
+   * Runs `op` after every queued write here, holding the database's lock across tabs, and first
+   * catches up with what another context wrote meanwhile (`catchUp`).
+   */
   function serial<T>(op: () => Promise<T>): Promise<T> {
-    const next = queue.then(() => locked(op))
+    const next = queue.then(() =>
+      locked(async () => {
+        await catchUp()
+        return op()
+      }),
+    )
     queue = next.catch(() => undefined)
     return next
   }
@@ -435,8 +460,9 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     return valid
   }
 
-  /** Writes rows at their table's slot, inside an IndexedDB transaction over their tables. */
+  /** Writes rows at their table's slot, inside an IndexedDB transaction over them and `system`. */
   async function writeRows(rows: readonly ScratchRow[], slotOf: (name: TableName) => number) {
+    await countWrite()
     for (const [name, list] of byTable(rows)) {
       const table = rowTable(name)
       const slot = slotOf(name)
@@ -699,6 +725,7 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
                 .anyOf([...next.unstage])
                 .delete()
             await system.put({ key: 'slots', value: fresh })
+            await countWrite()
           },
         ),
       )
@@ -767,6 +794,7 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
             await replaceOutboxAndMeta(next.outbox, next.meta)
             await stageTable.clear()
             await system.put({ key: 'slots', value: fresh })
+            await countWrite()
           },
         ),
       )
@@ -1084,6 +1112,7 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
               for (const projection of chosen) versions[projection.name] = projection.version
               await system.put({ key: 'versions', value: versions })
               await system.put({ key: 'slots', value: fresh })
+              await countWrite()
             }),
           )
           switched = true
@@ -1150,6 +1179,7 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
               await replaceOutboxAndMeta(contents.outbox, { ...contents.meta })
               await stageTable.clear()
               await system.put({ key: 'slots', value: fresh })
+              await countWrite()
             }),
           )
           switched = true
@@ -1206,6 +1236,8 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
             )
           },
         )
+        // The base tables changed: other contexts forget what they kept of them.
+        announce({ events: [], tables: new Set() })
       })
     },
     async outbox() {
