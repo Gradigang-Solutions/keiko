@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createTestApp } from '@keiko/commands/testing'
 import { hex, sha256, utf8 } from '@keiko/core'
 import { expect, test } from 'vitest'
@@ -109,6 +112,7 @@ test('health is ok while the database and the store answer, and 503 when the sto
 
   const unreachable = createServer({
     pool,
+    dataDir: mkdtempSync(join(tmpdir(), 'keiko-server-')),
     secret: 'a-test-secret-that-is-long-enough-for-better-auth',
     publicUrl: URL,
     appUrl: 'http://app.keiko.test',

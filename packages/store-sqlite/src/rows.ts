@@ -11,7 +11,7 @@ import {
   type Row,
   type TableName,
 } from '@keiko/core'
-import type { SqlStatement, SqlValue, SqliteDriver } from './driver.ts'
+import type { SqlValue, SqliteDriver } from './driver.ts'
 
 /** Where rows live: the tables, or the base tables (the confirmed events' projection). */
 export type Space = 'live' | 'base'
@@ -85,6 +85,13 @@ export function createRowTables(db: SqliteDriver) {
 const parse = <T>(rows: readonly Record<string, SqlValue>[]) =>
   rows.map((row) => JSON.parse(row['body'] as string) as T)
 
+/** Empties every row table, in both spaces (a stream's epoch replaced on the server). */
+export function clearRowTables(db: SqliteDriver) {
+  for (const space of ['live', 'base'] as const) {
+    for (const table of tableNames) db.exec(`DELETE FROM ${sqlTable(space, table)}`)
+  }
+}
+
 /** Ids per `IN (…)` lookup: well under SQLite's limit on parameters. */
 const LOOKUP_CHUNK = 500
 
@@ -93,12 +100,7 @@ const LOOKUP_CHUNK = 500
  * transactions, rebuilds and rebases write, and what its readers read.
  */
 export function rowTables(db: SqliteDriver) {
-  const statements = new Map<string, SqlStatement>()
-  const sql = (text: string) => {
-    let statement = statements.get(text)
-    if (!statement) statements.set(text, (statement = db.prepare(text)))
-    return statement
-  }
+  const sql = (text: string) => db.prepare(text)
 
   function get<T extends TableName>(space: Space, table: T, id: string): Row<T> | undefined {
     const row = sql(`SELECT body FROM ${sqlTable(space, table)} WHERE id = ?`).get(id)

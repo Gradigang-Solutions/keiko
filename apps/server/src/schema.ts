@@ -1,7 +1,7 @@
 import type { Pool, PoolClient } from 'pg'
 
 /**
- * The server's own tables, beside the store's (`store-postgres`) and Better Auth's: devices
+ * The server's own tables in Postgres, beside Better Auth's (users' libraries are SQLite files): devices
  * (server.md §3.3). Only adds what's missing.
  */
 export async function migrateServer(pool: Pool): Promise<void> {

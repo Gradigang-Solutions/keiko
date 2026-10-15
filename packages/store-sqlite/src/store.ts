@@ -29,6 +29,12 @@ export interface SqliteStoreOptions {
   projectionVersions?: Record<string, number>
   /** Where a listener's error goes; by default it's logged (`reportError`), outside the commit. */
   onListenerError?: (error: unknown) => void
+  /**
+   * False on the server: every event there is confirmed, so the base tables (what a device
+   * rebases from) would be a copy of the tables; rebuilds leave them empty. Device operations
+   * (rebases, pushes accepted) aren't for such a store.
+   */
+  baseTables?: boolean
 }
 
 /** The layout of the database file; a file of another layout is refused (no migrations yet). */
@@ -71,6 +77,7 @@ function without(reads: ReadTables, hidden: ReadonlySet<TableName>): ReadTables 
  */
 export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = {}): DeviceStore {
   const projections = options.projections ?? defaultProjections
+  const keepBase = options.baseTables ?? true
   const onListenerError = options.onListenerError ?? reportError
   const listeners = new Set<(change: StoreChange) => void>()
 
@@ -97,12 +104,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
   createRowTables(db)
   const rows = rowTables(db)
 
-  const statements = new Map<string, ReturnType<SqliteDriver['prepare']>>()
-  const sql = (text: string) => {
-    let statement = statements.get(text)
-    if (!statement) statements.set(text, (statement = db.prepare(text)))
-    return statement
-  }
+  const sql = (text: string) => db.prepare(text)
 
   function system<T>(key: string): T | undefined {
     const row = sql('SELECT body FROM system WHERE key = ?').get(key)
@@ -124,8 +126,23 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     )
   }
 
-  /** Runs `write` in one SQLite transaction: synchronous, so nothing interleaves with it. */
+  /**
+   * Runs `write` in one SQLite transaction: synchronous, so nothing interleaves with it. Inside a
+   * transaction a caller holds open (the server's stream write), a savepoint in it.
+   */
   function atomically(write: () => void) {
+    if (db.inTransaction?.()) {
+      db.exec('SAVEPOINT store')
+      try {
+        write()
+        db.exec('RELEASE store')
+      } catch (error) {
+        db.exec('ROLLBACK TO store')
+        db.exec('RELEASE store')
+        throw error
+      }
+      return
+    }
     db.exec('BEGIN IMMEDIATE')
     try {
       write()
@@ -410,11 +427,11 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         })
         const events = contents.events.map((event) => JSON.parse(JSON.stringify(event)))
         const tables = await project(createOverlay(), events)
-        const base = await project(createOverlay(), events.filter(isConfirmed))
+        const base = keepBase ? await project(createOverlay(), events.filter(isConfirmed)) : null
         atomically(() => {
           if (rebuildOptions.backup) saveBackup(rebuildOptions.backup)
           replaceSpace('live', tables)
-          replaceSpace('base', base)
+          if (base) replaceSpace('base', base)
           sql('DELETE FROM events').run()
           for (const event of events) appendEvent(event)
           sql('DELETE FROM stage').run()
@@ -454,7 +471,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
           return target.written()
         }
         const liveRows = await rebuilt('live')
-        const baseRows = await rebuilt('base')
+        const baseRows = keepBase ? await rebuilt('base') : []
         const versions = await store.projectionVersions()
         atomically(() => {
           for (const table of cleared) {

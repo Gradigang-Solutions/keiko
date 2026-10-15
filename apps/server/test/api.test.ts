@@ -7,7 +7,7 @@ afterAll(async () => {
   await pool.end()
 })
 
-test('two devices pushing at once through two server processes: one goes first, each seq is used once', async () => {
+test('two devices pushing at once: one goes first, each seq is used once', async () => {
   const first = await createHttpTestServer()
   const second = await createHttpTestServer({ users: first.users })
   const mac = createTestApp({ server: first.server, deviceId: 'mac' })

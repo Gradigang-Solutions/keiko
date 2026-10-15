@@ -10,7 +10,7 @@ Work on a branch per task; changes reach `main` through a pull request (`gh pr c
 
 ```
 apps/
-  server/         the server (Hono on Postgres, Garage): sync API, accounts (Better Auth), devices, files, backups
+  server/         the server (Hono; a SQLite file per user, Postgres for accounts and devices, Garage): sync API, accounts (Better Auth), devices, files, backups
   web/            web app (current focus)
   mcp/            later: MCP server exposing commands and queries as tools
   mobile/         later: React Native (Expo)
@@ -18,7 +18,6 @@ packages/
   core/           domain model, events, projections, FSRS scheduling — no framework code
   commands/       command + query registry and the bus — no framework code
   data/           storage-neutral: the in-memory store, the sync engine and a fake sync server
-  store-postgres/ the server's Store on Postgres (one user per store), passing the storage contract
   store-sqlite/   the store on SQLite (Store / DeviceStore) over a synchronous driver: node:sqlite, opfs-sahpool in the web app's worker, expo-sqlite later
   anki/           Anki package reader (.apkg, .colpkg, every generation) — no framework code; Node adapter in `anki/node`
   ai/             providers, prompts, tool definitions generated from the registry

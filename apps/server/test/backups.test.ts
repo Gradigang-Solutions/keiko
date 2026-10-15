@@ -1,7 +1,6 @@
 import { createTestApp } from '@keiko/commands/testing'
-import { openPostgresStore } from '@keiko/store-postgres'
+import { DatabaseSync } from 'node:sqlite'
 import { expect, test } from 'vitest'
-import { pool } from './syncBackend.ts'
 import { testServer } from './testServer.ts'
 
 const server = testServer()
@@ -13,13 +12,26 @@ async function library() {
   const session = await signIn(userId)
   const device = createTestApp({ server: { forUser: () => session.sync }, deviceId: 'mac' })
   const decks = async () => {
-    const store = await openPostgresStore({ pool, userId })
+    const store = await server.libraries.storage.projection(userId)
     return (await store.all('decks')).map((deck) => deck.name).toSorted()
   }
   return { userId, session, device, decks }
 }
 
 const deckId = '0199f000-0000-7000-8000-000000000001'
+
+/** The epochs a user's file keeps archived events of, one entry per archived event. */
+function archivedEpochs(userId: string): string[] {
+  const file = new DatabaseSync(server.libraries.pathOf(userId), { readOnly: true })
+  try {
+    return file
+      .prepare('SELECT epoch FROM archived_events')
+      .all()
+      .map((row) => row['epoch'] as string)
+  } finally {
+    file.close()
+  }
+}
 
 test('a restore brings a backup back as a new epoch, and the history it replaces stays restorable', async () => {
   const { session, device, decks } = await library()
@@ -57,10 +69,9 @@ test('a force push keeps the epoch it replaces restorable', async () => {
   const latest = (await session.backups.list()).find(
     (b) => b.kind === 'replaced' && b.id !== replaced!.id,
   )!
-  await pool.query(
-    'DELETE FROM keiko_archived_events WHERE user_id = $1 AND epoch = $2 AND seq = 1',
-    [userId, latest.epoch],
-  )
+  const file = new DatabaseSync(server.libraries.pathOf(userId))
+  file.prepare('DELETE FROM archived_events WHERE epoch = ? AND seq = 1').run(latest.epoch)
+  file.close()
   await expect(session.backups.restore(latest.id)).rejects.toMatchObject({ status: 404 })
   expect(await decks()).toEqual(['Old'])
 })
@@ -72,8 +83,7 @@ test('backups have no limit, go only when the user deletes them, and nothing goe
   const overwrite = () =>
     device.bus.execute('sync.remote.overwrite', { confirmation: 'overwrite' }, { confirmed: true })
   await overwrite()
-  const archived = async () =>
-    (await pool.query('SELECT 1 FROM keiko_archived_events WHERE user_id = $1', [userId])).rowCount
+  const archived = async () => archivedEpochs(userId).length
   const [replaced] = await session.backups.list()
   expect(replaced).toMatchObject({ kind: 'replaced' })
 
@@ -130,10 +140,6 @@ test('a restore keeps the history it replaces as a backup saying so, unless a ba
   expect(await session.backups.restore(replaced[0]!.id)).toEqual({ restored: true })
   expect(await session.backups.list()).toHaveLength(2)
   // Only epochs a backup points into keep archived events.
-  const archived = await pool.query<{ epoch: string }>(
-    'SELECT DISTINCT epoch FROM keiko_archived_events WHERE user_id = $1',
-    [userId],
-  )
   const pointedAt = new Set((await session.backups.list()).map((backup) => backup.epoch))
-  expect(archived.rows.every((row) => pointedAt.has(row.epoch))).toBe(true)
+  expect(archivedEpochs(userId).every((epoch) => pointedAt.has(epoch))).toBe(true)
 })

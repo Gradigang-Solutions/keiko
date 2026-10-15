@@ -44,8 +44,10 @@ const trustedOrigins = (process.env['TRUSTED_ORIGINS'] ?? '')
 const google = provider('GOOGLE')
 const github = provider('GITHUB')
 const discord = provider('DISCORD')
-const { app, auth, files } = createServer({
+const { app, auth, files, libraries } = createServer({
   pool,
+  dataDir: process.env['DATA_DIR'] ?? '/data',
+  ...(process.env['SNAPSHOT_DIR'] ? { snapshotDir: process.env['SNAPSHOT_DIR'] } : {}),
   secret: required('BETTER_AUTH_SECRET'),
   publicUrl: required('PUBLIC_URL'),
   appUrl: required('APP_URL'),
@@ -81,9 +83,33 @@ if (files) {
   }
 }
 
+// Copies of every user's file for the host to back up (a live SQLite file copied as it is can be
+// torn): every hour, when SNAPSHOT_DIR is set (storage.md §7).
+const snapshots = process.env['SNAPSHOT_DIR']
+let snapshotting: ReturnType<typeof setInterval> | undefined
+if (snapshots) {
+  // A run that lasts longer than the hour isn't joined by the next.
+  let running: Promise<void> | null = null
+  const take = () => {
+    running ??= libraries
+      .snapshot()
+      .catch((error: unknown) => console.error('Snapshot failed', error))
+      .finally(() => (running = null))
+  }
+  void take()
+  snapshotting = setInterval(take, 60 * 60 * 1000)
+}
+
 const port = Number(process.env['PORT'] ?? 3000)
 const server = serve({ fetch: app.fetch, port }, (info) =>
   console.log(`Keiko server on port ${info.port}`),
 )
 
-stop = () => server.close(() => void pool.end().then(() => process.exit(0)))
+stop = () =>
+  server.close(() => {
+    clearInterval(snapshotting)
+    void libraries
+      .close()
+      .then(() => pool.end())
+      .then(() => process.exit(0))
+  })

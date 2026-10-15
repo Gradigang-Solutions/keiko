@@ -20,9 +20,6 @@
       "path": "packages/commands/tsconfig.node.json"
     },
     {
-      "path": "packages/store-postgres"
-    },
-    {
       "path": "packages/store-sqlite"
     },
     {

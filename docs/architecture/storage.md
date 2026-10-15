@@ -163,7 +163,7 @@ The server's store is already bound to one user (server.md §6: `user_id` first 
 - **Upgrades**: a library whose projections are outdated is rebuilt when opened, as today (#57). The schema of the files is versioned the same way.
 - **Jobs across users** (snapshots, file clean-up) go through the files one by one.
 - **Account deletion**: the user's file, their prefix in Garage, then their rows in Postgres.
-- **Host backups**: a copy of a live SQLite file can be torn. A job snapshots each file with `node:sqlite`'s `backup()` (asynchronous, in steps, while the file stays in use) into a directory the host backs up, rather than the host copying the live files; Litestream is the alternative if snapshots aren't frequent enough. Postgres is backed up as today.
+- **Host backups**: a copy of a live SQLite file can be torn. A job snapshots each file with `node:sqlite`'s `backup()` (asynchronous, each file in one step, so writes meanwhile don't restart it, while the file stays in use) into a directory the host backs up, rather than the host copying the live files; Litestream is the alternative if snapshots aren't frequent enough. Postgres is backed up as today.
 - **Deployment**: the server's container gets a volume for the files (`users/`, the snapshots). Postgres stays in `docker-compose.yml`, the deployment and CI, now for the shared tables only.
 - **Server tests**: `apps/server/test` (`syncBackend.ts`, `testServer.ts`) opens a user's store on Postgres today; it opens their SQLite file instead, and the `store-postgres` contract test goes. `pnpm test:server` still needs Postgres (auth, devices) and Garage.
 - **Scaling**: one host serves every user. More than one machine later means routing each user to the machine holding their file. Accepted: Keiko is self-hosted, and that's far off.
@@ -267,7 +267,7 @@ Each step is a PR, measured on the phone-sized library before and after.
 5. **`store-sqlite`** on the driver interface, passing the storage contract on `node:sqlite`, then a prototype in a worker timed on the owner's phone: the review tap, a topic, a preset change, the import. The bench gains a `store-sqlite` run next to the in-memory one, so later steps compare both.
 6. **The web on SQLite**: the device in a worker, queries in place of `useRead`, Dexie removed.
 7. **The server on SQLite**: a file per user, Postgres for shared tables only, `store-postgres` removed, the server tests on users' files, host backups through snapshots.
-8. **Projections in SQL** where they pay, and the in-memory store replaced (section 8): `createTestApp`, the contract harness and the bench move to `store-sqlite` in the same step, so the whole suite and every measurement keep running. Screens as queries and read models where a screen still misses its budget.
+8. **Projections in SQL** where they pay, and the in-memory store replaced (section 8): `createTestApp`, the contract harness and the bench move to `store-sqlite` in the same step, so the whole suite and every measurement keep running. The server's stream goes through the store: a store operation starts a new epoch (clearing the events and the projection) and appends events as they came, in place of the server writing the store's tables and nesting its commits in a transaction it holds open (section 7). Screens as queries and read models where a screen still misses its budget.
 9. **The library file**: export and import (section 11).
 10. **The docs** of section 13, each with the step that makes it true; the bench gains the screens' queries.
 

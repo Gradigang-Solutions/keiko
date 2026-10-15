@@ -4,7 +4,7 @@
 
 The server is the backbone of sync: it holds each user's canonical history, accounts and devices, files, and backups. Today the sync engine only talks to an in-memory stand-in (`createMemorySyncServer`, tests only); nothing reaches a user until a real server exists, so it comes **before the web app**.
 
-It implements what `data.md` and `sync.md` already describe on the server side (one Postgres, one event stream per user, fast-forward pushes, the rules of `sync.md` §9) and adds what they don't: identity, files, backups, hosting.
+It implements what `data.md` and `sync.md` already describe on the server side (one event stream per user, each in a SQLite file of its own, fast-forward pushes, the rules of `sync.md` §9) and adds what they don't: identity, files, backups, hosting.
 
 ---
 
@@ -14,7 +14,7 @@ It implements what `data.md` and `sync.md` already describe on the server side (
 - **Self-hosted, on Coolify.** Everything runs as containers on our own [Coolify](https://coolify.io) instance: the server, Postgres and object storage, deployed from Docker Compose (§13). No hosted service holds user data.
 - **Open source, so anyone can run it.** Keiko is meant to be open source: the same stack must run for anyone, on Coolify or plain Docker Compose, with nothing specific to our instance (domains, keys and providers come from configuration). AI features stay optional and switch off globally (`ai.enabled`), so a Keiko without any AI provider is complete.
 - **The server runs Keiko's own code.** Projections, event schemas and validation come from `packages/core` and the bus from `packages/commands`, as on devices: one implementation of the rules.
-- **The same contracts as devices.** The Postgres store passes the storage contract suite (`@keiko/data/contract`); the HTTP sync server passes the same sync tests the in-memory one does.
+- **The same contracts as devices.** Users' libraries use the devices' store (`store-sqlite`), which passes the storage contract suite (`@keiko/data/contract`); the HTTP sync server passes the same sync tests the in-memory one does.
 - **Every request is one user's.** The user comes from the session, never from the request body; every query is scoped to that user.
 
 ## 2. Pieces
@@ -23,10 +23,11 @@ It implements what `data.md` and `sync.md` already describe on the server side (
 |---|---|---|
 | Server | One TypeScript process (Node 24): HTTP API for auth, sync, files, backups | `apps/server`, [Hono](https://hono.dev), in a container built from the repo |
 | Auth | Accounts, sign-in, sessions, devices, OAuth for MCP clients | [Better Auth](https://better-auth.com), a library inside the server, users in our Postgres |
-| Database | Event streams, projections, auth tables, backups index | Postgres 18, a container |
+| Libraries | Each user's event stream, projections, backups index and archived epochs | A SQLite file per user on the server's volume (`DATA_DIR/users/<id>.sqlite`, storage.md §7) |
+| Database | Auth tables, devices: what spans users | Postgres 18, a container |
 | Files | Media, documents, uploaded packages, backups | [Garage](https://garagehq.deuxfleurs.fr) (S3-compatible, single node to start), a container |
 | Hosting | Containers, domains, TLS, deploys | Our Coolify instance: its proxy serves the server's and the files' domains with TLS |
-| Store | `Store` on Postgres | `packages/store-postgres` (alongside the planned `store-dexie` / `store-sqlite`) |
+| Store | `Store` on SQLite, a file per user | `packages/store-sqlite` (`/server`: the users' files, their streams and backups), as on devices |
 
 MinIO, the usual self-hosted S3, is out: its open-source edition stopped publishing images in October 2025 and was archived in 2026. Garage is built for small self-hosted deployments and grows to several nodes later.
 
@@ -67,7 +68,7 @@ Self-hosting rules out hosted identity services (Auth0, WorkOS, Clerk). Better A
 
 ### 3.5 Deleting an account
 
-`account.delete` (confirmed by a fresh sign-in: a session under 10 minutes old): Better Auth's deletion, whose `beforeDelete` hook first signs every device out (revoking the user's sessions), then removes the user's stream, projections, snapshots, backups, files and devices; then the auth records go, and `afterDelete` clears the server's records again. A request already under way, or an upload URL signed before, can still leave a stray file or row for the deleted user: accepted, as it needs a device busy during its own account's deletion (garbage collection of unreferenced files, later, removes stray files). If the auth deletion failed after the hook, the account would remain, empty, and deleting it again finishes. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out (§7.3).
+`account.delete` (confirmed by a fresh sign-in: a session under 10 minutes old): Better Auth's deletion, whose `beforeDelete` hook first signs every device out (revoking the user's sessions), then removes the user's library file (their stream, projections and backups) and its snapshot copy (§13), files and devices (a request under way can't make the file again: the process refuses a user's file while it's deleted, and after that while the account is gone); then the auth records go, and `afterDelete` clears the server's records and the file again (one a request made between the hook and the auth records going). A request already under way, or an upload URL signed before, can still leave a stray file or row for the deleted user: accepted, as it needs a device busy during its own account's deletion (garbage collection of unreferenced files, later, removes stray files). If the auth deletion failed after the hook, the account would remain, empty, and deleting it again finishes. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out (§7.3).
 
 ## 4. Sync API
 
@@ -80,7 +81,7 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 | `POST /sync/overwrite` | A force push, in parts; the new epoch starts with the last part. |
 | `GET /sync/status` | Head, epoch, server time (for the device's clock checks). |
 
-- **A push is one Postgres transaction**: take the user's lock (the per-user advisory lock every `store-postgres` transaction holds, so it serialises across server processes), check `basedOn` and the epoch, validate every event (envelope, ids not stored yet, HLC not more than a day ahead, the referenced files present: §5), append with the next `seq`s, apply the projections (`packages/core`, on `store-postgres`), store the runs, commit, return the head. Two devices pushing at once serialise on the lock; the second is rejected with the new head and rebases.
+- **A push is one SQLite transaction on the user's file**: it waits its turn behind the user's other writes (one server process: §6), checks `basedOn` and the epoch, validates every event (envelope, ids not stored yet, HLC not more than a day ahead), appends with the next `seq`s, applies the projections (`packages/core`, on `store-sqlite`), stores the runs, commits, and returns the head. Two devices pushing at once take turns; the second is rejected with the new head and rebases. A pull reads the file on a connection of its own (WAL), in a snapshot, never waiting on a push.
 - **A lost reply** changes nothing: event ids are unique per stream, and the device's next pull brings its own events back (the engine already counts them as pushed).
 - **Limits**: request size (a page of events, a batch of runs), pushes per minute per user, total stream size per plan (to decide later). Over a limit, a clear refusal the device shows; nothing is half-stored.
 - **Realtime (later)**: a server-sent-events channel that says "head moved" so other open devices sync soon after; until then, the triggers of `sync.md` §2.2.
@@ -97,19 +98,14 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 - **What's stored**: media (images, audio from imports and the editor), documents (topic material), profile pictures, backups (§7). A profile picture is a file like the others, set as the account's picture by `account.profile.update`: its address is `/pictures/<userId>/<hash>`, which anyone may load (the account switcher shows other accounts' pictures, and an image element sends no session) and which redirects to a signed download only for the file that is the account's picture. Not an import's package: it stays on the device that runs the import (an interrupted import resumes there), and no other device needs it.
 - **Garbage collection (later)**: files no event references, after a grace period; the account's picture is kept, though no event references it.
 
-## 6. Storage on Postgres
+## 6. Storage: a file per user
 
-- `keiko_streams (user_id, epoch, head)`: one row per user, the stream's current epoch and head.
-- `keiko_events (user_id, position, id, hlc, seq, event jsonb)`: the current epoch's events, each whole as JSON (its data as written, `data.md` §5; jsonb keeps values, not key order, which no code relies on); unique (user_id, id); indexed by (user_id, seq) for pulls.
-- `keiko_runs (user_id, run_id, run jsonb)`: the command runs pushed with events.
-- `keiko_upload_parts`: a force push's parts, held aside until the last one.
-- `keiko_archived_events (user_id, epoch, seq, event)`: a replaced epoch's events (force push, restore), kept while a backup points into the epoch (§7).
-- `keiko_backups (user_id, id, kind, epoch, head, created_at)`: library backups, each a point in a stream's history (§7.1).
-- Projection tables from `packages/core`'s table definitions: each row whole as JSON, plus the columns its indexes read (string sort keys in JavaScript's order, which no collation gives), `user_id` first in every key and index. `store-postgres` implements `Store`; its build-aside rebuild (`data.md` §7) writes a table's next generation and switches the generation in one transaction.
-- **A force push replaces in place**: one transaction moves the current epoch's events to the archive, clears the projection and the runs, and projects the new history; readers see the old epoch until it commits.
-- Auth tables (Better Auth's schema), `devices`, `backups`.
-- **Isolation**: every request's user comes from its session, and the server reaches the database through a `store-postgres` store bound to that user: every query it builds includes `user_id`, so no request reads or writes another user's rows. Jobs across users (backups, expiry, file clean-up) take each user's store in turn. One database role; no row-level security (its roles and policies cost more than they guard against parameterised queries).
-- **Snapshots** (`data.md` §3) come with scale: a server rebuild then starts from the latest one.
+What is one user's is in their SQLite file (`DATA_DIR/users/<userId>.sqlite`, storage.md §7); what spans users stays in Postgres (Better Auth's tables, `keiko_devices`).
+
+- **The user's file** holds the store (`store-sqlite`: the event log, the projection tables, without base tables, which the server has no use for: every event there is confirmed) and the stream's own tables: `stream` (epoch, head, the backup point it restored), `runs` (the command runs pushed with events), `upload_parts` (a force push's parts, held aside until the last one), `library_backups` (§7.1) and `archived_events` (a replaced epoch's events, kept while a backup points into the epoch).
+- **One server process** serves the files: a user's writes (pushes, force pushes, restores, backups) take turns in a queue, each one SQLite transaction (the store's commits nest in it); reads open the file again, read-only, in a snapshot. The most recently used files stay open (64 by default); opening one takes about a millisecond. A file opened by a newer server version has its outdated projections rebuilt first (#57), in memory (about 70 MB for 2,000 cards and 10,000 reviews, for the moment it takes).
+- **Isolation** comes from the file: a request's user comes from its session, and only that user's file is opened for it. Jobs across users (snapshots, file clean-up) go through the files one by one.
+- **Scaling**: one host serves every user. More than one machine later means routing each user to the machine holding their file (storage.md §7).
 
 ## 7. Backups
 
@@ -117,7 +113,7 @@ Three different things:
 
 ### 7.1 Library backups (user-facing)
 
-- **A backup is a pointer**: an epoch and a head (`keiko_backups`). History within an epoch is append-only, and a replaced epoch's events are archived (`keiko_archived_events`, §6), so the point is all a restore needs; files are content-addressed and stay. **One backup per point**: Back up now where a backup already points returns that one. A compacted copy of the events in object storage can come when histories grow long; Postgres keeps every backup restorable until then.
+- **A backup is a pointer**: an epoch and a head (`library_backups` in the user's file). History within an epoch is append-only, and a replaced epoch's events are archived (`archived_events`, §6), so the point is all a restore needs; files are content-addressed and stay. **One backup per point**: Back up now where a backup already points returns that one. A compacted copy of the events in object storage can come when histories grow long; the file keeps every backup restorable until then.
 - **Manual only** (`backup.create`, Back up now, Settings 08h). No automatic backups: a server round pruning while a restore read a backup is a race not worth having.
 - **Restore** (`backup.restore`): starts a **new epoch** whose history is the backup's events (`sync.md` §8), as a force push the server makes itself. The backup and its events are read in one snapshot, and a history that isn't whole (`head` events) is refused rather than half-restored. Devices see the epoch change and offer their pending changes as a review list. The history replaced becomes a `replaced` backup saying what replaced it (a restore of the backup of a given time), unless a backup already points at that place. Restoring the backup the history is at changes nothing: no new epoch, no backup. The history is at a backup's place when it's at its epoch and head, or when its epoch restored that backup and nothing came since (the stream records the place its epoch was restored from); Back up now and the backup a restore or force push keeps go by the same rule.
 - **Force push** keeps the replaced epoch the same way, as a `replaced` backup naming the device that pushed (`sync.md` §5.1).
@@ -146,7 +142,7 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 
 ## 9. Testing
 
-- `store-postgres` passes the storage contract suite against a real Postgres (the local `docker-compose.yml`'s, and a Postgres container in CI).
+- `store-sqlite` passes the storage contract suite on `node:sqlite`, and the sync suites run on users' files directly (`pnpm test`) and through the HTTP server (`pnpm test:server`, which needs Postgres and Garage for accounts, devices and files).
 - The HTTP sync server passes the sync tests that run against the in-memory server today, the convergence property included: devices talk to it over HTTP with a test session. The in-memory server stays for fast unit tests.
 - Auth flows are the auth system's; we test our parts through it: a session maps to its user, a removed device is refused, one user can never read another's stream.
 
@@ -204,7 +200,8 @@ Two independent Compose files describe the same stack, kept in step:
 
 - **Secrets** come from Coolify: generated ones (`SERVICE_PASSWORD_*`) for the database and the auth secret, set ones for the OAuth clients and Garage's keys; none in the repo.
 - **Domains**: Coolify assigns them through `SERVICE_FQDN_*` (the app, and the API and files under it); the server reads its public URL from them for OAuth callbacks. The app's origin (`APP_URL`) is set too: passkeys belong to its domain.
-- **Migrations** (Postgres schema, projection tables, Better Auth's tables) run when the server starts, before it accepts requests; a failed migration stops the deploy.
+- **Migrations** (the server's and Better Auth's tables in Postgres) run when the server starts, before it accepts requests; a failed migration stops the deploy. A user's file brings itself up to date when it's opened.
+- **Host backups**: a live SQLite file copied as it is can be torn, so the server copies every user's file each hour into `SNAPSHOT_DIR` (`node:sqlite`'s online backup, while the files stay in use), and the host backs up that directory, with Postgres. A copy whose file is gone (a deleted account) goes at the next run. Litestream is the alternative if hourly copies aren't frequent enough.
 - **Health**: the server's `/health` checks the database and Garage; Coolify restarts what fails. A stop (redeploy) lets requests under way finish.
-- **Scaling later**: the server is stateless (more replicas behind the proxy; the push lock is in Postgres); Garage grows to several nodes; Postgres moves to a replicated setup when needed.
+- **Scaling later**: one server process holds the users' files; more machines would route each user to the one holding their file (§6). Garage grows to several nodes; Postgres moves to a replicated setup when needed.
 

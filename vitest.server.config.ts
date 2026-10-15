@@ -9,7 +9,7 @@ export default defineConfig({
   resolve: { conditions },
   ssr: { resolve: { conditions, externalConditions: ['@keiko/source'] } },
   test: {
-    include: ['packages/store-postgres/test/**/*.test.ts', 'apps/server/test/**/*.test.ts'],
+    include: ['apps/server/test/**/*.test.ts'],
     passWithNoTests: true,
     testTimeout: 30_000,
     // One database: files run one after another.

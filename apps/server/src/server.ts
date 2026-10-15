@@ -1,4 +1,4 @@
-import { createPostgresBackups, createPostgresSyncStorage, migrate } from '@keiko/store-postgres'
+import { createSqliteLibraries } from '@keiko/store-sqlite/server'
 import { getMigrations } from 'better-auth/db/migration'
 import { Hono } from 'hono'
 import type { Pool } from 'pg'
@@ -14,7 +14,11 @@ import { createRateLimit } from './rateLimit.ts'
 import { migrateServer } from './schema.ts'
 import { createTokens } from './auth/tokens.ts'
 
-export interface ServerConfig extends Omit<AuthConfig, 'tokens' | 'deleteFiles'> {
+export interface ServerConfig extends Omit<AuthConfig, 'tokens' | 'deleteFiles' | 'deleteLibrary'> {
+  /** Where each user's library file is (`<dataDir>/users/<userId>.sqlite`: storage.md §7). */
+  dataDir: string
+  /** Where the files' copies for the host's backups go (`SNAPSHOT_DIR`), if anywhere. */
+  snapshotDir?: string
   /** The object store; without it, file routes are off and pushes aren't checked for files. */
   files?: FilesConfig
   /** Sync requests per user and minute (see `syncRoutes`). */
@@ -34,9 +38,16 @@ export function createServer(config: ServerConfig) {
   const { pool } = config
   const tokens = createTokens(config.secret)
   const files = config.files ? createFiles(config.files) : null
+  const libraries = createSqliteLibraries({
+    dir: config.dataDir,
+    ...(config.snapshotDir ? { snapshotDir: config.snapshotDir } : {}),
+    userExists: async (userId) =>
+      (await pool.query('SELECT 1 FROM "user" WHERE id = $1', [userId])).rowCount !== 0,
+  })
   const auth = createAuth({
     ...config,
     tokens,
+    deleteLibrary: (userId) => libraries.deleteUser(userId),
     ...(files ? { deleteFiles: (userId: string) => files.deleteUser(userId) } : {}),
   })
   const app = new Hono()
@@ -74,8 +85,7 @@ export function createServer(config: ServerConfig) {
       ),
     }),
   )
-  const storage = createPostgresSyncStorage({ pool })
-  const backups = createPostgresBackups(pool)
+  const { storage, backups } = libraries
   app.route('/', deviceRoutes(pool, auth))
   if (files) app.route('/', fileRoutes(auth, files, pool))
   app.route('/', backupRoutes(auth, backups, storage))
@@ -104,7 +114,7 @@ export function createServer(config: ServerConfig) {
       },
     }),
   )
-  return { app, auth, files, backups }
+  return { app, auth, files, backups, libraries }
 }
 
 /**
@@ -141,9 +151,11 @@ function withoutSession(request: Request): Request {
   return new Request(request, { headers })
 }
 
-/** Brings every table up to date: the store's, the server's and Better Auth's. */
+/**
+ * Brings Postgres's tables up to date: the server's and Better Auth's (users' libraries are files
+ * of their own, brought up to date as they open).
+ */
 export async function migrateAll(pool: Pool, auth: ReturnType<typeof createServer>['auth']) {
-  await migrate(pool)
   await migrateServer(pool)
   const { runMigrations } = await getMigrations(auth.options)
   await runMigrations()

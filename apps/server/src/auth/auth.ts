@@ -1,6 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { passkey } from '@better-auth/passkey'
-import { deleteUserData } from '@keiko/store-postgres'
 import { betterAuth, type BetterAuthOptions, type Session, type User } from 'better-auth'
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
 import { getCurrentAdapter, type BetterAuthPlugin } from 'better-auth'
@@ -34,6 +33,8 @@ export interface AuthConfig {
   rateLimit?: boolean
   /** Deletes a user's files (account deletion), when files are set up. */
   deleteFiles?: (userId: string) => Promise<void>
+  /** Deletes a user's library file (storage.md §7). */
+  deleteLibrary: (userId: string) => Promise<void>
 }
 
 /** What a passkey registration's `context` carries (`POST /account/passkey-signup` / `recover`). */
@@ -234,13 +235,19 @@ export function createAuth(config: AuthConfig): Auth {
         // remain, empty, and deleting it again finishes the job (server.md §3.5).
         async beforeDelete(user) {
           await (await auth.$context).internalAdapter.deleteUserSessions(user.id)
-          await deleteUserData(pool, user.id)
+          await config.deleteLibrary(user.id)
           await config.deleteFiles?.(user.id)
           await deleteServerData(pool, user.id)
         },
-        // Once the user is gone: what a request already under way recorded meanwhile.
+        // Once the user is gone: what a request already under way recorded meanwhile, its file too.
         async afterDelete(user) {
-          await deleteServerData(pool, user.id)
+          const failed = (
+            await Promise.allSettled([
+              deleteServerData(pool, user.id),
+              config.deleteLibrary(user.id),
+            ])
+          ).flatMap((result) => (result.status === 'rejected' ? [result.reason as unknown] : []))
+          if (failed.length > 0) throw new AggregateError(failed, 'Deleting the account left data')
         },
       },
     },
