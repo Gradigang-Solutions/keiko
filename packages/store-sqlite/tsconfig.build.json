@@ -1,0 +1,9 @@
+{
+  "extends": "@keiko/config/tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "types": ["node"],
+    "lib": ["es2023", "dom", "webworker"]
+  },
+  "include": ["src", "node", "web"]
+}

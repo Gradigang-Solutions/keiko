@@ -1,5 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { realpathSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -7,8 +9,28 @@ import { VitePWA } from 'vite-plugin-pwa'
 // Workspace packages resolve to their TypeScript source (see `@keiko/source` in package exports).
 const conditions = ['@keiko/source', 'module', 'browser', 'development|production']
 
+/**
+ * Markdown's dependencies whose browser build needs the DOM (`DOMParser`, `document`), which a
+ * worker doesn't have (the device runs in one: storage.md §9): their worker build instead, which
+ * runs on the page too. Found through pnpm's links to every installed package.
+ */
+const workerBuild = (name: string) =>
+  join(
+    realpathSync(
+      fileURLToPath(new URL(`../../node_modules/.pnpm/node_modules/${name}`, import.meta.url)),
+    ),
+    'index.js',
+  )
+
 export default defineConfig({
-  resolve: { conditions, alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  resolve: {
+    conditions,
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      'hast-util-from-html-isomorphic': workerBuild('hast-util-from-html-isomorphic'),
+      'decode-named-character-reference': workerBuild('decode-named-character-reference'),
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -47,6 +69,9 @@ export default defineConfig({
       },
     }),
   ],
+  // SQLite's WebAssembly build loads its own files: left out of dependency optimisation (its docs).
+  optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
+  worker: { format: 'es' },
   server: {
     port: 5173,
     // The API on the same origin, as in production (`/api` in front of the server).

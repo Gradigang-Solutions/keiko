@@ -42,6 +42,11 @@ const signedIn = z.object({
   image: z.string().max(2000).nullable(),
 })
 
+const anotherLibrary = () =>
+  new CommandError('failed', 'This is another account’s library.', [], {
+    reason: 'anotherLibrary',
+  })
+
 /** Who uses this device, as recorded (a device that never signed in has no row yet). */
 const accountOf = async (ctx: { local: ReadTables }) => ctx.local.get('account', 'device')
 
@@ -53,15 +58,18 @@ export const accountSignIn = defineCommand({
   // account's own library first; another account here is refused, as a safety net.
   schema: z.object({ account: signedIn }),
   flags: ['L', 'H'],
-  async execute({ account: next }, ctx) {
+  // Another account's library: this session can't sync it, so it ends (on the server, before
+  // the transaction).
+  async prepare({ account: next }, ctx) {
     const row = await accountOf(ctx)
     if (row?.libraryUserId && row.libraryUserId !== next.userId) {
-      // This session can't sync this library, so it ends.
       await ctx.services.auth?.signOut(next.userId)
-      throw new CommandError('failed', 'This is another account’s library.', [], {
-        reason: 'anotherLibrary',
-      })
+      throw anotherLibrary()
     }
+  },
+  async execute({ account: next }, ctx) {
+    const row = await accountOf(ctx)
+    if (row?.libraryUserId && row.libraryUserId !== next.userId) throw anotherLibrary()
     const same =
       row?.userId === next.userId &&
       row.name === next.name &&
@@ -85,7 +93,8 @@ export const accountProfileUpdate = defineCommand({
     })
     .refine((p) => p.name !== undefined || p.image !== undefined, 'Nothing to change'),
   flags: ['L', 'H', 'A'],
-  async execute({ name, image }, ctx) {
+  // Changed on the server first (before the transaction), then recorded here.
+  async prepare({ name, image }, ctx) {
     const row = await accountOf(ctx)
     if (!row?.userId) throw new CommandError('failed', 'Sign in to an account first')
     const url =
@@ -95,13 +104,18 @@ export const accountProfileUpdate = defineCommand({
           ? null
           : await account(ctx.services, (a) => a.pictureUrl(row.userId!, image))
     const next = { name: name ?? row.name ?? '', image: url }
-    if (next.name === row.name && next.image === row.image) return
+    if (next.name === row.name && next.image === row.image) return null
     await account(ctx.services, (a) =>
       a.updateProfile({
         ...(name !== undefined && name !== row.name ? { name } : {}),
         ...(url !== row.image ? { image: url } : {}),
       }),
     )
+    return next
+  },
+  async execute(_params, ctx, next) {
+    const row = await accountOf(ctx)
+    if (!next || !row?.userId) return
     await ctx.store.emit('AccountSignedIn', 'device', {
       userId: row.userId,
       name: next.name,
@@ -126,12 +140,15 @@ export const accountSignOut = defineCommand({
   // The library stays on the device, still this account's, and other accounts stay signed in
   // (server.md §3.4).
   flags: ['L', 'H', 'D'],
-  async execute(_params, ctx) {
+  // The server's session ends first (before the transaction); offline, it outlives this, and
+  // the device no longer uses it.
+  async prepare(_params, ctx) {
     const userId = (await accountOf(ctx))?.userId
-    if (!userId) return
+    if (userId) await ctx.services.auth?.signOut(userId).catch(() => undefined)
+  },
+  async execute(_params, ctx) {
+    if (!(await accountOf(ctx))?.userId) return
     await ctx.store.emit('AccountSignedOut', 'device', {})
-    // Offline, the server's session outlives this; the device no longer uses it.
-    await ctx.services.auth?.signOut(userId).catch(() => undefined)
   },
 })
 

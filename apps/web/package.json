@@ -34,6 +34,7 @@
     "@keiko/i18n": "workspace:*",
     "@keiko/markdown": "workspace:*",
     "@keiko/store-dexie": "workspace:*",
+    "@keiko/store-sqlite": "workspace:*",
     "@keiko/tokens": "workspace:*",
     "@keiko/ui-web": "workspace:*",
     "@lezer/highlight": "^1.2.5",

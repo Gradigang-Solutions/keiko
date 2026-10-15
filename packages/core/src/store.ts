@@ -8,7 +8,8 @@ import type { ReadTables, Row, TableName } from './projections/tables.ts'
  * event and runs the projections in the same transaction, so tables and the log never disagree.
  * Reads inside a transaction see its own uncommitted changes.
  *
- * The callback may await anything (the device's other store, a service): backends buffer the
+ * The callback may await the device's other store and local services, never the network (a
+ * command's network calls go in its `prepare` step, data.md §2): backends buffer the
  * writes and commit them in one step when it resolves. (IndexedDB closes a transaction at the
  * first await of something else, so a Dexie backend can't keep one open across the callback.)
  */

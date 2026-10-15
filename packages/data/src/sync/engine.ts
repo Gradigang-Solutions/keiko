@@ -193,6 +193,7 @@ const pendingEntry = z
       .strict()
       .optional(),
     restoreDeleted: z.literal(true).optional(),
+    prepared: z.custom<JsonValue>(() => true).optional(),
   })
   // Unknown keys fail instead of vanishing (a field added to the bus's entries but not here).
   .strict()

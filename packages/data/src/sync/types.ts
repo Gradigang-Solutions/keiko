@@ -23,6 +23,8 @@ export interface PendingCommand {
    * it before replaying the command, until it's pushed (a rejected push mustn't lose the choice).
    */
   restoreDeleted?: true
+  /** What the command's prepare step returned (its network calls), which a replay reuses. */
+  prepared?: JsonValue
 }
 
 /**

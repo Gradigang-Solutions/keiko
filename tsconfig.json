@@ -26,6 +26,15 @@
       "path": "packages/store-dexie"
     },
     {
+      "path": "packages/store-sqlite"
+    },
+    {
+      "path": "packages/store-sqlite/tsconfig.node.json"
+    },
+    {
+      "path": "packages/store-sqlite/tsconfig.web.json"
+    },
+    {
       "path": "apps/server"
     },
     {

@@ -333,7 +333,7 @@ const definedQueries = [
 export const queries: readonly AnyQuery[] = definedQueries
 
 type EntryOf<C> =
-  C extends CommandDefinition<string, infer S, infer R>
+  C extends CommandDefinition<string, infer S, infer R, infer _P>
     ? { params: ParamsIn<S>; result: R }
     : C extends QueryDefinition<string, infer S, infer R>
       ? { params: ParamsIn<S>; result: R }

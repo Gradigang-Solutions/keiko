@@ -26,6 +26,7 @@ import type {
   CommandInfo,
   CommandStore,
   LongRun,
+  PrepareContext,
   Progress,
   QueryContext,
   Services,
@@ -165,6 +166,8 @@ export interface ReplayRecord {
   events: readonly KeikoEvent[]
   undoOf?: string
   proposal?: CallOptions
+  /** What the command's `prepare` returned: a replay uses it, never calling `prepare` again. */
+  prepared?: JsonValue
 }
 
 export type ReplayOutcome =
@@ -287,6 +290,8 @@ interface Run {
   steps: Step[]
   signal: Signal
   onProgress: (progress: Progress) => void
+  /** What the command's `prepare` returned (see `CommandDefinition.prepare`). */
+  prepared?: JsonValue
 }
 
 const NEVER_ABORTED: Signal = { aborted: false }
@@ -331,8 +336,36 @@ function enqueuePending(
     events: [...tx.appended],
     ...(what.undoOf ? { undoOf: what.undoOf } : {}),
     ...(what.proposal ? { proposal: what.proposal } : {}),
+    ...(run.prepared !== undefined ? { prepared: run.prepared } : {}),
   }
   queue?.(JSON.parse(JSON.stringify(entry)) as JsonValue)
+}
+
+/** Services that reach the network: never used inside a transaction (see `withoutNetwork`). */
+const networkServices = ['ai', 'account', 'auth', 'backups', 'sync'] as const
+
+/**
+ * The services as a command's transaction gets them: a network one throws when used, since the
+ * transaction holds the whole library meanwhile (storage.md §14, decision 2). Its calls go in
+ * `prepare`.
+ */
+function withoutNetwork(services: Services, commandId: string): Services {
+  const guarded: Services = { ...services }
+  for (const name of networkServices) {
+    if (!guarded[name]) continue
+    ;(guarded as Record<string, unknown>)[name] = new Proxy(
+      {},
+      {
+        get() {
+          throw new CommandError(
+            'failed',
+            `${commandId} uses ${name} inside its transaction: that belongs in its prepare step`,
+          )
+        },
+      },
+    )
+  }
+  return guarded
 }
 
 /** Adds to the synced store's outbox; null for the device-local store, which never syncs. */
@@ -716,7 +749,7 @@ export function createBus(options: BusOptions): Bus {
       signal: run.signal,
       history,
       commands: commandInfo,
-      services,
+      services: run.tx ? withoutNetwork(services, commandId) : services,
     }
   }
 
@@ -726,9 +759,14 @@ export function createBus(options: BusOptions): Bus {
     params: unknown,
     proposalId?: string,
     ids: KeyedIds = run.ids,
+    prepared?: JsonValue,
   ): Promise<unknown> {
     const own: KeikoEvent[] = []
-    const result = await def.execute(params, contextFor(run, def.id, own, proposalId, ids))
+    const result = await def.execute(
+      params,
+      contextFor(run, def.id, own, proposalId, ids),
+      prepared,
+    )
     if (def.flags.includes('U')) run.steps.push({ def, params, result, events: own })
     return result
   }
@@ -746,6 +784,9 @@ export function createBus(options: BusOptions): Bus {
     // and the run must mean the same thing when it's replayed.
     if (targetOf(def) !== run.target) {
       throw new CommandError('failed', `${id} can't run inside a command that writes elsewhere`)
+    }
+    if (def.prepare) {
+      throw new CommandError('failed', `${id} has a prepare step, so it can't run inside another`)
     }
     // A command the caller couldn't run directly stays out of reach through another one. (P is
     // fine: an assistant's nested calls only happen inside a proposal's preview.)
@@ -770,7 +811,9 @@ export function createBus(options: BusOptions): Bus {
     track: (run: Run) => void,
     replayed?: Run,
   ) {
-    if (targetOf(def) !== 'synced') throw new CommandError('failed', `${def.id} can't be proposed`)
+    if (targetOf(def) !== 'synced' || def.prepare) {
+      throw new CommandError('failed', `${def.id} can't be proposed`)
+    }
     const current = replayed ?? newRun(actor, 'synced', execute)
     track(current)
     // The new item is previewed on top of the proposal's earlier included items, in order, so
@@ -890,6 +933,7 @@ export function createBus(options: BusOptions): Bus {
         steps: [],
         signal: NEVER_ABORTED,
         onProgress: () => {},
+        ...(record.prepared !== undefined ? { prepared: record.prepared } : {}),
       }
       if (record.proposal && isExternal(record.actor)) {
         const { events } = await propose(
@@ -908,7 +952,7 @@ export function createBus(options: BusOptions): Bus {
       if (run.target !== 'synced') throw new CommandError('failed', `${def.id} isn't synced`)
       const { events } = await options.store.transaction(async (tx) => {
         run.tx = tx
-        await invoke(run, def, parsed)
+        await invoke(run, def, parsed, undefined, run.ids, run.prepared)
       })
       return { ok: true, events }
     } catch (error) {
@@ -1036,22 +1080,46 @@ export function createBus(options: BusOptions): Bus {
           throw new CommandError('confirmationRequired', `${id} needs your confirmation`)
       }
 
-      if (mode.preview && target === 'none') {
-        // Nothing to roll back: previewing it would really run it (an undo, a sync discard).
+      if (mode.preview && (target === 'none' || def.prepare)) {
+        // Nothing to roll back: previewing it would really run it (an undo, a sync discard, the
+        // network calls of a prepare step).
         throw new CommandError('unavailable', `${id} can't be previewed`)
       }
       const current = newRun(actor, target, execute, mode.ids)
       run = current
+      if (def.prepare) {
+        const context: PrepareContext = {
+          store: options.store,
+          local: options.localStore,
+          settings: committedSettings,
+          services,
+          actor,
+          progress: current.onProgress,
+          signal: current.signal,
+        }
+        const prepared = await def.prepare(parsed, context)
+        if (prepared !== undefined) current.prepared = JSON.parse(JSON.stringify(prepared))
+      }
       let outcome: { result: unknown; events: KeikoEvent[] }
       if (target === 'none') {
-        outcome = { result: await invoke(current, def, parsed), events: [] }
+        outcome = {
+          result: await invoke(current, def, parsed, undefined, current.ids, current.prepared),
+          events: [],
+        }
       } else {
         outcome = await transact(
           target,
           async (tx, queue) => {
             assertUnlocked(id, target)
             current.tx = tx
-            const result = await invoke(current, def, parsed)
+            const result = await invoke(
+              current,
+              def,
+              parsed,
+              undefined,
+              current.ids,
+              current.prepared,
+            )
             // The params as the caller sent them: parsing again must see the original input
             // (a schema's cleaned-up output isn't always valid input).
             enqueuePending(tx, queue, current, { commandId: id, params })

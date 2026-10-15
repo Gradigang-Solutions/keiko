@@ -12,6 +12,9 @@
     },
     {
       "path": "../packages/i18n"
+    },
+    {
+      "path": "../packages/store-sqlite/tsconfig.node.json"
     }
   ]
 }

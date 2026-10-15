@@ -482,12 +482,26 @@ export interface QueryContext {
   readonly timeZone: string
 }
 
+/**
+ * What a command's `prepare` gets: committed reads and the services, network ones included, before
+ * any transaction is open (storage.md §14, decision 2). Nothing it does is undone if the run fails.
+ */
+export interface PrepareContext {
+  readonly store: ReadTables
+  readonly local: ReadTables
+  readonly settings: SettingsReader
+  readonly services: Services
+  readonly actor: Actor
+  progress(progress: Progress): void
+  readonly signal: Signal
+}
+
 export interface RunEvents {
   /** Events this run appended, in order. Undo usually reverts these. */
   readonly events: readonly KeikoEvent[]
 }
 
-export interface CommandDefinition<Id extends string, S extends Schema, R> {
+export interface CommandDefinition<Id extends string, S extends Schema, R, P = undefined> {
   readonly id: Id
   readonly title: string
   readonly schema: S
@@ -513,9 +527,18 @@ export interface CommandDefinition<Id extends string, S extends Schema, R> {
   /**
    * A create that accepts a caller-chosen id (`deckId`, `noteId`…) and may return an existing
    * item instead must return its id under the same key: proposals redirect later items by
-   * comparing the chosen id with the returned one (`returnedIdRedirects`).
+   * comparing the chosen id with the returned one (`returnedIdRedirects`). `prepared`: what
+   * `prepare` returned.
    */
-  execute(params: ParamsOut<S>, ctx: CommandContext): Promise<R>
+  execute(params: ParamsOut<S>, ctx: CommandContext, prepared: P): Promise<R>
+  /**
+   * The network calls a command needs (a provider, the server), made before the bus opens its
+   * transaction: a transaction holds the whole library, so nothing in it may wait on the network
+   * (the bus makes those services throw there). Its result, plain data, goes to `execute`, and
+   * with a synced command's outbox entry, so a replay never calls it again. A command with one
+   * can't be nested, previewed or proposed.
+   */
+  prepare?(params: ParamsOut<S>, ctx: PrepareContext): Promise<P>
   /**
    * A P command's check of what an AI or MCP proposes, read in the proposal's dry run (earlier
    * items included): before it runs (`result` undefined) and after. Every kind of problem it
@@ -543,11 +566,16 @@ export interface CommandDefinition<Id extends string, S extends Schema, R> {
 }
 
 // oxlint-disable-next-line typescript/no-explicit-any -- erased type for the heterogeneous registry
-export type AnyCommand = CommandDefinition<string, Schema, any>
+export type AnyCommand = CommandDefinition<string, Schema, any, any>
 
-export function defineCommand<const Id extends string, S extends Schema = undefined, R = void>(
-  definition: Omit<CommandDefinition<Id, S, R>, 'schema'> & { schema?: S },
-): CommandDefinition<Id, S, R> {
+export function defineCommand<
+  const Id extends string,
+  S extends Schema = undefined,
+  R = void,
+  P = undefined,
+>(
+  definition: Omit<CommandDefinition<Id, S, R, P>, 'schema'> & { schema?: S },
+): CommandDefinition<Id, S, R, P> {
   return { ...definition, schema: definition.schema as S }
 }
 

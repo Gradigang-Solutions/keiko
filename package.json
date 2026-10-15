@@ -25,6 +25,7 @@
     "@keiko/core": "workspace:*",
     "@keiko/data": "workspace:*",
     "@keiko/i18n": "workspace:*",
+    "@keiko/store-sqlite": "workspace:*",
     "@types/node": "^26.6.5",
     "oxlint": "^1.87.0",
     "prettier": "^3.9.10",

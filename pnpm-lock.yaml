@@ -181,6 +181,9 @@ importers:
       '@keiko/i18n':
         specifier: workspace:*
         version: link:packages/i18n
+      '@keiko/store-sqlite':
+        specifier: workspace:*
+        version: link:packages/store-sqlite
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.5
@@ -323,6 +326,9 @@ importers:
       '@keiko/store-dexie':
         specifier: workspace:*
         version: link:../../packages/store-dexie
+      '@keiko/store-sqlite':
+        specifier: workspace:*
+        version: link:../../packages/store-sqlite
       '@keiko/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
@@ -550,6 +556,22 @@ importers:
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1
+      fast-check:
+        specifier: ^4.10.2
+        version: 4.10.2
+
+  packages/store-sqlite:
+    dependencies:
+      '@keiko/core':
+        specifier: workspace:*
+        version: link:../core
+      '@keiko/data':
+        specifier: workspace:*
+        version: link:../data
+      '@sqlite.org/sqlite-wasm':
+        specifier: 3.53.4-build2
+        version: 3.53.4-build2
+    devDependencies:
       fast-check:
         specifier: ^4.10.2
         version: 4.10.2
@@ -2701,6 +2723,10 @@ packages:
   '@smithy/types@4.19.0':
     resolution: {integrity: sha512-r7jh49VJxGerfAcTQA6gXcKc+98zOp/tqRwzYjgOE+iSQsP6cEU1hq2QzbuipmP68QtYdY9wKEhiCQZIzHgZ4Q==}
     engines: {node: '>=18.0.0'}
+
+  '@sqlite.org/sqlite-wasm@3.53.4-build2':
+    resolution: {integrity: sha512-kQVArGJA4z7s56Dm8t+eTBXad4LiohuVj9pfgDNOcxa+Ic5xMrWlLPTq6cT0hw5S4MIvtpsraW+B0wD+IPvC7A==}
+    engines: {node: '>=22'}
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
@@ -7415,6 +7441,8 @@ snapshots:
   '@smithy/types@4.19.0':
     dependencies:
       tslib: 2.8.1
+
+  '@sqlite.org/sqlite-wasm@3.53.4-build2': {}
 
   '@standard-schema/spec@1.1.0': {}
 
