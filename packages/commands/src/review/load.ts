@@ -53,14 +53,23 @@ export async function loadStudyView(
   timeZone: string,
   window: StudyWindow,
 ): Promise<StudyView> {
+  const values = await settings.getMany([
+    'review.scheduler',
+    'review.retention',
+    'review.learningSteps',
+    'review.maxInterval',
+    'review.buryRelated',
+    'review.learnAhead',
+    'general.dayStart',
+  ])
   const defaults = {
-    scheduler: await settings.get('review.scheduler'),
-    desiredRetention: await settings.get('review.retention'),
-    learningSteps: await settings.get('review.learningSteps'),
-    maxInterval: await settings.get('review.maxInterval'),
-    buryRelated: await settings.get('review.buryRelated'),
-    learnAhead: await settings.get('review.learnAhead'),
-    dayStart: await settings.get('general.dayStart'),
+    scheduler: values['review.scheduler'],
+    desiredRetention: values['review.retention'],
+    learningSteps: values['review.learningSteps'],
+    maxInterval: values['review.maxInterval'],
+    buryRelated: values['review.buryRelated'],
+    learnAhead: values['review.learnAhead'],
+    dayStart: values['general.dayStart'],
     timeZone,
   }
   const decks = await liveDecks(synced)
