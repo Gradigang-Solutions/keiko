@@ -27,6 +27,7 @@ import {
   entitiesOf,
   epochConflicts,
   remoteIndex,
+  rowsOf,
   touchedBy,
   unmadeCreations,
   widenedEffects,
@@ -657,7 +658,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
       }
       return null
     }
-    for (const event of command.events) {
+    for (const event of rowsOf(command.events)) {
       const reason = await restore(event.entity.kind, event.entity.id)
       if (reason) return reason
     }

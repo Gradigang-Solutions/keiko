@@ -74,6 +74,7 @@ export const eventCatalog = {
   ProposalStatusChanged: proposal.ProposalStatusChanged,
   ImportStarted: imports.ImportStarted,
   ImportStepDone: imports.ImportStepDone,
+  ImportBatchAdded: imports.ImportBatchAdded,
   ImportFinished: imports.ImportFinished,
   ImportAborted: imports.ImportAborted,
   ImportedHistoryRemoved: imports.ImportedHistoryRemoved,

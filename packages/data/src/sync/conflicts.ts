@@ -1,4 +1,4 @@
-import { parseHlc, sameJson, type JsonValue, type KeikoEvent } from '@keiko/core'
+import { batchRows, parseHlc, sameJson, type JsonValue, type KeikoEvent } from '@keiko/core'
 import type { Conflict, PendingCommand } from './types.ts'
 
 /** What an event does to its entity, for conflict detection (sync.md §4). */
@@ -59,6 +59,13 @@ function noteTypeTouch(data: {
  * with no conflict to resolve. Synced settings and a topic's pin.
  */
 const preferences: ReadonlySet<string> = new Set(['SettingChanged', 'TopicPinned'])
+
+/**
+ * Events as conflicts see them: an import batch as the row events it stands for, so a batch
+ * conflicts exactly as its rows would.
+ */
+export const rowsOf = (events: readonly KeikoEvent[]): KeikoEvent[] =>
+  events.flatMap((event) => (event.type === 'ImportBatchAdded' ? batchRows(event) : [event]))
 
 export function touchOf(event: KeikoEvent): Touch {
   switch (event.type) {
@@ -192,7 +199,7 @@ export function remoteIndex(keys?: ReadonlySet<string>) {
     }
   }
   const add = (remote: readonly KeikoEvent[]) => {
-    for (const event of remote) {
+    for (const event of rowsOf(remote)) {
       const key = entityKey(event)
       if (keys && !keys.has(key)) continue
       record(event, key)
@@ -205,7 +212,7 @@ export type RemoteIndex = ReturnType<typeof remoteIndex>
 
 /** The entities pending commands touch: all a conflict check looks up (see `remoteIndex`). */
 export function touchedBy(pending: readonly PendingCommand[]): Set<string> {
-  return new Set(pending.flatMap((command) => command.events.map(entityKey)))
+  return new Set(pending.flatMap((command) => rowsOf(command.events).map(entityKey)))
 }
 
 const theirsOf = (event: KeikoEvent) => ({
@@ -252,7 +259,7 @@ export function detectConflicts(
     let found: Conflict | null = null
     /** A preference set later on another device: this command gives way, unasked. */
     let outdated: Conflict | null = null
-    for (const event of command.events) {
+    for (const event of rowsOf(command.events)) {
       const key = entityKey(event)
       const touch = touchOf(event)
       const entity = { kind: event.entity.kind, id: event.entity.id }
@@ -332,7 +339,7 @@ export function dependentsOf(pending: readonly PendingCommand[], runId: string):
   const dependents: string[] = []
   for (const command of pending.slice(start + 1)) {
     const undoesOne = command.undoOf !== undefined && runs.has(command.undoOf)
-    if (undoesOne || command.events.some((event) => reach.has(entityKey(event)))) {
+    if (undoesOne || rowsOf(command.events).some((event) => reach.has(entityKey(event)))) {
       dependents.push(command.runId)
       runs.add(command.runId)
       for (const key of entitiesOf(command)) reach.add(key)
@@ -370,10 +377,11 @@ export interface ExtraEffect {
  * already there).
  */
 export function widenedEffects(
-  original: readonly KeikoEvent[],
-  replayed: readonly KeikoEvent[],
+  originalEvents: readonly KeikoEvent[],
+  replayedEvents: readonly KeikoEvent[],
   { tagsMove = false }: { tagsMove?: boolean } = {},
 ): ExtraEffect[] {
+  const [original, replayed] = [rowsOf(originalEvents), rowsOf(replayedEvents)]
   const deleted = new Set(original.filter((e) => touchOf(e).kind === 'deleted').map(entityKey))
   const untagged = new Set(
     original.flatMap((e) =>
@@ -413,9 +421,10 @@ export type NaturalKey =
  * existing one.
  */
 export function unmadeCreations(
-  original: readonly KeikoEvent[],
-  replayed: readonly KeikoEvent[],
+  originalEvents: readonly KeikoEvent[],
+  replayedEvents: readonly KeikoEvent[],
 ): { id: string; key: NaturalKey }[] {
+  const [original, replayed] = [rowsOf(originalEvents), rowsOf(replayedEvents)]
   const made = new Set(replayed.filter((e) => touchOf(e).kind === 'created').map(entityKey))
   const unmade: { id: string; key: NaturalKey }[] = []
   for (const event of original) {
@@ -442,5 +451,5 @@ export function unmadeCreations(
 
 /** Entities a command touched, for "is this failure caused by a dropped command?". */
 export function entitiesOf(command: PendingCommand): Set<string> {
-  return new Set(command.events.map(entityKey))
+  return new Set(rowsOf(command.events).map(entityKey))
 }

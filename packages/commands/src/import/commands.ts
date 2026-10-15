@@ -7,7 +7,10 @@ import {
   studyDay,
   studyDayStart,
   utcOffsetAt,
+  BATCH_EVENT_BYTES,
+  type BatchRowType,
   type CardState,
+  type EventData,
   type ImportCreated,
   type ImportDrift,
   type ImportRow,
@@ -344,6 +347,33 @@ function groupBy<T>(items: readonly T[], key: (item: T) => number): Map<number, 
   return groups
 }
 
+/**
+ * The rows a notes step brings, gathered into batch events (`ImportBatchAdded`) of about a
+ * megabyte each instead of an event per row (storage.md §4). Each row takes its place in the
+ * run when added, as an event emitted then would.
+ */
+function batcher(ctx: CommandContext, importId: string) {
+  let rows: { type: BatchRowType; id: string; index: number; data: unknown }[] = []
+  let bytes = 0
+  const flush = async () => {
+    if (rows.length === 0) return
+    await ctx.store.emit('ImportBatchAdded', importId, { rows } as EventData<'ImportBatchAdded'>)
+    rows = []
+    bytes = 0
+  }
+  return {
+    async add<T extends BatchRowType>(type: T, id: string, data: EventData<T>) {
+      const row = { type, id, index: ctx.clock.order(), data }
+      const size = JSON.stringify(row).length
+      if (bytes + size > BATCH_EVENT_BYTES) await flush()
+      rows.push(row)
+      bytes += size
+    },
+    flush,
+  }
+}
+type Rows = ReturnType<typeof batcher>
+
 async function importNotes(
   ctx: CommandContext,
   row: ImportRow,
@@ -366,6 +396,9 @@ async function importNotes(
   const done = { ...noTotals }
   const created = noneCreated()
   const drift: ImportDrift = { compared: 0, withinDay: 0, furthest: [] }
+  const rows = batcher(ctx, row.id)
+  /** Cards with a due date in the source, compared once their schedules are projected. */
+  const compared: { cardId: string; ankiDue: number }[] = []
 
   for (const note of batch.notes) {
     const type = types.get(note.noteTypeId)
@@ -396,7 +429,7 @@ async function importNotes(
       }
       // Deleted since an earlier import: restored, so the history its cards kept counts again
       // (made anew, they'd start new and the history already here would be skipped).
-      await ctx.store.emit(existing ? 'NoteRestored' : 'NoteCreated', noteId, { note: snapshot })
+      await rows.add(existing ? 'NoteRestored' : 'NoteCreated', noteId, { note: snapshot })
       done.notes++
     }
     for (const card of cards) {
@@ -405,6 +438,7 @@ async function importNotes(
       if (!cardRow || cardRow.deleted) {
         await createCard(
           ctx,
+          rows,
           row,
           card,
           { noteId, cardId, restore: cardRow !== undefined },
@@ -413,19 +447,27 @@ async function importNotes(
         )
         done.cards++
       }
-      done.reviews += await importHistory(ctx, row.id, card, cardId, logByCard.get(card.id) ?? [], {
-        ...time,
-        settings: pkg.settings,
-      })
+      done.reviews += await importHistory(
+        ctx,
+        rows,
+        row.id,
+        card,
+        cardId,
+        logByCard.get(card.id) ?? [],
+        { ...time, settings: pkg.settings },
+      )
       const ankiDue = ankiDueOf(card, pkg.settings)
-      const state = (await ctx.store.get('schedules', cardId))?.state
-      if (ankiDue !== null && state) {
-        const days = Math.round((Math.abs(state.due - ankiDue) / DAY_MS) * 10) / 10
-        drift.compared++
-        if (days <= 1) drift.withinDay++
-        drift.furthest.push({ cardId, days })
-      }
+      if (ankiDue !== null) compared.push({ cardId, ankiDue })
     }
+  }
+  await rows.flush()
+  for (const { cardId, ankiDue } of compared) {
+    const state = (await ctx.store.get('schedules', cardId))?.state
+    if (!state) continue
+    const days = Math.round((Math.abs(state.due - ankiDue) / DAY_MS) * 10) / 10
+    drift.compared++
+    if (days <= 1) drift.withinDay++
+    drift.furthest.push({ cardId, days })
   }
   drift.furthest = drift.furthest.toSorted((a, b) => b.days - a.days).slice(0, 10)
   await ctx.store.emit('ImportStepDone', row.id, {
@@ -463,6 +505,7 @@ type Time = { zone: string; dayStart: string; now: number }
 
 async function createCard(
   ctx: CommandContext,
+  rows: Rows,
   row: ImportRow,
   card: AnkiCard,
   { noteId, cardId, restore }: { noteId: string; cardId: string; restore: boolean },
@@ -481,12 +524,12 @@ async function createCard(
   }
   // A card deleted since an earlier import comes back with its creation, history and order.
   if (restore) {
-    await ctx.store.emit('CardRestored', cardId, { card: snapshot })
+    await rows.add('CardRestored', cardId, { card: snapshot })
     return
   }
   // A new card keeps its place among new cards, wherever it sat (a filtered deck's: its own).
   const newPosition = card.originalDeckId ? card.originalDue : card.due
-  await ctx.store.emit('CardCreated', cardId, {
+  await rows.add('CardCreated', cardId, {
     card: snapshot,
     position: ctx.clock.order(),
     ...(card.type === 0
@@ -502,6 +545,7 @@ async function createCard(
  */
 async function importHistory(
   ctx: CommandContext,
+  rows: Rows,
   importId: string,
   card: AnkiCard,
   cardId: string,
@@ -539,7 +583,7 @@ async function importHistory(
             interval: entry.interval,
             importId,
           }
-      await ctx.store.emit('ScheduleChanged', cardId, { change })
+      await rows.add('ScheduleChanged', cardId, { change })
       added++
       continue
     }
@@ -573,7 +617,7 @@ async function importHistory(
         scheduled: !cramming,
         importId,
       }
-      await ctx.store.emit('ReviewRecorded', cardId, review)
+      await rows.add('ReviewRecorded', cardId, review)
       added++
     }
     if (!cramming) {

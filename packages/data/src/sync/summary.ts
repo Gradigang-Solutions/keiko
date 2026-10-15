@@ -1,4 +1,5 @@
 import { sameJson, type JsonValue, type KeikoEvent } from '@keiko/core'
+import { rowsOf } from './conflicts.ts'
 
 export type ChangeSource =
   | { kind: 'device'; deviceId: string }
@@ -121,7 +122,9 @@ export function incomingSummary() {
   /** Schedule changes by id, with the source that made them: an undo may come from another. */
   const scheduleChanges = new Map<string, { source: SourceSummary; kind: 'forget' | 'due' }>()
   let incoming = 0
-  const add = (events: readonly KeikoEvent[]) => {
+  const add = (received: readonly KeikoEvent[]) => {
+    // An import batch counts as the rows it brings.
+    const events = rowsOf(received)
     incoming += events.length
     for (const event of events) {
       const { deviceId, proposalId } = event.meta
