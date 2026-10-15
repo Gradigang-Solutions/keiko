@@ -7,7 +7,10 @@ import {
   type SyncServiceOptions,
   type TestSyncServer,
 } from '@keiko/data'
-import { createPostgresSyncStorage, deleteUserData, migrate } from '@keiko/store-postgres'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createSqliteLibraries, type SqliteLibraries } from '@keiko/store-sqlite/server'
 import { Pool } from 'pg'
 import { syncRoutes } from '../src/sync/routes.ts'
 
@@ -28,19 +31,34 @@ const bearerUser = (request: Request) =>
 const users = new Set<string>()
 
 /**
+ * Users' library files, per `users` prefix: servers given the same prefix serve the same users
+ * from the same open files, as one server process does (storage.md §7).
+ */
+const libraries = new Map<string, { dir: string; libraries: SqliteLibraries }>()
+function librariesFor(prefix: string): SqliteLibraries {
+  const key = prefix
+  let found = libraries.get(key)
+  if (!found) {
+    const dir = mkdtempSync(join(tmpdir(), 'keiko-server-'))
+    found = { dir, libraries: createSqliteLibraries({ dir }) }
+    libraries.set(key, found)
+  }
+  return found.libraries
+}
+
+/**
  * A server the way devices reach it: the API app, called in process (no port), on Postgres.
  * Its users are its own: each server's ids are prefixed, so tests share the database safely.
- * Servers given the same `users` prefix serve the same users, as two server processes would.
+ * Servers given the same `users` prefix serve the same users, from the same open files.
  */
 export async function createHttpTestServer({
   users: shared,
   ...options
 }: SyncServiceOptions & { users?: string } = {}) {
-  await migrate(pool)
-  const storage = createPostgresSyncStorage({ pool })
+  const prefix = shared ?? `test-${randomUUID()}`
+  const { storage } = librariesFor(prefix)
   const app = syncRoutes({ storage, userOf: bearerUser, ...options })
   const inner = createTestSyncServer(storage, options)
-  const prefix = shared ?? `test-${randomUUID()}`
   const user = (userId: string) => {
     const id = `${prefix}-${userId}`
     users.add(id)
@@ -65,9 +83,13 @@ export async function createHttpTestServer({
 export const httpBackend: SyncSuiteBackend = {
   create: async (options) => (await createHttpTestServer(options)).server,
   async cleanup() {
-    for (const userId of users) await deleteUserData(pool, userId)
     users.clear()
+    for (const { dir, libraries: open } of libraries.values()) {
+      await open.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+    libraries.clear()
   },
-  // Each sync goes through HTTP and Postgres here: fewer runs keep the suite within a minute.
+  // Each sync goes through HTTP and users' files here: fewer runs keep the suite within a minute.
   convergenceRuns: 100,
 }

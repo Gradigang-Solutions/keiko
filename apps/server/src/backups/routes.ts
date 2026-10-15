@@ -1,12 +1,12 @@
 import type { SyncStorage } from '@keiko/data'
 import { createSyncService } from '@keiko/data'
-import type { PostgresBackups } from '@keiko/store-postgres'
+import type { SqliteBackups } from '@keiko/store-sqlite/server'
 import { Hono } from 'hono'
 import type { Auth } from '../auth/auth.ts'
 import { signedIn } from '../auth/signedIn.ts'
 
 /** Library backups (server.md §7.1): the list, Back up now, and restore as a new epoch. */
-export function backupRoutes(auth: Auth, backups: PostgresBackups, storage: SyncStorage) {
+export function backupRoutes(auth: Auth, backups: SqliteBackups, storage: SyncStorage) {
   const app = new Hono<{ Variables: { userId: string } }>()
   const user = signedIn(auth)
   const service = createSyncService(storage)

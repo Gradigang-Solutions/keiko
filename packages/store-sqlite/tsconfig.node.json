@@ -6,5 +6,10 @@
     "types": ["node"]
   },
   "include": ["node", "test"],
-  "references": [{ "path": "./tsconfig.json" }, { "path": "../core" }, { "path": "../data" }]
+  "references": [
+    { "path": "./tsconfig.json" },
+    { "path": "../core" },
+    { "path": "../data" },
+    { "path": "../commands" }
+  ]
 }

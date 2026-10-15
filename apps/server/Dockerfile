@@ -13,6 +13,9 @@ COPY . .
 # The server and the workspace packages it uses, without development dependencies.
 RUN pnpm install --prod --frozen-lockfile --filter @keiko/server...
 
+# Users' libraries (DATA_DIR): a volume mounted here starts with this directory's owner.
+RUN mkdir -p /data && chown node:node /data
+
 USER node
 EXPOSE 3000
 CMD ["node", "--conditions=@keiko/source", "apps/server/src/main.ts"]

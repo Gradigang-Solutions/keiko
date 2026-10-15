@@ -9,7 +9,7 @@ export default defineConfig({
   test: {
     include: ['packages/*/src/**/*.test.ts', 'packages/*/test/**/*.test.ts'],
     // Tests against Postgres and Garage: `pnpm test:server` (vitest.server.config.ts).
-    exclude: ['**/node_modules/**', 'packages/store-postgres/**', 'apps/server/**'],
+    exclude: ['**/node_modules/**', 'apps/server/**'],
     passWithNoTests: true,
     testTimeout: 10_000,
   },

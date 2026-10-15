@@ -223,9 +223,9 @@ importers:
       '@keiko/data':
         specifier: workspace:*
         version: link:../../packages/data
-      '@keiko/store-postgres':
+      '@keiko/store-sqlite':
         specifier: workspace:*
-        version: link:../../packages/store-postgres
+        version: link:../../packages/store-sqlite
       better-auth:
         specifier: ^1.7.7
         version: 1.7.7(pg@8.23.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@5.0.3(@types/node@26.6.5)(vite@8.3.4(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)))
@@ -516,25 +516,6 @@ importers:
         specifier: ^3.0.5
         version: 3.0.5
 
-  packages/store-postgres:
-    dependencies:
-      '@keiko/core':
-        specifier: workspace:*
-        version: link:../core
-      '@keiko/data':
-        specifier: workspace:*
-        version: link:../data
-      pg:
-        specifier: ^8.23.1
-        version: 8.23.1
-    devDependencies:
-      '@types/pg':
-        specifier: ^8.23.1
-        version: 8.23.1
-      fast-check:
-        specifier: ^4.10.2
-        version: 4.10.2
-
   packages/store-sqlite:
     dependencies:
       '@keiko/core':
@@ -547,6 +528,9 @@ importers:
         specifier: 3.53.4-build2
         version: 3.53.4-build2
     devDependencies:
+      '@keiko/commands':
+        specifier: workspace:*
+        version: link:../commands
       fast-check:
         specifier: ^4.10.2
         version: 4.10.2

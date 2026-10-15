@@ -6,7 +6,9 @@ import {
   createHttpSyncServer,
   type Fetch,
 } from '@keiko/data'
-import { deleteUserData } from '@keiko/store-postgres'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterAll, beforeAll } from 'vitest'
 import { deleteServerData } from '../src/schema.ts'
 import { createServer, migrateAll } from '../src/server.ts'
@@ -33,8 +35,11 @@ const garage = {
  * its set-up and clean-up hooks.
  */
 export function testServer({ files = false }: { files?: boolean } = {}) {
+  // Users' library files, in a directory of this test file's own.
+  const dataDir = mkdtempSync(join(tmpdir(), 'keiko-server-'))
   const server = createServer({
     pool,
+    dataDir,
     secret: 'a-test-secret-that-is-long-enough-for-better-auth',
     publicUrl: URL,
     appUrl: 'http://app.keiko.test',
@@ -54,12 +59,14 @@ export function testServer({ files = false }: { files?: boolean } = {}) {
   beforeAll(() => migrateAll(pool, auth))
   afterAll(async () => {
     for (const userId of users) {
-      await deleteUserData(pool, userId)
+      await server.libraries.deleteUser(userId)
       await server.files?.deleteUser(userId)
       await deleteServerData(pool, userId)
       await pool.query('DELETE FROM "user" WHERE id = $1', [userId])
     }
     await pool.end()
+    await server.libraries.close()
+    rmSync(dataDir, { recursive: true, force: true })
   })
 
   /** A user as a provider sign-in would make it (verified email), with no provider involved. */

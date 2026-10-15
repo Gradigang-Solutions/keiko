@@ -1,11 +1,12 @@
 import { createTestApp } from '@keiko/commands/testing'
 import { AccountError } from '@keiko/data'
-import { openPostgresStore } from '@keiko/store-postgres'
+import { existsSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { pool } from './syncBackend.ts'
 import { testServer, URL } from './testServer.ts'
 
-const { fetch, newUser, signIn } = testServer()
+const server = testServer()
+const { fetch, newUser, signIn } = server
 
 test('a signed-in session syncs as its own user', async () => {
   const userId = await newUser()
@@ -14,7 +15,7 @@ test('a signed-in session syncs as its own user', async () => {
   await mac.bus.execute('deck.create', { name: 'Mine', color: 'blue' })
 
   expect(await mac.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
-  const store = await openPostgresStore({ pool, userId })
+  const store = await server.libraries.storage.projection(userId)
   expect((await store.all('decks')).map((deck) => deck.name)).toEqual(['Mine'])
 })
 
@@ -72,10 +73,10 @@ test('deleting the account needs a fresh sign-in, then removes its stream, devic
   )
   await fresh.account.deleteAccount()
 
-  for (const table of ['keiko_events', 'keiko_streams', 'keiko_devices', 't_decks']) {
-    const rows = await pool.query(`SELECT 1 FROM ${table} WHERE user_id = $1`, [userId])
-    expect({ table, rows: rows.rowCount }).toEqual({ table, rows: 0 })
-  }
+  // The user's library file goes, and their devices.
+  expect(existsSync(server.libraries.pathOf(userId))).toBe(false)
+  const devices = await pool.query('SELECT 1 FROM keiko_devices WHERE user_id = $1', [userId])
+  expect(devices.rowCount).toBe(0)
   expect((await pool.query('SELECT 1 FROM "user" WHERE id = $1', [userId])).rowCount).toBe(0)
   for (const session of [old, fresh]) {
     await expect(session.sync.pull(0, null)).rejects.toMatchObject({ status: 401 })

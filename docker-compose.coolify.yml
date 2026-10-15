@@ -31,6 +31,9 @@ services:
       - TRUSTED_ORIGINS=${TRUSTED_ORIGINS:-}
       - PORT=3000
       - DATABASE_URL=postgres://keiko:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/keiko
+      # Each user's library is a SQLite file here; hourly copies of them for the host's backups.
+      - DATA_DIR=/data
+      - SNAPSHOT_DIR=/data/snapshots
       - BETTER_AUTH_SECRET=${SERVICE_PASSWORD_64_AUTH}
       # Files: Garage inside the stack; pre-signed URLs use its public address (`/files` on the
       # app's domain, or a domain of its own: server.md §5).
@@ -47,6 +50,8 @@ services:
       - GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET:-}
       - DISCORD_CLIENT_ID=${DISCORD_CLIENT_ID:-}
       - DISCORD_CLIENT_SECRET=${DISCORD_CLIENT_SECRET:-}
+    volumes:
+      - server-data:/data
     depends_on:
       postgres:
         condition: service_healthy
@@ -104,6 +109,7 @@ services:
     restart: unless-stopped
 
 volumes:
+  server-data:
   postgres-data:
   garage-meta:
   garage-data:

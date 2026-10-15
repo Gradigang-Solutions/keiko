@@ -14,6 +14,11 @@
       "types": "./dist/web/index.d.mts",
       "default": "./dist/web/index.mjs"
     },
+    "./server": {
+      "@keiko/source": "./node/server.ts",
+      "types": "./dist/node/server.d.mts",
+      "default": "./dist/node/server.mjs"
+    },
     "./node": {
       "@keiko/source": "./node/index.ts",
       "types": "./dist/node/index.d.mts",
@@ -24,7 +29,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsdown src/index.ts node/index.ts web/index.ts --dts --format esm --tsconfig tsconfig.build.json"
+    "build": "tsdown src/index.ts node/index.ts node/server.ts web/index.ts --dts --format esm --tsconfig tsconfig.build.json"
   },
   "dependencies": {
     "@keiko/core": "workspace:*",
@@ -32,6 +37,7 @@
     "@sqlite.org/sqlite-wasm": "3.53.4-build2"
   },
   "devDependencies": {
+    "@keiko/commands": "workspace:*",
     "fast-check": "^4.10.2"
   }
 }

@@ -1,11 +1,11 @@
 import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm'
-import type { SqlStatement, SqlValue, SqliteDriver } from '../src/index.ts'
+import { preparedOnce, type SqlValue, type SqliteDriver } from '../src/index.ts'
 
 /** A database of the WebAssembly build as a driver: synchronous, as every driver is. */
 function driverOf(db: Database): SqliteDriver {
   return {
     exec: (sql) => void db.exec(sql),
-    prepare(sql): SqlStatement {
+    prepare: preparedOnce((sql) => {
       const statement = db.prepare(sql)
       const bound = (params: SqlValue[]) => {
         statement.reset(true)
@@ -32,7 +32,7 @@ function driverOf(db: Database): SqliteDriver {
           return rows
         },
       }
-    },
+    }),
     close: () => db.close(),
   }
 }
