@@ -85,7 +85,7 @@ What milestone 3 and its reviews left, before new features. PRs: F1 + F3 + F6, t
 
 ### Milestone 4 — The AI assistant (`architecture/ai.md`)
 
-Draft plan, for the owner to agree. Each step is a PR.
+Draft plan, for the owner to agree. Each step is a PR. **Paused after A2** (owner's decision, 2026-10-15) until the device's data model is settled (milestone 6).
 
 | # | Step | Status |
 |---|---|---|
@@ -106,7 +106,7 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 
 ### Milestone 6 — Performance and UI feedback
 
-Planned (owner's request, 2026-10-15); steps to plan when it starts: performance improvements, and the owner's UI feedback gathered by then.
+Started (owner's request, 2026-10-15), ahead of the rest of milestone 4. First the data model: `architecture/storage.md` (draft for approval) cuts the work each change costs (rescheduling only what changes, one event per import batch, bulk projections, screens as queries), then moves every platform to SQLite (the web in a worker, mobile, and the server's per-user data as one file per user, replacing IndexedDB; Postgres keeps what's shared), drops the storage quota, and keeps per-device preferences and traces out of the event log. It starts from measurements on a library like the owner's (an import of 2,000 cards and 117 MB of media: 11.4 s on a Mac, 55,234 IndexedDB transactions; a preset change or a topic: about 1 s, 4–5 s at a phone's speed). Its steps (section 15) become this milestone's PRs once decided, starting with step 0: a dialog before a long change (switching the scheduler recalculates every card) saying what it will do, with progress and Cancel while it runs (owner's request).
 
 ## Decisions
 
@@ -327,6 +327,9 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts: performance
 | 2026-10-15 | The server rebuilds a user's outdated projections when it first opens their store, as devices do on start. | Nothing did on the server: its tables kept the version they were built with, so after F5 (schedules v9 reads a schedule's `last`, which v8 rows lack) a review of a card reviewed before was refused ("Cannot read properties of undefined (reading 'hlc')"); each refusal made the device rebase and ask to drop the review, and the next one failed the same way. |
 | 2026-10-15 | The command palette lives in the app shell, not on Review, and reads the deck list only while open (owner's request); reads by id are batched and kept. | Mounted everywhere and closed, it still read `deck.list`, which counts every deck's due cards card by card again after each grade: on an 8,000-card library that was 486 of a grade's 764 reads (about 970 of its 2,053 IndexedDB requests). Reads by id are batched too (`getMany`, one IndexedDB transaction for a page of cards or schedules): the session's queue, loaded about three times per tap, read its cards one `get` each. On that library a reveal went from 335 IndexedDB transactions to 55 and a grade from 655 to 92 (desktop: 61 → 24 ms and 112 → 38 ms from key to paint). Then the device store keeps the slots and the rows it read by id in memory, dropped by its own writes, slot switches and other contexts' messages (never state of its own, so live sync's remote writes invalidate them the same way), and settings are read in one batch: a reveal makes 19 IndexedDB requests and a grade 44, from 669 and 2,053 at the start. The session stays derived from the store (owner's choice): no in-memory session model. |
 | 2026-10-15 | A session keeps the revealed card current until it's graded, as long as it's still in the session (owner's report). | The card to show is picked when the session is read: a learning card due by then goes first. Revealing a card read for longer than the step of one graded Again showed the other card's question, as if the tap skipped. |
+| 2026-10-15 | Storage (`architecture/storage.md`): SQLite on every platform, sharing one store package; on the server, what is one user's goes in their SQLite file and what's shared (accounts, sessions, devices) stays in Postgres; the work each change costs is cut before the engine changes (owner's decisions). | The slowness comes from the amount of work (one event per imported row, totals updated per event, rescheduling every card a preset reaches), which IndexedDB's per-operation cost makes visible, so cutting the work comes first. SQLite is chosen for sharing with the planned mobile app, which needs it anyway; on the server it gives every platform the same schema and lets projections use SQL. Postgres stays for shared data, so Better Auth and its migrations don't move. |
+| 2026-10-15 | No storage quota for now: no quota, no upload grants, no record of a user's files; uploads stay signed (size and SHA-256) with a 200 MB cap per file, and a push no longer checks that the files it names are uploaded (owner's decision; `storage.md` §6). | Garage deduplicates and the events hold the references, as Anki's media folder: the bookkeeping only served the quota and the push check, and a better way to moderate uploads comes later. |
+| 2026-10-15 | What concerns one device stays out of the event log: the theme and the rest of Appearance, keyboard shortcuts, the AI model, review interactions, and the interface language, even when chosen rather than left to the system (owner's decisions, inventory in `storage.md` §9). | A browser in dark mode and a phone in light mode should never need reconciling, nor be part of a rebase. |
 
 ## Open questions
 
@@ -362,4 +365,4 @@ None right now.
 
 ## Next
 
-A2 done. Next, A3: Ask AI, with the chat store. The notifications bell and list need mockups before A4.
+Milestone 4 paused after A2. Next, the owner's remaining decisions on `architecture/storage.md` (its section 14), then its step 0 (long actions shown: a dialog, progress, Cancel) and step 1 (reschedule only the decks whose scheduling parameters change). A3 (Ask AI) resumes after milestone 6's data model.
