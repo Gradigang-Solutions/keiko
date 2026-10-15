@@ -67,17 +67,22 @@ function applyChange(inputs: SchedulingInputs, change: SchedulingChange): Schedu
   return { decks, presets, defaults: defaults as unknown as SchedulerDefaults }
 }
 
+/** A deck's scheduler, as a key: two decks with the same key schedule the same way. */
+export function schedulerKey({ decks, presets, defaults }: SchedulingInputs, deckId: string) {
+  return JSON.stringify(
+    schedulerParams(effectiveDeckSettings(decks, deckId, defaults, presets), defaults.dayStart),
+  )
+}
+
 /**
  * The live decks whose scheduler the change would make different: their cards' schedules are
  * what it recalculates.
  */
 export function decksRescheduled(inputs: SchedulingInputs, change: SchedulingChange): string[] {
   const after = applyChange(inputs, change)
-  const paramsOf = ({ decks, presets, defaults }: SchedulingInputs, deckId: string) =>
-    JSON.stringify(
-      schedulerParams(effectiveDeckSettings(decks, deckId, defaults, presets), defaults.dayStart),
-    )
   return [...after.decks.values()]
-    .filter((deck) => !deck.deleted && paramsOf(inputs, deck.id) !== paramsOf(after, deck.id))
+    .filter(
+      (deck) => !deck.deleted && schedulerKey(inputs, deck.id) !== schedulerKey(after, deck.id),
+    )
     .map((deck) => deck.id)
 }
