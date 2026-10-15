@@ -26,7 +26,7 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { setPreview } from '@/lib/preview'
 import { keysOf } from '@/lib/shortcuts'
-import { useQuery, useRead } from '@/lib/read'
+import { useQuery } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
 import { useLongChanges } from '@/components/LongChange'
 
@@ -292,7 +292,7 @@ export function Palette() {
   const decks = useDeckOptions(open)
   const topics = useQuery('topic.list', open ? { sort: 'name' } : null)
   const presets = useQuery('preset.list', open ? undefined : null)
-  const account = useRead(({ local }) => local.get('account', 'device'), [])
+  const account = useQuery('account.get', undefined)
   /** A command whose shortcut is being recorded: the next keys pressed. */
   const [recording, setRecording] = useState<CommandListItem | null>(null)
   const startReview = useStartReview()

@@ -13,7 +13,7 @@ import { useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
-import { useQuery, useRead } from '@/lib/read'
+import { useAsync, useQuery } from '@/lib/read'
 import { useAbortImport } from './ImportDialog'
 
 /**
@@ -25,7 +25,7 @@ export function ResumeImport() {
   const { bus, files } = useDevice()
   const imports = useQuery('import.list', undefined)
   const unfinished = imports?.find((row) => row.status === 'running')
-  const here = useRead(
+  const here = useAsync(
     async () => (unfinished ? files.blobs.has(unfinished.blobId) : false),
     [unfinished?.blobId],
   )

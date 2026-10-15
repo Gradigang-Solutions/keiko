@@ -6,20 +6,14 @@ import { useDevice } from '@/lib/deviceContext'
 import { MarkdownField } from '@/features/editor'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
-import { useRead } from '@/lib/read'
+import { useQueryOrNull } from '@/lib/read'
 import { Placeholder } from '@/components/Placeholder'
 import { DocumentViewer } from './DocumentViewer'
 import { useFileUrl } from '@/lib/media'
 
 /** A topic's material on its own screen: a document in the viewer, a note, an image, a link. */
 export function MaterialScreen({ materialId }: { materialId: string }) {
-  const material = useRead(
-    async ({ synced }) => {
-      const row = await synced.get('materials', materialId)
-      return row && !row.deleted ? row : null
-    },
-    [materialId],
-  )
+  const material = useQueryOrNull('topic.material.get', { materialId, text: false })
   if (material === undefined) return null
   if (material === null) return <Placeholder title="screen.notFound" />
   if (material.kind === 'document' && material.blobId) {
@@ -42,6 +36,7 @@ export function MaterialScreen({ materialId }: { materialId: string }) {
       ) : material.kind === 'image' ? (
         <ImageView blobId={material.blobId} title={material.title} />
       ) : (
+        material.kind === 'link' &&
         material.url && (
           <a
             href={material.url}

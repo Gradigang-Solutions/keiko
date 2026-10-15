@@ -11,7 +11,7 @@ import { SignInDialog, switchAccount } from '@/features/account'
 import { useDevice } from '@/lib/deviceContext'
 import type { Library } from '@/lib/libraries'
 import { useT } from '@/lib/language'
-import { useRead } from '@/lib/read'
+import { useQuery } from '@/lib/read'
 import { statusLine, useSince, useSyncView } from '@/features/sync'
 import { useSync } from '@/lib/syncContext'
 import { Avatar } from '@/components/Avatar'
@@ -33,7 +33,7 @@ export function AccountStatus({
   const sync = useSync()
   const view = useSyncView(sync)
   const since = useSince(view.lastSyncedAt)
-  const account = useRead(({ local }) => local.get('account', 'device'), [])
+  const account = useQuery('account.get', undefined)
   const [others, setOthers] = useState<Library[]>([])
   const [dialog, setDialog] = useState<null | 'signIn' | 'add'>(null)
   const signedIn = Boolean(account?.userId)

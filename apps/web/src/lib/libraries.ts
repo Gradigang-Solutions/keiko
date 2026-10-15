@@ -1,15 +1,15 @@
 import { createUuidV7Ids } from '@keiko/core'
-import { Dexie, type Table } from 'dexie'
+import type { SqliteDriver } from '@keiko/store-sqlite'
 
 /**
  * The libraries this browser holds, one per account that signed in here, and one made without
- * an account: each its own pair of IndexedDB databases (its synced store and its device-only
- * store, `libraryDatabases`), so nothing is ever merged across accounts. The registry, a small
- * database of its own, lists them, says which one is open, and keeps the device's id (one per
- * browser, whichever account uses it).
+ * an account: each its own SQLite databases (its synced store, its device-only store, its AI's
+ * keys and log) and folder of files, `libraryDatabases`, so nothing is ever merged across
+ * accounts. The registry, a small database of its own, lists them, says which one is open, and
+ * keeps the device's id (one per browser, whichever account uses it).
  *
  * Databases are named by a random library id, not by account: a library made without an
- * account becomes an account's when it's attached, and IndexedDB can't rename a database.
+ * account becomes an account's when it's attached, without renaming anything.
  */
 export interface Library {
   id: string
@@ -29,29 +29,16 @@ export interface Profile {
 }
 
 /**
- * A library's databases: its synced store, its device-only store, its files, and its AI keys and
- * request log (never synced: architecture/ai.md §2).
+ * A library's databases (paths in the origin's private file system, storage.md §6): its synced
+ * store, its device-only store, its AI keys and request log (never synced: architecture/ai.md
+ * §2), and the folder of its files.
  */
 export const libraryDatabases = (library: Pick<Library, 'id'>) => ({
-  store: `keiko-library-${library.id}`,
-  local: `keiko-library-${library.id}-local`,
-  files: `keiko-library-${library.id}-files`,
-  ai: `keiko-library-${library.id}-ai`,
+  store: `/library-${library.id}.sqlite`,
+  local: `/library-${library.id}-local.sqlite`,
+  ai: `/library-${library.id}-ai.sqlite`,
+  files: `files-${library.id}`,
 })
-
-interface System {
-  key: 'deviceId' | 'open'
-  value: string
-}
-
-class RegistryDatabase extends Dexie {
-  libraries!: Table<Library, string>
-  system!: Table<System, string>
-  constructor() {
-    super('keiko-registry', { cache: 'disabled' })
-    this.version(1).stores({ libraries: 'id, accountId, openedAt', system: 'key' })
-  }
-}
 
 const ids = createUuidV7Ids()
 
@@ -79,45 +66,84 @@ export interface Registry {
   switchTo(libraryId: string): Promise<void>
 }
 
+/** A library from its stored row. */
+const parse = (row: Record<string, unknown> | undefined) =>
+  row ? (JSON.parse(row['body'] as string) as Library) : undefined
+
 /** Opens the registry, making the device id and a first library on this browser's first start. */
-export async function openRegistry(): Promise<Registry> {
-  const db = new RegistryDatabase()
-  // One transaction: two tabs starting together make one device id and one first library.
-  const { deviceId, open } = await db.transaction('rw', db.libraries, db.system, async () => {
-    let device = (await db.system.get('deviceId'))?.value
+export function openRegistry(db: SqliteDriver): Registry {
+  db.exec('CREATE TABLE IF NOT EXISTS system (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS libraries (id TEXT PRIMARY KEY, accountId TEXT, openedAt INTEGER NOT NULL, body TEXT NOT NULL)',
+  )
+  db.exec('CREATE INDEX IF NOT EXISTS libraries_account ON libraries (accountId)')
+  const systemValue = (key: string) =>
+    db.prepare('SELECT value FROM system WHERE key = ?').get(key)?.['value'] as string | undefined
+  const setSystem = (key: string, value: string) =>
+    db.prepare('INSERT OR REPLACE INTO system (key, value) VALUES (?, ?)').run(key, value)
+  const get = (libraryId: string) =>
+    parse(db.prepare('SELECT body FROM libraries WHERE id = ?').get(libraryId))
+  const forAccount = (accountId: string) =>
+    parse(db.prepare('SELECT body FROM libraries WHERE accountId = ? LIMIT 1').get(accountId))
+  const put = (library: Library) =>
+    db
+      .prepare(
+        'INSERT OR REPLACE INTO libraries (id, accountId, openedAt, body) VALUES (?, ?, ?, ?)',
+      )
+      .run(library.id, library.accountId, library.openedAt, JSON.stringify(library))
+  /** Runs `work` in one transaction: synchronous, so nothing comes in between. */
+  const atomically = <T>(work: () => T): T => {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      const result = work()
+      db.exec('COMMIT')
+      return result
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+  }
+
+  const { deviceId, open } = atomically(() => {
+    let device = systemValue('deviceId')
     if (!device) {
       device = ids.next()
-      await db.system.put({ key: 'deviceId', value: device })
+      setSystem('deviceId', device)
     }
     // The library the pointer names; if it names none that exists, the one opened last, so a
     // library on disk is never passed over for an empty one.
-    const openId = (await db.system.get('open'))?.value
-    let library =
-      (openId ? await db.libraries.get(openId) : undefined) ??
-      (await db.libraries.orderBy('openedAt').last())
+    const openId = systemValue('open')
+    const last = parse(
+      db.prepare('SELECT body FROM libraries ORDER BY openedAt DESC LIMIT 1').get(),
+    )
+    let library = (openId ? get(openId) : undefined) ?? last
     const now = Date.now()
     library = library
       ? { ...library, openedAt: now }
       : { id: ids.next(), accountId: null, createdAt: now, openedAt: now, profile: null }
-    await db.libraries.put(library)
-    await db.system.put({ key: 'open', value: library.id })
+    put(library)
+    setSystem('open', library.id)
     return { deviceId: device, open: library }
   })
 
   return {
     deviceId,
     open,
-    get: (libraryId) => db.libraries.get(libraryId),
-    // oxlint-disable-next-line unicorn/no-array-reverse -- Dexie's collection order, not Array#reverse
-    list: async () => await db.libraries.orderBy('openedAt').reverse().toArray(),
+    get: async (libraryId) => get(libraryId),
+    list: async () =>
+      db
+        .prepare('SELECT body FROM libraries ORDER BY openedAt DESC')
+        .all()
+        .map((row) => parse(row)!),
     async setProfile(accountId, profile) {
-      await db.libraries.where('accountId').equals(accountId).modify({ profile })
+      const library = forAccount(accountId)
+      if (library) put({ ...library, profile })
     },
-    forAccount: (accountId) => db.libraries.where('accountId').equals(accountId).first(),
-    libraryFor(accountId) {
+    forAccount: async (accountId) => forAccount(accountId),
+    async libraryFor(accountId) {
       // Looked up and made in one transaction, as `attach` checks: never two for one account.
-      return db.transaction('rw', db.libraries, async () => {
-        const existing = await db.libraries.where('accountId').equals(accountId).first()
+      return atomically(() => {
+        const existing = forAccount(accountId)
         if (existing) return existing
         const library = {
           id: ids.next(),
@@ -126,33 +152,29 @@ export async function openRegistry(): Promise<Registry> {
           openedAt: 0,
           profile: null,
         }
-        await db.libraries.put(library)
+        put(library)
         return library
       })
     },
-    attach(libraryId, accountId) {
+    async attach(libraryId, accountId) {
       // Only a library made without an account, for an account with none here: anything else
       // would move one account's data under another's, or give an account two libraries.
-      return db.transaction('rw', db.libraries, async () => {
-        const library = await db.libraries.get(libraryId)
+      atomically(() => {
+        const library = get(libraryId)
         if (!library) throw new Error(`No library ${libraryId} on this device`)
         if (library.accountId === accountId) return
         if (library.accountId !== null) {
           throw new Error(`Library ${libraryId} already belongs to another account`)
         }
-        if (await db.libraries.where('accountId').equals(accountId).first()) {
+        if (forAccount(accountId)) {
           throw new Error(`Account ${accountId} already has a library on this device`)
         }
-        await db.libraries.update(libraryId, { accountId })
+        put({ ...library, accountId })
       })
     },
-    switchTo(libraryId) {
-      return db.transaction('rw', db.libraries, db.system, async () => {
-        if (!(await db.libraries.get(libraryId))) {
-          throw new Error(`No library ${libraryId} on this device`)
-        }
-        await db.system.put({ key: 'open', value: libraryId })
-      })
+    async switchTo(libraryId) {
+      if (!get(libraryId)) throw new Error(`No library ${libraryId} on this device`)
+      setSystem('open', libraryId)
     },
   }
 }

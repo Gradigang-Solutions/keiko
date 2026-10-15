@@ -28,7 +28,7 @@ import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { ANKI_TYPES, handImportFile, useAbortImport } from '@/features/import'
 import { useT } from '@/lib/language'
-import { useQuery, useRead } from '@/lib/read'
+import { useAsync, useQuery } from '@/lib/read'
 import { useSync } from '@/lib/syncContext'
 import { Group, Row, Segmented, SettingsPage } from './rows'
 import { DropZone } from '@/components/DropZone'
@@ -41,7 +41,7 @@ import { saveFile } from '@/lib/files'
  */
 export function ImportExportSettings() {
   const t = useT()
-  const account = useRead(({ local }) => local.get('account', 'device'), [])
+  const account = useQuery('account.get', undefined)
   return (
     <SettingsPage title={t('settings.data')}>
       <ImportGroup />
@@ -59,7 +59,7 @@ function ImportGroup() {
   const { busy, abort } = useAbortImport()
   const [aborting, setAborting] = useState<{ id: string; name: string } | null>(null)
   // Which packages are on this device: one started elsewhere resumes there.
-  const here = useRead(async () => {
+  const here = useAsync(async () => {
     const found = new Set<string>()
     for (const row of imports ?? []) if (await files.blobs.has(row.blobId)) found.add(row.blobId)
     return found
@@ -208,7 +208,7 @@ function ExportGroup() {
     setBusy(true)
     try {
       const file = await bus.execute('export.run', { scope: scopeOf(what), format: kind, history })
-      saveFile(exports, file)
+      await saveFile(exports, file)
       toast.success(t('settings.exported', { name: file.name, notes: format.number(file.notes) }))
     } catch (error) {
       reportFailure(t, error)

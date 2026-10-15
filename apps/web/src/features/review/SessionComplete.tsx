@@ -7,7 +7,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useQuery, useQueryOrNull, useRead } from '@/lib/read'
+import { useQueries, useQuery, useQueryOrNull, useSettingValue } from '@/lib/read'
 import { Button } from '@keiko/ui-web/components/button'
 import { usePhone } from '@/lib/phone'
 import { useScreenKeys } from '@/lib/shortcuts'
@@ -24,11 +24,15 @@ const gradeColors: Record<ReviewRating, string> = {
 /** What a session covers, as its bar names it. */
 export function useScopeLabel(scope: ReviewScope | undefined): string | undefined {
   const t = useT()
-  const name = useRead(
-    async ({ synced }) => {
-      if (scope?.kind === 'deck') return (await synced.get('decks', scope.deckId))?.name ?? null
-      if (scope?.kind === 'topic') return (await synced.get('topics', scope.topicId))?.path ?? null
-      return null
+  const name = useQueries(
+    async (ask) => {
+      const entity =
+        scope?.kind === 'deck'
+          ? { kind: 'deck', id: scope.deckId }
+          : scope?.kind === 'topic'
+            ? { kind: 'topic', id: scope.topicId }
+            : null
+      return entity ? (await ask('entity.names.get', { entities: [entity] }))[0] : null
     },
     [JSON.stringify(scope)],
   )
@@ -106,10 +110,7 @@ export function SessionComplete({
   const phone = usePhone()
   const { bus } = useDevice()
   const summary = useQueryOrNull('review.session.get', { sessionId })
-  const session = useRead(
-    async ({ local }) => (await local.get('sessions', sessionId)) ?? null,
-    [sessionId],
-  )
+  const session = useQuery('review.session.state.get', { sessionId })
   const label = useScopeLabel(session?.scope)
   const forNow = open && nextDueAt !== null
 
@@ -212,7 +213,7 @@ function Stat({
 function Summary({ summary }: { summary: SessionSummary }) {
   const t = useT()
   const format = useFormat()
-  const goal = useRead(({ settings }) => settings.get('review.retention'), [])
+  const goal = useSettingValue('review.retention')
   const streak = useQuery('review.streak.get', undefined)
   const ratings: ReviewRating[] = ['again', 'hard', 'good', 'easy']
   const graded = ratings.reduce((n, r) => n + summary.grades[r], 0)

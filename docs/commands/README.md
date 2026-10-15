@@ -18,9 +18,9 @@ This catalog covers every behaviour described in the screen inventories (`docs/s
 | [proposal.md](proposal.md) | `proposal` | 5 |
 | [settings.md](settings.md) | `settings`, `shortcut` | 34 |
 | [data.md](data.md) | `account`, `device`, `sync`, `import`, `export`, `backup`, `stats`, `onboarding` | 20 |
-| [queries.md](queries.md) | read-only queries | 47 |
+| [queries.md](queries.md) | read-only queries | 54 |
 
-**Total: 203 commands + 47 queries.**
+**Total: 203 commands + 54 queries.**
 
 ## Naming
 

@@ -345,7 +345,7 @@ export function AiLogSettings() {
   }
   const exportLog = async () => {
     try {
-      saveFile(exports, await bus.execute('ai.log.export'))
+      await saveFile(exports, await bus.execute('ai.log.export'))
     } catch (error) {
       reportFailure(t, error)
     }

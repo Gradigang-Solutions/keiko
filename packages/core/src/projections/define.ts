@@ -29,7 +29,7 @@ export class CancelledError extends Error {
 
 /**
  * Turns events into current state. Projections are the only code that writes to tables, and the
- * same projection code builds the in-memory, Dexie, SQLite and Postgres tables. `apply` must only
+ * same projection code builds the in-memory, SQLite and Postgres tables. `apply` must only
  * depend on the event and the tables: no clock, no randomness, no services.
  */
 export interface Projection {

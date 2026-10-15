@@ -39,6 +39,9 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 | `card.search` | Search cards |
 | `card.count` | Count cards |
 | `card.history.get` | Card review history |
+| `card.timeline.get` | Card history (reviews and schedule changes, in replay order: the editor) **H** |
+| `card.face.get` | What a card's faces are rendered from: the card, its note, its note type, its deck's path **H** |
+| `card.list` | Cards by id: what a selection acts on **H** |
 
 **Mastery** (topics, decks, stats): 0–100, the mean probability of recalling each card right now; never-reviewed cards count as 0.
 
@@ -54,6 +57,7 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 | Query | Title |
 |---|---|
 | `topic.tree.get` | Topic tree |
+| `topic.paths.list` | Every topic's id, path, title and pin, without counts **H** |
 | `topic.list` | Topics |
 | `topic.get` | Topic |
 | `topic.weakSpots.get` | Weak spots |
@@ -116,3 +120,8 @@ Notes:
 | `sync.status.get` | Sync status **H** |
 | `sync.incoming.get` | Incoming changes **H** |
 | `sync.conflict.list` | Sync conflicts **H** |
+| `account.get` | This device's account **H** |
+| `review.session.state.get` | A review session's record on this device, or the active one **H** |
+| `entity.names.get` | What cards, notes, decks, topics and material are called on screen **H** |
+
+Screens read only through queries (storage.md §9): the interface asks them through `useQueries` / `useQuery`, which ask again when a table one of them read changes. The **H** queries above serve screens and aren't offered to AI or MCP.

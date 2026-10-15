@@ -25,9 +25,6 @@
       "path": "../../packages/commands"
     },
     {
-      "path": "../../packages/store-dexie"
-    },
-    {
       "path": "../../packages/tokens"
     },
     {
@@ -41,6 +38,12 @@
     },
     {
       "path": "../../packages/anki"
+    },
+    {
+      "path": "../../packages/store-sqlite"
+    },
+    {
+      "path": "../../packages/store-sqlite/tsconfig.web.json"
     }
   ]
 }

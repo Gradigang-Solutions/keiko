@@ -9,7 +9,7 @@ import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
-import { useRead } from '@/lib/read'
+import { useQueries } from '@/lib/read'
 import { keysOf } from '@/lib/shortcuts'
 import { Group, SettingsPage } from './rows'
 
@@ -32,9 +32,9 @@ const scopes: { scope: string; title: MessageKey }[] = [
 export function ShortcutSettings() {
   const t = useT()
   const { bus } = useDevice()
-  const read = useRead(async ({ local }) => {
-    const commands = await bus.query('command.list', {})
-    const custom = new Set((await local.all('shortcuts')).map((row) => row.id))
+  const read = useQueries(async (ask) => {
+    const commands = await ask('command.list', {})
+    const custom = new Set(commands.filter((c) => c.customKeys).map((c) => c.id))
     return { commands, custom }
   }, [])
   const [filter, setFilter] = useState('')

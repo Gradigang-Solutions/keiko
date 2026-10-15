@@ -9,7 +9,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useQueryOrNull, useRead } from '@/lib/read'
+import { useQuery, useQueryOrNull, useSettingValue } from '@/lib/read'
 import { DeckSelect } from '@/components/DeckSelect'
 import { ModalFrame } from '@/components/ModalFrame'
 import { FieldLabel } from '@/components/FieldLabel'
@@ -116,13 +116,8 @@ function NewDeckForm({
   const [chosen, setChosen] = useState<DeckColor | null>(null)
   // A subdeck takes its parent's colour unless one is chosen.
   const color = chosen ?? (parentId && parent ? parent.color : 'blue')
-  const presets = useRead(async ({ synced }) => synced.all('presets'), [])
-  const defaults = useRead(
-    async ({ settings }) => ({
-      retention: await settings.get('review.retention'),
-    }),
-    [],
-  )
+  const presets = useQuery('preset.list', undefined)
+  const retention = useSettingValue('review.retention')
   const [busy, setBusy] = useState(false)
 
   // What the new deck starts with: its parent's settings, else the Review settings.
@@ -133,8 +128,8 @@ function NewDeckForm({
           newPerDay: parent.effective.newPerDay,
           retention: parent.effective.desiredRetention,
         }
-      : defaults
-        ? { preset: null, newPerDay: 20, retention: defaults.retention }
+      : retention !== undefined
+        ? { preset: null, newPerDay: 20, retention }
         : null
 
   const ready = Boolean(name.trim()) && !busy

@@ -6,7 +6,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { ANKI_TYPES, handImportFile } from '@/features/import'
 import { useT } from '@/lib/language'
-import { useRead } from '@/lib/read'
+import { useQueries } from '@/lib/read'
 import { type SyncController, useSyncView } from '@/features/sync'
 
 /**
@@ -25,19 +25,20 @@ export function useNeedsOnboarding(
 ): boolean | 'wait' | undefined {
   const { bus, library } = useDevice()
   const sync = useSyncView(controller)
-  const state = useRead(
-    async ({ synced, local, settings }) => ({
-      onboarded: await settings.get('general.onboarded'),
-      empty:
-        !(await synced.all('decks')).some((deck) => !deck.deleted) &&
-        (await synced.all('imports')).length === 0,
-      signedIn: Boolean((await local.get('account', 'device'))?.userId),
-      auto: (await settings.get('sync.auto')) !== false,
-      // Read here, not from the sync view: the view hasn't loaded it yet as the app starts.
-      everSynced: (await bus.query('sync.status.get')).lastSyncedAt !== null,
-      // Made after the session was looked up: `signedIn` includes what that recorded.
-      resumed,
-    }),
+  const state = useQueries(
+    async (ask) => {
+      const settings = await ask('settings.get', {})
+      return {
+        onboarded: settings['general.onboarded'] === true,
+        empty: (await ask('deck.list')).length === 0 && (await ask('import.list')).length === 0,
+        signedIn: Boolean((await ask('account.get'))?.userId),
+        auto: settings['sync.auto'] !== false,
+        // Read here, not from the sync view: the view hasn't loaded it yet as the app starts.
+        everSynced: (await ask('sync.status.get')).lastSyncedAt !== null,
+        // Made after the session was looked up: `signedIn` includes what that recorded.
+        resumed,
+      }
+    },
     [],
     [sync.lastSyncedAt, sync.state, resumed],
   )

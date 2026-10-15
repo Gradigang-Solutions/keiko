@@ -12,7 +12,7 @@ import { activateLibraryAccount, goToActiveAccount } from '@/features/account'
 import { currentAccount } from '@/lib/auth'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
-import { useRead } from '@/lib/read'
+import { useQuery } from '@/lib/read'
 import { useSync } from '@/lib/syncContext'
 
 /** A library made without an account meets an account that has one (server.md §3.4). */
@@ -76,7 +76,7 @@ export function AnotherAccountDialog({ onClose }: { onClose: () => void }) {
   const t = useT()
   const device = useDevice()
   const sync = useSync()
-  const account = useRead(({ local }) => local.get('account', 'device'), [])
+  const account = useQuery('account.get', undefined)
   const [active, setActive] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => {

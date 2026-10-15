@@ -38,8 +38,7 @@ export interface DeviceContractBackend extends ContractBackend<DeviceStore> {
   /**
    * How many events "a very large log rebuilds" uses: 150,000 by default, past the ~125k items
    * spreading an array runs out of stack at. A store that pages everything it writes may pass
-   * fewer, enough to cross its pages many times, when storing that many is slow under test only
-   * (`fake-indexeddb`).
+   * fewer, enough to cross its pages many times, when storing that many is slow under test only.
    */
   largeLog?: number
 }

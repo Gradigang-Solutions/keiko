@@ -24,7 +24,7 @@ import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
-import { useQuery, useRead } from '@/lib/read'
+import { useQuery } from '@/lib/read'
 import { RECALCULATE_ASK, useLongChanges } from '@/components/LongChange'
 import { type Own, type StudyKey, StudySettings } from './StudySettings'
 
@@ -48,16 +48,14 @@ export function PresetDialog({
   const { bus } = useDevice()
   const long = useLongChanges()
   const preset = useQuery('preset.get', open ? { presetId } : null)
-  const defaults = useRead(
-    async ({ settings }) => ({
-      scheduler: await settings.get('review.scheduler'),
-      desiredRetention: await settings.get('review.retention'),
-      learningSteps: await settings.get('review.learningSteps'),
-      maxInterval: await settings.get('review.maxInterval'),
-      dayStart: await settings.get('general.dayStart'),
-    }),
-    [],
-  )
+  const settings = useQuery('settings.get', {}, [], true)
+  const defaults = settings && {
+    scheduler: settings['review.scheduler'] as 'fsrs' | 'sm2',
+    desiredRetention: settings['review.retention'] as number,
+    learningSteps: settings['review.learningSteps'] as string[],
+    maxInterval: settings['review.maxInterval'] as number,
+    dayStart: settings['general.dayStart'] as string,
+  }
   const [draft, setDraft] = useState<Own>({})
   const [discarding, setDiscarding] = useState(false)
   const [saving, setSaving] = useState(false)

@@ -1,6 +1,6 @@
-import { type BrowseOrder, CommandError, type QueryMap, type QueryOptions } from '@keiko/commands'
+import { type BrowseOrder, CommandError, type QueryMap } from '@keiko/commands'
 import { useDevice } from '@/lib/deviceContext'
-import { useRead } from '@/lib/read'
+import { useQueries } from '@/lib/read'
 import type { CardSummary } from '@/lib/cards'
 
 const PAGE = 200
@@ -14,24 +14,19 @@ export function useCardPages(
   sort: { by: BrowseOrder; descending?: boolean | undefined },
   want: number,
 ): { cards: CardSummary[]; total: number; more: boolean; error: string | null } | undefined {
-  const { bus } = useDevice()
-  const search = bus.query as (
-    id: 'card.search',
-    params: QueryMap['card.search']['params'],
-    options: QueryOptions,
-  ) => Promise<QueryMap['card.search']['result']>
-  return useRead(
-    async ({ synced, local }) => {
+  return useQueries(
+    async (ask) => {
       const cards: CardSummary[] = []
       let cursor: string | null = null
       let total = 0
       try {
         do {
-          const page = await search(
-            'card.search',
-            { query, sort, limit: PAGE, ...(cursor ? { cursor } : {}) },
-            { reads: { store: synced, local } },
-          )
+          const page: QueryMap['card.search']['result'] = await ask('card.search', {
+            query,
+            sort,
+            limit: PAGE,
+            ...(cursor ? { cursor } : {}),
+          })
           cards.push(...page.cards)
           total = page.total
           cursor = page.nextCursor

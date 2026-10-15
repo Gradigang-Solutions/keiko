@@ -14,7 +14,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useQuery, useRead } from '@/lib/read'
+import { useQuery } from '@/lib/read'
 import { usePhone } from '@/lib/phone'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { Face, useCardFaces } from '@/components/CardFace'
@@ -332,29 +332,7 @@ export function CardInfo({ cardId }: { cardId: string }) {
   const t = useT()
   const format = useFormat()
   const card = useQuery('card.get', { cardId })
-  const history = useRead(
-    async ({ synced }) => {
-      const reviews = (await synced.where('reviews', 'cardId', cardId)).map((review) => ({
-        kind: 'review' as const,
-        at: review.at,
-        hlc: review.hlc,
-        index: review.index,
-        rating: review.rating,
-        scheduled: review.scheduled,
-        imported: review.importId !== undefined,
-      }))
-      const changes = (await synced.where('scheduleChanges', 'cardId', cardId)).map((change) => ({
-        kind: change.kind,
-        at: change.at,
-        hlc: change.hlc,
-        index: change.index,
-      }))
-      return [...reviews, ...changes].toSorted((a, b) =>
-        a.hlc === b.hlc ? a.index - b.index : a.hlc < b.hlc ? -1 : 1,
-      )
-    },
-    [cardId],
-  )
+  const history = useQuery('card.timeline.get', { cardId })
   if (!card) return null
   const rows: [string, string][] = [
     [t('editor.info.reviews'), format.number(card.reps)],

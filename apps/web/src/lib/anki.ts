@@ -3,7 +3,7 @@ import { openAnkiPackage, writeAnkiPackage, type AnkiPackage } from '@keiko/anki
 import { blobSource, sqlJsCreator, sqlJsOpener } from '@keiko/anki/browser'
 // oxlint-disable-next-line import/default -- Vite's `?url` import: the file's address, made at build
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url'
-import type { DeviceFiles } from '@/lib/files'
+import type { DeviceFiles } from './files'
 
 const openSqlite = sqlJsOpener({ url: wasmUrl })
 const createSqlite = sqlJsCreator({ url: wasmUrl })
