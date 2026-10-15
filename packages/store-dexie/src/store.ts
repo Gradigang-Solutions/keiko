@@ -266,6 +266,14 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     return {
       get: (name, id) =>
         at(name, kind, async (table, slot) => (await table.get([slot, id]))?.row as never),
+      getMany: (name, ids) =>
+        at(name, kind, async (table, slot) =>
+          ids.length === 0
+            ? []
+            : ((await table.bulkGet(ids.map((id) => [slot, id] as [number, string]))).map(
+                (record) => record?.row,
+              ) as never),
+        ),
       all: (name) =>
         at(name, kind, async (table, slot) =>
           rowsOf(
@@ -387,6 +395,7 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
         ? aside
         : {
             get: (name, id) => (names.has(name) ? aside : lower).get(name, id),
+            getMany: (name, ids) => (names.has(name) ? aside : lower).getMany(name, ids),
             all: (name) => (names.has(name) ? aside : lower).all(name),
             where: (name, field, value) =>
               (names.has(name) ? aside : lower).where(name, field, value),
@@ -397,6 +406,7 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     let held = 0
     const tables: WriteTables = {
       get: (name, id) => overlay.get(name, id),
+      getMany: (name, ids) => overlay.getMany(name, ids),
       all: (name) => overlay.all(name),
       where: (name, field, value) => overlay.where(name, field, value),
       range: (name, index, bounds) => overlay.range(name, index, bounds),
@@ -652,6 +662,7 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     const enqueued: JsonValue[] = []
     const tx: DeviceTransaction = {
       get: buffer.get,
+      getMany: buffer.getMany,
       all: buffer.all,
       where: buffer.where,
       range: buffer.range,

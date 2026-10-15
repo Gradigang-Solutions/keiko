@@ -82,9 +82,11 @@ export async function loadStudyView(
   const schedules = new Map<string, ScheduleRow>()
   /** Cards read so far, each once. */
   const read = new Map<string, CardRow | undefined>()
-  const cardOf = async (id: string) => {
-    if (!read.has(id)) read.set(id, await synced.get('cards', id))
-    return read.get(id)
+  /** Reads the cards of `ids` not read yet, all in one read. */
+  const readCards = async (ids: Iterable<string>) => {
+    const unread = [...new Set(ids)].filter((id) => !read.has(id))
+    const rows = await synced.getMany('cards', unread)
+    unread.forEach((id, i) => read.set(id, rows[i]))
   }
   const wanted = new Set<string>(window.queue ?? [])
   for (const id of window.cardIds ?? []) {
@@ -114,10 +116,13 @@ export async function loadStudyView(
     // New and review cards studied today count against each deck's daily limits. When burying
     // related cards, the queue takes one card per note, never one of a note studied today: a card
     // counts towards a limit only if its note is still free.
+    const reviewedToday = [...reviews.values()].filter(
+      (review) => studyDay(review.at, timeZone, defaults.dayStart) === today,
+    )
+    await readCards(reviewedToday.map((review) => review.cardId))
     const reviewed: { review: ReviewRow; card: CardRow }[] = []
-    for (const review of reviews.values()) {
-      if (studyDay(review.at, timeZone, defaults.dayStart) !== today) continue
-      const card = await cardOf(review.cardId)
+    for (const review of reviewedToday) {
+      const card = read.get(review.cardId)
       if (card) reviewed.push({ review, card })
     }
     const { studied, notes } = studiedToday(reviewed)
@@ -143,7 +148,7 @@ export async function loadStudyView(
         const limits = effectiveDeckSettings(deckMap, deckId, defaults, presetMap)
         const limit = kind === 'review' ? limits.maxReviewsPerDay : limits.newPerDay
         const left = limit - (studied[kind].get(deckId) ?? 0)
-        const reading = { cardOf, usable, into: schedules }
+        const reading = { cards: read, readCards, usable, into: schedules }
         if (kind === 'review') await readUpTo(synced, reading, 'deckReview', deckId, left, dayEnd)
         else await readUpTo(synced, reading, 'deckNew', deckId, left, undefined)
       }
@@ -162,15 +167,14 @@ export async function loadStudyView(
   }
   for (const review of reviews.values()) wanted.add(review.cardId)
   for (const id of schedules.keys()) wanted.add(id)
+  await readCards(wanted)
+  const unscheduled = [...wanted].filter((id) => read.get(id) && !schedules.has(id))
+  const rows = await synced.getMany('schedules', unscheduled)
+  rows.forEach((row) => row && schedules.set(row.id, row))
   const cards: CardRow[] = []
   for (const id of wanted) {
-    const card = await cardOf(id)
-    if (!card) continue
-    if (!schedules.has(id)) {
-      const row = await synced.get('schedules', id)
-      if (row) schedules.set(id, row)
-    }
-    if (!card.deleted) cards.push(card)
+    const card = read.get(id)
+    if (card && !card.deleted) cards.push(card)
   }
   return createStudyView({
     now,
@@ -226,7 +230,9 @@ export function scopeDecks(decks: readonly DeckRow[], scope: ReviewScope): strin
 async function readUpTo(
   synced: ReadTables,
   read: {
-    cardOf: (id: string) => Promise<CardRow | undefined>
+    /** Cards read so far (`readCards` reads more). */
+    cards: ReadonlyMap<string, CardRow | undefined>
+    readCards: (ids: Iterable<string>) => Promise<void>
     usable: (card: CardRow) => boolean
     into: Map<string, ScheduleRow>
   },
@@ -247,9 +253,10 @@ async function readUpTo(
       ...(to === undefined ? {} : { to }),
       ...(after ? { after } : {}),
     })
+    await read.readCards(page.map((row) => row.id))
     for (const row of page) {
       read.into.set(row.id, row)
-      const card = await read.cardOf(row.id)
+      const card = read.cards.get(row.id)
       if (card && read.usable(card)) usable++
     }
     const last = page.at(-1)

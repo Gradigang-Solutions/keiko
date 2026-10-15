@@ -301,12 +301,14 @@ export const deckList = defineQuery({
     )
     /** Cards due by the end of the study day in an index, buried ones left out. */
     const dueIn = async (deckId: string, index: 'deckReview' | 'deckLearning') => {
-      let n = 0
-      for (const row of await ctx.store.range('schedules', index, { prefix: deckId, to: dayEnd })) {
-        const card = await ctx.store.get('cards', row.id)
-        if (card && (card.buriedUntil === null || card.buriedUntil <= ctx.now)) n += 1
-      }
-      return n
+      const due = await ctx.store.range('schedules', index, { prefix: deckId, to: dayEnd })
+      const cards = await ctx.store.getMany(
+        'cards',
+        due.map((row) => row.id),
+      )
+      return cards.filter(
+        (card) => card && (card.buriedUntil === null || card.buriedUntil <= ctx.now),
+      ).length
     }
     /** Each deck's mature cards and tags, subdecks included: what a parent sums up. */
     const below = new Map<string, { mature: number; tags: Set<string> }>()

@@ -21,6 +21,7 @@ export interface Reads {
 function tracking(tables: ReadTables, read: Set<TableName>): ReadTables {
   return {
     get: (name, id) => (read.add(name), tables.get(name, id)),
+    getMany: (name, ids) => (read.add(name), tables.getMany(name, ids)),
     all: (name) => (read.add(name), tables.all(name)),
     where: (name, field, value) => (read.add(name), tables.where(name, field, value)),
     range: (name, index, options) => (read.add(name), tables.range(name, index, options)),

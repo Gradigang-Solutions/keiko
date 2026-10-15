@@ -387,6 +387,31 @@ export function storeContract(name: string, backend: ContractBackend) {
       expect(await copy.get('reviews', 'review-1')).toEqual(await store.get('reviews', 'review-1'))
     })
 
+    test('getMany reads rows by id in the order asked, inside and outside a transaction', async () => {
+      const store = await createStore()
+      await store.transaction(async (tx) => tx.append(settingChanged('appearance.theme', 'dark')))
+      const ids = ['general.dayStart', 'appearance.theme', 'missing', 'appearance.theme']
+
+      await store.transaction(async (tx) => {
+        await tx.append(settingChanged('general.dayStart', '4'))
+        // Its own write and a committed row, in one read.
+        expect((await tx.getMany('settings', ids)).map((row) => row?.value)).toEqual([
+          '4',
+          'dark',
+          undefined,
+          'dark',
+        ])
+      })
+
+      expect((await store.getMany('settings', ids)).map((row) => row?.value)).toEqual([
+        '4',
+        'dark',
+        undefined,
+        'dark',
+      ])
+      expect(await store.getMany('settings', [])).toEqual([])
+    })
+
     test('where finds rows by an indexed field, inside and outside a transaction', async () => {
       const store = await createStore()
       await store.transaction(async (tx) => {

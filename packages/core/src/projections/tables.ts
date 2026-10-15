@@ -365,6 +365,11 @@ export function newOrderKey(createdHlc: string, position: number): string {
 /** Read access to projection tables. Shared by every storage backend. */
 export interface ReadTables {
   get<T extends TableName>(table: T, id: string): Promise<Row<T> | undefined>
+  /**
+   * The rows of these ids, in their order (undefined where there's none): one read, however
+   * many, where a `get` each would cost a read each.
+   */
+  getMany<T extends TableName>(table: T, ids: readonly string[]): Promise<(Row<T> | undefined)[]>
   all<T extends TableName>(table: T): Promise<Row<T>[]>
   /** Rows whose indexed `field` equals `value` (tombstones included), without a table scan. */
   where<T extends IndexedTable>(
