@@ -1,6 +1,6 @@
 import type { ReviewData } from '../events/review.ts'
 import { defineProjection } from './define.ts'
-import type { ReviewRow } from './tables.ts'
+import type { ReviewRow, Row } from './tables.ts'
 
 function reviewRow(
   { reviewId, ...review }: ReviewData,
@@ -55,6 +55,27 @@ export const reviewsProjection = defineProjection({
         })
       }
     }
+  },
+  // An import's history, written in one go.
+  async applyBatch(rows, tables) {
+    const reviews: ReviewRow[] = []
+    const changes: Row<'scheduleChanges'>[] = []
+    for (const row of rows) {
+      if (row.type === 'ReviewRecorded') {
+        reviews.push(reviewRow(row.data, row.entity.id, row.meta))
+      } else if (row.type === 'ScheduleChanged') {
+        const { changeId, ...change } = row.data.change
+        changes.push({
+          id: changeId,
+          cardId: row.entity.id,
+          hlc: row.meta.hlc,
+          index: row.meta.index,
+          ...change,
+        })
+      }
+    }
+    await tables.putMany('reviews', reviews)
+    await tables.putMany('scheduleChanges', changes)
   },
 })
 

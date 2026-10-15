@@ -296,6 +296,40 @@ interface Run {
 
 const NEVER_ABORTED: Signal = { aborted: false }
 
+/**
+ * Resolves in a later task, after what's queued (a worker's messages: a cancel), by a message to
+ * itself where the platform has channels (a timeout waits at least 4 ms in browsers once nested).
+ */
+function nextTask(): Promise<void> {
+  // Every platform has these; `commands` is typed without any platform's.
+  const scope = globalThis as unknown as {
+    setTimeout(callback: () => void, ms: number): unknown
+    MessageChannel?: new () => {
+      port1: {
+        addEventListener(type: 'message', listener: () => void, options: { once: true }): void
+        start(): void
+        close(): void
+      }
+      port2: { postMessage(message: null): void }
+    }
+  }
+  const Channel = scope.MessageChannel
+  if (!Channel) return new Promise((resolve) => scope.setTimeout(resolve, 0))
+  return new Promise((resolve) => {
+    const { port1, port2 } = new Channel()
+    port1.addEventListener(
+      'message',
+      () => {
+        port1.close()
+        resolve()
+      },
+      { once: true },
+    )
+    port1.start()
+    port2.postMessage(null)
+  })
+}
+
 /** Ids for a nested run called without an `idScope`: asking for one is a bug in the caller. */
 function noIds(commandId: string): KeyedIds {
   const refuse = (): never => {
@@ -489,7 +523,16 @@ export function createBus(options: BusOptions): Bus {
       return result
     }
     const projected: TransactionOptions = run
-      ? { ...rest, run: { progress: (progress) => run.onProgress(progress), signal: run.signal } }
+      ? {
+          ...rest,
+          run: {
+            async progress(progress) {
+              run.onProgress(progress)
+              await nextTask()
+            },
+            signal: run.signal,
+          },
+        }
       : rest
     try {
       return await (target === 'synced'
@@ -683,6 +726,7 @@ export function createBus(options: BusOptions): Bus {
         getMany: refuse,
         all: refuse,
         where: refuse,
+        whereMany: refuse,
         range: refuse,
         emit: refuse,
       }
@@ -692,6 +736,7 @@ export function createBus(options: BusOptions): Bus {
       getMany: (table, ids) => tx.getMany(table, ids),
       all: (table) => tx.all(table),
       where: (table, field, value) => tx.where(table, field, value),
+      whereMany: (table, field, values) => tx.whereMany(table, field, values),
       range: (table, field, bounds) => tx.range(table, field, bounds),
       async emit(type, entityId, data) {
         const definition = eventCatalog[type]

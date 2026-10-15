@@ -15,13 +15,11 @@ import {
   type Projection,
   type Row,
   type BackupInfo,
-  type DeviceStore,
   type ScratchRow,
   type ScratchStore,
   type StoreChange,
   type TableName,
   type ReadTables,
-  type Store,
   type DeviceTransaction,
   type TransactionOptions,
   type TransactionResult,
@@ -86,6 +84,17 @@ function layered(upper: (name: TableName) => RowTable, lower?: ReadTables): Read
       const rows = lower ? below(name, await lower.where(name, field, value)) : []
       return [...rows, ...copies<Row<T>>(upper(name).lookup(field, value))]
     },
+    async whereMany<T extends IndexedTable>(
+      name: T,
+      field: IndexedField<T>,
+      values: readonly (string | null)[],
+    ) {
+      const theirs = lower ? await lower.whereMany(name, field, values) : values.map(() => [])
+      return values.map((value, i) => [
+        ...below(name, theirs[i]!),
+        ...copies<Row<T>>(upper(name).lookup(field, value)),
+      ])
+    },
     async range<T extends RangedTable>(name: T, index: RangeIndex<T>, options: RangeOptions) {
       const def = (tableRanges[name] as Record<string, { prefix?: string; field: string }>)[index]!
       const own = upper(name)
@@ -118,6 +127,9 @@ function direct(target: Tables): WriteTables {
     async put(name, row) {
       table(target, name).set(row.id, clone(row))
     },
+    async putMany(name, rows) {
+      for (const row of rows) table(target, name).set(row.id, clone(row))
+    },
     async delete(name, id) {
       table(target, name).delete(id)
     },
@@ -142,6 +154,9 @@ export function createOverlay(under?: ReadTables): Overlay {
     ...layered((name) => table(own, name), under),
     async put(name, row) {
       table(own, name).set(row.id, clone(row))
+    },
+    async putMany(name, rows) {
+      for (const row of rows) table(own, name).set(row.id, clone(row))
     },
     async delete(name, id) {
       table(own, name).set(id, DELETED)
@@ -171,51 +186,11 @@ export interface MemoryStoreOptions {
   under?: ReadTables
 }
 
-/** What a database backend keeps on disk; anything else in a store is lost on restart. */
-interface Storage {
-  log: StoredEvent[]
-  tables: Tables
-  baseTables: Tables
-  outbox: JsonValue[]
-  meta: Map<string, JsonValue>
-  backups: Map<string, { info: BackupInfo; events: StoredEvent[]; outbox: JsonValue[] }>
-  versions: Record<string, number>
-  /** Fetched server events not rebased yet (`DeviceStore.stage`). */
-  stage: StoredEvent[]
-}
-
-/** Internal options. */
-interface InternalOptions extends MemoryStoreOptions {
-  /** Opens over this storage (see `reopenMemoryStore`). */
-  storage?: Storage
-}
-
 /** A staged scratch store's server state and the stage it was built from (`stagedScratch`). */
 const stagedScratches = new WeakMap<
   ScratchStore,
   { remote: Tables; events: StoredEvent[]; empty: boolean }
 >()
-
-/** Each store's storage, for `reopenMemoryStore`. */
-const storages = new WeakMap<Store, () => Storage>()
-
-/**
- * A second instance on the same storage, as an app restart opens a database again: it gets the
- * persisted state (log, tables, base tables, outbox, meta, backups) and nothing held in memory.
- */
-export function reopenMemoryStore(
-  store: Store,
-  options: Omit<MemoryStoreOptions, 'under'> = {},
-): DeviceStore {
-  const storage = storages.get(store)
-  if (!storage) throw new Error('Not a memory store')
-  return openMemoryStore({ ...options, storage: storage() })
-}
-
-/** The in-memory `Store`: backs `createTestApp()` and serves as the reference implementation. */
-export function createMemoryStore(options: MemoryStoreOptions = {}): DeviceStore {
-  return openMemoryStore(options)
-}
 
 /**
  * A scratch store (`DeviceStore.scratch`) for a database backend: in memory, reading through to
@@ -229,25 +204,26 @@ export function createScratchStore(
 }
 
 /** A memory store; as a scratch store (`under` the base tables), `written` is its own writes. */
-function openMemoryStore(options: InternalOptions): ScratchStore {
+function openMemoryStore(options: MemoryStoreOptions): ScratchStore {
   const projections = options.projections ?? defaultProjections
   const under = options.under
-  const stored = (options as InternalOptions).storage
   /** With `under`, maps also hold `DELETED` where this store removed a row it reads through to. */
-  let tables: Tables = stored?.tables ?? {}
+  let tables: Tables = {}
   /** The projection of the confirmed events alone (see `DeviceStore`). */
-  let baseTables: Tables = stored?.baseTables ?? {}
+  let baseTables: Tables = {}
   /** The log as written: each event exactly as appended, at its original version. */
-  let log: StoredEvent[] = stored?.log ?? []
+  let log: StoredEvent[] = []
   let lastHlc: string | undefined
   let versions: Record<string, number> =
-    stored?.versions ??
     options.projectionVersions ??
     Object.fromEntries(projections.map((projection) => [projection.name, projection.version]))
-  const outbox: JsonValue[] = stored?.outbox ?? []
-  const meta = stored?.meta ?? new Map<string, JsonValue>()
-  const backups: Storage['backups'] = stored?.backups ?? new Map()
-  let stage: StoredEvent[] = stored?.stage ?? []
+  const outbox: JsonValue[] = []
+  const meta = new Map<string, JsonValue>()
+  const backups = new Map<
+    string,
+    { info: BackupInfo; events: StoredEvent[]; outbox: JsonValue[] }
+  >()
+  let stage: StoredEvent[] = []
   /** Ids in the log, to refuse one stored already (derived from the log, so never out of step). */
   let ids = new Set(log.map((event) => event.id))
   const listeners = new Set<(change: StoreChange) => void>()
@@ -316,6 +292,10 @@ function openMemoryStore(options: InternalOptions): ScratchStore {
         table(overlay, name).set(row.id, clone(row))
         changed.add(name)
       },
+      async putMany(name, rows) {
+        for (const row of rows) table(overlay, name).set(row.id, clone(row))
+        if (rows.length > 0) changed.add(name)
+      },
       async delete(name, id) {
         table(overlay, name).set(id, DELETED)
         changed.add(name)
@@ -327,6 +307,7 @@ function openMemoryStore(options: InternalOptions): ScratchStore {
       getMany: writable.getMany,
       all: writable.all,
       where: writable.where,
+      whereMany: writable.whereMany,
       range: writable.range,
       appended,
       enqueue(entry) {
@@ -689,16 +670,5 @@ function openMemoryStore(options: InternalOptions): ScratchStore {
       return { rows, events: log.map(clone) }
     },
   }
-  // Rows and events are never changed in place, so copying the containers is a full copy.
-  storages.set(store, () => ({
-    log: [...log],
-    tables: copyTables(tables),
-    baseTables: copyTables(baseTables),
-    outbox: [...outbox],
-    meta: new Map(meta),
-    backups: new Map(backups),
-    versions: { ...versions },
-    stage: [...stage],
-  }))
   return store
 }

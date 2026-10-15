@@ -117,14 +117,14 @@ Checked (2026-10-15):
 - **Mobile**: `expo-sqlite` has synchronous calls and a synchronous transaction (`withTransactionSync`). `op-sqlite` doesn't fit: its synchronous calls aren't allowed in transactions, and its asynchronous ones run on a thread of their own. On mobile, synchronous SQL runs on the JavaScript thread, so long work (an import batch, a rebuild) goes in short transactions, as on the web.
 - **Node**: `node:sqlite` needs no flag on Node 24 and prints no warning (release candidate since 24.15; checked on 24.21). Synchronous transactions, `VACUUM INTO`, user functions and aggregates work. Its `backup()` is asynchronous (it copies in steps), which suits a job. It has no custom collations and no `serialize` before Node 26.1: nothing here needs them, since sort keys are computed in JavaScript.
 
-**The driver is synchronous.** All four answer a statement synchronously, so the store needs none of the overlay, slots and row cache the Dexie store keeps (data.md §2). Store transactions keep their asynchronous API (commands await `ctx.store` as today), and the store runs them **one at a time per database**, in a queue: a transaction is a SQLite transaction, and nothing else touches the database until it commits or rolls back. A transaction must therefore never wait on the network (section 14, decision 2).
+**The driver is synchronous.** All four answer a statement synchronously, so the store needs none of the overlay, slots and row cache the Dexie store keeps (data.md §2). Store transactions keep their asynchronous API (commands await `ctx.store` as today), and the store runs them **one at a time per database**, in a queue: a transaction is a SQLite transaction, and nothing else touches the database until it commits or rolls back. A transaction must therefore never wait on the network (section 14, decision 2). Reads from outside an open transaction wait for it (they would see its uncommitted writes); inside, the callback reads through the transaction. A long run (a recalculation) gives other work its turn at each progress report, so a cancel reaches it, and a query that arrives meanwhile waits.
 
 **How data maps:**
 
 - **One database per library**: the event log, the outbox, the stage, metadata, every projection table, and the device's local tables (section 10). One file, so a command that touches synced and local data commits once.
 - **Tables are real tables**, their indexed fields as columns (sort keys in JavaScript's order, as today) and the rest of the row as JSON.
-- **Base tables** (sync.md §1) are tables next to the live ones. A **rebase** replays inside one SQLite transaction (the staged events, then the pending commands), committed or rolled back whole, instead of a scratch store built aside.
-- **Rebuilds** build new tables and rename them in one transaction (data.md §7 already says so for SQLite).
+- **Base tables** (sync.md §1) are tables next to the live ones. A **rebase** replays on a scratch store held in memory, reading through to the base tables (the staged events, then the pending commands), and commits what it wrote in one SQLite transaction, whole or not at all (owner's decision, step 8: the scratch store stays).
+- **Rebuilds** build the new tables in memory and swap them in within one SQLite transaction (data.md §7).
 - **One SQLite module per platform.** The Anki reader already opens packages through its own SQLite interface (`SqliteDatabase` and a per-platform opener, import.md), with sql.js on the web. Its web opener moves to the same `@sqlite.org/sqlite-wasm` module and sql.js goes, so the web ships one SQLite. The reader's interface stays its own (read-only, from bytes, asynchronous), but its openers are built on the platform's driver.
 - **Media** are files, named by their SHA-256, as Anki keeps a media folder: in OPFS on the web, the app's files on mobile, Garage on the server as today. The database holds the `media` rows, never the bytes. A file written by a transaction that rolls back stays, unreferenced; the clean-up of unreferenced files removes it.
 
@@ -170,13 +170,13 @@ The server's store is already bound to one user (server.md §6: `user_id` first 
 
 Library backups (server.md §7) don't change: a backup is still a point in the stream's history, now inside the user's file.
 
-## 8. Projections may use SQL
+## 8. Projections in bulk
 
-With every store on SQLite, a projection in `core` may run SQL against its own tables (an `INSERT … SELECT`, an aggregate, a bulk update), through a statement API the store exposes, alongside `get`, `where` and `range`. `core` stays framework-free: SQL is text it hands to the store.
+With every store on SQLite and a transaction a SQLite transaction (section 6), projections read their own writes and can work in bulk. They do it through the tables' bulk operations, which the store answers in a few statements: `getMany` and `whereMany` (rows by id, or by an indexed field, for many keys at once) and `putMany` (many rows in multi-row inserts). `core` stays storage-neutral, and the same projections run on the scratch store a rebase replays on, which is in memory: SQL text handed to the store would not run there.
 
-- **Where it pays**: batch events (section 4), rescheduling a deck (one pass), bucket and count totals, rebuilds.
-- **Where it doesn't**: a projection whose per-entity logic is clearer in TypeScript (FSRS's scheduling step) keeps it; SQL is for moving rows in bulk, not for business rules.
-- **The in-memory store** in `packages/data` is replaced by `store-sqlite` on in-memory `node:sqlite`, so tests run the same SQL as every platform.
+- **Where it pays** (step 8): a recalculation reads its cards' rows a chunk at a time and writes their schedules and deck counts together; an import batch projects its notes, cards, reviews, topics and buckets in bulk, and its notes step reads what's already here in one go; topic stats read their cards' histories together. Measured on WASM SQLite (in Node, 2,000 cards): recalculating every card 85 to 69 ms; an import of 2,000 notes from about 45,000 statements to 2,600.
+- **Where it doesn't**: a projection whose per-entity logic is clearer in TypeScript (FSRS's scheduling step) keeps it. What's left in a recalculation or a topic's stats is that logic and parsing the rows, not statements.
+- **The in-memory store** is replaced by `store-sqlite` on in-memory `node:sqlite` for `createTestApp`, the storage contract and the bench, so tests run the same SQL as every platform. What stays in memory is what a rebuild or a rebase builds aside.
 
 ## 9. The web app's device in a worker
 
@@ -268,8 +268,9 @@ Each step is a PR, measured on the phone-sized library before and after.
 6. **The web on SQLite**: the device in a worker, queries in place of `useRead`, Dexie removed.
 7. **The server on SQLite**: a file per user, Postgres for shared tables only, `store-postgres` removed, the server tests on users' files, host backups through snapshots.
 8. **Projections in SQL** where they pay, and the in-memory store replaced (section 8): `createTestApp`, the contract harness and the bench move to `store-sqlite` in the same step, so the whole suite and every measurement keep running. The server's stream goes through the store: a store operation starts a new epoch (clearing the events and the projection) and appends events as they came, in place of the server writing the store's tables and nesting its commits in a transaction it holds open (section 7). Screens as queries and read models where a screen still misses its budget.
-9. **The library file**: export and import (section 11).
-10. **The docs** of section 13, each with the step that makes it true; the bench gains the screens' queries.
+9. **A read model for topic stats** (section 12): the topic page is the first screen to miss its budget after the cuts (about 220 ms for a 2,000-card topic on WASM in Node, roughly 1 s on the phone). Its stats and last week's mastery come from a read model kept in the command's transaction, instead of every review of the topic's cards. Its design is agreed with the owner first.
+10. **The library file**: export and import (section 11).
+11. **The docs** of section 13, each with the step that makes it true; the bench gains the screens' queries.
 
 Mobile, when its milestone comes, supplies a driver and reuses the rest.
 
@@ -288,4 +289,5 @@ The documents and references each step works from. Earlier steps' lists carry ov
 | 6. The web on SQLite | commands/queries.md, app.md, the screens behind each `useRead`, `apps/web/src/lib/auth.ts`, `vite.config.ts` | SQLite WASM persistence, Vite's worker and dependency-optimisation docs, WebKit's notes on OPFS, the Storage API (`navigator.storage.persist`) |
 | 7. The server on SQLite | server.md in full, ai.md §5, `apps/server/src/schema.ts`, the `sync`, `devices`, `backups` and `files` routes, `apps/server/test` (`syncBackend.ts`, `testServer.ts`), `docker-compose.yml`, `.github/workflows/ci.yml` | `node:sqlite`'s `backup()`, Litestream |
 | 8. Projections in SQL | data.md §2 and §7, the bench | SQLite's query planner and JSON functions |
-| 9. The library file | sync.md §5.1 and §8 (force push, restore), server.md §7 | SQLite's `VACUUM INTO`, `opfs-sahpool`'s `exportFile` and `importDb` |
+| 9. A read model for topic stats | data.md §2 (deck counts and buckets, how they follow tags and moves), screens 04 Topic and 07 Stats, the stats and topic queries | |
+| 10. The library file | sync.md §5.1 and §8 (force push, restore), server.md §7 | SQLite's `VACUUM INTO`, `opfs-sahpool`'s `exportFile` and `importDb` |

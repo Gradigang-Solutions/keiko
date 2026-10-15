@@ -1,7 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
-import { createTestApp } from '../src/testing/index.ts'
+import { createTestApp, createTestStore } from '../src/testing/index.ts'
 import { createHlcClock, createSequentialIds } from '@keiko/core'
-import { createMemoryStore } from '@keiko/data'
 import { z } from 'zod'
 import { createBus, type ReplayRecord } from '../src/bus.ts'
 import { defineCommand } from '../src/define.ts'
@@ -195,10 +194,10 @@ describe('prepare', () => {
         await ctx.services.account!.updateProfile({ name: 'never' })
       },
     })
-    const store = createMemoryStore()
+    const store = createTestStore()
     const options = {
       store,
-      localStore: createMemoryStore(),
+      localStore: createTestStore(),
       deviceId: 'device-1',
       clock: createHlcClock({ node: 'device-1', now: () => 1_000 }),
       ids: createSequentialIds('id'),
@@ -219,7 +218,7 @@ describe('prepare', () => {
     expect(names).toEqual(['ada'])
 
     // Replayed elsewhere (a rebase), the prepared result is used: no network call again.
-    const replayer = createBus({ ...options, store: createMemoryStore() })
+    const replayer = createBus({ ...options, store: createTestStore() })
     expect(await replayer.replay({ ...entry!, events: [] })).toMatchObject({ ok: true })
     expect(names).toEqual(['ada'])
   })

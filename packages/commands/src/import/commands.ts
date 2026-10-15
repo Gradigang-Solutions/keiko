@@ -399,6 +399,7 @@ async function importNotes(
   const rows = batcher(ctx, row.id)
   /** Cards with a due date in the source, compared once their schedules are projected. */
   const compared: { cardId: string; ankiDue: number }[] = []
+  const here = await alreadyHere(ctx, batch, types, cardsByNote, logByCard)
 
   for (const note of batch.notes) {
     const type = types.get(note.noteTypeId)
@@ -409,7 +410,7 @@ async function importNotes(
     if (!type || cards.length === 0) continue
     const noteId = ids.note(note.guid)
     const noteTypeId = ids.noteType(type.id)
-    const existing = await ctx.store.get('notes', noteId)
+    const existing = here.notes.get(noteId)
     // A note already here (imported before, or by another device) keeps its content; only
     // what's missing (cards, history) is added.
     if (existing && !existing.deleted && existing.noteTypeId !== noteTypeId) continue
@@ -430,12 +431,13 @@ async function importNotes(
       // Deleted since an earlier import: restored, so the history its cards kept counts again
       // (made anew, they'd start new and the history already here would be skipped).
       await rows.add(existing ? 'NoteRestored' : 'NoteCreated', noteId, { note: snapshot })
+      here.notes.set(noteId, { id: noteId, deleted: false, ...snapshot })
       done.notes++
     }
     for (const card of cards) {
       const cardId = `${noteId}.${slotOf(type, card.ord)}`
-      const cardRow = await ctx.store.get('cards', cardId)
-      if (!cardRow || cardRow.deleted) {
+      const cardRow = here.cards.get(cardId)
+      if (!cardRow || !cardRow.live) {
         await createCard(
           ctx,
           rows,
@@ -445,11 +447,12 @@ async function importNotes(
           type,
           time,
         )
+        here.cards.set(cardId, { live: true })
         done.cards++
       }
       done.reviews += await importHistory(
-        ctx,
         rows,
+        here,
         row.id,
         card,
         cardId,
@@ -480,6 +483,58 @@ async function importNotes(
     renamed: {},
   })
 }
+
+/**
+ * What a notes step's notes, cards and history are here already, read in one go per kind (a few
+ * reads, not one per row); the step adds what it brings as it goes.
+ */
+async function alreadyHere(
+  ctx: CommandContext,
+  batch: Awaited<ReturnType<AnkiPackage['batch']>>,
+  types: ReadonlyMap<number, AnkiNoteType>,
+  cardsByNote: ReadonlyMap<number, AnkiCard[]>,
+  logByCard: ReadonlyMap<number, AnkiReview[]>,
+) {
+  const noteIds: string[] = []
+  const cardIds: string[] = []
+  const reviewIds: string[] = []
+  const changeIds: string[] = []
+  for (const note of batch.notes) {
+    const type = types.get(note.noteTypeId)
+    if (!type) continue
+    const noteId = ids.note(note.guid)
+    noteIds.push(noteId)
+    for (const card of cardsByNote.get(note.id) ?? []) {
+      cardIds.push(`${noteId}.${slotOf(type, card.ord)}`)
+      for (const entry of logByCard.get(card.id) ?? []) {
+        reviewIds.push(ids.review(card.id, entry.id))
+        changeIds.push(ids.change(card.id, entry.id))
+      }
+    }
+  }
+  const found = async <T extends 'notes' | 'cards' | 'reviews' | 'scheduleChanges'>(
+    table: T,
+    keys: readonly string[],
+  ) => (await ctx.store.getMany(table, keys)).map((row, i) => [keys[i]!, row] as const)
+  return {
+    notes: new Map(
+      (await found('notes', noteIds)).flatMap(([id, note]) => (note ? [[id, note]] : [])),
+    ),
+    /** Cards here, live or deleted (a deleted one comes back restored). */
+    cards: new Map(
+      (await found('cards', cardIds)).flatMap(([id, card]) =>
+        card ? [[id, { live: !card.deleted }]] : [],
+      ),
+    ),
+    reviews: present(await found('reviews', reviewIds)),
+    changes: present(await found('scheduleChanges', changeIds)),
+  }
+}
+type Here = Awaited<ReturnType<typeof alreadyHere>>
+
+/** The ids of the rows found. */
+const present = (entries: readonly (readonly [string, unknown])[]) =>
+  new Set(entries.flatMap(([id, row]) => (row ? [id] : [])))
 
 /** A note's tags as topics (made when missing); a tag a topic path can't hold keeps its title. */
 async function topicsOf(
@@ -544,8 +599,8 @@ async function createCard(
  * Entries already here are skipped. Returns how many were added.
  */
 async function importHistory(
-  ctx: CommandContext,
   rows: Rows,
+  here: Here,
   importId: string,
   card: AnkiCard,
   cardId: string,
@@ -563,7 +618,7 @@ async function importHistory(
       const changeId = ids.change(card.id, entry.id)
       const forget = entry.interval <= 0
       state = forget ? 'new' : 'review'
-      if (await ctx.store.get('scheduleChanges', changeId)) continue
+      if (here.changes.has(changeId)) continue
       const change: ScheduleChange = forget
         ? { changeId, kind: 'forget', at: entry.id, importId }
         : {
@@ -584,6 +639,7 @@ async function importHistory(
             importId,
           }
       await rows.add('ScheduleChanged', cardId, { change })
+      here.changes.add(changeId)
       added++
       continue
     }
@@ -600,7 +656,7 @@ async function importHistory(
           ? 'review'
           : 'relearning'
     const reviewId = ids.review(card.id, entry.id)
-    if (!(await ctx.store.get('reviews', reviewId))) {
+    if (!here.reviews.has(reviewId)) {
       const day = studyDay(entry.id, time.zone, time.dayStart)
       const review: ReviewData = {
         reviewId,
@@ -618,6 +674,7 @@ async function importHistory(
         importId,
       }
       await rows.add('ReviewRecorded', cardId, review)
+      here.reviews.add(reviewId)
       added++
     }
     if (!cramming) {

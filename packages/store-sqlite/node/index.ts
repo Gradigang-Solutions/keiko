@@ -21,6 +21,5 @@ export function openNodeSqlite(path: string, options: { readOnly?: boolean } = {
       }
     }),
     close: () => db.close(),
-    inTransaction: () => db.isTransaction,
   }
 }

@@ -17,7 +17,7 @@ apps/
 packages/
   core/           domain model, events, projections, FSRS scheduling — no framework code
   commands/       command + query registry and the bus — no framework code
-  data/           storage-neutral: the in-memory store, the sync engine and a fake sync server
+  data/           storage-neutral: the sync engine, a fake sync server, and what rebuilds and rebases build aside in memory
   store-sqlite/   the store on SQLite (Store / DeviceStore) over a synchronous driver: node:sqlite, opfs-sahpool in the web app's worker, expo-sqlite later
   anki/           Anki package reader (.apkg, .colpkg, every generation) — no framework code; Node adapter in `anki/node`
   ai/             providers, prompts, tool definitions generated from the registry
@@ -81,7 +81,7 @@ The command bus is the surface we test. Keep the test suite small and stable; te
 
 What to write:
 
-- Command tests: execute commands through the real bus with an in-memory store (`createTestApp()`, backed by the in-memory implementation in `packages/data`), then assert on resulting state. This is the main test layer.
+- Command tests: execute commands through the real bus (`createTestApp()`, on `store-sqlite` over in-memory `node:sqlite`, the store every platform runs), then assert on resulting state. This is the main test layer.
 - One test per new command for the happy path, plus one for invalid params only if the schema has non-trivial rules. Add an undo test if the command defines `undo`.
 - Queries are tested the same way, through the bus.
 - Use fakes (in-memory implementations) for external services. Do not use mocks or assert on call counts or internal function calls.

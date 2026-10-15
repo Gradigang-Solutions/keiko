@@ -422,6 +422,34 @@ export function storeContract(name: string, backend: ContractBackend) {
       expect(await store.where('decks', 'parentId', 'other')).toEqual([])
     })
 
+    test('a read made while a transaction is open waits for its end, then sees all of it or none', async () => {
+      const store = await createStore()
+      const values = async () =>
+        (await store.getMany('settings', ['appearance.theme', 'general.weekStart'])).map(
+          (row) => row?.value,
+        )
+      // Started between the transaction's writes (as a query reaches a device mid-run), not
+      // awaited inside it: it would wait for the transaction it's in.
+      let during: Promise<unknown> | undefined
+      await store.transaction(async (tx) => {
+        await tx.append(settingChanged('appearance.theme', 'dark'))
+        during = values()
+        await Promise.resolve()
+        await tx.append(settingChanged('general.weekStart', 'sunday'))
+      })
+      expect(await during).toEqual(['dark', 'sunday'])
+
+      let failed: Promise<unknown> | undefined
+      await expect(
+        store.transaction(async (tx) => {
+          await tx.append(settingChanged('appearance.theme', 'light'))
+          failed = values()
+          throw new Error('failed')
+        }),
+      ).rejects.toThrow('failed')
+      expect(await failed).toEqual(['dark', 'sunday'])
+    })
+
     test('a transaction may await other work, such as the other store, between its writes', async () => {
       const store = await createStore()
       const other = await createStore()

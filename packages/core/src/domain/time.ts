@@ -48,7 +48,8 @@ interface LocalTime {
   minute: number
 }
 
-function localTime(ms: number, timeZone: string): LocalTime & { second: number } {
+/** The wall-clock time at `ms` in `timeZone`, as the runtime's time zone data says. */
+function zonedTime(ms: number, timeZone: string): LocalTime & { second: number } {
   const parts: Record<string, number> = {}
   for (const part of formatter(timeZone).formatToParts(ms)) {
     if (part.type !== 'literal') parts[part.type] = Number(part.value)
@@ -63,11 +64,54 @@ function localTime(ms: number, timeZone: string): LocalTime & { second: number }
   }
 }
 
-/** Offset of `timeZone` from UTC at instant `ms`, in milliseconds. */
-function offsetAt(ms: number, timeZone: string): number {
-  const t = localTime(ms, timeZone)
+function zonedOffset(ms: number, timeZone: string): number {
+  const t = zonedTime(ms, timeZone)
   const asUtc = Date.UTC(t.year, t.month - 1, t.day, t.hour, t.minute, t.second)
   return asUtc - Math.floor(ms / 1000) * 1000
+}
+
+/** Spans an offset is kept for: clocks change at most once in one. */
+const SPAN_MS = 15 * 60 * 1000
+/** Per time zone, each span's offset, or null where it changes within the span. */
+const spans = new Map<string, Map<number, number | null>>()
+
+/**
+ * The offset in force over the whole span holding `ms`, or null when the clocks change within it.
+ * Asking the time zone data costs far more than the arithmetic around it, and a library's
+ * reviews ask about the same spans again and again.
+ */
+function steadyOffset(ms: number, timeZone: string): number | null {
+  let known = spans.get(timeZone)
+  if (!known) spans.set(timeZone, (known = new Map()))
+  const span = Math.floor(ms / SPAN_MS)
+  let offset = known.get(span)
+  if (offset === undefined) {
+    const first = zonedOffset(span * SPAN_MS, timeZone)
+    const last = zonedOffset((span + 1) * SPAN_MS - 1000, timeZone)
+    offset = first === last ? first : null
+    if (known.size >= 100_000) known.clear()
+    known.set(span, offset)
+  }
+  return offset
+}
+
+function localTime(ms: number, timeZone: string): LocalTime & { second: number } {
+  const offset = steadyOffset(ms, timeZone)
+  if (offset === null) return zonedTime(ms, timeZone)
+  const local = new Date(Math.floor(ms / 1000) * 1000 + offset)
+  return {
+    year: local.getUTCFullYear(),
+    month: local.getUTCMonth() + 1,
+    day: local.getUTCDate(),
+    hour: local.getUTCHours(),
+    minute: local.getUTCMinutes(),
+    second: local.getUTCSeconds(),
+  }
+}
+
+/** Offset of `timeZone` from UTC at instant `ms`, in milliseconds. */
+function offsetAt(ms: number, timeZone: string): number {
+  return steadyOffset(ms, timeZone) ?? zonedOffset(ms, timeZone)
 }
 
 const HOUR_MS = 60 * 60 * 1000

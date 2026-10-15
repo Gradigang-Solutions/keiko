@@ -22,6 +22,7 @@ import {
   type CardCount,
   type CardRow,
   type ReadTables,
+  type Row,
   type ScheduleChangeRow,
   type ScheduleRow,
   type WriteTables,
@@ -68,6 +69,8 @@ type Arrived = ScheduledReview & { hlc: string; index: number; id: string }
 
 /** How often a long recalculation reports its progress and checks it isn't cancelled, in cards. */
 const PROGRESS_EVERY = 50
+/** Cards whose rows a recalculation reads at a time. */
+const READ_AHEAD = 500
 
 /**
  * Recomputes these cards' schedules from their reviews and schedule changes, in replay order, with
@@ -89,21 +92,51 @@ async function reschedule(
   } = {},
 ) {
   const { preloaded, arrived, run, uncounted } = options
-  const long = run && cardIds.length > PROGRESS_EVERY
-  for (const [done, cardId] of cardIds.entries()) {
+  // Each card once: what's read ahead for a chunk is never one of its own writes.
+  const ids = [...new Set(cardIds)]
+  const long = run && ids.length > PROGRESS_EVERY
+  // A chunk's cards, schedules, reviews and changes in a few reads, not a few per card. A
+  // review taking one step (`arrived`) reads no history: it's read when needed.
+  let reviewsAhead: Row<'reviews'>[][] | undefined
+  let changesAhead: ScheduleChangeRow[][] | undefined
+  let cards: (CardRow | undefined)[] = []
+  let schedules: (ScheduleRow | undefined)[] = []
+  // A chunk's schedules and deck counts are written together: nothing in it reads another
+  // card's schedule, and only this loop reads the counts.
+  let computed: ScheduleRow[] = []
+  const counts = heldCounts(tables)
+  const write = async () => {
+    await tables.putMany('schedules', computed)
+    await counts.write()
+    computed = []
+  }
+  for (const [done, cardId] of ids.entries()) {
     if (long && done % PROGRESS_EVERY === 0) {
+      await run.progress({ done, total: ids.length })
       if (run.signal.aborted) throw new CancelledError()
-      run.progress({ done, total: cardIds.length })
     }
-    const card = await tables.get('cards', cardId)
+    const at = done % READ_AHEAD
+    if (at === 0) {
+      await write()
+      const chunk = ids.slice(done, done + READ_AHEAD)
+      cards = await tables.getMany('cards', chunk)
+      schedules = await tables.getMany('schedules', chunk)
+      if (!arrived) {
+        reviewsAhead = await tables.whereMany('reviews', 'cardId', chunk)
+        if (!preloaded) changesAhead = await tables.whereMany('scheduleChanges', 'cardId', chunk)
+      }
+    }
+    const reviewsOf = async () =>
+      reviewsAhead?.[at] ?? (await tables.where('reviews', 'cardId', cardId))
+    const card = cards[at]
     if (!card) continue
     const context = await contextFor(tables, card.deckId)
     const scheduler = schedulerOf(context, card.deckId)
-    const before = await tables.get('schedules', cardId)
+    const before = schedules[at]
     // A card's history counts in the deck it's in now: moving it (or making it again elsewhere)
     // moves its reviews' buckets.
     if (before && before.deckId !== card.deckId) {
-      for (const review of await tables.where('reviews', 'cardId', cardId)) {
+      for (const review of await reviewsOf()) {
         if (uncounted?.has(review.id)) continue
         await addToDeckBucket(tables, before.deckId, review, -1)
         await addToDeckBucket(tables, card.deckId, review, 1)
@@ -129,7 +162,7 @@ async function reschedule(
       last = { hlc: arrived.hlc, index: arrived.index, id: arrived.id }
       recency = Math.min(before.recency ?? Infinity, -arrived.at)
     } else {
-      const history = await tables.where('reviews', 'cardId', cardId)
+      const history = await reviewsOf()
       // A loop, not Math.max(...): a long history would overflow the argument list.
       let latest = -Infinity
       for (const review of history) latest = Math.max(latest, review.at)
@@ -144,7 +177,7 @@ async function reschedule(
         (
           preloaded
             ? (preloaded.get(cardId) ?? [])
-            : await tables.where('scheduleChanges', 'cardId', cardId)
+            : (changesAhead?.[at] ?? (await tables.where('scheduleChanges', 'cardId', cardId)))
         ).filter((change) => sinceCreation(card, change))
       state = replayReviews(scheduler, reviews, changes)
       heldUntil = crammedUntil(state, reviews, changes, context.defaults.dayStart)
@@ -166,7 +199,7 @@ async function reschedule(
     // Only cards that can be studied are in the due and new-card indexes: a suspended or
     // deleted card is never read (and discarded) by the queue.
     const active = !card.deleted && !card.suspended
-    await tables.put('schedules', {
+    computed.push({
       id: cardId,
       deckId: card.deckId,
       state,
@@ -185,10 +218,11 @@ async function reschedule(
       last,
       lastAt,
       recency: card.deleted ? null : recency,
-      counted: await recount(tables, before?.counted ?? null, countOf(card, state)),
+      counted: await recount(counts, before?.counted ?? null, countOf(card, state)),
     })
   }
-  if (long) run.progress({ done: cardIds.length, total: cardIds.length })
+  await write()
+  if (long) await run.progress({ done: ids.length, total: ids.length })
 }
 
 /** What a card adds to its deck's counts, in this state; null for a deleted card. */
@@ -203,8 +237,48 @@ function countOf(card: CardRow, state: SchedulingState | null): CardCount | null
 }
 
 /** Moves a card's count in its deck's counts from what it was to what it is; returns the latter. */
+/** Where deck counts are read and written: the tables, or held for a chunk (`heldCounts`). */
+interface Counts {
+  get(deckId: string): Promise<Row<'deckCounts'> | undefined>
+  put(row: Row<'deckCounts'>): Promise<void>
+  delete(deckId: string): Promise<void>
+}
+
+const countsIn = (tables: WriteTables): Counts => ({
+  get: (deckId) => tables.get('deckCounts', deckId),
+  put: (row) => tables.put('deckCounts', row),
+  delete: (deckId) => tables.delete('deckCounts', deckId),
+})
+
+/** Deck counts held in memory while many cards are recounted, then written in one go. */
+function heldCounts(tables: WriteTables) {
+  const held = new Map<string, Row<'deckCounts'> | null>()
+  const counts: Counts & { write(): Promise<void> } = {
+    async get(deckId) {
+      const row = held.has(deckId) ? held.get(deckId) : await tables.get('deckCounts', deckId)
+      return row ?? undefined
+    },
+    async put(row) {
+      held.set(row.id, row)
+    },
+    async delete(deckId) {
+      held.set(deckId, null)
+    },
+    async write() {
+      const rows: Row<'deckCounts'>[] = []
+      for (const [deckId, row] of held) {
+        if (row) rows.push(row)
+        else if (await tables.get('deckCounts', deckId)) await tables.delete('deckCounts', deckId)
+      }
+      await tables.putMany('deckCounts', rows)
+      held.clear()
+    },
+  }
+  return counts
+}
+
 async function recount(
-  tables: WriteTables,
+  tables: Counts,
   was: CardCount | null,
   is: CardCount | null,
 ): Promise<CardCount | null> {
@@ -224,8 +298,8 @@ const sameCount = (a: CardCount | null, b: CardCount | null) =>
     a.tags.length === b.tags.length &&
     a.tags.every((tag, i) => tag === b.tags[i]))
 
-async function addCount(tables: WriteTables, count: CardCount, sign: 1 | -1) {
-  const row = (await tables.get('deckCounts', count.deckId)) ?? {
+async function addCount(tables: Counts, count: CardCount, sign: 1 | -1) {
+  const row = (await tables.get(count.deckId)) ?? {
     id: count.deckId,
     cards: 0,
     new: 0,
@@ -245,8 +319,8 @@ async function addCount(tables: WriteTables, count: CardCount, sign: 1 | -1) {
     mature: row.mature + (count.mature ? sign : 0),
     tags,
   }
-  if (next.cards === 0) await tables.delete('deckCounts', row.id)
-  else await tables.put('deckCounts', next)
+  if (next.cards === 0) await tables.delete(row.id)
+  else await tables.put(next)
 }
 
 /** Recounts these cards (their tags changed), without replaying their reviews. */
@@ -254,7 +328,7 @@ async function retag(tables: WriteTables, cards: readonly CardRow[]) {
   for (const card of cards) {
     const row = await tables.get('schedules', card.id)
     if (!row) continue
-    const counted = await recount(tables, row.counted, countOf(card, row.state))
+    const counted = await recount(countsIn(tables), row.counted, countOf(card, row.state))
     if (counted !== row.counted) await tables.put('schedules', { ...row, counted })
   }
 }
@@ -375,7 +449,7 @@ const settingsEvents = new Set<string>([
  */
 export const schedulesProjection = defineProjection({
   name: 'schedules',
-  version: 10,
+  version: 11,
   tables: ['schedules', 'deckCounts', 'deckBuckets', 'deckSchedulers'],
   handles: [
     'CardCreated',
@@ -460,10 +534,9 @@ export const schedulesProjection = defineProjection({
       cardIds.add(row.entity.id)
     }
     await reschedule(tables, [...cardIds], { run, uncounted: new Set(reviewCard.keys()) })
-    const deckOf = new Map<string, string | undefined>()
-    for (const cardId of new Set(reviewCard.values())) {
-      deckOf.set(cardId, (await tables.get('cards', cardId))?.deckId)
-    }
+    const reviewed = [...new Set(reviewCard.values())]
+    const reviewedCards = await tables.getMany('cards', reviewed)
+    const deckOf = new Map(reviewed.map((cardId, i) => [cardId, reviewedCards[i]?.deckId]))
     await tallyAll(tables, 'deckBuckets', reviews, (review) => {
       const deckId = deckOf.get(reviewCard.get(review.reviewId)!)
       if (!deckId) return null

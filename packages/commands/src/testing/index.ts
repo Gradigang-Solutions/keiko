@@ -10,13 +10,14 @@ import {
   type Store,
 } from '@keiko/core'
 import {
-  createMemoryStore,
   createMemorySyncServer,
-  reopenMemoryStore,
+  type MemorySyncServerOptions,
   type SyncServerHost,
   type SyncEngine,
   type SyncEngineOptions,
 } from '@keiko/data'
+import { openSqliteStore, type SqliteStore, type SqliteStoreOptions } from '@keiko/store-sqlite'
+import { openNodeSqlite } from '@keiko/store-sqlite/node'
 import type { Bus, ConfirmationRequest, RunRecord } from '../bus.ts'
 import type { AnkiService, DeckSort, ExportService, Route, UiAction } from '../define.ts'
 import { createDevice, prepareStores } from '../device.ts'
@@ -241,30 +242,43 @@ export interface TestApp {
   }
 }
 
-/**
- * How the test app gets its stores: the memory store by default. Another backend (SQLite)
- * runs the same command tests by passing its own.
- */
-export interface TestBackend {
-  open(): { store: DeviceStore; localStore: Store }
-  /** The same storage opened again, as after an app restart: only what it persists carries over. */
-  reopen(stores: { store: DeviceStore; localStore: Store }): {
-    store: DeviceStore
-    localStore: Store
-  }
+let databases = 0
+/** Each test store's database. */
+const databaseOf = new WeakMap<Store, string>()
+
+function openTestStore(name: string, options: SqliteStoreOptions): SqliteStore {
+  // A read of the store from inside its own transaction fails the test instead of hanging it.
+  const store = openSqliteStore(openNodeSqlite(name), { strictReads: true, ...options })
+  databaseOf.set(store, name)
+  return store
 }
 
-export const memoryBackend: TestBackend = {
-  open: () => ({ store: createMemoryStore(), localStore: createMemoryStore() }),
-  reopen: ({ store, localStore }) => ({
-    store: reopenMemoryStore(store),
-    localStore: reopenMemoryStore(localStore),
-  }),
+/**
+ * A store on a new SQLite database in memory (`node:sqlite`): the store every platform runs, so
+ * tests run the same SQL (storage.md §8). It refuses a read while a transaction is open
+ * (`strictReads`), so a read from inside a transaction fails its test instead of hanging it; a
+ * test that reads beside a transaction on purpose passes `{ strictReads: false }`.
+ */
+export function createTestStore(options: SqliteStoreOptions = {}): SqliteStore {
+  return openTestStore(`file:keiko-test-${++databases}?mode=memory&cache=shared`, options)
+}
+
+/**
+ * The same database on a connection of its own, as an app restart opens it: only what it holds
+ * carries over. The old connection stays open (a test may compare the app before and after).
+ */
+export function reopenTestStore(store: Store, options: SqliteStoreOptions = {}): SqliteStore {
+  const name = databaseOf.get(store)
+  if (!name) throw new Error('Not a test store')
+  return openTestStore(name, options)
+}
+
+/** The in-memory sync server, its users' projections on test stores. */
+export function createTestServer(options: MemorySyncServerOptions = {}) {
+  return createMemorySyncServer(() => createTestStore(), options)
 }
 
 export interface TestAppOptions {
-  /** Where the stores come from. Defaults to `memoryBackend`. */
-  backend?: TestBackend
   /** Sync batch sizes (small ones exercise paging), and the files uploaded before a push. */
   sync?: Pick<SyncEngineOptions, 'pushBatch' | 'overwritePart' | 'files' | 'onProgress'>
   /** A new SQLite database, for exporting Anki packages (Node's in tests that run there). */
@@ -304,14 +318,17 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   const now = () => time
   const deviceId = options.deviceId ?? 'device-test'
   const prefix = options.idPrefix ?? (options.deviceId ? `${options.deviceId}-` : '')
-  const { store, localStore } = options.stores ?? (options.backend ?? memoryBackend).open()
+  const { store, localStore } = options.stores ?? {
+    store: createTestStore(),
+    localStore: createTestStore(),
+  }
   const files = createFakeFiles()
   const account = createFakeAccount(['device-test', 'phone'], (hash) => files.blobs.has(hash))
   const backups = createFakeBackups()
   const exports = createFakeExports(options.sqlite)
   const ui = createFakeUi()
   const ai = createFakeAi(now)
-  const server = options.server ?? createMemorySyncServer()
+  const server = options.server ?? createTestServer()
   const { bus, sync, syncLock } = createDevice({
     store,
     localStore,
@@ -379,9 +396,8 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
 export async function restart(app: TestApp): Promise<TestApp> {
   const { restartOptions } = app
   // Opened again, like a database after a restart: only what the stores persist carries over.
-  const { store, localStore } = (restartOptions.backend ?? memoryBackend).reopen(
-    restartOptions.stores,
-  )
+  const store = reopenTestStore(restartOptions.stores.store)
+  const localStore = reopenTestStore(restartOptions.stores.localStore)
   const { lastHlc, undoHistory } = await prepareStores(store, localStore)
   const restarts = restartOptions.restarts + 1
   return createTestApp({

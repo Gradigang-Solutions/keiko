@@ -131,11 +131,14 @@ export async function masteryAt(
 ): Promise<number> {
   if (cards.length === 0) return 0
   let sum = 0
-  for (const card of cards) {
+  const ids = cards.map((card) => card.id)
+  const allReviews = await ctx.store.whereMany('reviews', 'cardId', ids)
+  const allChanges = await ctx.store.whereMany('scheduleChanges', 'cardId', ids)
+  for (const [i, card] of cards.entries()) {
     const before = (entry: { at: number; hlc: string; index: number }) =>
       entry.at <= at && sinceCreation(card, entry)
-    const reviews = (await ctx.store.where('reviews', 'cardId', card.id)).filter(before)
-    const changes = (await ctx.store.where('scheduleChanges', 'cardId', card.id)).filter(before)
+    const reviews = allReviews[i]!.filter(before)
+    const changes = allChanges[i]!.filter(before)
     const scheduler = view.schedulerOf(card.deckId)
     const state = replayReviews(scheduler, reviews, changes)
     if (state && state.state !== 'new') sum += scheduler.retrievability(state, at)
@@ -199,10 +202,13 @@ async function scoped(
   }
   const reviewed = await scopedCards(view, await ctx.store.all('cards'), scope, topicPaths)
   const all: Tally[] = []
-  for (const card of reviewed) {
-    for (const review of await ctx.store.where('reviews', 'cardId', card.id)) {
-      if (earliest === null || view.dayOf(review.at) >= earliest) all.push(tallyOf(review))
-    }
+  const histories = await ctx.store.whereMany(
+    'reviews',
+    'cardId',
+    reviewed.map((card) => card.id),
+  )
+  for (const review of histories.flat()) {
+    if (earliest === null || view.dayOf(review.at) >= earliest) all.push(tallyOf(review))
   }
   return { view, cards, ...split(all) }
 }
@@ -433,9 +439,12 @@ export const topicWeakSpotsGet = defineQuery({
     const inTopic = view.cards.filter((card) =>
       card.tags.some((tag) => isWithinTopic(tag, topic.path)),
     )
-    const rows = []
-    for (const card of inTopic)
-      rows.push({ card, reviews: await ctx.store.where('reviews', 'cardId', card.id) })
+    const histories = await ctx.store.whereMany(
+      'reviews',
+      'cardId',
+      inTopic.map((card) => card.id),
+    )
+    const rows = inTopic.map((card, i) => ({ card, reviews: histories[i]! }))
     const weakest = rows
       .map(({ card, reviews }) => {
         // Every forgotten answer, learning steps included, but not crammed ones.

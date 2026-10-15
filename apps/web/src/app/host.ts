@@ -96,6 +96,7 @@ function tracking(tables: ReadTables, read: Set<TableName>): ReadTables {
     getMany: (name, ids) => (read.add(name), tables.getMany(name, ids)),
     all: (name) => (read.add(name), tables.all(name)),
     where: (name, field, value) => (read.add(name), tables.where(name, field, value)),
+    whereMany: (name, field, values) => (read.add(name), tables.whereMany(name, field, values)),
     range: (name, index, options) => (read.add(name), tables.range(name, index, options)),
   }
 }

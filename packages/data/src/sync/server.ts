@@ -1,5 +1,4 @@
 import type { Store, StoredEvent, Transaction } from '@keiko/core'
-import { createMemoryStore } from '../memory/memoryStore.ts'
 import {
   createTestSyncServer,
   type StreamPoint,
@@ -53,8 +52,11 @@ async function openTransaction(store: Store) {
   }
 }
 
-/** Sync streams in memory, one per user. */
-export function createMemorySyncStorage(): SyncStorage {
+/**
+ * Sync streams in memory, one per user, each with its projection in a store `openStore` makes
+ * (a new one for each epoch).
+ */
+export function createMemorySyncStorage(openStore: () => Store): SyncStorage {
   const streams = new Map<string, Stream>()
   const queues = new Map<string, Promise<unknown>>()
   let epochs = 0
@@ -69,7 +71,7 @@ export function createMemorySyncStorage(): SyncStorage {
         events: [],
         runs: new Map(),
         upload: null,
-        projection: createMemoryStore(),
+        projection: openStore(),
       }
       streams.set(userId, s)
     }
@@ -146,7 +148,7 @@ export function createMemorySyncStorage(): SyncStorage {
               events: [],
               runs: new Map(),
               upload: draft.upload,
-              projection: createMemoryStore(),
+              projection: openStore(),
             }
             return draft.epoch
           },
@@ -193,8 +195,11 @@ export function createMemorySyncStorage(): SyncStorage {
  */
 export type MemorySyncServerOptions = SyncServiceOptions
 
-export function createMemorySyncServer(options: MemorySyncServerOptions = {}): TestSyncServer {
-  return createTestSyncServer(createMemorySyncStorage(), options)
+export function createMemorySyncServer(
+  openStore: () => Store,
+  options: MemorySyncServerOptions = {},
+): TestSyncServer {
+  return createTestSyncServer(createMemorySyncStorage(openStore), options)
 }
 
 export type MemorySyncServer = TestSyncServer

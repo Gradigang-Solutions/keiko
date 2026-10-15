@@ -1,9 +1,13 @@
 import { describe, expect, test } from 'vitest'
 import { sample } from '@keiko/anki/testing'
 import { batchRows, derivedId, tableNames, upcastEvent, type StoredEvent } from '@keiko/core'
-import { createMemoryStore, createMemorySyncServer } from '@keiko/data'
 import { abortImport, runImport } from '../../src/index.ts'
-import { createTestApp, type TestApp } from '../../src/testing/index.ts'
+import {
+  createTestApp,
+  createTestServer,
+  createTestStore,
+  type TestApp,
+} from '../../src/testing/index.ts'
 import { ankiFiles, importingApp, stopAfter, variant } from './helpers.ts'
 
 const IMPORT = '0199f000-0000-7000-8000-000000000001'
@@ -24,7 +28,7 @@ const deckNamed = async (app: TestApp, name: string) =>
 
 /** The tables `events` project to, each event in its own transaction, as a device applies them. */
 async function project(events: readonly StoredEvent[]) {
-  const store = createMemoryStore()
+  const store = createTestStore()
   for (const event of events) await store.transaction(async (tx) => tx.append(event))
   const tables: Record<string, unknown[]> = {}
   for (const name of tableNames) {
@@ -281,7 +285,7 @@ describe('Anki import', () => {
   })
 
   test('two devices importing the same file end with one copy; an abort stops the other’s steps', async () => {
-    const server = createMemorySyncServer()
+    const server = createTestServer()
     const [macFiles, phoneFiles] = [ankiFiles(), ankiFiles()]
     const mac = createTestApp({ server, deviceId: 'mac', anki: macFiles.service })
     const phone = createTestApp({ server, deviceId: 'phone', anki: phoneFiles.service })

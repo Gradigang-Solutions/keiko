@@ -436,6 +436,7 @@ export function convergenceSuite(backend: SyncSuiteBackend) {
         ),
         { numRuns: backend.convergenceRuns ?? 300 },
       )
-    })
+      // Each run opens about seven SQLite databases: 6 s alone, near 10 beside the other files.
+    }, 30_000)
   })
 }

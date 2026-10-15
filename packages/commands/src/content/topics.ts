@@ -31,7 +31,10 @@ export async function ensureTopics(
   ctx: CommandContext,
   paths: readonly string[],
 ): Promise<string[]> {
-  const existing = new Set((await liveTopics(ctx.store)).map((topic) => topic.path))
+  // The topics at these paths and above, not every topic: a note's tags are a few paths.
+  const lineages = [...new Set(paths.flatMap(topicLineage))]
+  const found = await ctx.store.whereMany('topics', 'path', lineages)
+  const existing = new Set(lineages.filter((_, i) => found[i]!.some((topic) => !topic.deleted)))
   const created: string[] = []
   for (const path of paths) {
     for (const lineage of topicLineage(path)) {

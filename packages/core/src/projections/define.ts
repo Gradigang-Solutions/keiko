@@ -15,7 +15,11 @@ export interface RebuildProgress {
  * throwing `CancelledError`, which rolls the transaction back whole.
  */
 export interface ProjectionRun {
-  progress(progress: RebuildProgress): void
+  /**
+   * Reports how far the run is, then gives other work its turn (a store's work is synchronous,
+   * so a cancel reaches the run only then): check the signal after it.
+   */
+  progress(progress: RebuildProgress): Promise<void>
   readonly signal: { readonly aborted: boolean }
 }
 

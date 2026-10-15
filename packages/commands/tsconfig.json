@@ -20,7 +20,13 @@
     },
     {
       "path": "../markdown"
+    },
+    {
+      "path": "../store-sqlite"
+    },
+    {
+      "path": "../store-sqlite/tsconfig.node.json"
     }
   ],
-  "exclude": ["test/import"]
+  "exclude": ["test/import", "test/node"]
 }

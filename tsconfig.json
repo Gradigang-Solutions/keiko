@@ -26,6 +26,9 @@
       "path": "packages/store-sqlite/tsconfig.node.json"
     },
     {
+      "path": "packages/store-sqlite/tsconfig.test.json"
+    },
+    {
       "path": "packages/store-sqlite/tsconfig.web.json"
     },
     {
