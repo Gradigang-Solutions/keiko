@@ -31,7 +31,7 @@ export const commandList = defineQuery({
     // `actor` lets the user see what an assistant would; an assistant only ever sees its own list.
     const viewer = isExternal(ctx.actor) ? ctx.actor : (actor ?? ctx.actor)
     const needle = query?.trim().toLowerCase()
-    const bindings = await effectiveShortcuts(ctx.store, ctx.commands)
+    const bindings = await effectiveShortcuts(ctx.local, ctx.commands)
     const items: CommandListItem[] = []
     for (const command of ctx.commands) {
       if (isExternal(viewer) && isHiddenFrom(command.flags)) continue

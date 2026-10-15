@@ -163,16 +163,6 @@ describe('material', () => {
     expect(await bus.query('doc.highlight.list', { materialId })).toEqual([])
   })
 
-  test('doc.position.set remembers the last page read', async () => {
-    const { bus, ids, materialId } = await withDocument()
-
-    await bus.execute('doc.position.set', { materialId, page: 3 })
-
-    expect(await bus.query('topic.material.list', { topicId: ids.topics.krebs })).toMatchObject([
-      { lastPage: 3 },
-    ])
-  })
-
   test('topic.material.get returns a document’s text for a page range', async () => {
     const { bus, materialId } = await withDocument()
 

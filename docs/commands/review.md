@@ -8,7 +8,7 @@ The study session. Grades are **append-only review events**: they never conflict
 | `review.reveal` | Show answer | L H | Space · tap (shown: Space grades Good) | 02 |
 | `review.grade` | Grade card | S U H | 1 · 2 · 3 · 4 | 02 |
 | `review.end` | End session | L H | Esc | 02 |
-| `review.event.record` | Record review interaction | S H | — | 02 (feeds `ai.session.analyze`) |
+| `review.event.record` | Record review interaction | L H | — | 02 (feeds `ai.session.analyze` on this device; a grade carries the panels opened) |
 
 Notes:
 - `review.grade` is **H**: the AI can analyse sessions but never grades cards.

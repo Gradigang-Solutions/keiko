@@ -10,9 +10,9 @@ Data lifecycle and account. Most are **H**: the AI and MCP don't sign out, sync,
 | `account.useOffline` | Use without an account | L H | O1, MO1 |
 | `account.profile.update` | Edit profile | L H A | 08g, O1 |
 | `account.signOut` | Sign out | L H D | 08g |
-| `account.delete` | Delete account | S H D A | 08g |
-| `device.register` | Register this device | L H A | after sign-in |
-| `device.remove` | Remove device | S H D | 08g |
+| `account.delete` | Delete account | R H D A | 08g |
+| `device.register` | Register this device | R H A | after sign-in |
+| `device.remove` | Remove device | R H D | 08g |
 
 Notes:
 - `account.delete`, `device.register` and `device.remove` act on the server and write nothing on the device. Deleting needs a fresh sign-in (a session under 10 minutes old); removing a device signs it out for good, and removing it again changes nothing. A device registers itself after each sign-in, and registering again changes nothing.
@@ -41,9 +41,9 @@ Sync otherwise runs on its own (after sessions, on start and resume, on reconnec
 | `import.run` | Import | S H A | 15 (from 08h, 05, O2, E1) |
 | `import.abort` | Abort import | S H D A | 15, 01, 08h |
 | `export.run` | Export | L H A | 08h |
-| `backup.create` | Back up now | L H A | 08h |
-| `backup.restore` | Restore backup | S H D A | 08h |
-| `backup.delete` | Delete backup | L H D A | 08h |
+| `backup.create` | Back up now | R H A | 08h |
+| `backup.restore` | Restore backup | R H D A | 08h |
+| `backup.delete` | Delete backup | R H D A | 08h |
 | `stats.export` | Export stats | L H A | 07 |
 
 Notes:

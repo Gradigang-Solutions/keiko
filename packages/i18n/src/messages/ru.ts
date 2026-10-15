@@ -706,7 +706,6 @@ export const ru: Catalog = {
   'material.note': 'Заметка',
   'material.pdfHighlights':
     'PDF · {count, plural, =0 {нет выделений} one {# выделение} few {# выделения} many {# выделений} other {# выделения}}',
-  'material.lastRead': 'Прочитано до с. {page}',
   'material.actions': 'Действия: {title}',
   'material.rename': 'Переименовать',
   'material.renameTitle': 'Переименовать материал',

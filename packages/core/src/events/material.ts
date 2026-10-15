@@ -14,8 +14,6 @@ export const materialSnapshot = z.object({
   url: z.string().nullable(),
   /** Note body. */
   markdown: z.string().nullable(),
-  /** Last page read (documents). */
-  lastPage: z.number().int().min(1).nullable(),
   createdAt: z.number(),
 })
 export type MaterialSnapshot = z.infer<typeof materialSnapshot>
@@ -55,12 +53,6 @@ export const MaterialUpdated = defineEvent({
   entity: 'material',
   schema: z.object({ ...materialFields, previous: z.object(materialFields) }),
 })
-export const ReadingPositionSet = defineEvent({
-  type: 'ReadingPositionSet',
-  entity: 'material',
-  schema: z.object({ page: z.number().int().min(1), previous: z.number().int().min(1).nullable() }),
-})
-
 export const HighlightCreated = defineEvent({
   type: 'HighlightCreated',
   entity: 'highlight',

@@ -239,11 +239,6 @@ export function DocumentCards({ items }: { items: readonly MaterialItem[] }) {
                   ? t('material.note')
                   : t('material.pdfHighlights', { count: item.highlights })}
               </span>
-              {item.lastPage !== null && (
-                <span className="text-[12px] text-ink-3">
-                  {t('material.lastRead', { page: item.lastPage })}
-                </span>
-              )}
             </span>
           </button>
           <MaterialMenu item={item} />

@@ -648,7 +648,6 @@ export const en = {
   'material.note': 'Note',
   'material.pdfHighlights':
     'PDF · {count, plural, =0 {no highlights} one {# highlight} other {# highlights}}',
-  'material.lastRead': 'Last read p. {page}',
   'material.actions': 'Actions for {title}',
   'material.rename': 'Rename',
   'material.renameTitle': 'Rename material',
@@ -871,7 +870,6 @@ export const en = {
   'command.doc.highlight.create': 'Highlight',
   'command.doc.highlight.update': 'Edit highlight note',
   'command.doc.highlight.delete': 'Remove highlight',
-  'command.doc.position.set': 'Remember reading position',
   'command.proposal.item.accept': 'Include change',
   'command.proposal.item.reject': 'Exclude change',
   'command.proposal.item.update': 'Edit proposed change',

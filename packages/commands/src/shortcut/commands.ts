@@ -51,7 +51,8 @@ export const shortcutUpdate = defineCommand({
     commandId: z.string().min(1),
     keys: z.string().refine((keys) => normalizeKeys(keys) !== null, 'Not a valid key combination'),
   }),
-  flags: ['S', 'U', 'H'],
+  // This device's: keyboards differ between devices (storage.md §10).
+  flags: ['L', 'U', 'H'],
   location: 'Settings › Keyboard shortcuts',
   async execute({ commandId, keys }, ctx) {
     if (!ctx.commands.has(commandId)) {
@@ -71,7 +72,8 @@ export const shortcutReset = defineCommand({
   id: 'shortcut.reset',
   title: 'Reset shortcut(s)',
   schema: z.object({ commandId: z.string().min(1).optional() }),
-  flags: ['S', 'U', 'H'],
+  // This device's: keyboards differ between devices (storage.md §10).
+  flags: ['L', 'U', 'H'],
   location: 'Settings › Keyboard shortcuts',
   async execute({ commandId }, ctx) {
     // Resetting all can't clash (defaults never do); one default may meet a custom binding.

@@ -222,7 +222,6 @@ const definedCommands = [
   material.highlightCreate,
   material.highlightUpdate,
   material.highlightDelete,
-  material.positionSet,
   material.docCardCreate,
   proposals.proposalItemAccept,
   proposals.proposalItemReject,
@@ -262,6 +261,12 @@ const definedCommands = [
  */
 function assertProposedOrHidden(command: AnyCommand): AnyCommand {
   const { flags, id } = command
+  // Where it writes: synced data, this device's, or nothing here (the server's).
+  const where = (['S', 'L', 'R'] as const).filter((flag) => flags.includes(flag))
+  if (where.length !== 1) throw new Error(`${id} must be exactly one of S, L or R`)
+  if (flags.includes('R') && command.writes !== 'none') {
+    throw new Error(`${id} is remote (R), so it writes nothing on the device`)
+  }
   const guarded = flags.includes('P') || flags.includes('H') || flags.includes('D')
   if (flags.includes('S') && !guarded && !id.startsWith('settings.')) {
     throw new Error(`${id} changes synced data, so it must be P, H or D`)

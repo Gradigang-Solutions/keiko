@@ -54,6 +54,12 @@ function noteTypeTouch(data: {
   return touched
 }
 
+/**
+ * Preferences that follow the person (sync.md §4): set on two devices, the later change wins,
+ * with no conflict to resolve. Synced settings and a topic's pin.
+ */
+const preferences: ReadonlySet<string> = new Set(['SettingChanged', 'TopicPinned'])
+
 export function touchOf(event: KeikoEvent): Touch {
   switch (event.type) {
     case 'SettingChanged':
@@ -244,6 +250,8 @@ export function detectConflicts(
   const conflicts: Conflict[] = []
   for (const command of pending) {
     let found: Conflict | null = null
+    /** A preference set later on another device: this command gives way, unasked. */
+    let outdated: Conflict | null = null
     for (const event of command.events) {
       const key = entityKey(event)
       const touch = touchOf(event)
@@ -269,6 +277,17 @@ export function detectConflicts(
           if (field === 'tags' && tagChange) continue
           const theirs = values.get(`${key}|${field}`)
           if (!theirs || sameJson(theirs.value, mine)) continue
+          if (preferences.has(event.type)) {
+            // The later change wins: this one replays over theirs, or gives way to it.
+            if (theirs.event.meta.hlc < command.hlc) continue
+            outdated ??= conflict(command, {
+              kind: 'field',
+              entity,
+              theirs: theirsOf(theirs.event),
+            })
+            outdated.fields.push({ field, mine, theirs: theirs.value })
+            continue
+          }
           found ??= conflict(command, { kind: 'field', entity, theirs: theirsOf(theirs.event) })
           found.fields.push({ field, mine, theirs: theirs.value })
         }
@@ -281,7 +300,11 @@ export function detectConflicts(
         }
       }
     }
+    // A command replays whole: with a real conflict, its outdated preferences are part of the
+    // choice (Mine keeps them too), never replayed over a later change unseen.
+    if (found && outdated) found.fields.push(...outdated.fields)
     if (found) conflicts.push(found)
+    else if (outdated) conflicts.push({ ...outdated, decision: 'theirs' })
   }
   for (const c of conflicts) c.alsoDrops = dependentsOf(pending, c.id)
   return conflicts

@@ -67,7 +67,6 @@ export const materialAdd = defineCommand({
         blobId: blobId ?? null,
         url: url ?? null,
         markdown: kind === 'note' ? (markdown ?? '') : null,
-        lastPage: null,
         createdAt: ctx.clock.now(),
       },
     })
@@ -205,18 +204,6 @@ export const highlightDelete = defineCommand({
     await ctx.store.emit('HighlightDeleted', highlightId, { highlight: snapshot })
   },
   undo: undoByRevert,
-})
-
-export const positionSet = defineCommand({
-  id: 'doc.position.set',
-  title: 'Remember reading position',
-  schema: z.object({ materialId: entityId, page: z.number().int().min(1) }),
-  flags: ['S', 'H'],
-  async execute({ materialId, page }, ctx) {
-    const material = await requireMaterial(ctx, materialId)
-    if (material.lastPage === page) return
-    await ctx.store.emit('ReadingPositionSet', materialId, { page, previous: material.lastPage })
-  },
 })
 
 export const docCardCreate = defineCommand({

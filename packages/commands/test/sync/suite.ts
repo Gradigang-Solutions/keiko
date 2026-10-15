@@ -35,6 +35,10 @@ const cards = async (app: TestApp) =>
   (await app.bus.query('card.search', { query: '' })).cards.map((card) => [card.id, card.back])
 
 /** The sync tests, against a server from `backend` (the memory one, or HTTP over Postgres). */
+/** A device's first day of the week (a synced preference). */
+const weekStart = async (app: TestApp) =>
+  (await app.bus.query('settings.get', { section: 'general' }))['general.weekStart']
+
 export function syncSuite(backend: SyncSuiteBackend) {
   /** A Mac and a phone of the same user, both synced to the seeded library. */
   async function twoDevices() {
@@ -135,19 +139,19 @@ export function syncSuite(backend: SyncSuiteBackend) {
       })
 
       // A setting changed several times is one line, from first to last; one changed back is none.
-      await mac.bus.execute('settings.appearance.theme.set', { value: 'dark' })
+      await mac.bus.execute('settings.general.weekStart.set', { value: 'sunday' })
       await mac.bus.execute('sync.run')
       await phone.bus.execute('sync.run')
-      for (const value of ['light', 'dark'] as const) {
-        await mac.bus.execute('settings.appearance.theme.set', { value })
+      for (const value of ['saturday', 'sunday'] as const) {
+        await mac.bus.execute('settings.general.weekStart.set', { value })
       }
-      for (const value of ['ruri', 'aotake'] as const) {
-        await mac.bus.execute('settings.appearance.accent.set', { value })
+      for (const value of ['brief', 'deep'] as const) {
+        await mac.bus.execute('settings.ai.explanationDepth.set', { value })
       }
       await mac.bus.execute('sync.run')
       await phone.bus.execute('sync.run')
       expect(await phone.bus.query('sync.incoming.get', {})).toMatchObject({
-        sources: [{ settings: [{ key: 'appearance.accent', after: 'aotake' }] }],
+        sources: [{ settings: [{ key: 'ai.explanationDepth', after: 'deep' }] }],
       })
     })
 
@@ -172,6 +176,26 @@ export function syncSuite(backend: SyncSuiteBackend) {
       await mac.bus.execute('sync.run')
       expect(await deckName(phone, ids.decks.chemistry)).toBe('Chem (phone)')
       expect(await deckName(mac, ids.decks.chemistry)).toBe('Chem (phone)')
+    })
+
+    test('a preference set on both sides is never a conflict: the later change wins', async () => {
+      const { mac, phone } = await twoDevices()
+
+      // The phone's change is later (its clock is an hour ahead): the Mac's gives way, unasked.
+      await mac.bus.execute('settings.general.weekStart.set', { value: 'sunday' })
+      await phone.bus.execute('settings.general.weekStart.set', { value: 'saturday' })
+      await phone.bus.execute('sync.run')
+      expect(await mac.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+      expect(await weekStart(mac)).toBe('saturday')
+
+      // Now the Mac's is later: it replays over the phone's, and the phone takes it.
+      mac.clock.advance(2 * HOUR)
+      await phone.bus.execute('settings.general.weekStart.set', { value: 'sunday' })
+      await mac.bus.execute('settings.general.weekStart.set', { value: 'monday' })
+      await phone.bus.execute('sync.run')
+      expect(await mac.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
+      await phone.bus.execute('sync.run')
+      expect([await weekStart(mac), await weekStart(phone)]).toEqual(['monday', 'monday'])
     })
 
     test('the same change on both sides applies once, with no conflict', async () => {
@@ -1123,7 +1147,7 @@ export function syncSuite(backend: SyncSuiteBackend) {
       const start = Date.UTC(2026, 0, 5, 9)
       const server = await backend.create({ now: () => start })
       const phone = createTestApp({ server, deviceId: 'phone', start: start + 3 * DAY })
-      await phone.bus.execute('settings.appearance.theme.set', { value: 'dark' })
+      await phone.bus.execute('settings.general.weekStart.set', { value: 'sunday' })
 
       expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'conflicts' })
       expect(await conflicts(phone)).toMatchObject([

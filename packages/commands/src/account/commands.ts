@@ -20,7 +20,7 @@ export const accountDelete = defineCommand({
   id: 'account.delete',
   title: 'Delete account',
   // Nothing is written here: the server deletes the account and all it holds (server.md §3.5).
-  flags: ['S', 'H', 'D', 'A'],
+  flags: ['R', 'H', 'D', 'A'],
   writes: 'none',
   execute: (_params, ctx) => account(ctx.services, (a) => a.deleteAccount()),
 })
@@ -30,7 +30,7 @@ export const deviceRemove = defineCommand({
   title: 'Remove device',
   schema: z.object({ deviceId: z.string().min(1).max(100) }),
   // The server revokes the device's session; nothing is written here (server.md §3.3).
-  flags: ['S', 'H', 'D'],
+  flags: ['R', 'H', 'D'],
   writes: 'none',
   execute: ({ deviceId }, ctx) => account(ctx.services, (a) => a.removeDevice(deviceId)),
 })
@@ -145,7 +145,7 @@ export const deviceRegister = defineCommand({
   }),
   // The signed-in session becomes this device on the server (server.md §3.3); nothing is
   // written here, and registering again changes nothing.
-  flags: ['L', 'H', 'A'],
+  flags: ['R', 'H', 'A'],
   writes: 'none',
   execute: (device, ctx) => account(ctx.services, (a) => a.registerDevice(device)),
 })

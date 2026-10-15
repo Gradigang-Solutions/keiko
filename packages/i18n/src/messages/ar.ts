@@ -696,7 +696,6 @@ export const ar: Catalog = {
   'material.note': 'ملاحظة',
   'material.pdfHighlights':
     'PDF · {count, plural, =0 {لا تظليلات} one {تظليل واحد} two {تظليلان} few {# تظليلات} many {# تظليلًا} other {# تظليل}}',
-  'material.lastRead': 'آخر قراءة: ص. {page}',
   'material.actions': 'إجراءات {title}',
   'material.rename': 'أعد التسمية',
   'material.renameTitle': 'أعد تسمية المادة',

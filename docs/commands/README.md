@@ -13,14 +13,14 @@ This catalog covers every behaviour described in the screen inventories (`docs/s
 | [note.md](note.md) | `note`, `noteType` | 14 |
 | [card.md](card.md) | `card` | 9 |
 | [deck.md](deck.md) | `deck`, `preset` | 12 |
-| [topic.md](topic.md) | `topic`, `doc` | 18 |
+| [topic.md](topic.md) | `topic`, `doc` | 17 |
 | [ai.md](ai.md) | `ai` | 22 |
 | [proposal.md](proposal.md) | `proposal` | 5 |
 | [settings.md](settings.md) | `settings`, `shortcut` | 34 |
 | [data.md](data.md) | `account`, `device`, `sync`, `import`, `export`, `backup`, `stats`, `onboarding` | 20 |
 | [queries.md](queries.md) | read-only queries | 48 |
 
-**Total: 204 commands + 48 queries.**
+**Total: 203 commands + 48 queries.**
 
 ## Naming
 
@@ -42,6 +42,7 @@ Each command row has flags. They're metadata on the command definition, read by 
 | Flag | Meaning | Enforced by |
 |---|---|---|
 | **S** | Changes **synced** data. Its changes go to the sync outbox. | sync middleware |
+| **R** | **Remote**: acts on the server and writes nothing on the device (needs a connection). No store transaction, so the sync lock never holds it. | bus (no transaction) |
 | **L** | Changes **local** state only (UI, device). Never synced. | — |
 | **U** | Undoable: recorded in undo history. Its `undo` reverts its own events; a command that only runs others (`card.deck.set`) is undone through theirs. | undo middleware |
 | **D** | Destructive. Needs explicit user confirmation from **any** caller. | confirmation middleware |
@@ -49,7 +50,9 @@ Each command row has flags. They're metadata on the command definition, read by 
 | **H** | Hidden from AI and MCP (not exposed as a tool). | tool registry |
 | **A** | Async / long-running. Reports progress via `ctx.progress`, cancellable via `ctx.signal`. | — |
 
-Every **S** command is also **P**, **H** or **D**: the AI's changes to data are always proposals, **H** marks what only a person does (grading, reviewing a proposal), and **D** commands are never exposed to the AI. The one exception is settings, which apply instantly. The registry refuses a command that breaks this. Every `ui.*` and `nav.*` command is **L** and **H**.
+Every **S** command is also **P**, **H** or **D**: the AI's changes to data are always proposals, **H** marks what only a person does (grading, reviewing a proposal), and **D** commands are never exposed to the AI. The one exception is settings, which apply instantly. The registry refuses a command that breaks this. Every `ui.*` and `nav.*` command is **L** and **H**. A command is exactly one of **S**, **L** or **R** (the registry checks it), and an **R** command writes nothing on the device.
+
+What only concerns one device is **L**, never in the log (storage.md §10): how the device looks (Appearance), its interface language, its keyboard shortcuts, the AI model chosen for its providers, and the interactions of a review session (a grade carries what other devices need, the panels opened). Synced preferences (the remaining settings, a topic's pin) never conflict: set on two devices, the later change wins.
 
 ## Command definition
 

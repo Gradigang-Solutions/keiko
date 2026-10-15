@@ -62,7 +62,6 @@ export const eventCatalog = {
   MaterialRemoved: material.MaterialRemoved,
   MaterialRestored: material.MaterialRestored,
   MaterialUpdated: material.MaterialUpdated,
-  ReadingPositionSet: material.ReadingPositionSet,
   HighlightCreated: material.HighlightCreated,
   HighlightDeleted: material.HighlightDeleted,
   HighlightRestored: material.HighlightRestored,

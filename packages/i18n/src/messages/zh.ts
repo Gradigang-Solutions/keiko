@@ -654,7 +654,6 @@ export const zh: Catalog = {
   'topic.showTree': '显示主题树',
   'material.note': '笔记',
   'material.pdfHighlights': 'PDF · {count, plural, =0 {无高亮} other {# 处高亮}}',
-  'material.lastRead': '上次读到第 {page} 页',
   'material.actions': '{title} 的操作',
   'material.rename': '重命名',
   'material.renameTitle': '重命名资料',

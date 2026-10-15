@@ -15,10 +15,11 @@ import type { z } from 'zod'
 import type { SettingsReader } from './settings/read.ts'
 
 /**
- * Command flags (docs/commands/README.md): S synced, L local, U undo, D destructive,
- * P proposal when called by AI/MCP, H hidden from AI/MCP, A async.
+ * Command flags (docs/commands/README.md): S synced, L local, R remote (calls the server, writes
+ * nothing on the device), U undo, D destructive, P proposal when called by AI/MCP, H hidden from
+ * AI/MCP, A async.
  */
-export type Flag = 'S' | 'L' | 'U' | 'D' | 'P' | 'H' | 'A'
+export type Flag = 'S' | 'L' | 'R' | 'U' | 'D' | 'P' | 'H' | 'A'
 
 export type Schema = z.ZodType | undefined
 export type ParamsIn<S extends Schema> = S extends z.ZodType ? z.input<S> : undefined

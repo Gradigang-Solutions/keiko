@@ -2,15 +2,9 @@ import { defineProjection } from './define.ts'
 
 export const materialsProjection = defineProjection({
   name: 'materials',
-  version: 1,
+  version: 2,
   tables: ['materials'],
-  handles: [
-    'MaterialAdded',
-    'MaterialRestored',
-    'MaterialRemoved',
-    'MaterialUpdated',
-    'ReadingPositionSet',
-  ],
+  handles: ['MaterialAdded', 'MaterialRestored', 'MaterialRemoved', 'MaterialUpdated'],
   async apply(event, tables) {
     const id = event.entity.id
     switch (event.type) {
@@ -27,8 +21,6 @@ export const materialsProjection = defineProjection({
     }
     const row = await tables.get('materials', id)
     if (!row) return
-    if (event.type === 'ReadingPositionSet')
-      return tables.put('materials', { ...row, lastPage: event.data.page })
     const { previous: _previous, ...fields } = event.data
     const changes = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined))
     return tables.put('materials', { ...row, ...changes })

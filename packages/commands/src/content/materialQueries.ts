@@ -20,7 +20,6 @@ export const materialList = defineQuery({
         title: m.title,
         blobId: m.blobId,
         url: m.url,
-        lastPage: m.lastPage,
         highlights: highlights.filter((h) => h.materialId === m.id).length,
         excerpt: m.markdown === null ? null : m.markdown.slice(0, EXCERPT),
         createdAt: m.createdAt,

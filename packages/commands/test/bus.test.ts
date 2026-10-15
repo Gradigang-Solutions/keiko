@@ -21,17 +21,17 @@ describe('bus', () => {
     syncLock.lock()
 
     await expect(
-      bus.execute('settings.appearance.theme.set', { value: 'dark' }),
+      bus.execute('settings.general.weekStart.set', { value: 'sunday' }),
     ).rejects.toMatchObject({ code: 'syncLocked' })
-    await bus.execute('settings.appearance.density.set', { value: 'compact' })
-    expect(await bus.query('settings.get', { section: 'appearance' })).toMatchObject({
-      'appearance.theme': 'system',
-      'appearance.density': 'compact',
+    await bus.execute('settings.appearance.theme.set', { value: 'dark' })
+    expect(await bus.query('settings.get', {})).toMatchObject({
+      'general.weekStart': 'monday',
+      'appearance.theme': 'dark',
     })
 
     syncLock.unlock()
-    await bus.execute('settings.appearance.theme.set', { value: 'dark' })
-    expect(await bus.query('settings.get', {})).toMatchObject({ 'appearance.theme': 'dark' })
+    await bus.execute('settings.general.weekStart.set', { value: 'sunday' })
+    expect(await bus.query('settings.get', {})).toMatchObject({ 'general.weekStart': 'sunday' })
   })
 
   test('a command that waited for a confirmation is refused if a sync locked meanwhile', async () => {
@@ -120,7 +120,7 @@ describe('bus', () => {
       {
         id: 'settings.appearance.theme.set',
         title: 'Theme',
-        flags: ['S', 'U'],
+        flags: ['L', 'U'],
         location: 'Settings › Appearance',
         value: 'dark',
         options: ['light', 'dark', 'system'],

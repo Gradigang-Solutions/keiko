@@ -32,9 +32,9 @@ const scopes: { scope: string; title: MessageKey }[] = [
 export function ShortcutSettings() {
   const t = useT()
   const { bus } = useDevice()
-  const read = useRead(async ({ synced }) => {
+  const read = useRead(async ({ local }) => {
     const commands = await bus.query('command.list', {})
-    const custom = new Set((await synced.all('shortcuts')).map((row) => row.id))
+    const custom = new Set((await local.all('shortcuts')).map((row) => row.id))
     return { commands, custom }
   }, [])
   const [filter, setFilter] = useState('')

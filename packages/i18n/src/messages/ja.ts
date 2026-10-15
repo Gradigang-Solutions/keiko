@@ -664,7 +664,6 @@ export const ja: Catalog = {
   'topic.showTree': 'トピックツリーを表示',
   'material.note': 'メモ',
   'material.pdfHighlights': 'PDF · {count, plural, =0 {ハイライトなし} other {ハイライト #件}}',
-  'material.lastRead': '最後に読んだのは {page} ページ',
   'material.actions': '{title}の操作',
   'material.rename': '名前を変更',
   'material.renameTitle': '資料の名前を変更',

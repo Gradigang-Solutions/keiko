@@ -157,9 +157,8 @@ async function revert(ctx: CommandContext, event: KeikoEvent): Promise<void> {
         status: event.data.previous,
         previous: event.data.status,
       })
-    // Records of what happened, not undoable changes: interactions, session state, reading
-    // position, and how a proposal was created or edited.
-    case 'ReadingPositionSet':
+    // Records of what happened, not undoable changes: interactions, session state, and how a
+    // proposal was created or edited.
     case 'ProposalCreated':
     case 'ProposalItemAdded':
     case 'ProposalItemUpdated':

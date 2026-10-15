@@ -702,7 +702,6 @@ export const fr: Catalog = {
   'material.note': 'Note',
   'material.pdfHighlights':
     'PDF · {count, plural, =0 {aucun surlignage} one {# surlignage} other {# surlignages}}',
-  'material.lastRead': 'Lu jusqu’à la p. {page}',
   'material.actions': 'Actions pour {title}',
   'material.rename': 'Renommer',
   'material.renameTitle': 'Renommer la ressource',
