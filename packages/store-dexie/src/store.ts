@@ -347,7 +347,14 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     const next = queue.then(() =>
       locked(async () => {
         await catchUp()
-        return op()
+        try {
+          return await op()
+        } catch (error) {
+          // A write that failed may have counted itself without being stored: another context's
+          // next write could bring the database's count to ours. The next operation forgets all.
+          seenWrites = -1
+          throw error
+        }
       }),
     )
     queue = next.catch(() => undefined)
