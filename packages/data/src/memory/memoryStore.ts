@@ -64,6 +64,20 @@ function layered(upper: (name: TableName) => RowTable, lower?: ReadTables): Read
       if (entry === undefined) return lower?.get(name, id)
       return clone(entry) as Row<T>
     },
+    async getMany<T extends TableName>(name: T, ids: readonly string[]) {
+      const own = upper(name)
+      const missing = ids.filter((id) => own.get(id) === undefined)
+      const found = new Map<string, Row<T> | undefined>()
+      if (lower && missing.length > 0) {
+        const rows = await lower.getMany(name, missing)
+        missing.forEach((id, i) => found.set(id, rows[i]))
+      }
+      return ids.map((id) => {
+        const entry = own.get(id)
+        if (entry === DELETED) return undefined
+        return entry === undefined ? found.get(id) : (clone(entry) as Row<T>)
+      })
+    },
     async all<T extends TableName>(name: T) {
       const rows = lower ? below(name, await lower.all(name)) : []
       return [...rows, ...copies<Row<T>>(upper(name).live())]
@@ -310,6 +324,7 @@ function openMemoryStore(options: InternalOptions): ScratchStore {
 
     const tx: DeviceTransaction = {
       get: writable.get,
+      getMany: writable.getMany,
       all: writable.all,
       where: writable.where,
       range: writable.range,

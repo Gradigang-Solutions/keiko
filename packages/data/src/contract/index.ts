@@ -387,6 +387,31 @@ export function storeContract(name: string, backend: ContractBackend) {
       expect(await copy.get('reviews', 'review-1')).toEqual(await store.get('reviews', 'review-1'))
     })
 
+    test('getMany reads rows by id in the order asked, inside and outside a transaction', async () => {
+      const store = await createStore()
+      await store.transaction(async (tx) => tx.append(settingChanged('appearance.theme', 'dark')))
+      const keys = ['general.dayStart', 'appearance.theme', 'missing', 'appearance.theme']
+
+      await store.transaction(async (tx) => {
+        await tx.append(settingChanged('general.dayStart', '4'))
+        // Its own write and a committed row, in one read.
+        expect((await tx.getMany('settings', keys)).map((row) => row?.value)).toEqual([
+          '4',
+          'dark',
+          undefined,
+          'dark',
+        ])
+      })
+
+      expect((await store.getMany('settings', keys)).map((row) => row?.value)).toEqual([
+        '4',
+        'dark',
+        undefined,
+        'dark',
+      ])
+      expect(await store.getMany('settings', [])).toEqual([])
+    })
+
     test('where finds rows by an indexed field, inside and outside a transaction', async () => {
       const store = await createStore()
       await store.transaction(async (tx) => {
@@ -664,6 +689,50 @@ export function deviceStoreContract(name: string, backend: DeviceContractBackend
       expect(await store.outbox()).toEqual([{ runId: 'later-run' }])
       expect(await store.meta('sync')).toEqual({ base: 7 })
       expect(await store.all('settings')).toHaveLength(2)
+    })
+
+    test('reads by id follow every change: a commit, a rebuild and a rebase', async () => {
+      const store = await createStore()
+      const value = async (key: string) => (await store.get('settings', key))?.value
+      const values = async (...keys: string[]) =>
+        (await store.getMany('settings', keys)).map((row) => row?.value)
+      // Read before they exist, as a screen would.
+      expect(await values('appearance.theme', 'general.weekStart')).toEqual([undefined, undefined])
+      expect(await store.base().get('settings', 'appearance.theme')).toBeUndefined()
+
+      const first = settingChanged('appearance.theme', 'dark')
+      await store.transaction(async (tx) => {
+        await tx.append(first)
+        tx.enqueue({ runId: 'first' })
+      })
+      await store.acceptPushed([confirmed(first, 1)], { runIds: ['first'] })
+      const mine = settingChanged('general.weekStart', 'sunday')
+      await store.transaction(async (tx) => tx.append(mine))
+      expect(await values('appearance.theme', 'general.weekStart')).toEqual(['dark', 'sunday'])
+      expect(await store.base().get('settings', 'appearance.theme')).toMatchObject({
+        value: 'dark',
+      })
+      // A row read is the caller's: changing it changes nothing stored.
+      const read = (await store.get('settings', 'appearance.theme'))!
+      read.value = 'changed'
+      expect(await value('appearance.theme')).toBe('dark')
+
+      await store.rebuildProjections(['settings'])
+      expect(await values('appearance.theme', 'general.weekStart')).toEqual(['dark', 'sunday'])
+
+      // Another device's change arrives; the rebase drops `mine`.
+      const scratch = store.scratch()
+      await scratch.transaction(async (tx) =>
+        tx.append(confirmed(settingChanged('appearance.theme', 'light'), 2)),
+      )
+      await store.rebase(
+        (current) => ({ fromScratch: false, outbox: current.outbox, meta: { sync: { base: 2 } } }),
+        { scratch },
+      )
+      expect(await values('appearance.theme', 'general.weekStart')).toEqual(['light', undefined])
+      expect(await store.base().get('settings', 'appearance.theme')).toMatchObject({
+        value: 'light',
+      })
     })
 
     test('base tables follow the confirmed events; a rebase rewrites only what differs', async () => {

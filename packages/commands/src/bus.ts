@@ -589,10 +589,18 @@ export function createBus(options: BusOptions): Bus {
       const refuse = (): never => {
         throw new CommandError('failed', `${commandId} doesn't write data`)
       }
-      return { get: refuse, all: refuse, where: refuse, range: refuse, emit: refuse }
+      return {
+        get: refuse,
+        getMany: refuse,
+        all: refuse,
+        where: refuse,
+        range: refuse,
+        emit: refuse,
+      }
     }
     return {
       get: (table, id) => tx.get(table, id),
+      getMany: (table, ids) => tx.getMany(table, ids),
       all: (table) => tx.all(table),
       where: (table, field, value) => tx.where(table, field, value),
       range: (table, field, bounds) => tx.range(table, field, bounds),

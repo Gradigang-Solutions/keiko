@@ -72,6 +72,12 @@ function access(db: Querier, userId: string, genOf: Generations): WriteTables {
       const found = await rows(name, ' AND id = $2', [userId, id])
       return found[0]
     },
+    async getMany(name, ids) {
+      if (ids.length === 0) return []
+      const found = await rows(name, ' AND id = ANY($2::text[])', [userId, [...new Set(ids)]])
+      const byId = new Map(found.map((row) => [row.id, row]))
+      return ids.map((id) => byId.get(id))
+    },
     all(name) {
       return rows(name, '', [userId], ' ORDER BY id_key')
     },
@@ -236,6 +242,7 @@ export async function openStore(options: PostgresStoreOptions): Promise<{
       }
       const tx: Transaction = {
         get: tables.get,
+        getMany: tables.getMany,
         all: tables.all,
         where: tables.where,
         range: tables.range,
@@ -276,6 +283,7 @@ export async function openStore(options: PostgresStoreOptions): Promise<{
 
   const store: Store = {
     get: committed.get,
+    getMany: committed.getMany,
     all: committed.all,
     where: committed.where,
     range: committed.range,

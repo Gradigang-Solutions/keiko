@@ -67,6 +67,9 @@ export interface DexieStore extends DeviceStore {
 const CHUNK = 5000
 /** Events read per page when a rebuild replays the log. */
 const PAGE = 1000
+/** Rows kept in memory per table (see `keptRows`): a day's queue many times over. */
+const KEPT_ROWS = 20_000
+const keptKey = (name: TableName, slot: number) => `${name}:${slot}`
 
 type Kind = 'live' | 'base'
 
@@ -190,7 +193,105 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     await system.put({ key: 'layout', value: indexLayout })
   })
 
-  const slotsNow = async () => (await system.get('slots'))!.value as Slots
+  /**
+   * The slots, kept once read: every read needs its table's, and asking IndexedDB each time cost
+   * a request per read. Forgotten when a switch here starts and when it ends (`switchingSlots`),
+   * and on another context's message; a read that began before a switch never keeps what it read.
+   */
+  let keptSlots: Slots | undefined
+  let slotsGeneration = 0
+  let switching = 0
+  const forgetSlots = () => {
+    keptSlots = undefined
+    slotsGeneration++
+    keptRows.clear()
+    rowsGeneration++
+  }
+  const slotsNow = async () => {
+    if (keptSlots) return keptSlots
+    const generation = slotsGeneration
+    const slots = (await system.get('slots'))!.value as Slots
+    if (switching === 0 && generation === slotsGeneration) keptSlots = slots
+    return slots
+  }
+
+  /**
+   * Rows read by id, kept per table and slot (null: no such row), the most recently used
+   * `KEPT_ROWS` of each: a review reads the same cards, schedules and settings again on every
+   * tap, and they rarely change. Never state of its own, only what IndexedDB last answered: a
+   * write to a slot drops the rows it touches (`writeRows`, `writeAside`, `copySlot`), a slot
+   * switch or another context's message drops them all (`forgetSlots`), and a read that began
+   * before either never keeps what it read (`rowsGeneration`). Handed out as copies.
+   */
+  const keptRows = new Map<string, Map<string, unknown>>()
+  let rowsGeneration = 0
+  /** The slot reads of `kind` use now, if known without asking IndexedDB. */
+  const keptSlotOf = (name: TableName, kind: Kind | ((name: TableName) => number)) =>
+    typeof kind === 'function' || !keptSlots ? undefined : keptSlots[name]![kind]
+  /** A kept row (null: none), or undefined when it isn't kept. */
+  function keptRow(name: TableName, slot: number, id: string): unknown {
+    const rows = keptRows.get(keptKey(name, slot))
+    if (!rows?.has(id)) return undefined
+    // Most recently used last: the first one is dropped when the table's are too many.
+    const row = rows.get(id)
+    rows.delete(id)
+    rows.set(id, row)
+    return row
+  }
+  /** Keeps rows read at `slot`, unless something was written or switched since `generation`. */
+  function keepRows(
+    name: TableName,
+    slot: number,
+    generation: number,
+    rows: readonly (readonly [id: string, row: unknown])[],
+  ) {
+    if (generation !== rowsGeneration || switching > 0) return
+    const key = keptKey(name, slot)
+    let kept = keptRows.get(key)
+    if (!kept) keptRows.set(key, (kept = new Map()))
+    for (const [id, row] of rows) {
+      kept.delete(id)
+      kept.set(id, row === undefined ? null : clone(row))
+    }
+    for (const id of kept.keys()) {
+      if (kept.size <= KEPT_ROWS) break
+      kept.delete(id)
+    }
+  }
+  /** Drops the kept rows a write to `slot` touches. */
+  function forgetRows(name: TableName, slot: number, ids: Iterable<string>) {
+    rowsGeneration++
+    const kept = keptRows.get(keptKey(name, slot))
+    if (kept) for (const id of ids) kept.delete(id)
+  }
+  /**
+   * How many writes to rows or slots the database has had, counted in `system` by every context:
+   * one that finds the count moved since its last write or catch-up forgets everything it kept,
+   * so an operation under the lock never acts on slots or rows another context changed (its
+   * message may come later, or never without BroadcastChannel). Reads outside the lock learn of
+   * another context's writes from its message.
+   */
+  let seenWrites = 0
+  async function catchUp() {
+    const writes = ((await system.get('writes'))?.value ?? 0) as number
+    if (writes === seenWrites) return
+    forgetSlots()
+    seenWrites = writes
+  }
+  /** Counts a write, inside an IndexedDB transaction over `system`. */
+  const countWrite = () => system.put({ key: 'writes', value: ++seenWrites })
+
+  /** Runs `op`, which writes new slots, with none kept meanwhile. */
+  async function switchingSlots<T>(op: () => Promise<T>): Promise<T> {
+    switching++
+    forgetSlots()
+    try {
+      return await op()
+    } finally {
+      switching--
+      forgetSlots()
+    }
+  }
 
   const listeners = new Set<(change: StoreChange) => void>()
   const channel =
@@ -223,6 +324,8 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
 
   if (channel) {
     channel.addEventListener('message', (message: MessageEvent) => {
+      // Another context may have switched the slots.
+      forgetSlots()
       const data = message.data as { events: KeikoEvent[]; tables: TableName[]; reset: boolean }
       notify({
         events: data.events,
@@ -236,9 +339,24 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
 
   let queue: Promise<unknown> = Promise.resolve()
 
-  /** Runs `op` after every queued write here, holding the database's lock across tabs. */
+  /**
+   * Runs `op` after every queued write here, holding the database's lock across tabs, and first
+   * catches up with what another context wrote meanwhile (`catchUp`).
+   */
   function serial<T>(op: () => Promise<T>): Promise<T> {
-    const next = queue.then(() => locked(op))
+    const next = queue.then(() =>
+      locked(async () => {
+        await catchUp()
+        try {
+          return await op()
+        } catch (error) {
+          // A write that failed may have counted itself without being stored: another context's
+          // next write could bring the database's count to ours. The next operation forgets all.
+          seenWrites = -1
+          throw error
+        }
+      }),
+    )
     queue = next.catch(() => undefined)
     return next
   }
@@ -262,10 +380,40 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
   }
 
   /** The tables (`live`) or the base tables, as stored; or the tables at the slots given. */
+  /** Rows by id: the kept ones from memory, the others in one read (and kept). */
+  async function readById(
+    name: TableName,
+    kind: Kind | ((name: TableName) => number),
+    ids: readonly string[],
+  ): Promise<unknown[]> {
+    const found = new Map<string, unknown>()
+    const slot = keptSlotOf(name, kind)
+    if (slot !== undefined) {
+      for (const id of ids) {
+        const row = keptRow(name, slot, id)
+        if (row !== undefined) found.set(id, row)
+      }
+    }
+    const missing = [...new Set(ids.filter((id) => !found.has(id)))]
+    if (missing.length > 0) {
+      const generation = rowsGeneration
+      await at(name, kind, async (table, readSlot) => {
+        const records = await table.bulkGet(missing.map((id) => [readSlot, id] as [number, string]))
+        const rows = missing.map((id, i) => [id, records[i]?.row] as const)
+        for (const [id, row] of rows) found.set(id, row ?? null)
+        if (typeof kind !== 'function') keepRows(name, readSlot, generation, rows)
+      })
+    }
+    return ids.map((id) => {
+      const row = found.get(id)
+      return row === null || row === undefined ? undefined : clone(row)
+    })
+  }
+
   function reads(kind: Kind | ((name: TableName) => number)): ReadTables {
     return {
-      get: (name, id) =>
-        at(name, kind, async (table, slot) => (await table.get([slot, id]))?.row as never),
+      get: async (name, id) => (await readById(name, kind, [id]))[0] as never,
+      getMany: (name, ids) => readById(name, kind, ids) as never,
       all: (name) =>
         at(name, kind, async (table, slot) =>
           rowsOf(
@@ -319,8 +467,9 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     return valid
   }
 
-  /** Writes rows at their table's slot, inside an IndexedDB transaction over their tables. */
+  /** Writes rows at their table's slot, inside an IndexedDB transaction over them and `system`. */
   async function writeRows(rows: readonly ScratchRow[], slotOf: (name: TableName) => number) {
+    await countWrite()
     for (const [name, list] of byTable(rows)) {
       const table = rowTable(name)
       const slot = slotOf(name)
@@ -328,6 +477,11 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
         .filter((r) => r.row === null)
         .map((r) => [slot, r.id] as [number, string])
       const put = list.flatMap((r) => (r.row === null ? [] : [rowRecord(name, slot, r.row)]))
+      forgetRows(
+        name,
+        slot,
+        list.map((r) => r.id),
+      )
       if (removed.length > 0) await table.bulkDelete(removed)
       if (put.length > 0) await table.bulkPut(put)
     }
@@ -340,6 +494,11 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
       const slot = slotOf(name)
       for (let i = 0; i < list.length; i += chunkSize) {
         const chunk = list.slice(i, i + chunkSize)
+        forgetRows(
+          name,
+          slot,
+          chunk.map((r) => r.id),
+        )
         await db.transaction('rw', table, async () => {
           const removed = chunk.flatMap((r) =>
             r.row === null ? [[slot, r.id] as [number, string]] : [],
@@ -363,6 +522,11 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
         .limit(chunkSize)
         .toArray()
       if (page.length === 0) return
+      forgetRows(
+        name,
+        to,
+        page.map((record) => record.id),
+      )
       await db.transaction('rw', table, () =>
         table.bulkPut(page.map((record) => rowRecord(name, to, record.row))),
       )
@@ -387,6 +551,7 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
         ? aside
         : {
             get: (name, id) => (names.has(name) ? aside : lower).get(name, id),
+            getMany: (name, ids) => (names.has(name) ? aside : lower).getMany(name, ids),
             all: (name) => (names.has(name) ? aside : lower).all(name),
             where: (name, field, value) =>
               (names.has(name) ? aside : lower).where(name, field, value),
@@ -397,6 +562,7 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     let held = 0
     const tables: WriteTables = {
       get: (name, id) => overlay.get(name, id),
+      getMany: (name, ids) => overlay.getMany(name, ids),
       all: (name) => overlay.all(name),
       where: (name, field, value) => overlay.where(name, field, value),
       range: (name, index, bounds) => overlay.range(name, index, bounds),
@@ -550,22 +716,25 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     let switched = false
     try {
       await next.fill(fresh)
-      await db.transaction(
-        'rw',
-        [events, outboxTable, metaTable, stageTable, backupsTable, backupEvents, system],
-        async () => {
-          if (next.backup) await saveBackup(next.backup.info, next.backup)
-          await events.clear()
-          await events.bulkAdd(next.events.map(eventRecord))
-          await replaceOutboxAndMeta(next.outbox, next.meta)
-          if (next.unstage === 'all') await stageTable.clear()
-          else
-            await stageTable
-              .where('id')
-              .anyOf([...next.unstage])
-              .delete()
-          await system.put({ key: 'slots', value: fresh })
-        },
+      await switchingSlots(() =>
+        db.transaction(
+          'rw',
+          [events, outboxTable, metaTable, stageTable, backupsTable, backupEvents, system],
+          async () => {
+            if (next.backup) await saveBackup(next.backup.info, next.backup)
+            await events.clear()
+            await events.bulkAdd(next.events.map(eventRecord))
+            await replaceOutboxAndMeta(next.outbox, next.meta)
+            if (next.unstage === 'all') await stageTable.clear()
+            else
+              await stageTable
+                .where('id')
+                .anyOf([...next.unstage])
+                .delete()
+            await system.put({ key: 'slots', value: fresh })
+            await countWrite()
+          },
+        ),
       )
       switched = true
     } finally {
@@ -605,33 +774,36 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     try {
       for (const name of tableNames) await copySlot(name, fresh[name]!.base, fresh[name]!.live)
       await writeAside(next.rows, (name) => fresh[name]!.live)
-      await db.transaction(
-        'rw',
-        [events, outboxTable, metaTable, stageTable, backupsTable, backupEvents, system],
-        async () => {
-          if (next.backup) await saveBackup(next.backup.info, next.backup)
-          if (next.fromScratch) await events.clear()
-          else await events.where('pending').equals(1).delete()
-          for (let after = -Infinity; ;) {
-            const page = await stageTable.where('seq').above(after).limit(PAGE).toArray()
-            if (page.length === 0) break
-            // A pending event can come back confirmed (removed above); a confirmed one can't.
-            if (!next.fromScratch) {
-              const again = await events
-                .where('id')
-                .anyOf(page.map((record) => record.id))
-                .first()
-              if (again) throw new Error(`Event ${again.id} is already stored`)
+      await switchingSlots(() =>
+        db.transaction(
+          'rw',
+          [events, outboxTable, metaTable, stageTable, backupsTable, backupEvents, system],
+          async () => {
+            if (next.backup) await saveBackup(next.backup.info, next.backup)
+            if (next.fromScratch) await events.clear()
+            else await events.where('pending').equals(1).delete()
+            for (let after = -Infinity; ;) {
+              const page = await stageTable.where('seq').above(after).limit(PAGE).toArray()
+              if (page.length === 0) break
+              // A pending event can come back confirmed (removed above); a confirmed one can't.
+              if (!next.fromScratch) {
+                const again = await events
+                  .where('id')
+                  .anyOf(page.map((record) => record.id))
+                  .first()
+                if (again) throw new Error(`Event ${again.id} is already stored`)
+              }
+              await events.bulkAdd(page.map((record) => eventRecord(record.event as StoredEvent)))
+              if (page.length < PAGE) break
+              after = page.at(-1)!.seq
             }
-            await events.bulkAdd(page.map((record) => eventRecord(record.event as StoredEvent)))
-            if (page.length < PAGE) break
-            after = page.at(-1)!.seq
-          }
-          await events.bulkAdd(next.local.map(eventRecord))
-          await replaceOutboxAndMeta(next.outbox, next.meta)
-          await stageTable.clear()
-          await system.put({ key: 'slots', value: fresh })
-        },
+            await events.bulkAdd(next.local.map(eventRecord))
+            await replaceOutboxAndMeta(next.outbox, next.meta)
+            await stageTable.clear()
+            await system.put({ key: 'slots', value: fresh })
+            await countWrite()
+          },
+        ),
       )
       switched = true
     } finally {
@@ -652,6 +824,7 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
     const enqueued: JsonValue[] = []
     const tx: DeviceTransaction = {
       get: buffer.get,
+      getMany: buffer.getMany,
       all: buffer.all,
       where: buffer.where,
       range: buffer.range,
@@ -940,12 +1113,15 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
         try {
           await rebuild('live')
           await rebuild('base')
-          await db.transaction('rw', system, async () => {
-            const versions = (await system.get('versions'))!.value as Record<string, number>
-            for (const projection of chosen) versions[projection.name] = projection.version
-            await system.put({ key: 'versions', value: versions })
-            await system.put({ key: 'slots', value: fresh })
-          })
+          await switchingSlots(() =>
+            db.transaction('rw', system, async () => {
+              const versions = (await system.get('versions'))!.value as Record<string, number>
+              for (const projection of chosen) versions[projection.name] = projection.version
+              await system.put({ key: 'versions', value: versions })
+              await system.put({ key: 'slots', value: fresh })
+              await countWrite()
+            }),
+          )
           switched = true
         } finally {
           await clearAllBut(rebuilt, switched ? fresh : slots).catch(() => undefined)
@@ -990,10 +1166,8 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
             asideBuilder((name) => fresh[name]!.base, allTables),
             { count },
           )
-          await db.transaction(
-            'rw',
-            [events, outboxTable, metaTable, stageTable, system],
-            async () => {
+          await switchingSlots(() =>
+            db.transaction('rw', [events, outboxTable, metaTable, stageTable, system], async () => {
               let seq = 0
               for (let after = 0; ;) {
                 const page = await events.where('position').above(after).limit(PAGE).toArray()
@@ -1012,7 +1186,8 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
               await replaceOutboxAndMeta(contents.outbox, { ...contents.meta })
               await stageTable.clear()
               await system.put({ key: 'slots', value: fresh })
-            },
+              await countWrite()
+            }),
           )
           switched = true
         } finally {
@@ -1068,6 +1243,8 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
             )
           },
         )
+        // The base tables changed: other contexts forget what they kept of them.
+        announce({ events: [], tables: new Set() })
       })
     },
     async outbox() {
