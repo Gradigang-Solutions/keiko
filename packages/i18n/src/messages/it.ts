@@ -553,7 +553,6 @@ export const it: Catalog = {
   'editor.write': 'Scrivi',
   'editor.split': 'Diviso',
   'editor.media.tooLarge': '{name} è troppo grande: i file possono arrivare a {size}.',
-  'editor.media.full': 'Lo spazio sul server è pieno: {name} non è stato aggiunto.',
   'editor.preview': 'Anteprima',
   'editor.card': 'Scheda',
   'editor.editCard': 'Modifica scheda',
@@ -838,8 +837,6 @@ export const it: Catalog = {
   'settings.newRecoveryKey': 'Nuova chiave di recupero…',
   'settings.group.sync': 'Sincronizzazione',
   'settings.autoBody': 'Dopo ogni sessione di ripasso e ogni 10 minuti.',
-  'settings.storage': 'Spazio per i media',
-  'settings.storageUsed': '{used} di {quota} sul server',
   'settings.mediaBody':
     'PDF e immagini degli argomenti, e media delle schede, su ogni dispositivo.',
   'settings.rebaseBody':

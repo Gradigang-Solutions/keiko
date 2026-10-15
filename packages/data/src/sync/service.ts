@@ -1,4 +1,4 @@
-import { filesOf, parseHlc, type KeikoEvent, type Store, type StoredEvent } from '@keiko/core'
+import { parseHlc, type KeikoEvent, type Store, type StoredEvent } from '@keiko/core'
 import type {
   OverwriteResult,
   PullResult,
@@ -86,11 +86,6 @@ export interface SyncServiceOptions {
   now?: () => number
   /** Events per pull page. Defaults to 1000. */
   pageSize?: number
-  /**
-   * The user's stored files (server.md §5): of `blobIds`, those not uploaded. Events referencing
-   * one are refused. Without it, files aren't checked (the memory server).
-   */
-  files?: { missing(userId: string, blobIds: readonly string[]): Promise<string[]> }
 }
 
 /** How far ahead of the server's clock an event's time may be (device clocks drift). */
@@ -128,9 +123,6 @@ class Refused<R> extends Error {
 }
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
-
-const notUploaded = (blobId: string) =>
-  `File ${blobId} hasn't been uploaded: upload it, then sync again`
 
 /** The answer a write gave, refused ones included. */
 async function outcome<R>(write: Promise<R>): Promise<R> {
@@ -179,19 +171,6 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
     }
   }
 
-  /** The first event referencing a file the user hasn't uploaded, and that file. */
-  async function missingFile(userId: string, events: readonly StoredEvent[]) {
-    if (!options.files) return null
-    const referenced = events.flatMap((event) =>
-      filesOf(event).map((blobId) => ({ blobId, eventId: event.id })),
-    )
-    if (referenced.length === 0) return null
-    const missing = new Set(
-      await options.files.missing(userId, [...new Set(referenced.map((r) => r.blobId))]),
-    )
-    return referenced.find((r) => missing.has(r.blobId)) ?? null
-  }
-
   /** The sync API for one user; `context.device` names the device asking (a force push's label). */
   function forUser(userId: string, context: { device?: string | null } = {}): SyncServer {
     return {
@@ -228,15 +207,6 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
                 reason: 'invalid',
                 message: `Run ${run.runId} is ${twice ? 'sent twice' : 'already stored'}`,
                 ...(eventId ? { eventId } : {}),
-              }
-            }
-            const unfiled = await missingFile(userId, events)
-            if (unfiled) {
-              return {
-                ...no,
-                reason: 'invalid',
-                message: notUploaded(unfiled.blobId),
-                eventId: unfiled.eventId,
               }
             }
             const accepted = sequence(s.epoch, events, head)
@@ -282,14 +252,6 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
                 ...moved,
                 reason: 'invalid',
                 message: `Run ${repeated.runId} is sent twice`,
-              } satisfies OverwriteResult)
-            }
-            const unfiled = await missingFile(userId, events)
-            if (unfiled) {
-              throw new Refused({
-                ...moved,
-                reason: 'invalid',
-                message: notUploaded(unfiled.blobId),
               } satisfies OverwriteResult)
             }
             const newEpoch = await s.replace({ kind: 'overwrite', device: context.device ?? null })

@@ -302,8 +302,9 @@ async function importMedia(
   let added = 0
   const renamed: Record<string, string> = {}
   for (const file of files) {
-    const blobId = await anki.storeMedia(await file.read())
-    const kept = await keepMedia(ctx, file.name, blobId, row.id)
+    const bytes = await file.read()
+    const blobId = await anki.storeMedia(bytes)
+    const kept = await keepMedia(ctx, file.name, { blobId, size: bytes.length }, row.id)
     if (kept.added) added++
     if (kept.name !== file.name) renamed[file.name] = kept.name
   }

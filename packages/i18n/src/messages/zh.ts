@@ -518,7 +518,6 @@ export const zh: Catalog = {
   'editor.write': '编写',
   'editor.split': '分栏',
   'editor.media.tooLarge': '{name} 太大：文件最大为 {size}。',
-  'editor.media.full': '服务器存储空间已满：未添加 {name}。',
   'editor.preview': '预览',
   'editor.card': '卡片',
   'editor.editCard': '编辑卡片',
@@ -786,8 +785,6 @@ export const zh: Catalog = {
   'settings.newRecoveryKey': '新的恢复密钥…',
   'settings.group.sync': '同步',
   'settings.autoBody': '每次复习结束后，以及每 10 分钟。',
-  'settings.storage': '媒体存储',
-  'settings.storageUsed': '服务器上已用 {used}，共 {quota}',
   'settings.mediaBody': '主题的 PDF 和图片，以及卡片媒体，同步到每台设备。',
   'settings.rebaseBody':
     '其他设备有改动时，先应用它们的改动，再把你的改动叠加上去。只有冲突时才会询问。',

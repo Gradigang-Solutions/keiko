@@ -548,7 +548,6 @@ export const ar: Catalog = {
   'editor.write': 'كتابة',
   'editor.split': 'مقسوم',
   'editor.media.tooLarge': '{name} كبير جدًا: الحد الأقصى لحجم الملف {size}.',
-  'editor.media.full': 'مساحة التخزين على الخادم ممتلئة: لم تتم إضافة {name}.',
   'editor.preview': 'معاينة',
   'editor.card': 'البطاقة',
   'editor.editCard': 'عدّل البطاقة',
@@ -833,8 +832,6 @@ export const ar: Catalog = {
   'settings.newRecoveryKey': 'مفتاح استرداد جديد…',
   'settings.group.sync': 'المزامنة',
   'settings.autoBody': 'بعد كل جلسة مراجعة، وكل 10 دقائق.',
-  'settings.storage': 'مساحة الوسائط',
-  'settings.storageUsed': '{used} من {quota} على الخادم',
   'settings.mediaBody': 'ملفات PDF والصور في المواضيع، ووسائط البطاقات، على كل جهاز.',
   'settings.rebaseBody':
     'إذا غيّر جهاز آخر شيئًا، تُطبّق تغييراته أولًا ثم تغييراتك فوقها. لا تُسأل إلا عند التعارض.',

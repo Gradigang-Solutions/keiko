@@ -198,17 +198,16 @@ export function createHttpFiles(options: HttpSyncServerOptions) {
       await request('POST', '/files/batch', packFiles(files))
     },
     /**
-     * The small files of `hashes` the server has, in one request; the others (large, missing,
-     * or past a batch's size) are left out.
+     * The small files asked for (by the sizes the device knows them by), in one request; the
+     * others (large, not on the server yet, or past a batch's size) are left out.
      */
-    async fetchBatch(hashes: readonly string[]): Promise<PackedFile[]> {
-      return unpackFiles(await request<Uint8Array>('POST', '/files/fetch', { hashes }, 'bytes'))
+    async fetchBatch(files: readonly { hash: string; size: number }[]): Promise<PackedFile[]> {
+      return unpackFiles(await request<Uint8Array>('POST', '/files/fetch', { files }, 'bytes'))
     },
-    /** What the user stores on the server and may store, and the largest file, in bytes. */
-    async usage(): Promise<{ used: number; quota: number; maxSize: number }> {
-      return request<{ used: number; quota: number; maxSize: number }>('GET', '/files/usage')
-    },
-    /** Download URLs (short-lived) of the files of `hashes` the server has. */
+    /**
+     * Download URLs (short-lived) of the files of `hashes`: one not on the server yet answers
+     * 404 from the store.
+     */
     async urls(hashes: readonly string[]): Promise<Record<string, string>> {
       return (await request<{ urls: Record<string, string> }>('POST', '/files/urls', { hashes }))
         .urls

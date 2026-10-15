@@ -506,7 +506,6 @@ export const en = {
   'editor.write': 'Write',
   'editor.split': 'Split',
   'editor.media.tooLarge': '{name} is too large: files can be up to {size}.',
-  'editor.media.full': 'Your storage on the server is full: {name} wasn’t added.',
   'editor.preview': 'Preview',
   'editor.formats': 'Markdown · KaTeX · HTML',
   'editor.card': 'Card',
@@ -1050,8 +1049,6 @@ export const en = {
   'settings.newRecoveryKey': 'New recovery key…',
   'settings.group.sync': 'Sync',
   'settings.autoBody': 'After each review session, and every 10 minutes.',
-  'settings.storage': 'Media storage',
-  'settings.storageUsed': '{used} of {quota} on the server',
   'settings.mediaBody': 'Topic PDFs and images, and card media, on every device.',
   'settings.rebaseBody':
     'When another device changed things, apply theirs first and yours on top. You’re only asked if something conflicts.',

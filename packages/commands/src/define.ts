@@ -431,11 +431,6 @@ export interface ExportService {
   text(content: string, name: string, type: string): Promise<ExportedFile>
 }
 
-/** The user's files on the server: what they take and may take, in bytes. */
-export interface StorageService {
-  usage(): Promise<{ used: number; quota: number; maxSize: number }>
-}
-
 export interface Services {
   /** The AI on this device: its providers, keys and request log (architecture/ai.md). */
   ai?: Ai
@@ -443,7 +438,6 @@ export interface Services {
   auth?: AuthService
   account?: AccountService
   backups?: BackupService
-  storage?: StorageService
   exports?: ExportService
   blobs?: BlobService
   documents?: DocumentService

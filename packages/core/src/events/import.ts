@@ -109,6 +109,8 @@ export const ImportedHistoryRemoved = defineEvent({
 const mediaFile = z.object({
   name: z.string().min(1),
   blobId: id,
+  /** In bytes: small files come down in batches, chosen by it (server.md §5). */
+  size: z.number().int().min(0),
   sourceName: z.string().min(1).optional(),
   importId: id.optional(),
 })

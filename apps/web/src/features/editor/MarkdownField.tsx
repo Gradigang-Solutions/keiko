@@ -5,7 +5,7 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { Annotation, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, placeholder as placeholderText } from '@codemirror/view'
 import type { EditorMode } from '@keiko/commands'
-import { clozeNumbersIn, type FieldFormat } from '@keiko/core'
+import { clozeNumbersIn, FILE_MAX_SIZE, type FieldFormat } from '@keiko/core'
 import { renderHtml, renderMarkdown } from '@keiko/markdown'
 import { tags } from '@lezer/highlight'
 import { cn } from 'cn'
@@ -187,29 +187,25 @@ export function MarkdownField({
   const formatting = useFormat()
 
   /**
-   * Adds media files and names them at `at` in the field. A file larger than the server takes, or
-   * than the storage left, is refused here: it would hold up every sync. Without an account (or
-   * offline) nothing limits it.
+   * Adds media files and names them at `at` in the field. A file larger than the server takes is
+   * refused here: it would never sync.
    */
   const addMedia = useRef<(list: File[], at: number) => Promise<void>>(async () => {})
   addMedia.current = async (list, at) => {
-    const limits = await bus.query('storage.usage.get').catch(() => null)
-    let used = limits?.used ?? 0
     const references: string[] = []
     for (const file of list) {
-      if (limits && file.size > limits.maxSize) {
+      if (file.size > FILE_MAX_SIZE) {
         toast.error(
-          t('editor.media.tooLarge', { name: file.name, size: formatting.bytes(limits.maxSize) }),
+          t('editor.media.tooLarge', { name: file.name, size: formatting.bytes(FILE_MAX_SIZE) }),
         )
         continue
       }
-      if (limits && used + file.size > limits.quota) {
-        toast.error(t('editor.media.full', { name: file.name }))
-        continue
-      }
       const blobId = await files.put(file)
-      const { name } = await bus.execute('media.add', { name: mediaName(file), blobId })
-      used += file.size
+      const { name } = await bus.execute('media.add', {
+        name: mediaName(file),
+        blobId,
+        size: file.size,
+      })
       references.push(referenceTo(name, file.type, format))
     }
     const editor = view.current

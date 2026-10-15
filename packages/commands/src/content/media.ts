@@ -13,14 +13,15 @@ export const mediaId = (name: string) => derivedId(`media:${name}`)
 export async function keepMedia(
   ctx: CommandContext,
   name: string,
-  blobId: string,
+  file: { blobId: string; size: number },
   importId?: string,
 ): Promise<{ name: string; added: boolean }> {
+  const { blobId, size } = file
   const from = importId ? { importId } : {}
   const row = await ctx.store.get('media', mediaId(name))
   if (row && !row.deleted && row.blobId === blobId) return { name, added: false }
   if (!row || row.deleted) {
-    await ctx.store.emit('MediaAdded', mediaId(name), { media: { name, blobId, ...from } })
+    await ctx.store.emit('MediaAdded', mediaId(name), { media: { name, blobId, size, ...from } })
     return { name, added: true }
   }
   const dot = name.lastIndexOf('.')
@@ -29,7 +30,7 @@ export async function keepMedia(
   const ownRow = await ctx.store.get('media', mediaId(own))
   if (ownRow && !ownRow.deleted && ownRow.blobId === blobId) return { name: own, added: false }
   await ctx.store.emit('MediaAdded', mediaId(own), {
-    media: { name: own, blobId, sourceName: name, ...from },
+    media: { name: own, blobId, size, sourceName: name, ...from },
   })
   return { name: own, added: true }
 }
@@ -49,12 +50,14 @@ export const mediaAdd = defineCommand({
       .regex(/^[^\s/\\[\]()<>"'`]+$/, 'A name without spaces, brackets, quotes or slashes'),
     /** The file, stored on this device first (its SHA-256). */
     blobId: z.string().refine(isFileHash, 'A file id (its SHA-256)'),
+    /** The file's size, in bytes. */
+    size: z.number().int().min(0),
   }),
   // Hidden from AI and MCP: they have no files to add.
   flags: ['S', 'H'],
   blobs: ({ blobId }) => [blobId],
   /** The name the file is kept under: its own, or one made unique when taken by other content. */
-  async execute({ name, blobId }, ctx) {
-    return { name: (await keepMedia(ctx, name, blobId)).name }
+  async execute({ name, blobId, size }, ctx) {
+    return { name: (await keepMedia(ctx, name, { blobId, size })).name }
   },
 })

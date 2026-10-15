@@ -10,7 +10,6 @@ import {
 } from './account/commands.ts'
 import * as ai from './ai/commands.ts'
 import { backupCreate, backupDelete, backupList, backupRestore } from './backup/commands.ts'
-import { storageUsageGet } from './storage/queries.ts'
 import { exportRun, statsExport } from './export/commands.ts'
 import { appRedo, appUndo } from './app/commands.ts'
 import { commandList } from './command/queries.ts'
@@ -288,7 +287,6 @@ const definedQueries = [
   ai.aiModelList,
   ai.aiRequestList,
   ai.aiUsageGet,
-  storageUsageGet,
   settingsGet,
   presets.presetList,
   presets.presetGet,

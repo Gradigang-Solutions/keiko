@@ -33,7 +33,7 @@ const clientOf = (request: Request) => request.headers.get('x-real-ip') ?? 'dire
 export function createServer(config: ServerConfig) {
   const { pool } = config
   const tokens = createTokens(config.secret)
-  const files = config.files ? createFiles(config.files, pool) : null
+  const files = config.files ? createFiles(config.files) : null
   const auth = createAuth({
     ...config,
     tokens,
@@ -83,7 +83,6 @@ export function createServer(config: ServerConfig) {
     '/',
     syncRoutes({
       storage,
-      ...(files ? { files: { missing: files.missing } } : {}),
       ...(config.syncPerMinute ? { syncPerMinute: config.syncPerMinute } : {}),
       // The session's user (cookie, or a bearer token); its device's last sync moves on.
       async userOf(request) {

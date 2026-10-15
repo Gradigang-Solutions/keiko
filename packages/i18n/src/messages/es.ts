@@ -551,7 +551,6 @@ export const es: Catalog = {
   'editor.write': 'Escribir',
   'editor.split': 'Dividido',
   'editor.media.tooLarge': '{name} es demasiado grande: los archivos pueden ocupar hasta {size}.',
-  'editor.media.full': 'Tu almacenamiento en el servidor está lleno: no se añadió {name}.',
   'editor.preview': 'Vista previa',
   'editor.card': 'Tarjeta',
   'editor.editCard': 'Editar tarjeta',
@@ -834,8 +833,6 @@ export const es: Catalog = {
   'settings.newRecoveryKey': 'Nueva clave de recuperación…',
   'settings.group.sync': 'Sincronización',
   'settings.autoBody': 'Tras cada sesión de repaso y cada 10 minutos.',
-  'settings.storage': 'Almacenamiento de medios',
-  'settings.storageUsed': '{used} de {quota} en el servidor',
   'settings.mediaBody':
     'PDF e imágenes de los temas, y medios de las tarjetas, en cada dispositivo.',
   'settings.rebaseBody':

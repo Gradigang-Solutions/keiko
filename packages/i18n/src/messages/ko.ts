@@ -526,7 +526,6 @@ export const ko: Catalog = {
   'editor.write': '작성',
   'editor.split': '분할',
   'editor.media.tooLarge': '{name}이(가) 너무 큽니다. 파일은 최대 {size}까지 가능합니다.',
-  'editor.media.full': '서버 저장 공간이 가득 찼습니다. {name}을(를) 추가하지 않았습니다.',
   'editor.preview': '미리 보기',
   'editor.card': '카드',
   'editor.editCard': '카드 편집',
@@ -800,8 +799,6 @@ export const ko: Catalog = {
   'settings.newRecoveryKey': '새 복구 키…',
   'settings.group.sync': '동기화',
   'settings.autoBody': '복습 세션이 끝날 때마다, 그리고 10분마다.',
-  'settings.storage': '미디어 저장 공간',
-  'settings.storageUsed': '서버에서 {quota} 중 {used}',
   'settings.mediaBody': '주제의 PDF와 이미지, 카드 미디어를 모든 기기에.',
   'settings.rebaseBody':
     '다른 기기에서 바뀐 것이 있으면 그것을 먼저 적용하고 내 변경을 위에 얹어요. 충돌할 때만 물어봐요.',

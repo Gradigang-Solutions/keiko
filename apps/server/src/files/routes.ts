@@ -15,18 +15,16 @@ export function fileRoutes(auth: Auth, files: Files, pool: Pool) {
 
   const user = signedIn(auth)
 
-  // A signed URL to upload a file, `exists` when it's stored already, 413 over the quota.
+  // A signed URL to upload a file, or `exists` when it's stored already.
   app.post('/files', user, async (c) => {
     const body = z
       .object({ hash, size: z.number().int().min(0).max(files.maxSize) })
       .safeParse(await c.req.json().catch(() => null))
     if (!body.success) return c.json({ error: 'Invalid upload (too large?)' }, 400)
-    const grant = await files.upload(c.get('userId'), body.data.hash, body.data.size)
-    if ('full' in grant) return c.json({ error: 'Your storage on the server is full' }, 413)
-    return c.json(grant)
+    return c.json(await files.upload(c.get('userId'), body.data.hash, body.data.size))
   })
 
-  // Small files sent in one body (`packFiles`), stored by the server; 413 over the quota.
+  // Small files sent in one body (`packFiles`), stored by the server.
   app.post(
     '/files/batch',
     user,
@@ -43,24 +41,23 @@ export function fileRoutes(auth: Auth, files: Files, pool: Pool) {
         return c.json({ error: 'Invalid batch' }, 400)
       }
       const result = await files.uploadBatch(c.get('userId'), sent)
-      if ('full' in result) return c.json({ error: 'Your storage on the server is full' }, 413)
       if ('invalid' in result) return c.json({ error: result.invalid }, 400)
       return c.json(result)
     },
   )
 
-  // The small files of these hashes in one body (`packFiles`): those left out by signed URL.
+  // The small files asked for, by the sizes the device knows, in one body (`packFiles`): those
+  // left out by signed URL.
   app.post('/files/fetch', user, async (c) => {
     const body = z
-      .object({ hashes: z.array(hash).max(1000) })
+      .object({
+        files: z.array(z.object({ hash, size: z.number().int().min(0) })).max(1000),
+      })
       .safeParse(await c.req.json().catch(() => null))
     if (!body.success) return c.json({ error: 'Invalid request' }, 400)
-    const found = await files.downloadBatch(c.get('userId'), body.data.hashes)
+    const found = await files.downloadBatch(c.get('userId'), body.data.files)
     return c.body(packFiles(found), 200, { 'content-type': 'application/octet-stream' })
   })
-
-  // What the user stores and may store, in bytes (Settings' storage bar).
-  app.get('/files/usage', user, async (c) => c.json(await files.usage(c.get('userId'))))
 
   // Signed download URLs, many at once (a device fetching an import's media).
   app.post('/files/urls', user, async (c) => {
