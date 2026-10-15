@@ -51,6 +51,7 @@ import { DeckSelect, NONE } from '@/components/DeckSelect'
 import { deckTerm } from '@/lib/cards'
 import { DeckTile } from '@/components/DeckTile'
 import { Swatch } from '@/components/Swatch'
+import { useLongChanges } from '@/components/LongChange'
 import { PresetDialog } from './PresetDialog'
 
 function Section({
@@ -83,6 +84,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
+  const long = useLongChanges()
   const minute = useMinute()
   const startReview = useStartReview()
   const deck = useQueryOrNull('deck.get', { deckId })
@@ -101,7 +103,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
   const subdecks = (decks ?? []).filter((d) => d.parentId === deckId && !d.deleted).length
   const mastery = new Map((topics ?? []).map((topic) => [topic.path, topic]))
   const set = (key: StudyKey, value: unknown) =>
-    void bus.execute('deck.settings.update', { deckId, [key]: value }).catch(fail)
+    void long.run('deck.settings.update', { deckId, [key]: value }).catch(fail)
 
   const header = (
     <div className={cn('flex gap-3', phone ? 'flex-col items-center text-center' : 'items-center')}>
@@ -391,7 +393,7 @@ function MoveDeckDialog({
   onClose: () => void
 }) {
   const t = useT()
-  const { bus } = useDevice()
+  const long = useLongChanges()
   const [parentId, setParentId] = useState<string | null>(deck.parentId)
   // Not into itself or a deck under it.
   const subtree = useSubtree(deck.id)
@@ -415,9 +417,10 @@ function MoveDeckDialog({
           <Button
             disabled={parentId === deck.parentId}
             onClick={() =>
-              void bus
-                .execute('deck.move', { deckId: deck.id, parentId })
-                .then(onClose)
+              void long
+                .run('deck.move', { deckId: deck.id, parentId })
+                // Cancelled (asked, or while it recalculated): nothing moved, so it stays open.
+                .then((moved) => moved && onClose())
                 .catch((error: unknown) => reportFailure(t, error))
             }
           >
@@ -502,18 +505,24 @@ function DeleteDeckDialog({
 function PresetPicker({ deckId, presetId }: { deckId: string; presetId: string | null }) {
   const t = useT()
   const { bus } = useDevice()
+  const long = useLongChanges()
   const presets = useQuery('preset.list', undefined)
   const preset = presets?.find((p) => p.id === presetId)
   const [open, setOpen] = useState<'edit' | 'new' | 'rename' | 'delete' | null>(null)
   const [name, setName] = useState('')
+  /**
+   * The new preset's id, chosen when the dialog opens: submitting again after a cancelled
+   * assignment gets the same preset back rather than a second one.
+   */
+  const [newPresetId, setNewPresetId] = useState('')
   const fail = (error: unknown) => reportFailure(t, error)
   return (
     <div className="flex flex-col gap-2">
       <Select
         value={presetId ?? NONE}
         onValueChange={(id) =>
-          void bus
-            .execute('deck.preset.set', { deckId, presetId: id === NONE ? null : id })
+          void long
+            .run('deck.preset.set', { deckId, presetId: id === NONE ? null : id })
             .catch(fail)
         }
       >
@@ -561,6 +570,7 @@ function PresetPicker({ deckId, presetId }: { deckId: string; presetId: string |
           className="text-brand-text hover:underline"
           onClick={() => {
             setName('')
+            setNewPresetId(crypto.randomUUID())
             setOpen('new')
           }}
         >
@@ -618,11 +628,10 @@ function PresetPicker({ deckId, presetId }: { deckId: string; presetId: string |
               event.preventDefault()
               if (!name.trim()) return
               bus
-                .execute('preset.create', { name: name.trim() })
-                .then(({ presetId: id }) =>
-                  bus.execute('deck.preset.set', { deckId, presetId: id }),
-                )
-                .then(() => setOpen(null))
+                .execute('preset.create', { name: name.trim(), presetId: newPresetId })
+                .then(({ presetId: id }) => long.run('deck.preset.set', { deckId, presetId: id }))
+                // Cancelled: the preset exists but the deck doesn't use it yet, so it stays open.
+                .then((assigned) => assigned && setOpen(null))
                 .catch(fail)
             }}
           >

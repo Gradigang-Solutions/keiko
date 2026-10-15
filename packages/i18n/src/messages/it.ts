@@ -433,6 +433,25 @@ export const it: Catalog = {
   'decks.deletePresetTitle': 'Eliminare «{preset}»?',
   'decks.deletePresetBody':
     '{count, plural, =0 {Nessun mazzo lo usa.} one {Il mazzo che lo usa torna alle proprie impostazioni.} other {I # mazzi che lo usano tornano alle proprie impostazioni.}}',
+  'recalculate.title': 'Ricalcolare le scadenze?',
+  'recalculate.body':
+    'Questa modifica ricalcola le scadenze di {cards, plural, one {# carta} other {# carte}} in {decks, plural, one {# mazzo} other {# mazzi}} dalla loro cronologia di ripasso. Può richiedere un po’ di tempo.',
+  'recalculate.confirm': 'Ricalcola',
+  'recalculate.running': 'Ricalcolo delle scadenze…',
+  'recalculate.waiting':
+    'Ripassi e altre modifiche attendono la fine. Annulla lascia tutto com’era.',
+  'recalculate.starting': 'Avvio…',
+  'recalculate.progress': '{done} di {total, plural, one {# carta} other {# carte}}',
+  'recalculate.done': 'Scadenze di {cards, plural, one {# carta} other {# carte}} ricalcolate',
+  'recalculate.cancelled': 'Annullato: non è cambiato nulla.',
+  'recalculate.warning':
+    'Salvando si ricalcolano le scadenze di {cards, plural, one {# carta} other {# carte}} in {decks, plural, one {# mazzo} other {# mazzi}}. Può richiedere un po’ di tempo.',
+  'activity.working': 'In corso…',
+  'decks.savePreset': 'Salva',
+  'decks.discardTitle': 'Scartare le modifiche?',
+  'decks.discardBody': 'Le modifiche a questo preset non sono state salvate.',
+  'decks.keepEditing': 'Continua a modificare',
+  'decks.discard': 'Scarta',
   'decks.presetBody':
     'Le modifiche valgono per {count, plural, one {il mazzo} other {tutti i # mazzi}} che usano questo preset.',
   'decks.settings': 'Impostazioni di studio',

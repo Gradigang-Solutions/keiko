@@ -439,6 +439,26 @@ export const ru: Catalog = {
   'decks.deletePresetTitle': 'Удалить «{preset}»?',
   'decks.deletePresetBody':
     '{count, plural, =0 {Его не использует ни одна колода.} one {Колода, использующая его, вернётся к своим настройкам.} other {Колоды, использующие его (#), вернутся к своим настройкам.}}',
+  'recalculate.title': 'Пересчитать расписание?',
+  'recalculate.body':
+    'Это изменение пересчитывает расписание {cards, plural, one {# карточки} few {# карточек} many {# карточек} other {# карточки}} в {decks, plural, one {# колоде} other {# колодах}} по истории повторений. Это может занять время.',
+  'recalculate.confirm': 'Пересчитать',
+  'recalculate.running': 'Пересчёт расписания…',
+  'recalculate.waiting':
+    'Повторения и другие изменения подождут до конца. «Отмена» оставит всё как было.',
+  'recalculate.starting': 'Запуск…',
+  'recalculate.progress': '{done} из {total, plural, one {# карточки} other {# карточек}}',
+  'recalculate.done':
+    'Расписание пересчитано: {cards, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}}',
+  'recalculate.cancelled': 'Отменено: ничего не изменилось.',
+  'recalculate.warning':
+    'Сохранение пересчитает расписание {cards, plural, one {# карточки} few {# карточек} many {# карточек} other {# карточки}} в {decks, plural, one {# колоде} other {# колодах}}. Это может занять время.',
+  'activity.working': 'Выполняется…',
+  'decks.savePreset': 'Сохранить',
+  'decks.discardTitle': 'Отменить изменения?',
+  'decks.discardBody': 'Изменения этого пресета не сохранены.',
+  'decks.keepEditing': 'Продолжить',
+  'decks.discard': 'Отменить изменения',
   'decks.presetBody': 'Изменения применяются ко всем колодам с этим пресетом ({count}).',
   'decks.settings': 'Настройки изучения',
   'decks.more': 'Действия с колодой',

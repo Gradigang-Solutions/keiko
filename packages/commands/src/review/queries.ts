@@ -3,8 +3,10 @@ import {
   addDays,
   buildDailyQueue,
   byReplayOrder,
+  decksRescheduled,
   isWithinTopic,
   ratings,
+  readSchedulingInputs,
   reviewKind,
   utcOffsetAt,
   weekday,
@@ -16,6 +18,7 @@ import { z } from 'zod'
 import { entityId } from '../content/lookup.ts'
 import { defineQuery, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
+import { validateParams } from '../validate.ts'
 import {
   activeSession,
   cardsInScope,
@@ -307,5 +310,32 @@ export const reviewCurrentGet = defineQuery({
       // Done for now: when the next learning card is due later today.
       ...(progress.nextDueAt === null ? {} : { nextDueAt: progress.nextDueAt }),
     }
+  },
+})
+
+/**
+ * How many cards a change would recalculate the schedules of, and in how many decks: the cards
+ * of the decks whose scheduler it makes different (`reschedules` on the command). Read before
+ * the change runs, so an interface can say what a long one costs; none for a command that never
+ * recalculates.
+ */
+export const reviewRescheduleCount = defineQuery({
+  id: 'review.reschedule.count',
+  title: 'Cards a change recalculates',
+  schema: z.object({ commandId: z.string(), params: z.unknown() }),
+  async run({ commandId, params }, ctx) {
+    const def = ctx.commands.find((command) => command.id === commandId)
+    if (!def) throw new CommandError('unknownCommand', `No command ${commandId}`)
+    if (!def.reschedules) return { cards: 0, decks: 0 }
+    const change = await def.reschedules(validateParams(def, params), ctx.store)
+    const deckIds = decksRescheduled(await readSchedulingInputs(ctx.store), change)
+    let cards = 0
+    let decks = 0
+    for (const count of await ctx.store.getMany('deckCounts', deckIds)) {
+      if (!count?.cards) continue
+      cards += count.cards
+      decks += 1
+    }
+    return { cards, decks }
   },
 })

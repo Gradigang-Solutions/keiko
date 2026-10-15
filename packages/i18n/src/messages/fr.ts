@@ -439,6 +439,25 @@ export const fr: Catalog = {
   'decks.deletePresetTitle': 'Supprimer « {preset} » ?',
   'decks.deletePresetBody':
     '{count, plural, =0 {Aucun deck ne l’utilise.} one {Le deck qui l’utilise reprend ses propres réglages.} other {Les # decks qui l’utilisent reprennent leurs propres réglages.}}',
+  'recalculate.title': 'Recalculer les échéances ?',
+  'recalculate.body':
+    'Ce changement recalcule les échéances de {cards, plural, one {# carte} other {# cartes}} dans {decks, plural, one {# deck} other {# decks}} à partir de leur historique de révision. Cela peut prendre un moment.',
+  'recalculate.confirm': 'Recalculer',
+  'recalculate.running': 'Recalcul des échéances…',
+  'recalculate.waiting':
+    'Les révisions et les autres changements attendent la fin. Annuler laisse tout tel quel.',
+  'recalculate.starting': 'Démarrage…',
+  'recalculate.progress': '{done} sur {total, plural, one {# carte} other {# cartes}}',
+  'recalculate.done': 'Échéances de {cards, plural, one {# carte} other {# cartes}} recalculées',
+  'recalculate.cancelled': 'Annulé : rien n’a changé.',
+  'recalculate.warning':
+    'Enregistrer recalcule les échéances de {cards, plural, one {# carte} other {# cartes}} dans {decks, plural, one {# deck} other {# decks}}. Cela peut prendre un moment.',
+  'activity.working': 'En cours…',
+  'decks.savePreset': 'Enregistrer',
+  'decks.discardTitle': 'Abandonner vos modifications ?',
+  'decks.discardBody': 'Les modifications de ce préréglage n’ont pas été enregistrées.',
+  'decks.keepEditing': 'Continuer',
+  'decks.discard': 'Abandonner',
   'decks.presetBody':
     'Les modifications s’appliquent {count, plural, one {au deck} other {aux # decks}} qui utilisent ce préréglage.',
   'decks.settings': 'Réglages d’étude',

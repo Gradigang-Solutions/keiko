@@ -306,6 +306,7 @@ const definedQueries = [
   reviewQueries.reviewStreakGet,
   reviewQueries.cardHistoryGet,
   reviewQueries.reviewCurrentGet,
+  reviewQueries.reviewRescheduleCount,
   stats.statsSummaryGet,
   stats.statsHeatmapGet,
   stats.statsRetentionGet,

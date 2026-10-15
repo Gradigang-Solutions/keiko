@@ -13,6 +13,7 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 | `review.session.list` | Recent sessions |
 | `review.streak.get` | Streak |
 | `review.current.get` | Current review **H** |
+| `review.reschedule.count` | Cards a change recalculates (the cards of the decks whose scheduler a command would change; the dialog before a long change reads it) |
 
 ## Presets
 

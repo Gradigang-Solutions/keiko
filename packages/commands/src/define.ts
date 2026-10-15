@@ -8,6 +8,7 @@ import type {
   JsonValue,
   KeikoEvent,
   ReadTables,
+  SchedulingChange,
 } from '@keiko/core'
 import type { ReplaceNote } from '@keiko/data'
 import type { z } from 'zod'
@@ -35,6 +36,12 @@ export interface Progress {
   message?: string
 }
 
+/** How a long run reports its progress, and learns it's cancelled. */
+export interface LongRun {
+  progress(progress: Progress): void
+  readonly signal: Signal
+}
+
 /** The store as a command sees it: reads see the run's own changes; writes are events. */
 export interface CommandStore extends ReadTables {
   emit<T extends EventType>(type: T, entityId: string, data: EventData<T>): Promise<void>
@@ -43,9 +50,12 @@ export interface CommandStore extends ReadTables {
 export interface UndoHistory {
   canUndo(): boolean
   canRedo(): boolean
-  /** Undoes the last undoable run. Returns its run id, or null when there is nothing to undo. */
-  undo(): Promise<string | null>
-  redo(): Promise<string | null>
+  /**
+   * Undoes the last undoable run. Returns its run id, or null when there is nothing to undo.
+   * `run`: the calling command's progress and signal, for an undo that recalculates schedules.
+   */
+  undo(run?: LongRun): Promise<string | null>
+  redo(run?: LongRun): Promise<string | null>
 }
 
 /** Where a shortcut applies. `global` works everywhere; the others only on that screen or form. */
@@ -521,6 +531,12 @@ export interface CommandDefinition<Id extends string, S extends Schema, R> {
     result: NoInfer<R> | undefined,
     read: ReadTables,
   ): Promise<readonly { code: string; message: string }[]>
+  /**
+   * For a change that can recalculate schedules: the decks, presets and global settings it
+   * would leave, read from committed data before it runs. `review.reschedule.count` counts the
+   * cards whose decks' schedulers that changes, so an interface can say what a change costs.
+   */
+  reschedules?(params: ParamsOut<S>, read: ReadTables): Promise<SchedulingChange>
   undo?(
     params: ParamsOut<S>,
     result: NoInfer<R>,

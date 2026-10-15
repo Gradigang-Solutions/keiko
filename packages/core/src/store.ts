@@ -1,6 +1,6 @@
 import type { KeikoEvent, StoredEvent } from './events/catalog.ts'
 import type { JsonValue } from './json.ts'
-import type { RebuildProgress } from './projections/define.ts'
+import type { ProjectionRun, RebuildProgress } from './projections/define.ts'
 import type { ReadTables, Row, TableName } from './projections/tables.ts'
 
 /**
@@ -47,6 +47,8 @@ export interface DeviceTransaction extends Transaction {
 export interface TransactionOptions {
   /** Run everything, then roll back. Used by `bus.preview` and to check proposals. */
   dryRun?: boolean
+  /** The command run it's for: projections report their progress and honour its signal. */
+  run?: ProjectionRun
 }
 
 export interface TransactionResult<R> {

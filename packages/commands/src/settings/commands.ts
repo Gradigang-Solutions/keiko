@@ -1,4 +1,4 @@
-import { sameJson, type JsonValue } from '@keiko/core'
+import { reschedulesSetting, sameJson, type JsonValue, type ReadTables } from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type AnyCommand, type Flag } from '../define.ts'
 import { revertEvents } from '../undo.ts'
@@ -47,6 +47,16 @@ function settingCommand(key: SettingKey): AnyCommand {
       if (sameJson(previous, next)) return
       await ctx.store.emit('SettingChanged', key, { key, value: next, previous })
     },
+    ...(reschedulesSetting(key)
+      ? {
+          async reschedules({ value }: { value: unknown }, read: ReadTables) {
+            const stored = await read.get('settings', key)
+            const previous = (stored ? stored.value : spec.default) as JsonValue
+            const next = (spec.apply ? spec.apply(previous, value) : value) as JsonValue
+            return { settings: { [key]: next } }
+          },
+        }
+      : {}),
     undo: async (_params, _result, ctx, run) => revertEvents(ctx, run),
     value: async (ctx) => (await ctx.settings.get(key)) as JsonValue,
   })

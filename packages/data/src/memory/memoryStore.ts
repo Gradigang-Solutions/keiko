@@ -301,7 +301,7 @@ function openMemoryStore(options: InternalOptions): ScratchStore {
 
   async function run<R>(
     fn: (tx: DeviceTransaction) => Promise<R>,
-    { dryRun = false }: TransactionOptions,
+    { dryRun = false, run: projectionRun }: TransactionOptions,
   ): Promise<TransactionResult<R>> {
     const overlay: Tables = {}
     /** Upcast, for projections and callers; `written` is what the log keeps. */
@@ -338,7 +338,9 @@ function openMemoryStore(options: InternalOptions): ScratchStore {
         }
         const valid = upcastEvent(event)
         for (const projection of projections) {
-          if (projection.handles.includes(valid.type)) await projection.apply(valid, writable)
+          if (projection.handles.includes(valid.type)) {
+            await projection.apply(valid, writable, projectionRun)
+          }
         }
         appended.push(clone(valid))
         // As written, unknown fields included: history is never rewritten (data.md §5).

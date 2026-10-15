@@ -15,6 +15,8 @@ export type CommandErrorCode =
   | 'syncLocked'
   /** Destructive command without the user's confirmation. */
   | 'confirmationRequired'
+  /** The caller cancelled it while it ran (`signal`): nothing it did was kept. */
+  | 'cancelled'
   /** The command ran and refused (a name clash, an invalid state…). */
   | 'failed'
 

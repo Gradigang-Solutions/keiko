@@ -18,9 +18,9 @@ This catalog covers every behaviour described in the screen inventories (`docs/s
 | [proposal.md](proposal.md) | `proposal` | 5 |
 | [settings.md](settings.md) | `settings`, `shortcut` | 34 |
 | [data.md](data.md) | `account`, `device`, `sync`, `import`, `export`, `backup`, `stats`, `onboarding` | 20 |
-| [queries.md](queries.md) | read-only queries | 47 |
+| [queries.md](queries.md) | read-only queries | 48 |
 
-**Total: 204 commands + 47 queries.**
+**Total: 204 commands + 48 queries.**
 
 ## Naming
 
@@ -56,6 +56,8 @@ Every **S** command is also **P**, **H** or **D**: the AI's changes to data are 
 Commands and queries are defined in `packages/commands` (`defineCommand` / `defineQuery`). Their **zod schemas are the only contract** for params and results; this catalog deliberately lists no shapes. Read the code for what a command takes and returns.
 
 `ctx` provides: `store` (reads + `emit(eventType, entityId, data)`, recorded in the run's transaction), `settings` (effective setting values), `clock` (`now()` and `hlc`, fixed for the run: the only source of time), `ids` (id generation), `actor` (`user` | `shortcut` | `palette` | `ai` | `mcp`), `execute` (call another command through the bus), `progress`, `signal`, and services (`ai`, `blobs`, `scheduler`).
+
+A command that can recalculate schedules (a scheduling setting, a deck's or preset's settings, a preset or parent for a deck) says which decks, presets and settings it would leave changed (`reschedules`), so `review.reschedule.count` can say how many cards it reaches before it runs. While it runs, the schedules projection reports cards done through `ctx.progress`'s channel (`onProgress`) and stops when the caller's signal aborts: the run's transaction rolls back whole and the call fails with `cancelled`. Every top-level run is also reported as it starts, progresses and ends (`bus.onActivity`), for an interface's activity cue.
 
 S commands write to the synced store; L commands write to a separate device-local store that never syncs. Undo usually appends the compensating events for `run.events`: events carry the `previous` value they replace.
 
