@@ -10,7 +10,6 @@ import {
 import { AccountSurfaces } from '@/features/account'
 import { PresetDialog } from '@/features/decks'
 import { ImportDialog } from '@/features/import'
-import { Palette } from '@/features/palette'
 import { SearchDialog } from '@/features/search'
 import { CardEditor } from '@/features/editor'
 import { useT } from '@/lib/language'
@@ -39,7 +38,6 @@ export function Surfaces() {
       <NewTopicDialog request={newTopic} onClose={() => setNewTopic(null)} />
       <ImportDialog />
       <SearchDialog />
-      <Palette />
       <AccountSurfaces />
       {preset && <PresetDialog presetId={preset} open onClose={() => setPreset(null)} />}
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>

@@ -11,9 +11,14 @@ import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { flatDecks, type DeckNode } from '@/lib/decks'
 
-/** Every live deck, parents before their subdecks, with its full path. */
-export function useDeckOptions(): { id: string; path: string; color: DeckColor }[] | undefined {
-  const decks = useQuery('deck.list', undefined)
+/**
+ * Every live deck, parents before their subdecks, with its full path. Read only while `wanted`:
+ * the deck list counts every deck's due cards again after each change (a grade).
+ */
+export function useDeckOptions(
+  wanted = true,
+): { id: string; path: string; color: DeckColor }[] | undefined {
+  const decks = useQuery('deck.list', wanted ? undefined : null)
   if (!decks) return undefined
   return flatDecks<DeckNode>(decks).map(({ id, path, color }) => ({ id, path, color }))
 }

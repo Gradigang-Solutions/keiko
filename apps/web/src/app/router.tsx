@@ -14,6 +14,7 @@ import { Browse } from '@/features/browse'
 import { Decks } from '@/features/decks'
 import { MaterialScreen } from '@/features/material'
 import { Home } from '@/features/home'
+import { Palette } from '@/features/palette'
 import { usePhone } from '@/lib/phone'
 import { usePersistentStorage } from './persist'
 import { More, PhoneTopBar, Sidebar, TabBar, TopBar } from '@/features/shell'
@@ -30,7 +31,8 @@ import { TopicPage, Topics } from '@/features/topics'
  * instead (W5b). One tree either way, so crossing the width (a phone turned) keeps the screen
  * and what's on it. The safe area's top and sides are kept clear (the status bar of an installed app, which the
  * app draws under; a notch in landscape). Past onboarding,
- * the library is worth keeping: the browser is asked not to clear it.
+ * the library is worth keeping: the browser is asked not to clear it. The command palette is part
+ * of it: Review, a focus mode, has none.
  */
 function Shell() {
   usePersistentStorage()
@@ -51,6 +53,7 @@ function Shell() {
         <Outlet />
       </main>
       {phone && <TabBar />}
+      <Palette />
     </div>
   )
 }

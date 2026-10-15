@@ -280,7 +280,7 @@ export function Palette() {
   const [typing, setTyping] = useState<CommandListItem | null>(null)
   /** A command acting on one deck or topic, the item being picked. */
   const [picking, setPicking] = useState<{ item: CommandListItem; picker: Picker } | null>(null)
-  const decks = useDeckOptions()
+  const decks = useDeckOptions(open)
   const topics = useQuery('topic.list', open ? { sort: 'name' } : null)
   const presets = useQuery('preset.list', open ? undefined : null)
   const account = useRead(({ local }) => local.get('account', 'device'), [])
