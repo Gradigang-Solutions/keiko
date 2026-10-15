@@ -561,7 +561,6 @@ export const ru: Catalog = {
   'editor.write': 'Текст',
   'editor.split': 'Вместе',
   'editor.media.tooLarge': 'Файл {name} слишком большой: допустимо до {size}.',
-  'editor.media.full': 'Хранилище на сервере заполнено: {name} не добавлен.',
   'editor.preview': 'Просмотр',
   'editor.card': 'Карточка',
   'editor.editCard': 'Изменить карточку',
@@ -850,8 +849,6 @@ export const ru: Catalog = {
   'settings.newRecoveryKey': 'Новый ключ восстановления…',
   'settings.group.sync': 'Синхронизация',
   'settings.autoBody': 'После каждой сессии повторения и каждые 10 минут.',
-  'settings.storage': 'Хранилище медиа',
-  'settings.storageUsed': '{used} из {quota} на сервере',
   'settings.mediaBody': 'PDF и изображения тем, медиа карточек — на каждом устройстве.',
   'settings.rebaseBody':
     'Если другое устройство что-то изменило, сначала применять его изменения, а ваши — поверх. Спрашивать будут только при конфликте.',

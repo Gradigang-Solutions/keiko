@@ -525,7 +525,6 @@ export const ja: Catalog = {
   'editor.write': '編集',
   'editor.split': '分割',
   'editor.media.tooLarge': '{name} は大きすぎます。ファイルは {size} までです。',
-  'editor.media.full': 'サーバーの容量がいっぱいです。{name} は追加されませんでした。',
   'editor.preview': 'プレビュー',
   'editor.card': 'カード',
   'editor.editCard': 'カードを編集',
@@ -802,8 +801,6 @@ export const ja: Catalog = {
   'settings.newRecoveryKey': '新しいリカバリーキー…',
   'settings.group.sync': '同期',
   'settings.autoBody': '復習セッションのたびと、10分ごと。',
-  'settings.storage': 'メディアの保存容量',
-  'settings.storageUsed': 'サーバー上で {quota} 中 {used}',
   'settings.mediaBody': 'トピックのPDFと画像、カードのメディアをすべてのデバイスに。',
   'settings.rebaseBody':
     'ほかのデバイスで変更があったら、先にそちらを適用し、その上にあなたの変更を重ねます。競合したときだけ確認します。',

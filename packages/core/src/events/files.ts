@@ -31,6 +31,8 @@ export function filesOf(event: StoredEvent): string[] {
  * import's hundreds of pictures take a few requests, not one each. Larger ones keep signed URLs.
  */
 export const SMALL_FILE = 1024 * 1024
+/** The largest file the server takes by default, in bytes (`FILES_MAX_SIZE`, server.md §5). */
+export const FILE_MAX_SIZE = 200 * 1024 * 1024
 /** A batch's files together, at most. */
 export const BATCH_BYTES = 8 * 1024 * 1024
 /** A batch's files, at most. */

@@ -55,11 +55,9 @@ export function syncSuite(backend: SyncSuiteBackend) {
   describe('sync', () => {
     afterAll(async () => backend.cleanup?.())
 
-    test('a push uploads the files its events need, which the server requires', async () => {
+    test('a push uploads the files its events need first', async () => {
       const onServer = new Set<string>()
-      const server = await backend.create({
-        files: { missing: async (_user, blobIds) => blobIds.filter((id) => !onServer.has(id)) },
-      })
+      const server = await backend.create()
       const devices: TestApp[] = []
       const upload = async (blobIds: readonly string[]) => {
         for (const id of blobIds) if (await devices[0]!.files.blobs.has(id)) onServer.add(id)

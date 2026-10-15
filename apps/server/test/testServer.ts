@@ -29,10 +29,10 @@ const garage = {
 
 /**
  * The whole server for a test file, called in process (no port), on the test database; with
- * files on the local Garage when `files` is set (each user may store `quota` bytes). Registers
+ * files on the local Garage when `files` is set. Registers
  * its set-up and clean-up hooks.
  */
-export function testServer({ files = false, quota }: { files?: boolean; quota?: number } = {}) {
+export function testServer({ files = false }: { files?: boolean } = {}) {
   const server = createServer({
     pool,
     secret: 'a-test-secret-that-is-long-enough-for-better-auth',
@@ -41,7 +41,7 @@ export function testServer({ files = false, quota }: { files?: boolean; quota?: 
     trustedOrigins: [],
     providers: {},
     rateLimit: false,
-    ...(files ? { files: { ...garage, ...(quota ? { quota } : {}) } } : {}),
+    ...(files ? { files: garage } : {}),
   })
   const { app, auth } = server
   // Requests to the API go to the app; to the store, over the network.

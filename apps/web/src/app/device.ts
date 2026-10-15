@@ -4,7 +4,6 @@ import { createUuidV7Ids, type RebuildProgress } from '@keiko/core'
 import {
   createHttpAccountService,
   createHttpBackups,
-  createHttpFiles,
   createHttpSyncServer,
   type HttpSyncServerOptions,
   type ServerStatus,
@@ -116,7 +115,6 @@ export async function startDevice(options: {
       exports,
       backups: webBackups(api),
       ai: openDeviceAi(names.ai),
-      storage: createHttpFiles(api),
     },
     sync: { files },
   })

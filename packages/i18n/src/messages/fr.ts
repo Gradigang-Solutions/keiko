@@ -560,7 +560,6 @@ export const fr: Catalog = {
   'editor.split': 'Partagé',
   'editor.media.tooLarge':
     '{name} est trop volumineux : les fichiers peuvent faire jusqu’à {size}.',
-  'editor.media.full': 'Votre espace sur le serveur est plein : {name} n’a pas été ajouté.',
   'editor.preview': 'Aperçu',
   'editor.card': 'Carte',
   'editor.editCard': 'Modifier la carte',
@@ -847,8 +846,6 @@ export const fr: Catalog = {
   'settings.newRecoveryKey': 'Nouvelle clé de récupération…',
   'settings.group.sync': 'Synchronisation',
   'settings.autoBody': 'Après chaque séance de révision, et toutes les 10 minutes.',
-  'settings.storage': 'Stockage des médias',
-  'settings.storageUsed': '{used} sur {quota} sur le serveur',
   'settings.mediaBody':
     'Les PDF et images des sujets, et les médias des cartes, sur chaque appareil.',
   'settings.rebaseBody':

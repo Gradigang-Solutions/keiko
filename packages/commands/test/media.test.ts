@@ -9,14 +9,20 @@ describe('media', () => {
     files.upload(hash('a'))
     files.upload(hash('b'))
 
-    expect(await bus.execute('media.add', { name: 'image.png', blobId: hash('a') })).toEqual({
+    expect(
+      await bus.execute('media.add', { name: 'image.png', blobId: hash('a'), size: 100 }),
+    ).toEqual({
       name: 'image.png',
     })
     // The same file again changes nothing; another under a taken name gets one of its own.
-    expect(await bus.execute('media.add', { name: 'image.png', blobId: hash('a') })).toEqual({
+    expect(
+      await bus.execute('media.add', { name: 'image.png', blobId: hash('a'), size: 100 }),
+    ).toEqual({
       name: 'image.png',
     })
-    expect(await bus.execute('media.add', { name: 'image.png', blobId: hash('b') })).toEqual({
+    expect(
+      await bus.execute('media.add', { name: 'image.png', blobId: hash('b'), size: 100 }),
+    ).toEqual({
       name: 'image-bbbbbbbb.png',
     })
     const media = await store.all('media')

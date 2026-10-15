@@ -116,45 +116,6 @@ function AccountGroup() {
   )
 }
 
-/**
- * What the account's files take on the server, against what it may take: read from the server
- * when the page opens and after each sync; hidden while it can't be read (offline).
- */
-function StorageRow({ syncedAt }: { syncedAt: number | null }) {
-  const t = useT()
-  const format = useFormat()
-  const { bus } = useDevice()
-  const [usage, setUsage] = useState<{ used: number; quota: number } | null>(null)
-  useEffect(() => {
-    let live = true
-    bus
-      .query('storage.usage.get')
-      .then((next) => live && setUsage(next))
-      .catch(() => live && setUsage(null))
-    return () => {
-      live = false
-    }
-  }, [bus, syncedAt])
-  if (!usage) return null
-  const share = usage.quota > 0 ? Math.min(1, usage.used / usage.quota) : 0
-  return (
-    <Row
-      label={t('settings.storage')}
-      description={t('settings.storageUsed', {
-        used: format.bytes(usage.used),
-        quota: format.bytes(usage.quota),
-      })}
-    >
-      <span className="h-1.5 w-32 overflow-hidden rounded-sm bg-line-soft">
-        <span
-          className={cn('block h-full', share > 0.9 ? 'bg-amber' : 'bg-brand')}
-          style={{ width: `${share * 100}%` }}
-        />
-      </span>
-    </Row>
-  )
-}
-
 function SyncGroup({ signedIn }: { signedIn: boolean }) {
   const t = useT()
   const sync = useSync()
@@ -214,7 +175,6 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
       >
         <Switch id="sync-media" checked={media ?? true} onCheckedChange={setMedia} />
       </Row>
-      {signedIn && <StorageRow syncedAt={view.lastSyncedAt} />}
       <Row
         label={t('setting.sync.autoRebase')}
         description={t('settings.rebaseBody')}

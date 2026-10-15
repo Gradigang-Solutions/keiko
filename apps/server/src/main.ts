@@ -63,7 +63,6 @@ const { app, auth, files } = createServer({
     accessKeyId: required('S3_ACCESS_KEY_ID'),
     secretAccessKey: required('S3_SECRET_ACCESS_KEY'),
     ...(process.env['FILES_MAX_SIZE'] ? { maxSize: bytes('FILES_MAX_SIZE') } : {}),
-    ...(process.env['FILES_QUOTA'] ? { quota: bytes('FILES_QUOTA') } : {}),
   },
 })
 await migrateAll(pool, auth)

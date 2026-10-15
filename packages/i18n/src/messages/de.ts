@@ -558,7 +558,6 @@ export const de: Catalog = {
   'editor.write': 'Schreiben',
   'editor.split': 'Geteilt',
   'editor.media.tooLarge': '{name} ist zu groß: Dateien dürfen bis zu {size} groß sein.',
-  'editor.media.full': 'Dein Speicher auf dem Server ist voll: {name} wurde nicht hinzugefügt.',
   'editor.preview': 'Vorschau',
   'editor.card': 'Karte',
   'editor.editCard': 'Karte bearbeiten',
@@ -845,8 +844,6 @@ export const de: Catalog = {
   'settings.newRecoveryKey': 'Neuer Wiederherstellungsschlüssel…',
   'settings.group.sync': 'Sync',
   'settings.autoBody': 'Nach jeder Wiederholungssitzung und alle 10 Minuten.',
-  'settings.storage': 'Medienspeicher',
-  'settings.storageUsed': '{used} von {quota} auf dem Server',
   'settings.mediaBody': 'PDFs und Bilder der Themen und Kartenmedien, auf jedem Gerät.',
   'settings.rebaseBody':
     'Hat ein anderes Gerät etwas geändert, zuerst dessen Änderungen anwenden und deine darüber. Du wirst nur bei Konflikten gefragt.',

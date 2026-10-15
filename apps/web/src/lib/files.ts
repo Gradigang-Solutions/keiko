@@ -103,22 +103,26 @@ export function openDeviceFiles(name: string, api: HttpSyncServerOptions): Devic
       await send()
     },
     async download(reads) {
-      const wanted = new Set<string>()
+      // Media by their sizes, for batches; documents (large as a rule) by signed URL.
+      const wanted = new Map<string, number>()
       for (const material of await reads.all('materials')) {
-        if (!material.deleted && material.blobId) wanted.add(material.blobId)
+        if (!material.deleted && material.blobId) wanted.set(material.blobId, Infinity)
       }
       for (const media of await reads.all('media')) {
-        if (!media.deleted) wanted.add(media.blobId)
+        if (!media.deleted) wanted.set(media.blobId, media.size)
       }
-      let rest: string[] = []
-      for (const hash of wanted) if (!(await has(hash))) rest.push(hash)
-      // A batch at a time; what one leaves out (large, or past its size) is asked again, and
-      // once a batch brings nothing, fetched one at a time.
+      let rest: { hash: string; size: number }[] = []
+      for (const [hash, size] of wanted) if (!(await has(hash))) rest.push({ hash, size })
+      for (const { hash } of rest.filter((file) => file.size > SMALL_FILE)) await fetchFile(hash)
+      rest = rest.filter((file) => file.size <= SMALL_FILE)
+      // A batch at a time; what one leaves out (past its size, not uploaded yet) is asked again,
+      // and once a batch brings nothing, fetched one at a time.
       while (rest.length > 0) {
         const asked = rest.slice(0, BATCH_FILES)
+        const askedHashes = new Set(asked.map((file) => file.hash))
         const received = new Set<string>()
         for (const file of await server.fetchBatch(asked).catch(() => [])) {
-          if (!asked.includes(file.hash) || received.has(file.hash)) continue
+          if (!askedHashes.has(file.hash) || received.has(file.hash)) continue
           const bytes = new Uint8Array(file.bytes)
           // Content-addressed: bytes that aren't the file asked for aren't kept.
           if ((await hashOf(bytes)) !== file.hash) continue
@@ -126,9 +130,9 @@ export function openDeviceFiles(name: string, api: HttpSyncServerOptions): Devic
           received.add(file.hash)
         }
         if (received.size === 0) {
-          for (const hash of asked) await fetchFile(hash)
+          for (const { hash } of asked) await fetchFile(hash)
           rest = rest.slice(asked.length)
-        } else rest = rest.filter((hash) => !received.has(hash))
+        } else rest = rest.filter((file) => !received.has(file.hash))
       }
     },
   }
