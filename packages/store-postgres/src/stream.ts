@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { tableNames, type Projection, type StoredEvent } from '@keiko/core'
+import { projections, tableNames, type Projection, type StoredEvent } from '@keiko/core'
 import {
   isAt,
   type PushedRun,
@@ -26,7 +26,11 @@ export function createPostgresSyncStorage(options: PostgresSyncStorageOptions): 
   const { pool } = options
   const stores = new Map<string, ReturnType<typeof openStore>>()
 
-  /** The user's store, opened once per process. */
+  /**
+   * The user's store, opened once per process, its projections brought up to date first: pushes
+   * are checked against them, and a table built by an older version may lack what the current
+   * one reads.
+   */
   function storeOf(userId: string) {
     let opened = stores.get(userId)
     if (!opened) {
@@ -34,6 +38,13 @@ export function createPostgresSyncStorage(options: PostgresSyncStorageOptions): 
         pool,
         userId,
         ...(options.projections ? { projections: options.projections } : {}),
+      }).then(async (store) => {
+        const built = await store.store.projectionVersions()
+        const outdated = (options.projections ?? projections)
+          .filter((projection) => built[projection.name] !== projection.version)
+          .map((projection) => projection.name)
+        if (outdated.length > 0) await store.store.rebuildProjections(outdated)
+        return store
       })
       opened.catch(() => stores.delete(userId))
       stores.set(userId, opened)
