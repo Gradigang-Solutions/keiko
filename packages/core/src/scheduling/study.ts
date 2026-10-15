@@ -515,15 +515,22 @@ function pickNext(
   done: number,
   unseen: readonly string[],
   returning: readonly Returning[],
+  revealed: Revealed | null | undefined,
 ): SessionProgress {
   const soon = (card: Returning) =>
     card.early && card.due <= view.now + view.defaults.learnAhead * 60_000
   const ready = returning
     .filter((card) => card.due <= view.now || soon(card))
     .toSorted((a, b) => a.due - b.due || (a.id < b.id ? -1 : 1))
-  const current =
-    ready.find((card) => card.due <= view.now)?.id ?? unseen[0] ?? ready[0]?.id ?? null
   const pending = new Set([...unseen, ...ready.map((card) => card.id)])
+  // A card whose answer shows stays until it's graded, though another came due meanwhile (a
+  // learning step ending while it was read); one buried, suspended or deleted meanwhile doesn't.
+  const kept =
+    revealed && revealed.position === done + 1 && pending.has(revealed.cardId)
+      ? revealed.cardId
+      : null
+  const current =
+    kept ?? ready.find((card) => card.due <= view.now)?.id ?? unseen[0] ?? ready[0]?.id ?? null
   const later = returning.filter((card) => !ready.includes(card)).map((card) => card.due)
   return {
     current,
@@ -533,6 +540,9 @@ function pickNext(
     upcoming: unseen.filter((id) => id !== current).slice(0, UPCOMING),
   }
 }
+
+/** The card whose answer shows in a session, at its position (`SessionRow.revealed`). */
+type Revealed = { cardId: string; position: number }
 
 /** How many of the next cards a session names ahead. */
 const UPCOMING = 2
@@ -544,7 +554,12 @@ const UPCOMING = 2
  */
 export function sessionProgress(
   view: StudyView,
-  session: { id: string; queue: readonly string[]; custom?: CustomStudy | undefined },
+  session: {
+    id: string
+    queue: readonly string[]
+    custom?: CustomStudy | undefined
+    revealed?: Revealed | null | undefined
+  },
   inScope: readonly CardRow[],
 ): SessionProgress {
   if (session.custom) return customProgress(view, session)
@@ -563,7 +578,7 @@ export function sessionProgress(
     const card = live.get(id)
     return card !== undefined && !seen.has(id) && dueKind(view, card) !== null
   })
-  return pickNext(view, sessionReviews.length, unseen, returning)
+  return pickNext(view, sessionReviews.length, unseen, returning, session.revealed)
 }
 
 /**
@@ -574,7 +589,7 @@ export function sessionProgress(
  */
 function customProgress(
   view: StudyView,
-  session: { id: string; queue: readonly string[] },
+  session: { id: string; queue: readonly string[]; revealed?: Revealed | null | undefined },
 ): SessionProgress {
   const sessionReviews = view.reviews
     .filter((review) => review.sessionId === session.id)
@@ -601,5 +616,5 @@ function customProgress(
     }
   }
   const unseen = session.queue.filter((id) => !last.has(id) && usable(id))
-  return pickNext(view, sessionReviews.length, unseen, returning)
+  return pickNext(view, sessionReviews.length, unseen, returning, session.revealed)
 }

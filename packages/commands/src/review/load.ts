@@ -207,7 +207,7 @@ export function loadSessionView(
 /** A session's progress, from its view (`loadSessionView`). */
 export function progressOf(
   view: StudyView,
-  session: Pick<SessionRow, 'id' | 'scope' | 'queue' | 'custom'>,
+  session: Pick<SessionRow, 'id' | 'scope' | 'queue' | 'custom' | 'revealed'>,
 ) {
   return sessionProgress(view, session, sessionCards(view, session.scope))
 }

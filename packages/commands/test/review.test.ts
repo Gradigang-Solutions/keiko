@@ -113,6 +113,24 @@ describe('review', () => {
     expect(app.runs.at(-1)!.events).toEqual([])
   })
 
+  test('a revealed card stays the current one until it’s graded, though another came due', async () => {
+    const app = await seededApp()
+    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    await grade(app, 'again')
+    const shown = await app.bus.query('review.current.get')
+    expect(shown).toMatchObject({ cardId: app.ids.cards.acid[0] })
+
+    // Read for two minutes: the card graded Again is due meanwhile.
+    app.clock.advance(2 * 60_000)
+    await app.bus.execute('review.reveal', { sessionId: shown!.sessionId, cardId: shown!.cardId! })
+
+    expect(await app.bus.query('review.current.get')).toMatchObject({
+      cardId: app.ids.cards.acid[0],
+      revealed: true,
+    })
+    expect(await grade(app, 'good')).toMatchObject({ nextCardId: app.ids.cards.krebs })
+  })
+
   test('review.grade records the review, schedules the card and moves on', async () => {
     const app = await seededApp()
     await app.bus.execute('review.start', { scope: { kind: 'all' } })
