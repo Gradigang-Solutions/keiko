@@ -219,7 +219,7 @@ export async function openStore(options: PostgresStoreOptions): Promise<{
 
   async function run<R>(
     fn: (tx: Transaction, client: PoolClient) => Promise<R>,
-    { dryRun = false }: TransactionOptions,
+    { dryRun = false, run: projectionRun }: TransactionOptions,
   ): Promise<TransactionResult<R>> {
     const client = await pool.connect()
     try {
@@ -255,7 +255,9 @@ export async function openStore(options: PostgresStoreOptions): Promise<{
           if (stored.rowCount) throw new Error(`Event ${event.id} is already stored`)
           const valid = upcastEvent(event)
           for (const projection of projections) {
-            if (projection.handles.includes(valid.type)) await projection.apply(valid, writer)
+            if (projection.handles.includes(valid.type)) {
+              await projection.apply(valid, writer, projectionRun)
+            }
           }
           // Its data as written, unknown fields included: history is never rewritten (data.md §5).
           // jsonb keeps values, not key order, which no code relies on (`sameJson`).

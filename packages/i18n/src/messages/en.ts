@@ -382,6 +382,25 @@ export const en = {
   'decks.deletePresetTitle': 'Delete “{preset}”?',
   'decks.deletePresetBody':
     '{count, plural, =0 {No deck uses it.} one {The deck using it goes back to its own settings.} other {The # decks using it go back to their own settings.}}',
+  'recalculate.title': 'Recalculate schedules?',
+  'recalculate.body':
+    'This change recalculates the schedules of {cards, plural, one {# card} other {# cards}} in {decks, plural, one {# deck} other {# decks}} from their review history. This can take a while.',
+  'recalculate.confirm': 'Recalculate',
+  'recalculate.running': 'Recalculating schedules…',
+  'recalculate.waiting':
+    'Reviews and other changes wait until it’s done. Cancel keeps everything as it was.',
+  'recalculate.starting': 'Starting…',
+  'recalculate.progress': '{done} of {total, plural, one {# card} other {# cards}}',
+  'recalculate.done': 'Schedules of {cards, plural, one {# card} other {# cards}} recalculated',
+  'recalculate.cancelled': 'Cancelled: nothing changed.',
+  'recalculate.warning':
+    'Saving recalculates the schedules of {cards, plural, one {# card} other {# cards}} in {decks, plural, one {# deck} other {# decks}}. This can take a while.',
+  'activity.working': 'Working…',
+  'decks.savePreset': 'Save',
+  'decks.discardTitle': 'Discard your changes?',
+  'decks.discardBody': 'The changes to this preset haven’t been saved.',
+  'decks.keepEditing': 'Keep editing',
+  'decks.discard': 'Discard',
   'decks.presetBody':
     'Changes apply to {count, plural, one {the deck} other {all # decks}} using this preset.',
   'decks.settings': 'Study settings',

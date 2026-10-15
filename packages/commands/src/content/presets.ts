@@ -91,6 +91,12 @@ export const presetUpdate = defineCommand({
     const changes = settingsChanges(preset.settings, patch)
     if (changes) await ctx.store.emit('PresetSettingsUpdated', presetId, changes)
   },
+  async reschedules({ presetId, ...patch }, read) {
+    const preset = await read.get('presets', presetId)
+    if (!preset) return {}
+    const changes = settingsChanges(preset.settings, patch)
+    return { presets: [{ ...preset, settings: { ...preset.settings, ...changes?.settings } }] }
+  },
   undo: undoByRevert,
 })
 

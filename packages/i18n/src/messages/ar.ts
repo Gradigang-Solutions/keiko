@@ -429,6 +429,27 @@ export const ar: Catalog = {
   'decks.deletePresetTitle': 'أتحذف «{preset}»؟',
   'decks.deletePresetBody':
     '{count, plural, =0 {لا تستخدمه أي رزمة.} other {تعود الرزم التي تستخدمه ({count}) إلى إعداداتها الخاصة.}}',
+  'recalculate.title': 'إعادة حساب الجداول؟',
+  'recalculate.body':
+    'يعيد هذا التغيير حساب جداول {cards, plural, zero {# بطاقة} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}} في {decks, plural, zero {# رزمة} one {رزمة واحدة} two {رزمتين} few {# رزم} many {# رزمة} other {# رزمة}} من سجل مراجعتها. قد يستغرق ذلك بعض الوقت.',
+  'recalculate.confirm': 'إعادة الحساب',
+  'recalculate.running': 'جارٍ إعادة حساب الجداول…',
+  'recalculate.waiting':
+    'تنتظر المراجعات والتغييرات الأخرى حتى ينتهي. الإلغاء يُبقي كل شيء كما كان.',
+  'recalculate.starting': 'جارٍ البدء…',
+  'recalculate.progress':
+    '{done} من {total, plural, zero {# بطاقة} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}}',
+  'recalculate.done':
+    'أُعيد حساب جداول {cards, plural, zero {# بطاقة} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}}',
+  'recalculate.cancelled': 'أُلغي: لم يتغير شيء.',
+  'recalculate.warning':
+    'يعيد الحفظ حساب جداول {cards, plural, zero {# بطاقة} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}} في {decks, plural, zero {# رزمة} one {رزمة واحدة} two {رزمتين} few {# رزم} many {# رزمة} other {# رزمة}}. قد يستغرق ذلك بعض الوقت.',
+  'activity.working': 'جارٍ العمل…',
+  'decks.savePreset': 'حفظ',
+  'decks.discardTitle': 'تجاهل التغييرات؟',
+  'decks.discardBody': 'لم تُحفظ التغييرات على هذا الإعداد المسبق.',
+  'decks.keepEditing': 'متابعة التعديل',
+  'decks.discard': 'تجاهل',
   'decks.presetBody': 'تُطبَّق التغييرات على كل الرزم التي تستخدم هذا الإعداد المسبق ({count}).',
   'decks.settings': 'إعدادات الدراسة',
   'decks.more': 'إجراءات الرزمة',

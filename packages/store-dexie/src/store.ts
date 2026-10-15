@@ -10,6 +10,7 @@ import {
   type JsonValue,
   type KeikoEvent,
   type Projection,
+  type ProjectionRun,
   type RangeOptions,
   type ReadTables,
   type Row,
@@ -459,10 +460,17 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
   const live = reads('live')
   const base = reads('base')
 
-  async function apply(event: StoredEvent, tables: WriteTables, using = projections) {
+  async function apply(
+    event: StoredEvent,
+    tables: WriteTables,
+    using = projections,
+    projectionRun?: ProjectionRun,
+  ) {
     const valid = upcastEvent(event)
     for (const projection of using) {
-      if (projection.handles.includes(valid.type)) await projection.apply(valid, tables)
+      if (projection.handles.includes(valid.type)) {
+        await projection.apply(valid, tables, projectionRun)
+      }
     }
     return valid
   }
@@ -815,7 +823,7 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
 
   async function run<R>(
     fn: (tx: DeviceTransaction) => Promise<R>,
-    { dryRun = false }: TransactionOptions,
+    { dryRun = false, run: projectionRun }: TransactionOptions,
   ): Promise<TransactionResult<R>> {
     const buffer = createOverlay(live)
     /** Upcast, for projections and callers; `written` is what the log keeps. */
@@ -839,7 +847,7 @@ export async function openDexieStore(options: DexieStoreOptions): Promise<DexieS
         ) {
           throw new Error(`Event ${event.id} is already stored`)
         }
-        const valid = await apply(event, buffer)
+        const valid = await apply(event, buffer, projections, projectionRun)
         appended.push(clone(valid))
         // As written, unknown fields included: history is never rewritten (data.md §5).
         written.push(clone(event))

@@ -409,6 +409,25 @@ export const ja: Catalog = {
   'decks.deletePresetTitle': '「{preset}」を削除しますか？',
   'decks.deletePresetBody':
     '{count, plural, =0 {使っているデッキはありません。} other {使っている#個のデッキは自身の設定に戻ります。}}',
+  'recalculate.title': 'スケジュールを再計算しますか？',
+  'recalculate.body':
+    'この変更により、{decks}個のデッキにある{cards}枚のカードのスケジュールを復習履歴から再計算します。少し時間がかかることがあります。',
+  'recalculate.confirm': '再計算',
+  'recalculate.running': 'スケジュールを再計算中…',
+  'recalculate.waiting':
+    '完了するまで、復習やほかの変更は待機します。キャンセルするとすべて元のままです。',
+  'recalculate.starting': '開始中…',
+  'recalculate.progress': '{done} / {total}枚',
+  'recalculate.done': '{cards}枚のカードのスケジュールを再計算しました',
+  'recalculate.cancelled': 'キャンセルしました。何も変更されていません。',
+  'recalculate.warning':
+    '保存すると、{decks}個のデッキにある{cards}枚のカードのスケジュールを再計算します。少し時間がかかることがあります。',
+  'activity.working': '処理中…',
+  'decks.savePreset': '保存',
+  'decks.discardTitle': '変更を破棄しますか？',
+  'decks.discardBody': 'このプリセットの変更は保存されていません。',
+  'decks.keepEditing': '編集を続ける',
+  'decks.discard': '破棄',
   'decks.presetBody': '変更はこのプリセットを使う{count}個のデッキすべてに反映されます。',
   'decks.settings': '学習設定',
   'decks.more': 'デッキの操作',

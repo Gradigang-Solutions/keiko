@@ -1,11 +1,11 @@
 import type { SettingKey, SettingValue } from '@keiko/commands'
 import { cn } from 'cn'
 import type { ReactNode } from 'react'
-import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useRead } from '@/lib/read'
+import { useLongChanges } from '@/components/LongChange'
 
 /**
  * A setting's value (its default until set) and the way to change it: through its command,
@@ -15,13 +15,12 @@ export function useSetting<K extends SettingKey>(
   key: K,
 ): [SettingValue<K> | undefined, (value: SettingValue<K>) => void] {
   const t = useT()
-  const { bus } = useDevice()
+  const long = useLongChanges()
   const value = useRead(({ settings }) => settings.get(key), [key]) as SettingValue<K> | undefined
   const set = (next: SettingValue<K>) => {
-    const execute = bus.execute as (id: string, params: unknown) => Promise<unknown>
-    execute(`settings.${key}.set`, { value: next }).catch((error: unknown) =>
-      reportFailure(t, error),
-    )
+    // One that recalculates many cards' schedules asks first (`useLongChanges`).
+    const run = long.run as (id: string, params: unknown) => Promise<boolean>
+    run(`settings.${key}.set`, { value: next }).catch((error: unknown) => reportFailure(t, error))
   }
   return [value, set]
 }

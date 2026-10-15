@@ -436,6 +436,26 @@ export const de: Catalog = {
   'decks.deletePresetTitle': '„{preset}“ löschen?',
   'decks.deletePresetBody':
     '{count, plural, =0 {Kein Stapel nutzt sie.} one {Der Stapel, der sie nutzt, kehrt zu seinen eigenen Einstellungen zurück.} other {Die # Stapel, die sie nutzen, kehren zu ihren eigenen Einstellungen zurück.}}',
+  'recalculate.title': 'Fälligkeiten neu berechnen?',
+  'recalculate.body':
+    'Diese Änderung berechnet die Fälligkeiten von {cards, plural, one {# Karte} other {# Karten}} in {decks, plural, one {# Deck} other {# Decks}} aus ihrem Wiederholungsverlauf neu. Das kann eine Weile dauern.',
+  'recalculate.confirm': 'Neu berechnen',
+  'recalculate.running': 'Fälligkeiten werden neu berechnet…',
+  'recalculate.waiting':
+    'Wiederholungen und andere Änderungen warten, bis es fertig ist. Abbrechen lässt alles, wie es war.',
+  'recalculate.starting': 'Wird gestartet…',
+  'recalculate.progress': '{done} von {total, plural, one {# Karte} other {# Karten}}',
+  'recalculate.done':
+    'Fälligkeiten von {cards, plural, one {# Karte} other {# Karten}} neu berechnet',
+  'recalculate.cancelled': 'Abgebrochen: nichts wurde geändert.',
+  'recalculate.warning':
+    'Speichern berechnet die Fälligkeiten von {cards, plural, one {# Karte} other {# Karten}} in {decks, plural, one {# Deck} other {# Decks}} neu. Das kann eine Weile dauern.',
+  'activity.working': 'Wird ausgeführt…',
+  'decks.savePreset': 'Speichern',
+  'decks.discardTitle': 'Änderungen verwerfen?',
+  'decks.discardBody': 'Die Änderungen an dieser Vorlage wurden nicht gespeichert.',
+  'decks.keepEditing': 'Weiter bearbeiten',
+  'decks.discard': 'Verwerfen',
   'decks.presetBody':
     'Änderungen gelten für {count, plural, one {den Stapel} other {alle # Stapel}}, die diese Vorlage nutzen.',
   'decks.settings': 'Lerneinstellungen',

@@ -12,6 +12,7 @@ import {
   type DeviceStore,
   type ReadTables,
   type Store,
+  type TransactionOptions,
   OUTBOX_FORMAT,
   reportError,
   type Transaction,
@@ -24,6 +25,7 @@ import type {
   CommandContext,
   CommandInfo,
   CommandStore,
+  LongRun,
   Progress,
   QueryContext,
   Services,
@@ -69,6 +71,18 @@ export interface ConfirmationRequest {
   commandId: string
   params: unknown
   actor: Actor
+}
+
+/**
+ * A top-level command while it runs, for an interface's activity cue: once when it starts, on each
+ * progress it reports, and once when it ends (`done`), however it ends. `key` tells runs apart.
+ */
+export interface Activity {
+  key: number
+  commandId: string
+  actor: Actor
+  progress: Progress | null
+  done: boolean
 }
 
 /** One command run, as reported to `onRun` listeners: the logging and sync outbox feed. */
@@ -196,6 +210,8 @@ export interface Bus {
     options?: CallOptions,
   ): Promise<CallOutcome>
   onRun(listener: (record: RunRecord) => void): () => void
+  /** Top-level commands as they start, progress and end (previews and replays aren't reported). */
+  onActivity(listener: (activity: Activity) => void): () => void
   /** Sync rebase: re-runs a pending command on the store's current state (see `ReplayRecord`). */
   replay(record: ReplayRecord): Promise<ReplayOutcome>
   /** Forgets undo/redo history (after a rebase rewrote what it refers to). */
@@ -335,6 +351,8 @@ export function createBus(options: BusOptions): Bus {
   const services = options.services ?? {}
   const undoLimit = options.undoLimit ?? 100
   const listeners = new Set<(record: RunRecord) => void>()
+  const activityListeners = new Set<(activity: Activity) => void>()
+  let activityKeys = 0
   const onListenerError = options.onListenerError ?? reportError
   const undoStack: HistoryEntry[] = []
   const redoStack: HistoryEntry[] = []
@@ -421,15 +439,39 @@ export function createBus(options: BusOptions): Bus {
 
   const committedSettings = createSettingsReader(options.store, options.localStore)
 
-  /** A transaction on the store a target writes to; synced ones can queue an outbox entry. */
-  function transact<R>(
+  /**
+   * A transaction on the store a target writes to; synced ones can queue an outbox entry. With a
+   * run, its projections report their progress to it and stop when it's cancelled: the whole
+   * transaction rolls back, and the caller gets `cancelled`. A run cancelled by the time its
+   * command returns rolls back too, so a cancel the work didn't see in time still keeps nothing.
+   */
+  async function transact<R>(
     target: 'synced' | 'local',
     fn: (tx: Transaction, queue: Queue) => Promise<R>,
-    txOptions?: { dryRun?: boolean },
+    txOptions: { dryRun?: boolean; run?: Run } = {},
   ) {
-    return target === 'synced'
-      ? options.store.transaction((tx) => fn(tx, (entry) => tx.enqueue(entry)), txOptions)
-      : options.localStore.transaction((tx) => fn(tx, null), txOptions)
+    const { run, ...rest } = txOptions
+    const settled = async (result: R) => {
+      if (run?.signal.aborted) throw new CommandError('cancelled', 'Cancelled')
+      return result
+    }
+    const projected: TransactionOptions = run
+      ? { ...rest, run: { progress: (progress) => run.onProgress(progress), signal: run.signal } }
+      : rest
+    try {
+      return await (target === 'synced'
+        ? options.store.transaction(
+            async (tx) => settled(await fn(tx, (entry) => tx.enqueue(entry))),
+            projected,
+          )
+        : options.localStore.transaction(async (tx) => settled(await fn(tx, null)), projected))
+    } catch (error) {
+      // By name, like IdKeyError: robust if two copies of core are ever loaded.
+      if (error instanceof Error && error.name === 'CancelledError') {
+        throw new CommandError('cancelled', 'Cancelled')
+      }
+      throw error
+    }
   }
 
   function lookup(id: string): AnyCommand {
@@ -462,7 +504,7 @@ export function createBus(options: BusOptions): Bus {
   const history: UndoHistory = {
     canUndo: () => undoStack.length > 0,
     canRedo: () => redoStack.length > 0,
-    async undo() {
+    async undo(long?: LongRun) {
       const entry = undoStack.at(-1)
       if (!entry) return null
       if (entry.target === 'none') throw new CommandError('failed', 'Nothing to undo')
@@ -472,23 +514,31 @@ export function createBus(options: BusOptions): Bus {
       const position = undoStack.length - 1
       undoStack.pop()
       const startedAt = now()
-      const run = newRun('user', entry.target, {})
+      const run = newRun(
+        'user',
+        entry.target,
+        long ? { signal: long.signal, onProgress: (progress) => long.progress(progress) } : {},
+      )
       let events: KeikoEvent[]
       try {
-        ;({ events } = await transact(entry.target, async (tx, queue) => {
-          assertUnlocked('app.undo', entry.target)
-          run.tx = tx
-          for (const step of entry.steps.toReversed()) {
-            if (!step.def.undo) continue
-            const ctx = contextFor(run, 'app.undo', [])
-            await step.def.undo(step.params, step.result, ctx, { events: step.events })
-          }
-          enqueuePending(tx, queue, run, {
-            commandId: 'app.undo',
-            params: null,
-            undoOf: entry.runId,
-          })
-        }))
+        ;({ events } = await transact(
+          entry.target,
+          async (tx, queue) => {
+            assertUnlocked('app.undo', entry.target)
+            run.tx = tx
+            for (const step of entry.steps.toReversed()) {
+              if (!step.def.undo) continue
+              const ctx = contextFor(run, 'app.undo', [])
+              await step.def.undo(step.params, step.result, ctx, { events: step.events })
+            }
+            enqueuePending(tx, queue, run, {
+              commandId: 'app.undo',
+              params: null,
+              undoOf: entry.runId,
+            })
+          },
+          { run },
+        ))
       } catch (error) {
         undoStack.splice(Math.min(position, undoStack.length), 0, entry)
         throw error
@@ -502,14 +552,20 @@ export function createBus(options: BusOptions): Bus {
       })
       return entry.runId
     },
-    async redo() {
+    async redo(long?: LongRun) {
       const entry = redoStack.pop()
       if (!entry) return null
       try {
         const { runId } = await runTop(
           entry.commandId,
           entry.params,
-          { actor: 'user', confirmed: true },
+          {
+            actor: 'user',
+            confirmed: true,
+            ...(long
+              ? { signal: long.signal, onProgress: (progress) => long.progress(progress) }
+              : {}),
+          },
           { preview: false, fromRedo: true, ids: entry.ids },
         )
         return runId
@@ -867,16 +923,57 @@ export function createBus(options: BusOptions): Bus {
     }
   }
 
-  async function runTop(
+  interface RunMode {
+    preview: boolean
+    fromRedo?: boolean
+    propose?: CallOptions
+    ids?: Readonly<Record<string, string>>
+  }
+
+  function reportActivity(activity: Activity) {
+    for (const listener of activityListeners) {
+      try {
+        listener(activity)
+      } catch (error) {
+        onListenerError(error)
+      }
+    }
+  }
+
+  /**
+   * A top-level run, reported to activity listeners while it runs. A redo is reported as the
+   * `app.redo` that runs it, and a preview not at all.
+   */
+  async function runTop(id: string, params: unknown, execute: ExecuteOptions, mode: RunMode) {
+    if (mode.preview || mode.fromRedo) return runCommand(id, params, execute, mode)
+    const key = ++activityKeys
+    const actor = execute.actor ?? 'user'
+    const report = (progress: Progress | null, done: boolean) =>
+      reportActivity({ key, commandId: id, actor, progress, done })
+    report(null, false)
+    try {
+      return await runCommand(
+        id,
+        params,
+        {
+          ...execute,
+          onProgress: (progress) => {
+            execute.onProgress?.(progress)
+            report(progress, false)
+          },
+        },
+        mode,
+      )
+    } finally {
+      report(null, true)
+    }
+  }
+
+  async function runCommand(
     id: string,
     params: unknown,
     execute: ExecuteOptions,
-    mode: {
-      preview: boolean
-      fromRedo?: boolean
-      propose?: CallOptions
-      ids?: Readonly<Record<string, string>>
-    },
+    mode: RunMode,
   ): Promise<{ result: unknown; events: KeikoEvent[]; runId: string; proposed?: boolean }> {
     const actor = execute.actor ?? 'user'
     const startedAt = now()
@@ -960,7 +1057,7 @@ export function createBus(options: BusOptions): Bus {
             enqueuePending(tx, queue, current, { commandId: id, params })
             return result
           },
-          { dryRun: mode.preview },
+          { dryRun: mode.preview, run: current },
         )
       }
 
@@ -1061,6 +1158,10 @@ export function createBus(options: BusOptions): Bus {
     onRun(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
+    },
+    onActivity(listener) {
+      activityListeners.add(listener)
+      return () => activityListeners.delete(listener)
     },
   }
 }

@@ -28,6 +28,7 @@ import { setPreview } from '@/lib/preview'
 import { keysOf } from '@/lib/shortcuts'
 import { useQuery, useRead } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
+import { useLongChanges } from '@/components/LongChange'
 
 /**
  * Commands the palette doesn't list though they run without params: the palette's and search's
@@ -267,6 +268,14 @@ export function Palette() {
   const t = useT()
   const phone = usePhone()
   const { bus } = useDevice()
+  const long = useLongChanges()
+  /** Runs a command picked here; one that recalculates many cards' schedules asks first. */
+  const runPicked = (id: string, params: unknown) =>
+    (long.run as (id: string, params: unknown, o: { actor: 'palette' }) => Promise<boolean>)(
+      id,
+      params,
+      { actor: 'palette' },
+    )
   const valueLabel = useValueLabel()
   // Into a setting's options is toward the reading direction's end; back is toward its start.
   const rtl = useDirection() === 'rtl'
@@ -509,9 +518,9 @@ export function Palette() {
     if (!options || value === undefined) return
     remember(options.id)
     setOpen(false)
-    const execute = bus.execute as (id: string, params: unknown) => Promise<unknown>
-    // The preview stays until the value is stored, so nothing flashes back in between.
-    execute(options.id, { value })
+    // The preview stays until the value is stored, so nothing flashes back in between. One that
+    // recalculates many cards' schedules asks first.
+    runPicked(options.id, { value })
       .catch((error: unknown) => reportFailure(t, error))
       .finally(() => setPreview(null))
   }
@@ -524,8 +533,7 @@ export function Palette() {
       toast.error(t('palette.invalidValue'))
       return
     }
-    const execute = bus.execute as (id: string, params: unknown) => Promise<unknown>
-    execute(typing.id, { value })
+    runPicked(typing.id, { value })
       .then(() => {
         remember(typing.id)
         close()
@@ -544,14 +552,13 @@ export function Palette() {
       void startReview({ scope: { kind: 'deck', deckId: target.id } })
       return
     }
-    const execute = bus.execute as (id: string, params: unknown) => Promise<unknown>
     const params =
       picker.kind === 'deck'
         ? { deckId: target.id }
         : picker.kind === 'topic'
           ? { topicId: target.id }
           : { presetId: target.id }
-    execute(item.id, params).catch((error: unknown) => reportFailure(t, error))
+    runPicked(item.id, params).catch((error: unknown) => reportFailure(t, error))
   }
   const back = () => {
     void bus.execute('ui.settingPreview.clear').catch(console.error)

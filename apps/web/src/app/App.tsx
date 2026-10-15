@@ -16,6 +16,8 @@ import { onStartProgress, onSurface, OpenElsewhere, router, starting, takeOver }
 import type { WebDevice } from './device'
 import { DeviceContext } from '@/lib/deviceContext'
 import { LanguageFromSettings, LanguageProvider, useT } from '@/lib/language'
+import { ActivityCue } from '@/components/ActivityCue'
+import { LongChangesProvider } from '@/components/LongChange'
 import { useRead } from '@/lib/read'
 import { Rebuilding } from './Rebuilding'
 import { createSyncController, SyncScreens } from '@/features/sync'
@@ -146,19 +148,22 @@ function Running({ device }: { device: WebDevice }) {
     <SyncContext.Provider value={sync}>
       <ThemeContext.Provider value={theme}>
         <TooltipProvider>
-          {account === undefined || (!choosing && onboarding === undefined) ? null : choosing ? (
-            <SignInPage />
-          ) : onboarding === 'wait' ? (
-            <Rebuilding progress={null} />
-          ) : onboarding ? (
-            <HowToStart />
-          ) : (
-            <RouterProvider router={router} />
-          )}
-          <SyncScreens />
-          <RecoveryKeyDialog />
-          <NameDialog />
-          <Toaster theme={theme} position="bottom-right" />
+          <LongChangesProvider>
+            {account === undefined || (!choosing && onboarding === undefined) ? null : choosing ? (
+              <SignInPage />
+            ) : onboarding === 'wait' ? (
+              <Rebuilding progress={null} />
+            ) : onboarding ? (
+              <HowToStart />
+            ) : (
+              <RouterProvider router={router} />
+            )}
+            <SyncScreens />
+            <RecoveryKeyDialog />
+            <NameDialog />
+            <ActivityCue />
+            <Toaster theme={theme} position="bottom-right" />
+          </LongChangesProvider>
         </TooltipProvider>
       </ThemeContext.Provider>
     </SyncContext.Provider>

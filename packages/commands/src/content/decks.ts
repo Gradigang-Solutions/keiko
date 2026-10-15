@@ -7,6 +7,8 @@ import {
   type DeckRow,
   type DeckSettings,
   type PresetSettings,
+  type ReadTables,
+  type SchedulingChange,
 } from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
@@ -75,6 +77,28 @@ export function settingsChanges<S extends Record<string, unknown>>(
     Object.assign(previous, { [key]: current[key] })
   }
   return Object.keys(settings).length > 0 ? { settings, previous } : null
+}
+
+/** A deck's settings after a change: what `reschedules` hands on. */
+async function deckWithSettings(
+  read: ReadTables,
+  deckId: string,
+  next: (deck: DeckRow) => { [K in keyof DeckSettings]?: DeckSettings[K] | undefined },
+): Promise<SchedulingChange> {
+  const deck = await read.get('decks', deckId)
+  if (!deck) return {}
+  const changes = settingsChanges(deck.settings, next(deck))
+  return { decks: [{ ...deck, settings: { ...deck.settings, ...changes?.settings } }] }
+}
+
+/** A deck after a change to its other fields (its parent, its preset). */
+async function deckWith(
+  read: ReadTables,
+  deckId: string,
+  fields: Partial<DeckRow>,
+): Promise<SchedulingChange> {
+  const deck = await read.get('decks', deckId)
+  return deck ? { decks: [{ ...deck, ...fields }] } : {}
 }
 
 /** Emits the settings fields that differ from the deck's current ones. */
@@ -177,6 +201,7 @@ export const deckMove = defineCommand({
     await assertNameFree(ctx, deck.name, parentId, deckId)
     await ctx.store.emit('DeckMoved', deckId, { parentId, previous: deck.parentId })
   },
+  reschedules: ({ deckId, parentId }, read) => deckWith(read, deckId, { parentId }),
   undo: undoByRevert,
 })
 
@@ -232,6 +257,7 @@ export const deckSettingsUpdate = defineCommand({
   async execute({ deckId, ...patch }, ctx) {
     await updateSettings(ctx, await requireDeck(ctx.store, deckId), patch)
   },
+  reschedules: ({ deckId, ...patch }, read) => deckWithSettings(read, deckId, () => patch),
   undo: undoByRevert,
 })
 
@@ -244,6 +270,8 @@ export const deckSettingsReset = defineCommand({
     const deck = await requireDeck(ctx.store, deckId)
     await updateSettings(ctx, deck, defaultDeckSettings(deck.parentId))
   },
+  reschedules: ({ deckId }, read) =>
+    deckWithSettings(read, deckId, (deck) => defaultDeckSettings(deck.parentId)),
   undo: undoByRevert,
 })
 
@@ -262,5 +290,6 @@ export const deckPresetSet = defineCommand({
     if (deck.presetId === presetId) return
     await ctx.store.emit('DeckPresetSet', deckId, { presetId, previous: deck.presetId })
   },
+  reschedules: ({ deckId, presetId }, read) => deckWith(read, deckId, { presetId }),
   undo: undoByRevert,
 })

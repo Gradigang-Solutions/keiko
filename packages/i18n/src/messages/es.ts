@@ -430,6 +430,26 @@ export const es: Catalog = {
   'decks.deletePresetTitle': '¿Eliminar «{preset}»?',
   'decks.deletePresetBody':
     '{count, plural, =0 {Ningún mazo lo usa.} one {El mazo que lo usa vuelve a sus propios ajustes.} other {Los # mazos que lo usan vuelven a sus propios ajustes.}}',
+  'recalculate.title': '¿Recalcular las programaciones?',
+  'recalculate.body':
+    'Este cambio recalcula la programación de {cards, plural, one {# tarjeta} other {# tarjetas}} en {decks, plural, one {# mazo} other {# mazos}} a partir de su historial de repaso. Puede tardar un poco.',
+  'recalculate.confirm': 'Recalcular',
+  'recalculate.running': 'Recalculando programaciones…',
+  'recalculate.waiting':
+    'Los repasos y otros cambios esperan a que termine. Cancelar deja todo como estaba.',
+  'recalculate.starting': 'Empezando…',
+  'recalculate.progress': '{done} de {total, plural, one {# tarjeta} other {# tarjetas}}',
+  'recalculate.done':
+    'Programación recalculada para {cards, plural, one {# tarjeta} other {# tarjetas}}',
+  'recalculate.cancelled': 'Cancelado: no cambió nada.',
+  'recalculate.warning':
+    'Guardar recalcula la programación de {cards, plural, one {# tarjeta} other {# tarjetas}} en {decks, plural, one {# mazo} other {# mazos}}. Puede tardar un poco.',
+  'activity.working': 'Trabajando…',
+  'decks.savePreset': 'Guardar',
+  'decks.discardTitle': '¿Descartar los cambios?',
+  'decks.discardBody': 'Los cambios de este ajuste predefinido no se han guardado.',
+  'decks.keepEditing': 'Seguir editando',
+  'decks.discard': 'Descartar',
   'decks.presetBody':
     'Los cambios se aplican a {count, plural, one {el mazo} other {los # mazos}} que usan este preajuste.',
   'decks.settings': 'Ajustes de estudio',

@@ -410,6 +410,25 @@ export const ko: Catalog = {
   'decks.deletePresetTitle': "'{preset}'을(를) 삭제할까요?",
   'decks.deletePresetBody':
     '{count, plural, =0 {사용하는 덱이 없어요.} other {사용하는 덱 #개는 각자의 설정으로 돌아가요.}}',
+  'recalculate.title': '일정을 다시 계산할까요?',
+  'recalculate.body':
+    '이 변경은 덱 {decks}개에 있는 카드 {cards}장의 일정을 복습 기록으로 다시 계산합니다. 시간이 걸릴 수 있습니다.',
+  'recalculate.confirm': '다시 계산',
+  'recalculate.running': '일정을 다시 계산하는 중…',
+  'recalculate.waiting':
+    '끝날 때까지 복습과 다른 변경은 기다립니다. 취소하면 모두 그대로 유지됩니다.',
+  'recalculate.starting': '시작하는 중…',
+  'recalculate.progress': '{done} / {total}장',
+  'recalculate.done': '카드 {cards}장의 일정을 다시 계산했습니다',
+  'recalculate.cancelled': '취소됨: 바뀐 것이 없습니다.',
+  'recalculate.warning':
+    '저장하면 덱 {decks}개에 있는 카드 {cards}장의 일정을 다시 계산합니다. 시간이 걸릴 수 있습니다.',
+  'activity.working': '처리 중…',
+  'decks.savePreset': '저장',
+  'decks.discardTitle': '변경 사항을 버릴까요?',
+  'decks.discardBody': '이 프리셋의 변경 사항이 저장되지 않았습니다.',
+  'decks.keepEditing': '계속 편집',
+  'decks.discard': '버리기',
   'decks.presetBody': '변경 사항은 이 프리셋을 쓰는 덱 {count}개 모두에 적용돼요.',
   'decks.settings': '학습 설정',
   'decks.more': '덱 작업',

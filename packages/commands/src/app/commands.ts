@@ -9,7 +9,7 @@ export const appUndo = defineCommand({
   writes: 'none',
   isEnabled: (ctx) => ctx.history.canUndo(),
   async execute(_params, ctx) {
-    const undoneId = await ctx.history.undo()
+    const undoneId = await ctx.history.undo(ctx)
     if (!undoneId) throw new CommandError('unavailable', 'Nothing to undo')
     return { undoneId }
   },
@@ -23,7 +23,7 @@ export const appRedo = defineCommand({
   writes: 'none',
   isEnabled: (ctx) => ctx.history.canRedo(),
   async execute(_params, ctx) {
-    const redoneId = await ctx.history.redo()
+    const redoneId = await ctx.history.redo(ctx)
     if (!redoneId) throw new CommandError('unavailable', 'Nothing to redo')
     return { redoneId }
   },

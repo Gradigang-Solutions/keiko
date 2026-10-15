@@ -7,22 +7,20 @@ import {
   sinceCreation,
 } from '../scheduling/index.ts'
 import type { ReviewData } from '../events/review.ts'
+import { effectiveDeckSettings, MATURE_DAYS, schedulerParams } from '../scheduling/study.ts'
 import {
-  effectiveDeckSettings,
-  MATURE_DAYS,
-  SCHEDULER_DEFAULTS,
-  schedulerParams,
-  type SchedulerDefaults,
-} from '../scheduling/study.ts'
+  readSchedulingInputs,
+  reschedulesSetting,
+  type SchedulingInputs,
+} from '../scheduling/reschedule.ts'
 import type { ScheduledReview, Scheduler } from '../scheduling/types.ts'
 import { bucketStart, tallied } from './buckets.ts'
-import { defineProjection } from './define.ts'
+import { CancelledError, defineProjection, type ProjectionRun } from './define.ts'
 import {
   newOrderKey,
   type CardCount,
   type DeckRow,
   type CardRow,
-  type PresetRow,
   type ReadTables,
   type ScheduleChangeRow,
   type ScheduleRow,
@@ -30,33 +28,12 @@ import {
 } from './tables.ts'
 import type { SchedulingState } from '../scheduling/types.ts'
 
-/** The global settings a schedule depends on, and the default each falls back to. */
-const schedulerSettings = {
-  'review.scheduler': 'scheduler',
-  'review.retention': 'desiredRetention',
-  'review.learningSteps': 'learningSteps',
-  'review.maxInterval': 'maxInterval',
-  'general.dayStart': 'dayStart',
-} as const satisfies Record<string, keyof SchedulerDefaults>
-
-async function defaultsFrom(tables: ReadTables): Promise<SchedulerDefaults> {
-  const defaults: Record<string, unknown> = { ...SCHEDULER_DEFAULTS }
-  for (const [key, field] of Object.entries(schedulerSettings)) {
-    const row = await tables.get('settings', key)
-    if (row) defaults[field] = row.value
-  }
-  return defaults as unknown as SchedulerDefaults
-}
-
 /**
  * What schedules are computed with, read once per batch of events (a transaction, a rebase): the
  * decks, presets, global settings and each deck's scheduler. Dropped on a change to any of them
  * (see `settingsEvents`), and read again for a deck it doesn't know (made in the same batch).
  */
-interface Context {
-  decks: Map<string, DeckRow>
-  presets: Map<string, PresetRow>
-  defaults: SchedulerDefaults
+interface Context extends SchedulingInputs {
   schedulers: Map<string, Scheduler>
 }
 const contexts = new WeakMap<WriteTables, Context>()
@@ -65,9 +42,7 @@ async function contextFor(tables: WriteTables, deckId: string): Promise<Context>
   const known = contexts.get(tables)
   if (known?.decks.has(deckId)) return known
   const context = {
-    decks: new Map((await tables.all('decks')).map((deck) => [deck.id, deck])),
-    presets: new Map((await tables.all('presets')).map((preset) => [preset.id, preset])),
-    defaults: await defaultsFrom(tables),
+    ...(await readSchedulingInputs(tables)),
     schedulers: new Map<string, Scheduler>(),
   }
   contexts.set(tables, context)
@@ -91,20 +66,33 @@ function schedulerOf(context: Context, deckId: string): Scheduler {
 /** A review that arrived, as the schedules projection may extend a state with it. */
 type Arrived = ScheduledReview & { hlc: string; index: number; id: string }
 
+/** How often a long recalculation reports its progress and checks it isn't cancelled, in cards. */
+const PROGRESS_EVERY = 50
+
 /**
  * Recomputes these cards' schedules from their reviews and schedule changes, in replay order, with
  * their decks' settings. `preloaded`: every card's changes, read once by a caller recomputing
  * every card. `arrived`: the review that changed the card; when it comes after everything the
  * card has (the usual case, and every review of an import), the state takes one step from it
  * instead of replaying the card's whole history, which would cost the square of its reviews.
+ * `run`: a recalculation of many cards reports its progress to it, and stops when it's cancelled.
  */
 async function reschedule(
   tables: WriteTables,
   cardIds: readonly string[],
-  preloaded?: ReadonlyMap<string, readonly ScheduleChangeRow[]>,
-  arrived?: Arrived,
+  options: {
+    preloaded?: ReadonlyMap<string, readonly ScheduleChangeRow[]>
+    arrived?: Arrived
+    run?: ProjectionRun | undefined
+  } = {},
 ) {
-  for (const cardId of cardIds) {
+  const { preloaded, arrived, run } = options
+  const long = run && cardIds.length > PROGRESS_EVERY
+  for (const [done, cardId] of cardIds.entries()) {
+    if (long && done % PROGRESS_EVERY === 0) {
+      if (run.signal.aborted) throw new CancelledError()
+      run.progress({ done, total: cardIds.length })
+    }
     const card = await tables.get('cards', cardId)
     if (!card) continue
     const context = await contextFor(tables, card.deckId)
@@ -197,6 +185,7 @@ async function reschedule(
       counted: await recount(tables, before?.counted ?? null, countOf(card, state)),
     })
   }
+  if (long) run.progress({ done: cardIds.length, total: cardIds.length })
 }
 
 /** What a card adds to its deck's counts, in this state; null for a deleted card. */
@@ -395,7 +384,7 @@ export const schedulesProjection = defineProjection({
     'DeckCreated',
     'DeckDeleted',
   ],
-  async apply(event, tables) {
+  async apply(event, tables, run) {
     if (settingsEvents.has(event.type)) contexts.delete(tables)
     switch (event.type) {
       case 'DeckCreated':
@@ -411,29 +400,31 @@ export const schedulesProjection = defineProjection({
         return reschedule(tables, [event.entity.id])
       case 'ReviewRecorded':
         await bucketReviews(tables, event.entity.id, [event.data], 1)
-        return reschedule(tables, [event.entity.id], undefined, {
-          ...event.data,
-          id: event.data.reviewId,
-          hlc: event.meta.hlc,
-          index: event.meta.index,
+        return reschedule(tables, [event.entity.id], {
+          arrived: {
+            ...event.data,
+            id: event.data.reviewId,
+            hlc: event.meta.hlc,
+            index: event.meta.index,
+          },
         })
       case 'DeckSettingsUpdated':
       case 'DeckPresetSet':
       case 'DeckMoved':
       case 'DeckRestored':
-        return reschedule(tables, await cardsIn(tables, event.entity.id))
+        return reschedule(tables, await cardsIn(tables, event.entity.id), { run })
       // Created too: decks keep a deleted preset's id, so one made again under it applies to them.
       case 'PresetCreated':
       case 'PresetSettingsUpdated':
       case 'PresetDeleted':
       case 'PresetRestored':
-        return reschedule(tables, await cardsUsing(tables, event.entity.id))
+        return reschedule(tables, await cardsUsing(tables, event.entity.id), { run })
       case 'SettingChanged':
-        if (!Object.hasOwn(schedulerSettings, event.data.key)) return
+        if (!reschedulesSetting(event.data.key)) return
         return reschedule(
           tables,
           (await tables.all('cards')).map((card) => card.id),
-          await allChanges(tables),
+          { preloaded: await allChanges(tables), run },
         )
       default:
         return reschedule(tables, [event.entity.id])
@@ -449,7 +440,7 @@ export const schedulesProjection = defineProjection({
     const ids = cards.map((card) => card.id)
     const changes = await allChanges(tables)
     for (let done = 0; done < ids.length; done += REBUILD_BATCH) {
-      await reschedule(tables, ids.slice(done, done + REBUILD_BATCH), changes)
+      await reschedule(tables, ids.slice(done, done + REBUILD_BATCH), { preloaded: changes })
       progress({ done: Math.min(done + REBUILD_BATCH, ids.length), total: ids.length })
     }
   },
