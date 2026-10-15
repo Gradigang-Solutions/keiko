@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { DeviceStore, ReadTables } from '@keiko/core'
-import { createMemoryStore } from '@keiko/data'
-import { createTestApp, type TestApp } from '../src/testing/index.ts'
+import { createTestApp, createTestStore, type TestApp } from '../src/testing/index.ts'
 import { DAY, nextReviewId } from './study.ts'
 
 const reads = ['get', 'all', 'where', 'range'] as const
@@ -57,8 +56,8 @@ async function card(app: TestApp, deckId: string, front: string) {
  * daily limit.
  */
 async function collection(extra: number, withGone: boolean) {
-  const counted = counting(createMemoryStore())
-  const app = createTestApp({ stores: { store: counted.store, localStore: createMemoryStore() } })
+  const counted = counting(createTestStore())
+  const app = createTestApp({ stores: { store: counted.store, localStore: createTestStore() } })
   const { deckId: today } = await app.bus.execute('deck.create', { name: 'Today', color: 'blue' })
   const { deckId: archive } = await app.bus.execute('deck.create', {
     name: 'Archive',
@@ -114,8 +113,8 @@ describe('scale', () => {
   })
 
   test('each deck’s new cards are read up to its own limit, whatever other decks hold', async () => {
-    const counted = counting(createMemoryStore())
-    const app = createTestApp({ stores: { store: counted.store, localStore: createMemoryStore() } })
+    const counted = counting(createTestStore())
+    const app = createTestApp({ stores: { store: counted.store, localStore: createTestStore() } })
     const { deckId: big } = await app.bus.execute('deck.create', { name: 'Big', color: 'blue' })
     const { deckId: small } = await app.bus.execute('deck.create', { name: 'Small', color: 'teal' })
     // The big deck's new cards come first in creation order, one import sharing a time.

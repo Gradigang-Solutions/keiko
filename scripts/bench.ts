@@ -1,13 +1,10 @@
 // A heavy collection (10k cards, 100k reviews by default) and the rows each interactive operation reads.
 // Fails when one reads more than its budget: the cost must follow what's due today and the
 // session, never the size of the collection. Not part of CI; run it before each milestone.
-// Runs on the in-memory store and on SQLite (`node:sqlite`, in memory), one after the other.
+// Runs on the SQLite store (`node:sqlite`, in memory), as every platform's.
 // Usage: pnpm bench [cards] [reviewsPerCard]
 import type { DeviceStore, ReadTables, StoredEvent } from '@keiko/core'
-import { createMemoryStore } from '@keiko/data'
-import { openSqliteStore } from '@keiko/store-sqlite'
-import { openNodeSqlite } from '@keiko/store-sqlite/node'
-import { createTestApp } from '@keiko/commands/testing'
+import { createTestApp, createTestStore } from '@keiko/commands/testing'
 
 const CARDS = Number(process.argv[2] ?? 10_000)
 const PER_CARD = Number(process.argv[3] ?? 10)
@@ -44,7 +41,7 @@ let failed = false
 async function bench(label: string, inner: DeviceStore) {
   console.log(`\n${label}`)
   const app = createTestApp({
-    stores: { store: counted(inner, inner), localStore: createMemoryStore() },
+    stores: { store: counted(inner, inner), localStore: createTestStore() },
   })
   const now = app.clock.now()
   const { deckId } = await app.bus.execute('deck.create', { name: 'Big', color: 'blue' })
@@ -192,6 +189,5 @@ async function bench(label: string, inner: DeviceStore) {
   )
 }
 
-await bench('memory', createMemoryStore())
-await bench('sqlite', openSqliteStore(openNodeSqlite(':memory:')))
+await bench('sqlite', createTestStore())
 process.exit(failed ? 1 : 0)

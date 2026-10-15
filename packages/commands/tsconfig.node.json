@@ -5,13 +5,16 @@
     "outDir": ".tsbuild/node",
     "types": ["node"]
   },
-  "include": ["test/import"],
+  "include": ["test/import", "test/node"],
   "references": [
     {
       "path": "./tsconfig.json"
     },
     {
       "path": "../anki/tsconfig.node.json"
+    },
+    {
+      "path": "../store-sqlite/tsconfig.node.json"
     }
   ]
 }

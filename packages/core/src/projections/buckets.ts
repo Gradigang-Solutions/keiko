@@ -8,7 +8,10 @@ export const BUCKET_MS = 15 * 60 * 1000
 /** The start of the bucket `at` falls in. */
 export const bucketStart = (at: number) => Math.floor(at / BUCKET_MS) * BUCKET_MS
 
-/** `row` with one review added (`sign` 1) or removed (-1); null once it holds none. */
+/**
+ * `row` with one review added (`sign` 1) or removed (-1); null once it holds none. A count back
+ * to zero goes, so a bucket is the same whether a review came and went or never came.
+ */
 export function tallied<R extends ReviewBucketRow>(
   row: R,
   review: Omit<ReviewData, 'reviewId'>,
@@ -16,15 +19,14 @@ export function tallied<R extends ReviewBucketRow>(
 ): R | null {
   const kind = reviewKind(review)
   const byRating = { ...row.counts[kind] }
-  byRating[review.rating] = (byRating[review.rating] ?? 0) + sign
+  const left = (byRating[review.rating] ?? 0) + sign
+  if (left === 0) delete byRating[review.rating]
+  else byRating[review.rating] = left
+  const counts = { ...row.counts, [kind]: byRating }
+  if (Object.keys(byRating).length === 0) delete counts[kind]
   const reviews = row.reviews + sign
   if (reviews === 0) return null
-  return {
-    ...row,
-    reviews,
-    durationMs: row.durationMs + sign * review.durationMs,
-    counts: { ...row.counts, [kind]: byRating },
-  }
+  return { ...row, reviews, durationMs: row.durationMs + sign * review.durationMs, counts }
 }
 
 /**
@@ -40,15 +42,21 @@ export async function tallyAll<
   reviews: readonly R[],
   keyOf: (review: R) => { id: string; blank: Row<T> } | null,
 ) {
+  const keys = reviews.map(keyOf)
+  const ids = [...new Set(keys.flatMap((key) => (key ? [key.id] : [])))]
+  const stored = await tables.getMany(table, ids)
   const touched = new Map<string, Row<T>>()
-  for (const review of reviews) {
-    const key = keyOf(review)
+  ids.forEach((id, i) => {
+    if (stored[i]) touched.set(id, stored[i])
+  })
+  for (const [i, review] of reviews.entries()) {
+    const key = keys[i]
     if (!key) continue
-    const row = touched.get(key.id) ?? (await tables.get(table, key.id)) ?? key.blank
+    const row = touched.get(key.id) ?? key.blank
     // Adding never empties a bucket.
     touched.set(key.id, tallied(row as Row<T> & ReviewBucketRow, review, 1)!)
   }
-  for (const row of touched.values()) await tables.put(table, row)
+  await tables.putMany(table, [...touched.values()])
 }
 
 /** Adds (`sign` 1) or removes (-1) one review in its bucket. */
@@ -74,7 +82,7 @@ async function count(tables: WriteTables, review: ReviewData, sign: 1 | -1) {
  */
 export const reviewBucketsProjection = defineProjection({
   name: 'reviewBuckets',
-  version: 3,
+  version: 4,
   tables: ['reviewBuckets'],
   handles: ['ReviewRecorded', 'ReviewUndone', 'ImportedHistoryRemoved'],
   async apply(event, tables) {

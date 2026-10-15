@@ -35,6 +35,7 @@
     "@keiko/core": "workspace:*",
     "@keiko/data": "workspace:*",
     "@keiko/markdown": "workspace:*",
+    "@keiko/store-sqlite": "workspace:*",
     "zod": "^4.6.5"
   },
   "devDependencies": {

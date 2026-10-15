@@ -1,4 +1,4 @@
-import { createMemorySyncServer } from '@keiko/data'
+import { createTestServer } from '../src/testing/index.ts'
 import { syncSuite } from './sync/index.ts'
 
-syncSuite({ create: (options) => createMemorySyncServer(options) })
+syncSuite({ create: (options) => createTestServer(options) })

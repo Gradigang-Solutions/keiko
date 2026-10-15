@@ -98,9 +98,10 @@ export async function loadStudyView(
     unread.forEach((id, i) => read.set(id, rows[i]))
   }
   const wanted = new Set<string>(window.queue ?? [])
-  for (const id of window.cardIds ?? []) {
-    wanted.add(id)
-    for (const review of await synced.where('reviews', 'cardId', id)) reviews.set(review.id, review)
+  const cardIds = window.cardIds ?? []
+  for (const id of cardIds) wanted.add(id)
+  for (const review of (await synced.whereMany('reviews', 'cardId', cardIds)).flat()) {
+    reviews.set(review.id, review)
   }
   if (window.reviewsSince !== undefined) {
     for (const review of await synced.range('reviews', 'at', { from: window.reviewsSince })) {

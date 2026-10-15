@@ -390,6 +390,15 @@ export interface ReadTables {
     value: string | null,
   ): Promise<Row<T>[]>
   /**
+   * `where` for each of `values`, in their order: one read for many (a deck's cards' reviews),
+   * where a `where` each would cost a read each.
+   */
+  whereMany<T extends IndexedTable>(
+    table: T,
+    field: IndexedField<T>,
+    values: readonly (string | null)[],
+  ): Promise<Row<T>[][]>
+  /**
    * Rows of an ordered index (`tableRanges`) whose field is in `[from, to)` (and whose prefix
    * field equals `prefix`), in order of the field, then id; rows where it's null are never
    * included. `after` and `limit` page through it. Costs what it returns, without a table scan.
@@ -404,5 +413,7 @@ export interface ReadTables {
 /** Write access, only ever handed to projections while they apply an event. */
 export interface WriteTables extends ReadTables {
   put<T extends TableName>(table: T, row: Row<T>): Promise<void>
+  /** A `put` of each row, in one write where a `put` each would cost a write each. */
+  putMany<T extends TableName>(table: T, rows: readonly Row<T>[]): Promise<void>
   delete<T extends TableName>(table: T, id: string): Promise<void>
 }

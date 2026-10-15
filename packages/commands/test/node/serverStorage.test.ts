@@ -3,12 +3,12 @@ import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { expect, test } from 'vitest'
-import { createTestApp } from '@keiko/commands/testing'
-import { convergenceSuite, syncSuite } from '@keiko/commands/sync-suite'
 import { createTestSyncServer } from '@keiko/data'
-import { createSqliteLibraries, type SqliteLibraries } from '../node/server.ts'
+import { createSqliteLibraries, type SqliteLibraries } from '@keiko/store-sqlite/server'
+import { createTestApp } from '../../src/testing/index.ts'
+import { convergenceSuite, syncSuite } from '../sync/index.ts'
 
-// The sync tests the memory server passes, on users' SQLite files (storage.md §7).
+// The sync tests the test server passes, on the server's storage: users' SQLite files (storage.md §7).
 const made: { dir: string; libraries: SqliteLibraries }[] = []
 const backend = {
   create(options = {}) {

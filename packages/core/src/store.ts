@@ -9,9 +9,8 @@ import type { ReadTables, Row, TableName } from './projections/tables.ts'
  * Reads inside a transaction see its own uncommitted changes.
  *
  * The callback may await the device's other store and local services, never the network (a
- * command's network calls go in its `prepare` step, data.md §2): backends buffer the
- * writes and commit them in one step when it resolves. (IndexedDB closes a transaction at the
- * first await of something else, so a backend on it couldn't keep one open across the callback.)
+ * command's network calls go in its `prepare` step, data.md §2): the transaction holds the
+ * store until it resolves.
  */
 export interface Transaction extends ReadTables {
   /**
@@ -65,8 +64,8 @@ export interface StoreChange {
 }
 
 /**
- * The projection store every backend provides (in-memory for tests, SQLite on web and
- * mobile, Postgres on the server): the event log and the tables built from it.
+ * The projection store (SQLite on every platform, tests included: storage.md §6): the event log
+ * and the tables built from it.
  *
  * Rules every backend follows (the contract suite in `@keiko/data/contract` checks them):
  * - Transactions run one at a time: one that reads, then writes, never loses another's update.
@@ -75,7 +74,8 @@ export interface StoreChange {
  * - Methods that write or wait for the queue (`transaction`, `rebuildProjections`, and on a
  *   device store `rebuild`, `rebase`, `acceptPushed`, `setMeta`, `stage`, `clearStage`,
  *   `backup`, `deleteBackup`, `contents`) can't be called from inside a transaction's callback:
- *   they wait for it, and it for them. Reads can. Nested commands share their parent's transaction.
+ *   they wait for it, and it for them. Reads of the store wait for it too: inside the callback,
+ *   read through the transaction. Nested commands share their parent's transaction.
  * - Strings compare by UTF-16 code units (JavaScript's `<`), in `range` ordering and cursors.
  * - Tables are rebuilt aside and switched in one step (data.md §7): readers see the old tables
  *   until the switch, a failed rebuild changes nothing, and transactions wait for it.

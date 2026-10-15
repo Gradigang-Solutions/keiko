@@ -85,11 +85,17 @@ export function createRowTables(db: SqliteDriver) {
 const parse = <T>(rows: readonly Record<string, SqlValue>[]) =>
   rows.map((row) => JSON.parse(row['body'] as string) as T)
 
-/** Empties every row table, in both spaces (a stream's epoch replaced on the server). */
-export function clearRowTables(db: SqliteDriver) {
-  for (const space of ['live', 'base'] as const) {
-    for (const table of tableNames) db.exec(`DELETE FROM ${sqlTable(space, table)}`)
+/** A row's values, in the order of its table's columns. */
+function valuesOf(table: TableName, row: { id: string }): SqlValue[] {
+  const record = row as Record<string, unknown>
+  const values: SqlValue[] = [row.id, sortKey(row.id), JSON.stringify(row)]
+  for (const field of indexFields(table)) values.push(indexKey(record[field]))
+  for (const [, def] of rangesOf(table)) {
+    const value = rangeKey(record[def.field])
+    if (def.prefix) values.push(value === null ? null : indexKey(record[def.prefix]))
+    values.push(value)
   }
+  return values
 }
 
 /** Ids per `IN (…)` lookup: well under SQLite's limit on parameters. */
@@ -136,6 +142,29 @@ export function rowTables(db: SqliteDriver) {
     )
   }
 
+  function whereMany<T extends IndexedTable>(
+    space: Space,
+    table: T,
+    field: IndexedField<T>,
+    values: readonly (string | null)[],
+  ): Row<T>[][] {
+    if (!indexFields(table).includes(field)) throw new Error(`${field} isn't indexed`)
+    const byValue = new Map<string | null, Row<T>[]>(values.map((value) => [value, []]))
+    const keys = values.filter((value) => value !== null)
+    for (let i = 0; i < keys.length; i += LOOKUP_CHUNK) {
+      const chunk = keys.slice(i, i + LOOKUP_CHUNK)
+      const marks = chunk.map(() => '?').join(', ')
+      const rows = sql(
+        `SELECT i_${field} AS k, body FROM ${sqlTable(space, table)} WHERE i_${field} IN (${marks})`,
+      ).all(...chunk)
+      for (const row of rows) {
+        byValue.get(row['k'] as string)!.push(JSON.parse(row['body'] as string) as Row<T>)
+      }
+    }
+    if (byValue.has(null)) byValue.set(null, where(space, table, field, null))
+    return values.map((value) => [...byValue.get(value)!])
+  }
+
   function range<T extends RangedTable>(
     space: Space,
     table: T,
@@ -173,21 +202,23 @@ export function rowTables(db: SqliteDriver) {
     )
   }
 
-  function put(space: Space, table: TableName, row: { id: string }) {
-    const record = row as Record<string, unknown>
-    const values: SqlValue[] = [row.id, sortKey(row.id), JSON.stringify(row)]
-    for (const field of indexFields(table)) values.push(indexKey(record[field]))
-    for (const [, def] of rangesOf(table)) {
-      const value = rangeKey(record[def.field])
-      if (def.prefix) values.push(value === null ? null : indexKey(record[def.prefix]))
-      values.push(value)
-    }
+  /** Writes rows, as many in one statement as stays well under SQLite's limit on parameters. */
+  function putMany(space: Space, table: TableName, rows: readonly { id: string }[]) {
     const columns = ['id', 'sid', 'body', ...columnsOf(table)]
-    sql(
-      `INSERT OR REPLACE INTO ${sqlTable(space, table)} (${columns.join(', ')}) VALUES (${columns
-        .map(() => '?')
-        .join(', ')})`,
-    ).run(...values)
+    const tuple = `(${columns.map(() => '?').join(', ')})`
+    const per = Math.max(1, Math.floor(LOOKUP_CHUNK / columns.length))
+    for (let i = 0; i < rows.length; i += per) {
+      const chunk = rows.slice(i, i + per)
+      sql(
+        `INSERT OR REPLACE INTO ${sqlTable(space, table)} (${columns.join(', ')}) VALUES ${chunk
+          .map(() => tuple)
+          .join(', ')}`,
+      ).run(...chunk.flatMap((row) => valuesOf(table, row)))
+    }
+  }
+
+  function put(space: Space, table: TableName, row: { id: string }) {
+    putMany(space, table, [row])
   }
 
   function remove(space: Space, table: TableName, id: string) {
@@ -211,11 +242,12 @@ export function rowTables(db: SqliteDriver) {
       getMany: async (table, ids) => getMany(space, table, ids),
       all: async (table) => all(space, table),
       where: async (table, field, value) => where(space, table, field, value),
+      whereMany: async (table, field, values) => whereMany(space, table, field, values),
       range: async (table, index, options) => range(space, table, index, options),
     }
   }
 
-  return { get, put, remove, clear, copy, view }
+  return { get, put, putMany, remove, clear, copy, view }
 }
 
 export type RowTables = ReturnType<typeof rowTables>

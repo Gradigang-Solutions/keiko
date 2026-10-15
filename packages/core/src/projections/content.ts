@@ -1,7 +1,8 @@
 import { topicLineage } from '../domain/topics.ts'
 import { parseHlc } from '../hlc.ts'
 import { defineProjection } from './define.ts'
-import type { Row, WriteTables } from './tables.ts'
+import type { KeikoEvent } from '../events/catalog.ts'
+import type { CardRow, NoteRow, Row, WriteTables } from './tables.ts'
 
 /** Applies `change` to an existing row; events for unknown rows are ignored. */
 async function patch<T extends 'noteTypes' | 'notes' | 'cards' | 'decks' | 'presets' | 'topics'>(
@@ -49,6 +50,30 @@ export const noteTypesProjection = defineProjection({
 /** Tags are a set: kept sorted so the result doesn't depend on the order of changes. */
 function retag(tags: readonly string[], add: readonly string[], remove: readonly string[]) {
   return [...new Set([...tags.filter((tag) => !remove.includes(tag)), ...add])].toSorted()
+}
+
+type CardMade = Extract<KeikoEvent, { type: 'CardCreated' | 'CardRestored' }>
+
+/** A card made (or made again), from what was there before and its note. */
+function cardOf(
+  event: CardMade,
+  existing: CardRow | undefined,
+  note: NoteRow | undefined,
+): CardRow {
+  // An imported card keeps its source's new-card order; a restored one keeps its own.
+  const order = event.type === 'CardCreated' ? event.data.order : existing?.order
+  return {
+    id: event.entity.id,
+    deleted: false,
+    ...(order ? { order } : {}),
+    // A restored card keeps when it was made; one made again starts over.
+    createdHlc:
+      event.type === 'CardRestored' ? (existing?.createdHlc ?? event.meta.hlc) : event.meta.hlc,
+    createdPosition:
+      event.type === 'CardCreated' ? event.data.position : (existing?.createdPosition ?? 0),
+    tags: note?.tags ?? [],
+    ...event.data.card,
+  }
 }
 
 /**
@@ -106,22 +131,7 @@ export const notesProjection = defineProjection({
       case 'CardRestored': {
         const existing = await tables.get('cards', id)
         const note = await tables.get('notes', event.data.card.noteId)
-        // An imported card keeps its source's new-card order; a restored one keeps its own.
-        const order = event.type === 'CardCreated' ? event.data.order : existing?.order
-        return tables.put('cards', {
-          id,
-          deleted: false,
-          ...(order ? { order } : {}),
-          // A restored card keeps when it was made; one made again starts over.
-          createdHlc:
-            event.type === 'CardRestored'
-              ? (existing?.createdHlc ?? event.meta.hlc)
-              : event.meta.hlc,
-          createdPosition:
-            event.type === 'CardCreated' ? event.data.position : (existing?.createdPosition ?? 0),
-          tags: note?.tags ?? [],
-          ...event.data.card,
-        })
+        return tables.put('cards', cardOf(event, existing, note))
       }
       case 'CardDeleted': {
         const existing = await tables.get('cards', id)
@@ -146,6 +156,32 @@ export const notesProjection = defineProjection({
       case 'CardFlagged':
         return patch(tables, 'cards', id, () => ({ flag: event.data.flag }))
     }
+  },
+  // An import's notes and cards: what was there read in one go, each row made in turn.
+  async applyBatch(rows, tables) {
+    const notes = new Map<string, NoteRow>()
+    const cards = new Map<string, CardRow>()
+    const made = rows.filter((row) => row.type === 'CardCreated' || row.type === 'CardRestored')
+    const cardIds = made.map((row) => row.entity.id)
+    const noteIds = [...new Set(made.map((row) => row.data.card.noteId))]
+    const storedCards = new Map(
+      (await tables.getMany('cards', cardIds)).map((card, i) => [cardIds[i]!, card]),
+    )
+    const storedNotes = new Map(
+      (await tables.getMany('notes', noteIds)).map((note, i) => [noteIds[i]!, note]),
+    )
+    for (const row of rows) {
+      const id = row.entity.id
+      if (row.type === 'NoteCreated' || row.type === 'NoteRestored') {
+        notes.set(id, { id, deleted: false, ...row.data.note })
+      } else if (row.type === 'CardCreated' || row.type === 'CardRestored') {
+        const noteId = row.data.card.noteId
+        const note = notes.get(noteId) ?? storedNotes.get(noteId)
+        cards.set(id, cardOf(row, cards.get(id) ?? storedCards.get(id), note))
+      }
+    }
+    await tables.putMany('notes', [...notes.values()])
+    await tables.putMany('cards', [...cards.values()])
   },
 })
 
@@ -307,5 +343,27 @@ export const topicsProjection = defineProjection({
           ],
         })
     }
+  },
+  // An import's notes: each topic they reach touched once, at the latest of them.
+  async applyBatch(rows, tables) {
+    const latest = new Map<string, number>()
+    for (const row of rows) {
+      if (row.type !== 'NoteCreated' && row.type !== 'NoteRestored') continue
+      const at = parseHlc(row.meta.hlc).ms
+      for (const path of row.data.note.tags.flatMap(topicLineage)) {
+        latest.set(path, Math.max(latest.get(path) ?? -Infinity, at))
+      }
+    }
+    const paths = [...latest.keys()]
+    const found = await tables.whereMany('topics', 'path', paths)
+    const touched = new Map<string, Row<'topics'>>()
+    paths.forEach((path, i) => {
+      const at = latest.get(path)!
+      for (const topic of found[i]!) {
+        const current = touched.get(topic.id) ?? topic
+        if (current.updatedAt < at) touched.set(topic.id, { ...current, updatedAt: at })
+      }
+    })
+    await tables.putMany('topics', [...touched.values()])
   },
 })

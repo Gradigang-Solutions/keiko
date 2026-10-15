@@ -18,11 +18,6 @@ export interface SqliteDriver {
   /** The statement for `sql`, prepared once: a driver keeps its statements (`preparedOnce`). */
   prepare(sql: string): SqlStatement
   close(): void
-  /**
-   * Whether a transaction is open on the database (one a caller began around the store's work: the
-   * server's stream writes); the store's own commits then nest in it.
-   */
-  inTransaction?(): boolean
 }
 
 /** A driver's `prepare` that keeps each statement, prepared the first time its text is asked for. */

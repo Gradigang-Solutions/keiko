@@ -17,11 +17,33 @@ import {
   type StoreChange,
   type StoredEvent,
   type TableName,
+  type Transaction,
   type WriteTables,
 } from '@keiko/core'
 import { createOverlay, createScratchStore, type Overlay } from '@keiko/data'
 import type { SqlValue, SqliteDriver } from './driver.ts'
 import { createRowTables, rowTables, type Space } from './rows.ts'
+
+/**
+ * A transaction on a server's stream (`SqliteStore.stream`): besides appending events, it can
+ * keep one as it came, unprojected, and start the library over.
+ */
+export interface StreamTransaction extends Transaction {
+  /** Keeps `event` in the log as it is, without projecting it (an app newer than this one wrote it). */
+  appendUnchecked(event: StoredEvent): void
+  /** Empties the log and the tables, what this transaction appended included: a new epoch. */
+  reset(): void
+}
+
+/** The SQLite store; on the server, its stream's writes go through `stream`. */
+export interface SqliteStore extends DeviceStore {
+  /**
+   * A transaction on the stream: in turn with every other, one SQLite transaction from start to
+   * end, so what the callback writes on the database besides (the server's own tables) commits
+   * or rolls back with it.
+   */
+  stream<R>(fn: (tx: StreamTransaction) => Promise<R>): Promise<R>
+}
 
 export interface SqliteStoreOptions {
   projections?: readonly Projection[]
@@ -35,6 +57,13 @@ export interface SqliteStoreOptions {
    * (rebases, pushes accepted) aren't for such a store.
    */
   baseTables?: boolean
+  /**
+   * A read of the store while a transaction is open throws instead of waiting for it (tests): one
+   * made from inside that transaction's callback would wait forever, the device frozen. A read
+   * from outside is refused the same way (the two can't be told apart); a test that reads beside
+   * a transaction on purpose turns this off.
+   */
+  strictReads?: boolean
 }
 
 /** The layout of the database file; a file of another layout is refused (no migrations yet). */
@@ -63,6 +92,8 @@ function without(reads: ReadTables, hidden: ReadonlySet<TableName>): ReadTables 
     all: async (table) => (hidden.has(table) ? [] : reads.all(table)),
     where: async (table, field, value) =>
       hidden.has(table) ? [] : reads.where(table, field, value),
+    whereMany: async (table, field, values) =>
+      hidden.has(table) ? values.map(() => []) : reads.whereMany(table, field, values),
     range: async (table, index, options) =>
       hidden.has(table) ? [] : reads.range(table, index, options),
   }
@@ -70,12 +101,11 @@ function without(reads: ReadTables, hidden: ReadonlySet<TableName>): ReadTables 
 
 /**
  * The SQLite `DeviceStore` (storage.md §6): the log, outbox, meta, stage, backups, the tables and
- * the base tables in one database. The driver is synchronous: a transaction's writes are held in
- * memory while its callback runs (so it may await anything, and readers meanwhile see what's
- * committed), then written in one SQLite transaction that nothing interleaves with. Rebuilds,
- * rebases and confirmations build what they replace aside, then swap it in the same way.
+ * the base tables in one database. The driver is synchronous; a store transaction is a SQLite
+ * transaction, one at a time, and reads from outside it wait for it. Rebuilds, rebases and
+ * confirmations build what they replace aside, then swap it in one SQLite transaction.
  */
-export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = {}): DeviceStore {
+export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = {}): SqliteStore {
   const projections = options.projections ?? defaultProjections
   const keepBase = options.baseTables ?? true
   const onListenerError = options.onListenerError ?? reportError
@@ -87,6 +117,8 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
   )
   db.exec(`CREATE INDEX IF NOT EXISTS events_pending ON events (pos) WHERE seq IS NULL`)
   db.exec(`CREATE INDEX IF NOT EXISTS events_hlc ON events (hlc)`)
+  // The log by server order: a server's pulls page through it.
+  db.exec(`CREATE INDEX IF NOT EXISTS events_seq ON events (seq) WHERE seq IS NOT NULL`)
   db.exec(`CREATE TABLE IF NOT EXISTS outbox (pos INTEGER PRIMARY KEY, body TEXT NOT NULL)`)
   db.exec(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, body TEXT NOT NULL)`)
   db.exec(
@@ -126,23 +158,8 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     )
   }
 
-  /**
-   * Runs `write` in one SQLite transaction: synchronous, so nothing interleaves with it. Inside a
-   * transaction a caller holds open (the server's stream write), a savepoint in it.
-   */
+  /** Runs `write` in one SQLite transaction: synchronous, so nothing interleaves with it. */
   function atomically(write: () => void) {
-    if (db.inTransaction?.()) {
-      db.exec('SAVEPOINT store')
-      try {
-        write()
-        db.exec('RELEASE store')
-      } catch (error) {
-        db.exec('ROLLBACK TO store')
-        db.exec('RELEASE store')
-        throw error
-      }
-      return
-    }
     db.exec('BEGIN IMMEDIATE')
     try {
       write()
@@ -247,10 +264,13 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
 
   /** Writes rows into a space (`null`: removed). */
   function writeRows(space: Space, written: readonly ScratchRow[]) {
+    const puts = new Map<TableName, { id: string }[]>()
     for (const { table, id, row } of written) {
-      if (row) rows.put(space, table, row)
-      else rows.remove(space, table, id)
+      if (!row) rows.remove(space, table, id)
+      else if (puts.has(table)) puts.get(table)!.push(row)
+      else puts.set(table, [row])
     }
+    for (const [table, many] of puts) rows.putMany(space, table, many)
   }
   /** Replaces a space's tables with what an overlay over nothing holds. */
   function replaceSpace(space: Space, built: Overlay) {
@@ -284,59 +304,112 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     return createScratchStore(empty ? undefined : baseView, { projections, onListenerError })
   }
 
+  /**
+   * The transaction open on the database, settled when it ends: reads from outside it wait for
+   * it (`outside`), as they'd otherwise see its uncommitted writes.
+   */
+  let open: Promise<unknown> | null = null
+  /** A read from outside any transaction: after the one open, if any. */
+  function outside<A extends unknown[], R>(read: (...args: A) => R) {
+    return async (...args: A): Promise<Awaited<R>> => {
+      if (open && options.strictReads) {
+        throw new Error(
+          'The store was read while a transaction is open: from inside it, read through the transaction (this read would hang); a test reading beside it on purpose opens its store with strictReads off',
+        )
+      }
+      // oxlint-disable-next-line no-unmodified-loop-condition -- the open transaction's end clears it
+      while (open) await open
+      return await read(...args)
+    }
+  }
+
+  /**
+   * A store transaction is a SQLite transaction, from its start to its end: its projections
+   * write the tables directly and read their own writes, and a rollback undoes them (a dry run
+   * always rolls back). Whatever else the callback writes on the database commits with it.
+   */
   async function run<R>(
-    fn: (tx: DeviceTransaction) => Promise<R>,
+    fn: (tx: DeviceTransaction & StreamTransaction) => Promise<R>,
     { dryRun = false, run: projectionRun }: { dryRun?: boolean; run?: ProjectionRun },
   ) {
-    const overlay = createOverlay(live)
     const appended: KeikoEvent[] = []
-    const written: StoredEvent[] = []
-    const enqueued: JsonValue[] = []
-    const tx: DeviceTransaction = {
-      get: overlay.get,
-      getMany: overlay.getMany,
-      all: overlay.all,
-      where: overlay.where,
-      range: overlay.range,
+    const changed = new Set<TableName>()
+    const writes: WriteTables = {
+      ...live,
+      async put(table, row) {
+        changed.add(table)
+        rows.put('live', table, row)
+      },
+      async putMany(table, many) {
+        if (many.length > 0) changed.add(table)
+        rows.putMany('live', table, many)
+      },
+      async delete(table, id) {
+        changed.add(table)
+        rows.remove('live', table, id)
+      },
+    }
+    const tx: DeviceTransaction & StreamTransaction = {
+      ...live,
       appended,
+      appendUnchecked(event) {
+        appendEvent(event)
+      },
+      reset() {
+        sql('DELETE FROM events').run()
+        for (const table of tableNames) {
+          rows.clear('live', table)
+          rows.clear('base', table)
+          changed.add(table)
+        }
+        appended.length = 0
+      },
       enqueue(entry) {
-        enqueued.push(JSON.parse(JSON.stringify(entry)) as JsonValue)
+        sql('INSERT INTO outbox (body) VALUES (?)').run(JSON.stringify(entry))
       },
       async append(event) {
-        if (written.some((w) => w.id === event.id) || hasEvent(event.id)) {
-          throw new Error(`Event ${event.id} is already stored`)
-        }
+        if (hasEvent(event.id)) throw new Error(`Event ${event.id} is already stored`)
         const valid = upcastEvent(event)
         for (const projection of projections) {
           if (projection.handles.includes(valid.type)) {
-            await projection.apply(valid, overlay, projectionRun)
+            await projection.apply(valid, writes, projectionRun)
           }
         }
         appended.push(JSON.parse(JSON.stringify(valid)) as KeikoEvent)
         // As written, unknown fields included: history is never rewritten (data.md §5).
-        written.push(JSON.parse(JSON.stringify(event)) as StoredEvent)
+        appendEvent(event)
       },
     }
-    // Writes stay in the overlay until here, so the callback may await anything meanwhile.
-    const result = await fn(tx)
-    const changed = overlay.written()
-    if (!dryRun && (changed.length > 0 || written.length > 0 || enqueued.length > 0)) {
-      atomically(() => {
-        writeRows('live', changed)
-        for (const event of written) appendEvent(event)
-        for (const entry of enqueued) {
-          sql('INSERT INTO outbox (body) VALUES (?)').run(JSON.stringify(entry))
-        }
-      })
-      if (appended.length > 0) {
-        notify({ events: [...appended], tables: new Set(changed.map((row) => row.table)) })
-      }
+    db.exec('BEGIN IMMEDIATE')
+    const rollback = () => db.exec('ROLLBACK')
+    let end!: () => void
+    open = new Promise<void>((resolve) => (end = resolve))
+    let result: R
+    try {
+      result = await fn(tx)
+      if (dryRun) rollback()
+      else db.exec('COMMIT')
+    } catch (error) {
+      rollback()
+      throw error
+    } finally {
+      open = null
+      end()
     }
+    if (!dryRun && appended.length > 0) notify({ events: [...appended], tables: changed })
     return { result, events: [...appended] }
   }
 
-  const store: DeviceStore = {
-    ...live,
+  const store: SqliteStore = {
+    stream(fn) {
+      return serial(async () => (await run(fn, {})).result)
+    },
+    get: outside(live.get),
+    getMany: outside(live.getMany),
+    all: outside(live.all),
+    where: outside(live.where),
+    whereMany: outside(live.whereMany),
+    range: outside(live.range),
     transaction(fn, transactionOptions = {}) {
       return serial(() => run(fn, transactionOptions))
     },
@@ -490,9 +563,9 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         notifyReset()
       })
     },
-    async projectionVersions() {
+    projectionVersions: outside(async () => {
       return system<Record<string, number>>('versions') ?? {}
-    },
+    }),
     acceptPushed(accepted, { runIds, meta: metaPatch = {} }) {
       return serial(async () => {
         // The oldest pending runs and events, in order: the base moves by what the server has,
@@ -538,9 +611,9 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         })
       })
     },
-    async outbox() {
+    outbox: outside(async () => {
       return outboxNow()
-    },
+    }),
     stage(events) {
       return serial(() => {
         const last = sql('SELECT seq, epoch FROM stage ORDER BY seq DESC LIMIT 1').get()
@@ -566,25 +639,25 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         })
       })
     },
-    async staged({ after, limit }) {
+    staged: outside(async ({ after, limit }) => {
       return sql(`SELECT body FROM stage WHERE seq > ? ORDER BY seq LIMIT ${Math.floor(limit)}`)
         .all(after ?? -1)
         .map((row) => json<StoredEvent>(row['body']))
-    },
-    async stageEnd() {
+    }),
+    stageEnd: outside(async () => {
       const last = sql('SELECT seq, epoch FROM stage ORDER BY seq DESC LIMIT 1').get()
       return last ? { seq: last['seq'] as number, epoch: last['epoch'] as string } : null
-    },
+    }),
     clearStage() {
       return serial(() => {
         sql('DELETE FROM stage').run()
       })
     },
-    async log({ offset, limit }) {
+    log: outside(async ({ offset, limit }) => {
       return eventsWhere(
         `ORDER BY pos LIMIT ${Math.floor(limit)} OFFSET ${Math.max(0, Math.floor(offset))}`,
       )
-    },
+    }),
     logSize() {
       return serial(() => ({
         events: Number(sql('SELECT COUNT(*) AS n FROM events').get()!['n']),
@@ -615,10 +688,10 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     contents() {
       return serial(() => ({ events: allEvents(), outbox: outboxNow(), meta: metaNow() }))
     },
-    async meta(key) {
+    meta: outside(async (key) => {
       const row = sql('SELECT body FROM meta WHERE key = ?').get(key)
       return row ? json<JsonValue>(row['body']) : undefined
-    },
+    }),
     setMeta(key, value) {
       return serial(() => {
         if (value === undefined) sql('DELETE FROM meta WHERE key = ?').run(key)
@@ -633,19 +706,19 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     backup(info) {
       return serial(() => atomically(() => saveBackup(info)))
     },
-    async backups() {
+    backups: outside(async () => {
       return sql('SELECT info FROM backups ORDER BY pos')
         .all()
         .map((row) => json<BackupInfo>(row['info']))
-    },
-    async readBackup(id) {
+    }),
+    readBackup: outside(async (id) => {
       if (!sql('SELECT 1 AS found FROM backups WHERE id = ?').get(id)) return undefined
       const read = (table: string) =>
         sql(`SELECT body FROM ${table} WHERE backup = ? ORDER BY pos`)
           .all(id)
           .map((row) => json<never>(row['body']))
       return { events: read('backup_events'), outbox: read('backup_outbox') }
-    },
+    }),
     deleteBackup(id) {
       return serial(() =>
         atomically(() => {
@@ -655,13 +728,13 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         }),
       )
     },
-    async events() {
+    events: outside(async () => {
       return allEvents()
-    },
-    async lastHlc() {
+    }),
+    lastHlc: outside(async () => {
       const row = sql('SELECT MAX(hlc) AS hlc FROM events').get()
       return (row?.['hlc'] as string | null) ?? undefined
-    },
+    }),
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)

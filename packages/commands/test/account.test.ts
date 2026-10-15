@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest'
-import { createMemorySyncServer } from '@keiko/data'
-import { createTestApp } from '../src/testing/index.ts'
+import { createTestApp, createTestServer } from '../src/testing/index.ts'
 
 test('account.delete deletes the account on the server', async () => {
   const app = createTestApp()
@@ -104,7 +103,7 @@ test('device.register makes the session this device, listed by device.list; regi
 })
 
 test('an offline library reaches an empty account as it is, and rebases onto one with data', async () => {
-  const server = createMemorySyncServer()
+  const server = createTestServer()
   const first = createTestApp({ server, deviceId: 'first' })
   const second = createTestApp({ server, deviceId: 'second' })
   // Both used offline, then signed in to the same account.

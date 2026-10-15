@@ -426,6 +426,9 @@ importers:
       '@keiko/markdown':
         specifier: workspace:*
         version: link:../markdown
+      '@keiko/store-sqlite':
+        specifier: workspace:*
+        version: link:../store-sqlite
       zod:
         specifier: ^4.6.5
         version: 4.6.5
@@ -528,9 +531,6 @@ importers:
         specifier: 3.53.4-build2
         version: 3.53.4-build2
     devDependencies:
-      '@keiko/commands':
-        specifier: workspace:*
-        version: link:../commands
       fast-check:
         specifier: ^4.10.2
         version: 4.10.2

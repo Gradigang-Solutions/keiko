@@ -5,10 +5,8 @@ import { backup as copyDatabase, DatabaseSync } from 'node:sqlite'
 import {
   projections as defaultProjections,
   reportError,
-  type DeviceStore,
   type Projection,
   type StoredEvent,
-  type Transaction,
 } from '@keiko/core'
 import {
   isAt,
@@ -18,7 +16,12 @@ import {
   type StreamWrite,
   type SyncStorage,
 } from '@keiko/data'
-import { clearRowTables, openSqliteStore, type SqliteDriver } from '../src/index.ts'
+import {
+  openSqliteStore,
+  type SqliteDriver,
+  type SqliteStore,
+  type StreamTransaction,
+} from '../src/index.ts'
 import { openNodeSqlite } from './index.ts'
 
 /** A backup's kind: Back up now (`manual`), or the history a force push or restore replaced. */
@@ -55,16 +58,29 @@ export interface SqliteLibrariesOptions {
 }
 
 /**
- * A user's open file: its write connection, its store, the queue its writes take turns in, and a
- * read-only connection kept for the next read.
+ * A user's open file: its write connection and its store (whose stream transactions are the
+ * file's writes, in turn), and a read-only connection kept for the next read.
  */
 interface Library {
   path: string
   db: SqliteDriver
-  store: DeviceStore
-  queue: Promise<unknown>
+  store: SqliteStore
   busy: number
+  /** Called once nothing uses the file (`busy` back to 0). */
+  idle: (() => void)[]
   reader: SqliteDriver | null
+}
+
+/** A request on the library ends. */
+function release(library: Library) {
+  library.busy--
+  if (library.busy === 0) for (const done of library.idle.splice(0)) done()
+}
+
+/** Resolves once nothing uses the library. */
+function idle(library: Library): Promise<void> {
+  if (library.busy === 0) return Promise.resolve()
+  return new Promise((resolve) => library.idle.push(resolve))
 }
 
 function closeLibrary(library: Library) {
@@ -88,8 +104,6 @@ function createStreamTables(db: SqliteDriver) {
   db.exec(
     'CREATE TABLE IF NOT EXISTS archived_events (epoch TEXT NOT NULL, seq INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (epoch, seq))',
   )
-  // The stream's events are the store's log, read by `seq`.
-  db.exec('CREATE INDEX IF NOT EXISTS events_seq ON events (seq) WHERE seq IS NOT NULL')
   db.prepare('INSERT OR IGNORE INTO stream (id, epoch, head, origin) VALUES (1, ?, 0, NULL)').run(
     randomUUID(),
   )
@@ -122,39 +136,12 @@ const streamOf = (db: { prepare(sql: string): { get(): unknown } }) => {
 }
 
 /**
- * A transaction on `store` held open until `commit` or `rollback`: a write's appends are one
- * transaction of the store, whatever it does between them (as the memory server does).
- */
-async function openTransaction(store: DeviceStore) {
-  let decide!: (commit: boolean) => void
-  const decided = new Promise<boolean>((resolve) => (decide = resolve))
-  let opened!: (tx: Transaction) => void
-  const ready = new Promise<Transaction>((resolve) => (opened = resolve))
-  const done = store.transaction(async (tx) => {
-    opened(tx)
-    if (!(await decided)) throw new Error('Rolled back')
-  })
-  const tx = await Promise.race([ready, done.then(() => ready)])
-  return {
-    tx,
-    async commit() {
-      decide(true)
-      await done
-    },
-    async rollback() {
-      decide(false)
-      await done.catch(() => undefined)
-    },
-  }
-}
-
-/**
  * Each user's library on the server as a SQLite file of its own (storage.md §7): the stream's
  * events and their projection (one `store-sqlite` store, without base tables), the stream's epoch
  * and head, its runs, a force push's parts, the backups and the archived epochs they point into.
- * One process serves them: a user's writes take turns in a queue, each one SQLite transaction
- * (the store's commits nest in it); reads open the file again, read-only, and see a snapshot
- * (WAL), never waiting on a write. The most recently used files stay open.
+ * One process serves them: a user's writes take turns as the store's stream transactions, each
+ * one SQLite transaction with the stream's own tables; reads open the file again, read-only, and
+ * see a snapshot (WAL), never waiting on a write. The most recently used files stay open.
  */
 export function createSqliteLibraries(options: SqliteLibrariesOptions) {
   const projections = options.projections ?? defaultProjections
@@ -231,7 +218,7 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
           .filter((projection) => built[projection.name] !== projection.version)
           .map((projection) => projection.name)
         if (outdated.length > 0) await store.rebuildProjections(outdated)
-        return { path, db, store, queue: Promise.resolve(), busy: 0, reader: null }
+        return { path, db, store, busy: 0, idle: [], reader: null }
       } catch (error) {
         db.close()
         throw error
@@ -261,24 +248,15 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
   }
 
   /** Runs `op` on the user's file after their other writes, in one SQLite transaction. */
-  async function exclusive<T>(userId: string, op: (library: Library) => Promise<T>): Promise<T> {
+  async function exclusive<T>(
+    userId: string,
+    op: (library: Library, tx: StreamTransaction) => Promise<T>,
+  ): Promise<T> {
     const library = await acquire(userId)
-    const run = library.queue.then(async () => {
-      library.db.exec('BEGIN IMMEDIATE')
-      try {
-        const result = await op(library)
-        library.db.exec('COMMIT')
-        return result
-      } catch (error) {
-        library.db.exec('ROLLBACK')
-        throw error
-      }
-    })
-    library.queue = run.catch(() => undefined)
     try {
-      return await run
+      return await library.store.stream((tx) => op(library, tx))
     } finally {
-      library.busy--
+      release(library)
     }
   }
 
@@ -302,7 +280,7 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
       // Kept for the next read, unless one is kept already or this one failed midway.
       if (done && !library.reader && opened.has(userId)) library.reader = db
       else db?.close()
-      library.busy--
+      release(library)
     }
   }
 
@@ -328,11 +306,9 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
     },
 
     write(userId, fn) {
-      return exclusive(userId, async ({ db, store }) => {
+      return exclusive(userId, async ({ db }, tx) => {
         let { epoch, head, origin } = streamOf(db)
-        // Assigned by the write's methods (an assertion: TypeScript would narrow it to null).
-        let open = null as Awaited<ReturnType<typeof openTransaction>> | null
-        /** Events `append` added in `open`: a `replace` rolls them back. */
+        /** Events this write appended: a `replace` drops them with the rest. */
         let appended = 0
         const write: StreamWrite = {
           get epoch() {
@@ -348,19 +324,14 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
             return Boolean(db.prepare('SELECT 1 AS found FROM runs WHERE run_id = ?').get(runId))
           },
           async append(event) {
-            open ??= await openTransaction(store)
-            await open.tx.append(event)
+            await tx.append(event)
             head++
             appended++
           },
           async appendUnchecked(event) {
-            db.prepare('INSERT INTO events (id, seq, hlc, body) VALUES (?, ?, ?, ?)').run(
-              event.id,
-              event.seq,
-              event.meta.hlc,
-              JSON.stringify(event),
-            )
+            tx.appendUnchecked(event)
             head++
+            appended++
           },
           async addRuns(runs) {
             for (const run of runs) {
@@ -371,9 +342,8 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
             }
           },
           async replace(note, restores) {
-            // What this write appended goes: the new epoch starts from nothing.
-            await open?.rollback()
-            open = null
+            // What this write appended goes: the new epoch starts from nothing, and the history
+            // replaced is the one before this write.
             head -= appended
             appended = 0
             // The replaced epoch's events stay restorable (server.md §7.1), as a `replaced`
@@ -397,12 +367,11 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
             // it restored points into the epoch it came from, archived already.
             if (db.prepare('SELECT 1 AS found FROM library_backups WHERE epoch = ?').get(epoch)) {
               db.prepare(
-                'INSERT OR IGNORE INTO archived_events (epoch, seq, body) SELECT ?, seq, body FROM events WHERE seq IS NOT NULL',
-              ).run(epoch)
+                'INSERT OR IGNORE INTO archived_events (epoch, seq, body) SELECT ?, seq, body FROM events WHERE seq IS NOT NULL AND seq <= ?',
+              ).run(epoch, head)
             }
-            db.prepare('DELETE FROM events').run()
             db.prepare('DELETE FROM runs').run()
-            clearRowTables(db)
+            tx.reset()
             epoch = randomUUID()
             head = 0
             origin = restores ?? null
@@ -432,19 +401,13 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
             db.prepare('DELETE FROM upload_parts').run()
           },
         }
-        try {
-          const result = await fn(write)
-          await open?.commit()
-          db.prepare('UPDATE stream SET epoch = ?, head = ?, origin = ? WHERE id = 1').run(
-            epoch,
-            head,
-            origin === null ? null : JSON.stringify(origin),
-          )
-          return result
-        } catch (error) {
-          await open?.rollback()
-          throw error
-        }
+        const result = await fn(write)
+        db.prepare('UPDATE stream SET epoch = ?, head = ?, origin = ? WHERE id = 1').run(
+          epoch,
+          head,
+          origin === null ? null : JSON.stringify(origin),
+        )
+        return result
       })
     },
 
@@ -466,7 +429,7 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
               const method = Reflect.get(library.store, key) as (...args: unknown[]) => unknown
               return await method.apply(library.store, args)
             } finally {
-              library.busy--
+              release(library)
             }
           }
         },
@@ -576,10 +539,7 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
         const open = library ? await library.catch(() => null) : null
         if (open) {
           // Writes chained meanwhile run before the file closes, and reads end.
-          while (open.busy > 0) {
-            await open.queue
-            await new Promise((resolve) => setTimeout(resolve, 5))
-          }
+          await idle(open)
           closeLibrary(open)
         }
         const name = basename(pathOf(userId))
@@ -643,8 +603,10 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
     async close() {
       for (const library of opened.values()) {
         const open = await library.catch(() => null)
-        await open?.queue
-        if (open) closeLibrary(open)
+        if (open) {
+          await idle(open)
+          closeLibrary(open)
+        }
       }
       opened.clear()
     },

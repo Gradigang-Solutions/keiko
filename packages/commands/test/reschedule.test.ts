@@ -85,6 +85,32 @@ describe('long recalculations', () => {
     })
     expect(activity.some((entry) => entry.progress?.total === 115)).toBe(true)
 
+    // Cancelled by a message, as the page's abort reaches the worker: the run lets it in.
+    const later = { aborted: false }
+    // Node's, typed here: the package's tests are typed without a platform.
+    const { MessageChannel } = globalThis as unknown as {
+      MessageChannel: new () => {
+        port1: { addEventListener(type: 'message', listener: () => void): void; start(): void }
+        port2: { postMessage(message: null): void; close(): void }
+      }
+    }
+    const abort = new MessageChannel()
+    abort.port1.addEventListener('message', () => {
+      later.aborted = true
+      abort.port2.close()
+    })
+    abort.port1.start()
+    await expect(
+      app.bus.execute(
+        'settings.review.scheduler.set',
+        { value: 'sm2' },
+        { signal: later, onProgress: () => abort.port2.postMessage(null) },
+      ),
+    ).rejects.toMatchObject({ code: 'cancelled' })
+    expect((await app.bus.query('deck.get', { deckId: chemistry })).effective.scheduler).toBe(
+      'fsrs',
+    )
+
     // Not cancelled, it runs to the end.
     await app.bus.execute('settings.review.scheduler.set', { value: 'sm2' })
     expect((await app.bus.query('deck.get', { deckId: chemistry })).effective.scheduler).toBe('sm2')
