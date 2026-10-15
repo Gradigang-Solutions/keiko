@@ -118,7 +118,7 @@ function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phon
           ...(scope.topicId ? { topicId: scope.topicId } : {}),
         },
       })
-      saveFile(exports, file)
+      await saveFile(exports, file)
     } catch (error) {
       reportFailure(t, error)
     }

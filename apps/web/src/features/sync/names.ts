@@ -1,8 +1,8 @@
-import type { ReadTables } from '@keiko/core'
 import type { MessageKey } from '@keiko/i18n'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
+import type { Ask } from '@/lib/read'
 
 /** The account's devices by id, for "from MacBook" (empty when they can't be listed). */
 export function useDeviceNames(): (deviceId: string) => string {
@@ -39,33 +39,18 @@ const kinds: Record<string, MessageKey> = {
   topic: 'conflicts.entity.topic',
 }
 
-/** A note's first field, as plain text: what names it. */
-const firstField = (fields: Record<string, string>) => plain(Object.values(fields)[0] ?? '')
-
-/** What an entity is called on screen: a card's front, a deck's name, a topic's path… */
-export async function entityName(
-  synced: ReadTables,
-  entity: { kind: string; id: string },
+/**
+ * What entities are called on screen (a card's front, a deck's name, a topic's path…), in one
+ * query; a kind's name where there's nothing to call one.
+ */
+export async function entityNames(
+  ask: Ask,
+  entities: readonly { kind: string; id: string }[],
   t: (key: MessageKey) => string,
-): Promise<string> {
-  const fallback = t(kinds[entity.kind] ?? 'conflicts.entity.other')
-  switch (entity.kind) {
-    case 'card': {
-      const card = await synced.get('cards', entity.id)
-      const note = card && (await synced.get('notes', card.noteId))
-      return (note && firstField(note.fields)) || fallback
-    }
-    case 'note': {
-      const note = await synced.get('notes', entity.id)
-      return (note && firstField(note.fields)) || fallback
-    }
-    case 'deck':
-      return (await synced.get('decks', entity.id))?.name ?? fallback
-    case 'topic':
-      return (await synced.get('topics', entity.id))?.path ?? fallback
-    case 'material':
-      return (await synced.get('materials', entity.id))?.title ?? fallback
-    default:
-      return fallback
-  }
+): Promise<string[]> {
+  if (entities.length === 0) return []
+  const names = await ask('entity.names.get', {
+    entities: entities.map(({ kind, id }) => ({ kind, id })),
+  })
+  return entities.map((entity, i) => names[i] ?? t(kinds[entity.kind] ?? 'conflicts.entity.other'))
 }

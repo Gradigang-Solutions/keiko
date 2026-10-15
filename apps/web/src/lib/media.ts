@@ -15,7 +15,7 @@ const listeners = new Set<() => void>()
  * placeholder.
  */
 export function useMedia(): { resolve: (name: string) => string | null; version: number } {
-  const { store, files } = useDevice()
+  const { files } = useDevice()
   const [version, setVersion] = useState(0)
   const [asked] = useState(() => new Set<string>())
   useEffect(() => {
@@ -30,8 +30,7 @@ export function useMedia(): { resolve: (name: string) => string | null; version:
     void (async () => {
       let found = false
       for (const name of names) {
-        const row = (await store.where('media', 'name', name)).find((m) => !m.deleted)
-        const blob = row ? await files.get(row.blobId) : null
+        const blob = await files.byName(name)
         if (blob) {
           urls.set(name, URL.createObjectURL(await typedBlob(blob, name)))
           found = true

@@ -339,3 +339,51 @@ export const reviewRescheduleCount = defineQuery({
     return { cards, decks }
   },
 })
+
+/**
+ * A review session's own record on this device (its scope, when it started and ended, its custom
+ * study): the one asked for, or the active one (not ended, the latest started); null when none.
+ */
+export const reviewSessionStateGet = defineQuery({
+  id: 'review.session.state.get',
+  title: 'Review session on this device',
+  schema: z.object({ sessionId: entityId.optional() }),
+  flags: ['H'],
+  async run({ sessionId }, ctx) {
+    if (sessionId) return (await ctx.local.get('sessions', sessionId)) ?? null
+    return (await activeSession(ctx.local)) ?? null
+  },
+})
+
+/**
+ * A card's history as its editor lists it: reviews and schedule changes (forget, due date), in
+ * the order they replay in.
+ */
+export const cardTimelineGet = defineQuery({
+  id: 'card.timeline.get',
+  title: 'Card history',
+  schema: z.object({ cardId: entityId }),
+  flags: ['H'],
+  async run({ cardId }, ctx) {
+    const reviews = (await ctx.store.where('reviews', 'cardId', cardId)).map((review) => ({
+      kind: 'review' as const,
+      at: review.at,
+      hlc: review.hlc,
+      index: review.index,
+      id: review.id,
+      rating: review.rating,
+      scheduled: review.scheduled,
+      imported: review.importId !== undefined,
+    }))
+    const changes = (await ctx.store.where('scheduleChanges', 'cardId', cardId)).map((change) => ({
+      kind: change.kind,
+      at: change.at,
+      hlc: change.hlc,
+      index: change.index,
+      id: change.id,
+    }))
+    return [...reviews, ...changes]
+      .toSorted(byReplayOrder)
+      .map(({ hlc: _hlc, index: _index, id: _id, ...entry }) => entry)
+  },
+})

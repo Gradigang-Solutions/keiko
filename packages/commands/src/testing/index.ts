@@ -242,7 +242,7 @@ export interface TestApp {
 }
 
 /**
- * How the test app gets its stores: the memory store by default. Another backend (Dexie, SQLite)
+ * How the test app gets its stores: the memory store by default. Another backend (SQLite)
  * runs the same command tests by passing its own.
  */
 export interface TestBackend {

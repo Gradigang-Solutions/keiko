@@ -22,9 +22,9 @@ import { useIntl } from 'react-intl'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
-import { useRead } from '@/lib/read'
+import { useQueries } from '@/lib/read'
 import { useSync } from '@/lib/syncContext'
-import { entityName, useDeviceNames } from './names'
+import { entityNames, useDeviceNames } from './names'
 import { Value } from './Changes'
 import { useDrastic } from './Drastic'
 
@@ -86,17 +86,17 @@ export function ConflictsDialog({ onClose }: { onClose: () => void }) {
     void load()
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- read when the dialog opens
   }, [])
-  const titles = useRead(
-    async ({ synced }) => {
+  const titles = useQueries(
+    async (ask) => {
+      const named = conflicts.filter((conflict) => conflict.entity)
+      const names = await entityNames(
+        ask,
+        named.map((conflict) => conflict.entity!),
+        t,
+      )
       const titled = new Map<string, string>()
-      for (const conflict of conflicts) {
-        titled.set(
-          conflict.id,
-          conflict.entity
-            ? await entityName(synced, conflict.entity, t)
-            : t('conflicts.entity.other'),
-        )
-      }
+      for (const conflict of conflicts) titled.set(conflict.id, t('conflicts.entity.other'))
+      named.forEach((conflict, i) => titled.set(conflict.id, names[i]!))
       return titled
     },
     [conflicts],
@@ -285,9 +285,13 @@ export function ConflictsDialog({ onClose }: { onClose: () => void }) {
 /** What a change would now also do ("Does more now"). */
 export function ExtraEffects({ effects }: { effects: NonNullable<Conflict['extraEffects']> }) {
   const t = useT()
-  const names = useRead(
-    async ({ synced }) =>
-      Promise.all(effects.map((effect) => entityName(synced, effect.entity, t))),
+  const names = useQueries(
+    async (ask) =>
+      entityNames(
+        ask,
+        effects.map((effect) => effect.entity),
+        t,
+      ),
     [effects],
   )
   return (

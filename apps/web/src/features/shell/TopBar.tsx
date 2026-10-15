@@ -8,7 +8,7 @@ import { useLocation } from '@tanstack/react-router'
 import type { MessageKey } from '@keiko/i18n'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
-import { useRead } from '@/lib/read'
+import { useQueries } from '@/lib/read'
 import { useView } from '@/lib/views'
 
 const sectionTitles: Record<SettingsSection, MessageKey> = {
@@ -43,23 +43,22 @@ function useBreadcrumb(): { crumbs: Crumb[]; topicId: string | null; panel: bool
   const { pathname } = useLocation()
   const [, section = '', id] = pathname.split('/')
   const itemId = id ? decodeURIComponent(id) : undefined
-  const item = useRead(
+  const item = useQueries(
     // The item's name, and for a topic or material the topic's levels; null when it doesn't
     // exist or was deleted.
-    async ({ synced }) => {
+    async (ask) => {
       if (!itemId) return null
       if (section === 'topics' || section === 'materials') {
-        const material = section === 'materials' ? await synced.get('materials', itemId) : null
-        if (material?.deleted) return null
-        const topicId = material ? material.topicId : itemId
-        const topic = await synced.get('topics', topicId)
+        const material =
+          section === 'materials'
+            ? await ask('topic.material.get', { materialId: itemId, text: false }).catch(() => null)
+            : null
         if (section === 'materials' && !material) return null
-        if (!topic || topic.deleted) return null
-        const byPath = new Map(
-          (await synced.all('topics'))
-            .filter((row) => !row.deleted)
-            .map((row) => [row.path, row.id]),
-        )
+        const topicId = material ? material.topicId : itemId
+        const topics = await ask('topic.paths.list')
+        const topic = topics.find((row) => row.id === topicId)
+        if (!topic) return null
+        const byPath = new Map(topics.map((row) => [row.path, row.id]))
         const segments = topic.path.split(TOPIC_SEPARATOR)
         const levels = segments.map((name, i) => ({
           name,
@@ -72,9 +71,9 @@ function useBreadcrumb(): { crumbs: Crumb[]; topicId: string | null; panel: bool
           panel: !material || material.kind === 'document',
         }
       }
-      const row = section === 'decks' ? await synced.get('decks', itemId) : undefined
-      if (!row || row.deleted) return null
-      return { name: row.name, levels: null, topicId: null, panel: false }
+      if (section !== 'decks') return null
+      const deck = await ask('deck.get', { deckId: itemId }).catch(() => null)
+      return deck ? { name: deck.name, levels: null, topicId: null, panel: false } : null
     },
     [section, itemId],
   )

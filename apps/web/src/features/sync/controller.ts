@@ -140,7 +140,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
   async function mustAsk(): Promise<number | null> {
     const status = await bus.query('sync.status.get')
     if (status.epoch !== null || status.pending === 0) return null
-    if ((await device.localStore.meta(MERGE_CHOSEN)) === true) return null
+    if ((await device.meta(MERGE_CHOSEN)) === true) return null
     // Unknown is no answer: a sync that can't tell doesn't run (it would merge without asking).
     const server = await device.serverStatus()
     return server.head > 0 ? status.pending : null
@@ -171,7 +171,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     // account's session the active one: this library syncs once that's settled.
     if (signInUnderway() || leavingLibrary()) return
     // The choice holds until a sync attaches the library, should this one fail.
-    if (merge) await device.localStore.setMeta(MERGE_CHOSEN, true)
+    if (merge) await device.setMeta(MERGE_CHOSEN, true)
     if (!(await signedIn())) {
       set({ state: 'signedOut', expired: false })
       await refresh()
@@ -201,10 +201,10 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
       // Once the library is attached (it has an epoch), the choice has done its work; a sync
       // stopped on conflicts or waiting for review hasn't attached it yet.
       if (
-        (await device.localStore.meta(MERGE_CHOSEN)) !== undefined &&
+        (await device.meta(MERGE_CHOSEN)) !== undefined &&
         (await bus.query('sync.status.get')).epoch !== null
       ) {
-        await device.localStore.setMeta(MERGE_CHOSEN, undefined)
+        await device.setMeta(MERGE_CHOSEN, undefined)
       }
       if (result.status === 'synced' && result.incoming > 0) {
         set({ synced: { at: Date.now(), incoming: result.incoming, reapplied: result.reapplied } })
@@ -212,7 +212,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
       // The library's files come after, in the background, while "Sync media" is on.
       const settings = await bus.query('settings.get', { section: 'sync' })
       if (settings['sync.media'] !== false) {
-        device.files.download(device.store).catch((error: unknown) => console.error(error))
+        device.files.download().catch((error: unknown) => console.error(error))
       }
     } catch (error) {
       if (refusedAccount(error)) {

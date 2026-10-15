@@ -77,6 +77,7 @@ function boot(): Boot {
         setView,
         act,
       },
+      onHistory: (listener) => void router.history.subscribe(listener),
       onProgress(step) {
         progress.now = step
         for (const listener of progress.listeners) listener(step)

@@ -10,7 +10,7 @@ import { Input } from '@keiko/ui-web/components/input'
 import { useState, useSyncExternalStore } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
-import { useRead } from '@/lib/read'
+import { useQuery } from '@/lib/read'
 import { useRecoveryKeyShown } from './recoveryKey'
 
 /**
@@ -41,7 +41,7 @@ export function NameDialog() {
   const device = useDevice()
   const userId = useSyncExternalStore(subscribe, () => sessionStorage.getItem(asked))
   const keyShown = useRecoveryKeyShown()
-  const account = useRead(({ local }) => local.get('account', 'device'), [])
+  const account = useQuery('account.get', undefined)
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)

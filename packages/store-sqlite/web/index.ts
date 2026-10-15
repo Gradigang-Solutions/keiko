@@ -40,6 +40,21 @@ function driverOf(db: Database): SqliteDriver {
 let module: ReturnType<typeof sqlite3InitModule> | undefined
 const load = () => (module ??= sqlite3InitModule())
 
+type Pool = Awaited<ReturnType<Awaited<ReturnType<typeof load>>['installOpfsSAHPoolVfs']>>
+const pools = new Map<string, Promise<Pool>>()
+
+/** A pool, installed once per worker (its files are this worker's until it goes). */
+function poolOf(name: string, clear: boolean): Promise<Pool> {
+  let pool = pools.get(name)
+  if (!pool) {
+    pool = load().then((sqlite3) =>
+      sqlite3.installOpfsSAHPoolVfs({ name, clearOnInit: clear, initialCapacity: 16 }),
+    )
+    pools.set(name, pool)
+  }
+  return pool
+}
+
 /**
  * A database in the origin's private file system, through `opfs-sahpool` (storage.md §6): only
  * in a worker, no COOP/COEP headers needed, one tab at a time (the pool opens its files
@@ -49,8 +64,9 @@ export async function openOpfsSqlite(
   path: string,
   { pool = 'keiko', clear = false }: { pool?: string; clear?: boolean } = {},
 ): Promise<SqliteDriver> {
-  const sqlite3 = await load()
-  const vfs = await sqlite3.installOpfsSAHPoolVfs({ name: pool, clearOnInit: clear })
+  const vfs = await poolOf(pool, clear)
+  // Room for this database and its write-ahead log, besides those already in the pool.
+  await vfs.reserveMinimumCapacity(vfs.getFileCount() + 4)
   const db = new vfs.OpfsSAHPoolDb(path)
   // The pool holds its files exclusively anyway: keeping the lock lets SQLite keep its page
   // cache between statements, instead of checking the file again before each read.

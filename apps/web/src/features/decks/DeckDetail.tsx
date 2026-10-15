@@ -39,12 +39,12 @@ import {
 } from '@keiko/ui-web/components/select'
 import { cn } from 'cn'
 import { ArrowLeft, ChevronRight, MoreHorizontal, Play } from 'lucide-react'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useMinute, useQuery, useQueryOrNull, useRead } from '@/lib/read'
+import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
 import { useStartReview } from '@/features/review'
 import { type Own, type StudyKey, StudySettings } from './StudySettings'
 import { DeckSelect, NONE } from '@/components/DeckSelect'
@@ -89,7 +89,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
   const startReview = useStartReview()
   const deck = useQueryOrNull('deck.get', { deckId })
   const today = useQuery('review.queue.get', { scope: { deckId } }, [minute])
-  const decks = useRead(async ({ synced }) => synced.all('decks'), [])
+  const tree = useQuery('deck.list', undefined)
   const topics = useQuery('topic.list', { sort: 'name' })
   const fail = (error: unknown) => reportFailure(t, error)
   if (deck === null) {
@@ -100,7 +100,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
     )
   }
   if (!deck) return null
-  const subdecks = (decks ?? []).filter((d) => d.parentId === deckId && !d.deleted).length
+  const subdecks = (tree && findDeck(tree, deckId)?.children.length) ?? 0
   const mastery = new Map((topics ?? []).map((topic) => [topic.path, topic]))
   const set = (key: StudyKey, value: unknown) =>
     void long.run('deck.settings.update', { deckId, [key]: value }).catch(fail)
@@ -361,25 +361,33 @@ function RenameDialog({
   )
 }
 
+type DeckTree = readonly { id: string; children: DeckTree }[]
+
+/** A deck in the deck tree (`deck.list`). */
+function findDeck(tree: DeckTree, deckId: string): DeckTree[number] | undefined {
+  for (const deck of tree) {
+    if (deck.id === deckId) return deck
+    const below = findDeck(deck.children, deckId)
+    if (below) return below
+  }
+  return undefined
+}
+
 /** A deck and every deck under it. */
 function useSubtree(deckId: string): ReadonlySet<string> | undefined {
-  return useRead(
-    async ({ synced }) => {
-      const all = await synced.all('decks')
-      const under = new Set([deckId])
-      for (let grew = true; grew;) {
-        grew = false
-        for (const d of all) {
-          if (d.parentId && under.has(d.parentId) && !under.has(d.id)) {
-            under.add(d.id)
-            grew = true
-          }
-        }
-      }
-      return under
-    },
-    [deckId],
-  )
+  const tree = useQuery('deck.list', undefined)
+  return useMemo(() => {
+    if (!tree) return undefined
+    const under = new Set<string>()
+    const add = (deck: DeckTree[number]) => {
+      under.add(deck.id)
+      for (const child of deck.children) add(child)
+    }
+    const deck = findDeck(tree, deckId)
+    if (deck) add(deck)
+    else under.add(deckId)
+    return under
+  }, [tree, deckId])
 }
 
 /** Move: under another deck, or to the top level. */

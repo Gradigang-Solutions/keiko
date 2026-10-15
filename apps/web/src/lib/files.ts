@@ -1,19 +1,49 @@
 import type { BlobService } from '@keiko/commands'
 import { BATCH_BYTES, BATCH_FILES, SMALL_FILE, type PackedFile, type ReadTables } from '@keiko/core'
 import { createHttpFiles, type HttpSyncServerOptions } from '@keiko/data'
-import { Dexie, type Table } from 'dexie'
 
-/** A file on this device, by its id (the SHA-256 of its bytes, server.md §5). */
-interface StoredFile {
-  hash: string
-  bytes: Blob
+/** Files on this device by their id (the SHA-256 of their bytes, server.md §5). */
+interface FileStore {
+  get(hash: string): Promise<Blob | undefined>
+  put(hash: string, bytes: Blob): Promise<void>
 }
 
-class FilesDatabase extends Dexie {
-  files!: Table<StoredFile, string>
-  constructor(name: string) {
-    super(name)
-    this.version(1).stores({ files: 'hash' })
+/**
+ * A library's files as files of the origin's private file system (storage.md §6), one per id in
+ * a directory of the library's own, as Anki keeps a media folder. Written through a synchronous
+ * access handle (a worker's): a file is whole once its handle is flushed and closed.
+ */
+async function opfsFiles(directory: string): Promise<FileStore> {
+  const root = await navigator.storage.getDirectory()
+  const dir = await root.getDirectoryHandle(directory, { create: true })
+  return {
+    async get(hash) {
+      try {
+        return await (await dir.getFileHandle(hash)).getFile()
+      } catch {
+        return undefined
+      }
+    },
+    async put(hash, bytes) {
+      const handle = await dir.getFileHandle(hash, { create: true })
+      const access = await (
+        handle as FileSystemFileHandle & {
+          createSyncAccessHandle(): Promise<{
+            truncate(size: number): void
+            write(buffer: Uint8Array): number
+            flush(): void
+            close(): void
+          }>
+        }
+      ).createSyncAccessHandle()
+      try {
+        access.truncate(0)
+        access.write(new Uint8Array(await bytes.arrayBuffer()))
+        access.flush()
+      } finally {
+        access.close()
+      }
+    },
   }
 }
 
@@ -42,8 +72,11 @@ export interface DeviceFiles {
   download(reads: ReadTables): Promise<void>
 }
 
-export function openDeviceFiles(name: string, api: HttpSyncServerOptions): DeviceFiles {
-  const db = new FilesDatabase(name)
+export async function openDeviceFiles(
+  directory: string,
+  api: HttpSyncServerOptions,
+): Promise<DeviceFiles> {
+  const db = { files: await opfsFiles(directory) }
   const server = createHttpFiles(api)
   /** Downloads under way, by id, so a file opened twice is fetched once. */
   const fetching = new Map<string, Promise<Blob | null>>()
@@ -61,7 +94,7 @@ export function openDeviceFiles(name: string, api: HttpSyncServerOptions): Devic
       const bytes = await response.blob()
       // Content-addressed: bytes that aren't the file asked for aren't kept.
       if ((await hashOf(await bytes.arrayBuffer())) !== hash) return null
-      await db.files.put({ hash, bytes })
+      await db.files.put(hash, bytes)
       return bytes
     })()
       .catch(() => null)
@@ -73,11 +106,11 @@ export function openDeviceFiles(name: string, api: HttpSyncServerOptions): Devic
   return {
     async put(file) {
       const hash = await hashOf(await file.arrayBuffer())
-      if (!(await has(hash))) await db.files.put({ hash, bytes: file })
+      if (!(await has(hash))) await db.files.put(hash, file)
       return hash
     },
     async get(hash) {
-      return (await db.files.get(hash))?.bytes ?? fetchFile(hash)
+      return (await db.files.get(hash)) ?? fetchFile(hash)
     },
     blobs: { has },
     async upload(hashes) {
@@ -91,7 +124,7 @@ export function openDeviceFiles(name: string, api: HttpSyncServerOptions): Devic
       for (const hash of hashes) {
         const file = await db.files.get(hash)
         if (!file) continue
-        const bytes = new Uint8Array(await file.bytes.arrayBuffer())
+        const bytes = new Uint8Array(await file.arrayBuffer())
         if (bytes.length > SMALL_FILE) {
           await server.upload(bytes)
           continue
@@ -126,7 +159,7 @@ export function openDeviceFiles(name: string, api: HttpSyncServerOptions): Devic
           const bytes = new Uint8Array(file.bytes)
           // Content-addressed: bytes that aren't the file asked for aren't kept.
           if ((await hashOf(bytes)) !== file.hash) continue
-          await db.files.put({ hash: file.hash, bytes: new Blob([bytes]) })
+          await db.files.put(file.hash, new Blob([bytes]))
           received.add(file.hash)
         }
         if (received.size === 0) {
@@ -213,11 +246,11 @@ export async function squarePicture(file: Blob, size = 256): Promise<Blob> {
 }
 
 /** Hands a file an export made to the user as a download, under `name`. */
-export function saveFile(
-  exports: { take(blobId: string): Blob | undefined },
+export async function saveFile(
+  exports: { take(blobId: string): Promise<Blob | undefined> },
   file: { blobId: string; name: string; type: string },
 ) {
-  const blob = exports.take(file.blobId)
+  const blob = await exports.take(file.blobId)
   if (!blob) throw new Error('The export isn’t on this device anymore')
   const url = URL.createObjectURL(new Blob([blob], { type: file.type }))
   const link = document.createElement('a')

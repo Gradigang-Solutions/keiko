@@ -2,7 +2,7 @@ import { BarChart3, Home, Layers, Play, Search, Settings, Tags } from 'lucide-re
 import { useLocation } from '@tanstack/react-router'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
-import { useRead } from '@/lib/read'
+import { useQueries } from '@/lib/read'
 import { pathOf } from '@/lib/routes'
 import { useFormat } from '@/lib/format'
 import { useStartReview } from '@/features/review'
@@ -31,11 +31,8 @@ export function Sidebar() {
   const format = useFormat()
   const due = useDueToday()
   const startReview = useStartReview()
-  const pinned = useRead(
-    async ({ synced }) =>
-      (await synced.all('topics'))
-        .filter((topic) => topic.pinned && !topic.deleted)
-        .toSorted((a, b) => (a.path < b.path ? -1 : 1)),
+  const pinned = useQueries(
+    async (ask) => (await ask('topic.paths.list')).filter((topic) => topic.pinned),
     [],
   )
   const run = (command: (typeof items)[number]['command'] | 'nav.settings.open') => () => {

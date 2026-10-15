@@ -13,6 +13,8 @@ import {
   type DeckSettings,
   type StudyView,
   type TopicRow,
+  builtInNoteTypes,
+  type NoteType,
 } from '@keiko/core'
 import { z } from 'zod'
 import { defineQuery, topicOrders, type QueryContext } from '../define.ts'
@@ -691,5 +693,122 @@ export const searchResultsGet = defineQuery({
       decks,
       material,
     }
+  },
+})
+
+const faceNoteTypes = new Map(builtInNoteTypes.map((type) => [type.id, type]))
+
+/**
+ * What a card's faces are rendered from: the card, its note, its note type (a deleted one too, so
+ * a card still shows) and its deck's path; null when the card or its note isn't there.
+ */
+export const cardFaceGet = defineQuery({
+  id: 'card.face.get',
+  title: 'Card faces',
+  schema: z.object({ cardId: entityId }),
+  flags: ['H'],
+  async run({ cardId }, ctx) {
+    const card = await ctx.store.get('cards', cardId)
+    const note = card ? await ctx.store.get('notes', card.noteId) : undefined
+    if (!card || !note) return null
+    const builtIn = faceNoteTypes.get(note.noteTypeId)
+    const row = builtIn ? undefined : await ctx.store.get('noteTypes', note.noteTypeId)
+    const noteType: NoteType | undefined = builtIn ?? (row ? { ...row, builtIn: false } : undefined)
+    if (!noteType) return null
+    const names: string[] = []
+    for (let deck = await ctx.store.get('decks', card.deckId); deck;) {
+      names.unshift(deck.name)
+      deck = deck.parentId ? await ctx.store.get('decks', deck.parentId) : undefined
+    }
+    return { card, note, noteType, deckPath: names.join('::') }
+  },
+})
+
+/**
+ * Cards by id, as stored (deleted ones too), null where there's none: what a selection acts on.
+ * With `noteIds` instead, the live cards of those notes.
+ */
+export const cardList = defineQuery({
+  id: 'card.list',
+  title: 'Cards by id',
+  schema: z.object({
+    cardIds: z.array(entityId).max(10_000).optional(),
+    noteIds: z.array(entityId).max(1000).optional(),
+  }),
+  flags: ['H'],
+  async run({ cardIds = [], noteIds = [] }, ctx) {
+    const ofNotes: CardRow[] = []
+    for (const noteId of noteIds) {
+      for (const card of await ctx.store.where('cards', 'noteId', noteId)) {
+        if (!card.deleted) ofNotes.push(card)
+      }
+    }
+    const rows = noteIds.length > 0 ? ofNotes : await ctx.store.getMany('cards', cardIds)
+    return rows.map((card) =>
+      card
+        ? {
+            id: card.id,
+            noteId: card.noteId,
+            deckId: card.deckId,
+            suspended: card.suspended,
+            flag: card.flag,
+            deleted: card.deleted,
+          }
+        : null,
+    )
+  },
+})
+
+/** A note's first field as plain text: what names it in a line. */
+function firstLine(fields: Record<string, string>) {
+  const text = (Object.values(fields)[0] ?? '')
+    .replaceAll(/<[^>]*>/g, ' ')
+    .replaceAll(/\{\{c\d+::(.*?)(::.*?)?\}\}/g, '$1')
+    .replaceAll(/[*_`#>~]/g, '')
+    .replaceAll(/\s+/g, ' ')
+    .trim()
+  return text.length > 80 ? `${text.slice(0, 79)}…` : text
+}
+
+/**
+ * What each entity is called on screen (a card's or note's first field, a deck's name, a topic's
+ * path, a material's title), deleted ones included; null where there's nothing to call it.
+ */
+export const entityNamesGet = defineQuery({
+  id: 'entity.names.get',
+  title: 'Names of things',
+  schema: z.object({
+    entities: z.array(z.object({ kind: z.string(), id: z.string() })).max(1000),
+  }),
+  flags: ['H'],
+  async run({ entities }, ctx) {
+    const names: (string | null)[] = []
+    for (const { kind, id } of entities) {
+      let name: string | null = null
+      if (kind === 'card' || kind === 'note') {
+        const noteId = kind === 'card' ? (await ctx.store.get('cards', id))?.noteId : id
+        const note = noteId ? await ctx.store.get('notes', noteId) : undefined
+        name = (note && firstLine(note.fields)) || null
+      } else if (kind === 'deck') name = (await ctx.store.get('decks', id))?.name ?? null
+      else if (kind === 'topic') name = (await ctx.store.get('topics', id))?.path ?? null
+      else if (kind === 'material') name = (await ctx.store.get('materials', id))?.title ?? null
+      names.push(name)
+    }
+    return names
+  },
+})
+
+/**
+ * Every live topic's id, path, title and whether it's pinned, from the topics alone: what a
+ * screen needs to name and link topics, without `topic.list`'s counts.
+ */
+export const topicPathsList = defineQuery({
+  id: 'topic.paths.list',
+  title: 'Topic paths',
+  flags: ['H'],
+  async run(_params, ctx) {
+    return (await liveTopics(ctx.store))
+      .map(({ id, path, title, pinned }) => ({ id, path, title, pinned }))
+      .toSorted((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
   },
 })

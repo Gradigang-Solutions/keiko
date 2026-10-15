@@ -1,29 +1,10 @@
-import { builtInNoteTypes, renderCard, type NoteType, type ReadTables } from '@keiko/core'
+import { renderCard } from '@keiko/core'
 import { fieldToHtml, renderHtml } from '@keiko/markdown'
 import { cn } from 'cn'
 import { useEffect, useMemo } from 'react'
 import { useMedia } from '@/lib/media'
-import { useRead } from '@/lib/read'
+import { useQuery } from '@/lib/read'
 import { useTheme } from '@/theme/theme'
-
-const builtIns = new Map(builtInNoteTypes.map((type) => [type.id, type]))
-
-/** A note type by id: a built-in one, or the user's (deleted ones too: a card still shows). */
-async function noteTypeOf(synced: ReadTables, id: string): Promise<NoteType | undefined> {
-  const builtIn = builtIns.get(id)
-  if (builtIn) return builtIn
-  const row = await synced.get('noteTypes', id)
-  return row ? { ...row, builtIn: false } : undefined
-}
-
-async function deckPathOf(synced: ReadTables, deckId: string): Promise<string> {
-  const names: string[] = []
-  for (let deck = await synced.get('decks', deckId); deck;) {
-    names.unshift(deck.name)
-    deck = deck.parentId ? await synced.get('decks', deck.parentId) : undefined
-  }
-  return names.join('::')
-}
 
 export interface CardFaces {
   /** The question, safe HTML. */
@@ -101,19 +82,7 @@ function answerOf(back: string): { html: string; whole: boolean } {
  * read shows at once (`keep`): a card read ahead (`CardPreload`) shows without waiting.
  */
 export function useCardFaces(cardId: string | null, scope: string): CardFaces | null | undefined {
-  const read = useRead(
-    async ({ synced }) => {
-      if (!cardId) return null
-      const card = await synced.get('cards', cardId)
-      const note = card ? await synced.get('notes', card.noteId) : undefined
-      const noteType = note ? await noteTypeOf(synced, note.noteTypeId) : undefined
-      if (!card || !note || !noteType) return null
-      return { card, note, noteType, deckPath: await deckPathOf(synced, card.deckId) }
-    },
-    [cardId],
-    [],
-    cardId ? `cardFaces:${cardId}` : undefined,
-  )
+  const read = useQuery('card.face.get', cardId ? { cardId } : null, [], true)
   // Media named in the card: the files an import put on this device (import.md §2).
   const { resolve: media, version } = useMedia()
   return useMemo(() => {

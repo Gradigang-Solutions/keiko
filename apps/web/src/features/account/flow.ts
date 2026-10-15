@@ -225,7 +225,7 @@ async function resume(device: WebDevice): Promise<void> {
   }
   const owner = device.library.accountId
   const own = owner ? sessions.find((s) => s.account.userId === owner) : undefined
-  const recorded = await device.localStore.get('account', 'device')
+  const recorded = await device.bus.query('account.get')
   if (!own) {
     // The browser no longer holds this library's session (it expired, or was ended from another
     // device): the session it does hold is another account's, which must never sync this

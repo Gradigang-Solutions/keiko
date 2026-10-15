@@ -1,35 +1,29 @@
 import {
   CommandError,
-  createSettingsReader,
   type QueryId,
   type QueryMap,
-  type QueryOptions,
-  type SettingsReader,
+  type SettingKey,
+  type SettingValue,
 } from '@keiko/commands'
-import type { ReadTables, StoreChange, TableName } from '@keiko/core'
+import type { TableName } from '@keiko/core'
+import type { DeviceChange } from '@/app/device'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from './deviceContext'
 
-/** What a read gets: synced data, device-only data, and settings resolved over both. */
-export interface Reads {
-  synced: ReadTables
-  local: ReadTables
-  settings: SettingsReader
-}
+/** `Ask` with its types erased, for generic helpers. */
+type AnyAsk = (id: string, params?: unknown) => Promise<unknown>
 
-/** `tables`, recording which ones are read. */
-function tracking(tables: ReadTables, read: Set<TableName>): ReadTables {
-  return {
-    get: (name, id) => (read.add(name), tables.get(name, id)),
-    getMany: (name, ids) => (read.add(name), tables.getMany(name, ids)),
-    all: (name) => (read.add(name), tables.all(name)),
-    where: (name, field, value) => (read.add(name), tables.where(name, field, value)),
-    range: (name, index, options) => (read.add(name), tables.range(name, index, options)),
-  }
-}
+/** Asks a query; a read through `useQueries` reads again when a table it read changes. */
+export type Ask = <K extends QueryId>(
+  id: K,
+  ...params: undefined extends QueryMap[K]['params']
+    ? [params?: QueryMap[K]['params']]
+    : [params: QueryMap[K]['params']]
+) => Promise<QueryMap[K]['result']>
 
-const touches = (change: StoreChange, read: ReadonlySet<TableName>) =>
-  change.reset === true || [...change.tables].some((name) => read.has(name))
+/** Whether a change touches what a read used. */
+const touches = (change: DeviceChange, read: { synced: Set<TableName>; local: Set<TableName> }) =>
+  change.reset || [...change.tables].some((name) => read[change.store].has(name))
 
 const sameDeps = (a: readonly unknown[], b: readonly unknown[]) =>
   a.length === b.length && a.every((value, i) => Object.is(value, b[i]))
@@ -45,20 +39,21 @@ function keptFor(store: object): Map<string, unknown> {
 }
 
 /**
- * Reads the stores, and reads again when a commit changes a table the read used (or a rebuild
- * replaces them). `deps` are the read's inputs: `undefined` until a read for the current ones
- * resolves, never a value read for others (deck A's name under deck B). `refresh` only reads
- * again (the minute, for what's due now): the last value stays until the new one arrives.
- * With `keep`, a key naming the read and its inputs, its last answer on this device shows until
- * the first read resolves: a screen opened again shows what it showed, not an empty frame.
+ * Asks queries (screens read only through queries: storage.md §9), and asks again when a commit
+ * changes a table one of them read (or a rebuild replaces them). `deps` are the read's inputs:
+ * `undefined` until a read for the current ones resolves, never a value read for others (deck
+ * A's name under deck B). `refresh` only reads again (the minute, for what's due now): the last
+ * value stays until the new one arrives. With `keep`, a key naming the read and its inputs, its
+ * last answer on this device shows until the first read resolves: a screen opened again shows
+ * what it showed, not an empty frame.
  */
-export function useRead<T>(
-  read: (reads: Reads) => Promise<T>,
+export function useQueries<T>(
+  read: (ask: Ask) => Promise<T>,
   deps: readonly unknown[],
   refresh: readonly unknown[] = [],
   keep?: string,
 ): T | undefined {
-  const { store, localStore } = useDevice()
+  const device = useDevice()
   const [state, setState] = useState<{ deps: readonly unknown[]; value: T }>()
   const latest = useRef(read)
   latest.current = read
@@ -66,25 +61,41 @@ export function useRead<T>(
   useEffect(() => {
     let live = true
     let generation = 0
-    const synced = new Set<TableName>()
-    const local = new Set<TableName>()
+    const used = { synced: new Set<TableName>(), local: new Set<TableName>() }
     const run = async () => {
       const mine = ++generation
-      synced.clear()
-      local.clear()
-      const reads = {
-        synced: tracking(store, synced),
-        local: tracking(localStore, local),
+      // Each query of the read says which tables it read, in the worker that ran it.
+      const reads = { synced: new Set<TableName>(), local: new Set<TableName>() }
+      const record = (tables: { synced: TableName[]; local: TableName[] } | undefined) => {
+        for (const name of tables?.synced ?? []) reads.synced.add(name)
+        for (const name of tables?.local ?? []) reads.local.add(name)
       }
-      const result = await latest.current({
-        ...reads,
-        settings: createSettingsReader(reads.synced, reads.local),
-      })
+      const ask = (async (id: string, params?: unknown) => {
+        try {
+          const { value, tables } = await device.query(id, params)
+          record(tables)
+          return value
+        } catch (error) {
+          // A query that failed still says what it read: a change there may make it answer.
+          record((error as { tables?: { synced: TableName[]; local: TableName[] } }).tables)
+          throw error
+        }
+      }) as Ask
+      let result: T
+      try {
+        result = await latest.current(ask)
+      } finally {
+        // Succeeded or not, the latest read's tables are the ones to watch.
+        if (live && mine === generation) {
+          used.synced = reads.synced
+          used.local = reads.local
+        }
+      }
       // A later read started meanwhile: its answer is the one to show.
       if (live && mine === generation) {
         setState({ deps, value: result })
         if (keep !== undefined) {
-          const kept = keptFor(store)
+          const kept = keptFor(device)
           kept.delete(keep)
           kept.set(keep, result)
           if (kept.size > KEPT_ANSWERS) kept.delete(kept.keys().next().value!)
@@ -93,29 +104,25 @@ export function useRead<T>(
     }
     const onError = (error: unknown) => console.error(error)
     run().catch(onError)
-    const stopSynced = store.subscribe((change) => {
-      if (touches(change, synced)) run().catch(onError)
-    })
-    const stopLocal = localStore.subscribe((change) => {
-      if (touches(change, local)) run().catch(onError)
+    const stop = device.onChange((change) => {
+      if (touches(change, used)) run().catch(onError)
     })
     return () => {
       live = false
-      stopSynced()
-      stopLocal()
+      stop()
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `deps` are the read's own inputs
-  }, [store, localStore, ...deps, ...refresh])
+  }, [device, ...deps, ...refresh])
 
   if (state && sameDeps(state.deps, deps)) return state.value
-  return keep === undefined ? undefined : (keptFor(store).get(keep) as T | undefined)
+  return keep === undefined ? undefined : (keptFor(device).get(keep) as T | undefined)
 }
 
 /**
  * A query's answer (`bus.query`), run again when a table it read changes, or when `refresh`
  * changes (the minute, for "due now" reads) without losing the answer shown meanwhile. Null
  * params: nothing to ask yet (no deck chosen), and no answer. With `keep`, its last answer shows
- * until the first read resolves (see `useRead`): only for reads that just display, never for one
+ * until the first read resolves (see `useQueries`): only for reads that just display, never for one
  * a screen acts on (the session in progress, a draft's fields), which would act on a stale answer.
  */
 export function useQuery<K extends QueryId>(
@@ -124,19 +131,12 @@ export function useQuery<K extends QueryId>(
   refresh: readonly unknown[] = [],
   keep = false,
 ): QueryMap[K]['result'] | undefined {
-  const { bus } = useDevice()
-  const query = bus.query as (
-    id: K,
-    params: QueryMap[K]['params'],
-    options: QueryOptions,
-  ) => Promise<QueryMap[K]['result']>
-  return useRead(
-    async ({ synced, local }) =>
-      params === null ? undefined : query(id, params, { reads: { store: synced, local } }),
+  return useQueries(
+    async (ask) => (params === null ? undefined : (ask as AnyAsk)(id, params)),
     [id, JSON.stringify(params)],
     refresh,
     keep && params !== null ? `query:${id}:${JSON.stringify(params)}` : undefined,
-  )
+  ) as QueryMap[K]['result'] | undefined
 }
 
 /** `useQuery`, with null when what it asks for isn't there (a `notFound` error). */
@@ -146,24 +146,46 @@ export function useQueryOrNull<K extends QueryId>(
   refresh: readonly unknown[] = [],
   keep = false,
 ): QueryMap[K]['result'] | null | undefined {
-  const { bus } = useDevice()
-  const query = bus.query as (
-    id: K,
-    params: QueryMap[K]['params'],
-    options: QueryOptions,
-  ) => Promise<QueryMap[K]['result']>
-  return useRead(
-    async ({ synced, local }) =>
+  return useQueries(
+    async (ask) =>
       params === null
         ? null
-        : query(id, params, { reads: { store: synced, local } }).catch((error: unknown) => {
+        : (ask as AnyAsk)(id, params).catch((error: unknown) => {
             if (error instanceof CommandError && error.code === 'notFound') return null
             throw error
           }),
     [id, JSON.stringify(params)],
     refresh,
     keep && params !== null ? `queryOrNull:${id}:${JSON.stringify(params)}` : undefined,
-  )
+  ) as QueryMap[K]['result'] | null | undefined
+}
+
+/** A setting's value (its default until set), read as a query: reads again when it changes. */
+export function useSettingValue<K extends SettingKey>(key: K): SettingValue<K> | undefined {
+  const all = useQuery('settings.get', {}, [], true)
+  return all?.[key] as SettingValue<K> | undefined
+}
+
+/**
+ * A value read from outside the library (the device's files), again when `deps` change: undefined
+ * until the read for the current ones resolves.
+ */
+export function useAsync<T>(read: () => Promise<T>, deps: readonly unknown[]): T | undefined {
+  const [state, setState] = useState<{ deps: readonly unknown[]; value: T }>()
+  const latest = useRef(read)
+  latest.current = read
+  useEffect(() => {
+    let live = true
+    latest
+      .current()
+      .then((value) => live && setState({ deps, value }))
+      .catch((error: unknown) => console.error(error))
+    return () => {
+      live = false
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `deps` are the read's own inputs
+  }, deps)
+  return state && sameDeps(state.deps, deps) ? state.value : undefined
 }
 
 /** The current minute, updated as it changes: for reads of what's due now. */

@@ -167,6 +167,14 @@ export const deviceRegister = defineCommand({
   execute: (device, ctx) => account(ctx.services, (a) => a.registerDevice(device)),
 })
 
+/** Who uses this device, as recorded; null before anyone signed in or chose to go offline. */
+export const accountGet = defineQuery({
+  id: 'account.get',
+  title: 'This device’s account',
+  flags: ['H'],
+  run: async (_params, ctx) => (await ctx.local.get('account', 'device')) ?? null,
+})
+
 export const deviceList = defineQuery({
   id: 'device.list',
   title: 'Devices',

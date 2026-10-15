@@ -15,9 +15,9 @@ import { useIntl } from 'react-intl'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
-import { useRead } from '@/lib/read'
+import { useQueries } from '@/lib/read'
 import { useSync } from '@/lib/syncContext'
-import { entityName, useDeviceNames } from './names'
+import { entityNames, useDeviceNames } from './names'
 import { useDrastic } from './Drastic'
 
 /** A setting's or field's value, as the summary and conflicts show it. */
@@ -52,18 +52,25 @@ export function SourceChanges({ source }: { source: SourceSummary }) {
   const t = useT()
   const intl = useIntl()
   const name = useDeviceNames()
-  const names = useRead(
-    async ({ synced }) => {
-      const decks = new Map<string, string>()
-      const ids = [
-        ...source.reviews.flatMap((r) => (r.deckId ? [r.deckId] : [])),
-        ...source.decks.changed.map((d) => d.deckId),
+  const names = useQueries(
+    async (ask) => {
+      const deckIds = [
+        ...new Set([
+          ...source.reviews.flatMap((r) => (r.deckId ? [r.deckId] : [])),
+          ...source.decks.changed.map((d) => d.deckId),
+        ]),
       ]
-      for (const id of new Set(ids)) decks.set(id, (await synced.get('decks', id))?.name ?? '…')
-      const notes = new Map<string, string>()
-      for (const { noteId } of source.notes.edited) {
-        notes.set(noteId, await entityName(synced, { kind: 'note', id: noteId }, t))
-      }
+      const noteIds = source.notes.edited.map(({ noteId }) => noteId)
+      const found = await ask('entity.names.get', {
+        entities: deckIds.map((id) => ({ kind: 'deck', id })),
+      })
+      const decks = new Map(deckIds.map((id, i) => [id, found[i] ?? '…']))
+      const noteNames = await entityNames(
+        ask,
+        noteIds.map((id) => ({ kind: 'note', id })),
+        t,
+      )
+      const notes = new Map(noteIds.map((id, i) => [id, noteNames[i]!]))
       return { decks, notes }
     },
     [source],

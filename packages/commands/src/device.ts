@@ -28,7 +28,7 @@ import { createSettingsReader } from './settings/read.ts'
 import { createSyncLock } from './syncLock.ts'
 
 export interface DeviceOptions {
-  /** Synced data and the sync outbox (Dexie on web, SQLite on mobile, memory in tests). */
+  /** Synced data and the sync outbox (SQLite on web and mobile, memory in tests). */
   store: DeviceStore
   /** Device-only data (sessions, local settings). */
   localStore: Store

@@ -18,7 +18,7 @@ import { DeviceContext } from '@/lib/deviceContext'
 import { LanguageFromSettings, LanguageProvider, useT } from '@/lib/language'
 import { ActivityCue } from '@/components/ActivityCue'
 import { LongChangesProvider } from '@/components/LongChange'
-import { useRead } from '@/lib/read'
+import { useQuery } from '@/lib/read'
 import { Rebuilding } from './Rebuilding'
 import { createSyncController, SyncScreens } from '@/features/sync'
 import { SyncContext } from '@/lib/syncContext'
@@ -85,13 +85,13 @@ function Running({ device }: { device: WebDevice }) {
   useAppearanceFromSettings()
   const [sync] = useState(() =>
     createSyncController(device, async () =>
-      Boolean((await device.localStore.get('account', 'device'))?.userId),
+      Boolean((await device.bus.query('account.get'))?.userId),
     ),
   )
   // The browser's session for this library looked up (and the account recorded), or given up.
   const [resumed, setResumed] = useState(false)
   // null: no row yet (a device that never signed in); undefined: not read yet.
-  const account = useRead(async ({ local }) => (await local.get('account', 'device')) ?? null, [])
+  const account = useQuery('account.get', undefined)
 
   useEffect(() => onSurface(() => sync.show({ kind: 'changes' })), [sync])
   useEffect(() => {

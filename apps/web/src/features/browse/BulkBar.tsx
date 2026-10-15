@@ -26,7 +26,7 @@ import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useRead } from '@/lib/read'
+import { useQueries } from '@/lib/read'
 import { DeckSelect } from '@/components/DeckSelect'
 import type { CardSummary } from '@/lib/cards'
 
@@ -57,11 +57,10 @@ export function BulkBar({
   const noteIds = [...new Set(cards.map((card) => card.noteId))]
   // From the store, not the copies taken at selection: they'd keep the label from before a suspend.
   const suspended =
-    useRead(
-      async ({ synced }) => {
-        for (const id of cardIds) if (!(await synced.get('cards', id))?.suspended) return false
-        return cardIds.length > 0
-      },
+    useQueries(
+      async (ask) =>
+        cardIds.length > 0 &&
+        (await ask('card.list', { cardIds })).every((card) => card?.suspended === true),
       [cardIds.join(' ')],
     ) ?? false
   const fail = (error: unknown) => reportFailure(t, error)

@@ -34,21 +34,27 @@ export const materialGet = defineQuery({
     materialId: entityId,
     /** 1-based, inclusive. */
     pages: z.tuple([z.number().int().min(1), z.number().int().min(1)]).optional(),
+    /** False: a document without its text (a screen showing the document itself). */
+    text: z.boolean().optional(),
   }),
-  async run({ materialId, pages }, ctx) {
+  async run({ materialId, pages, text: withText = true }, ctx) {
     const material = await ctx.store.get('materials', materialId)
     if (!material || material.deleted)
       throw new CommandError('notFound', `No material ${materialId}`)
-    const base = { id: material.id, kind: material.kind, title: material.title }
-    if (material.kind === 'note') return { ...base, markdown: material.markdown ?? '' }
-    if (material.kind === 'link') return { ...base, url: material.url }
-    if (material.kind === 'image' || !material.blobId || !ctx.services.documents) {
-      return { ...base, blobId: material.blobId }
+    const base = { id: material.id, title: material.title, topicId: material.topicId }
+    if (material.kind === 'note') {
+      return { ...base, kind: 'note' as const, markdown: material.markdown ?? '' }
+    }
+    if (material.kind === 'link') return { ...base, kind: 'link' as const, url: material.url }
+    const kind = material.kind
+    if (material.kind === 'image' || !material.blobId || !ctx.services.documents || !withText) {
+      return { ...base, kind, blobId: material.blobId }
     }
     const text = await ctx.services.documents.pages(material.blobId)
     const [from, to] = pages ?? [1, text.length]
     return {
       ...base,
+      kind,
       blobId: material.blobId,
       pageCount: text.length,
       pages: text.slice(from - 1, to).map((pageText, i) => ({ page: from + i, text: pageText })),

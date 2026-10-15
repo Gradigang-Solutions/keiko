@@ -22,7 +22,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useMinute, useQuery, useRead } from '@/lib/read'
+import { useMinute, useQueries, useQuery, useSettingValue } from '@/lib/read'
 import { usePhone } from '@/lib/phone'
 import { useKeyboard, useScreenKeys } from '@/lib/shortcuts'
 import { CardInfo, DueDateDialog } from '@/features/editor'
@@ -373,13 +373,8 @@ function Progress({
 }) {
   const t = useT()
   const format = useFormat()
-  const deck = useRead(
-    async ({ synced }) => {
-      const card = await synced.get('cards', cardId)
-      return card ? ((await synced.get('decks', card.deckId))?.name ?? null) : null
-    },
-    [cardId],
-  )
+  // The deck's own name, from the faces' read (shared with the card shown).
+  const deck = useQuery('card.face.get', { cardId }, [], true)?.deckPath.split('::').at(-1) ?? null
   return (
     <>
       {deck && !phone && (
@@ -407,13 +402,13 @@ function Progress({
 function Meta({ cardId, showing }: { cardId: string; showing: string }) {
   const t = useT()
   const format = useFormat()
-  const live = useRead(
-    async ({ synced }) => {
-      const schedule = await synced.get('schedules', cardId)
-      const reviews = await synced.where('reviews', 'cardId', cardId)
+  const live = useQueries(
+    async (ask) => {
+      const card = await ask('card.get', { cardId }).catch(() => null)
+      const reviews = await ask('card.history.get', { cardId })
       let last: number | null = null
       for (const review of reviews) if (last === null || review.at > last) last = review.at
-      return { state: schedule?.state?.state ?? 'new', last }
+      return { state: card?.state ?? 'new', last }
     },
     [cardId, showing],
   )
@@ -446,7 +441,7 @@ function Grades({
 }) {
   const t = useT()
   const format = useFormat()
-  const show = useRead(({ settings }) => settings.get('review.showIntervals'), [])
+  const show = useSettingValue('review.showIntervals')
   const intervals = useQuery('review.intervals.get', { cardId })
   // A preview brings Again and Hard back after a short delay; Good and Easy end the card.
   const next: Record<ReviewRating, string | null> | undefined = !reschedule
@@ -498,10 +493,7 @@ const keepKeysOnCard = (event: Event) => event.preventDefault()
 function FlagMenu({ cardId }: { cardId: string }) {
   const t = useT()
   const { bus } = useDevice()
-  const flag = useRead(
-    async ({ synced }) => (await synced.get('cards', cardId))?.flag ?? null,
-    [cardId],
-  )
+  const flag = useQuery('card.list', { cardIds: [cardId] })?.[0]?.flag ?? null
   const set = (value: FlagColor | null) =>
     bus
       .execute('card.flag', { cardIds: [cardId], flag: value })
@@ -556,13 +548,13 @@ function FlagItems({
 /** Anki's reviewer More menu, for the card on show. */
 function MoreMenu({ cardId }: { cardId: string }) {
   const t = useT()
-  const { bus, store } = useDevice()
+  const { bus } = useDevice()
   const [dueDate, setDueDate] = useState(false)
   const [info, setInfo] = useState(false)
-  const card = useRead(async ({ synced }) => (await synced.get('cards', cardId)) ?? null, [cardId])
+  const card = useQuery('card.list', { cardIds: [cardId] })?.[0] ?? null
   /** The live cards of the card's note, for burying or suspending the whole note. */
   const noteCardIds = async (noteId: string) =>
-    (await store.where('cards', 'noteId', noteId)).filter((c) => !c.deleted).map((c) => c.id)
+    (await bus.query('card.list', { noteIds: [noteId] })).flatMap((c) => (c ? [c.id] : []))
   const fail = (error: unknown) => reportFailure(t, error)
   const forNote = async (id: 'card.bury' | 'card.suspend') => {
     if (!card) return

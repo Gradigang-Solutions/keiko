@@ -1,132 +1,235 @@
-import type { Bus, UiService } from '@keiko/commands'
-import { createDevice, prepareStores, type Device } from '@keiko/commands/device'
-import { createUuidV7Ids, type RebuildProgress } from '@keiko/core'
+import type { Activity, Bus, Progress, RunRecord, UiService } from '@keiko/commands'
+import type { RebuildProgress, TableName } from '@keiko/core'
+import type { ServerStatus } from '@keiko/data'
+import type { Library, Profile } from '@/lib/libraries'
 import {
-  createHttpAccountService,
-  createHttpBackups,
-  createHttpSyncServer,
-  type HttpSyncServerOptions,
-  type ServerStatus,
-} from '@keiko/data'
-import type { BackupService } from '@keiko/commands'
-import { openDeviceAi } from '@/lib/ai'
-import { authService } from '@/lib/auth'
-import { openDexieStore, type DexieStore } from '@keiko/store-dexie'
+  receiveError,
+  sendError,
+  type DeviceInfo,
+  type FromWorker,
+  type ToWorker,
+} from '@/lib/remote'
 import { documentService } from '@/features/material'
-import { ankiService, exportService, type WebExports } from '@/features/import'
-import { openDeviceFiles, type DeviceFiles } from '@/lib/files'
-import { viewsFor } from '@/lib/views'
-import { libraryDatabases, openRegistry, type Library, type Registry } from '@/lib/libraries'
 
-/** The device as the app runs it: the bus and sync engine over the open library's stores. */
-export interface WebDevice extends Device {
-  bus: Bus
-  /** Synced data and the sync outbox. */
-  store: DexieStore
-  /** Device-only data (sessions, local settings). */
-  localStore: DexieStore
-  /** The library's documents and images on this device. */
-  files: DeviceFiles
-  /** Exports made, until handed over as downloads. */
-  exports: WebExports
-  deviceId: string
-  /** The library open (see `libraries.ts`), and the registry of this browser's libraries. */
-  library: Library
-  registry: Registry
-  /** Where the account's library is on the server (attaching a library: server.md §3.4). */
-  serverStatus(): Promise<ServerStatus>
+/** What a query read, so a screen reads again when one of those tables changes. */
+export interface QueryReads {
+  synced: TableName[]
+  local: TableName[]
 }
 
-const now = () => Date.now()
+/** A commit's (or a rebuild's) changed tables in one of the device's stores. */
+export interface DeviceChange {
+  store: 'synced' | 'local'
+  tables: ReadonlySet<TableName>
+  reset: boolean
+}
 
-/** The server's backups, their times as ms. */
-function webBackups(api: HttpSyncServerOptions): BackupService {
-  const backups = createHttpBackups(api)
-  return {
-    async list() {
-      return (await backups.list()).map((backup) => ({
-        id: backup.id,
-        kind: backup.kind,
-        createdAt: Date.parse(backup.createdAt),
-        note: backup.note,
-      }))
-    },
-    create: () => backups.create(),
-    restore: (backupId) => backups.restore(backupId),
-    delete: (backupId) => backups.delete(backupId),
-  }
+/** The library's files on this device, as the page reaches them (they're kept by the worker). */
+export interface PageFiles {
+  put(file: Blob): Promise<string>
+  get(hash: string): Promise<Blob | null>
+  blobs: { has(hash: string): Promise<boolean> }
+  /** Fetches the files the library refers to that this device doesn't hold yet. */
+  download(): Promise<void>
+  /** A media file by the name a card's field gives it. */
+  byName(name: string): Promise<Blob | null>
+}
+
+/** The registry of this browser's libraries (`lib/libraries.ts`), kept by the worker. */
+export interface PageRegistry {
+  get(libraryId: string): Promise<Library | undefined>
+  list(): Promise<Library[]>
+  setProfile(accountId: string, profile: Profile): Promise<void>
+  forAccount(accountId: string): Promise<Library | undefined>
+  libraryFor(accountId: string): Promise<Library>
+  attach(libraryId: string, accountId: string): Promise<void>
+  switchTo(libraryId: string): Promise<void>
 }
 
 /**
- * Opens the open library's stores (see `libraries.ts`), rebuilds what an app update changed
- * (reporting progress), and brings up the bus.
+ * The device as the page has it (storage.md §9): the bus, files, registry and sync state of a
+ * device that runs in a worker, reached by messages. Commands and queries take and give plain
+ * data, as everywhere.
+ */
+export interface WebDevice {
+  bus: Bus
+  /** A query, with the tables it read (`useQueries` reads again when one changes). */
+  query(id: string, params: unknown): Promise<{ value: unknown; tables: QueryReads }>
+  /** Called after each commit, rebuild or rebase in the device's stores. */
+  onChange(listener: (change: DeviceChange) => void): () => void
+  files: PageFiles
+  /** Exports made, until handed over as downloads. */
+  exports: { take(blobId: string): Promise<Blob | undefined> }
+  deviceId: string
+  /** The library open (see `libraries.ts`), and the registry of this browser's libraries. */
+  library: Library
+  registry: PageRegistry
+  /** Where the account's library is on the server (attaching a library: server.md §3.4). */
+  serverStatus(): Promise<ServerStatus>
+  /** Small values the device keeps for this library, never synced (the local store's meta). */
+  meta(key: string): Promise<unknown>
+  setMeta(key: string, value: unknown): Promise<void>
+}
+
+/**
+ * Starts the device in its worker and gives the page its side: the worker opens the library the
+ * registry names, rebuilding what an app update changed (`onProgress`), and asks the page for
+ * navigation and PDFs' text as it runs.
  */
 export async function startDevice(options: {
-  ui: UiService
+  ui: Omit<UiService, 'canGoBack'> & { canGoBack(): boolean }
+  /** Called as the page's history changes, so the worker knows whether going back is possible. */
+  onHistory(listener: () => void): void
   onProgress: (progress: RebuildProgress) => void
 }): Promise<WebDevice> {
-  const registry = await openRegistry()
-  const { deviceId, open: library } = registry
-  viewsFor(library.id)
-  const names = libraryDatabases(library)
-  const store = await openDexieStore({ name: names.store })
-  const localStore = await openDexieStore({ name: names.local })
-  const { lastHlc, undoHistory } = await prepareStores(store, localStore, {
-    onProgress: options.onProgress,
-  })
-  // The API on this origin, as the signed-in user (the session cookie: server.md §3.3). Each
-  // request names the library's account, and the server refuses it when the browser's active
-  // session is another account's (server.md §3.4).
-  const api = {
-    url: '/api',
-    headers: (): Record<string, string> =>
-      library.accountId ? { 'x-keiko-account': library.accountId } : {},
+  const worker = new Worker(new URL('./host.ts', import.meta.url), { type: 'module' })
+  // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a Worker's postMessage takes no target origin
+  const send = (message: ToWorker) => worker.postMessage(message)
+
+  let calls = 0
+  const pending = new Map<
+    number,
+    { resolve: (v: unknown) => void; reject: (e: Error) => void; progress?: (p: Progress) => void }
+  >()
+  const changeListeners = new Set<(change: DeviceChange) => void>()
+  const runListeners = new Set<(record: RunRecord) => void>()
+  const activityListeners = new Set<(activity: Activity) => void>()
+
+  /** Calls the device at `path`; `long`: a command that reports progress and can be cancelled. */
+  function call(
+    path: string[],
+    args: unknown[],
+    long?: { progress?: (p: Progress) => void; signal?: AbortSignal },
+  ): Promise<unknown> {
+    const id = ++calls
+    send({ type: 'call', id, path, args, ...(long ? { long: true } : {}) })
+    long?.signal?.addEventListener('abort', () => send({ type: 'abort', id }), { once: true })
+    return new Promise((resolve, reject) =>
+      pending.set(id, { resolve, reject, ...(long?.progress ? { progress: long.progress } : {}) }),
+    )
   }
-  const server = createHttpSyncServer(api)
-  const files = openDeviceFiles(names.files, api)
-  const exports = exportService(files)
-  const device = createDevice({
-    store,
-    localStore,
-    server,
-    deviceId,
-    ids: createUuidV7Ids({ now }),
-    eventIds: createUuidV7Ids({ now }),
-    syncIds: createUuidV7Ids({ now }),
-    now,
-    timeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
-    ...(lastHlc ? { lastHlc } : {}),
-    ...(undoHistory ? { undoHistory } : {}),
-    services: {
-      ui: options.ui,
-      auth: authService,
-      account: {
-        ...createHttpAccountService(api),
-        // A picture is a file of the user's: uploaded, then shown through the server's public
-        // picture address, which redirects to a signed download (server.md §5).
-        async pictureUrl(userId, hash) {
-          await files.upload([hash])
-          return new URL(`${api.url}/pictures/${userId}/${hash}`, location.origin).href
-        },
-      },
-      blobs: files.blobs,
-      documents: documentService(files.get),
-      anki: ankiService(files),
-      exports,
-      backups: webBackups(api),
-      ai: openDeviceAi(names.ai),
-    },
-    sync: { files },
+
+  // The worker's calls to the page: what needs the window.
+  let filesRef: PageFiles | null = null
+  const documents = documentService((hash) => filesRef!.get(hash))
+  const pageServices: Record<string, Record<string, (...args: never[]) => unknown>> = {
+    ui: options.ui as never,
+    documents: { pages: (blobId: string) => documents.pages(blobId) },
+  }
+
+  let info: { resolve: (d: DeviceInfo) => void; reject: (e: Error) => void } | null = null
+  const started = new Promise<DeviceInfo>((resolve, reject) => (info = { resolve, reject }))
+
+  worker.addEventListener('message', (event: MessageEvent<FromWorker>) => {
+    const message = event.data
+    switch (message.type) {
+      case 'startProgress':
+        options.onProgress(message.progress)
+        return
+      case 'started':
+        if (message.device) info!.resolve(message.device)
+        else info!.reject(receiveError(message.error!))
+        return
+      case 'answer': {
+        const waiting = pending.get(message.id)
+        pending.delete(message.id)
+        if (message.error) waiting?.reject(receiveError(message.error))
+        else waiting?.resolve(message.value)
+        return
+      }
+      case 'progress':
+        pending.get(message.id)?.progress?.(message.progress)
+        return
+      case 'changed': {
+        const change = {
+          store: message.store,
+          tables: new Set(message.tables),
+          reset: message.reset,
+        }
+        for (const listener of changeListeners) listener(change)
+        return
+      }
+      case 'event':
+        if (message.topic === 'run') {
+          for (const listener of runListeners) listener(message.payload as RunRecord)
+        } else {
+          for (const listener of activityListeners) listener(message.payload as Activity)
+        }
+        return
+      case 'pageCall': {
+        const [service, method] = message.path as [string, string]
+        Promise.resolve()
+          .then(() => pageServices[service]![method]!(...(message.args as never[])))
+          .then(
+            (value) => !message.oneWay && send({ type: 'pageAnswer', id: message.id, value }),
+            (error: unknown) =>
+              !message.oneWay &&
+              send({ type: 'pageAnswer', id: message.id, error: sendError(error) }),
+          )
+        return
+      }
+    }
   })
+  worker.addEventListener('error', (event) => info?.reject(new Error(event.message)))
+
+  const pageState = () => send({ type: 'pageState', canGoBack: options.ui.canGoBack() })
+  options.onHistory(pageState)
+  pageState()
+  send({ type: 'start' })
+  const { deviceId, library } = await started
+
+  const bus = {
+    execute(id: string, params?: unknown, execute: Record<string, unknown> = {}) {
+      const { signal, onProgress, ...plain } = execute as {
+        signal?: AbortSignal
+        onProgress?: (p: Progress) => void
+      }
+      const long = signal || onProgress ? { signal, progress: onProgress } : undefined
+      return call(['bus', 'execute'], [id, params, plain], long as never)
+    },
+    async query(id: string, params?: unknown) {
+      return ((await call(['bus', 'query'], [id, params])) as { value: unknown }).value
+    },
+    call: (...args: unknown[]) => call(['bus', 'call'], args),
+    onRun(listener: (record: RunRecord) => void) {
+      runListeners.add(listener)
+      return () => runListeners.delete(listener)
+    },
+    onActivity(listener: (activity: Activity) => void) {
+      activityListeners.add(listener)
+      return () => activityListeners.delete(listener)
+    },
+  } as unknown as Bus
+
+  const files: PageFiles = {
+    put: (file) => call(['files', 'put'], [file]) as Promise<string>,
+    get: (hash) => call(['files', 'get'], [hash]) as Promise<Blob | null>,
+    blobs: { has: (hash) => call(['files', 'has'], [hash]) as Promise<boolean> },
+    download: () => call(['files', 'download'], []) as Promise<void>,
+    byName: (name) => call(['files', 'byName'], [name]) as Promise<Blob | null>,
+  }
+  filesRef = files
+  const registry = Object.fromEntries(
+    ['get', 'list', 'setProfile', 'forAccount', 'libraryFor', 'attach', 'switchTo'].map(
+      (method) => [method, (...args: unknown[]) => call(['registry', method], args)],
+    ),
+  ) as unknown as PageRegistry
+
   return {
-    ...device,
-    store,
-    localStore,
+    bus,
+    query: (id, params) =>
+      call(['bus', 'query'], [id, params]) as Promise<{ value: unknown; tables: QueryReads }>,
+    onChange(listener) {
+      changeListeners.add(listener)
+      return () => changeListeners.delete(listener)
+    },
     files,
-    exports,
+    exports: { take: (blobId) => call(['exports', 'take'], [blobId]) as Promise<Blob | undefined> },
     deviceId,
     library,
     registry,
-    serverStatus: () => server.status(),
+    serverStatus: () => call(['serverStatus'], []) as Promise<ServerStatus>,
+    meta: (key) => call(['meta'], [key]),
+    setMeta: (key, value) => call(['setMeta'], [key, value]) as Promise<void>,
   }
 }

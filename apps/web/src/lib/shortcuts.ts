@@ -1,6 +1,7 @@
 import { CommandError, type CommandId } from '@keiko/commands'
 import { isApple, physicalKeys } from '@keiko/ui-web/components/shortcut'
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
+import { useQuery } from './read'
 import { useDevice } from './deviceContext'
 
 /** Keys with no character of their own, by their `KeyboardEvent.code`. */
@@ -87,25 +88,14 @@ function typing(event: KeyboardEvent) {
  * by default), by keys. Read again when the user changes one.
  */
 export function useShortcuts(scope = 'global'): ReadonlyMap<string, string> {
-  const { bus, store } = useDevice()
-  const [bindings, setBindings] = useState<ReadonlyMap<string, string>>(new Map())
-  useEffect(() => {
-    let live = true
-    const load = async () => {
-      const commands = await bus.query('command.list', {})
-      const inScope = commands.filter((c) => c.keys && c.keysScope === scope)
-      if (live) setBindings(new Map(inScope.map((c) => [c.keys!, c.id])))
-    }
-    load().catch((error: unknown) => console.error(error))
-    const stop = store.subscribe((change) => {
-      if (change.reset || change.tables.has('shortcuts')) load().catch(console.error)
-    })
-    return () => {
-      live = false
-      stop()
-    }
-  }, [bus, store, scope])
-  return bindings
+  const commands = useQuery('command.list', {})
+  return useMemo(
+    () =>
+      new Map(
+        (commands ?? []).filter((c) => c.keys && c.keysScope === scope).map((c) => [c.keys!, c.id]),
+      ),
+    [commands, scope],
+  )
 }
 
 /**

@@ -1,0 +1,292 @@
+/// <reference lib="webworker" />
+import type { Bus, ExecuteOptions, Progress, QueryOptions, UiService } from '@keiko/commands'
+import { createDevice, prepareStores } from '@keiko/commands/device'
+import { createUuidV7Ids, type ReadTables, type TableName } from '@keiko/core'
+import {
+  createHttpAccountService,
+  createHttpBackups,
+  createHttpSyncServer,
+  type HttpSyncServerOptions,
+} from '@keiko/data'
+import type { BackupService } from '@keiko/commands'
+import { openSqliteStore } from '@keiko/store-sqlite'
+import { openOpfsSqlite } from '@keiko/store-sqlite/web'
+import { openDeviceAi } from '@/lib/ai'
+import { ankiService, exportService } from '@/lib/anki'
+import { authService } from '@/lib/auth'
+import { openDeviceFiles } from '@/lib/files'
+import { libraryDatabases, openRegistry } from '@/lib/libraries'
+import {
+  receiveError,
+  sendError,
+  type Call,
+  type FromWorker,
+  type PageAnswer,
+  type ToWorker,
+} from '@/lib/remote'
+
+/**
+ * The device, in a worker (storage.md §9): the library's stores, the bus, the sync engine and the
+ * services that need no window. The page reaches it by messages (`lib/remote.ts`); it reaches the
+ * page for what needs the window (navigation, a PDF's text).
+ */
+
+const post = (message: FromWorker) => postMessage(message)
+const now = () => Date.now()
+
+let pageCalls = 0
+const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (e: Error) => void }>()
+/** Asks the page; `oneWay` when nothing comes back (navigation, a `ui.*` action). */
+function callPage(path: string[], args: unknown[], oneWay = false): Promise<unknown> {
+  const id = ++pageCalls
+  post({ type: 'pageCall', id, path, args, ...(oneWay ? { oneWay } : {}) })
+  if (oneWay) return Promise.resolve()
+  return new Promise((resolve, reject) => waiting.set(id, { resolve, reject }))
+}
+function answered({ id, value, error }: PageAnswer) {
+  const call = waiting.get(id)
+  waiting.delete(id)
+  if (error) call?.reject(receiveError(error))
+  else call?.resolve(value)
+}
+
+/** Whether there's a screen to go back to, as the page last said (`ui.canGoBack` is synchronous). */
+let canGoBack = false
+const ui: UiService = {
+  navigate: (route) => void callPage(['ui', 'navigate'], [route], true),
+  canGoBack: () => canGoBack,
+  back: () => void callPage(['ui', 'back'], [], true),
+  open: (surface) => void callPage(['ui', 'open'], [surface], true),
+  setView: (name, value) => void callPage(['ui', 'setView'], [name, value], true),
+  act: (action) => void callPage(['ui', 'act'], [action], true),
+}
+
+/** Forwards a store's changes to the page, for its reads and listeners. */
+const forward =
+  (name: 'synced' | 'local') => (change: { tables: ReadonlySet<TableName>; reset?: boolean }) =>
+    post({
+      type: 'changed',
+      store: name,
+      tables: [...change.tables],
+      reset: change.reset === true,
+    })
+
+/** The server's backups, their times as ms. */
+function webBackups(api: HttpSyncServerOptions): BackupService {
+  const backups = createHttpBackups(api)
+  return {
+    async list() {
+      return (await backups.list()).map((backup) => ({
+        id: backup.id,
+        kind: backup.kind,
+        createdAt: Date.parse(backup.createdAt),
+        note: backup.note,
+      }))
+    },
+    create: () => backups.create(),
+    restore: (backupId) => backups.restore(backupId),
+    delete: (backupId) => backups.delete(backupId),
+  }
+}
+
+/** `tables`, recording which ones are read (a query's reads: the page reads again on change). */
+function tracking(tables: ReadTables, read: Set<TableName>): ReadTables {
+  return {
+    get: (name, id) => (read.add(name), tables.get(name, id)),
+    getMany: (name, ids) => (read.add(name), tables.getMany(name, ids)),
+    all: (name) => (read.add(name), tables.all(name)),
+    where: (name, field, value) => (read.add(name), tables.where(name, field, value)),
+    range: (name, index, options) => (read.add(name), tables.range(name, index, options)),
+  }
+}
+
+/** Opens the library the registry names, rebuilds what an app update changed, starts the bus. */
+async function start() {
+  const registry = openRegistry(await openOpfsSqlite('/registry.sqlite'))
+  const { deviceId, open: library } = registry
+  const names = libraryDatabases(library)
+  const store = openSqliteStore(await openOpfsSqlite(names.store))
+  const localStore = openSqliteStore(await openOpfsSqlite(names.local))
+  const { lastHlc, undoHistory } = await prepareStores(store, localStore, {
+    onProgress: (progress) => post({ type: 'startProgress', progress }),
+  })
+  // The API on this origin, as the signed-in user (the session cookie, which this worker's
+  // requests carry: server.md §3.3). Each request names the library's account.
+  const api = {
+    url: '/api',
+    headers: (): Record<string, string> =>
+      library.accountId ? { 'x-keiko-account': library.accountId } : {},
+  }
+  const server = createHttpSyncServer(api)
+  const files = await openDeviceFiles(names.files, api)
+  const exports = exportService(files)
+  const device = createDevice({
+    store,
+    localStore,
+    server,
+    deviceId,
+    ids: createUuidV7Ids({ now }),
+    eventIds: createUuidV7Ids({ now }),
+    syncIds: createUuidV7Ids({ now }),
+    now,
+    timeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+    ...(lastHlc ? { lastHlc } : {}),
+    ...(undoHistory ? { undoHistory } : {}),
+    services: {
+      ui,
+      auth: authService,
+      account: {
+        ...createHttpAccountService(api),
+        // A picture is a file of the user's: uploaded, then shown through the server's public
+        // picture address, which redirects to a signed download (server.md §5).
+        async pictureUrl(userId, hash) {
+          await files.upload([hash])
+          return new URL(`${api.url}/pictures/${userId}/${hash}`, location.origin).href
+        },
+      },
+      blobs: files.blobs,
+      // Read on the page, which has pdf.js and the window it needs.
+      documents: { pages: (blobId) => callPage(['documents', 'pages'], [blobId]) as never },
+      anki: ankiService(files),
+      exports,
+      backups: webBackups(api),
+      ai: openDeviceAi(await openOpfsSqlite(names.ai)),
+    },
+    sync: { files },
+  })
+  const { bus } = device
+
+  // What changes, for the page's reads and listeners.
+  store.subscribe(forward('synced'))
+  localStore.subscribe(forward('local'))
+  bus.onRun((record) => post({ type: 'event', topic: 'run', payload: record }))
+  bus.onActivity((activity) => post({ type: 'event', topic: 'activity', payload: activity }))
+
+  /** What the page may call, by path. */
+  const device$ = {
+    bus: {
+      /** A query, with the tables it read (the page reads again when one of them changes). */
+      async query(id: string, params: unknown) {
+        const synced = new Set<TableName>()
+        const local = new Set<TableName>()
+        const reads = { store: tracking(store, synced), local: tracking(localStore, local) }
+        const query = bus.query as (id: string, p: unknown, o: QueryOptions) => Promise<unknown>
+        const tables = () => ({ synced: [...synced], local: [...local] })
+        try {
+          return { value: await query(id, params, { reads }), tables: tables() }
+        } catch (error) {
+          // What it read before failing goes with the error: the page reads again on a change
+          // there (the deck it asked about arriving).
+          throw Object.assign(error instanceof Error ? error : new Error(String(error)), {
+            tables: tables(),
+          })
+        }
+      },
+      call: (...args: Parameters<Bus['call']>) => bus.call(...args),
+    },
+    files: {
+      put: (file: Blob) => files.put(file),
+      get: (hash: string) => files.get(hash),
+      has: (hash: string) => files.blobs.has(hash),
+      download: () => files.download(store),
+      /** A media file by the name a card's field gives it (`media`: an import's or the editor's). */
+      async byName(name: string) {
+        const row = (await store.where('media', 'name', name)).find((m) => !m.deleted)
+        return row ? files.get(row.blobId) : null
+      },
+    },
+    exports: { take: (blobId: string) => exports.take(blobId) },
+    registry: {
+      get: (libraryId: string) => registry.get(libraryId),
+      list: () => registry.list(),
+      setProfile: (...args: Parameters<typeof registry.setProfile>) => registry.setProfile(...args),
+      forAccount: (accountId: string) => registry.forAccount(accountId),
+      libraryFor: (accountId: string) => registry.libraryFor(accountId),
+      attach: (libraryId: string, accountId: string) => registry.attach(libraryId, accountId),
+      switchTo: (libraryId: string) => registry.switchTo(libraryId),
+    },
+    serverStatus: () => server.status(),
+    meta: (key: string) => localStore.meta(key),
+    setMeta: (key: string, value: never) => localStore.setMeta(key, value),
+  }
+
+  /** Long calls (`bus.execute`) by id, with the signal the page can abort. */
+  const signals = new Map<number, { aborted: boolean }>()
+
+  async function run({ id, path, args, long }: Call) {
+    try {
+      let value: unknown
+      if (path.join('.') === 'bus.execute') {
+        const [commandId, params, options = {}] = args as [string, unknown, ExecuteOptions?]
+        const signal = { aborted: false }
+        signals.set(id, signal)
+        const execute = bus.execute as (
+          id: string,
+          p: unknown,
+          o: ExecuteOptions,
+        ) => Promise<unknown>
+        value = await execute(commandId, params, {
+          ...options,
+          ...(long
+            ? {
+                signal,
+                onProgress: (progress: Progress) => post({ type: 'progress', id, progress }),
+              }
+            : {}),
+        })
+      } else {
+        let target: unknown = device$
+        for (const key of path.slice(0, -1)) target = (target as Record<string, unknown>)[key]
+        const method = (target as Record<string, (...a: unknown[]) => unknown>)[path.at(-1)!]
+        if (typeof method !== 'function') throw new Error(`No ${path.join('.')} on the device`)
+        value = await method(...args)
+      }
+      post({ type: 'answer', id, value })
+    } catch (error) {
+      post({ type: 'answer', id, error: sendError(error) })
+    } finally {
+      signals.delete(id)
+    }
+  }
+
+  return {
+    info: { deviceId, library },
+    run,
+    abort: (id: number) => {
+      const signal = signals.get(id)
+      if (signal) signal.aborted = true
+    },
+  }
+}
+
+let started: Awaited<ReturnType<typeof start>> | null = null
+/** Calls that came before the device was up wait for it. */
+const early: Call[] = []
+
+addEventListener('message', (event: MessageEvent<ToWorker>) => {
+  const message = event.data
+  switch (message.type) {
+    case 'start':
+      start()
+        .then((device) => {
+          started = device
+          post({ type: 'started', device: device.info })
+          for (const call of early.splice(0)) void device.run(call)
+        })
+        .catch((error: unknown) => post({ type: 'started', error: sendError(error) }))
+      return
+    case 'call':
+      if (started) void started.run(message)
+      else early.push(message)
+      return
+    case 'abort':
+      started?.abort(message.id)
+      return
+    case 'pageAnswer':
+      answered(message)
+      return
+    case 'pageState':
+      canGoBack = message.canGoBack
+      return
+  }
+})

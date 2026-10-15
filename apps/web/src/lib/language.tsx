@@ -9,7 +9,7 @@ import {
 import { DirectionProvider } from '@keiko/ui-web/components/direction'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { IntlProvider, useIntl } from 'react-intl'
-import { useRead } from './read'
+import { useSettingValue } from './read'
 
 /** The browser's preferred languages, followed as they change. */
 function usePreferredLanguages(): readonly string[] {
@@ -50,7 +50,7 @@ export function LanguageProvider({
 
 /** `LanguageProvider` on the `general.language` setting (`system` until it's read). */
 export function LanguageFromSettings({ children }: { children: ReactNode }) {
-  const setting = useRead(({ settings }) => settings.get('general.language'), [])
+  const setting = useSettingValue('general.language')
   return <LanguageProvider setting={setting ?? 'system'}>{children}</LanguageProvider>
 }
 

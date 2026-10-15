@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useRead } from '@/lib/read'
+import { useSettingValue } from '@/lib/read'
 import { useLongChanges } from '@/components/LongChange'
 
 /**
@@ -16,7 +16,7 @@ export function useSetting<K extends SettingKey>(
 ): [SettingValue<K> | undefined, (value: SettingValue<K>) => void] {
   const t = useT()
   const long = useLongChanges()
-  const value = useRead(({ settings }) => settings.get(key), [key]) as SettingValue<K> | undefined
+  const value = useSettingValue(key)
   const set = (next: SettingValue<K>) => {
     // One that recalculates many cards' schedules asks first (`useLongChanges`).
     const run = long.run as (id: string, params: unknown) => Promise<boolean>

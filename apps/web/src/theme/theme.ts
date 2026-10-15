@@ -1,7 +1,7 @@
 import { cssVariables, palettes, type AccentSetting, type ThemeName } from '@keiko/tokens'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { usePreview } from '@/lib/preview'
-import { useRead } from '@/lib/read'
+import { useSettingValue } from '@/lib/read'
 
 const dark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
@@ -36,21 +36,19 @@ export function useThemeFromSettings(): ThemeName {
     query.addEventListener('change', onChange)
     return () => query.removeEventListener('change', onChange)
   }, [])
-  const appearance = useRead(
-    async ({ settings }) => ({
-      theme: await settings.get('appearance.theme'),
-      accent: await settings.get('appearance.accent'),
-    }),
-    [],
-  )
+  const stored = useSettingValue('appearance.theme')
+  const accent = useSettingValue('appearance.accent')
   // The palette's preview, over what's stored.
   const previewTheme = usePreview('appearance.theme') as 'light' | 'dark' | 'system' | undefined
   const previewAccent = usePreview('appearance.accent') as AccentSetting | undefined
-  const chosen = previewTheme ?? appearance?.theme ?? 'system'
+  const chosen = previewTheme ?? stored ?? 'system'
   const theme: ThemeName = chosen === 'system' ? (systemDark ? 'dark' : 'light') : chosen
+  // Applied once the settings are read (not with the defaults first), and again as they change.
+  const shown = previewAccent ?? accent
   useEffect(() => {
-    if (appearance) applyTheme(theme, previewAccent ?? appearance.accent)
-  }, [appearance, theme, previewAccent])
+    if (shown !== undefined) applyTheme(theme, shown)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- by value: a custom accent is an object
+  }, [theme, JSON.stringify(shown)])
   return theme
 }
 

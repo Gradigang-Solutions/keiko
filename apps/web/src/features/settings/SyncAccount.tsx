@@ -28,7 +28,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useMinute, useQuery, useRead } from '@/lib/read'
+import { useMinute, useQuery } from '@/lib/read'
 import { statusLine, useDrastic, useSince, useSyncView } from '@/features/sync'
 import { useSync } from '@/lib/syncContext'
 import { Group, Row, SettingsPage, useSetting } from './rows'
@@ -41,7 +41,7 @@ import { Avatar } from '@/components/Avatar'
  */
 export function SyncAccountSettings() {
   const t = useT()
-  const account = useRead(({ local }) => local.get('account', 'device'), [])
+  const account = useQuery('account.get', undefined)
   const signedIn = Boolean(account?.userId)
   const [signingIn, setSigningIn] = useState(false)
   return (
@@ -71,7 +71,7 @@ function AccountGroup() {
   const t = useT()
   const device = useDevice()
   const sync = useSync()
-  const account = useRead(({ local }) => local.get('account', 'device'), [])
+  const account = useQuery('account.get', undefined)
   if (!account?.userId) return null
   const name = account.name || device.library.profile?.name || ''
   const signOut = () =>

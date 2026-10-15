@@ -11,7 +11,7 @@ import type { ReadTables, Row, TableName } from './projections/tables.ts'
  * The callback may await the device's other store and local services, never the network (a
  * command's network calls go in its `prepare` step, data.md §2): backends buffer the
  * writes and commit them in one step when it resolves. (IndexedDB closes a transaction at the
- * first await of something else, so a Dexie backend can't keep one open across the callback.)
+ * first await of something else, so a backend on it couldn't keep one open across the callback.)
  */
 export interface Transaction extends ReadTables {
   /**
@@ -65,7 +65,7 @@ export interface StoreChange {
 }
 
 /**
- * The projection store every backend provides (in-memory for tests, Dexie on web, SQLite on
+ * The projection store every backend provides (in-memory for tests, SQLite on web and
  * mobile, Postgres on the server): the event log and the tables built from it.
  *
  * Rules every backend follows (the contract suite in `@keiko/data/contract` checks them):

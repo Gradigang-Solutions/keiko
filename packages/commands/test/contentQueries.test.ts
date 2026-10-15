@@ -218,3 +218,66 @@ describe('content queries', () => {
     ).toEqual([])
   })
 })
+
+describe('screen queries', () => {
+  test('the queries screens read through answer from what is stored', async () => {
+    const app = await seededApp()
+    const { bus } = app
+    const { decks, cards, notes, topics } = app.ids
+    const [acid, acidBack] = cards.acid
+
+    expect(await bus.query('account.get')).toBeNull()
+    expect(await bus.query('card.face.get', { cardId: cards.krebs })).toMatchObject({
+      card: { id: cards.krebs },
+      note: { id: notes.krebs },
+      noteType: { id: 'basic' },
+      deckPath: 'Biology::Molecular',
+    })
+    await bus.execute('card.suspend', { cardIds: [acid!] })
+    expect(await bus.query('card.list', { cardIds: [acid!, acidBack!, 'none'] })).toEqual([
+      expect.objectContaining({ id: acid, suspended: true }),
+      expect.objectContaining({ id: acidBack, suspended: false }),
+      null,
+    ])
+    expect(
+      await bus.query('entity.names.get', {
+        entities: [
+          { kind: 'deck', id: decks.chemistry },
+          { kind: 'card', id: cards.krebs },
+          { kind: 'topic', id: topics.acids },
+          { kind: 'deck', id: 'none' },
+        ],
+      }),
+    ).toEqual([
+      'Chemistry',
+      'What does one turn of the Krebs cycle yield?',
+      'chemistry::acids',
+      null,
+    ])
+    await bus.execute('topic.pin', { topicId: topics.cell })
+    expect(
+      (await bus.query('topic.paths.list')).filter((topic) => topic.pinned).map((t) => t.path),
+    ).toEqual(['biology::cell'])
+
+    const { sessionId } = (await bus.execute('review.start', { scope: { kind: 'all' } })) as {
+      sessionId: string
+    }
+    expect(await bus.query('review.session.state.get', {})).toMatchObject({
+      id: sessionId,
+      endedAt: null,
+    })
+    await bus.execute('review.grade', {
+      sessionId,
+      cardId: cards.krebs,
+      rating: 'good',
+      durationMs: 3000,
+      revealMs: 1000,
+      reviewId: '0199e000-0000-7000-8000-0000000000c1',
+    })
+    await bus.execute('card.forget', { cardIds: [cards.krebs] })
+    expect(await bus.query('card.timeline.get', { cardId: cards.krebs })).toEqual([
+      expect.objectContaining({ kind: 'review', rating: 'good', imported: false }),
+      expect.objectContaining({ kind: 'forget' }),
+    ])
+  })
+})

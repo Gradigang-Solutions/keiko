@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { squarePicture } from '@/lib/files'
 import { useT } from '@/lib/language'
-import { useRead } from '@/lib/read'
+import { useQuery } from '@/lib/read'
 import { Avatar } from '@/components/Avatar'
 
 /** The account's name (`account.profile.update`), remembered for the account switcher too. */
@@ -28,7 +28,7 @@ export function ProfileDialog({
 }) {
   const t = useT()
   const device = useDevice()
-  const account = useRead(({ local }) => local.get('account', 'device'), [])
+  const account = useQuery('account.get', undefined)
   const [name, setName] = useState(current)
   /** A new picture (its file on this device, and a preview), or null to remove it. */
   const [picture, setPicture] = useState<{ hash: string; preview: string } | null | undefined>()
@@ -59,7 +59,7 @@ export function ProfileDialog({
         ...(renamed ? { name: name.trim() } : {}),
         ...(picture !== undefined ? { image: picture?.hash ?? null } : {}),
       })
-      const saved = await device.localStore.get('account', 'device')
+      const saved = await device.bus.query('account.get')
       const profile = { name: name.trim(), email: account.email, image: saved?.image ?? null }
       await device.registry.setProfile(account.userId, profile)
       device.library.profile = profile

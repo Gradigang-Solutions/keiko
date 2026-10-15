@@ -16,7 +16,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useMinute, useQuery, useRead } from '@/lib/read'
+import { useMinute, useQueries, useQuery, useSettingValue } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { reviewPath, useStartReview } from '@/features/review'
 import { useView } from '@/lib/views'
@@ -92,10 +92,10 @@ function Greeting({ decks, empty }: { decks: number; empty: boolean }) {
   const t = useT()
   const format = useFormat()
   const { library } = useDevice()
-  const read = useRead(
-    async ({ local, settings }) => ({
-      name: (await local.get('account', 'device'))?.name ?? null,
-      dayStart: await settings.get('general.dayStart'),
+  const read = useQueries(
+    async (ask) => ({
+      name: (await ask('account.get'))?.name ?? null,
+      dayStart: (await ask('settings.get', {}))['general.dayStart'] as string,
     }),
     [],
     [],
@@ -143,20 +143,16 @@ function Resume() {
   const t = useT()
   const { bus } = useDevice()
   const minute = useMinute()
-  const open = useRead(
-    async ({ local, settings }) => {
+  const open = useQueries(
+    async (ask) => {
+      const settings = await ask('settings.get', {})
       // "Resume unfinished session" off: Home doesn't offer it (Start review ends it).
-      if (!(await settings.get('general.resumeSession'))) return null
-      const dayStart = await settings.get('general.dayStart')
+      if (!settings['general.resumeSession']) return null
+      const dayStart = settings['general.dayStart'] as string
       const today = studyDay(Date.now(), timeZone(), dayStart)
-      const sessions = await local.all('sessions')
-      return (
-        sessions
-          .filter(
-            (s) => s.endedAt === null && studyDay(s.startedAt, timeZone(), dayStart) === today,
-          )
-          .toSorted((a, b) => b.startedAt - a.startedAt)[0] ?? null
-      )
+      // The active session (the latest started not ended), if it started today.
+      const session = await ask('review.session.state.get', {})
+      return session && studyDay(session.startedAt, timeZone(), dayStart) === today ? session : null
     },
     [],
     [minute],
@@ -315,18 +311,8 @@ function Streak() {
   const t = useT()
   const format = useFormat()
   const streak = useQuery('review.streak.get', undefined, [useMinute()], true)
-  const weekStart = useRead(
-    ({ settings }) => settings.get('general.weekStart'),
-    [],
-    [],
-    'settings:weekStart',
-  )
-  const dayStart = useRead(
-    ({ settings }) => settings.get('general.dayStart'),
-    [],
-    [],
-    'settings:dayStart',
-  )
+  const weekStart = useSettingValue('general.weekStart')
+  const dayStart = useSettingValue('general.dayStart')
   if (!streak || !weekStart || !dayStart) return <Card className="h-[132px]" />
   const first = { monday: 1, sunday: 0, saturday: 6 }[weekStart]
   const today = new Date(`${studyDay(Date.now(), timeZone(), dayStart)}T12:00:00`).getDay()
@@ -356,12 +342,7 @@ function Retention() {
   const t = useT()
   const format = useFormat()
   const trend = useQuery('stats.retention.get', { range: '3m', bucket: 'day' }, [useMinute()], true)
-  const dayStart = useRead(
-    ({ settings }) => settings.get('general.dayStart'),
-    [],
-    [],
-    'settings:dayStart',
-  )
+  const dayStart = useSettingValue('general.dayStart')
   if (!trend || !dayStart) return <Card className="h-[84px]" />
   const today = studyDay(Date.now(), timeZone(), dayStart)
   const since = (days: number) => addDays(today, -days + 1)

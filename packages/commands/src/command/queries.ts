@@ -11,6 +11,8 @@ export interface CommandListItem {
   location?: string
   keys?: string
   keysScope?: string
+  /** Its shortcut is this device's own, not its default. */
+  customKeys?: true
   /** Whether it runs without params (`none`, `optional`) or needs some (`required`). */
   params: 'none' | 'optional' | 'required'
   value?: JsonValue
@@ -32,6 +34,7 @@ export const commandList = defineQuery({
     const viewer = isExternal(ctx.actor) ? ctx.actor : (actor ?? ctx.actor)
     const needle = query?.trim().toLowerCase()
     const bindings = await effectiveShortcuts(ctx.local, ctx.commands)
+    const custom = new Set((await ctx.local.all('shortcuts')).map((row) => row.id))
     const items: CommandListItem[] = []
     for (const command of ctx.commands) {
       if (isExternal(viewer) && isHiddenFrom(command.flags)) continue
@@ -48,6 +51,7 @@ export const commandList = defineQuery({
             : 'required',
         ...(command.location ? { location: command.location } : {}),
         ...(keys ? { keys, keysScope: command.keysScope ?? 'global' } : {}),
+        ...(custom.has(command.id) ? { customKeys: true as const } : {}),
         ...(command.value ? { value: await command.value(ctx) } : {}),
         ...(command.options ? { options: command.options } : {}),
         ...(command.range ? { range: { ...command.range } } : {}),

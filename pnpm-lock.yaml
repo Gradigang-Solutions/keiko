@@ -323,9 +323,6 @@ importers:
       '@keiko/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
-      '@keiko/store-dexie':
-        specifier: workspace:*
-        version: link:../../packages/store-dexie
       '@keiko/store-sqlite':
         specifier: workspace:*
         version: link:../../packages/store-sqlite
@@ -350,9 +347,6 @@ importers:
       cn:
         specifier: ^0.4.0
         version: 0.4.0
-      dexie:
-        specifier: ^4.4.6
-        version: 4.4.6
       lucide-react:
         specifier: ^1.55.0
         version: 1.55.0(@types/react@19.3.0)(react@19.3.0)
@@ -521,25 +515,6 @@ importers:
       '@types/hast':
         specifier: ^3.0.5
         version: 3.0.5
-
-  packages/store-dexie:
-    dependencies:
-      '@keiko/core':
-        specifier: workspace:*
-        version: link:../core
-      '@keiko/data':
-        specifier: workspace:*
-        version: link:../data
-      dexie:
-        specifier: ^4.4.6
-        version: 4.4.6
-    devDependencies:
-      fake-indexeddb:
-        specifier: ^6.2.5
-        version: 6.2.5
-      fast-check:
-        specifier: ^4.10.2
-        version: 4.10.2
 
   packages/store-postgres:
     dependencies:
@@ -3439,9 +3414,6 @@ packages:
   devlop@1.1.0:
     resolution: {integrity: sha512-RWmIqhcFf1lRYBvNmr7qTNuyCt/7/ns2jbpp1+PalgE/rDQcBT0fioSMUpJ93irlUhC5hrg4cYqe6U+0ImW0rA==}
 
-  dexie@4.4.6:
-    resolution: {integrity: sha512-hJP/BO6mjB+tX6hToIO1kmxYLNmun90wYbfcoAoLpKEyDYal/k33dg0TAfoUe2TDsbbLoVIzljJ3BN2UbR5EOg==}
-
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
@@ -3534,10 +3506,6 @@ packages:
 
   extend@3.0.2:
     resolution: {integrity: sha512-fjquC59cD7CyW6urNXK0FBufkZcoiGG80wTuPujX590cB5Ttln20E2UB4S/WARVqhXffZl2LNgS+gQdPIIim/g==}
-
-  fake-indexeddb@6.2.5:
-    resolution: {integrity: sha512-CGnyrvbhPlWYMngksqrSSUT1BAVP49dZocrHuK0SvtR0D5TMs5wP0o3j7jexDJW01KSadjBp1M/71o/KR3nD1w==}
-    engines: {node: '>=18'}
 
   fast-check@4.10.2:
     resolution: {integrity: sha512-iK2f+YrcmoeGqk6fA0ea2bptcu/itMIm4NfEozq6N25+aG6h7s5HZbB/k1aV7b5w5sFLMCbbtRUsTVR+BgC3xw==}
@@ -7993,8 +7961,6 @@ snapshots:
     dependencies:
       dequal: 2.0.3
 
-  dexie@4.4.6: {}
-
   dts-resolver@3.0.0: {}
 
   dunder-proto@1.0.1:
@@ -8125,8 +8091,6 @@ snapshots:
   expect-type@1.4.0: {}
 
   extend@3.0.2: {}
-
-  fake-indexeddb@6.2.5: {}
 
   fast-check@4.10.2:
     dependencies:

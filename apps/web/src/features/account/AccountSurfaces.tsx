@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { replaceRecoveryKey } from '@/lib/auth'
 import { useDevice } from '@/lib/deviceContext'
-import { useRead } from '@/lib/read'
+import { useQuery } from '@/lib/read'
 import { useFreshSignIn } from './fresh'
 import { ProfileDialog } from './ProfileDialog'
 import { showRecoveryKey } from './recoveryKey'
@@ -15,7 +15,7 @@ import { showRecoveryKey } from './recoveryKey'
 export function AccountSurfaces() {
   const device = useDevice()
   const fresh = useFreshSignIn()
-  const account = useRead(({ local }) => local.get('account', 'device'), [])
+  const account = useQuery('account.get', undefined)
   const [editing, setEditing] = useState(false)
   useUiAction('profileEditor.open', () => {
     if (account?.userId) setEditing(true)

@@ -23,9 +23,6 @@
       "path": "packages/store-postgres"
     },
     {
-      "path": "packages/store-dexie"
-    },
-    {
       "path": "packages/store-sqlite"
     },
     {

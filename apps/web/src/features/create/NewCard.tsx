@@ -15,7 +15,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { MarkdownField, TopicsInput } from '@/features/editor'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
-import { useQuery, useRead } from '@/lib/read'
+import { useQueries, useQuery } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { saveView, useView } from '@/lib/views'
 import { DeckSelect, useDeckOptions } from '@/components/DeckSelect'
@@ -98,14 +98,11 @@ function NewCardForm({
       setValues((current) => (firstField in current ? current : { [firstField]: request.front! }))
     }
   }, [request.front, firstField])
-  const prefilled = useRead(
-    async ({ synced }) => {
-      const paths: string[] = []
-      for (const id of request.topicIds ?? []) {
-        const topic = await synced.get('topics', id)
-        if (topic && !topic.deleted) paths.push(topic.path)
-      }
-      return paths
+  const prefilled = useQueries(
+    async (ask) => {
+      if (!request.topicIds?.length) return []
+      const byId = new Map((await ask('topic.paths.list')).map((topic) => [topic.id, topic.path]))
+      return request.topicIds.flatMap((id) => byId.get(id) ?? [])
     },
     [JSON.stringify(request.topicIds ?? [])],
   )
