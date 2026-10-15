@@ -173,4 +173,16 @@ await measure('stats.summary.get (all time)', () =>
 await measure('stats.summary.get (1 month)', () =>
   app.bus.query('stats.summary.get', { range: '1m' }),
 )
+// Changes to decks and presets, timed: rows read count the command's reads, not its projections',
+// so the time shows whether every card was recalculated.
+await measure('deck.settings.update (new cards/day)', () =>
+  app.bus.execute('deck.settings.update', { deckId, newPerDay: 30 }),
+)
+const { presetId } = await app.bus.execute('preset.create', { name: 'Same' })
+await measure('deck.preset.set (a preset with the same values)', () =>
+  app.bus.execute('deck.preset.set', { deckId, presetId }),
+)
+await measure('deck.settings.update (learning steps: every card)', () =>
+  app.bus.execute('deck.settings.update', { deckId, learningSteps: ['2m', '10m'] }),
+)
 process.exit(failed ? 1 : 0)

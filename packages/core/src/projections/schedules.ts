@@ -11,6 +11,7 @@ import { effectiveDeckSettings, MATURE_DAYS, schedulerParams } from '../scheduli
 import {
   readSchedulingInputs,
   reschedulesSetting,
+  schedulerKey,
   type SchedulingInputs,
 } from '../scheduling/reschedule.ts'
 import type { ScheduledReview, Scheduler } from '../scheduling/types.ts'
@@ -19,7 +20,6 @@ import { CancelledError, defineProjection, type ProjectionRun } from './define.t
 import {
   newOrderKey,
   type CardCount,
-  type DeckRow,
   type CardRow,
   type ReadTables,
   type ScheduleChangeRow,
@@ -81,7 +81,7 @@ async function reschedule(
   tables: WriteTables,
   cardIds: readonly string[],
   options: {
-    preloaded?: ReadonlyMap<string, readonly ScheduleChangeRow[]>
+    preloaded?: ReadonlyMap<string, readonly ScheduleChangeRow[]> | undefined
     arrived?: Arrived
     run?: ProjectionRun | undefined
   } = {},
@@ -290,16 +290,7 @@ async function bucketReviews(
   for (const review of reviews) await addToDeckBucket(tables, card.deckId, review, sign)
 }
 
-/** A deck and every deck below it (their settings may inherit from it). */
-function subtree(decks: readonly DeckRow[], deckId: string): string[] {
-  const ids = [deckId]
-  for (let i = 0; i < ids.length; i++) {
-    for (const deck of decks) if (deck.parentId === ids[i]) ids.push(deck.id)
-  }
-  return ids
-}
-
-/** Every card's schedule changes, for a recompute of all cards: one read, not one per card. */
+/** Every card's schedule changes, for a recompute of many cards: one read, not one per card. */
 async function allChanges(tables: ReadTables): Promise<Map<string, ScheduleChangeRow[]>> {
   const byCard = new Map<string, ScheduleChangeRow[]>()
   for (const change of await tables.all('scheduleChanges')) {
@@ -310,22 +301,48 @@ async function allChanges(tables: ReadTables): Promise<Map<string, ScheduleChang
   return byCard
 }
 
-async function cardsIn(tables: ReadTables, deckId: string): Promise<string[]> {
-  const ids: string[] = []
-  for (const id of subtree(await tables.all('decks'), deckId)) {
-    for (const card of await tables.where('cards', 'deckId', id)) ids.push(card.id)
+/**
+ * Records each live deck's scheduler (`deckSchedulers`) and returns the decks whose scheduler
+ * isn't the one recorded: a deck never recorded counts as changed. A deleted deck's record goes
+ * (a rebuild never makes one), so a restored deck is recalculated.
+ */
+async function recordSchedulers(tables: WriteTables, context: SchedulingInputs): Promise<string[]> {
+  const changed: string[] = []
+  for (const deck of context.decks.values()) {
+    if (deck.deleted) {
+      if (await tables.get('deckSchedulers', deck.id))
+        await tables.delete('deckSchedulers', deck.id)
+      continue
+    }
+    const params = schedulerKey(context, deck.id)
+    if ((await tables.get('deckSchedulers', deck.id))?.params === params) continue
+    await tables.put('deckSchedulers', { id: deck.id, params })
+    changed.push(deck.id)
   }
-  return ids
+  return changed
 }
 
-/** The cards of every deck using a preset, with the subdecks that inherit from them. */
-async function cardsUsing(tables: ReadTables, presetId: string): Promise<string[]> {
-  const ids = new Set<string>()
-  for (const deck of await tables.all('decks')) {
-    if (deck.presetId !== presetId) continue
-    for (const id of await cardsIn(tables, deck.id)) ids.add(id)
+/**
+ * After a change to decks, presets or the scheduler settings: recalculates the cards of the
+ * decks whose scheduler it changed, and only those (a limit, an order or a preset with the
+ * values a deck already had changes none). Found by comparing each deck's scheduler with the
+ * one recorded, not from the event's `previous` values, so a replay on other state still
+ * recalculates exactly what differs.
+ */
+async function rescheduleChanged(tables: WriteTables, run: ProjectionRun | undefined) {
+  const context = {
+    ...(await readSchedulingInputs(tables)),
+    schedulers: new Map<string, Scheduler>(),
   }
-  return [...ids]
+  contexts.set(tables, context)
+  const cardIds: string[] = []
+  for (const deckId of await recordSchedulers(tables, context)) {
+    for (const card of await tables.where('cards', 'deckId', deckId)) cardIds.push(card.id)
+  }
+  if (cardIds.length === 0) return
+  // Many cards: their changes in one read, not one each.
+  const preloaded = cardIds.length >= REBUILD_BATCH ? await allChanges(tables) : undefined
+  await reschedule(tables, cardIds, { preloaded, run })
 }
 
 const REBUILD_BATCH = 1000
@@ -347,16 +364,16 @@ const settingsEvents = new Set<string>([
 
 /**
  * Each card's schedule (`schedules`), kept as reviews and settings change: the replay of its
- * reviews through its deck's scheduler. Runs after the projections it reads. A change to a
- * deck's or the global scheduler settings recomputes every card it affects, in the same
- * transaction: heavy, but rare. Changing the scheduler code, ts-fsrs included, means bumping
+ * reviews through its deck's scheduler. Runs after the projections it reads. A change to decks,
+ * presets or the global scheduler settings recomputes the cards of the decks whose scheduler it
+ * changes (`deckSchedulers`), in the same transaction, reporting its progress to the run. Changing the scheduler code, ts-fsrs included, means bumping
  * `version`: devices then recompute every card from the cards and reviews tables, without
  * replaying the log.
  */
 export const schedulesProjection = defineProjection({
   name: 'schedules',
-  version: 9,
-  tables: ['schedules', 'deckCounts', 'deckBuckets'],
+  version: 10,
+  tables: ['schedules', 'deckCounts', 'deckBuckets', 'deckSchedulers'],
   handles: [
     'CardCreated',
     'CardRestored',
@@ -380,16 +397,13 @@ export const schedulesProjection = defineProjection({
     'SettingChanged',
     // Only to count the cards' tags (`deckCounts`).
     'NoteTagsChanged',
-    // Only to drop the settings read for this batch (`contextFor`).
+    // To record the deck's scheduler, and drop the settings read for this batch (`contextFor`).
     'DeckCreated',
     'DeckDeleted',
   ],
   async apply(event, tables, run) {
     if (settingsEvents.has(event.type)) contexts.delete(tables)
     switch (event.type) {
-      case 'DeckCreated':
-      case 'DeckDeleted':
-        return
       case 'NoteTagsChanged':
         return retag(tables, await tables.where('cards', 'noteId', event.entity.id))
       case 'ReviewUndone':
@@ -408,24 +422,21 @@ export const schedulesProjection = defineProjection({
             index: event.meta.index,
           },
         })
+      case 'SettingChanged':
+        if (!reschedulesSetting(event.data.key)) return
+        return rescheduleChanged(tables, run)
+      case 'DeckCreated':
+      case 'DeckDeleted':
       case 'DeckSettingsUpdated':
       case 'DeckPresetSet':
       case 'DeckMoved':
       case 'DeckRestored':
-        return reschedule(tables, await cardsIn(tables, event.entity.id), { run })
       // Created too: decks keep a deleted preset's id, so one made again under it applies to them.
       case 'PresetCreated':
       case 'PresetSettingsUpdated':
       case 'PresetDeleted':
       case 'PresetRestored':
-        return reschedule(tables, await cardsUsing(tables, event.entity.id), { run })
-      case 'SettingChanged':
-        if (!reschedulesSetting(event.data.key)) return
-        return reschedule(
-          tables,
-          (await tables.all('cards')).map((card) => card.id),
-          { preloaded: await allChanges(tables), run },
-        )
+        return rescheduleChanged(tables, run)
       default:
         return reschedule(tables, [event.entity.id])
     }
@@ -443,5 +454,6 @@ export const schedulesProjection = defineProjection({
       await reschedule(tables, ids.slice(done, done + REBUILD_BATCH), { preloaded: changes })
       progress({ done: Math.min(done + REBUILD_BATCH, ids.length), total: ids.length })
     }
+    await recordSchedulers(tables, await readSchedulingInputs(tables))
   },
 })

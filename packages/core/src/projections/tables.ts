@@ -129,6 +129,16 @@ export interface DeckCountRow {
 }
 
 /**
+ * The scheduler a deck's cards were last scheduled with (`id`: the deck), as a key of its
+ * parameters: a change to decks, presets or settings recalculates only the decks whose key it
+ * changes.
+ */
+export interface DeckSchedulerRow {
+  id: string
+  params: string
+}
+
+/**
  * Reviews in one 15-minute UTC bucket, for stats over all time: the same on every device (no
  * time zone or day start); readers roll buckets up into their study days. `id` is the bucket's
  * start, as a string.
@@ -254,6 +264,7 @@ export interface TableRows {
   reviewBuckets: ReviewBucketRow
   deckCounts: DeckCountRow
   deckBuckets: DeckBucketRow
+  deckSchedulers: DeckSchedulerRow
   imports: ImportRow
   media: MediaRow
   account: AccountRow
@@ -282,6 +293,7 @@ export const tableNames: readonly TableName[] = [
   'reviewBuckets',
   'deckCounts',
   'deckBuckets',
+  'deckSchedulers',
   'imports',
   'media',
   'account',

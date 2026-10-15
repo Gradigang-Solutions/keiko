@@ -90,3 +90,56 @@ describe('long recalculations', () => {
     expect((await app.bus.query('deck.get', { deckId: chemistry })).effective.scheduler).toBe('sm2')
   })
 })
+
+describe('only what changes is recalculated', () => {
+  test('a change recalculates the cards of the decks whose scheduler it changes, and no others', async () => {
+    const app = await seededApp()
+    const { chemistry, biology } = app.ids.decks
+    for (let i = 0; i < 60; i++) {
+      await app.bus.execute('note.create', {
+        deckId: chemistry,
+        noteTypeId: 'basic',
+        fields: { Front: `Element ${i}`, Back: `${i}` },
+        tags: [],
+      })
+    }
+    // The cards a change recalculated, from the progress it reports (from 50 cards).
+    const recalculated = async (id: string, params: unknown) => {
+      let total = 0
+      const execute = app.bus.execute as (
+        id: string,
+        params: unknown,
+        options: object,
+      ) => Promise<unknown>
+      await execute(id, params, {
+        onProgress: (progress: Progress) => (total = progress.total ?? 0),
+      })
+      return total
+    }
+    const presetId = '0199e000-0000-7000-8000-000000000003'
+    await app.bus.execute('preset.create', { name: 'Exam', presetId })
+
+    // A preset with the values Chemistry already has; then limits and order: nothing.
+    expect(await recalculated('deck.preset.set', { deckId: chemistry, presetId })).toBe(0)
+    expect(await recalculated('preset.update', { presetId, newPerDay: 5, order: 'newFirst' })).toBe(
+      0,
+    )
+    expect(
+      await recalculated('deck.settings.update', { deckId: chemistry, maxReviewsPerDay: 50 }),
+    ).toBe(0)
+    // Its learning steps: Chemistry's 62 cards, not Biology's.
+    expect(await recalculated('preset.update', { presetId, learningSteps: ['5m'] })).toBe(62)
+    // The global steps now reach Biology alone (too few cards to report); retention reaches both.
+    expect(await recalculated('settings.review.learningSteps.set', { value: ['3m'] })).toBe(0)
+    expect(await recalculated('settings.review.retention.set', { value: 0.85 })).toBe(65)
+    expect((await app.bus.query('deck.get', { deckId: biology })).effective.learningSteps).toEqual([
+      '3m',
+    ])
+    // Schedules are as a full recompute leaves them.
+    const schedules = async () =>
+      (await app.store.all('schedules')).toSorted((a, b) => (a.id < b.id ? -1 : 1))
+    const before = await schedules()
+    await app.store.rebuildProjections(['schedules'])
+    expect(await schedules()).toEqual(before)
+  })
+})
