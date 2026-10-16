@@ -104,7 +104,7 @@ export function libraryFileService(
           // Each read once and stored by its hash, which must be its name: a damaged one stops it
           // (the files kept before it are whole, and nothing refers to them).
           for (const id of opened.files) {
-            if ((await files.put(new Blob([(await opened.file(id)) as BlobPart]))) !== id) {
+            if ((await files.putBytes((await opened.file(id)) as Uint8Array<ArrayBuffer>)) !== id) {
               throw new LibraryFileError('A file in this library is damaged')
             }
           }

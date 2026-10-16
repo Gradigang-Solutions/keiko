@@ -63,7 +63,7 @@ The `meta` block is the audit trail: who changed what, from where, through which
 
 ## 3. Storage
 
-- **On a device**, a SQLite database per library holds its log, outbox, stage, sync data, projections and base tables, and another the device's local tables (storage.md §6): on the web in the worker's origin private file system (`opfs-sahpool`), on mobile in the app's files. Its files (media, documents) are plain files named by their SHA-256.
+- **On a device**, a SQLite database per library holds its log, outbox, stage, sync data, projections and base tables, and another the device's local tables (storage.md §6): on the web in the worker's origin private file system (`opfs-sahpool`), on mobile in the app's files. Its files (media, documents), by their SHA-256, are listed in a files database of the library's own, which holds the small ones' bytes; a larger file (over 1 MB) is a file of its own beside it (storage.md §6).
 - **On the server**, a SQLite file per user holds their event stream, projections and backups (server.md §6); Postgres holds what spans users (accounts, sessions, devices).
 - **A library file** (`.keiko`, storage.md §11) carries a library from one device or account to another: its database and files in a zip.
 - **Blobs** (PDFs, images, imports): object storage, **content-addressed** (key = hash). Events reference blobs by hash; blobs upload before the event that references them.

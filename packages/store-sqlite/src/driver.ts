@@ -1,5 +1,5 @@
-/** A value SQLite stores, as the drivers take and give it. */
-export type SqlValue = string | number | null
+/** A value SQLite stores, as the drivers take and give it (bytes: a BLOB). */
+export type SqlValue = string | number | null | Uint8Array
 
 /** A prepared statement: run many times with different parameters. */
 export interface SqlStatement {

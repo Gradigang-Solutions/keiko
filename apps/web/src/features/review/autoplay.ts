@@ -8,7 +8,8 @@ const PAUSE_MS = 600
  * card shows, then, once revealed, the answer's, each after the one before ends, `PAUSE_MS`
  * apart. A sound already played on this showing isn't played again (a back that repeats its
  * front, or the face drawn again as its files resolve). Moving on stops what's playing. A browser
- * that refuses to play before a tap (a card shown on arrival, on a phone) just doesn't.
+ * that refuses to play before a tap (a card shown on arrival, on a phone) doesn't then; the
+ * reveal, a tap, plays what it refused with the answer's.
  */
 export function useAutoplay({
   enabled,
@@ -34,28 +35,41 @@ export function useAutoplay({
 
   useEffect(() => {
     if (!enabled) return
-    const root = (revealed ? answer.current : null) ?? question.current
-    if (!root) return
-    const sounds = [...root.querySelectorAll('audio')].filter(
-      (sound) => sound.src && !played.current.sources.has(sound.src),
-    )
+    // On reveal, the question's sounds come first: one the browser refused before a tap plays now
+    // (the others were played, and are left out).
+    const roots = revealed ? [question.current, answer.current] : [question.current]
+    const sounds = roots
+      .flatMap((root) => (root ? [...root.querySelectorAll('audio')] : []))
+      .filter((sound) => sound.src && !played.current.sources.has(sound.src))
     if (sounds.length === 0) return
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
     const playFrom = (i: number) => {
       const sound = sounds[i]
       if (stopped || !sound) return
-      played.current.sources.add(sound.src)
       const next = () => {
         timer = setTimeout(() => playFrom(i + 1), PAUSE_MS)
       }
       sound.addEventListener('ended', next, { once: true })
       sound.currentTime = 0
-      sound.play().catch(() => {
-        // Refused (no tap yet) or unplayable: the rest wait for the user.
-        sound.removeEventListener('ended', next)
-        stopped = true
-      })
+      sound
+        .play()
+        // Played once it starts: one the browser refused (before a tap) plays on reveal instead.
+        .then(() => played.current.sources.add(sound.src))
+        .catch((error: unknown) => {
+          sound.removeEventListener('ended', next)
+          const name = error instanceof DOMException ? error.name : ''
+          if (name === 'NotAllowedError') {
+            // Refused before a tap: the rest wait for the reveal (or the user).
+            stopped = true
+            return
+          }
+          // Stopped while starting (the face redrawn, the card revealed): not played, still due.
+          if (name === 'AbortError') return
+          // Unplayable (a missing file, a format this browser lacks): skipped, now and on reveal.
+          played.current.sources.add(sound.src)
+          playFrom(i + 1)
+        })
     }
     playFrom(0)
     return () => {

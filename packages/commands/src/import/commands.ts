@@ -293,6 +293,9 @@ async function presetFor(
   return id
 }
 
+/** About how many bytes of media an import stores in one write. */
+const MEDIA_BATCH_BYTES = 8 * 1024 * 1024
+
 async function importMedia(
   ctx: CommandContext,
   row: ImportRow,
@@ -304,12 +307,30 @@ async function importMedia(
   const files = pkg.media.slice(from, from + count)
   let added = 0
   const renamed: Record<string, string> = {}
-  for (const file of files) {
-    const bytes = await file.read()
-    const blobId = await anki.storeMedia(bytes)
-    const kept = await keepMedia(ctx, file.name, { blobId, size: bytes.length }, row.id)
-    if (kept.added) added++
-    if (kept.name !== file.name) renamed[file.name] = kept.name
+  // The next file is read from the package while this one is stored.
+  const readAhead = (i: number) => {
+    const read = files[i]?.read()
+    // Awaited in its turn; one left unread when a store fails isn't an unhandled rejection.
+    read?.catch(() => {})
+    return read
+  }
+  let reading = readAhead(0)
+  for (let i = 0; i < files.length;) {
+    // A few megabytes of files stored at once: one write (one flush) for them all.
+    const batch: { name: string; bytes: Uint8Array }[] = []
+    let size = 0
+    while (i < files.length && size < MEDIA_BATCH_BYTES) {
+      const bytes = await reading!
+      batch.push({ name: files[i]!.name, bytes })
+      size += bytes.length
+      reading = readAhead(++i)
+    }
+    const blobIds = await anki.storeMedia(batch.map(({ bytes }) => bytes))
+    for (const [k, { name, bytes }] of batch.entries()) {
+      const kept = await keepMedia(ctx, name, { blobId: blobIds[k]!, size: bytes.length }, row.id)
+      if (kept.added) added++
+      if (kept.name !== name) renamed[name] = kept.name
+    }
   }
   const end = from + files.length
   await ctx.store.emit('ImportStepDone', row.id, {

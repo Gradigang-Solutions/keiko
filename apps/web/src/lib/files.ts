@@ -1,48 +1,132 @@
 import type { BlobService } from '@keiko/commands'
 import { BATCH_BYTES, BATCH_FILES, SMALL_FILE, type PackedFile, type ReadTables } from '@keiko/core'
 import { createHttpFiles, type HttpSyncServerOptions } from '@keiko/data'
+import type { SqliteDriver } from '@keiko/store-sqlite'
 
 /** Files on this device by their id (the SHA-256 of their bytes, server.md §5). */
 interface FileStore {
   get(hash: string): Promise<Blob | undefined>
-  put(hash: string, bytes: Blob): Promise<void>
+  /** A file's bytes, as stored (to send it): a small one's without a blob made of them. */
+  bytes(hash: string): Promise<Uint8Array | undefined>
+  has(hash: string): Promise<boolean>
+  /** Stores files: the small ones in one transaction, one flush for them all. */
+  putMany(files: readonly { hash: string; bytes: Uint8Array }[]): Promise<void>
 }
 
+type SyncAccessHandle = {
+  truncate(size: number): void
+  write(buffer: Uint8Array): number
+  flush(): void
+  close(): void
+}
+
+/** A file's id: its SHA-256 in lowercase hex. */
+const fileId = /^[0-9a-f]{64}$/
+
 /**
- * A library's files as files of the origin's private file system (storage.md §6), one per id in
- * a directory of the library's own, as Anki keeps a media folder. Written through a synchronous
- * access handle (a worker's): a file is whole once its handle is flushed and closed.
+ * A library's files on this device (storage.md §6): a database of the library's own lists every
+ * one (`files`: its id and size), and only what it lists is here. A small one (up to
+ * `SMALL_FILE`: media, as a rule) has its bytes in its row, so storing many costs a row each, a
+ * batch of them one flush, not a file each to open, flush and close. A larger file (a PDF) is a
+ * file of the origin's private file system, in a directory of the library's own, written through
+ * a synchronous access handle (a worker's) and listed once flushed: one an interruption left half
+ * written has no row, and is written again. Files stored before the list are listed from the
+ * directory once, the first time.
  */
-async function opfsFiles(directory: string): Promise<FileStore> {
+async function deviceFileStore(directory: string, db: SqliteDriver): Promise<FileStore> {
   const root = await navigator.storage.getDirectory()
   const dir = await root.getDirectoryHandle(directory, { create: true })
+  // Each commit flushed: a file's bytes are on disk before the event naming it commits (it was
+  // a flush per file before the list). Its rows are rarely read twice: a small cache.
+  db.exec('PRAGMA synchronous = FULL')
+  db.exec('PRAGMA cache_size = -2048')
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, size INTEGER NOT NULL, bytes BLOB) WITHOUT ROWID',
+  )
+  const list = (hash: string, size: number, bytes: Uint8Array | null) =>
+    db
+      .prepare('INSERT OR IGNORE INTO files (id, size, bytes) VALUES (?, ?, ?)')
+      .run(hash, size, bytes)
+  // The directory's files from before the list (`user_version` 0), listed as they are, once.
+  if (Number(db.prepare('PRAGMA user_version').get()?.['user_version'] ?? 0) === 0) {
+    const found: { hash: string; size: number }[] = []
+    for await (const [name, handle] of (
+      dir as FileSystemDirectoryHandle & {
+        entries(): AsyncIterable<[string, FileSystemHandle]>
+      }
+    ).entries()) {
+      if (handle.kind === 'file' && fileId.test(name)) {
+        found.push({ hash: name, size: (await (handle as FileSystemFileHandle).getFile()).size })
+      }
+    }
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      for (const { hash, size } of found) list(hash, size, null)
+      db.exec('PRAGMA user_version = 1')
+      db.exec('COMMIT')
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+  }
+  const row = (hash: string) => db.prepare('SELECT bytes FROM files WHERE id = ?').get(hash)
+  const listed = (hash: string) =>
+    db.prepare('SELECT 1 AS found FROM files WHERE id = ?').get(hash) !== undefined
+  /** A listed file's bytes: in its row, or (a larger one, or one from before) in the directory. */
+  async function read(hash: string): Promise<Uint8Array | Blob | undefined> {
+    const found = row(hash)
+    if (!found) return undefined
+    const bytes = found['bytes']
+    if (bytes instanceof Uint8Array) return bytes
+    try {
+      return await (await dir.getFileHandle(hash)).getFile()
+    } catch {
+      return undefined
+    }
+  }
+  async function putLarge(hash: string, bytes: Uint8Array) {
+    const handle = await dir.getFileHandle(hash, { create: true })
+    const access = await (
+      handle as FileSystemFileHandle & { createSyncAccessHandle(): Promise<SyncAccessHandle> }
+    ).createSyncAccessHandle()
+    try {
+      access.truncate(0)
+      access.write(bytes)
+      access.flush()
+    } finally {
+      access.close()
+    }
+    // Listed once whole: a row always means the file is there.
+    list(hash, bytes.length, null)
+  }
   return {
     async get(hash) {
-      try {
-        return await (await dir.getFileHandle(hash)).getFile()
-      } catch {
-        return undefined
-      }
+      const found = await read(hash)
+      return found instanceof Uint8Array ? new Blob([found as BlobPart]) : found
     },
-    async put(hash, bytes) {
-      const handle = await dir.getFileHandle(hash, { create: true })
-      const access = await (
-        handle as FileSystemFileHandle & {
-          createSyncAccessHandle(): Promise<{
-            truncate(size: number): void
-            write(buffer: Uint8Array): number
-            flush(): void
-            close(): void
-          }>
+    async bytes(hash) {
+      const found = await read(hash)
+      return found instanceof Blob ? new Uint8Array(await found.arrayBuffer()) : found
+    },
+    async has(hash) {
+      return listed(hash)
+    },
+    async putMany(files) {
+      // What's listed already isn't copied again (an import run twice).
+      const fresh = files.filter(({ hash }) => !listed(hash))
+      const small = fresh.filter(({ bytes }) => bytes.length <= SMALL_FILE)
+      if (small.length > 0) {
+        db.exec('BEGIN IMMEDIATE')
+        try {
+          for (const { hash, bytes } of small) list(hash, bytes.length, bytes)
+          db.exec('COMMIT')
+        } catch (error) {
+          db.exec('ROLLBACK')
+          throw error
         }
-      ).createSyncAccessHandle()
-      try {
-        access.truncate(0)
-        access.write(new Uint8Array(await bytes.arrayBuffer()))
-        access.flush()
-      } finally {
-        access.close()
       }
+      for (const { hash, bytes } of fresh)
+        if (bytes.length > SMALL_FILE) await putLarge(hash, bytes)
     },
   }
 }
@@ -62,6 +146,10 @@ async function hashOf(bytes: ArrayBuffer | Uint8Array<ArrayBuffer>): Promise<str
 export interface DeviceFiles {
   /** Stores a file the user added, and returns its id. */
   put(file: Blob): Promise<string>
+  /** `put` for bytes in hand (an import's media): not copied into a blob and out again. */
+  putBytes(bytes: Uint8Array<ArrayBuffer>): Promise<string>
+  /** `putBytes` for many, the small ones written together (an import's batch of media). */
+  putMany(files: readonly Uint8Array<ArrayBuffer>[]): Promise<string[]>
   /** The file, from this device or else the server; null when neither has it (offline). */
   get(hash: string): Promise<Blob | null>
   /** The `blobs` service: whether this device holds the file. */
@@ -80,14 +168,25 @@ export interface DeviceFiles {
 
 export async function openDeviceFiles(
   directory: string,
+  database: SqliteDriver,
   api: HttpSyncServerOptions,
 ): Promise<DeviceFiles> {
-  const db = { files: await opfsFiles(directory) }
+  const db = { files: await deviceFileStore(directory, database) }
   const server = createHttpFiles(api)
   /** Downloads under way, by id, so a file opened twice is fetched once. */
   const fetching = new Map<string, Promise<Blob | null>>()
 
-  const has = async (hash: string) => (await db.files.get(hash)) !== undefined
+  const has = (hash: string) => db.files.has(hash)
+
+  /** Stores files in hand; their ids, in order. Stored again, one changes nothing. */
+  async function putMany(files: readonly Uint8Array<ArrayBuffer>[]) {
+    const hashed = await Promise.all(
+      files.map(async (bytes) => ({ hash: await hashOf(bytes), bytes })),
+    )
+    await db.files.putMany(hashed)
+    return hashed.map(({ hash }) => hash)
+  }
+  const putBytes = async (bytes: Uint8Array<ArrayBuffer>) => (await putMany([bytes]))[0]!
 
   function fetchFile(hash: string): Promise<Blob | null> {
     const running = fetching.get(hash)
@@ -97,11 +196,12 @@ export async function openDeviceFiles(
       if (!url) return null
       const response = await fetch(url)
       if (!response.ok) return null
-      const bytes = await response.blob()
+      const blob = await response.blob()
+      const bytes = new Uint8Array(await blob.arrayBuffer())
       // Content-addressed: bytes that aren't the file asked for aren't kept.
-      if ((await hashOf(await bytes.arrayBuffer())) !== hash) return null
-      await db.files.put(hash, bytes)
-      return bytes
+      if ((await hashOf(bytes)) !== hash) return null
+      await db.files.putMany([{ hash, bytes }])
+      return blob
     })()
       .catch(() => null)
       .finally(() => fetching.delete(hash))
@@ -110,11 +210,9 @@ export async function openDeviceFiles(
   }
 
   return {
-    async put(file) {
-      const hash = await hashOf(await file.arrayBuffer())
-      if (!(await has(hash))) await db.files.put(hash, file)
-      return hash
-    },
+    put: async (file) => putBytes(new Uint8Array(await file.arrayBuffer())),
+    putBytes,
+    putMany,
     async get(hash) {
       return (await db.files.get(hash)) ?? fetchFile(hash)
     },
@@ -128,9 +226,8 @@ export async function openDeviceFiles(
         size = 0
       }
       for (const hash of hashes) {
-        const file = await db.files.get(hash)
-        if (!file) continue
-        const bytes = new Uint8Array(await file.arrayBuffer())
+        const bytes = await db.files.bytes(hash)
+        if (!bytes) continue
         if (bytes.length > SMALL_FILE) {
           await server.upload(bytes)
           continue
@@ -166,14 +263,17 @@ export async function openDeviceFiles(
         const asked = rest.slice(0, BATCH_FILES)
         const askedHashes = new Set(asked.map((file) => file.hash))
         const received = new Set<string>()
+        const keep: { hash: string; bytes: Uint8Array }[] = []
         for (const file of await server.fetchBatch(asked).catch(() => [])) {
           if (!askedHashes.has(file.hash) || received.has(file.hash)) continue
           const bytes = new Uint8Array(file.bytes)
           // Content-addressed: bytes that aren't the file asked for aren't kept.
           if ((await hashOf(bytes)) !== file.hash) continue
-          await db.files.put(file.hash, new Blob([bytes]))
+          keep.push({ hash: file.hash, bytes })
           received.add(file.hash)
         }
+        // A batch's files kept together: one write, one flush.
+        await db.files.putMany(keep)
         if (received.size === 0) {
           for (const { hash } of asked) await fetchFile(hash)
           rest = rest.slice(asked.length)
