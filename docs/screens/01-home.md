@@ -119,7 +119,7 @@ Gap between search and button: 12 px. Right edge aligns with the 28 px content p
 |---|---|---|
 | Value | `91.4%` "Retention · 30d" | Share of mature-card reviews answered correctly in the last 30 days. |
 | Change | `+1.2` in green | Versus the previous 30 days. Red when negative. |
-| Sparkline | 30-day trend | Green line, no axes: the 30-day retention as it stood on each of the last 30 days, so it starts at the previous 30 days' value and ends at the one shown (its direction is the change's). At least 5 points tall, so a drift of a few tenths stays flat. |
+| Sparkline | 30-day trend | Green smoothed line, no axes (the same chart library as Stats); hovering it gives a day's value ("Oct 16: 67.7%"): the 30-day retention as it stood on each of the last 30 days, so it starts at the previous 30 days' value and ends at the one shown (its direction is the change's). At least 5 points tall, so a drift of a few tenths stays flat. |
 
 ### 4.5 Decks table
 
