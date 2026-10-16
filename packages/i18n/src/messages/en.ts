@@ -456,6 +456,7 @@ export const en = {
   'browse.closeEditor': 'Close the editor',
 
   // The Markdown field (06, 10).
+  'card.playSound': 'Play sound',
   'editor.write': 'Write',
   'editor.split': 'Split',
   'editor.media.tooLarge': '{name} is too large: files can be up to {size}.',
@@ -1198,6 +1199,8 @@ export const en = {
   'stats.next14': 'next 14 days',
   'stats.forecastTotal': '{total} reviews · {perDay} / day',
   'stats.forecastToday': '{due} due · {queue} in today’s queue',
+  'stats.forecastDue': '{due} due',
+  'stats.nothingToday': 'Nothing left today',
   'stats.today': 'Today',
   'stats.time14': 'Time studied · last 14 days',
   'stats.average': 'avg {minutes} min',

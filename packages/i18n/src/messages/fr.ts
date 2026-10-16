@@ -485,6 +485,7 @@ export const fr: Catalog = {
   'browse.maximizeEditor': 'Plein écran',
   'browse.restoreEditor': 'Quitter le plein écran',
   'browse.closeEditor': 'Fermer l’éditeur',
+  'card.playSound': 'Écouter le son',
   'editor.write': 'Écrire',
   'editor.split': 'Partagé',
   'editor.media.tooLarge':
@@ -965,6 +966,8 @@ export const fr: Catalog = {
   'stats.next14': '14 prochains jours',
   'stats.forecastTotal': '{total} révisions · {perDay} / jour',
   'stats.forecastToday': '{due} dues · {queue} dans la file du jour',
+  'stats.forecastDue': '{due} dues',
+  'stats.nothingToday': 'Plus rien aujourd’hui',
   'stats.today': 'Aujourd’hui',
   'stats.time14': 'Temps d’étude · 14 derniers jours',
   'stats.average': 'moy. {minutes} min',

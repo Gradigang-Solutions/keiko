@@ -31,6 +31,8 @@ export interface RenderOptions {
    * it, every named file counts as missing. Web addresses (`https:`) are kept as they are.
    */
   media?: (name: string) => string | null
+  /** The name of a sound's play button, in the interface's language. */
+  playLabel?: string
 }
 
 const markdown = unified()
@@ -215,8 +217,9 @@ const missing = (name: string, kind: 'image' | 'sound' | 'video') =>
   element('span', { className: ['keiko-media-missing'], dataKind: kind, title: name })
 
 /**
- * After sanitising, the elements Keiko draws: media resolved (or a placeholder), sounds as audio,
- * hints as a disclosure, links opening elsewhere, template elements not drawn yet unwrapped.
+ * After sanitising, the elements Keiko draws: media resolved (or a placeholder), sounds as a play
+ * button by a hidden audio element (the app plays it), hints as a disclosure, links opening
+ * elsewhere, template elements not drawn yet unwrapped.
  */
 function drawn(options: RenderOptions) {
   return (tree: Root) => {
@@ -245,7 +248,14 @@ function drawn(options: RenderOptions) {
         const url = options.media?.(name) ?? null
         replace(() => [
           url
-            ? element('audio', { controls: true, preload: 'none', src: url })
+            ? element('span', { className: ['keiko-sound'] }, [
+                element('button', {
+                  type: 'button',
+                  className: ['keiko-sound-play'],
+                  ariaLabel: options.playLabel ?? 'Play',
+                }),
+                element('audio', { preload: 'none', src: url }),
+              ])
             : missing(name, 'sound'),
         ])
       } else if (node.tagName === 'keiko-hint') {

@@ -1,17 +1,7 @@
 import { ChartContainer, ChartTooltip } from '@keiko/ui-web/components/chart'
 import { cn } from 'cn'
 import { useLayoutEffect, useRef, useState } from 'react'
-import {
-  Bar,
-  BarChart,
-  Cell,
-  LabelList,
-  Line,
-  LineChart,
-  ReferenceLine,
-  XAxis,
-  YAxis,
-} from 'recharts'
+import { Bar, BarChart, Line, LineChart, ReferenceLine, XAxis, YAxis } from 'recharts'
 import { useFormat } from '@/lib/format'
 
 /** A study day (`YYYY-MM-DD`) plus `days`. */
@@ -172,33 +162,17 @@ function Hovered({
 
 const axisTick = { fontSize: 11, fill: 'var(--color-ink-4)' }
 
-/**
- * Bars, one per point, in `color` (the first in the accent, with `accentFirst`). When the first
- * towers over the rest (a backlog due today), the scale follows the rest and the first is cut,
- * its value written above it, so the days after it stay readable.
- */
+/** Bars, one per point, in `color`, on a scale from zero to the largest. */
 export function BarSeries({
   points,
   color,
-  accentFirst = false,
   height = 140,
 }: {
   points: readonly ChartPoint[]
   color: string
-  accentFirst?: boolean
   height?: number
 }) {
-  const format = useFormat()
-  const values = points.map((point) => point.value ?? 0)
-  const rest = Math.max(0, ...values.slice(1))
-  const cut = values.length > 1 && rest > 0 && values[0]! > rest * 3
-  const top = cut ? rest * 1.25 : Math.max(1, ...values)
-  const data = points.map((point, i) => ({
-    ...point,
-    // A cut bar stands at the top, its value written above it.
-    value: cut && i === 0 ? top : (point.value ?? 0),
-    note: cut && i === 0 ? format.number(values[0]!) : '',
-  }))
+  const data = points.map((point) => ({ ...point, value: point.value ?? 0 }))
   return (
     <ChartContainer
       config={{ value: { label: '', color } }}
@@ -206,7 +180,7 @@ export function BarSeries({
       style={{ height }}
       dir="ltr"
     >
-      <BarChart data={data} margin={{ top: 14, right: 0, bottom: 0, left: 0 }}>
+      <BarChart data={data} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
         <XAxis
           dataKey="label"
           tickLine={false}
@@ -215,27 +189,9 @@ export function BarSeries({
           minTickGap={28}
           tick={axisTick}
         />
-        <YAxis hide domain={[0, top]} />
+        <YAxis hide domain={[0, 'dataMax']} />
         <ChartTooltip cursor={false} isAnimationActive={false} content={<Hovered />} />
-        <Bar dataKey="value" radius={[2, 2, 0, 0]} isAnimationActive={false}>
-          {data.map((point, i) => (
-            <Cell key={point.label} fill={accentFirst && i === 0 ? 'var(--color-brand)' : color} />
-          ))}
-          <LabelList
-            dataKey="note"
-            content={({ x, y, value }) => (
-              <text
-                x={Number(x)}
-                y={Number(y) - 4}
-                fill="var(--color-ink-2)"
-                fontSize={11}
-                className="font-mono"
-              >
-                {value}
-              </text>
-            )}
-          />
-        </Bar>
+        <Bar dataKey="value" fill={color} radius={[2, 2, 0, 0]} isAnimationActive={false} />
       </BarChart>
     </ChartContainer>
   )

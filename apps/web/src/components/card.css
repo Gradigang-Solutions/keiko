@@ -117,3 +117,56 @@
   border: 1px dashed var(--line);
   background: var(--pane);
 }
+/*
+ * A sound: a round button that plays or pauses it (`useSoundButtons`), its ring filling as it
+ * plays. Sized with the card's text, a little taller than a line of it.
+ */
+.card-face .keiko-sound {
+  --progress: 0;
+  display: inline-flex;
+  vertical-align: middle;
+  margin: 0 0.15em;
+}
+.card-face .keiko-sound audio {
+  display: none;
+}
+.card-face .keiko-sound-play {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: max(1.1em, 24px);
+  height: max(1.1em, 24px);
+  border-radius: 9999px;
+  background: var(--accent-soft-2);
+  color: var(--accent-text);
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+.card-face .keiko-sound-play:hover {
+  background: color-mix(in srgb, var(--accent) 26%, var(--surface));
+}
+.card-face .keiko-sound-play:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* The ring: the share played. */
+.card-face .keiko-sound-play::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(var(--accent) calc(var(--progress) * 1turn), transparent 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+}
+/* The icon: play, or pause while playing. Never mirrored. */
+.card-face .keiko-sound-play::after {
+  content: '';
+  width: 46%;
+  height: 46%;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 4.5v15l12-7.5z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.card-face .keiko-sound[data-playing='true'] .keiko-sound-play::after {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 4.5h4.5v15H6zm7.5 0H18v15h-4.5z'/%3E%3C/svg%3E");
+}
