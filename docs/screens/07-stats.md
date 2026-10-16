@@ -27,13 +27,13 @@ Title "Stats" + summary sentence ("Last 12 months, all decks. Retention is above
 | Section | Content |
 |---|---|
 | KPIs | Reviews 48,210 (+8%) · Retention 91.4% (goal 90%) · Time studied 231h (38 min/day) · Cards learned 3,912 (4,108 mature) · Streak 37 days (best 61). |
-| Review history | Heatmap over the range (1M, 3M, YTD, 1Y; All from the first review, at least a year), scrolled to today when wider than its card; Mon/Wed/Fri labels, month labels with the year above them (at the first and each January); 5 shades by count (none, 1–49, 50–99, 100–199, 200 and more); tooltip "N reviews". |
-| Retention by week | Line chart with dashed 90% goal, 85–95 axis. |
-| Forecast · next 30 days | Bars, today in accent, next 7 days darker; "2,926 reviews · 98 / day". |
-| Time studied · 14 days | Bars, average label. |
+| Review history | Heatmap over the range (1M, 3M, YTD, 1Y; All from the first review, at least a year), scrolled to today when wider than its card; Mon/Wed/Fri labels, month labels with the year above them (at the first and each January); 5 shades by count (none, 1–49, 50–99, 100–199, 200 and more); tooltip "N reviews", shown at once on hover. |
+| Retention by week | Line chart with the review settings' goal dashed, the axis from the lowest to the highest value (at least 5 points either side of the goal), ticks at the goal and the bounds that don't crowd it. |
+| Forecast · next 30 days | Bars, today in accent; "2,926 reviews · 98 / day". Today counts every card due by now, a backlog included: when it towers over the other days (more than 3×), the scale follows the others and today's bar is cut with its count above it. Today's tooltip gives both "1,075 due · 703 in today's queue" (the queue after the day's limits; a topic scope has no queue, so due only). |
+| Time studied · 14 days | Bars in the accent, average label. |
 | Answer buttons | Again / Hard / Good / Easy share for mature cards. |
-| By deck | Deck · Reviews · Retention (amber < 90%) · Time · Mature. |
-| By topic · weakest first | Topic · Retention · Lapses · Mastery; rows open the topic; "All topics". |
+| By deck | Deck · Reviews · Retention (amber below the goal) · Time · Mature; every column sorts (reviews, most first, to start). |
+| By topic | Every topic with cards, scrolling under a sticky header: Topic · Retention (amber below the goal) · Lapses · Mastery; every column sorts (mastery, weakest first, to start); rows open the topic; "All topics". |
 
 Imported history counts like any other. Answers that didn't reschedule (previews, Anki cramming) count in Reviews, Time and the heatmap, but not in Retention, Cards learned or lapses.
 
@@ -69,3 +69,4 @@ Back to More; range segmented control; KPI 2×2; heatmap over the range (scrolls
 - Changed (M3b · F7, 2026-10-14, owner's note): a YTD range (from 1 January; Reviews compares it with the same number of days just before, as the other ranges do), and the heatmap shows the year above its month labels, at the first and at each January.
 - Built (M3b · F4, 2026-10-14): "Export the review log" (a download icon by the range, desktop): the answers behind the range and scope shown as CSV (`stats.export`), one row per answer.
 - Changed (M3b · F4, 2026-10-14, owner's note): changing the range or scope keeps every card's content (KPIs, the review history, retention, forecast, time, answers, by deck, weakest topics) until the new one arrives (and each range's are kept for when it's chosen again), so the cards don't empty and the page doesn't shift.
+- Changed (2026-10-16, owner's notes): charts move to shadcn Chart (Recharts) for instant, reliable tooltips; the retention goal line sits at its value on a real axis; a backlog due today no longer flattens the forecast (today's bar is cut, its tooltip says due and today's queue); time studied is in the accent; By deck and By topic sort by any column, flag retention against the goal, and By topic lists every topic rather than the six weakest (a phone still shows the six weakest).

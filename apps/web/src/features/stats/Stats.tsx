@@ -19,7 +19,8 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useLastAnswer, useMinute, useQuery, useQueryOrNull } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
-import { addDay, Bars, daysBetween, Heatmap, Line, Shares } from './charts'
+import { addDay, BarSeries, daysBetween, Heatmap, LineSeries, Shares } from './charts'
+import { SortHeader, useSorted } from './sorting'
 import { type DeckNode, flatDecks } from '@/lib/decks'
 import { NONE } from '@/components/DeckSelect'
 import { MasteryBar } from '@/components/Topic'
@@ -68,7 +69,7 @@ export function Stats() {
           <Card title={t('stats.forecast')} detail={t('stats.next14')}>
             <Forecast scope={shown} days={14} />
           </Card>
-          <WeakestTopics range={range} phone />
+          <ByTopic range={range} goal={goal} phone />
         </>
       ) : (
         <>
@@ -81,8 +82,8 @@ export function Stats() {
             <AnswersCard range={range} scope={shown} />
           </div>
           <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-            <ByDeck range={range} />
-            <WeakestTopics range={range} />
+            <ByDeck range={range} goal={goal} />
+            <ByTopic range={range} goal={goal} />
           </div>
         </>
       )}
@@ -392,16 +393,23 @@ function RetentionCard({ range, scope, goal }: { range: StatsRange; scope: Scope
       {known.length === 0 ? (
         <p className="py-10 text-center text-[13px] text-ink-4">{t('stats.noRetention')}</p>
       ) : (
-        <Line
-          values={values}
+        <LineSeries
+          points={trend!.map((point, i) => {
+            const day = format.day(
+              point.start,
+              bucket === 'month'
+                ? { month: 'short', year: '2-digit' }
+                : { day: 'numeric', month: 'short' },
+            )
+            return {
+              label: day,
+              value: values[i] ?? null,
+              tooltip: `${day}: ${values[i] === null ? '–' : format.percent(values[i]!, 1)}`,
+            }
+          })}
           goal={goal}
           min={Math.max(0, min)}
           max={Math.min(1, max)}
-          title={(i) =>
-            `${format.day(trend![i]!.start, { day: 'numeric', month: 'short' })}: ${
-              values[i] === null ? '–' : format.percent(values[i]!, 1)
-            }`
-          }
         />
       )}
     </Card>
@@ -422,37 +430,53 @@ function useForecast(scope: Scope, days: number) {
 
 function ForecastTotal({ scope }: { scope: Scope }) {
   const t = useT()
+  const format = useFormat()
   const forecast = useForecast(scope, 30)
   if (!forecast) return null
   const total = forecast.reduce((sum, day) => sum + day.count, 0)
-  return <>{t('stats.forecastTotal', { total, perDay: Math.round(total / 30) })}</>
+  return (
+    <>
+      {t('stats.forecastTotal', {
+        total: format.number(total),
+        perDay: format.number(Math.round(total / 30)),
+      })}
+    </>
+  )
 }
 
+/**
+ * Reviews due each day ahead. Today's are every card due by now (a backlog included), which the
+ * day's limits cut to today's queue: hovering today says both.
+ */
 function Forecast({ scope, days }: { scope: Scope; days: number }) {
   const t = useT()
   const format = useFormat()
   const forecast = useForecast(scope, days)
+  // Today's queue is a deck's or the library's: a topic's has none.
+  const queue = useQueryOrNull(
+    'review.queue.get',
+    scope.topicId ? null : { scope: scope.deckId ? { deckId: scope.deckId } : {} },
+    [useMinute()],
+    true,
+  )
   if (!forecast) return <div style={{ height: 140 }} />
   return (
-    <div className="flex flex-col gap-2">
-      <Bars
-        values={forecast.map((day) => day.count)}
-        tone={(i) => (i === 0 ? 'accent' : i < 7 ? 'strong' : 'muted')}
-        title={(i) =>
-          `${format.day(forecast[i]!.date, { day: 'numeric', month: 'short' })}: ${t('stats.reviewsCount', { count: forecast[i]!.count })}`
+    <BarSeries
+      color="var(--color-ink-4)"
+      accentFirst
+      points={forecast.map((day, i) => {
+        const date =
+          i === 0 ? t('stats.today') : format.day(day.date, { day: 'numeric', month: 'short' })
+        return {
+          label: date,
+          value: day.count,
+          tooltip:
+            i === 0 && queue
+              ? `${date}: ${t('stats.forecastToday', { due: format.number(day.count), queue: format.number(queue.total) })}`
+              : `${date}: ${t('stats.reviewsCount', { count: day.count })}`,
         }
-      />
-      <div className="flex justify-between text-[11px] text-ink-4" dir="ltr">
-        <span>{t('stats.today')}</span>
-        <span>
-          {format.day(addDay(forecast[0]!.date, Math.floor(days / 2)), {
-            day: 'numeric',
-            month: 'short',
-          })}
-        </span>
-        <span>{format.day(forecast.at(-1)!.date, { day: 'numeric', month: 'short' })}</span>
-      </div>
-    </div>
+      })}
+    />
   )
 }
 
@@ -467,17 +491,20 @@ function TimeCard({ scope }: { scope: Scope }) {
     <Card title={t('stats.time14')} detail={t('stats.average', { minutes: average })}>
       {time ? (
         <div className="flex flex-col gap-2">
-          <Bars
-            values={time.map((day) => day.minutes)}
-            tone={() => 'strong'}
-            title={(i) =>
-              `${format.day(time[i]!.date, { day: 'numeric', month: 'short' })}: ${format.duration(time[i]!.minutes * 60_000)}`
-            }
+          <BarSeries
+            color="var(--color-brand)"
+            points={time.map((day, i) => {
+              const date =
+                i === time.length - 1
+                  ? t('stats.today')
+                  : format.day(day.date, { day: 'numeric', month: 'short' })
+              return {
+                label: date,
+                value: day.minutes,
+                tooltip: `${date}: ${format.duration(day.minutes * 60_000)}`,
+              }
+            })}
           />
-          <div className="flex justify-between text-[11px] text-ink-4" dir="ltr">
-            <span>{format.day(time[0]!.date, { day: 'numeric', month: 'short' })}</span>
-            <span>{t('stats.today')}</span>
-          </div>
         </div>
       ) : (
         <div style={{ height: 140 }} />
@@ -509,26 +536,40 @@ function AnswersCard({ range, scope }: { range: StatsRange; scope: Scope }) {
   )
 }
 
-function ByDeck({ range }: { range: StatsRange }) {
+function ByDeck({ range, goal }: { range: StatsRange; goal: number }) {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
   const rows = useLastAnswer(useQuery('stats.byDeck.get', { range }, [useMinute()], true))
+  const { sorted, sort, toggle } = useSorted(
+    rows ?? [],
+    {
+      deck: { value: (row) => row.path },
+      reviews: { value: (row) => row.reviews, descending: true },
+      retention: { value: (row) => row.retention, descending: true },
+      time: { value: (row) => row.minutes, descending: true },
+      mature: { value: (row) => row.mature, descending: true },
+    },
+    { by: 'reviews', descending: true },
+  )
+  const header = (by: typeof sort.by, label: string, className: string) => (
+    <SortHeader label={label} by={by} sort={sort} onSort={toggle} className={className} />
+  )
   return (
     <Card title={t('stats.byDeck')}>
       <div className="-mx-5 overflow-x-auto">
         <table className="w-full min-w-[460px] text-[13px]">
           <thead className="border-b border-line-soft text-[11.5px] text-ink-4">
             <tr>
-              <th className="px-5 py-2 text-start font-medium">{t('stats.col.deck')}</th>
-              <th className="px-3 py-2 text-end font-medium">{t('stats.col.reviews')}</th>
-              <th className="px-3 py-2 text-end font-medium">{t('stats.col.retention')}</th>
-              <th className="px-3 py-2 text-end font-medium">{t('stats.col.time')}</th>
-              <th className="px-5 py-2 text-end font-medium">{t('stats.col.mature')}</th>
+              {header('deck', t('stats.col.deck'), 'px-5 text-start')}
+              {header('reviews', t('stats.col.reviews'), 'px-3 text-end')}
+              {header('retention', t('stats.col.retention'), 'px-3 text-end')}
+              {header('time', t('stats.col.time'), 'px-3 text-end')}
+              {header('mature', t('stats.col.mature'), 'px-5 text-end')}
             </tr>
           </thead>
           <tbody>
-            {(rows ?? []).map((row) => (
+            {sorted.map((row) => (
               <tr
                 key={row.deckId}
                 className="cursor-pointer border-b border-line-soft last:border-0 hover:bg-pane"
@@ -545,12 +586,12 @@ function ByDeck({ range }: { range: StatsRange }) {
                 <td
                   className={cn(
                     'px-3 py-2.5 text-end font-mono text-[12px]',
-                    row.retention !== null && row.retention < 0.9 && 'text-amber',
+                    row.retention !== null && row.retention < goal && 'text-amber',
                   )}
                 >
                   {row.retention === null ? '–' : format.percent(row.retention, 1)}
                 </td>
-                <td className="px-3 py-2.5 text-end font-mono text-[12px]">
+                <td className="px-3 py-2.5 text-end font-mono text-[12px] whitespace-nowrap">
                   {format.duration(row.minutes * 60_000)}
                 </td>
                 <td className="px-5 py-2.5 text-end font-mono text-[12px]">
@@ -565,14 +606,40 @@ function ByDeck({ range }: { range: StatsRange }) {
   )
 }
 
-function WeakestTopics({ range, phone = false }: { range: StatsRange; phone?: boolean }) {
+/**
+ * Topics with cards: on a phone the six weakest, on a wider screen every one in a table sorted
+ * by any column, weakest first to start with.
+ */
+function ByTopic({
+  range,
+  goal,
+  phone = false,
+}: {
+  range: StatsRange
+  goal: number
+  phone?: boolean
+}) {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
   const rows = useLastAnswer(
     useQuery('stats.byTopic.get', { range, sort: 'weakest' }, [useMinute()], true),
   )
-  const weakest = (rows ?? []).filter((row) => row.cards > 0).slice(0, 6)
+  const studied = (rows ?? []).filter((row) => row.cards > 0)
+  const weakest = studied.slice(0, 6)
+  const { sorted, sort, toggle } = useSorted(
+    studied,
+    {
+      topic: { value: (row) => row.path },
+      retention: { value: (row) => row.retention, descending: true },
+      lapses: { value: (row) => row.lapses, descending: true },
+      mastery: { value: (row) => row.mastery, descending: true },
+    },
+    { by: 'mastery', descending: false },
+  )
+  const header = (by: typeof sort.by, label: string, className: string) => (
+    <SortHeader label={label} by={by} sort={sort} onSort={toggle} className={className} />
+  )
   const open = (topicId: string) =>
     void bus.execute('nav.topic.open', { topicId }).catch(console.error)
   if (phone) {
@@ -613,18 +680,18 @@ function WeakestTopics({ range, phone = false }: { range: StatsRange; phone?: bo
         </button>
       }
     >
-      <div className="-mx-5 overflow-x-auto">
+      <div className="-mx-5 max-h-[360px] overflow-auto">
         <table className="w-full min-w-[380px] text-[13px]">
-          <thead className="border-b border-line-soft text-[11.5px] text-ink-4">
+          <thead className="sticky top-0 border-b border-line-soft bg-surface text-[11.5px] text-ink-4">
             <tr>
-              <th className="px-5 py-2 text-start font-medium">{t('stats.col.topic')}</th>
-              <th className="px-3 py-2 text-end font-medium">{t('stats.col.retention')}</th>
-              <th className="px-3 py-2 text-end font-medium">{t('stats.col.lapses')}</th>
-              <th className="px-5 py-2 text-end font-medium">{t('stats.col.mastery')}</th>
+              {header('topic', t('stats.col.topic'), 'px-5 text-start')}
+              {header('retention', t('stats.col.retention'), 'px-3 text-end')}
+              {header('lapses', t('stats.col.lapses'), 'px-3 text-end')}
+              {header('mastery', t('stats.col.mastery'), 'px-5 text-end')}
             </tr>
           </thead>
           <tbody>
-            {weakest.map((row) => (
+            {sorted.map((row) => (
               <tr
                 key={row.topicId}
                 className="cursor-pointer border-b border-line-soft last:border-0 hover:bg-pane"
@@ -636,7 +703,7 @@ function WeakestTopics({ range, phone = false }: { range: StatsRange; phone?: bo
                 <td
                   className={cn(
                     'px-3 py-2.5 text-end font-mono text-[12px]',
-                    row.retention !== null && row.retention < 0.9 && 'text-amber',
+                    row.retention !== null && row.retention < goal && 'text-amber',
                   )}
                 >
                   {row.retention === null ? '–' : format.percent(row.retention, 1)}
@@ -651,7 +718,7 @@ function WeakestTopics({ range, phone = false }: { range: StatsRange; phone?: bo
             ))}
           </tbody>
         </table>
-        {weakest.length === 0 && (
+        {studied.length === 0 && (
           <p className="py-6 text-center text-[13px] text-ink-4">{t('stats.noTopics')}</p>
         )}
       </div>
