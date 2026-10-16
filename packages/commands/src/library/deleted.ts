@@ -37,7 +37,7 @@ function mediaUsedIn(text: string, media: readonly MediaRow[]): Set<string> {
  */
 export const libraryDeletedPurge = defineCommand({
   id: 'library.deleted.purge',
-  title: 'Permanently delete deleted items',
+  title: 'Clear deleted items',
   writes: true,
   undo: false,
   confirm: true,

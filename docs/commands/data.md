@@ -40,7 +40,7 @@ Sync otherwise runs on its own (after sessions, on start and resume, on reconnec
 | `export.run` | Export | writes, no undo, long, ai: never | 08h |
 | `library.export` | Export library file | long, ai: never | 08h |
 | `library.import` | Import library file | confirm, long, ai: never | 08h |
-| `library.deleted.purge` | Permanently delete deleted items | writes, no undo, confirm, long, ai: never | 08h |
+| `library.deleted.purge` | Clear deleted items | writes, no undo, confirm, long, ai: never | 08h |
 | `backup.create` | Back up now | long, ai: never | 08h |
 | `backup.restore` | Restore backup | confirm, long, ai: never | 08h |
 | `backup.delete` | Delete backup | confirm, long, ai: never | 08h |

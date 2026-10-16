@@ -850,7 +850,7 @@ export const en = {
   'command.export.run': 'Export',
   'command.library.export': 'Export library file',
   'command.library.import': 'Import library file',
-  'command.library.deleted.purge': 'Permanently delete deleted items',
+  'command.library.deleted.purge': 'Clear deleted items',
   'command.stats.export': 'Export stats',
   'command.backup.restore': 'Restore backup',
   'command.backup.delete': 'Delete backup',
@@ -1064,8 +1064,8 @@ export const en = {
   'settings.group.libraryFile': 'Library file',
   'settings.cleanUpBody':
     'Deleted cards, notes and decks keep their review history, which stats go on counting, and their media stay. Delete them permanently to free the space.',
-  'settings.cleanUp': 'Permanently delete deleted items',
-  'settings.cleanUpTitle': 'Permanently delete deleted items?',
+  'settings.cleanUp': 'Clear deleted items',
+  'settings.cleanUpTitle': 'Clear deleted items?',
   'settings.cleanUpConfirm':
     'Every deleted card is deleted permanently, with its reviews and schedule changes, as do the notes and decks left empty and the media no note uses any more. Stats stop counting them. This can’t be undone.',
   'settings.cleanUpNothing': 'Nothing to delete: no deleted items are left.',
