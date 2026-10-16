@@ -59,7 +59,7 @@ Rules:
   - `isEnabled` only when it makes sense.
 - Params and return values must be plain serializable data (no functions, class instances, or DOM objects).
 - A command takes everything it acts on as params (a grade names its card and session) and may only check facts about those entities: no hidden session, selection or screen state. Screen-flow rules ("reveal before grading") belong to the interface. `app.undo` / `app.redo` are the only commands that rely on device history.
-- Commands are idempotent: repeating a call changes nothing (deleting something already deleted, creating a topic that exists, setting a value already set). The one exception is `deck.delete` with its history, which removes everything outright to free the space. Create commands accept an optional caller-chosen UUID and return the existing item when it's repeated.
+- Commands are idempotent: repeating a call changes nothing (deleting something already deleted, creating a topic that exists, setting a value already set). The one exception is `deck.purge`, which removes a deck with everything in it for good, to free the space. Create commands accept an optional caller-chosen UUID and return the existing item when it's repeated.
 - No `Date.now()`, `Math.random()` or id generation inside `execute`: use `ctx.clock` and `ctx.ids`, so previews and tests are predictable and every row a run writes carries the run's HLC.
 - All writes go through the `ctx.store` transaction (`put`, `patch`, `delete`). A command writes only the rows it means to change: a written row syncs whole and wins over older versions of it. A command that calls another uses `ctx.execute`.
 - Long-running commands report progress via `ctx.progress` and honour `ctx.signal`.

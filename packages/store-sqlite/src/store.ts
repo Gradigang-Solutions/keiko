@@ -6,6 +6,8 @@ import {
   isDerived,
   isSynced,
   rebuildDerived,
+  CancelledError,
+  type RebuildProgress,
   reportError,
   sameJson,
   syncedTables,
@@ -211,6 +213,8 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
   ) {
     const changes = new Map<string, RowChange>()
     const touched = new Set<TableName>()
+    /** Rows were removed in bulk (`removeAll`): the derived tables are computed again at the end. */
+    let removedInBulk = false
     /** The change of a row, made on its first write with what it held before. */
     const changeOf = (table: TableName, id: string, before: () => Row<TableName> | null) => {
       const key = `${table}\0${id}`
@@ -276,16 +280,47 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
           run,
         )
       },
+      async removeAll(table, field, values) {
+        writable(table)
+        const ids = rows.idsWhere(table, field, values)
+        if (ids.length === 0) return 0
+        // Written earlier in this transaction, then removed: gone, as a removal is.
+        for (const id of ids) {
+          const change = changes.get(`${table}\0${id}`)
+          if (change) change.after = null
+        }
+        rows.removeMany(table, ids, isSynced(table) ? { hlc: hlc! } : undefined)
+        if (isSynced(table)) noteHlc(hlc!)
+        touched.add(table)
+        removedInBulk = true
+        return ids.length
+      },
       changes: () => real(changes.values()),
     }
     const result = await inTransaction(async () => {
       const value = await fn(tx)
+      // What `derive` would have done row by row, from the rows as they are now.
+      if (removedInBulk) {
+        if (run?.signal.aborted) throw new CancelledError()
+        await recomputeDerived(touched, (progress) => void run?.progress(progress))
+      }
       const made = real(changes.values())
       if (hlc && made.some((change) => isSynced(change.table))) noteHlc(hlc)
       return { result: value, changes: made }
     }, dryRun)
-    if (!dryRun && touched.size > 0) notify({ tables: touched })
+    if (!dryRun && removedInBulk) notifyReset()
+    else if (!dryRun && touched.size > 0) notify({ tables: touched })
     return result
+  }
+
+  /** Every derived table emptied and computed again from the rows, inside the open transaction. */
+  async function recomputeDerived(
+    touched: Set<TableName>,
+    onProgress?: (progress: RebuildProgress) => void,
+  ) {
+    for (const table of tableNames) if (isDerived(table)) rows.clear(table)
+    await rebuildDerived(derivedWrites(touched), onProgress)
+    setSystem('derivedVersion', DERIVED_VERSION)
   }
 
   /**
@@ -431,9 +466,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
       return serial(async () => {
         const touched = new Set<TableName>()
         await inTransaction(async () => {
-          for (const table of tableNames) if (isDerived(table)) rows.clear(table)
-          await rebuildDerived(derivedWrites(touched), onProgress)
-          setSystem('derivedVersion', DERIVED_VERSION)
+          await recomputeDerived(touched, onProgress)
         })
         notifyReset()
       })

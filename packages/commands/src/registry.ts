@@ -193,6 +193,7 @@ const definedCommands = [
   decks.deckColorSet,
   decks.deckMove,
   decks.deckDelete,
+  decks.deckPurge,
   decks.deckSettingsUpdate,
   decks.deckSettingsReset,
   decks.deckPresetSet,
