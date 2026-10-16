@@ -114,6 +114,7 @@ export const es: Catalog = {
   'syncing.title': 'Sincronizando…',
   'syncing.download': 'Descargando cambios',
   'syncing.upload': 'Subiendo',
+  'syncing.media': 'Subiendo multimedia',
   'syncing.count': '{done} / {total}',
   'synced.title': 'Sincronizado',
   'confirm.cancel': 'Cancelar',
@@ -388,6 +389,9 @@ export const es: Catalog = {
   'decks.deleteBody': 'Sus submazos también se eliminan. Deshacer los recupera.',
   'decks.deleteCards': 'Eliminar sus tarjetas',
   'decks.moveCards': 'Mover sus tarjetas a otro mazo',
+  'decks.deleteHistory': 'Borrar también su historial de repaso',
+  'decks.deleteHistoryHint':
+    'Las estadísticas dejan de contar estas tarjetas, y volver a importar el mazo lo empieza de cero. Libera el espacio que ocupa.',
   'settings.inherited': 'heredado',
   'settings.useInherited': 'Usar el heredado',
   'settings.newPerDay': 'Tarjetas nuevas / día',

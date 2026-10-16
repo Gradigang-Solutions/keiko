@@ -154,8 +154,14 @@ export interface DeviceFiles {
   get(hash: string): Promise<Blob | null>
   /** The `blobs` service: whether this device holds the file. */
   blobs: BlobService
-  /** For the sync engine: uploads the files of `hashes` this device holds. */
-  upload(hashes: readonly string[]): Promise<void>
+  /**
+   * For the sync engine: uploads the files of `hashes` this device holds, several requests at
+   * once; `onProgress` counts the files done (uploaded, or not held here) as their requests end.
+   */
+  upload(
+    hashes: readonly string[],
+    onProgress?: (progress: { done: number; total: number }) => void,
+  ): Promise<void>
   /**
    * Fetches the files the library refers to that this device doesn't hold yet, reporting how
    * many of them have come (`onProgress`).
@@ -165,6 +171,9 @@ export interface DeviceFiles {
     onProgress?: (progress: { done: number; total: number }) => void,
   ): Promise<void>
 }
+
+/** Upload requests under way at once: a sync's batches of small files, or large files. */
+const PARALLEL_UPLOADS = 4
 
 export async function openDeviceFiles(
   directory: string,
@@ -217,19 +226,52 @@ export async function openDeviceFiles(
       return (await db.files.get(hash)) ?? fetchFile(hash)
     },
     blobs: { has },
-    async upload(hashes) {
+    async upload(hashes, onProgress) {
+      let done = 0
+      const finished = (count: number) => {
+        done += count
+        onProgress?.({ done, total: hashes.length })
+      }
+      // Several requests at once, the next one starting as one ends; the first failure stops
+      // new ones from starting and is what the upload throws.
+      const sending: Promise<void>[] = []
+      const running = new Set<Promise<void>>()
+      let failure: unknown = null
+      const start = async (request: () => Promise<void>) => {
+        while (running.size >= PARALLEL_UPLOADS) await Promise.race(running)
+        if (failure) throw failure
+        const sent = request()
+        sending.push(sent)
+        const settled: Promise<void> = sent
+          .catch((error: unknown) => {
+            failure ??= error
+          })
+          .finally(() => running.delete(settled))
+        running.add(settled)
+      }
       let batch: PackedFile[] = []
       let size = 0
       const send = async () => {
-        if (batch.length > 0) await server.uploadBatch(batch)
+        if (batch.length === 0) return
+        const files = batch
         batch = []
         size = 0
+        await start(async () => {
+          await server.uploadBatch(files)
+          finished(files.length)
+        })
       }
       for (const hash of hashes) {
         const bytes = await db.files.bytes(hash)
-        if (!bytes) continue
+        if (!bytes) {
+          finished(1)
+          continue
+        }
         if (bytes.length > SMALL_FILE) {
-          await server.upload(bytes)
+          await start(async () => {
+            await server.upload(bytes)
+            finished(1)
+          })
           continue
         }
         if (batch.length === BATCH_FILES || size + bytes.length > BATCH_BYTES) await send()
@@ -237,6 +279,7 @@ export async function openDeviceFiles(
         size += bytes.length
       }
       await send()
+      await Promise.all(sending)
     },
     async download(reads, onProgress) {
       // Media by their sizes, for batches; documents (large as a rule) by signed URL.

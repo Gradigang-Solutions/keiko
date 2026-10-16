@@ -374,11 +374,30 @@ export function syncSuite(backend: SyncSuiteBackend) {
       await phone.bus.execute('sync.run')
 
       expect(seen).toEqual([
+        { step: 'download', done: 0, total: 1 },
         { step: 'download', done: 1, total: 1 },
         { step: 'upload', done: 0, total: 1 },
         null,
       ])
       expect(await phone.bus.query('sync.status.get')).toMatchObject({ progress: null })
+    })
+
+    test('a download counts its rows as they merge, not once at the end', async () => {
+      const seen: { step: string; done: number; total: number | null }[] = []
+      const server = await backend.create()
+      await twoDevices(server)
+      const tablet = createTestApp({
+        server,
+        deviceId: 'tablet',
+        sync: { mergeRows: 2, onProgress: (progress) => progress && seen.push(progress) },
+      })
+
+      await tablet.bus.execute('sync.run')
+
+      const counts = seen.filter((progress) => progress.step === 'download')
+      const total = counts.at(-1)!.total!
+      expect(counts.at(-1)!.done).toBe(total)
+      expect(counts.some((progress) => progress.done > 0 && progress.done < total)).toBe(true)
     })
   })
 }

@@ -142,7 +142,7 @@ function Running({ device }: { device: WebDevice }) {
     !account?.userId &&
     !account?.offline
   // Then, on a new library, how to start (13 · O2).
-  const onboarding = useNeedsOnboarding(sync, resumed)
+  const onboarding = useNeedsOnboarding(sync, resumed, account?.userId ?? null)
   return (
     <SyncContext.Provider value={sync}>
       <ThemeContext.Provider value={theme}>

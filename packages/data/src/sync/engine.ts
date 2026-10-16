@@ -30,9 +30,15 @@ export interface SyncEngineOptions {
   ids: IdGenerator
   /**
    * Puts the files of rows about to be pushed on the server first (server.md §5): those this
-   * device holds. One it doesn't hold isn't uploaded.
+   * device holds. One it doesn't hold isn't uploaded. `onProgress`: how many of `blobIds` are
+   * done (uploaded, or not held here), as they finish.
    */
-  files?: { upload(blobIds: readonly string[]): Promise<void> }
+  files?: {
+    upload(
+      blobIds: readonly string[],
+      onProgress?: (progress: { done: number; total: number }) => void,
+    ): Promise<void>
+  }
   /**
    * Keeps a copy of the library on this device before it's replaced (a download, a library file);
    * returns its id.
@@ -42,6 +48,11 @@ export interface SyncEngineOptions {
   onReplaced?(): Promise<void> | void
   /** About how many bytes of rows a push sends. Defaults to 8 MB. */
   pushBytes?: number
+  /**
+   * Rows merged in one transaction. Defaults to 1,000: a page is merged a chunk at a time, so the
+   * progress follows the merge (where a slow device spends its time), not the page's arrival.
+   */
+  mergeRows?: number
   /** About how many bytes of rows each part of an upload sends. Defaults to 8 MB. */
   uploadBytes?: number
   /**
@@ -51,9 +62,12 @@ export interface SyncEngineOptions {
   onProgress?(progress: SyncProgress | null): void
 }
 
-/** Rows coming down from the server, then this device's going up; `total` null when unknown. */
+/**
+ * Rows coming down from the server (counted as they're merged), then the files this device's rows
+ * refer to (`media`, counted in files) and the rows going up; `total` null when unknown.
+ */
 export interface SyncProgress {
-  step: 'download' | 'upload'
+  step: 'download' | 'media' | 'upload'
   done: number
   total: number | null
 }
@@ -125,6 +139,7 @@ const keyOf = (rows: readonly SyncRow[]): SyncedKey | undefined => {
 export function createSyncEngine(options: SyncEngineOptions) {
   const { store, server } = options
   const pushBytes = options.pushBytes ?? 8 * 1024 * 1024
+  const mergeRows = options.mergeRows ?? 1000
   const uploadBytes = options.uploadBytes ?? 8 * 1024 * 1024
   let syncing = false
   let progress: SyncProgress | null = null
@@ -176,7 +191,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
    */
   async function pull(): Promise<number | 'replaced'> {
     let { generation, cursor } = await readMeta()
-    const from = cursor
+    let from = cursor
     let incoming = 0
     let done = 0
     for (;;) {
@@ -188,11 +203,18 @@ export function createSyncEngine(options: SyncEngineOptions) {
         }
         await emptyHere()
         cursor = 0
+        from = 0
       }
       generation = page.generation
-      done += page.rows.length
-      report({ step: 'download', done, total: Math.max(done, page.head - from) })
-      incoming += await take(page.rows)
+      const total = Math.max(done + page.rows.length, page.head - from)
+      // At once, before the page's first chunk merges: the step shows as soon as it's known.
+      if (page.rows.length > 0) report({ step: 'download', done, total })
+      for (let at = 0; at < page.rows.length; at += mergeRows) {
+        const chunk = page.rows.slice(at, at + mergeRows)
+        incoming += await take(chunk)
+        done += chunk.length
+        report({ step: 'download', done, total })
+      }
       cursor = page.next
       await updateMeta({ generation, cursor })
       if (!page.more) return incoming
@@ -203,7 +225,9 @@ export function createSyncEngine(options: SyncEngineOptions) {
   async function uploadFiles(rows: readonly SyncRow[]) {
     if (!options.files) return
     const blobIds = [...new Set(rows.flatMap((row) => filesOf(row.table, row.row)))]
-    if (blobIds.length > 0) await options.files.upload(blobIds)
+    if (blobIds.length === 0) return
+    report({ step: 'media', done: 0, total: blobIds.length })
+    await options.files.upload(blobIds, ({ done, total }) => report({ step: 'media', done, total }))
   }
 
   /** Pushes this device's changes, a batch of about `pushBytes` at a time. */
@@ -213,8 +237,8 @@ export function createSyncEngine(options: SyncEngineOptions) {
     for (;;) {
       const rows = await store.pending({ maxBytes: pushBytes })
       if (rows.length === 0) return pushed
-      report({ step: 'upload', done: pushed, total: Math.max(total, pushed + rows.length) })
       await uploadFiles(rows)
+      report({ step: 'upload', done: pushed, total: Math.max(total, pushed + rows.length) })
       const meta = await readMeta()
       const result = await server.push({ generation: meta.generation, after: meta.cursor, rows })
       if (!result.ok) {
@@ -248,9 +272,9 @@ export function createSyncEngine(options: SyncEngineOptions) {
       const after = keyOf(page)
       const next = after ? await store.syncedRows({ after, maxBytes: uploadBytes }) : []
       const rows = page.filter((row) => row.row !== null)
-      report({ step: 'upload', done: sent, total: null })
       onProgress?.({ done: sent })
       await uploadFiles(rows)
+      report({ step: 'upload', done: sent, total: null })
       const result = await server.upload({ uploadId, part, last: next.length === 0, rows })
       if (!result.ok) throw new SyncError(`The server refused this library: ${result.message}`)
       sent += rows.length

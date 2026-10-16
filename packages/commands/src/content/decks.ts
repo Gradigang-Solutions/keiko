@@ -14,6 +14,7 @@ import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import {
+  cardsOfNote,
   deckSubtree,
   entityId,
   liveCards,
@@ -215,15 +216,27 @@ export const deckDelete = defineCommand({
       deckId: entityId,
       cards: z.enum(['delete', 'moveTo']),
       targetDeckId: entityId.optional(),
+      /**
+       * With the cards deleted: `keep` (the default) keeps their review history, which stats go on
+       * counting and an import of the same cards brings back with them; `delete` removes the decks,
+       * their cards (deleted ones too), those cards' reviews and schedule changes, and the notes
+       * left without cards, as if they had never been here: it frees their space, and a repeated
+       * call finds no deck (the one exception to commands being idempotent).
+       */
+      history: z.enum(['keep', 'delete']).optional(),
     })
     .refine((p) => p.cards !== 'moveTo' || p.targetDeckId !== undefined, {
       message: 'Moving the cards needs a target deck',
       path: ['targetDeckId'],
+    })
+    .refine((p) => p.cards === 'delete' || p.history !== 'delete', {
+      message: 'Only deleted cards can lose their history',
+      path: ['history'],
     }),
   writes: true,
   confirm: true,
   ai: 'never',
-  async execute({ deckId, cards, targetDeckId }, ctx) {
+  async execute({ deckId, cards, targetDeckId, history }, ctx) {
     if (!(await unlessDeleted(ctx.store, 'decks', deckId))) return
     const doomed = deckSubtree(await liveDecks(ctx.store), deckId)
     const doomedIds = new Set(doomed.map((deck) => deck.id))
@@ -233,14 +246,60 @@ export const deckDelete = defineCommand({
         throw new CommandError('failed', 'The target deck is being deleted too')
       }
     }
+    if (history === 'delete') {
+      await deleteDecksWithHistory(ctx, doomed, doomedIds)
+      return
+    }
+    const notes = new Set<string>()
     for (const card of await liveCards(ctx.store)) {
       if (!doomedIds.has(card.deckId)) continue
       if (cards === 'moveTo') await ctx.store.put('cards', { ...card, deckId: targetDeckId! })
-      else await markDeleted(ctx.store, 'cards', card)
+      else {
+        await markDeleted(ctx.store, 'cards', card)
+        notes.add(card.noteId)
+      }
+    }
+    // A note whose last card goes goes with it, as with `card.delete`.
+    for (const noteId of notes) {
+      const note = await ctx.store.get('notes', noteId)
+      if (note && !note.deleted && (await cardsOfNote(ctx.store, noteId)).length === 0) {
+        await markDeleted(ctx.store, 'notes', note)
+      }
     }
     for (const deck of doomed.toReversed()) await markDeleted(ctx.store, 'decks', deck)
   },
 })
+
+/**
+ * Removes decks with everything in them, as Anki deletes a deck: the decks, their cards (live or
+ * deleted), those cards' reviews and schedule changes, and the notes left without any card. A
+ * note with cards in other decks stays, deleted when none of those is live.
+ */
+async function deleteDecksWithHistory(
+  ctx: CommandContext,
+  doomed: readonly DeckRow[],
+  doomedIds: ReadonlySet<string>,
+) {
+  const cards = (await ctx.store.all('cards')).filter((card) => doomedIds.has(card.deckId))
+  const cardIds = cards.map((card) => card.id)
+  for (const reviews of await ctx.store.whereMany('reviews', 'cardId', cardIds)) {
+    for (const review of reviews) await ctx.store.delete('reviews', review.id)
+  }
+  for (const changes of await ctx.store.whereMany('scheduleChanges', 'cardId', cardIds)) {
+    for (const change of changes) await ctx.store.delete('scheduleChanges', change.id)
+  }
+  for (const card of cards) await ctx.store.delete('cards', card.id)
+  for (const noteId of new Set(cards.map((card) => card.noteId))) {
+    const note = await ctx.store.get('notes', noteId)
+    if (!note) continue
+    const left = await ctx.store.where('cards', 'noteId', noteId)
+    if (left.length === 0) await ctx.store.delete('notes', noteId)
+    else if (!note.deleted && left.every((card) => card.deleted)) {
+      await markDeleted(ctx.store, 'notes', note)
+    }
+  }
+  for (const deck of doomed.toReversed()) await ctx.store.delete('decks', deck.id)
+}
 
 /** Each field: a value overrides, `null` goes back to inheriting, absent leaves it alone. */
 const settingsPatch = deckSettingsPatch

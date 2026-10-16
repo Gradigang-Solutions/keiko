@@ -115,6 +115,7 @@ export const de: Catalog = {
   'syncing.title': 'Synchronisiere…',
   'syncing.download': 'Änderungen werden geladen',
   'syncing.upload': 'Hochladen',
+  'syncing.media': 'Medien werden hochgeladen',
   'syncing.count': '{done} / {total}',
   'synced.title': 'Synchronisiert',
   'confirm.cancel': 'Abbrechen',
@@ -391,6 +392,9 @@ export const de: Catalog = {
   'decks.deleteBody': 'Seine Unterstapel werden mitgelöscht. Rückgängig holt sie zurück.',
   'decks.deleteCards': 'Ihre Karten löschen',
   'decks.moveCards': 'Ihre Karten in einen anderen Stapel verschieben',
+  'decks.deleteHistory': 'Auch ihren Lernverlauf löschen',
+  'decks.deleteHistoryHint':
+    'Die Statistik zählt diese Karten nicht mehr, und ein erneuter Import beginnt den Stapel von vorn. Gibt den belegten Speicher frei.',
   'settings.inherited': 'geerbt',
   'settings.useInherited': 'Geerbten Wert nutzen',
   'settings.newPerDay': 'Neue Karten / Tag',

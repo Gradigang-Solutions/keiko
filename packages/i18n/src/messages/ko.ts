@@ -110,6 +110,7 @@ export const ko: Catalog = {
   'syncing.title': '동기화 중…',
   'syncing.download': '변경 사항 내려받는 중',
   'syncing.upload': '올리는 중',
+  'syncing.media': '미디어 올리는 중',
   'syncing.count': '{done} / {total}',
   'synced.title': '동기화됨',
   'confirm.cancel': '취소',
@@ -373,6 +374,9 @@ export const ko: Catalog = {
   'decks.deleteBody': '하위 덱도 함께 삭제돼요. 실행 취소로 되돌릴 수 있어요.',
   'decks.deleteCards': '카드도 삭제',
   'decks.moveCards': '카드를 다른 덱으로 이동',
+  'decks.deleteHistory': '복습 기록도 삭제',
+  'decks.deleteHistoryHint':
+    '통계에서 이 카드들이 빠지고, 덱을 다시 가져오면 처음부터 시작합니다. 차지하던 공간을 비웁니다.',
   'settings.inherited': '상속됨',
   'settings.useInherited': '상속값 사용',
   'settings.newPerDay': '하루 새 카드',

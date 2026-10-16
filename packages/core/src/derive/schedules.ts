@@ -509,11 +509,15 @@ async function allChanges(tables: ReadTables): Promise<Map<string, ScheduleChang
 
 /**
  * Records each live deck's scheduler (`deckSchedulers`) and returns the decks whose scheduler
- * isn't the one recorded: a deck never recorded counts as changed. A deleted deck's record goes
- * (a rebuild never makes one), so a restored deck is recalculated.
+ * isn't the one recorded: a deck never recorded counts as changed. A deleted deck's record goes,
+ * and so does that of a deck no longer there at all (its creation undone): a rebuild never makes
+ * one, and a restored deck is recalculated.
  */
 async function recordSchedulers(tables: WriteTables, context: SchedulingInputs): Promise<string[]> {
   const changed: string[] = []
+  for (const record of await tables.all('deckSchedulers')) {
+    if (!context.decks.has(record.id)) await tables.delete('deckSchedulers', record.id)
+  }
   for (const deck of context.decks.values()) {
     if (deck.deleted) {
       if (await tables.get('deckSchedulers', deck.id))

@@ -339,7 +339,7 @@ export function createTestServer(options: SyncServiceOptions = {}): TestSyncServ
 
 export interface TestAppOptions {
   /** Sync batch sizes (small ones exercise paging), and the files uploaded before a push. */
-  sync?: Pick<SyncEngineOptions, 'pushBytes' | 'uploadBytes' | 'files' | 'onProgress'>
+  sync?: Pick<SyncEngineOptions, 'pushBytes' | 'uploadBytes' | 'mergeRows' | 'files' | 'onProgress'>
   /** A new SQLite database, for exporting Anki packages (Node's in tests that run there). */
   sqlite?: CreateSqlite
   /** Wall-clock start, ms. Defaults to Monday 5 January 2026, 09:00 UTC. */

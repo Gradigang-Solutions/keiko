@@ -116,6 +116,7 @@ export const ru: Catalog = {
   'syncing.title': 'Синхронизация…',
   'syncing.download': 'Загрузка изменений',
   'syncing.upload': 'Отправка',
+  'syncing.media': 'Отправка медиафайлов',
   'syncing.count': '{done} / {total}',
   'synced.title': 'Синхронизировано',
   'confirm.cancel': 'Отмена',
@@ -398,6 +399,9 @@ export const ru: Catalog = {
   'decks.deleteBody': 'Подколоды тоже удалятся. Отмена вернёт их.',
   'decks.deleteCards': 'Удалить их карточки',
   'decks.moveCards': 'Перенести их карточки в другую колоду',
+  'decks.deleteHistory': 'Удалить и историю повторений',
+  'decks.deleteHistoryHint':
+    'Статистика перестанет учитывать эти карточки, а повторный импорт колоды начнёт её заново. Освобождает занятое место.',
   'settings.inherited': 'унаследовано',
   'settings.useInherited': 'Использовать унаследованное',
   'settings.newPerDay': 'Новых карточек в день',

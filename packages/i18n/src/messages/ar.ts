@@ -112,6 +112,7 @@ export const ar: Catalog = {
   'syncing.title': 'جارٍ المزامنة…',
   'syncing.download': 'تنزيل التغييرات',
   'syncing.upload': 'الرفع',
+  'syncing.media': 'رفع الوسائط',
   'syncing.count': '{done} / {total}',
   'synced.title': 'تمت المزامنة',
   'confirm.cancel': 'إلغاء',
@@ -390,6 +391,9 @@ export const ar: Catalog = {
   'decks.deleteBody': 'تُحذف رزمها الفرعية أيضًا. التراجع يعيدها.',
   'decks.deleteCards': 'احذف بطاقاتها',
   'decks.moveCards': 'انقل بطاقاتها إلى رزمة أخرى',
+  'decks.deleteHistory': 'احذف سجل مراجعتها أيضًا',
+  'decks.deleteHistoryHint':
+    'تتوقف الإحصاءات عن احتساب هذه البطاقات، وإعادة استيراد الرزمة تبدأها من جديد. يحرّر المساحة التي تشغلها.',
   'settings.inherited': 'موروث',
   'settings.useInherited': 'استخدم الموروث',
   'settings.newPerDay': 'البطاقات الجديدة / يوم',

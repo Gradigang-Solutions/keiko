@@ -27,6 +27,7 @@ export function useSince(at: number | null): string | null {
 /** What each of a sync's steps is called (Y1, and the status line while one runs). */
 export const stepLabels: Record<SyncProgress['step'], MessageKey> = {
   download: 'syncing.download',
+  media: 'syncing.media',
   upload: 'syncing.upload',
 }
 
