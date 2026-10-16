@@ -82,28 +82,31 @@ function gradeCounts(tallies: readonly Tally[]): Record<ReviewRating, number> {
 
 /**
  * Tallies from study day `first` on (all time when null), from the review buckets: the library's,
- * or these decks' (`deckIds`).
+ * these decks' (`deckIds`) or a topic's (`topicPath`).
  */
 async function bucketTallies(
   ctx: QueryContext,
   view: StudyView,
   r: Range,
   first: string | null = firstDay(view, r),
-  deckIds?: readonly string[],
+  { deckIds, topicPath }: { deckIds?: readonly string[]; topicPath?: string } = {},
 ): Promise<Tally[]> {
   // A day of margin before the first day, for any time zone; then by study day.
   const days = first === null ? null : Math.round((view.now - Date.parse(first)) / DAY_MS) + 2
   const from = days === null ? undefined : view.now - days * DAY_MS
   const bounds = from === undefined ? {} : { from }
-  const buckets: ReviewBucketRow[] = deckIds
-    ? (
-        await Promise.all(
-          deckIds.map((deckId) =>
-            ctx.store.range('deckBuckets', 'deckStart', { ...bounds, prefix: deckId }),
-          ),
-        )
-      ).flat()
-    : await ctx.store.range('reviewBuckets', 'start', bounds)
+  const buckets: ReviewBucketRow[] =
+    topicPath !== undefined
+      ? await ctx.store.range('topicBuckets', 'pathStart', { ...bounds, prefix: topicPath })
+      : deckIds
+        ? (
+            await Promise.all(
+              deckIds.map((deckId) =>
+                ctx.store.range('deckBuckets', 'deckStart', { ...bounds, prefix: deckId }),
+              ),
+            )
+          ).flat()
+        : await ctx.store.range('reviewBuckets', 'start', bounds)
   return buckets.map(fromBucket).filter((tally) => first === null || view.dayOf(tally.at) >= first)
 }
 
@@ -120,8 +123,10 @@ export function masteryOf(view: StudyView, cards: readonly CardRow[]): number {
 }
 
 /**
- * Mastery as it was at `at`: each card's state replayed from its reviews and schedule changes up
- * to then, its recall then. Reads each card's history: for one topic's cards, not a library's.
+ * Mastery as it was at `at`: each card's state then, its recall then. A card whose schedule
+ * nothing has changed since (no scheduled review or schedule change after `at`: answers that
+ * don't reschedule never change it) had the state it has now; the others' history is replayed
+ * up to then.
  */
 export async function masteryAt(
   ctx: QueryContext,
@@ -131,10 +136,23 @@ export async function masteryAt(
 ): Promise<number> {
   if (cards.length === 0) return 0
   let sum = 0
-  const ids = cards.map((card) => card.id)
+  const changed: CardRow[] = []
+  for (const card of cards) {
+    const lastAt = view.lastAtOf(card.id)
+    // Unknown (a row the view didn't load) counts as changed: replayed.
+    if (lastAt === undefined || (lastAt !== null && lastAt > at)) {
+      changed.push(card)
+      continue
+    }
+    const state = view.states.get(card.id) ?? null
+    if (state && state.state !== 'new') {
+      sum += view.schedulerOf(card.deckId).retrievability(state, at)
+    }
+  }
+  const ids = changed.map((card) => card.id)
   const allReviews = await ctx.store.whereMany('reviews', 'cardId', ids)
   const allChanges = await ctx.store.whereMany('scheduleChanges', 'cardId', ids)
-  for (const [i, card] of cards.entries()) {
+  for (const [i, card] of changed.entries()) {
     const before = (entry: { at: number; hlc: string; index: number }) =>
       entry.at <= at && sinceCreation(card, entry)
     const reviews = allReviews[i]!.filter(before)
@@ -146,30 +164,40 @@ export async function masteryAt(
   return Math.round((100 * sum) / cards.length)
 }
 
-async function scopedCards(
-  view: StudyView,
-  from: readonly CardRow[],
-  scope: StatsScope,
-  topicPaths: () => Promise<Map<string, string>>,
-) {
-  let cards = [...from]
+/** What a scope names, checked: its decks (the deck and those under it) and its topic's path. */
+async function scopeOf(ctx: QueryContext, view: StudyView, scope: StatsScope) {
+  let deckIds: string[] | undefined
+  let topicPath: string | undefined
   if (scope?.deckId) {
     if (!view.decks.has(scope.deckId)) throw new CommandError('notFound', `No deck ${scope.deckId}`)
-    const ids = new Set(deckSubtree([...view.decks.values()], scope.deckId).map((d) => d.id))
-    cards = cards.filter((card) => ids.has(card.deckId))
+    deckIds = deckSubtree([...view.decks.values()], scope.deckId).map((d) => d.id)
   }
   if (scope?.topicId) {
-    const path = (await topicPaths()).get(scope.topicId)
-    if (!path) throw new CommandError('notFound', `No topic ${scope.topicId}`)
-    cards = cards.filter((card) => card.tags.some((tag) => isWithinTopic(tag, path)))
+    const topic = await ctx.store.get('topics', scope.topicId)
+    if (!topic || topic.deleted) throw new CommandError('notFound', `No topic ${scope.topicId}`)
+    topicPath = topic.path
   }
-  return cards
+  return { deckIds, topicPath }
+}
+
+/** The cards a scope holds, among `from`. */
+function cardsIn(
+  from: readonly CardRow[],
+  {
+    deckIds,
+    topicPath,
+  }: { deckIds?: readonly string[] | undefined; topicPath?: string | undefined },
+) {
+  const decks = deckIds && new Set(deckIds)
+  return from.filter(
+    (card) =>
+      (!decks || decks.has(card.deckId)) &&
+      (topicPath === undefined || card.tags.some((tag) => isWithinTopic(tag, topicPath))),
+  )
 }
 
 /**
- * The view, the scoped cards and the tallies of the range: from the review buckets without a
- * scope, else from the scoped cards' own reviews (deleted cards' too: their history counts,
- * scoped by the deck and tags the card had).
+ * The view, the scoped cards (when asked) and the tallies of the range (`scopeTallies`).
  */
 async function scoped(
   ctx: QueryContext,
@@ -179,48 +207,54 @@ async function scoped(
   /** Also the tallies of the period of the same length just before the range. */
   withEarlier = false,
 ) {
-  // Unscoped or by deck, tallies come from the review buckets: the cards are read only when asked.
-  const byCard = Boolean(scope?.topicId)
-  const view = await studyView(ctx, !byCard && !needsCards ? {} : { allCards: true })
+  // The scope's live cards are read only when asked; the tallies never need them.
+  const view = await studyView(ctx, needsCards ? { allCards: true } : {})
   const days = statsRangeDays(r, view.today)
   const first = firstDay(view, r)
   const earliest = days === null || !withEarlier ? first : addDays(first!, -days)
-  const split = (all: Tally[]) => {
-    const inRange = all.filter((t) => first === null || view.dayOf(t.at) >= first)
-    const earlier =
-      days === null || !withEarlier ? null : all.filter((t) => view.dayOf(t.at) < first!)
-    return { tallies: inRange, earlier }
+  const where = await scopeOf(ctx, view, scope)
+  const all = await scopeTallies(ctx, view, r, earliest, where)
+  const inRange = all.filter((t) => first === null || view.dayOf(t.at) >= first)
+  const earlier =
+    days === null || !withEarlier ? null : all.filter((t) => view.dayOf(t.at) < first!)
+  const cards = needsCards ? cardsIn(view.cards, where) : []
+  return { view, cards, tallies: inRange, earlier }
+}
+
+/**
+ * A scope's tallies from study day `first` on: from the review buckets (the library's, its
+ * decks', its topic's), or, for a deck and a topic at once (buckets split one way or the other),
+ * from the reviews of the cards in both (deleted cards' too, by the deck and tags they had).
+ */
+async function scopeTallies(
+  ctx: QueryContext,
+  view: StudyView,
+  r: Range,
+  first: string | null,
+  where: { deckIds?: string[] | undefined; topicPath?: string | undefined },
+): Promise<Tally[]> {
+  const { deckIds, topicPath } = where
+  if (!deckIds || topicPath === undefined) {
+    return bucketTallies(ctx, view, r, first, {
+      ...(deckIds ? { deckIds } : {}),
+      ...(topicPath !== undefined ? { topicPath } : {}),
+    })
   }
-  const topicPaths = async () => new Map((await liveTopics(ctx.store)).map((t) => [t.id, t.path]))
-  const cards = await scopedCards(view, view.cards, scope, topicPaths)
-  if (!byCard) {
-    const deckIds = scope?.deckId
-      ? deckSubtree([...view.decks.values()], scope.deckId).map((deck) => deck.id)
-      : undefined
-    const all = await bucketTallies(ctx, view, r, earliest, deckIds)
-    return { view, cards, ...split(all) }
-  }
-  const reviewed = await scopedCards(view, await ctx.store.all('cards'), scope, topicPaths)
-  const all: Tally[] = []
+  const reviewed = cardsIn(await ctx.store.all('cards'), where)
   const histories = await ctx.store.whereMany(
     'reviews',
     'cardId',
     reviewed.map((card) => card.id),
   )
-  for (const review of histories.flat()) {
-    if (earliest === null || view.dayOf(review.at) >= earliest) all.push(tallyOf(review))
-  }
-  return { view, cards, ...split(all) }
+  return histories
+    .flat()
+    .filter((review) => first === null || view.dayOf(review.at) >= first)
+    .map(tallyOf)
 }
 
-/** A range's reviews, by time: what per-deck and per-topic stats split up. */
-async function reviewsOf(ctx: QueryContext, view: StudyView, r: Range): Promise<ReviewRow[]> {
-  const first = firstDay(view, r)
-  const days = statsRangeDays(r, view.today)
-  if (days === null) return ctx.store.all('reviews')
-  const recent = await ctx.store.range('reviews', 'at', { from: view.now - (days + 1) * DAY_MS })
-  return recent.filter((review) => first === null || view.dayOf(review.at) >= first)
-}
+/** How many reviews buckets hold. */
+const reviewsIn = (buckets: readonly { reviews: number }[]) =>
+  buckets.reduce((sum, bucket) => sum + bucket.reviews, 0)
 
 const minutes = (tallies: readonly Tally[]) =>
   Math.round(sumOf(tallies, (t) => t.durationMs) / 60_000)
@@ -334,11 +368,11 @@ export const statsTimeGet = defineQuery({
     const ms = new Map<string, number>()
     let view: StudyView
     if (scope?.deckId || scope?.topicId) {
-      // The scope's own reviews (each card's are read whole either way), from the first day asked.
-      const read = await scoped(ctx, 'all', scope)
-      view = read.view
+      // The scope's tallies from the first day asked.
+      view = await studyView(ctx, {})
       const first = addDays(view.today, -(days - 1))
-      for (const tally of read.tallies) {
+      const where = await scopeOf(ctx, view, scope)
+      for (const tally of await scopeTallies(ctx, view, 'all', first, where)) {
         const day = view.dayOf(tally.at)
         if (day >= first) ms.set(day, (ms.get(day) ?? 0) + tally.durationMs)
       }
@@ -368,7 +402,7 @@ export const statsByDeckGet = defineQuery({
       await Promise.all(
         [...view.decks.values()].map(async (deck) => {
           const cards = view.cards.filter((card) => card.deckId === deck.id)
-          const tallies = await bucketTallies(ctx, view, r, undefined, [deck.id])
+          const tallies = await bucketTallies(ctx, view, r, undefined, { deckIds: [deck.id] })
           return {
             deckId: deck.id,
             name: deck.name,
@@ -398,27 +432,25 @@ export const statsByTopicGet = defineQuery({
   schema: z.object({ range, sort: z.enum(['weakest', 'name']) }),
   async run({ range: r, sort }, ctx) {
     const view = await studyView(ctx, { allCards: true })
-    const recent = await reviewsOf(ctx, view, r)
-    // Reviews of deleted cards count too, under the tags the card had.
-    const everyCard = await ctx.store.all('cards')
-    const rows = (await liveTopics(ctx.store)).map((topic) => {
-      const within = (card: CardRow) => card.tags.some((tag) => isWithinTopic(tag, topic.path))
-      const cards = view.cards.filter(within)
-      const ids = new Set(everyCard.filter(within).map((card) => card.id))
-      const reviews = recent.filter((review) => ids.has(review.cardId))
-      return {
-        topicId: topic.id,
-        path: topic.path,
-        cards: cards.length,
-        reviews: reviews.length,
-        retention: retentionOf(reviews.map(tallyOf)),
-        /** Forgotten answers, learning steps included, crammed ones not. */
-        lapses: reviews.filter(
-          (review) => review.rating === 'again' && reviewKind(review) !== 'cram',
-        ).length,
-        mastery: masteryOf(view, cards),
-      }
-    })
+    // Each topic's reviews from its buckets (deleted cards' too, under the tags they had).
+    const rows = await Promise.all(
+      (await liveTopics(ctx.store)).map(async (topic) => {
+        const cards = view.cards.filter((card) =>
+          card.tags.some((tag) => isWithinTopic(tag, topic.path)),
+        )
+        const tallies = await bucketTallies(ctx, view, r, undefined, { topicPath: topic.path })
+        return {
+          topicId: topic.id,
+          path: topic.path,
+          cards: cards.length,
+          reviews: sumOf(tallies, (t) => t.reviews),
+          retention: retentionOf(tallies),
+          /** Forgotten answers, learning steps included, crammed ones not. */
+          lapses: sumOf(tallies, (t) => countOf(t, null, 'again') - countOf(t, 'cram', 'again')),
+          mastery: masteryOf(view, cards),
+        }
+      }),
+    )
     return rows.toSorted((a, b) =>
       sort === 'weakest'
         ? a.mastery - b.mastery || a.path.localeCompare(b.path)
@@ -439,12 +471,30 @@ export const topicWeakSpotsGet = defineQuery({
     const inTopic = view.cards.filter((card) =>
       card.tags.some((tag) => isWithinTopic(tag, topic.path)),
     )
-    const histories = await ctx.store.whereMany(
-      'reviews',
-      'cardId',
-      inTopic.map((card) => card.id),
+    // The topic's whole history, or the library's reviews of those days (by the time index, a
+    // day of margin for any zone): whichever holds fewer, as the buckets count them.
+    const from = Date.parse(first) - DAY_MS
+    const ofPeriod = reviewsIn(await ctx.store.range('reviewBuckets', 'start', { from }))
+    const ofTopic = reviewsIn(
+      await ctx.store.range('topicBuckets', 'pathStart', { prefix: topic.path }),
     )
-    const rows = inTopic.map((card, i) => ({ card, reviews: histories[i]! }))
+    const recent = new Map<string, ReviewRow[]>()
+    const read =
+      ofTopic <= ofPeriod
+        ? (
+            await ctx.store.whereMany(
+              'reviews',
+              'cardId',
+              inTopic.map((card) => card.id),
+            )
+          ).flat()
+        : await ctx.store.range('reviews', 'at', { from })
+    for (const review of read) {
+      const list = recent.get(review.cardId)
+      if (list) list.push(review)
+      else recent.set(review.cardId, [review])
+    }
+    const rows = inTopic.map((card) => ({ card, reviews: recent.get(card.id) ?? [] }))
     const weakest = rows
       .map(({ card, reviews }) => {
         // Every forgotten answer, learning steps included, but not crammed ones.

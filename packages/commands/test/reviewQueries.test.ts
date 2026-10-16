@@ -271,6 +271,58 @@ describe('review and stats queries', () => {
     })
   })
 
+  test('a topic’s stats count each card once, and follow an undo, a retag and a deletion', async () => {
+    const { bus, ids } = await seededApp()
+    const reviews = async (topicId: string) =>
+      (await bus.query('stats.summary.get', { range: 'all', scope: { topicId } })).reviews
+    const { noteId, cardIds } = await bus.execute('note.create', {
+      deckId: ids.decks.chemistry,
+      noteTypeId: 'basic',
+      fields: { Front: 'pH of water', Back: '7' },
+      tags: ['chemistry::acids', 'chemistry::bases'],
+    })
+    const { chemistry, acids, biology } = ids.topics
+    const before = {
+      chemistry: await reviews(chemistry),
+      acids: await reviews(acids),
+      biology: await reviews(biology),
+    }
+    for (const rating of ['good', 'again'] as const) {
+      await bus.execute('review.grade', {
+        sessionId: nextReviewId(),
+        cardId: cardIds[0]!,
+        rating,
+        durationMs: 1000,
+        revealMs: 500,
+        reviewId: nextReviewId(),
+      })
+    }
+    // Two of its tags lead to chemistry: counted there once.
+    expect(await reviews(chemistry)).toBe(before.chemistry + 2)
+    expect(await reviews(acids)).toBe(before.acids + 2)
+
+    await bus.execute('app.undo')
+    expect(await reviews(chemistry)).toBe(before.chemistry + 1)
+
+    // Retagged, its history moves with it.
+    await bus.execute('note.tags.update', {
+      noteIds: [noteId],
+      remove: ['chemistry::acids', 'chemistry::bases'],
+      add: ['biology'],
+    })
+    expect(await reviews(chemistry)).toBe(before.chemistry)
+    expect(await reviews(biology)).toBe(before.biology + 1)
+
+    // Deleted, it still counts where it was, in the heatmap too.
+    await bus.execute('note.delete', { noteIds: [noteId] }, { confirmed: true })
+    expect(await reviews(biology)).toBe(before.biology + 1)
+    const heatmap = await bus.query('stats.heatmap.get', {
+      range: 'all',
+      scope: { topicId: biology },
+    })
+    expect(heatmap.reduce((sum, day) => sum + day.count, 0)).toBe(before.biology + 1)
+  })
+
   test('topic.weakSpots.get lists the cards a topic keeps forgetting', async () => {
     const { bus, ids } = await twoDays()
 
