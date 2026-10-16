@@ -26,6 +26,7 @@ import { EmptyHome } from './EmptyHome'
 import { ResumeImport } from '@/features/import'
 import { TopicDot } from '@/components/Topic'
 import { DeckTile, initials } from '@/components/DeckTile'
+import { Sparkline } from '@/components/Sparkline'
 import { WeekStrip } from '@/components/WeekStrip'
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -337,7 +338,14 @@ function Streak() {
   )
 }
 
-/** Recall of mature cards over the last 30 days, against the 30 before, and its trend. */
+/** At least this span of retention fills the height: a drift of a few tenths stays flat. */
+const SPARK_SPAN = 0.05
+
+/**
+ * Recall of mature cards over the last 30 days, against the 30 before, and its trend: the same
+ * 30-day retention on each of the last 30 days, so the line starts at the 30 days before and ends
+ * at the number shown.
+ */
 function Retention() {
   const t = useT()
   const format = useFormat()
@@ -354,7 +362,12 @@ function Retention() {
   const current = share(since(30), addDays(today, 1))
   const previous = share(since(60), since(30))
   const change = current !== null && previous !== null ? (current - previous) * 100 : null
-  const points = trend.filter((d) => d.start >= since(30) && d.retention !== null)
+  const rolling = Array.from({ length: 31 }, (_, i) => {
+    const day = addDays(today, i - 30)
+    const value = share(addDays(day, -29), addDays(day, 1))
+    const label = format.day(day, { day: 'numeric', month: 'short' })
+    return { label, value, tooltip: `${label}: ${value === null ? '–' : format.percent(value, 1)}` }
+  })
   return (
     <Card className="flex items-center gap-4">
       <div className="flex flex-1 flex-col gap-1">
@@ -374,33 +387,13 @@ function Retention() {
           )}
         </div>
       </div>
-      {points.length > 1 && (
+      {rolling.filter((point) => point.value !== null).length > 1 && (
         // Half a phone's width has no room for the trend.
         <span className="hidden sm:block">
-          <Sparkline values={points.map((d) => d.retention!)} />
+          <Sparkline points={rolling} minSpan={SPARK_SPAN} width={140} height={32} />
         </span>
       )}
     </Card>
-  )
-}
-
-function Sparkline({ values }: { values: number[] }) {
-  const min = Math.min(...values)
-  const max = Math.max(...values)
-  const span = max - min || 1
-  const path = values
-    .map((v, i) => `${(i * 96) / (values.length - 1)},${30 - ((v - min) * 26) / span - 2}`)
-    .join(' ')
-  return (
-    <svg
-      width="96"
-      height="30"
-      viewBox="0 0 96 30"
-      aria-hidden
-      className="shrink-0 rtl:-scale-x-100"
-    >
-      <polyline points={path} fill="none" stroke="var(--green)" strokeWidth="1.6" />
-    </svg>
   )
 }
 
