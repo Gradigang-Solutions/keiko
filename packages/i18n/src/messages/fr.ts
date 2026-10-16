@@ -833,6 +833,7 @@ export const fr: Catalog = {
   'settings.exportHistory': 'Inclure l’historique des révisions',
   'settings.exportHistoryBody': 'Anki garde vos réponses, et ses statistiques les montrent.',
   'settings.exportRun': 'Exporter',
+  'settings.exporting': 'Exportation…',
   'settings.exported': '{name} : {notes} notes',
   'settings.cleanUpBody':
     'Les cartes, notes et decks supprimés gardent leur historique de révision et leurs médias, et comptent toujours dans vos statistiques. Supprimez-les définitivement pour libérer la place.',

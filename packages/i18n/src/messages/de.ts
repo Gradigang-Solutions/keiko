@@ -829,6 +829,7 @@ export const de: Catalog = {
   'settings.exportHistory': 'Wiederholungsverlauf einschließen',
   'settings.exportHistoryBody': 'Anki behält deine Antworten, und seine Statistiken zeigen sie.',
   'settings.exportRun': 'Exportieren',
+  'settings.exporting': 'Wird exportiert…',
   'settings.exported': '{name}: {notes} Notizen',
   'settings.cleanUpBody':
     'Gelöschte Karten, Notizen und Stapel behalten ihren Lernverlauf und ihre Medien und zählen weiter in deiner Statistik. Lösche sie endgültig, um Platz freizugeben.',

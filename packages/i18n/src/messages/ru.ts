@@ -841,6 +841,7 @@ export const ru: Catalog = {
   'settings.exportHistory': 'Включить историю повторений',
   'settings.exportHistoryBody': 'Anki сохранит ваши ответы и покажет их в статистике.',
   'settings.exportRun': 'Экспортировать',
+  'settings.exporting': 'Экспорт…',
   'settings.exported': '{name}: заметок — {notes}',
   'settings.cleanUpBody':
     'Удалённые карточки, записи и колоды сохраняют историю повторений и медиафайлы и по-прежнему учитываются в статистике. Удалите их навсегда, чтобы освободить место.',

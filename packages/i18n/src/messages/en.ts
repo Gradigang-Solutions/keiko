@@ -1066,6 +1066,7 @@ export const en = {
   'settings.exportHistory': 'Include review history',
   'settings.exportHistoryBody': 'Anki keeps your answers, and its stats show them.',
   'settings.exportRun': 'Export',
+  'settings.exporting': 'Exporting…',
   'settings.exported': '{name}: {notes} notes',
   'settings.cleanUpBody':
     'Deleted cards, notes and decks keep their review history and media, and still count in your stats. Delete them permanently to free the space.',

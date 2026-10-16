@@ -828,6 +828,7 @@ export const it: Catalog = {
   'settings.exportHistory': 'Includi la cronologia dei ripassi',
   'settings.exportHistoryBody': 'Anki conserva le tue risposte e le sue statistiche le mostrano.',
   'settings.exportRun': 'Esporta',
+  'settings.exporting': 'Esportazione…',
   'settings.exported': '{name}: {notes} note',
   'settings.cleanUpBody':
     'Schede, note e mazzi eliminati conservano la cronologia di ripasso e i media, e contano ancora nelle tue statistiche. Eliminali definitivamente per liberare spazio.',

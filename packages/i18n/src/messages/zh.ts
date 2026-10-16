@@ -774,6 +774,7 @@ export const zh: Catalog = {
   'settings.exportHistory': '包含复习记录',
   'settings.exportHistoryBody': 'Anki 会保留你的回答，并在统计中显示。',
   'settings.exportRun': '导出',
+  'settings.exporting': '正在导出…',
   'settings.exported': '{name}：{notes} 条笔记',
   'settings.cleanUpBody':
     '已删除的卡片、笔记和卡组仍保留复习记录和媒体，并继续计入统计。永久删除即可释放空间。',

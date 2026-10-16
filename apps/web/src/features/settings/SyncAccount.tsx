@@ -22,7 +22,7 @@ import { Input } from '@keiko/ui-web/components/input'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from 'cn'
-import { Check, Laptop, RefreshCw, Smartphone, TriangleAlert } from 'lucide-react'
+import { Check, Laptop, LoaderCircle, RefreshCw, Smartphone, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SignInDialog, useFreshSignIn } from '@/features/account'
 import { useDevice } from '@/lib/deviceContext'
@@ -424,7 +424,8 @@ function DangerZone() {
                 disabled={exporting}
                 onClick={() => void exportLibrary()}
               >
-                {t('settings.deleteAccountExport')}
+                {exporting && <LoaderCircle className="animate-spin" />}
+                {t(exporting ? 'settings.exporting' : 'settings.deleteAccountExport')}
               </Button>
             </div>
           )}
@@ -441,7 +442,7 @@ function DangerZone() {
             </Button>
             <Button
               variant="destructive"
-              disabled={typed.trim() !== word || busy}
+              disabled={typed.trim() !== word || busy || exporting}
               onClick={() => void remove()}
             >
               {t('settings.deleteAccount')}

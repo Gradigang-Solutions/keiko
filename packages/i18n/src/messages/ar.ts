@@ -821,6 +821,7 @@ export const ar: Catalog = {
   'settings.exportHistory': 'تضمين سجل المراجعات',
   'settings.exportHistoryBody': 'يحتفظ Anki بإجاباتك وتعرضها إحصاءاته.',
   'settings.exportRun': 'تصدير',
+  'settings.exporting': 'جارٍ التصدير…',
   'settings.exported': '{name}: {notes} ملاحظة',
   'settings.cleanUpBody':
     'تحتفظ البطاقات والملاحظات والمجموعات المحذوفة بسجل مراجعتها ووسائطها، وتظل محسوبة في إحصاءاتك. احذفها نهائيًا لتحرير المساحة.',

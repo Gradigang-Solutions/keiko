@@ -22,7 +22,7 @@ import {
 import { Progress } from '@keiko/ui-web/components/progress'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { Switch } from '@keiko/ui-web/components/switch'
-import { FileArchive } from 'lucide-react'
+import { FileArchive, LoaderCircle } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -318,7 +318,8 @@ function ExportGroup() {
       )}
       <div className="flex justify-end px-4 py-3 sm:px-5">
         <Button disabled={busy} onClick={() => void run()}>
-          {t('settings.exportRun')}
+          {busy && <LoaderCircle className="animate-spin" />}
+          {t(busy ? 'settings.exporting' : 'settings.exportRun')}
         </Button>
       </div>
     </Group>

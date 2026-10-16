@@ -791,6 +791,7 @@ export const ko: Catalog = {
   'settings.exportHistory': '복습 기록 포함',
   'settings.exportHistoryBody': 'Anki가 답변을 보관하고 통계에 보여 줍니다.',
   'settings.exportRun': '내보내기',
+  'settings.exporting': '내보내는 중…',
   'settings.exported': '{name}: 노트 {notes}개',
   'settings.cleanUpBody':
     '삭제한 카드, 노트, 덱은 복습 기록과 미디어를 그대로 두며 통계에도 계속 포함됩니다. 완전히 삭제하면 공간을 확보할 수 있습니다.',

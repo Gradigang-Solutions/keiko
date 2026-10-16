@@ -797,6 +797,7 @@ export const ja: Catalog = {
   'settings.exportHistory': '復習履歴を含める',
   'settings.exportHistoryBody': 'Anki が回答を保持し、統計に表示します。',
   'settings.exportRun': 'エクスポート',
+  'settings.exporting': 'エクスポート中…',
   'settings.exported': '{name}：ノート {notes} 件',
   'settings.cleanUpBody':
     '削除したカード・ノート・デッキは復習履歴とメディアを残し、統計にも数えられたままです。完全に削除すると容量を空けられます。',

@@ -824,6 +824,7 @@ export const es: Catalog = {
   'settings.exportHistory': 'Incluir el historial de repasos',
   'settings.exportHistoryBody': 'Anki conserva tus respuestas y sus estadísticas las muestran.',
   'settings.exportRun': 'Exportar',
+  'settings.exporting': 'Exportando…',
   'settings.exported': '{name}: {notes} notas',
   'settings.cleanUpBody':
     'Las tarjetas, notas y mazos eliminados conservan su historial de repaso y sus archivos multimedia, y siguen contando en tus estadísticas. Elimínalos definitivamente para liberar espacio.',
