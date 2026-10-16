@@ -120,7 +120,7 @@ async function start() {
       library.accountId ? { 'x-keiko-account': library.accountId } : {},
   }
   const server = createHttpSyncServer(api)
-  const files = await openDeviceFiles(names.files, api)
+  const files = await openDeviceFiles(names.files, await openOpfsSqlite(names.filesDb), api)
   const exports = exportService(files)
   const libraryFiles = libraryFileService(store, files, exports)
   const device = createDevice({

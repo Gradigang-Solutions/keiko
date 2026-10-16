@@ -31,12 +31,15 @@ export interface Profile {
 /**
  * A library's databases (paths in the origin's private file system, storage.md §6): its synced
  * store, its device-only store, its AI keys and request log (never synced: architecture/ai.md
- * §2), and the folder of its files.
+ * §2), its files' database (every file listed, the small ones' bytes) and the folder of its
+ * larger files.
  */
 export const libraryDatabases = (library: Pick<Library, 'id'>) => ({
   store: `/library-${library.id}.sqlite`,
   local: `/library-${library.id}-local.sqlite`,
   ai: `/library-${library.id}-ai.sqlite`,
+  /** The list of its files, with the small ones' bytes; larger ones are in `files`. */
+  filesDb: `/library-${library.id}-files.sqlite`,
   files: `files-${library.id}`,
 })
 

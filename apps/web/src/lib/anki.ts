@@ -29,7 +29,7 @@ export function ankiService(files: DeviceFiles): AnkiService {
       }
       return pkg
     },
-    storeMedia: (data) => files.put(new Blob([new Uint8Array(data)])),
+    storeMedia: (data) => files.putBytes(new Uint8Array(data)),
     async release(blobId) {
       const pkg = opened.get(blobId)
       opened.delete(blobId)

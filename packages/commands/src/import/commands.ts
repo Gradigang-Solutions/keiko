@@ -304,8 +304,17 @@ async function importMedia(
   const files = pkg.media.slice(from, from + count)
   let added = 0
   const renamed: Record<string, string> = {}
-  for (const file of files) {
-    const bytes = await file.read()
+  // The next file is read from the package while this one is stored.
+  const readAhead = (i: number) => {
+    const read = files[i]?.read()
+    // Awaited in its turn; one left unread when a store fails isn't an unhandled rejection.
+    read?.catch(() => {})
+    return read
+  }
+  let reading = readAhead(0)
+  for (const [i, file] of files.entries()) {
+    const bytes = await reading!
+    reading = readAhead(i + 1)
     const blobId = await anki.storeMedia(bytes)
     const kept = await keepMedia(ctx, file.name, { blobId, size: bytes.length }, row.id)
     if (kept.added) added++
