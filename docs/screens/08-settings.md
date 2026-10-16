@@ -174,3 +174,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Changed (2026-10-17, owner's note): replacing the library with a file and permanently deleting deleted items, neither of which can be taken back, move to a Danger zone at the end of Import & export; the Library file group keeps the export alone.
 - Changed (2026-10-17, owner's note): the library file's export is a format of Export (.keiko, first and the default), not a group of its own.
 - Changed (2026-10-17, owner's note): a typed confirmation sets its word apart (a monospace chip, no quotes, and the field's placeholder): it stays English in every language and read as part of the sentence. Its button says what it does ("Replace this library"), not the title's question.
+- Changed (2026-10-17, owner's note): Import's drop zone fills the group's width (it sat at the start, as wide as its text).
