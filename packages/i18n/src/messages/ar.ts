@@ -97,6 +97,7 @@ export const ar: Catalog = {
   'sync.signInAgain': 'سجّل الدخول مجددًا للمزامنة',
   'sync.thisDeviceOnly': 'على هذا الجهاز فقط',
   'sync.syncing': 'جارٍ المزامنة…',
+  'sync.downloadingMedia': 'تنزيل الوسائط',
   'sync.synced': 'تمت المزامنة · {when}',
   'sync.justNow': 'الآن',
   'sync.notYet': 'لم تتم المزامنة بعد',
@@ -786,6 +787,9 @@ export const ar: Catalog = {
   'settings.group.reviewScreenBody': 'جلسات مركّزة',
   'settings.showIntervals': 'إظهار الفاصل التالي على أزرار التقييم',
   'settings.showIntervalsBody': 'مثلًا: «جيد · 6 أيام».',
+  'settings.autoplayAudio': 'تشغيل الصوت تلقائيًا',
+  'settings.autoplayAudioBody':
+    'تُشغَّل أصوات البطاقة عند ظهورها، ثم أصوات الإجابة عند كشفها، واحدًا تلو الآخر.',
   'settings.sidePanel': 'اللوحة الجانبية',
   'settings.sidePanelBody': 'تنزلق اللوحات فوق الهامش. لا تتحرك البطاقة أبدًا.',
   'settings.overlay': 'فوق المحتوى',

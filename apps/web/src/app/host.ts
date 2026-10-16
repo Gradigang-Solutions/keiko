@@ -192,7 +192,10 @@ async function start() {
       put: (file: Blob) => files.put(file),
       get: (hash: string) => files.get(hash),
       has: (hash: string) => files.blobs.has(hash),
-      download: () => files.download(store),
+      download: () =>
+        files.download(store, (progress) =>
+          post({ type: 'event', topic: 'download', payload: progress }),
+        ),
       /** A media file by the name a card's field gives it (`media`: an import's or the editor's). */
       async byName(name: string) {
         const row = (await store.where('media', 'name', name)).find((m) => !m.deleted)

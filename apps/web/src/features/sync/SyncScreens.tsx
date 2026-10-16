@@ -1,5 +1,4 @@
 import type { IncomingSummary, SyncProgress } from '@keiko/data'
-import type { MessageKey } from '@keiko/i18n'
 import {
   Dialog,
   DialogContent,
@@ -16,6 +15,7 @@ import { toast } from '@keiko/ui-web/components/sonner'
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
+import { stepLabels, syncSteps } from './status'
 import { useSync } from '@/lib/syncContext'
 import { useSyncView } from './controller'
 import { ChangesDialog, IncomingDialog } from './Changes'
@@ -43,14 +43,6 @@ export function SyncScreens() {
       {view.dialog?.kind === 'anotherAccount' && <AnotherAccountDialog onClose={close} />}
     </>
   )
-}
-
-const syncSteps = ['download', 'apply', 'reapply', 'upload'] as const
-const stepLabels: Record<(typeof syncSteps)[number], MessageKey> = {
-  download: 'syncing.download',
-  apply: 'syncing.apply',
-  reapply: 'syncing.reapply',
-  upload: 'syncing.upload',
 }
 
 /**

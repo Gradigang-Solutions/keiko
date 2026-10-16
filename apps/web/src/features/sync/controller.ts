@@ -16,6 +16,8 @@ export interface SyncView {
   phase: string
   /** How far the sync in progress is, for Y1's counts. */
   progress: SyncProgress | null
+  /** The library's files coming down after a sync, while "Sync media" is on: how many so far. */
+  media: { done: number; total: number } | null
   expired: boolean
   pending: number
   lastSyncedAt: number | null
@@ -84,6 +86,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     state: 'idle',
     phase: 'idle',
     progress: null,
+    media: null,
     expired: false,
     pending: 0,
     lastSyncedAt: null,
@@ -98,6 +101,8 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     view = { ...view, ...patch }
     for (const listener of listeners) listener()
   }
+  // The media download's progress, as the worker reports it (cleared when the download ends).
+  device.files.onDownload((media) => set({ media: media.done < media.total ? media : null }))
   let running: Promise<void> | null = null
   /** The run under way was asked for (Sync now): it says how it went, even when all is well. */
   let asked = false
@@ -212,7 +217,10 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
       // The library's files come after, in the background, while "Sync media" is on.
       const settings = await bus.query('settings.get', { section: 'sync' })
       if (settings['sync.media'] !== false) {
-        device.files.download().catch((error: unknown) => console.error(error))
+        device.files
+          .download()
+          .catch((error: unknown) => console.error(error))
+          .finally(() => set({ media: null }))
       }
     } catch (error) {
       if (refusedAccount(error)) {

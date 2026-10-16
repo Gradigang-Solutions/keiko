@@ -118,6 +118,7 @@ function AccountGroup() {
 
 function SyncGroup({ signedIn }: { signedIn: boolean }) {
   const t = useT()
+  const format = useFormat()
   const sync = useSync()
   const view = useSyncView(sync)
   const since = useSince(view.lastSyncedAt)
@@ -145,7 +146,9 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
             {warn ? <TriangleAlert className="size-4" /> : <Check className="size-4" />}
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-[14px] font-medium">{statusLine(view, since, t)}</span>
+            <span className="text-[14px] font-medium">
+              {statusLine(view, since, t, format.number)}
+            </span>
             <span className="text-[12.5px] text-ink-3">
               {[
                 t('home.cards', { count: cards ?? 0 }),

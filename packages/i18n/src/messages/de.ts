@@ -101,6 +101,7 @@ export const de: Catalog = {
   'sync.signInAgain': 'Erneut anmelden zum Synchronisieren',
   'sync.thisDeviceOnly': 'Nur auf diesem Gerät',
   'sync.syncing': 'Synchronisiere…',
+  'sync.downloadingMedia': 'Medien werden geladen',
   'sync.synced': 'Synchronisiert · {when}',
   'sync.justNow': 'gerade eben',
   'sync.notYet': 'Noch nicht synchronisiert',
@@ -796,6 +797,9 @@ export const de: Catalog = {
   'settings.group.reviewScreenBody': 'Konzentrierte Sitzungen',
   'settings.showIntervals': 'Nächstes Intervall auf den Bewertungstasten zeigen',
   'settings.showIntervalsBody': 'Zum Beispiel „Gut · 6 T.“.',
+  'settings.autoplayAudio': 'Audio automatisch abspielen',
+  'settings.autoplayAudioBody':
+    'Die Töne einer Karte spielen, sobald sie erscheint, die der Antwort nach dem Aufdecken, einer nach dem anderen.',
   'settings.sidePanel': 'Seitenleiste',
   'settings.sidePanelBody': 'Leisten gleiten über den Rand. Die Karte bewegt sich nie.',
   'settings.overlay': 'Überlagernd',

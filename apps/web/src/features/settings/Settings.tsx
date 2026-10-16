@@ -132,6 +132,7 @@ function PhoneIndex() {
   const [steps] = useSetting('review.learningSteps')
   const [bury, setBury] = useSetting('review.buryRelated')
   const [intervals, setIntervals] = useSetting('review.showIntervals')
+  const [autoplay, setAutoplay] = useSetting('review.autoplayAudio')
   const card = 'overflow-hidden rounded-xl border border-line bg-surface'
   const heading = 'px-1 text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase'
   return (
@@ -167,6 +168,10 @@ function PhoneIndex() {
           <label className="flex items-center gap-3 px-4 py-3">
             <span className="flex-1 text-[15px]">{t('settings.showIntervals')}</span>
             <Switch checked={intervals ?? false} onCheckedChange={setIntervals} />
+          </label>
+          <label className="flex items-center gap-3 px-4 py-3">
+            <span className="flex-1 text-[15px]">{t('settings.autoplayAudio')}</span>
+            <Switch checked={autoplay ?? true} onCheckedChange={setAutoplay} />
           </label>
         </div>
       </section>

@@ -68,8 +68,14 @@ export interface DeviceFiles {
   blobs: BlobService
   /** For the sync engine: uploads the files of `hashes` this device holds. */
   upload(hashes: readonly string[]): Promise<void>
-  /** Fetches the files the library refers to that this device doesn't hold yet. */
-  download(reads: ReadTables): Promise<void>
+  /**
+   * Fetches the files the library refers to that this device doesn't hold yet, reporting how
+   * many of them have come (`onProgress`).
+   */
+  download(
+    reads: ReadTables,
+    onProgress?: (progress: { done: number; total: number }) => void,
+  ): Promise<void>
 }
 
 export async function openDeviceFiles(
@@ -135,7 +141,7 @@ export async function openDeviceFiles(
       }
       await send()
     },
-    async download(reads) {
+    async download(reads, onProgress) {
       // Media by their sizes, for batches; documents (large as a rule) by signed URL.
       const wanted = new Map<string, number>()
       for (const material of await reads.all('materials')) {
@@ -146,7 +152,13 @@ export async function openDeviceFiles(
       }
       let rest: { hash: string; size: number }[] = []
       for (const [hash, size] of wanted) if (!(await has(hash))) rest.push({ hash, size })
-      for (const { hash } of rest.filter((file) => file.size > SMALL_FILE)) await fetchFile(hash)
+      const total = rest.length
+      let done = 0
+      if (total > 0) onProgress?.({ done, total })
+      for (const { hash } of rest.filter((file) => file.size > SMALL_FILE)) {
+        await fetchFile(hash)
+        onProgress?.({ done: ++done, total })
+      }
       rest = rest.filter((file) => file.size <= SMALL_FILE)
       // A batch at a time; what one leaves out (past its size, not uploaded yet) is asked again,
       // and once a batch brings nothing, fetched one at a time.
@@ -165,7 +177,12 @@ export async function openDeviceFiles(
         if (received.size === 0) {
           for (const { hash } of asked) await fetchFile(hash)
           rest = rest.slice(asked.length)
-        } else rest = rest.filter((file) => !received.has(file.hash))
+          done += asked.length
+        } else {
+          rest = rest.filter((file) => !received.has(file.hash))
+          done += received.size
+        }
+        onProgress?.({ done, total })
       }
     },
   }

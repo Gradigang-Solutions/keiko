@@ -34,7 +34,7 @@ Subtitle: defaults for every deck; decks can override scheduling.
 | Group | Rows |
 |---|---|
 | Scheduling | Scheduler FSRS / SM-2 · Desired retention (slider + %, with workload estimate) · Learning steps · Maximum interval · Bury related cards · Learn ahead limit (minutes, 20 by default as in Anki: a learning card due this soon comes early when nothing else is left; one due later ends the session for now, and comes back once it's due) |
-| Review screen | Show next interval on grade buttons · Side panel behaviour: Overlay (Always on) · Open material after Again |
+| Review screen | Show next interval on grade buttons · Play audio automatically (this device's, on by default) · Side panel behaviour: Overlay (Always on) · Open material after Again |
 
 ## 4. AI assistant (08b)
 
@@ -168,3 +168,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - What follows the user (milestone 6, step 2, 2026-10-15; storage.md §10): Appearance (theme, accent, card font, with the rest), the interface language, keyboard shortcuts and the AI model chosen for each feature stay on the device they were set on. The other settings follow the user to every device; set on two at once, the later change wins, with no conflict to resolve.
 - No storage bar (milestone 6, step 3, 2026-10-15; storage.md §7): there's no quota, so Sync & account no longer shows what the account stores. The editor still refuses a file over 200 MB (the server's largest), with or without an account.
 - Library file (milestone 6, step 10, 2026-10-16; storage.md §11, with the owner): a group of Import & export, between Export and Backups. Export writes the whole library as a `.keiko` file, its media included unless the switch (on by default) leaves them out. Import replaces the library with a file's after the user types `replace`, the library it replaces backed up on the device; signed in, the account's library on the server is replaced in the same step (the server keeps what it replaced as a backup), so it needs a connection.
+- Play audio automatically (2026-10-16, owner's request): a switch in Review → Review screen and in the phone's settings index, on by default, kept per device (`review.autoplayAudio`, L): whether a device plays sound is about where it is.

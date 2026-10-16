@@ -27,6 +27,7 @@ import { usePhone } from '@/lib/phone'
 import { useKeyboard, useScreenKeys } from '@/lib/shortcuts'
 import { CardInfo, DueDateDialog } from '@/features/editor'
 import { CardPreload, Face, useCardFaces } from '@/components/CardFace'
+import { useAutoplay } from './autoplay'
 import { MaterialPanel } from './MaterialPanel'
 import { SessionComplete } from './SessionComplete'
 import { flagDots } from '@/components/flags'
@@ -104,6 +105,16 @@ function Studying({ current }: { current: Current }) {
   const openOnAgain = useQuery('settings.get', { section: 'review' })?.[
     'review.openMaterialOnAgain'
   ]
+  const questionRef = useRef<HTMLDivElement>(null)
+  const answerRef = useRef<HTMLDivElement>(null)
+  useAutoplay({
+    enabled: useSettingValue('review.autoplayAudio') ?? true,
+    showing,
+    revealed,
+    question: questionRef,
+    answer: answerRef,
+    html: faces ? `${faces.front}${revealed ? faces.back : ''}` : '',
+  })
 
   const run = async (work: () => Promise<unknown>) => {
     if (busy.current) return
@@ -261,15 +272,17 @@ function Studying({ current }: { current: Current }) {
             <p className="mt-9 text-[15px] text-ink-3">{t('review.missing')}</p>
           ) : faces ? (
             <>
-              <Face
-                html={faces.whole && revealed ? faces.back : faces.front}
-                scope={SCOPE}
-                css={faces.css}
-                className={cn(
-                  'card-text leading-[1.28] font-normal tracking-[-0.012em] text-ink-1',
-                  phone ? 'mt-6 [--card-size:25px]' : 'mt-9 [--card-size:30px]',
-                )}
-              />
+              <div ref={questionRef}>
+                <Face
+                  html={faces.whole && revealed ? faces.back : faces.front}
+                  scope={SCOPE}
+                  css={faces.css}
+                  className={cn(
+                    'card-text leading-[1.28] font-normal tracking-[-0.012em] text-ink-1',
+                    phone ? 'mt-6 [--card-size:25px]' : 'mt-9 [--card-size:30px]',
+                  )}
+                />
+              </div>
               {revealed && !faces.whole && (
                 <>
                   <div className="mt-7 mb-[22px] flex items-center gap-3">
@@ -279,12 +292,14 @@ function Studying({ current }: { current: Current }) {
                     </span>
                     <div className="h-px flex-1 bg-line-soft" />
                   </div>
-                  <Face
-                    html={faces.back}
-                    scope={SCOPE}
-                    css={faces.css}
-                    className="card-text leading-[1.5] text-ink-1 [--card-size:20px]"
-                  />
+                  <div ref={answerRef}>
+                    <Face
+                      html={faces.back}
+                      scope={SCOPE}
+                      css={faces.css}
+                      className="card-text leading-[1.5] text-ink-1 [--card-size:20px]"
+                    />
+                  </div>
                 </>
               )}
             </>

@@ -6,8 +6,10 @@ import { useSettingValue } from '@/lib/read'
 const dark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
 /**
- * Sets the tokens' CSS variables on the page, the `dark` class shadcn's styles read, and the
- * colour the system's bars take around the app (its background).
+ * Sets the tokens' CSS variables on the page, the `dark` class shadcn's styles read, and what the
+ * system's bars around the app follow: the page's colour scheme (the style and the `color-scheme`
+ * meta, which the browser's own interface reads, Android's navigation bar included) and their
+ * colour (`theme-color`, the app's background).
  */
 export function applyTheme(theme: ThemeName, accent: AccentSetting) {
   const root = document.documentElement
@@ -16,6 +18,7 @@ export function applyTheme(theme: ThemeName, accent: AccentSetting) {
   }
   root.classList.toggle('dark', theme === 'dark')
   root.style.colorScheme = theme
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', palettes[theme].paper)
 }
 
