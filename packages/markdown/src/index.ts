@@ -10,6 +10,7 @@
  * with `markdownToHtml`, fills its templates, then makes the whole face safe with `renderHtml`.
  */
 import type { Element, ElementContent, Root, Text } from 'hast'
+import { isPlainText, withoutPlainColors } from './colors.ts'
 import { defaultSchema, type Schema } from 'hast-util-sanitize'
 // oxlint-disable-next-line import/no-unassigned-import -- mhchem registers \ce on KaTeX when loaded
 import 'katex/contrib/mhchem'
@@ -81,6 +82,8 @@ export function renderHtml(html: string, options: RenderOptions = {}): string {
 export function renderMarkdown(source: string, options: RenderOptions = {}): string {
   return renderHtml(markdownToHtml(source), options)
 }
+
+export { isPlainColor } from './colors.ts'
 
 const MATH_CLASSES = ['language-math', 'math-inline', 'math-display']
 
@@ -217,7 +220,8 @@ const missing = (name: string, kind: 'image' | 'sound' | 'video') =>
   element('span', { className: ['keiko-media-missing'], dataKind: kind, title: name })
 
 /**
- * After sanitising, the elements Keiko draws: media resolved (or a placeholder), sounds as a play
+ * After sanitising, the elements Keiko draws: plain colours left out (`colors.ts`), media resolved
+ * (or a placeholder), sounds as a play
  * button by a hidden audio element (the app plays it), hints as a disclosure, links opening
  * elsewhere, template elements not drawn yet unwrapped.
  */
@@ -230,6 +234,16 @@ function drawn(options: RenderOptions) {
       if (!parent) return
       const index = parent.children.indexOf(node)
       const replace = (make: () => ElementContent[]) => edits.push({ parent, index, make })
+      // Plain colours (a white background, black text) leave way for the theme's.
+      const style = node.properties['style']
+      if (typeof style === 'string') {
+        const kept = withoutPlainColors(style)
+        if (kept) node.properties['style'] = kept
+        else delete node.properties['style']
+      }
+      if (node.tagName === 'font' && isPlainText(String(node.properties['color'] ?? ''))) {
+        delete node.properties['color']
+      }
       if (node.tagName === 'img') {
         const src = String(node.properties['src'] ?? '')
         if (!isMediaName(src)) return

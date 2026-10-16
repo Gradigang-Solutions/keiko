@@ -1,5 +1,5 @@
 import { renderCard } from '@keiko/core'
-import { fieldToHtml, renderHtml } from '@keiko/markdown'
+import { fieldToHtml, isPlainColor, renderHtml } from '@keiko/markdown'
 import { cn } from 'cn'
 import { useEffect, useMemo, useState } from 'react'
 import { useT } from '@/lib/language'
@@ -23,29 +23,42 @@ export interface CardFaces {
 
 /**
  * What Anki writes into every note type it makes (`.card`, in every version since 2.1): a plain
- * card in Arial, 20px, centred, black on white. Kept, an imported card would look like that on
- * Keiko's page, a white box in the dark theme; dropped, it takes Keiko's own look. A value
- * someone chose (another font, a colour) stays.
+ * card in Arial, 20px, centred (black on white, which `isPlainColor` leaves out wherever it's
+ * set). Kept, an imported card would look like that on Keiko's page; dropped, it takes Keiko's
+ * own look. A value someone chose (another font) stays.
  */
 const ankiDefaults: Record<string, string> = {
   'font-family': 'arial',
   'font-size': '20px',
   'line-height': '1.5',
   'text-align': 'center',
-  color: 'black',
-  'background-color': 'white',
 }
 
-/** Removes Anki's default declarations from the `.card` rules of `sheet`, and rules left empty. */
-function withoutAnkiDefaults(sheet: CSSStyleSheet) {
-  for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
-    const rule = sheet.cssRules[i]
-    if (!(rule instanceof CSSStyleRule) || rule.selectorText !== '.card') continue
-    for (const [property, value] of Object.entries(ankiDefaults)) {
-      if (rule.style.getPropertyValue(property).trim().toLowerCase() === value)
+/**
+ * Removes Anki's default declarations from the `.card` rules of `rules`, and plain colours (a
+ * white background, black text: `isPlainColor`) from every rule, in `@media` and the like too, so
+ * the card takes the theme's paper and ink. Rules left empty go.
+ */
+function withoutAnkiDefaults(rules: CSSRuleList, remove: (index: number) => void) {
+  for (let i = rules.length - 1; i >= 0; i--) {
+    const rule = rules[i]
+    if (rule instanceof CSSGroupingRule) {
+      withoutAnkiDefaults(rule.cssRules, (index) => rule.deleteRule(index))
+      if (rule.cssRules.length === 0) remove(i)
+      continue
+    }
+    if (!(rule instanceof CSSStyleRule)) continue
+    if (rule.selectorText === '.card') {
+      for (const [property, value] of Object.entries(ankiDefaults)) {
+        if (rule.style.getPropertyValue(property).trim().toLowerCase() === value)
+          rule.style.removeProperty(property)
+      }
+    }
+    for (const property of ['color', 'background-color']) {
+      if (isPlainColor(property, rule.style.getPropertyValue(property)))
         rule.style.removeProperty(property)
     }
-    if (rule.style.length === 0) sheet.deleteRule(i)
+    if (rule.style.length === 0) remove(i)
   }
 }
 
@@ -59,7 +72,7 @@ function scopedCss(css: string, scope: string): string {
   const sheet = new CSSStyleSheet()
   // A rule at a time, as the browser serialises them: a stray `}` can't escape the scope.
   sheet.replaceSync(css)
-  withoutAnkiDefaults(sheet)
+  withoutAnkiDefaults(sheet.cssRules, (index) => sheet.deleteRule(index))
   if (sheet.cssRules.length === 0) return ''
   const rules = [...sheet.cssRules].map((rule) => rule.cssText).join('\n')
   return `@scope (.${scope}) {\n${rules}\n}`
