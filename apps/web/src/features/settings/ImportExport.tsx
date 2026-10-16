@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
+import { Progress } from '@keiko/ui-web/components/progress'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { FileArchive } from 'lucide-react'
@@ -51,6 +52,7 @@ export function ImportExportSettings() {
       {account !== undefined && (
         <>
           <LibraryFileGroup signedIn={Boolean(account?.userId)} />
+          <CleanUpGroup />
           <BackupsGroup signedIn={Boolean(account?.userId)} />
         </>
       )}
@@ -376,6 +378,75 @@ function LibraryFileGroup({ signedIn }: { signedIn: boolean }) {
           }}
         />
       )}
+    </Group>
+  )
+}
+
+/**
+ * Clean up: deleted cards, notes and decks keep their history (stats count it); this deletes them
+ * for good, with that history and the media nothing uses any more (`library.deleted.purge`).
+ */
+function CleanUpGroup() {
+  const t = useT()
+  const { bus } = useDevice()
+  const format = useFormat()
+  const [asking, setAsking] = useState(false)
+  // Under way: how far its recalculation is (0 to 1), null until it reports.
+  const [running, setRunning] = useState<{ share: number | null } | null>(null)
+  const purge = async () => {
+    setRunning({ share: null })
+    try {
+      const gone = await bus.execute('library.deleted.purge', undefined, {
+        confirmed: true,
+        onProgress: ({ done, total }) => setRunning({ share: total ? done / total : null }),
+      })
+      const nothing = Object.values(gone).every((count) => count === 0)
+      toast.success(
+        nothing
+          ? t('settings.cleanUpNothing')
+          : t('settings.cleanedUp', {
+              cards: format.number(gone.cards),
+              reviews: format.number(gone.reviews),
+              media: format.number(gone.media),
+            }),
+      )
+    } catch (error) {
+      reportFailure(t, error)
+    } finally {
+      setRunning(null)
+      setAsking(false)
+    }
+  }
+  return (
+    <Group title={t('settings.group.cleanUp')} caption={t('settings.cleanUpBody')}>
+      <div className="flex justify-end px-4 py-3 sm:px-5">
+        <Button variant="outline" onClick={() => setAsking(true)}>
+          {t('settings.cleanUp')}
+        </Button>
+      </div>
+      <AlertDialog open={asking} onOpenChange={(on) => !on && !running && setAsking(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('settings.cleanUpTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('settings.cleanUpConfirm')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          {running && <Progress value={running.share === null ? null : running.share * 100} />}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={running !== null}>{t('dialog.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={running !== null}
+              className="bg-red text-white hover:bg-red/90"
+              onClick={(event) => {
+                // The dialog stays, with its progress, until it's done.
+                event.preventDefault()
+                void purge()
+              }}
+            >
+              {t('settings.cleanUp')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Group>
   )
 }

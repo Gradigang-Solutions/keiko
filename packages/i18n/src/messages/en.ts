@@ -850,6 +850,7 @@ export const en = {
   'command.export.run': 'Export',
   'command.library.export': 'Export library file',
   'command.library.import': 'Import library file',
+  'command.library.deleted.purge': 'Delete deleted items for good',
   'command.stats.export': 'Export stats',
   'command.backup.restore': 'Restore backup',
   'command.backup.delete': 'Delete backup',
@@ -1061,6 +1062,15 @@ export const en = {
   'settings.exportRun': 'Export',
   'settings.exported': '{name}: {notes} notes',
   'settings.group.libraryFile': 'Library file',
+  'settings.group.cleanUp': 'Clean up',
+  'settings.cleanUpBody':
+    'Deleted cards, notes and decks keep their review history, which stats go on counting, and their media stay. Delete them for good to free the space.',
+  'settings.cleanUp': 'Delete deleted items for good',
+  'settings.cleanUpTitle': 'Delete deleted items for good?',
+  'settings.cleanUpConfirm':
+    'Every deleted card goes for good, with its reviews and schedule changes, as do the notes and decks left empty and the media no note uses any more. Stats stop counting them. This can’t be undone.',
+  'settings.cleanUpNothing': 'Nothing to delete: no deleted items are left.',
+  'settings.cleanedUp': 'Deleted for good: {cards} cards, {reviews} reviews, {media} media files.',
   'settings.libraryFileBody':
     'Your whole library in one file: to keep, or to open on another device or account.',
   'settings.libraryMedia': 'Include media',
@@ -1167,6 +1177,10 @@ export const en = {
   'import.summaryMedia': '{count, plural, one {# media file} other {# media files}}',
   'import.drift': '{share} of cards are due within a day of Anki’s date.',
   'import.driftCard': 'A card {days, plural, one {# day} other {# days}} off',
+  'import.driftClose':
+    '{share} of cards are due close to Anki’s date: within a tenth of their interval.',
+  'import.driftCardOf':
+    'A card {days, plural, one {# day} other {# days}} off, on a {interval}-day interval',
   'import.done': 'Done',
   'import.goToDecks': 'Go to decks',
   'import.close': 'Close',

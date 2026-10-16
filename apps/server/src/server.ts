@@ -8,6 +8,7 @@ import { backupRoutes } from './backups/routes.ts'
 import { createAuth, type AuthConfig } from './auth/auth.ts'
 import { sameAccount, sessionOf } from './auth/signedIn.ts'
 import { createFiles, type FilesConfig } from './files/files.ts'
+import { collectFiles } from './files/collect.ts'
 import { deviceRoutes } from './devices/routes.ts'
 import { fileRoutes } from './files/routes.ts'
 import { createRateLimit } from './rateLimit.ts'
@@ -114,7 +115,16 @@ export function createServer(config: ServerConfig) {
       },
     }),
   )
-  return { app, auth, files, backups, libraries }
+  /** Deletes the stored files nothing refers to any more (server.md §5); null without a store. */
+  const collect = files
+    ? () =>
+        collectFiles({
+          pool,
+          files,
+          referencedFiles: (userId) => libraries.referencedFiles(userId),
+        })
+    : null
+  return { app, auth, files, backups, libraries, collectFiles: collect }
 }
 
 /**

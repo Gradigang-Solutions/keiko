@@ -826,6 +826,16 @@ export const de: Catalog = {
   'settings.exportRun': 'Exportieren',
   'settings.exported': '{name}: {notes} Notizen',
   'settings.group.libraryFile': 'Bibliotheksdatei',
+  'settings.group.cleanUp': 'Aufräumen',
+  'settings.cleanUpBody':
+    'Gelöschte Karten, Notizen und Stapel behalten ihren Lernverlauf, den die Statistik weiter zählt, und ihre Medien bleiben. Lösche sie endgültig, um Platz freizugeben.',
+  'settings.cleanUp': 'Gelöschtes endgültig löschen',
+  'settings.cleanUpTitle': 'Gelöschtes endgültig löschen?',
+  'settings.cleanUpConfirm':
+    'Jede gelöschte Karte geht endgültig, mit ihren Wiederholungen und Planungsänderungen, ebenso leer gewordene Notizen und Stapel und Medien, die keine Notiz mehr nutzt. Die Statistik zählt sie nicht mehr. Das lässt sich nicht rückgängig machen.',
+  'settings.cleanUpNothing': 'Nichts zu löschen: Es gibt keine gelöschten Elemente mehr.',
+  'settings.cleanedUp':
+    'Endgültig gelöscht: {cards} Karten, {reviews} Wiederholungen, {media} Mediendateien.',
   'settings.libraryFileBody':
     'Deine ganze Bibliothek in einer Datei: zum Aufbewahren oder zum Öffnen auf einem anderen Gerät oder Konto.',
   'settings.libraryMedia': 'Medien einschließen',
@@ -930,6 +940,10 @@ export const de: Catalog = {
   'import.summaryMedia': '{count, plural, one {# Mediendatei} other {# Mediendateien}}',
   'import.drift': '{share} der Karten sind bis auf einen Tag zu Ankis Datum fällig.',
   'import.driftCard': 'Eine Karte {days, plural, one {# Tag} other {# Tage}} daneben',
+  'import.driftClose':
+    '{share} der Karten sind nah an Ankis Datum fällig: innerhalb eines Zehntels ihres Intervalls.',
+  'import.driftCardOf':
+    'Eine Karte {days, plural, one {# Tag} other {# Tage}} daneben, bei einem Intervall von {interval} Tagen',
   'import.done': 'Fertig',
   'import.goToDecks': 'Zu den Stapeln',
   'import.close': 'Schließen',

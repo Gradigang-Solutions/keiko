@@ -818,6 +818,15 @@ export const ar: Catalog = {
   'settings.exportRun': 'تصدير',
   'settings.exported': '{name}: {notes} ملاحظة',
   'settings.group.libraryFile': 'ملف المكتبة',
+  'settings.group.cleanUp': 'التنظيف',
+  'settings.cleanUpBody':
+    'تحتفظ البطاقات والملاحظات والرزم المحذوفة بسجل مراجعتها الذي تواصل الإحصاءات احتسابه، وتبقى وسائطها. احذفها نهائيًا لتحرير المساحة.',
+  'settings.cleanUp': 'احذف العناصر المحذوفة نهائيًا',
+  'settings.cleanUpTitle': 'حذف العناصر المحذوفة نهائيًا؟',
+  'settings.cleanUpConfirm':
+    'تُحذف كل بطاقة محذوفة نهائيًا مع مراجعاتها وتغييرات جدولتها، وكذلك الملاحظات والرزم التي أصبحت فارغة والوسائط التي لم تعد أي ملاحظة تستخدمها. تتوقف الإحصاءات عن احتسابها. لا يمكن التراجع عن ذلك.',
+  'settings.cleanUpNothing': 'لا شيء للحذف: لم تعد هناك عناصر محذوفة.',
+  'settings.cleanedUp': 'حُذف نهائيًا: {cards} بطاقة، {reviews} مراجعة، {media} ملف وسائط.',
   'settings.libraryFileBody': 'مكتبتك كاملة في ملف واحد: لتحتفظ به أو تفتحه على جهاز أو حساب آخر.',
   'settings.libraryMedia': 'تضمين الوسائط',
   'settings.libraryMediaBody': 'الصور والأصوات والمستندات التي تستخدمها.',
@@ -917,6 +926,9 @@ export const ar: Catalog = {
   'import.summaryMedia': 'ملفات الوسائط: {count}',
   'import.drift': '{share} من البطاقات يحين موعدها في حدود يوم من تاريخ Anki.',
   'import.driftCard': 'بطاقة بفارق {days} يوم',
+  'import.driftClose': '{share} من البطاقات مستحقة قرب تاريخ Anki: في حدود عُشر فاصلها.',
+  'import.driftCardOf':
+    'بطاقة متأخرة {days, plural, one {يومًا واحدًا} other {# يومًا}} على فاصل {interval} يومًا',
   'import.done': 'تم',
   'import.goToDecks': 'اذهب إلى الرزم',
   'import.close': 'أغلق',

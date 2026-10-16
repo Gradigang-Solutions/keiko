@@ -830,6 +830,16 @@ export const fr: Catalog = {
   'settings.exportRun': 'Exporter',
   'settings.exported': '{name} : {notes} notes',
   'settings.group.libraryFile': 'Fichier de bibliothèque',
+  'settings.group.cleanUp': 'Nettoyage',
+  'settings.cleanUpBody':
+    'Les cartes, notes et decks supprimés gardent leur historique de révision, que les statistiques comptent encore, et leurs médias restent. Supprimez-les définitivement pour libérer la place.',
+  'settings.cleanUp': 'Supprimer définitivement les éléments supprimés',
+  'settings.cleanUpTitle': 'Supprimer définitivement les éléments supprimés ?',
+  'settings.cleanUpConfirm':
+    'Chaque carte supprimée part définitivement, avec ses révisions et ses changements de planning, ainsi que les notes et decks restés vides et les médias qu’aucune note n’utilise plus. Les statistiques ne les comptent plus. C’est définitif.',
+  'settings.cleanUpNothing': 'Rien à supprimer : il ne reste aucun élément supprimé.',
+  'settings.cleanedUp':
+    'Supprimés définitivement : {cards} cartes, {reviews} révisions, {media} fichiers médias.',
   'settings.libraryFileBody':
     'Toute votre bibliothèque dans un fichier : à garder, ou à ouvrir sur un autre appareil ou compte.',
   'settings.libraryMedia': 'Inclure les médias',
@@ -933,6 +943,10 @@ export const fr: Catalog = {
   'import.summaryMedia': '{count, plural, one {# fichier média} other {# fichiers médias}}',
   'import.drift': '{share} des cartes sont dues à un jour près de la date d’Anki.',
   'import.driftCard': 'Une carte décalée de {days, plural, one {# jour} other {# jours}}',
+  'import.driftClose':
+    '{share} des cartes tombent près de la date d’Anki : à un dixième de leur intervalle.',
+  'import.driftCardOf':
+    'Une carte décalée de {days, plural, one {# jour} other {# jours}}, sur un intervalle de {interval} jours',
   'import.done': 'Terminé',
   'import.goToDecks': 'Aller aux decks',
   'import.close': 'Fermer',

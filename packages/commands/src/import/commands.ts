@@ -52,7 +52,7 @@ export const ABORT_BATCH = 200
 
 const noTotals: ImportTotals = { notes: 0, cards: 0, reviews: 0, media: 0 }
 const noneCreated = (): ImportCreated => ({ noteTypes: [], decks: [], presets: [], topics: [] })
-const noDrift = (): ImportDrift => ({ compared: 0, withinDay: 0, furthest: [] })
+const noDrift = (): ImportDrift => ({ compared: 0, withinDay: 0, close: 0, furthest: [] })
 
 /** How many cards furthest off an import keeps for its drift report. */
 const DRIFT_FURTHEST = 10
@@ -71,11 +71,23 @@ const addCreated = (a: ImportCreated, b: ImportCreated): ImportCreated => ({
   topics: [...new Set([...a.topics, ...b.topics])],
 })
 
-function addDrift(a: ImportDrift, b: ImportDrift): ImportDrift {
-  const furthest = [...a.furthest, ...b.furthest]
-    .toSorted((x, y) => y.days - x.days || (x.cardId < y.cardId ? -1 : 1))
+/** How far off a card is for the report: a share of its interval (days, for one without). */
+const offBy = ({ days, interval }: ImportDrift['furthest'][number]) =>
+  interval ? days / interval : days
+
+/** The furthest off first, relative to their interval. */
+const furthestFirst = (cards: ImportDrift['furthest']) =>
+  cards
+    .toSorted((x, y) => offBy(y) - offBy(x) || (x.cardId < y.cardId ? -1 : 1))
     .slice(0, DRIFT_FURTHEST)
-  return { compared: a.compared + b.compared, withinDay: a.withinDay + b.withinDay, furthest }
+
+function addDrift(a: ImportDrift, b: ImportDrift): ImportDrift {
+  return {
+    compared: a.compared + b.compared,
+    withinDay: a.withinDay + b.withinDay,
+    close: (a.close ?? 0) + (b.close ?? 0),
+    furthest: furthestFirst([...a.furthest, ...b.furthest]),
+  }
 }
 
 /**
@@ -508,7 +520,7 @@ async function importNotes(
   const drift = noDrift()
   const rows = rowBuffer(ctx)
   /** Cards with a due date in the source, compared once their schedules are projected. */
-  const compared: { cardId: string; ankiDue: number }[] = []
+  const compared: { cardId: string; ankiDue: number; interval: number }[] = []
   const here = await alreadyHere(ctx, batch, types, cardsByNote, logByCard)
 
   for (const note of batch.notes) {
@@ -571,19 +583,20 @@ async function importNotes(
         { ...time, settings: pkg.settings },
       )
       const ankiDue = ankiDueOf(card, pkg.settings)
-      if (ankiDue !== null) compared.push({ cardId, ankiDue })
+      if (ankiDue !== null) compared.push({ cardId, ankiDue, interval: card.interval })
     }
   }
   await rows.flush()
-  for (const { cardId, ankiDue } of compared) {
+  for (const { cardId, ankiDue, interval } of compared) {
     const state = (await ctx.store.get('schedules', cardId))?.state
     if (!state) continue
     const days = Math.round((Math.abs(state.due - ankiDue) / DAY_MS) * 10) / 10
     drift.compared++
     if (days <= 1) drift.withinDay++
-    drift.furthest.push({ cardId, days })
+    if (days <= Math.max(1, interval / 10)) drift.close = (drift.close ?? 0) + 1
+    drift.furthest.push({ cardId, days, interval: Math.max(1, interval) })
   }
-  drift.furthest = drift.furthest.toSorted((a, b) => b.days - a.days).slice(0, DRIFT_FURTHEST)
+  drift.furthest = furthestFirst(drift.furthest)
   await stepDone(ctx, row.id, {
     kind: 'notes',
     from: after,

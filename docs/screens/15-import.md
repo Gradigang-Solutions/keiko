@@ -57,7 +57,7 @@ The import runs in steps, each saved as it completes, so a crash or a lost conne
 | Element | Behaviour |
 |---|---|
 | Summary | Decks, notes, cards, reviews and media brought; note types and presets made (with their "(Anki)" names when renamed). |
-| Drift report | "98% of cards are due within a day of Anki's date", and the cards furthest off (each opens in Browse). |
+| Drift report | "98% of cards are due close to Anki's date: within a tenth of their interval", and the cards furthest off relative to their interval ("A card 12 days off, on a 400-day interval"; each opens in Browse). Anki fuzzes each interval and a replay doesn't, so a long interval is a few days off however well the replay follows Anki. |
 | Footer | **Go to decks** · Done. |
 
 A finished import is ordinary data: there's no undo; delete its decks or notes like any others.
@@ -99,3 +99,4 @@ Full-screen sheets for I1–I4 with the same content; the deck tree as a grouped
 - Anki's day rollover isn't imported; presets keep Anki's scheduler; existing decks keep their settings.
 - Built (W7, 2026-10-13): the flow as a modal (a sheet on a phone) opened with `ui.import.open` from Settings (whose drop zone hands it the file), Decks' Import, More, and to resume from Home's Resume import card or Recent imports. The package is read in the browser with sql.js and stays on the device (it's never uploaded); its media go to the device's files and reach the server with the events that add them. I2's deck tree has checkboxes. An import started on another device shows "started on another device", with Abort only.
 - Changed (M3b · F7, 2026-10-14): the drop zone fills the dialog's width (it sat at the start).
+- Changed (2026-10-17, owner's note): the drift report measures each card against its interval: a 2,000-card deck reviewed for years showed "1% within a day" and "911 days off" though its schedule followed Anki's within its fuzz.

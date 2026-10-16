@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { backup as copyDatabase, DatabaseSync } from 'node:sqlite'
-import type { SyncRow, SyncedTable } from '@keiko/core'
+import { filesOf, type SyncRow, type SyncedTable, type TableName } from '@keiko/core'
 import type {
   LibraryRead,
   LibraryWrite,
@@ -491,6 +491,34 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
       } finally {
         deleting.delete(userId)
       }
+    },
+
+    /**
+     * The files the user's library refers to (server.md §5): its rows', its backups' (a restore
+     * brings them back), and an unfinished upload's. Null when the user has no library here, which
+     * reading doesn't make.
+     */
+    async referencedFiles(userId: string): Promise<Set<string> | null> {
+      if (memory ? !opened.has(userId) : !existsSync(pathOf(userId))) return null
+      return snapshot(userId, async (db) => {
+        const files = new Set<string>()
+        const add = (table: string, row: unknown) => {
+          for (const id of filesOf(table as TableName, row as never)) files.add(id)
+        }
+        for (const source of ['rows', 'backup_rows']) {
+          for (const row of db
+            .prepare(
+              `SELECT tbl, body FROM ${source} WHERE tbl IN ('media', 'materials') AND body IS NOT NULL`,
+            )
+            .all()) {
+            add(row['tbl'] as string, JSON.parse(row['body'] as string))
+          }
+        }
+        for (const part of db.prepare('SELECT rows FROM upload_parts').all()) {
+          for (const row of JSON.parse(part['rows'] as string) as SyncRow[]) add(row.table, row.row)
+        }
+        return files
+      })
     },
 
     /**
