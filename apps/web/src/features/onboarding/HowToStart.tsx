@@ -12,16 +12,18 @@ import { type SyncController, useSyncView } from '@/features/sync'
 /**
  * Whether the first-run step shows (13 · O2): not done or skipped on this device, and the
  * library is empty (no decks, no import). A library that has something counts as set up. Signed
- * in, a library that never synced waits (`wait`) while its first sync runs or is about to run on
- * its own, as the account's library may arrive with it; once that attempt is over (or automatic
- * sync is off), it decides. A library an account owns whose sign-in isn't recorded on the
- * device yet (just switched to, the session still being looked up: `resumed` false) waits for
- * that first. Decided, it never waits again this session, so neither screen replaces the other
- * while it's in use.
+ * in, a library that never synced first asks the server whether the account holds anything
+ * (`wait` meanwhile): an empty account gets the step at once; one with data waits for its first
+ * sync to bring it (then decides on what came), or shows the app if that sync can't run, never
+ * the step about to be replaced; a server that can't answer (offline) gets the step. A library an
+ * account owns whose sign-in isn't recorded on the device yet (just switched to, the session
+ * still being looked up: `resumed` false) waits for that first. Once the step shows, it stays
+ * until it's done or the library fills.
  */
 export function useNeedsOnboarding(
   controller: SyncController,
   resumed: boolean,
+  userId: string | null,
 ): boolean | 'wait' | undefined {
   const { bus, library } = useDevice()
   const sync = useSyncView(controller)
@@ -42,29 +44,74 @@ export function useNeedsOnboarding(
     [],
     [sync.lastSyncedAt, sync.state, resumed],
   )
-  const [decided, setDecided] = useState(false)
+  // Decided for the library's account: signing in attaches the library made without an account
+  // (no reload), and what was decided under the sign-in page doesn't hold for the account's. The
+  // account is recorded a moment before the library knows it's attached: the signed-in user
+  // stands for it meanwhile.
+  const owner = library.accountId ?? userId ?? ''
+  const [decidedFor, setDecidedFor] = useState<string | null>(null)
+  const decided = decidedFor === owner
+  const setDecided = () => setDecidedFor(owner)
   // Something here already: setup is done, whatever happened before.
   useEffect(() => {
     if (state && !state.onboarded && !state.empty) {
       void bus.execute('onboarding.complete').catch(console.error)
     }
   }, [bus, state])
+  // An account's library, signed in or about to be (its sign-in not recorded here yet).
+  const accounts = Boolean(state && (state.signedIn || owner !== ''))
+  const server = useAccountHasData(
+    owner,
+    Boolean(state && accounts && !state.everSynced && !state.onboarded && state.empty),
+  )
   if (!state) return undefined
   if (state.onboarded || !state.empty) {
-    if (!decided) setDecided(true)
+    if (!decided) setDecided()
     return false
   }
+  if (decided) return true
   const accountComing = !state.signedIn && library.accountId !== null && !state.resumed
-  const firstSyncComing =
-    state.signedIn &&
-    !state.everSynced &&
-    (sync.state === 'syncing' ||
-      // Synced, and this read not caught up yet.
-      sync.lastSyncedAt !== null ||
-      (state.auto && !sync.tried && sync.dialog === null))
-  if ((accountComing || firstSyncComing) && !decided) return 'wait'
-  if (!decided) setDecided(true)
+  if (accountComing) return 'wait'
+  if (accounts && !state.everSynced) {
+    if (server === undefined) return 'wait'
+    if (server === 'data') {
+      // The account's library is coming: never the first-run step for it. Once its first sync
+      // can't bring it (offline, failed, blocked), the app shows, filling in when one does.
+      const stuck = sync.state === 'offline' || sync.state === 'failed' || sync.state === 'blocked'
+      if (!stuck && (state.auto || sync.state === 'syncing')) return 'wait'
+      return false
+    }
+  }
+  setDecided()
   return true
+}
+
+/**
+ * Whether the signed-in account's library on the server holds anything (`asked`: only for a
+ * library that never synced and is empty here): `data`, `empty`, or `unknown` when the server
+ * can't say (offline); undefined while it's asked.
+ */
+function useAccountHasData(
+  owner: string,
+  asked: boolean,
+): 'data' | 'empty' | 'unknown' | undefined {
+  const device = useDevice()
+  // The answer for one account: another library's account asks again.
+  const [answer, setAnswer] = useState<{ owner: string; value: 'data' | 'empty' | 'unknown' }>()
+  const known = answer?.owner === owner ? answer.value : undefined
+  useEffect(() => {
+    if (!asked || known !== undefined) return
+    let live = true
+    const answered = (value: 'data' | 'empty' | 'unknown') => live && setAnswer({ owner, value })
+    device
+      .serverStatus()
+      .then((status) => answered(status.head > 0 ? 'data' : 'empty'))
+      .catch(() => answered('unknown'))
+    return () => {
+      live = false
+    }
+  }, [asked, known, owner, device])
+  return known
 }
 
 type Choice = 'import' | 'empty'
