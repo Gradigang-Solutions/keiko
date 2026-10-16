@@ -15,7 +15,7 @@ export { BUCKET_MS } from './buckets.ts'
  * scheduler's code, ts-fsrs included): devices then compute the derived tables again
  * (`Store.rebuildDerived`).
  */
-export const DERIVED_VERSION = 2
+export const DERIVED_VERSION = 3
 
 const sameTags = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((tag, i) => tag === b[i])

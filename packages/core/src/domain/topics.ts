@@ -40,6 +40,16 @@ export function isWithinTopic(path: string, root: string): boolean {
   return path === root || path.startsWith(root + TOPIC_SEPARATOR)
 }
 
+/**
+ * Tags Anki sets on a note to mark its state, not its subject: `leech` once a card has lapsed
+ * too often, `marked` from "Mark note". They stay on notes (search finds them, an export carries
+ * them back to Anki) but are never topics, nor is anything nested under them.
+ */
+export const statusTags = ['leech', 'marked'] as const
+
+/** True when `path` is one of Anki's status tags or nested under one. */
+export const isStatusTag = (path: string) => statusTags.some((tag) => isWithinTopic(path, tag))
+
 /** Moves `path` from under `from` to under `to` (`from` must contain it). */
 export function rebaseTopicPath(path: string, from: string, to: string): string {
   return to + path.slice(from.length)

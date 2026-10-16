@@ -1,5 +1,6 @@
 import {
   builtInNoteTypes,
+  isStatusTag,
   normalizeTopicPath,
   type NoteRow,
   type NoteSnapshot,
@@ -36,6 +37,11 @@ export const topicPath = z.string().transform((value, ctx) => {
   return path
 })
 
+/** A path a topic can take: any topic path but Anki's status tags (`isStatusTag`). */
+export const newTopicPath = topicPath.refine((path) => !isStatusTag(path), {
+  message: "Anki's status tags (leech, marked) are tags, not topics",
+})
+
 export async function liveCards(store: ReadTables): Promise<CardRow[]> {
   return (await store.all('cards')).filter((card) => !card.deleted)
 }
@@ -48,8 +54,9 @@ export async function liveDecks(store: ReadTables): Promise<DeckRow[]> {
   return (await store.all('decks')).filter((deck) => !deck.deleted)
 }
 
+/** The topics, without one an earlier version made from an Anki status tag (`isStatusTag`). */
 export async function liveTopics(store: ReadTables): Promise<TopicRow[]> {
-  return (await store.all('topics')).filter((topic) => !topic.deleted)
+  return (await store.all('topics')).filter((topic) => !topic.deleted && !isStatusTag(topic.path))
 }
 
 export async function requireCard(store: ReadTables, id: string): Promise<CardRow> {
@@ -147,6 +154,7 @@ export async function requireTopic(store: ReadTables, id: string): Promise<Topic
 }
 
 export async function topicAt(store: ReadTables, path: string): Promise<TopicRow | undefined> {
+  if (isStatusTag(path)) return undefined
   return (await store.where('topics', 'path', path)).find((topic) => !topic.deleted)
 }
 
