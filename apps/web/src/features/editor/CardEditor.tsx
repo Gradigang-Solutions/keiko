@@ -335,6 +335,22 @@ export function CardInfo({ cardId }: { cardId: string }) {
   const format = useFormat()
   const card = useQuery('card.get', { cardId })
   const history = useQuery('card.timeline.get', { cardId })
+  // The square hovered and what it says, shown at once (a `title` waits, and often doesn't come).
+  const [hovered, setHovered] = useState<{
+    label: string
+    left: number
+    top: number
+    align: 'start' | 'center' | 'end'
+  } | null>(null)
+  type Entry = NonNullable<typeof history>[number]
+  const labelOf = (entry: Entry) =>
+    entry.kind === 'review'
+      ? [
+          t(`review.rating.${entry.rating}`),
+          format.date(entry.at, { dateStyle: 'medium' }),
+          ...(entry.imported ? [t('editor.history.fromAnki')] : []),
+        ].join(' · ')
+      : t(entry.kind === 'forget' ? 'editor.history.reset' : 'editor.history.dueDate')
   if (!card) return null
   const rows: [string, string][] = [
     [t('editor.info.reviews'), format.number(card.reps)],
@@ -363,32 +379,58 @@ export function CardInfo({ cardId }: { cardId: string }) {
         ))}
       </dl>
       {history && history.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1" aria-label={t('editor.history')}>
-          {history.map((entry, i) =>
-            entry.kind === 'review' ? (
-              <span
-                key={i}
-                title={[
-                  t(`review.rating.${entry.rating}`),
-                  format.date(entry.at, { dateStyle: 'medium' }),
-                  ...(entry.imported ? [t('editor.history.fromAnki')] : []),
-                ].join(' · ')}
-                className="size-3 rounded-[3px]"
-                style={
-                  entry.scheduled
-                    ? { background: ratingColors[entry.rating] }
-                    : { boxShadow: `inset 0 0 0 1.5px ${ratingColors[entry.rating]}` }
-                }
-              />
-            ) : (
-              <span
-                key={i}
-                title={t(
-                  entry.kind === 'forget' ? 'editor.history.reset' : 'editor.history.dueDate',
-                )}
-                className="h-3.5 w-0.5 rounded bg-ink-3"
-              />
-            ),
+        <div className="relative" onPointerLeave={() => setHovered(null)}>
+          <div className="flex flex-wrap items-center gap-1" aria-label={t('editor.history')}>
+            {history.map((entry, i) => {
+              const label = labelOf(entry)
+              const hover = (event: React.PointerEvent<HTMLSpanElement>) => {
+                const mark = event.currentTarget
+                const width = mark.parentElement?.clientWidth ?? 0
+                const center = mark.offsetLeft + mark.offsetWidth / 2
+                setHovered({
+                  label,
+                  left: center,
+                  top: mark.offsetTop,
+                  align: center < 80 ? 'start' : center > width - 80 ? 'end' : 'center',
+                })
+              }
+              return entry.kind === 'review' ? (
+                <span
+                  key={i}
+                  aria-label={label}
+                  onPointerEnter={hover}
+                  className="size-3 rounded-[3px]"
+                  style={
+                    entry.scheduled
+                      ? { background: ratingColors[entry.rating] }
+                      : { boxShadow: `inset 0 0 0 1.5px ${ratingColors[entry.rating]}` }
+                  }
+                />
+              ) : (
+                <span
+                  key={i}
+                  aria-label={label}
+                  onPointerEnter={hover}
+                  className="h-3.5 w-0.5 rounded bg-ink-3"
+                />
+              )
+            })}
+          </div>
+          {hovered && (
+            <div
+              className={cn(
+                'pointer-events-none absolute z-10 -translate-y-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-[12px] whitespace-nowrap text-ink-1 shadow-sm',
+                hovered.align === 'center' && '-translate-x-1/2',
+                hovered.align === 'end' && '-translate-x-full',
+              )}
+              style={{
+                left:
+                  hovered.align === 'start' ? 0 : hovered.align === 'end' ? '100%' : hovered.left,
+                top: hovered.top - 4,
+              }}
+            >
+              {hovered.label}
+            </div>
           )}
         </div>
       )}
