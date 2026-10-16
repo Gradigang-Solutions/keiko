@@ -1,0 +1,107 @@
+import { z } from 'zod'
+import { parseHlc } from './hlc.ts'
+import {
+  cardSnapshot,
+  deckSnapshot,
+  noteSnapshot,
+  noteTypeSnapshot,
+  presetSnapshot,
+  topicSnapshot,
+} from './schemas/content.ts'
+import { importCreated, importDrift, importTotals, mediaFile } from './schemas/import.ts'
+import { highlightSnapshot, materialSnapshot } from './schemas/material.ts'
+import { proposalItem, proposalStatuses } from './schemas/proposal.ts'
+import { reviewData, scheduleChange } from './schemas/review.ts'
+import type { Row, SyncedTable } from './tables.ts'
+
+const id = z.string().min(1)
+const hlc = z.string().refine((value) => {
+  try {
+    parseHlc(value)
+    return true
+  } catch {
+    return false
+  }
+}, 'Invalid HLC timestamp')
+const live = { id, deleted: z.boolean() }
+/** Where a row sits in its run, as written: replays order a card's history by it. */
+const ordered = { id, cardId: id, hlc, index: z.number().int().min(0) }
+
+const { reviewId: _reviewId, ...reviewFields } = reviewData.shape
+
+/**
+ * The shape of each synced table's rows. Rows coming from the server are checked against it, and
+ * the server checks what devices push: one damaged or hostile row can't reach a device's tables.
+ */
+export const rowSchemas = {
+  settings: z.object({ id, value: z.json() }),
+  noteTypes: noteTypeSnapshot.extend(live),
+  notes: noteSnapshot.extend(live),
+  cards: cardSnapshot.extend({
+    ...live,
+    createdHlc: hlc,
+    createdPosition: z.number().int().min(0),
+    tags: z.array(z.string()),
+    order: z.object({ hlc, position: z.number().int().min(0) }).optional(),
+  }),
+  decks: deckSnapshot.extend(live),
+  presets: presetSnapshot.extend(live),
+  topics: topicSnapshot.extend({ ...live, updatedAt: z.number() }),
+  reviews: z.object({ ...reviewFields, ...ordered }),
+  scheduleChanges: z.union(
+    scheduleChange.options.map((option) => {
+      const { changeId: _changeId, ...fields } = option.shape
+      return z.object({ ...fields, ...ordered })
+    }),
+  ),
+  materials: materialSnapshot.extend(live),
+  highlights: highlightSnapshot.extend({ ...live, cardIds: z.array(id) }),
+  proposals: z.object({
+    id,
+    status: z.enum(proposalStatuses),
+    source: z.object({ actor: z.enum(['ai', 'mcp']), chatId: z.string().nullable() }),
+    items: z.array(proposalItem),
+    createdAt: z.number(),
+    closedAt: z.number().nullable(),
+  }),
+  imports: z.object({
+    id,
+    blobId: id,
+    name: z.string(),
+    generation: z.enum(['legacy1', 'legacy2', 'latest']),
+    sourceDecks: z.array(z.number().int()),
+    decks: z.record(z.string(), id),
+    status: z.enum(['running', 'finished', 'aborted']),
+    startedHlc: hlc,
+    totals: importTotals,
+    done: importTotals,
+    steps: z.array(z.string()),
+    next: z.object({
+      media: z.number().int().nullable(),
+      notes: z.number().int().nullable(),
+      notesDone: z.boolean(),
+    }),
+    created: importCreated,
+    drift: importDrift,
+    renamed: z.record(z.string(), z.string()),
+    startedAt: z.number(),
+    endedAt: z.number().nullable(),
+  }),
+  media: mediaFile.extend(live),
+} satisfies { [T in SyncedTable]: z.ZodType }
+
+export class RowError extends Error {
+  override name = 'RowError'
+}
+
+/**
+ * A synced row checked against its table's shape, as this app reads it; a removal (null) stays
+ * one. Throws `RowError` for a table this app doesn't know or a row that isn't one.
+ */
+export function checkRow(table: string, row: unknown): Row<SyncedTable> | null {
+  if (!Object.hasOwn(rowSchemas, table)) throw new RowError(`Unknown table: ${table}`)
+  if (row === null) return null
+  const parsed = rowSchemas[table as SyncedTable].safeParse(row)
+  if (!parsed.success) throw new RowError(`Invalid ${table} row: ${parsed.error.message}`)
+  return parsed.data as Row<SyncedTable>
+}

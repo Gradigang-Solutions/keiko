@@ -6,7 +6,7 @@ import {
   replayReviews,
   sinceCreation,
 } from '../scheduling/index.ts'
-import type { ReviewData } from '../events/review.ts'
+import type { ReviewData } from '../schemas/review.ts'
 import { effectiveDeckSettings, MATURE_DAYS, schedulerParams } from '../scheduling/study.ts'
 import {
   readSchedulingInputs,
@@ -16,25 +16,28 @@ import {
 } from '../scheduling/reschedule.ts'
 import type { ScheduledReview, Scheduler } from '../scheduling/types.ts'
 import { topicLineage } from '../domain/topics.ts'
-import { bucketStart, tallied, tallyAll } from './buckets.ts'
-import { CancelledError, defineProjection, type ProjectionRun } from './define.ts'
+import { sameJson } from '../json.ts'
+import { CancelledError, type RebuildProgress, type WriteRun } from '../store.ts'
+import { bucketStart, countGlobal, globalBucketKey, tallied, tallyAll } from './buckets.ts'
 import {
   newOrderKey,
   type CardCount,
   type CardRow,
   type ReadTables,
   type ReviewBucketRow,
+  type ReviewRow,
   type Row,
+  type RowChange,
   type ScheduleChangeRow,
   type ScheduleRow,
   type WriteTables,
-} from './tables.ts'
+} from '../tables.ts'
 import type { SchedulingState } from '../scheduling/types.ts'
 
 /**
- * What schedules are computed with, read once per batch of events (a transaction, a rebase): the
- * decks, presets, global settings and each deck's scheduler. Dropped on a change to any of them
- * (see `settingsEvents`), and read again for a deck it doesn't know (made in the same batch).
+ * What schedules are computed with, read once per batch of changes (a transaction, a page of a
+ * sync): the decks, presets, global settings and each deck's scheduler. Dropped on a change to
+ * any of them, and read again for a deck it doesn't know (made in the same batch).
  */
 interface Context extends SchedulingInputs {
   schedulers: Map<string, Scheduler>
@@ -66,7 +69,7 @@ function schedulerOf(context: Context, deckId: string): Scheduler {
   return scheduler
 }
 
-/** A review that arrived, as the schedules projection may extend a state with it. */
+/** A review that arrived, as a schedule may take one step with it. */
 type Arrived = ScheduledReview & { hlc: string; index: number; id: string }
 
 /** How often a long recalculation reports its progress and checks it isn't cancelled, in cards. */
@@ -78,8 +81,8 @@ const READ_AHEAD = 500
  * Recomputes these cards' schedules from their reviews and schedule changes, in replay order, with
  * their decks' settings. `preloaded`: every card's changes, read once by a caller recomputing
  * every card. `arrived`: the review that changed the card; when it comes after everything the
- * card has (the usual case, and every review of an import), the state takes one step from it
- * instead of replaying the card's whole history, which would cost the square of its reviews.
+ * card has (the usual case: a grade), the state takes one step from it instead of replaying the
+ * card's whole history.
  * `run`: a recalculation of many cards reports its progress to it, and stops when it's cancelled.
  */
 async function reschedule(
@@ -88,7 +91,7 @@ async function reschedule(
   options: {
     preloaded?: ReadonlyMap<string, readonly ScheduleChangeRow[]> | undefined
     arrived?: Arrived
-    run?: ProjectionRun | undefined
+    run?: WriteRun | undefined
     /** Reviews not counted in any deck's buckets yet (an import batch's): a move leaves them. */
     uncounted?: ReadonlySet<string>
   } = {},
@@ -474,27 +477,22 @@ function topicMoves(
 }
 
 /**
- * Adds or removes reviews of a card in its deck's and its topics' buckets (none for a card never
- * made).
+ * Adds or removes reviews of a card in the buckets its history counts in: the deck and topics its
+ * schedule row records (a review goes where the rest of the card's history is, and moves with it).
  */
-async function bucketReviews(
+async function bucketHistory(
   tables: WriteTables,
-  cardId: string,
+  where: Pick<ScheduleRow, 'deckId' | 'topics'>,
   reviews: readonly Omit<ReviewData, 'reviewId'>[],
   sign: 1 | -1,
 ) {
-  const card = await tables.get('cards', cardId)
-  if (!card) return
-  // The topics its history counts in, as its schedule row recorded them (its tags' once it has
-  // none yet): a review goes where the rest of it is, and moves with it.
-  const topics = (await tables.get('schedules', cardId))?.topics ?? topicPathsOf(card.tags)
   await changeDeckBuckets(
     tables,
-    reviews.map((review) => ({ deckId: card.deckId, review, sign })),
+    reviews.map((review) => ({ deckId: where.deckId, review, sign })),
   )
   await changeTopicBuckets(
     tables,
-    reviews.map((review) => ({ paths: topics, review, sign })),
+    reviews.map((review) => ({ paths: where.topics, review, sign })),
   )
 }
 
@@ -534,10 +532,10 @@ async function recordSchedulers(tables: WriteTables, context: SchedulingInputs):
  * After a change to decks, presets or the scheduler settings: recalculates the cards of the
  * decks whose scheduler it changed, and only those (a limit, an order or a preset with the
  * values a deck already had changes none). Found by comparing each deck's scheduler with the
- * one recorded, not from the event's `previous` values, so a replay on other state still
- * recalculates exactly what differs.
+ * one recorded, not from what the change was, so a change that came in through sync
+ * recalculates exactly what differs here.
  */
-async function rescheduleChanged(tables: WriteTables, run: ProjectionRun | undefined) {
+async function rescheduleChanged(tables: WriteTables, run: WriteRun | undefined) {
   const context = {
     ...(await readSchedulingInputs(tables)),
     schedulers: new Map<string, Scheduler>(),
@@ -555,146 +553,211 @@ async function rescheduleChanged(tables: WriteTables, run: ProjectionRun | undef
 
 const REBUILD_BATCH = 1000
 
-/** Events that change what schedules are computed with (`contextFor`). */
-const settingsEvents = new Set<string>([
-  'DeckCreated',
-  'DeckDeleted',
-  'DeckSettingsUpdated',
-  'DeckPresetSet',
-  'DeckMoved',
-  'DeckRestored',
-  'PresetCreated',
-  'PresetSettingsUpdated',
-  'PresetDeleted',
-  'PresetRestored',
-  'SettingChanged',
-])
+/** A card's fields its schedule, its counts or its new-card order depend on (its tags aside). */
+const scheduledFields = [
+  'deleted',
+  'deckId',
+  'suspended',
+  'buriedUntil',
+  'createdHlc',
+  'createdPosition',
+  'order',
+] as const
+
+const scheduleMoved = (before: CardRow, after: CardRow) =>
+  scheduledFields.some((field) => !sameJson(before[field] ?? null, after[field] ?? null))
+
+const sameTags = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((tag, i) => tag === b[i])
+
+function push<V>(map: Map<string, V[]>, key: string, value: V) {
+  const list = map.get(key)
+  if (list) list.push(value)
+  else map.set(key, [value])
+}
 
 /**
- * Each card's schedule (`schedules`), kept as reviews and settings change: the replay of its
- * reviews through its deck's scheduler. Runs after the projections it reads. A change to decks,
- * presets or the global scheduler settings recomputes the cards of the decks whose scheduler it
- * changes (`deckSchedulers`), in the same transaction, reporting its progress to the run. Changing the scheduler code, ts-fsrs included, means bumping
- * `version`: devices then recompute every card from the cards and reviews tables, without
- * replaying the log.
+ * Brings schedules, deck counts, every review bucket and the recorded schedulers in step with
+ * these changes to synced rows, whatever order rows came in (sync brings each row's latest
+ * version, so a card can arrive after its reviews):
+ * - every review counts in `reviewBuckets`;
+ * - a card's reviews count in its deck's and topics' buckets once the card is known here (it has a
+ *   schedule row): a card seen for the first time brings its whole history in;
+ * - a card's schedule is the replay of its reviews and schedule changes, with its deck's settings.
+ * `retagged`: cards whose tags `derive` just copied from their note.
  */
-export const schedulesProjection = defineProjection({
-  name: 'schedules',
-  version: 12,
-  tables: ['schedules', 'deckCounts', 'deckBuckets', 'topicBuckets', 'deckSchedulers'],
-  handles: [
-    'CardCreated',
-    'CardRestored',
-    'CardDeleted',
-    'CardSuspended',
-    'CardBuried',
-    'CardMoved',
-    'ReviewRecorded',
-    'ReviewUndone',
-    'ScheduleChanged',
-    'ScheduleChangeUndone',
-    'ImportedHistoryRemoved',
-    'DeckSettingsUpdated',
-    'DeckPresetSet',
-    'DeckMoved',
-    'DeckRestored',
-    'PresetCreated',
-    'PresetSettingsUpdated',
-    'PresetDeleted',
-    'PresetRestored',
-    'SettingChanged',
-    // Only to count the cards' tags (`deckCounts`).
-    'NoteTagsChanged',
-    // To record the deck's scheduler, and drop the settings read for this batch (`contextFor`).
-    'DeckCreated',
-    'DeckDeleted',
-  ],
-  async apply(event, tables, run) {
-    if (settingsEvents.has(event.type)) contexts.delete(tables)
-    switch (event.type) {
-      case 'NoteTagsChanged':
-        return retag(tables, await tables.where('cards', 'noteId', event.entity.id))
-      case 'ReviewUndone':
-        await bucketReviews(tables, event.entity.id, [event.data.review], -1)
-        return reschedule(tables, [event.entity.id])
-      case 'ImportedHistoryRemoved':
-        await bucketReviews(tables, event.entity.id, event.data.reviews, -1)
-        return reschedule(tables, [event.entity.id])
-      case 'ReviewRecorded':
-        await bucketReviews(tables, event.entity.id, [event.data], 1)
-        return reschedule(tables, [event.entity.id], {
-          arrived: {
-            ...event.data,
-            id: event.data.reviewId,
-            hlc: event.meta.hlc,
-            index: event.meta.index,
-          },
-        })
-      case 'SettingChanged':
-        if (!reschedulesSetting(event.data.key)) return
-        return rescheduleChanged(tables, run)
-      case 'DeckCreated':
-      case 'DeckDeleted':
-      case 'DeckSettingsUpdated':
-      case 'DeckPresetSet':
-      case 'DeckMoved':
-      case 'DeckRestored':
-      // Created too: decks keep a deleted preset's id, so one made again under it applies to them.
-      case 'PresetCreated':
-      case 'PresetSettingsUpdated':
-      case 'PresetDeleted':
-      case 'PresetRestored':
-        return rescheduleChanged(tables, run)
-      default:
-        return reschedule(tables, [event.entity.id])
-    }
-  },
-  /**
-   * An import batch: each card it touches recalculated once from all its history (not once per
-   * review), then its reviews added to their decks' buckets, each bucket written once.
-   */
-  async applyBatch(rows, tables, run) {
-    const cardIds = new Set<string>()
-    const reviews: ReviewData[] = []
-    const reviewCard = new Map<string, string>()
-    for (const row of rows) {
-      if (row.type === 'ReviewRecorded') {
-        reviews.push(row.data)
-        reviewCard.set(row.data.reviewId, row.entity.id)
+export async function deriveSchedules(
+  changes: readonly RowChange[],
+  tables: WriteTables,
+  retagged: ReadonlySet<string>,
+  run?: WriteRun,
+) {
+  let inputsChanged = false
+  const added = new Map<string, ReviewRow[]>()
+  const removed = new Map<string, ReviewRow[]>()
+  /** Cards whose schedule must be computed again. */
+  const touched = new Set<string>()
+  for (const change of changes) {
+    switch (change.table) {
+      case 'decks':
+      case 'presets':
+        inputsChanged = true
+        break
+      case 'settings':
+        if (reschedulesSetting(change.id)) inputsChanged = true
+        break
+      case 'reviews': {
+        const before = change.before as ReviewRow | null
+        const after = change.after as ReviewRow | null
+        if (before && after && sameJson(before, after)) break
+        if (before) push(removed, before.cardId, before)
+        if (after) push(added, after.cardId, after)
+        break
       }
-      cardIds.add(row.entity.id)
+      case 'scheduleChanges': {
+        const before = change.before as ScheduleChangeRow | null
+        const after = change.after as ScheduleChangeRow | null
+        if (before) touched.add(before.cardId)
+        if (after) touched.add(after.cardId)
+        break
+      }
+      case 'cards': {
+        const before = change.before as CardRow | null
+        const after = change.after as CardRow | null
+        if (!before || !after || scheduleMoved(before, after)) touched.add(change.id)
+        break
+      }
     }
-    await reschedule(tables, [...cardIds], { run, uncounted: new Set(reviewCard.keys()) })
-    const reviewed = [...new Set(reviewCard.values())]
-    const reviewedCards = await tables.getMany('cards', reviewed)
-    const cardOf = new Map(reviewed.map((cardId, i) => [cardId, reviewedCards[i]]))
-    await tallyAll(tables, 'deckBuckets', reviews, (review) => {
-      const deckId = cardOf.get(reviewCard.get(review.reviewId)!)?.deckId
-      return deckId ? [deckBucketKey(deckId, review.at)] : []
-    })
-    await tallyAll(tables, 'topicBuckets', reviews, (review) => {
-      const card = cardOf.get(reviewCard.get(review.reviewId)!)
-      return card ? topicPathsOf(card.tags).map((path) => topicBucketKey(path, review.at)) : []
-    })
-  },
-  async rebuild(tables, progress) {
-    const cards = await tables.all('cards')
-    const deckOf = new Map(cards.map((card) => [card.id, card.deckId]))
-    const topicsOf = new Map(cards.map((card) => [card.id, topicPathsOf(card.tags)]))
-    const reviews = await tables.all('reviews')
-    await tallyAll(tables, 'deckBuckets', reviews, (review) => {
-      const deckId = deckOf.get(review.cardId)
-      return deckId ? [deckBucketKey(deckId, review.at)] : []
-    })
-    await tallyAll(tables, 'topicBuckets', reviews, (review) =>
-      (topicsOf.get(review.cardId) ?? []).map((path) => topicBucketKey(path, review.at)),
-    )
-    const ids = cards.map((card) => card.id)
-    const changes = await allChanges(tables)
-    for (let done = 0; done < ids.length; done += REBUILD_BATCH) {
-      await reschedule(tables, ids.slice(done, done + REBUILD_BATCH), { preloaded: changes })
-      progress({ done: Math.min(done + REBUILD_BATCH, ids.length), total: ids.length })
+  }
+
+  // Every review counts in the global buckets, its card known or not.
+  for (const reviews of removed.values()) {
+    for (const review of reviews) await countGlobal(tables, review, -1)
+  }
+  await tallyAll(tables, 'reviewBuckets', [...added.values()].flat(), (review) => [
+    globalBucketKey(review.at),
+  ])
+
+  if (inputsChanged) {
+    contexts.delete(tables)
+    await rescheduleChanged(tables, run)
+  }
+
+  // Reviews gone leave the buckets they counted in, before any history moves.
+  const removedIds = [...removed.keys()]
+  const removedRows = await tables.getMany('schedules', removedIds)
+  for (const [i, cardId] of removedIds.entries()) {
+    const row = removedRows[i]
+    if (row) await bucketHistory(tables, row, removed.get(cardId)!, -1)
+  }
+
+  const ids = [...new Set([...touched, ...added.keys(), ...removed.keys(), ...retagged])]
+  if (ids.length === 0) return
+  const cards = await tables.getMany('cards', ids)
+  const rows = await tables.getMany('schedules', ids)
+  /** Cards seen for the first time: their whole history comes into the buckets. */
+  const fresh: CardRow[] = []
+  /** One review arriving on a known card, nothing else changing: the state takes one step. */
+  const stepped: { card: CardRow; review: ReviewRow }[] = []
+  const recomputed: CardRow[] = []
+  const tagsOnly: CardRow[] = []
+  for (const [i, cardId] of ids.entries()) {
+    const card = cards[i]
+    const row = rows[i]
+    if (!card) {
+      // A card that's gone altogether takes its history out of the buckets and the counts.
+      if (row) await forget(tables, row)
+      continue
     }
-    await recordSchedulers(tables, await readSchedulingInputs(tables))
-  },
-})
+    if (!row) fresh.push(card)
+    const arriving = added.get(cardId)
+    if (
+      row &&
+      arriving?.length === 1 &&
+      !touched.has(cardId) &&
+      !removed.has(cardId) &&
+      !retagged.has(cardId)
+    ) {
+      stepped.push({ card, review: arriving[0]! })
+    } else if (!row || touched.has(cardId) || added.has(cardId) || removed.has(cardId)) {
+      recomputed.push(card)
+    } else tagsOnly.push(card)
+  }
+
+  for (const { card, review } of stepped) {
+    await reschedule(tables, [card.id], {
+      arrived: { ...review },
+      uncounted: new Set([review.id]),
+    })
+  }
+  const uncounted = new Set(
+    recomputed.flatMap((card) => (added.get(card.id) ?? []).map((review) => review.id)),
+  )
+  await reschedule(
+    tables,
+    recomputed.map((card) => card.id),
+    { run, uncounted },
+  )
+  if (tagsOnly.length > 0) await retag(tables, tagsOnly)
+
+  // New reviews of known cards, and every review of cards seen for the first time, go where the
+  // card's history now counts.
+  const freshIds = new Set(fresh.map((card) => card.id))
+  const histories = await tables.whereMany(
+    'reviews',
+    'cardId',
+    fresh.map((card) => card.id),
+  )
+  const arriving = [
+    ...histories.flat(),
+    ...[...added.entries()]
+      .filter(([cardId]) => !freshIds.has(cardId))
+      .flatMap(([, reviews]) => reviews),
+  ]
+  const cardIds = [...new Set(arriving.map((review) => review.cardId))]
+  const counted = await tables.getMany('schedules', cardIds)
+  const where = new Map(cardIds.map((cardId, i) => [cardId, counted[i]]))
+  const tallied = arriving.filter((review) => where.get(review.cardId))
+  await tallyAll(tables, 'deckBuckets', tallied, (review) => [
+    deckBucketKey(where.get(review.cardId)!.deckId, review.at),
+  ])
+  await tallyAll(tables, 'topicBuckets', tallied, (review) =>
+    where.get(review.cardId)!.topics.map((path) => topicBucketKey(path, review.at)),
+  )
+}
+
+/** A card removed altogether: its history leaves the buckets, its count its deck, its schedule goes. */
+async function forget(tables: WriteTables, row: ScheduleRow) {
+  await bucketHistory(tables, row, await tables.where('reviews', 'cardId', row.id), -1)
+  await recount(countsIn(tables), row.counted, null)
+  await tables.delete('schedules', row.id)
+}
+
+/**
+ * Computes schedules, deck counts, every review bucket and the recorded schedulers again from
+ * the synced tables (the derived tables start empty).
+ */
+export async function rebuildSchedules(
+  tables: WriteTables,
+  progress: (progress: RebuildProgress) => void,
+) {
+  const cards = await tables.all('cards')
+  const deckOf = new Map(cards.map((card) => [card.id, card.deckId]))
+  const topicsOf = new Map(cards.map((card) => [card.id, topicPathsOf(card.tags)]))
+  const reviews = await tables.all('reviews')
+  await tallyAll(tables, 'reviewBuckets', reviews, (review) => [globalBucketKey(review.at)])
+  await tallyAll(tables, 'deckBuckets', reviews, (review) => {
+    const deckId = deckOf.get(review.cardId)
+    return deckId ? [deckBucketKey(deckId, review.at)] : []
+  })
+  await tallyAll(tables, 'topicBuckets', reviews, (review) =>
+    (topicsOf.get(review.cardId) ?? []).map((path) => topicBucketKey(path, review.at)),
+  )
+  const ids = cards.map((card) => card.id)
+  const changes = await allChanges(tables)
+  for (let done = 0; done < ids.length; done += REBUILD_BATCH) {
+    await reschedule(tables, ids.slice(done, done + REBUILD_BATCH), { preloaded: changes })
+    progress({ done: Math.min(done + REBUILD_BATCH, ids.length), total: ids.length })
+  }
+  await recordSchedulers(tables, await readSchedulingInputs(tables))
+}

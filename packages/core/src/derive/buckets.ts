@@ -1,6 +1,5 @@
-import { reviewKind, type ReviewData } from '../events/review.ts'
-import { defineProjection } from './define.ts'
-import type { ReviewBucketRow, Row, WriteTables } from './tables.ts'
+import { reviewKind, type ReviewData } from '../schemas/review.ts'
+import type { ReviewBucketRow, Row, WriteTables } from '../tables.ts'
 
 /** Bucket width: 15 minutes, so every UTC offset (India's +5:30, Nepal's +5:45) lands on a boundary. */
 export const BUCKET_MS = 15 * 60 * 1000
@@ -31,7 +30,7 @@ export function tallied<R extends ReviewBucketRow>(
 
 /**
  * Adds reviews to the buckets of `table` (`keysOf` names the buckets a review counts in, none to
- * skip it): each bucket read and written once, however many reviews it takes (an import's batch).
+ * skip it): each bucket read and written once, however many reviews it takes (an import's step).
  */
 export async function tallyAll<
   T extends 'reviewBuckets' | 'deckBuckets' | 'topicBuckets',
@@ -59,43 +58,25 @@ export async function tallyAll<
   await tables.putMany(table, [...touched.values()])
 }
 
-/** Adds (`sign` 1) or removes (-1) one review in its bucket. */
-async function count(tables: WriteTables, review: ReviewData, sign: 1 | -1) {
-  const start = bucketStart(review.at)
+/** The global bucket a review at `at` counts in, and an empty one to start it. */
+export function globalBucketKey(at: number) {
+  const start = bucketStart(at)
   const id = String(start)
-  const row = (await tables.get('reviewBuckets', id)) ?? {
-    id,
-    start,
-    reviews: 0,
-    durationMs: 0,
-    counts: {},
-  }
-  const next = tallied(row, review, sign)
-  if (next) await tables.put('reviewBuckets', next)
-  else await tables.delete('reviewBuckets', id)
+  return { id, blank: { id, start, reviews: 0, durationMs: 0, counts: {} } }
 }
 
 /**
- * Review counts per 15-minute UTC bucket (`reviewBuckets`), for all-time stats without reading
- * every review. Built from events alone, so every device builds the same table; readers roll the
- * buckets up into their own study days.
+ * Adds (`sign` 1) or removes (-1) one review in its global bucket (`reviewBuckets`): review counts
+ * per 15-minute UTC bucket, for all-time stats without reading every review. The same on every
+ * device; readers roll the buckets up into their own study days.
  */
-export const reviewBucketsProjection = defineProjection({
-  name: 'reviewBuckets',
-  version: 4,
-  tables: ['reviewBuckets'],
-  handles: ['ReviewRecorded', 'ReviewUndone', 'ImportedHistoryRemoved'],
-  async apply(event, tables) {
-    if (event.type === 'ReviewRecorded') return count(tables, event.data, 1)
-    if (event.type === 'ReviewUndone') return count(tables, event.data.review, -1)
-    for (const review of event.data.reviews) await count(tables, review, -1)
-  },
-  async applyBatch(rows, tables) {
-    const reviews = rows.flatMap((row) => (row.type === 'ReviewRecorded' ? [row.data] : []))
-    await tallyAll(tables, 'reviewBuckets', reviews, (review) => {
-      const start = bucketStart(review.at)
-      const id = String(start)
-      return [{ id, blank: { id, start, reviews: 0, durationMs: 0, counts: {} } }]
-    })
-  },
-})
+export async function countGlobal(
+  tables: WriteTables,
+  review: Omit<ReviewData, 'reviewId'>,
+  sign: 1 | -1,
+) {
+  const key = globalBucketKey(review.at)
+  const next = tallied((await tables.get('reviewBuckets', key.id)) ?? key.blank, review, sign)
+  if (next) await tables.put('reviewBuckets', next)
+  else await tables.delete('reviewBuckets', key.id)
+}

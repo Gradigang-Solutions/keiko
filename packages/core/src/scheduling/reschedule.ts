@@ -1,5 +1,5 @@
 import type { JsonValue } from '../json.ts'
-import type { DeckRow, PresetRow, ReadTables } from '../projections/tables.ts'
+import type { DeckRow, PresetRow, ReadTables } from '../tables.ts'
 import {
   effectiveDeckSettings,
   SCHEDULER_DEFAULTS,
