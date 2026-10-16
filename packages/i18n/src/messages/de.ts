@@ -118,6 +118,7 @@ export const de: Catalog = {
   'syncing.download': 'Änderungen werden geladen',
   'syncing.apply': 'Änderungen von außen werden übernommen',
   'syncing.reapply': 'Deine Änderungen werden erneut angewendet',
+  'syncing.save': 'Änderungen werden gespeichert',
   'syncing.upload': 'Hochladen',
   'syncing.count': '{done} / {total}',
   'syncing.note': 'Bearbeiten und Wiederholen sind kurz pausiert. Du kannst weiterlesen.',

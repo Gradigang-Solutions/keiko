@@ -1,3 +1,4 @@
+import type { SyncProgress, SyncStep } from '@keiko/data'
 import type { MessageKey } from '@keiko/i18n'
 import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
@@ -23,13 +24,20 @@ export function useSince(at: number | null): string | null {
   return intl.formatRelativeTime(Math.round(hours / 24), 'day')
 }
 
-/** A sync's steps, in order (Y1, and the status line while one runs). */
-export const syncSteps = ['download', 'apply', 'reapply', 'upload'] as const
-export const stepLabels: Record<(typeof syncSteps)[number], MessageKey> = {
+/** What each of a sync's steps is called (Y1, and the status line while one runs). */
+export const stepLabels: Record<SyncStep, MessageKey> = {
   download: 'syncing.download',
   apply: 'syncing.apply',
   reapply: 'syncing.reapply',
+  save: 'syncing.save',
   upload: 'syncing.upload',
+}
+
+/** How far a sync is through its steps, 0 to 1: the steps done, and the share of the current. */
+export function stepsShare(progress: SyncProgress): number {
+  const step = Math.max(0, progress.steps.indexOf(progress.step))
+  const within = progress.total ? Math.min(1, progress.done / progress.total) : 0
+  return (step + within) / progress.steps.length
 }
 
 /**
@@ -37,11 +45,7 @@ export const stepLabels: Record<(typeof syncSteps)[number], MessageKey> = {
  * the media coming down; null when nothing countable runs.
  */
 export function syncShare(view: SyncView): number | null {
-  if (view.state === 'syncing' && view.progress) {
-    const step = syncSteps.indexOf(view.progress.step)
-    const within = view.progress.total ? Math.min(1, view.progress.done / view.progress.total) : 0
-    return (Math.max(0, step) + within) / syncSteps.length
-  }
+  if (view.state === 'syncing' && view.progress) return stepsShare(view.progress)
   if (view.media) return view.media.done / view.media.total
   return null
 }

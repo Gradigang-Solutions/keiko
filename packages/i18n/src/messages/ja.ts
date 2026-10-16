@@ -114,6 +114,7 @@ export const ja: Catalog = {
   'syncing.download': '変更をダウンロード中',
   'syncing.apply': 'リモートの変更を適用中',
   'syncing.reapply': 'あなたの変更を再適用中',
+  'syncing.save': '変更を保存中',
   'syncing.upload': 'アップロード中',
   'syncing.count': '{done} / {total}',
   'syncing.note': '編集と復習を少しの間止めています。読むことはできます。',

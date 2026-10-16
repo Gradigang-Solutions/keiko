@@ -9,13 +9,13 @@ import {
 import { Progress } from '@keiko/ui-web/components/progress'
 import { Check, Loader2, RefreshCw } from 'lucide-react'
 import { cn } from 'cn'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { stepLabels, syncSteps } from './status'
+import { stepLabels, stepsShare } from './status'
 import { useSync } from '@/lib/syncContext'
 import { useSyncView } from './controller'
 import { ChangesDialog, IncomingDialog } from './Changes'
@@ -32,10 +32,7 @@ export function SyncScreens() {
   const close = () => sync.show(null)
   return (
     <>
-      <SyncingOverlay
-        open={view.state === 'syncing' && view.phase === 'rebasing'}
-        progress={view.progress}
-      />
+      <SyncingOverlay progress={view.progress} />
       {view.dialog?.kind === 'changes' && <ChangesDialog onClose={close} />}
       {view.dialog?.kind === 'awaitingReview' && <IncomingDialog onClose={close} />}
       {view.dialog?.kind === 'conflicts' && <ConflictsDialog onClose={close} />}
@@ -45,17 +42,31 @@ export function SyncScreens() {
   )
 }
 
+/** How long a sync bringing changes runs before Y1 shows: a quick one doesn't flash it. */
+const OVERLAY_DELAY = 300
+
 /**
- * Y1: while a rebase blocks editing. Not dismissable. Each step done, in progress or to come,
- * with its count (how many changes, how far through them) when the engine reports it.
+ * Y1: while a sync brings changes in, from their download to saving them (and uploading this
+ * device's), so nothing is started on a library about to change. Not dismissable. The steps this
+ * sync goes through, each done, in progress or to come, with its count when the engine reports it.
  */
-function SyncingOverlay({ open, progress }: { open: boolean; progress: SyncProgress | null }) {
+function SyncingOverlay({ progress }: { progress: SyncProgress | null }) {
   const t = useT()
   const format = useFormat()
-  const current = syncSteps.indexOf(progress?.step ?? 'download')
-  const share = progress?.total ? Math.min(1, progress.done / progress.total) : 0
+  const incoming = progress?.steps.includes('apply') === true
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (!incoming) {
+      setShown(false)
+      return
+    }
+    const timer = setTimeout(() => setShown(true), OVERLAY_DELAY)
+    return () => clearTimeout(timer)
+  }, [incoming])
+  const steps = progress?.steps ?? []
+  const current = progress ? steps.indexOf(progress.step) : -1
   return (
-    <Dialog open={open}>
+    <Dialog open={incoming && shown}>
       <DialogContent
         showCloseButton={false}
         onEscapeKeyDown={(event) => event.preventDefault()}
@@ -71,7 +82,7 @@ function SyncingOverlay({ open, progress }: { open: boolean; progress: SyncProgr
           </div>
         </DialogHeader>
         <ul className="flex flex-col gap-2 text-[13px]">
-          {syncSteps.map((step, i) => (
+          {steps.map((step, i) => (
             <li key={step} className={cn('flex items-center gap-2', i > current && 'text-ink-4')}>
               {i < current ? (
                 <Check className="size-4 text-green" />
@@ -92,7 +103,7 @@ function SyncingOverlay({ open, progress }: { open: boolean; progress: SyncProgr
             </li>
           ))}
         </ul>
-        <Progress value={((current + share) / syncSteps.length) * 100} />
+        <Progress value={progress ? stepsShare(progress) * 100 : 0} />
         <DialogDescription>{t('syncing.note')}</DialogDescription>
       </DialogContent>
     </Dialog>

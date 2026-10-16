@@ -10,13 +10,13 @@ Mockups: [`docs/design/mockups/14-sync/`](../design/mockups/14-sync/) — `Y1` s
 
 | Step | Blocking | UI |
 |---|---|---|
-| Fetch remote changes | No | Nothing (sync state in the account line) |
-| Apply remote + reapply local | **Yes** | Y1 overlay |
+| Fetch remote changes | No | Y1 overlay when changes come in; otherwise nothing (sync state in the account line) |
+| Apply remote + reapply local, save | **Yes** | Y1 overlay |
 | Resolve conflicts (only if any) | **Yes** | Y3 dialog |
-| Push | No | — |
+| Push | No | Y1 overlay until done, when changes came in |
 | Done, no conflicts | No | Y2a toast → Y2b summary |
 
-While blocked, the bus rejects every data-changing command and `review.start`; reading and navigation keep working. A sync never starts during a review session; it waits for the session to end.
+While blocked, the bus rejects every data-changing command and `review.start`; reading and navigation keep working. A sync never starts during a review session; it waits for the session to end. Y1 covers the screen for the whole of a sync that brings changes, download and upload included, so nothing is started on a library about to change; a sync with nothing coming in (only this device's changes going up) shows only in the account line.
 
 ## 2. Y1 · Syncing
 
@@ -24,9 +24,10 @@ Small centred dialog over the dimmed screen, not dismissable.
 
 | Element | Behaviour |
 |---|---|
+| Shown | From the moment the download finds changes coming in until the sync is over (synced, stopped on conflicts, or failed), after 300 ms, so a quick one doesn't flash it. Also while applying incoming changes held for review, or after conflicts are resolved. |
 | Title | "Syncing…" with the sync icon in an accent tile. |
-| Steps | Downloading changes ✓ · Applying remote changes (spinner) · Reapplying your changes (spinner) · Uploading. Counts ("46 changes", "x / N") when the engine reports progress. |
-| Progress bar | Overall progress. |
+| Steps | Only this sync's: Downloading changes ✓ · Applying remote changes · Reapplying your changes (when this device has changes) · Saving the changes · Uploading (when this device has changes). Each done, in progress (spinner) or to come, with "x / N" while the engine counts it: changes downloaded, rows applied (an import's batch counts each note, card and review it holds), changes reapplied and uploaded. Saving has no count (its commit is one step). |
+| Progress bar | Overall progress: the steps done, plus the share of the current one. |
 | Note | "Editing and reviews are paused for a moment. You can keep reading." |
 
 ## 3. Y2a · Synced toast
@@ -107,4 +108,5 @@ Full screen: nav bar "3 conflicts" + More; summary sentence; Keep all theirs / K
 - Built (M3b · F5, 2026-10-14, owner's note): incoming changes are one line per thing changed: a setting, a note's field, a deck or a topic changed several times shows once, from its first value to its last, and one changed back (the theme tried and put back) isn't listed.
 - Preferences never conflict (milestone 6, step 2, 2026-10-15): a setting or a topic's pin changed on two devices goes to the later change, with no conflict screen. Appearance, the interface language and shortcuts don't sync at all.
 - The blocking phase ends in one transaction (milestone 6, steps 5–8, 2026-10-16; storage.md §6): a rebase is built aside and committed in one SQLite transaction, so a sync cut off mid-rebase (the tab closed, a crash) changes nothing, and the next one starts again.
+- Y1 for every sync that brings changes (2026-10-16, owner's request): the pulsing dot and the account line weren't enough to keep anyone from starting a review mid-import. Y1 shows from the download on, after 300 ms, with only the steps that sync goes through, and a Saving step for the commit, which can take seconds on a large library. Its counts come from the worker as the engine reports them (a status read waited for the step to end, so applying an import sat at "0 / 30" until it was over), and applying counts rows, not events (an import's 30 batch events hold 14,000 rows). The bus's lock is unchanged: it holds from the rebase, as before; during the download the overlay covers the screen, and a screen's keys (Space to start a review) don't reach behind it.
 - A long sync shows how far it is (2026-10-16, owner's request): the account line names the step and its count while a sync runs, then "Downloading media · done / total" while the library's files come down after it (they used to come with no sign); a thin bar under the line fills as it goes, and on a phone the avatar carries a pulsing dot meanwhile.

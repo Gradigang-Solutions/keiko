@@ -113,6 +113,7 @@ export const ko: Catalog = {
   'syncing.download': '변경 사항 내려받는 중',
   'syncing.apply': '원격 변경 사항 적용 중',
   'syncing.reapply': '내 변경 사항 다시 적용 중',
+  'syncing.save': '변경 사항 저장 중',
   'syncing.upload': '올리는 중',
   'syncing.count': '{done} / {total}',
   'syncing.note': '잠시 편집과 복습이 멈춥니다. 읽기는 계속할 수 있습니다.',

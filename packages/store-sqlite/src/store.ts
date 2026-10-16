@@ -1,6 +1,7 @@
 import {
   projections as defaultProjections,
   reportError,
+  rowCount,
   tableNames,
   upcastEvent,
   type BackupInfo,
@@ -287,14 +288,14 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
   async function project<T extends WriteTables>(
     target: T,
     events: Iterable<StoredEvent> | AsyncIterable<StoredEvent[]>,
-    onEvent?: () => void,
+    onEvent?: (event: StoredEvent) => void,
   ): Promise<T> {
     const one = async (event: StoredEvent) => {
       const valid = upcastEvent(event)
       for (const projection of projections) {
         if (projection.handles.includes(valid.type)) await projection.apply(valid, target)
       }
-      onEvent?.()
+      onEvent?.(event)
     }
     if (Symbol.asyncIterator in events) {
       for await (const page of events) for (const event of page) await one(event)
@@ -428,14 +429,20 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     stagedScratch({ empty = false, onProgress } = {}) {
       return serial(async () => {
         const events = stagedEvents()
+        // Counted in rows, so an import's batches move it as their notes and reviews go in.
+        const total = events.reduce((sum, event) => sum + rowCount(event), 0)
         let done = 0
-        onProgress?.({ done, total: events.length })
+        let reported = 0
+        onProgress?.({ done, total })
         const remote = createOverlay(empty ? undefined : baseView)
-        await project(remote, events, () => {
-          done++
-          if (done % PAGE === 0) onProgress?.({ done, total: events.length })
+        await project(remote, events, (event) => {
+          done += rowCount(event)
+          if (done - reported >= PAGE) {
+            reported = done
+            onProgress?.({ done, total })
+          }
         })
-        onProgress?.({ done: events.length, total: events.length })
+        if (reported < total) onProgress?.({ done: total, total })
         const scratch = createScratchStore(remote, { projections, onListenerError })
         stagedScratches.set(scratch, { remote, events, empty })
         return scratch

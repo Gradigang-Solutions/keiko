@@ -156,7 +156,11 @@ async function start() {
       backups: webBackups(api),
       ai: openDeviceAi(await openOpfsSqlite(names.ai)),
     },
-    sync: { files },
+    sync: {
+      files,
+      // Pushed as it goes: the worker is busy applying, so a status read would wait till the end.
+      onProgress: (progress) => post({ type: 'event', topic: 'sync', payload: progress }),
+    },
   })
   const { bus } = device
 

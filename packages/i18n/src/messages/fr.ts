@@ -119,6 +119,7 @@ export const fr: Catalog = {
   'syncing.download': 'Téléchargement des modifications',
   'syncing.apply': 'Application des modifications distantes',
   'syncing.reapply': 'Réapplication de vos modifications',
+  'syncing.save': 'Enregistrement des modifications',
   'syncing.upload': 'Envoi',
   'syncing.count': '{done} / {total}',
   'syncing.note':

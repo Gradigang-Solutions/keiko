@@ -89,8 +89,11 @@ export interface SyncEngineOptions {
   pushBatch?: number
   /** Events per part of a force push. Defaults to 5000. */
   overwritePart?: number
-  /** Called as a sync moves through its steps (`status().progress` holds the latest). */
-  onProgress?(progress: SyncProgress): void
+  /**
+   * Called as a sync moves through its steps (`status().progress` holds the latest), and with
+   * null once the operation is over, however it ended (synced, stopped on conflicts, failed).
+   */
+  onProgress?(progress: SyncProgress | null): void
 }
 
 export interface SyncResult {
@@ -113,13 +116,28 @@ export interface SyncStatus {
 }
 
 /**
- * A sync's step and how far it is: changes downloaded, the server's changes applied, this
- * device's changes reapplied over them, its changes uploaded. `total` is null when unknown.
+ * A sync's steps: changes downloaded, the server's changes applied (counted in rows: an import's
+ * batch counts each note, card and review it holds), this device's changes reapplied over them,
+ * the result saved, this device's changes uploaded.
+ */
+export type SyncStep = 'download' | 'apply' | 'reapply' | 'save' | 'upload'
+
+/**
+ * A sync's step and how far it is (`total` null when unknown), and the steps this sync goes
+ * through: with nothing coming in, only the download and, if this device has changes, their
+ * upload; changes coming in add applying them and saving, and reapplying this device's changes.
  */
 export interface SyncProgress {
-  step: 'download' | 'apply' | 'reapply' | 'upload'
+  step: SyncStep
   done: number
   total: number | null
+  steps: SyncStep[]
+}
+
+/** The steps of a sync, by whether changes come in and whether this device has its own. */
+function stepsOf(incoming: boolean, local: boolean): SyncStep[] {
+  if (!incoming) return local ? ['download', 'upload'] : ['download']
+  return local ? ['download', 'apply', 'reapply', 'save', 'upload'] : ['download', 'apply', 'save']
 }
 
 const MAX_ATTEMPTS = 5
@@ -369,9 +387,13 @@ export function createSyncEngine(options: SyncEngineOptions) {
   const { store, server } = options
   let phase: SyncPhase = 'idle'
   let progress: SyncProgress | null = null
-  const report = (next: SyncProgress) => {
-    progress = next
-    options.onProgress?.(next)
+  /** The steps of the sync under way (`SyncProgress.steps`), set as it learns what it has to do. */
+  let steps: SyncStep[] = stepsOf(false, false)
+  /** Whether the sync under way started with changes of this device's to reapply and upload. */
+  let local = false
+  const report = (next: Omit<SyncProgress, 'steps'>) => {
+    progress = { ...next, steps }
+    options.onProgress?.(progress)
   }
   /**
    * Why sync can't go on (the server has events this app can't read), until the app updates.
@@ -481,6 +503,8 @@ export function createSyncEngine(options: SyncEngineOptions) {
       const end = await store.stageEnd()
       const page = await server.pull(end?.seq ?? meta.base, end?.epoch ?? meta.epoch)
       const from = page.fromScratch ? 0 : meta.base
+      // Anything to download: changes come in (or the history was replaced).
+      if (page.head > from || page.fromScratch) steps = stepsOf(true, local)
       report({
         step: 'download',
         done: (page.events.at(-1)?.seq ?? end?.seq ?? from) - from,
@@ -524,6 +548,8 @@ export function createSyncEngine(options: SyncEngineOptions) {
   async function cycle(applyIncoming: boolean, attempts: number): Promise<SyncResult> {
     phase = 'fetching'
     progress = null
+    local = (await pendingOf()).length > 0
+    steps = stepsOf(false, local)
     const meta = await readMeta()
     const pulled = await fetch(meta)
     const epochChanged = pulled.fromScratch
@@ -534,6 +560,8 @@ export function createSyncEngine(options: SyncEngineOptions) {
     const summary = incomingSummary()
     const read = await readPulled(pending, summary.add)
     if (read.incoming === 0 && !epochChanged && refused.size === 0) {
+      // What came down was this device's own push: nothing to apply.
+      steps = stepsOf(false, local)
       const acked = read.acked
       if (acked.size > 0) {
         // Only this device's own push came back: it was accepted, so it's done. Stored as the
@@ -568,6 +596,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
   ): Promise<SyncResult> {
     options.lock.lock()
     phase = 'rebasing'
+    report({ step: 'apply', done: 0, total: null })
     const all = await pendingOf()
     // What other devices did, kept only for what pending commands touch.
     const index = remoteIndex(touchedBy(all))
@@ -813,6 +842,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
       return { status: 'conflicts', incoming: read.incoming, reapplied: 0 }
     }
 
+    report({ step: 'save', done: 0, total: null })
     // The decks of the reviews that came, as the rebased state has them.
     const summarized = await summaryOf(summary, scratch, kept.length)
     const meta = await readMeta()
@@ -856,7 +886,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
       const batch = (await pendingOf())
         .filter((p) => planned.has(p.runId))
         .slice(0, options.pushBatch ?? 500)
-      report({ step: 'upload', done: total - planned.size, total })
+      if (total > 0) report({ step: 'upload', done: total - planned.size, total })
       if (batch.length === 0) {
         phase = 'idle'
         progress = null
@@ -928,7 +958,11 @@ export function createSyncEngine(options: SyncEngineOptions) {
    */
   let running: Promise<unknown> = Promise.resolve()
   function exclusive<T>(operation: () => Promise<T>): Promise<T> {
-    const next = running.then(operation)
+    const next = running.then(operation).finally(() => {
+      // Over: the progress it reported no longer stands (a sync stopped on conflicts included).
+      progress = null
+      options.onProgress?.(null)
+    })
     running = next.catch(() => undefined)
     return next
   }

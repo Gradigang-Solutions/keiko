@@ -72,7 +72,7 @@ export interface Changed {
 /** Something the device reports to whoever listens: a finished run, a run's activity. */
 export interface Event {
   type: 'event'
-  topic: 'run' | 'activity' | 'download'
+  topic: 'run' | 'activity' | 'download' | 'sync'
   payload: unknown
 }
 
