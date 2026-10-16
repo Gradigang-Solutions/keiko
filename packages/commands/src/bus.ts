@@ -233,6 +233,8 @@ interface Run {
   tx: Transaction | null
   signal: Signal
   onProgress: (progress: Progress) => void
+  /** The run asked for the undo history to go once it commits (`ctx.history.clear`). */
+  clearsHistory?: boolean
   /** What the command's `prepare` returned (see `CommandDefinition.prepare`). */
   prepared?: JsonValue
 }
@@ -469,6 +471,11 @@ export function createBus(options: BusOptions): Bus {
   }
 
   const history: UndoHistory = {
+    clear() {
+      undoStack.length = 0
+      redoStack.length = 0
+      void keepHistory()
+    },
     canUndo: () => undoStack.length > 0,
     canRedo: () => redoStack.length > 0,
     async undo(long?: LongRun) {
@@ -542,6 +549,7 @@ export function createBus(options: BusOptions): Bus {
       putMany: refuse,
       patch: refuse,
       delete: refuse,
+      removeAll: refuse,
     }
   }
 
@@ -556,7 +564,12 @@ export function createBus(options: BusOptions): Bus {
       execute: (id, params, nested) => runNested(run, id, params, nested?.proposalId ?? proposalId),
       progress: run.onProgress,
       signal: run.signal,
-      history,
+      history: {
+        ...history,
+        clear: () => {
+          run.clearsHistory = true
+        },
+      },
       commands: commandInfo,
       services: run.tx ? withoutNetwork(services, commandId) : services,
     }
@@ -808,6 +821,11 @@ export function createBus(options: BusOptions): Bus {
         outcome = await transact(current, () => invoke(current, def, parsed), {
           dryRun: mode.preview,
         })
+      }
+      if (!mode.preview && current.clearsHistory) {
+        undoStack.length = 0
+        redoStack.length = 0
+        await keepHistory()
       }
       // A run that changed nothing (an idempotent repeat) leaves no undo step.
       if (!mode.preview && def.writes && def.undo !== false && outcome.changes.length > 0) {

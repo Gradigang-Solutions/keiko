@@ -250,6 +250,43 @@ export function rowTables(db: SqliteDriver) {
     sql(`DELETE FROM ${sqlTable(table)} WHERE id = ?`).run(id)
   }
 
+  /** The ids of the rows whose `field` (`id`, or an indexed field) is one of `values`. */
+  function idsWhere(table: TableName, field: string, values: readonly string[]): string[] {
+    if (field !== 'id' && !indexFields(table).includes(field)) {
+      throw new Error(`${field} isn't indexed`)
+    }
+    const column = field === 'id' ? 'id' : `i_${field}`
+    const ids: string[] = []
+    const keys = [...new Set(values)]
+    for (let i = 0; i < keys.length; i += LOOKUP_CHUNK) {
+      const chunk = keys.slice(i, i + LOOKUP_CHUNK)
+      const marks = chunk.map(() => '?').join(', ')
+      for (const row of sql(`SELECT id FROM ${sqlTable(table)} WHERE ${column} IN (${marks})`).all(
+        ...chunk,
+      )) {
+        ids.push(row['id'] as string)
+      }
+    }
+    return ids
+  }
+
+  /**
+   * Removes rows by id, in chunks; a synced table's leave graves with `grave`'s HLC, pending (one
+   * statement per chunk, the rows' ids read in SQL).
+   */
+  function removeMany(table: TableName, ids: readonly string[], grave?: { hlc: string }) {
+    for (let i = 0; i < ids.length; i += LOOKUP_CHUNK) {
+      const chunk = ids.slice(i, i + LOOKUP_CHUNK)
+      const marks = chunk.map(() => '?').join(', ')
+      if (grave) {
+        sql(
+          `INSERT OR REPLACE INTO graves (tbl, id, hlc, pending) SELECT ?, id, ?, 1 FROM ${sqlTable(table)} WHERE id IN (${marks})`,
+        ).run(table, grave.hlc, ...chunk)
+      }
+      sql(`DELETE FROM ${sqlTable(table)} WHERE id IN (${marks})`).run(...chunk)
+    }
+  }
+
   function clear(table: TableName) {
     sql(`DELETE FROM ${sqlTable(table)}`).run()
   }
@@ -264,7 +301,7 @@ export function rowTables(db: SqliteDriver) {
     range: async (table, index, options) => range(table, index, options),
   }
 
-  return { get, getMany, putMany, remove, clear, view }
+  return { get, getMany, putMany, remove, idsWhere, removeMany, clear, view }
 }
 
 export type RowTables = ReturnType<typeof rowTables>

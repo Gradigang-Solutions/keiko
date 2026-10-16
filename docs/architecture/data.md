@@ -40,6 +40,7 @@ Related: [sync.md](sync.md) (how devices exchange rows) · [../commands/README.m
 - Transactions and merges are serialized: one at a time per database. On the web, Keiko runs in one tab at a time (a Web Lock), and the worker's `opfs-sahpool` opens each database exclusively; each device runs one sync engine and one undo history.
 - A transaction never awaits the network (an AI provider, the server): it holds the whole library meanwhile, reviews included. A command's network calls go in its `prepare` step, which the bus runs before opening the transaction and whose result `execute` receives; inside a transaction the network services throw. A long run gives other work its turn at each progress report, so a cancel sent as a message reaches it.
 - A transaction collects its row changes (table, id, before, after): the undo history keeps them (§5), `bus.preview` returns them (proposals render them), and subscribers learn which tables changed.
+- `removeAll` removes rows in bulk for good (`deck.purge`): no row changes are kept, graves still carry the removal to other devices, and the derived tables are computed again from the rows at the end of the transaction.
 - Besides `get` and `where` (equality on indexed fields), the store answers `getMany` and `whereMany` (many keys in one read), takes `putMany` (many rows in one write) and answers `range` reads on declared ordered indexes (`tableRanges`): a numeric field, optionally after an equality prefix (compound indexes like (deckId, reviewDue)), returned in order of the field then id, with a `limit` and an `after` (value, id) cursor. Every indexed field must be findable by `null` too (root decks). Interactive operations (showing, grading, starting a review, Home) read what today's queue can take, never in proportion to the collection; `pnpm bench` checks this (10k cards and 100k reviews by default).
 
 ## 4. Storage
@@ -53,7 +54,7 @@ Related: [sync.md](sync.md) (how devices exchange rows) · [../commands/README.m
 
 - Undo is the bus's, per device. Each undoable run keeps the rows it changed, before and after. **Undo writes the before-images back; redo writes the after-images**, each as a new run with a new HLC, so an undo syncs like any edit.
 - An undo puts the rows back as they were before the run, whatever happened to them since: an edit another device made to one of those rows meanwhile is overwritten by the undo.
-- A run that changed nothing (an idempotent repeat) leaves no undo step. The history (100 steps) is kept in the library's meta, so it outlives a reload; replacing the library (Download, a library file) clears it.
+- A run that changed nothing (an idempotent repeat) leaves no undo step. The history (100 steps) is kept in the library's meta, so it outlives a reload; replacing the library (Download, a library file) clears it, and so does `deck.purge`, which nothing may bring back.
 
 ## 6. Versioning
 

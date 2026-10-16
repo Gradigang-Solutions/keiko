@@ -66,7 +66,7 @@ Rules carried by every command:
 - No `Date.now()`, `Math.random()` or id generation inside `execute`: use `ctx.clock` and `ctx.ids`, so previews and tests are predictable and every row a run writes carries the run's HLC.
 - A command that calls another uses `ctx.execute`; undo groups them as one step.
 - A command takes everything it acts on as params and only checks facts about those entities (a card exists, deck names are unique, a proposal is pending). No hidden session, selection or screen state. `app.undo` / `app.redo` are the exception: they act on this device's history.
-- Repeating a call changes nothing (`deck.delete` with its history is the exception: it leaves nothing to find): deletes of something already deleted, creates by path, setters to the current value. Create commands accept an id chosen by the caller (a UUID); repeating one returns what it created. Decks, topics, presets and note types get ids from their names, so the same one made on two devices is one row after sync.
+- Repeating a call changes nothing (`deck.purge` is the exception: it leaves nothing to find): deletes of something already deleted, creates by path, setters to the current value. Create commands accept an id chosen by the caller (a UUID); repeating one returns what it created. Decks, topics, presets and note types get ids from their names, so the same one made on two devices is one row after sync.
 - A command writes only the rows it means to change: a row written syncs whole and wins over other devices' older edits to it.
 
 ## Middleware order

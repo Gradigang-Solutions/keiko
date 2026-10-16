@@ -109,14 +109,8 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
     call('noteType.create', fc.constant({ name: 'Custom', from: 'basic' })),
     call('deck.rename', fc.record({ deckId: deck, name: text })),
     call('deck.color.set', fc.record({ deckId: deck, color: fc.constantFrom('rose', 'teal') })),
-    call(
-      'deck.delete',
-      fc.record({
-        deckId: deck,
-        cards: fc.constant('delete'),
-        history: fc.constantFrom('keep', 'delete'),
-      }),
-    ),
+    call('deck.delete', fc.record({ deckId: deck, cards: fc.constant('delete') })),
+    call('deck.purge', fc.record({ deckId: deck })),
     call('topic.update', fc.record({ topicId: topic, title: text })),
     call('topic.summary.update', fc.record({ topicId: topic, markdown: text })),
     call(

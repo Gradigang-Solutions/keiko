@@ -30,6 +30,7 @@ import {
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Input } from '@keiko/ui-web/components/input'
+import { Progress } from '@keiko/ui-web/components/progress'
 import { RadioGroup, RadioGroupItem } from '@keiko/ui-web/components/radio-group'
 import {
   Select,
@@ -457,16 +458,21 @@ function DeleteDeckDialog({
   const [target, setTarget] = useState<string | null>(null)
   // Off by default: the history stays, stats go on counting it.
   const [withHistory, setWithHistory] = useState(false)
+  // A purge under way: how far its recalculation is (0 to 1), null until it reports.
+  const [purging, setPurging] = useState<{ share: number | null } | null>(null)
+  const purge = cards === 'delete' && withHistory
   // The deck's subdecks go with it: none of them can take its cards.
   const doomed = useSubtree(deck.id)
   const ready =
     cards === 'delete' || (target !== null && doomed !== undefined && !doomed.has(target))
   return (
-    <AlertDialog open={open} onOpenChange={(on) => !on && onClose()}>
+    <AlertDialog open={open} onOpenChange={(on) => !on && !purging && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t('decks.deleteTitle', { deck: deck.name })}</AlertDialogTitle>
-          <AlertDialogDescription>{t('decks.deleteBody')}</AlertDialogDescription>
+          <AlertDialogDescription>
+            {t(purge ? 'decks.purgeBody' : 'decks.deleteBody')}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <RadioGroup value={cards} onValueChange={(v) => setCards(v as 'delete' | 'moveTo')}>
           <label className="flex items-center gap-2.5 text-[13.5px]">
@@ -488,32 +494,62 @@ function DeleteDeckDialog({
             <span className="flex flex-col gap-0.5">
               {t('decks.deleteHistory')}
               <span className="text-[12.5px] text-ink-3">{t('decks.deleteHistoryHint')}</span>
+              {purge && (
+                <span className="text-[12.5px] font-medium text-red">{t('decks.cantUndo')}</span>
+              )}
             </span>
           </label>
+        )}
+        {purging && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[13px] text-ink-3">{t('decks.purging')}</span>
+            <Progress value={purging.share === null ? null : purging.share * 100} />
+          </div>
         )}
         {cards === 'moveTo' && (
           <DeckSelect value={target} onChange={setTarget} exclude={doomed ?? new Set([deck.id])} />
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
+          <AlertDialogCancel disabled={purging !== null}>{t('dialog.cancel')}</AlertDialogCancel>
           <AlertDialogAction
-            disabled={!ready}
+            disabled={!ready || purging !== null}
             className="bg-red text-white hover:bg-red/90"
-            onClick={() =>
+            onClick={(event) => {
+              if (!purge) {
+                void bus
+                  .execute(
+                    'deck.delete',
+                    {
+                      deckId: deck.id,
+                      cards,
+                      ...(cards === 'moveTo' && target ? { targetDeckId: target } : {}),
+                    },
+                    { confirmed: true },
+                  )
+                  .then(() => bus.execute('nav.decks.open'))
+                  .catch((error: unknown) => reportFailure(t, error))
+                return
+              }
+              // The dialog stays, with its progress, until the purge is done.
+              event.preventDefault()
+              setPurging({ share: null })
               void bus
                 .execute(
-                  'deck.delete',
+                  'deck.purge',
+                  { deckId: deck.id },
                   {
-                    deckId: deck.id,
-                    cards,
-                    ...(cards === 'moveTo' && target ? { targetDeckId: target } : {}),
-                    ...(cards === 'delete' && withHistory ? { history: 'delete' as const } : {}),
+                    confirmed: true,
+                    onProgress: ({ done, total }) =>
+                      setPurging({ share: total ? done / total : null }),
                   },
-                  { confirmed: true },
                 )
                 .then(() => bus.execute('nav.decks.open'))
                 .catch((error: unknown) => reportFailure(t, error))
-            }
+                .finally(() => {
+                  setPurging(null)
+                  onClose()
+                })
+            }}
           >
             {t('decks.delete')}
           </AlertDialogAction>

@@ -56,6 +56,11 @@ export interface UndoHistory {
    */
   undo(run?: LongRun): Promise<string | null>
   redo(run?: LongRun): Promise<string | null>
+  /**
+   * Empties the history. From a command, once its run commits: a run that removed rows for good,
+   * which undoing an earlier run must not bring back.
+   */
+  clear(): void
 }
 
 /** Where a shortcut applies. `global` works everywhere; the others only on that screen or form. */

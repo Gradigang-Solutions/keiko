@@ -45,14 +45,45 @@ const load = loadSqliteWasm
 type Pool = Awaited<ReturnType<Awaited<ReturnType<typeof load>>['installOpfsSAHPoolVfs']>>
 const pools = new Map<string, Promise<Pool>>()
 
+/** How long a pool waits for another worker to let its files go: the page reloaded just now. */
+const RELEASE_WAIT_MS = 10_000
+const RELEASE_RETRY_MS = 500
+
+/**
+ * The pool's files are still another worker's: the page that had them reloaded while that
+ * worker was busy (a long transaction), and it lets them go once it has stopped.
+ */
+const heldElsewhere = (error: unknown) =>
+  error instanceof Error &&
+  (error.name === 'NoModificationAllowedError' || /createSyncAccessHandle/.test(error.message))
+
 /** A pool, installed once per worker (its files are this worker's until it goes). */
 function poolOf(name: string, clear: boolean): Promise<Pool> {
   let pool = pools.get(name)
   if (!pool) {
-    pool = load().then((sqlite3) =>
-      sqlite3.installOpfsSAHPoolVfs({ name, clearOnInit: clear, initialCapacity: 16 }),
-    )
+    pool = (async () => {
+      const sqlite3 = await load()
+      const giveUp = Date.now() + RELEASE_WAIT_MS
+      for (;;) {
+        try {
+          // SQLite keeps a failed install's answer for the name: a retry asks for a new one
+          // (`forceReinitIfPreviouslyFailed`, which its type declarations leave out).
+          const options = {
+            name,
+            clearOnInit: clear,
+            initialCapacity: 16,
+            forceReinitIfPreviouslyFailed: true,
+          }
+          return await sqlite3.installOpfsSAHPoolVfs(options)
+        } catch (error) {
+          if (!heldElsewhere(error) || Date.now() > giveUp) throw error
+          await new Promise((resolve) => setTimeout(resolve, RELEASE_RETRY_MS))
+        }
+      }
+    })()
     pools.set(name, pool)
+    // A pool that couldn't be installed is tried again by the next call.
+    pool.catch(() => pools.delete(name))
   }
   return pool
 }

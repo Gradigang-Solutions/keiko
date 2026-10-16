@@ -47,7 +47,7 @@ Columns: Name · New · Learn · Due · Maturity · ▶.
 
 | Section | Content |
 |---|---|
-| Header | 40 px tile, name, "Created March 2026 · 1 subdeck", ⋯ (rename, change colour, move, delete…). Delete asks: delete the cards or move them to another deck; with the cards deleted, **Also delete their review history** (off by default) removes everything the deck held. |
+| Header | 40 px tile, name, "Created March 2026 · 1 subdeck", ⋯ (rename, change colour, move, delete…). Delete asks: delete the cards or move them to another deck; with the cards deleted, **Also delete their review history** (off by default) removes everything the deck held, for good: the dialog says it can't be undone, and stays with its progress until it's done. |
 | Counts | due 38 · learning 14 · new 10 · total 912. |
 | Actions | **▶ Study deck** (primary), **Browse cards** (opens Browse filtered to this deck). |
 | Topics in this deck | Top 5 tags by card count, with mastery bar and count; "All 22" → Topics. |
@@ -72,7 +72,7 @@ Columns: Name · New · Learn · Due · Maturity · ▶.
 | Select / open deck | `nav.deck.open` |
 | Study deck | `review.start` (scope: deck) |
 | Browse deck cards | `nav.browse.open` (filter `deck:`) |
-| Rename / recolour / move / delete deck | `deck.rename`, `deck.color.set`, `deck.move`, `deck.delete` |
+| Rename / recolour / move / delete deck | `deck.rename`, `deck.color.set`, `deck.move`, `deck.delete`, `deck.purge` (with its history) |
 | Change study settings | `deck.settings.update` (newPerDay, maxReviews, scheduler, retention, order) |
 | Choose / edit presets | `deck.preset.set`, `preset.create`, `preset.update`, `preset.rename`, `preset.delete` |
 | Import deck | `import.run` |
@@ -96,3 +96,4 @@ Columns: Name · New · Learn · Due · Maturity · ▶.
 - Built (W7, 2026-10-13): Import .apkg in the list's toolbar (Import on a phone) opens the import flow (15).
 - Long changes (milestone 6, step 0, 2026-10-15; `architecture/storage.md` §5): a change that recalculates schedules (scheduler, retention, learning and relearning steps, maximum interval, FSRS and SM-2 settings, on a deck or its preset; the deck's preset; moving a deck that inherits) and reaches 500 cards or more opens a dialog first: "This change recalculates the schedules of 2,140 cards in 3 decks from their review history. This can take a while." with **Recalculate** (↵) and **Cancel** (Esc). Accepted, it shows a progress bar (cards done of total) with Cancel, which rolls the change back whole; a toast says when it's done or cancelled. Fewer cards: it runs at once. The preset dialog is a form: Save sends every edit in one `preset.update` (one recalculation), and when an edit reaches 500 cards or more a warning shows above the buttons ("Saving recalculates the schedules of 2,140 cards in 3 decks…"); Save is then the confirmation and goes straight to the progress. Limits, order and new cards/day never ask.
 - Deleting a deck with its review history (2026-10-16, owner's decision): a checkbox in the delete dialog, off by default. Off, the cards are deleted but keep their history: stats go on counting it, and importing the same deck again brings the cards back with it (the day's new-card limit counting what was studied before). On, the deck, its cards, their reviews and the notes left without cards are removed, as Anki deletes a deck: stats stop counting them, a new import starts fresh, and the space is freed. Undo brings either back.
+- Deleting with the history is for good (2026-10-16, owner's decision): no undo, and the undo history is emptied, since an undo that keeps the rows means nothing was deleted. It's its own command (`deck.purge`), removing the rows in bulk: a 10,000-card deck with 166,000 reviews went from about 15 s (row by row, with a 100 MB undo entry, no progress shown) to 1.5 s in Node. The dialog stays open with a progress bar until it's done.

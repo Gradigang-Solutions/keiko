@@ -1,5 +1,14 @@
 import type { JsonValue } from './json.ts'
-import type { DerivedTable, ReadTables, Row, RowChange, SyncedTable, TableName } from './tables.ts'
+import type {
+  DerivedTable,
+  IndexedField,
+  IndexedTable,
+  ReadTables,
+  Row,
+  RowChange,
+  SyncedTable,
+  TableName,
+} from './tables.ts'
 
 /** Progress of a long recalculation, for a "rebuilding your library" screen. */
 export interface RebuildProgress {
@@ -49,6 +58,17 @@ export interface Transaction extends ReadTables {
     change: Partial<Row<T>>,
   ): Promise<Row<T> | undefined>
   delete<T extends WritableTable>(table: T, id: string): Promise<void>
+  /**
+   * Removes for good, in bulk: every row of `table` whose `field` (its id, or an indexed field) is
+   * one of `values`, keeping nothing of them (no row changes, so nothing to undo). A synced
+   * table's rows leave graves, so the removal syncs. The derived tables are computed again from
+   * the rows as the transaction ends. Returns how many rows went.
+   */
+  removeAll<T extends WritableTable>(
+    table: T,
+    field: 'id' | (T extends IndexedTable ? IndexedField<T> : never),
+    values: readonly string[],
+  ): Promise<number>
   /** The rows written so far, each once: as it was before the transaction, as it is now. */
   changes(): RowChange[]
 }

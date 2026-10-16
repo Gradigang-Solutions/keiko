@@ -106,17 +106,13 @@ describe('deck', () => {
     expect(await bus.query('stats.summary.get', { range: 'all' })).toMatchObject({ reviews: 1 })
   })
 
-  test('deck.delete with its history removes everything in it, as if never there; undo brings it back', async () => {
+  test('deck.purge removes the deck with everything in it, for good: no undo brings any of it back', async () => {
     const app = await seededApp()
     const { bus, ids } = app
     await bus.execute('review.start', { scope: { kind: 'deck', deckId: ids.decks.biology } })
     await grade(app, 'good')
 
-    await bus.execute(
-      'deck.delete',
-      { deckId: ids.decks.biology, cards: 'delete', history: 'delete' },
-      { confirmed: true },
-    )
+    await bus.execute('deck.purge', { deckId: ids.decks.biology }, { confirmed: true })
 
     expect(await bus.query('stats.summary.get', { range: 'all' })).toMatchObject({ reviews: 0 })
     expect(await app.store.all('reviews')).toEqual([])
@@ -124,14 +120,9 @@ describe('deck', () => {
     expect(await app.store.get('cards', ids.cards.krebs)).toBeUndefined()
     expect(await app.store.get('decks', ids.decks.molecular)).toBeUndefined()
     expect(await app.store.get('notes', ids.notes.acid)).toMatchObject({ deleted: false })
-
-    await bus.execute('app.undo')
-
-    expect(await bus.query('stats.summary.get', { range: 'all' })).toMatchObject({ reviews: 1 })
-    expect((await bus.query('deck.list')).map((deck) => deck.name)).toEqual([
-      'Biology',
-      'Chemistry',
-    ])
+    expect((await bus.query('deck.list')).map((deck) => deck.name)).toEqual(['Chemistry'])
+    // Nothing to undo: not the purge, nor the grade or the seeding before it.
+    await expect(bus.execute('app.undo')).rejects.toMatchObject({ code: 'unavailable' })
   })
 
   test('deck.delete moving cards needs a target deck', async () => {
