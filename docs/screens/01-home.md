@@ -119,7 +119,7 @@ Gap between search and button: 12 px. Right edge aligns with the 28 px content p
 |---|---|---|
 | Value | `91.4%` "Retention · 30d" | Share of mature-card reviews answered correctly in the last 30 days. |
 | Change | `+1.2` in green | Versus the previous 30 days. Red when negative. |
-| Sparkline | 30-day trend | Green line, no axes. |
+| Sparkline | 30-day trend | Green line, no axes: the 30-day retention as it stood on each of the last 30 days, so it starts at the previous 30 days' value and ends at the one shown (its direction is the change's). At least 5 points tall, so a drift of a few tenths stays flat. |
 
 ### 4.5 Decks table
 
@@ -242,3 +242,4 @@ Same content, simplified:
 - Built (W8, 2026-10-13): the empty Home (E1, ME1): "Welcome, …", Import from Anki and Create a deck (Build with AI waits for `packages/ai`), and How Keiko works in three steps.
 - Changed (M3b · F7, 2026-10-14): Home keeps its last numbers while it reads again (a screen opened again shows what it showed, not "Due today 0" and a late greeting line); More drops its Commands row; the phone's system bars follow the app's background and tab bar instead of white and the accent; the app asks the browser to keep its storage (`navigator.storage.persist()`) once past onboarding, so the library and its media aren't cleared under storage pressure or after 7 days without a visit in Safari.
 - The summary sentence's second half is computed, not written by the AI (2026-10-14): the AI only acts when the user asks (architecture/ai.md §1).
+- Changed (2026-10-16, owner's note): the retention sparkline is the rolling 30-day retention instead of each day's: daily values (a few reviews each, scaled from their lowest to their highest) could climb while the number shown fell against the 30 days before.
