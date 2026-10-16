@@ -456,6 +456,7 @@ export const en = {
   'browse.closeEditor': 'Close the editor',
 
   // The Markdown field (06, 10).
+  'card.playSound': 'Play sound',
   'editor.write': 'Write',
   'editor.split': 'Split',
   'editor.media.tooLarge': '{name} is too large: files can be up to {size}.',

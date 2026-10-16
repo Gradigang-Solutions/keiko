@@ -481,6 +481,7 @@ export const it: Catalog = {
   'browse.maximizeEditor': 'Schermo intero',
   'browse.restoreEditor': 'Esci da schermo intero',
   'browse.closeEditor': 'Chiudi l’editor',
+  'card.playSound': 'Riproduci suono',
   'editor.write': 'Scrivi',
   'editor.split': 'Diviso',
   'editor.media.tooLarge': '{name} è troppo grande: i file possono arrivare a {size}.',

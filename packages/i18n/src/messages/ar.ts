@@ -479,6 +479,7 @@ export const ar: Catalog = {
   'browse.maximizeEditor': 'ملء الشاشة',
   'browse.restoreEditor': 'اخرج من ملء الشاشة',
   'browse.closeEditor': 'أغلق المحرر',
+  'card.playSound': 'تشغيل الصوت',
   'editor.write': 'كتابة',
   'editor.split': 'مقسوم',
   'editor.media.tooLarge': '{name} كبير جدًا: الحد الأقصى لحجم الملف {size}.',

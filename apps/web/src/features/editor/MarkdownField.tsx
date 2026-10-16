@@ -18,6 +18,7 @@ import { useFormat } from '@/lib/format'
 import { usePhone } from '@/lib/phone'
 import { useT } from '@/lib/language'
 import { useMedia } from '@/lib/media'
+import { useSoundButtons } from '@/components/sound'
 
 /** Source colouring on the design system's tokens, light in both themes. */
 const highlight = HighlightStyle.define([
@@ -309,17 +310,20 @@ export function MarkdownField({
 
   // Media named in the field: the files an import put on this device.
   const { resolve: media, version } = useMedia()
+  const playLabel = t('card.playSound')
   const preview = useMemo(
     () =>
       mode === 'write'
         ? ''
         : format === 'html'
-          ? renderHtml(value, { media })
-          : renderMarkdown(value, { media }),
+          ? renderHtml(value, { media, playLabel })
+          : renderMarkdown(value, { media, playLabel }),
     // `version`: media found since the last render.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `media` reads what `version` counts
-    [mode, format, value, version],
+    [mode, format, value, version, playLabel],
   )
+  const [previewElement, setPreviewElement] = useState<HTMLDivElement | null>(null)
+  useSoundButtons(previewElement)
   const modes: EditorMode[] = phone ? ['write', 'preview'] : ['write', 'split', 'preview']
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
@@ -372,6 +376,7 @@ export function MarkdownField({
         )}
         {mode !== 'write' && (
           <div
+            ref={setPreviewElement}
             dir="auto"
             className={cn(
               'card-face min-h-[38px] px-3 py-2.5 font-serif text-[16px] leading-[1.5]',

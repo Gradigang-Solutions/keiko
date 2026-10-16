@@ -485,6 +485,7 @@ export const fr: Catalog = {
   'browse.maximizeEditor': 'Plein écran',
   'browse.restoreEditor': 'Quitter le plein écran',
   'browse.closeEditor': 'Fermer l’éditeur',
+  'card.playSound': 'Écouter le son',
   'editor.write': 'Écrire',
   'editor.split': 'Partagé',
   'editor.media.tooLarge':

@@ -460,6 +460,7 @@ export const ja: Catalog = {
   'browse.maximizeEditor': '全画面',
   'browse.restoreEditor': '全画面を終了',
   'browse.closeEditor': 'エディタを閉じる',
+  'card.playSound': '音声を再生',
   'editor.write': '編集',
   'editor.split': '分割',
   'editor.media.tooLarge': '{name} は大きすぎます。ファイルは {size} までです。',

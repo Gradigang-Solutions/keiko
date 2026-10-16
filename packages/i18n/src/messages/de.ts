@@ -482,6 +482,7 @@ export const de: Catalog = {
   'browse.maximizeEditor': 'Vollbild',
   'browse.restoreEditor': 'Vollbild verlassen',
   'browse.closeEditor': 'Editor schließen',
+  'card.playSound': 'Ton abspielen',
   'editor.write': 'Schreiben',
   'editor.split': 'Geteilt',
   'editor.media.tooLarge': '{name} ist zu groß: Dateien dürfen bis zu {size} groß sein.',

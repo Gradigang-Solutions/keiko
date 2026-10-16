@@ -1,10 +1,12 @@
 import { renderCard } from '@keiko/core'
 import { fieldToHtml, renderHtml } from '@keiko/markdown'
 import { cn } from 'cn'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useT } from '@/lib/language'
 import { useMedia } from '@/lib/media'
 import { useQuery } from '@/lib/read'
 import { useTheme } from '@/theme/theme'
+import { useSoundButtons } from './sound'
 
 export interface CardFaces {
   /** The question, safe HTML. */
@@ -85,6 +87,7 @@ export function useCardFaces(cardId: string | null, scope: string): CardFaces | 
   const read = useQuery('card.face.get', cardId ? { cardId } : null, [], true)
   // Media named in the card: the files an import put on this device (import.md §2).
   const { resolve: media, version } = useMedia()
+  const playLabel = useT()('card.playSound')
   return useMemo(() => {
     if (!read) return read
     const { card, note, noteType, deckPath } = read
@@ -97,16 +100,16 @@ export function useCardFaces(cardId: string | null, scope: string): CardFaces | 
       flag: card.flag,
       renderField: fieldToHtml,
     })
-    const answer = answerOf(renderHtml(faces.back, { media }))
+    const answer = answerOf(renderHtml(faces.back, { media, playLabel }))
     return {
-      front: renderHtml(faces.front, { media }),
+      front: renderHtml(faces.front, { media, playLabel }),
       back: answer.html,
       whole: answer.whole,
       css: noteType.builtIn ? '' : scopedCss(noteType.css, scope),
     }
     // `version`: media found since the last render.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `media` reads what `version` counts
-  }, [read, scope, version])
+  }, [read, scope, version, playLabel])
 }
 
 /** Pictures decoded ahead, kept referenced so the browser keeps them decoded; the oldest go first. */
@@ -160,11 +163,14 @@ export function Face({
   className?: string
 }) {
   const dark = useTheme() === 'dark'
+  const [face, setFace] = useState<HTMLDivElement | null>(null)
+  useSoundButtons(face)
   return (
     <>
       {css && <style>{css}</style>}
       <div className={cn(scope, 'contain-paint')}>
         <div
+          ref={setFace}
           dir="auto"
           className={cn('card-face card', dark && 'nightMode night_mode', className)}
           dangerouslySetInnerHTML={{ __html: html }}

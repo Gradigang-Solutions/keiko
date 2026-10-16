@@ -479,6 +479,7 @@ export const es: Catalog = {
   'browse.maximizeEditor': 'Pantalla completa',
   'browse.restoreEditor': 'Salir de pantalla completa',
   'browse.closeEditor': 'Cerrar el editor',
+  'card.playSound': 'Reproducir sonido',
   'editor.write': 'Escribir',
   'editor.split': 'Dividido',
   'editor.media.tooLarge': '{name} es demasiado grande: los archivos pueden ocupar hasta {size}.',

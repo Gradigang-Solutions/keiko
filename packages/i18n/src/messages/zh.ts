@@ -452,6 +452,7 @@ export const zh: Catalog = {
   'browse.maximizeEditor': '全屏',
   'browse.restoreEditor': '退出全屏',
   'browse.closeEditor': '关闭编辑器',
+  'card.playSound': '播放声音',
   'editor.write': '编写',
   'editor.split': '分栏',
   'editor.media.tooLarge': '{name} 太大：文件最大为 {size}。',

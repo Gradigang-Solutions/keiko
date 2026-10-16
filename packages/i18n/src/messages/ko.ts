@@ -461,6 +461,7 @@ export const ko: Catalog = {
   'browse.maximizeEditor': '전체 화면',
   'browse.restoreEditor': '전체 화면 끝내기',
   'browse.closeEditor': '편집기 닫기',
+  'card.playSound': '소리 재생',
   'editor.write': '작성',
   'editor.split': '분할',
   'editor.media.tooLarge': '{name}이(가) 너무 큽니다. 파일은 최대 {size}까지 가능합니다.',

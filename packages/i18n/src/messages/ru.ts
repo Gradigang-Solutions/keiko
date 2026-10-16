@@ -491,6 +491,7 @@ export const ru: Catalog = {
   'browse.maximizeEditor': 'Во весь экран',
   'browse.restoreEditor': 'Выйти из полноэкранного режима',
   'browse.closeEditor': 'Закрыть редактор',
+  'card.playSound': 'Воспроизвести звук',
   'editor.write': 'Текст',
   'editor.split': 'Вместе',
   'editor.media.tooLarge': 'Файл {name} слишком большой: допустимо до {size}.',
