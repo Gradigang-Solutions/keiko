@@ -12,14 +12,10 @@ import {
 import { documentService } from '@/features/material'
 
 /** What a query read, so a screen reads again when one of those tables changes. */
-export interface QueryReads {
-  synced: TableName[]
-  local: TableName[]
-}
+export type QueryReads = TableName[]
 
-/** A commit's (or a rebuild's) changed tables in one of the device's stores. */
+/** A commit's (or a rebuild's) changed tables in the library. */
 export interface DeviceChange {
-  store: 'synced' | 'local'
   tables: ReadonlySet<TableName>
   reset: boolean
 }
@@ -49,7 +45,7 @@ export interface PageRegistry {
 }
 
 /**
- * The device as the page has it (storage.md §9): the bus, files, registry and sync state of a
+ * The device as the page has it (storage.md §4): the bus, files, registry and sync state of a
  * device that runs in a worker, reached by messages. Commands and queries take and give plain
  * data, as everywhere.
  */
@@ -72,7 +68,7 @@ export interface WebDevice {
   registry: PageRegistry
   /** Where the account's library is on the server (attaching a library: server.md §3.4). */
   serverStatus(): Promise<ServerStatus>
-  /** Small values the device keeps for this library, never synced (the local store's meta). */
+  /** Small values the device keeps for this library, never synced (the library's meta). */
   meta(key: string): Promise<unknown>
   setMeta(key: string, value: unknown): Promise<void>
 }
@@ -150,7 +146,6 @@ export async function startDevice(options: {
         return
       case 'changed': {
         const change = {
-          store: message.store,
           tables: new Set(message.tables),
           reset: message.reset,
         }

@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { flagColors } from '../domain/notes.ts'
 import { ratings } from '../scheduling/types.ts'
-import { defineEvent } from './define.ts'
 
 /**
  * What a session studies: every deck, a deck (with its subdecks unless told otherwise), a topic
@@ -49,7 +48,7 @@ export const reviewData = z.object({
   reviewId: z.string().min(1),
   sessionId: z.string().min(1),
   rating: z.enum(ratings),
-  /** When the grade was given (ms); the HLC in `meta` orders reviews. */
+  /** When the grade was given (ms); a review row's `hlc`, then `index`, order reviews. */
   at: z.number(),
   /** Time on the card, question to grade. */
   durationMs: z.number().int().min(0),
@@ -89,71 +88,6 @@ export type ReviewKind = ReviewData['previousState'] | 'cram'
 export const reviewKind = (review: Pick<ReviewData, 'previousState' | 'scheduled'>): ReviewKind =>
   review.scheduled ? review.previousState : 'cram'
 
-/**
- * Reviews recorded before they carried an offset count study days in UTC; all rescheduled. Kept
- * as the store contract's example of upcasting (no such data was released).
- */
-const withOffset = (review: object) => ({ utcOffset: 0, scheduled: true, ...review })
-
-/**
- * A grade. Append-only facts: reviews never conflict, and a card's scheduling is the replay of
- * its reviews. Entity is the card.
- */
-export const ReviewRecorded = defineEvent({
-  type: 'ReviewRecorded',
-  version: 2,
-  entity: 'card',
-  schema: reviewData,
-  upcasters: { 1: (data) => withOffset(data as object) },
-})
-
-/** Undo of a grade. Carries the review so it can be re-recorded. */
-export const ReviewUndone = defineEvent({
-  type: 'ReviewUndone',
-  version: 2,
-  entity: 'card',
-  schema: z.object({ review: reviewData }),
-})
-
-/** Something the learner did on a card mid-session (feeds session analysis). Entity is the card. */
-export const ReviewInteractionRecorded = defineEvent({
-  type: 'ReviewInteractionRecorded',
-  entity: 'card',
-  schema: z.object({
-    interactionId: z.string().min(1),
-    sessionId: z.string().min(1),
-    type: z.enum(interactionTypes),
-    at: z.number(),
-  }),
-})
-
-// Device-local session state (L): which cards a session holds and whether the answer is showing.
-export const SessionStarted = defineEvent({
-  type: 'SessionStarted',
-  entity: 'session',
-  schema: z.object({
-    scope: reviewScope,
-    queue: z.array(z.string()),
-    startedAt: z.number(),
-    /** A custom session's preset and reschedule switch; absent for today's queue. */
-    custom: customStudy.optional(),
-  }),
-})
-export const SessionRevealed = defineEvent({
-  type: 'SessionRevealed',
-  entity: 'session',
-  schema: z.object({
-    cardId: z.string().min(1),
-    position: z.number().int().min(1),
-    at: z.number(),
-  }),
-})
-export const SessionEnded = defineEvent({
-  type: 'SessionEnded',
-  entity: 'session',
-  schema: z.object({ at: z.number() }),
-})
-
 const forgetChange = z.object({
   changeId: z.string().min(1),
   kind: z.literal('forget'),
@@ -186,15 +120,3 @@ const dueChange = z.object({
  */
 export const scheduleChange = z.discriminatedUnion('kind', [forgetChange, dueChange])
 export type ScheduleChange = z.infer<typeof scheduleChange>
-
-export const ScheduleChanged = defineEvent({
-  type: 'ScheduleChanged',
-  entity: 'card',
-  schema: z.object({ change: scheduleChange }),
-})
-/** Undo of a schedule change. Carries the change so it can be made again. */
-export const ScheduleChangeUndone = defineEvent({
-  type: 'ScheduleChangeUndone',
-  entity: 'card',
-  schema: z.object({ change: scheduleChange }),
-})

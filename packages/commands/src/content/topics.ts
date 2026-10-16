@@ -9,7 +9,6 @@ import { z } from 'zod'
 import type { CommandContext } from '../define.ts'
 import { defineCommand } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { undoByRevert } from '../undo.ts'
 import { removeMaterial } from './material.ts'
 import {
   entityId,
@@ -19,9 +18,9 @@ import {
   requireTopic,
   topicAt,
   topicPath,
-  topicSnapshotOf,
   unlessDeleted,
 } from './lookup.ts'
+import { namedId, runTime } from './writes.ts'
 
 /**
  * Makes sure a topic exists for every path (and its ancestors), creating the missing ones through
@@ -39,11 +38,7 @@ export async function ensureTopics(
   for (const path of paths) {
     for (const lineage of topicLineage(path)) {
       if (existing.has(lineage)) continue
-      const { topicId } = (await ctx.execute(
-        'topic.create',
-        { path: lineage },
-        { idScope: `topic:${lineage}` },
-      )) as {
+      const { topicId } = (await ctx.execute('topic.create', { path: lineage })) as {
         topicId: string
       }
       existing.add(lineage)
@@ -52,6 +47,16 @@ export async function ensureTopics(
   }
   return created
 }
+
+/** A topic deleted: it stays, marked, without its description and summary. */
+export const deleteTopic = (ctx: CommandContext, topic: TopicRow) =>
+  ctx.store.put('topics', {
+    ...topic,
+    deleted: true,
+    description: null,
+    summary: null,
+    updatedAt: runTime(ctx),
+  })
 
 /** Topics at or under `root`, shallowest first. */
 function subtree(topics: readonly TopicRow[], root: string): TopicRow[] {
@@ -77,7 +82,8 @@ async function retag(
         : remove
             .map((tag) => rebaseTopicPath(tag, from, to))
             .filter((tag, i, all) => !note.tags.includes(tag) && all.indexOf(tag) === i)
-    await ctx.store.emit('NoteTagsChanged', note.id, { add, remove })
+    const tags = [...new Set([...note.tags.filter((tag) => !remove.includes(tag)), ...add])]
+    await ctx.store.put('notes', { ...note, tags: tags.toSorted() })
     retagged++
   }
   return retagged
@@ -90,19 +96,13 @@ const optionalText = z
 
 /** When merging `from` into `into`: keeps the title, description, summary and pin `into` lacks. */
 async function keepDetails(ctx: CommandContext, from: TopicRow, into: TopicRow) {
-  const changes: { title?: string | null; description?: string | null; summary?: string | null } =
-    {}
-  const previous: typeof changes = {}
+  const changes: Partial<TopicRow> = {}
   for (const field of ['title', 'description', 'summary'] as const) {
-    if (into[field] === null && from[field] !== null) {
-      changes[field] = from[field]
-      previous[field] = null
-    }
+    if (into[field] === null && from[field] !== null) changes[field] = from[field]
   }
-  if (Object.keys(changes).length > 0) {
-    await ctx.store.emit('TopicUpdated', into.id, { ...changes, previous })
-  }
-  if (from.pinned && !into.pinned) await ctx.store.emit('TopicPinned', into.id, { pinned: true })
+  if (Object.keys(changes).length > 0) changes.updatedAt = runTime(ctx)
+  if (from.pinned && !into.pinned) changes.pinned = true
+  if (Object.keys(changes).length > 0) await ctx.store.put('topics', { ...into, ...changes })
 }
 
 export const topicCreate = defineCommand({
@@ -115,24 +115,24 @@ export const topicCreate = defineCommand({
     /** Chosen by the caller to make retries safe (and to refer to it in a proposal). */
     topicId: newId.optional(),
   }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ path, title, summary, topicId: requested }, ctx) {
     if (requested) {
       const made = await ctx.store.get('topics', requested)
       // A deleted one is created again under its id, so redo (and a retried proposal) works.
       if (made && !made.deleted) return { topicId: requested }
     }
-    // Topics are identified by path: creating one that exists returns it (two devices creating
-    // the same topic agree).
+    // Topics are identified by path: creating one that exists returns it. Made on two devices,
+    // it's one topic once they sync (its id comes from its path).
     const found = await topicAt(ctx.store, path)
     if (found) {
       // Fills a title or summary the topic doesn't have yet; never overwrites one.
       const changes: { title?: string | null; summary?: string | null } = {}
       if (title && found.title === null) changes.title = title
       if (summary?.trim() && found.summary === null) changes.summary = summary
-      const previous = Object.fromEntries(Object.keys(changes).map((k) => [k, null]))
       if (Object.keys(changes).length > 0) {
-        await ctx.store.emit('TopicUpdated', found.id, { ...changes, previous })
+        await ctx.store.put('topics', { ...found, ...changes, updatedAt: runTime(ctx) })
       }
       return { topicId: found.id }
     }
@@ -142,21 +142,24 @@ export const topicCreate = defineCommand({
     for (const ancestor of lineage) {
       if (existing.has(ancestor)) continue
       const isLeaf = ancestor === path
-      topicId = isLeaf && requested ? requested : ctx.ids.next(`topic:${ancestor}`)
-      await ctx.store.emit('TopicCreated', topicId, {
-        topic: {
-          path: ancestor,
-          title: isLeaf ? (title ?? null) : null,
-          description: null,
-          summary: isLeaf && summary?.trim() ? summary : null,
-          pinned: false,
-          createdAt: ctx.clock.now(),
-        },
+      topicId =
+        isLeaf && requested
+          ? requested
+          : await namedId(ctx, 'topics', ancestor, (topic) => topic.path === ancestor)
+      await ctx.store.put('topics', {
+        id: topicId,
+        deleted: false,
+        updatedAt: runTime(ctx),
+        path: ancestor,
+        title: isLeaf ? (title ?? null) : null,
+        description: null,
+        summary: isLeaf && summary?.trim() ? summary : null,
+        pinned: false,
+        createdAt: ctx.clock.now(),
       })
     }
     return { topicId }
   },
-  undo: undoByRevert,
 })
 
 export const topicUpdate = defineCommand({
@@ -165,45 +168,41 @@ export const topicUpdate = defineCommand({
   schema: z
     .object({ topicId: entityId, title: optionalText, description: optionalText })
     .refine((p) => p.title !== undefined || p.description !== undefined, 'Nothing to update'),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ topicId, title, description }, ctx) {
     const topic = await requireTopic(ctx.store, topicId)
     const changes: { title?: string | null; description?: string | null } = {}
-    const previous: typeof changes = {}
-    if (title !== undefined && title !== topic.title) {
-      changes.title = title
-      previous.title = topic.title
-    }
+    if (title !== undefined && title !== topic.title) changes.title = title
     if (description !== undefined && description !== topic.description) {
       changes.description = description
-      previous.description = topic.description
     }
     if (Object.keys(changes).length > 0) {
-      await ctx.store.emit('TopicUpdated', topicId, { ...changes, previous })
+      await ctx.store.put('topics', { ...topic, ...changes, updatedAt: runTime(ctx) })
     }
   },
-  undo: undoByRevert,
 })
 
 export const topicSummaryUpdate = defineCommand({
   id: 'topic.summary.update',
   title: 'Edit summary',
   schema: z.object({ topicId: entityId, markdown: z.string() }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ topicId, markdown }, ctx) {
     const topic = await requireTopic(ctx.store, topicId)
     const summary = markdown.trim() ? markdown : null
     if (summary === topic.summary) return
-    await ctx.store.emit('TopicUpdated', topicId, { summary, previous: { summary: topic.summary } })
+    await ctx.store.put('topics', { ...topic, summary, updatedAt: runTime(ctx) })
   },
-  undo: undoByRevert,
 })
 
 export const topicRename = defineCommand({
   id: 'topic.rename',
   title: 'Rename / re-parent topic',
   schema: z.object({ topicId: entityId, path: topicPath }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ topicId, path }, ctx) {
     const topic = await requireTopic(ctx.store, topicId)
     if (path === topic.path) return { retaggedNotes: 0 }
@@ -222,19 +221,20 @@ export const topicRename = defineCommand({
     await ensureTopics(ctx, lineage.length > 1 ? [lineage.at(-2)!] : [])
     for (const t of moving) {
       const target = rebaseTopicPath(t.path, topic.path, path)
-      await ctx.store.emit('TopicRenamed', t.id, { path: target, previous: t.path })
+      await ctx.store.put('topics', { ...t, path: target, updatedAt: runTime(ctx) })
     }
     const retaggedNotes = await retag(ctx, await liveNotes(ctx.store), topic.path, path)
     return { retaggedNotes }
   },
-  undo: undoByRevert,
 })
 
 export const topicMerge = defineCommand({
   id: 'topic.merge',
   title: 'Merge topics',
   schema: z.object({ sourceId: entityId, targetId: entityId }),
-  flags: ['S', 'U', 'D'],
+  writes: true,
+  confirm: true,
+  ai: 'never',
   async execute({ sourceId, targetId }, ctx) {
     const source = await unlessDeleted(ctx.store, 'topics', sourceId)
     if (!source) return { retaggedNotes: 0 }
@@ -250,27 +250,25 @@ export const topicMerge = defineCommand({
         await keepDetails(ctx, t, existing)
         for (const material of await ctx.store.all('materials')) {
           if (material.topicId !== t.id || material.deleted) continue
-          await ctx.store.emit('MaterialUpdated', material.id, {
-            topicId: existing.id,
-            previous: { topicId: t.id },
-          })
+          await ctx.store.put('materials', { ...material, topicId: existing.id })
         }
-        await ctx.store.emit('TopicDeleted', t.id, { topic: topicSnapshotOf(t) })
+        await deleteTopic(ctx, t)
       } else {
-        await ctx.store.emit('TopicRenamed', t.id, { path, previous: t.path })
+        await ctx.store.put('topics', { ...t, path, updatedAt: runTime(ctx) })
       }
     }
     const retaggedNotes = await retag(ctx, await liveNotes(ctx.store), source.path, target.path)
     return { retaggedNotes }
   },
-  undo: undoByRevert,
 })
 
 export const topicDelete = defineCommand({
   id: 'topic.delete',
   title: 'Delete topic',
   schema: z.object({ topicId: entityId, untagNotes: z.boolean() }),
-  flags: ['S', 'U', 'D'],
+  writes: true,
+  confirm: true,
+  ai: 'never',
   async execute({ topicId, untagNotes }, ctx) {
     const topic = await unlessDeleted(ctx.store, 'topics', topicId)
     if (!topic) return
@@ -279,33 +277,30 @@ export const topicDelete = defineCommand({
     for (const material of await ctx.store.all('materials')) {
       if (doomedIds.has(material.topicId) && !material.deleted) await removeMaterial(ctx, material)
     }
-    for (const t of doomed) {
-      await ctx.store.emit('TopicDeleted', t.id, { topic: topicSnapshotOf(t) })
-    }
+    for (const t of doomed) await deleteTopic(ctx, t)
     if (untagNotes) await retag(ctx, await liveNotes(ctx.store), topic.path, null)
   },
-  undo: undoByRevert,
 })
 
 async function setPinned(ctx: CommandContext, topicId: string, pinned: boolean) {
   const topic = await requireTopic(ctx.store, topicId)
-  if (topic.pinned !== pinned) await ctx.store.emit('TopicPinned', topicId, { pinned })
+  if (topic.pinned !== pinned) await ctx.store.put('topics', { ...topic, pinned })
 }
 
 export const topicPin = defineCommand({
   id: 'topic.pin',
   title: 'Pin topic',
   schema: z.object({ topicId: entityId }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   execute: ({ topicId }, ctx) => setPinned(ctx, topicId, true),
-  undo: undoByRevert,
 })
 
 export const topicUnpin = defineCommand({
   id: 'topic.unpin',
   title: 'Unpin topic',
   schema: z.object({ topicId: entityId }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   execute: ({ topicId }, ctx) => setPinned(ctx, topicId, false),
-  undo: undoByRevert,
 })

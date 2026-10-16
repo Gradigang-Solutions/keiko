@@ -1,326 +1,246 @@
-import { parseHlc, type KeikoEvent, type Store, type StoredEvent } from '@keiko/core'
+import { checkRow, compareHlc, parseHlc, type SyncRow, type SyncedTable } from '@keiko/core'
 import type {
-  OverwriteResult,
   PullResult,
-  PushedRun,
   PushResult,
+  ServerStatus,
   SyncServer,
-  TestSyncServer,
+  SyncServerHost,
+  UploadResult,
 } from './types.ts'
 
-/** One user's stream, read at one point in time. */
-export interface StreamSnapshot {
-  epoch: string
+/** A row as the server keeps it: its version, and the `seq` it took it with. */
+export type StoredSyncRow = SyncRow & { seq: number }
+
+/** One user's library, read at one point in time. */
+export interface LibraryRead {
+  generation: string
   head: number
-  /** The events with `seq` after `after`, in order, at most `limit` (and none past `head`). */
-  events(after: number, limit: number): Promise<StoredEvent[]>
-  /** A pushed run as stored. */
-  run(runId: string): Promise<PushedRun | undefined>
+  /** The rows with `seq` after `after`, in order, at most `limit`. */
+  rows(after: number, limit: number): Promise<StoredSyncRow[]>
 }
 
 /**
- * One user's stream inside a write: no other write of that user runs meanwhile, and the write
+ * What replaced a library (a backup of it says so): a restore of the backup made at `backupAt`
+ * (ms), or an upload from a device (its name, when the server knows it).
+ */
+export type ReplaceNote =
+  { kind: 'restore'; backupAt: number } | { kind: 'upload'; device: string | null }
+
+/**
+ * One user's library inside a write: no other write of that user runs meanwhile, and the write
  * stores all of its changes or, when it throws, none.
  */
-/** A place in a stream's history: an epoch, and a head in it (where a backup points). */
-export interface StreamPoint {
-  epoch: string
-  head: number
-}
-
-export interface StreamWrite {
-  readonly epoch: string
+export interface LibraryWrite {
+  readonly generation: string
   readonly head: number
+  /** The HLC of the version of a row kept here (or of its removal); undefined for none. */
+  hlcOf(table: SyncedTable, id: string): Promise<string | undefined>
+  /** Keeps this version of a row, with the next `seq`. */
+  put(row: SyncRow): Promise<void>
   /**
-   * The backup point the current epoch was restored from: its history up to `origin.head` is
-   * that point's, under a new epoch id. Null for an epoch a push or force push started.
+   * Starts a new, empty generation and returns its id. The library as it was stays restorable,
+   * as a backup saying what replaced it (`note`). `backupId`: the backup being restored, which
+   * the library is at until it changes.
    */
-  readonly origin: StreamPoint | null
-  hasRun(runId: string): Promise<boolean>
-  /**
-   * Projects an event (its `seq` is the next one) and appends it. Throws when the projection
-   * refuses it (invalid, stored already).
-   */
-  append(event: StoredEvent): Promise<void>
-  /** Appends an event without projecting it. Test-only: history a newer app wrote. */
-  appendUnchecked(event: StoredEvent): Promise<void>
-  addRuns(runs: readonly PushedRun[]): Promise<void>
-  /**
-   * Starts a new, empty epoch, with an empty projection, and returns its id. The replaced
-   * epoch's events are kept aside, restorable (server.md §7.1), with `note`: what replaced them,
-   * unless a backup holds that place already (`isAt`). `origin`: the backup point the new epoch
-   * restores.
-   */
-  replace(note: ReplaceNote, origin?: StreamPoint): Promise<string>
-  /** The force push being uploaded, if one is: its id and the next part it expects. */
+  replace(note: ReplaceNote, backupId?: string): Promise<string>
+  /** The upload under way, if one is: its id and the next part it expects. */
   upload(): Promise<{ uploadId: string; next: number } | null>
   /** Holds a part aside; part 0 starts the upload, dropping any other. */
-  addPart(
-    uploadId: string,
-    part: number,
-    events: readonly StoredEvent[],
-    runs: readonly PushedRun[],
-  ): Promise<void>
-  /** Every part's events and runs, in order; the upload is dropped. */
-  takeUpload(): Promise<{ events: StoredEvent[]; runs: PushedRun[] }>
-  dropUpload(): Promise<void>
+  addPart(uploadId: string, part: number, rows: readonly SyncRow[]): Promise<void>
+  /** Every part's rows, in order; the upload is dropped. */
+  takeUpload(): Promise<SyncRow[]>
 }
 
-/** Where a sync server keeps its streams: one per user (the memory, Postgres). */
+/** Where a sync server keeps its users' libraries. */
 export interface SyncStorage {
-  /** Reads a user's stream, starting an empty one (a new epoch) for a new user. */
-  read<T>(userId: string, fn: (stream: StreamSnapshot) => Promise<T>): Promise<T>
-  /** Changes a user's stream, all or nothing (see `StreamWrite`). */
-  write<T>(userId: string, fn: (stream: StreamWrite) => Promise<T>): Promise<T>
-  /** The projection of a user's stream. */
-  projection(userId: string): Promise<Store>
+  /** Reads a user's library, starting an empty one (a new generation) for a new user. */
+  read<T>(userId: string, fn: (library: LibraryRead) => Promise<T>): Promise<T>
+  /** Changes a user's library, all or nothing (see `LibraryWrite`). */
+  write<T>(userId: string, fn: (library: LibraryWrite) => Promise<T>): Promise<T>
 }
 
 export interface SyncServiceOptions {
-  /**
-   * Extra server-side checks (sync.md §9): a message refuses the event. Stands in for rules a
-   * real server enforces beyond what the device checks.
-   */
-  refuse?: (event: KeikoEvent) => string | null
-  /** The server's clock, for refusing events timed too far in the future. Defaults to `Date.now`. */
+  /** The server's clock, for refusing rows timed too far in the future. Defaults to `Date.now`. */
   now?: () => number
-  /** Events per pull page. Defaults to 1000. */
-  pageSize?: number
+  /** About how many bytes of rows a pull answers with. Defaults to 4 MB. */
+  pullBytes?: number
 }
 
-/** How far ahead of the server's clock an event's time may be (device clocks drift). */
+/** How far ahead of the server's clock a row's time may be (device clocks drift). */
 const MAX_AHEAD_MS = 24 * 60 * 60 * 1000
+/** Rows read from storage at a time while a pull fills its page. */
+const READ = 500
+/** What a row costs a request besides its JSON. */
+const ROW_OVERHEAD = 100
 
-/**
- * Whether a stream is at `point`: there, or still at the end of what it restored from there (a
- * restore copies a backup's history under a new epoch id: the same place in history).
- */
-export function isAt(
-  stream: { epoch: string; head: number; origin: StreamPoint | null },
-  point: StreamPoint,
-): boolean {
-  if (stream.head !== point.head) return false
-  return (
-    stream.epoch === point.epoch ||
-    (stream.origin?.epoch === point.epoch && stream.origin.head === point.head)
-  )
-}
+const sizeOf = (row: SyncRow) => ROW_OVERHEAD + (row.row ? JSON.stringify(row.row).length : 0)
+const withoutSeq = ({ seq: _seq, ...row }: StoredSyncRow): SyncRow => row
 
-/**
- * What replaced a history (a backup of it says so): a restore of the backup made at `backupAt`
- * (ms), or a force push from a device (its name, when the server knows it).
- */
-export type ReplaceNote =
-  { kind: 'restore'; backupAt: number } | { kind: 'overwrite'; device: string | null }
-
-/** Thrown inside a write so the storage drops it, carrying the answer to give. */
-class Refused<R> extends Error {
-  readonly answer: R
-  constructor(answer: R) {
-    super('refused')
-    this.answer = answer
-  }
-}
-
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
-
-/** The answer a write gave, refused ones included. */
-async function outcome<R>(write: Promise<R>): Promise<R> {
-  try {
-    return await write
-  } catch (error) {
-    if (error instanceof Refused) return error.answer as R
-    throw error
+/** Keeps each row whose version is newer than the one here. */
+async function keepNewer(library: LibraryWrite, rows: readonly SyncRow[]) {
+  for (const row of rows) {
+    const here = await library.hlcOf(row.table, row.id)
+    if (here === undefined || compareHlc(row.hlc, here) > 0) await library.put(row)
   }
 }
 
 /**
- * The sync server's rules (sync.md §9), over any storage: one linear stream per user,
- * server-assigned `seq`, epochs, and fast-forward-only pushes validated against the server's
- * projection. The memory server and the HTTP server both run them.
+ * The sync server's rules over any storage: per user, the newest version of each row, the order
+ * versions came in (`seq`), and generations. The HTTP server and tests both run them.
  */
 export function createSyncService(storage: SyncStorage, options: SyncServiceOptions = {}) {
-  const pageSize = options.pageSize ?? 1000
   const now = options.now ?? (() => Date.now())
-
-  /** Why the server refuses an event before projecting it, if it does. */
-  function refusal(event: StoredEvent): string | null {
-    if (parseHlc(event.meta.hlc).ms - now() > MAX_AHEAD_MS) {
-      return 'Its time is more than a day ahead of the server: check the device clock'
-    }
-    return options.refuse?.(event as KeikoEvent) ?? null
-  }
+  const pullBytes = options.pullBytes ?? 4 * 1024 * 1024
 
   /**
-   * Checks and appends `events` in order; on the first one refused, throws `Refused` with
-   * `refuse(message, eventId)`, so the write stores nothing.
+   * Why the server refuses these rows, if it does: one this app can't read (an unknown table, a
+   * row of the wrong shape), or one timed too far ahead of the server's clock.
    */
-  async function appendAll<R>(
-    stream: StreamWrite,
-    events: readonly StoredEvent[],
-    refuse: (message: string, eventId: string) => R,
-  ) {
-    for (const event of events) {
+  function refusal(rows: readonly SyncRow[]): string | null {
+    for (const row of rows) {
       try {
-        const refused = refusal(event)
-        if (refused) throw new Error(refused)
-        await stream.append(event)
+        const checked = checkRow(row.table, row.row)
+        if (checked && checked.id !== row.id) return `A ${row.table} row came under another id`
+        if (parseHlc(row.hlc).ms - now() > MAX_AHEAD_MS) {
+          return 'Its time is more than a day ahead of the server: check this device’s clock'
+        }
       } catch (error) {
-        throw new Refused(refuse(messageOf(error), event.id))
+        return error instanceof Error ? error.message : String(error)
       }
     }
+    return null
   }
 
-  /** The sync API for one user; `context.device` names the device asking (a force push's label). */
+  /** The sync API for one user; `context.device` names the device asking (an upload's label). */
   function forUser(userId: string, context: { device?: string | null } = {}): SyncServer {
     return {
-      pull(after, epoch): Promise<PullResult> {
-        return storage.read(userId, async (s) => {
-          const fromScratch = epoch !== null && epoch !== s.epoch
-          const from = fromScratch ? 0 : after
-          const events = await s.events(from, pageSize)
+      pull(after, generation): Promise<PullResult> {
+        return storage.read(userId, async (library) => {
+          const replaced = generation !== null && generation !== library.generation
+          const rows: StoredSyncRow[] = []
+          let bytes = 0
+          let more = false
+          let from = replaced ? 0 : after
+          fill: for (;;) {
+            const page = await library.rows(from, READ)
+            for (const row of page) {
+              const size = sizeOf(row)
+              if (rows.length > 0 && bytes + size > pullBytes) {
+                more = true
+                break fill
+              }
+              rows.push(row)
+              bytes += size
+              from = row.seq
+            }
+            if (page.length < READ) break
+          }
           return {
-            epoch: s.epoch,
-            head: s.head,
-            events,
-            fromScratch,
-            more: from + events.length < s.head,
+            generation: library.generation,
+            head: library.head,
+            rows: rows.map(withoutSeq),
+            next: more ? rows.at(-1)!.seq : library.head,
+            more,
+            replaced,
           }
         })
       },
-      push({ epoch, basedOn, events, runs }): Promise<PushResult> {
-        return outcome(
-          storage.write(userId, async (s): Promise<PushResult> => {
-            const { head } = s
-            const no = { ok: false as const, head, epoch: s.epoch }
-            if (epoch !== null && epoch !== s.epoch) return { ...no, reason: 'epoch' }
-            if (basedOn !== head) return { ...no, reason: 'behind' }
-            // A run is stored once, like an event: a run id sent twice or already there refuses
-            // the batch.
-            const sent = new Set<string>()
-            for (const run of runs) {
-              const twice = sent.size === sent.add(run.runId).size
-              if (!twice && !(await s.hasRun(run.runId))) continue
-              const eventId = events.find((e) => e.meta.commandRunId === run.runId)?.id
-              return {
-                ...no,
-                reason: 'invalid',
-                message: `Run ${run.runId} is ${twice ? 'sent twice' : 'already stored'}`,
-                ...(eventId ? { eventId } : {}),
-              }
-            }
-            const accepted = sequence(s.epoch, events, head)
-            await appendAll(s, accepted, (message, eventId) => ({
-              ...no,
-              reason: 'invalid' as const,
-              message,
-              eventId,
-            }))
-            await s.addRuns(runs)
-            return { ok: true, head: s.head, events: accepted }
-          }),
-        )
+      async push({ generation, after, rows }): Promise<PushResult> {
+        const refused = refusal(rows)
+        if (refused) return { ok: false, reason: 'invalid', message: refused }
+        return storage.write(userId, async (library) => {
+          if (generation !== null && generation !== library.generation) {
+            return { ok: false, reason: 'replaced', generation: library.generation }
+          }
+          const before = library.head
+          await keepNewer(library, rows)
+          return {
+            ok: true,
+            generation: library.generation,
+            head: library.head,
+            cursor: after === before ? library.head : null,
+          }
+        })
       },
-      overwrite({ uploadId, part, last, events: partEvents, runs: partRuns, replaces }) {
-        return outcome(
-          storage.write(userId, async (s): Promise<OverwriteResult> => {
-            const moved = { ok: false as const, epoch: s.epoch, head: s.head }
-            // Never synced: only an empty server matches.
-            const epoch = replaces.epoch ?? s.epoch
-            if (epoch !== s.epoch || replaces.head !== s.head) {
-              // Someone pushed since this device last pulled: replacing would lose it unseen.
-              await s.dropUpload()
-              return { ...moved, reason: 'moved' }
+      async upload({ uploadId, part, last, rows }): Promise<UploadResult> {
+        const refused = refusal(rows)
+        if (refused) return { ok: false, reason: 'invalid', message: refused }
+        return storage.write(userId, async (library) => {
+          const held = part === 0 ? { uploadId, next: 0 } : await library.upload()
+          if (!held || held.uploadId !== uploadId || held.next !== part) {
+            return {
+              ok: false,
+              reason: 'invalid',
+              message: `Part ${part} of ${uploadId} is out of order`,
             }
-            // Parts are held aside until the last one; a new upload drops an abandoned one.
-            const upload = part === 0 ? { uploadId, next: 0 } : await s.upload()
-            if (!upload || upload.uploadId !== uploadId || upload.next !== part) {
-              return {
-                ...moved,
-                reason: 'invalid',
-                message: `Part ${part} of ${uploadId} is out of order`,
-              }
-            }
-            await s.addPart(uploadId, part, partEvents, partRuns)
-            if (!last) return { ok: true, done: false }
-            const { events, runs } = await s.takeUpload()
-            // The new history is checked like a push (sync.md §9), runs included.
-            const runIds = new Set<string>()
-            const repeated = runs.find((run) => runIds.size === runIds.add(run.runId).size)
-            if (repeated) {
-              throw new Refused({
-                ...moved,
-                reason: 'invalid',
-                message: `Run ${repeated.runId} is sent twice`,
-              } satisfies OverwriteResult)
-            }
-            const newEpoch = await s.replace({ kind: 'overwrite', device: context.device ?? null })
-            await appendAll(s, sequence(newEpoch, events, 0), (message) => ({
-              ...moved,
-              reason: 'invalid' as const,
-              message,
-            }))
-            await s.addRuns(runs)
-            return { ok: true, done: true, epoch: newEpoch, head: s.head }
-          }),
-        )
+          }
+          await library.addPart(uploadId, part, rows)
+          if (!last) return { ok: true, done: false }
+          const all = await library.takeUpload()
+          const generation = await library.replace({
+            kind: 'upload',
+            device: context.device ?? null,
+          })
+          await keepNewer(library, all)
+          return { ok: true, done: true, generation, head: library.head }
+        })
       },
+      status: () => status(userId),
     }
+  }
+
+  function status(userId: string): Promise<ServerStatus> {
+    return storage.read(userId, async (library) => ({
+      generation: library.generation,
+      head: library.head,
+      time: now(),
+    }))
   }
 
   return {
     forUser,
+    status,
     /**
-     * Starts a new epoch whose history is a backup's `events` (server.md §7.1), as a force push
-     * the server makes itself; the replaced epoch stays restorable. Devices see the epoch change.
-     * When the stream is at the backup's very point, there's nothing to restore: nothing changes
-     * (`restored` false).
+     * Replaces a user's library with a backup's rows, as a new generation (server.md §7.1); the
+     * library replaced stays restorable. Devices see the generation change.
      */
-    restore(
-      userId: string,
-      backup: { epoch: string; head: number; at: number; events: readonly StoredEvent[] },
-    ) {
-      return storage.write(userId, async (s) => {
-        if (isAt(s, backup)) return { epoch: s.epoch, head: s.head, restored: false }
-        const epoch = await s.replace(
+    restore(userId: string, backup: { id: string; at: number; rows: readonly SyncRow[] }) {
+      return storage.write(userId, async (library) => {
+        const generation = await library.replace(
           { kind: 'restore', backupAt: backup.at },
-          { epoch: backup.epoch, head: backup.head },
+          backup.id,
         )
-        await appendAll(s, sequence(epoch, backup.events, 0), (message, eventId) => {
-          throw new Error(`The backup's event ${eventId} no longer applies: ${message}`)
-        })
-        return { epoch, head: s.head, restored: true }
+        await keepNewer(library, backup.rows)
+        return { generation, head: library.head }
       })
-    },
-    /** Where the user's stream is, and the server's time (for the device's clock checks). */
-    status(userId: string) {
-      return storage.read(userId, async (s) => ({ epoch: s.epoch, head: s.head, time: now() }))
     },
   }
 }
 
-function sequence<E extends StoredEvent>(epoch: string, events: readonly E[], head: number): E[] {
-  return events.map((event, i) => ({ ...event, seq: head + i + 1, epoch }))
+export type SyncService = ReturnType<typeof createSyncService>
+
+/** A sync server tests can look inside. */
+export interface TestSyncServer extends SyncServerHost {
+  /** The user's rows as the server keeps them (removals included), in `seq` order. */
+  rows(userId: string): Promise<StoredSyncRow[]>
+  head(userId: string): Promise<number>
+  /** Keeps rows as they are, unchecked: what a newer app would have pushed. */
+  inject(userId: string, rows: readonly SyncRow[]): Promise<void>
 }
 
-/**
- * A sync server for tests over `storage`: devices reach it through `forUser` (directly, or over
- * HTTP when `forUser` is replaced), and tests look inside it.
- */
+/** A sync server for tests over `storage`, with what tests look at. */
 export function createTestSyncServer(
   storage: SyncStorage,
   options: SyncServiceOptions = {},
 ): TestSyncServer {
   const service = createSyncService(storage, options)
   return {
-    forUser: service.forUser,
-    appendUnchecked(userId, events) {
-      return storage.write(userId, async (s) => {
-        for (const event of sequence(s.epoch, events, s.head)) await s.appendUnchecked(event)
-      })
-    },
-    projection: (userId) => storage.projection(userId),
-    head: (userId) => storage.read(userId, async (s) => s.head),
-    run: (userId, runId) => storage.read(userId, (s) => s.run(runId)),
+    forUser: (userId) => service.forUser(userId),
+    rows: (userId) => storage.read(userId, (library) => library.rows(0, Number.MAX_SAFE_INTEGER)),
+    head: (userId) => storage.read(userId, async (library) => library.head),
+    inject: (userId, rows) =>
+      storage.write(userId, async (library) => {
+        for (const row of rows) await library.put(row)
+      }),
   }
 }

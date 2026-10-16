@@ -15,8 +15,7 @@ test('device.remove signs a device out; removing it again changes nothing', asyn
 })
 
 const ada = { userId: 'user-ada', name: 'Ada', email: 'ada@example.org', image: null }
-const accountRow = (app: ReturnType<typeof createTestApp>) =>
-  app.localStore.get('account', 'device')
+const accountRow = (app: ReturnType<typeof createTestApp>) => app.store.get('account', 'device')
 const deckNames = async (app: ReturnType<typeof createTestApp>) =>
   (await app.store.all('decks')).map((deck) => deck.name).toSorted()
 
@@ -29,7 +28,7 @@ test('account.signIn records the account on the device; account.signOut forgets 
     name: 'Ada',
     libraryUserId: 'user-ada',
   })
-  expect(await app.localStore.events()).toHaveLength(1)
+  expect(app.runs.at(-1)!.tables).toEqual([])
 
   await app.bus.execute('account.signOut', undefined, { confirmed: true })
   expect(await accountRow(app)).toMatchObject({
@@ -85,7 +84,7 @@ test('account.useOffline records the choice once', async () => {
   await app.bus.execute('account.useOffline')
   await app.bus.execute('account.useOffline')
   expect(await accountRow(app)).toMatchObject({ offline: true, userId: null })
-  expect(await app.localStore.events()).toHaveLength(1)
+  expect(app.runs.at(-1)!.tables).toEqual([])
 })
 
 test('device.register makes the session this device, listed by device.list; registering again changes nothing', async () => {

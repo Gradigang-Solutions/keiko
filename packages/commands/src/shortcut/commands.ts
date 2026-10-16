@@ -2,7 +2,6 @@ import type { ReadTables } from '@keiko/core'
 import { z } from 'zod'
 import { CommandError } from '../errors.ts'
 import { defineCommand, type CommandInfo, type KeysScope } from '../define.ts'
-import { revertEvents } from '../undo.ts'
 import { normalizeKeys } from './keys.ts'
 
 /** Effective binding of every command: its custom shortcut, else its default. */
@@ -51,8 +50,9 @@ export const shortcutUpdate = defineCommand({
     commandId: z.string().min(1),
     keys: z.string().refine((keys) => normalizeKeys(keys) !== null, 'Not a valid key combination'),
   }),
-  // This device's: keyboards differ between devices (storage.md §10).
-  flags: ['L', 'U', 'H'],
+  // This device's: keyboards differ between devices (storage.md §6).
+  writes: true,
+  ai: 'never',
   location: 'Settings › Keyboard shortcuts',
   async execute({ commandId, keys }, ctx) {
     if (!ctx.commands.has(commandId)) {
@@ -62,18 +62,17 @@ export const shortcutUpdate = defineCommand({
     const bindings = await effectiveShortcuts(ctx.store, ctx.commands.values())
     assertFree(bindings, ctx.commands, commandId, normalized)
     if (bindings.get(commandId) === normalized) return
-    const previous = (await ctx.store.get('shortcuts', commandId))?.keys ?? null
-    await ctx.store.emit('ShortcutChanged', commandId, { commandId, keys: normalized, previous })
+    await ctx.store.put('shortcuts', { id: commandId, keys: normalized })
   },
-  undo: async (_params, _result, ctx, run) => revertEvents(ctx, run),
 })
 
 export const shortcutReset = defineCommand({
   id: 'shortcut.reset',
   title: 'Reset shortcut(s)',
   schema: z.object({ commandId: z.string().min(1).optional() }),
-  // This device's: keyboards differ between devices (storage.md §10).
-  flags: ['L', 'U', 'H'],
+  // This device's: keyboards differ between devices (storage.md §6).
+  writes: true,
+  ai: 'never',
   location: 'Settings › Keyboard shortcuts',
   async execute({ commandId }, ctx) {
     // Resetting all can't clash (defaults never do); one default may meet a custom binding.
@@ -85,12 +84,7 @@ export const shortcutReset = defineCommand({
     }
     for (const row of await ctx.store.all('shortcuts')) {
       if (commandId && row.id !== commandId) continue
-      await ctx.store.emit('ShortcutChanged', row.id, {
-        commandId: row.id,
-        keys: null,
-        previous: row.keys,
-      })
+      await ctx.store.delete('shortcuts', row.id)
     }
   },
-  undo: async (_params, _result, ctx, run) => revertEvents(ctx, run),
 })

@@ -1,28 +1,34 @@
-import { upcastEvent, type StoredEvent } from './catalog.ts'
+import type { Store, SyncedKey } from './store.ts'
+import type { Row, TableName } from './tables.ts'
 
 /** A file's id: the SHA-256 of its bytes, in lowercase hex (content-addressed, server.md §5). */
 export const isFileHash = (blobId: string) => /^[0-9a-f]{64}$/.test(blobId)
 
 /**
- * The files an event needs on the server, uploaded before it's pushed (server.md §5): media and
+ * The files a row needs on the server, uploaded before it's pushed (server.md §5): media and
  * material other devices show. An import's package isn't among them: it stays on the device that
- * runs the import. An event this app can't read needs none (validation refuses it anyway).
+ * runs the import. A removed row needs none.
  */
-export function filesOf(event: StoredEvent): string[] {
-  let valid
-  try {
-    valid = upcastEvent(event)
-  } catch {
-    return []
+export function filesOf(table: TableName, row: Row<TableName> | null): string[] {
+  if (!row || (row as { deleted?: boolean }).deleted) return []
+  if (table === 'media') return [(row as Row<'media'>).blobId]
+  if (table === 'materials') {
+    const { blobId } = row as Row<'materials'>
+    return blobId === null ? [] : [blobId]
   }
-  switch (valid.type) {
-    case 'MediaAdded':
-      return [valid.data.media.blobId]
-    case 'MaterialAdded':
-    case 'MaterialRestored':
-      return valid.data.material.blobId === null ? [] : [valid.data.material.blobId]
-    default:
-      return []
+  return []
+}
+
+/** Every file the library's rows refer to, each once (a library file's media). */
+export async function filesOfLibrary(store: Pick<Store, 'syncedRows'>): Promise<string[]> {
+  const ids = new Set<string>()
+  let after: SyncedKey | undefined
+  for (;;) {
+    const page = await store.syncedRows({ ...(after ? { after } : {}), maxBytes: 1 << 20 })
+    for (const row of page) for (const id of filesOf(row.table, row.row)) ids.add(id)
+    const last = page.at(-1)
+    if (!last) return [...ids]
+    after = { table: last.table, id: last.id }
   }
 }
 

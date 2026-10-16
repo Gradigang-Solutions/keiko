@@ -1,13 +1,13 @@
 import { Zip, ZipDeflate, ZipPassThrough } from 'fflate'
 import { readZipDirectory, readZipEntry, type ByteSource, type ZipEntry } from '@keiko/anki'
-import type { StoredEvent } from '@keiko/core'
+import { syncedTables, tableKinds, tableNames, type SyncRow } from '@keiko/core'
 import type { SqliteDriver } from './driver.ts'
-import { clearSpace } from './rows.ts'
+import { sqlTable } from './rows.ts'
 import { LAYOUT } from './store.ts'
 
 /**
- * A library file (`.keiko`, storage.md §11): a zip holding the library's database, without what
- * belongs to the device it came from, and its media files, each named by its SHA-256.
+ * A library file (`.keiko`, storage.md §7): a zip holding the library's database, its synced
+ * rows only, and its media files, each named by its SHA-256.
  */
 const DATABASE = 'library.sqlite'
 const MEDIA = 'media/'
@@ -21,25 +21,27 @@ export class LibraryFileError extends Error {
 }
 
 /**
- * Leaves a copy of a library's database (`SqliteStore.copyInto`) with its log and projections
- * only: no outbox, stage, sync metadata, backups or base tables (they're this device's).
+ * Leaves a copy of a library's database (`SqliteStore.copyInto`) with its synced rows only: no
+ * device tables, derived tables (each device computes them), graves or meta.
  */
 export function trimLibraryCopy(db: SqliteDriver) {
-  for (const table of ['outbox', 'stage', 'meta', 'backups', 'backup_events', 'backup_outbox']) {
-    db.exec(`DELETE FROM ${table}`)
+  for (const table of tableNames) {
+    if (tableKinds[table] !== 'synced') db.exec(`DELETE FROM ${sqlTable(table)}`)
   }
-  clearSpace(db, 'base')
+  db.exec('DELETE FROM graves')
+  db.exec('DELETE FROM meta')
   db.exec('VACUUM')
 }
 
-/** Events read from a library file's database at a time. */
+/** Rows read from a library file's database at a time. */
 const PAGE = 1000
 
 /**
- * The events of a library file's database, in order, a page at a time. The file is untrusted: it
- * is opened read-only and checked first, and only its log is read (its projections never are).
+ * The synced rows of a library file's database, a page at a time. The file is untrusted: it is
+ * opened read-only and checked first, and only its synced tables are read (each row is checked
+ * again as it's loaded).
  */
-export async function* libraryFileEvents(db: SqliteDriver): AsyncGenerator<StoredEvent[]> {
+export async function* libraryFileRows(db: SqliteDriver): AsyncGenerator<SyncRow[]> {
   db.exec('PRAGMA trusted_schema = OFF')
   db.exec('PRAGMA query_only = ON')
   let layout: unknown
@@ -54,13 +56,27 @@ export async function* libraryFileEvents(db: SqliteDriver): AsyncGenerator<Store
   if (layout !== LAYOUT) {
     throw new LibraryFileError('This library file was made by another version of Keiko')
   }
-  for (let after = 0; ;) {
-    const page = db
-      .prepare(`SELECT pos, body FROM events WHERE pos > ? ORDER BY pos LIMIT ${PAGE}`)
-      .all(after)
-    if (page.length === 0) return
-    after = page.at(-1)!['pos'] as number
-    yield page.map((row) => JSON.parse(row['body'] as string) as StoredEvent)
+  for (const table of syncedTables) {
+    for (let after = ''; ;) {
+      let page
+      try {
+        page = db
+          .prepare(
+            `SELECT id, hlc, body FROM ${sqlTable(table)} WHERE id > ? ORDER BY id LIMIT ${PAGE}`,
+          )
+          .all(after)
+      } catch {
+        throw new LibraryFileError('This file isn’t a Keiko library, or it’s damaged')
+      }
+      if (page.length === 0) break
+      after = page.at(-1)!['id'] as string
+      yield page.map((row) => ({
+        table,
+        id: row['id'] as string,
+        hlc: row['hlc'] as string,
+        row: JSON.parse(row['body'] as string) as SyncRow['row'],
+      }))
+    }
   }
 }
 

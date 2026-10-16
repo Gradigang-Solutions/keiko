@@ -12,7 +12,7 @@ import { Input } from '@keiko/ui-web/components/input'
 import { useState } from 'react'
 import { useT } from '@/lib/language'
 
-/** Asks for a typed word before dropping or replacing history (sync.md §8, storage.md §11). */
+/** Asks for a typed word before dropping or replacing history (sync.md §4, storage.md §7). */
 export function TypedConfirm({
   word,
   title,

@@ -1,4 +1,4 @@
-# The Keiko server (docs/architecture/server.md §13). Built from the repository root:
+# The Keiko server (docs/architecture/server.md §11). Built from the repository root:
 #   docker build -f apps/server/Dockerfile .
 #
 # It runs the TypeScript sources with Node's type stripping, as the tests do: the workspace keeps

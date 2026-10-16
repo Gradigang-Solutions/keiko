@@ -41,7 +41,10 @@ describe('proposal', () => {
         {
           commandId: 'note.create',
           status: 'accepted',
-          preview: [{ type: 'NoteCreated' }, { type: 'CardCreated' }],
+          preview: [
+            { table: 'notes', before: null },
+            { table: 'cards', before: null },
+          ],
         },
       ],
     })
@@ -176,13 +179,11 @@ describe('proposal', () => {
   })
 
   test('proposal.apply runs the included changes as one undo step', async () => {
-    const { bus, store, proposalId, itemIds } = await proposedCards()
+    const { bus, proposalId, itemIds } = await proposedCards()
     await bus.execute('proposal.item.reject', { proposalId, itemId: itemIds[0]! })
 
     expect(await bus.execute('proposal.apply', { proposalId })).toMatchObject({ applied: 1 })
     expect(await bus.query('card.count', { query: 'tag:chemistry::bases' })).toBe(1)
-    const created = (await store.events()).filter((event) => event.type === 'CardCreated').at(-1)!
-    expect(created.meta).toMatchObject({ actor: 'user', proposalId })
     expect(await bus.query('proposal.get', { proposalId })).toMatchObject({ status: 'applied' })
 
     await bus.execute('app.undo')
@@ -246,44 +247,29 @@ describe('proposal', () => {
   test('proposal.apply refuses an item whose command the AI may not propose', async () => {
     const { bus, store, ids } = await seededApp()
     // A proposal arriving through sync with a destructive item (written by a faulty client).
-    const meta = {
-      commandId: 'test',
-      commandRunId: 'run-x',
-      actor: 'mcp',
-      deviceId: 'other',
-      hlc: '000000000000001:00000:other',
-      index: 0,
-    } as const
-    await store.transaction(async (tx) => {
-      await tx.append({
-        id: 'p1',
-        seq: null,
-        epoch: 'e',
-        type: 'ProposalCreated',
-        version: 1,
-        entity: { kind: 'proposal', id: 'prop-1' },
-        data: { source: { actor: 'mcp', chatId: null }, createdAt: 0 },
-        meta,
-      })
-      await tx.append({
-        id: 'p2',
-        seq: null,
-        epoch: 'e',
-        type: 'ProposalItemAdded',
-        version: 1,
-        entity: { kind: 'proposal', id: 'prop-1' },
-        data: {
-          item: {
-            itemId: 'item-1',
-            commandId: 'card.delete',
-            params: { cardIds: [ids.cards.krebs] },
-            status: 'accepted',
-            preview: [],
-          },
+    await store.merge([
+      {
+        table: 'proposals',
+        id: 'prop-1',
+        hlc: '000000000000001:00000:other',
+        row: {
+          id: 'prop-1',
+          status: 'pending',
+          source: { actor: 'mcp', chatId: null },
+          items: [
+            {
+              itemId: 'item-1',
+              commandId: 'card.delete',
+              params: { cardIds: [ids.cards.krebs] },
+              status: 'accepted',
+              preview: [],
+            },
+          ],
+          createdAt: 0,
+          closedAt: null,
         },
-        meta,
-      })
-    })
+      },
+    ])
 
     await expect(bus.execute('proposal.apply', { proposalId: 'prop-1' })).rejects.toMatchObject({
       code: 'failed',
@@ -343,7 +329,7 @@ describe('proposal', () => {
       scope: { kind: 'deck', deckId: app.ids.decks.chemistry },
     })
     const session = (await app.bus.query('review.current.get'))!
-    const queue = (await app.localStore.get('sessions', session.sessionId))!.queue
+    const queue = (await app.store.get('sessions', session.sessionId))!.queue
     const proposed = noteIds.map((noteId) => `${noteId}.card1`)
     expect(queue.filter((id) => proposed.includes(id))).toEqual(proposed)
   })

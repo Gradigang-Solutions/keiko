@@ -2,15 +2,15 @@ import {
   sameJson,
   redirectIds,
   returnedIdRedirects,
+  type IdGenerator,
   type JsonValue,
-  type KeyedIds,
+  type PreviewChange,
   type ProposalRow,
 } from '@keiko/core'
 import { z } from 'zod'
 import { entityId } from '../content/lookup.ts'
 import { defineCommand, defineQuery, type CommandContext, type CommandStore } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { undoByRevert } from '../undo.ts'
 import { validateParams } from '../validate.ts'
 
 async function requireProposal(
@@ -37,7 +37,8 @@ export interface ProposedChange {
   source: { actor: 'ai' | 'mcp'; chatId: string | null }
   commandId: string
   params: JsonValue
-  preview: { type: string; entity: { kind: string; id: string }; data: JsonValue }[]
+  /** The rows the change would write, as a dry run of it found them. */
+  preview: PreviewChange[]
   requestId?: string | undefined
 }
 
@@ -48,7 +49,7 @@ export interface ProposedChange {
  */
 export async function writeProposal(
   store: CommandStore,
-  ids: KeyedIds,
+  ids: IdGenerator,
   now: number,
   change: ProposedChange,
 ) {
@@ -59,29 +60,52 @@ export async function writeProposal(
       if (item) return { proposalId: proposal.id, itemId: item.itemId }
     }
   }
-  let proposalId = change.proposalId
-  if (proposalId) {
-    const proposal = await store.get('proposals', proposalId)
-    if (!proposal || proposal.status !== 'pending') {
-      throw new CommandError('failed', `No pending proposal ${proposalId}`)
+  let proposal: ProposalRow
+  if (change.proposalId) {
+    const found = await store.get('proposals', change.proposalId)
+    if (!found || found.status !== 'pending') {
+      throw new CommandError('failed', `No pending proposal ${change.proposalId}`)
     }
+    proposal = found
   } else {
-    proposalId = ids.next('proposal')
-    await store.emit('ProposalCreated', proposalId, { source: change.source, createdAt: now })
+    proposal = {
+      id: ids.next(),
+      status: 'pending',
+      source: change.source,
+      items: [],
+      createdAt: now,
+      closedAt: null,
+    }
   }
-  const itemId = ids.next('item')
-  await store.emit('ProposalItemAdded', proposalId, {
-    item: {
-      itemId,
-      ...(change.requestId ? { requestId: change.requestId } : {}),
-      commandId: change.commandId,
-      params: change.params,
-      status: 'accepted',
-      preview: change.preview,
-    },
+  const itemId = ids.next()
+  await store.put('proposals', {
+    ...proposal,
+    items: [
+      ...proposal.items,
+      {
+        itemId,
+        ...(change.requestId ? { requestId: change.requestId } : {}),
+        commandId: change.commandId,
+        params: change.params,
+        status: 'accepted',
+        preview: change.preview,
+      },
+    ],
   })
-  return { proposalId, itemId }
+  return { proposalId: proposal.id, itemId }
 }
+
+/** Writes a proposal's item `itemId` changed. */
+const withItem = (
+  ctx: CommandContext,
+  proposal: ProposalRow,
+  itemId: string,
+  change: (item: ProposalRow['items'][number]) => ProposalRow['items'][number],
+) =>
+  ctx.store.put('proposals', {
+    ...proposal,
+    items: proposal.items.map((item) => (item.itemId === itemId ? change(item) : item)),
+  })
 
 function itemStatusCommand(status: 'accepted' | 'rejected') {
   return async (
@@ -91,12 +115,8 @@ function itemStatusCommand(status: 'accepted' | 'rejected') {
     // A repeat changes nothing, even once the proposal is applied or discarded.
     const item = requireItem(await requireProposal(ctx, proposalId, false), itemId)
     if (item.status === status) return
-    await requireProposal(ctx, proposalId)
-    await ctx.store.emit('ProposalItemStatusChanged', proposalId, {
-      itemId,
-      status,
-      previous: item.status,
-    })
+    const proposal = await requireProposal(ctx, proposalId)
+    await withItem(ctx, proposal, itemId, (current) => ({ ...current, status }))
   }
 }
 
@@ -111,7 +131,9 @@ export const proposalItemAccept = defineCommand({
   id: 'proposal.item.accept',
   title: 'Include change',
   schema: itemRef,
-  flags: ['S', 'H'],
+  writes: true,
+  undo: false,
+  ai: 'never',
   execute: itemStatusCommand('accepted'),
 })
 
@@ -119,7 +141,9 @@ export const proposalItemReject = defineCommand({
   id: 'proposal.item.reject',
   title: 'Exclude change',
   schema: itemRef,
-  flags: ['S', 'H'],
+  writes: true,
+  undo: false,
+  ai: 'never',
   execute: itemStatusCommand('rejected'),
 })
 
@@ -127,7 +151,9 @@ export const proposalItemUpdate = defineCommand({
   id: 'proposal.item.update',
   title: 'Edit proposed change',
   schema: itemRef.extend({ patch: z.record(z.string(), z.json()) }),
-  flags: ['S', 'H'],
+  writes: true,
+  undo: false,
+  ai: 'never',
   // The edited params' blobs, checked like a direct call's.
   async blobs({ proposalId, itemId, patch }, read) {
     const item = (await read.store.get('proposals', proposalId))?.items.find(
@@ -144,7 +170,8 @@ export const proposalItemUpdate = defineCommand({
     }
   },
   async execute({ proposalId, itemId, patch }, ctx) {
-    const item = requireItem(await requireProposal(ctx, proposalId), itemId)
+    const proposal = await requireProposal(ctx, proposalId)
+    const item = requireItem(proposal, itemId)
     const params = editedParams(item.params, patch)
     if (sameJson(params, item.params)) return
     const command = ctx.commands.get(item.commandId)
@@ -162,12 +189,7 @@ export const proposalItemUpdate = defineCommand({
       }
     }
     // The stored preview is now stale; interfaces re-render it with `bus.preview`.
-    await ctx.store.emit('ProposalItemUpdated', proposalId, {
-      itemId,
-      params,
-      preview: [],
-      previous: { params: item.params, preview: item.preview },
-    })
+    await withItem(ctx, proposal, itemId, (current) => ({ ...current, params, preview: [] }))
   },
 })
 
@@ -175,7 +197,8 @@ export const proposalApply = defineCommand({
   id: 'proposal.apply',
   title: 'Apply changes',
   schema: z.object({ proposalId: entityId }),
-  flags: ['S', 'U', 'H'],
+  writes: true,
+  ai: 'never',
   // Its items' blobs, checked before the transaction like a direct call's (nested runs don't).
   async blobs({ proposalId }, read) {
     const proposal = await read.store.get('proposals', proposalId)
@@ -205,43 +228,37 @@ export const proposalApply = defineCommand({
     const redirects = new Map<string, string>()
     for (const item of proposal.items.filter((i) => i.status === 'accepted')) {
       // Items come from synced data: check each is still something the AI may propose.
-      const flags = ctx.commands.get(item.commandId)?.flags ?? []
-      if (!flags.includes('P') || flags.includes('H') || flags.includes('D')) {
+      if (ctx.commands.get(item.commandId)?.ai !== 'propose') {
         throw new CommandError('failed', `${item.commandId} can't be applied from a proposal`)
       }
       const params = redirectIds(item.params, redirects)
-      const result = await ctx.execute(item.commandId, params, {
-        proposalId,
-        idScope: `item:${item.itemId}`,
-      })
+      const result = await ctx.execute(item.commandId, params, { proposalId })
       for (const [from, to] of returnedIdRedirects(params, result)) redirects.set(from, to)
       results.push({ itemId: item.itemId, commandId: item.commandId, result: result ?? null })
     }
-    await ctx.store.emit('ProposalStatusChanged', proposalId, {
-      status: 'applied',
-      previous: 'pending',
-      at: ctx.clock.now(),
-    })
+    const applied = await requireProposal(ctx, proposalId)
+    await ctx.store.put('proposals', { ...applied, status: 'applied', closedAt: ctx.clock.now() })
     return { applied: results.length, results }
   },
-  undo: undoByRevert,
 })
 
 export const proposalDiscard = defineCommand({
   id: 'proposal.discard',
   title: 'Reject all',
   schema: z.object({ proposalId: entityId }),
-  flags: ['S', 'H'],
+  writes: true,
+  undo: false,
+  ai: 'never',
   async execute({ proposalId }, ctx) {
     const proposal = await requireProposal(ctx, proposalId, false)
     if (proposal.status === 'discarded') return
     if (proposal.status === 'applied') {
       throw new CommandError('failed', `Proposal ${proposalId} was already applied`)
     }
-    await ctx.store.emit('ProposalStatusChanged', proposalId, {
+    await ctx.store.put('proposals', {
+      ...proposal,
       status: 'discarded',
-      previous: 'pending',
-      at: ctx.clock.now(),
+      closedAt: ctx.clock.now(),
     })
   },
 })

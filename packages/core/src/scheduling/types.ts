@@ -1,5 +1,5 @@
 import { DAY_MS } from '../domain/time.ts'
-import type { ScheduleChange } from '../events/review.ts'
+import type { ScheduleChange } from '../schemas/review.ts'
 
 export const ratings = ['again', 'hard', 'good', 'easy'] as const
 export type ReviewRating = (typeof ratings)[number]

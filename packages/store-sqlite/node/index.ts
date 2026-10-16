@@ -2,9 +2,9 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import type { StoredEvent } from '@keiko/core'
+import type { SyncRow } from '@keiko/core'
 import {
-  libraryFileEvents,
+  libraryFileRows,
   preparedOnce,
   openLibraryFile,
   trimLibraryCopy,
@@ -64,11 +64,11 @@ export async function writeNodeLibraryFile(
 }
 
 /**
- * A library file opened on Node: its log, read from its database on a file of its own (read-only),
- * and its files, read when asked.
+ * A library file opened on Node: its synced rows, read from its database on a file of its own
+ * (read-only), and its files, read when asked.
  */
 export async function openNodeLibraryFile(bytes: Uint8Array): Promise<{
-  events: StoredEvent[]
+  rows: SyncRow[]
   files: readonly string[]
   file(id: string): Promise<Uint8Array>
 }> {
@@ -82,9 +82,9 @@ export async function openNodeLibraryFile(bytes: Uint8Array): Promise<{
     writeFileSync(path, opened.database)
     const db = openNodeSqlite(path, { readOnly: true })
     try {
-      const events: StoredEvent[] = []
-      for await (const page of libraryFileEvents(db)) events.push(...page)
-      return { events, files: opened.files, file: opened.file }
+      const rows: SyncRow[] = []
+      for await (const page of libraryFileRows(db)) rows.push(...page)
+      return { rows, files: opened.files, file: opened.file }
     } finally {
       db.close()
     }

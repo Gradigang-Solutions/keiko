@@ -1,6 +1,6 @@
 import { hex, packFiles, sha256, unpackFiles, type PackedFile } from '@keiko/core'
 import type { ReplaceNote } from './service.ts'
-import type { SyncServer } from './types.ts'
+import type { ServerStatus, SyncServer } from './types.ts'
 
 /** What the client needs of `fetch` (packages here have no DOM types). */
 export type Fetch = (
@@ -36,13 +36,6 @@ export class SyncHttpError extends Error {
     this.status = status
     this.reason = reason
   }
-}
-
-/** Where the user's stream is, and the server's time (for the device's clock checks). */
-export interface ServerStatus {
-  epoch: string
-  head: number
-  time: number
 }
 
 /**
@@ -95,22 +88,20 @@ export function createApiClient(
 }
 
 /** The sync server over HTTP (server.md §4), for one signed-in user. */
-export function createHttpSyncServer(
-  options: HttpSyncServerOptions,
-): SyncServer & { status(): Promise<ServerStatus> } {
+export function createHttpSyncServer(options: HttpSyncServerOptions): SyncServer {
   const request = createApiClient(
     options,
     (status, message, reason) => new SyncHttpError(status, message, reason),
   )
 
   return {
-    pull(after, epoch) {
-      const epochQuery = epoch === null ? '' : `&epoch=${encodeURIComponent(epoch)}`
-      return request('GET', `/sync/pull?after=${after}${epochQuery}`)
+    pull(after, generation) {
+      const query = generation === null ? '' : `&generation=${encodeURIComponent(generation)}`
+      return request('GET', `/sync/pull?after=${after}${query}`)
     },
     push: (body) => request('POST', '/sync/push', body),
-    overwrite: (body) => request('POST', '/sync/overwrite', body),
-    status: () => request('GET', '/sync/status'),
+    upload: (body) => request('POST', '/sync/upload', body),
+    status: () => request<ServerStatus>('GET', '/sync/status'),
   }
 }
 
@@ -235,8 +226,6 @@ export function createHttpBackups(options: HttpSyncServerOptions) {
           backups: {
             id: string
             kind: string
-            epoch: string
-            head: number
             createdAt: string
             note: ReplaceNote | null
           }[]

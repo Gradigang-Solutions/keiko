@@ -15,11 +15,11 @@ export const sectionTitles: Record<SettingSection, string> = {
 export interface SettingSpec<S extends z.ZodType, I extends z.ZodType> {
   readonly title: string
   readonly section: SettingSection
-  /** `synced` settings are account-wide (S); `local` ones stay on the device (L). */
-  readonly scope: 'synced' | 'local'
-  /** Hidden from AI/MCP (H): the AI can't change its own switch, history access or budget. */
+  /** `synced` settings are account-wide; `device` ones stay on the device. */
+  readonly scope: 'synced' | 'device'
+  /** Never changed by AI/MCP: the AI can't change its own switch, history access or budget. */
   readonly hidden?: boolean
-  /** Proposed to the user when AI/MCP change it (P): it reschedules every card at once. */
+  /** Proposed to the user when AI/MCP change it: it reschedules every card at once. */
   readonly proposed?: boolean
   /** Shape of the stored value. */
   readonly schema: S
@@ -50,7 +50,7 @@ export const settingSpecs = {
   'general.language': setting({
     title: 'Interface language',
     section: 'general',
-    scope: 'local',
+    scope: 'device',
     // `system`: each device follows its own preferred languages (i18n.md).
     schema: z.enum(['system', ...interfaceLanguages]),
     default: 'system',
@@ -73,14 +73,14 @@ export const settingSpecs = {
   'general.startScreen': setting({
     title: 'Open on',
     section: 'general',
-    scope: 'local',
+    scope: 'device',
     schema: z.enum(['home', 'decks', 'topics', 'lastScreen']),
     default: 'home',
   }),
   'general.resumeSession': setting({
     title: 'Resume unfinished session',
     section: 'general',
-    scope: 'local',
+    scope: 'device',
     schema: z.boolean(),
     default: true,
   }),
@@ -88,7 +88,7 @@ export const settingSpecs = {
   'general.onboarded': setting({
     title: 'Setup done',
     section: 'general',
-    scope: 'local',
+    scope: 'device',
     hidden: true,
     schema: z.boolean(),
     default: false,
@@ -96,14 +96,14 @@ export const settingSpecs = {
   'general.dailyReminder': setting({
     title: 'Daily review reminder',
     section: 'general',
-    scope: 'local',
+    scope: 'device',
     schema: reminder,
     default: { enabled: false, time: '09:00' },
   }),
   'general.streakReminder': setting({
     title: 'Streak reminder',
     section: 'general',
-    scope: 'local',
+    scope: 'device',
     schema: reminder,
     default: { enabled: false, time: '20:00' },
   }),
@@ -166,12 +166,12 @@ export const settingSpecs = {
   }),
   /**
    * A card's sounds play on their own as it shows, then the answer's as it's revealed, one after
-   * another. This device's: whether it plays sound is about where it is (storage.md §10).
+   * another. This device's: whether it plays sound is about where it is (storage.md §6).
    */
   'review.autoplayAudio': setting({
     title: 'Play audio automatically',
     section: 'review',
-    scope: 'local',
+    scope: 'device',
     schema: z.boolean(),
     default: true,
   }),
@@ -194,7 +194,7 @@ export const settingSpecs = {
   'ai.model': setting({
     title: 'Model for a feature',
     section: 'ai',
-    scope: 'local',
+    scope: 'device',
     schema: z.object({
       explain: z.string().nullable(),
       chat: z.string().nullable(),
@@ -222,14 +222,14 @@ export const settingSpecs = {
   'appearance.theme': setting({
     title: 'Theme',
     section: 'appearance',
-    scope: 'local',
+    scope: 'device',
     schema: z.enum(['light', 'dark', 'system']),
     default: 'system',
   }),
   'appearance.accent': setting({
     title: 'Accent colour',
     section: 'appearance',
-    scope: 'local',
+    scope: 'device',
     schema: z.union([
       z.enum(['fuji', 'aiIro', 'ruri', 'aotake']),
       z.object({ custom: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Expected a colour like #5847C2') }),
@@ -240,28 +240,28 @@ export const settingSpecs = {
   'appearance.cardTextSize': setting({
     title: 'Card text size',
     section: 'appearance',
-    scope: 'local',
+    scope: 'device',
     schema: z.number().int().min(-2).max(3),
     default: 0,
   }),
   'appearance.cardFont': setting({
     title: 'Card font',
     section: 'appearance',
-    scope: 'local',
+    scope: 'device',
     schema: z.enum(['serif', 'sans']),
     default: 'serif',
   }),
   'appearance.density': setting({
     title: 'Density',
     section: 'appearance',
-    scope: 'local',
+    scope: 'device',
     schema: z.enum(['comfortable', 'compact']),
     default: 'comfortable',
   }),
   'appearance.reduceMotion': setting({
     title: 'Reduce motion',
     section: 'appearance',
-    scope: 'local',
+    scope: 'device',
     schema: z.boolean(),
     default: false,
   }),
@@ -269,7 +269,7 @@ export const settingSpecs = {
   'sync.auto': setting({
     title: 'Sync automatically',
     section: 'sync',
-    scope: 'local',
+    scope: 'device',
     hidden: true,
     schema: z.boolean(),
     default: true,
@@ -277,15 +277,7 @@ export const settingSpecs = {
   'sync.media': setting({
     title: 'Sync media',
     section: 'sync',
-    scope: 'local',
-    hidden: true,
-    schema: z.boolean(),
-    default: true,
-  }),
-  'sync.autoRebase': setting({
-    title: 'Rebase automatically',
-    section: 'sync',
-    scope: 'local',
+    scope: 'device',
     hidden: true,
     schema: z.boolean(),
     default: true,

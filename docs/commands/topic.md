@@ -4,30 +4,30 @@ A topic is a tag. Tags nest with `::` (`biology::krebs-cycle::yield`). A topic c
 
 ## topic
 
-| Command | Title | Flags | Keys | Screens |
+| Command | Title | Properties | Keys | Screens |
 |---|---|---|---|---|
-| `topic.create` | New topic | S U P | | 10b, M14, E2 |
-| `topic.update` | Edit topic details | S U P | | 04 |
-| `topic.rename` | Rename / re-parent topic | S U P | | 04 tree, 03 tree |
-| `topic.merge` | Merge topics | S U D | | 04, 03 |
-| `topic.delete` | Delete topic | S U D | | 04, 03 |
-| `topic.summary.update` | Edit summary | S U P | | 04 |
-| `topic.pin` | Pin topic | S U P | | sidebar, 04 |
-| `topic.unpin` | Unpin topic | S U P | | sidebar |
-| `topic.material.add` | Add material | S U P A | | 04, 10b, M14 |
-| `topic.material.update` | Edit note | S U P | | 04 |
-| `topic.material.rename` | Rename material | S U P | | 04 |
-| `topic.material.move` | Move material to topic | S U P | | 04 |
-| `topic.material.remove` | Remove material | S U D | | 04 |
+| `topic.create` | New topic | writes, ai: propose | | 10b, M14, E2 |
+| `topic.update` | Edit topic details | writes, ai: propose | | 04 |
+| `topic.rename` | Rename / re-parent topic | writes, ai: propose | | 04 tree, 03 tree |
+| `topic.merge` | Merge topics | writes, confirm, ai: never | | 04, 03 |
+| `topic.delete` | Delete topic | writes, confirm, ai: never | | 04, 03 |
+| `topic.summary.update` | Edit summary | writes, ai: propose | | 04 |
+| `topic.pin` | Pin topic | writes, ai: propose | | sidebar, 04 |
+| `topic.unpin` | Unpin topic | writes, ai: propose | | sidebar |
+| `topic.material.add` | Add material | writes, long, ai: propose | | 04, 10b, M14 |
+| `topic.material.update` | Edit note | writes, ai: propose | | 04 |
+| `topic.material.rename` | Rename material | writes, ai: propose | | 04 |
+| `topic.material.move` | Move material to topic | writes, ai: propose | | 04 |
+| `topic.material.remove` | Remove material | writes, confirm, ai: never | | 04 |
 
 ## doc (reading documents)
 
-| Command | Title | Flags | Keys | Screens |
+| Command | Title | Properties | Keys | Screens |
 |---|---|---|---|---|
-| `doc.highlight.create` | Highlight | S U P | H | 04b, M05b |
-| `doc.highlight.update` | Edit highlight note | S U P | | 04b |
-| `doc.highlight.delete` | Remove highlight | S U P | | 04b |
-| `doc.card.create` | Make card from selection | L H | | 04b, M05b |
+| `doc.highlight.create` | Highlight | writes, ai: propose | H | 04b, M05b |
+| `doc.highlight.update` | Edit highlight note | writes, ai: propose | | 04b |
+| `doc.highlight.delete` | Remove highlight | writes, ai: propose | | 04b |
+| `doc.card.create` | Make card from selection | ai: never | | 04b, M05b |
 
 Notes:
 - Uploads (`topic.material.add` with a document or image) are async: the blob is stored content-addressed first, then the material record syncs.

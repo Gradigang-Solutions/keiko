@@ -45,7 +45,7 @@ const DOWNLOAD_TTL_S = 5 * 60
  * Each user's files in the object store (server.md §5): content-addressed, under
  * `users/<userId>/blobs/<sha256>`, uploaded and downloaded straight from the store through
  * signed URLs. No record of them is kept: the store deduplicates, and events hold the
- * references, as Anki's media folder (storage.md §7).
+ * references, as Anki's media folder (storage.md §3).
  */
 export function createFiles(config: FilesConfig) {
   const maxSize = config.maxSize ?? FILE_MAX_SIZE
@@ -209,7 +209,7 @@ export function createFiles(config: FilesConfig) {
     /**
      * Signed download URLs for the files of `hashes`, without asking the store whether each is
      * there: one not uploaded yet answers 404 from the store, and the device shows it missing
-     * until it arrives (storage.md §7).
+     * until it arrives (storage.md §3).
      */
     async downloads(userId: string, hashes: readonly string[]) {
       const urls: Record<string, string> = {}

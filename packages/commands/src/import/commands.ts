@@ -7,15 +7,15 @@ import {
   studyDay,
   studyDayStart,
   utcOffsetAt,
-  BATCH_EVENT_BYTES,
-  type BatchRowType,
+  type CardRow,
   type CardState,
-  type EventData,
   type ImportCreated,
   type ImportDrift,
   type ImportRow,
   type ImportTotals,
+  type NoteRow,
   type ReviewData,
+  type Row,
   type ScheduleChange,
 } from '@keiko/core'
 import { z } from 'zod'
@@ -23,20 +23,16 @@ import { defineCommand, type AnkiService, type CommandContext } from '../define.
 import { CommandError } from '../errors.ts'
 import {
   allNoteTypes,
-  cardSnapshotOf,
   cardsOfNote,
-  deckSnapshotOf,
   entityId,
   liveDecks,
   newId,
-  noteSnapshotOf,
-  noteTypeSnapshotOf,
   topicAt,
-  topicSnapshotOf,
 } from '../content/lookup.ts'
 import { settingsChanges } from '../content/decks.ts'
 import { keepMedia } from '../content/media.ts'
-import { ensureTopics } from '../content/topics.ts'
+import { deleteTopic, ensureTopics } from '../content/topics.ts'
+import { markDeleted } from '../content/writes.ts'
 import {
   ankiDueOf,
   decksToCreate,
@@ -56,6 +52,70 @@ export const ABORT_BATCH = 200
 
 const noTotals: ImportTotals = { notes: 0, cards: 0, reviews: 0, media: 0 }
 const noneCreated = (): ImportCreated => ({ noteTypes: [], decks: [], presets: [], topics: [] })
+const noDrift = (): ImportDrift => ({ compared: 0, withinDay: 0, furthest: [] })
+
+/** How many cards furthest off an import keeps for its drift report. */
+const DRIFT_FURTHEST = 10
+
+const addTotals = (a: ImportTotals, b: ImportTotals): ImportTotals => ({
+  notes: a.notes + b.notes,
+  cards: a.cards + b.cards,
+  reviews: a.reviews + b.reviews,
+  media: a.media + b.media,
+})
+
+const addCreated = (a: ImportCreated, b: ImportCreated): ImportCreated => ({
+  noteTypes: [...new Set([...a.noteTypes, ...b.noteTypes])],
+  decks: [...new Set([...a.decks, ...b.decks])],
+  presets: [...new Set([...a.presets, ...b.presets])],
+  topics: [...new Set([...a.topics, ...b.topics])],
+})
+
+function addDrift(a: ImportDrift, b: ImportDrift): ImportDrift {
+  const furthest = [...a.furthest, ...b.furthest]
+    .toSorted((x, y) => y.days - x.days || (x.cardId < y.cardId ? -1 : 1))
+    .slice(0, DRIFT_FURTHEST)
+  return { compared: a.compared + b.compared, withinDay: a.withinDay + b.withinDay, furthest }
+}
+
+/**
+ * Records a media or notes step done: what it covered, what it brought and created, and its
+ * cards' drift. Media steps go by file index; notes steps by source note id (`from` null: the
+ * first). A step already counted (repeated) changes nothing.
+ */
+async function stepDone(
+  ctx: CommandContext,
+  importId: string,
+  step: {
+    kind: 'media' | 'notes'
+    from: number | null
+    /** Where the next step starts; null when this kind is done. */
+    next: number | null
+    done: ImportTotals
+    created: ImportCreated
+    drift: ImportDrift
+    /** Media steps: files kept under a name of their own (source name → name). */
+    renamed: Record<string, string>
+  },
+) {
+  const row = await requireImport(ctx, importId)
+  const key = `${step.kind}:${step.from ?? 'first'}`
+  if (row.steps.includes(key)) return
+  await ctx.store.put('imports', {
+    ...row,
+    steps: [...row.steps, key],
+    next:
+      step.kind === 'media'
+        ? { ...row.next, media: step.next }
+        : step.next === null
+          ? { ...row.next, notesDone: true }
+          : { ...row.next, notes: step.next },
+    done: addTotals(row.done, step.done),
+    created: addCreated(row.created, step.created),
+    drift: addDrift(row.drift, step.drift),
+    renamed: { ...row.renamed, ...step.renamed },
+  })
+}
 
 function ankiOf(ctx: CommandContext): AnkiService {
   const anki = ctx.services.anki
@@ -119,9 +179,12 @@ export const importRun = defineCommand({
     importId: newId,
     step: importStep,
   }),
-  // One step per run: an import is many runs, each self-contained (a rebase replays a pending
-  // step from the file). A finished import isn't undone; an unfinished one is aborted.
-  flags: ['S', 'H', 'A'],
+  // One step per run: an import is many runs, each self-contained. A finished import isn't
+  // undone; an unfinished one is aborted.
+  writes: true,
+  undo: false,
+  ai: 'never',
+  long: true,
   async execute({ importId, step }, ctx) {
     if (step.kind === 'setup') return setUp(ctx, importId, step)
     const row = await requireImport(ctx, importId)
@@ -136,7 +199,11 @@ export const importRun = defineCommand({
       if (row.next.media !== null || !row.next.notesDone) {
         throw new CommandError('failed', 'The import has steps left to run')
       }
-      await ctx.store.emit('ImportFinished', importId, { at: ctx.clock.now() })
+      await ctx.store.put('imports', {
+        ...(await requireImport(ctx, importId)),
+        status: 'finished',
+        endedAt: ctx.clock.now(),
+      })
       await anki.release(row.blobId)
     }
     return progressOf(await requireImport(ctx, importId))
@@ -188,7 +255,7 @@ async function setUp(
     if (row && !row.deleted) continue
     const others = names.filter((n) => n.id !== id).map((n) => n.name)
     const noteType = noteTypeOf(type, freeName(type.name, others), type.modified * 1000)
-    await ctx.store.emit('NoteTypeCreated', id, { noteType })
+    await ctx.store.put('noteTypes', { id, deleted: false, ...noteType })
     names.push({ id, name: noteType.name })
     created.noteTypes.push(id)
   }
@@ -234,15 +301,25 @@ async function setUp(
   }
 
   const counts = await pkg.counts()
-  await ctx.store.emit('ImportStarted', importId, {
+  await ctx.store.put('imports', {
+    id: importId,
     blobId,
     name: name ?? '',
     generation: pkg.generation,
     sourceDecks: [...chosen].toSorted((a, b) => a - b),
     decks: deckIds,
+    status: 'running',
+    // Its new cards sort by it, then their source position.
+    startedHlc: ctx.clock.hlc,
     totals: { ...counts, media: pkg.media.length },
+    done: noTotals,
+    steps: [],
+    next: { media: 0, notes: null, notesDone: false },
     created,
+    drift: noDrift(),
+    renamed: {},
     startedAt: now,
+    endedAt: null,
   })
   return progressOf(await requireImport(ctx, importId))
 }
@@ -333,13 +410,13 @@ async function importMedia(
     }
   }
   const end = from + files.length
-  await ctx.store.emit('ImportStepDone', row.id, {
+  await stepDone(ctx, row.id, {
     kind: 'media',
     from,
     next: end < pkg.media.length ? end : null,
     done: { ...noTotals, media: added },
     created: noneCreated(),
-    drift: { compared: 0, withinDay: 0, furthest: [] },
+    drift: noDrift(),
     renamed,
   })
 }
@@ -369,31 +446,43 @@ function groupBy<T>(items: readonly T[], key: (item: T) => number): Map<number, 
 }
 
 /**
- * The rows a notes step brings, gathered into batch events (`ImportBatchAdded`) of about a
- * megabyte each instead of an event per row (storage.md §4). Each row takes its place in the
- * run when added, as an event emitted then would.
+ * The rows a notes step brings, written together at its end (one write per table, not one per
+ * row). Reviews and schedule changes go before the cards they belong to, so a new card's schedule
+ * is computed once, from its whole history.
  */
-function batcher(ctx: CommandContext, importId: string) {
-  let rows: { type: BatchRowType; id: string; index: number; data: unknown }[] = []
-  let bytes = 0
-  const flush = async () => {
-    if (rows.length === 0) return
-    await ctx.store.emit('ImportBatchAdded', importId, { rows } as EventData<'ImportBatchAdded'>)
-    rows = []
-    bytes = 0
-  }
+function rowBuffer(ctx: CommandContext) {
+  const notes: NoteRow[] = []
+  const cards: CardRow[] = []
+  const reviews: Row<'reviews'>[] = []
+  const changes: Row<'scheduleChanges'>[] = []
   return {
-    async add<T extends BatchRowType>(type: T, id: string, data: EventData<T>) {
-      const row = { type, id, index: ctx.clock.order(), data }
-      const size = JSON.stringify(row).length
-      if (bytes + size > BATCH_EVENT_BYTES) await flush()
-      rows.push(row)
-      bytes += size
+    note: (note: NoteRow) => notes.push(note),
+    card: (card: CardRow) => cards.push(card),
+    review: ({ reviewId, ...review }: ReviewData, cardId: string) =>
+      reviews.push({
+        id: reviewId,
+        cardId,
+        hlc: ctx.clock.hlc,
+        index: ctx.clock.order(),
+        ...review,
+      }),
+    change: ({ changeId, ...change }: ScheduleChange, cardId: string) =>
+      changes.push({
+        id: changeId,
+        cardId,
+        hlc: ctx.clock.hlc,
+        index: ctx.clock.order(),
+        ...change,
+      }),
+    async flush() {
+      await ctx.store.putMany('notes', notes)
+      await ctx.store.putMany('reviews', reviews)
+      await ctx.store.putMany('scheduleChanges', changes)
+      await ctx.store.putMany('cards', cards)
     },
-    flush,
   }
 }
-type Rows = ReturnType<typeof batcher>
+type Rows = ReturnType<typeof rowBuffer>
 
 async function importNotes(
   ctx: CommandContext,
@@ -416,8 +505,8 @@ async function importNotes(
   }
   const done = { ...noTotals }
   const created = noneCreated()
-  const drift: ImportDrift = { compared: 0, withinDay: 0, furthest: [] }
-  const rows = batcher(ctx, row.id)
+  const drift = noDrift()
+  const rows = rowBuffer(ctx)
   /** Cards with a due date in the source, compared once their schedules are projected. */
   const compared: { cardId: string; ankiDue: number }[] = []
   const here = await alreadyHere(ctx, batch, types, cardsByNote, logByCard)
@@ -451,7 +540,7 @@ async function importNotes(
       }
       // Deleted since an earlier import: restored, so the history its cards kept counts again
       // (made anew, they'd start new and the history already here would be skipped).
-      await rows.add(existing ? 'NoteRestored' : 'NoteCreated', noteId, { note: snapshot })
+      rows.note({ id: noteId, deleted: false, ...snapshot })
       here.notes.set(noteId, { id: noteId, deleted: false, ...snapshot })
       done.notes++
     }
@@ -459,14 +548,15 @@ async function importNotes(
       const cardId = `${noteId}.${slotOf(type, card.ord)}`
       const cardRow = here.cards.get(cardId)
       if (!cardRow || !cardRow.live) {
-        await createCard(
-          ctx,
-          rows,
-          row,
-          card,
-          { noteId, cardId, restore: cardRow !== undefined },
-          type,
-          time,
+        rows.card(
+          await cardOf(
+            ctx,
+            row,
+            card,
+            { noteId, cardId, tags: here.notes.get(noteId)?.tags ?? [] },
+            type,
+            time,
+          ),
         )
         here.cards.set(cardId, { live: true })
         done.cards++
@@ -493,8 +583,8 @@ async function importNotes(
     if (days <= 1) drift.withinDay++
     drift.furthest.push({ cardId, days })
   }
-  drift.furthest = drift.furthest.toSorted((a, b) => b.days - a.days).slice(0, 10)
-  await ctx.store.emit('ImportStepDone', row.id, {
+  drift.furthest = drift.furthest.toSorted((a, b) => b.days - a.days).slice(0, DRIFT_FURTHEST)
+  await stepDone(ctx, row.id, {
     kind: 'notes',
     from: after,
     next: batch.notes.length < limit ? null : batch.notes.at(-1)!.id,
@@ -579,15 +669,19 @@ async function topicsOf(
 
 type Time = { zone: string; dayStart: string; now: number }
 
-async function createCard(
+/**
+ * The card an Anki card becomes. A card deleted since an earlier import comes back with its
+ * creation, history and order; a new one keeps its place among new cards, wherever it sat (a
+ * filtered deck's: its own).
+ */
+async function cardOf(
   ctx: CommandContext,
-  rows: Rows,
   row: ImportRow,
   card: AnkiCard,
-  { noteId, cardId, restore }: { noteId: string; cardId: string; restore: boolean },
+  { noteId, cardId, tags }: { noteId: string; cardId: string; tags: string[] },
   type: AnkiNoteType,
   time: Time,
-) {
+): Promise<CardRow> {
   const buried = card.queue === -2 || card.queue === -3
   const snapshot = {
     noteId,
@@ -598,20 +692,20 @@ async function createCard(
     buriedUntil: buried ? nextStudyDayStart(time.now, time.zone, time.dayStart) : null,
     createdAt: card.id,
   }
-  // A card deleted since an earlier import comes back with its creation, history and order.
-  if (restore) {
-    await rows.add('CardRestored', cardId, { card: snapshot })
-    return
-  }
-  // A new card keeps its place among new cards, wherever it sat (a filtered deck's: its own).
+  const before = await ctx.store.get('cards', cardId)
+  if (before) return { ...before, ...snapshot, deleted: false, tags }
   const newPosition = card.originalDeckId ? card.originalDue : card.due
-  await rows.add('CardCreated', cardId, {
-    card: snapshot,
-    position: ctx.clock.order(),
+  return {
+    id: cardId,
+    deleted: false,
     ...(card.type === 0
       ? { order: { hlc: row.startedHlc, position: Math.max(0, newPosition) } }
       : {}),
-  })
+    createdHlc: ctx.clock.hlc,
+    createdPosition: ctx.clock.order(),
+    tags,
+    ...snapshot,
+  }
 }
 
 /**
@@ -659,7 +753,7 @@ async function importHistory(
             interval: entry.interval,
             importId,
           }
-      await rows.add('ScheduleChanged', cardId, { change })
+      rows.change(change, cardId)
       here.changes.add(changeId)
       added++
       continue
@@ -694,7 +788,7 @@ async function importHistory(
         scheduled: !cramming,
         importId,
       }
-      await rows.add('ReviewRecorded', cardId, review)
+      rows.review(review, cardId)
       here.reviews.add(reviewId)
       added++
     }
@@ -716,7 +810,11 @@ export const importAbort = defineCommand({
   schema: z.object({ importId: entityId }),
   // Removes what an unfinished import brought, a portion per call (the driver repeats it until
   // nothing is left); then what it created that nothing else uses.
-  flags: ['S', 'H', 'D', 'A'],
+  writes: true,
+  undo: false,
+  confirm: true,
+  ai: 'never',
+  long: true,
   async execute({ importId }, ctx) {
     const row = await requireImport(ctx, importId)
     if (row.status === 'finished') {
@@ -726,7 +824,7 @@ export const importAbort = defineCommand({
       )
     }
     if (row.status === 'running') {
-      await ctx.store.emit('ImportAborted', importId, { at: ctx.clock.now() })
+      await ctx.store.put('imports', { ...row, status: 'aborted', endedAt: ctx.clock.now() })
       await ctx.services.anki?.release(row.blobId)
     }
     const notes = (await ctx.store.where('notes', 'importId', importId))
@@ -735,9 +833,9 @@ export const importAbort = defineCommand({
     for (const note of notes) {
       for (const card of await cardsOfNote(ctx.store, note.id)) {
         await removeHistory(ctx, importId, card.id)
-        await ctx.store.emit('CardDeleted', card.id, { card: cardSnapshotOf(card) })
+        await markDeleted(ctx.store, 'cards', card)
       }
-      await ctx.store.emit('NoteDeleted', note.id, { note: noteSnapshotOf(note) })
+      await markDeleted(ctx.store, 'notes', note)
     }
     if (notes.length === ABORT_BATCH) return { remaining: true }
     // History it added to cards it didn't make (a re-import of notes already here).
@@ -762,18 +860,8 @@ async function removeHistory(ctx: CommandContext, importId: string, cardId: stri
   const changes = (await ctx.store.where('scheduleChanges', 'cardId', cardId)).filter(
     (change) => change.importId === importId,
   )
-  if (reviews.length === 0 && changes.length === 0) return
-  await ctx.store.emit('ImportedHistoryRemoved', cardId, {
-    importId,
-    reviews: reviews.map(({ id, cardId: _card, hlc: _hlc, index: _index, ...review }) => ({
-      reviewId: id,
-      ...review,
-    })),
-    changes: changes.map(
-      ({ id, cardId: _card, hlc: _hlc, index: _index, ...change }) =>
-        ({ changeId: id, ...change }) as ScheduleChange,
-    ),
-  })
+  for (const review of reviews) await ctx.store.delete('reviews', review.id)
+  for (const change of changes) await ctx.store.delete('scheduleChanges', change.id)
 }
 
 /** What an aborted import created and nothing else uses any more: decks, presets, types, topics. */
@@ -791,19 +879,18 @@ async function removeUnused(ctx: CommandContext, row: ImportRow) {
     if (!deck || deck.deleted) continue
     const children = (await ctx.store.where('decks', 'parentId', id)).some((d) => !d.deleted)
     if (children || cards.some((card) => card.deckId === id)) continue
-    await ctx.store.emit('DeckDeleted', id, { deck: deckSnapshotOf(deck) })
+    await markDeleted(ctx.store, 'decks', deck)
   }
   const usedPresets = new Set((await liveDecks(ctx.store)).map((deck) => deck.presetId))
   for (const id of row.created.presets) {
     const preset = await ctx.store.get('presets', id)
     if (!preset || preset.deleted || usedPresets.has(id)) continue
-    const { id: _id, deleted: _deleted, ...snapshot } = preset
-    await ctx.store.emit('PresetDeleted', id, { preset: snapshot })
+    await markDeleted(ctx.store, 'presets', preset)
   }
   for (const id of row.created.noteTypes) {
     const type = await ctx.store.get('noteTypes', id)
     if (!type || type.deleted || notes.some((note) => note.noteTypeId === id)) continue
-    await ctx.store.emit('NoteTypeDeleted', id, { noteType: noteTypeSnapshotOf(type) })
+    await markDeleted(ctx.store, 'noteTypes', type)
   }
   // Topics deepest first: one no note is tagged with (at or under it), with no subtopic or material.
   const topics = (
@@ -818,11 +905,9 @@ async function removeUnused(ctx: CommandContext, row: ImportRow) {
     )
     if (!live || children || materials.some((m) => m.topicId === topic.id)) continue
     if (notes.some((note) => note.tags.some(within))) continue
-    await ctx.store.emit('TopicDeleted', topic.id, { topic: topicSnapshotOf(live) })
+    await deleteTopic(ctx, live)
   }
   for (const media of await ctx.store.where('media', 'importId', row.id)) {
-    if (media.deleted) continue
-    const { id, deleted: _deleted, ...file } = media
-    await ctx.store.emit('MediaRemoved', id, { media: file })
+    if (!media.deleted) await markDeleted(ctx.store, 'media', media)
   }
 }

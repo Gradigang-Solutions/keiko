@@ -22,8 +22,8 @@ export type Ask = <K extends QueryId>(
 ) => Promise<QueryMap[K]['result']>
 
 /** Whether a change touches what a read used. */
-const touches = (change: DeviceChange, read: { synced: Set<TableName>; local: Set<TableName> }) =>
-  change.reset || [...change.tables].some((name) => read[change.store].has(name))
+const touches = (change: DeviceChange, read: ReadonlySet<TableName>) =>
+  change.reset || [...change.tables].some((name) => read.has(name))
 
 const sameDeps = (a: readonly unknown[], b: readonly unknown[]) =>
   a.length === b.length && a.every((value, i) => Object.is(value, b[i]))
@@ -39,7 +39,7 @@ function keptFor(store: object): Map<string, unknown> {
 }
 
 /**
- * Asks queries (screens read only through queries: storage.md §9), and asks again when a commit
+ * Asks queries (screens read only through queries: storage.md §4), and asks again when a commit
  * changes a table one of them read (or a rebuild replaces them). `deps` are the read's inputs:
  * `undefined` until a read for the current ones resolves, never a value read for others (deck
  * A's name under deck B). `refresh` only reads again (the minute, for what's due now): the last
@@ -61,14 +61,13 @@ export function useQueries<T>(
   useEffect(() => {
     let live = true
     let generation = 0
-    const used = { synced: new Set<TableName>(), local: new Set<TableName>() }
+    let used = new Set<TableName>()
     const run = async () => {
       const mine = ++generation
       // Each query of the read says which tables it read, in the worker that ran it.
-      const reads = { synced: new Set<TableName>(), local: new Set<TableName>() }
-      const record = (tables: { synced: TableName[]; local: TableName[] } | undefined) => {
-        for (const name of tables?.synced ?? []) reads.synced.add(name)
-        for (const name of tables?.local ?? []) reads.local.add(name)
+      const reads = new Set<TableName>()
+      const record = (tables: TableName[] | undefined) => {
+        for (const name of tables ?? []) reads.add(name)
       }
       const ask = (async (id: string, params?: unknown) => {
         try {
@@ -77,7 +76,7 @@ export function useQueries<T>(
           return value
         } catch (error) {
           // A query that failed still says what it read: a change there may make it answer.
-          record((error as { tables?: { synced: TableName[]; local: TableName[] } }).tables)
+          record((error as { tables?: TableName[] }).tables)
           throw error
         }
       }) as Ask
@@ -86,10 +85,7 @@ export function useQueries<T>(
         result = await latest.current(ask)
       } finally {
         // Succeeded or not, the latest read's tables are the ones to watch.
-        if (live && mine === generation) {
-          used.synced = reads.synced
-          used.local = reads.local
-        }
+        if (live && mine === generation) used = reads
       }
       // A later read started meanwhile: its answer is the one to show.
       if (live && mine === generation) {

@@ -16,8 +16,6 @@ interface Boot {
   router: AppRouter
   starting: Promise<WebDevice>
   progress: { now: RebuildProgress | null; listeners: Set<(progress: RebuildProgress) => void> }
-  /** Who opens surfaces over the screen (`ui.syncSummary.open`): the running app. */
-  surfaces: Set<(surface: 'syncSummary') => void>
 }
 
 /** Another tab runs Keiko (`takeOver` runs it here instead). */
@@ -65,15 +63,11 @@ export function takeOver() {
 function boot(): Boot {
   const router = createAppRouter()
   const progress: Boot['progress'] = { now: null, listeners: new Set() }
-  const surfaces: Boot['surfaces'] = new Set()
   const starting = holdTab().then((mine) => {
     if (!mine) throw new OpenElsewhere()
     return startDevice({
       ui: {
         ...routerUi(router),
-        open(surface) {
-          for (const listener of surfaces) listener(surface)
-        },
         setView,
         act,
       },
@@ -84,7 +78,7 @@ function boot(): Boot {
       },
     })
   })
-  return { router, starting, progress, surfaces }
+  return { router, starting, progress }
 }
 
 const kept = import.meta.hot?.data['boot'] as Boot | undefined
@@ -100,10 +94,4 @@ export function onStartProgress(listener: (progress: RebuildProgress) => void): 
   if (progress.now) listener(progress.now)
   progress.listeners.add(listener)
   return () => progress.listeners.delete(listener)
-}
-
-/** Opens surfaces over the screen when a `ui.*` command asks. */
-export function onSurface(listener: (surface: 'syncSummary') => void): () => void {
-  current.surfaces.add(listener)
-  return () => current.surfaces.delete(listener)
 }

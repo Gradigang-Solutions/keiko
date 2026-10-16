@@ -9,7 +9,7 @@ export interface SqlStatement {
 }
 
 /**
- * A SQLite database, as each platform opens one (storage.md §6): `node:sqlite` on Node,
+ * A SQLite database, as each platform opens one (storage.md §2): `node:sqlite` on Node,
  * `@sqlite.org/sqlite-wasm` in a web worker, `expo-sqlite` on mobile. Every call answers
  * synchronously, so a store's transaction runs from BEGIN to COMMIT without yielding.
  */

@@ -1,6 +1,6 @@
 # Deploying Keiko
 
-Keiko is meant to be open source: this stack runs anywhere Docker Compose does. Coolify is what we use; the notes below say what it fills in, and what you set by hand elsewhere. Design: [`docs/architecture/server.md`](../docs/architecture/server.md) §13.
+Keiko is meant to be open source: this stack runs anywhere Docker Compose does. Coolify is what we use; the notes below say what it fills in, and what you set by hand elsewhere. Design: [`docs/architecture/server.md`](../docs/architecture/server.md) §11.
 
 The stack is four containers: the web app (static files served by Caddy, built from [`apps/web/Dockerfile`](../apps/web/Dockerfile)), the server (built from [`apps/server/Dockerfile`](../apps/server/Dockerfile)), Postgres 18 and Garage (S3-compatible object storage). The web app and the API share one origin: the app at its root, the API under `/api`.
 

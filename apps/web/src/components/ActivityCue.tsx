@@ -8,8 +8,8 @@ import { useLongChanges } from './LongChange'
 /** How long a command runs before the cue shows (storage.md §5, decision 8). */
 const CUE_AFTER_MS = 300
 
-/** Commands with screens of their own while they run (imports, restores, syncs): flagged A. */
-const ownScreen = new Set(commands.filter((c) => c.flags.includes('A')).map((c) => c.id))
+/** Commands with screens of their own while they run (imports, restores, syncs): the long ones. */
+const ownScreen = new Set(commands.filter((c) => c.long).map((c) => c.id))
 
 /**
  * A quiet bar along the top of the window while a command has run for more than 300 ms, filling

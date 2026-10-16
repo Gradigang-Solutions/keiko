@@ -21,7 +21,7 @@ export async function keepMedia(
   const row = await ctx.store.get('media', mediaId(name))
   if (row && !row.deleted && row.blobId === blobId) return { name, added: false }
   if (!row || row.deleted) {
-    await ctx.store.emit('MediaAdded', mediaId(name), { media: { name, blobId, size, ...from } })
+    await ctx.store.put('media', { id: mediaId(name), deleted: false, name, blobId, size, ...from })
     return { name, added: true }
   }
   const dot = name.lastIndexOf('.')
@@ -29,8 +29,14 @@ export async function keepMedia(
   const own = `${stem}-${blobId.slice(0, 8)}${extension}`
   const ownRow = await ctx.store.get('media', mediaId(own))
   if (ownRow && !ownRow.deleted && ownRow.blobId === blobId) return { name: own, added: false }
-  await ctx.store.emit('MediaAdded', mediaId(own), {
-    media: { name: own, blobId, size, sourceName: name, ...from },
+  await ctx.store.put('media', {
+    id: mediaId(own),
+    deleted: false,
+    name: own,
+    blobId,
+    size,
+    sourceName: name,
+    ...from,
   })
   return { name: own, added: true }
 }
@@ -54,7 +60,9 @@ export const mediaAdd = defineCommand({
     size: z.number().int().min(0),
   }),
   // Hidden from AI and MCP: they have no files to add.
-  flags: ['S', 'H'],
+  writes: true,
+  undo: false,
+  ai: 'never',
   blobs: ({ blobId }) => [blobId],
   /** The name the file is kept under: its own, or one made unique when taken by other content. */
   async execute({ name, blobId, size }, ctx) {

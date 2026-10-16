@@ -535,7 +535,7 @@ export const topicGet = defineQuery({
       mastery: masteryOf(content.view, cards),
       /** Mastery a week ago, over the same cards: the page shows the change. */
       masteryWeekAgo: await masteryAt(ctx, content.view, cards, content.view.now - 7 * DAY_MS),
-      /** When it last changed (ms): it, a subtopic, their material, or a note tagged with them. */
+      /** When it last changed (ms): it or a subtopic. */
       updatedAt: Math.max(
         ...content.topics
           .filter((t) => t.path === topic.path || t.path.startsWith(`${topic.path}::`))
@@ -706,7 +706,7 @@ export const cardFaceGet = defineQuery({
   id: 'card.face.get',
   title: 'Card faces',
   schema: z.object({ cardId: entityId }),
-  flags: ['H'],
+  ai: 'never',
   async run({ cardId }, ctx) {
     const card = await ctx.store.get('cards', cardId)
     const note = card ? await ctx.store.get('notes', card.noteId) : undefined
@@ -735,7 +735,7 @@ export const cardList = defineQuery({
     cardIds: z.array(entityId).max(10_000).optional(),
     noteIds: z.array(entityId).max(1000).optional(),
   }),
-  flags: ['H'],
+  ai: 'never',
   async run({ cardIds = [], noteIds = [] }, ctx) {
     const ofNotes: CardRow[] = []
     for (const noteId of noteIds) {
@@ -780,7 +780,7 @@ export const entityNamesGet = defineQuery({
   schema: z.object({
     entities: z.array(z.object({ kind: z.string(), id: z.string() })).max(1000),
   }),
-  flags: ['H'],
+  ai: 'never',
   async run({ entities }, ctx) {
     const names: (string | null)[] = []
     for (const { kind, id } of entities) {
@@ -805,7 +805,7 @@ export const entityNamesGet = defineQuery({
 export const topicPathsList = defineQuery({
   id: 'topic.paths.list',
   title: 'Topic paths',
-  flags: ['H'],
+  ai: 'never',
   async run(_params, ctx) {
     return (await liveTopics(ctx.store))
       .map(({ id, path, title, pinned }) => ({ id, path, title, pinned }))

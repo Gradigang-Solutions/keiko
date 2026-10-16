@@ -126,9 +126,8 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
   const topics = useQuery('topic.list', {})
   const [auto, setAuto] = useSetting('sync.auto')
   const [media, setMedia] = useSetting('sync.media')
-  const [rebase, setRebase] = useSetting('sync.autoRebase')
   const ok = view.state === 'idle' && view.phase === 'idle' && view.pending === 0
-  const warn = view.state === 'blocked' || view.state === 'failed' || view.phase === 'conflicts'
+  const warn = view.state === 'blocked' || view.state === 'failed' || view.phase === 'replaced'
   return (
     <Group title={t('settings.group.sync')}>
       {signedIn && (
@@ -177,13 +176,6 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
         htmlFor="sync-media"
       >
         <Switch id="sync-media" checked={media ?? true} onCheckedChange={setMedia} />
-      </Row>
-      <Row
-        label={t('setting.sync.autoRebase')}
-        description={t('settings.rebaseBody')}
-        htmlFor="sync-rebase"
-      >
-        <Switch id="sync-rebase" checked={rebase ?? true} onCheckedChange={setRebase} />
       </Row>
     </Group>
   )

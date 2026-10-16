@@ -1,8 +1,8 @@
-import { describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { createTestApp, createTestStore } from '../src/testing/index.ts'
 import { createHlcClock, createSequentialIds } from '@keiko/core'
 import { z } from 'zod'
-import { createBus, type ReplayRecord } from '../src/bus.ts'
+import { createBus } from '../src/bus.ts'
 import { defineCommand } from '../src/define.ts'
 
 describe('bus', () => {
@@ -18,45 +18,6 @@ describe('bus', () => {
       'appearance.theme': 'dark',
       'ai.enabled': false,
     })
-  })
-
-  test('while a sync holds the lock, synced changes wait but local changes and reads go on', async () => {
-    const { bus, syncLock } = createTestApp()
-    syncLock.lock()
-
-    await expect(
-      bus.execute('settings.general.weekStart.set', { value: 'sunday' }),
-    ).rejects.toMatchObject({ code: 'syncLocked' })
-    await bus.execute('settings.appearance.theme.set', { value: 'dark' })
-    expect(await bus.query('settings.get', {})).toMatchObject({
-      'general.weekStart': 'monday',
-      'appearance.theme': 'dark',
-    })
-
-    syncLock.unlock()
-    await bus.execute('settings.general.weekStart.set', { value: 'sunday' })
-    expect(await bus.query('settings.get', {})).toMatchObject({ 'general.weekStart': 'sunday' })
-  })
-
-  test('a command that waited for a confirmation is refused if a sync locked meanwhile', async () => {
-    let answer: ((ok: boolean) => void) | undefined
-    const app = createTestApp({ confirm: () => new Promise((resolve) => (answer = resolve)) })
-    const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
-    const { cardIds } = await app.bus.execute('note.create', {
-      deckId,
-      noteTypeId: 'basic',
-      fields: { Front: 'Q', Back: 'A' },
-      tags: [],
-    })
-
-    const deleting = app.bus.execute('card.delete', { cardIds })
-    await vi.waitFor(() => expect(answer).toBeDefined())
-    app.syncLock.lock()
-    answer!(true)
-
-    await expect(deleting).rejects.toMatchObject({ code: 'syncLocked' })
-    app.syncLock.unlock()
-    expect(await app.bus.query('card.count', { query: '' })).toBe(1)
   })
 
   test('a run listener that throws fails neither the command nor its undo', async () => {
@@ -101,15 +62,17 @@ describe('bus', () => {
     ).rejects.toMatchObject({ code: 'invalidParams' })
   })
 
-  test('bus.preview returns the events a command would produce without changing anything', async () => {
+  test('bus.preview returns the rows a command would change without changing anything', async () => {
     const { bus } = createTestApp()
 
-    const { events } = await bus.preview('settings.appearance.theme.set', { value: 'dark' })
+    const { changes } = await bus.preview('settings.appearance.theme.set', { value: 'dark' })
 
-    expect(events).toMatchObject([
+    expect(changes).toMatchObject([
       {
-        type: 'SettingChanged',
-        data: { key: 'appearance.theme', value: 'dark', previous: 'system' },
+        table: 'deviceSettings',
+        id: 'appearance.theme',
+        before: null,
+        after: { id: 'appearance.theme', value: 'dark' },
       },
     ])
     expect(await bus.query('settings.get', {})).toMatchObject({ 'appearance.theme': 'system' })
@@ -124,7 +87,8 @@ describe('bus', () => {
       {
         id: 'settings.appearance.theme.set',
         title: 'Theme',
-        flags: ['L', 'U'],
+        writes: true,
+        ai: 'run',
         location: 'Settings › Appearance',
         value: 'dark',
         options: ['light', 'dark', 'system'],
@@ -137,7 +101,7 @@ describe('bus', () => {
 
     const forAi = await bus.query('command.list', { actor: 'ai' })
     expect(forAi.some((item) => item.id === 'settings.appearance.theme.set')).toBe(true)
-    expect(forAi.some((item) => item.flags.includes('H'))).toBe(false)
+    expect(forAi.some((item) => item.ai === 'never')).toBe(false)
   })
 })
 
@@ -166,60 +130,50 @@ describe('bus with content', () => {
 })
 
 describe('prepare', () => {
-  test('a prepare step calls the network before the transaction; a transaction may not, and a replay reuses what it returned', async () => {
+  test('a prepare step calls the network before the transaction; a transaction may not', async () => {
     const names: string[] = []
     const account = { updateProfile: async (p: { name?: string }) => void names.push(p.name!) }
     const rename = defineCommand({
       id: 'test.rename',
       title: 'Rename',
       schema: z.object({ name: z.string() }),
-      flags: ['S', 'H'],
+      writes: true,
+      ai: 'never',
       async prepare({ name }, ctx) {
         await ctx.services.account!.updateProfile({ name })
         return { name: name.toUpperCase() }
       },
       async execute(_params, ctx, prepared) {
-        await ctx.store.emit('SettingChanged', 'general.weekStart', {
-          key: 'general.weekStart',
-          value: prepared.name,
-          previous: null,
-        })
+        await ctx.store.put('settings', { id: 'general.weekStart', value: prepared.name })
       },
     })
     const inside = defineCommand({
       id: 'test.inside',
       title: 'Network inside',
-      flags: ['L', 'H'],
+      writes: true,
+      ai: 'never',
       async execute(_params, ctx) {
         await ctx.services.account!.updateProfile({ name: 'never' })
       },
     })
     const store = createTestStore()
-    const options = {
+    const bus = createBus({
       store,
-      localStore: createTestStore(),
       deviceId: 'device-1',
       clock: createHlcClock({ node: 'device-1', now: () => 1_000 }),
       ids: createSequentialIds('id'),
-      eventIds: createSequentialIds('ev'),
+      runIds: createSequentialIds('run'),
       commands: [rename, inside],
       queries: [],
       services: { account: account as never },
-    }
-    const bus = createBus(options)
+    })
 
     await bus.execute('test.rename' as never, { name: 'ada' } as never)
     expect(names).toEqual(['ada'])
-    const [entry] = (await store.outbox()) as unknown as ReplayRecord[]
-    expect(entry).toMatchObject({ prepared: { name: 'ADA' } })
+    expect(await store.get('settings', 'general.weekStart')).toMatchObject({ value: 'ADA' })
     await expect(bus.execute('test.inside' as never, undefined as never)).rejects.toMatchObject({
       code: 'failed',
     })
-    expect(names).toEqual(['ada'])
-
-    // Replayed elsewhere (a rebase), the prepared result is used: no network call again.
-    const replayer = createBus({ ...options, store: createTestStore() })
-    expect(await replayer.replay({ ...entry!, events: [] })).toMatchObject({ ok: true })
     expect(names).toEqual(['ada'])
   })
 })

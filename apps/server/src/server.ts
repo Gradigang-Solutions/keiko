@@ -15,7 +15,7 @@ import { migrateServer } from './schema.ts'
 import { createTokens } from './auth/tokens.ts'
 
 export interface ServerConfig extends Omit<AuthConfig, 'tokens' | 'deleteFiles' | 'deleteLibrary'> {
-  /** Where each user's library file is (`<dataDir>/users/<userId>.sqlite`: storage.md §7). */
+  /** Where each user's library file is (`<dataDir>/users/<userId>.sqlite`: storage.md §3). */
   dataDir: string
   /** Where the files' copies for the host's backups go (`SNAPSHOT_DIR`), if anywhere. */
   snapshotDir?: string

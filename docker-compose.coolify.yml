@@ -1,4 +1,4 @@
-# Keiko's server stack on Coolify (architecture/server.md §13, deploy/README.md).
+# Keiko's server stack on Coolify (architecture/server.md §11, deploy/README.md).
 #
 # Independent of docker-compose.yml (the local stack): keep the two in step. Here Coolify fills
 # the SERVICE_* variables (domains: SERVICE_FQDN_* / SERVICE_URL_*; generated secrets:
@@ -58,7 +58,7 @@ services:
       garage:
         condition: service_started
     healthcheck:
-      # Checks the database and Garage (server.md §13).
+      # Checks the database and Garage (server.md §11).
       test:
         - CMD
         - node

@@ -4,14 +4,14 @@ import type {
   NoteSnapshot,
   PresetSnapshot,
   TopicSnapshot,
-} from '../events/content.ts'
-import type { NoteTypeSnapshot } from '../domain/notes.ts'
-import type { HighlightSnapshot, MaterialSnapshot } from '../events/material.ts'
-import type { ProposalItem } from '../events/proposal.ts'
-import type { ImportCreated, ImportDrift, ImportTotals, MediaFile } from '../events/import.ts'
-import type { CustomStudy, ReviewData, ReviewScope } from '../events/review.ts'
-import type { JsonValue } from '../json.ts'
-import type { ScheduledChange, SchedulingState } from '../scheduling/types.ts'
+} from './schemas/content.ts'
+import type { NoteTypeSnapshot } from './domain/notes.ts'
+import type { HighlightSnapshot, MaterialSnapshot } from './schemas/material.ts'
+import type { ProposalItem } from './schemas/proposal.ts'
+import type { ImportCreated, ImportDrift, ImportTotals, MediaFile } from './schemas/import.ts'
+import type { CustomStudy, ReviewData, ReviewScope } from './schemas/review.ts'
+import type { JsonValue } from './json.ts'
+import type { ScheduledChange, SchedulingState } from './scheduling/types.ts'
 
 /** Current value of one setting. `id` is the setting key, e.g. `appearance.theme`. */
 export interface SettingRow {
@@ -27,19 +27,22 @@ export interface ShortcutRow {
 
 /**
  * Deleted entities stay as tombstones (`deleted: true`) so sync can propagate the delete. A card
- * keeps a copy of its note's tags, kept in step by the notes projection, so topic reads and
+ * keeps a copy of its note's tags, kept in step by `derive`, so topic reads and
  * stats read cards alone.
  */
 export type CardRow = {
   id: string
   deleted: boolean
-  /** HLC of the event that created the card (kept when it's deleted and restored). */
+  /** HLC of the run that created the card (kept when it's deleted and restored). */
   createdHlc: string
   /** Its place among the cards created in the same command run. */
   createdPosition: number
   /** Its note's tags. */
   tags: string[]
-  /** An imported card's place among new cards (see `CardCreated`); absent otherwise. */
+  /**
+   * An imported card's place among new cards, kept from its source: the import's start, then its
+   * position there, so cards imported over many runs keep the source's order. Absent otherwise.
+   */
   order?: { hlc: string; position: number }
 } & CardSnapshot
 /** A user note type (built-in ones aren't rows: see `builtInNoteTypes`). */
@@ -48,7 +51,7 @@ export type NoteTypeRow = { id: string; deleted: boolean } & NoteTypeSnapshot
 export type NoteRow = { id: string; deleted: boolean } & NoteSnapshot
 export type DeckRow = { id: string; deleted: boolean } & DeckSnapshot
 export type PresetRow = { id: string; deleted: boolean } & PresetSnapshot
-/** A topic; `updatedAt` (ms): its last change, its material's or that of a note tagged with it. */
+/** A topic; `updatedAt` (ms): its own last change (title, description, summary, path). */
 export type TopicRow = { id: string; deleted: boolean; updatedAt: number } & TopicSnapshot
 
 /** One grade. `id` is the review id; `hlc`, then `index` (its position in its run), order reviews. */
@@ -84,7 +87,7 @@ export interface ScheduleRow {
   /** `due` of a card in learning or relearning, null otherwise: all of today's are read. */
   learningDue: number | null
   /**
-   * Creation order of a new card: its creating event's HLC, then its position in that run
+   * Creation order of a new card: its creating run's HLC, then its position in that run
    * (`newOrderKey`). Null otherwise, or while suspended or deleted. The same on every device.
    */
   newOrder: string | null
@@ -252,7 +255,7 @@ export interface AccountRow {
   offline: boolean
 }
 
-/** Every projection table and its row type. Every row has a string `id`. */
+/** Every table and its row type. Every row has a string `id`. */
 export interface TableRows {
   settings: SettingRow
   shortcuts: ShortcutRow
@@ -278,6 +281,7 @@ export interface TableRows {
   imports: ImportRow
   media: MediaRow
   account: AccountRow
+  deviceSettings: SettingRow
 }
 
 export type TableName = keyof TableRows
@@ -308,7 +312,91 @@ export const tableNames: readonly TableName[] = [
   'imports',
   'media',
   'account',
+  'deviceSettings',
 ]
+
+/**
+ * What a table holds, which decides what happens to its writes:
+ * - `synced`: the user's data. Each row carries the HLC of its last write and syncs; the newest
+ *   write of a row wins everywhere.
+ * - `device`: this device's alone (its sessions, account, shortcuts, device settings). Never
+ *   synced, never in a library file.
+ * - `derived`: computed from synced rows on each device (schedules, counts, stats buckets), so
+ *   never synced either; `derive` keeps them in step and `rebuildDerived` recomputes them.
+ */
+export type TableKind = 'synced' | 'device' | 'derived'
+
+export const tableKinds = {
+  settings: 'synced',
+  shortcuts: 'device',
+  noteTypes: 'synced',
+  notes: 'synced',
+  cards: 'synced',
+  decks: 'synced',
+  presets: 'synced',
+  topics: 'synced',
+  reviews: 'synced',
+  scheduleChanges: 'synced',
+  interactions: 'device',
+  sessions: 'device',
+  materials: 'synced',
+  highlights: 'synced',
+  proposals: 'synced',
+  schedules: 'derived',
+  reviewBuckets: 'derived',
+  deckCounts: 'derived',
+  deckBuckets: 'derived',
+  topicBuckets: 'derived',
+  deckSchedulers: 'derived',
+  imports: 'synced',
+  media: 'synced',
+  account: 'device',
+  deviceSettings: 'device',
+} as const satisfies Record<TableName, TableKind>
+
+type KindOf<K extends TableKind> = {
+  [T in TableName]: (typeof tableKinds)[T] extends K ? T : never
+}[TableName]
+export type SyncedTable = KindOf<'synced'>
+export type DeviceTable = KindOf<'device'>
+export type DerivedTable = KindOf<'derived'>
+
+/**
+ * The synced tables, parents before children: rows go to the server in this order, so a device
+ * pulling a push usually meets a card's deck and note before the card. Nothing depends on it.
+ */
+export const syncedTables: readonly SyncedTable[] = [
+  'settings',
+  'noteTypes',
+  'presets',
+  'decks',
+  'topics',
+  'notes',
+  'cards',
+  'reviews',
+  'scheduleChanges',
+  'materials',
+  'highlights',
+  'media',
+  'imports',
+  'proposals',
+]
+
+export const isSynced = (table: TableName): table is SyncedTable => tableKinds[table] === 'synced'
+export const isDerived = (table: TableName): table is DerivedTable =>
+  tableKinds[table] === 'derived'
+
+/**
+ * A row a write changed: what it held before and after (null: no row). `hlc` is the write's for
+ * a synced row (the run's, or the one it came with from the server); null otherwise.
+ */
+export interface RowChange<T extends TableName = TableName> {
+  table: T
+  id: string
+  before: Row<T> | null
+  after: Row<T> | null
+  hlc: string | null
+}
 
 /** The fields backends index, for `where` lookups (every backend must support exactly these). */
 export const tableIndexes = {
@@ -380,13 +468,14 @@ export function inRange(value: unknown, from?: RangeValue, to?: RangeValue): boo
 
 /**
  * A new card's place in creation order: its creating run's HLC, then its position in the run. The
- * position counts every event of the run too (`meta.index`), so it has room for very large runs.
+ * position counts everything else the run ordered too (`ctx.clock.order()`), so it has room for
+ * very large runs.
  */
 export function newOrderKey(createdHlc: string, position: number): string {
   return `${createdHlc}#${String(position).padStart(12, '0')}`
 }
 
-/** Read access to projection tables. Shared by every storage backend. */
+/** Read access to tables. Shared by every storage backend. */
 export interface ReadTables {
   get<T extends TableName>(table: T, id: string): Promise<Row<T> | undefined>
   /**
@@ -422,7 +511,7 @@ export interface ReadTables {
   ): Promise<Row<T>[]>
 }
 
-/** Write access, only ever handed to projections while they apply an event. */
+/** Write access to tables. */
 export interface WriteTables extends ReadTables {
   put<T extends TableName>(table: T, row: Row<T>): Promise<void>
   /** A `put` of each row, in one write where a `put` each would cost a write each. */

@@ -106,10 +106,10 @@ describe('note type', () => {
         code: expect.stringMatching(/failed|invalidParams/),
       })
     }
-    expect(await app.store.events()).toEqual([])
+    expect(await app.store.all('noteTypes')).toEqual([])
   })
 
-  test('built-in note types exist on every device, without events, and can’t change', async () => {
+  test('built-in note types exist on every device, without rows, and can’t change', async () => {
     const app = createTestApp()
 
     expect((await app.bus.query('noteType.list')).map((type) => [type.id, type.builtIn])).toEqual([
@@ -117,7 +117,7 @@ describe('note type', () => {
       ['basicReverse', true],
       ['cloze', true],
     ])
-    expect(await app.store.events()).toEqual([])
+    expect(await app.store.all('noteTypes')).toEqual([])
     for (const call of [
       () => app.bus.execute('noteType.rename', { noteTypeId: 'basic', name: 'Plain' }),
       () => app.bus.execute('noteType.field.add', { noteTypeId: 'cloze', name: 'Source' }),

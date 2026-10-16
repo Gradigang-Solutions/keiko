@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import type { Bus, ExecuteOptions, Progress, QueryOptions, UiService } from '@keiko/commands'
-import { createDevice, prepareStores } from '@keiko/commands/device'
+import { createDevice, prepareStore } from '@keiko/commands/device'
 import { createUuidV7Ids, type ReadTables, type TableName } from '@keiko/core'
 import {
   createHttpAccountService,
@@ -9,14 +9,14 @@ import {
   type HttpSyncServerOptions,
 } from '@keiko/data'
 import type { BackupService } from '@keiko/commands'
-import { openSqliteStore } from '@keiko/store-sqlite'
-import { openOpfsSqlite } from '@keiko/store-sqlite/web'
+import { openSqliteStore, type SqliteStore } from '@keiko/store-sqlite'
+import { openOpfsSqlite, opfsFiles } from '@keiko/store-sqlite/web'
 import { openDeviceAi } from '@/lib/ai'
 import { libraryFileService } from '@/lib/libraryFile'
 import { ankiService, exportService } from '@/lib/anki'
 import { authService } from '@/lib/auth'
 import { openDeviceFiles } from '@/lib/files'
-import { libraryDatabases, openRegistry } from '@/lib/libraries'
+import { libraryDatabases, openRegistry, type Library } from '@/lib/libraries'
 import {
   receiveError,
   sendError,
@@ -27,7 +27,7 @@ import {
 } from '@/lib/remote'
 
 /**
- * The device, in a worker (storage.md §9): the library's stores, the bus, the sync engine and the
+ * The device, in a worker (storage.md §4): the library's stores, the bus, the sync engine and the
  * services that need no window. The page reaches it by messages (`lib/remote.ts`); it reaches the
  * page for what needs the window (navigation, a PDF's text).
  */
@@ -57,20 +57,13 @@ const ui: UiService = {
   navigate: (route) => void callPage(['ui', 'navigate'], [route], true),
   canGoBack: () => canGoBack,
   back: () => void callPage(['ui', 'back'], [], true),
-  open: (surface) => void callPage(['ui', 'open'], [surface], true),
   setView: (name, value) => void callPage(['ui', 'setView'], [name, value], true),
   act: (action) => void callPage(['ui', 'act'], [action], true),
 }
 
-/** Forwards a store's changes to the page, for its reads and listeners. */
-const forward =
-  (name: 'synced' | 'local') => (change: { tables: ReadonlySet<TableName>; reset?: boolean }) =>
-    post({
-      type: 'changed',
-      store: name,
-      tables: [...change.tables],
-      reset: change.reset === true,
-    })
+/** Forwards the library's changes to the page, for its reads and listeners. */
+const forward = (change: { tables: ReadonlySet<TableName>; reset?: boolean }) =>
+  post({ type: 'changed', tables: [...change.tables], reset: change.reset === true })
 
 /** The server's backups, their times as ms. */
 function webBackups(api: HttpSyncServerOptions): BackupService {
@@ -102,14 +95,35 @@ function tracking(tables: ReadTables, read: Set<TableName>): ReadTables {
   }
 }
 
+/** The library copies kept on this device before it's replaced (a download, a library file). */
+const KEPT_BACKUPS = 3
+const BACKUPS = 'deviceBackups'
+
+/**
+ * Keeps a copy of the library in the origin's private file system before it's replaced, the last
+ * few only; returns its id.
+ */
+async function backUpLibrary(store: SqliteStore, library: Pick<Library, 'id'>): Promise<string> {
+  const id = String(now())
+  const path = libraryDatabases(library).backup(id)
+  const files = await opfsFiles()
+  await files.reserve(1)
+  await store.copyInto(path)
+  const kept = [...(((await store.meta(BACKUPS)) as string[] | undefined) ?? []), id]
+  for (const old of kept.splice(0, Math.max(0, kept.length - KEPT_BACKUPS))) {
+    files.remove(libraryDatabases(library).backup(old))
+  }
+  await store.setMeta(BACKUPS, kept)
+  return id
+}
+
 /** Opens the library the registry names, rebuilds what an app update changed, starts the bus. */
 async function start() {
   const registry = openRegistry(await openOpfsSqlite('/registry.sqlite'))
   const { deviceId, open: library } = registry
   const names = libraryDatabases(library)
   const store = openSqliteStore(await openOpfsSqlite(names.store))
-  const localStore = openSqliteStore(await openOpfsSqlite(names.local))
-  const { lastHlc, undoHistory } = await prepareStores(store, localStore, {
+  const { lastHlc, undoHistory } = await prepareStore(store, {
     onProgress: (progress) => post({ type: 'startProgress', progress }),
   })
   // The API on this origin, as the signed-in user (the session cookie, which this worker's
@@ -125,16 +139,15 @@ async function start() {
   const libraryFiles = libraryFileService(store, files, exports)
   const device = createDevice({
     store,
-    localStore,
     server,
     deviceId,
     ids: createUuidV7Ids({ now }),
-    eventIds: createUuidV7Ids({ now }),
+    runIds: createUuidV7Ids({ now }),
     syncIds: createUuidV7Ids({ now }),
     now,
     timeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
     ...(lastHlc ? { lastHlc } : {}),
-    ...(undoHistory ? { undoHistory } : {}),
+    undoHistory,
     services: {
       ui,
       auth: authService,
@@ -160,13 +173,13 @@ async function start() {
       files,
       // Pushed as it goes: the worker is busy applying, so a status read would wait till the end.
       onProgress: (progress) => post({ type: 'event', topic: 'sync', payload: progress }),
+      backup: () => backUpLibrary(store, library),
     },
   })
   const { bus } = device
 
   // What changes, for the page's reads and listeners.
-  store.subscribe(forward('synced'))
-  localStore.subscribe(forward('local'))
+  store.subscribe(forward)
   bus.onRun((record) => post({ type: 'event', topic: 'run', payload: record }))
   bus.onActivity((activity) => post({ type: 'event', topic: 'activity', payload: activity }))
 
@@ -175,11 +188,10 @@ async function start() {
     bus: {
       /** A query, with the tables it read (the page reads again when one of them changes). */
       async query(id: string, params: unknown) {
-        const synced = new Set<TableName>()
-        const local = new Set<TableName>()
-        const reads = { store: tracking(store, synced), local: tracking(localStore, local) }
+        const read = new Set<TableName>()
+        const reads = tracking(store, read)
         const query = bus.query as (id: string, p: unknown, o: QueryOptions) => Promise<unknown>
-        const tables = () => ({ synced: [...synced], local: [...local] })
+        const tables = () => [...read]
         try {
           return { value: await query(id, params, { reads }), tables: tables() }
         } catch (error) {
@@ -221,8 +233,8 @@ async function start() {
       switchTo: (libraryId: string) => registry.switchTo(libraryId),
     },
     serverStatus: () => server.status(),
-    meta: (key: string) => localStore.meta(key),
-    setMeta: (key: string, value: never) => localStore.setMeta(key, value),
+    meta: (key: string) => store.meta(key),
+    setMeta: (key: string, value: never) => store.setMeta(key, value),
   }
 
   /** Long calls (`bus.execute`) by id, with the signal the page can abort. */

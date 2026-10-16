@@ -29,14 +29,19 @@ export interface Profile {
 }
 
 /**
- * A library's databases (paths in the origin's private file system, storage.md §6): its synced
- * store, its device-only store, its AI keys and request log (never synced: architecture/ai.md
- * §2), its files' database (every file listed, the small ones' bytes) and the folder of its
- * larger files.
+ * A library's databases (paths in the origin's private file system, storage.md §2): its rows,
+ * the copies kept before it was replaced, its AI keys and request log (never synced:
+ * architecture/ai.md §2), its files' database (every file listed, the small ones' bytes) and the
+ * folder of its larger files.
  */
 export const libraryDatabases = (library: Pick<Library, 'id'>) => ({
-  store: `/library-${library.id}.sqlite`,
-  local: `/library-${library.id}-local.sqlite`,
+  /**
+   * Its rows (synced, this device's, derived). Named apart from the event-log database earlier
+   * versions kept (`/library-<id>.sqlite`), which this version leaves alone.
+   */
+  store: `/library-${library.id}-rows.sqlite`,
+  /** A copy kept before the library was replaced (`id`: when). */
+  backup: (id: string) => `/library-${library.id}-backup-${id}.sqlite`,
   ai: `/library-${library.id}-ai.sqlite`,
   /** The list of its files, with the small ones' bytes; larger ones are in `files`. */
   filesDb: `/library-${library.id}-files.sqlite`,

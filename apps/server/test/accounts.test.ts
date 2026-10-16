@@ -15,8 +15,10 @@ test('a signed-in session syncs as its own user', async () => {
   await mac.bus.execute('deck.create', { name: 'Mine', color: 'blue' })
 
   expect(await mac.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
-  const store = await server.libraries.storage.projection(userId)
-  expect((await store.all('decks')).map((deck) => deck.name)).toEqual(['Mine'])
+  const rows = await server.libraries.storage.read(userId, (stored) => stored.rows(0, 100))
+  expect(rows.flatMap((row) => (row.table === 'decks' ? [row.row] : []))).toMatchObject([
+    { name: 'Mine' },
+  ])
 })
 
 test('a request naming another account than its session’s is refused', async () => {

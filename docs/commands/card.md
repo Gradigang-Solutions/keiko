@@ -2,17 +2,17 @@
 
 A card is one question its note asks (see [note.md](note.md)): it has its deck, its schedule (the replay of its reviews), a flag and its suspension. Its content and topics are its note's.
 
-| Command | Title | Flags | Keys | Screens |
+| Command | Title | Properties | Keys | Screens |
 |---|---|---|---|---|
-| `card.move` | Move cards to deck | S U P | | 06 bulk |
-| `card.delete` | Delete cards | S U D | ⌫ (Browse) | 06 bulk |
-| `card.suspend` | Suspend cards | S U P | | 06 bulk, 02 ⋯ |
-| `card.unsuspend` | Unsuspend cards | S U P | | 06 |
-| `card.bury` | Bury until tomorrow | S U P | | 02 ⋯ |
-| `card.flag` | Flag cards | S U P | | 02, 06 |
-| `card.deck.set` | Change card deck | S U P | | 06 editor, M09 |
-| `card.forget` | Reset cards to new | S U P | | 06 bulk |
-| `card.dueDate.set` | Set due date | S U P | | 06 bulk |
+| `card.move` | Move cards to deck | writes, ai: propose | | 06 bulk |
+| `card.delete` | Delete cards | writes, confirm, ai: never | ⌫ (Browse) | 06 bulk |
+| `card.suspend` | Suspend cards | writes, ai: propose | | 06 bulk, 02 ⋯ |
+| `card.unsuspend` | Unsuspend cards | writes, ai: propose | | 06 |
+| `card.bury` | Bury until tomorrow | writes, ai: propose | | 02 ⋯ |
+| `card.flag` | Flag cards | writes, ai: propose | | 02, 06 |
+| `card.deck.set` | Change card deck | writes, ai: propose | | 06 editor, M09 |
+| `card.forget` | Reset cards to new | writes, ai: propose | | 06 bulk |
+| `card.dueDate.set` | Set due date | writes, ai: propose | | 06 bulk |
 
 Notes:
 - `card.delete` keeps review history in a tombstone so stats stay correct and sync can propagate the delete. Deleting a note's last card deletes the note.

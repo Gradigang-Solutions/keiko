@@ -2,13 +2,10 @@ import { cardSlots, type NoteRow, type NoteType } from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { undoByRevert } from '../undo.ts'
 import {
-  cardSnapshotOf,
   cardsOfNote,
   entityId,
   newId,
-  noteSnapshotOf,
   requireDeck,
   requireNote,
   requireNotes,
@@ -18,6 +15,7 @@ import {
 } from './lookup.ts'
 import { noteProblems } from './checks.ts'
 import { ensureTopics } from './topics.ts'
+import { createCard, markDeleted } from './writes.ts'
 
 const noteIdList = z.array(entityId).min(1)
 const tagList = z.array(topicPath)
@@ -48,10 +46,9 @@ export function valuesById(
 
 /**
  * A new card's id: `<noteId>.<slot>`, so a note's first cards always get the same ids (a retried
- * create, an import run again, a re-created note's redo). If a card of the note ever had that id
+ * create, an import run again, a re-created note). If a card of the note ever had that id
  * (`taken`), the new one is a different card with a generated id: the old one keeps its history
- * for an undo. Generated ids are recorded with the run, so a replay or a redo gets the same one,
- * whatever arrived from other devices meanwhile.
+ * for an undo.
  */
 function cardIdFor(
   ctx: CommandContext,
@@ -61,7 +58,7 @@ function cardIdFor(
 ): string {
   const id = `${noteId}.${slot}`
   if (!taken.some((card) => card.id === id)) return id
-  return `${id}.${ctx.ids.next(`card:${noteId}:${slot}`)}`
+  return `${id}.${ctx.ids.next()}`
 }
 
 /**
@@ -88,9 +85,7 @@ export async function reconcileCards(
   }
   if (!options.keep) {
     for (const card of live) {
-      if (!slots.includes(card.slot)) {
-        await ctx.store.emit('CardDeleted', card.id, { card: cardSnapshotOf(card) })
-      }
+      if (!slots.includes(card.slot)) await markDeleted(ctx.store, 'cards', card)
     }
   }
   const deckId = options.deckId ?? live[0]?.deckId
@@ -100,9 +95,10 @@ export async function reconcileCards(
     if (!deckId) throw new CommandError('failed', `Note ${note.id} has no deck to add cards to`)
     const id = cardIdFor(ctx, note.id, slot, options.recreated ? live : all)
     created.push(id)
-    await ctx.store.emit('CardCreated', id, {
-      position: ctx.clock.order(),
-      card: {
+    await createCard(
+      ctx,
+      id,
+      {
         noteId: note.id,
         deckId,
         slot,
@@ -111,7 +107,8 @@ export async function reconcileCards(
         buriedUntil: null,
         createdAt: ctx.clock.now(),
       },
-    })
+      { position: ctx.clock.order() },
+    )
   }
   return created
 }
@@ -132,7 +129,8 @@ export const noteCreate = defineCommand({
     /** Where the note came from, e.g. "Make card" on a document highlight. */
     source: z.object({ highlightId: entityId }).optional(),
   }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   keys: 'Mod+Enter',
   keysScope: 'cardForm',
   async execute({ deckId, noteTypeId, fields, tags, source, noteId: requested }, ctx) {
@@ -148,17 +146,18 @@ export const noteCreate = defineCommand({
     const values = valuesById(noteType, fields)
     const noteTags = unique(tags).toSorted()
     const createdTopicIds = await ensureTopics(ctx, noteTags)
-    const noteId = requested ?? ctx.ids.next('note')
-    // A note made again (a redo of its creation): its cards come back under their own ids.
+    const noteId = requested ?? ctx.ids.next()
+    // A note made again (a create retried after it was deleted): its cards come back under ids
+    // of their own.
     const recreated = (await ctx.store.get('notes', noteId))?.deleted === true
-    await ctx.store.emit('NoteCreated', noteId, {
-      note: {
-        noteTypeId: noteType.id,
-        fields: values,
-        tags: noteTags,
-        source: null,
-        createdAt: ctx.clock.now(),
-      },
+    await ctx.store.put('notes', {
+      id: noteId,
+      deleted: false,
+      noteTypeId: noteType.id,
+      fields: values,
+      tags: noteTags,
+      source: null,
+      createdAt: ctx.clock.now(),
     })
     const cardIds = await reconcileCards(ctx, { id: noteId, fields: values }, noteType, {
       deckId,
@@ -169,14 +168,14 @@ export const noteCreate = defineCommand({
       if (!highlight || highlight.deleted) {
         throw new CommandError('notFound', `No highlight ${source.highlightId}`)
       }
-      for (const cardId of cardIds) {
-        await ctx.store.emit('HighlightCardLinked', source.highlightId, { cardId, linked: true })
-      }
+      await ctx.store.put('highlights', {
+        ...highlight,
+        cardIds: [...new Set([...highlight.cardIds, ...cardIds])].toSorted(),
+      })
     }
     return { noteId, cardIds, createdTopicIds }
   },
   checkProposal: async (_params, result, read) => (result ? noteProblems(read, result.noteId) : []),
-  undo: undoByRevert,
 })
 
 export const noteUpdate = defineCommand({
@@ -185,26 +184,23 @@ export const noteUpdate = defineCommand({
   schema: z
     .object({ noteId: entityId, fields: fieldValues })
     .refine((p) => Object.keys(p.fields).length > 0, 'Nothing to update'),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   keys: 'Mod+S',
   keysScope: 'cardEditor',
   async execute({ noteId, fields }, ctx) {
     const note = await requireNote(ctx.store, noteId)
     const noteType = await requireNoteType(ctx.store, note.noteTypeId)
     const changes: Record<string, string> = {}
-    const previous: Record<string, string> = {}
     for (const [id, value] of Object.entries(valuesById(noteType, fields))) {
-      if ((note.fields[id] ?? '') === value) continue
-      changes[id] = value
-      previous[id] = note.fields[id] ?? ''
+      if ((note.fields[id] ?? '') !== value) changes[id] = value
     }
     if (Object.keys(changes).length === 0) return
-    await ctx.store.emit('NoteFieldsUpdated', noteId, { fields: changes, previous })
+    await ctx.store.put('notes', { ...note, fields: { ...note.fields, ...changes } })
     // New cloze numbers or newly filled templates add cards; gone ones remove theirs.
     await reconcileCards(ctx, { id: noteId, fields: { ...note.fields, ...changes } }, noteType)
   },
   checkProposal: ({ noteId }, _result, read) => noteProblems(read, noteId),
-  undo: undoByRevert,
 })
 
 export const noteTagsUpdate = defineCommand({
@@ -224,7 +220,8 @@ export const noteTagsUpdate = defineCommand({
       (p) => p.set !== undefined || p.add !== undefined || p.remove !== undefined,
       'Nothing to update',
     ),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ noteIds, add = [], remove = [], set }, ctx) {
     const notes = await requireNotes(ctx.store, noteIds)
     const changes = notes.map((note) => {
@@ -238,38 +235,37 @@ export const noteTagsUpdate = defineCommand({
       }
     })
     const createdTopicIds = await ensureTopics(ctx, unique(changes.flatMap((change) => change.add)))
-    for (const change of changes) {
-      if (change.add.length === 0 && change.remove.length === 0) continue
-      await ctx.store.emit('NoteTagsChanged', change.note.id, {
-        add: change.add,
-        remove: change.remove,
-      })
+    for (const { note, add: added, remove: removed } of changes) {
+      if (added.length === 0 && removed.length === 0) continue
+      // Tags are a set, kept sorted.
+      const tags = unique([...note.tags.filter((tag) => !removed.includes(tag)), ...added])
+      await ctx.store.put('notes', { ...note, tags: tags.toSorted() })
     }
     return { createdTopicIds }
   },
-  undo: undoByRevert,
 })
 
 /** Deletes a note's live cards, then the note (its reviews stay, and count in stats). */
 export async function deleteNote(ctx: CommandContext, note: NoteRow) {
   for (const card of await cardsOfNote(ctx.store, note.id)) {
-    await ctx.store.emit('CardDeleted', card.id, { card: cardSnapshotOf(card) })
+    await markDeleted(ctx.store, 'cards', card)
   }
-  await ctx.store.emit('NoteDeleted', note.id, { note: noteSnapshotOf(note) })
+  await markDeleted(ctx.store, 'notes', note)
 }
 
 export const noteDelete = defineCommand({
   id: 'note.delete',
   title: 'Delete notes',
   schema: z.object({ noteIds: noteIdList }),
-  flags: ['S', 'U', 'D'],
+  writes: true,
+  confirm: true,
+  ai: 'never',
   async execute({ noteIds }, ctx) {
     for (const id of new Set(noteIds)) {
       const note = await unlessDeleted(ctx.store, 'notes', id)
       if (note) await deleteNote(ctx, note)
     }
   },
-  undo: undoByRevert,
 })
 
 /**
@@ -334,7 +330,8 @@ export const noteTypeSet = defineCommand({
      */
     templateMap: z.record(z.string(), z.string().nullable()).optional(),
   }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ noteId, noteTypeId, fieldMap = {}, templateMap = {} }, ctx) {
     const note = await requireNote(ctx.store, noteId)
     if (note.noteTypeId === noteTypeId) return
@@ -367,21 +364,13 @@ export const noteTypeSet = defineCommand({
     } else if (from.kind === 'cloze' && to.kind === 'cloze') {
       for (const card of await cardsOfNote(ctx.store, noteId)) takeover.set(card.slot, card.slot)
     }
-    await ctx.store.emit('NoteRetyped', noteId, {
-      noteTypeId: to.id,
-      fields,
-      previous: { noteTypeId: from.id, fields: note.fields },
-    })
+    await ctx.store.put('notes', { ...note, noteTypeId: to.id, fields })
     const deckId = (await cardsOfNote(ctx.store, noteId))[0]?.deckId
     for (const card of await cardsOfNote(ctx.store, noteId)) {
       const slot = takeover.get(card.slot)
-      if (slot === undefined) {
-        await ctx.store.emit('CardDeleted', card.id, { card: cardSnapshotOf(card) })
-      } else if (slot !== card.slot) {
-        await ctx.store.emit('CardSlotChanged', card.id, { slot, previous: card.slot })
-      }
+      if (slot === undefined) await markDeleted(ctx.store, 'cards', card)
+      else if (slot !== card.slot) await ctx.store.put('cards', { ...card, slot })
     }
     await reconcileCards(ctx, { id: noteId, fields }, to, deckId ? { deckId } : {})
   },
-  undo: undoByRevert,
 })

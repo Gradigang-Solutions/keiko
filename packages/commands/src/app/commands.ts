@@ -4,9 +4,9 @@ import { defineCommand } from '../define.ts'
 export const appUndo = defineCommand({
   id: 'app.undo',
   title: 'Undo',
-  flags: ['L', 'H'],
+  writes: false,
+  ai: 'never',
   keys: 'Mod+Z',
-  writes: 'none',
   isEnabled: (ctx) => ctx.history.canUndo(),
   async execute(_params, ctx) {
     const undoneId = await ctx.history.undo(ctx)
@@ -18,9 +18,9 @@ export const appUndo = defineCommand({
 export const appRedo = defineCommand({
   id: 'app.redo',
   title: 'Redo',
-  flags: ['L', 'H'],
+  writes: false,
+  ai: 'never',
   keys: 'Mod+Shift+Z',
-  writes: 'none',
   isEnabled: (ctx) => ctx.history.canRedo(),
   async execute(_params, ctx) {
     const redoneId = await ctx.history.redo(ctx)

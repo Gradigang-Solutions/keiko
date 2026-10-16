@@ -1,7 +1,6 @@
 import { reschedulesSetting, sameJson, type JsonValue, type ReadTables } from '@keiko/core'
 import { z } from 'zod'
-import { defineCommand, type AnyCommand, type Flag } from '../define.ts'
-import { revertEvents } from '../undo.ts'
+import { defineCommand, type AnyCommand } from '../define.ts'
 import {
   sectionTitles,
   settingKeys,
@@ -27,9 +26,6 @@ function rangeOf(schema: z.ZodType): { min: number; max: number } | undefined {
 
 function settingCommand(key: SettingKey): AnyCommand {
   const spec = specOf(key)
-  const flags: Flag[] = [spec.scope === 'synced' ? 'S' : 'L', 'U']
-  if (spec.hidden) flags.push('H')
-  if (spec.proposed) flags.push('P')
   const options = spec.input
     ? undefined
     : ((spec.options as JsonValue[] | undefined) ?? optionsOf(spec.schema))
@@ -37,7 +33,8 @@ function settingCommand(key: SettingKey): AnyCommand {
     id: `settings.${key}.set`,
     title: spec.title,
     schema: z.object({ value: spec.input ?? spec.schema }),
-    flags,
+    writes: true,
+    ai: spec.hidden ? 'never' : spec.proposed ? 'propose' : 'run',
     location: `Settings › ${sectionTitles[spec.section]}`,
     ...(options ? { options } : {}),
     ...(rangeOf(spec.input ?? spec.schema) ? { range: rangeOf(spec.input ?? spec.schema)! } : {}),
@@ -45,7 +42,10 @@ function settingCommand(key: SettingKey): AnyCommand {
       const previous = (await ctx.settings.get(key)) as JsonValue
       const next = (spec.apply ? spec.apply(previous, value) : value) as JsonValue
       if (sameJson(previous, next)) return
-      await ctx.store.emit('SettingChanged', key, { key, value: next, previous })
+      await ctx.store.put(spec.scope === 'synced' ? 'settings' : 'deviceSettings', {
+        id: key,
+        value: next,
+      })
     },
     ...(reschedulesSetting(key)
       ? {
@@ -57,7 +57,6 @@ function settingCommand(key: SettingKey): AnyCommand {
           },
         }
       : {}),
-    undo: async (_params, _result, ctx, run) => revertEvents(ctx, run),
     value: async (ctx) => (await ctx.settings.get(key)) as JsonValue,
   })
 }

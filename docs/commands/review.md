@@ -1,23 +1,23 @@
 # review
 
-The study session. Grades are **append-only review events**: they never conflict when syncing, and a card's scheduling state can be recomputed by replaying its events.
+The study session. Each grade is **a review row of its own**, never edited: reviews from every device all count, and a card's schedule is computed by replaying its reviews in order.
 
-| Command | Title | Flags | Keys | Screens |
+| Command | Title | Properties | Keys | Screens |
 |---|---|---|---|---|
-| `review.start` | Start review | L H | Space (Home) | 01, 05, 02f |
-| `review.reveal` | Show answer | L H | Space · tap (shown: Space grades Good) | 02 |
-| `review.grade` | Grade card | S U H | 1 · 2 · 3 · 4 | 02 |
-| `review.end` | End session | L H | Esc | 02 |
-| `review.event.record` | Record review interaction | L H | — | 02 (feeds `ai.session.analyze` on this device; a grade carries the panels opened) |
+| `review.start` | Start review | writes, no undo, ai: never | Space (Home) | 01, 05, 02f |
+| `review.reveal` | Show answer | writes, no undo, ai: never | Space · tap (shown: Space grades Good) | 02 |
+| `review.grade` | Grade card | writes, ai: never | 1 · 2 · 3 · 4 | 02 |
+| `review.end` | End session | writes, no undo, ai: never | Esc | 02 |
+| `review.event.record` | Record review interaction | writes, no undo, ai: never | — | 02 (feeds `ai.session.analyze` on this device; a grade carries the panels opened) |
 
 Notes:
-- `review.grade` is **H**: the AI can analyse sessions but never grades cards.
-- `review.grade` writes a review event with rating, reveal time, total time, position in session and the panels opened; this is the data behind session analysis.
+- `review.grade` is `ai: never`: the AI can analyse sessions but never grades cards.
+- `review.grade` writes a review with rating, reveal time, total time, position in session and the panels opened; this is the data behind session analysis.
 - Every review command names the session (and card) it acts on; none reads "the current card" from the device. The order on screen (reveal, then grade) is the interface's rule, using `review.current.get`.
 - Revealing an answer already shown, or ending a session already ended, changes nothing.
 - **Every grade carries a review id the review screen makes each time it shows a card.** A double press or a retry then records one review, while a learning card shown again gets a new id and counts again.
 - A review id that already belongs to a review of another card is refused.
-- Grades and interactions are synced facts: the session id only groups them, and nothing in them depends on this device's session, so they replay anywhere. A grade of a card deleted on another device still counts (deleting keeps review history).
+- Grades and interactions are synced facts: the session id only groups them, and nothing in them depends on this device's session, so they count on every device. A grade of a card deleted on another device still counts (deleting keeps review history).
 - An open session only holds back sync on the study day it started; one abandoned when the app closed doesn't block sync after that.
 - A grade can be recorded without rescheduling (as Anki's filtered decks that don't reschedule): it counts in history and in review counts and time, and the card's schedule ignores it. It uses none of the daily limits, buries no related cards, and doesn't count as learned or in retention (Anki's filtered-deck entries). A learning card answered that way once its step was due is held back until the next study day, as Anki's preview cards leave once answered: it's still due, and would otherwise come back at once. One answered before its step (learning ahead) comes back at its step, not sooner. The hold comes from the reviews, so a grade stays a fact that never conflicts.
 - The "next interval" shown on grade buttons comes from the query `review.intervals.get`.

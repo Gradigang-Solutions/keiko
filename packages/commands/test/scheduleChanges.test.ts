@@ -34,9 +34,8 @@ describe('schedule changes', () => {
     await app.bus.execute('card.forget', { cardIds: [krebs, acid[0]!] })
 
     // Only the studied card is reset: the new one gets no change to sync or count.
-    expect(app.runs.at(-1)!.events.map((event) => [event.type, event.entity.id])).toEqual([
-      ['ScheduleChanged', krebs],
-    ])
+    const changes = await app.store.all('scheduleChanges')
+    expect(changes.map((change) => [change.kind, change.cardId])).toEqual([['forget', krebs]])
   })
 
   test('card.dueDate.set retried after the day start moved, or once the day has passed, is the same change', async () => {
@@ -50,11 +49,11 @@ describe('schedule changes', () => {
     await app.bus.execute('settings.general.dayStart.set', { value: '06:00' })
 
     await app.bus.execute('card.dueDate.set', call)
-    expect(app.runs.at(-1)!.events).toEqual([])
+    expect(app.runs.at(-1)!.tables).toEqual([])
 
     app.clock.advance(5 * DAY)
     await app.bus.execute('card.dueDate.set', call)
-    expect(app.runs.at(-1)!.events).toEqual([])
+    expect(app.runs.at(-1)!.tables).toEqual([])
   })
 
   test('card.forget makes a studied card new again, at its place, keeping its reviews in stats', async () => {

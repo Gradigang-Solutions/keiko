@@ -42,7 +42,7 @@ describe('library files', () => {
     )
     expect(other.libraryFiles.held.get(blobId)).toEqual(picture)
     // The library it replaced is kept, and the library goes on from the imported one.
-    expect((await other.store.backups()).map((backup) => backup.id)).toContain(backupId)
+    expect(other.deviceBackups).toContain(backupId)
     await other.bus.execute('deck.create', { name: 'After', color: 'green' })
     expect(await decks(other)).toContain('After')
   })
@@ -57,7 +57,7 @@ describe('library files', () => {
     const elsewhere = createTestApp({ deviceId: 'elsewhere' })
     await elsewhere.bus.execute('deck.create', { name: 'Imported', color: 'blue' })
 
-    const { epochId } = await mac.bus.execute(
+    await mac.bus.execute(
       'library.import',
       {
         blobId: await exported(elsewhere, mac),
@@ -67,9 +67,9 @@ describe('library files', () => {
       { confirmed: true },
     )
 
-    expect(epochId).toEqual(expect.any(String))
     expect(await decks(mac)).toEqual(['Imported'])
-    expect(await mac.bus.query('sync.status.get')).toMatchObject({ pending: 0, epoch: epochId })
+    expect(await mac.bus.query('sync.status.get')).toMatchObject({ pending: 0 })
+    // The phone has nothing of its own pending: it takes the account's new library.
     await phone.bus.execute('sync.run')
     expect(await decks(phone)).toEqual(['Imported'])
   })

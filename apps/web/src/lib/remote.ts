@@ -3,7 +3,7 @@ import type { RebuildProgress, TableName } from '@keiko/core'
 import { SyncHttpError } from '@keiko/data'
 
 /**
- * How the page and the worker that runs the device talk (storage.md §9). The page calls the
+ * How the page and the worker that runs the device talk (storage.md §4). The page calls the
  * device by path (`bus.execute`, `files.put`, `registry.libraryFor`), with plain data; what can't
  * cross a message (a progress callback, an abort signal, a listener) crosses as an id or a topic.
  * The worker calls the page for what needs the window (`ui.*`, a PDF's text).
@@ -61,10 +61,9 @@ export interface CallProgress {
   progress: { done: number; total?: number; message?: string }
 }
 
-/** Tables a commit changed in one of the device's stores (or all of them: `reset`). */
+/** Tables a commit changed in the library (or all of them: `reset`). */
 export interface Changed {
   type: 'changed'
-  store: 'synced' | 'local'
   tables: TableName[]
   reset: boolean
 }

@@ -1,7 +1,7 @@
-import type { DeckSettings } from '../events/content.ts'
-import type { CardRow, DeckRow, PresetRow, ReviewRow, ScheduleRow } from '../projections/tables.ts'
+import type { DeckSettings } from '../schemas/content.ts'
+import type { CardRow, DeckRow, PresetRow, ReviewRow, ScheduleRow } from '../tables.ts'
 import { addDays, nextStudyDayStart, studyDay, studyDayStart } from '../domain/time.ts'
-import { reviewKind, type CustomPreset, type CustomStudy } from '../events/review.ts'
+import { reviewKind, type CustomPreset, type CustomStudy } from '../schemas/review.ts'
 import { byReplayOrder, createScheduler, dueWithHold } from './index.ts'
 import type { Scheduler, SchedulerParams, SchedulingState } from './types.ts'
 

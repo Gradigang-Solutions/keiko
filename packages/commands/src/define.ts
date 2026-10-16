@@ -2,25 +2,22 @@ import type { Ai } from '@keiko/ai'
 import type { AnkiExport, AnkiPackage } from '@keiko/anki'
 import type {
   Actor,
-  EventData,
-  EventType,
-  KeyedIds,
+  IdGenerator,
   JsonValue,
-  KeikoEvent,
   ReadTables,
   SchedulingChange,
-  StoredEvent,
+  SyncRow,
+  Transaction,
 } from '@keiko/core'
 import type { ReplaceNote } from '@keiko/data'
 import type { z } from 'zod'
 import type { SettingsReader } from './settings/read.ts'
 
 /**
- * Command flags (docs/commands/README.md): S synced, L local, R remote (calls the server, writes
- * nothing on the device), U undo, D destructive, P proposal when called by AI/MCP, H hidden from
- * AI/MCP, A async.
+ * How the AI and MCP may call a command (docs/commands/README.md): `run` it, `propose` it to the
+ * user (a change to their data becomes a proposal item), or `never` (only a person may).
  */
-export type Flag = 'S' | 'L' | 'R' | 'U' | 'D' | 'P' | 'H' | 'A'
+export type AiAccess = 'run' | 'propose' | 'never'
 
 export type Schema = z.ZodType | undefined
 export type ParamsIn<S extends Schema> = S extends z.ZodType ? z.input<S> : undefined
@@ -44,10 +41,11 @@ export interface LongRun {
   readonly signal: Signal
 }
 
-/** The store as a command sees it: reads see the run's own changes; writes are events. */
-export interface CommandStore extends ReadTables {
-  emit<T extends EventType>(type: T, entityId: string, data: EventData<T>): Promise<void>
-}
+/**
+ * The library as a command sees it: reads see the run's own writes. Only a writing command
+ * (`writes`) may write; the derived tables follow at commit.
+ */
+export type CommandStore = Omit<Transaction, 'changes'>
 
 export interface UndoHistory {
   canUndo(): boolean
@@ -67,7 +65,11 @@ export type KeysScope =
 export interface CommandInfo {
   readonly id: string
   readonly title: string
-  readonly flags: readonly Flag[]
+  readonly writes: boolean
+  readonly undo?: false
+  readonly confirm?: true
+  readonly ai: AiAccess
+  readonly long?: true
   readonly keys?: string
   readonly keysScope?: KeysScope
   /** Params schema, for commands that check another command's params (proposals). */
@@ -78,12 +80,8 @@ export interface CommandInfo {
 
 /** Everything a command may use. Nothing else: no wall clock, no randomness, no UI. */
 export interface CommandContext {
-  /** The synced store for S commands, the device-local store for L commands. */
+  /** The library: its reads, and a writing command's writes, in the run's transaction. */
   readonly store: CommandStore
-  /** Reads of synced data (this run's transaction when the command writes there). */
-  readonly synced: ReadTables
-  /** Reads of device-local data (this run's transaction when the command writes there). */
-  readonly local: ReadTables
   readonly settings: SettingsReader
   /** Fixed for the whole run: one HLC timestamp and one time zone per command run. */
   readonly clock: {
@@ -91,24 +89,16 @@ export interface CommandContext {
     readonly hlc: string
     readonly timeZone: string
     /**
-     * 0, 1, 2… for the run (nested runs included): orders what one run creates, as its HLC is
-     * shared. A replay asks in the same order, so it gets the same numbers.
+     * 0, 1, 2… for the run (nested runs included): orders what one run creates (the cards of a
+     * note, an import's reviews), as its HLC is shared.
      */
     order(): number
   }
-  /** Ids for what the command creates, each asked for by a key unique within the run. */
-  readonly ids: KeyedIds
+  /** Ids for what the command creates. */
+  readonly ids: IdGenerator
   readonly actor: Actor
-  /**
-   * Runs another command in the same transaction and undo step. `idScope` is a stable key for
-   * the nested run's ids (e.g. the topic path it creates), so a replay that skips one doesn't
-   * shift others. Without it, the nested command can't create anything.
-   */
-  execute(
-    id: string,
-    params?: unknown,
-    options?: { proposalId?: string; idScope?: string },
-  ): Promise<unknown>
+  /** Runs another command in the same transaction and undo step. */
+  execute(id: string, params?: unknown, options?: { proposalId?: string }): Promise<unknown>
   progress(progress: Progress): void
   readonly signal: Signal
   readonly history: UndoHistory
@@ -128,24 +118,27 @@ export interface DocumentService {
 
 /** The sync engine (`packages/data`), as the `sync.*` commands and queries use it. */
 export interface SyncService {
-  run(): Promise<{
-    status: 'synced' | 'conflicts' | 'awaitingReview'
-    incoming: number
-    reapplied: number
-  }>
-  applyIncoming(): Promise<{ incoming: number; reapplied: number; conflicts: number }>
-  resolve(conflictId: string, keep: 'mine' | 'theirs'): Promise<{ alsoDropped: string[] }>
-  resolveAll(keep: 'mine' | 'theirs'): Promise<void>
-  discardLocal(): Promise<{ discarded: number; backupId: string }>
-  overwriteRemote(): Promise<{ epochId: string; backupId: string }>
   /**
-   * The library becomes `events` (an imported library file), the current one backed up on this
-   * device; with `remote`, the server's is replaced too, as a new epoch (storage.md §11). It
-   * changes nothing when the library is already that one (`replaced` false); a library that has
-   * synced with an account can only be replaced with `remote`.
+   * Pulls what the server has since the last sync, then pushes this device's changes.
+   * `replaced`: the server's library was replaced (an upload from another device, a restore)
+   * while this device has changes of its own: Upload or Download decides.
+   */
+  run(): Promise<{ status: 'synced' | 'replaced'; incoming: number; pushed: number }>
+  /** This device's library becomes the server's; the one it had is kept as a backup here. */
+  download(): Promise<{ backupId: string }>
+  /**
+   * The server's library becomes this device's (a new generation: other devices download it);
+   * the server keeps the one it had as a backup.
+   */
+  upload(): Promise<{ generation: string }>
+  /**
+   * The library becomes `rows` (an imported library file), the current one backed up on this
+   * device; with `remote`, it's then uploaded, replacing the server's. It changes nothing when
+   * the library is already that one (`replaced` false); a library that has synced with an
+   * account can only be replaced with `remote`.
    */
   replaceLibrary(
-    events: readonly StoredEvent[],
+    rows: readonly SyncRow[],
     options: {
       remote: boolean
       progress?: (progress: Progress) => void
@@ -153,32 +146,23 @@ export interface SyncService {
       /** Stores the file's files, once the checks that need none have passed. */
       keepFiles?: () => Promise<void>
     },
-  ): Promise<{ replaced: boolean; events: number; backupId?: string; epochId?: string }>
+  ): Promise<{ replaced: boolean; rows: number; backupId?: string }>
   status(): Promise<{
-    /** `blocked`: stored sync data this app can't read; `reason` says what to do. */
-    state: string
+    /**
+     * `replaced`: see `run`. `blocked`: the server holds a library this app can't read (update
+     * Keiko); `reason` says so.
+     */
+    state: 'idle' | 'syncing' | 'replaced' | 'blocked'
     reason?: string
-    epoch: string | null
-    base: number
-    head: number | null
+    generation: string | null
     pending: number
     lastSyncedAt: number | null
-    /**
-     * How far a sync in progress is (step, changes done of total, and the steps it goes
-     * through); null when none runs.
-     */
-    progress?: {
-      step: SyncStepName
-      done: number
-      total: number | null
-      steps: SyncStepName[]
-    } | null
+    /** How far a sync in progress is: rows downloaded, then uploaded; null when none runs. */
+    progress?: { step: SyncStepName; done: number; total: number | null } | null
   }>
-  incoming(syncId?: string): unknown
-  conflicts(): unknown[]
 }
 
-type SyncStepName = 'download' | 'apply' | 'reapply' | 'save' | 'upload'
+type SyncStepName = 'download' | 'upload'
 
 /**
  * Anki packages for the import (`packages/anki` on the platform's zip and SQLite). An import's
@@ -286,8 +270,6 @@ export interface UiService {
   canGoBack(): boolean
   /** Shows the previous screen. */
   back(): void
-  /** Opens a surface over the screen: `syncSummary`, what the last sync brought (Y2b). */
-  open(surface: 'syncSummary'): void
   /** Remembers how a screen shows its content on this device: `home.deckSort`, Home's decks. */
   setView(name: 'home.deckSort', value: DeckSort): void
   /** Does what a `ui.*` command asks: state the interface keeps (see `UiAction`). */
@@ -472,19 +454,19 @@ export interface Services {
   libraryFiles?: LibraryFileService
 }
 
-/** Library files (`.keiko`, storage.md §11), on this device. */
+/** Library files (`.keiko`, storage.md §7), on this device. */
 export interface LibraryFileService {
   /**
-   * A library file of the synced library, kept on this device as an export is: its log and
-   * projections, and with `media` the files its log refers to (those this device holds).
+   * A library file of the library, kept on this device as an export is: its synced rows, and
+   * with `media` the files they refer to (those this device holds).
    */
   write(options: { media: boolean; name: string }): Promise<ExportedFile>
   /**
-   * A library file the user picked (`blobId`), untrusted, opened: its log (its projections are
-   * never read), and `keepFiles`, which stores its files on this device (each must hash to its
-   * name) once the caller has checked the log. Nothing is stored before.
+   * A library file the user picked (`blobId`), untrusted, opened: its synced rows, and
+   * `keepFiles`, which stores its files on this device (each must hash to its name) once the
+   * caller has checked the rows. Nothing is stored before.
    */
-  open(blobId: string): Promise<{ events: StoredEvent[]; keepFiles(): Promise<void> }>
+  open(blobId: string): Promise<{ rows: SyncRow[]; keepFiles(): Promise<void> }>
 }
 
 /**
@@ -498,12 +480,10 @@ export interface BlobContext {
 
 /**
  * What `isEnabled` gets: committed reads and the wall clock. It only gates top-level calls (a
- * user, shortcut or adapter starting a command); commands run through `ctx.execute` and sync
- * replays skip it, so it must never decide anything a replay depends on.
+ * user, shortcut or adapter starting a command); commands run through `ctx.execute` skip it.
  */
 export interface AvailabilityContext {
   readonly store: ReadTables
-  readonly local: ReadTables
   readonly now: number
   readonly timeZone: string
   readonly settings: SettingsReader
@@ -514,7 +494,6 @@ export interface AvailabilityContext {
 export interface QueryContext {
   readonly services: Services
   readonly store: ReadTables
-  readonly local: ReadTables
   readonly settings: SettingsReader
   readonly actor: Actor
   readonly commands: readonly AnyCommand[]
@@ -526,11 +505,10 @@ export interface QueryContext {
 
 /**
  * What a command's `prepare` gets: committed reads and the services, network ones included, before
- * any transaction is open (storage.md §14, decision 2). Nothing it does is undone if the run fails.
+ * any transaction is open (data.md §3, decision 2). Nothing it does is undone if the run fails.
  */
 export interface PrepareContext {
   readonly store: ReadTables
-  readonly local: ReadTables
   readonly settings: SettingsReader
   readonly services: Services
   readonly actor: Actor
@@ -538,16 +516,22 @@ export interface PrepareContext {
   readonly signal: Signal
 }
 
-export interface RunEvents {
-  /** Events this run appended, in order. Undo usually reverts these. */
-  readonly events: readonly KeikoEvent[]
-}
-
 export interface CommandDefinition<Id extends string, S extends Schema, R, P = undefined> {
   readonly id: Id
   readonly title: string
   readonly schema: S
-  readonly flags: readonly Flag[]
+  /** Whether it changes the library: `execute` then runs in a store transaction. */
+  readonly writes: boolean
+  /**
+   * A writing run is undoable (undo writes back the rows as they were) unless `false`: imports,
+   * sync, bookkeeping a person never means to undo.
+   */
+  readonly undo?: false
+  /** Needs the user's explicit confirmation, from any caller; the AI may never call it. */
+  readonly confirm?: true
+  readonly ai: AiAccess
+  /** Long-running: reports progress (`ctx.progress`), can be cancelled (`ctx.signal`). */
+  readonly long?: true
   /** Default shortcut, e.g. `Mod+Shift+Z`. */
   readonly keys?: string
   /** Where the shortcut applies; defaults to `global`. */
@@ -558,13 +542,8 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
   readonly options?: readonly JsonValue[]
   /** A number value's bounds, for the palette to show while it's typed. */
   readonly range?: { readonly min: number; readonly max: number }
-  /** `none`: the command writes nothing itself (e.g. `app.undo`); no transaction is opened. */
-  readonly writes?: 'none'
   isEnabled?(ctx: AvailabilityContext): boolean | Promise<boolean>
-  /**
-   * Blobs the params refer to. The bus checks they're uploaded before a top-level call opens its
-   * transaction; replays skip the check, so they never depend on what this device has uploaded.
-   */
+  /** Blobs the params refer to. The bus checks they're uploaded before a top-level call runs. */
   blobs?(params: ParamsOut<S>, read: BlobContext): readonly string[] | Promise<readonly string[]>
   /**
    * A create that accepts a caller-chosen id (`deckId`, `noteId`…) and may return an existing
@@ -576,9 +555,8 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
   /**
    * The network calls a command needs (a provider, the server), made before the bus opens its
    * transaction: a transaction holds the whole library, so nothing in it may wait on the network
-   * (the bus makes those services throw there). Its result, plain data, goes to `execute`, and
-   * with a synced command's outbox entry, so a replay never calls it again. A command with one
-   * can't be nested, previewed or proposed.
+   * (the bus makes those services throw there). Its result, plain data, goes to `execute`. A
+   * command with one can't be nested, previewed or proposed.
    */
   prepare?(params: ParamsOut<S>, ctx: PrepareContext): Promise<P>
   /**
@@ -597,12 +575,6 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
    * cards whose decks' schedulers that changes, so an interface can say what a change costs.
    */
   reschedules?(params: ParamsOut<S>, read: ReadTables): Promise<SchedulingChange>
-  undo?(
-    params: ParamsOut<S>,
-    result: NoInfer<R>,
-    ctx: CommandContext,
-    run: RunEvents,
-  ): Promise<void>
   /** Current value for the palette (settings). */
   value?(ctx: QueryContext): Promise<JsonValue>
 }
@@ -625,8 +597,8 @@ export interface QueryDefinition<Id extends string, S extends Schema, R> {
   readonly id: Id
   readonly title: string
   readonly schema: S
-  /** Only `H` applies to queries. */
-  readonly flags: readonly 'H'[]
+  /** Whether the AI and MCP may read it. */
+  readonly ai: 'run' | 'never'
   run(params: ParamsOut<S>, ctx: QueryContext): Promise<R>
 }
 
@@ -634,10 +606,10 @@ export interface QueryDefinition<Id extends string, S extends Schema, R> {
 export type AnyQuery = QueryDefinition<string, Schema, any>
 
 export function defineQuery<const Id extends string, S extends Schema = undefined, R = void>(
-  definition: Omit<QueryDefinition<Id, S, R>, 'schema' | 'flags'> & {
+  definition: Omit<QueryDefinition<Id, S, R>, 'schema' | 'ai'> & {
     schema?: S
-    flags?: readonly 'H'[]
+    ai?: 'run' | 'never'
   },
 ): QueryDefinition<Id, S, R> {
-  return { flags: [], ...definition, schema: definition.schema as S }
+  return { ai: 'run', ...definition, schema: definition.schema as S }
 }

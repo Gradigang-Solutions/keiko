@@ -386,10 +386,13 @@ export const exportRun = defineCommand({
     /** Review history in the package (Anki's revlog). */
     history: z.boolean().default(true),
   }),
-  flags: ['L', 'H', 'A'],
+  writes: true,
+  undo: false,
+  ai: 'never',
+  long: true,
   async execute({ scope, format, history }, ctx) {
     const view = await loadStudyView(
-      ctx.synced,
+      ctx.store,
       ctx.settings,
       ctx.clock.now(),
       ctx.clock.timeZone,
@@ -397,11 +400,11 @@ export const exportRun = defineCommand({
     )
     const service = exporter(ctx.services)
     if (format === 'csv') {
-      const { content, label, counts } = await csvExport(ctx.synced, view, scope)
+      const { content, label, counts } = await csvExport(ctx.store, view, scope)
       const file = await service.text(content, fileName(label, view.today, 'csv'), 'text/csv')
       return { ...file, ...counts }
     }
-    const { data, media, label, counts } = await ankiExport(ctx.synced, view, scope, history)
+    const { data, media, label, counts } = await ankiExport(ctx.store, view, scope, history)
     const file = await service.ankiPackage(data, media, fileName(label, view.today, 'apkg'))
     return { ...file, ...counts }
   },
@@ -415,10 +418,13 @@ export const statsExport = defineCommand({
     range: z.enum(statsRanges),
     scope: z.object({ deckId: entityId.optional(), topicId: entityId.optional() }).optional(),
   }),
-  flags: ['L', 'H', 'A'],
+  writes: true,
+  undo: false,
+  ai: 'never',
+  long: true,
   async execute({ range, scope }, ctx) {
     const view = await loadStudyView(
-      ctx.synced,
+      ctx.store,
       ctx.settings,
       ctx.clock.now(),
       ctx.clock.timeZone,
@@ -426,13 +432,13 @@ export const statsExport = defineCommand({
     )
     const days = statsRangeDays(range, view.today)
     const first = days === null ? null : addDays(view.today, -(days - 1))
-    let cards: readonly CardRow[] = await ctx.synced.all('cards')
+    let cards: readonly CardRow[] = await ctx.store.all('cards')
     if (scope?.deckId) {
       const ids = new Set(deckSubtree([...view.decks.values()], scope.deckId).map((d) => d.id))
       cards = cards.filter((card) => ids.has(card.deckId))
     }
     if (scope?.topicId) {
-      const topic = (await liveTopics(ctx.synced)).find((t) => t.id === scope.topicId)
+      const topic = (await liveTopics(ctx.store)).find((t) => t.id === scope.topicId)
       if (!topic) throw new CommandError('notFound', `No topic ${scope.topicId}`)
       cards = cards.filter((card) => card.tags.some((tag) => isWithinTopic(tag, topic.path)))
     }
@@ -440,8 +446,8 @@ export const statsExport = defineCommand({
     const questions = new Map<string, string>()
     const questionOf = async (card: CardRow) => {
       if (!questions.has(card.noteId)) {
-        const note = await ctx.synced.get('notes', card.noteId)
-        const type = note ? await noteTypeOf(ctx.synced, note.noteTypeId) : undefined
+        const note = await ctx.store.get('notes', card.noteId)
+        const type = note ? await noteTypeOf(ctx.store, note.noteTypeId) : undefined
         const value = note && type ? (note.fields[type.fields[0]!.id] ?? '') : ''
         questions.set(card.noteId, stripHtml(value).replaceAll(/\s+/g, ' ').trim().slice(0, 200))
       }

@@ -17,7 +17,7 @@ async function backups<T>(services: Services, call: (backups: BackupService) => 
 export const backupList = defineQuery({
   id: 'backup.list',
   title: 'Backups',
-  flags: ['H'],
+  ai: 'never',
   run: (_params, ctx) => backups(ctx.services, (b) => b.list()),
 })
 
@@ -25,8 +25,9 @@ export const backupCreate = defineCommand({
   id: 'backup.create',
   title: 'Back up now',
   // The server backs up the library as it has it (server.md §7.1); nothing is written here.
-  flags: ['R', 'H', 'A'],
-  writes: 'none',
+  writes: false,
+  ai: 'never',
+  long: true,
   execute: (_params, ctx) => backups(ctx.services, (b) => b.create()),
 })
 
@@ -35,8 +36,10 @@ export const backupDelete = defineCommand({
   title: 'Delete backup',
   schema: z.object({ backupId: z.string().min(1).max(100) }),
   // On the server: backups go only when the user deletes them (server.md §7.1).
-  flags: ['R', 'H', 'D', 'A'],
-  writes: 'none',
+  writes: false,
+  confirm: true,
+  ai: 'never',
+  long: true,
   execute: ({ backupId }, ctx) => backups(ctx.services, (b) => b.delete(backupId)),
 })
 
@@ -45,9 +48,11 @@ export const backupRestore = defineCommand({
   title: 'Restore backup',
   schema: z.object({ backupId: z.string().min(1).max(100) }),
   // A new epoch on the server; this device sees it at its next sync and reviews its pending
-  // changes (sync.md §8). Nothing is written here. At the backup's point already, nothing
+  // changes (sync.md §4). Nothing is written here. At the backup's point already, nothing
   // happens (`restored` false).
-  flags: ['R', 'H', 'D', 'A'],
-  writes: 'none',
+  writes: false,
+  confirm: true,
+  ai: 'never',
+  long: true,
   execute: ({ backupId }, ctx) => backups(ctx.services, (b) => b.restore(backupId)),
 })

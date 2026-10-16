@@ -1,21 +1,13 @@
 import { createAi, createFakeProvider, memoryAiStorage } from '@keiko/ai'
 import { writeAnkiPackage, type CreateSqlite } from '@keiko/anki'
+import { createSequentialIds, filesOfLibrary, hex, sha256, utf8 } from '@keiko/core'
 import {
-  createSequentialIds,
-  filesOf,
-  hex,
-  sha256,
-  utf8,
-  type DeviceStore,
-  type JsonValue,
-  type Store,
-} from '@keiko/core'
-import {
-  createMemorySyncServer,
-  type MemorySyncServerOptions,
-  type SyncServerHost,
+  createTestSyncServer,
   type SyncEngine,
   type SyncEngineOptions,
+  type SyncServerHost,
+  type SyncServiceOptions,
+  type TestSyncServer,
 } from '@keiko/data'
 import {
   LibraryFileError,
@@ -24,7 +16,8 @@ import {
   type SqliteStoreOptions,
 } from '@keiko/store-sqlite'
 import { openNodeLibraryFile, openNodeSqlite, writeNodeLibraryFile } from '@keiko/store-sqlite/node'
-import type { Bus, ConfirmationRequest, RunRecord } from '../bus.ts'
+import { createSqliteLibraries } from '@keiko/store-sqlite/server'
+import type { Bus, ConfirmationRequest, KeptHistory, RunRecord } from '../bus.ts'
 import type {
   AnkiService,
   DeckSort,
@@ -33,8 +26,7 @@ import type {
   Route,
   UiAction,
 } from '../define.ts'
-import { createDevice, prepareStores } from '../device.ts'
-import type { createSyncLock } from '../syncLock.ts'
+import { createDevice, prepareStore } from '../device.ts'
 
 /** In-memory stand-ins for blob storage and PDF text extraction. */
 export function createFakeFiles() {
@@ -150,15 +142,14 @@ export function createFakeExports(sqlite?: CreateSqlite) {
  * user picked and returns its id, `held` is what the device holds by id (media too); exports are
  * kept by id until read again.
  */
-export function createFakeLibraryFiles(store: DeviceStore) {
+export function createFakeLibraryFiles(store: SqliteStore) {
   const held = new Map<string, Uint8Array>()
   const exports = new Map<string, { name: string; bytes: Uint8Array }>()
   const service: LibraryFileService = {
     async write({ media, name }) {
-      if (!('copyInto' in store)) throw new Error('Library files need a SQLite test store')
-      const ids = media ? [...new Set((await store.events()).flatMap(filesOf))] : []
+      const ids = media ? await filesOfLibrary(store) : []
       const bytes = await writeNodeLibraryFile(
-        store as SqliteStore,
+        store,
         (async function* () {
           // A file this device doesn't hold is left out, not the export.
           for (const id of ids) {
@@ -176,7 +167,7 @@ export function createFakeLibraryFiles(store: DeviceStore) {
       if (!bytes) throw new Error(`No file ${blobId} on this device`)
       const opened = await openNodeLibraryFile(bytes)
       return {
-        events: opened.events,
+        rows: opened.rows,
         async keepFiles() {
           // Each checked before any is kept: a damaged one stores nothing.
           const files = await Promise.all(
@@ -255,15 +246,12 @@ export function createFakeBackups() {
 /** An in-memory interface: the screens shown, newest last, starting at Home. */
 export function createFakeUi() {
   const history: Route[] = [{ screen: 'home' }]
-  /** Surfaces opened over the screen, in order. */
-  const opened: string[] = []
   /** How screens show their content. */
   const views: { 'home.deckSort'?: DeckSort } = {}
   /** What `ui.*` commands asked for, in order. */
   const actions: UiAction[] = []
   return {
     history,
-    opened,
     views,
     actions,
     /** The screen on show. */
@@ -275,9 +263,6 @@ export function createFakeUi() {
       canGoBack: () => history.length > 1,
       back() {
         if (history.length > 1) history.pop()
-      },
-      open(surface: 'syncSummary') {
-        opened.push(surface)
       },
       setView(name: 'home.deckSort', value: DeckSort) {
         views[name] = value
@@ -291,9 +276,7 @@ export function createFakeUi() {
 
 export interface TestApp {
   bus: Bus
-  store: DeviceStore
-  localStore: Store
-  syncLock: ReturnType<typeof createSyncLock>
+  store: SqliteStore
   clock: { now(): number; advance(ms: number): void }
   /** Every run reported by the bus, in order. */
   runs: RunRecord[]
@@ -306,18 +289,20 @@ export interface TestApp {
   ai: ReturnType<typeof createFakeAi>
   sync: SyncEngine
   server: SyncServerHost
+  /** The library copies kept before it was replaced (a download, a library file), by id. */
+  deviceBackups: string[]
   /** How to bring the same device back up (used by `restart`). */
   restartOptions: TestAppOptions & {
     deviceId: string
     server: SyncServerHost
-    stores: { store: DeviceStore; localStore: Store }
+    store: SqliteStore
     restarts: number
   }
 }
 
 let databases = 0
 /** Each test store's database. */
-const databaseOf = new WeakMap<Store, string>()
+const databaseOf = new WeakMap<SqliteStore, string>()
 
 function openTestStore(name: string, options: SqliteStoreOptions): SqliteStore {
   // A read of the store from inside its own transaction fails the test instead of hanging it.
@@ -328,7 +313,7 @@ function openTestStore(name: string, options: SqliteStoreOptions): SqliteStore {
 
 /**
  * A store on a new SQLite database in memory (`node:sqlite`): the store every platform runs, so
- * tests run the same SQL (storage.md §8). It refuses a read while a transaction is open
+ * tests run the same SQL (data.md §3). It refuses a read while a transaction is open
  * (`strictReads`), so a read from inside a transaction fails its test instead of hanging it; a
  * test that reads beside a transaction on purpose passes `{ strictReads: false }`.
  */
@@ -340,20 +325,21 @@ export function createTestStore(options: SqliteStoreOptions = {}): SqliteStore {
  * The same database on a connection of its own, as an app restart opens it: only what it holds
  * carries over. The old connection stays open (a test may compare the app before and after).
  */
-export function reopenTestStore(store: Store, options: SqliteStoreOptions = {}): SqliteStore {
+export function reopenTestStore(store: SqliteStore, options: SqliteStoreOptions = {}): SqliteStore {
   const name = databaseOf.get(store)
   if (!name) throw new Error('Not a test store')
   return openTestStore(name, options)
 }
 
-/** The in-memory sync server, its users' projections on test stores. */
-export function createTestServer(options: MemorySyncServerOptions = {}) {
-  return createMemorySyncServer(() => createTestStore(), options)
+/** The sync server, its users' libraries in memory (SQLite, as on the server). */
+export function createTestServer(options: SyncServiceOptions = {}): TestSyncServer {
+  const { storage } = createSqliteLibraries({ dir: '', memory: true })
+  return createTestSyncServer(storage, options)
 }
 
 export interface TestAppOptions {
   /** Sync batch sizes (small ones exercise paging), and the files uploaded before a push. */
-  sync?: Pick<SyncEngineOptions, 'pushBatch' | 'overwritePart' | 'files' | 'onProgress'>
+  sync?: Pick<SyncEngineOptions, 'pushBytes' | 'uploadBytes' | 'files' | 'onProgress'>
   /** A new SQLite database, for exporting Anki packages (Node's in tests that run there). */
   sqlite?: CreateSqlite
   /** Wall-clock start, ms. Defaults to Monday 5 January 2026, 09:00 UTC. */
@@ -366,14 +352,14 @@ export interface TestAppOptions {
   /** Also prefixes generated ids, so devices never mint the same id. */
   deviceId?: string
   userId?: string
-  /** Reuse a device's storage (see `restart`). */
-  stores?: { store: DeviceStore; localStore: Store }
+  /** Reuse a device's library (see `restart`). */
+  store?: SqliteStore
   /** Prefix for generated ids; defaults to the device id. */
   idPrefix?: string
   /** Last HLC timestamp the device stored, so its clock carries on after it. */
   lastHlc?: string
   /** The undo history the device kept. */
-  undoHistory?: JsonValue | undefined
+  undoHistory?: KeptHistory
   /** How many times this device has restarted (numbers the ids of each restart). */
   restarts?: number
   /** Where a failing `onRun` listener's error goes. */
@@ -383,18 +369,15 @@ export interface TestAppOptions {
 }
 
 /**
- * A device as the apps bring one up (`createDevice`), on in-memory stores, with a manual clock,
- * sequential ids and an in-memory sync server.
+ * A device as the apps bring one up (`createDevice`), on an in-memory library, with a manual
+ * clock, sequential ids and an in-memory sync server.
  */
 export function createTestApp(options: TestAppOptions = {}): TestApp {
   let time = options.start ?? Date.UTC(2026, 0, 5, 9)
   const now = () => time
   const deviceId = options.deviceId ?? 'device-test'
   const prefix = options.idPrefix ?? (options.deviceId ? `${options.deviceId}-` : '')
-  const { store, localStore } = options.stores ?? {
-    store: createTestStore(),
-    localStore: createTestStore(),
-  }
+  const store = options.store ?? createTestStore()
   const files = createFakeFiles()
   const account = createFakeAccount(['device-test', 'phone'], (hash) => files.blobs.has(hash))
   const backups = createFakeBackups()
@@ -403,13 +386,13 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   const ui = createFakeUi()
   const ai = createFakeAi(now)
   const server = options.server ?? createTestServer()
-  const { bus, sync, syncLock } = createDevice({
+  const deviceBackups: string[] = []
+  const { bus, sync } = createDevice({
     store,
-    localStore,
     server: server.forUser(options.userId ?? 'user-test'),
     deviceId,
     ids: createSequentialIds(`${prefix}id`),
-    eventIds: createSequentialIds(`${prefix}ev`),
+    runIds: createSequentialIds(`${prefix}run`),
     syncIds: createSequentialIds(`${prefix}sync`),
     now,
     timeZone: () => options.timeZone ?? 'Europe/Paris',
@@ -429,7 +412,14 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     ...(options.undoHistory ? { undoHistory: options.undoHistory } : {}),
     ...(options.confirm ? { confirm: options.confirm } : {}),
     ...(options.onListenerError ? { onListenerError: options.onListenerError } : {}),
-    ...(options.sync ? { sync: options.sync } : {}),
+    sync: {
+      ...options.sync,
+      async backup() {
+        const id = `${prefix}backup-${deviceBackups.length + 1}`
+        deviceBackups.push(id)
+        return id
+      },
+    },
   })
   const runs: RunRecord[] = []
   bus.onRun((record) => runs.push(record))
@@ -437,8 +427,6 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   return {
     bus,
     store,
-    localStore,
-    syncLock,
     clock: {
       now,
       advance(ms) {
@@ -455,9 +443,10 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     ai,
     sync,
     server,
+    deviceBackups,
     restartOptions: {
       ...lasting,
-      stores: { store, localStore },
+      store,
       deviceId,
       server,
       restarts: options.restarts ?? 0,
@@ -466,23 +455,22 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
 }
 
 /**
- * The same device after the app restarts (`createDevice` on the stores it left; nothing kept in
+ * The same device after the app restarts (`createDevice` on the library it left; nothing kept in
  * memory). Each restart's fresh ids get their own prefix; real devices use UUIDs.
  */
 export async function restart(app: TestApp): Promise<TestApp> {
   const { restartOptions } = app
-  // Opened again, like a database after a restart: only what the stores persist carries over.
-  const store = reopenTestStore(restartOptions.stores.store)
-  const localStore = reopenTestStore(restartOptions.stores.localStore)
-  const { lastHlc, undoHistory } = await prepareStores(store, localStore)
+  // Opened again, like a database after a restart: only what it holds carries over.
+  const store = reopenTestStore(restartOptions.store)
+  const { lastHlc, undoHistory } = await prepareStore(store)
   const restarts = restartOptions.restarts + 1
   return createTestApp({
     ...restartOptions,
-    stores: { store, localStore },
+    store,
     start: app.clock.now(),
     restarts,
     idPrefix: `${restartOptions.deviceId}-r${restarts}-`,
     ...(lastHlc ? { lastHlc } : {}),
-    ...(undoHistory ? { undoHistory } : {}),
+    undoHistory,
   })
 }

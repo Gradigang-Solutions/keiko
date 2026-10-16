@@ -37,9 +37,9 @@ First-class: **Anthropic** (Messages API) and **OpenAI**, through its newest **R
 
 ## 4. Tools and the agent loop
 
-The loop runs on the device, in `packages/ai` (on the web, in the worker with the rest of the device, its providers and keys there too: storage.md §9): it sends the conversation, runs the tool calls the model makes, sends their results back, and repeats until the model answers or a step limit is reached.
+The loop runs on the device, in `packages/ai` (on the web, in the worker with the rest of the device, its providers and keys there too: storage.md §4): it sends the conversation, runs the tool calls the model makes, sends their results back, and repeats until the model answers or a step limit is reached.
 
-- **Never inside a store transaction:** a transaction holds the whole library (data.md §2), so a provider call never runs in one. A command that calls a provider does it in its `prepare` step, before the bus opens its transaction, and a synced command's outbox entry keeps the result, so a replay never calls the provider again; the loop itself runs outside any transaction, each tool call a command of its own.
+- **Never inside a store transaction:** a transaction holds the whole library (data.md §2), so a provider call never runs in one. A command that calls a provider does it in its `prepare` step, before the bus opens its transaction; the loop itself runs outside any transaction, each tool call a command of its own.
 
 - **Tools are the command registry.** Every query and command not flagged **H** is offered as a tool, its parameters from its zod schema (as JSON Schema), its title and catalog notes as the description. The AI uses the same bus as every other interface, with `ctx.actor` set to `ai`.
 - **Reads run directly:** queries (search, cards, decks, topics, material, review history, stats) answer from the store.
@@ -66,10 +66,10 @@ The loop runs on the device, in `packages/ai` (on the web, in the worker with th
 
 ## 7. Chats
 
-Chats sync, but outside the event log: they're conversations, not learning data.
+Chats sync, but outside the library: they're conversations, not learning data.
 
-- **Why apart:** a chat is long (answers, tool results, documents read) and only ever grows; nothing else in the library depends on it; two devices never edit the same message; and nothing in it needs undo, rebase or conflicts. In the log, every message would be replayed by every rebuild and every new device forever.
-- **How:** the server keeps each user's chats in a table of the user's SQLite file on the server (storage.md §7: a chat's title, its messages in order, each with an id), behind a small API (list, read, append messages, rename, delete). A device keeps the chats it has opened in its local store, to read them offline, and asks for those changed since its last look when Ask AI opens. A message is written once; renaming takes the last title; deleting removes the chat everywhere.
+- **Why apart:** a chat is long (answers, tool results, documents read) and only ever grows; nothing else in the library depends on it; two devices never edit the same message; and nothing in it needs undo. In the library, every message would be downloaded by every new device and copied into every backup.
+- **How:** the server keeps each user's chats in a table of the user's SQLite file on the server (storage.md §3: a chat's title, its messages in order, each with an id), behind a small API (list, read, append messages, rename, delete). A device keeps the chats it has opened in its local store, to read them offline, and asks for those changed since its last look when Ask AI opens. A message is written once; renaming takes the last title; deleting removes the chat everywhere.
 - **What stays in the log:** what the AI proposed (proposals are library data, applied through the bus), each proposal naming the chat it came from.
 - Backups (`server.md` §7.1) don't hold chats: restoring a backup doesn't bring old conversations back, nor remove newer ones. Deleting the account deletes them.
 
@@ -114,10 +114,6 @@ What the AI is told, and how what it writes is checked. Much of it comes from Ke
 - A fake provider in `packages/ai` plays scripted streams (text, tool calls, search results, errors, a stop) with no network; command tests run the agent loop through the bus against it, as every other command test does.
 - Each real provider's mapping is checked against recorded responses, not live calls.
 
-## 12. Changes made elsewhere
-
-Applied with this spec (2026-10-14): Settings 08b–08c and M11 (no spending limit or amounts, no Ollama, the notice when AI turns on; "Ground answers in topic material" and "Use review history for insights" removed, in code too); commands/ai.md (tokens, not cost; chats in the chat store, so `ai.chat.*` are **L**; `ai.chat.continue`, `ai.chat.search.set`); 09 Ask AI (context points rather than gates, proposals reviewed in the modal, Stop and Continue, Thinking, Search); Home's insight computed from review data, without AI; a notifications inventory (16), whose bell and list need mockups.
-
-## 13. Open questions
+## 12. Open questions
 
 None left for now: the step limit and what notifications keep are tuned with use.

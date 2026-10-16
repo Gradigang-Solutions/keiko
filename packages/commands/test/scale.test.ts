@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import type { DeviceStore, ReadTables } from '@keiko/core'
+import type { ReadTables } from '@keiko/core'
+import type { SqliteStore } from '@keiko/store-sqlite'
 import { createTestApp, createTestStore, type TestApp } from '../src/testing/index.ts'
 import { DAY, nextReviewId } from './study.ts'
 
 const reads = ['get', 'all', 'where', 'range'] as const
 
 /** Counts the rows a store hands out, transactions included: the cost that carries over to any backend. */
-function counting(store: DeviceStore) {
+function counting(store: SqliteStore) {
   let rows = 0
   const count = (result: unknown) => {
     rows += Array.isArray(result) ? result.length : result ? 1 : 0
@@ -57,7 +58,7 @@ async function card(app: TestApp, deckId: string, front: string) {
  */
 async function collection(extra: number, withGone: boolean) {
   const counted = counting(createTestStore())
-  const app = createTestApp({ stores: { store: counted.store, localStore: createTestStore() } })
+  const app = createTestApp({ store: counted.store })
   const { deckId: today } = await app.bus.execute('deck.create', { name: 'Today', color: 'blue' })
   const { deckId: archive } = await app.bus.execute('deck.create', {
     name: 'Archive',
@@ -114,7 +115,7 @@ describe('scale', () => {
 
   test('each deck’s new cards are read up to its own limit, whatever other decks hold', async () => {
     const counted = counting(createTestStore())
-    const app = createTestApp({ stores: { store: counted.store, localStore: createTestStore() } })
+    const app = createTestApp({ store: counted.store })
     const { deckId: big } = await app.bus.execute('deck.create', { name: 'Big', color: 'blue' })
     const { deckId: small } = await app.bus.execute('deck.create', { name: 'Small', color: 'teal' })
     // The big deck's new cards come first in creation order, one import sharing a time.
@@ -138,7 +139,7 @@ describe('scale', () => {
     await app.bus.execute('review.start', { scope: { kind: 'all' } })
     const rowsRead = counted.rows()
     const session = (await app.bus.query('review.current.get'))!
-    const queue = (await app.localStore.get('sessions', session.sessionId))!.queue
+    const queue = (await app.store.get('sessions', session.sessionId))!.queue
 
     expect(queue.filter((id) => mine.includes(id))).toEqual(mine)
     expect(queue.filter((id) => imported.includes(id))).toEqual(imported.slice(15, 35))

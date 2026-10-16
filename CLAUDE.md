@@ -15,9 +15,9 @@ apps/
   mcp/            later: MCP server exposing commands and queries as tools
   mobile/         later: React Native (Expo)
 packages/
-  core/           domain model, events, projections, FSRS scheduling — no framework code
+  core/           domain model, tables and row shapes, derived data, FSRS scheduling — no framework code
   commands/       command + query registry and the bus — no framework code
-  data/           storage-neutral: the sync engine, a fake sync server, and what rebuilds and rebases build aside in memory
+  data/           storage-neutral: the sync engine, the sync server's rules, and a test sync server
   store-sqlite/   the store on SQLite (Store / DeviceStore) over a synchronous driver: node:sqlite, opfs-sahpool in the web app's worker, expo-sqlite later
   anki/           Anki package reader (.apkg, .colpkg, every generation) — no framework code; Node adapter in `anki/node`
   ai/             providers, prompts, tool definitions generated from the registry
@@ -54,25 +54,25 @@ Rules:
   - `id`: `<namespace>.<object>.<verb>` — camelCase segments, **verb last**, singular namespace (e.g. `card.create`, `card.tags.update`, `settings.appearance.fontSize.set`). Local UI state uses `ui.*`, navigation uses `nav.*`. Ids are a public API; don't rename them without asking me.
   - `title`: human-readable, used by the palette and menus.
   - `schema`: a zod schema for params. Required for every command that takes params.
-  - `flags`: see `docs/commands/README.md` (S synced, L local, U undo, D destructive, P proposal when called by AI/MCP, H hidden from AI/MCP, A async).
+  - its properties (`docs/commands/README.md`): `writes` (runs in a store transaction), `ai` (`'run'`, `'propose'` or `'never'`: how AI and MCP may call it), and when they apply `undo: false` (a writing run is undoable by default), `confirm` (needs the user's confirmation), `long` (progress and cancel).
   - `execute(params, ctx)`: the business logic. Uses `ctx` for the store and services, never imports UI code.
-  - `undo` and `isEnabled` only when they make sense.
+  - `isEnabled` only when it makes sense.
 - Params and return values must be plain serializable data (no functions, class instances, or DOM objects).
 - A command takes everything it acts on as params (a grade names its card and session) and may only check facts about those entities: no hidden session, selection or screen state. Screen-flow rules ("reveal before grading") belong to the interface. `app.undo` / `app.redo` are the only commands that rely on device history.
 - Commands are idempotent: repeating a call changes nothing (deleting something already deleted, creating a topic that exists, setting a value already set). Create commands accept an optional caller-chosen UUID and return the existing item when it's repeated.
-- Commands must be deterministic: no `Date.now()`, `Math.random()` or id generation inside `execute`. Use `ctx.clock` and `ctx.ids`, asking for each id by a key that says what it's for (`ctx.ids.next('note')`, `` `card:${ord}` ``), unique within the run. Commands are replayed during sync rebase, and a replay hands back ids by key.
-- All writes go through the `ctx.store` transaction so they become events. A command that calls another uses `ctx.execute`.
+- No `Date.now()`, `Math.random()` or id generation inside `execute`: use `ctx.clock` and `ctx.ids`, so previews and tests are predictable and every row a run writes carries the run's HLC.
+- All writes go through the `ctx.store` transaction (`put`, `patch`, `delete`). A command writes only the rows it means to change: a written row syncs whole and wins over older versions of it. A command that calls another uses `ctx.execute`.
 - Long-running commands report progress via `ctx.progress` and honour `ctx.signal`.
 - Interfaces only call `bus.execute(id, params)`. They contain no business logic.
 - Reads go through the store, never through commands. Components subscribe to the store to re-render. Adapters that can't subscribe (AI, MCP) use read-only **queries** registered alongside commands (same shape, read verbs: `get`, `list`, `search`, `count`).
-- Cross-cutting concerns (validation, availability, actor permissions, confirmation, undo history, sync lock, logging) belong in bus middleware, not in individual commands. `ctx.actor` says who is calling.
+- Cross-cutting concerns (validation, availability, actor permissions, confirmation, undo history, logging) belong in bus middleware, not in individual commands. `ctx.actor` says who is calling.
 - When adding a command, register it in `packages/commands/src/registry.ts` (the typed command map is derived from it, so calls are checked at compile time), and add it to `docs/commands/`.
 
 ## Data & sync
 
-- Event-sourced backend with CQRS (`docs/architecture/data.md`): events are the source of truth; commands are metadata on events; projections are the current state, updated in the same transaction as the event insert.
-- Offline-first sync by rebase, never merge (`docs/architecture/sync.md`): pull remote events, replay pending local commands on top with their original inputs, push fast-forward only.
-- During the blocking phase of a sync (rebase and conflict resolution), the sync lock middleware rejects every data-changing command and `review.start`. Don't bypass it.
+- Rows are the source of truth (`docs/architecture/data.md`), one SQLite database per library. Each table is synced (the user's data, each row with the HLC of its last write), device (never leaves the device) or derived (schedules, counts, stats: computed from the synced rows in the same transaction, never synced).
+- Derived data is a function of the current rows, never of the order they were written or arrived in, nor of history that's gone.
+- Offline-first sync the Anki way (`docs/architecture/sync.md`): pull the rows changed since the last sync, keep the newest version of each (by HLC, removals included), push this device's changed rows. No replay, no conflicts, no lock. When the account's library was replaced, the user picks Upload or Download.
 - Changes the AI or MCP makes to user data are proposals the user accepts. Never apply them directly.
 
 ## Testing
@@ -85,7 +85,7 @@ What to write:
 - One test per new command for the happy path, plus one for invalid params only if the schema has non-trivial rules. Add an undo test if the command defines `undo`.
 - Queries are tested the same way, through the bus.
 - Use fakes (in-memory implementations) for external services. Do not use mocks or assert on call counts or internal function calls.
-- Sync merge/rebase correctness may use property-based tests (any order of concurrent histories must reach the same state).
+- Sync correctness may use property-based tests (any order of concurrent histories must reach the same state).
 - End-to-end tests only for the few critical flows listed in `tests/e2e/`. Do not add new ones unless I ask.
 
 What not to do:
@@ -123,6 +123,6 @@ Imports across folders use the `@/` alias (`@/lib/read`, `@/features/decks`), wi
 ## Docs
 
 - `docs/progress.md` tracks what has been built and why. Read it at the start of a task. At the end of a task, update its Status, add any decisions made (with the reason) and set Next, in the same change. Keep it surface-level: no file lists or code detail.
-- `docs/commands/` lists each command's id, title, flags, keys and screens, never its param or return shapes, and has no code examples: the zod schemas in `packages/commands` are the only contract. Design params from what the intent needs (self-contained and replayable), not from mockups or prose.
+- `docs/commands/` lists each command's id, title, properties, keys and screens, never its param or return shapes, and has no code examples: the zod schemas in `packages/commands` are the only contract. Design params from what the intent needs (self-contained), not from mockups or prose.
 - When behaviour of a screen changes, update its inventory in `docs/screens/` (including the Decisions log) in the same change.
 - Ask before changing anything in `docs/architecture/`.

@@ -2,18 +2,16 @@ import { daysBetween, flagColors, nextStudyDayStart, studyDay, studyDayStart } f
 import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { undoByRevert } from '../undo.ts'
 import {
-  cardSnapshotOf,
   cardsOfNote,
   entityId,
   newId,
-  noteSnapshotOf,
   requireCards,
   requireKnownCards,
   requireDeck,
   unlessDeleted,
 } from './lookup.ts'
+import { markDeleted, recordScheduleChange } from './writes.ts'
 
 const cardIdList = z.array(entityId).min(1)
 
@@ -21,25 +19,23 @@ export const cardMove = defineCommand({
   id: 'card.move',
   title: 'Move cards to deck',
   schema: z.object({ cardIds: cardIdList, deckId: entityId }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ cardIds, deckId }, ctx) {
     await requireDeck(ctx.store, deckId)
     for (const card of await requireCards(ctx.store, cardIds)) {
-      if (card.deckId !== deckId) {
-        await ctx.store.emit('CardMoved', card.id, { deckId, previous: card.deckId })
-      }
+      if (card.deckId !== deckId) await ctx.store.put('cards', { ...card, deckId })
     }
   },
-  undo: undoByRevert,
 })
 
 export const cardDeckSet = defineCommand({
   id: 'card.deck.set',
   title: 'Change card deck',
   schema: z.object({ cardId: entityId, deckId: entityId }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ cardId, deckId }, ctx) {
-    // No idScope: card.move creates nothing. A nested command that creates must be given one.
     await ctx.execute('card.move', { cardIds: [cardId], deckId })
   },
 })
@@ -48,7 +44,9 @@ export const cardDelete = defineCommand({
   id: 'card.delete',
   title: 'Delete cards',
   schema: z.object({ cardIds: cardIdList }),
-  flags: ['S', 'U', 'D'],
+  writes: true,
+  confirm: true,
+  ai: 'never',
   keys: 'Backspace',
   keysScope: 'browse',
   async execute({ cardIds }, ctx) {
@@ -56,23 +54,22 @@ export const cardDelete = defineCommand({
     for (const id of new Set(cardIds)) {
       const card = await unlessDeleted(ctx.store, 'cards', id)
       if (!card) continue
-      await ctx.store.emit('CardDeleted', id, { card: cardSnapshotOf(card) })
+      await markDeleted(ctx.store, 'cards', card)
       notes.add(card.noteId)
     }
     // A note whose last card goes goes with it.
     for (const noteId of notes) {
       const note = await ctx.store.get('notes', noteId)
       if (note && !note.deleted && (await cardsOfNote(ctx.store, noteId)).length === 0) {
-        await ctx.store.emit('NoteDeleted', noteId, { note: noteSnapshotOf(note) })
+        await markDeleted(ctx.store, 'notes', note)
       }
     }
   },
-  undo: undoByRevert,
 })
 
 async function setSuspended(ctx: CommandContext, ids: readonly string[], suspended: boolean) {
   for (const card of await requireCards(ctx.store, ids)) {
-    if (card.suspended !== suspended) await ctx.store.emit('CardSuspended', card.id, { suspended })
+    if (card.suspended !== suspended) await ctx.store.put('cards', { ...card, suspended })
   }
 }
 
@@ -80,35 +77,33 @@ export const cardSuspend = defineCommand({
   id: 'card.suspend',
   title: 'Suspend cards',
   schema: z.object({ cardIds: cardIdList }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   execute: ({ cardIds }, ctx) => setSuspended(ctx, cardIds, true),
-  undo: undoByRevert,
 })
 
 export const cardUnsuspend = defineCommand({
   id: 'card.unsuspend',
   title: 'Unsuspend cards',
   schema: z.object({ cardIds: cardIdList }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   execute: ({ cardIds }, ctx) => setSuspended(ctx, cardIds, false),
-  undo: undoByRevert,
 })
 
 export const cardBury = defineCommand({
   id: 'card.bury',
   title: 'Bury until tomorrow',
   schema: z.object({ cardIds: cardIdList }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ cardIds }, ctx) {
     const dayStart = await ctx.settings.get('general.dayStart')
     const buriedUntil = nextStudyDayStart(ctx.clock.now(), ctx.clock.timeZone, dayStart)
     for (const card of await requireCards(ctx.store, cardIds)) {
-      if (card.buriedUntil !== buriedUntil) {
-        await ctx.store.emit('CardBuried', card.id, { buriedUntil, previous: card.buriedUntil })
-      }
+      if (card.buriedUntil !== buriedUntil) await ctx.store.put('cards', { ...card, buriedUntil })
     }
   },
-  undo: undoByRevert,
 })
 
 export const cardFlag = defineCommand({
@@ -116,15 +111,13 @@ export const cardFlag = defineCommand({
   title: 'Flag cards',
   /** One of seven colours, as in Anki; null clears the flag. */
   schema: z.object({ cardIds: cardIdList, flag: z.enum(flagColors).nullable() }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ cardIds, flag }, ctx) {
     for (const card of await requireCards(ctx.store, cardIds)) {
-      if (card.flag !== flag) {
-        await ctx.store.emit('CardFlagged', card.id, { flag, previous: card.flag })
-      }
+      if (card.flag !== flag) await ctx.store.put('cards', { ...card, flag })
     }
   },
-  undo: undoByRevert,
 })
 
 /**
@@ -140,7 +133,7 @@ async function changeIdFor(
   changeId: string | undefined,
   cardId: string,
 ): Promise<string | null> {
-  if (changeId === undefined) return ctx.ids.next(`${change.kind}:${cardId}`)
+  if (changeId === undefined) return ctx.ids.next()
   const id = `${changeId}:${cardId}`
   const made = await ctx.store.get('scheduleChanges', id)
   if (!made) return id
@@ -163,7 +156,8 @@ export const cardForget = defineCommand({
   id: 'card.forget',
   title: 'Reset cards to new',
   schema: z.object({ cardIds: cardIdList, changeId: changeIdParam }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   // Back to new, at their place in creation order. Their reviews stay (stats, history) but no
   // longer schedule them; review and lapse counts start over. A card already new (as this device
   // sees it) is left alone: nothing to reset, and nothing for other devices to hear about.
@@ -173,12 +167,13 @@ export const cardForget = defineCommand({
       if (state === 'new') continue
       const id = await changeIdFor(ctx, { kind: 'forget' }, changeId, card.id)
       if (id === null) continue
-      await ctx.store.emit('ScheduleChanged', card.id, {
-        change: { changeId: id, kind: 'forget', at: ctx.clock.now() },
+      await recordScheduleChange(ctx, card.id, {
+        changeId: id,
+        kind: 'forget',
+        at: ctx.clock.now(),
       })
     }
   },
-  undo: undoByRevert,
 })
 
 export const cardDueDateSet = defineCommand({
@@ -198,7 +193,8 @@ export const cardDueDateSet = defineCommand({
     interval: z.number().int().min(1).max(36500).optional(),
     changeId: changeIdParam,
   }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   // Makes the cards review cards due that day, as Anki does: new and learning ones too. Their
   // memory state stays (a new card's comes from the interval).
   async execute({ cardIds, day, interval = null, changeId }, ctx) {
@@ -218,18 +214,15 @@ export const cardDueDateSet = defineCommand({
     if (days < 0) throw new CommandError('failed', `${day} has passed`)
     if (days > 36500) throw new CommandError('failed', `${day} is more than 100 years away`)
     for (const { cardId, id } of toChange) {
-      await ctx.store.emit('ScheduleChanged', cardId, {
-        change: {
-          changeId: id,
-          kind: 'due',
-          at: now,
-          due,
-          day,
-          days,
-          interval,
-        },
+      await recordScheduleChange(ctx, cardId, {
+        changeId: id,
+        kind: 'due',
+        at: now,
+        due,
+        day,
+        days,
+        interval,
       })
     }
   },
-  undo: undoByRevert,
 })

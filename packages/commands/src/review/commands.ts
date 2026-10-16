@@ -17,7 +17,6 @@ import { z } from 'zod'
 import { entityId, newId, requireCard, requireKnownCard } from '../content/lookup.ts'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { undoByRevert } from '../undo.ts'
 import {
   cardsInScope,
   customCards,
@@ -30,7 +29,7 @@ import {
 
 /** Today's due and new cards in `scope`: what starting a review reads. */
 function view(ctx: CommandContext, scope: ReviewScope): Promise<StudyView> {
-  return loadStudyView(ctx.synced, ctx.settings, ctx.clock.now(), ctx.clock.timeZone, {
+  return loadStudyView(ctx.store, ctx.settings, ctx.clock.now(), ctx.clock.timeZone, {
     today: true,
     scope,
   })
@@ -38,7 +37,7 @@ function view(ctx: CommandContext, scope: ReviewScope): Promise<StudyView> {
 
 /** What showing and grading `session` read (see `loadSessionView`). */
 function sessionView(ctx: CommandContext, session: SessionRow): Promise<StudyView> {
-  return loadSessionView(ctx.synced, ctx.settings, ctx.clock.now(), ctx.clock.timeZone, session)
+  return loadSessionView(ctx.store, ctx.settings, ctx.clock.now(), ctx.clock.timeZone, session)
 }
 
 /**
@@ -57,13 +56,13 @@ async function nextDueAfter(
     if (due !== null && (next === null || due < next)) next = due
     // A card already due but not offered now (buried, over a limit, its note studied today) is
     // offered again by the next study day at the latest.
-    const [overdue] = await ctx.synced.range('schedules', 'deckDue', {
+    const [overdue] = await ctx.store.range('schedules', 'deckDue', {
       prefix: deckId,
       to: study.now + 1,
       limit: 1,
     })
     if (overdue && (next === null || study.dayEnd < next)) next = study.dayEnd
-    const [fresh] = await ctx.synced.range('schedules', 'deckNew', { prefix: deckId, limit: 1 })
+    const [fresh] = await ctx.store.range('schedules', 'deckNew', { prefix: deckId, limit: 1 })
     if (fresh && (next === null || study.dayEnd < next)) next = study.dayEnd
   }
   return next
@@ -79,7 +78,7 @@ async function firstDueAfter(ctx: CommandContext, deckId: string, now: number) {
   let next: number | null = null
   let after: { value: number; id: string } | undefined
   for (;;) {
-    const rows = await ctx.synced.range('schedules', 'deckDue', {
+    const rows = await ctx.store.range('schedules', 'deckDue', {
       prefix: deckId,
       from: now,
       limit: page,
@@ -101,7 +100,7 @@ const sessionId = entityId
 
 /** A session of this device (sessions are device-local; a grade names its session). */
 async function requireSession(ctx: CommandContext, id: string) {
-  const session = await ctx.local.get('sessions', id)
+  const session = await ctx.store.get('sessions', id)
   if (!session) throw new CommandError('notFound', `No review session ${id}`)
   return session
 }
@@ -140,7 +139,9 @@ export const reviewStart = defineCommand({
       ({ scope, custom }) => custom !== undefined || scope.kind === 'all' || scope.kind === 'deck',
       { message: 'A topic or search scope needs a custom session', path: ['custom'] },
     ),
-  flags: ['L', 'H'],
+  writes: true,
+  undo: false,
+  ai: 'never',
   keys: 'Space',
   keysScope: 'home',
   async execute(
@@ -160,7 +161,7 @@ export const reviewStart = defineCommand({
           ? { reviewsSince: ctx.clock.now() - (custom.preset.days + 1) * DAY_MS }
           : {}
       const study = await loadStudyView(
-        ctx.synced,
+        ctx.store,
         ctx.settings,
         ctx.clock.now(),
         ctx.clock.timeZone,
@@ -168,16 +169,19 @@ export const reviewStart = defineCommand({
       )
       const queue = buildCustomQueue(
         study,
-        await customCards(ctx.synced, study, scope),
+        await customCards(ctx.store, study, scope),
         custom.preset,
       )
       if (queue.length === 0) return { empty: true, nextDueAt: null }
-      const id = requested ?? ctx.ids.next('session')
-      await ctx.store.emit('SessionStarted', id, {
+      const id = requested ?? ctx.ids.next()
+      await ctx.store.put('sessions', {
+        id,
         scope,
         queue,
         startedAt: ctx.clock.now(),
         custom,
+        endedAt: null,
+        revealed: null,
       })
       return { sessionId: id, total: queue.length }
     }
@@ -185,12 +189,19 @@ export const reviewStart = defineCommand({
     const cards = cardsInScope(study, scope)
     const order = scope.kind === 'deck' ? study.settingsOf(scope.deckId).order : DEFAULT_ORDER
     const { queue } = buildDailyQueue(study, cards, order)
-    const id = requested ?? ctx.ids.next('session')
+    const id = requested ?? ctx.ids.next()
     const progress = sessionProgress(study, { id, queue }, cards)
     if (progress.current === null) {
       return { empty: true, nextDueAt: await nextDueAfter(ctx, study, scope) }
     }
-    await ctx.store.emit('SessionStarted', id, { scope, queue, startedAt: ctx.clock.now() })
+    await ctx.store.put('sessions', {
+      id,
+      scope,
+      queue,
+      startedAt: ctx.clock.now(),
+      endedAt: null,
+      revealed: null,
+    })
     return { sessionId: id, total: progress.total }
   },
 })
@@ -201,16 +212,21 @@ export const reviewReveal = defineCommand({
   id: 'review.reveal',
   title: 'Show answer',
   schema: cardInSession,
-  flags: ['L', 'H'],
+  writes: true,
+  undo: false,
+  ai: 'never',
   keys: 'Space',
   keysScope: 'review',
   async execute({ sessionId: id, cardId }, ctx) {
     const session = await requireSession(ctx, id)
-    await requireCard(ctx.synced, cardId)
-    const position = (await reviewsInSession(ctx.synced, id)) + 1
+    await requireCard(ctx.store, cardId)
+    const position = (await reviewsInSession(ctx.store, id)) + 1
     if (session.revealed?.cardId === cardId && session.revealed.position === position)
       return { cardId }
-    await ctx.store.emit('SessionRevealed', id, { cardId, position, at: ctx.clock.now() })
+    await ctx.store.put('sessions', {
+      ...session,
+      revealed: { cardId, position, at: ctx.clock.now() },
+    })
     return { cardId }
   },
 })
@@ -238,9 +254,10 @@ export const reviewGrade = defineCommand({
      */
     panelsOpened: z.array(z.enum(interactionTypes)).max(20).optional(),
   }),
-  flags: ['S', 'U', 'H'],
+  writes: true,
+  ai: 'never',
   // A synced fact: `sessionId` only groups reviews; nothing here depends on this device's
-  // session, so a rebase (or the server) can re-run it anywhere.
+  // session, which only gives the next card.
   async execute(
     {
       sessionId: id,
@@ -254,30 +271,33 @@ export const reviewGrade = defineCommand({
     },
     ctx,
   ) {
-    await requireKnownCard(ctx.synced, cardId)
-    const recorded = await ctx.synced.get('reviews', reviewId)
+    await requireKnownCard(ctx.store, cardId)
+    const recorded = await ctx.store.get('reviews', reviewId)
     if (recorded && recorded.cardId !== cardId) {
       throw new CommandError('failed', `Review ${reviewId} is already a review of another card`)
     }
     if (!recorded) {
-      const previousState = (await ctx.synced.get('schedules', cardId))?.state?.state ?? 'new'
-      await ctx.store.emit('ReviewRecorded', cardId, {
-        reviewId,
+      const previousState = (await ctx.store.get('schedules', cardId))?.state?.state ?? 'new'
+      await ctx.store.put('reviews', {
+        id: reviewId,
+        cardId,
+        hlc: ctx.clock.hlc,
+        index: ctx.clock.order(),
         sessionId: id,
         rating,
         at: ctx.clock.now(),
         durationMs,
         revealMs,
-        position: (await ctx.synced.where('reviews', 'sessionId', id)).length + 1,
+        position: (await ctx.store.where('reviews', 'sessionId', id)).length + 1,
         panelsOpened: [...new Set(panelsOpened)],
         previousState,
         utcOffset: utcOffsetAt(ctx.clock.now(), ctx.clock.timeZone),
         scheduled: reschedule,
       })
     }
-    const state = (await ctx.synced.get('schedules', cardId))?.state ?? null
+    const state = (await ctx.store.get('schedules', cardId))?.state ?? null
     // The next card comes from this device's session, when it has one: one study view, after.
-    const session = await ctx.local.get('sessions', id)
+    const session = await ctx.store.get('sessions', id)
     const next = session ? progressOf(await sessionView(ctx, session), session) : null
     return {
       ...(next?.current ? { nextCardId: next.current } : {}),
@@ -287,20 +307,23 @@ export const reviewGrade = defineCommand({
       ...(next?.nextDueAt ? { nextDueAt: next.nextDueAt } : {}),
     }
   },
-  undo: undoByRevert,
 })
 
 export const reviewEnd = defineCommand({
   id: 'review.end',
   title: 'End session',
   schema: z.object({ sessionId }),
-  flags: ['L', 'H'],
+  writes: true,
+  undo: false,
+  ai: 'never',
   keys: 'Escape',
   keysScope: 'review',
   async execute({ sessionId: id }, ctx) {
     const session = await requireSession(ctx, id)
-    if (session.endedAt === null) await ctx.store.emit('SessionEnded', id, { at: ctx.clock.now() })
-    return { sessionId: id, reviewed: await reviewsInSession(ctx.synced, id) }
+    if (session.endedAt === null) {
+      await ctx.store.put('sessions', { ...session, endedAt: ctx.clock.now() })
+    }
+    return { sessionId: id, reviewed: await reviewsInSession(ctx.store, id) }
   },
 })
 
@@ -313,14 +336,17 @@ export const reviewEventRecord = defineCommand({
     /** Chosen by the caller to make retries safe; generated otherwise. */
     interactionId: newId.optional(),
   }),
-  // This device's: how a session went here feeds `ai.session.analyze` here (storage.md §10). A
+  // This device's: how a session went here feeds `ai.session.analyze` here (storage.md §6). A
   // grade carries what other devices need (`panelsOpened`).
-  flags: ['L', 'H'],
+  writes: true,
+  undo: false,
+  ai: 'never',
   async execute({ sessionId: id, cardId, type, at, interactionId }, ctx) {
-    await requireKnownCard(ctx.synced, cardId)
+    await requireKnownCard(ctx.store, cardId)
     if (interactionId && (await ctx.store.get('interactions', interactionId))) return
-    await ctx.store.emit('ReviewInteractionRecorded', cardId, {
-      interactionId: interactionId ?? ctx.ids.next('interaction'),
+    await ctx.store.put('interactions', {
+      id: interactionId ?? ctx.ids.next(),
+      cardId,
       sessionId: id,
       type,
       at: at ?? ctx.clock.now(),

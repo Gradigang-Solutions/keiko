@@ -1,4 +1,4 @@
-import type { SyncProgress, SyncStep } from '@keiko/data'
+import type { SyncProgress } from '@keiko/data'
 import type { MessageKey } from '@keiko/i18n'
 import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
@@ -25,19 +25,14 @@ export function useSince(at: number | null): string | null {
 }
 
 /** What each of a sync's steps is called (Y1, and the status line while one runs). */
-export const stepLabels: Record<SyncStep, MessageKey> = {
+export const stepLabels: Record<SyncProgress['step'], MessageKey> = {
   download: 'syncing.download',
-  apply: 'syncing.apply',
-  reapply: 'syncing.reapply',
-  save: 'syncing.save',
   upload: 'syncing.upload',
 }
 
-/** How far a sync is through its steps, 0 to 1: the steps done, and the share of the current. */
-export function stepsShare(progress: SyncProgress): number {
-  const step = Math.max(0, progress.steps.indexOf(progress.step))
-  const within = progress.total ? Math.min(1, progress.done / progress.total) : 0
-  return (step + within) / progress.steps.length
+/** How far a sync's step is, 0 to 1 (0 while its total is unknown). */
+export function stepShare(progress: SyncProgress): number {
+  return progress.total ? Math.min(1, progress.done / progress.total) : 0
 }
 
 /**
@@ -45,7 +40,7 @@ export function stepsShare(progress: SyncProgress): number {
  * the media coming down; null when nothing countable runs.
  */
 export function syncShare(view: SyncView): number | null {
-  if (view.state === 'syncing' && view.progress) return stepsShare(view.progress)
+  if (view.state === 'syncing' && view.progress) return stepShare(view.progress)
   if (view.media) return view.media.done / view.media.total
   return null
 }
@@ -76,8 +71,7 @@ export function statusLine(
     case 'signedOut':
       return t(view.expired ? 'sync.signInAgain' : 'sync.signedOut')
   }
-  if (view.phase === 'conflicts') return t('sync.conflicts')
-  if (view.phase === 'awaitingReview') return t('sync.toReview')
+  if (view.phase === 'replaced') return t('sync.replaced')
   if (view.media) return `${t('sync.downloadingMedia')}${count(view.media)}`
   if (view.pending > 0) return t('sync.waiting', { count: view.pending })
   return since ? t('sync.synced', { when: since }) : t('sync.notYet')

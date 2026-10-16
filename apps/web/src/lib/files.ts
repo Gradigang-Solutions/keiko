@@ -24,7 +24,7 @@ type SyncAccessHandle = {
 const fileId = /^[0-9a-f]{64}$/
 
 /**
- * A library's files on this device (storage.md §6): a database of the library's own lists every
+ * A library's files on this device (storage.md §2): a database of the library's own lists every
  * one (`files`: its id and size), and only what it lists is here. A small one (up to
  * `SMALL_FILE`: media, as a rule) has its bytes in its row, so storing many costs a row each, a
  * batch of them one flush, not a file each to open, flush and close. A larger file (a PDF) is a

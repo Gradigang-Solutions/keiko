@@ -8,7 +8,9 @@ const done = (id: 'onboarding.complete' | 'onboarding.skip', title: string) =>
   defineCommand({
     id,
     title,
-    flags: ['L', 'H'],
+    writes: true,
+    undo: false,
+    ai: 'never',
     async execute(_params, ctx) {
       await ctx.execute('settings.general.onboarded.set', { value: true })
     },

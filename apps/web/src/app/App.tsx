@@ -12,7 +12,7 @@ import {
   resumeSession,
   SignInPage,
 } from '@/features/account'
-import { onStartProgress, onSurface, OpenElsewhere, router, starting, takeOver } from './boot'
+import { onStartProgress, OpenElsewhere, router, starting, takeOver } from './boot'
 import type { WebDevice } from './device'
 import { DeviceContext } from '@/lib/deviceContext'
 import { LanguageFromSettings, LanguageProvider, useT } from '@/lib/language'
@@ -93,7 +93,6 @@ function Running({ device }: { device: WebDevice }) {
   // null: no row yet (a device that never signed in); undefined: not read yet.
   const account = useQuery('account.get', undefined)
 
-  useEffect(() => onSurface(() => sync.show({ kind: 'changes' })), [sync])
   useEffect(() => {
     const onOnline = () => {
       finishUnderway(device)

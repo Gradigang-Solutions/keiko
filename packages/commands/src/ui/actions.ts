@@ -34,8 +34,8 @@ function uiAction<const Id extends `ui.${string}`, S extends Schema = undefined>
 ) {
   return defineCommand<Id, S>({
     ...definition,
-    flags: ['L', 'H'],
-    writes: 'none',
+    writes: false,
+    ai: 'never',
     async execute(params, ctx) {
       if (!ctx.services.ui) throw new CommandError('unavailable', 'There is no screen to show')
       ctx.services.ui.act(action(params))

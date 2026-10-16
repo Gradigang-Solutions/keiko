@@ -3,7 +3,8 @@
 // session, never the size of the collection. Not part of CI; run it before each milestone.
 // Runs on the SQLite store (`node:sqlite`, in memory), as every platform's.
 // Usage: pnpm bench [cards] [reviewsPerCard]
-import type { DeviceStore, ReadTables, StoredEvent } from '@keiko/core'
+import type { ReadTables, SyncRow } from '@keiko/core'
+import type { SqliteStore } from '@keiko/store-sqlite'
 import { createTestApp, createTestStore } from '@keiko/commands/testing'
 
 const CARDS = Number(process.argv[2] ?? 10_000)
@@ -12,7 +13,7 @@ const DAY = 24 * 60 * 60 * 1000
 
 let rows = 0
 const reads = new Set(['get', 'all', 'where', 'range'])
-function counted<T extends ReadTables>(target: T, store: DeviceStore): T {
+function counted<T extends ReadTables>(target: T, store: SqliteStore): T {
   return new Proxy(target, {
     get(object, key) {
       const value = Reflect.get(object, key) as unknown
@@ -38,11 +39,9 @@ const hlc = (ms: number, n: number) =>
   `${String(ms).padStart(15, '0')}:${String(n % 100_000).padStart(5, '0')}:bench`
 let failed = false
 
-async function bench(label: string, inner: DeviceStore) {
+async function bench(label: string, inner: SqliteStore) {
   console.log(`\n${label}`)
-  const app = createTestApp({
-    stores: { store: counted(inner, inner), localStore: createTestStore() },
-  })
+  const app = createTestApp({ store: counted(inner, inner) })
   const now = app.clock.now()
   const { deckId } = await app.bus.execute('deck.create', { name: 'Big', color: 'blue' })
   const { cardIds } = await app.bus.execute('note.create', {
@@ -59,35 +58,38 @@ async function bench(label: string, inner: DeviceStore) {
     revealMs: 2000,
     reviewId: id(2),
   })
-  const templates = await inner.events()
-  const noted = templates.find((event) => event.type === 'NoteCreated')!
-  const created = templates.find((event) => event.type === 'CardCreated')!
-  const reviewed = templates.find((event) => event.type === 'ReviewRecorded')!
+  const note = (await inner.all('notes'))[0]!
+  const card = (await inner.all('cards'))[0]!
+  const review = (await inner.all('reviews'))[0]!
   let t = performance.now()
-  const events: StoredEvent[] = []
+  const generated: SyncRow[] = []
   const ids: string[] = []
   for (let i = 0; i < CARDS; i++) {
     const cardId = `bench-card-${i}`
+    const noteId = `bench-note-${i}`
     ids.push(cardId)
     const createdAt = now - 800 * DAY + i
-    events.push({
-      ...noted,
-      id: `bench-n-${i}`,
-      entity: { kind: 'note', id: `bench-note-${i}` },
-      meta: { ...noted.meta, hlc: hlc(createdAt, i) },
-      // Every note in one topic: the topic page reads the whole collection's history.
-      data: { note: { ...(noted.data as { note: object }).note, createdAt, tags: ['bench'] } },
-    } as StoredEvent)
-    events.push({
-      ...created,
-      id: `bench-c-${i}`,
-      entity: { kind: 'card', id: cardId },
-      meta: { ...created.meta, hlc: hlc(createdAt, i) },
-      data: {
-        position: 0,
-        card: { ...(created.data as { card: object }).card, noteId: `bench-note-${i}`, createdAt },
+    // Every note in one topic: the topic page reads the whole collection's history.
+    generated.push({
+      table: 'notes',
+      id: noteId,
+      hlc: hlc(createdAt, i),
+      row: { ...note, id: noteId, createdAt, tags: ['bench'] },
+    })
+    generated.push({
+      table: 'cards',
+      id: cardId,
+      hlc: hlc(createdAt, i),
+      row: {
+        ...card,
+        id: cardId,
+        noteId,
+        createdAt,
+        createdHlc: hlc(createdAt, i),
+        createdPosition: 0,
+        tags: ['bench'],
       },
-    } as StoredEvent)
+    })
     // Reviews spread over two years, the last within the past two; 1 card in 100 lapsed last time.
     const last = now - (2 + (i % 700)) * DAY
     for (let r = 0; r < PER_CARD; r++) {
@@ -97,29 +99,35 @@ async function bench(label: string, inner: DeviceStore) {
       for (let k = r; k < PER_CARD - 1; k++) back += Math.round(1.3 ** k)
       const day = Math.floor((last - back * DAY) / DAY) * DAY
       const at = day + 9 * 60 * 60 * 1000 + (i % 1800) * 1000
-      const rating = r === PER_CARD - 1 && i % 100 === 0 ? 'again' : 'good'
-      events.push({
-        ...reviewed,
-        id: `bench-r-${i}-${r}`,
-        entity: { kind: 'card', id: cardId },
-        meta: { ...reviewed.meta, hlc: hlc(at, i) },
-        data: {
-          ...(reviewed.data as object),
-          reviewId: `bench-rev-${i}-${r}`,
+      const reviewId = `bench-rev-${i}-${r}`
+      generated.push({
+        table: 'reviews',
+        id: reviewId,
+        hlc: hlc(at, i),
+        row: {
+          ...review,
+          id: reviewId,
+          cardId,
+          hlc: hlc(at, i),
+          index: r,
           sessionId: `bench-s-${r}`,
           at,
-          rating,
+          rating: r === PER_CARD - 1 && i % 100 === 0 ? 'again' : 'good',
           previousState: r === 0 ? 'new' : 'review',
         },
-      } as StoredEvent)
+      })
     }
   }
   console.log(
     `${CARDS} cards, ${CARDS * PER_CARD} reviews generated in ${Math.round(performance.now() - t)} ms`,
   )
   t = performance.now()
-  await inner.rebuild((current) => ({ ...current, events: [...current.events, ...events] }))
-  console.log(`rebuild: ${Math.round(performance.now() - t)} ms`)
+  // As a sync brings them: a page at a time.
+  for (let i = 0; i < generated.length; i += 5000) await inner.merge(generated.slice(i, i + 5000))
+  console.log(`merged as a sync would: ${Math.round(performance.now() - t)} ms`)
+  t = performance.now()
+  await inner.rebuildDerived()
+  console.log(`derived tables rebuilt: ${Math.round(performance.now() - t)} ms`)
 
   // The rule: an interactive operation reads what today's queue can take (every learning card
   // due today, reviews and new cards up to the daily limits) and the session, with a margin for
@@ -189,7 +197,7 @@ async function bench(label: string, inner: DeviceStore) {
     app.bus.execute('deck.settings.update', { deckId, learningSteps: ['2m', '10m'] }),
   )
 
-  // Each screen's queries as it opens them (storage.md §2: 150 ms to its content on the phone,
+  // Each screen's queries as it opens them (storage.md §1: 150 ms to its content on the phone,
   // about 4.5 times these): timed and counted, not budgeted.
   const { topicId } = await app.bus.execute('topic.create', { path: 'bench' })
   const q = app.bus.query as (id: string, params?: unknown) => Promise<unknown>

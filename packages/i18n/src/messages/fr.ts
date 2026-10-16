@@ -112,93 +112,12 @@ export const fr: Catalog = {
   'sync.failed': 'Échec de la synchronisation',
   'sync.done': 'Synchronisé',
   'sync.offlineNow': 'Vous êtes hors ligne : Keiko se synchronisera dès votre retour en ligne.',
-  'sync.conflicts': 'Modifications en conflit',
-  'sync.toReview': 'Modifications à examiner',
   'sync.now': 'Synchroniser maintenant',
   'syncing.title': 'Synchronisation…',
   'syncing.download': 'Téléchargement des modifications',
-  'syncing.apply': 'Application des modifications distantes',
-  'syncing.reapply': 'Réapplication de vos modifications',
-  'syncing.save': 'Enregistrement des modifications',
   'syncing.upload': 'Envoi',
   'syncing.count': '{done} / {total}',
-  'syncing.note':
-    'La modification et les révisions sont suspendues un instant. Vous pouvez continuer à lire.',
   'synced.title': 'Synchronisé',
-  'synced.summary':
-    '{incoming, plural, one {# modification} other {# modifications}} de {sources} · {reapplied, plural, =0 {rien des vôtres à réappliquer} one {# des vôtres réappliquée par-dessus} other {# des vôtres réappliquées par-dessus}}. Aucun conflit.',
-  'synced.view': 'Voir les modifications',
-  'changes.title': 'Modifications synchronisées',
-  'changes.meta': '{when} · {incoming, plural, one {# modification} other {# modifications}}',
-  'changes.anotherDevice': 'Un autre appareil',
-  'changes.thisDevice': 'Cet appareil',
-  'changes.fromProposal': '{device} · acceptées depuis une proposition',
-  'changes.reviews': '{count, plural, one {# révision} other {# révisions}} dans {deck}',
-  'changes.reviewsNoDeck': '{count, plural, one {# révision} other {# révisions}}',
-  'changes.notesCreated': '{count, plural, one {# note ajoutée} other {# notes ajoutées}}',
-  'changes.notesEdited': '{count, plural, one {# note modifiée} other {# notes modifiées}}',
-  'changes.notesRetagged': '{count, plural, one {# note réétiquetée} other {# notes réétiquetées}}',
-  'changes.notesDeleted': '{count, plural, one {# note supprimée} other {# notes supprimées}}',
-  'changes.cardsCreated': '{count, plural, one {# carte ajoutée} other {# cartes ajoutées}}',
-  'changes.cardsMoved': '{count, plural, one {# carte déplacée} other {# cartes déplacées}}',
-  'changes.cardsSuspended': '{count, plural, one {# carte suspendue} other {# cartes suspendues}}',
-  'changes.cardsDeleted': '{count, plural, one {# carte supprimée} other {# cartes supprimées}}',
-  'changes.cardsForgotten':
-    '{count, plural, one {# carte remise à zéro} other {# cartes remises à zéro}}',
-  'changes.cardsRescheduled':
-    '{count, plural, one {# carte avec une nouvelle échéance} other {# cartes avec une nouvelle échéance}}',
-  'changes.topicsCreated': '{count, plural, one {# sujet ajouté} other {# sujets ajoutés}}',
-  'changes.topicRenamed': 'Sujet {before} renommé {after}',
-  'changes.materialAdded':
-    '{count, plural, one {# ressource ajoutée} other {# ressources ajoutées}}',
-  'changes.materialRemoved':
-    '{count, plural, one {# ressource retirée} other {# ressources retirées}}',
-  'changes.decksCreated': '{count, plural, one {# deck ajouté} other {# decks ajoutés}}',
-  'changes.deckChanged': 'Deck {deck} modifié',
-  'changes.footer': 'Chaque modification est dans votre historique et peut être annulée.',
-  'changes.done': 'Terminé',
-  'changes.toApply': 'Modifications de vos autres appareils',
-  'changes.toApplyBody':
-    'Examinez-les, puis appliquez-les avec les vôtres réappliquées par-dessus.',
-  'changes.apply': 'Appliquer et réappliquer les miennes',
-  'changes.discardMine': 'Abandonner mes modifications locales',
-  'changes.overwrite': 'Écraser le serveur',
-  'conflicts.title':
-    '{count, plural, one {# modification en conflit} other {# modifications en conflit}}',
-  'conflicts.body':
-    'Le reste s’est appliqué sans problème. La modification reprend une fois ces conflits résolus.',
-  'conflicts.forAll': 'Pour tout',
-  'conflicts.allTheirs': 'Tout garder du distant',
-  'conflicts.allMine': 'Tout garder du mien',
-  'conflicts.more': 'Plus d’options',
-  'conflicts.theirs': 'Distant',
-  'conflicts.mine': 'Mien',
-  'conflicts.drop': 'Abandonner',
-  'conflicts.deletedOn': 'Supprimé sur {device}',
-  'conflicts.deletedHere': 'Supprimé sur cet appareil',
-  'conflicts.noLonger': 'Ne s’applique plus : {reason}',
-  'conflicts.epoch': 'Faite avant que l’historique du serveur ne soit remplacé',
-  'conflicts.alsoDrops':
-    '« Distant » peut aussi abandonner {count, plural, one {# modification ultérieure} other {# modifications ultérieures}} fondées sur celle-ci. Celles qui s’appliquent encore sont conservées.',
-  'conflicts.doesMore': 'Elle ferait maintenant aussi :',
-  'conflicts.alsoDeletes': 'supprimer {entity}',
-  'conflicts.alsoUntags': 'retirer {tag} de {entity}',
-  'conflicts.deletedValue': 'Supprimé',
-  'conflicts.emptyValue': 'Vide',
-  'conflicts.footer':
-    '« Distant » abandonne votre modification · « Mien » la réapplique par-dessus',
-  'conflicts.apply': 'Appliquer et synchroniser',
-  'conflicts.entity.card': 'Carte',
-  'conflicts.entity.note': 'Note',
-  'conflicts.entity.deck': 'Deck',
-  'conflicts.entity.topic': 'Sujet',
-  'conflicts.entity.other': 'Modification',
-  'confirm.discardTitle': 'Abandonner les modifications locales ?',
-  'confirm.discardBody':
-    'Les modifications de cet appareil absentes du serveur sont abandonnées. Une sauvegarde est conservée. Tapez {word} pour confirmer.',
-  'confirm.overwriteTitle': 'Écraser le serveur ?',
-  'confirm.overwriteBody':
-    'L’historique du serveur est remplacé par celui de cet appareil. L’historique remplacé est conservé en sauvegarde. Tapez {word} pour confirmer.',
   'confirm.cancel': 'Annuler',
 
   // Home (01), the custom session and Review (02).
@@ -853,8 +772,6 @@ export const fr: Catalog = {
   'settings.autoBody': 'Après chaque séance de révision, et toutes les 10 minutes.',
   'settings.mediaBody':
     'Les PDF et images des sujets, et les médias des cartes, sur chaque appareil.',
-  'settings.rebaseBody':
-    'Quand un autre appareil a modifié des choses, appliquer d’abord les siennes puis les vôtres par-dessus. On ne vous demande rien sauf en cas de conflit.',
   'settings.group.devices': 'Appareils',
   'settings.devicesCount': '{count, plural, one {# connecté} other {# connectés}}',
   'settings.devicesOffline': 'Les appareils ne peuvent pas être listés hors ligne.',
@@ -867,13 +784,6 @@ export const fr: Catalog = {
   'settings.group.troubleshooting': 'Dépannage',
   'settings.troubleshootingBody':
     'Quand la synchronisation est bloquée. Les deux sauvegardent d’abord et demandent confirmation.',
-  'settings.discardBody':
-    'Abandonner les modifications de cet appareil non synchronisées, et tout recharger depuis le serveur. {count, plural, =0 {Rien n’est en attente.} one {# modification serait perdue.} other {# modifications seraient perdues.}}',
-  'settings.discard':
-    '{count, plural, =0 {Abandonner les modifications…} one {Abandonner # modification…} other {Abandonner # modifications…}}',
-  'settings.overwriteBody':
-    'Faire des données de cet appareil le nouveau point de départ. Vos autres appareils devront réappliquer leurs modifications, et l’historique du serveur reste en sauvegarde.',
-  'settings.overwrite': 'Écraser le serveur…',
   'settings.done': 'Terminé',
   'settings.group.danger': 'Zone de danger',
   'settings.deleteAccount': 'Supprimer le compte',
@@ -933,10 +843,7 @@ export const fr: Catalog = {
   'settings.backupsCount': '{count, plural, one {# sauvegarde} other {# sauvegardes}}',
   'settings.backupsOffline': 'Les sauvegardes ne peuvent pas être listées hors ligne.',
   'settings.backupManual': 'Sauvegardé',
-  'settings.backupReplaced': 'Historique remplacé par un écrasement ou une restauration',
   'settings.backupBeforeRestore': 'Avant la restauration de la sauvegarde du {when}',
-  'settings.backupBeforeOverwrite': 'Avant l’écrasement depuis {device}',
-  'settings.backupBeforeOverwriteUnknown': 'Avant un écrasement depuis un autre appareil',
   'settings.alreadyRestored': 'Déjà à cette sauvegarde : rien à restaurer',
   'settings.restore': 'Restaurer',
   'settings.delete': 'Supprimer',
