@@ -30,12 +30,11 @@
     "build": "tsdown src/index.ts node/index.ts browser/index.ts --dts --format esm --tsconfig tsconfig.build.json"
   },
   "dependencies": {
+    "@sqlite.org/sqlite-wasm": "3.53.4-build2",
     "fflate": "^0.8.3",
-    "fzstd": "^0.1.1",
-    "sql.js": "^1.14.2"
+    "fzstd": "^0.1.1"
   },
   "devDependencies": {
-    "@types/sql.js": "^1.4.11",
     "fast-check": "^4.10.2"
   }
 }

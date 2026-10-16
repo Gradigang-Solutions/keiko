@@ -144,7 +144,7 @@ Both require typed confirmation.
 
 - An epoch id is attached to every event and to each device's base.
 - A device whose base belongs to an older epoch can't fast-forward. Its pending commands are presented as a review list against the new epoch ("214 changes made before the restore — apply?"), same UI as conflicts.
-- Triggers: force push, `backup.restore`, account-wide import that replaces data.
+- Triggers: force push, `backup.restore`, and importing a library file into an account's library (`library.import`, storage.md §11).
 
 ---
 

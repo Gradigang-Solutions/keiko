@@ -38,7 +38,9 @@ function driverOf(db: Database): SqliteDriver {
 }
 
 let module: ReturnType<typeof sqlite3InitModule> | undefined
-const load = () => (module ??= sqlite3InitModule())
+/** SQLite's WebAssembly build, loaded once for the worker: the Anki reader opens packages with it too. */
+export const loadSqliteWasm = () => (module ??= sqlite3InitModule())
+const load = loadSqliteWasm
 
 type Pool = Awaited<ReturnType<Awaited<ReturnType<typeof load>>['installOpfsSAHPoolVfs']>>
 const pools = new Map<string, Promise<Pool>>()

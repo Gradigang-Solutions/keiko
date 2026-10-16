@@ -1,9 +1,10 @@
-import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js'
+import type sqlite3InitModule from '@sqlite.org/sqlite-wasm'
 import type { ByteSource, CreateSqlite, OpenSqlite, Row, SqlValue } from '../src/index.ts'
 
 /**
  * The reader's platform pieces in a browser (and anywhere WebAssembly runs): a file as a byte
- * source, read a slice at a time, and collections opened with sql.js in memory.
+ * source, read a slice at a time, and collections opened with SQLite's WebAssembly build in
+ * memory.
  */
 export function blobSource(blob: Blob): ByteSource {
   return {
@@ -16,20 +17,47 @@ export function blobSource(blob: Blob): ByteSource {
   }
 }
 
+/** SQLite's WebAssembly build, as the platform loads it once (the web app's worker has it). */
+export type Sqlite3 = Awaited<ReturnType<typeof sqlite3InitModule>>
+type Database = InstanceType<Sqlite3['oo1']['DB']>
+
+/** A database in memory holding a copy of `bytes`. */
+function inMemory(sqlite3: Sqlite3, bytes: Uint8Array): Database {
+  const db = new sqlite3.oo1.DB()
+  const pointer = sqlite3.wasm.allocFromTypedArray(bytes)
+  const { capi } = sqlite3
+  try {
+    db.checkRc(
+      capi.sqlite3_deserialize(
+        db.pointer!,
+        'main',
+        pointer,
+        bytes.byteLength,
+        bytes.byteLength,
+        capi.SQLITE_DESERIALIZE_FREEONCLOSE | capi.SQLITE_DESERIALIZE_RESIZEABLE,
+      ),
+    )
+  } catch (error) {
+    db.close()
+    throw error
+  }
+  return db
+}
+
+const bound = (params: readonly SqlValue[]) =>
+  params.map((value) => (typeof value === 'bigint' ? Number(value) : value)) as (
+    string | number | null | Uint8Array
+  )[]
+
 /**
- * Opens collections with sql.js, its WebAssembly given as a URL (the app's own copy) or bytes.
- * sql.js can't register collations either, so, as on Node, the copy's schema swaps Anki's
- * `unicase` for `NOCASE`, and the copy is opened again with it.
+ * Opens collections with SQLite's WebAssembly build, in memory (`load` gives the module the
+ * platform loaded). As on Node, the copy's schema swaps Anki's `unicase` for `NOCASE`, and the
+ * copy is opened again with it.
  */
-export function sqlJsOpener(wasm: { url: string } | { binary: ArrayBuffer }): OpenSqlite {
-  let sql: Promise<SqlJsStatic> | undefined
-  const load = () =>
-    (sql ??= initSqlJs(
-      'url' in wasm ? { locateFile: () => wasm.url } : { wasmBinary: wasm.binary },
-    ))
+export function sqliteWasmOpener(load: () => Promise<Sqlite3>): OpenSqlite {
   return async (bytes) => {
-    const SQL = await load()
-    let db: Database = new SQL.Database(bytes)
+    const sqlite3 = await load()
+    let db = inMemory(sqlite3, bytes)
     try {
       db.exec('PRAGMA writable_schema = ON')
       db.exec(
@@ -37,28 +65,16 @@ export function sqlJsOpener(wasm: { url: string } | { binary: ArrayBuffer }): Op
           "WHERE sql LIKE '%unicase%'",
       )
       db.exec('PRAGMA writable_schema = OFF')
-      const fixed = db.export()
+      const fixed = sqlite3.capi.sqlite3_js_db_export(db)
       db.close()
-      db = new SQL.Database(fixed)
+      db = inMemory(sqlite3, fixed)
     } catch (error) {
       db.close()
       throw error
     }
     return {
       async all(query, params = []) {
-        const statement = db.prepare(query)
-        try {
-          statement.bind(
-            params.map((value) => (typeof value === 'bigint' ? Number(value) : value)) as (
-              string | number | null | Uint8Array
-            )[],
-          )
-          const rows: Row[] = []
-          while (statement.step()) rows.push(statement.getAsObject() as Record<string, SqlValue>)
-          return rows
-        } finally {
-          statement.free()
-        }
+        return db.selectObjects(query, bound(params)) as Row[]
       },
       async close() {
         db.close()
@@ -67,29 +83,20 @@ export function sqlJsOpener(wasm: { url: string } | { binary: ArrayBuffer }): Op
   }
 }
 
-/** New databases for the writer (`writeAnkiPackage`), with sql.js in memory. */
-export function sqlJsCreator(wasm: { url: string } | { binary: ArrayBuffer }): CreateSqlite {
-  let sql: Promise<SqlJsStatic> | undefined
-  const load = () =>
-    (sql ??= initSqlJs(
-      'url' in wasm ? { locateFile: () => wasm.url } : { wasmBinary: wasm.binary },
-    ))
+/** New databases for the writer (`writeAnkiPackage`), with SQLite's WebAssembly build in memory. */
+export function sqliteWasmCreator(load: () => Promise<Sqlite3>): CreateSqlite {
   return async () => {
-    const db: Database = new (await load()).Database()
+    const sqlite3 = await load()
+    const db = new sqlite3.oo1.DB()
     return {
       async exec(query) {
         db.exec(query)
       },
       async run(query, params) {
-        db.run(
-          query,
-          params.map((value) => (typeof value === 'bigint' ? Number(value) : value)) as (
-            string | number | null | Uint8Array
-          )[],
-        )
+        db.exec({ sql: query, bind: bound(params) })
       },
       async bytes() {
-        return db.export()
+        return sqlite3.capi.sqlite3_js_db_export(db)
       },
       async close() {
         db.close()

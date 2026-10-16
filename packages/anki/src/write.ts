@@ -31,7 +31,7 @@ export interface WritableSqlite {
   close(): Promise<void>
 }
 
-/** Makes a new database: each platform provides one (Node, sql.js on the web). */
+/** Makes a new database: each platform provides one (Node, SQLite's WebAssembly build on the web). */
 export type CreateSqlite = () => Promise<WritableSqlite>
 
 // --- protobuf writing (the reader's field numbers, from Anki's .proto files) ---

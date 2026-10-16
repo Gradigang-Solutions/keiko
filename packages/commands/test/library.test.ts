@@ -74,6 +74,27 @@ describe('library files', () => {
     expect(await decks(phone)).toEqual(['Imported'])
   })
 
+  test('an import refused before it starts leaves none of the file’s files on the device', async () => {
+    const elsewhere = createTestApp({ deviceId: 'elsewhere' })
+    const picture = utf8('a picture')
+    const blobId = elsewhere.libraryFiles.put(picture)
+    elsewhere.files.upload(blobId)
+    await elsewhere.bus.execute('media.add', { name: 'pic.png', blobId, size: picture.length })
+    // A library that syncs with an account can't be replaced on the device alone.
+    const mac = createTestApp({ server: createTestServer(), deviceId: 'mac' })
+    await seed(mac)
+    await mac.bus.execute('sync.run')
+
+    await expect(
+      mac.bus.execute(
+        'library.import',
+        { blobId: await exported(elsewhere, mac), confirmation: 'replace', account: false },
+        { confirmed: true },
+      ),
+    ).rejects.toMatchObject({ code: 'failed' })
+    expect(mac.libraryFiles.held.has(blobId)).toBe(false)
+  })
+
   test('a file that isn’t a library is refused, and nothing changes', async () => {
     const app = createTestApp()
     await seed(app)
