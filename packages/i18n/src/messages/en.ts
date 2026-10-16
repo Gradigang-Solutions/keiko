@@ -128,7 +128,6 @@ export const en = {
   'syncing.upload': 'Uploading',
   'syncing.media': 'Uploading media',
   'syncing.count': '{done} / {total}',
-  'syncing.note': 'Your library is coming down from your account. You can keep reading.',
 
   // Y2 · Synced.
   'synced.title': 'Synced',
