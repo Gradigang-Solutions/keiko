@@ -830,7 +830,7 @@ export const fr: Catalog = {
   'settings.exportRun': 'Exporter',
   'settings.exported': '{name} : {notes} notes',
   'settings.cleanUpBody':
-    'Les cartes, notes et decks supprimés gardent leur historique de révision, que les statistiques comptent encore, et leurs médias restent. Supprimez-les définitivement pour libérer la place.',
+    'Les cartes, notes et decks supprimés gardent leur historique de révision et leurs médias, et comptent toujours dans vos statistiques. Supprimez-les définitivement pour libérer la place.',
   'settings.cleanUp': 'Supprimer définitivement les éléments supprimés',
   'settings.cleanUpTitle': 'Supprimer définitivement les éléments supprimés ?',
   'settings.cleanUpConfirm':

@@ -1062,7 +1062,7 @@ export const en = {
   'settings.exportRun': 'Export',
   'settings.exported': '{name}: {notes} notes',
   'settings.cleanUpBody':
-    'Deleted cards, notes and decks keep their review history, which stats go on counting, and their media stay. Delete them permanently to free the space.',
+    'Deleted cards, notes and decks keep their review history and media, and still count in your stats. Delete them permanently to free the space.',
   'settings.cleanUp': 'Clear deleted items',
   'settings.cleanUpTitle': 'Clear deleted items?',
   'settings.cleanUpConfirm':

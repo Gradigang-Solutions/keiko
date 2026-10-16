@@ -794,7 +794,7 @@ export const ja: Catalog = {
   'settings.exportRun': 'エクスポート',
   'settings.exported': '{name}：ノート {notes} 件',
   'settings.cleanUpBody':
-    '削除したカード・ノート・デッキには復習履歴が残り、統計に数えられ続け、メディアも残ります。完全に削除して容量を空けましょう。',
+    '削除したカード・ノート・デッキは復習履歴とメディアを残し、統計にも数えられたままです。完全に削除すると容量を空けられます。',
   'settings.cleanUp': '削除した項目を完全に削除',
   'settings.cleanUpTitle': '削除した項目を完全に削除しますか？',
   'settings.cleanUpConfirm':

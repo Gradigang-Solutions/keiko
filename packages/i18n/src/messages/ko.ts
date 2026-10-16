@@ -788,7 +788,7 @@ export const ko: Catalog = {
   'settings.exportRun': '내보내기',
   'settings.exported': '{name}: 노트 {notes}개',
   'settings.cleanUpBody':
-    '삭제한 카드, 노트, 덱에는 복습 기록이 남아 통계에 계속 집계되고 미디어도 남습니다. 영구 삭제해 공간을 확보하세요.',
+    '삭제한 카드, 노트, 덱은 복습 기록과 미디어를 그대로 두며 통계에도 계속 포함됩니다. 완전히 삭제하면 공간을 확보할 수 있습니다.',
   'settings.cleanUp': '삭제한 항목 영구 삭제',
   'settings.cleanUpTitle': '삭제한 항목을 영구 삭제할까요?',
   'settings.cleanUpConfirm':

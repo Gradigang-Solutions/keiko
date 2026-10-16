@@ -824,7 +824,7 @@ export const it: Catalog = {
   'settings.exportRun': 'Esporta',
   'settings.exported': '{name}: {notes} note',
   'settings.cleanUpBody':
-    'Schede, note e mazzi eliminati conservano la cronologia di ripasso, che le statistiche continuano a contare, e i loro media restano. Eliminali definitivamente per liberare spazio.',
+    'Schede, note e mazzi eliminati conservano la cronologia di ripasso e i media, e contano ancora nelle tue statistiche. Eliminali definitivamente per liberare spazio.',
   'settings.cleanUp': 'Elimina definitivamente gli elementi eliminati',
   'settings.cleanUpTitle': 'Eliminare definitivamente gli elementi eliminati?',
   'settings.cleanUpConfirm':

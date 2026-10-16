@@ -826,7 +826,7 @@ export const de: Catalog = {
   'settings.exportRun': 'Exportieren',
   'settings.exported': '{name}: {notes} Notizen',
   'settings.cleanUpBody':
-    'Gelöschte Karten, Notizen und Stapel behalten ihren Lernverlauf, den die Statistik weiter zählt, und ihre Medien bleiben. Lösche sie endgültig, um Platz freizugeben.',
+    'Gelöschte Karten, Notizen und Stapel behalten ihren Lernverlauf und ihre Medien und zählen weiter in deiner Statistik. Lösche sie endgültig, um Platz freizugeben.',
   'settings.cleanUp': 'Gelöschtes endgültig löschen',
   'settings.cleanUpTitle': 'Gelöschtes endgültig löschen?',
   'settings.cleanUpConfirm':

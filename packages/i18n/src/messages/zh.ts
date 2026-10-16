@@ -771,7 +771,7 @@ export const zh: Catalog = {
   'settings.exportRun': '导出',
   'settings.exported': '{name}：{notes} 条笔记',
   'settings.cleanUpBody':
-    '已删除的卡片、笔记和卡组会保留复习记录，统计仍会计入，其媒体也会保留。永久删除它们以释放空间。',
+    '已删除的卡片、笔记和卡组仍保留复习记录和媒体，并继续计入统计。永久删除即可释放空间。',
   'settings.cleanUp': '永久删除已删除的项目',
   'settings.cleanUpTitle': '永久删除已删除的项目？',
   'settings.cleanUpConfirm':

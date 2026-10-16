@@ -821,7 +821,7 @@ export const es: Catalog = {
   'settings.exportRun': 'Exportar',
   'settings.exported': '{name}: {notes} notas',
   'settings.cleanUpBody':
-    'Las tarjetas, notas y mazos eliminados conservan su historial de repaso, que las estadísticas siguen contando, y sus archivos multimedia se quedan. Elimínalos definitivamente para liberar espacio.',
+    'Las tarjetas, notas y mazos eliminados conservan su historial de repaso y sus archivos multimedia, y siguen contando en tus estadísticas. Elimínalos definitivamente para liberar espacio.',
   'settings.cleanUp': 'Eliminar definitivamente lo eliminado',
   'settings.cleanUpTitle': '¿Eliminar definitivamente lo eliminado?',
   'settings.cleanUpConfirm':
