@@ -13,6 +13,8 @@ interface FileStore {
   putMany(files: readonly { hash: string; bytes: Uint8Array }[]): Promise<void>
   /** Lets go of every file but `keep`'s; how many went. */
   keepOnly(keep: ReadonlySet<string>): Promise<number>
+  /** Lets go of `ids`' files; how many went. */
+  forget(ids: readonly string[]): Promise<number>
 }
 
 type SyncAccessHandle = {
@@ -101,6 +103,25 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
     // Listed once whole: a row always means the file is there.
     list(hash, bytes.length, null)
   }
+  async function forget(ids: readonly string[]) {
+    const gone = ids.flatMap((id) => {
+      const found = db.prepare('SELECT bytes IS NULL AS large FROM files WHERE id = ?').get(id)
+      return found ? [{ id, large: Boolean(found['large']) }] : []
+    })
+    if (gone.length === 0) return 0
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      const unlist = db.prepare('DELETE FROM files WHERE id = ?')
+      for (const file of gone) unlist.run(file.id)
+      db.exec('COMMIT')
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+    // Unlisted first: a file whose removal fails is only space, never a row without its file.
+    for (const file of gone) if (file.large) await dir.removeEntry(file.id).catch(() => {})
+    return gone.length
+  }
   return {
     async get(hash) {
       const found = await read(hash)
@@ -131,29 +152,30 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
         if (bytes.length > SMALL_FILE) await putLarge(hash, bytes)
     },
     async keepOnly(keep) {
-      const gone = db
-        .prepare('SELECT id, bytes IS NULL AS large FROM files')
+      const ids = db
+        .prepare('SELECT id FROM files')
         .all()
-        .filter((file) => !keep.has(file['id'] as string))
-      if (gone.length === 0) return 0
-      db.exec('BEGIN IMMEDIATE')
-      try {
-        const forget = db.prepare('DELETE FROM files WHERE id = ?')
-        for (const file of gone) forget.run(file['id'] as string)
-        db.exec('COMMIT')
-      } catch (error) {
-        db.exec('ROLLBACK')
-        throw error
-      }
-      // Unlisted first: a file whose removal fails is only space, never a row without its file.
-      for (const file of gone) {
-        if (file['large']) await dir.removeEntry(file['id'] as string).catch(() => {})
-      }
+        .map((file) => file['id'] as string)
+      const gone = await forget(ids.filter((id) => !keep.has(id)))
       // The small ones' bytes were in the database: it gives their space back.
-      db.exec('VACUUM')
-      return gone.length
+      if (gone > 0) db.exec('VACUUM')
+      return gone
     },
+    forget,
   }
+}
+
+/** The files the library still needs here: live media and material, running imports' packages. */
+async function referenced(reads: ReadTables) {
+  const keep = new Set<string>()
+  for (const material of await reads.all('materials')) {
+    if (!material.deleted && material.blobId) keep.add(material.blobId)
+  }
+  for (const media of await reads.all('media')) if (!media.deleted) keep.add(media.blobId)
+  for (const row of await reads.all('imports')) {
+    if (row.status === 'running') keep.add(row.blobId)
+  }
+  return keep
 }
 
 /** The SHA-256 of `bytes`, in lowercase hex (a file's id). */
@@ -181,10 +203,16 @@ export interface DeviceFiles {
   blobs: BlobService
   /**
    * Lets go of the files on this device that nothing in `reads` refers to any more (after a
-   * deletion for good): those of live media and material, an unfinished import's package and
+   * deletion for good): those of live media and material, a running import's package and
    * `also` (the account's picture) stay. Returns how many went.
    */
   prune(reads: ReadTables, also?: readonly string[]): Promise<number>
+  /**
+   * Lets go of the packages of the imports that ended (finished or aborted): everything came out
+   * of them, and only a running import reads its package again. One that live media or material
+   * is also made of stays. Returns how many went.
+   */
+  dropPackages(reads: ReadTables): Promise<number>
   /**
    * For the sync engine: uploads the files of `hashes` this device holds, several requests at
    * once; `onProgress` counts the files done (uploaded, or not held here) as their requests end.
@@ -258,15 +286,12 @@ export async function openDeviceFiles(
     },
     blobs: { has },
     async prune(reads, also = []) {
-      const keep = new Set<string>(also)
-      for (const material of await reads.all('materials')) {
-        if (!material.deleted && material.blobId) keep.add(material.blobId)
-      }
-      for (const media of await reads.all('media')) if (!media.deleted) keep.add(media.blobId)
-      for (const row of await reads.all('imports')) {
-        if (row.status !== 'finished') keep.add(row.blobId)
-      }
-      return db.files.keepOnly(keep)
+      return db.files.keepOnly(new Set([...also, ...(await referenced(reads))]))
+    },
+    async dropPackages(reads) {
+      const keep = await referenced(reads)
+      const ended = (await reads.all('imports')).filter((row) => !keep.has(row.blobId))
+      return db.files.forget(ended.map((row) => row.blobId))
     },
     async upload(hashes, onProgress) {
       let done = 0
