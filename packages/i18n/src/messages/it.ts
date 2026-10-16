@@ -118,6 +118,7 @@ export const it: Catalog = {
   'syncing.download': 'Download delle modifiche',
   'syncing.apply': 'Applicazione delle modifiche remote',
   'syncing.reapply': 'Riapplicazione delle tue modifiche',
+  'syncing.save': 'Salvataggio delle modifiche',
   'syncing.upload': 'Caricamento',
   'syncing.count': '{done} / {total}',
   'syncing.note': 'Modifica e ripasso sono in pausa per un momento. Puoi continuare a leggere.',

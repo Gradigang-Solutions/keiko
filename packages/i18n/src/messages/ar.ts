@@ -115,6 +115,7 @@ export const ar: Catalog = {
   'syncing.download': 'تنزيل التغييرات',
   'syncing.apply': 'تطبيق التغييرات البعيدة',
   'syncing.reapply': 'إعادة تطبيق تغييراتك',
+  'syncing.save': 'حفظ التغييرات',
   'syncing.upload': 'الرفع',
   'syncing.count': '{done} / {total}',
   'syncing.note': 'يتوقف التحرير والمراجعة لحظة. يمكنك مواصلة القراءة.',

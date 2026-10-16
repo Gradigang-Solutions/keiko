@@ -163,16 +163,22 @@ export interface SyncService {
     head: number | null
     pending: number
     lastSyncedAt: number | null
-    /** How far a sync in progress is (step, changes done of total); null when none runs. */
+    /**
+     * How far a sync in progress is (step, changes done of total, and the steps it goes
+     * through); null when none runs.
+     */
     progress?: {
-      step: 'download' | 'apply' | 'reapply' | 'upload'
+      step: SyncStepName
       done: number
       total: number | null
+      steps: SyncStepName[]
     } | null
   }>
   incoming(syncId?: string): unknown
   conflicts(): unknown[]
 }
+
+type SyncStepName = 'download' | 'apply' | 'reapply' | 'save' | 'upload'
 
 /**
  * Anki packages for the import (`packages/anki` on the platform's zip and SQLite). An import's

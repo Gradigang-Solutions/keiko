@@ -102,14 +102,18 @@ export function syncSuite(backend: SyncSuiteBackend) {
 
       await phone.bus.execute('sync.run')
 
+      const steps = ['download', 'apply', 'reapply', 'save', 'upload']
       expect(seen).toEqual([
-        { step: 'download', done: 1, total: 1 },
-        { step: 'apply', done: 0, total: 1 },
-        { step: 'apply', done: 1, total: 1 },
-        { step: 'reapply', done: 0, total: 2 },
-        { step: 'reapply', done: 1, total: 2 },
-        { step: 'upload', done: 0, total: 2 },
-        { step: 'upload', done: 2, total: 2 },
+        { step: 'download', done: 1, total: 1, steps },
+        { step: 'apply', done: 0, total: null, steps },
+        { step: 'apply', done: 0, total: 1, steps },
+        { step: 'apply', done: 1, total: 1, steps },
+        { step: 'reapply', done: 0, total: 2, steps },
+        { step: 'reapply', done: 1, total: 2, steps },
+        { step: 'save', done: 0, total: null, steps },
+        { step: 'upload', done: 0, total: 2, steps },
+        { step: 'upload', done: 2, total: 2, steps },
+        null,
       ])
       expect(await phone.bus.query('sync.status.get')).toMatchObject({ progress: null })
     })

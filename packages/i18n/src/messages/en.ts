@@ -118,6 +118,7 @@ export const en = {
   'syncing.download': 'Downloading changes',
   'syncing.apply': 'Applying remote changes',
   'syncing.reapply': 'Reapplying your changes',
+  'syncing.save': 'Saving the changes',
   'syncing.upload': 'Uploading',
   'syncing.count': '{done} / {total}',
   'syncing.note': 'Editing and reviews are paused for a moment. You can keep reading.',

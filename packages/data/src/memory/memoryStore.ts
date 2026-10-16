@@ -1,6 +1,7 @@
 import { compare, DELETED, RowTable } from './rowTable.ts'
 import {
   reportError,
+  rowCount,
   projections as defaultProjections,
   type IndexedField,
   type IndexedTable,
@@ -382,9 +383,10 @@ function openMemoryStore(options: MemoryStoreOptions): ScratchStore {
     stagedScratch({ empty = false, onProgress } = {}) {
       return serial(async () => {
         const events = stage.map(clone)
-        onProgress?.({ done: 0, total: events.length })
+        const total = events.reduce((sum, event) => sum + rowCount(event), 0)
+        onProgress?.({ done: 0, total })
         const remote = await project(empty ? {} : copyTables(baseTables), events)
-        onProgress?.({ done: events.length, total: events.length })
+        onProgress?.({ done: total, total })
         const scratch = openMemoryStore({
           projections,
           under: layered((name) => table(remote, name)),

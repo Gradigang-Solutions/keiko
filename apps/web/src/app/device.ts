@@ -1,6 +1,6 @@
 import type { Activity, Bus, Progress, RunRecord, UiService } from '@keiko/commands'
 import type { RebuildProgress, TableName } from '@keiko/core'
-import type { ServerStatus } from '@keiko/data'
+import type { ServerStatus, SyncProgress } from '@keiko/data'
 import type { Library, Profile } from '@/lib/libraries'
 import {
   receiveError,
@@ -59,6 +59,8 @@ export interface WebDevice {
   query(id: string, params: unknown): Promise<{ value: unknown; tables: QueryReads }>
   /** Called after each commit, rebuild or rebase in the device's stores. */
   onChange(listener: (change: DeviceChange) => void): () => void
+  /** A sync's steps as it goes, as the engine reports them; null once it's over. */
+  onSyncProgress(listener: (progress: SyncProgress | null) => void): () => void
   files: PageFiles
   /** Exports made, until handed over as downloads. */
   exports: { take(blobId: string): Promise<Blob | undefined> }
@@ -99,6 +101,7 @@ export async function startDevice(options: {
   const runListeners = new Set<(record: RunRecord) => void>()
   const activityListeners = new Set<(activity: Activity) => void>()
   const downloadListeners = new Set<(progress: { done: number; total: number }) => void>()
+  const syncListeners = new Set<(progress: SyncProgress | null) => void>()
 
   /** Calls the device at `path`; `long`: a command that reports progress and can be cancelled. */
   function call(
@@ -157,6 +160,8 @@ export async function startDevice(options: {
       case 'event':
         if (message.topic === 'run') {
           for (const listener of runListeners) listener(message.payload as RunRecord)
+        } else if (message.topic === 'sync') {
+          for (const listener of syncListeners) listener(message.payload as SyncProgress | null)
         } else if (message.topic === 'download') {
           for (const listener of downloadListeners) {
             listener(message.payload as { done: number; total: number })
@@ -235,6 +240,10 @@ export async function startDevice(options: {
     onChange(listener) {
       changeListeners.add(listener)
       return () => changeListeners.delete(listener)
+    },
+    onSyncProgress(listener) {
+      syncListeners.add(listener)
+      return () => syncListeners.delete(listener)
     },
     files,
     exports: { take: (blobId) => call(['exports', 'take'], [blobId]) as Promise<Blob | undefined> },

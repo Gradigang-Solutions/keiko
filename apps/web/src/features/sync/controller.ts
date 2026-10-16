@@ -12,9 +12,12 @@ export interface SyncView {
    * server can't be reached; `blocked`: stored sync data this app can't read (update Keiko).
    */
   state: 'idle' | 'syncing' | 'offline' | 'signedOut' | 'blocked' | 'failed'
-  /** The engine's step while syncing (`rebasing` blocks editing: Y1). */
+  /** The engine's phase, as its status last said (conflicts, changes to review). */
   phase: string
-  /** How far the sync in progress is, for Y1's counts. */
+  /**
+   * How far the sync in progress is and the steps it goes through, as the engine reports them
+   * (Y1, the status line); null when none runs.
+   */
   progress: SyncProgress | null
   /** The library's files coming down after a sync, while "Sync media" is on: how many so far. */
   media: { done: number; total: number } | null
@@ -101,6 +104,9 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     view = { ...view, ...patch }
     for (const listener of listeners) listener()
   }
+  // A sync's steps as the worker reports them, whatever started it (a sync, applying incoming
+  // changes, resolving conflicts).
+  device.onSyncProgress((progress) => set({ progress }))
   // The media download's progress, as the worker reports it (cleared when the download ends).
   device.files.onDownload((media) => set({ media: media.done < media.total ? media : null }))
   let running: Promise<void> | null = null
@@ -119,22 +125,10 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
       pending: status.pending,
       lastSyncedAt: status.lastSyncedAt,
       phase: status.state,
-      progress: status.progress ?? null,
       ...(blocked ? { state: 'blocked', reason: status.reason ?? null } : {}),
       ...(status.state === 'conflicts' ? { dialog: { kind: 'conflicts' } } : {}),
       ...(status.state === 'awaitingReview' ? { dialog: { kind: 'awaitingReview' } } : {}),
     })
-  }
-
-  /** The step a run is at and how far, for Y1: the engine's status, read as the run goes. */
-  function watch(): () => void {
-    const timer = setInterval(() => {
-      bus
-        .query('sync.status.get')
-        .then((status) => set({ phase: status.state, progress: status.progress ?? null }))
-        .catch(() => {})
-    }, 250)
-    return () => clearInterval(timer)
   }
 
   /**
@@ -198,7 +192,6 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     }
     if (view.state === 'blocked') return
     set({ state: 'syncing', reason: null })
-    const stop = watch()
     try {
       const result = await bus.execute('sync.run')
       set({ state: 'idle', expired: false })
@@ -229,7 +222,6 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
       }
       set(failure(error))
     } finally {
-      stop()
       await refresh().catch(() => {})
     }
   }

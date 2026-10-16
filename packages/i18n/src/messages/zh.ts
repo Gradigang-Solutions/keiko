@@ -108,6 +108,7 @@ export const zh: Catalog = {
   'syncing.download': '正在下载更改',
   'syncing.apply': '正在应用远程更改',
   'syncing.reapply': '正在重新应用你的更改',
+  'syncing.save': '正在保存更改',
   'syncing.upload': '正在上传',
   'syncing.count': '{done} / {total}',
   'syncing.note': '编辑和复习暂停片刻。你可以继续阅读。',

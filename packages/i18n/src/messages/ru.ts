@@ -119,6 +119,7 @@ export const ru: Catalog = {
   'syncing.download': 'Загрузка изменений',
   'syncing.apply': 'Применение изменений с сервера',
   'syncing.reapply': 'Повторное применение ваших изменений',
+  'syncing.save': 'Сохранение изменений',
   'syncing.upload': 'Отправка',
   'syncing.count': '{done} / {total}',
   'syncing.note': 'Редактирование и повторение ненадолго приостановлены. Читать можно.',

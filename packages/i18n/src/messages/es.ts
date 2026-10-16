@@ -117,6 +117,7 @@ export const es: Catalog = {
   'syncing.download': 'Descargando cambios',
   'syncing.apply': 'Aplicando cambios remotos',
   'syncing.reapply': 'Volviendo a aplicar tus cambios',
+  'syncing.save': 'Guardando los cambios',
   'syncing.upload': 'Subiendo',
   'syncing.count': '{done} / {total}',
   'syncing.note': 'La edición y los repasos se pausan un momento. Puedes seguir leyendo.',

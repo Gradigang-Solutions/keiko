@@ -21,3 +21,8 @@ export function batchRows(event: Batch): KeikoEvent[] {
       }) as KeikoEvent,
   )
 }
+
+/** How many row events `event` stands for: a batch's rows, or itself (progress counts these). */
+export function rowCount(event: { type: string; data?: unknown }): number {
+  return event.type === 'ImportBatchAdded' ? (event.data as Batch['data']).rows.length : 1
+}
