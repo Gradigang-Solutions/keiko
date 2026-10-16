@@ -1,11 +1,12 @@
 import { renderCard } from '@keiko/core'
-import { fieldToHtml, isPlainColor, renderHtml } from '@keiko/markdown'
+import { fieldToHtml, renderHtml, themeColors as fitColors } from '@keiko/markdown'
 import { cn } from 'cn'
 import { useEffect, useMemo, useState } from 'react'
 import { useT } from '@/lib/language'
 import { useMedia } from '@/lib/media'
 import { useQuery } from '@/lib/read'
 import { useTheme } from '@/theme/theme'
+import { useImageKinds } from './images'
 import { useSoundButtons } from './sound'
 
 export interface CardFaces {
@@ -23,7 +24,7 @@ export interface CardFaces {
 
 /**
  * What Anki writes into every note type it makes (`.card`, in every version since 2.1): a plain
- * card in Arial, 20px, centred (black on white, which `isPlainColor` leaves out wherever it's
+ * card in Arial, 20px, centred (black on white, which `themeColors` leaves out wherever it's
  * set). Kept, an imported card would look like that on Keiko's page; dropped, it takes Keiko's
  * own look. A value someone chose (another font) stays.
  */
@@ -35,10 +36,10 @@ const ankiDefaults: Record<string, string> = {
 }
 
 /**
- * Removes Anki's default declarations from the `.card` rules of `rules`, and plain colours (a
- * white background, black text: `isPlainColor`) from every rule, in `@media` and the like too, so
- * the card takes the theme's paper and ink, unless its note type keeps its own (`themeColors`).
- * Rules left empty go.
+ * Removes Anki's default declarations from the `.card` rules of `rules`, and fits every rule's
+ * colours to the theme, in `@media` and the like too (`themeColors` in `packages/markdown`: a white
+ * background and black text give way to its paper and ink, other text stays readable on it),
+ * unless its note type keeps its own. Rules left empty go.
  */
 function withoutAnkiDefaults(
   rules: CSSRuleList,
@@ -59,9 +60,14 @@ function withoutAnkiDefaults(
           rule.style.removeProperty(property)
       }
     }
-    for (const property of themeColors ? ['color', 'background-color'] : []) {
-      if (isPlainColor(property, rule.style.getPropertyValue(property)))
-        rule.style.removeProperty(property)
+    const { style } = rule
+    if (themeColors) {
+      fitColors({
+        get: (property) => style.getPropertyValue(property).trim(),
+        set: (property, value) =>
+          style.setProperty(property, value, style.getPropertyPriority(property)),
+        remove: (property) => style.removeProperty(property),
+      })
     }
     if (rule.style.length === 0) remove(i)
   }
@@ -185,6 +191,7 @@ export function Face({
   const dark = useTheme() === 'dark'
   const [face, setFace] = useState<HTMLDivElement | null>(null)
   useSoundButtons(face)
+  useImageKinds(face, html)
   return (
     <>
       {css && <style>{css}</style>}

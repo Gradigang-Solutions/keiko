@@ -18,6 +18,7 @@ import { useFormat } from '@/lib/format'
 import { usePhone } from '@/lib/phone'
 import { useT } from '@/lib/language'
 import { useMedia } from '@/lib/media'
+import { useImageKinds } from '@/components/images'
 import { useSoundButtons } from '@/components/sound'
 
 /** Source colouring on the design system's tokens, light in both themes. */
@@ -327,6 +328,7 @@ export function MarkdownField({
   )
   const [previewElement, setPreviewElement] = useState<HTMLDivElement | null>(null)
   useSoundButtons(previewElement)
+  useImageKinds(previewElement, preview)
   const modes: EditorMode[] = phone ? ['write', 'preview'] : ['write', 'split', 'preview']
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>

@@ -66,23 +66,69 @@ export function isPlainText(value: string): boolean {
   return color !== null && neutral(color) && Math.max(color.r, color.g, color.b) <= 64
 }
 
-/** Whether a declaration sets a plain colour (`isPlainBackground`, `isPlainText`). */
-export function isPlainColor(property: string, value: string): boolean {
-  switch (property.trim().toLowerCase()) {
-    case 'color':
-      return isPlainText(value)
-    case 'background':
-    case 'background-color':
-      return isPlainBackground(value)
-    default:
-      return false
-  }
+/** A colour this can adjust: not a keyword that defers to another, nor a variable. */
+const adjustable = (value: string) =>
+  !/^\s*(inherit|initial|unset|revert|revert-layer|currentcolor|transparent)\s*$/i.test(value) &&
+  !/var\(/i.test(value)
+
+/**
+ * Text in an author's colour, kept readable on the theme's paper: its lightness held between the
+ * theme's bounds (`--card-ink-l-min`, `--card-ink-l-max`, set by the app's card styles), its hue and
+ * chroma kept. Dark blue on a dark theme lifts to a clear blue; pale yellow on a light one darkens.
+ * Without the bounds (outside a card), the colour as it was.
+ */
+export const readableText = (color: string) =>
+  `oklch(from ${color.trim()} clamp(var(--card-ink-l-min, 0), l, var(--card-ink-l-max, 1)) c h)`
+
+/** A highlight behind the theme's ink, deep enough for it (`--card-highlight-l-max`). */
+export const readableHighlight = (color: string) =>
+  `oklch(from ${color.trim()} min(l, var(--card-highlight-l-max, 1)) c h)`
+
+/** The colour declarations of a rule or an inline style, read and rewritten in place. */
+export interface ColorDeclarations {
+  /** The value, `!important` left out; empty when it isn't set. */
+  get(property: string): string
+  set(property: string, value: string): void
+  remove(property: string): void
 }
 
-/** An inline style without its plain colours (`isPlainColor`); empty when nothing's left. */
-export function withoutPlainColors(style: string): string {
-  // Split at `;` outside brackets: a `url(data:…;base64,…)` keeps its own.
-  const declarations: string[] = []
+/**
+ * A rule's or an element's colours made to fit the theme: a plain white background and black text
+ * left out (`isPlainBackground`, `isPlainText`), other text kept readable (`readableText`), and a
+ * highlight behind the theme's ink deep enough for it (`readableHighlight`). A background set with
+ * its own text colour is a pair designed together, and stays as written.
+ */
+export function themeColors(declarations: ColorDeclarations) {
+  let background = ''
+  let backgroundProperty = ''
+  for (const property of ['background-color', 'background']) {
+    const value = declarations.get(property)
+    if (!value) continue
+    // `background` counts only as a colour on its own (not an image's fallback).
+    if (property === 'background' && parseColor(value) === null && !/^[a-z]+$/i.test(value.trim()))
+      continue
+    if (isPlainBackground(value)) {
+      declarations.remove(property)
+      continue
+    }
+    if (adjustable(value)) {
+      background = value
+      backgroundProperty = property
+    }
+  }
+  const text = declarations.get('color')
+  if (background) {
+    if (!text) declarations.set(backgroundProperty, readableHighlight(background))
+    return
+  }
+  if (!text) return
+  if (isPlainText(text)) declarations.remove('color')
+  else if (adjustable(text)) declarations.set('color', readableText(text))
+}
+
+/** An inline style's declarations, split at `;` outside brackets (a `url(data:…;base64,…)`). */
+function declarationsOf(style: string): [string, string][] {
+  const parts: string[] = []
   let depth = 0
   let start = 0
   for (let i = 0; i < style.length; i++) {
@@ -90,18 +136,36 @@ export function withoutPlainColors(style: string): string {
     if (char === '(') depth++
     else if (char === ')') depth = Math.max(0, depth - 1)
     else if (char === ';' && depth === 0) {
-      declarations.push(style.slice(start, i))
+      parts.push(style.slice(start, i))
       start = i + 1
     }
   }
-  declarations.push(style.slice(start))
-  return declarations
-    .filter((declaration) => {
-      const colon = declaration.indexOf(':')
-      if (colon === -1) return declaration.trim() !== ''
-      return !isPlainColor(declaration.slice(0, colon), declaration.slice(colon + 1))
-    })
-    .map((declaration) => declaration.trim())
-    .filter(Boolean)
-    .join('; ')
+  parts.push(style.slice(start))
+  return parts.flatMap((part) => {
+    const colon = part.indexOf(':')
+    if (colon === -1) return []
+    const property = part.slice(0, colon).trim().toLowerCase()
+    const value = part.slice(colon + 1).trim()
+    return property && value ? [[property, value] as [string, string]] : []
+  })
+}
+
+const important = (value: string) => /!\s*important\s*$/i.test(value)
+const bare = (value: string) => value.replace(/!\s*important\s*$/i, '').trim()
+
+/**
+ * An inline style with its colours made to fit the theme (`themeColors`); `color` is the colour a
+ * `<font color>` gives, folded in. Empty when nothing's left.
+ */
+export function themedStyle(style: string, color?: string): string {
+  const entries = declarationsOf(style)
+  if (color && !entries.some(([property]) => property === 'color')) entries.push(['color', color])
+  const values = new Map(entries.map(([property, value]) => [property, value]))
+  themeColors({
+    get: (property) => bare(values.get(property) ?? ''),
+    set: (property, value) =>
+      values.set(property, important(values.get(property) ?? '') ? `${value} !important` : value),
+    remove: (property) => values.delete(property),
+  })
+  return [...values].map(([property, value]) => `${property}: ${value}`).join('; ')
 }
