@@ -53,6 +53,9 @@ export interface SqliteStoreOptions {
 /** The layout of the database file; a file of another layout is refused (no migrations yet). */
 export const LAYOUT = 2
 
+/** How often a long merge says how far it is, in rows (`merge`'s `progress`). */
+const PROGRESS_ROWS = 1000
+
 /** Rows read at a time when a method pages through a table. */
 const PAGE = 500
 /** What a row costs a request besides its JSON (its table, id, HLC and the punctuation). */
@@ -329,34 +332,50 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
    */
   function apply(
     incoming: readonly SyncRow[],
-    { onlyNewer, pending, run }: { onlyNewer: boolean; pending: boolean; run?: WriteRun },
+    {
+      onlyNewer,
+      pending,
+      run,
+      derive: deriving = true,
+      progress,
+    }: {
+      onlyNewer: boolean
+      pending: boolean
+      run?: WriteRun
+      derive?: boolean
+      progress?: (rows: number) => void
+    },
   ) {
     const valid = checked(incoming)
     return serial(async () => {
       const touched = new Set<TableName>()
       const written = await inTransaction(async () => {
         const changes: RowChange[] = []
+        let count = 0
         for (const { table, id, hlc, row } of valid) {
           if (onlyNewer) {
             const here = hlcOf(table, id)
             if (here !== undefined && compareHlc(here, hlc) >= 0) continue
           }
-          const before = rows.get(table, id) ?? null
+          // What it held before matters only to `derive`.
+          const before = deriving ? (rows.get(table, id) ?? null) : null
           if (row) {
             rows.putMany(table, [row], { hlc, pending })
             unbury(table, id)
           } else {
-            if (before) rows.remove(table, id)
+            rows.remove(table, id)
             bury(table, id, hlc, pending)
           }
-          changes.push({ table, id, before, after: row, hlc })
+          if (deriving) changes.push({ table, id, before, after: row, hlc })
+          if (++count % PROGRESS_ROWS === 0) progress?.(count)
           touched.add(table)
           noteHlc(hlc)
         }
-        await derive(real(changes), derivedWrites(touched), run)
-        return changes.length
+        if (deriving) await derive(real(changes), derivedWrites(touched), run)
+        return count
       })
-      if (touched.size > 0) notify({ tables: touched })
+      // Without `derive`, the derived tables are stale: subscribers hear once they're computed.
+      if (deriving && touched.size > 0) notify({ tables: touched })
       return written
     })
   }
@@ -472,6 +491,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
       })
     },
     derivedVersion: () => serial(() => system<number>('derivedVersion') ?? DERIVED_VERSION),
+    markDerivedStale: () => serial(() => setSystem('derivedVersion', 0)),
     meta: (key: string) =>
       serial(() => {
         const row = sql('SELECT body FROM meta WHERE key = ?').get(key)

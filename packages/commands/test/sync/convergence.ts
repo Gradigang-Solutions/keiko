@@ -187,7 +187,7 @@ function flakyNetwork(server: TestSyncServer, next: () => Delivery): TestSyncSer
       const inner = server.forUser(userId)
       return {
         ...inner,
-        pull: (after, generation) => send(() => inner.pull(after, generation)),
+        pull: (after, generation, options) => send(() => inner.pull(after, generation, options)),
         push: (request) => send(() => inner.push(request)),
         upload: (request) => send(() => inner.upload(request)),
       }
@@ -270,11 +270,17 @@ export function convergenceSuite(backend: SyncSuiteBackend) {
             // Tiny pages, pushes and upload parts: every sync goes through several.
             const shared = await backend.create({ pullBytes: 3000 })
             const network = flakyNetwork(shared, delivery)
+            // The tablet downloads as a large download does: the rows only, the derived tables
+            // computed once after (whatever its size here).
             const devices = ['mac', 'phone', 'tablet'].map((deviceId) =>
               createTestApp({
                 server: network,
                 deviceId,
-                sync: { pushBytes: 3000, uploadBytes: 3000 },
+                sync: {
+                  pushBytes: 3000,
+                  uploadBytes: 3000,
+                  ...(deviceId === 'tablet' ? { largeDownload: 2 } : {}),
+                },
               }),
             )
             // Each device has the document's file, as an upload would leave it.

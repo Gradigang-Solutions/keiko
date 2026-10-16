@@ -95,8 +95,10 @@ export function createHttpSyncServer(options: HttpSyncServerOptions): SyncServer
   )
 
   return {
-    pull(after, generation) {
-      const query = generation === null ? '' : `&generation=${encodeURIComponent(generation)}`
+    pull(after, generation, asked) {
+      const query =
+        (generation === null ? '' : `&generation=${encodeURIComponent(generation)}`) +
+        (asked?.graves === false ? '&graves=0' : '')
       return request('GET', `/sync/pull?after=${after}${query}`)
     },
     push: (body) => request('POST', '/sync/push', body),

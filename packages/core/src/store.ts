@@ -130,8 +130,20 @@ export interface Store extends ReadTables {
    * Rows from the server: each one newer than this device's version (or its removal) replaces
    * it, and is no longer this device's change to push; the others change nothing. Atomic, with
    * `derive`. Returns how many it applied.
+   *
+   * `derive: false`, for a large download: the rows only, no `derive` and nothing said to
+   * subscribers; the caller has marked the derived tables stale (`markDerivedStale`) and
+   * computes them again once it's done (`rebuildDerived`).
    */
-  merge(rows: readonly SyncRow[], options?: { run?: WriteRun }): Promise<number>
+  merge(
+    rows: readonly SyncRow[],
+    options?: {
+      run?: WriteRun
+      derive?: boolean
+      /** Called every thousand rows or so, with how many are in: a large merge's progress. */
+      progress?: (rows: number) => void
+    },
+  ): Promise<number>
   /**
    * This device's changes not pushed yet, about `maxBytes` of them (at least one when there's
    * any), in `syncedTables` order.
@@ -167,6 +179,11 @@ export interface Store extends ReadTables {
   rebuildDerived(options?: { onProgress?: (progress: RebuildProgress) => void }): Promise<void>
   /** The `DERIVED_VERSION` the derived tables were computed with (a new database's: the current). */
   derivedVersion(): Promise<number>
+  /**
+   * Records that the derived tables are behind the rows (`derivedVersion` 0): a start computes
+   * them again, should `rebuildDerived` not come first (a download cut short).
+   */
+  markDerivedStale(): Promise<void>
   meta(key: string): Promise<JsonValue | undefined>
   /** Sets (or, with `undefined`, removes) a named value. */
   setMeta(key: string, value: JsonValue | undefined): Promise<void>

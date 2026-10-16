@@ -22,6 +22,11 @@ export interface PullResult {
   /** More rows follow: pull again from `next`. */
   more: boolean
   /**
+   * How many rows there are after the `seq` asked for (graves left out when asked): this page's
+   * and those still to come. What a download's progress counts towards.
+   */
+  left: number
+  /**
    * The generation asked for is gone (the library was replaced): `rows` start the current one,
    * from its first row.
    */
@@ -60,8 +65,15 @@ export interface ServerStatus {
 
 /** The server, as one user's device sees it. */
 export interface SyncServer {
-  /** The rows changed after `after` in `generation` (null: the device has none yet). */
-  pull(after: number, generation: string | null): Promise<PullResult>
+  /**
+   * The rows changed after `after` in `generation` (null: the device has none yet). `graves:
+   * false`: removals left out, for a device holding nothing they could remove.
+   */
+  pull(
+    after: number,
+    generation: string | null,
+    options?: { graves?: boolean },
+  ): Promise<PullResult>
   /**
    * Rows changed on the device: each one newer than the server's version replaces it. `after`:
    * the cursor the device pulled up to, so the server can tell it whether anything else came in.

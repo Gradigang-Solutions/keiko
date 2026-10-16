@@ -179,9 +179,9 @@ export function syncSuite(backend: SyncSuiteBackend) {
       const server = await backend.create({ pullBytes: 1500 })
       let pulls = 0
       const flaky = through(server, (inner) => ({
-        async pull(after, generation) {
+        async pull(after, generation, options) {
           if (++pulls === 2) throw new Error(DROPPED)
-          return inner.pull(after, generation)
+          return inner.pull(after, generation, options)
         },
       }))
       const mac = createTestApp({ server, deviceId: 'mac' })
@@ -380,6 +380,30 @@ export function syncSuite(backend: SyncSuiteBackend) {
         null,
       ])
       expect(await phone.bus.query('sync.status.get')).toMatchObject({ progress: null })
+    })
+
+    test('a device holding nothing downloads no removals, and counts what it does download', async () => {
+      const server = await backend.create()
+      const { mac, ids } = await twoDevices(server)
+      await mac.bus.execute('deck.purge', { deckId: ids.decks.biology }, { confirmed: true })
+      await mac.bus.execute('sync.run')
+      const seen: { step: string; done: number; total: number | null }[] = []
+      const tablet = createTestApp({
+        server,
+        deviceId: 'tablet',
+        sync: { onProgress: (progress) => progress && seen.push(progress) },
+      })
+
+      const { incoming } = await tablet.bus.execute('sync.run')
+
+      expect(await libraryOf(tablet.store)).toEqual(await libraryOf(mac.store))
+      // Only the rows still there came: the deck's removed rows stayed on the server as graves.
+      const live = (await server.rows('user-test')).filter((row) => row.row !== null).length
+      expect(incoming).toBe(live)
+      expect(seen.filter((progress) => progress.step === 'download').at(-1)).toMatchObject({
+        done: live,
+        total: live,
+      })
     })
 
     test('a download counts its rows as they merge, not once at the end', async () => {
