@@ -141,8 +141,10 @@ describe('scheduling', () => {
           const summary = await card(inOrderApp)
           expect(await card(await scheduleAfter(shuffled))).toEqual(summary)
 
-          // Each better grade on a review card waits at least a day longer, up to the maximum.
+          // Each better grade on a review card waits at least a day longer, up to the maximum:
+          // Anki's rule for a review on its due day (one before it is early, as Anki's own).
           if (summary.state !== 'review') return
+          inOrderApp.app.clock.advance(Math.max(0, (summary.due ?? 0) - inOrderApp.app.clock.now()))
           const intervals = await inOrderApp.app.bus.query('review.intervals.get', {
             cardId: inOrderApp.cardId,
           })
@@ -161,5 +163,43 @@ describe('scheduling', () => {
     expect(await secondStep(Date.UTC(2026, 0, 5, 23, 55))).toBe(
       await secondStep(Date.UTC(2026, 0, 5, 22, 0)),
     )
+  })
+
+  test('SM-2 schedules a review before its due day from the days that passed, as Anki does', async () => {
+    const app = createTestApp({ start: Date.UTC(2026, 0, 5, 12, 0) })
+    await app.bus.execute('settings.review.scheduler.set', { value: 'sm2' })
+    const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
+    const [cardId] = (
+      await app.bus.execute('note.create', {
+        deckId,
+        noteTypeId: 'basic',
+        fields: { Front: 'Q', Back: 'A' },
+        tags: [],
+      })
+    ).cardIds
+    let reviews = 0
+    const answer = (rating: 'good') =>
+      app.bus.execute('review.grade', {
+        sessionId: '00000000-0000-7000-8000-000000000001',
+        cardId: cardId!,
+        rating,
+        durationMs: 5000,
+        revealMs: 2000,
+        reviewId: `00000000-0000-7000-8000-${String(++reviews).padStart(12, '0')}`,
+      })
+    // Through the steps to a day, then on time to 3 days (ease 2.5).
+    await answer('good')
+    app.clock.advance(10 * 60 * 1000)
+    await answer('good')
+    app.clock.advance(DAY)
+    await answer('good')
+    expect(await app.bus.query('card.get', { cardId: cardId! })).toMatchObject({ interval: 3 })
+
+    // A day later, two early: the larger of a day times the ease and the interval it had, where
+    // on time it would have been 3 × 2.5.
+    app.clock.advance(DAY)
+    await answer('good')
+
+    expect(await app.bus.query('card.get', { cardId: cardId! })).toMatchObject({ interval: 3 })
   })
 })

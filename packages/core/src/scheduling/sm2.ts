@@ -1,3 +1,4 @@
+import { studyDayShift } from '../domain/time.ts'
 import {
   DAY_MS,
   lastReviewOf,
@@ -32,6 +33,44 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
       step: 0,
       reps: state.reps + 1,
       lastReview: at,
+    }
+  }
+
+  /**
+   * A review before its due day, as Anki computes it (`passing_early_review_intervals`): from the
+   * days that have passed, never below the interval for Good and Easy (half Hard's stretch for
+   * Hard), the easy bonus halved. Anki only meets one in a filtered deck; a replay meets one
+   * whenever the history's intervals were fuzzed, and this brings the schedule back in step.
+   */
+  function early(
+    state: SchedulingState,
+    rating: 'hard' | 'good' | 'easy',
+    interval: number,
+    elapsedDays: number,
+    ease: number,
+    at: number,
+  ): SchedulingState {
+    const modifier = sm2.intervalModifier
+    switch (rating) {
+      case 'hard':
+        return review(
+          state,
+          Math.max(elapsedDays * sm2.hardMultiplier, (interval * sm2.hardMultiplier) / 2) *
+            modifier,
+          Math.max(MIN_EASE, ease - 0.15),
+          at,
+        )
+      case 'good':
+        return review(state, Math.max(elapsedDays * ease, interval) * modifier, ease, at)
+      case 'easy': {
+        const bonus = sm2.easyBonus - (sm2.easyBonus - 1) / 2
+        return review(
+          state,
+          Math.max(elapsedDays * ease, interval) * bonus * modifier,
+          ease + 0.15,
+          at,
+        )
+      }
     }
   }
 
@@ -86,8 +125,7 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
         step: 0,
       }
     },
-    // Intervals are durations from the review: no study-day arithmetic, so no time zone.
-    next(previous, rating, at) {
+    next(previous, rating, at, utcOffset) {
       const state: SchedulingState = previous ?? {
         state: 'learning',
         due: at,
@@ -109,8 +147,16 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
 
       const ease = state.ease ?? sm2.startingEase
       const interval = Math.max(1, state.interval)
-      const overdueDays = Math.max(0, (at - state.due) / DAY_MS)
+      // As Anki: whole study days since the last review, against the interval it set. The last
+      // review is shifted by this review's offset too, as FSRS does.
+      const shift = studyDayShift(utcOffset, params.dayStart)
+      const dayOf = (ms: number) => Math.floor((ms + shift) / DAY_MS)
+      const elapsedDays = state.lastReview === null ? interval : dayOf(at) - dayOf(state.lastReview)
       const modifier = sm2.intervalModifier
+      if (rating !== 'again' && elapsedDays < interval) {
+        return early(state, rating, interval, Math.max(0, elapsedDays), ease, at)
+      }
+      const overdueDays = elapsedDays - interval
       // As Anki: each better grade waits at least a day longer than the one below it, except
       // that a hard multiplier of 1 or less lets Hard stay at (or under) the interval, and Good
       // is then only held above the interval.
