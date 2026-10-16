@@ -8,7 +8,6 @@ import {
   SelectValue,
 } from '@keiko/ui-web/components/select'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
-import { Switch } from '@keiko/ui-web/components/switch'
 import { cn } from 'cn'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -230,25 +229,6 @@ export function CardEditor({
                     ))}
                   </SelectContent>
                 </Select>
-                {!noteType.builtIn && (
-                  <label className="flex items-start gap-3 pt-1.5">
-                    <Switch
-                      className="mt-0.5"
-                      checked={noteType.themeColors !== false}
-                      onCheckedChange={(themeColors) =>
-                        void bus
-                          .execute('noteType.update', { noteTypeId: noteType.id, themeColors })
-                          .catch((error: unknown) => reportFailure(t, error))
-                      }
-                    />
-                    <span className="flex flex-col gap-0.5">
-                      <span className="text-[13px] text-ink-2">{t('editor.themeColors')}</span>
-                      <span className="text-[12px] text-ink-4">
-                        {t('editor.themeColorsBody', { noteType: typeName(noteType) })}
-                      </span>
-                    </span>
-                  </label>
-                )}
               </div>
               {noteType.fields.map((field) => (
                 <MarkdownField

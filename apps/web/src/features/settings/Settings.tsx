@@ -11,6 +11,7 @@ import { usePhone } from '@/lib/phone'
 import { pathOf } from '@/lib/routes'
 import { AiLogSettings, AiSettings } from './Ai'
 import { ImportExportSettings } from './ImportExport'
+import { NoteTypeSettings } from './NoteTypes'
 import { AppearanceSettings, GeneralSettings, ReviewSettings } from './Preferences'
 import { useSetting } from './rows'
 import { ShortcutSettings } from './Shortcuts'
@@ -22,6 +23,7 @@ const sections: { section: Exclude<SettingsSection, 'aiLog'>; title: MessageKey 
   { section: 'review', title: 'settings.review' },
   { section: 'ai', title: 'settings.ai' },
   { section: 'appearance', title: 'settings.appearance' },
+  { section: 'noteTypes', title: 'settings.noteTypes' },
   { section: 'shortcuts', title: 'settings.shortcuts' },
   { section: 'sync', title: 'settings.sync' },
   { section: 'data', title: 'settings.data' },
@@ -33,6 +35,7 @@ const pages: Record<SettingsSection, () => ReactNode> = {
   ai: () => <AiSettings />,
   aiLog: () => <AiLogSettings />,
   appearance: () => <AppearanceSettings />,
+  noteTypes: () => <NoteTypeSettings />,
   shortcuts: () => <ShortcutSettings />,
   sync: () => <SyncAccountSettings />,
   data: () => <ImportExportSettings />,

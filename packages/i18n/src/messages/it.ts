@@ -489,7 +489,6 @@ export const it: Catalog = {
   'editor.card': 'Scheda',
   'editor.editCard': 'Modifica scheda',
   'editor.asInReview': 'Come nel ripasso',
-  'editor.themeColors': 'Usa i colori del tema',
   'editor.themeColorsBody':
     'Per tutte le carte {noteType}: lo sfondo bianco e il testo nero imposti dal tipo di nota lasciano il posto a quelli del tema.',
   'editor.topics': 'Tag · argomenti',
@@ -689,6 +688,13 @@ export const it: Catalog = {
   'settings.general': 'Generali',
   'settings.review': 'Ripasso',
   'settings.appearance': 'Aspetto',
+  'settings.noteTypes': 'Tipi di nota',
+  'settings.noteTypesSubtitle': 'Di cosa sono fatte le tue carte: campi, modelli e stile.',
+  'settings.themeColors': 'Usa i colori del tema',
+  'settings.themeColorsCaption':
+    'Lo sfondo bianco e il testo nero imposti dallo stile o dai campi di un tipo di nota lasciano il posto alla carta e all’inchiostro del tema. Disattivalo per un design con colori voluti, come diagrammi disegnati su bianco.',
+  'settings.builtIn': 'Integrato',
+  'settings.notesCount': '{count, plural, one {# nota} other {# note}}',
   'settings.shortcuts': 'Scorciatoie da tastiera',
   'settings.sync': 'Sincronizzazione e account',
   'settings.data': 'Importa ed esporta',

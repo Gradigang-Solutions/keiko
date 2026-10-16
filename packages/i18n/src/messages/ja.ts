@@ -468,7 +468,6 @@ export const ja: Catalog = {
   'editor.card': 'カード',
   'editor.editCard': 'カードを編集',
   'editor.asInReview': '復習時の表示',
-  'editor.themeColors': 'テーマの色を使う',
   'editor.themeColorsBody':
     '{noteType} のすべてのカード：ノートタイプが指定する白い背景と黒い文字をテーマの色に置き換えます。',
   'editor.topics': 'タグ · トピック',
@@ -663,6 +662,13 @@ export const ja: Catalog = {
   'settings.general': '一般',
   'settings.review': '復習',
   'settings.appearance': '外観',
+  'settings.noteTypes': 'ノートタイプ',
+  'settings.noteTypesSubtitle': 'カードのもとになるもの：フィールド、テンプレート、スタイル。',
+  'settings.themeColors': 'テーマの色を使う',
+  'settings.themeColorsCaption':
+    'ノートタイプのスタイルやフィールドが指定する白い背景と黒い文字を、テーマの紙とインクの色に置き換えます。白地に描かれた図など、色に意図があるデザインではオフにしてください。',
+  'settings.builtIn': '組み込み',
+  'settings.notesCount': '{count} 件のノート',
   'settings.shortcuts': 'キーボードショートカット',
   'settings.sync': '同期とアカウント',
   'settings.data': 'インポートとエクスポート',

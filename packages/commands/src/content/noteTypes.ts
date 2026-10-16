@@ -372,6 +372,7 @@ export const noteTypeList = defineQuery({
       fields: type.fields.map((f) => f.name),
       templates: type.templates.map((t) => t.name),
       notes: counts.get(type.id) ?? 0,
+      themeColors: type.themeColors !== false,
     }))
   },
 })

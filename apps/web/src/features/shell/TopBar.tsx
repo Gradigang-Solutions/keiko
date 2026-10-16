@@ -17,6 +17,7 @@ const sectionTitles: Record<SettingsSection, MessageKey> = {
   ai: 'settings.ai',
   aiLog: 'settings.aiLog',
   appearance: 'settings.appearance',
+  noteTypes: 'settings.noteTypes',
   shortcuts: 'settings.shortcuts',
   sync: 'settings.sync',
   data: 'settings.data',

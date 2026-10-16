@@ -499,7 +499,6 @@ export const ru: Catalog = {
   'editor.card': 'Карточка',
   'editor.editCard': 'Изменить карточку',
   'editor.asInReview': 'Как при повторении',
-  'editor.themeColors': 'Цвета темы',
   'editor.themeColorsBody':
     'Для всех карточек {noteType}: белый фон и чёрный текст, заданные типом записи, заменяются цветами темы.',
   'editor.topics': 'Теги · темы',
@@ -703,6 +702,14 @@ export const ru: Catalog = {
   'settings.general': 'Общие',
   'settings.review': 'Повторение',
   'settings.appearance': 'Оформление',
+  'settings.noteTypes': 'Типы записей',
+  'settings.noteTypesSubtitle': 'Из чего сделаны карточки: поля, шаблоны и оформление.',
+  'settings.themeColors': 'Цвета темы',
+  'settings.themeColorsCaption':
+    'Белый фон и чёрный текст, заданные оформлением или полями типа записи, заменяются бумагой и чернилами темы. Отключите для оформления, где цвета важны, например схем, нарисованных на белом.',
+  'settings.builtIn': 'Встроенный',
+  'settings.notesCount':
+    '{count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}',
   'settings.shortcuts': 'Сочетания клавиш',
   'settings.sync': 'Синхронизация и аккаунт',
   'settings.data': 'Импорт и экспорт',
