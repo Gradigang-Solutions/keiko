@@ -1045,6 +1045,11 @@ export const ja: Catalog = {
   'onboarding.import': 'Anki から読み込む',
   'onboarding.importBody':
     'デッキと復習履歴をすべて持ち込めます。タグはトピックになり、参考資料を添えられます。',
+  'onboarding.library': 'Keikoのライブラリを開く',
+  'onboarding.libraryBody':
+    'Keikoから書き出したライブラリファイル。カード、履歴、メディアを含みます。',
+  'libraryOpen.title': '{name} を開いています',
+  'libraryOpen.body': '大きなライブラリは少し時間がかかることがあります。',
   'onboarding.empty': '空から始める',
   'onboarding.emptyBody': '最初のデッキを作り、カードを自分で書きます。',
   'onboarding.skip': '今はスキップ',

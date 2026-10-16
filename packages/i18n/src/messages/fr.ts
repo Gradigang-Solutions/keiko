@@ -1086,6 +1086,11 @@ export const fr: Catalog = {
   'onboarding.import': 'Importer depuis Anki',
   'onboarding.importBody':
     'Apportez vos decks et tout votre historique de révision. Les tags deviennent des sujets, prêts à accueillir vos ressources.',
+  'onboarding.library': 'Ouvrir une bibliothèque Keiko',
+  'onboarding.libraryBody':
+    'Un fichier de bibliothèque exporté de Keiko, avec ses cartes, son historique et ses médias.',
+  'libraryOpen.title': 'Ouverture de {name}',
+  'libraryOpen.body': 'Une grande bibliothèque peut prendre un moment.',
   'onboarding.empty': 'Partir de zéro',
   'onboarding.emptyBody': 'Créez votre premier deck et écrivez vous-même vos cartes.',
   'onboarding.skip': 'Passer pour l’instant',

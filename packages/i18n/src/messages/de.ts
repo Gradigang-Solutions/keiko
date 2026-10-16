@@ -1082,6 +1082,11 @@ export const de: Catalog = {
   'onboarding.import': 'Aus Anki importieren',
   'onboarding.importBody':
     'Bring deine Stapel und deinen ganzen Wiederholungsverlauf mit. Tags werden zu Themen, bereit für Referenzmaterial.',
+  'onboarding.library': 'Eine Keiko-Bibliothek öffnen',
+  'onboarding.libraryBody':
+    'Eine aus Keiko exportierte Bibliotheksdatei mit ihren Karten, ihrem Verlauf und ihren Medien.',
+  'libraryOpen.title': '{name} wird geöffnet',
+  'libraryOpen.body': 'Eine große Bibliothek kann einen Moment dauern.',
   'onboarding.empty': 'Leer beginnen',
   'onboarding.emptyBody': 'Erstelle deinen ersten Stapel und schreib die Karten selbst.',
   'onboarding.skip': 'Vorerst überspringen',

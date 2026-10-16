@@ -1038,6 +1038,11 @@ export const ko: Catalog = {
   'onboarding.import': 'Anki에서 가져오기',
   'onboarding.importBody':
     '덱과 전체 복습 기록을 가져오세요. 태그는 주제가 되어 참고 자료를 담을 수 있어요.',
+  'onboarding.library': 'Keiko 라이브러리 열기',
+  'onboarding.libraryBody':
+    'Keiko에서 내보낸 라이브러리 파일로, 카드와 기록, 미디어가 들어 있어요.',
+  'libraryOpen.title': '{name} 여는 중',
+  'libraryOpen.body': '큰 라이브러리는 시간이 조금 걸릴 수 있어요.',
   'onboarding.empty': '빈 상태로 시작',
   'onboarding.emptyBody': '첫 덱을 만들고 카드를 직접 작성하세요.',
   'onboarding.skip': '지금은 건너뛰기',

@@ -1077,6 +1077,11 @@ export const es: Catalog = {
   'onboarding.import': 'Importar desde Anki',
   'onboarding.importBody':
     'Trae tus mazos y todo tu historial de repaso. Las etiquetas se convierten en temas, listos para material de consulta.',
+  'onboarding.library': 'Abrir una biblioteca de Keiko',
+  'onboarding.libraryBody':
+    'Un archivo de biblioteca exportado de Keiko, con sus tarjetas, su historial y sus archivos multimedia.',
+  'libraryOpen.title': 'Abriendo {name}',
+  'libraryOpen.body': 'Una biblioteca grande puede tardar un poco.',
   'onboarding.empty': 'Empezar desde cero',
   'onboarding.emptyBody': 'Crea tu primer mazo y escribe tú mismo las tarjetas.',
   'onboarding.skip': 'Omitir por ahora',

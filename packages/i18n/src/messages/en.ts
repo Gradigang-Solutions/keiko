@@ -1322,6 +1322,11 @@ export const en = {
   'onboarding.import': 'Import from Anki',
   'onboarding.importBody':
     'Bring your decks and full review history. Tags become topics, ready for reference material.',
+  'onboarding.library': 'Open a Keiko library',
+  'onboarding.libraryBody':
+    'A library file exported from Keiko, with its cards, history and media.',
+  'libraryOpen.title': 'Opening {name}',
+  'libraryOpen.body': 'A large library can take a little while.',
   'onboarding.empty': 'Start empty',
   'onboarding.emptyBody': 'Create your first deck and write cards yourself.',
   'onboarding.skip': 'Skip for now',

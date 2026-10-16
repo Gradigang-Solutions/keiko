@@ -1,18 +1,20 @@
 import { cn } from 'cn'
-import { ChevronRight, Plus, Upload } from 'lucide-react'
+import { ChevronRight, FileArchive, Plus, Upload } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
+import { useOpenLibraryFile } from '@/components/OpenLibraryFile'
 
 /**
- * Home with no cards yet (01 · E1, ME1): ways to start (import from Anki, a deck of your own;
- * building with AI comes with `packages/ai`) and how Keiko works, in three steps.
+ * Home with no cards yet (01 · E1, ME1): ways to start (import from Anki, a deck of your own, a
+ * Keiko library file; building with AI comes with `packages/ai`) and how Keiko works, in three steps.
  */
 export function EmptyHome() {
   const t = useT()
   const phone = usePhone()
   const { bus } = useDevice()
+  const library = useOpenLibraryFile()
   const ways: {
     key: string
     icon: ReactNode
@@ -36,6 +38,13 @@ export function EmptyHome() {
       body: t('home.emptyDeckBody'),
       run: () => void bus.execute('ui.newDeck.open').catch(console.error),
     },
+    {
+      key: 'library',
+      icon: <FileArchive className="size-4" />,
+      title: t('onboarding.library'),
+      body: t('onboarding.libraryBody'),
+      run: library.choose,
+    },
   ]
   const steps: [string, string][] = [
     [t('home.how1'), t('home.how1Body')],
@@ -44,6 +53,7 @@ export function EmptyHome() {
   ]
   return (
     <>
+      {library.dialog}
       {phone ? (
         <ul className="overflow-hidden rounded-xl border border-line bg-surface">
           {ways.map((way) => (
@@ -71,7 +81,7 @@ export function EmptyHome() {
           ))}
         </ul>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-3">
           {ways.map((way) => (
             <button
               key={way.key}

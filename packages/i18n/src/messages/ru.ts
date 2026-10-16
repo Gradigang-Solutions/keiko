@@ -1098,6 +1098,11 @@ export const ru: Catalog = {
   'onboarding.import': 'Импорт из Anki',
   'onboarding.importBody':
     'Перенесите колоды и всю историю повторений. Теги станут темами, готовыми для справочных материалов.',
+  'onboarding.library': 'Открыть библиотеку Keiko',
+  'onboarding.libraryBody':
+    'Файл библиотеки, экспортированный из Keiko, с её карточками, историей и медиафайлами.',
+  'libraryOpen.title': 'Открываем {name}',
+  'libraryOpen.body': 'Большая библиотека может открываться какое-то время.',
   'onboarding.empty': 'Начать с нуля',
   'onboarding.emptyBody': 'Создайте первую колоду и напишите карточки сами.',
   'onboarding.skip': 'Пропустить пока',

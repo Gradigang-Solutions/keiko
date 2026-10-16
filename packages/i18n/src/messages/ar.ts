@@ -1069,6 +1069,10 @@ export const ar: Catalog = {
   'onboarding.import': 'الاستيراد من Anki',
   'onboarding.importBody':
     'أحضر رزمك وسجل مراجعاتك كاملًا. تصبح الوسوم مواضيع جاهزة للمواد المرجعية.',
+  'onboarding.library': 'فتح مكتبة Keiko',
+  'onboarding.libraryBody': 'ملف مكتبة مُصدَّر من Keiko، ببطاقاته وسجله ووسائطه.',
+  'libraryOpen.title': 'جارٍ فتح {name}',
+  'libraryOpen.body': 'قد تستغرق المكتبة الكبيرة بعض الوقت.',
   'onboarding.empty': 'ابدأ فارغًا',
   'onboarding.emptyBody': 'أنشئ رزمتك الأولى واكتب البطاقات بنفسك.',
   'onboarding.skip': 'تخطَّ الآن',
