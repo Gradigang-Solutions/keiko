@@ -25,15 +25,15 @@ Only synced tables sync. Derived tables (schedules, counts, stats) are computed 
 
 ```
 1. Pull    ask for the rows stored after the cursor, a page (about 4 MB) at a time;
-           each page merges in one transaction (§3), then the cursor moves past it
+           a page merges 1,000 rows per transaction (§3), then the cursor moves past it
 2. Push    send pending rows, about 8 MB per request (never fewer than one row);
            the server keeps each one newer than its own version and gives it the next seq;
            after each request, rows whose HLC didn't change meanwhile stop being pending
 3. Done    a toast when something came in ("Synced · 46 changes")
 ```
 
-- **Files go before their rows.** Before each push request (and each part of an upload), the device uploads the files its rows refer to (media, documents, images: server.md §5) that it holds. A device that pulls a row whose file isn't there yet shows it missing until it arrives. Other devices fetch a file when it's opened, and in the background after a sync while "Sync media" (`sync.media`) is on.
-- **Nothing locks.** A merge is an ordinary store transaction, serialized with commands like any other: the user keeps working while a sync runs. A large download (a new device, a Download) shows an overlay with progress (Y1) while its pages come down; each page is its own transaction, so it never freezes the app.
+- **Files go before their rows.** Before each push request (and each part of an upload), the device uploads the files its rows refer to (media, documents, images: server.md §5) that it holds, several requests at once. A device that pulls a row whose file isn't there yet shows it missing until it arrives. Other devices fetch a file when it's opened, and in the background after a sync while "Sync media" (`sync.media`) is on.
+- **Nothing locks.** A merge is an ordinary store transaction, serialized with commands like any other: the user keeps working while a sync runs. A large download (a new device, a Download) shows an overlay with progress (Y1) while its pages come down; each chunk of a page is its own transaction, so it never freezes the app, and the progress counts rows as they merge, files as they go up, then rows as they go up.
 - **Everything is repeatable.** A pull cut short carries on from the last page kept. A push whose reply was lost is sent again: the server keeps only versions newer than its own, so nothing changes twice. A push whose cursor is the server's head moves the cursor past its own rows, so they don't come back on the next pull.
 - One sync operation at a time per device: automatic syncs, Sync now, Upload and Download queue up.
 - **Sync waits for the review session to end**, so the card on screen never changes under the user; a session's end triggers the sync it held back.

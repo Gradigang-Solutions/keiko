@@ -87,6 +87,7 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 | Deleted notes and cards are tombstones keeping their content, deck and tags, so their reviews keep counting in every stat. | Stats stay correct after a delete, and the delete syncs as an edit. |
 | Each run records the device's wall-clock time and time zone; the HLC only orders. Reviews carry the device's UTC offset. A device doesn't follow a remote HLC more than a day ahead, and the server refuses such rows. | The HLC follows the fastest clock among devices; day boundaries depend on the time zone; one bad clock mustn't drag others. |
 | Text from Anki packages is cleaned: NUL dropped, an unpaired surrogate becomes U+FFFD. | Every store and JSON path accepts the same text. |
+| A sync's progress follows its work: a pull merges 1,000 rows per transaction and counts them as they merge; the files a push refers to go up four requests at once, counted as they finish (`media` step), before the rows. | The count sat at 0 while 4,000 media uploaded one request at a time, and moved once per 4 MB page on a phone, where merging is the slow part. |
 | Libraries: one per account that signs in on a device, and one made without an account, attached at the first account's first sync (an empty account takes it; one with data asks: merge or use the account's). No migration from the event-sourced layout: libraries come back by import or another device's upload. | A second account never has to be refused; nothing worth reading survives the layout change. |
 
 ### Scheduling

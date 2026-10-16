@@ -105,6 +105,7 @@ export const zh: Catalog = {
   'syncing.title': '正在同步…',
   'syncing.download': '正在下载更改',
   'syncing.upload': '正在上传',
+  'syncing.media': '正在上传媒体',
   'syncing.count': '{done} / {total}',
   'synced.title': '已同步',
   'confirm.cancel': '取消',

@@ -157,12 +157,12 @@ export interface SyncService {
     generation: string | null
     pending: number
     lastSyncedAt: number | null
-    /** How far a sync in progress is: rows downloaded, then uploaded; null when none runs. */
+    /** How far a sync in progress is: rows merged, files then rows uploaded; null when none runs. */
     progress?: { step: SyncStepName; done: number; total: number | null } | null
   }>
 }
 
-type SyncStepName = 'download' | 'upload'
+type SyncStepName = 'download' | 'media' | 'upload'
 
 /**
  * Anki packages for the import (`packages/anki` on the platform's zip and SQLite). An import's

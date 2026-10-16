@@ -110,6 +110,7 @@ export const ko: Catalog = {
   'syncing.title': '동기화 중…',
   'syncing.download': '변경 사항 내려받는 중',
   'syncing.upload': '올리는 중',
+  'syncing.media': '미디어 올리는 중',
   'syncing.count': '{done} / {total}',
   'synced.title': '동기화됨',
   'confirm.cancel': '취소',

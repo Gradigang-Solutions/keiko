@@ -111,6 +111,7 @@ export const ja: Catalog = {
   'syncing.title': '同期中…',
   'syncing.download': '変更をダウンロード中',
   'syncing.upload': 'アップロード中',
+  'syncing.media': 'メディアをアップロード中',
   'syncing.count': '{done} / {total}',
   'synced.title': '同期しました',
   'confirm.cancel': 'キャンセル',

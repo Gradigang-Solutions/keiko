@@ -126,6 +126,7 @@ export const en = {
   'syncing.title': 'Syncing…',
   'syncing.download': 'Downloading changes',
   'syncing.upload': 'Uploading',
+  'syncing.media': 'Uploading media',
   'syncing.count': '{done} / {total}',
   'syncing.note': 'Your library is coming down from your account. You can keep reading.',
 

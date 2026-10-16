@@ -115,6 +115,7 @@ export const it: Catalog = {
   'syncing.title': 'Sincronizzazione…',
   'syncing.download': 'Download delle modifiche',
   'syncing.upload': 'Caricamento',
+  'syncing.media': 'Caricamento dei media',
   'syncing.count': '{done} / {total}',
   'synced.title': 'Sincronizzato',
   'confirm.cancel': 'Annulla',
