@@ -469,6 +469,9 @@ export const ko: Catalog = {
   'editor.card': '카드',
   'editor.editCard': '카드 편집',
   'editor.asInReview': '복습 화면처럼',
+  'editor.themeColors': '테마 색상 사용',
+  'editor.themeColorsBody':
+    '모든 {noteType} 카드: 노트 유형이 지정한 흰 배경과 검은 글자 대신 테마 색상을 씁니다.',
   'editor.topics': '태그 · 주제',
   'editor.unsaved': '저장하지 않은 변경 사항',
   'editor.discard': '버리기',

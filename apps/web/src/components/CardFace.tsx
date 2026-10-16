@@ -37,13 +37,18 @@ const ankiDefaults: Record<string, string> = {
 /**
  * Removes Anki's default declarations from the `.card` rules of `rules`, and plain colours (a
  * white background, black text: `isPlainColor`) from every rule, in `@media` and the like too, so
- * the card takes the theme's paper and ink. Rules left empty go.
+ * the card takes the theme's paper and ink, unless its note type keeps its own (`themeColors`).
+ * Rules left empty go.
  */
-function withoutAnkiDefaults(rules: CSSRuleList, remove: (index: number) => void) {
+function withoutAnkiDefaults(
+  rules: CSSRuleList,
+  remove: (index: number) => void,
+  themeColors: boolean,
+) {
   for (let i = rules.length - 1; i >= 0; i--) {
     const rule = rules[i]
     if (rule instanceof CSSGroupingRule) {
-      withoutAnkiDefaults(rule.cssRules, (index) => rule.deleteRule(index))
+      withoutAnkiDefaults(rule.cssRules, (index) => rule.deleteRule(index), themeColors)
       if (rule.cssRules.length === 0) remove(i)
       continue
     }
@@ -54,7 +59,7 @@ function withoutAnkiDefaults(rules: CSSRuleList, remove: (index: number) => void
           rule.style.removeProperty(property)
       }
     }
-    for (const property of ['color', 'background-color']) {
+    for (const property of themeColors ? ['color', 'background-color'] : []) {
       if (isPlainColor(property, rule.style.getPropertyValue(property)))
         rule.style.removeProperty(property)
     }
@@ -67,12 +72,12 @@ function withoutAnkiDefaults(rules: CSSRuleList, remove: (index: number) => void
  * defaults. Inside `@scope` a rule never matches the scoping element itself, so the face that
  * takes Anki's classes sits in it.
  */
-function scopedCss(css: string, scope: string): string {
+function scopedCss(css: string, scope: string, themeColors: boolean): string {
   if (!css.trim()) return ''
   const sheet = new CSSStyleSheet()
   // A rule at a time, as the browser serialises them: a stray `}` can't escape the scope.
   sheet.replaceSync(css)
-  withoutAnkiDefaults(sheet.cssRules, (index) => sheet.deleteRule(index))
+  withoutAnkiDefaults(sheet.cssRules, (index) => sheet.deleteRule(index), themeColors)
   if (sheet.cssRules.length === 0) return ''
   const rules = [...sheet.cssRules].map((rule) => rule.cssText).join('\n')
   return `@scope (.${scope}) {\n${rules}\n}`
@@ -113,12 +118,14 @@ export function useCardFaces(cardId: string | null, scope: string): CardFaces | 
       flag: card.flag,
       renderField: fieldToHtml,
     })
-    const answer = answerOf(renderHtml(faces.back, { media, playLabel }))
+    const themeColors = noteType.themeColors !== false
+    const options = { media, playLabel, themeColors }
+    const answer = answerOf(renderHtml(faces.back, options))
     return {
-      front: renderHtml(faces.front, { media, playLabel }),
+      front: renderHtml(faces.front, options),
       back: answer.html,
       whole: answer.whole,
-      css: noteType.builtIn ? '' : scopedCss(noteType.css, scope),
+      css: noteType.builtIn ? '' : scopedCss(noteType.css, scope, themeColors),
     }
     // `version`: media found since the last render.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `media` reads what `version` counts

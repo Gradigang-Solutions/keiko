@@ -487,6 +487,9 @@ export const ar: Catalog = {
   'editor.card': 'البطاقة',
   'editor.editCard': 'عدّل البطاقة',
   'editor.asInReview': 'كما في المراجعة',
+  'editor.themeColors': 'استخدام ألوان السمة',
+  'editor.themeColorsBody':
+    'لكل بطاقات {noteType}: تحلّ ألوان السمة محل الخلفية البيضاء والنص الأسود اللذين يفرضهما نوع الملاحظة.',
   'editor.topics': 'الوسوم · المواضيع',
   'editor.unsaved': 'تغييرات غير محفوظة',
   'editor.discard': 'تجاهل',

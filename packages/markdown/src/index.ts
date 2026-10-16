@@ -34,6 +34,11 @@ export interface RenderOptions {
   media?: (name: string) => string | null
   /** The name of a sound's play button, in the interface's language. */
   playLabel?: string
+  /**
+   * Plain colours (a white background, black text) left out, for the theme's: on unless false,
+   * as a note type that keeps its own colours has it.
+   */
+  themeColors?: boolean
 }
 
 const markdown = unified()
@@ -236,12 +241,13 @@ function drawn(options: RenderOptions) {
       const replace = (make: () => ElementContent[]) => edits.push({ parent, index, make })
       // Plain colours (a white background, black text) leave way for the theme's.
       const style = node.properties['style']
-      if (typeof style === 'string') {
+      const plain = options.themeColors !== false
+      if (plain && typeof style === 'string') {
         const kept = withoutPlainColors(style)
         if (kept) node.properties['style'] = kept
         else delete node.properties['style']
       }
-      if (node.tagName === 'font' && isPlainText(String(node.properties['color'] ?? ''))) {
+      if (plain && node.tagName === 'font' && isPlainText(String(node.properties['color'] ?? ''))) {
         delete node.properties['color']
       }
       if (node.tagName === 'img') {

@@ -21,6 +21,7 @@ export const noteTypeSnapshot = z.object({
   fields: z.array(noteTypeField).min(1),
   templates: z.array(noteTypeTemplate).min(1),
   css: z.string(),
+  themeColors: z.boolean().optional(),
   createdAt: z.number(),
 })
 

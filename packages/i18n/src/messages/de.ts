@@ -490,6 +490,9 @@ export const de: Catalog = {
   'editor.card': 'Karte',
   'editor.editCard': 'Karte bearbeiten',
   'editor.asInReview': 'Wie beim Lernen',
+  'editor.themeColors': 'Farben des Designs verwenden',
+  'editor.themeColorsBody':
+    'Für alle {noteType}-Karten: Ein weißer Hintergrund und schwarzer Text aus dem Notiztyp weichen denen des Designs.',
   'editor.topics': 'Tags · Themen',
   'editor.unsaved': 'Ungespeicherte Änderungen',
   'editor.discard': 'Verwerfen',

@@ -487,6 +487,9 @@ export const es: Catalog = {
   'editor.card': 'Tarjeta',
   'editor.editCard': 'Editar tarjeta',
   'editor.asInReview': 'Como en el repaso',
+  'editor.themeColors': 'Usar los colores del tema',
+  'editor.themeColorsBody':
+    'Para todas las tarjetas {noteType}: el fondo blanco y el texto negro que impone el tipo de nota dejan paso a los del tema.',
   'editor.topics': 'Etiquetas · temas',
   'editor.unsaved': 'Cambios sin guardar',
   'editor.discard': 'Descartar',

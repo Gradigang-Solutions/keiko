@@ -70,6 +70,23 @@ describe('note type', () => {
     expect(await app.bus.query('card.count', { query: 'secret' })).toBe(0)
   })
 
+  test('a note type takes the theme’s colours until told to keep its own', async () => {
+    const app = createTestApp()
+    const { noteTypeId } = await app.bus.execute('noteType.create', {
+      name: 'Vocabulary',
+      from: 'basic',
+    })
+    expect((await app.bus.query('noteType.get', { noteTypeId })).themeColors).toBeUndefined()
+
+    await app.bus.execute('noteType.update', { noteTypeId, themeColors: false })
+    expect((await app.bus.query('noteType.get', { noteTypeId })).themeColors).toBe(false)
+    // A copy keeps the choice.
+    const copy = await app.bus.execute('noteType.create', { name: 'Kanji', from: noteTypeId })
+    expect((await app.bus.query('noteType.get', { noteTypeId: copy.noteTypeId })).themeColors).toBe(
+      false,
+    )
+  })
+
   test('note types that can’t work are refused', async () => {
     const app = createTestApp()
     const refused = [

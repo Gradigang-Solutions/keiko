@@ -489,6 +489,9 @@ export const it: Catalog = {
   'editor.card': 'Scheda',
   'editor.editCard': 'Modifica scheda',
   'editor.asInReview': 'Come nel ripasso',
+  'editor.themeColors': 'Usa i colori del tema',
+  'editor.themeColorsBody':
+    'Per tutte le carte {noteType}: lo sfondo bianco e il testo nero imposti dal tipo di nota lasciano il posto a quelli del tema.',
   'editor.topics': 'Tag · argomenti',
   'editor.unsaved': 'Modifiche non salvate',
   'editor.discard': 'Scarta',

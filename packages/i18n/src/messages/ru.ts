@@ -499,6 +499,9 @@ export const ru: Catalog = {
   'editor.card': 'Карточка',
   'editor.editCard': 'Изменить карточку',
   'editor.asInReview': 'Как при повторении',
+  'editor.themeColors': 'Цвета темы',
+  'editor.themeColorsBody':
+    'Для всех карточек {noteType}: белый фон и чёрный текст, заданные типом записи, заменяются цветами темы.',
   'editor.topics': 'Теги · темы',
   'editor.unsaved': 'Несохранённые изменения',
   'editor.discard': 'Отменить изменения',
