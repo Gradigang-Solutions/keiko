@@ -26,10 +26,12 @@ export function ankiFiles() {
       }
       return pkg
     },
-    async storeMedia(data) {
-      const blobId = hex(sha256(data))
-      blobs.set(blobId, data)
-      return blobId
+    async storeMedia(media) {
+      return media.map((data) => {
+        const blobId = hex(sha256(data))
+        blobs.set(blobId, data)
+        return blobId
+      })
     },
     async release(blobId) {
       const pkg = opened.get(blobId)

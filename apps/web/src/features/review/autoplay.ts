@@ -35,11 +35,12 @@ export function useAutoplay({
 
   useEffect(() => {
     if (!enabled) return
-    const root = (revealed ? answer.current : null) ?? question.current
-    if (!root) return
-    const sounds = [...root.querySelectorAll('audio')].filter(
-      (sound) => sound.src && !played.current.sources.has(sound.src),
-    )
+    // On reveal, the question's sounds come first: one the browser refused before a tap plays now
+    // (the others were played, and are left out).
+    const roots = revealed ? [question.current, answer.current] : [question.current]
+    const sounds = roots
+      .flatMap((root) => (root ? [...root.querySelectorAll('audio')] : []))
+      .filter((sound) => sound.src && !played.current.sources.has(sound.src))
     if (sounds.length === 0) return
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -55,10 +56,16 @@ export function useAutoplay({
         .play()
         // Played once it starts: one the browser refused (before a tap) plays on reveal instead.
         .then(() => played.current.sources.add(sound.src))
-        .catch(() => {
-          // Refused (no tap yet) or unplayable: the rest wait for the user.
+        .catch((error: unknown) => {
           sound.removeEventListener('ended', next)
-          stopped = true
+          if (error instanceof DOMException && error.name === 'NotAllowedError') {
+            // Refused before a tap: the rest wait for the reveal (or the user).
+            stopped = true
+            return
+          }
+          // Unplayable (a missing file, a format this browser lacks): skipped, now and on reveal.
+          played.current.sources.add(sound.src)
+          playFrom(i + 1)
         })
     }
     playFrom(0)

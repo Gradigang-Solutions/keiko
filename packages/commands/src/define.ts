@@ -180,8 +180,11 @@ export interface SyncService {
  */
 export interface AnkiService {
   open(blobId: string): Promise<AnkiPackage>
-  /** Stores a media file; content-addressed, so the same bytes always get the same blob id. */
-  storeMedia(data: Uint8Array): Promise<string>
+  /**
+   * Stores media files, together where the platform can (one write for a batch); their blob ids,
+   * in order. Content-addressed: the same bytes always get the same blob id.
+   */
+  storeMedia(files: readonly Uint8Array[]): Promise<string[]>
   /** The import is done with the package: it can be closed. */
   release(blobId: string): Promise<void>
 }

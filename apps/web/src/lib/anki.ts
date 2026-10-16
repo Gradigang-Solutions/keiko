@@ -29,7 +29,8 @@ export function ankiService(files: DeviceFiles): AnkiService {
       }
       return pkg
     },
-    storeMedia: (data) => files.putBytes(new Uint8Array(data)),
+    // Their own buffers (read from the package): stored as they are, not copied.
+    storeMedia: (media) => files.putMany(media as Uint8Array<ArrayBuffer>[]),
     async release(blobId) {
       const pkg = opened.get(blobId)
       opened.delete(blobId)
