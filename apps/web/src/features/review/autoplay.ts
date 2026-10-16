@@ -58,11 +58,14 @@ export function useAutoplay({
         .then(() => played.current.sources.add(sound.src))
         .catch((error: unknown) => {
           sound.removeEventListener('ended', next)
-          if (error instanceof DOMException && error.name === 'NotAllowedError') {
+          const name = error instanceof DOMException ? error.name : ''
+          if (name === 'NotAllowedError') {
             // Refused before a tap: the rest wait for the reveal (or the user).
             stopped = true
             return
           }
+          // Stopped while starting (the face redrawn, the card revealed): not played, still due.
+          if (name === 'AbortError') return
           // Unplayable (a missing file, a format this browser lacks): skipped, now and on reveal.
           played.current.sources.add(sound.src)
           playFrom(i + 1)
