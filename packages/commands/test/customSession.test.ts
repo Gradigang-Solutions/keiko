@@ -175,9 +175,10 @@ describe('custom sessions', () => {
     expect(await preview(app, 'again')).toBe(krebs)
     // Not due for a minute: the next card first.
     expect(await app.bus.query('review.current.get')).toMatchObject({ cardId: cloze[0] })
+    // Due while the next card is shown: it comes once that one is answered.
     app.clock.advance(MINUTE)
-    expect(await preview(app, 'hard')).toBe(krebs)
     expect(await preview(app, 'good')).toBe(cloze[0])
+    expect(await preview(app, 'hard')).toBe(krebs)
     expect(await preview(app, 'good')).toBe(cloze[1])
     // Due in ten minutes, and nothing else is left: it comes early, within the learn-ahead limit.
     expect(await preview(app, 'easy')).toBe(krebs)
