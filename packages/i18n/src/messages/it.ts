@@ -391,6 +391,9 @@ export const it: Catalog = {
   'decks.deleteBody': 'Anche i suoi sottomazzi vengono eliminati. Annulla li ripristina.',
   'decks.deleteCards': 'Elimina le loro schede',
   'decks.moveCards': 'Sposta le loro schede in un altro mazzo',
+  'decks.deleteHistory': 'Elimina anche la loro cronologia di ripasso',
+  'decks.deleteHistoryHint':
+    'Le statistiche non contano più queste schede, e importare di nuovo il mazzo lo fa ripartire da zero. Libera lo spazio occupato.',
   'settings.inherited': 'ereditato',
   'settings.useInherited': 'Usa ereditato',
   'settings.newPerDay': 'Schede nuove / giorno',

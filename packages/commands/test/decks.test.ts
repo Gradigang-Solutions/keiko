@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { createTestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
+import { grade } from './study.ts'
 
 describe('deck', () => {
   test('deck.create nests a subdeck that inherits its parent’s settings', async () => {
@@ -85,6 +86,51 @@ describe('deck', () => {
 
     expect(await bus.query('deck.list')).toMatchObject([
       { name: 'Chemistry', total: 5, children: [] },
+    ])
+  })
+
+  test('deck.delete deletes the cards and their notes, keeping the history stats count', async () => {
+    const app = await seededApp()
+    const { bus, ids } = app
+    await bus.execute('review.start', { scope: { kind: 'deck', deckId: ids.decks.biology } })
+    await grade(app, 'good')
+
+    await bus.execute(
+      'deck.delete',
+      { deckId: ids.decks.biology, cards: 'delete' },
+      { confirmed: true },
+    )
+
+    expect(await app.store.get('notes', ids.notes.krebs)).toMatchObject({ deleted: true })
+    expect(await app.store.get('notes', ids.notes.cloze)).toMatchObject({ deleted: true })
+    expect(await bus.query('stats.summary.get', { range: 'all' })).toMatchObject({ reviews: 1 })
+  })
+
+  test('deck.delete with its history removes everything in it, as if never there; undo brings it back', async () => {
+    const app = await seededApp()
+    const { bus, ids } = app
+    await bus.execute('review.start', { scope: { kind: 'deck', deckId: ids.decks.biology } })
+    await grade(app, 'good')
+
+    await bus.execute(
+      'deck.delete',
+      { deckId: ids.decks.biology, cards: 'delete', history: 'delete' },
+      { confirmed: true },
+    )
+
+    expect(await bus.query('stats.summary.get', { range: 'all' })).toMatchObject({ reviews: 0 })
+    expect(await app.store.all('reviews')).toEqual([])
+    expect(await app.store.get('notes', ids.notes.krebs)).toBeUndefined()
+    expect(await app.store.get('cards', ids.cards.krebs)).toBeUndefined()
+    expect(await app.store.get('decks', ids.decks.molecular)).toBeUndefined()
+    expect(await app.store.get('notes', ids.notes.acid)).toMatchObject({ deleted: false })
+
+    await bus.execute('app.undo')
+
+    expect(await bus.query('stats.summary.get', { range: 'all' })).toMatchObject({ reviews: 1 })
+    expect((await bus.query('deck.list')).map((deck) => deck.name)).toEqual([
+      'Biology',
+      'Chemistry',
     ])
   })
 

@@ -373,6 +373,9 @@ export const ja: Catalog = {
   'decks.deleteBody': 'サブデッキも削除されます。元に戻すと復元できます。',
   'decks.deleteCards': 'カードも削除する',
   'decks.moveCards': 'カードを別のデッキに移動する',
+  'decks.deleteHistory': '復習履歴も削除する',
+  'decks.deleteHistoryHint':
+    '統計にこれらのカードが含まれなくなり、デッキを再度インポートすると最初からになります。使っている容量を空けます。',
   'settings.inherited': '継承',
   'settings.useInherited': '継承値を使う',
   'settings.newPerDay': '1日の新規カード',

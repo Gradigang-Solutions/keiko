@@ -363,6 +363,9 @@ export const en = {
   'decks.deleteBody': 'Its subdecks go too. Undo brings them back.',
   'decks.deleteCards': 'Delete their cards',
   'decks.moveCards': 'Move their cards to another deck',
+  'decks.deleteHistory': 'Also delete their review history',
+  'decks.deleteHistoryHint':
+    'Stats stop counting these cards, and importing the deck again starts it fresh. Frees the space it takes.',
   'settings.inherited': 'inherited',
   'settings.useInherited': 'Use inherited',
   'settings.newPerDay': 'New cards / day',

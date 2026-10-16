@@ -366,6 +366,8 @@ export const zh: Catalog = {
   'decks.deleteBody': '子卡组也会被删除。撤销可以恢复。',
   'decks.deleteCards': '删除其中的卡片',
   'decks.moveCards': '把卡片移到另一个卡组',
+  'decks.deleteHistory': '同时删除它们的复习记录',
+  'decks.deleteHistoryHint': '统计将不再计入这些卡片，再次导入该卡组会从头开始。释放其占用的空间。',
   'settings.inherited': '继承',
   'settings.useInherited': '使用继承值',
   'settings.newPerDay': '每天新卡片',

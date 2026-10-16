@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
 } from '@keiko/ui-web/components/alert-dialog'
 import { Button } from '@keiko/ui-web/components/button'
+import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -454,6 +455,8 @@ function DeleteDeckDialog({
   const { bus } = useDevice()
   const [cards, setCards] = useState<'delete' | 'moveTo'>('delete')
   const [target, setTarget] = useState<string | null>(null)
+  // Off by default: the history stays, stats go on counting it.
+  const [withHistory, setWithHistory] = useState(false)
   // The deck's subdecks go with it: none of them can take its cards.
   const doomed = useSubtree(deck.id)
   const ready =
@@ -475,6 +478,19 @@ function DeleteDeckDialog({
             {t('decks.moveCards')}
           </label>
         </RadioGroup>
+        {cards === 'delete' && (
+          <label className="flex items-start gap-2.5 text-[13.5px]">
+            <Checkbox
+              className="mt-0.5"
+              checked={withHistory}
+              onCheckedChange={(state) => setWithHistory(state === true)}
+            />
+            <span className="flex flex-col gap-0.5">
+              {t('decks.deleteHistory')}
+              <span className="text-[12.5px] text-ink-3">{t('decks.deleteHistoryHint')}</span>
+            </span>
+          </label>
+        )}
         {cards === 'moveTo' && (
           <DeckSelect value={target} onChange={setTarget} exclude={doomed ?? new Set([deck.id])} />
         )}
@@ -491,6 +507,7 @@ function DeleteDeckDialog({
                     deckId: deck.id,
                     cards,
                     ...(cards === 'moveTo' && target ? { targetDeckId: target } : {}),
+                    ...(cards === 'delete' && withHistory ? { history: 'delete' as const } : {}),
                   },
                   { confirmed: true },
                 )

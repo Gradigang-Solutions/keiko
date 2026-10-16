@@ -395,6 +395,9 @@ export const fr: Catalog = {
   'decks.deleteBody': 'Ses sous-decks sont supprimés aussi. Annuler les rétablit.',
   'decks.deleteCards': 'Supprimer leurs cartes',
   'decks.moveCards': 'Déplacer leurs cartes dans un autre deck',
+  'decks.deleteHistory': 'Supprimer aussi l’historique de révision',
+  'decks.deleteHistoryHint':
+    'Les statistiques ne comptent plus ces cartes, et réimporter le deck le fait repartir de zéro. Libère la place qu’il occupe.',
   'settings.inherited': 'hérité',
   'settings.useInherited': 'Utiliser l’hérité',
   'settings.newPerDay': 'Nouvelles cartes / jour',
