@@ -1,21 +1,18 @@
 import { cn } from 'cn'
 import { ChevronRight, Plus, Upload } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { ANKI_TYPES, handImportFile } from '@/features/import'
 
 /**
  * Home with no cards yet (01 · E1, ME1): ways to start (import from Anki, a deck of your own;
- * building with AI comes with `packages/ai`) and how Keiko works, in three steps. Import goes
- * straight to the file picker, and the import flow opens on the file chosen.
+ * building with AI comes with `packages/ai`) and how Keiko works, in three steps.
  */
 export function EmptyHome() {
   const t = useT()
   const phone = usePhone()
   const { bus } = useDevice()
-  const input = useRef<HTMLInputElement>(null)
   const ways: {
     key: string
     icon: ReactNode
@@ -29,7 +26,7 @@ export function EmptyHome() {
       icon: <Upload className="size-4" />,
       title: t('onboarding.import'),
       body: t('home.emptyImportBody'),
-      run: () => input.current?.click(),
+      run: () => void bus.execute('ui.import.open').catch(console.error),
       main: true,
     },
     {
@@ -47,19 +44,6 @@ export function EmptyHome() {
   ]
   return (
     <>
-      <input
-        ref={input}
-        type="file"
-        accept={ANKI_TYPES}
-        className="hidden"
-        onChange={(event) => {
-          const file = event.target.files?.[0]
-          event.target.value = ''
-          if (!file) return
-          handImportFile(file)
-          void bus.execute('ui.import.open').catch(console.error)
-        }}
-      />
       {phone ? (
         <ul className="overflow-hidden rounded-xl border border-line bg-surface">
           {ways.map((way) => (

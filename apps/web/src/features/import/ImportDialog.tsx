@@ -36,6 +36,30 @@ export const handImportFile = (file: File) => {
 /** The dialog is opening on a handed file. */
 let openingHanded = false
 
+/**
+ * Opens the browser's file picker for an Anki package, then the import flow on the file chosen.
+ * The browser opens it only soon after a click or key press: false when it can't.
+ */
+function chooseFile(onChosen: () => void): boolean {
+  if (navigator.userActivation && !navigator.userActivation.isActive) return false
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = ANKI_TYPES
+  input.hidden = true
+  const done = () => input.remove()
+  input.addEventListener('cancel', done)
+  input.addEventListener('change', () => {
+    const file = input.files?.[0]
+    done()
+    if (!file) return
+    handImportFile(file)
+    onChosen()
+  })
+  document.body.append(input)
+  input.click()
+  return true
+}
+
 type Inspection = QueryMap['import.inspect']['result']
 type Step =
   | { kind: 'choose' }
@@ -58,7 +82,7 @@ const sizeOf = (bytes: number, format: ReturnType<typeof useFormat>) =>
     : `${format.number(Math.ceil(bytes / 1024))} KB`
 
 /**
- * The Anki import (15): choose a file, see what it holds (I1), choose its decks (I2), import with
+ * The Anki import (15): a file chosen (the browser's picker), see what it holds (I1), choose its decks (I2), import with
  * progress and Cancel (I3), then what came in and how close due dates are to Anki's (I4). An
  * unfinished one resumes from where it stopped, or is aborted. Over any screen, like the create
  * modals; a sheet on a phone.
@@ -117,6 +141,10 @@ export function ImportDialog() {
   }
 
   useUiAction('import.open', ({ importId }) => {
+    // Nothing to resume and no file yet: the file picker, the dialog only once a file is chosen
+    // (its drop zone when the browser won't open the picker).
+    const onChosen = () => void bus.execute('ui.import.open').catch(console.error)
+    if (!importId && !handed && chooseFile(onChosen)) return
     const mine = ++attempt.current
     setOpen(true)
     if (importId) {
