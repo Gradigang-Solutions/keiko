@@ -203,9 +203,15 @@ function writeLatestSetup({ noteTypes, decks, presets }: Collection, run: Run) {
 export async function buildPackage(
   collection: Collection,
   generation: Generation,
+  /** `wal`: the collection's header in write-ahead-log mode, as Anki's desktop app keeps it. */
+  { wal = false }: { wal?: boolean } = {},
 ): Promise<Uint8Array> {
   const latest = generation === 'latest'
   const database = await collectionFile(collection, latest)
+  if (wal) {
+    database[18] = 2
+    database[19] = 2
+  }
   const files: Record<string, Uint8Array> = {}
   if (generation === 'legacy1') {
     files['collection.anki2'] = database

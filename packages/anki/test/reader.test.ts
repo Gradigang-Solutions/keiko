@@ -64,8 +64,13 @@ describe('reading Anki packages', () => {
   test('a package opened with SQLite’s WebAssembly build (the browser) reads as with node:sqlite', async () => {
     const sqlite3 = sqlite3InitModule()
     const openWasm = sqliteWasmOpener(() => sqlite3)
-    for (const generation of ['legacy2', 'latest'] as const) {
-      const bytes = await buildPackage(sample, generation)
+    // A collection exported in write-ahead-log mode too, as Anki's desktop app keeps one.
+    for (const [generation, wal] of [
+      ['legacy2', false],
+      ['latest', false],
+      ['latest', true],
+    ] as const) {
+      const bytes = await buildPackage(sample, generation, { wal })
       const browser = await openAnkiPackage(bytesSource(bytes), openWasm)
       onTestFinished(() => browser.close())
       const node = await open(generation)

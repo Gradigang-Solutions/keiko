@@ -21,10 +21,25 @@ export function blobSource(blob: Blob): ByteSource {
 export type Sqlite3 = Awaited<ReturnType<typeof sqlite3InitModule>>
 type Database = InstanceType<Sqlite3['oo1']['DB']>
 
+/**
+ * The file's bytes as an in-memory database can open them. Anki's desktop app keeps its collection
+ * in write-ahead-log mode (header bytes 18 and 19 set to 2), and a package copies them as they
+ * are; a database in memory has no log, so SQLite refuses it (`SQLITE_CANTOPEN`). A package holds
+ * no log file, so the main file has everything: a copy marked for the rollback journal (1) reads
+ * the same.
+ */
+function withoutLog(bytes: Uint8Array): Uint8Array {
+  if (bytes.length < 20 || (bytes[18] !== 2 && bytes[19] !== 2)) return bytes
+  const copy = bytes.slice()
+  copy[18] = 1
+  copy[19] = 1
+  return copy
+}
+
 /** A database in memory holding a copy of `bytes`. */
 function inMemory(sqlite3: Sqlite3, bytes: Uint8Array): Database {
   const db = new sqlite3.oo1.DB()
-  const pointer = sqlite3.wasm.allocFromTypedArray(bytes)
+  const pointer = sqlite3.wasm.allocFromTypedArray(withoutLog(bytes))
   const { capi } = sqlite3
   try {
     db.checkRc(
