@@ -486,6 +486,7 @@ export const ko: Catalog = {
   'editor.info.created': '생성일',
   'editor.history': '복습 기록',
   'editor.history.reset': '새 카드로 되돌림',
+  'editor.history.fromAnki': 'Anki에서',
   'editor.history.dueDate': '예정일 설정',
   'noteTypeChange.title': '노트 유형 바꾸기',
   'noteTypeChange.body':

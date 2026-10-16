@@ -504,6 +504,7 @@ export const es: Catalog = {
   'editor.info.created': 'Creada',
   'editor.history': 'Historial de repasos',
   'editor.history.reset': 'Restablecida como nueva',
+  'editor.history.fromAnki': 'Desde Anki',
   'editor.history.dueDate': 'Fecha fijada',
   'noteTypeChange.title': 'Cambiar tipo de nota',
   'noteTypeChange.body':

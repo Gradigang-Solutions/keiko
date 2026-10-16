@@ -482,6 +482,7 @@ export const en = {
   'editor.info.created': 'Created',
   'editor.history': 'Review history',
   'editor.history.reset': 'Reset to new',
+  'editor.history.fromAnki': 'From Anki',
   'editor.history.dueDate': 'Due date set',
   'noteTypeChange.title': 'Change note type',
   'noteTypeChange.body':

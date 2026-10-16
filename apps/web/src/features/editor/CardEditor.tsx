@@ -328,7 +328,7 @@ const ratingColors: Record<ReviewRating, string> = {
 
 /**
  * Card info and its history: a square per answer in grade colours (hollow when it didn't
- * reschedule, marked when imported), a bar for a reset or a set due date.
+ * reschedule; one from Anki says so on hover), a bar for a reset or a set due date.
  */
 export function CardInfo({ cardId }: { cardId: string }) {
   const t = useT()
@@ -368,18 +368,18 @@ export function CardInfo({ cardId }: { cardId: string }) {
             entry.kind === 'review' ? (
               <span
                 key={i}
-                title={`${t(`review.rating.${entry.rating}`)} · ${format.date(entry.at, { dateStyle: 'medium' })}`}
-                className="relative size-3 rounded-[3px]"
+                title={[
+                  t(`review.rating.${entry.rating}`),
+                  format.date(entry.at, { dateStyle: 'medium' }),
+                  ...(entry.imported ? [t('editor.history.fromAnki')] : []),
+                ].join(' · ')}
+                className="size-3 rounded-[3px]"
                 style={
                   entry.scheduled
                     ? { background: ratingColors[entry.rating] }
                     : { boxShadow: `inset 0 0 0 1.5px ${ratingColors[entry.rating]}` }
                 }
-              >
-                {entry.imported && (
-                  <span className="absolute -end-0.5 -bottom-0.5 size-1.5 rounded-full border border-surface bg-ink-4" />
-                )}
-              </span>
+              />
             ) : (
               <span
                 key={i}

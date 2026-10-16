@@ -485,6 +485,7 @@ export const ja: Catalog = {
   'editor.info.created': '作成日',
   'editor.history': '復習履歴',
   'editor.history.reset': '新規に戻した',
+  'editor.history.fromAnki': 'Anki から',
   'editor.history.dueDate': '期日を設定した',
   'noteTypeChange.title': 'ノートタイプを変更',
   'noteTypeChange.body':

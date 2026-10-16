@@ -511,6 +511,7 @@ export const fr: Catalog = {
   'editor.info.created': 'Créée',
   'editor.history': 'Historique des révisions',
   'editor.history.reset': 'Remise à nouveau',
+  'editor.history.fromAnki': 'Depuis Anki',
   'editor.history.dueDate': 'Échéance définie',
   'noteTypeChange.title': 'Changer le type de note',
   'noteTypeChange.body':

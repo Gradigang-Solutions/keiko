@@ -65,7 +65,7 @@ Floating light bar centred at the bottom of the table area, shown when ≥ 1 car
 | Tags · Topics | The note's: chip input; typing a non-existent topic creates it on save. "Inherits material from N topics". |
 | Deck | Dropdown. |
 | Card info | Reviews, lapses, interval, difficulty, stability, created. |
-| History | Coloured squares per review (grade colours), in time order. An answer that didn't reschedule (preview, Anki cramming) is hollow; a reset or a set due date is a marker between squares; imported entries carry a small source mark. |
+| History | Coloured squares per review (grade colours), in time order. An answer that didn't reschedule (preview, Anki cramming) is hollow; a reset or a set due date is a marker between squares; hovering a square gives its grade and date, and "From Anki" for one imported. |
 | Footer | "Unsaved changes", Discard, Save. |
 
 ## 7. Empty state (E3)
@@ -119,3 +119,4 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 - Built (W5, 2026-10-13): the query is the one state; filter pills are its `deck:`, `tag:` and `is:` terms, removed with × (changing one is removing it and adding another), Add filter adds a term. The table is virtualised and reads more as it scrolls; Select all selects every card the query finds. Esc clears a selection first, then closes the editor. The editor saves a card's changes when another card is shown or it closes (as Anki does); Discard and Save act at once. Edit with AI waits for `packages/ai`. On a phone: the list with Select (selection mode, Select all / Done, the action bar: Retag · Move · Suspend · Delete), and a card opens in the full-screen editor (M09: Cancel discards, Save keeps; fields in Write or Preview, the Markdown key bar while writing).
 - Built (M3b · F5, 2026-10-14): the card editor's fields take pictures, sounds and videos pasted or dropped in, as New card's do (10 §8).
 - Changed (2026-10-16, owner's note): the preview button says where it leads: "As in review" while editing, "Edit" while previewing, each with its icon, instead of one label that only changed its shade.
+- Changed (2026-10-17, owner's note): an imported answer no longer carries a grey dot (unclear, and rarely what matters on a card); its hover says "From Anki".

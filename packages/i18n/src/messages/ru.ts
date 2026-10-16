@@ -516,6 +516,7 @@ export const ru: Catalog = {
   'editor.info.created': 'Создана',
   'editor.history': 'История повторений',
   'editor.history.reset': 'Сброшена в новые',
+  'editor.history.fromAnki': 'Из Anki',
   'editor.history.dueDate': 'Назначена дата',
   'noteTypeChange.title': 'Изменить тип записи',
   'noteTypeChange.body':

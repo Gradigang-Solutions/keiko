@@ -507,6 +507,7 @@ export const de: Catalog = {
   'editor.info.created': 'Angelegt',
   'editor.history': 'Wiederholungsverlauf',
   'editor.history.reset': 'Auf neu zurückgesetzt',
+  'editor.history.fromAnki': 'Aus Anki',
   'editor.history.dueDate': 'Fälligkeit festgelegt',
   'noteTypeChange.title': 'Notiztyp ändern',
   'noteTypeChange.body':

@@ -477,6 +477,7 @@ export const zh: Catalog = {
   'editor.info.created': '创建于',
   'editor.history': '复习历史',
   'editor.history.reset': '已重置为新卡片',
+  'editor.history.fromAnki': '来自 Anki',
   'editor.history.dueDate': '已设置到期日',
   'noteTypeChange.title': '更改笔记类型',
   'noteTypeChange.body':

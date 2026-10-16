@@ -504,6 +504,7 @@ export const ar: Catalog = {
   'editor.info.created': 'أُنشئت',
   'editor.history': 'سجل المراجعات',
   'editor.history.reset': 'أُعيدت جديدة',
+  'editor.history.fromAnki': 'من Anki',
   'editor.history.dueDate': 'حُدد تاريخ الاستحقاق',
   'noteTypeChange.title': 'غيّر نوع الملاحظة',
   'noteTypeChange.body':
