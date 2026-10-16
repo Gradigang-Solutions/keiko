@@ -13,7 +13,7 @@ What has been built, at a surface level, and the decisions still in force. Updat
 | 4 · AI assistant (`architecture/ai.md`) | A1–A2 done (PRs #54, #55); paused | Providers (Anthropic, OpenAI) with keys and a request log on the device; the agent loop on the device, its tools generated from the registry, proposals checked before the user sees them. A3–A6 below. |
 | 5 · Live sync | planned | See below. |
 | 6 · Performance and UI feedback (`architecture/storage.md`) | done (PR #60) | Long changes ask first and show progress with Cancel; only decks whose scheduler changed are recalculated; SQLite on every platform (the web's device in a worker, on OPFS; a file per user on the server); screens read through queries only; topic stats from buckets; the library file (`.keiko`). |
-| Row sync | done on branch `sync-rows`, not pushed | Sync the Anki way (`architecture/sync.md`): the library is its rows, one database per library; each synced row carries the HLC of its last write and the newest wins everywhere; derived tables (schedules, counts, buckets) computed from the rows; undo writes back before-images; Upload and Download replace the whole event log, rebase and conflict machinery; command properties (`writes`, `undo`, `confirm`, `ai`, `long`) replace the flag letters. |
+| Row sync | done (PR #65) | Sync the Anki way (`architecture/sync.md`): the library is its rows, one database per library; each synced row carries the HLC of its last write and the newest wins everywhere; derived tables (schedules, counts, buckets) computed from the rows; undo writes back before-images; Upload and Download replace the whole event log, rebase and conflict machinery; command properties (`writes`, `undo`, `confirm`, `ai`, `long`) replace the flag letters. |
 
 ### Milestone 4 — what's left
 
@@ -39,6 +39,7 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 | Decision | Why |
 |---|---|
 | All work lands through PR branches; `main` is never pushed to directly. | Reviewable history, CI on every change. |
+| CI runs `pnpm test` and `pnpm test:server` only; lint, typecheck, the catalog check, the builds and the Docker images aren't checked there (owner's call, 2026-10-16). | The full run was more than the project needs. |
 | No backward compatibility before release: data shapes, formats, command ids and store layouts change freely, without migrations or legacy readers. A device or server meeting an older layout starts a new database. | Nothing ships yet; compatibility code would freeze unsettled designs. |
 | The command catalog lists ids, titles, properties, keys and screens only: no param or return shapes, no code examples. | They aren't contractual and misled the implementation; the zod schemas are the contract. |
 | Undo is tested by one property test over the content commands (random sequences, then undo all), not one test per command. | Stronger than many near-identical tests, as CLAUDE.md asks. |
@@ -163,4 +164,4 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 
 ## Next
 
-Row sync is done on branch `sync-rows` (a commit per step, nothing pushed): how it reaches `main` is the owner's call (a PR). Open from it: see Later's row sync follow-ups. Milestone 6's open points stand: the phone timing was never taken, and Home and a deck's page read in proportion to the library (about 22,000 and 30,000 rows for 2,000 cards). Then A3 (Ask AI) resumes.
+Row sync is merged (PR #65); its follow-ups are in Later. Milestone 6's open points stand: the phone timing was never taken, and Home and a deck's page read in proportion to the library (about 22,000 and 30,000 rows for 2,000 cards). Then A3 (Ask AI) resumes.
