@@ -216,11 +216,7 @@ export function BarSeries({
           tick={axisTick}
         />
         <YAxis hide domain={[0, top]} />
-        <ChartTooltip
-          cursor={{ fill: 'var(--color-pane)' }}
-          isAnimationActive={false}
-          content={<Hovered />}
-        />
+        <ChartTooltip cursor={false} isAnimationActive={false} content={<Hovered />} />
         <Bar dataKey="value" radius={[2, 2, 0, 0]} isAnimationActive={false}>
           {data.map((point, i) => (
             <Cell key={point.label} fill={accentFirst && i === 0 ? 'var(--color-brand)' : color} />
