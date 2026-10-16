@@ -67,6 +67,7 @@ function DownloadingOverlay({ progress }: { progress: SyncProgress | null }) {
         showCloseButton={false}
         onEscapeKeyDown={(event) => event.preventDefault()}
         onPointerDownOutside={(event) => event.preventDefault()}
+        aria-describedby={undefined}
         className="max-w-sm"
       >
         <DialogHeader>
@@ -87,7 +88,6 @@ function DownloadingOverlay({ progress }: { progress: SyncProgress | null }) {
           </p>
         ) : null}
         <Progress value={progress ? stepShare(progress) * 100 : 0} />
-        <DialogDescription>{t('syncing.note')}</DialogDescription>
       </DialogContent>
     </Dialog>
   )

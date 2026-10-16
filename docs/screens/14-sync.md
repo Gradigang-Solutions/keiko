@@ -27,7 +27,6 @@ Small centred dialog over the dimmed screen, not dismissable.
 | Title | "Syncing…" with the sync icon in an accent tile. |
 | Count | "Downloading changes · x / N": rows down of the server's. |
 | Progress bar | The share of rows down. |
-| Note | "Your library is coming down from your account. You can keep reading." |
 
 ## 3. Y2a · Synced toast
 
