@@ -102,6 +102,8 @@ export interface ScheduleRow {
   recency: number | null
   /** What the card adds to its deck's counts (`deckCounts`); null for a deleted card. */
   counted: CardCount | null
+  /** The topic paths its history counts in (`topicBuckets`): each path its tags reach, sorted. */
+  topics: string[]
 }
 
 /** What one card adds to its deck's counts. */
@@ -158,6 +160,13 @@ export interface ReviewBucketRow {
  * card is in now: moving a card moves its history. `id` is the deck id and the bucket's start.
  */
 export type DeckBucketRow = ReviewBucketRow & { deckId: string }
+
+/**
+ * A review bucket for one topic's cards (deleted ones' too, under the tags they had): a card
+ * counts once in each topic its tags reach (`a::b` reaches `a::b` and `a`), however many of its
+ * tags lead there; retagging a card moves its history. `id` is the bucket's start and the path.
+ */
+export type TopicBucketRow = ReviewBucketRow & { path: string }
 
 export interface InteractionRow {
   id: string
@@ -264,6 +273,7 @@ export interface TableRows {
   reviewBuckets: ReviewBucketRow
   deckCounts: DeckCountRow
   deckBuckets: DeckBucketRow
+  topicBuckets: TopicBucketRow
   deckSchedulers: DeckSchedulerRow
   imports: ImportRow
   media: MediaRow
@@ -293,6 +303,7 @@ export const tableNames: readonly TableName[] = [
   'reviewBuckets',
   'deckCounts',
   'deckBuckets',
+  'topicBuckets',
   'deckSchedulers',
   'imports',
   'media',
@@ -332,6 +343,7 @@ export const tableRanges = {
   },
   reviewBuckets: { start: { field: 'start' } },
   deckBuckets: { deckStart: { prefix: 'deckId', field: 'start' } },
+  topicBuckets: { pathStart: { prefix: 'path', field: 'start' } },
 } as const satisfies {
   [T in TableName]?: Record<
     string,

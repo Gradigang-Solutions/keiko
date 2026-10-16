@@ -30,31 +30,31 @@ export function tallied<R extends ReviewBucketRow>(
 }
 
 /**
- * Adds reviews to the buckets of `table` (`keyOf` names a review's bucket, or null to skip it):
- * each bucket read and written once, however many reviews it takes (an import's batch).
+ * Adds reviews to the buckets of `table` (`keysOf` names the buckets a review counts in, none to
+ * skip it): each bucket read and written once, however many reviews it takes (an import's batch).
  */
 export async function tallyAll<
-  T extends 'reviewBuckets' | 'deckBuckets',
+  T extends 'reviewBuckets' | 'deckBuckets' | 'topicBuckets',
   R extends Omit<ReviewData, 'reviewId'>,
 >(
   tables: WriteTables,
   table: T,
   reviews: readonly R[],
-  keyOf: (review: R) => { id: string; blank: Row<T> } | null,
+  keysOf: (review: R) => readonly { id: string; blank: Row<T> }[],
 ) {
-  const keys = reviews.map(keyOf)
-  const ids = [...new Set(keys.flatMap((key) => (key ? [key.id] : [])))]
+  const keys = reviews.map(keysOf)
+  const ids = [...new Set(keys.flatMap((list) => list.map((key) => key.id)))]
   const stored = await tables.getMany(table, ids)
   const touched = new Map<string, Row<T>>()
   ids.forEach((id, i) => {
     if (stored[i]) touched.set(id, stored[i])
   })
   for (const [i, review] of reviews.entries()) {
-    const key = keys[i]
-    if (!key) continue
-    const row = touched.get(key.id) ?? key.blank
-    // Adding never empties a bucket.
-    touched.set(key.id, tallied(row as Row<T> & ReviewBucketRow, review, 1)!)
+    for (const key of keys[i]!) {
+      const row = touched.get(key.id) ?? key.blank
+      // Adding never empties a bucket.
+      touched.set(key.id, tallied(row as Row<T> & ReviewBucketRow, review, 1)!)
+    }
   }
   await tables.putMany(table, [...touched.values()])
 }
@@ -95,7 +95,7 @@ export const reviewBucketsProjection = defineProjection({
     await tallyAll(tables, 'reviewBuckets', reviews, (review) => {
       const start = bucketStart(review.at)
       const id = String(start)
-      return { id, blank: { id, start, reviews: 0, durationMs: 0, counts: {} } }
+      return [{ id, blank: { id, start, reviews: 0, durationMs: 0, counts: {} } }]
     })
   },
 })

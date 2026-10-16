@@ -213,6 +213,11 @@ export interface StudyView {
   newOrderOf(cardId: string): string
   /** When a studied card is next due for the queue: its due time, or later while held back. */
   dueOf(cardId: string): number
+  /**
+   * When a card's schedule last changed (`ScheduleRow.lastAt`: a scheduled review or a schedule
+   * change), null if never; undefined for a card whose row this read didn't load.
+   */
+  lastAtOf(cardId: string): number | null | undefined
   /** Until when a crammed learning card is held back (`ScheduleRow.heldUntil`), or null. */
   heldUntil(cardId: string): number | null
   dayOf(ms: number): string
@@ -243,11 +248,16 @@ export function createStudyView(input: {
       )
     return settings
   }
+  /** Each deck's scheduler, shared by the decks whose parameters are the same. */
+  const deckSchedulers = new Map<string, Scheduler>()
   const schedulerOf = (deckId: string) => {
+    const known = deckSchedulers.get(deckId)
+    if (known) return known
     const params: SchedulerParams = schedulerParams(settingsOf(deckId), defaults.dayStart)
     const key = JSON.stringify(params)
     let scheduler = schedulerCache.get(key)
     if (!scheduler) schedulerCache.set(key, (scheduler = createScheduler(params)))
+    deckSchedulers.set(deckId, scheduler)
     return scheduler
   }
   const reviewsByCard = new Map<string, ReviewRow[]>()
@@ -282,6 +292,10 @@ export function createStudyView(input: {
     stateFor,
     newOrderOf,
     dueOf,
+    lastAtOf: (cardId) => {
+      const row = schedules.get(cardId)
+      return row ? row.lastAt : undefined
+    },
     heldUntil: (cardId: string) => schedules.get(cardId)?.heldUntil ?? null,
     dayOf,
   }
