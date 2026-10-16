@@ -164,6 +164,11 @@ export interface Store extends ReadTables {
    */
   syncedRows(page: { after?: SyncedKey; maxBytes: number }): Promise<SyncRow[]>
   /**
+   * Every synced row becomes this device's change to push, as in a library that never synced, and
+   * the removals' traces go (the library left its account: wherever it syncs next has none of it).
+   */
+  markUnpushed(): Promise<void>
+  /**
    * Empties the synced and derived tables (a download from the server starts over); this
    * device's tables and meta stay.
    */

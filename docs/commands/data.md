@@ -11,12 +11,14 @@ Data lifecycle and account. Most are `ai: never`: the AI and MCP don't sign out,
 | `account.profile.update` | Edit profile | writes, no undo, long, ai: never | 08g, O1 |
 | `account.signOut` | Sign out | writes, no undo, confirm, ai: never | 08g |
 | `account.delete` | Delete account | confirm, long, ai: never | 08g |
+| `library.detach` | Keep on this device only | writes, no undo, ai: never | 08g |
 | `device.register` | Register this device | long, ai: never | after sign-in |
 | `device.remove` | Remove device | confirm, ai: never | 08g |
 
 Notes:
 - `account.delete`, `device.register` and `device.remove` act on the server and write nothing on the device. Deleting needs a fresh sign-in (a session under 10 minutes old); removing a device signs it out for good, and removing it again changes nothing. A device registers itself after each sign-in, and registering again changes nothing.
 - Signing in is the interface's ceremony (a provider's page, a passkey, a recovery key): it can wait on the user for minutes, so no command runs it. `account.signIn` records the account it ended with in the open library: the library is that account's from then on (server.md §3.4). The interface opens each account's own library first, so another account's is refused only as a safety net. `account.signOut` keeps the library and ends the open account's session only; other accounts stay signed in.
+- `library.detach` keeps the library on this device after its account was deleted: it's used without an account from then on, every row this device's to push again, so an account that signs in later takes it whole, as a library made without an account. Refused while an account is signed in. Removing the library from the browser instead is the interface's (the registry of the device's libraries), not a command.
 - `account.profile.update` renames the account, or changes its picture, on the server and records them on the device. A picture is a file on the device (cropped to a square by Edit profile), uploaded to the user's files and set as the account's picture; null removes it. After a passkey sign-up, onboarding asks for the name.
 
 ## sync

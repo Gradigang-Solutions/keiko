@@ -819,12 +819,17 @@ export const ru: Catalog = {
   'settings.group.danger': 'Опасная зона',
   'settings.deleteAccount': 'Удалить аккаунт',
   'settings.deleteAccountBody':
-    'Навсегда удаляет ваши карточки, темы, историю и резервные копии с серверов Keiko. Это устройство сохранит свою копию.',
+    'Навсегда удаляет ваши карточки, темы, историю и резервные копии с серверов Keiko. Это устройство может сохранить свою копию.',
   'settings.deleteAccountAction': 'Удалить аккаунт…',
   'settings.deleteAccountTitle': 'Удалить аккаунт?',
   'settings.deleteAccountConfirm':
     'Всё на сервере исчезнет, на всех устройствах. Введите {word} для подтверждения.',
   'settings.accountDeleted': 'Аккаунт удалён. Это устройство сохранило свою копию библиотеки.',
+  'settings.deleteAccountKeep': 'Оставить эту библиотеку на этом устройстве',
+  'settings.deleteAccountKeepBody': 'Ваши карточки и их история останутся здесь, без аккаунта.',
+  'settings.deleteAccountWarning':
+    'Эта библиотека будет удалена и из этого браузера. Это навсегда и необратимо: сначала экспортируйте её, чтобы сохранить копию.',
+  'settings.deleteAccountExport': 'Экспортировать библиотеку',
   'settings.group.export': 'Экспорт',
   'settings.exportWhat': 'Что экспортировать',
   'settings.exportEverything': 'Всё',

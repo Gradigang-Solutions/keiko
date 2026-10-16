@@ -366,6 +366,17 @@ export function createSyncEngine(options: SyncEngineOptions) {
       })
     },
 
+    /**
+     * The library leaves its account (deleted, say): every row is this device's again, to push
+     * wherever it syncs next, from the start, as a library that never synced.
+     */
+    leaveAccount(): Promise<void> {
+      return exclusive(async () => {
+        await store.markUnpushed()
+        await store.setMeta(META, undefined)
+      })
+    },
+
     /** Upload this device: the server's library becomes this device's (it keeps a backup). */
     upload(): Promise<{ generation: string }> {
       return exclusive(async () => ({ generation: await uploadLibrary() }))

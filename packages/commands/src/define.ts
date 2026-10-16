@@ -137,6 +137,11 @@ export interface SyncService {
    */
   upload(): Promise<{ generation: string }>
   /**
+   * The library leaves its account: every row is this device's again, to push wherever it syncs
+   * next, as a library that never synced.
+   */
+  leaveAccount(): Promise<void>
+  /**
    * The library becomes `rows` (an imported library file), the current one backed up on this
    * device; with `remote`, it's then uploaded, replacing the server's. It changes nothing when
    * the library is already that one (`replaced` false); a library that has synced with an

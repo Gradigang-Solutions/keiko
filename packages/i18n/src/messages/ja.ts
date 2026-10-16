@@ -774,13 +774,18 @@ export const ja: Catalog = {
   'settings.group.danger': '危険な操作',
   'settings.deleteAccount': 'アカウントを削除',
   'settings.deleteAccountBody':
-    'カード、トピック、履歴、バックアップをKeikoのサーバーから完全に削除します。このデバイスはコピーを保持します。',
+    'カード、トピック、履歴、バックアップをKeikoのサーバーから完全に削除します。このデバイスにコピーを残すこともできます。',
   'settings.deleteAccountAction': 'アカウントを削除…',
   'settings.deleteAccountTitle': 'アカウントを削除しますか?',
   'settings.deleteAccountConfirm':
     'サーバー上のすべてが、すべてのデバイスで消えます。確認のため{word}と入力してください。',
   'settings.accountDeleted':
     'アカウントを削除しました。このデバイスはライブラリのコピーを保持します。',
+  'settings.deleteAccountKeep': 'このライブラリをこのデバイスに残す',
+  'settings.deleteAccountKeepBody': 'カードと履歴は、アカウントなしでこのデバイスに残ります。',
+  'settings.deleteAccountWarning':
+    'このライブラリはこのブラウザからも削除されます。この操作は取り消せません。コピーを残すには、先にエクスポートしてください。',
+  'settings.deleteAccountExport': 'ライブラリをエクスポート',
   'settings.group.export': 'エクスポート',
   'settings.exportWhat': 'エクスポートする内容',
   'settings.exportEverything': 'すべて',

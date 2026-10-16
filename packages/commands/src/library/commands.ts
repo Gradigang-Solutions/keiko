@@ -118,3 +118,35 @@ export const libraryImport = defineCommand({
     )
   },
 })
+
+export const libraryDetach = defineCommand({
+  id: 'library.detach',
+  title: 'Keep on this device only',
+  // The library leaves its account (one just deleted): it's this device's alone, used without an
+  // account, and an account that signs in later takes it whole, as one made without an account.
+  writes: true,
+  undo: false,
+  ai: 'never',
+  // Sync forgets the account first (outside the transaction): every row to push again.
+  async prepare(_params, ctx) {
+    const row = await ctx.store.get('account', 'device')
+    if (row?.userId) throw new CommandError('failed', 'Sign out first')
+    const sync = ctx.services.sync
+    if (!sync) throw new CommandError('failed', 'Sync is not set up on this device')
+    await sync.leaveAccount()
+  },
+  async execute(_params, ctx) {
+    const row = await ctx.store.get('account', 'device')
+    if (row?.userId) throw new CommandError('failed', 'Sign out first')
+    if (row && row.libraryUserId === null && row.offline) return
+    await ctx.store.put('account', {
+      id: 'device',
+      userId: null,
+      name: null,
+      email: null,
+      image: null,
+      libraryUserId: null,
+      offline: true,
+    })
+  },
+})

@@ -806,13 +806,18 @@ export const de: Catalog = {
   'settings.group.danger': 'Gefahrenzone',
   'settings.deleteAccount': 'Konto löschen',
   'settings.deleteAccountBody':
-    'Löscht deine Karten, Themen, deinen Verlauf und deine Sicherungen dauerhaft von Keikos Servern. Dieses Gerät behält seine Kopie.',
+    'Löscht deine Karten, Themen, deinen Verlauf und deine Sicherungen dauerhaft von Keikos Servern. Dieses Gerät kann seine Kopie behalten.',
   'settings.deleteAccountAction': 'Konto löschen…',
   'settings.deleteAccountTitle': 'Dein Konto löschen?',
   'settings.deleteAccountConfirm':
     'Alles auf dem Server verschwindet, auf jedem Gerät. Tippe {word} zum Bestätigen.',
   'settings.accountDeleted':
     'Dein Konto ist gelöscht. Dieses Gerät behält seine Kopie deiner Bibliothek.',
+  'settings.deleteAccountKeep': 'Diese Bibliothek auf diesem Gerät behalten',
+  'settings.deleteAccountKeepBody': 'Deine Karten und ihr Verlauf bleiben hier, ohne Konto.',
+  'settings.deleteAccountWarning':
+    'Diese Bibliothek wird auch aus diesem Browser gelöscht. Das ist endgültig und lässt sich nicht rückgängig machen: Exportiere sie zuerst, um eine Kopie zu behalten.',
+  'settings.deleteAccountExport': 'Bibliothek exportieren',
   'settings.group.export': 'Exportieren',
   'settings.exportWhat': 'Was exportieren',
   'settings.exportEverything': 'Alles',

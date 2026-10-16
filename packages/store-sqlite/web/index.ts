@@ -133,7 +133,7 @@ export async function openMemorySqlite(): Promise<SqliteDriver> {
 
 /**
  * Files of a pool beside its databases (a library file's copy): made room for, read out as bytes,
- * written from bytes, removed.
+ * written from bytes, removed, listed.
  */
 export async function opfsFiles(pool = 'keiko') {
   const vfs = await poolOf(pool, false)
@@ -143,5 +143,7 @@ export async function opfsFiles(pool = 'keiko') {
     read: (path: string) => vfs.exportFile(path),
     write: (path: string, bytes: Uint8Array) => vfs.importDb(path, bytes),
     remove: (path: string) => void vfs.unlink(path),
+    /** The paths of the pool's files. */
+    names: (): string[] => vfs.getFileNames(),
   }
 }

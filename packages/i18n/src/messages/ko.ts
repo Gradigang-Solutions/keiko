@@ -769,12 +769,17 @@ export const ko: Catalog = {
   'settings.group.danger': '위험 영역',
   'settings.deleteAccount': '계정 삭제',
   'settings.deleteAccountBody':
-    'Keiko 서버에서 카드, 주제, 기록, 백업을 영구히 지워요. 이 기기는 사본을 그대로 가져요.',
+    'Keiko 서버에서 카드, 주제, 기록, 백업을 영구히 지워요. 이 기기에는 사본을 남길 수 있어요.',
   'settings.deleteAccountAction': '계정 삭제…',
   'settings.deleteAccountTitle': '계정을 삭제할까요?',
   'settings.deleteAccountConfirm':
     '서버의 모든 것이 모든 기기에서 사라져요. 확인하려면 {word}를 입력하세요.',
   'settings.accountDeleted': '계정이 삭제됐어요. 이 기기에는 라이브러리 사본이 남아 있어요.',
+  'settings.deleteAccountKeep': '이 라이브러리를 이 기기에 남기기',
+  'settings.deleteAccountKeepBody': '카드와 기록이 계정 없이 이 기기에 남아요.',
+  'settings.deleteAccountWarning':
+    '이 라이브러리는 이 브라우저에서도 삭제돼요. 영구적이며 되돌릴 수 없어요. 사본을 남기려면 먼저 내보내세요.',
+  'settings.deleteAccountExport': '라이브러리 내보내기',
   'settings.group.export': '내보내기',
   'settings.exportWhat': '내보낼 항목',
   'settings.exportEverything': '전체',

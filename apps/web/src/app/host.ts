@@ -173,6 +173,21 @@ async function backUpLibrary(store: SqliteStore, library: Pick<Library, 'id'>): 
 async function start() {
   const registry = openRegistry(await openOpfsSqlite('/registry.sqlite'))
   const { deviceId, open: library } = registry
+  for (const libraryId of registry.removing) await deleteLibrary(libraryId)
+  async function deleteLibrary(libraryId: string) {
+    // Not open (removing one opens another): its databases, its folder of files, then its entry.
+    const pool = await opfsFiles()
+    for (const path of pool.names()) {
+      if (path.startsWith(`/library-${libraryId}-`) || path === `/library-${libraryId}.sqlite`) {
+        pool.remove(path)
+      }
+    }
+    const root = await navigator.storage.getDirectory()
+    await root
+      .removeEntry(libraryDatabases({ id: libraryId }).files, { recursive: true })
+      .catch(() => {})
+    await registry.removed(libraryId)
+  }
   const names = libraryDatabases(library)
   const store = openSqliteStore(await openOpfsSqlite(names.store))
   const { lastHlc, undoHistory } = await prepareStore(store, {
@@ -305,6 +320,8 @@ async function start() {
       libraryFor: (accountId: string) => registry.libraryFor(accountId),
       attach: (libraryId: string, accountId: string) => registry.attach(libraryId, accountId),
       switchTo: (libraryId: string) => registry.switchTo(libraryId),
+      detach: (libraryId: string) => registry.detach(libraryId),
+      remove: (libraryId: string) => registry.remove(libraryId),
     },
     serverStatus: () => server.status(),
     meta: (key: string) => store.meta(key),

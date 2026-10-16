@@ -804,13 +804,19 @@ export const it: Catalog = {
   'settings.group.danger': 'Zona pericolosa',
   'settings.deleteAccount': 'Elimina account',
   'settings.deleteAccountBody':
-    'Rimuove per sempre schede, argomenti, cronologia e backup dai server di Keiko. Questo dispositivo tiene la sua copia.',
+    'Rimuove per sempre schede, argomenti, cronologia e backup dai server di Keiko. Questo dispositivo può tenere la sua copia.',
   'settings.deleteAccountAction': 'Elimina account…',
   'settings.deleteAccountTitle': 'Eliminare il tuo account?',
   'settings.deleteAccountConfirm':
     'Tutto sul server sparisce, su ogni dispositivo. Scrivi {word} per confermare.',
   'settings.accountDeleted':
     'Il tuo account è eliminato. Questo dispositivo tiene la sua copia della libreria.',
+  'settings.deleteAccountKeep': 'Tieni questa libreria su questo dispositivo',
+  'settings.deleteAccountKeepBody':
+    'Le tue schede e la loro cronologia restano qui, senza account.',
+  'settings.deleteAccountWarning':
+    'Questa libreria verrà eliminata anche da questo browser. È definitivo e non si può annullare: esportala prima per tenerne una copia.',
+  'settings.deleteAccountExport': 'Esporta la libreria',
   'settings.group.export': 'Esporta',
   'settings.exportWhat': 'Cosa esportare',
   'settings.exportEverything': 'Tutto',

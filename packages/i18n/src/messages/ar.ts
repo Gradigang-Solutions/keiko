@@ -800,11 +800,16 @@ export const ar: Catalog = {
   'settings.group.danger': 'منطقة الخطر',
   'settings.deleteAccount': 'حذف الحساب',
   'settings.deleteAccountBody':
-    'يحذف بطاقاتك ومواضيعك وسجلك ونسخك الاحتياطية من خوادم Keiko نهائيًا. يحتفظ هذا الجهاز بنسخته.',
+    'يحذف بطاقاتك ومواضيعك وسجلك ونسخك الاحتياطية من خوادم Keiko نهائيًا. يمكن لهذا الجهاز الاحتفاظ بنسخته.',
   'settings.deleteAccountAction': 'حذف الحساب…',
   'settings.deleteAccountTitle': 'أتحذف حسابك؟',
   'settings.deleteAccountConfirm': 'يُحذف كل ما على الخادم، على كل جهاز. اكتب {word} للتأكيد.',
   'settings.accountDeleted': 'حُذف حسابك. يحتفظ هذا الجهاز بنسخته من مكتبتك.',
+  'settings.deleteAccountKeep': 'الاحتفاظ بهذه المكتبة على هذا الجهاز',
+  'settings.deleteAccountKeepBody': 'تبقى بطاقاتك وسجلها هنا، دون حساب.',
+  'settings.deleteAccountWarning':
+    'ستُحذف هذه المكتبة من هذا المتصفح أيضًا. هذا نهائي ولا يمكن التراجع عنه: صدّرها أولًا للاحتفاظ بنسخة.',
+  'settings.deleteAccountExport': 'تصدير المكتبة',
   'settings.group.export': 'التصدير',
   'settings.exportWhat': 'ما الذي تريد تصديره',
   'settings.exportEverything': 'كل شيء',

@@ -59,11 +59,19 @@ export function ImportExportSettings() {
   )
 }
 
+/** How many imports that ended (finished or aborted) Recent imports lists. */
+const RECENT_IMPORTS = 5
+
 function ImportGroup() {
   const t = useT()
   const format = useFormat()
   const { bus, files } = useDevice()
-  const imports = useQuery('import.list', undefined)
+  // Running ones always (to resume or abort), then the last few that ended.
+  const all = useQuery('import.list', undefined)
+  const imports = all && [
+    ...all.filter((row) => row.status === 'running'),
+    ...all.filter((row) => row.status !== 'running').slice(0, RECENT_IMPORTS),
+  ]
   const { busy, abort } = useAbortImport()
   const [aborting, setAborting] = useState<{ id: string; name: string } | null>(null)
   // Which packages are on this device: one started elsewhere resumes there.

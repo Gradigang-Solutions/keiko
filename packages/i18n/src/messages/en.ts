@@ -850,6 +850,7 @@ export const en = {
   'command.export.run': 'Export',
   'command.library.export': 'Export library file',
   'command.library.import': 'Import library file',
+  'command.library.detach': 'Keep on this device only',
   'command.library.deleted.purge': 'Clear deleted items',
   'command.stats.export': 'Export stats',
   'command.backup.restore': 'Restore backup',
@@ -1043,12 +1044,17 @@ export const en = {
   'settings.group.danger': 'Danger zone',
   'settings.deleteAccount': 'Delete account',
   'settings.deleteAccountBody':
-    'Permanently removes your cards, topics, history and backups from Keiko’s servers. This device keeps its copy.',
+    'Permanently removes your cards, topics, history and backups from Keiko’s servers. This device can keep its copy.',
   'settings.deleteAccountAction': 'Delete account…',
   'settings.deleteAccountTitle': 'Delete your account?',
   'settings.deleteAccountConfirm':
     'Everything on the server goes, on every device. Type {word} to confirm.',
   'settings.accountDeleted': 'Your account is deleted. This device keeps its copy of your library.',
+  'settings.deleteAccountKeep': 'Keep this library on this device',
+  'settings.deleteAccountKeepBody': 'Your cards and their history stay here, without an account.',
+  'settings.deleteAccountWarning':
+    'This library will be deleted from this browser too. This is permanent and can’t be undone: export it first to keep a copy.',
+  'settings.deleteAccountExport': 'Export library',
   'settings.group.export': 'Export',
   'settings.exportWhat': 'What to export',
   'settings.exportEverything': 'Everything',

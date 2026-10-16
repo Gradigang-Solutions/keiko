@@ -754,11 +754,16 @@ export const zh: Catalog = {
   'settings.group.danger': '危险操作',
   'settings.deleteAccount': '删除账户',
   'settings.deleteAccountBody':
-    '从 Keiko 的服务器上永久删除你的卡片、主题、历史和备份。本设备保留其副本。',
+    '从 Keiko 的服务器上永久删除你的卡片、主题、历史和备份。本设备可以保留其副本。',
   'settings.deleteAccountAction': '删除账户…',
   'settings.deleteAccountTitle': '删除你的账户？',
   'settings.deleteAccountConfirm': '服务器上的一切都会删除，所有设备都受影响。输入{word}以确认。',
   'settings.accountDeleted': '你的账户已删除。本设备保留资料库的副本。',
+  'settings.deleteAccountKeep': '在本设备上保留此资料库',
+  'settings.deleteAccountKeepBody': '你的卡片及其历史将留在这里，无需账户。',
+  'settings.deleteAccountWarning':
+    '此资料库也将从此浏览器中删除。此操作是永久的，无法撤销：请先导出以保留副本。',
+  'settings.deleteAccountExport': '导出资料库',
   'settings.group.export': '导出',
   'settings.exportWhat': '导出内容',
   'settings.exportEverything': '全部',

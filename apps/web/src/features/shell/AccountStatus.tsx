@@ -20,7 +20,8 @@ import { Avatar } from '@/components/Avatar'
 /**
  * The sidebar's footer: who is signed in, and how sync stands (14). It opens the account menu:
  * the action sync calls for (sync now, sign in, what's waiting), the other accounts with a
- * library on this device to switch to, and adding an account. Signing out is in Settings, where
+ * library on this device to switch to (one kept after its account was deleted: its name, on this
+ * device only), and adding an account. Signing out is in Settings, where
  * it says what it does.
  */
 export function AccountStatus({
@@ -158,10 +159,16 @@ export function AccountStatus({
                       <span dir="auto" className="truncate">
                         {label}
                       </span>
-                      {library.profile?.email && (
-                        <span dir="auto" className="truncate text-[11.5px] text-ink-4">
-                          {library.profile.email}
+                      {library.accountId === null && library.profile ? (
+                        <span className="truncate text-[11.5px] text-ink-4">
+                          {t('sync.thisDeviceOnly')}
                         </span>
+                      ) : (
+                        library.profile?.email && (
+                          <span dir="auto" className="truncate text-[11.5px] text-ink-4">
+                            {library.profile.email}
+                          </span>
+                        )
                       )}
                     </span>
                   </DropdownMenuItem>

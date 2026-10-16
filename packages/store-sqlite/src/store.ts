@@ -471,6 +471,16 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
       )
     },
     syncedRows: ({ after, maxBytes }) => serial(() => collect('', maxBytes, after)),
+    markUnpushed() {
+      return serial(() =>
+        inTransaction(async () => {
+          for (const table of syncedTables) {
+            sql(`UPDATE ${sqlTable(table)} SET pending = 1 WHERE pending = 0`).run()
+          }
+          sql('DELETE FROM graves').run()
+        }),
+      )
+    },
     clearSynced() {
       return serial(async () => {
         await inTransaction(async () => {
