@@ -60,6 +60,8 @@ export interface WebDevice {
   files: PageFiles
   /** Exports made, until handed over as downloads. */
   exports: { take(blobId: string): Promise<Blob | undefined> }
+  /** A library file the user picked, held by the worker until `library.import` opens it. */
+  libraryFiles: { pick(file: Blob): Promise<string>; drop(id: string): Promise<void> }
   deviceId: string
   /** The library open (see `libraries.ts`), and the registry of this browser's libraries. */
   library: Library
@@ -225,6 +227,10 @@ export async function startDevice(options: {
     },
     files,
     exports: { take: (blobId) => call(['exports', 'take'], [blobId]) as Promise<Blob | undefined> },
+    libraryFiles: {
+      pick: (file) => call(['libraryFiles', 'pick'], [file]) as Promise<string>,
+      drop: (id) => call(['libraryFiles', 'drop'], [id]) as Promise<void>,
+    },
     deviceId,
     library,
     registry,

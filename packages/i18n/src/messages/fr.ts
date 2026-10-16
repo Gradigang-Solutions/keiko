@@ -892,6 +892,21 @@ export const fr: Catalog = {
   'settings.exportHistoryBody': 'Anki garde vos réponses, et ses statistiques les montrent.',
   'settings.exportRun': 'Exporter',
   'settings.exported': '{name} : {notes} notes',
+  'settings.group.libraryFile': 'Fichier de bibliothèque',
+  'settings.libraryFileBody':
+    'Toute votre bibliothèque dans un fichier : à garder, ou à ouvrir sur un autre appareil ou compte.',
+  'settings.libraryMedia': 'Inclure les médias',
+  'settings.libraryMediaBody': 'Les images, sons et documents qu’elle utilise.',
+  'settings.libraryExport': 'Exporter le fichier de bibliothèque',
+  'settings.libraryImport': 'Importer un fichier de bibliothèque',
+  'settings.libraryExported': '{name} exporté',
+  'settings.libraryImported': 'Bibliothèque importée',
+  'settings.libraryUnchanged': 'Cette bibliothèque est déjà celle du fichier : rien n’a changé',
+  'confirm.replaceTitle': 'Remplacer cette bibliothèque ?',
+  'confirm.replaceBody':
+    'Tout le contenu de cette bibliothèque est remplacé par celui du fichier. Une sauvegarde est conservée sur cet appareil. Tapez {word} pour confirmer.',
+  'confirm.replaceBodyAccount':
+    'Tout le contenu de cette bibliothèque, ici et sur le serveur, est remplacé par celui du fichier ; vos autres appareils suivent à leur prochaine synchronisation. Le serveur conserve l’historique remplacé en sauvegarde. Tapez {word} pour confirmer.',
   'settings.group.import': 'Import',
   'settings.importBody': 'Les étiquettes des decks importés deviennent des sujets.',
   'settings.recentImports': 'Récents',

@@ -521,6 +521,9 @@ importers:
 
   packages/store-sqlite:
     dependencies:
+      '@keiko/anki':
+        specifier: workspace:*
+        version: link:../anki
       '@keiko/core':
         specifier: workspace:*
         version: link:../core
@@ -530,6 +533,9 @@ importers:
       '@sqlite.org/sqlite-wasm':
         specifier: 3.53.4-build2
         version: 3.53.4-build2
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
     devDependencies:
       fast-check:
         specifier: ^4.10.2

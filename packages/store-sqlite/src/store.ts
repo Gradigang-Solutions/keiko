@@ -38,6 +38,11 @@ export interface StreamTransaction extends Transaction {
 /** The SQLite store; on the server, its stream's writes go through `stream`. */
 export interface SqliteStore extends DeviceStore {
   /**
+   * Copies the database into a new file at `path` (`VACUUM INTO`), between transactions: what a
+   * library file is made from (`trimLibraryCopy`).
+   */
+  copyInto(path: string): Promise<void>
+  /**
    * A transaction on the stream: in turn with every other, one SQLite transaction from start to
    * end, so what the callback writes on the database besides (the server's own tables) commits
    * or rolls back with it.
@@ -67,7 +72,7 @@ export interface SqliteStoreOptions {
 }
 
 /** The layout of the database file; a file of another layout is refused (no migrations yet). */
-const LAYOUT = 1
+export const LAYOUT = 1
 
 /** Events read from the log at a time, when a whole long log is replayed. */
 const PAGE = 1000
@@ -401,6 +406,11 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
   }
 
   const store: SqliteStore = {
+    copyInto(path) {
+      return serial(() => {
+        db.prepare('VACUUM INTO ?').run(path)
+      })
+    },
     stream(fn) {
       return serial(async () => (await run(fn, {})).result)
     },

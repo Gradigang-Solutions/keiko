@@ -1,4 +1,4 @@
-import type { AnkiService, ExportService } from '@keiko/commands'
+import type { AnkiService, ExportedFile, ExportService } from '@keiko/commands'
 import { openAnkiPackage, writeAnkiPackage, type AnkiPackage } from '@keiko/anki'
 import { blobSource, sqlJsCreator, sqlJsOpener } from '@keiko/anki/browser'
 // oxlint-disable-next-line import/default -- Vite's `?url` import: the file's address, made at build
@@ -39,7 +39,11 @@ export function ankiService(files: DeviceFiles): AnkiService {
 }
 
 /** Exports made in the browser, kept until handed over (`take`): never in the library's files. */
-export type WebExports = ExportService & { take(blobId: string): Blob | undefined }
+export type WebExports = ExportService & {
+  take(blobId: string): Blob | undefined
+  /** Keeps a file another service made (a library file) as an export. */
+  keep(blob: Blob, name: string, type: string): ExportedFile
+}
 
 /**
  * Exports in the browser: an Anki package written with sql.js, its media read from the device's
@@ -49,12 +53,17 @@ export type WebExports = ExportService & { take(blobId: string): Blob | undefine
  */
 export function exportService(files: DeviceFiles): WebExports {
   const made = new Map<string, Blob>()
-  const keep = (bytes: Uint8Array | string, name: string, type: string) => {
-    const blob = new Blob([typeof bytes === 'string' ? bytes : new Uint8Array(bytes)], { type })
+  const keepBlob = (blob: Blob, name: string, type: string) => {
     const blobId = crypto.randomUUID()
     made.set(blobId, blob)
     return { blobId, name, type, size: blob.size }
   }
+  const keep = (bytes: Uint8Array | string, name: string, type: string) =>
+    keepBlob(
+      new Blob([typeof bytes === 'string' ? bytes : new Uint8Array(bytes)], { type }),
+      name,
+      type,
+    )
   return {
     async ankiPackage(data, media, name) {
       const found = []
@@ -69,6 +78,7 @@ export function exportService(files: DeviceFiles): WebExports {
     async text(content, name, type) {
       return keep(content, name, type)
     },
+    keep: keepBlob,
     take(blobId) {
       const blob = made.get(blobId)
       made.delete(blobId)

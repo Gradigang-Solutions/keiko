@@ -1,0 +1,139 @@
+import { Zip, ZipDeflate, ZipPassThrough } from 'fflate'
+import { readZipDirectory, readZipEntry, type ByteSource, type ZipEntry } from '@keiko/anki'
+import type { StoredEvent } from '@keiko/core'
+import type { SqliteDriver } from './driver.ts'
+import { clearSpace } from './rows.ts'
+import { LAYOUT } from './store.ts'
+
+/**
+ * A library file (`.keiko`, storage.md §11): a zip holding the library's database, without what
+ * belongs to the device it came from, and its media files, each named by its SHA-256.
+ */
+const DATABASE = 'library.sqlite'
+const MEDIA = 'media/'
+
+/** A media file's name in the zip is its id: 64 lowercase hex digits. */
+const mediaId = /^[0-9a-f]{64}$/
+
+/** The library file isn't one: a refusal the user can read. */
+export class LibraryFileError extends Error {
+  override name = 'LibraryFileError'
+}
+
+/**
+ * Leaves a copy of a library's database (`SqliteStore.copyInto`) with its log and projections
+ * only: no outbox, stage, sync metadata, backups or base tables (they're this device's).
+ */
+export function trimLibraryCopy(db: SqliteDriver) {
+  for (const table of ['outbox', 'stage', 'meta', 'backups', 'backup_events', 'backup_outbox']) {
+    db.exec(`DELETE FROM ${table}`)
+  }
+  clearSpace(db, 'base')
+  db.exec('VACUUM')
+}
+
+/** Events read from a library file's database at a time. */
+const PAGE = 1000
+
+/**
+ * The events of a library file's database, in order, a page at a time. The file is untrusted: it
+ * is opened read-only and checked first, and only its log is read (its projections never are).
+ */
+export async function* libraryFileEvents(db: SqliteDriver): AsyncGenerator<StoredEvent[]> {
+  db.exec('PRAGMA trusted_schema = OFF')
+  db.exec('PRAGMA query_only = ON')
+  let layout: unknown
+  try {
+    const check = db.prepare('PRAGMA quick_check').all()
+    if (check.length !== 1 || check[0]!['quick_check'] !== 'ok') throw new Error('damaged')
+    const row = db.prepare(`SELECT body FROM system WHERE key = 'layout'`).get()
+    layout = row ? JSON.parse(row['body'] as string) : undefined
+  } catch {
+    throw new LibraryFileError('This file isn’t a Keiko library, or it’s damaged')
+  }
+  if (layout !== LAYOUT) {
+    throw new LibraryFileError('This library file was made by another version of Keiko')
+  }
+  for (let after = 0; ;) {
+    const page = db
+      .prepare(`SELECT pos, body FROM events WHERE pos > ? ORDER BY pos LIMIT ${PAGE}`)
+      .all(after)
+    if (page.length === 0) return
+    after = page.at(-1)!['pos'] as number
+    yield page.map((row) => JSON.parse(row['body'] as string) as StoredEvent)
+  }
+}
+
+/**
+ * Writes a library file from its database and its media, as a stream of chunks: the media are
+ * read one at a time, never all in memory. The database is compressed; media (already compressed
+ * images and sounds) are stored as they are.
+ */
+export function writeLibraryFile(
+  database: Uint8Array,
+  media: AsyncIterable<{ id: string; data: Uint8Array }>,
+  write: (chunk: Uint8Array) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const zip = new Zip((error, chunk, final) => {
+      if (error) return reject(error)
+      write(chunk)
+      if (final) resolve()
+    })
+    const entry = new ZipDeflate(DATABASE, { level: 6 })
+    zip.add(entry)
+    entry.push(database, true)
+    void (async () => {
+      for await (const { id, data } of media) {
+        const file = new ZipPassThrough(`${MEDIA}${id}`)
+        zip.add(file)
+        file.push(data, true)
+      }
+      zip.end()
+    })().catch(reject)
+  })
+}
+
+/** The largest database and file a library file may hold: what's past them isn't a library. */
+const MAX_DATABASE = 1024 * 1024 * 1024
+const MAX_FILE = 200 * 1024 * 1024
+
+const notOne = () => new LibraryFileError('This file isn’t a Keiko library, or it’s damaged')
+
+/** A library file opened: its database's bytes, and its files, read one at a time. */
+export interface LibraryFile {
+  database: Uint8Array
+  /** The ids of the files it holds. */
+  files: readonly string[]
+  file(id: string): Promise<Uint8Array>
+}
+
+/**
+ * Opens a library file from its central directory (random access: entries are read when asked,
+ * whatever bytes they hold). Anything but the database and files named by their hash, or an entry
+ * larger than a library's can be, refuses it.
+ */
+export async function openLibraryFile(source: ByteSource): Promise<LibraryFile> {
+  let entries: Map<string, ZipEntry>
+  try {
+    entries = await readZipDirectory(source)
+  } catch {
+    throw notOne()
+  }
+  const files: string[] = []
+  for (const [name, entry] of entries) {
+    const id = name.startsWith(MEDIA) ? name.slice(MEDIA.length) : null
+    if (name === DATABASE ? entry.size > MAX_DATABASE : !(id && mediaId.test(id))) throw notOne()
+    if (id && entry.size > MAX_FILE) throw notOne()
+    if (id) files.push(id)
+  }
+  const read = async (name: string) => {
+    try {
+      return await readZipEntry(source, entries.get(name)!)
+    } catch {
+      throw notOne()
+    }
+  }
+  if (!entries.has(DATABASE)) throw notOne()
+  return { database: await read(DATABASE), files, file: (id) => read(`${MEDIA}${id}`) }
+}

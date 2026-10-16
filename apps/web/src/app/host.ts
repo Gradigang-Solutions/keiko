@@ -12,6 +12,7 @@ import type { BackupService } from '@keiko/commands'
 import { openSqliteStore } from '@keiko/store-sqlite'
 import { openOpfsSqlite } from '@keiko/store-sqlite/web'
 import { openDeviceAi } from '@/lib/ai'
+import { libraryFileService } from '@/lib/libraryFile'
 import { ankiService, exportService } from '@/lib/anki'
 import { authService } from '@/lib/auth'
 import { openDeviceFiles } from '@/lib/files'
@@ -121,6 +122,7 @@ async function start() {
   const server = createHttpSyncServer(api)
   const files = await openDeviceFiles(names.files, api)
   const exports = exportService(files)
+  const libraryFiles = libraryFileService(store, files, exports)
   const device = createDevice({
     store,
     localStore,
@@ -150,6 +152,7 @@ async function start() {
       documents: { pages: (blobId) => callPage(['documents', 'pages'], [blobId]) as never },
       anki: ankiService(files),
       exports,
+      libraryFiles,
       backups: webBackups(api),
       ai: openDeviceAi(await openOpfsSqlite(names.ai)),
     },
@@ -197,6 +200,10 @@ async function start() {
       },
     },
     exports: { take: (blobId: string) => exports.take(blobId) },
+    libraryFiles: {
+      pick: (file: Blob) => libraryFiles.pick(file),
+      drop: (id: string) => libraryFiles.drop(id),
+    },
     registry: {
       get: (libraryId: string) => registry.get(libraryId),
       list: () => registry.list(),

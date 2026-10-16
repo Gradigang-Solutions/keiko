@@ -895,6 +895,21 @@ export const ru: Catalog = {
   'settings.exportHistoryBody': 'Anki сохранит ваши ответы и покажет их в статистике.',
   'settings.exportRun': 'Экспортировать',
   'settings.exported': '{name}: заметок — {notes}',
+  'settings.group.libraryFile': 'Файл библиотеки',
+  'settings.libraryFileBody':
+    'Вся ваша библиотека в одном файле: чтобы сохранить или открыть на другом устройстве или в другом аккаунте.',
+  'settings.libraryMedia': 'Включить медиафайлы',
+  'settings.libraryMediaBody': 'Изображения, звуки и документы, которые в ней используются.',
+  'settings.libraryExport': 'Экспортировать файл библиотеки',
+  'settings.libraryImport': 'Импортировать файл библиотеки',
+  'settings.libraryExported': '{name}: экспорт готов',
+  'settings.libraryImported': 'Библиотека импортирована',
+  'settings.libraryUnchanged': 'Эта библиотека уже совпадает с файлом: ничего не изменилось',
+  'confirm.replaceTitle': 'Заменить эту библиотеку?',
+  'confirm.replaceBody':
+    'Всё содержимое этой библиотеки будет заменено содержимым файла. Резервная копия сохранится на этом устройстве. Введите {word} для подтверждения.',
+  'confirm.replaceBodyAccount':
+    'Всё содержимое этой библиотеки, здесь и на сервере, будет заменено содержимым файла; другие ваши устройства обновятся при следующей синхронизации. Заменённая история сохранится на сервере как резервная копия. Введите {word} для подтверждения.',
   'settings.group.import': 'Импорт',
   'settings.importBody': 'Теги импортированных колод становятся темами.',
   'settings.recentImports': 'Недавние',

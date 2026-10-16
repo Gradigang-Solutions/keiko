@@ -846,6 +846,21 @@ export const ja: Catalog = {
   'settings.exportHistoryBody': 'Anki が回答を保持し、統計に表示します。',
   'settings.exportRun': 'エクスポート',
   'settings.exported': '{name}：ノート {notes} 件',
+  'settings.group.libraryFile': 'ライブラリファイル',
+  'settings.libraryFileBody':
+    'ライブラリ全体を1つのファイルに。保管用にも、別のデバイスやアカウントで開くのにも使えます。',
+  'settings.libraryMedia': 'メディアを含める',
+  'settings.libraryMediaBody': '使われている画像、音声、ドキュメント。',
+  'settings.libraryExport': 'ライブラリファイルを書き出す',
+  'settings.libraryImport': 'ライブラリファイルを読み込む',
+  'settings.libraryExported': '{name} を書き出しました',
+  'settings.libraryImported': 'ライブラリを読み込みました',
+  'settings.libraryUnchanged': 'このライブラリはすでにファイルと同じです。何も変わっていません',
+  'confirm.replaceTitle': 'このライブラリを置き換えますか？',
+  'confirm.replaceBody':
+    'このライブラリの内容をすべてファイルの内容で置き換えます。バックアップはこのデバイスに残ります。確認のため {word} と入力してください。',
+  'confirm.replaceBodyAccount':
+    'このライブラリの内容を、このデバイスでもサーバーでもすべてファイルの内容で置き換えます。ほかのデバイスは次の同期で追従します。置き換えた履歴はサーバーにバックアップとして残ります。確認のため {word} と入力してください。',
   'settings.group.import': 'インポート',
   'settings.importBody': 'インポートしたデッキのタグはトピックになります。',
   'settings.recentImports': '最近',

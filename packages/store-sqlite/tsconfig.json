@@ -5,5 +5,15 @@
     "outDir": ".tsbuild/src"
   },
   "include": ["src"],
-  "references": [{ "path": "../core" }, { "path": "../data" }]
+  "references": [
+    {
+      "path": "../core"
+    },
+    {
+      "path": "../data"
+    },
+    {
+      "path": "../anki"
+    }
+  ]
 }

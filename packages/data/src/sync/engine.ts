@@ -1,4 +1,5 @@
 import {
+  CancelledError,
   builtInNoteTypeIds,
   upcastEvent,
   actors,
@@ -38,11 +39,16 @@ import type {
   Conflict,
   PendingCommand,
   OverwriteResult,
+  PushedRun,
   PushResult,
   Replayer,
   SyncPhase,
   SyncServer,
 } from './types.ts'
+
+/** How a long operation reports how far it is, and learns it's cancelled. */
+type Progress = { done: number; total?: number }
+type Signal = { readonly aborted: boolean }
 
 export class SyncError extends Error {
   override name = 'SyncError'
@@ -989,11 +995,48 @@ export function createSyncEngine(options: SyncEngineOptions) {
     return { discarded, backupId: backup.id }
   }
 
+  /**
+   * Sends a history to the server as a new epoch, in parts (it holds them aside and switches only
+   * at the last, sync.md §9), replacing `replaces`. `part` reads each part's events; the runs go
+   * with the last. Before each part, `beforePart` may stop it (a cancel): the server keeps the
+   * current epoch until the last part.
+   */
+  async function uploadEpoch(
+    count: number,
+    part: (offset: number, limit: number) => Promise<StoredEvent[]>,
+    runs: PushedRun[],
+    replaces: { epoch: string | null; head: number },
+    beforePart?: (done: number) => void,
+  ): Promise<OverwriteResult> {
+    const uploadId = options.ids.next()
+    const partSize = options.overwritePart ?? 5000
+    const parts = Math.max(1, Math.ceil(count / partSize))
+    let result: OverwriteResult = { ok: true, done: false }
+    for (let index = 0; index < parts && result.ok; index++) {
+      const last = index === parts - 1
+      const offset = index * partSize
+      beforePart?.(offset)
+      const events = (await part(offset, Math.min(partSize, count - offset))).map((event) => ({
+        ...event,
+        seq: null,
+      }))
+      await uploadFiles(events)
+      result = await server.overwrite({
+        uploadId,
+        part: index,
+        last,
+        events,
+        runs: last ? runs : [],
+        replaces,
+      })
+    }
+    return result
+  }
+
   async function overwriteRemote() {
     const meta = await readMeta()
     // The server holds history this app can't read: replacing it would lose it.
     if (blocked) throw new SyncError(blocked)
-    const uploadId = options.ids.next()
     // One read: the events sent (the log's first `sending`, read by pages: later commands only
     // add after them) and the runs marked as sent can't disagree. The backup comes after it, so
     // it holds at least everything sent (a run committed in between is kept pending, and backed
@@ -1007,25 +1050,12 @@ export function createSyncEngine(options: SyncEngineOptions) {
     // the base. A head saved by a pull whose result was lost to a restart doesn't count: the user
     // never saw what it brought, so the server refuses if anyone pushed since the base.
     // In parts: the server holds them aside and switches only at the last (sync.md §9).
-    const partSize = options.overwritePart ?? 5000
-    const parts = Math.max(1, Math.ceil(sending / partSize))
-    let result: OverwriteResult = { ok: true, done: false }
-    for (let part = 0; part < parts && result.ok; part++) {
-      const last = part === parts - 1
-      const offset = part * partSize
-      const events = (await store.log({ offset, limit: Math.min(partSize, sending - offset) })).map(
-        (event) => ({ ...event, seq: null }),
-      )
-      await uploadFiles(events)
-      result = await server.overwrite({
-        uploadId,
-        part,
-        last,
-        events,
-        runs: last ? outbox.map(({ events: _events, ...run }) => run) : [],
-        replaces: { epoch: meta.epoch, head: waiting?.pulled.head ?? meta.base },
-      })
-    }
+    const result = await uploadEpoch(
+      sending,
+      (offset, limit) => store.log({ offset, limit }).then((events) => [...events]),
+      outbox.map(({ events: _events, ...run }) => run),
+      { epoch: meta.epoch, head: waiting?.pulled.head ?? meta.base },
+    )
     if (!result.ok && result.reason === 'invalid') {
       throw new SyncError(`The server refused this device's history: ${result.message ?? ''}`)
     }
@@ -1064,6 +1094,167 @@ export function createSyncEngine(options: SyncEngineOptions) {
     waiting = null
     phase = 'idle'
     return { epochId: started.epoch, backupId: backup.id }
+  }
+
+  /**
+   * Sends a library's events to the server as a new epoch, replacing whatever it holds (its epoch
+   * and head, asked just before each try; retried when another device pushes meanwhile).
+   */
+  async function uploadLibrary(
+    sending: readonly StoredEvent[],
+    {
+      onProgress,
+      signal,
+    }: { onProgress?: ((progress: Progress) => void) | undefined; signal?: Signal | undefined },
+  ): Promise<{ epoch: string; head: number }> {
+    for (let attempt = 0; ; attempt++) {
+      // Whatever the server holds now is replaced: its epoch and head, asked just before.
+      const now = await server.pull(Number.MAX_SAFE_INTEGER, null)
+      const result = await uploadEpoch(
+        sending.length,
+        async (offset, limit) => sending.slice(offset, offset + limit),
+        [],
+        { epoch: now.epoch, head: now.head },
+        (done) => {
+          onProgress?.({ done, total: sending.length })
+          if (signal?.aborted) throw new CancelledError()
+        },
+      )
+      if (!result.ok && result.reason === 'invalid') {
+        throw new SyncError(`The server refused this library: ${result.message ?? ''}`)
+      }
+      if (result.ok) {
+        if (!result.done) throw new SyncError('The server didn’t take the last part')
+        if (result.head !== sending.length) {
+          throw new SyncError(
+            `The server kept ${result.head} of ${sending.length} events: try again`,
+          )
+        }
+        return { epoch: result.epoch, head: result.head }
+      }
+      if (attempt + 1 >= MAX_ATTEMPTS) {
+        throw new SyncError('The server kept moving; try again')
+      }
+    }
+  }
+
+  /**
+   * The library becomes `events` (a library file's, storage.md §11), the current one kept as a
+   * backup on this device. With `remote`, on the server first: a new epoch replacing whatever it
+   * holds (kept there as a backup, as a restore keeps it), then this device's log is that epoch,
+   * confirmed. Without, on this device alone, every event pending: only for a library that never
+   * synced with an account (one that did would be left out of step with it). The sync lock is held
+   * throughout, so nothing done meanwhile is lost; a library already holding exactly `events`
+   * changes nothing.
+   */
+  async function replaceLibrary(
+    events: readonly StoredEvent[],
+    remote: boolean,
+    {
+      progress: onProgress,
+      signal,
+      keepFiles,
+    }: {
+      progress?: (progress: Progress) => void
+      signal?: Signal
+      keepFiles?: () => Promise<void>
+    },
+  ) {
+    // Every check that needs no file first: a refusal here leaves nothing on the device.
+    if (phase !== 'idle') throw new SyncError('Finish the sync in progress first')
+    if (remote && blocked) throw new SyncError(blocked)
+    const meta = await readMeta()
+    if (!remote && meta.epoch !== null) {
+      throw new SyncError('This library syncs with an account: sign in to replace it')
+    }
+    options.lock.lock()
+    try {
+      // On the account, what the server holds now: the library is the file's only if it's that.
+      const onServer = remote ? await server.pull(Number.MAX_SAFE_INTEGER, null) : null
+      if (await holdsAlready(events, meta, onServer)) {
+        return { replaced: false, events: events.length }
+      }
+      // What's in the log now: a command already running when the lock was taken may still
+      // commit after it, and is kept (`rebuild` below).
+      const before = await store.logSize()
+      const backup = await newBackup()
+      const sending = events.map((event) => ({ ...event, seq: null }))
+      await keepFiles?.()
+      const confirmed = remote ? await uploadLibrary(sending, { onProgress, signal }) : null
+      if (!remote && signal?.aborted) throw new CancelledError()
+      await options.beforeRewrite?.()
+      const imported = confirmed
+        ? sending.map((event, i) => ({ ...event, seq: i + 1, epoch: confirmed.epoch }))
+        : sending
+      const build = (keepLate: boolean) => (current: DeviceContents) => {
+        // Committed meanwhile: their events stay pending on top, their runs in the outbox (as a
+        // force push keeps what it didn't send); without them, they're in the backup.
+        const late = keepLate ? current.events.slice(before.events) : []
+        const lateRuns = keepLate ? current.outbox.slice(before.outbox.length) : []
+        return {
+          events: [...imported, ...late.map((event) => ({ ...event, seq: null }))],
+          outbox: lateRuns,
+          meta: confirmed
+            ? {
+                ...current.meta,
+                [META]: {
+                  v: SYNC_META_FORMAT,
+                  epoch: confirmed.epoch,
+                  base: confirmed.head,
+                  head: confirmed.head,
+                  lastSyncedAt: options.now(),
+                },
+              }
+            : current.meta,
+        }
+      }
+      try {
+        await store.rebuild(build(true), { backup })
+      } catch (error) {
+        // A late change that can't apply to the imported library: kept in the backup only, so the
+        // import (which the server may have taken already) still lands.
+        if ((await store.logSize()).events === before.events) throw error
+        await store.rebuild(build(false), { backup })
+      }
+      // This device's clock carries on after every event it now holds.
+      for (const event of events) options.clock.receive(event.meta.hlc)
+      if (confirmed) epoch = confirmed.epoch
+      refused.clear()
+      options.onRebased?.()
+      return {
+        replaced: true,
+        events: events.length,
+        backupId: backup.id,
+        ...(confirmed ? { epochId: confirmed.epoch } : {}),
+      }
+    } finally {
+      options.lock.unlock()
+    }
+  }
+
+  /**
+   * Whether the library holds exactly `events`, in order, with nothing pending (an import run
+   * again): on the account (`now`, the server's epoch and head), confirmed in the epoch the server
+   * holds, which holds nothing more.
+   */
+  async function holdsAlready(
+    events: readonly StoredEvent[],
+    meta: SyncMeta,
+    now: { epoch: string; head: number } | null,
+  ) {
+    const { events: count, outbox } = await store.logSize()
+    if (count !== events.length || outbox.length > 0) return false
+    if (now && (meta.epoch !== now.epoch || now.head !== count || meta.base !== count)) return false
+    for (let offset = 0; offset < count; offset += 1000) {
+      const page = await store.log({ offset, limit: 1000 })
+      for (const [i, event] of page.entries()) {
+        const expected = events[offset + i]!
+        if (event.id !== expected.id || (now ? event.seq === null : event.seq !== null)) {
+          return false
+        }
+      }
+    }
+    return true
   }
 
   return {
@@ -1128,6 +1319,22 @@ export function createSyncEngine(options: SyncEngineOptions) {
     /** "Push --force": this device's state becomes a new server epoch. */
     overwriteRemote() {
       return exclusive(overwriteRemote)
+    },
+
+    /** An imported library replaces this one: on the server too, with `remote` (see above). */
+    replaceLibrary(
+      events: readonly StoredEvent[],
+      {
+        remote,
+        ...run
+      }: {
+        remote: boolean
+        progress?: (progress: Progress) => void
+        signal?: Signal
+        keepFiles?: () => Promise<void>
+      },
+    ) {
+      return exclusive(() => replaceLibrary(events, remote, run))
     },
     async status(): Promise<SyncStatus> {
       try {

@@ -841,6 +841,21 @@ export const ko: Catalog = {
   'settings.exportHistoryBody': 'Anki가 답변을 보관하고 통계에 보여 줍니다.',
   'settings.exportRun': '내보내기',
   'settings.exported': '{name}: 노트 {notes}개',
+  'settings.group.libraryFile': '라이브러리 파일',
+  'settings.libraryFileBody':
+    '라이브러리 전체를 하나의 파일로: 보관하거나 다른 기기나 계정에서 열 수 있습니다.',
+  'settings.libraryMedia': '미디어 포함',
+  'settings.libraryMediaBody': '사용하는 이미지, 소리, 문서.',
+  'settings.libraryExport': '라이브러리 파일 내보내기',
+  'settings.libraryImport': '라이브러리 파일 가져오기',
+  'settings.libraryExported': '{name} 내보냄',
+  'settings.libraryImported': '라이브러리를 가져왔습니다',
+  'settings.libraryUnchanged': '이 라이브러리는 이미 파일과 같습니다. 바뀐 것이 없습니다',
+  'confirm.replaceTitle': '이 라이브러리를 바꿀까요?',
+  'confirm.replaceBody':
+    '이 라이브러리의 모든 내용을 파일의 내용으로 바꿉니다. 백업은 이 기기에 남습니다. 확인하려면 {word}을(를) 입력하세요.',
+  'confirm.replaceBodyAccount':
+    '이 라이브러리의 모든 내용을 이 기기와 서버 모두에서 파일의 내용으로 바꿉니다. 다른 기기는 다음 동기화 때 따라옵니다. 바뀐 기록은 서버에 백업으로 남습니다. 확인하려면 {word}을(를) 입력하세요.',
   'settings.group.import': '가져오기',
   'settings.importBody': '가져온 덱의 태그는 주제가 돼요.',
   'settings.recentImports': '최근',

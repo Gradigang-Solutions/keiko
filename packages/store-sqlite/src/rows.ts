@@ -98,6 +98,11 @@ function valuesOf(table: TableName, row: { id: string }): SqlValue[] {
   return values
 }
 
+/** Empties a space's row tables (a library file's base tables). */
+export function clearSpace(db: SqliteDriver, space: Space) {
+  for (const table of tableNames) db.exec(`DELETE FROM ${sqlTable(space, table)}`)
+}
+
 /** Ids per `IN (…)` lookup: well under SQLite's limit on parameters. */
 const LOOKUP_CHUNK = 500
 

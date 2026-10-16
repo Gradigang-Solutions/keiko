@@ -62,12 +62,25 @@ function poolOf(name: string, clear: boolean): Promise<Pool> {
  */
 export async function openOpfsSqlite(
   path: string,
-  { pool = 'keiko', clear = false }: { pool?: string; clear?: boolean } = {},
+  {
+    pool = 'keiko',
+    clear = false,
+    plain = false,
+  }: {
+    pool?: string
+    clear?: boolean
+    /**
+     * A file opened briefly (a library file's copy): no write-ahead log, so what's in it is in the
+     * file itself once closed.
+     */
+    plain?: boolean
+  } = {},
 ): Promise<SqliteDriver> {
   const vfs = await poolOf(pool, clear)
   // Room for this database and its write-ahead log, besides those already in the pool.
   await vfs.reserveMinimumCapacity(vfs.getFileCount() + 4)
   const db = new vfs.OpfsSAHPoolDb(path)
+  if (plain) return driverOf(db)
   // The pool holds its files exclusively anyway: keeping the lock lets SQLite keep its page
   // cache between statements, instead of checking the file again before each read.
   db.exec('PRAGMA locking_mode = EXCLUSIVE')
@@ -83,4 +96,19 @@ export async function openOpfsSqlite(
 export async function openMemorySqlite(): Promise<SqliteDriver> {
   const sqlite3 = await load()
   return driverOf(new sqlite3.oo1.DB(':memory:'))
+}
+
+/**
+ * Files of a pool beside its databases (a library file's copy): made room for, read out as bytes,
+ * written from bytes, removed.
+ */
+export async function opfsFiles(pool = 'keiko') {
+  const vfs = await poolOf(pool, false)
+  return {
+    /** Room for `count` more files (a copy `VACUUM INTO` makes). */
+    reserve: (count: number) => vfs.reserveMinimumCapacity(vfs.getFileCount() + count),
+    read: (path: string) => vfs.exportFile(path),
+    write: (path: string, bytes: Uint8Array) => vfs.importDb(path, bytes),
+    remove: (path: string) => void vfs.unlink(path),
+  }
 }

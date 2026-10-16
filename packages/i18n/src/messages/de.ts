@@ -890,6 +890,21 @@ export const de: Catalog = {
   'settings.exportHistoryBody': 'Anki behält deine Antworten, und seine Statistiken zeigen sie.',
   'settings.exportRun': 'Exportieren',
   'settings.exported': '{name}: {notes} Notizen',
+  'settings.group.libraryFile': 'Bibliotheksdatei',
+  'settings.libraryFileBody':
+    'Deine ganze Bibliothek in einer Datei: zum Aufbewahren oder zum Öffnen auf einem anderen Gerät oder Konto.',
+  'settings.libraryMedia': 'Medien einschließen',
+  'settings.libraryMediaBody': 'Die Bilder, Töne und Dokumente, die sie verwendet.',
+  'settings.libraryExport': 'Bibliotheksdatei exportieren',
+  'settings.libraryImport': 'Bibliotheksdatei importieren',
+  'settings.libraryExported': '{name} exportiert',
+  'settings.libraryImported': 'Bibliothek importiert',
+  'settings.libraryUnchanged': 'Diese Bibliothek ist schon die der Datei: nichts geändert',
+  'confirm.replaceTitle': 'Diese Bibliothek ersetzen?',
+  'confirm.replaceBody':
+    'Alles in dieser Bibliothek wird durch den Inhalt der Datei ersetzt. Eine Sicherung bleibt auf diesem Gerät. Gib zur Bestätigung {word} ein.',
+  'confirm.replaceBodyAccount':
+    'Alles in dieser Bibliothek, hier und auf dem Server, wird durch den Inhalt der Datei ersetzt; deine anderen Geräte folgen bei ihrer nächsten Synchronisierung. Der Server behält den ersetzten Verlauf als Sicherung. Gib zur Bestätigung {word} ein.',
   'settings.group.import': 'Import',
   'settings.importBody': 'Tags importierter Stapel werden zu Themen.',
   'settings.recentImports': 'Zuletzt',
