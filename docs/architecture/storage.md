@@ -4,6 +4,8 @@
 
 The event log stays the truth, the bus stays the only way to change anything, and sync stays a rebase. What changes is how much work each change costs, which engine holds the data (SQLite everywhere, the server included), what goes in the log (less), and how screens read.
 
+> **Superseded in part by row sync (2026-10-16).** The event log, the outbox, the stage, base tables, rebases, epochs and projections of events are gone: a library is its rows, and devices sync rows, the newest write winning (data.md, sync.md). Sections 1–5 and 12–16 are the record of milestone 6 as it was planned and built; sections 6, 7, 10 and 11 below describe storage as it is now.
+
 Related: [data.md](data.md) · [sync.md](sync.md) · [import.md](import.md) · [server.md](server.md) · [i18n.md](i18n.md).
 
 ---
@@ -121,10 +123,9 @@ Checked (2026-10-15):
 
 **How data maps:**
 
-- **One database per library**: the event log, the outbox, the stage, metadata, every projection table, and the device's local tables (section 10). One file, so a command that touches synced and local data commits once.
-- **Tables are real tables**, their indexed fields as columns (sort keys in JavaScript's order, as today) and the rest of the row as JSON.
-- **Base tables** (sync.md §1) are tables next to the live ones. A **rebase** replays on a scratch store held in memory, reading through to the base tables (the staged events, then the pending commands), and commits what it wrote in one SQLite transaction, whole or not at all (owner's decision, step 8: the scratch store stays).
-- **Rebuilds** build the new tables in memory and swap them in within one SQLite transaction (data.md §7).
+- **One database per library**: every table, synced, device and derived (data.md §1), the graves of removed synced rows, and the meta (sync state, undo history). One file, so a command that touches synced and device data commits once.
+- **Tables are real tables**, their indexed fields as columns (sort keys in JavaScript's order), the rest of the row as JSON, and for synced tables the row's HLC and its `pending` mark.
+- **Rebuilds** of the derived tables run in one SQLite transaction (data.md §7).
 - **One SQLite module per platform.** The Anki reader already opens packages through its own SQLite interface (`SqliteDatabase` and a per-platform opener, import.md), with sql.js on the web. Its web opener moves to the same `@sqlite.org/sqlite-wasm` module and sql.js goes, so the web ships one SQLite. The reader's interface stays its own (read-only, from bytes, asynchronous), but its openers are built on the platform's driver.
 - **Media** are files by their SHA-256, kept apart from the library's database: Garage on the server as today; on a device, a files database of the library's own lists every file (its id and size) and holds a small one's bytes (up to 1 MB, media as a rule), while a larger one (a PDF) is a file of its own (OPFS on the web, the app's files on mobile), listed once flushed; only what's listed is on the device (a file an interruption left half written has no row), and files stored before the list were listed once, from the directory. A file a row each, not a file each to open, flush and close: storing an import's thousands of media was most of its time on a phone (2026-10-16, with the owner: the Core 2k/6k deck's 4,693 media, all under 113 KB, stored 3.4 times faster on a Mac). The library's database holds the `media` rows, never the bytes. A file stored for a transaction that rolls back stays, unreferenced; the clean-up of unreferenced files removes it.
 
@@ -151,24 +152,23 @@ Checked (2026-10-15):
 
 The server's store is already bound to one user (server.md §6: `user_id` first in every key, a per-user lock). One file per user is the same model, with the isolation enforced by the file instead of by every query. What's shared between users stays in Postgres, as today.
 
-**A library file per user** (`users/<userId>.sqlite` on the server's volume) holds what is that user's: the event log, its epochs and archived events, the projections, the backups index, and the AI chats the server keeps for the user's devices (`keiko_chats`, ai.md §5). The same schema as a device's library, minus what only devices have (outbox, stage, base tables, local tables), plus what only the server has (archived epochs, backups).
+**A library file per user** (`libraries/<userId>.sqlite` on the server's volume) holds what is that user's: the newest version of each synced row with the `seq` it was stored with (sync.md §1), the generation, an upload's parts while it arrives, and the backups (copies of the rows). It's not a device's schema: the server keeps rows as JSON by table and id, and computes nothing from them.
 
 **Postgres** keeps what spans users: Better Auth's tables (users, sessions, accounts, passkeys, verification), devices (`keiko_devices`), MCP clients and their grants. Better Auth and its migrations don't change. Of the server's own tables (`apps/server/src/schema.ts`), only the devices remain: the file records and grants go with the quota.
 
-**Files without bookkeeping.** With no quota (section 3), the server keeps no record of a user's files (`keiko_files`, `keiko_file_grants` and the quota lock go), and Settings no longer shows the storage used (`storage.usage.get` goes). What stays: a device uploads by a URL the server signs with the file's size and SHA-256 (devices hold no store credentials, and the signature keeps a file's name its hash), and a file is at most 200 MB (`FILES_MAX_SIZE`), a request limit, not an account total. A push no longer checks that the files its events name are uploaded: a device uploads before it pushes, and one that fetches a file not there yet shows it missing until it arrives, as Anki does. Small-file batch downloads take their sizes from the device's `media` rows.
+**Files without bookkeeping.** With no quota (section 3), the server keeps no record of a user's files (`keiko_files`, `keiko_file_grants` and the quota lock go), and Settings no longer shows the storage used (`storage.usage.get` goes). What stays: a device uploads by a URL the server signs with the file's size and SHA-256 (devices hold no store credentials, and the signature keeps a file's name its hash), and a file is at most 200 MB (`FILES_MAX_SIZE`), a request limit, not an account total. A push no longer checks that the files its rows name are uploaded: a device uploads before it pushes, and one that fetches a file not there yet shows it missing until it arrives, as Anki does. Small-file batch downloads take their sizes from the device's `media` rows.
 
 - **One server process.** Its open files, its rate limits (counted in memory, server.md §8) and its write queue per file assume it.
 - **Locking**: SQLite's write lock replaces the advisory lock. WAL mode, so reads (a pull) never wait on a push; one push per user at a time.
 - **Open files**: the server keeps the most recently used libraries open and closes the rest.
-- **Upgrades**: a library whose projections are outdated is rebuilt when opened, as today (#57). The schema of the files is versioned the same way.
 - **Jobs across users** (snapshots, file clean-up) go through the files one by one.
 - **Account deletion**: the user's file, their prefix in Garage, then their rows in Postgres.
 - **Host backups**: a copy of a live SQLite file can be torn. A job snapshots each file with `node:sqlite`'s `backup()` (asynchronous, each file in one step, so writes meanwhile don't restart it, while the file stays in use) into a directory the host backs up, rather than the host copying the live files; Litestream is the alternative if snapshots aren't frequent enough. Postgres is backed up as today.
-- **Deployment**: the server's container gets a volume for the files (`users/`, the snapshots). Postgres stays in `docker-compose.yml`, the deployment and CI, now for the shared tables only.
+- **Deployment**: the server's container gets a volume for the files (`libraries/`, the snapshots). Postgres stays in `docker-compose.yml`, the deployment and CI, now for the shared tables only.
 - **Server tests**: `apps/server/test` (`syncBackend.ts`, `testServer.ts`) opens a user's store on Postgres today; it opens their SQLite file instead, and the `store-postgres` contract test goes. `pnpm test:server` still needs Postgres (auth, devices) and Garage.
 - **Scaling**: one host serves every user. More than one machine later means routing each user to the machine holding their file. Accepted: Keiko is self-hosted, and that's far off.
 
-Library backups (server.md §7) don't change: a backup is still a point in the stream's history, now inside the user's file.
+Library backups (server.md §7) are copies of the user's rows, inside the user's file.
 
 ## 8. Projections in bulk
 
@@ -190,11 +190,11 @@ With every store on SQLite and a transaction a SQLite transaction (section 6), p
 - **`ui.*` actions** go from the worker's bus back to the page, as they go to a listener today.
 - **Startup**: the page renders its shell at once; the worker opens the database and answers the first queries meanwhile. The 1 s budget covers loading the module, opening OPFS and the first query together.
 
-## 10. What goes in the log
+## 10. What syncs
 
-**The rule.** An event records a change to the library: something another device needs to reach the same state, or that the server validates with. A preference about how one device shows the app, or a trace of how this device was used, is local: written to the device's local tables, never synced, never part of a rebase or a conflict.
+**The rule.** A synced table holds the library: what another device needs to reach the same state. A preference about how one device shows the app, or a trace of how this device was used, is the device's: written to a device table, never synced. Since row sync, whether a write syncs follows from the table, not the command (data.md §1).
 
-Inventory of today's synced commands and settings (the code's flags; commands in the catalog not built yet follow the same rule):
+The inventory as it was taken (2026-10-15):
 
 **Become local** (per device):
 
@@ -206,9 +206,9 @@ Inventory of today's synced commands and settings (the code's flags; commands in
 | `ai.model` | The model belongs to the provider it runs on, and providers are connected per device (`ai.provider.connect` is local). Synced, it can name a model the other device's provider doesn't have. |
 | `review.event.record` | Interactions during a session (reveal times, hesitations) feed `ai.session.analyze`, which runs on the device that held the session. A synced event per interaction multiplies the log for data no other device reads. If another device needs a session's timings later, the grade can carry a summary. |
 
-**Not library changes at all** (today flagged S, but they call the server and write nothing on the device): `account.delete`, `device.remove`, `backup.restore`. They lose the S flag; a flag for commands that call the server (**R**, remote: needs a connection, writes nothing locally) says what they are.
+**Not library changes at all** (they call the server and write nothing on the device): `account.delete`, `device.remove`, `backup.restore`. They don't write (`writes` off).
 
-**Stay synced, but never a conflict**: preferences that follow the person and don't depend on each other. When both devices changed one, the later change wins (by HLC), with no conflict screen:
+**Stay synced**: preferences that follow the person and don't depend on each other. When both devices changed one, the later change wins (by HLC), as every synced row does:
 
 - the remaining synced settings: `general.weekStart`, `general.dayStart`, the review settings (`scheduler`, `retention`, `learningSteps`, `maxInterval`, `buryRelated`, `learnAhead`, `showIntervals`, `openMaterialOnAgain`) and AI preferences (`ai.enabled`, `ai.explanationDepth`, `ai.cardStyle`);
 - `topic.pin`, `topic.unpin`.
@@ -221,10 +221,10 @@ AI chats (`ai.chat.*`) are local already.
 
 With one schema everywhere, a library can leave as a file and come back.
 
-- **Export** writes a copy of the library (`VACUUM INTO`) holding its event log and projections, without what's specific to where it was taken (outbox, stage, base tables, local tables, the server's archives and chats). It's a few hundred milliseconds of copying. On the web, the copy is a file in the pool, read out as bytes (`exportFile`); on mobile and the server, a file. With media, the export is an archive of the file and the media folder.
-- **Import never trusts the file.** A library file from anywhere is untrusted input, its data and the file itself. Importing reads its events, validates each one as a push is validated (envelope, schemas, ids, files present), and rebuilds the projections from them: the file's own projections are never used. It replaces the library as a restore does (sync.md §8): a new epoch, the history replaced kept as a backup. Fast because it's bulk inserts and a rebuild in SQL, not one command per row.
-- On a device, the import replaces the library the device has open. When that's an account's, the server's is replaced in the same step, through the force push's upload (a new epoch replacing whatever the server holds, kept there as a backup); other devices see the epoch change at their next sync. Without an account, only the device's.
-- The file is a zip: `library.sqlite` (deflated) and `media/<sha256>`, one per file the log refers to that the device holds (stored as they are). It's written and read as a stream, a file at a time.
+- **Export** writes a copy of the library (`VACUUM INTO`) trimmed to its synced rows, without what's specific to where it was taken (device tables, derived tables, sync state). It's a few hundred milliseconds of copying. On the web, the copy is a file in the pool, read out as bytes (`exportFile`); on mobile and the server, a file. With media, the export is an archive of the file and the media folder.
+- **Import never trusts the file.** A library file from anywhere is untrusted input, its data and the file itself. Importing reads its rows, checks each one as the server checks a push (its table's shape, its id, its time), and computes the derived tables from them: nothing derived is read from the file. Fast because it's bulk inserts, not one command per row.
+- On a device, the import replaces the library the device has open. When that's an account's, the server's is replaced in the same step, through an upload (a new generation, the library replaced kept there as a backup); other devices see the new generation at their next sync. Without an account, only the device's.
+- The file is a zip: `library.sqlite` (deflated) and `media/<sha256>`, one per file its rows refer to that the device holds (stored as they are). It's written and read as a stream, a file at a time.
 
 ## 12. Deferred projections: not now
 

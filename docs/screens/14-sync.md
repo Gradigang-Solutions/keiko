@@ -1,22 +1,21 @@
 # 14 · Sync
 
-What the user sees when a device syncs. Sync works like Git with `pull --rebase`: remote changes are applied first, local changes are replayed on top, and there are no merge events. Full design: [`docs/architecture/sync.md`](../architecture/sync.md).
+What the user sees when a device syncs. Sync works like Anki's: devices exchange rows, and for each row the newest write wins. There's nothing to resolve; when the account's library was replaced, the user picks Upload or Download. Full design: [`docs/architecture/sync.md`](../architecture/sync.md).
 
-Mockups: [`docs/design/mockups/14-sync/`](../design/mockups/14-sync/) — `Y1` syncing, `Y2a` synced toast, `Y2b` synced changes, `Y3` conflicts, `MY3` conflicts (mobile).
+Mockups: [`docs/design/mockups/14-sync/`](../design/mockups/14-sync/) — `Y1` syncing, `Y2a` synced toast. `Y2b` synced changes, `Y3` conflicts and `MY3` are from the rebase design and no longer apply.
 
 ---
 
 ## 1. Flow
 
-| Step | Blocking | UI |
-|---|---|---|
-| Fetch remote changes | No | Y1 overlay when changes come in; otherwise nothing (sync state in the account line) |
-| Apply remote + reapply local, save | **Yes** | Y1 overlay |
-| Resolve conflicts (only if any) | **Yes** | Y3 dialog |
-| Push | No | Y1 overlay until done, when changes came in |
-| Done, no conflicts | No | Y2a toast → Y2b summary |
+| Step | UI |
+|---|---|
+| Pull the rows changed since the last sync | Y1 overlay when a large library comes down (a new device, a Download); otherwise the account line |
+| Push this device's changes | The account line |
+| Done | Y2a toast when changes came in |
+| The account's library was replaced, this device has changes | Y3 dialog: Upload or Download |
 
-While blocked, the bus rejects every data-changing command and `review.start`; reading and navigation keep working. A sync never starts during a review session; it waits for the session to end. Y1 covers the screen for the whole of a sync that brings changes, download and upload included, so nothing is started on a library about to change; a sync with nothing coming in (only this device's changes going up) shows only in the account line.
+Nothing locks: commands and reviews keep working while a sync runs. A sync never starts during a review session; it waits for the session to end, so the card on screen never changes under the user.
 
 ## 2. Y1 · Syncing
 
@@ -24,11 +23,11 @@ Small centred dialog over the dimmed screen, not dismissable.
 
 | Element | Behaviour |
 |---|---|
-| Shown | From the moment the download finds changes coming in until the sync is over (synced, stopped on conflicts, or failed), after 300 ms, so a quick one doesn't flash it. Also while applying incoming changes held for review, or after conflicts are resolved. |
+| Shown | While a download brings 1,000 rows or more, after 300 ms, so a quick one doesn't flash it; gone once the library is here. |
 | Title | "Syncing…" with the sync icon in an accent tile. |
-| Steps | Only this sync's: Downloading changes ✓ · Applying remote changes · Reapplying your changes (when this device has changes) · Saving the changes · Uploading (when this device has changes). Each done, in progress (spinner) or to come, with "x / N" while the engine counts it: changes downloaded, rows applied (an import's batch counts each note, card and review it holds), changes reapplied and uploaded. Saving has no count (its commit is one step). |
-| Progress bar | Overall progress: the steps done, plus the share of the current one. |
-| Note | "Editing and reviews are paused for a moment. You can keep reading." |
+| Count | "Downloading changes · x / N": rows down of the server's. |
+| Progress bar | The share of rows down. |
+| Note | "Your library is coming down from your account. You can keep reading." |
 
 ## 3. Y2a · Synced toast
 
@@ -37,59 +36,39 @@ Bottom-right, light, auto-dismisses after a few seconds.
 | Element | Behaviour |
 |---|---|
 | Icon + title | Green check, "Synced". |
-| Summary | "46 changes from MacBook and Claude · 12 of yours reapplied on top. No conflicts." |
-| View changes | Opens Y2b. |
+| Summary | "46 changes from your other devices." |
 | × | Dismiss. |
 
-## 4. Y2b · Synced changes
+## 4. Y3 · Library replaced
 
-Dialog (640 px). Header: "Synced changes" + time and counts.
-
-Grouped by **source**, then by **type**:
-- **MacBook Pro** (date range): reviews (count per deck), cards edited (expandable before → after per field), cards reset to new and given a due date, topics created, settings changed (old → new).
-- **Claude via MCP** (proposal accepted on …): cards created, cards retagged.
-- **This iPhone · reapplied on top**: reviews, edits.
-
-Footer: "Every change is in your history and can be undone." · **Done**.
-
-When "Rebase automatically" is **off**, the same summary appears **before** applying, with **Apply and reapply mine** (default), **Discard my local changes** and **Overwrite server**.
-
-## 5. Y3 · Sync conflicts
-
-Blocking dialog (720 px).
+Dialog (448 px), not dismissable: shown when a sync finds the account's library replaced (an upload from another device, a restored backup, an imported library file) while this device has changes not synced yet. A device without changes downloads the new library by itself, with no dialog.
 
 | Element | Behaviour |
 |---|---|
-| Header | Amber flag, "3 changes conflict", how many remote and local changes applied cleanly, "editing resumes once they're resolved". |
-| Bulk row | "For all": **Keep all theirs** · **Keep all mine** · More options ▾ (Discard local changes · Overwrite server). |
-| Conflict item | Title (card front or entity), field chip, two option cards **Theirs** (device, date, value) and **Mine** (device, date, value). Values in serif for content, mono for tags. |
-| Dependent changes | Amber note when "Theirs" may also drop later local changes ("tag 12 cards with `biology::tca-yield`"): those touching what it touched; any that still apply are kept. |
-| Edit vs delete | Badge "DELETED ON MACBOOK"; Theirs = card deleted, Mine = keep the card with your edit. |
-| No longer applies | A change that fails on the new state, or that the server refused: the reason, and a single **Drop** instead of Theirs / Mine. An import's steps after it was aborted on another device show as one item per import ("Import of Spanish.apkg · aborted on iPhone"). |
-| Does more now | A change that would now also delete or untag things ("also deletes 1 card added on MacBook"): the extra effects listed; **Mine** applies it as it now is, **Theirs** drops it. |
-| Footer | "'Theirs' drops your change · 'Mine' reapplies it on top" · **Apply and sync**. |
+| Title | "Your account's library was replaced". |
+| Body | How many changes this device holds, and that they wait for the choice. |
+| Use the account's library | Download: this device's changes are dropped; a backup is kept on this device. Typed confirmation (`discard`). |
+| Upload this device's library | Upload: the account's library becomes this device's; the server keeps the one it replaces as a backup. Typed confirmation (`overwrite`). |
 
-## 6. Mobile (MY3)
+## 5. Settings → Sync & account → Troubleshooting
 
-Full screen: nav bar "3 conflicts" + More; summary sentence; Keep all theirs / Keep all mine; each conflict as stacked Theirs / Mine cards; dependent-change note; sticky **Apply and sync**.
+**Download from server** and **Upload this device**, the same two actions, any time, with the same typed confirmations (08-settings.md).
+
+## 6. Mobile
+
+Y3 as a full-screen sheet with the two choices.
 
 ## 7. Actions
 
 | Action | Command |
 |---|---|
 | Sync now | `sync.run` |
-| Apply incoming (manual mode) | `sync.incoming.apply` |
-| Resolve one conflict | `sync.conflict.resolve` |
-| Keep all mine / theirs | `sync.conflict.resolveAll` |
-| Discard local changes | `sync.local.discard` |
-| Overwrite server | `sync.remote.overwrite` |
-| View synced changes | `ui.syncSummary.open` |
-| Rebase automatically | `settings.sync.autoRebase.set` |
+| Download from server | `sync.local.discard` |
+| Upload this device | `sync.remote.overwrite` |
 
 ## 8. Open questions
 
 1. ~~Where sync status lives when idle.~~ In the sidebar's account line, blocked included (decided).
-2. Should incoming AI/MCP changes always be highlighted differently in Y2b?
 
 ## 9. Decisions log
 
@@ -110,3 +89,7 @@ Full screen: nav bar "3 conflicts" + More; summary sentence; Keep all theirs / K
 - The blocking phase ends in one transaction (milestone 6, steps 5–8, 2026-10-16; storage.md §6): a rebase is built aside and committed in one SQLite transaction, so a sync cut off mid-rebase (the tab closed, a crash) changes nothing, and the next one starts again.
 - Y1 for every sync that brings changes (2026-10-16, owner's request): the pulsing dot and the account line weren't enough to keep anyone from starting a review mid-import. Y1 shows from the download on, after 300 ms, with only the steps that sync goes through, and a Saving step for the commit, which can take seconds on a large library. Its counts come from the worker as the engine reports them (a status read waited for the step to end, so applying an import sat at "0 / 30" until it was over), and applying counts rows, not events (an import's 30 batch events hold 14,000 rows). The bus's lock is unchanged: it holds from the rebase, as before; during the download the overlay covers the screen, and a screen's keys (Space to start a review) don't reach behind it.
 - A long sync shows how far it is (2026-10-16, owner's request): the account line names the step and its count while a sync runs, then "Downloading media · done / total" while the library's files come down after it (they used to come with no sign); a thin bar under the line fills as it goes, and on a phone the avatar carries a pulsing dot meanwhile.
+- **Row sync** (2026-10-16, owner's decision): sync works like Anki's: rows, the newest write winning, Upload and Download for the rest. The rebase, its conflicts (Y3 as it was, MY3), the changes summary (Y2b), "Rebase automatically" and the lock while syncing are gone: they grew more complex with every bug found, and a large import could stop sync for good. What a user can lose: of two edits to the same item on two devices, the earlier one, whole; an edit made after a delete elsewhere brings the item back.
+- Y1 shows only for a large download (1,000 rows or more): a sync that brings a few changes merges them in a moment, with nothing locked meanwhile.
+- Y3 is now the one question sync asks: the account's library was replaced while this device has changes. **Use the account's library** (Download) or **Upload this device's library** (Upload), each with its typed confirmation.
+- The account line: Synced · when, Syncing… (with the step and its count), Downloading media with a count, Offline, N changes waiting, Your account's library was replaced, Sign in (again) to sync, and **Update Keiko to keep syncing** when blocked.

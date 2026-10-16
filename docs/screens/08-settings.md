@@ -81,8 +81,8 @@ Each row has a pencil to rebind.
 | Group | Rows |
 |---|---|
 | Account | Avatar, name, email · Edit profile (the name and the picture: chosen, cropped to a square, or removed) · Recovery key (passkey accounts): make a new one, shown once, replacing the old (needs a fresh sign-in) · Sign out, its own row saying what it does: the library stays on this device and stops syncing (this account only: the browser's other accounts stay signed in) |
-| Sync | Status "Up to date" + Sync now · Sync automatically · Sync media · **Rebase automatically** (on by default) |
-| Troubleshooting | **Discard local changes** (`reset --hard`) · **Overwrite server with this device** (`push --force`, new epoch). Both back up first and need typed confirmation. See `docs/architecture/sync.md`. |
+| Sync | Status "Up to date" + Sync now · Sync automatically · Sync media |
+| Troubleshooting | **Download from server** (this device's library becomes the account's; a backup is kept on the device) · **Upload this device** (the account's library becomes this device's, as a new generation; the server keeps the one it replaces as a backup). Both need typed confirmation. See `docs/architecture/sync.md` §4. |
 | Devices | MacBook Pro (this device) · iPhone 16 · iPad Air, each with Remove |
 | Danger zone | Delete account (red outline) |
 
@@ -125,8 +125,7 @@ Every row is a setting, so every row is a command of the form `settings.<section
 | Theme / accent / text size / font / density / motion | `settings.appearance.*.set` |
 | Rebind shortcut | `shortcut.update`, `shortcut.reset` |
 | Sync now / toggles / remove device / sign out / delete account | `sync.run`, `settings.sync.*.set`, `device.remove`, `account.signOut`, `account.delete` |
-| Rebase automatically | `settings.sync.autoRebase.set` |
-| Discard local changes / overwrite server | `sync.local.discard`, `sync.remote.overwrite` |
+| Download from server / Upload this device | `sync.local.discard`, `sync.remote.overwrite` |
 | Import / export / backup / restore | `import.inspect`, `import.run`, `import.abort`, `export.run`, `backup.create`, `backup.restore`, `backup.delete` |
 | Library file | `library.export`, `library.import` |
 | Note types | `noteType.create`, `noteType.rename`, `noteType.update`, `noteType.delete`, `noteType.field.add` / `.rename` / `.remove`, `noteType.template.add` / `.remove` |
@@ -169,3 +168,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - No storage bar (milestone 6, step 3, 2026-10-15; storage.md §7): there's no quota, so Sync & account no longer shows what the account stores. The editor still refuses a file over 200 MB (the server's largest), with or without an account.
 - Library file (milestone 6, step 10, 2026-10-16; storage.md §11, with the owner): a group of Import & export, between Export and Backups. Export writes the whole library as a `.keiko` file, its media included unless the switch (on by default) leaves them out. Import replaces the library with a file's after the user types `replace`, the library it replaces backed up on the device; signed in, the account's library on the server is replaced in the same step (the server keeps what it replaced as a backup), so it needs a connection.
 - Play audio automatically (2026-10-16, owner's request): a switch in Review → Review screen and in the phone's settings index, on by default, kept per device (`review.autoplayAudio`, L): whether a device plays sound is about where it is.
+- Row sync (2026-10-16): "Rebase automatically" is gone (there's no rebase to review); Troubleshooting's actions are **Download from server** and **Upload this device**, the same two Y3 offers when the account's library was replaced (14-sync.md).

@@ -2,23 +2,23 @@
 
 A **note** holds the content: field values and tags (topics). Its **note type** decides its fields and its cards: one card per card template whose front shows something, or one per cloze number for a cloze note type (`architecture/import.md` §2). Cards keep their deck, schedule, flag and suspension; their topics are their note's.
 
-| Command | Title | Flags | Keys | Screens |
+| Command | Title | Properties | Keys | Screens |
 |---|---|---|---|---|
-| `note.create` | New note | S U P | ⌘↵ (in form) | 10a, 04b, M13 |
-| `note.update` | Edit note | S U P | ⌘S (in editor) | 06, 02, M09 |
-| `note.tags.update` | Retag notes | S U P | | 06 bulk, 06 editor, 10a |
-| `note.delete` | Delete notes | S U D | | 06 bulk |
-| `note.type.set` | Change note type | S U P | | 06 editor |
-| `media.add` | Add media | S H | paste or drop in a field | 10a, 06 editor |
-| `noteType.create` | New note type | S U P | | 08i |
-| `noteType.rename` | Rename note type | S U P | | 08i |
-| `noteType.update` | Edit note type | S U P | | 08i |
-| `noteType.delete` | Delete note type | S U D | | 08i |
-| `noteType.field.add` | Add field | S U P | | 08i |
-| `noteType.field.rename` | Rename field | S U P | | 08i |
-| `noteType.field.remove` | Remove field | S U D | | 08i |
-| `noteType.template.add` | Add card template | S U P | | 08i |
-| `noteType.template.remove` | Remove card template | S U D | | 08i |
+| `note.create` | New note | writes, ai: propose | ⌘↵ (in form) | 10a, 04b, M13 |
+| `note.update` | Edit note | writes, ai: propose | ⌘S (in editor) | 06, 02, M09 |
+| `note.tags.update` | Retag notes | writes, ai: propose | | 06 bulk, 06 editor, 10a |
+| `note.delete` | Delete notes | writes, confirm, ai: never | | 06 bulk |
+| `note.type.set` | Change note type | writes, ai: propose | | 06 editor |
+| `media.add` | Add media | writes, no undo, ai: never | paste or drop in a field | 10a, 06 editor |
+| `noteType.create` | New note type | writes, ai: propose | | 08i |
+| `noteType.rename` | Rename note type | writes, ai: propose | | 08i |
+| `noteType.update` | Edit note type | writes, ai: propose | | 08i |
+| `noteType.delete` | Delete note type | writes, confirm, ai: never | | 08i |
+| `noteType.field.add` | Add field | writes, ai: propose | | 08i |
+| `noteType.field.rename` | Rename field | writes, ai: propose | | 08i |
+| `noteType.field.remove` | Remove field | writes, confirm, ai: never | | 08i |
+| `noteType.template.add` | Add card template | writes, ai: propose | | 08i |
+| `noteType.template.remove` | Remove card template | writes, confirm, ai: never | | 08i |
 
 Notes:
 - Fields are named in params as the note type names them (case-insensitive); a name the note type doesn't have is refused. Field values are Markdown (with KaTeX and HTML), or HTML for fields an import created.

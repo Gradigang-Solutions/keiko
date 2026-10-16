@@ -46,7 +46,7 @@ Anki's model being wider than Keiko's is a reason to widen Keiko's, not to flatt
 - **Image occlusion** is a cloze note type whose deletions are shapes over an image: it imports as a note type like any other; the reviewer draws the masks.
 - **Media** (images, audio) are blobs, content-addressed like documents. Audio plays in review.
 - **Flags** have Anki's seven colours.
-- **Reschedules are events**: "forget" (back to new) and "set due date" are card commands in Keiko too, recorded as events the schedule replays.
+- **Reschedules are rows**: "forget" (back to new) and "set due date" are card commands in Keiko too, recorded as schedule changes the schedule replays.
 - **Shared presets**: study settings live in presets that several decks can use (Anki's options groups); a deck uses a preset and may still override single values.
 - **SM-2 settings**: presets carry Anki's SM-2 settings (starting ease, easy and hard multipliers, interval modifier, lapse multiplier, minimum lapse interval, graduating intervals), and Keiko's SM-2 uses them.
 
@@ -57,10 +57,10 @@ A card's schedule stays the replay of its reviews (`data.md` §2): no imported s
 How reviews replay:
 
 - Answers (button 1–4) are reviews; their time is the log id, their duration the time taken.
-- **Forget** (manual entry with no ease) becomes a forget event: the replay starts over from new after it. **Set due date** (manual entry with an ease) becomes a due-date event: it moves the due date, not the memory state. **Rescheduled** entries (Anki recomputing after a parameter change) are dropped: Keiko recomputes on its own.
+- **Forget** (manual entry with no ease) becomes a forget: the replay starts over from new after it. **Set due date** (manual entry with an ease) becomes a due-date change: it moves the due date, not the memory state. **Rescheduled** entries (Anki recomputing after a parameter change) are dropped: Keiko recomputes on its own.
 - **Cramming** (filtered-deck answers that don't reschedule) is imported as a review that doesn't count for scheduling; it still counts in stats. Reviews gain that marker.
 - An answer's study day uses the importing device's time zone at the time of the review (the log has no time zone; Anki's own setting is one fixed offset).
-- Reviews of one card within one run replay in the order the run wrote them (`meta.index`): the import writes them in time order.
+- Reviews of one card within one run replay in the order the run wrote them (`order`): the import writes them in time order.
 - Each deck gets its preset's settings (section 5), so the replay uses the parameters Anki used last.
 
 The import measures the drift: after replaying, it compares each card's Keiko due date with Anki's and reports it ("98% of cards due within a day of Anki's date"), with the cards furthest off. The import screen warns beforehand that due dates can move a little.
@@ -79,7 +79,7 @@ The import measures the drift: after replaying, it compares each card's Keiko du
 | Suspended / buried | Suspended / buried until the next study day |
 | Flag 1–7 | Flag of the same colour |
 | New card order (`due` of a new card) | New-card order |
-| Review log | Reviews, forget and due-date events (section 3) |
+| Review log | Reviews, forgets and due-date changes (section 3) |
 | Media file | Blob; references in fields point to it |
 | FSRS on | The scheduler of each preset the import makes (FSRS or SM-2) |
 
@@ -97,10 +97,10 @@ Preset settings: new and review limits, steps (minutes become `1m`, `6h`, `1d` s
 
 - The interface uploads the file as a blob, then asks the import service to **inspect** it: what it holds (decks, note types, counts, media size), what already exists (re-import), and what Keiko can't keep. The user picks decks and confirms.
 - The import runs as **steps**, each its own `import.run` run: a setup (note types, decks, presets), then media and notes in batches of a few hundred (with their cards and history), then the finish. A driver runs them in turn, reporting progress and stopping between steps when cancelled. All share one import id.
-- **Abort, not undo.** A finished import is ordinary data. Until it finishes, `import.abort` removes what it brought: notes, cards and the history it added (notes, reviews and schedule changes carry its import id), and the note types, decks, presets, topics and media it created that nothing else uses. Removing a card's imported history is one event per card, not per review.
+- **Abort, not undo.** A finished import is ordinary data. Until it finishes, `import.abort` removes what it brought: notes, cards and the history it added (notes, reviews and schedule changes carry its import id), and the note types, decks, presets, topics and media it created that nothing else uses. It removes the rows it added, in batches.
 - **Resuming**: an interrupted or cancelled import runs again over the same file; derived ids make the batches already done change nothing.
-- **One event per batch**: a notes step brings its notes, cards, reviews and schedule changes as `ImportBatchAdded` events of about a megabyte each (storage.md §4), not an event per row: an import of 2,000 notes is a few dozen events instead of thousands. A batch stands for the row events it holds, in order, each with its position in the run; projecting it reaches what projecting them would (a test compares the two), and the schedules projection takes it in bulk, recomputing each card once and writing each bucket once. Sync's conflict checks and summary read it as its rows.
-- **Sync**: each batch is an ordinary run, so pushes go batch by batch (sync.md §2). A rebase while batches are pending replays them from the file, which stays on the device until they're pushed. Media blobs upload before the batches that refer to them. After an abort, steps still pending on another device no longer apply and are dropped.
+- **Rows in bulk**: a notes step writes its notes, cards, reviews and schedule changes with `putMany`, and the derived tables follow in bulk, recomputing each card once and writing each bucket once.
+- **Sync**: an import's rows are pending rows like any others, pushed in requests of about 8 MB (sync.md §2); the file stays on the device that runs the import. Media blobs upload before the rows that refer to them. An abort removes the rows the import brought; a step another device runs later, before it syncs the abort, brings its rows back.
 - **Memory**: the reader works by batches (notes by id range, with their cards and log rows); nothing holds the whole collection's rows at once. On the web the database file itself is held by SQLite in WebAssembly.
 
 ## 7. Where the code lives

@@ -2,20 +2,20 @@
 
 Decks hold cards and study settings. Course material lives on topics.
 
-| Command | Title | Flags | Keys | Screens |
+| Command | Title | Properties | Keys | Screens |
 |---|---|---|---|---|
-| `deck.create` | New deck | S U P | | 10c, M15, E1, O2 |
-| `deck.rename` | Rename deck | S U P | | 05 ⋯ |
-| `deck.color.set` | Change deck colour | S U P | | 05 ⋯, 10c |
-| `deck.move` | Move deck | S U P | | 05 ⋯ |
-| `deck.delete` | Delete deck | S U D | | 05 ⋯ |
-| `deck.settings.update` | Deck study settings | S U P | | 05, M07 |
-| `deck.settings.reset` | Reset to defaults | S U P | | 05 |
-| `deck.preset.set` | Use preset | S U P | | 05 |
-| `preset.create` | New preset | S U P | | 05 |
-| `preset.rename` | Rename preset | S U P | | 05 |
-| `preset.update` | Edit preset | S U P | | 05 |
-| `preset.delete` | Delete preset | S U D | | 05 |
+| `deck.create` | New deck | writes, ai: propose | | 10c, M15, E1, O2 |
+| `deck.rename` | Rename deck | writes, ai: propose | | 05 ⋯ |
+| `deck.color.set` | Change deck colour | writes, ai: propose | | 05 ⋯, 10c |
+| `deck.move` | Move deck | writes, ai: propose | | 05 ⋯ |
+| `deck.delete` | Delete deck | writes, confirm, ai: never | | 05 ⋯ |
+| `deck.settings.update` | Deck study settings | writes, ai: propose | | 05, M07 |
+| `deck.settings.reset` | Reset to defaults | writes, ai: propose | | 05 |
+| `deck.preset.set` | Use preset | writes, ai: propose | | 05 |
+| `preset.create` | New preset | writes, ai: propose | | 05 |
+| `preset.rename` | Rename preset | writes, ai: propose | | 05 |
+| `preset.update` | Edit preset | writes, ai: propose | | 05 |
+| `preset.delete` | Delete preset | writes, confirm, ai: never | | 05 |
 
 Deck colours come from the nine-colour deck palette in the design system.
 
@@ -25,5 +25,5 @@ Notes:
 - A deck is identified by its name within its parent (case-insensitive): creating one that exists returns it, and renaming or moving onto an existing name is refused. A deck can't move inside itself.
 - `deck.delete` also deletes its subdecks; their cards are deleted or moved to `targetDeckId` along with the deck's own.
 - Study settings are overrides (daily limits, order, scheduler, retention, learning and relearning steps, maximum interval, FSRS parameters, Anki's SM-2 settings): a `null` field inherits. `deck.settings.update` can clear one override (back to inheriting); `deck.settings.reset` clears every override.
-- A **preset** holds study settings several decks share (Anki's options groups); `deck.preset.set` chooses one (or none). A deck's setting resolves to its own override; else, with a preset, the preset's value, then the Review settings; else, when inheriting, its parent's resolved value; else the Review settings. Changing a preset recomputes the schedules of the decks using it whose scheduler it changes: limits, order, or a preset with the values a deck already had, recompute nothing. Deleting a preset makes its decks fall back as if they had none; undo gives it back (and so does creating a preset again under its id). A preset is identified by its name: creating one that exists with the same settings returns it (a retry, the same preset made on two devices); with other settings it's refused, never an edit, and on sync the second device's create becomes a conflict to resolve.
+- A **preset** holds study settings several decks share (Anki's options groups); `deck.preset.set` chooses one (or none). A deck's setting resolves to its own override; else, with a preset, the preset's value, then the Review settings; else, when inheriting, its parent's resolved value; else the Review settings. Changing a preset recomputes the schedules of the decks using it whose scheduler it changes: limits, order, or a preset with the values a deck already had, recompute nothing. Deleting a preset makes its decks fall back as if they had none; undo gives it back (and so does creating a preset again under its id). A preset is identified by its name: creating one that exists with the same settings returns it (a retry, the same preset made on two devices); with other settings it's refused, never an edit. Made on two devices with other settings, it's one preset after sync (its id comes from its name), with the settings written last.
 - Relearning steps default to the deck's last learning step. FSRS parameters come as 21 numbers (FSRS-6); 17 or 19 (older FSRS versions) are migrated. Changing any of them recomputes the deck's schedules from its reviews.

@@ -1,108 +1,108 @@
 # Queries
 
-Read-only, registered like commands (id, title, zod schema, serializable result) so the AI agent and the MCP server can ask for data. The UI reads the store directly and doesn't need them, but may use them. Queries never change state and are never undone or synced. Those marked **H** aren't exposed to AI/MCP.
+Read-only, registered like commands (id, title, zod schema, serializable result) so the AI agent and the MCP server can ask for data. The UI reads the store directly and doesn't need them, but may use them. Queries never change state and are never undone or synced. Those marked `ai: never` aren't exposed to AI/MCP.
 
 ## Review & scheduling
 
-| Query | Title |
-|---|---|
-| `review.queue.get` | Due today |
-| `review.forecast.get` | Upcoming reviews |
-| `review.intervals.get` | Next intervals for a card |
-| `review.session.get` | Review session |
-| `review.session.list` | Recent sessions |
-| `review.streak.get` | Streak |
-| `review.current.get` | Current review **H** |
-| `review.reschedule.count` | Cards a change recalculates (the cards of the decks whose scheduler a command would change; the dialog before a long change reads it) |
+| Query | Title | Properties |
+|---|---|---|
+| `review.queue.get` | Due today | ai: run |
+| `review.forecast.get` | Upcoming reviews | ai: run |
+| `review.intervals.get` | Next intervals for a card | ai: run |
+| `review.session.get` | Review session | ai: run |
+| `review.session.list` | Recent sessions | ai: run |
+| `review.streak.get` | Streak | ai: run |
+| `review.current.get` | Current review | ai: never |
+| `review.reschedule.count` | Cards a change recalculates (the cards of the decks whose scheduler a command would change; the dialog before a long change reads it) | ai: run |
 
 ## Presets
 
-| Query | Title |
-|---|---|
-| `preset.list` | Presets |
-| `preset.get` | Preset |
+| Query | Title | Properties |
+|---|---|---|
+| `preset.list` | Presets | ai: run |
+| `preset.get` | Preset | ai: run |
 
 ## Note types
 
-| Query | Title |
-|---|---|
-| `noteType.list` | Note types |
-| `noteType.get` | Note type |
+| Query | Title | Properties |
+|---|---|---|
+| `noteType.list` | Note types | ai: run |
+| `noteType.get` | Note type | ai: run |
 
 ## Cards
 
 `card.get` and `card.search` return each card's question and answer rendered from its note type's templates, and `card.get` its note's fields by name (for the editor).
 
-| Query | Title |
-|---|---|
-| `card.get` | Card |
-| `card.search` | Search cards |
-| `card.count` | Count cards |
-| `card.history.get` | Card review history |
-| `card.timeline.get` | Card history (reviews and schedule changes, in replay order: the editor) **H** |
-| `card.face.get` | What a card's faces are rendered from: the card, its note, its note type, its deck's path **H** |
-| `card.list` | Cards by id: what a selection acts on **H** |
+| Query | Title | Properties |
+|---|---|---|
+| `card.get` | Card | ai: run |
+| `card.search` | Search cards | ai: run |
+| `card.count` | Count cards | ai: run |
+| `card.history.get` | Card review history | ai: run |
+| `card.timeline.get` | Card history (reviews and schedule changes, in replay order: the editor) | ai: never |
+| `card.face.get` | What a card's faces are rendered from: the card, its note, its note type, its deck's path | ai: never |
+| `card.list` | Cards by id: what a selection acts on | ai: never |
 
 **Mastery** (topics, decks, stats): 0–100, the mean probability of recalling each card right now; never-reviewed cards count as 0.
 
 ## Decks
 
-| Query | Title |
-|---|---|
-| `deck.list` | Decks |
-| `deck.get` | Deck |
+| Query | Title | Properties |
+|---|---|---|
+| `deck.list` | Decks | ai: run |
+| `deck.get` | Deck | ai: run |
 
 ## Topics & material
 
-| Query | Title |
-|---|---|
-| `topic.tree.get` | Topic tree |
-| `topic.paths.list` | Every topic's id, path, title and pin, without counts **H** |
-| `topic.list` | Topics |
-| `topic.get` | Topic |
-| `topic.weakSpots.get` | Weak spots |
-| `topic.material.list` | Topic material |
-| `topic.material.get` | Material content |
-| `doc.highlight.list` | Highlights |
+| Query | Title | Properties |
+|---|---|---|
+| `topic.tree.get` | Topic tree | ai: run |
+| `topic.paths.list` | Every topic's id, path, title and pin, without counts | ai: never |
+| `topic.list` | Topics | ai: run |
+| `topic.get` | Topic | ai: run |
+| `topic.weakSpots.get` | Weak spots | ai: run |
+| `topic.material.list` | Topic material | ai: run |
+| `topic.material.get` | Material content | ai: run |
+| `doc.highlight.list` | Highlights | ai: run |
 
 ## Stats
 
-| Query | Title |
-|---|---|
-| `stats.summary.get` | Stats summary |
-| `stats.heatmap.get` | Review history |
-| `stats.retention.get` | Retention trend |
-| `stats.answers.get` | Answer buttons |
-| `stats.time.get` | Time studied |
-| `stats.byDeck.get` | Stats by deck |
-| `stats.byTopic.get` | Stats by topic |
-| `home.insight.get` | Today's insight (computed from review data, no AI) |
+| Query | Title | Properties |
+|---|---|---|
+| `stats.summary.get` | Stats summary | ai: run |
+| `stats.heatmap.get` | Review history | ai: run |
+| `stats.retention.get` | Retention trend | ai: run |
+| `stats.answers.get` | Answer buttons | ai: run |
+| `stats.time.get` | Time studied | ai: run |
+| `stats.byDeck.get` | Stats by deck | ai: run |
+| `stats.byTopic.get` | Stats by topic | ai: run |
+| `home.insight.get` | Today's insight (computed from review data, no AI) | ai: run |
 
 ## AI
 
-| Query | Title |
-|---|---|
-| `ai.chat.list` | Chats |
-| `ai.chat.get` | Chat |
-| `ai.provider.list` | AI providers |
-| `ai.model.list` | AI models |
-| `ai.usage.get` | AI usage |
-| `ai.request.list` | Request log |
+| Query | Title | Properties |
+|---|---|---|
+| `ai.chat.list` | Chats | ai: run |
+| `ai.chat.get` | Chat | ai: run |
+| `ai.provider.list` | AI providers | ai: never |
+| `ai.model.list` | AI models | ai: never |
+| `ai.usage.get` | AI usage | ai: never |
+| `ai.request.list` | Request log | ai: never |
 
 ## Proposals
 
-| Query | Title |
-|---|---|
-| `proposal.get` | Proposal |
-| `proposal.list` | Pending proposals |
+| Query | Title | Properties |
+|---|---|---|
+| `proposal.get` | Proposal | ai: run |
+| `proposal.list` | Pending proposals | ai: run |
 
 ## Import
 
-| Query | Title |
-|---|---|
-| `import.inspect` | What an Anki package holds **H** |
-| `import.get` | Import |
-| `import.list` | Imports |
+| Query | Title | Properties |
+|---|---|---|
+| `import.inspect` | What an Anki package holds | ai: never |
+| `import.get` | Import | ai: run |
+| `import.list` | Imports | ai: run |
 
 Notes:
 - `import.inspect` reads an uploaded package before the user chooses: its decks (with their cards), note types, totals, media size, scheduler, the notes already here, and what Keiko doesn't keep.
@@ -110,18 +110,16 @@ Notes:
 
 ## App
 
-| Query | Title |
-|---|---|
-| `search.results.get` | Global search |
-| `command.list` | Commands |
-| `settings.get` | Settings |
-| `device.list` | Devices **H** |
-| `backup.list` | Backups **H** |
-| `sync.status.get` | Sync status **H** |
-| `sync.incoming.get` | Incoming changes **H** |
-| `sync.conflict.list` | Sync conflicts **H** |
-| `account.get` | This device's account **H** |
-| `review.session.state.get` | A review session's record on this device, or the active one **H** |
-| `entity.names.get` | What cards, notes, decks, topics and material are called on screen **H** |
+| Query | Title | Properties |
+|---|---|---|
+| `search.results.get` | Global search | ai: run |
+| `command.list` | Commands | ai: run |
+| `settings.get` | Settings | ai: run |
+| `device.list` | Devices | ai: never |
+| `backup.list` | Backups | ai: never |
+| `sync.status.get` | Sync status | ai: never |
+| `account.get` | This device's account | ai: never |
+| `review.session.state.get` | A review session's record on this device, or the active one | ai: never |
+| `entity.names.get` | What cards, notes, decks, topics and material are called on screen | ai: never |
 
-Screens read only through queries (storage.md §9): the interface asks them through `useQueries` / `useQuery`, which ask again when a table one of them read changes. The **H** queries above serve screens and aren't offered to AI or MCP.
+Screens read only through queries (storage.md §9): the interface asks them through `useQueries` / `useQuery`, which ask again when a table one of them read changes. The `ai: never` queries above serve screens and aren't offered to AI or MCP.
