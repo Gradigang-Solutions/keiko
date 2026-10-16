@@ -788,7 +788,6 @@ export const ko: Catalog = {
   'settings.exportRun': '내보내기',
   'settings.exported': '{name}: 노트 {notes}개',
   'settings.group.libraryFile': '라이브러리 파일',
-  'settings.group.cleanUp': '정리',
   'settings.cleanUpBody':
     '삭제한 카드, 노트, 덱에는 복습 기록이 남아 통계에 계속 집계되고 미디어도 남습니다. 영구 삭제해 공간을 확보하세요.',
   'settings.cleanUp': '삭제한 항목 영구 삭제',
@@ -803,6 +802,12 @@ export const ko: Catalog = {
   'settings.libraryMediaBody': '사용하는 이미지, 소리, 문서.',
   'settings.libraryExport': '라이브러리 파일 내보내기',
   'settings.libraryImport': '라이브러리 파일 가져오기',
+  'settings.libraryReplace': '라이브러리 파일로 바꾸기',
+  'settings.libraryReplaceBody':
+    '이 라이브러리의 모든 내용이 파일의 내용으로 바뀝니다. 이 기기에 백업이 남습니다.',
+  'settings.libraryReplaceBodyAccount':
+    '이 라이브러리의 모든 내용이 이 기기, 서버, 다른 기기에서 파일의 내용으로 바뀝니다. 바뀌기 전 라이브러리는 서버에 백업으로 남습니다.',
+  'settings.cleanUpAction': '완전히 삭제',
   'settings.libraryExported': '{name} 내보냄',
   'settings.libraryImported': '라이브러리를 가져왔습니다',
   'settings.libraryUnchanged': '이 라이브러리는 이미 파일과 같습니다. 바뀐 것이 없습니다',

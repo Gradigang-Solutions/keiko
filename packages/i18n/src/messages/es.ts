@@ -821,7 +821,6 @@ export const es: Catalog = {
   'settings.exportRun': 'Exportar',
   'settings.exported': '{name}: {notes} notas',
   'settings.group.libraryFile': 'Archivo de biblioteca',
-  'settings.group.cleanUp': 'Limpieza',
   'settings.cleanUpBody':
     'Las tarjetas, notas y mazos eliminados conservan su historial de repaso, que las estadísticas siguen contando, y sus archivos multimedia se quedan. Elimínalos definitivamente para liberar espacio.',
   'settings.cleanUp': 'Eliminar definitivamente lo eliminado',
@@ -837,6 +836,12 @@ export const es: Catalog = {
   'settings.libraryMediaBody': 'Las imágenes, sonidos y documentos que usa.',
   'settings.libraryExport': 'Exportar archivo de biblioteca',
   'settings.libraryImport': 'Importar un archivo de biblioteca',
+  'settings.libraryReplace': 'Reemplazar con un archivo de biblioteca',
+  'settings.libraryReplaceBody':
+    'Todo lo de esta biblioteca pasa a ser lo del archivo. Se guarda una copia de seguridad en este dispositivo.',
+  'settings.libraryReplaceBodyAccount':
+    'Todo lo de esta biblioteca, aquí, en el servidor y en tus otros dispositivos, pasa a ser lo del archivo. El servidor guarda la biblioteca reemplazada como copia de seguridad.',
+  'settings.cleanUpAction': 'Eliminar definitivamente',
   'settings.libraryExported': '{name} exportado',
   'settings.libraryImported': 'Biblioteca importada',
   'settings.libraryUnchanged': 'Esta biblioteca ya es la del archivo: no ha cambiado nada',

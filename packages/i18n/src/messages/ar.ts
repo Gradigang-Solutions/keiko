@@ -818,7 +818,6 @@ export const ar: Catalog = {
   'settings.exportRun': 'تصدير',
   'settings.exported': '{name}: {notes} ملاحظة',
   'settings.group.libraryFile': 'ملف المكتبة',
-  'settings.group.cleanUp': 'التنظيف',
   'settings.cleanUpBody':
     'تحتفظ البطاقات والملاحظات والرزم المحذوفة بسجل مراجعتها الذي تواصل الإحصاءات احتسابه، وتبقى وسائطها. احذفها نهائيًا لتحرير المساحة.',
   'settings.cleanUp': 'احذف العناصر المحذوفة نهائيًا',
@@ -832,6 +831,12 @@ export const ar: Catalog = {
   'settings.libraryMediaBody': 'الصور والأصوات والمستندات التي تستخدمها.',
   'settings.libraryExport': 'تصدير ملف المكتبة',
   'settings.libraryImport': 'استيراد ملف مكتبة',
+  'settings.libraryReplace': 'الاستبدال بملف مكتبة',
+  'settings.libraryReplaceBody':
+    'يصبح كل ما في هذه المكتبة محتوى الملف. تُحفظ نسخة احتياطية منها على هذا الجهاز.',
+  'settings.libraryReplaceBodyAccount':
+    'يصبح كل ما في هذه المكتبة، هنا وعلى الخادم وعلى أجهزتك الأخرى، محتوى الملف. يحتفظ الخادم بالمكتبة المستبدلة نسخة احتياطية.',
+  'settings.cleanUpAction': 'حذف نهائي',
   'settings.libraryExported': 'تم تصدير {name}',
   'settings.libraryImported': 'تم استيراد المكتبة',
   'settings.libraryUnchanged': 'هذه المكتبة هي مكتبة الملف بالفعل: لم يتغير شيء',

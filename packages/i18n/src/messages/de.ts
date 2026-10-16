@@ -826,7 +826,6 @@ export const de: Catalog = {
   'settings.exportRun': 'Exportieren',
   'settings.exported': '{name}: {notes} Notizen',
   'settings.group.libraryFile': 'Bibliotheksdatei',
-  'settings.group.cleanUp': 'Aufräumen',
   'settings.cleanUpBody':
     'Gelöschte Karten, Notizen und Stapel behalten ihren Lernverlauf, den die Statistik weiter zählt, und ihre Medien bleiben. Lösche sie endgültig, um Platz freizugeben.',
   'settings.cleanUp': 'Gelöschtes endgültig löschen',
@@ -842,6 +841,12 @@ export const de: Catalog = {
   'settings.libraryMediaBody': 'Die Bilder, Töne und Dokumente, die sie verwendet.',
   'settings.libraryExport': 'Bibliotheksdatei exportieren',
   'settings.libraryImport': 'Bibliotheksdatei importieren',
+  'settings.libraryReplace': 'Durch eine Bibliotheksdatei ersetzen',
+  'settings.libraryReplaceBody':
+    'Alles in dieser Bibliothek wird zum Inhalt der Datei. Eine Sicherung bleibt auf diesem Gerät.',
+  'settings.libraryReplaceBodyAccount':
+    'Alles in dieser Bibliothek, hier, auf dem Server und auf deinen anderen Geräten, wird zum Inhalt der Datei. Der Server behält die ersetzte Bibliothek als Sicherung.',
+  'settings.cleanUpAction': 'Endgültig löschen',
   'settings.libraryExported': '{name} exportiert',
   'settings.libraryImported': 'Bibliothek importiert',
   'settings.libraryUnchanged': 'Diese Bibliothek ist schon die der Datei: nichts geändert',

@@ -771,7 +771,6 @@ export const zh: Catalog = {
   'settings.exportRun': '导出',
   'settings.exported': '{name}：{notes} 条笔记',
   'settings.group.libraryFile': '资料库文件',
-  'settings.group.cleanUp': '清理',
   'settings.cleanUpBody':
     '已删除的卡片、笔记和卡组会保留复习记录，统计仍会计入，其媒体也会保留。永久删除它们以释放空间。',
   'settings.cleanUp': '永久删除已删除的项目',
@@ -785,6 +784,11 @@ export const zh: Catalog = {
   'settings.libraryMediaBody': '它使用的图片、声音和文档。',
   'settings.libraryExport': '导出资料库文件',
   'settings.libraryImport': '导入资料库文件',
+  'settings.libraryReplace': '用资料库文件替换',
+  'settings.libraryReplaceBody': '此资料库的全部内容将变为文件中的内容。本设备上会保留一份备份。',
+  'settings.libraryReplaceBodyAccount':
+    '此资料库的全部内容（本设备、服务器和你的其他设备）将变为文件中的内容。服务器会把被替换的资料库保留为备份。',
+  'settings.cleanUpAction': '永久删除',
   'settings.libraryExported': '已导出 {name}',
   'settings.libraryImported': '资料库已导入',
   'settings.libraryUnchanged': '此资料库已与文件相同：没有任何更改',

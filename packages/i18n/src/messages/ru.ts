@@ -838,7 +838,6 @@ export const ru: Catalog = {
   'settings.exportRun': 'Экспортировать',
   'settings.exported': '{name}: заметок — {notes}',
   'settings.group.libraryFile': 'Файл библиотеки',
-  'settings.group.cleanUp': 'Очистка',
   'settings.cleanUpBody':
     'Удалённые карточки, заметки и колоды сохраняют историю повторений, которую статистика продолжает учитывать, а их медиафайлы остаются. Удалите их окончательно, чтобы освободить место.',
   'settings.cleanUp': 'Окончательно удалить удалённое',
@@ -854,6 +853,12 @@ export const ru: Catalog = {
   'settings.libraryMediaBody': 'Изображения, звуки и документы, которые в ней используются.',
   'settings.libraryExport': 'Экспортировать файл библиотеки',
   'settings.libraryImport': 'Импортировать файл библиотеки',
+  'settings.libraryReplace': 'Заменить файлом библиотеки',
+  'settings.libraryReplaceBody':
+    'Всё в этой библиотеке станет содержимым файла. Резервная копия останется на этом устройстве.',
+  'settings.libraryReplaceBodyAccount':
+    'Всё в этой библиотеке — здесь, на сервере и на других устройствах — станет содержимым файла. Сервер сохранит заменённую библиотеку как резервную копию.',
+  'settings.cleanUpAction': 'Удалить навсегда',
   'settings.libraryExported': '{name}: экспорт готов',
   'settings.libraryImported': 'Библиотека импортирована',
   'settings.libraryUnchanged': 'Эта библиотека уже совпадает с файлом: ничего не изменилось',

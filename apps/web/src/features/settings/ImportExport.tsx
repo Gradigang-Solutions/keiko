@@ -51,9 +51,9 @@ export function ImportExportSettings() {
       <ExportGroup />
       {account !== undefined && (
         <>
-          <LibraryFileGroup signedIn={Boolean(account?.userId)} />
-          <CleanUpGroup />
+          <LibraryFileGroup />
           <BackupsGroup signedIn={Boolean(account?.userId)} />
+          <DangerZone signedIn={Boolean(account?.userId)} />
         </>
       )}
     </SettingsPage>
@@ -288,18 +288,12 @@ function ExportGroup() {
   )
 }
 
-/**
- * The library file (storage.md §7): the whole library exported, with its files unless left out,
- * or replaced by one imported (typed confirmation; an account's on the server too).
- */
-function LibraryFileGroup({ signedIn }: { signedIn: boolean }) {
+/** The library file (storage.md §7): the whole library exported, with its files unless left out. */
+function LibraryFileGroup() {
   const t = useT()
-  const { bus, exports, libraryFiles } = useDevice()
-  const sync = useSync()
+  const { bus, exports } = useDevice()
   const [media, setMedia] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [picked, setPicked] = useState<string | null>(null)
-  const input = useRef<HTMLInputElement>(null)
   const exportFile = async () => {
     setBusy(true)
     try {
@@ -312,6 +306,52 @@ function LibraryFileGroup({ signedIn }: { signedIn: boolean }) {
       setBusy(false)
     }
   }
+  return (
+    <Group title={t('settings.group.libraryFile')} caption={t('settings.libraryFileBody')}>
+      <Row
+        label={t('settings.libraryMedia')}
+        description={t('settings.libraryMediaBody')}
+        htmlFor="library-media"
+      >
+        <Switch id="library-media" checked={media} onCheckedChange={setMedia} />
+      </Row>
+      <div className="flex flex-wrap justify-end gap-2 px-4 py-3 sm:px-5">
+        <Button disabled={busy} onClick={() => void exportFile()}>
+          {t('settings.libraryExport')}
+        </Button>
+      </div>
+    </Group>
+  )
+}
+
+/** A danger zone button: outlined in red, as Sync & account's. */
+const dangerButton = 'border-red/40 text-red hover:bg-red/5'
+
+/**
+ * What can't be taken back: replacing the library with a file, and deleting deleted items for
+ * good. Apart from the rest, in red, as Sync & account's danger zone.
+ */
+function DangerZone({ signedIn }: { signedIn: boolean }) {
+  const t = useT()
+  return (
+    <Group title={t('settings.group.danger')} tone="danger">
+      <ReplaceLibraryRow signedIn={signedIn} />
+      <CleanUpRow />
+    </Group>
+  )
+}
+
+/**
+ * Replaces the library with a library file (typed confirmation; an account's on the server too,
+ * the replaced one kept as a backup).
+ */
+function ReplaceLibraryRow({ signedIn }: { signedIn: boolean }) {
+  const t = useT()
+  const { bus, libraryFiles } = useDevice()
+  const sync = useSync()
+  const [busy, setBusy] = useState(false)
+  const [picked, setPicked] = useState<string | null>(null)
+  const input = useRef<HTMLInputElement>(null)
   const pick = async (file: File) => {
     setBusy(true)
     try {
@@ -339,33 +379,32 @@ function LibraryFileGroup({ signedIn }: { signedIn: boolean }) {
     }
   }
   return (
-    <Group title={t('settings.group.libraryFile')} caption={t('settings.libraryFileBody')}>
-      <Row
-        label={t('settings.libraryMedia')}
-        description={t('settings.libraryMediaBody')}
-        htmlFor="library-media"
+    <Row
+      label={t('settings.libraryReplace')}
+      description={t(
+        signedIn ? 'settings.libraryReplaceBodyAccount' : 'settings.libraryReplaceBody',
+      )}
+    >
+      <input
+        ref={input}
+        type="file"
+        accept=".keiko"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ''
+          if (file) void pick(file)
+        }}
+      />
+      <Button
+        variant="outline"
+        size="sm"
+        className={dangerButton}
+        disabled={busy}
+        onClick={() => input.current?.click()}
       >
-        <Switch id="library-media" checked={media} onCheckedChange={setMedia} />
-      </Row>
-      <div className="flex flex-wrap justify-end gap-2 px-4 py-3 sm:px-5">
-        <input
-          ref={input}
-          type="file"
-          accept=".keiko"
-          className="hidden"
-          onChange={(event) => {
-            const file = event.target.files?.[0]
-            event.target.value = ''
-            if (file) void pick(file)
-          }}
-        />
-        <Button variant="outline" disabled={busy} onClick={() => input.current?.click()}>
-          {t('settings.libraryImport')}
-        </Button>
-        <Button disabled={busy} onClick={() => void exportFile()}>
-          {t('settings.libraryExport')}
-        </Button>
-      </div>
+        {t('settings.libraryImport')}
+      </Button>
       {picked && (
         <TypedConfirm
           word="replace"
@@ -378,15 +417,15 @@ function LibraryFileGroup({ signedIn }: { signedIn: boolean }) {
           }}
         />
       )}
-    </Group>
+    </Row>
   )
 }
 
 /**
- * Clean up: deleted cards, notes and decks keep their history (stats count it); this deletes them
- * for good, with that history and the media nothing uses any more (`library.deleted.purge`).
+ * Deleted cards, notes and decks keep their history (stats count it); this deletes them for good,
+ * with that history and the media nothing uses any more (`library.deleted.purge`).
  */
-function CleanUpGroup() {
+function CleanUpRow() {
   const t = useT()
   const { bus } = useDevice()
   const format = useFormat()
@@ -418,12 +457,10 @@ function CleanUpGroup() {
     }
   }
   return (
-    <Group title={t('settings.group.cleanUp')} caption={t('settings.cleanUpBody')}>
-      <div className="flex justify-end px-4 py-3 sm:px-5">
-        <Button variant="outline" onClick={() => setAsking(true)}>
-          {t('settings.cleanUp')}
-        </Button>
-      </div>
+    <Row label={t('settings.cleanUp')} description={t('settings.cleanUpBody')}>
+      <Button variant="outline" size="sm" className={dangerButton} onClick={() => setAsking(true)}>
+        {t('settings.cleanUpAction')}
+      </Button>
       <AlertDialog open={asking} onOpenChange={(on) => !on && !running && setAsking(false)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -447,7 +484,7 @@ function CleanUpGroup() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Group>
+    </Row>
   )
 }
 

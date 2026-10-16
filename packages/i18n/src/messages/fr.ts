@@ -830,7 +830,6 @@ export const fr: Catalog = {
   'settings.exportRun': 'Exporter',
   'settings.exported': '{name} : {notes} notes',
   'settings.group.libraryFile': 'Fichier de bibliothèque',
-  'settings.group.cleanUp': 'Nettoyage',
   'settings.cleanUpBody':
     'Les cartes, notes et decks supprimés gardent leur historique de révision, que les statistiques comptent encore, et leurs médias restent. Supprimez-les définitivement pour libérer la place.',
   'settings.cleanUp': 'Supprimer définitivement les éléments supprimés',
@@ -846,6 +845,12 @@ export const fr: Catalog = {
   'settings.libraryMediaBody': 'Les images, sons et documents qu’elle utilise.',
   'settings.libraryExport': 'Exporter le fichier de bibliothèque',
   'settings.libraryImport': 'Importer un fichier de bibliothèque',
+  'settings.libraryReplace': 'Remplacer par un fichier de bibliothèque',
+  'settings.libraryReplaceBody':
+    'Tout le contenu de cette bibliothèque devient celui du fichier. Une sauvegarde en est gardée sur cet appareil.',
+  'settings.libraryReplaceBodyAccount':
+    'Tout le contenu de cette bibliothèque, ici, sur le serveur et sur vos autres appareils, devient celui du fichier. Le serveur garde la bibliothèque remplacée en sauvegarde.',
+  'settings.cleanUpAction': 'Supprimer définitivement',
   'settings.libraryExported': '{name} exporté',
   'settings.libraryImported': 'Bibliothèque importée',
   'settings.libraryUnchanged': 'Cette bibliothèque est déjà celle du fichier : rien n’a changé',
