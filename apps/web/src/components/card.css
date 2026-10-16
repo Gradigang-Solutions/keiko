@@ -170,3 +170,30 @@
 .card-face .keiko-sound[data-playing='true'] .keiko-sound-play::after {
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 4.5h4.5v15H6zm7.5 0H18v15h-4.5z'/%3E%3C/svg%3E");
 }
+/*
+ * Colours a card sets, fit to the theme (`themeColors` in `packages/markdown`): text lightness held
+ * between these bounds, so it reads on the paper, and a highlight behind the theme's ink no
+ * lighter than this. On light paper, text no lighter than a mid tone; on dark, no darker.
+ */
+.card-face {
+  --card-ink-l-min: 0;
+  --card-ink-l-max: 0.55;
+  --card-highlight-l-max: 1;
+}
+.dark .card-face {
+  --card-ink-l-min: 0.74;
+  --card-ink-l-max: 1;
+  --card-highlight-l-max: 0.42;
+}
+/*
+ * Pictures on the dark theme (`useImageKinds`): a drawing on white turns light on dark, its colours'
+ * hues kept (white goes to about the paper's dark); a photo is dimmed a little and rounded so it
+ * doesn't glare.
+ */
+.dark .card-face img[data-kind='diagram'] {
+  filter: invert(0.92) hue-rotate(180deg);
+}
+.dark .card-face img[data-kind='photo'] {
+  filter: brightness(0.9);
+  border-radius: 6px;
+}
