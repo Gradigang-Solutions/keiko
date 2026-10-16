@@ -487,6 +487,7 @@ export const ar: Catalog = {
   'editor.card': 'البطاقة',
   'editor.editCard': 'عدّل البطاقة',
   'editor.asInReview': 'كما في المراجعة',
+  'editor.backToEdit': 'تحرير',
   'editor.themeColorsBody':
     'لكل بطاقات {noteType}: تحلّ ألوان السمة محل الخلفية البيضاء والنص الأسود اللذين يفرضهما نوع الملاحظة.',
   'editor.topics': 'الوسوم · المواضيع',
@@ -503,6 +504,7 @@ export const ar: Catalog = {
   'editor.info.created': 'أُنشئت',
   'editor.history': 'سجل المراجعات',
   'editor.history.reset': 'أُعيدت جديدة',
+  'editor.history.fromAnki': 'من Anki',
   'editor.history.dueDate': 'حُدد تاريخ الاستحقاق',
   'noteTypeChange.title': 'غيّر نوع الملاحظة',
   'noteTypeChange.body':

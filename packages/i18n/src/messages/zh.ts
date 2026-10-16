@@ -460,6 +460,7 @@ export const zh: Catalog = {
   'editor.card': '卡片',
   'editor.editCard': '编辑卡片',
   'editor.asInReview': '复习时的样子',
+  'editor.backToEdit': '编辑',
   'editor.themeColorsBody':
     '所有 {noteType} 卡片：笔记类型设定的白色背景和黑色文字改用主题的颜色。',
   'editor.topics': '标签 · 主题',
@@ -476,6 +477,7 @@ export const zh: Catalog = {
   'editor.info.created': '创建于',
   'editor.history': '复习历史',
   'editor.history.reset': '已重置为新卡片',
+  'editor.history.fromAnki': '来自 Anki',
   'editor.history.dueDate': '已设置到期日',
   'noteTypeChange.title': '更改笔记类型',
   'noteTypeChange.body':

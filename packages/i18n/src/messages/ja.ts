@@ -468,6 +468,7 @@ export const ja: Catalog = {
   'editor.card': 'カード',
   'editor.editCard': 'カードを編集',
   'editor.asInReview': '復習時の表示',
+  'editor.backToEdit': '編集',
   'editor.themeColorsBody':
     '{noteType} のすべてのカード：ノートタイプが指定する白い背景と黒い文字をテーマの色に置き換えます。',
   'editor.topics': 'タグ · トピック',
@@ -484,6 +485,7 @@ export const ja: Catalog = {
   'editor.info.created': '作成日',
   'editor.history': '復習履歴',
   'editor.history.reset': '新規に戻した',
+  'editor.history.fromAnki': 'Anki から',
   'editor.history.dueDate': '期日を設定した',
   'noteTypeChange.title': 'ノートタイプを変更',
   'noteTypeChange.body':

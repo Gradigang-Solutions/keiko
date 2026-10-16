@@ -487,6 +487,7 @@ export const es: Catalog = {
   'editor.card': 'Tarjeta',
   'editor.editCard': 'Editar tarjeta',
   'editor.asInReview': 'Como en el repaso',
+  'editor.backToEdit': 'Editar',
   'editor.themeColorsBody':
     'Para todas las tarjetas {noteType}: el fondo blanco y el texto negro que impone el tipo de nota dejan paso a los del tema.',
   'editor.topics': 'Etiquetas · temas',
@@ -503,6 +504,7 @@ export const es: Catalog = {
   'editor.info.created': 'Creada',
   'editor.history': 'Historial de repasos',
   'editor.history.reset': 'Restablecida como nueva',
+  'editor.history.fromAnki': 'Desde Anki',
   'editor.history.dueDate': 'Fecha fijada',
   'noteTypeChange.title': 'Cambiar tipo de nota',
   'noteTypeChange.body':

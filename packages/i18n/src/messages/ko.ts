@@ -469,6 +469,7 @@ export const ko: Catalog = {
   'editor.card': '카드',
   'editor.editCard': '카드 편집',
   'editor.asInReview': '복습 화면처럼',
+  'editor.backToEdit': '편집',
   'editor.themeColorsBody':
     '모든 {noteType} 카드: 노트 유형이 지정한 흰 배경과 검은 글자 대신 테마 색상을 씁니다.',
   'editor.topics': '태그 · 주제',
@@ -485,6 +486,7 @@ export const ko: Catalog = {
   'editor.info.created': '생성일',
   'editor.history': '복습 기록',
   'editor.history.reset': '새 카드로 되돌림',
+  'editor.history.fromAnki': 'Anki에서',
   'editor.history.dueDate': '예정일 설정',
   'noteTypeChange.title': '노트 유형 바꾸기',
   'noteTypeChange.body':

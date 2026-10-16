@@ -465,6 +465,7 @@ export const en = {
   'editor.card': 'Card',
   'editor.editCard': 'Edit card',
   'editor.asInReview': 'As in review',
+  'editor.backToEdit': 'Edit',
   'editor.themeColorsBody':
     'For every {noteType} card: a white background and black text set by the note type give way to the theme’s.',
   'editor.topics': 'Tags · topics',
@@ -481,6 +482,7 @@ export const en = {
   'editor.info.created': 'Created',
   'editor.history': 'Review history',
   'editor.history.reset': 'Reset to new',
+  'editor.history.fromAnki': 'From Anki',
   'editor.history.dueDate': 'Due date set',
   'noteTypeChange.title': 'Change note type',
   'noteTypeChange.body':
