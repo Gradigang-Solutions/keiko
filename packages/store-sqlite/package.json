@@ -32,9 +32,11 @@
     "build": "tsdown src/index.ts node/index.ts node/server.ts web/index.ts --dts --format esm --tsconfig tsconfig.build.json"
   },
   "dependencies": {
+    "@keiko/anki": "workspace:*",
     "@keiko/core": "workspace:*",
     "@keiko/data": "workspace:*",
-    "@sqlite.org/sqlite-wasm": "3.53.4-build2"
+    "@sqlite.org/sqlite-wasm": "3.53.4-build2",
+    "fflate": "^0.8.3"
   },
   "devDependencies": {
     "fast-check": "^4.10.2"

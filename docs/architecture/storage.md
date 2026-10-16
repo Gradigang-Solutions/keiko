@@ -223,7 +223,8 @@ With one schema everywhere, a library can leave as a file and come back.
 
 - **Export** writes a copy of the library (`VACUUM INTO`) holding its event log and projections, without what's specific to where it was taken (outbox, stage, base tables, local tables, the server's archives and chats). It's a few hundred milliseconds of copying. On the web, the copy is a file in the pool, read out as bytes (`exportFile`); on mobile and the server, a file. With media, the export is an archive of the file and the media folder.
 - **Import never trusts the file.** A library file from anywhere is untrusted input, its data and the file itself. Importing reads its events, validates each one as a push is validated (envelope, schemas, ids, files present), and rebuilds the projections from them: the file's own projections are never used. It replaces the library as a restore does (sync.md §8): a new epoch, the history replaced kept as a backup. Fast because it's bulk inserts and a rebuild in SQL, not one command per row.
-- On a device, an imported library reaches the server with the next sync, as a force push would.
+- On a device, the import replaces the library the device has open. When that's an account's, the server's is replaced in the same step, through the force push's upload (a new epoch replacing whatever the server holds, kept there as a backup); other devices see the epoch change at their next sync. Without an account, only the device's.
+- The file is a zip: `library.sqlite` (deflated) and `media/<sha256>`, one per file the log refers to that the device holds (stored as they are). It's written and read as a stream, a file at a time.
 
 ## 12. Deferred projections: not now
 
@@ -252,7 +253,7 @@ After section 4's cuts and SQL aggregates, no screen is known to need them. They
 4. ~~**Synced preferences never conflict** (section 10): a change to sync.md §4.~~ Taken (2026-10-15).
 5. ~~**Batch events** as section 4 bounds them.~~ Taken (2026-10-15), built in step 4.
 6. **Screens read through queries only** (`useRead` removed).
-7. **The library file** (section 11): export and import, import as a restore.
+7. ~~**The library file** (section 11): export and import, import as a restore.~~ Taken (2026-10-16), built in step 10: the SQLite file in a zip with the files it refers to (included by default); signed in, the import replaces the account's library on the server in the same step.
 8. **Long actions** (section 5): the number of cards below which a change runs without asking, and the 300 ms before the activity cue.
 
 ## 15. Order of work

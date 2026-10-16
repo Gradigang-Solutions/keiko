@@ -9,6 +9,7 @@ import type {
   KeikoEvent,
   ReadTables,
   SchedulingChange,
+  StoredEvent,
 } from '@keiko/core'
 import type { ReplaceNote } from '@keiko/data'
 import type { z } from 'zod'
@@ -137,6 +138,22 @@ export interface SyncService {
   resolveAll(keep: 'mine' | 'theirs'): Promise<void>
   discardLocal(): Promise<{ discarded: number; backupId: string }>
   overwriteRemote(): Promise<{ epochId: string; backupId: string }>
+  /**
+   * The library becomes `events` (an imported library file), the current one backed up on this
+   * device; with `remote`, the server's is replaced too, as a new epoch (storage.md §11). It
+   * changes nothing when the library is already that one (`replaced` false); a library that has
+   * synced with an account can only be replaced with `remote`.
+   */
+  replaceLibrary(
+    events: readonly StoredEvent[],
+    options: {
+      remote: boolean
+      progress?: (progress: Progress) => void
+      signal?: Signal
+      /** Stores the file's files, once the checks that need none have passed. */
+      keepFiles?: () => Promise<void>
+    },
+  ): Promise<{ replaced: boolean; events: number; backupId?: string; epochId?: string }>
   status(): Promise<{
     /** `blocked`: stored sync data this app can't read; `reason` says what to do. */
     state: string
@@ -443,6 +460,22 @@ export interface Services {
   documents?: DocumentService
   sync?: SyncService
   anki?: AnkiService
+  libraryFiles?: LibraryFileService
+}
+
+/** Library files (`.keiko`, storage.md §11), on this device. */
+export interface LibraryFileService {
+  /**
+   * A library file of the synced library, kept on this device as an export is: its log and
+   * projections, and with `media` the files its log refers to (those this device holds).
+   */
+  write(options: { media: boolean; name: string }): Promise<ExportedFile>
+  /**
+   * A library file the user picked (`blobId`), untrusted, opened: its log (its projections are
+   * never read), and `keepFiles`, which stores its files on this device (each must hash to its
+   * name) once the caller has checked the log. Nothing is stored before.
+   */
+  open(blobId: string): Promise<{ events: StoredEvent[]; keepFiles(): Promise<void> }>
 }
 
 /**

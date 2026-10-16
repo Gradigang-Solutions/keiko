@@ -22,7 +22,7 @@ import {
 import { toast } from '@keiko/ui-web/components/sonner'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { FileArchive } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
@@ -34,10 +34,12 @@ import { Group, Row, Segmented, SettingsPage } from './rows'
 import { DropZone } from '@/components/DropZone'
 import { useDeckOptions } from '@/components/DeckSelect'
 import { saveFile } from '@/lib/files'
+import { TypedConfirm } from '@/components/TypedConfirm'
 
 /**
  * Import & export (08h): the Anki import with its recent imports (Resume, Abort, the report),
- * export (an Anki package or CSV, of everything, a deck or a topic), and the server's backups.
+ * export (an Anki package or CSV, of everything, a deck or a topic), the library file, and the
+ * server's backups.
  */
 export function ImportExportSettings() {
   const t = useT()
@@ -46,7 +48,12 @@ export function ImportExportSettings() {
     <SettingsPage title={t('settings.data')}>
       <ImportGroup />
       <ExportGroup />
-      {account !== undefined && <BackupsGroup signedIn={Boolean(account?.userId)} />}
+      {account !== undefined && (
+        <>
+          <LibraryFileGroup signedIn={Boolean(account?.userId)} />
+          <BackupsGroup signedIn={Boolean(account?.userId)} />
+        </>
+      )}
     </SettingsPage>
   )
 }
@@ -275,6 +282,100 @@ function ExportGroup() {
           {t('settings.exportRun')}
         </Button>
       </div>
+    </Group>
+  )
+}
+
+/**
+ * The library file (storage.md §11): the whole library exported, with its files unless left out,
+ * or replaced by one imported (typed confirmation; an account's on the server too).
+ */
+function LibraryFileGroup({ signedIn }: { signedIn: boolean }) {
+  const t = useT()
+  const { bus, exports, libraryFiles } = useDevice()
+  const sync = useSync()
+  const [media, setMedia] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [picked, setPicked] = useState<string | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const exportFile = async () => {
+    setBusy(true)
+    try {
+      const file = await bus.execute('library.export', { media })
+      await saveFile(exports, file)
+      toast.success(t('settings.libraryExported', { name: file.name }))
+    } catch (error) {
+      reportFailure(t, error)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const pick = async (file: File) => {
+    setBusy(true)
+    try {
+      setPicked(await libraryFiles.pick(file))
+    } catch (error) {
+      reportFailure(t, error)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const replace = async () => {
+    if (!picked) return
+    try {
+      const { replaced } = await bus.execute(
+        'library.import',
+        { blobId: picked, confirmation: 'replace', account: signedIn },
+        { confirmed: true },
+      )
+      void libraryFiles.drop(picked)
+      setPicked(null)
+      toast.success(t(replaced ? 'settings.libraryImported' : 'settings.libraryUnchanged'))
+      if (signedIn) await sync.refresh()
+    } catch (error) {
+      reportFailure(t, error)
+    }
+  }
+  return (
+    <Group title={t('settings.group.libraryFile')} caption={t('settings.libraryFileBody')}>
+      <Row
+        label={t('settings.libraryMedia')}
+        description={t('settings.libraryMediaBody')}
+        htmlFor="library-media"
+      >
+        <Switch id="library-media" checked={media} onCheckedChange={setMedia} />
+      </Row>
+      <div className="flex flex-wrap justify-end gap-2 px-4 py-3 sm:px-5">
+        <input
+          ref={input}
+          type="file"
+          accept=".keiko"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (file) void pick(file)
+          }}
+        />
+        <Button variant="outline" disabled={busy} onClick={() => input.current?.click()}>
+          {t('settings.libraryImport')}
+        </Button>
+        <Button disabled={busy} onClick={() => void exportFile()}>
+          {t('settings.libraryExport')}
+        </Button>
+      </div>
+      {picked && (
+        <TypedConfirm
+          word="replace"
+          title="confirm.replaceTitle"
+          body={signedIn ? 'confirm.replaceBodyAccount' : 'confirm.replaceBody'}
+          onConfirm={replace}
+          onCancel={() => {
+            void libraryFiles.drop(picked)
+            setPicked(null)
+          }}
+        />
+      )}
     </Group>
   )
 }

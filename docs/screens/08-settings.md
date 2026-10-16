@@ -92,6 +92,7 @@ Each row has a pencil to rebind.
 |---|---|
 | Import | Drop zone (.apkg, .colpkg, CSV, Markdown folder) · Choose file · Recent imports. Caption: tags become topics. An Anki file opens the import flow (15). Recent imports lists them: running ones with Resume and Abort, finished ones with their drift report. |
 | Export | What to export (Everything / a deck / a topic) · Format (.apkg / CSV) · Include review history (.apkg) · Export: the file downloads. Topic material and Markdown wait for a Markdown export; no size estimate. |
+| Library file | Include media (on) · Import a library file · Export library file. Export downloads the whole library as a `.keiko` file. Import picks one, asks to type `replace`, then replaces the library (an account's on the server too); a toast says it's done. |
 | Backups | Back up now · list with Restore and Delete (no limit, deleted only by the user; a force push or restore keeps the history it replaced as a backup saying what replaced it) |
 
 ## 10. Note types (08i)
@@ -127,6 +128,7 @@ Every row is a setting, so every row is a command of the form `settings.<section
 | Rebase automatically | `settings.sync.autoRebase.set` |
 | Discard local changes / overwrite server | `sync.local.discard`, `sync.remote.overwrite` |
 | Import / export / backup / restore | `import.inspect`, `import.run`, `import.abort`, `export.run`, `backup.create`, `backup.restore`, `backup.delete` |
+| Library file | `library.export`, `library.import` |
 | Note types | `noteType.create`, `noteType.rename`, `noteType.update`, `noteType.delete`, `noteType.field.add` / `.rename` / `.remove`, `noteType.template.add` / `.remove` |
 
 ## 13. Open questions
@@ -165,3 +167,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Long changes (milestone 6, step 0, 2026-10-15; `architecture/storage.md` §5): the scheduler, retention, learning steps, maximum interval and the day's start recalculate schedules. Set here or from the palette, one that reaches 500 cards or more asks first (how many cards, in how many decks; **Recalculate** or **Cancel**), then shows its progress with Cancel, which keeps nothing. Fewer cards: it applies at once. Any command still running after 300 ms shows a thin bar along the top of the window (filling when it reports progress); imports, restores and syncs keep their own screens.
 - What follows the user (milestone 6, step 2, 2026-10-15; storage.md §10): Appearance (theme, accent, card font, with the rest), the interface language, keyboard shortcuts and the AI model chosen for each feature stay on the device they were set on. The other settings follow the user to every device; set on two at once, the later change wins, with no conflict to resolve.
 - No storage bar (milestone 6, step 3, 2026-10-15; storage.md §7): there's no quota, so Sync & account no longer shows what the account stores. The editor still refuses a file over 200 MB (the server's largest), with or without an account.
+- Library file (milestone 6, step 10, 2026-10-16; storage.md §11, with the owner): a group of Import & export, between Export and Backups. Export writes the whole library as a `.keiko` file, its media included unless the switch (on by default) leaves them out. Import replaces the library with a file's after the user types `replace`, the library it replaces backed up on the device; signed in, the account's library on the server is replaced in the same step (the server keeps what it replaced as a backup), so it needs a connection.

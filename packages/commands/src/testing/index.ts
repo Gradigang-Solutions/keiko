@@ -2,6 +2,7 @@ import { createAi, createFakeProvider, memoryAiStorage } from '@keiko/ai'
 import { writeAnkiPackage, type CreateSqlite } from '@keiko/anki'
 import {
   createSequentialIds,
+  filesOf,
   hex,
   sha256,
   utf8,
@@ -16,10 +17,22 @@ import {
   type SyncEngine,
   type SyncEngineOptions,
 } from '@keiko/data'
-import { openSqliteStore, type SqliteStore, type SqliteStoreOptions } from '@keiko/store-sqlite'
-import { openNodeSqlite } from '@keiko/store-sqlite/node'
+import {
+  LibraryFileError,
+  openSqliteStore,
+  type SqliteStore,
+  type SqliteStoreOptions,
+} from '@keiko/store-sqlite'
+import { openNodeLibraryFile, openNodeSqlite, writeNodeLibraryFile } from '@keiko/store-sqlite/node'
 import type { Bus, ConfirmationRequest, RunRecord } from '../bus.ts'
-import type { AnkiService, DeckSort, ExportService, Route, UiAction } from '../define.ts'
+import type {
+  AnkiService,
+  DeckSort,
+  ExportService,
+  LibraryFileService,
+  Route,
+  UiAction,
+} from '../define.ts'
 import { createDevice, prepareStores } from '../device.ts'
 import type { createSyncLock } from '../syncLock.ts'
 
@@ -133,6 +146,65 @@ export function createFakeExports(sqlite?: CreateSqlite) {
 }
 
 /**
+ * Library files on a test device (Node's SQLite, on temporary files): `put` stores a file the
+ * user picked and returns its id, `held` is what the device holds by id (media too); exports are
+ * kept by id until read again.
+ */
+export function createFakeLibraryFiles(store: DeviceStore) {
+  const held = new Map<string, Uint8Array>()
+  const exports = new Map<string, { name: string; bytes: Uint8Array }>()
+  const service: LibraryFileService = {
+    async write({ media, name }) {
+      if (!('copyInto' in store)) throw new Error('Library files need a SQLite test store')
+      const ids = media ? [...new Set((await store.events()).flatMap(filesOf))] : []
+      const bytes = await writeNodeLibraryFile(
+        store as SqliteStore,
+        (async function* () {
+          // A file this device doesn't hold is left out, not the export.
+          for (const id of ids) {
+            const data = held.get(id)
+            if (data) yield { id, data }
+          }
+        })(),
+      )
+      const blobId = hex(sha256(bytes))
+      exports.set(blobId, { name, bytes })
+      return { blobId, name, type: 'application/zip', size: bytes.length }
+    },
+    async open(blobId) {
+      const bytes = held.get(blobId) ?? exports.get(blobId)?.bytes
+      if (!bytes) throw new Error(`No file ${blobId} on this device`)
+      const opened = await openNodeLibraryFile(bytes)
+      return {
+        events: opened.events,
+        async keepFiles() {
+          // Each checked before any is kept: a damaged one stores nothing.
+          const files = await Promise.all(
+            opened.files.map(async (id) => [id, await opened.file(id)] as const),
+          )
+          for (const [id, data] of files) {
+            if (hex(sha256(data)) !== id) {
+              throw new LibraryFileError('A file in this library is damaged')
+            }
+          }
+          for (const [id, data] of files) held.set(id, data)
+        },
+      }
+    },
+  }
+  return {
+    held,
+    exports,
+    service,
+    put(bytes: Uint8Array) {
+      const id = hex(sha256(bytes))
+      held.set(id, bytes)
+      return id
+    },
+  }
+}
+
+/**
  * The AI over fake providers (`createFakeProvider`): Anthropic takes `sk-ant-good`, OpenAI
  * `sk-good`; keys and log in memory, on the test clock.
  */
@@ -229,6 +301,7 @@ export interface TestApp {
   account: ReturnType<typeof createFakeAccount>
   backups: ReturnType<typeof createFakeBackups>
   exports: ReturnType<typeof createFakeExports>
+  libraryFiles: ReturnType<typeof createFakeLibraryFiles>
   ui: ReturnType<typeof createFakeUi>
   ai: ReturnType<typeof createFakeAi>
   sync: SyncEngine
@@ -326,6 +399,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   const account = createFakeAccount(['device-test', 'phone'], (hash) => files.blobs.has(hash))
   const backups = createFakeBackups()
   const exports = createFakeExports(options.sqlite)
+  const libraryFiles = createFakeLibraryFiles(store)
   const ui = createFakeUi()
   const ai = createFakeAi(now)
   const server = options.server ?? createTestServer()
@@ -346,6 +420,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
       auth: account.auth,
       backups: backups.service,
       exports: exports.service,
+      libraryFiles: libraryFiles.service,
       ui: ui.service,
       ai: ai.service,
       ...(options.anki ? { anki: options.anki } : {}),
@@ -372,6 +447,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     },
     runs,
     files,
+    libraryFiles,
     account,
     backups,
     exports,

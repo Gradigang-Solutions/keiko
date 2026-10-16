@@ -880,6 +880,21 @@ export const es: Catalog = {
   'settings.exportHistoryBody': 'Anki conserva tus respuestas y sus estadísticas las muestran.',
   'settings.exportRun': 'Exportar',
   'settings.exported': '{name}: {notes} notas',
+  'settings.group.libraryFile': 'Archivo de biblioteca',
+  'settings.libraryFileBody':
+    'Toda tu biblioteca en un archivo: para guardarla o abrirla en otro dispositivo o cuenta.',
+  'settings.libraryMedia': 'Incluir multimedia',
+  'settings.libraryMediaBody': 'Las imágenes, sonidos y documentos que usa.',
+  'settings.libraryExport': 'Exportar archivo de biblioteca',
+  'settings.libraryImport': 'Importar un archivo de biblioteca',
+  'settings.libraryExported': '{name} exportado',
+  'settings.libraryImported': 'Biblioteca importada',
+  'settings.libraryUnchanged': 'Esta biblioteca ya es la del archivo: no ha cambiado nada',
+  'confirm.replaceTitle': '¿Reemplazar esta biblioteca?',
+  'confirm.replaceBody':
+    'Todo lo de esta biblioteca se reemplaza por lo del archivo. Se guarda una copia de seguridad en este dispositivo. Escribe {word} para confirmar.',
+  'confirm.replaceBodyAccount':
+    'Todo lo de esta biblioteca, aquí y en el servidor, se reemplaza por lo del archivo; tus otros dispositivos se actualizan en su próxima sincronización. El servidor guarda el historial reemplazado como copia de seguridad. Escribe {word} para confirmar.',
   'settings.group.import': 'Importar',
   'settings.importBody': 'Las etiquetas de los mazos importados se convierten en temas.',
   'settings.recentImports': 'Recientes',
