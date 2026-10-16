@@ -960,6 +960,8 @@ export const it: Catalog = {
   'stats.next14': 'prossimi 14 giorni',
   'stats.forecastTotal': '{total} ripassi · {perDay} / giorno',
   'stats.forecastToday': '{due} in scadenza · {queue} nella coda di oggi',
+  'stats.forecastDue': '{due} in scadenza',
+  'stats.nothingToday': 'Niente da fare oggi',
   'stats.today': 'Oggi',
   'stats.time14': 'Tempo di studio · ultimi 14 giorni',
   'stats.average': 'media {minutes} min',

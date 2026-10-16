@@ -929,6 +929,8 @@ export const ja: Catalog = {
   'stats.next14': '今後14日',
   'stats.forecastTotal': '{total}回 · 1日 {perDay}回',
   'stats.forecastToday': '期日 {due} · 今日のキュー {queue}',
+  'stats.forecastDue': '期日 {due}',
+  'stats.nothingToday': '今日の残りはありません',
   'stats.today': '今日',
   'stats.time14': '学習時間 · 過去14日',
   'stats.average': '平均 {minutes}分',

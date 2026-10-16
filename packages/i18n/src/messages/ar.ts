@@ -950,6 +950,8 @@ export const ar: Catalog = {
   'stats.next14': 'الأيام الـ14 القادمة',
   'stats.forecastTotal': '{total} مراجعة · {perDay} يوميًا',
   'stats.forecastToday': '{due} مستحقة · {queue} في قائمة اليوم',
+  'stats.forecastDue': '{due} مستحقة',
+  'stats.nothingToday': 'لا شيء متبقٍّ اليوم',
   'stats.today': 'اليوم',
   'stats.time14': 'وقت الدراسة · آخر 14 يومًا',
   'stats.average': 'المتوسط {minutes} دقيقة',

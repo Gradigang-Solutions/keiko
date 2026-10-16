@@ -900,6 +900,8 @@ export const zh: Catalog = {
   'stats.next14': '接下来 14 天',
   'stats.forecastTotal': '{total} 次复习 · 每天 {perDay} 次',
   'stats.forecastToday': '到期 {due} · 今日队列 {queue}',
+  'stats.forecastDue': '到期 {due}',
+  'stats.nothingToday': '今天已无待复习',
   'stats.today': '今天',
   'stats.time14': '学习时长 · 最近 14 天',
   'stats.average': '平均 {minutes} 分钟',

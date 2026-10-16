@@ -921,6 +921,8 @@ export const ko: Catalog = {
   'stats.next14': '앞으로 14일',
   'stats.forecastTotal': '복습 {total}회 · 하루 {perDay}회',
   'stats.forecastToday': '예정 {due} · 오늘 대기열 {queue}',
+  'stats.forecastDue': '예정 {due}',
+  'stats.nothingToday': '오늘 남은 복습 없음',
   'stats.today': '오늘',
   'stats.time14': '공부 시간 · 최근 14일',
   'stats.average': '평균 {minutes}분',

@@ -966,6 +966,8 @@ export const fr: Catalog = {
   'stats.next14': '14 prochains jours',
   'stats.forecastTotal': '{total} révisions · {perDay} / jour',
   'stats.forecastToday': '{due} dues · {queue} dans la file du jour',
+  'stats.forecastDue': '{due} dues',
+  'stats.nothingToday': 'Plus rien aujourd’hui',
   'stats.today': 'Aujourd’hui',
   'stats.time14': 'Temps d’étude · 14 derniers jours',
   'stats.average': 'moy. {minutes} min',

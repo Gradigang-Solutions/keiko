@@ -963,6 +963,8 @@ export const de: Catalog = {
   'stats.next14': 'nächste 14 Tage',
   'stats.forecastTotal': '{total} Wiederholungen · {perDay} / Tag',
   'stats.forecastToday': '{due} fällig · {queue} in der heutigen Warteschlange',
+  'stats.forecastDue': '{due} fällig',
+  'stats.nothingToday': 'Heute nichts mehr offen',
   'stats.today': 'Heute',
   'stats.time14': 'Lernzeit · letzte 14 Tage',
   'stats.average': 'Ø {minutes} Min.',

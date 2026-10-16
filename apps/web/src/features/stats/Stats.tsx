@@ -416,16 +416,20 @@ function RetentionCard({ range, scope, goal }: { range: StatsRange; scope: Scope
   )
 }
 
-/** The forecast for the scope, its last answer kept while another scope is read. */
+/**
+ * Reviews due today (every card due by now, a backlog included) and on each of the `days` after
+ * it, for the scope; the last answer is kept while another scope is read.
+ */
 function useForecast(scope: Scope, days: number) {
-  return useLastAnswer(
+  const forecast = useLastAnswer(
     useQueryOrNull(
       'review.forecast.get',
-      { days, ...(scope.deckId || scope.topicId ? { scope } : {}) },
+      { days: days + 1, ...(scope.deckId || scope.topicId ? { scope } : {}) },
       [useMinute()],
       true,
     ),
   )
+  return forecast ? { today: forecast[0]!.count, ahead: forecast.slice(1) } : forecast
 }
 
 function ForecastTotal({ scope }: { scope: Scope }) {
@@ -433,7 +437,7 @@ function ForecastTotal({ scope }: { scope: Scope }) {
   const format = useFormat()
   const forecast = useForecast(scope, 30)
   if (!forecast) return null
-  const total = forecast.reduce((sum, day) => sum + day.count, 0)
+  const total = forecast.ahead.reduce((sum, day) => sum + day.count, 0)
   return (
     <>
       {t('stats.forecastTotal', {
@@ -445,8 +449,9 @@ function ForecastTotal({ scope }: { scope: Scope }) {
 }
 
 /**
- * Reviews due each day ahead. Today's are every card due by now (a backlog included), which the
- * day's limits cut to today's queue: hovering today says both.
+ * Reviews due on each day from tomorrow, on a true scale. Today's are a line above it, every card
+ * due by now and today's queue (what the day's limits leave of them): a backlog is what's left to
+ * do now, not what's coming, so it doesn't set the chart's scale.
  */
 function Forecast({ scope, days }: { scope: Scope; days: number }) {
   const t = useT()
@@ -459,24 +464,31 @@ function Forecast({ scope, days }: { scope: Scope; days: number }) {
     [useMinute()],
     true,
   )
-  if (!forecast) return <div style={{ height: 140 }} />
+  if (!forecast) return <div style={{ height: 164 }} />
+  const due = format.number(forecast.today)
   return (
-    <BarSeries
-      color="var(--color-ink-4)"
-      accentFirst
-      points={forecast.map((day, i) => {
-        const date =
-          i === 0 ? t('stats.today') : format.day(day.date, { day: 'numeric', month: 'short' })
-        return {
-          label: date,
-          value: day.count,
-          tooltip:
-            i === 0 && queue
-              ? `${date}: ${t('stats.forecastToday', { due: format.number(day.count), queue: format.number(queue.total) })}`
-              : `${date}: ${t('stats.reviewsCount', { count: day.count })}`,
-        }
-      })}
-    />
+    <div className="flex flex-col gap-2">
+      <p className="text-[12.5px] text-ink-3">
+        {forecast.today === 0
+          ? t('stats.nothingToday')
+          : `${t('stats.today')}: ${
+              queue
+                ? t('stats.forecastToday', { due, queue: format.number(queue.total) })
+                : t('stats.forecastDue', { due })
+            }`}
+      </p>
+      <BarSeries
+        color="var(--color-ink-4)"
+        points={forecast.ahead.map((day) => {
+          const date = format.day(day.date, { day: 'numeric', month: 'short' })
+          return {
+            label: date,
+            value: day.count,
+            tooltip: `${date}: ${t('stats.reviewsCount', { count: day.count })}`,
+          }
+        })}
+      />
+    </div>
   )
 }
 

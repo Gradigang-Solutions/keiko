@@ -975,6 +975,8 @@ export const ru: Catalog = {
   'stats.next14': 'следующие 14 дней',
   'stats.forecastTotal': '{total} повторений · {perDay} в день',
   'stats.forecastToday': 'К повторению {due} · в сегодняшней очереди {queue}',
+  'stats.forecastDue': 'К повторению {due}',
+  'stats.nothingToday': 'На сегодня всё',
   'stats.today': 'Сегодня',
   'stats.time14': 'Время занятий · последние 14 дней',
   'stats.average': 'в среднем {minutes} мин',
