@@ -390,7 +390,7 @@ function Retention() {
       {rolling.filter((point) => point.value !== null).length > 1 && (
         // Half a phone's width has no room for the trend.
         <span className="hidden sm:block">
-          <Sparkline points={rolling} minSpan={SPARK_SPAN} />
+          <Sparkline points={rolling} minSpan={SPARK_SPAN} width={140} height={32} />
         </span>
       )}
     </Card>
