@@ -119,7 +119,7 @@
 }
 /*
  * A sound: a round button that plays or pauses it (`useSoundButtons`), its ring filling as it
- * plays. Sized with the card's text.
+ * plays. Sized with the card's text, a little taller than a line of it.
  */
 .card-face .keiko-sound {
   --progress: 0;
@@ -134,8 +134,8 @@
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: max(1.75em, 32px);
-  height: max(1.75em, 32px);
+  width: max(1.1em, 24px);
+  height: max(1.1em, 24px);
   border-radius: 9999px;
   background: var(--accent-soft-2);
   color: var(--accent-text);
