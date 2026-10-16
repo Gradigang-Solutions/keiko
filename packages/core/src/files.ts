@@ -1,3 +1,4 @@
+import type { Store, SyncedKey } from './store.ts'
 import type { Row, TableName } from './tables.ts'
 
 /** A file's id: the SHA-256 of its bytes, in lowercase hex (content-addressed, server.md §5). */
@@ -16,6 +17,19 @@ export function filesOf(table: TableName, row: Row<TableName> | null): string[] 
     return blobId === null ? [] : [blobId]
   }
   return []
+}
+
+/** Every file the library's rows refer to, each once (a library file's media). */
+export async function filesOfLibrary(store: Pick<Store, 'syncedRows'>): Promise<string[]> {
+  const ids = new Set<string>()
+  let after: SyncedKey | undefined
+  for (;;) {
+    const page = await store.syncedRows({ ...(after ? { after } : {}), maxBytes: 1 << 20 })
+    for (const row of page) for (const id of filesOf(row.table, row.row)) ids.add(id)
+    const last = page.at(-1)
+    if (!last) return [...ids]
+    after = { table: last.table, id: last.id }
+  }
 }
 
 /**

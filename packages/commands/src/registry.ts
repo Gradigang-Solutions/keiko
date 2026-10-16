@@ -16,7 +16,7 @@ import { libraryExport, libraryImport } from './library/commands.ts'
 import { appRedo, appUndo } from './app/commands.ts'
 import { commandList } from './command/queries.ts'
 import * as nav from './nav/commands.ts'
-import { uiHomeDeckSortSet, uiSyncSummaryOpen } from './ui/commands.ts'
+import { uiHomeDeckSortSet } from './ui/commands.ts'
 import {
   uiNewCardOpen,
   uiNewDeckOpen,
@@ -112,7 +112,6 @@ const definedCommands = [
   nav.navAiLogOpen,
   nav.navSettingsOpen,
   nav.navBack,
-  uiSyncSummaryOpen,
   uiHomeDeckSortSet,
   uiNewCardOpen,
   uiNewDeckOpen,
@@ -260,11 +259,11 @@ const definedCommands = [
  * confirmation is `never`.
  */
 function assertAiAccess(command: AnyCommand): AnyCommand {
-  const { id, ai } = command
-  if (command.confirm && ai !== 'never') {
+  const { id } = command
+  if (command.confirm && command.ai !== 'never') {
     throw new Error(`${id} needs the user's confirmation, so the AI may never call it`)
   }
-  if (command.writes && ai === 'run' && !id.startsWith('settings.')) {
+  if (command.writes && command.ai === 'run' && !id.startsWith('settings.')) {
     throw new Error(`${id} changes data, so the AI may only propose it`)
   }
   return command

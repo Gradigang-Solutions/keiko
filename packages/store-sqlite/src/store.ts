@@ -60,6 +60,19 @@ const json = <T>(value: SqlValue | undefined) => JSON.parse(value as string) as 
 /** Rows are plain JSON: a round-trip is a copy nothing else holds. */
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
+/** Changes that end where they began are no change. */
+const real = (changes: Iterable<RowChange>) =>
+  [...changes].filter((change) => !sameJson(change.before ?? null, change.after ?? null))
+
+/** Checks rows from outside (the server, a library file): their table, shape, id and HLC. */
+function checked(incoming: readonly SyncRow[]): SyncRow[] {
+  return incoming.map((sync) => {
+    const row = checkRow(sync.table, sync.row)
+    if (row && row.id !== sync.id) throw new Error(`A ${sync.table} row came under another id`)
+    return { ...sync, row }
+  })
+}
+
 /**
  * The library's database (storage.md §6): the synced tables (each row with its last write's HLC,
  * and whether it's this device's change to push), the graves removed synced rows leave, this
@@ -192,10 +205,6 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     }
   }
 
-  /** Changes that end where they began are no change. */
-  const real = (changes: Iterable<RowChange>) =>
-    [...changes].filter((change) => !sameJson(change.before ?? null, change.after ?? null))
-
   async function runTransaction<R>(
     fn: (tx: Transaction) => Promise<R>,
     { hlc, dryRun = false, run }: { hlc?: string; dryRun?: boolean; run?: WriteRun },
@@ -277,15 +286,6 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     }, dryRun)
     if (!dryRun && touched.size > 0) notify({ tables: touched })
     return result
-  }
-
-  /** Checks rows from outside (the server, a library file): their table, shape, id and HLC. */
-  function checked(incoming: readonly SyncRow[]): SyncRow[] {
-    return incoming.map((sync) => {
-      const row = checkRow(sync.table, sync.row)
-      if (row && row.id !== sync.id) throw new Error(`A ${sync.table} row came under another id`)
-      return { ...sync, row }
-    })
   }
 
   /**

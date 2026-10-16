@@ -311,6 +311,19 @@ const previewOf = (changes: readonly RowChange[]): PreviewChange[] =>
     JSON.stringify(changes.map(({ table, id, before, after }) => ({ table, id, before, after }))),
   ) as PreviewChange[]
 
+/**
+ * The rows changed since `earlier` (a snapshot of `tx.changes()`): each as it was then (or
+ * before the transaction) and as it is now.
+ */
+function changedSince(earlier: readonly RowChange[], latest: readonly RowChange[]): RowChange[] {
+  const then = new Map(earlier.map((change) => [`${change.table}\0${change.id}`, change.after]))
+  return latest.flatMap((change) => {
+    const key = `${change.table}\0${change.id}`
+    const before = then.has(key) ? then.get(key)! : change.before
+    return JSON.stringify(before) === JSON.stringify(change.after) ? [] : [{ ...change, before }]
+  })
+}
+
 export function createBus(options: BusOptions): Bus {
   const commandList = options.commands ?? registeredCommands
   const queryList = options.queries ?? registeredQueries
@@ -585,19 +598,6 @@ export function createBus(options: BusOptions): Bus {
   }
 
   /**
-   * The rows changed since `earlier` (a snapshot of `tx.changes()`): each as it was then (or
-   * before the transaction) and as it is now.
-   */
-  function changedSince(earlier: readonly RowChange[], now: readonly RowChange[]): RowChange[] {
-    const then = new Map(earlier.map((change) => [`${change.table}\0${change.id}`, change.after]))
-    return now.flatMap((change) => {
-      const key = `${change.table}\0${change.id}`
-      const before = then.has(key) ? then.get(key)! : change.before
-      return JSON.stringify(before) === JSON.stringify(change.after) ? [] : [{ ...change, before }]
-    })
-  }
-
-  /**
    * An AI/MCP call to a `propose` command: dry-runs it for the preview, then stores it as a
    * proposal item instead of applying it.
    */
@@ -805,7 +805,7 @@ export function createBus(options: BusOptions): Bus {
       if (!def.writes) {
         outcome = { result: await invoke(current, def, parsed), changes: [] }
       } else {
-        outcome = await transact(current, (tx) => invoke(current, def, parsed), {
+        outcome = await transact(current, () => invoke(current, def, parsed), {
           dryRun: mode.preview,
         })
       }

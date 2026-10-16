@@ -12,7 +12,7 @@ export interface SyncView {
    * server can't be reached; `blocked`: stored sync data this app can't read (update Keiko).
    */
   state: 'idle' | 'syncing' | 'offline' | 'signedOut' | 'blocked' | 'failed'
-  /** The engine's phase, as its status last said (conflicts, changes to review). */
+  /** The engine's state, as its status last said (`replaced`: Upload or Download decides). */
   phase: string
   /**
    * How far the sync in progress is and the steps it goes through, as the engine reports them
@@ -32,19 +32,17 @@ export interface SyncView {
   /** Why it failed, or what to do when blocked. */
   reason: string | null
   /**
-   * The sync screen open: conflicts to resolve (Y3), incoming changes to apply (manual rebase),
-   * the last sync's changes (Y2b), attaching a library made without an account, or the
-   * browser's active account being another than the library's.
+   * The sync screen open: the account's library replaced while this device has changes (Upload
+   * or Download), attaching a library made without an account, or the browser's active account
+   * being another than the library's.
    */
   dialog:
     | null
-    | { kind: 'conflicts' }
-    | { kind: 'awaitingReview' }
-    | { kind: 'changes' }
+    | { kind: 'replaced'; count: number }
     | { kind: 'attach'; count: number }
     | { kind: 'anotherAccount' }
   /** The last sync that brought changes, for the "Synced" toast (Y2a). */
-  synced: null | { at: number; incoming: number; reapplied: number }
+  synced: null | { at: number; incoming: number }
   /**
    * How a run ended, for a toast: synced (asked for, nothing came in: the changes toast says the
    * rest), failed (once until a sync works again), or offline (asked for).
@@ -104,8 +102,8 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     view = { ...view, ...patch }
     for (const listener of listeners) listener()
   }
-  // A sync's steps as the worker reports them, whatever started it (a sync, applying incoming
-  // changes, resolving conflicts).
+  // A sync's steps as the worker reports them, whatever started it (a sync, an upload, a
+  // download).
   device.onSyncProgress((progress) => set({ progress }))
   // The media download's progress, as the worker reports it (cleared when the download ends).
   device.files.onDownload((media) => set({ media: media.done < media.total ? media : null }))
@@ -126,8 +124,9 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
       lastSyncedAt: status.lastSyncedAt,
       phase: status.state,
       ...(blocked ? { state: 'blocked', reason: status.reason ?? null } : {}),
-      ...(status.state === 'conflicts' ? { dialog: { kind: 'conflicts' } } : {}),
-      ...(status.state === 'awaitingReview' ? { dialog: { kind: 'awaitingReview' } } : {}),
+      ...(status.state === 'replaced'
+        ? { dialog: { kind: 'replaced', count: status.pending } }
+        : {}),
     })
   }
 
@@ -138,7 +137,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
    */
   async function mustAsk(): Promise<number | null> {
     const status = await bus.query('sync.status.get')
-    if (status.epoch !== null || status.pending === 0) return null
+    if (status.generation !== null || status.pending === 0) return null
     if ((await device.meta(MERGE_CHOSEN)) === true) return null
     // Unknown is no answer: a sync that can't tell doesn't run (it would merge without asking).
     const server = await device.serverStatus()
@@ -196,16 +195,15 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
       const result = await bus.execute('sync.run')
       set({ state: 'idle', expired: false })
       if (result.status === 'synced') finished = { incoming: result.incoming }
-      // Once the library is attached (it has an epoch), the choice has done its work; a sync
-      // stopped on conflicts or waiting for review hasn't attached it yet.
+      // Once the library is attached (it has a generation), the choice has done its work.
       if (
         (await device.meta(MERGE_CHOSEN)) !== undefined &&
-        (await bus.query('sync.status.get')).epoch !== null
+        (await bus.query('sync.status.get')).generation !== null
       ) {
         await device.setMeta(MERGE_CHOSEN, undefined)
       }
       if (result.status === 'synced' && result.incoming > 0) {
-        set({ synced: { at: Date.now(), incoming: result.incoming, reapplied: result.reapplied } })
+        set({ synced: { at: Date.now(), incoming: result.incoming } })
       }
       // The library's files come after, in the background, while "Sync media" is on.
       const settings = await bus.query('settings.get', { section: 'sync' })

@@ -422,13 +422,13 @@ function BackupsGroup({ signedIn }: { signedIn: boolean }) {
     }
   }
   const when = (at: number) => format.date(at, { dateStyle: 'medium', timeStyle: 'short' })
-  /** What a backup holds: one made with Back up now, or the history a restore or overwrite replaced. */
+  /** What a backup holds: one made with Back up now, or the library a restore or upload replaced. */
   const label = ({ kind, note }: BackupInfo) =>
     kind !== 'replaced'
       ? t('settings.backupManual')
       : note?.kind === 'restore'
         ? t('settings.backupBeforeRestore', { when: when(note.backupAt) })
-        : note?.kind === 'overwrite'
+        : note?.kind === 'upload'
           ? note.device
             ? t('settings.backupBeforeOverwrite', { device: note.device })
             : t('settings.backupBeforeOverwriteUnknown')

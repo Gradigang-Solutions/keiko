@@ -567,9 +567,6 @@ const scheduledFields = [
 const scheduleMoved = (before: CardRow, after: CardRow) =>
   scheduledFields.some((field) => !sameJson(before[field] ?? null, after[field] ?? null))
 
-const sameTags = (a: readonly string[], b: readonly string[]) =>
-  a.length === b.length && a.every((tag, i) => tag === b[i])
-
 function push<V>(map: Map<string, V[]>, key: string, value: V) {
   const list = map.get(key)
   if (list) list.push(value)
@@ -717,11 +714,11 @@ export async function deriveSchedules(
   const cardIds = [...new Set(arriving.map((review) => review.cardId))]
   const counted = await tables.getMany('schedules', cardIds)
   const where = new Map(cardIds.map((cardId, i) => [cardId, counted[i]]))
-  const tallied = arriving.filter((review) => where.get(review.cardId))
-  await tallyAll(tables, 'deckBuckets', tallied, (review) => [
+  const known = arriving.filter((review) => where.get(review.cardId))
+  await tallyAll(tables, 'deckBuckets', known, (review) => [
     deckBucketKey(where.get(review.cardId)!.deckId, review.at),
   ])
-  await tallyAll(tables, 'topicBuckets', tallied, (review) =>
+  await tallyAll(tables, 'topicBuckets', known, (review) =>
     where.get(review.cardId)!.topics.map((path) => topicBucketKey(path, review.at)),
   )
 }

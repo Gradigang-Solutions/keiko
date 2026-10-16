@@ -142,6 +142,30 @@ const rowOf = (row: Record<string, unknown>): SyncRow => ({
 })
 
 /**
+ * Keeps the library's rows as a backup: one per point in its history, so the one there already
+ * when the library is at a backup's point (there, or restored from it and unchanged since).
+ */
+function backUp(db: SqliteDriver, kind: BackupKind, note: ReplaceNote | null, now: number) {
+  const { generation, head, origin } = libraryOf(db)
+  const existing =
+    db
+      .prepare('SELECT * FROM library_backups WHERE generation = ? AND head = ?')
+      .get(generation, head) ??
+    (origin?.head === head
+      ? db.prepare('SELECT * FROM library_backups WHERE id = ?').get(origin.backupId)
+      : undefined)
+  if (existing) return backupOf(existing)
+  const id = randomUUID()
+  db.prepare(
+    'INSERT INTO library_backups (id, kind, generation, head, created_at, note) VALUES (?, ?, ?, ?, ?, ?)',
+  ).run(id, kind, generation, head, now, note ? JSON.stringify(note) : null)
+  db.prepare(
+    'INSERT INTO backup_rows (backup, tbl, id, hlc, body) SELECT ?, tbl, id, hlc, body FROM rows WHERE body IS NOT NULL',
+  ).run(id)
+  return backupOf(db.prepare('SELECT * FROM library_backups WHERE id = ?').get(id)!)
+}
+
+/**
  * Each user's library on the server as a SQLite file of its own (storage.md §7): the newest
  * version of each synced row, the backups, an upload's parts. One process serves them: a user's
  * writes take turns, each one SQLite transaction; reads open the file again, read-only, and see a
@@ -277,30 +301,6 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
       else db?.close()
       release(library)
     }
-  }
-
-  /**
-   * Keeps the library's rows as a backup: one per point in its history, so the one there already
-   * when the library is at a backup's point (there, or restored from it and unchanged since).
-   */
-  function backUp(db: SqliteDriver, kind: BackupKind, note: ReplaceNote | null, now: number) {
-    const { generation, head, origin } = libraryOf(db)
-    const existing =
-      db
-        .prepare('SELECT * FROM library_backups WHERE generation = ? AND head = ?')
-        .get(generation, head) ??
-      (origin?.head === head
-        ? db.prepare('SELECT * FROM library_backups WHERE id = ?').get(origin.backupId)
-        : undefined)
-    if (existing) return backupOf(existing)
-    const id = randomUUID()
-    db.prepare(
-      'INSERT INTO library_backups (id, kind, generation, head, created_at, note) VALUES (?, ?, ?, ?, ?, ?)',
-    ).run(id, kind, generation, head, now, note ? JSON.stringify(note) : null)
-    db.prepare(
-      'INSERT INTO backup_rows (backup, tbl, id, hlc, body) SELECT ?, tbl, id, hlc, body FROM rows WHERE body IS NOT NULL',
-    ).run(id)
-    return backupOf(db.prepare('SELECT * FROM library_backups WHERE id = ?').get(id)!)
   }
 
   const storage: SyncStorage = {

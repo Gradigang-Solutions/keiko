@@ -1,4 +1,4 @@
-import type { IncomingSummary, SyncProgress } from '@keiko/data'
+import type { SyncProgress } from '@keiko/data'
 import {
   Dialog,
   DialogContent,
@@ -7,20 +7,17 @@ import {
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
 import { Progress } from '@keiko/ui-web/components/progress'
-import { Check, Loader2, RefreshCw } from 'lucide-react'
-import { cn } from 'cn'
+import { RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useIntl } from 'react-intl'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { stepLabels, stepsShare } from './status'
+import { stepShare } from './status'
 import { useSync } from '@/lib/syncContext'
 import { useSyncView } from './controller'
-import { ChangesDialog, IncomingDialog } from './Changes'
-import { ConflictsDialog } from './Conflicts'
 import { AnotherAccountDialog, AttachDialog } from './Accounts'
+import { useDrastic } from './Drastic'
 
 /** Every sync screen (14), shown as the sync's state calls for it. */
 export function SyncScreens() {
@@ -32,41 +29,40 @@ export function SyncScreens() {
   const close = () => sync.show(null)
   return (
     <>
-      <SyncingOverlay progress={view.progress} />
-      {view.dialog?.kind === 'changes' && <ChangesDialog onClose={close} />}
-      {view.dialog?.kind === 'awaitingReview' && <IncomingDialog onClose={close} />}
-      {view.dialog?.kind === 'conflicts' && <ConflictsDialog onClose={close} />}
+      <DownloadingOverlay progress={view.progress} />
+      {view.dialog?.kind === 'replaced' && (
+        <ReplacedDialog count={view.dialog.count} onClose={close} />
+      )}
       {view.dialog?.kind === 'attach' && <AttachDialog count={view.dialog.count} onClose={close} />}
       {view.dialog?.kind === 'anotherAccount' && <AnotherAccountDialog onClose={close} />}
     </>
   )
 }
 
-/** How long a sync bringing changes runs before Y1 shows: a quick one doesn't flash it. */
+/** How long a download runs before Y1 shows: a quick one doesn't flash it. */
 const OVERLAY_DELAY = 300
+/** Rows a download brings for Y1 to show: a library coming down, not a few changes. */
+const OVERLAY_ROWS = 1000
 
 /**
- * Y1: while a sync brings changes in, from their download to saving them (and uploading this
- * device's), so nothing is started on a library about to change. Not dismissable. The steps this
- * sync goes through, each done, in progress or to come, with its count when the engine reports it.
+ * Y1: while a library comes down from the account (a new device, a download), with how far it
+ * is. Not dismissable: it's over once the library is here.
  */
-function SyncingOverlay({ progress }: { progress: SyncProgress | null }) {
+function DownloadingOverlay({ progress }: { progress: SyncProgress | null }) {
   const t = useT()
   const format = useFormat()
-  const incoming = progress?.steps.includes('apply') === true
+  const big = progress?.step === 'download' && (progress.total ?? 0) >= OVERLAY_ROWS
   const [shown, setShown] = useState(false)
   useEffect(() => {
-    if (!incoming) {
+    if (!big) {
       setShown(false)
       return
     }
     const timer = setTimeout(() => setShown(true), OVERLAY_DELAY)
     return () => clearTimeout(timer)
-  }, [incoming])
-  const steps = progress?.steps ?? []
-  const current = progress ? steps.indexOf(progress.step) : -1
+  }, [big])
   return (
-    <Dialog open={incoming && shown}>
+    <Dialog open={big && shown}>
       <DialogContent
         showCloseButton={false}
         onEscapeKeyDown={(event) => event.preventDefault()}
@@ -81,30 +77,61 @@ function SyncingOverlay({ progress }: { progress: SyncProgress | null }) {
             <DialogTitle>{t('syncing.title')}</DialogTitle>
           </div>
         </DialogHeader>
-        <ul className="flex flex-col gap-2 text-[13px]">
-          {steps.map((step, i) => (
-            <li key={step} className={cn('flex items-center gap-2', i > current && 'text-ink-4')}>
-              {i < current ? (
-                <Check className="size-4 text-green" />
-              ) : i === current ? (
-                <Loader2 className="size-4 animate-spin text-ink-4" />
-              ) : (
-                <span className="size-4" />
-              )}
-              <span className="flex-1">{t(stepLabels[step])}</span>
-              {i === current && progress?.total ? (
-                <span className="font-mono text-[12px] text-ink-4">
-                  {t('syncing.count', {
-                    done: format.number(progress.done),
-                    total: format.number(progress.total),
-                  })}
-                </span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-        <Progress value={progress ? stepsShare(progress) * 100 : 0} />
+        {progress?.total ? (
+          <p className="text-[13px] text-ink-3">
+            {t('syncing.download')} ·{' '}
+            {t('syncing.count', {
+              done: format.number(progress.done),
+              total: format.number(progress.total),
+            })}
+          </p>
+        ) : null}
+        <Progress value={progress ? stepShare(progress) * 100 : 0} />
         <DialogDescription>{t('syncing.note')}</DialogDescription>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/**
+ * The account's library was replaced (an upload from another device, a restore) while this
+ * device has changes of its own: they wait until the user picks Download (the account's library,
+ * these changes dropped) or Upload (this device's library becomes the account's).
+ */
+function ReplacedDialog({ count, onClose }: { count: number; onClose: () => void }) {
+  const t = useT()
+  const drastic = useDrastic(onClose)
+  const option = (
+    word: 'discard' | 'overwrite',
+    title: Parameters<typeof t>[0],
+    hint: Parameters<typeof t>[0],
+  ) => (
+    <button
+      type="button"
+      onClick={() => drastic.ask(word)}
+      className="flex flex-col gap-1 rounded-md border border-line bg-surface p-4 text-start transition-colors hover:bg-pane"
+    >
+      <span className="text-[14px] font-semibold">{t(title)}</span>
+      <span className="text-[13px] text-ink-3">{t(hint)}</span>
+    </button>
+  )
+  return (
+    <Dialog open>
+      <DialogContent
+        showCloseButton={false}
+        onEscapeKeyDown={(event) => event.preventDefault()}
+        onPointerDownOutside={(event) => event.preventDefault()}
+        className="max-w-md"
+      >
+        <DialogHeader>
+          <DialogTitle>{t('replaced.title')}</DialogTitle>
+          <DialogDescription>{t('replaced.body', { count })}</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-2">
+          {option('discard', 'replaced.download', 'replaced.downloadHint')}
+          {option('overwrite', 'replaced.upload', 'replaced.uploadHint')}
+        </div>
+        {drastic.dialog}
       </DialogContent>
     </Dialog>
   )
@@ -144,41 +171,13 @@ function useNoticeToast() {
 function useSyncedToast() {
   const t = useT()
   const sync = useSync()
-  const { bus } = useDevice()
   const { synced } = useSyncView(sync)
-  const intl = useIntl()
-  const { deviceId: thisDevice } = useDevice()
   useEffect(() => {
     if (!synced) return
     sync.dismissSynced()
-    const named = async () => {
-      const summary = (await bus.query('sync.incoming.get', {})) as IncomingSummary | null
-      // The account's devices, listed now: a signed-in device that just synced.
-      const devices = await bus.query('device.list').catch(() => [])
-      const name = (deviceId: string) =>
-        deviceId === thisDevice
-          ? t('changes.thisDevice')
-          : (devices.find((d) => d.deviceId === deviceId)?.name ?? t('changes.anotherDevice'))
-      const sources = summary
-        ? [...new Set(summary.sources.map((s) => name(s.source.deviceId)))]
-        : [t('changes.anotherDevice')]
-      return intl.formatList(sources, { type: 'conjunction' })
-    }
-    named()
-      .then((sources) => {
-        toast.success(t('synced.title'), {
-          description: t('synced.summary', {
-            incoming: synced.incoming,
-            reapplied: synced.reapplied,
-            sources,
-          }),
-          action: {
-            label: t('synced.view'),
-            onClick: () => void bus.execute('ui.syncSummary.open'),
-          },
-        })
-      })
-      .catch(() => {})
+    toast.success(t('synced.title'), {
+      description: t('synced.summary', { incoming: synced.incoming }),
+    })
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per sync that brought changes
   }, [synced])
 }

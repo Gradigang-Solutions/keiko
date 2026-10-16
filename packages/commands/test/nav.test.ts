@@ -68,12 +68,6 @@ describe('nav', () => {
   })
 })
 
-test('ui.syncSummary.open shows what the last sync brought', async () => {
-  const app = createTestApp()
-  await app.bus.execute('ui.syncSummary.open')
-  expect(app.ui.opened).toEqual(['syncSummary'])
-})
-
 test('ui.home.deckSort.set sorts Home’s decks on this device', async () => {
   const app = createTestApp()
   await app.bus.execute('ui.home.deckSort.set', { sort: 'studied' })

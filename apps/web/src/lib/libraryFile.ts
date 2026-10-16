@@ -1,8 +1,8 @@
 import type { LibraryFileService } from '@keiko/commands'
-import { filesOf, type StoredEvent } from '@keiko/core'
+import { filesOfLibrary, type SyncRow } from '@keiko/core'
 import {
   LibraryFileError,
-  libraryFileEvents,
+  libraryFileRows,
   openLibraryFile,
   trimLibraryCopy,
   writeLibraryFile,
@@ -15,8 +15,8 @@ import type { DeviceFiles } from './files'
 
 /**
  * Library files in the browser (storage.md §11), in the worker: the library's database copied
- * into a file of the pool (`VACUUM INTO`), trimmed of this device's data, then zipped with the
- * files its log refers to; read back the other way, on a file of the pool of its own.
+ * into a file of the pool (`VACUUM INTO`), trimmed to its synced rows, then zipped with the files
+ * they refer to; read back the other way, on a file of the pool of its own.
  */
 export function libraryFileService(
   store: SqliteStore,
@@ -51,7 +51,7 @@ export function libraryFileService(
           copy.close()
         }
         const database = pool.read(path)
-        const ids = media ? [...new Set((await store.events()).flatMap(filesOf))] : []
+        const ids = media ? await filesOfLibrary(store) : []
         const parts: Uint8Array[] = []
         await writeLibraryFile(
           database,
@@ -81,7 +81,7 @@ export function libraryFileService(
       const pool = await opfsFiles()
       const path = `/library-import-${crypto.randomUUID()}.sqlite`
       await pool.reserve(2)
-      let events: StoredEvent[]
+      let rows: SyncRow[]
       try {
         try {
           await pool.write(path, opened.database)
@@ -90,8 +90,8 @@ export function libraryFileService(
         }
         const db = await openOpfsSqlite(path, { plain: true })
         try {
-          events = []
-          for await (const page of libraryFileEvents(db)) events.push(...page)
+          rows = []
+          for await (const page of libraryFileRows(db)) rows.push(...page)
         } finally {
           db.close()
         }
@@ -99,7 +99,7 @@ export function libraryFileService(
         pool.remove(path)
       }
       return {
-        events,
+        rows,
         async keepFiles() {
           // Each read once and stored by its hash, which must be its name: a damaged one stops it
           // (the files kept before it are whole, and nothing refers to them).

@@ -270,8 +270,6 @@ export interface UiService {
   canGoBack(): boolean
   /** Shows the previous screen. */
   back(): void
-  /** Opens a surface over the screen: `syncSummary`, what the last sync brought (Y2b). */
-  open(surface: 'syncSummary'): void
   /** Remembers how a screen shows its content on this device: `home.deckSort`, Home's decks. */
   setView(name: 'home.deckSort', value: DeckSort): void
   /** Does what a `ui.*` command asks: state the interface keeps (see `UiAction`). */

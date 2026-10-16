@@ -111,95 +111,12 @@ export const de: Catalog = {
   'sync.failed': 'Synchronisierung fehlgeschlagen',
   'sync.done': 'Synchronisiert',
   'sync.offlineNow': 'Du bist offline: Keiko synchronisiert, sobald du wieder online bist.',
-  'sync.conflicts': 'Änderungen im Konflikt',
-  'sync.toReview': 'Änderungen zum Ansehen',
   'sync.now': 'Jetzt synchronisieren',
   'syncing.title': 'Synchronisiere…',
   'syncing.download': 'Änderungen werden geladen',
-  'syncing.apply': 'Änderungen von außen werden übernommen',
-  'syncing.reapply': 'Deine Änderungen werden erneut angewendet',
-  'syncing.save': 'Änderungen werden gespeichert',
   'syncing.upload': 'Hochladen',
   'syncing.count': '{done} / {total}',
-  'syncing.note': 'Bearbeiten und Wiederholen sind kurz pausiert. Du kannst weiterlesen.',
   'synced.title': 'Synchronisiert',
-  'synced.summary':
-    '{incoming, plural, one {# Änderung} other {# Änderungen}} von {sources} · {reapplied, plural, =0 {nichts von dir erneut anzuwenden} one {# von dir erneut darüber angewendet} other {# von dir erneut darüber angewendet}}. Keine Konflikte.',
-  'synced.view': 'Änderungen ansehen',
-  'changes.title': 'Synchronisierte Änderungen',
-  'changes.meta': '{when} · {incoming, plural, one {# Änderung} other {# Änderungen}}',
-  'changes.anotherDevice': 'Ein anderes Gerät',
-  'changes.thisDevice': 'Dieses Gerät',
-  'changes.fromProposal': '{device} · aus einem Vorschlag übernommen',
-  'changes.reviews': '{count, plural, one {# Wiederholung} other {# Wiederholungen}} in {deck}',
-  'changes.reviewsNoDeck': '{count, plural, one {# Wiederholung} other {# Wiederholungen}}',
-  'changes.notesCreated':
-    '{count, plural, one {# Notiz hinzugefügt} other {# Notizen hinzugefügt}}',
-  'changes.notesEdited': '{count, plural, one {# Notiz bearbeitet} other {# Notizen bearbeitet}}',
-  'changes.notesRetagged':
-    '{count, plural, one {# Notiz neu getaggt} other {# Notizen neu getaggt}}',
-  'changes.notesDeleted': '{count, plural, one {# Notiz gelöscht} other {# Notizen gelöscht}}',
-  'changes.cardsCreated': '{count, plural, one {# Karte hinzugefügt} other {# Karten hinzugefügt}}',
-  'changes.cardsMoved': '{count, plural, one {# Karte verschoben} other {# Karten verschoben}}',
-  'changes.cardsSuspended': '{count, plural, one {# Karte ausgesetzt} other {# Karten ausgesetzt}}',
-  'changes.cardsDeleted': '{count, plural, one {# Karte gelöscht} other {# Karten gelöscht}}',
-  'changes.cardsForgotten':
-    '{count, plural, one {# Karte zurückgesetzt} other {# Karten zurückgesetzt}}',
-  'changes.cardsRescheduled':
-    '{count, plural, one {# Karte mit neuem Fälligkeitsdatum} other {# Karten mit neuem Fälligkeitsdatum}}',
-  'changes.topicsCreated':
-    '{count, plural, one {# Thema hinzugefügt} other {# Themen hinzugefügt}}',
-  'changes.topicRenamed': 'Thema {before} in {after} umbenannt',
-  'changes.materialAdded':
-    '{count, plural, one {# Material hinzugefügt} other {# Materialien hinzugefügt}}',
-  'changes.materialRemoved':
-    '{count, plural, one {# Material entfernt} other {# Materialien entfernt}}',
-  'changes.decksCreated':
-    '{count, plural, one {# Stapel hinzugefügt} other {# Stapel hinzugefügt}}',
-  'changes.deckChanged': 'Stapel {deck} geändert',
-  'changes.footer': 'Jede Änderung steht in deinem Verlauf und lässt sich rückgängig machen.',
-  'changes.done': 'Fertig',
-  'changes.toApply': 'Änderungen von deinen anderen Geräten',
-  'changes.toApplyBody':
-    'Sieh sie dir an und übernimm sie dann, mit deinen erneut darüber angewendet.',
-  'changes.apply': 'Übernehmen und meine erneut anwenden',
-  'changes.discardMine': 'Meine lokalen Änderungen verwerfen',
-  'changes.overwrite': 'Server überschreiben',
-  'conflicts.title':
-    '{count, plural, one {# Änderung im Konflikt} other {# Änderungen im Konflikt}}',
-  'conflicts.body':
-    'Der Rest wurde problemlos übernommen. Bearbeiten geht weiter, sobald diese gelöst sind.',
-  'conflicts.forAll': 'Für alle',
-  'conflicts.allTheirs': 'Alle fremden behalten',
-  'conflicts.allMine': 'Alle meinen behalten',
-  'conflicts.more': 'Weitere Optionen',
-  'conflicts.theirs': 'Fremd',
-  'conflicts.mine': 'Meins',
-  'conflicts.drop': 'Verwerfen',
-  'conflicts.deletedOn': 'Gelöscht auf {device}',
-  'conflicts.deletedHere': 'Auf diesem Gerät gelöscht',
-  'conflicts.noLonger': 'Gilt nicht mehr: {reason}',
-  'conflicts.epoch': 'Vor dem Ersetzen des Serververlaufs gemacht',
-  'conflicts.alsoDrops':
-    '„Fremd“ kann auch {count, plural, one {# spätere Änderung} other {# spätere Änderungen}} verwerfen, die darauf aufbauen. Was noch gilt, bleibt erhalten.',
-  'conflicts.doesMore': 'Jetzt würde sie auch:',
-  'conflicts.alsoDeletes': '{entity} löschen',
-  'conflicts.alsoUntags': '{tag} von {entity} entfernen',
-  'conflicts.deletedValue': 'Gelöscht',
-  'conflicts.emptyValue': 'Leer',
-  'conflicts.footer': '„Fremd“ verwirft deine Änderung · „Meins“ wendet sie erneut darüber an',
-  'conflicts.apply': 'Übernehmen und synchronisieren',
-  'conflicts.entity.card': 'Karte',
-  'conflicts.entity.note': 'Notiz',
-  'conflicts.entity.deck': 'Stapel',
-  'conflicts.entity.topic': 'Thema',
-  'conflicts.entity.other': 'Änderung',
-  'confirm.discardTitle': 'Lokale Änderungen verwerfen?',
-  'confirm.discardBody':
-    'Die Änderungen dieses Geräts, die nicht auf dem Server sind, werden verworfen. Eine Sicherung bleibt erhalten. Gib zur Bestätigung {word} ein.',
-  'confirm.overwriteTitle': 'Server überschreiben?',
-  'confirm.overwriteBody':
-    'Der Verlauf des Servers wird durch den dieses Geräts ersetzt. Der ersetzte Verlauf bleibt als Sicherung erhalten. Gib zur Bestätigung {word} ein.',
   'confirm.cancel': 'Abbrechen',
 
   // Home (01), the custom session and Review (02).
@@ -850,8 +767,6 @@ export const de: Catalog = {
   'settings.group.sync': 'Sync',
   'settings.autoBody': 'Nach jeder Wiederholungssitzung und alle 10 Minuten.',
   'settings.mediaBody': 'PDFs und Bilder der Themen und Kartenmedien, auf jedem Gerät.',
-  'settings.rebaseBody':
-    'Hat ein anderes Gerät etwas geändert, zuerst dessen Änderungen anwenden und deine darüber. Du wirst nur bei Konflikten gefragt.',
   'settings.group.devices': 'Geräte',
   'settings.devicesCount': '{count} angemeldet',
   'settings.devicesOffline': 'Die Geräte lassen sich offline nicht auflisten.',
@@ -865,13 +780,6 @@ export const de: Catalog = {
   'settings.group.troubleshooting': 'Fehlerbehebung',
   'settings.troubleshootingBody':
     'Wenn die Synchronisation hängt. Beides sichert zuerst und fragt nach.',
-  'settings.discardBody':
-    'Nicht synchronisierte Änderungen auf diesem Gerät verwerfen und alles vom Server neu laden. {count, plural, =0 {Nichts wartet.} one {# Änderung ginge verloren.} other {# Änderungen gingen verloren.}}',
-  'settings.discard':
-    '{count, plural, =0 {Änderungen verwerfen…} one {# Änderung verwerfen…} other {# Änderungen verwerfen…}}',
-  'settings.overwriteBody':
-    'Die Daten dieses Geräts werden der neue Ausgangspunkt. Deine anderen Geräte wenden ihre eigenen Änderungen neu an, und der Verlauf des Servers bleibt als Sicherung.',
-  'settings.overwrite': 'Server überschreiben…',
   'settings.done': 'Erledigt',
   'settings.group.danger': 'Gefahrenzone',
   'settings.deleteAccount': 'Konto löschen',
@@ -931,10 +839,7 @@ export const de: Catalog = {
   'settings.backupsCount': '{count, plural, one {# Sicherung} other {# Sicherungen}}',
   'settings.backupsOffline': 'Die Sicherungen lassen sich offline nicht auflisten.',
   'settings.backupManual': 'Gesichert',
-  'settings.backupReplaced': 'Verlauf, ersetzt durch Überschreiben oder Wiederherstellen',
   'settings.backupBeforeRestore': 'Vor dem Wiederherstellen der Sicherung vom {when}',
-  'settings.backupBeforeOverwrite': 'Vor dem Überschreiben von {device} aus',
-  'settings.backupBeforeOverwriteUnknown': 'Vor dem Überschreiben von einem anderen Gerät aus',
   'settings.alreadyRestored': 'Schon auf dem Stand dieser Sicherung: nichts wiederherzustellen',
   'settings.restore': 'Wiederherstellen',
   'settings.delete': 'Löschen',

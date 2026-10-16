@@ -76,6 +76,14 @@ const ROW_OVERHEAD = 100
 const sizeOf = (row: SyncRow) => ROW_OVERHEAD + (row.row ? JSON.stringify(row.row).length : 0)
 const withoutSeq = ({ seq: _seq, ...row }: StoredSyncRow): SyncRow => row
 
+/** Keeps each row whose version is newer than the one here. */
+async function keepNewer(library: LibraryWrite, rows: readonly SyncRow[]) {
+  for (const row of rows) {
+    const here = await library.hlcOf(row.table, row.id)
+    if (here === undefined || compareHlc(row.hlc, here) > 0) await library.put(row)
+  }
+}
+
 /**
  * The sync server's rules over any storage: per user, the newest version of each row, the order
  * versions came in (`seq`), and generations. The HTTP server and tests both run them.
@@ -101,14 +109,6 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
       }
     }
     return null
-  }
-
-  /** Keeps each row whose version is newer than the one here. */
-  async function keepNewer(library: LibraryWrite, rows: readonly SyncRow[]) {
-    for (const row of rows) {
-      const here = await library.hlcOf(row.table, row.id)
-      if (here === undefined || compareHlc(row.hlc, here) > 0) await library.put(row)
-    }
   }
 
   /** The sync API for one user; `context.device` names the device asking (an upload's label). */

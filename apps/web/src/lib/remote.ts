@@ -61,10 +61,9 @@ export interface CallProgress {
   progress: { done: number; total?: number; message?: string }
 }
 
-/** Tables a commit changed in one of the device's stores (or all of them: `reset`). */
+/** Tables a commit changed in the library (or all of them: `reset`). */
 export interface Changed {
   type: 'changed'
-  store: 'synced' | 'local'
   tables: TableName[]
   reset: boolean
 }

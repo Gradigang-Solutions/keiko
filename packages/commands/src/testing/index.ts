@@ -1,6 +1,6 @@
 import { createAi, createFakeProvider, memoryAiStorage } from '@keiko/ai'
 import { writeAnkiPackage, type CreateSqlite } from '@keiko/anki'
-import { createSequentialIds, filesOf, hex, sha256, utf8, type SyncedKey } from '@keiko/core'
+import { createSequentialIds, filesOfLibrary, hex, sha256, utf8 } from '@keiko/core'
 import {
   createTestSyncServer,
   type SyncEngine,
@@ -147,17 +147,7 @@ export function createFakeLibraryFiles(store: SqliteStore) {
   const exports = new Map<string, { name: string; bytes: Uint8Array }>()
   const service: LibraryFileService = {
     async write({ media, name }) {
-      const ids = new Set<string>()
-      if (media) {
-        let after: SyncedKey | undefined
-        for (;;) {
-          const page = await store.syncedRows({ ...(after ? { after } : {}), maxBytes: 1 << 20 })
-          for (const row of page) for (const id of filesOf(row.table, row.row)) ids.add(id)
-          const last = page.at(-1)
-          if (!last) break
-          after = { table: last.table, id: last.id }
-        }
-      }
+      const ids = media ? await filesOfLibrary(store) : []
       const bytes = await writeNodeLibraryFile(
         store,
         (async function* () {
@@ -256,15 +246,12 @@ export function createFakeBackups() {
 /** An in-memory interface: the screens shown, newest last, starting at Home. */
 export function createFakeUi() {
   const history: Route[] = [{ screen: 'home' }]
-  /** Surfaces opened over the screen, in order. */
-  const opened: string[] = []
   /** How screens show their content. */
   const views: { 'home.deckSort'?: DeckSort } = {}
   /** What `ui.*` commands asked for, in order. */
   const actions: UiAction[] = []
   return {
     history,
-    opened,
     views,
     actions,
     /** The screen on show. */
@@ -276,9 +263,6 @@ export function createFakeUi() {
       canGoBack: () => history.length > 1,
       back() {
         if (history.length > 1) history.pop()
-      },
-      open(surface: 'syncSummary') {
-        opened.push(surface)
       },
       setView(name: 'home.deckSort', value: DeckSort) {
         views[name] = value

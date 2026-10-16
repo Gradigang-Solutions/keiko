@@ -112,7 +112,7 @@ function listed(item: CommandListItem): boolean {
   const key = settingKey(item.id)
   // Settings, but not the AI's (they come with `packages/ai`).
   if (key) return !key.startsWith('ai.')
-  if (item.params === 'required' || item.flags.includes('D')) return false
+  if (item.params === 'required' || item.confirm) return false
   if (item.id.startsWith('ui.')) return anywhere.has(item.id)
   return true
 }

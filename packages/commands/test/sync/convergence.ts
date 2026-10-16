@@ -217,6 +217,9 @@ async function sync(app: TestApp, policy: () => 'upload' | 'download') {
   await command.catch(tolerate)
 }
 
+/** Once the network works again, a library replaced meanwhile is downloaded. */
+const settle = () => 'download' as const
+
 /** The convergence property, against a server from `backend`. */
 export function convergenceSuite(backend: SyncSuiteBackend) {
   describe('sync convergence', () => {
@@ -353,7 +356,6 @@ export function convergenceSuite(backend: SyncSuiteBackend) {
 
             // The network works again; a library replaced meanwhile is downloaded.
             flaky = false
-            const settle = () => 'download' as const
             for (let round = 0; round < 3; round++) {
               for (const device of devices) await sync(device, settle)
             }

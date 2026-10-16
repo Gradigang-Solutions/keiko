@@ -69,11 +69,12 @@ export function AccountStatus({
           label: t(view.expired ? 'sync.signInAgain' : 'sync.signedOut'),
           run: () => setDialog('signIn'),
         }
-      : view.phase === 'conflicts'
-        ? { label: t('sync.conflicts'), run: () => sync.show({ kind: 'conflicts' }) }
-        : view.phase === 'awaitingReview'
-          ? { label: t('sync.toReview'), run: () => sync.show({ kind: 'awaitingReview' }) }
-          : { label: t('sync.now'), run: () => void sync.syncNow({ asked: true }) }
+      : view.phase === 'replaced'
+        ? {
+            label: t('sync.replaced'),
+            run: () => sync.show({ kind: 'replaced', count: view.pending }),
+          }
+        : { label: t('sync.now'), run: () => void sync.syncNow({ asked: true }) }
 
   return (
     <>
