@@ -535,7 +535,7 @@ export const topicGet = defineQuery({
       mastery: masteryOf(content.view, cards),
       /** Mastery a week ago, over the same cards: the page shows the change. */
       masteryWeekAgo: await masteryAt(ctx, content.view, cards, content.view.now - 7 * DAY_MS),
-      /** When it last changed (ms): it, a subtopic, their material, or a note tagged with them. */
+      /** When it last changed (ms): it or a subtopic. */
       updatedAt: Math.max(
         ...content.topics
           .filter((t) => t.path === topic.path || t.path.startsWith(`${topic.path}::`))

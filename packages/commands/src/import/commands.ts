@@ -21,7 +21,14 @@ import {
 import { z } from 'zod'
 import { defineCommand, type AnkiService, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { allNoteTypes, cardsOfNote, entityId, liveDecks, newId, topicAt } from '../content/lookup.ts'
+import {
+  allNoteTypes,
+  cardsOfNote,
+  entityId,
+  liveDecks,
+  newId,
+  topicAt,
+} from '../content/lookup.ts'
 import { settingsChanges } from '../content/decks.ts'
 import { keepMedia } from '../content/media.ts'
 import { deleteTopic, ensureTopics } from '../content/topics.ts'

@@ -44,10 +44,7 @@ export interface DeviceOptions {
   /** Where a failing `onRun` listener's error goes (see `BusOptions.onListenerError`). */
   onListenerError?: (error: unknown) => void
   /** Sync batch sizes, the files uploaded before a push, the backups kept before a replace. */
-  sync?: Pick<
-    SyncEngineOptions,
-    'pushBytes' | 'uploadBytes' | 'files' | 'onProgress' | 'backup'
-  >
+  sync?: Pick<SyncEngineOptions, 'pushBytes' | 'uploadBytes' | 'files' | 'onProgress' | 'backup'>
 }
 
 export interface Device {

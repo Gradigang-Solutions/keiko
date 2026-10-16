@@ -2,11 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { sample } from '@keiko/anki/testing'
 import { derivedId } from '@keiko/core'
 import { abortImport, runImport } from '../../src/index.ts'
-import {
-  createTestApp,
-  createTestServer,
-  type TestApp,
-} from '../../src/testing/index.ts'
+import { createTestApp, createTestServer, type TestApp } from '../../src/testing/index.ts'
 import { ankiFiles, importingApp, stopAfter, variant } from './helpers.ts'
 
 const IMPORT = '0199f000-0000-7000-8000-000000000001'
@@ -271,7 +267,6 @@ describe('Anki import', () => {
       expect((await app.store.all('notes')).filter((n) => !n.deleted)).toHaveLength(12)
       expect(await reviewCount(app)).toBe(5)
     }
-
   })
 
   test('media map by name; a name holding other content is renamed and the fields follow', async () => {

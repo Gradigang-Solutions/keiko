@@ -28,18 +28,16 @@ describe('topic', () => {
     await app.bus.execute('review.start', { scope: { kind: 'all' } })
     await studyAll(app, [], 'easy')
     app.clock.advance(3 * DAY)
-    const added = app.clock.now()
-    await app.bus.execute('topic.material.add', {
+    const edited = app.clock.now()
+    await app.bus.execute('topic.summary.update', {
       topicId: app.ids.topics.krebs,
-      kind: 'note',
-      title: 'Yield',
       markdown: 'Three NADH per turn.',
     })
     app.clock.advance(5 * DAY)
 
     const biology = await app.bus.query('topic.get', { topicId: app.ids.topics.biology })
-    // A subtopic's material dates its parent too.
-    expect(biology.updatedAt).toBe(added)
+    // A subtopic's change dates its parent too.
+    expect(biology.updatedAt).toBe(edited)
     // A week ago the cards were fresher in memory than now.
     expect(biology.masteryWeekAgo).toBeGreaterThan(biology.mastery)
     expect(biology.mastery).toBeGreaterThan(0)

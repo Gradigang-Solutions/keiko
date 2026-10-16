@@ -1,12 +1,5 @@
 import type { JsonValue } from './json.ts'
-import type {
-  DerivedTable,
-  ReadTables,
-  Row,
-  RowChange,
-  SyncedTable,
-  TableName,
-} from './tables.ts'
+import type { DerivedTable, ReadTables, Row, RowChange, SyncedTable, TableName } from './tables.ts'
 
 /** Progress of a long recalculation, for a "rebuilding your library" screen. */
 export interface RebuildProgress {

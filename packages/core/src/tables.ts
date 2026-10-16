@@ -51,7 +51,7 @@ export type NoteTypeRow = { id: string; deleted: boolean } & NoteTypeSnapshot
 export type NoteRow = { id: string; deleted: boolean } & NoteSnapshot
 export type DeckRow = { id: string; deleted: boolean } & DeckSnapshot
 export type PresetRow = { id: string; deleted: boolean } & PresetSnapshot
-/** A topic; `updatedAt` (ms): its last change, its material's or that of a note tagged with it. */
+/** A topic; `updatedAt` (ms): its own last change (title, description, summary, path). */
 export type TopicRow = { id: string; deleted: boolean; updatedAt: number } & TopicSnapshot
 
 /** One grade. `id` is the review id; `hlc`, then `index` (its position in its run), order reviews. */

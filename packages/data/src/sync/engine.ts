@@ -108,7 +108,8 @@ const NO_META: SyncMeta = {
   blocked: null,
 }
 
-const NEWER_APP = 'The server has changes from a newer version of Keiko. Update Keiko to keep syncing.'
+const NEWER_APP =
+  'The server has changes from a newer version of Keiko. Update Keiko to keep syncing.'
 
 /** The key a page of synced rows ends at, to page on from. */
 const keyOf = (rows: readonly SyncRow[]): SyncedKey | undefined => {
@@ -381,7 +382,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
   async function holdsAlready(rows: readonly SyncRow[]) {
     const wanted = new Map(rows.map((row) => [`${row.table}\0${row.id}`, row.hlc]))
     let count = 0
-    for (let page = await store.syncedRows({ maxBytes: uploadBytes }); page.length > 0; ) {
+    for (let page = await store.syncedRows({ maxBytes: uploadBytes }); page.length > 0;) {
       for (const row of page) {
         if (row.row === null) continue
         count++

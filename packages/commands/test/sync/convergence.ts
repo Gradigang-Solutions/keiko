@@ -1,9 +1,10 @@
 import { afterAll, describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
 import type { TestSyncServer } from '@keiko/data'
-import { addDays, projections, type Store, type TableName } from '@keiko/core'
+import { addDays } from '@keiko/core'
 import { CommandError } from '../../src/index.ts'
 import { createTestApp, type TestApp } from '../../src/testing/index.ts'
+import { libraryOf } from './suite.ts'
 import { seed } from '../fixture.ts'
 import type { SyncSuiteBackend } from './backend.ts'
 
@@ -161,42 +162,14 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
   )
 }
 
-const tables: TableName[] = [
-  'schedules',
-  'reviewBuckets',
-  'deckCounts',
-  'deckBuckets',
-  'noteTypes',
-  'notes',
-  'cards',
-  'scheduleChanges',
-  'decks',
-  'presets',
-  'topics',
-  'settings',
-  'shortcuts',
-  'reviews',
-  'materials',
-  'highlights',
-  'proposals',
-]
-
-async function contents(store: Pick<Store, 'all'>) {
-  const result: Record<string, unknown[]> = {}
-  for (const table of tables) {
-    result[table] = (await store.all(table)).toSorted((a, b) => (a.id < b.id ? -1 : 1))
-  }
-  return result
-}
-
 const LOST = 'The connection dropped'
 
-/** What the network does to one push or overwrite. */
+/** What the network does to one request. */
 type Delivery = 'delivered' | 'lostBefore' | 'lostReply'
 
 /**
- * The server as a flaky network shows it: some pulls, pushes and overwrite parts never arrive,
- * and some replies never come back although the server did the work.
+ * The server as a flaky network shows it: some pulls, pushes and upload parts never arrive, and
+ * some replies never come back although the server did the work.
  */
 async function deliver<R>(delivery: Delivery, request: () => Promise<R>): Promise<R> {
   if (delivery === 'lostBefore') throw new Error(LOST)
@@ -213,10 +186,9 @@ function flakyNetwork(server: TestSyncServer, next: () => Delivery): TestSyncSer
       const inner = server.forUser(userId)
       return {
         ...inner,
-        // A pull cut short leaves the pages already fetched staged.
-        pull: (after, epoch) => send(() => inner.pull(after, epoch)),
+        pull: (after, generation) => send(() => inner.pull(after, generation)),
         push: (request) => send(() => inner.push(request)),
-        overwrite: (request) => send(() => inner.overwrite(request)),
+        upload: (request) => send(() => inner.upload(request)),
       }
     },
   }
@@ -228,35 +200,21 @@ const tolerate = (error: unknown) => {
     throw error
 }
 
-/** Syncs, resolving any conflicts with the next decisions from `policy`. */
-async function sync(app: TestApp, policy: () => 'mine' | 'theirs') {
-  let result = (await app.bus.execute('sync.run').catch((error) => {
+/**
+ * Syncs; a library replaced while this device has changes takes the next choice from `policy`:
+ * upload this device's, or download the server's.
+ */
+async function sync(app: TestApp, policy: () => 'upload' | 'download') {
+  const result = (await app.bus.execute('sync.run').catch((error) => {
     tolerate(error)
     return { status: 'failed' }
   })) as { status: string }
-  for (let i = 0; i < 20 && result.status === 'conflicts'; i++) {
-    const list = (await app.bus.query('sync.conflict.list')) as {
-      id: string
-      kind: string
-      decision: string | null
-      theirs: { deviceId: string } | null
-    }[]
-    // Its own changes coming back (a push whose reply was lost) are never "theirs".
-    expect(list.filter((c) => c.theirs?.deviceId === app.restartOptions.deviceId)).toEqual([])
-    const conflict = list.find((c) => c.decision === null)
-    if (!conflict) break
-    // Resolving pushes (its reply can be lost), and an overwrite started together may have
-    // already settled the conflicts.
-    // A change that no longer applies can only be dropped.
-    const keep = conflict.kind === 'invalid' ? 'theirs' : policy()
-    await app.bus
-      .execute('sync.conflict.resolve', { conflictId: conflict.id, keep })
-      .catch(tolerate)
-    result =
-      (await app.sync.status()).state === 'conflicts'
-        ? { status: 'conflicts' }
-        : { status: 'synced' }
-  }
+  if (result.status !== 'replaced') return
+  const command =
+    policy() === 'upload'
+      ? app.bus.execute('sync.remote.overwrite', { confirmation: 'overwrite' }, { confirmed: true })
+      : app.bus.execute('sync.local.discard', { confirmation: 'discard' }, { confirmed: true })
+  await command.catch(tolerate)
 }
 
 /** The convergence property, against a server from `backend`. */
@@ -290,7 +248,7 @@ export function convergenceSuite(backend: SyncSuiteBackend) {
       await fc.assert(
         fc.asyncProperty(
           fc.array(step, { minLength: 1, maxLength: 12 }),
-          fc.array(fc.constantFrom('mine' as const, 'theirs' as const), {
+          fc.array(fc.constantFrom('upload' as const, 'download' as const), {
             minLength: 1,
             maxLength: 8,
           }),
@@ -305,14 +263,14 @@ export function convergenceSuite(backend: SyncSuiteBackend) {
             let sent = 0
             const delivery = (): Delivery =>
               flaky ? deliveries[sent++ % deliveries.length]! : 'delivered'
-            // Tiny pages, push batches and force-push parts: every sync goes through several.
-            const shared = await backend.create({ pageSize: 3 })
+            // Tiny pages, pushes and upload parts: every sync goes through several.
+            const shared = await backend.create({ pullBytes: 3000 })
             const network = flakyNetwork(shared, delivery)
             const devices = ['mac', 'phone', 'tablet'].map((deviceId) =>
               createTestApp({
                 server: network,
                 deviceId,
-                sync: { pushBatch: 2, overwritePart: 4 },
+                sync: { pushBytes: 3000, uploadBytes: 3000 },
               }),
             )
             // Each device has the document's file, as an upload would leave it.
@@ -330,6 +288,8 @@ export function convergenceSuite(backend: SyncSuiteBackend) {
 
             for (const s of steps) {
               const device = devices[s.device]!
+              // Devices take turns, a minute apart: their clocks move on.
+              for (const each of devices) each.clock.advance(60_000)
               if (s.kind === 'sync') {
                 await sync(device, policy)
                 continue
@@ -378,7 +338,7 @@ export function convergenceSuite(backend: SyncSuiteBackend) {
                 continue
               }
               if (s.kind === 'undo') {
-                // Nothing to undo (or the sync lock) is a refusal, not a failure.
+                // Nothing to undo is a refusal, not a failure.
                 await device.bus.execute('app.undo').catch((error) => {
                   if (!(error instanceof CommandError)) throw error
                 })
@@ -391,52 +351,39 @@ export function convergenceSuite(backend: SyncSuiteBackend) {
               }
             }
 
+            // The network works again; a library replaced meanwhile is downloaded.
             flaky = false
-            for (let round = 0; round < 5; round++) {
-              for (const device of devices) await sync(device, policy)
+            const settle = () => 'download' as const
+            for (let round = 0; round < 3; round++) {
+              for (const device of devices) await sync(device, settle)
             }
 
-            // Nothing is lost silently: every synced change each device made reached the server,
-            // or that device dropped it for a reason (the user's choice, a dependency, an undo).
-            const log = await (await shared.projection('user-test')).events()
-            // Each change is stored once, however often its push was retried.
-            expect(new Set(log.map((event) => event.id)).size).toBe(log.length)
-            // The assistant's changes stay proposals, replayed or not: it never edits data itself.
-            expect(
-              log.filter((e) => e.meta.actor === 'ai' && !e.type.startsWith('Proposal')),
-            ).toEqual([])
-            const pushed = new Set(log.map((event) => event.meta.commandRunId))
+            // The assistant's changes stay proposals: it never edits data itself.
             for (const device of devices) {
-              const accounted = new Set([...pushed, ...device.sync.dropped().map((d) => d.runId)])
-              const made = device.runs.filter(
-                (run) => run.status === 'ok' && run.target === 'synced' && run.events.length > 0,
-              )
-              expect(
-                made.filter((run) => !accounted.has(run.runId)).map((run) => run.commandId),
-              ).toEqual([])
+              const byAi = device.runs.filter((run) => run.actor === 'ai')
+              expect(byAi.flatMap((run) => run.tables.filter((t) => t !== 'proposals'))).toEqual([])
             }
+            // Each row is kept once on the server, however often its push was retried.
+            const rows = await shared.rows('user-test')
+            expect(new Set(rows.map((row) => `${row.table}:${row.id}`)).size).toBe(rows.length)
 
-            const expected = await contents(await shared.projection('user-test'))
+            const expected = await libraryOf(devices[0]!.store)
             for (const device of devices) {
-              expect(await device.sync.status()).toMatchObject({
-                state: 'idle',
-                pending: 0,
-                base: await shared.head('user-test'),
-              })
-              expect(await contents(device.store)).toEqual(expected)
-              // What syncs built step by step equals what the log rebuilds from scratch, and the
-              // base tables (nothing pending now) equal the server's projection.
-              expect(await contents(device.store.base())).toEqual(expected)
-              await device.store.rebuildProjections(
-                projections.map((projection) => projection.name),
-              )
-              expect(await contents(device.store)).toEqual(expected)
+              expect(await device.sync.status()).toMatchObject({ state: 'idle', pending: 0 })
+              expect(await libraryOf(device.store)).toEqual(expected)
+              // What syncs derived step by step equals what the rows give from scratch.
+              await device.store.rebuildDerived()
+              expect(await libraryOf(device.store)).toEqual(expected)
             }
+            // The server holds the library: a new device downloads the same.
+            const fresh = createTestApp({ server: shared, deviceId: 'fresh' })
+            await fresh.bus.execute('sync.run')
+            expect(await libraryOf(fresh.store)).toEqual(expected)
           },
         ),
         { numRuns: backend.convergenceRuns ?? 300 },
       )
-      // Each run opens about seven SQLite databases: 6 s alone, near 10 beside the other files.
-    }, 30_000)
+      // Each run opens a few SQLite databases: a few seconds alone, more beside the other files.
+    }, 60_000)
   })
 }

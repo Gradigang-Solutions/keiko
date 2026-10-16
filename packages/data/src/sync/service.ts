@@ -168,12 +168,19 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
         return storage.write(userId, async (library) => {
           const held = part === 0 ? { uploadId, next: 0 } : await library.upload()
           if (!held || held.uploadId !== uploadId || held.next !== part) {
-            return { ok: false, reason: 'invalid', message: `Part ${part} of ${uploadId} is out of order` }
+            return {
+              ok: false,
+              reason: 'invalid',
+              message: `Part ${part} of ${uploadId} is out of order`,
+            }
           }
           await library.addPart(uploadId, part, rows)
           if (!last) return { ok: true, done: false }
           const all = await library.takeUpload()
-          const generation = await library.replace({ kind: 'upload', device: context.device ?? null })
+          const generation = await library.replace({
+            kind: 'upload',
+            device: context.device ?? null,
+          })
           await keepNewer(library, all)
           return { ok: true, done: true, generation, head: library.head }
         })
@@ -217,6 +224,8 @@ export interface TestSyncServer extends SyncServerHost {
   /** The user's rows as the server keeps them (removals included), in `seq` order. */
   rows(userId: string): Promise<StoredSyncRow[]>
   head(userId: string): Promise<number>
+  /** Keeps rows as they are, unchecked: what a newer app would have pushed. */
+  inject(userId: string, rows: readonly SyncRow[]): Promise<void>
 }
 
 /** A sync server for tests over `storage`, with what tests look at. */
@@ -227,8 +236,11 @@ export function createTestSyncServer(
   const service = createSyncService(storage, options)
   return {
     forUser: (userId) => service.forUser(userId),
-    rows: (userId) =>
-      storage.read(userId, (library) => library.rows(0, Number.MAX_SAFE_INTEGER)),
+    rows: (userId) => storage.read(userId, (library) => library.rows(0, Number.MAX_SAFE_INTEGER)),
     head: (userId) => storage.read(userId, async (library) => library.head),
+    inject: (userId, rows) =>
+      storage.write(userId, async (library) => {
+        for (const row of rows) await library.put(row)
+      }),
   }
 }

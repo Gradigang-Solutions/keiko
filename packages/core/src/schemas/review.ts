@@ -88,7 +88,6 @@ export type ReviewKind = ReviewData['previousState'] | 'cram'
 export const reviewKind = (review: Pick<ReviewData, 'previousState' | 'scheduled'>): ReviewKind =>
   review.scheduled ? review.previousState : 'cram'
 
-
 const forgetChange = z.object({
   changeId: z.string().min(1),
   kind: z.literal('forget'),

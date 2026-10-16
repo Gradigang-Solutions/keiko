@@ -1,13 +1,9 @@
-import { topicLineage } from '../domain/topics.ts'
-import { parseHlc } from '../hlc.ts'
 import type { RebuildProgress, WriteRun } from '../store.ts'
 import {
   isSynced,
   type CardRow,
   type NoteRow,
-  type Row,
   type RowChange,
-  type TopicRow,
   type WriteTables,
 } from '../tables.ts'
 import { deriveSchedules, rebuildSchedules } from './schedules.ts'
@@ -63,73 +59,23 @@ async function copyNoteTags(changes: readonly RowChange[], tables: WriteTables) 
 }
 
 /**
- * When a topic last changed (`updatedAt`): its own changes, its notes' (a note tagged `a::b`
- * counts toward `a` too) and its material's, each at its write's time. It never goes back: a
- * topic row coming in with an older time keeps the later one here, so every device ends with the
- * latest of all it has seen.
- */
-async function topicTimes(changes: readonly RowChange[], tables: WriteTables) {
-  const latest = (map: Map<string, number>, key: string | undefined, at: number) => {
-    if (key !== undefined) map.set(key, Math.max(map.get(key) ?? -Infinity, at))
-  }
-  const byPath = new Map<string, number>()
-  const byId = new Map<string, number>()
-  for (const change of changes) {
-    if (change.table === 'topics') {
-      const before = change.before as TopicRow | null
-      const after = change.after as TopicRow | null
-      if (before && after && after.updatedAt < before.updatedAt) {
-        await tables.put('topics', { ...after, updatedAt: before.updatedAt })
-      }
-      continue
-    }
-    if (!change.hlc) continue
-    const at = parseHlc(change.hlc).ms
-    if (change.table === 'notes') {
-      const before = change.before as Row<'notes'> | null
-      const after = change.after as Row<'notes'> | null
-      for (const tag of [...(before?.tags ?? []), ...(after?.tags ?? [])]) {
-        for (const path of topicLineage(tag)) latest(byPath, path, at)
-      }
-    } else if (change.table === 'materials') {
-      latest(byId, (change.before as Row<'materials'> | null)?.topicId, at)
-      latest(byId, (change.after as Row<'materials'> | null)?.topicId, at)
-    }
-  }
-  if (byPath.size === 0 && byId.size === 0) return
-  const touched = new Map<string, TopicRow>()
-  const touch = (topic: TopicRow | undefined, at: number) => {
-    if (!topic) return
-    const current = touched.get(topic.id) ?? topic
-    if (current.updatedAt < at) touched.set(topic.id, { ...current, updatedAt: at })
-  }
-  const paths = [...byPath.keys()]
-  ;(await tables.whereMany('topics', 'path', paths)).forEach((found, i) => {
-    for (const topic of found) touch(topic, byPath.get(paths[i]!)!)
-  })
-  const ids = [...byId.keys()]
-  ;(await tables.getMany('topics', ids)).forEach((topic, i) => touch(topic, byId.get(ids[i]!)!))
-  await tables.putMany('topics', [...touched.values()])
-}
-
-/**
- * Brings the derived tables (and the derived fields of synced rows: a card's copy of its note's
- * tags, a topic's `updatedAt`) in step with these changes to rows, in the same transaction. The
- * same code runs for a command's writes and for rows a sync brings, in any order: the result
- * depends only on the rows, so every device computes the same, and `rebuildDerived` too.
- * Writes to synced rows here are derived: they don't count as this device's changes.
+ * Brings the derived tables (and the one derived field of a synced row: a card's copy of its
+ * note's tags) in step with these changes to rows, in the same transaction. The same code runs for
+ * a command's writes and for rows a sync brings, in any order. What it computes is a function of
+ * the rows as they are, never of how they got there (sync keeps no history), so every device
+ * computes the same, and `rebuildDerived` too. Writes to synced rows here are derived: they don't
+ * count as this device's changes.
  */
 export async function derive(changes: readonly RowChange[], tables: WriteTables, run?: WriteRun) {
   const synced = changes.filter((change) => isSynced(change.table))
   if (synced.length === 0) return
-  await topicTimes(synced, tables)
   const retagged = await copyNoteTags(synced, tables)
   await deriveSchedules(synced, tables, retagged, run)
 }
 
 /**
  * Computes the derived tables from the synced ones, from empty: after an app update changed
- * `DERIVED_VERSION`. Cards take their note's tags again; topics keep their `updatedAt`.
+ * `DERIVED_VERSION`. Cards take their note's tags again.
  */
 export async function rebuildDerived(
   tables: WriteTables,

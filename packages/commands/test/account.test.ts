@@ -15,8 +15,7 @@ test('device.remove signs a device out; removing it again changes nothing', asyn
 })
 
 const ada = { userId: 'user-ada', name: 'Ada', email: 'ada@example.org', image: null }
-const accountRow = (app: ReturnType<typeof createTestApp>) =>
-  app.store.get('account', 'device')
+const accountRow = (app: ReturnType<typeof createTestApp>) => app.store.get('account', 'device')
 const deckNames = async (app: ReturnType<typeof createTestApp>) =>
   (await app.store.all('decks')).map((deck) => deck.name).toSorted()
 

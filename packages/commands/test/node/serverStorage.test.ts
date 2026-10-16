@@ -43,7 +43,7 @@ test('a snapshot copies each user’s file whole, and a deleted user’s copy go
     await libraries.snapshot()
     const copied = join(snapshots, basename(libraries.pathOf('user-test')))
     const copy = new DatabaseSync(copied, { readOnly: true })
-    const decks = copy.prepare('SELECT body FROM l_decks').all()
+    const decks = copy.prepare("SELECT body FROM rows WHERE tbl = 'decks'").all()
     copy.close()
     expect(decks.map((row) => JSON.parse(row['body'] as string).name)).toEqual(['Kept'])
 
@@ -73,7 +73,7 @@ test('a user whose account remains after their file went syncs again, from an em
     expect(await mac.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
 
     await libraries.deleteUser('user-test')
-    expect(await server.forUser('user-test').pull(0, null)).toMatchObject({ head: 0, events: [] })
+    expect(await server.forUser('user-test').pull(0, null)).toMatchObject({ head: 0, rows: [] })
   } finally {
     await libraries.close()
     rmSync(dir, { recursive: true, force: true })

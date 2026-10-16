@@ -308,9 +308,7 @@ const tablesOf = (changes: readonly RowChange[]) => [
 /** A row change as a proposal shows it: plain JSON. */
 const previewOf = (changes: readonly RowChange[]): PreviewChange[] =>
   JSON.parse(
-    JSON.stringify(
-      changes.map(({ table, id, before, after }) => ({ table, id, before, after })),
-    ),
+    JSON.stringify(changes.map(({ table, id, before, after }) => ({ table, id, before, after }))),
   ) as PreviewChange[]
 
 export function createBus(options: BusOptions): Bus {
@@ -542,8 +540,7 @@ export function createBus(options: BusOptions): Bus {
       clock: { now: () => run.at, hlc: run.hlc, timeZone: run.timeZone, order: () => run.order++ },
       ids: options.ids,
       actor: run.actor,
-      execute: (id, params, nested) =>
-        runNested(run, id, params, nested?.proposalId ?? proposalId),
+      execute: (id, params, nested) => runNested(run, id, params, nested?.proposalId ?? proposalId),
       progress: run.onProgress,
       signal: run.signal,
       history,
@@ -571,7 +568,10 @@ export function createBus(options: BusOptions): Bus {
     const parsed = validateParams(def, params)
     // No `isEnabled` here: a nested command is part of a run that already passed its checks.
     if (def.writes && !run.tx) {
-      throw new CommandError('failed', `${id} writes, so it can't run inside a command that doesn't`)
+      throw new CommandError(
+        'failed',
+        `${id} writes, so it can't run inside a command that doesn't`,
+      )
     }
     if (def.prepare) {
       throw new CommandError('failed', `${id} has a prepare step, so it can't run inside another`)
@@ -593,9 +593,7 @@ export function createBus(options: BusOptions): Bus {
     return now.flatMap((change) => {
       const key = `${change.table}\0${change.id}`
       const before = then.has(key) ? then.get(key)! : change.before
-      return JSON.stringify(before) === JSON.stringify(change.after)
-        ? []
-        : [{ ...change, before }]
+      return JSON.stringify(before) === JSON.stringify(change.after) ? [] : [{ ...change, before }]
     })
   }
 
@@ -774,15 +772,7 @@ export function createBus(options: BusOptions): Bus {
         }
       }
       if (proposing && mode.propose && isExternal(actor)) {
-        const proposed = await propose(
-          def,
-          params,
-          parsed,
-          actor,
-          execute,
-          mode.propose,
-          startedAt,
-        )
+        const proposed = await propose(def, params, parsed, actor, execute, mode.propose, startedAt)
         return { ...proposed, proposed: true }
       }
       if (!mode.preview && def.confirm) {

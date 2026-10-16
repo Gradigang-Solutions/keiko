@@ -70,7 +70,8 @@ export function createRowTables(db: SqliteDriver) {
         .map((column) => `, ${column}`)
         .join('')}) WITHOUT ROWID`,
     )
-    if (sync) db.exec(`CREATE INDEX IF NOT EXISTS ${name}_pending ON ${name} (id) WHERE pending = 1`)
+    if (sync)
+      db.exec(`CREATE INDEX IF NOT EXISTS ${name}_pending ON ${name} (id) WHERE pending = 1`)
     for (const field of indexFields(table)) {
       db.exec(`CREATE INDEX IF NOT EXISTS ${name}_i_${field} ON ${name} (i_${field})`)
     }

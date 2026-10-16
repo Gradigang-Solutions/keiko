@@ -57,7 +57,7 @@ export async function* libraryFileRows(db: SqliteDriver): AsyncGenerator<SyncRow
     throw new LibraryFileError('This library file was made by another version of Keiko')
   }
   for (const table of syncedTables) {
-    for (let after = ''; ; ) {
+    for (let after = ''; ;) {
       let page
       try {
         page = db

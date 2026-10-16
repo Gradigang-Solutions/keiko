@@ -167,7 +167,11 @@ export const cardForget = defineCommand({
       if (state === 'new') continue
       const id = await changeIdFor(ctx, { kind: 'forget' }, changeId, card.id)
       if (id === null) continue
-      await recordScheduleChange(ctx, card.id, { changeId: id, kind: 'forget', at: ctx.clock.now() })
+      await recordScheduleChange(ctx, card.id, {
+        changeId: id,
+        kind: 'forget',
+        at: ctx.clock.now(),
+      })
     }
   },
 })

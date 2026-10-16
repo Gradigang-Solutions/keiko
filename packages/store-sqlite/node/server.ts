@@ -427,7 +427,8 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
         if (!backup) return null
         const library = libraryOf(db)
         const here =
-          (library.generation === backup['generation'] && library.head === Number(backup['head'])) ||
+          (library.generation === backup['generation'] &&
+            library.head === Number(backup['head'])) ||
           (library.origin?.backupId === backupId && library.origin.head === library.head)
         const rows = db
           .prepare('SELECT tbl, id, hlc, body FROM backup_rows WHERE backup = ? ORDER BY tbl, id')

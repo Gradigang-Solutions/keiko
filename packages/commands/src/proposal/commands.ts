@@ -255,7 +255,11 @@ export const proposalDiscard = defineCommand({
     if (proposal.status === 'applied') {
       throw new CommandError('failed', `Proposal ${proposalId} was already applied`)
     }
-    await ctx.store.put('proposals', { ...proposal, status: 'discarded', closedAt: ctx.clock.now() })
+    await ctx.store.put('proposals', {
+      ...proposal,
+      status: 'discarded',
+      closedAt: ctx.clock.now(),
+    })
   },
 })
 

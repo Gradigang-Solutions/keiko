@@ -97,8 +97,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     const row = sql(`SELECT hlc FROM ${sqlTable(table)} WHERE id = ?`).get(id)
     if (row) return row['hlc'] as string
     return sql('SELECT hlc FROM graves WHERE tbl = ? AND id = ?').get(table, id)?.['hlc'] as
-      | string
-      | undefined
+      string | undefined
   }
   const bury = (table: TableName, id: string, hlc: string, pending: boolean) =>
     sql('INSERT OR REPLACE INTO graves (tbl, id, hlc, pending) VALUES (?, ?, ?, ?)').run(
@@ -382,16 +381,17 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     async load(incoming, { pending }) {
       await apply(incoming, { onlyNewer: false, pending })
     },
-    pending: outside(({ maxBytes }) => collect(' AND pending = 1', maxBytes)),
-    pendingCount: outside(() => {
-      let count = Number(sql('SELECT COUNT(*) AS n FROM graves WHERE pending = 1').get()!['n'])
-      for (const table of syncedTables) {
-        count += Number(
-          sql(`SELECT COUNT(*) AS n FROM ${sqlTable(table)} WHERE pending = 1`).get()!['n'],
-        )
-      }
-      return count
-    }),
+    pending: ({ maxBytes }) => serial(() => collect(' AND pending = 1', maxBytes)),
+    pendingCount: () =>
+      serial(() => {
+        let count = Number(sql('SELECT COUNT(*) AS n FROM graves WHERE pending = 1').get()!['n'])
+        for (const table of syncedTables) {
+          count += Number(
+            sql(`SELECT COUNT(*) AS n FROM ${sqlTable(table)} WHERE pending = 1`).get()!['n'],
+          )
+        }
+        return count
+      }),
     pushed(sent) {
       return serial(() =>
         inTransaction(async () => {
@@ -416,7 +416,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         }),
       )
     },
-    syncedRows: outside(({ after, maxBytes }) => collect('', maxBytes, after)),
+    syncedRows: ({ after, maxBytes }) => serial(() => collect('', maxBytes, after)),
     clearSynced() {
       return serial(async () => {
         await inTransaction(async () => {
@@ -426,7 +426,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         notifyReset()
       })
     },
-    lastHlc: outside(() => system<string>('lastHlc')),
+    lastHlc: () => serial(() => system<string>('lastHlc')),
     rebuildDerived({ onProgress } = {}) {
       return serial(async () => {
         const touched = new Set<TableName>()
@@ -438,11 +438,12 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         notifyReset()
       })
     },
-    derivedVersion: outside(() => system<number>('derivedVersion') ?? DERIVED_VERSION),
-    meta: outside((key: string) => {
-      const row = sql('SELECT body FROM meta WHERE key = ?').get(key)
-      return row ? json<JsonValue>(row['body']) : undefined
-    }),
+    derivedVersion: () => serial(() => system<number>('derivedVersion') ?? DERIVED_VERSION),
+    meta: (key: string) =>
+      serial(() => {
+        const row = sql('SELECT body FROM meta WHERE key = ?').get(key)
+        return row ? json<JsonValue>(row['body']) : undefined
+      }),
     setMeta(key, value) {
       return serial(() => {
         if (value === undefined) sql('DELETE FROM meta WHERE key = ?').run(key)

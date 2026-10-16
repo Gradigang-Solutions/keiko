@@ -8,7 +8,7 @@ import {
 } from '@keiko/core'
 import type { CommandContext, CommandStore } from '../define.ts'
 
-/** When the run happened, by its HLC: what a topic's `updatedAt` takes (as `derive` does). */
+/** When the run happened, by its HLC: what a topic's `updatedAt` takes. */
 export const runTime = (ctx: CommandContext) => parseHlc(ctx.clock.hlc).ms
 
 /** Tables whose rows are deleted by marking them: they stay, so sync and undo can bring them back. */
