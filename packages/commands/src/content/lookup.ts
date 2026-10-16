@@ -174,8 +174,16 @@ export function noteSnapshotOf({ id: _id, deleted: _deleted, ...note }: NoteRow)
 }
 
 export function noteTypeSnapshotOf(type: NoteTypeRow | NoteType): NoteTypeSnapshot {
-  const { name, kind, fields, templates, css, createdAt } = type
-  return { name, kind, fields, templates, css, createdAt }
+  const { name, kind, fields, templates, css, themeColors, createdAt } = type
+  return {
+    name,
+    kind,
+    fields,
+    templates,
+    css,
+    ...(themeColors === undefined ? {} : { themeColors }),
+    createdAt,
+  }
 }
 
 export function deckSnapshotOf({ id: _id, deleted: _deleted, ...deck }: DeckRow): DeckSnapshot {

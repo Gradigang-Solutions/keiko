@@ -67,11 +67,11 @@ function assertWorks(type: Pick<NoteTypeSnapshot, 'kind' | 'fields' | 'templates
 async function update(
   ctx: CommandContext,
   type: NoteType,
-  next: Partial<Pick<NoteTypeSnapshot, 'name' | 'fields' | 'templates' | 'css'>>,
+  next: Partial<Pick<NoteTypeSnapshot, 'name' | 'fields' | 'templates' | 'css' | 'themeColors'>>,
 ) {
   assertWorks({ ...type, ...next })
   const changes: typeof next = {}
-  for (const key of ['name', 'fields', 'templates', 'css'] as const) {
+  for (const key of ['name', 'fields', 'templates', 'css', 'themeColors'] as const) {
     const value = next[key]
     if (value !== undefined && !sameJson(value, type[key])) Object.assign(changes, { [key]: value })
   }
@@ -136,6 +136,7 @@ export const noteTypeCreate = defineCommand({
       templates:
         templates?.map((template, i) => ({ id: `t${i + 1}`, ...template })) ?? base!.templates,
       css: css ?? base?.css ?? '',
+      ...(base?.themeColors === undefined ? {} : { themeColors: base.themeColors }),
       createdAt: ctx.clock.now(),
     }
     assertWorks(snapshot)
@@ -179,11 +180,16 @@ export const noteTypeUpdate = defineCommand({
           }),
         )
         .optional(),
+      /** Whether its cards take the theme's colours over plain white and black (on by default). */
+      themeColors: z.boolean().optional(),
     })
-    .refine((p) => p.css !== undefined || p.templates !== undefined, 'Nothing to update'),
+    .refine(
+      (p) => p.css !== undefined || p.templates !== undefined || p.themeColors !== undefined,
+      'Nothing to update',
+    ),
   writes: true,
   ai: 'propose',
-  async execute({ noteTypeId, css, templates: edits = [] }, ctx) {
+  async execute({ noteTypeId, css, templates: edits = [], themeColors }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     const templates = type.templates.map((template) => ({ ...template }))
     for (const edit of edits) {
@@ -193,7 +199,12 @@ export const noteTypeUpdate = defineCommand({
       if (edit.back !== undefined) template.back = edit.back
     }
     // A front that now shows a field makes cards for notes that fill it (as in Anki).
-    if (await update(ctx, type, { templates, ...(css === undefined ? {} : { css }) })) {
+    const changes = {
+      templates,
+      ...(css === undefined ? {} : { css }),
+      ...(themeColors === undefined ? {} : { themeColors }),
+    }
+    if (await update(ctx, type, changes)) {
       await addMissingCards(ctx, noteTypeId)
     }
   },
@@ -361,6 +372,7 @@ export const noteTypeList = defineQuery({
       fields: type.fields.map((f) => f.name),
       templates: type.templates.map((t) => t.name),
       notes: counts.get(type.id) ?? 0,
+      themeColors: type.themeColors !== false,
     }))
   },
 })

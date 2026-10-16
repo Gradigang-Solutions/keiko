@@ -465,6 +465,8 @@ export const en = {
   'editor.card': 'Card',
   'editor.editCard': 'Edit card',
   'editor.asInReview': 'As in review',
+  'editor.themeColorsBody':
+    'For every {noteType} card: a white background and black text set by the note type give way to the theme’s.',
   'editor.topics': 'Tags · topics',
   'editor.unsaved': 'Unsaved changes',
   'editor.discard': 'Discard',
@@ -922,6 +924,14 @@ export const en = {
   'settings.general': 'General',
   'settings.review': 'Review',
   'settings.appearance': 'Appearance',
+  'settings.noteTypes': 'Note types',
+  'settings.noteTypesSubtitle':
+    'What your cards are made from: their fields, templates and styling.',
+  'settings.themeColors': 'Use the theme’s colours',
+  'settings.themeColorsCaption':
+    'A white background and black text a note type’s styling or fields set give way to the theme’s paper and ink. Turn it off for a design whose colours are meant, such as diagrams drawn on white.',
+  'settings.builtIn': 'Built in',
+  'settings.notesCount': '{count, plural, one {# note} other {# notes}}',
   'settings.shortcuts': 'Keyboard shortcuts',
   'settings.sync': 'Sync & account',
   'settings.data': 'Import & export',

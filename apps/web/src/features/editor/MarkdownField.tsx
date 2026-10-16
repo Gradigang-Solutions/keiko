@@ -158,6 +158,7 @@ export function MarkdownField({
   placeholder,
   className,
   media: takesMedia = false,
+  themeColors = true,
 }: {
   label: string
   value: string
@@ -172,6 +173,8 @@ export function MarkdownField({
    * the library's media (`media.add`) and named where it lands. For a card's fields.
    */
   media?: boolean
+  /** Plain colours left out of the preview for the theme's, as the card's note type says. */
+  themeColors?: boolean
 }) {
   const t = useT()
   const id = useId()
@@ -316,11 +319,11 @@ export function MarkdownField({
       mode === 'write'
         ? ''
         : format === 'html'
-          ? renderHtml(value, { media, playLabel })
-          : renderMarkdown(value, { media, playLabel }),
+          ? renderHtml(value, { media, playLabel, themeColors })
+          : renderMarkdown(value, { media, playLabel, themeColors }),
     // `version`: media found since the last render.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `media` reads what `version` counts
-    [mode, format, value, version, playLabel],
+    [mode, format, value, version, playLabel, themeColors],
   )
   const [previewElement, setPreviewElement] = useState<HTMLDivElement | null>(null)
   useSoundButtons(previewElement)

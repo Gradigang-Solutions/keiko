@@ -289,6 +289,7 @@ export const settingsSections = [
   'ai',
   'aiLog',
   'appearance',
+  'noteTypes',
   'shortcuts',
   'sync',
   'data',

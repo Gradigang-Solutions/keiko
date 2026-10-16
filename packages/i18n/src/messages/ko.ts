@@ -469,6 +469,8 @@ export const ko: Catalog = {
   'editor.card': '카드',
   'editor.editCard': '카드 편집',
   'editor.asInReview': '복습 화면처럼',
+  'editor.themeColorsBody':
+    '모든 {noteType} 카드: 노트 유형이 지정한 흰 배경과 검은 글자 대신 테마 색상을 씁니다.',
   'editor.topics': '태그 · 주제',
   'editor.unsaved': '저장하지 않은 변경 사항',
   'editor.discard': '버리기',
@@ -660,6 +662,13 @@ export const ko: Catalog = {
   'settings.general': '일반',
   'settings.review': '복습',
   'settings.appearance': '모양',
+  'settings.noteTypes': '노트 유형',
+  'settings.noteTypesSubtitle': '카드를 이루는 것: 필드, 템플릿, 스타일.',
+  'settings.themeColors': '테마 색상 사용',
+  'settings.themeColorsCaption':
+    '노트 유형의 스타일이나 필드가 지정한 흰 배경과 검은 글자 대신 테마의 종이와 잉크 색을 씁니다. 흰 바탕에 그린 도표처럼 색에 의도가 있는 디자인이라면 끄세요.',
+  'settings.builtIn': '기본 제공',
+  'settings.notesCount': '노트 {count}개',
   'settings.shortcuts': '키보드 단축키',
   'settings.sync': '동기화 및 계정',
   'settings.data': '가져오기 및 내보내기',

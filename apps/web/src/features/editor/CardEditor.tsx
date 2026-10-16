@@ -241,6 +241,7 @@ export function CardEditor({
                   }
                   defaultMode="split"
                   media
+                  themeColors={noteType.themeColors !== false}
                 />
               ))}
               <TopicsInput

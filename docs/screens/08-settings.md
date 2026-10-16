@@ -11,7 +11,7 @@ Mockups — desktop: [General](../design/mockups/08-settings/desktop/08d-general
 | Region | Size | Behaviour |
 |---|---|---|
 | App shell | Sidebar + top bar | Standard; breadcrumb "Settings / Section". |
-| Section list | 180–220 px | General · Review · AI assistant · Appearance · Keyboard shortcuts · Sync & account · Import & export · Note types. Current section is a white pill. |
+| Section list | 180–220 px | General · Review · AI assistant · Appearance · Note types · Keyboard shortcuts · Sync & account · Import & export. Current section is a white pill. |
 | Content | Max 760 px (request log: wider) | Title (Newsreader 34 px), optional subtitle, then **groups**. |
 | Group | Title + optional caption, then a card of rows | Row = label + description on the left, control on the right; hairline between rows. |
 
@@ -97,17 +97,18 @@ Each row has a pencil to rebind.
 
 ## 10. Note types (08i)
 
-No mockup yet.
+No mockup yet. Built so far: the **Use the theme's colours** group (below); the rest waits for its mockups.
 
 | Group | Rows |
 |---|---|
+| Use the theme's colours | Caption: a white background and black text a note type's styling or fields set give way to the theme's paper and ink; off for a design whose colours are meant (diagrams drawn on white). One row per note type: name, "Built in" and its note count; a switch for each of the user's own (on by default, `noteType.update`), none for built-in ones, which set no colours. |
 | Note types | One row per note type: name, built-in badge, field and template counts, note count. Built-in ones (Basic, Basic and reversed card, Cloze) only offer **Duplicate**. New note type (duplicate one, or start from fields and templates). |
 | Fields | Of the selected type, in order: name, format (Markdown / HTML). Add · Rename · Remove (refused while a template shows it). |
 | Card templates | Name; front and back templates (Anki's template language) with a live preview from a sample note; styling (CSS). Add · Remove (deletes that template's cards, after confirmation). A cloze type has one template. |
 
 ## 11. Mobile
 
-Settings index (M11): Scheduling and Review groups inline, an **AI assistant** row (On · Anthropic), an **App** group linking General, Appearance, Sync & account, Import & export. Sub-pages use grouped lists with switches and value rows. No shortcuts page (More → Keyboard & shortcuts covers iPad).
+Settings index (M11): Scheduling and Review groups inline, an **AI assistant** row (On · Anthropic), an **App** group linking General, Appearance, Note types, Sync & account, Import & export. Sub-pages use grouped lists with switches and value rows. No shortcuts page (More → Keyboard & shortcuts covers iPad).
 
 ## 12. Actions
 
@@ -168,3 +169,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Library file (milestone 6, step 10, 2026-10-16; storage.md §7, with the owner): a group of Import & export, between Export and Backups. Export writes the whole library as a `.keiko` file, its media included unless the switch (on by default) leaves them out. Import replaces the library with a file's after the user types `replace`, the library it replaces backed up on the device; signed in, the account's library on the server is replaced in the same step (the server keeps what it replaced as a backup), so it needs a connection.
 - Play audio automatically (2026-10-16, owner's request): a switch in Review → Review screen and in the phone's settings index, on by default, kept per device (`review.autoplayAudio`): whether a device plays sound is about where it is.
 - Row sync (2026-10-16): Troubleshooting's actions are **Download from server** and **Upload this device**, the same two Y3 offers when the account's library was replaced (14-sync.md).
+- Built (2026-10-16, owner's note): Note types, after Appearance, with its first group: whether each note type's cards take the theme's colours over plain white and black. It lives here rather than in the card editor, where a switch read as the card's own.

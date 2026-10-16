@@ -1,5 +1,5 @@
 import { renderCard } from '@keiko/core'
-import { fieldToHtml, renderHtml } from '@keiko/markdown'
+import { fieldToHtml, isPlainColor, renderHtml } from '@keiko/markdown'
 import { cn } from 'cn'
 import { useEffect, useMemo, useState } from 'react'
 import { useT } from '@/lib/language'
@@ -23,29 +23,47 @@ export interface CardFaces {
 
 /**
  * What Anki writes into every note type it makes (`.card`, in every version since 2.1): a plain
- * card in Arial, 20px, centred, black on white. Kept, an imported card would look like that on
- * Keiko's page, a white box in the dark theme; dropped, it takes Keiko's own look. A value
- * someone chose (another font, a colour) stays.
+ * card in Arial, 20px, centred (black on white, which `isPlainColor` leaves out wherever it's
+ * set). Kept, an imported card would look like that on Keiko's page; dropped, it takes Keiko's
+ * own look. A value someone chose (another font) stays.
  */
 const ankiDefaults: Record<string, string> = {
   'font-family': 'arial',
   'font-size': '20px',
   'line-height': '1.5',
   'text-align': 'center',
-  color: 'black',
-  'background-color': 'white',
 }
 
-/** Removes Anki's default declarations from the `.card` rules of `sheet`, and rules left empty. */
-function withoutAnkiDefaults(sheet: CSSStyleSheet) {
-  for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
-    const rule = sheet.cssRules[i]
-    if (!(rule instanceof CSSStyleRule) || rule.selectorText !== '.card') continue
-    for (const [property, value] of Object.entries(ankiDefaults)) {
-      if (rule.style.getPropertyValue(property).trim().toLowerCase() === value)
+/**
+ * Removes Anki's default declarations from the `.card` rules of `rules`, and plain colours (a
+ * white background, black text: `isPlainColor`) from every rule, in `@media` and the like too, so
+ * the card takes the theme's paper and ink, unless its note type keeps its own (`themeColors`).
+ * Rules left empty go.
+ */
+function withoutAnkiDefaults(
+  rules: CSSRuleList,
+  remove: (index: number) => void,
+  themeColors: boolean,
+) {
+  for (let i = rules.length - 1; i >= 0; i--) {
+    const rule = rules[i]
+    if (rule instanceof CSSGroupingRule) {
+      withoutAnkiDefaults(rule.cssRules, (index) => rule.deleteRule(index), themeColors)
+      if (rule.cssRules.length === 0) remove(i)
+      continue
+    }
+    if (!(rule instanceof CSSStyleRule)) continue
+    if (rule.selectorText === '.card') {
+      for (const [property, value] of Object.entries(ankiDefaults)) {
+        if (rule.style.getPropertyValue(property).trim().toLowerCase() === value)
+          rule.style.removeProperty(property)
+      }
+    }
+    for (const property of themeColors ? ['color', 'background-color'] : []) {
+      if (isPlainColor(property, rule.style.getPropertyValue(property)))
         rule.style.removeProperty(property)
     }
-    if (rule.style.length === 0) sheet.deleteRule(i)
+    if (rule.style.length === 0) remove(i)
   }
 }
 
@@ -54,12 +72,12 @@ function withoutAnkiDefaults(sheet: CSSStyleSheet) {
  * defaults. Inside `@scope` a rule never matches the scoping element itself, so the face that
  * takes Anki's classes sits in it.
  */
-function scopedCss(css: string, scope: string): string {
+function scopedCss(css: string, scope: string, themeColors: boolean): string {
   if (!css.trim()) return ''
   const sheet = new CSSStyleSheet()
   // A rule at a time, as the browser serialises them: a stray `}` can't escape the scope.
   sheet.replaceSync(css)
-  withoutAnkiDefaults(sheet)
+  withoutAnkiDefaults(sheet.cssRules, (index) => sheet.deleteRule(index), themeColors)
   if (sheet.cssRules.length === 0) return ''
   const rules = [...sheet.cssRules].map((rule) => rule.cssText).join('\n')
   return `@scope (.${scope}) {\n${rules}\n}`
@@ -100,12 +118,14 @@ export function useCardFaces(cardId: string | null, scope: string): CardFaces | 
       flag: card.flag,
       renderField: fieldToHtml,
     })
-    const answer = answerOf(renderHtml(faces.back, { media, playLabel }))
+    const themeColors = noteType.themeColors !== false
+    const options = { media, playLabel, themeColors }
+    const answer = answerOf(renderHtml(faces.back, options))
     return {
-      front: renderHtml(faces.front, { media, playLabel }),
+      front: renderHtml(faces.front, options),
       back: answer.html,
       whole: answer.whole,
-      css: noteType.builtIn ? '' : scopedCss(noteType.css, scope),
+      css: noteType.builtIn ? '' : scopedCss(noteType.css, scope, themeColors),
     }
     // `version`: media found since the last render.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `media` reads what `version` counts

@@ -34,6 +34,11 @@ export interface NoteTypeSnapshot {
   fields: NoteTypeField[]
   templates: NoteTypeTemplate[]
   css: string
+  /**
+   * Whether its cards take the theme's paper and ink over a plain white background and black text
+   * in its CSS and fields (`isPlainColor`): on unless false, for a design whose colours are meant.
+   */
+  themeColors?: boolean
   createdAt: number
 }
 

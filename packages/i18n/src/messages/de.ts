@@ -490,6 +490,8 @@ export const de: Catalog = {
   'editor.card': 'Karte',
   'editor.editCard': 'Karte bearbeiten',
   'editor.asInReview': 'Wie beim Lernen',
+  'editor.themeColorsBody':
+    'Für alle {noteType}-Karten: Ein weißer Hintergrund und schwarzer Text aus dem Notiztyp weichen denen des Designs.',
   'editor.topics': 'Tags · Themen',
   'editor.unsaved': 'Ungespeicherte Änderungen',
   'editor.discard': 'Verwerfen',
@@ -688,6 +690,13 @@ export const de: Catalog = {
   'settings.general': 'Allgemein',
   'settings.review': 'Wiederholung',
   'settings.appearance': 'Darstellung',
+  'settings.noteTypes': 'Notiztypen',
+  'settings.noteTypesSubtitle': 'Woraus deine Karten bestehen: Felder, Vorlagen und Gestaltung.',
+  'settings.themeColors': 'Farben des Designs verwenden',
+  'settings.themeColorsCaption':
+    'Ein weißer Hintergrund und schwarzer Text aus der Gestaltung oder den Feldern eines Notiztyps weichen Papier und Tinte des Designs. Schalte es für eine Gestaltung mit gewollten Farben aus, etwa auf Weiß gezeichnete Diagramme.',
+  'settings.builtIn': 'Integriert',
+  'settings.notesCount': '{count, plural, one {# Notiz} other {# Notizen}}',
   'settings.shortcuts': 'Tastenkürzel',
   'settings.sync': 'Sync & Konto',
   'settings.data': 'Import & Export',
