@@ -58,7 +58,7 @@ Floating light bar centred at the bottom of the table area, shown when ≥ 1 car
 
 | Element | Behaviour |
 |---|---|
-| Header | "Card · 2 of 38", previous / next, preview as in review, full screen, close (`Esc`). Resize grip on the left edge. |
+| Header | "Card · 2 of 38", previous / next, a toggle between "As in review" (the preview, eye icon) and "Edit" (back to the fields, pencil icon), full screen, close (`Esc`). Resize grip on the left edge. |
 | Note type | The card's note type; changing it opens a mapping of fields and card templates (`note.type.set`). |
 | Fields | One per field of the note type, in order. Edits change the **note**: every card of the note shows them. **Markdown source fields** (Markdown, KaTeX, HTML), mono with light syntax colouring, line numbers on multi-line fields; HTML fields (imported) edit as HTML. Write / Split / Preview per field; Split shows a serif preview below. |
 | Footer note | "Markdown · KaTeX · HTML", "Toggle preview" shortcut, "Syntax help". |
@@ -118,3 +118,4 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 - History shows previews (hollow), resets and due-date changes (markers), and imported entries.
 - Built (W5, 2026-10-13): the query is the one state; filter pills are its `deck:`, `tag:` and `is:` terms, removed with × (changing one is removing it and adding another), Add filter adds a term. The table is virtualised and reads more as it scrolls; Select all selects every card the query finds. Esc clears a selection first, then closes the editor. The editor saves a card's changes when another card is shown or it closes (as Anki does); Discard and Save act at once. Edit with AI waits for `packages/ai`. On a phone: the list with Select (selection mode, Select all / Done, the action bar: Retag · Move · Suspend · Delete), and a card opens in the full-screen editor (M09: Cancel discards, Save keeps; fields in Write or Preview, the Markdown key bar while writing).
 - Built (M3b · F5, 2026-10-14): the card editor's fields take pictures, sounds and videos pasted or dropped in, as New card's do (10 §8).
+- Changed (2026-10-16, owner's note): the preview button says where it leads: "As in review" while editing, "Edit" while previewing, each with its icon, instead of one label that only changed its shade.

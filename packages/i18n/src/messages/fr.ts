@@ -494,6 +494,7 @@ export const fr: Catalog = {
   'editor.card': 'Carte',
   'editor.editCard': 'Modifier la carte',
   'editor.asInReview': 'Comme en révision',
+  'editor.backToEdit': 'Modifier',
   'editor.themeColorsBody':
     'Pour toutes les cartes {noteType} : un fond blanc et un texte noir imposés par le type de note laissent place à ceux du thème.',
   'editor.topics': 'Étiquettes · sujets',

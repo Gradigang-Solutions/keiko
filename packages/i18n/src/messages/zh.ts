@@ -460,6 +460,7 @@ export const zh: Catalog = {
   'editor.card': '卡片',
   'editor.editCard': '编辑卡片',
   'editor.asInReview': '复习时的样子',
+  'editor.backToEdit': '编辑',
   'editor.themeColorsBody':
     '所有 {noteType} 卡片：笔记类型设定的白色背景和黑色文字改用主题的颜色。',
   'editor.topics': '标签 · 主题',

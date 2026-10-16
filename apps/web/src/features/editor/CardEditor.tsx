@@ -9,6 +9,7 @@ import {
 } from '@keiko/ui-web/components/select'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { cn } from 'cn'
+import { Eye, PenLine } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -198,11 +199,11 @@ export function CardEditor({
           <Button
             variant="ghost"
             size="sm"
-            className={cn('ms-auto h-7 text-[12.5px]', preview && 'bg-pane')}
-            aria-pressed={preview}
+            className="ms-auto h-7 gap-1.5 text-[12.5px]"
             onClick={() => setPreview((on) => !on)}
           >
-            {t('editor.asInReview')}
+            {preview ? <PenLine className="size-3.5" /> : <Eye className="size-3.5" />}
+            {preview ? t('editor.backToEdit') : t('editor.asInReview')}
           </Button>
           {controls}
         </div>

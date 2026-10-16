@@ -468,6 +468,7 @@ export const ja: Catalog = {
   'editor.card': 'カード',
   'editor.editCard': 'カードを編集',
   'editor.asInReview': '復習時の表示',
+  'editor.backToEdit': '編集',
   'editor.themeColorsBody':
     '{noteType} のすべてのカード：ノートタイプが指定する白い背景と黒い文字をテーマの色に置き換えます。',
   'editor.topics': 'タグ · トピック',
