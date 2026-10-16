@@ -51,12 +51,13 @@ export const ar: Catalog = {
   'signIn.anotherLibrary': 'هذه مكتبة حساب آخر.',
   'signIn.noRecoveryKey':
     'حسابك جاهز، لكن تعذّر إنشاء مفتاح الاستعادة. أنشئ واحدًا من الإعدادات › المزامنة والحساب.',
-  'switcher.accounts': 'الحسابات على هذا الجهاز',
-  'switcher.withoutAccount': 'بلا حساب',
+  'switcher.accounts': 'على هذا الجهاز',
+  'library.unnamed': 'مكتبتي',
+  'library.numbered': 'المكتبة {n}',
   'switcher.addAccount': 'إضافة حساب',
   'switcher.addTitle': 'إضافة حساب',
   'switcher.addBody':
-    'سجّل الدخول بحساب آخر أو أنشئ حسابًا. تُفتح مكتبته بدل هذه المكتبة، التي تبقى على هذا الجهاز.',
+    'سجّل الدخول بحساب آخر، أو أنشئ حسابًا، أو استخدم مكتبة جديدة دون حساب. تُفتح بدلًا من هذه، التي تبقى على هذا الجهاز.',
   'recover.title': 'استعادة حسابك',
   'recover.body': 'أدخل مفتاح الاستعادة. ستحفظ مفتاح مرور جديدًا، وتحصل على مفتاح استعادة جديد.',
   'recover.field': 'مفتاح الاستعادة',
@@ -810,6 +811,12 @@ export const ar: Catalog = {
   'settings.deleteAccountWarning':
     'ستُحذف هذه المكتبة من هذا المتصفح أيضًا. هذا نهائي ولا يمكن التراجع عنه: صدّرها أولًا للاحتفاظ بنسخة.',
   'settings.deleteAccountExport': 'تصدير المكتبة',
+  'settings.libraryName': 'اسم المكتبة',
+  'settings.libraryNameBody': 'كيف تظهر هذه المكتبة في قائمة الحساب.',
+  'settings.libraryRemove': 'إزالة هذه المكتبة',
+  'settings.libraryRemoveBody':
+    'يحذف هذه المكتبة، ببطاقاتها وسجلها ووسائطها، من هذا المتصفح. صدّرها أولًا للاحتفاظ بنسخة.',
+  'settings.libraryRemoveAction': 'إزالة المكتبة…',
   'settings.group.export': 'التصدير',
   'settings.exportWhat': 'ما الذي تريد تصديره',
   'settings.exportEverything': 'كل شيء',
@@ -844,6 +851,10 @@ export const ar: Catalog = {
   'settings.libraryExported': 'تم تصدير {name}',
   'settings.libraryImported': 'تم استيراد المكتبة',
   'settings.libraryUnchanged': 'هذه المكتبة هي مكتبة الملف بالفعل: لم يتغير شيء',
+  'confirm.removeTitle': 'هل تريد إزالة هذه المكتبة؟',
+  'confirm.removeAction': 'إزالة هذه المكتبة',
+  'confirm.removeBody':
+    'يُحذف كل ما فيها من هذا المتصفح. هذا نهائي ولا يمكن التراجع عنه. اكتب {word} للتأكيد.',
   'confirm.replaceTitle': 'استبدال هذه المكتبة؟',
   'confirm.discardAction': 'التنزيل من الخادم',
   'confirm.overwriteAction': 'رفع هذا الجهاز',

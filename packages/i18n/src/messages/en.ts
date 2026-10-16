@@ -49,12 +49,13 @@ export const en = {
   'signIn.anotherLibrary': 'This is another account’s library.',
   'signIn.noRecoveryKey':
     'Your account is ready, but its recovery key couldn’t be made. Make one in Settings › Sync & account.',
-  'switcher.accounts': 'Accounts on this device',
-  'switcher.withoutAccount': 'Without an account',
+  'switcher.accounts': 'On this device',
+  'library.unnamed': 'My library',
+  'library.numbered': 'Library {n}',
   'switcher.addAccount': 'Add an account',
   'switcher.addTitle': 'Add an account',
   'switcher.addBody':
-    'Sign in with another account, or create one. Its library opens in place of this one, which stays on this device.',
+    'Sign in with another account, create one, or use a new library without an account. It opens in place of this one, which stays on this device.',
   'recover.title': 'Recover your account',
   'recover.body': 'Enter your recovery key. You’ll save a new passkey, and get a new recovery key.',
   'recover.field': 'Recovery key',
@@ -1055,6 +1056,12 @@ export const en = {
   'settings.deleteAccountWarning':
     'This library will be deleted from this browser too. This is permanent and can’t be undone: export it first to keep a copy.',
   'settings.deleteAccountExport': 'Export library',
+  'settings.libraryName': 'Library name',
+  'settings.libraryNameBody': 'How the account menu lists this library.',
+  'settings.libraryRemove': 'Remove this library',
+  'settings.libraryRemoveBody':
+    'Deletes this library, with its cards, history and media, from this browser. Export it first to keep a copy.',
+  'settings.libraryRemoveAction': 'Remove library…',
   'settings.group.export': 'Export',
   'settings.exportWhat': 'What to export',
   'settings.exportEverything': 'Everything',
@@ -1091,6 +1098,10 @@ export const en = {
   'settings.libraryExported': '{name} exported',
   'settings.libraryImported': 'Library imported',
   'settings.libraryUnchanged': 'This library already is the file’s: nothing changed',
+  'confirm.removeTitle': 'Remove this library?',
+  'confirm.removeAction': 'Remove this library',
+  'confirm.removeBody':
+    'Everything in it is deleted from this browser. This is permanent and can’t be undone. Type {word} to confirm.',
   'confirm.replaceTitle': 'Replace this library?',
   'confirm.discardAction': 'Download from the server',
   'confirm.overwriteAction': 'Upload this device',

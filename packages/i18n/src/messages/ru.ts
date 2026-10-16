@@ -51,12 +51,13 @@ export const ru: Catalog = {
   'signIn.anotherLibrary': 'Это библиотека другого аккаунта.',
   'signIn.noRecoveryKey':
     'Аккаунт готов, но ключ восстановления создать не удалось. Создайте его в разделе «Настройки › Синхронизация и аккаунт».',
-  'switcher.accounts': 'Аккаунты на этом устройстве',
-  'switcher.withoutAccount': 'Без аккаунта',
+  'switcher.accounts': 'На этом устройстве',
+  'library.unnamed': 'Моя библиотека',
+  'library.numbered': 'Библиотека {n}',
   'switcher.addAccount': 'Добавить аккаунт',
   'switcher.addTitle': 'Добавить аккаунт',
   'switcher.addBody':
-    'Войдите с другим аккаунтом или создайте новый. Его библиотека откроется вместо этой, а эта останется на устройстве.',
+    'Войдите в другой аккаунт, создайте его или используйте новую библиотеку без аккаунта. Она откроется вместо этой, а эта останется на устройстве.',
   'recover.title': 'Восстановление аккаунта',
   'recover.body':
     'Введите ключ восстановления. Вы сохраните новый ключ доступа и получите новый ключ восстановления.',
@@ -830,6 +831,12 @@ export const ru: Catalog = {
   'settings.deleteAccountWarning':
     'Эта библиотека будет удалена и из этого браузера. Это навсегда и необратимо: сначала экспортируйте её, чтобы сохранить копию.',
   'settings.deleteAccountExport': 'Экспортировать библиотеку',
+  'settings.libraryName': 'Название библиотеки',
+  'settings.libraryNameBody': 'Так эта библиотека называется в меню аккаунта.',
+  'settings.libraryRemove': 'Удалить эту библиотеку',
+  'settings.libraryRemoveBody':
+    'Удаляет эту библиотеку вместе с карточками, историей и медиафайлами из этого браузера. Сначала экспортируйте её, чтобы сохранить копию.',
+  'settings.libraryRemoveAction': 'Удалить библиотеку…',
   'settings.group.export': 'Экспорт',
   'settings.exportWhat': 'Что экспортировать',
   'settings.exportEverything': 'Всё',
@@ -866,6 +873,10 @@ export const ru: Catalog = {
   'settings.libraryExported': '{name}: экспорт готов',
   'settings.libraryImported': 'Библиотека импортирована',
   'settings.libraryUnchanged': 'Эта библиотека уже совпадает с файлом: ничего не изменилось',
+  'confirm.removeTitle': 'Удалить эту библиотеку?',
+  'confirm.removeAction': 'Удалить эту библиотеку',
+  'confirm.removeBody':
+    'Всё её содержимое будет удалено из этого браузера. Это навсегда и необратимо. Введите {word} для подтверждения.',
   'confirm.replaceTitle': 'Заменить эту библиотеку?',
   'confirm.discardAction': 'Загрузить с сервера',
   'confirm.overwriteAction': 'Выгрузить это устройство',

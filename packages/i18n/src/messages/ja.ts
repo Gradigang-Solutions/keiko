@@ -51,12 +51,13 @@ export const ja: Catalog = {
   'signIn.anotherLibrary': 'これは別のアカウントのライブラリです。',
   'signIn.noRecoveryKey':
     'アカウントの準備ができましたが、復旧キーを作成できませんでした。設定 › 同期とアカウント で作成してください。',
-  'switcher.accounts': 'このデバイスのアカウント',
-  'switcher.withoutAccount': 'アカウントなし',
+  'switcher.accounts': 'このデバイス',
+  'library.unnamed': 'マイライブラリ',
+  'library.numbered': 'ライブラリ {n}',
   'switcher.addAccount': 'アカウントを追加',
   'switcher.addTitle': 'アカウントを追加',
   'switcher.addBody':
-    '別のアカウントでサインインするか、新しく作成します。そのライブラリがこのライブラリの代わりに開き、このライブラリはデバイスに残ります。',
+    '別のアカウントでサインインするか、アカウントを作成するか、アカウントなしの新しいライブラリを使います。このライブラリの代わりに開き、このライブラリはこのデバイスに残ります。',
   'recover.title': 'アカウントを復旧',
   'recover.body':
     '復旧キーを入力してください。新しいパスキーを保存し、新しい復旧キーを受け取ります。',
@@ -786,6 +787,12 @@ export const ja: Catalog = {
   'settings.deleteAccountWarning':
     'このライブラリはこのブラウザからも削除されます。この操作は取り消せません。コピーを残すには、先にエクスポートしてください。',
   'settings.deleteAccountExport': 'ライブラリをエクスポート',
+  'settings.libraryName': 'ライブラリ名',
+  'settings.libraryNameBody': 'アカウントメニューでのこのライブラリの表示名です。',
+  'settings.libraryRemove': 'このライブラリを削除',
+  'settings.libraryRemoveBody':
+    'このライブラリを、カード・履歴・メディアごとこのブラウザから削除します。コピーを残すには、先にエクスポートしてください。',
+  'settings.libraryRemoveAction': 'ライブラリを削除…',
   'settings.group.export': 'エクスポート',
   'settings.exportWhat': 'エクスポートする内容',
   'settings.exportEverything': 'すべて',
@@ -821,6 +828,10 @@ export const ja: Catalog = {
   'settings.libraryExported': '{name} を書き出しました',
   'settings.libraryImported': 'ライブラリを読み込みました',
   'settings.libraryUnchanged': 'このライブラリはすでにファイルと同じです。何も変わっていません',
+  'confirm.removeTitle': 'このライブラリを削除しますか？',
+  'confirm.removeAction': 'このライブラリを削除',
+  'confirm.removeBody':
+    '中身はすべてこのブラウザから削除されます。この操作は取り消せません。確認のため {word} と入力してください。',
   'confirm.replaceTitle': 'このライブラリを置き換えますか？',
   'confirm.discardAction': 'サーバーからダウンロード',
   'confirm.overwriteAction': 'この端末をアップロード',

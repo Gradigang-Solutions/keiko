@@ -28,6 +28,8 @@ import { SignInDialog, useFreshSignIn } from '@/features/account'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { saveFile } from '@/lib/files'
+import { libraryLabel } from '@/lib/libraries'
+import { reloadLibrary, useOpenLibrary } from '@/lib/openLibrary'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useMinute, useQuery } from '@/lib/read'
@@ -54,6 +56,7 @@ export function SyncAccountSettings() {
           <AccountGroup />
         ) : (
           <Group title={t('settings.group.account')}>
+            <LibraryNameRow />
             <Row label={t('settings.signedOut')} description={t('settings.signedOutBody')}>
               <Button size="sm" onClick={() => setSigningIn(true)}>
                 {t('signIn.title')}
@@ -67,6 +70,44 @@ export function SyncAccountSettings() {
       {signedIn && <DangerZone />}
       <SignInDialog mode={signingIn ? 'signIn' : null} onClose={() => setSigningIn(false)} />
     </SettingsPage>
+  )
+}
+
+/**
+ * A library without an account's name (the account menu lists it by it), changed as the field
+ * is left. An account's library is called by the account's name.
+ */
+function LibraryNameRow() {
+  const t = useT()
+  const device = useDevice()
+  const library = useOpenLibrary()
+  const shown = libraryLabel(library, t('library.unnamed'))
+  const [name, setName] = useState(shown)
+  useEffect(() => setName(shown), [shown])
+  if (library.accountId !== null) return null
+  const save = async () => {
+    const next = name.trim()
+    if (!next || next === shown) return setName(shown)
+    await device.registry.rename(library.id, next)
+    await reloadLibrary(device)
+  }
+  return (
+    <Row
+      label={t('settings.libraryName')}
+      description={t('settings.libraryNameBody')}
+      htmlFor="library-name"
+    >
+      <Input
+        id="library-name"
+        dir="auto"
+        className="w-56"
+        maxLength={60}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        onBlur={() => void save().catch((error: unknown) => reportFailure(t, error))}
+        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+      />
+    </Row>
   )
 }
 
@@ -362,7 +403,7 @@ function DangerZone() {
       }
       await device.bus.execute('library.detach')
       await device.registry.detach(device.library.id)
-      Object.assign(device.library, await device.registry.get(device.library.id))
+      await reloadLibrary(device)
       setAsking(false)
       await sync.accountChanged()
       toast(t('settings.accountDeleted'))

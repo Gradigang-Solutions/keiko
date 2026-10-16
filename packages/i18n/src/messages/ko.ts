@@ -51,12 +51,13 @@ export const ko: Catalog = {
   'signIn.anotherLibrary': '다른 계정의 라이브러리입니다.',
   'signIn.noRecoveryKey':
     '계정이 준비되었지만 복구 키를 만들지 못했습니다. 설정 › 동기화 및 계정에서 만드세요.',
-  'switcher.accounts': '이 기기의 계정',
-  'switcher.withoutAccount': '계정 없음',
+  'switcher.accounts': '이 기기에서',
+  'library.unnamed': '내 라이브러리',
+  'library.numbered': '라이브러리 {n}',
   'switcher.addAccount': '계정 추가',
   'switcher.addTitle': '계정 추가',
   'switcher.addBody':
-    '다른 계정으로 로그인하거나 새로 만드세요. 그 계정의 라이브러리가 이 라이브러리 대신 열리고, 이 라이브러리는 기기에 그대로 남습니다.',
+    '다른 계정으로 로그인하거나, 계정을 만들거나, 계정 없는 새 라이브러리를 사용하세요. 이 라이브러리 대신 열리고, 이 라이브러리는 이 기기에 남아요.',
   'recover.title': '계정 복구',
   'recover.body': '복구 키를 입력하세요. 새 패스키를 저장하고 새 복구 키를 받게 됩니다.',
   'recover.field': '복구 키',
@@ -780,6 +781,12 @@ export const ko: Catalog = {
   'settings.deleteAccountWarning':
     '이 라이브러리는 이 브라우저에서도 삭제돼요. 영구적이며 되돌릴 수 없어요. 사본을 남기려면 먼저 내보내세요.',
   'settings.deleteAccountExport': '라이브러리 내보내기',
+  'settings.libraryName': '라이브러리 이름',
+  'settings.libraryNameBody': '계정 메뉴에 표시되는 이 라이브러리의 이름이에요.',
+  'settings.libraryRemove': '이 라이브러리 제거',
+  'settings.libraryRemoveBody':
+    '이 라이브러리를 카드, 기록, 미디어와 함께 이 브라우저에서 삭제해요. 사본을 남기려면 먼저 내보내세요.',
+  'settings.libraryRemoveAction': '라이브러리 제거…',
   'settings.group.export': '내보내기',
   'settings.exportWhat': '내보낼 항목',
   'settings.exportEverything': '전체',
@@ -815,6 +822,10 @@ export const ko: Catalog = {
   'settings.libraryExported': '{name} 내보냄',
   'settings.libraryImported': '라이브러리를 가져왔습니다',
   'settings.libraryUnchanged': '이 라이브러리는 이미 파일과 같습니다. 바뀐 것이 없습니다',
+  'confirm.removeTitle': '이 라이브러리를 제거할까요?',
+  'confirm.removeAction': '이 라이브러리 제거',
+  'confirm.removeBody':
+    '안의 모든 내용이 이 브라우저에서 삭제돼요. 영구적이며 되돌릴 수 없어요. 확인하려면 {word}를 입력하세요.',
   'confirm.replaceTitle': '이 라이브러리를 바꿀까요?',
   'confirm.discardAction': '서버에서 내려받기',
   'confirm.overwriteAction': '이 기기 올리기',

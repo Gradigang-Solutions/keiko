@@ -51,12 +51,13 @@ export const fr: Catalog = {
   'signIn.anotherLibrary': 'Cette bibliothèque est celle d’un autre compte.',
   'signIn.noRecoveryKey':
     'Votre compte est prêt, mais sa clé de récupération n’a pas pu être créée. Créez-en une dans Réglages › Synchronisation et compte.',
-  'switcher.accounts': 'Comptes sur cet appareil',
-  'switcher.withoutAccount': 'Sans compte',
+  'switcher.accounts': 'Sur cet appareil',
+  'library.unnamed': 'Ma bibliothèque',
+  'library.numbered': 'Bibliothèque {n}',
   'switcher.addAccount': 'Ajouter un compte',
   'switcher.addTitle': 'Ajouter un compte',
   'switcher.addBody':
-    'Connectez-vous avec un autre compte, ou créez-en un. Sa bibliothèque s’ouvre à la place de celle-ci, qui reste sur cet appareil.',
+    'Connectez-vous avec un autre compte, créez-en un, ou utilisez une nouvelle bibliothèque sans compte. Elle s’ouvre à la place de celle-ci, qui reste sur cet appareil.',
   'recover.title': 'Récupérer votre compte',
   'recover.body':
     'Saisissez votre clé de récupération. Vous enregistrerez une nouvelle clé d’accès et recevrez une nouvelle clé de récupération.',
@@ -822,6 +823,12 @@ export const fr: Catalog = {
   'settings.deleteAccountWarning':
     'Cette bibliothèque sera aussi supprimée de ce navigateur. C’est définitif et irréversible : exportez-la d’abord pour en garder une copie.',
   'settings.deleteAccountExport': 'Exporter la bibliothèque',
+  'settings.libraryName': 'Nom de la bibliothèque',
+  'settings.libraryNameBody': 'Le nom de cette bibliothèque dans le menu du compte.',
+  'settings.libraryRemove': 'Supprimer cette bibliothèque',
+  'settings.libraryRemoveBody':
+    'Supprime cette bibliothèque, avec ses cartes, son historique et ses médias, de ce navigateur. Exportez-la d’abord pour en garder une copie.',
+  'settings.libraryRemoveAction': 'Supprimer la bibliothèque…',
   'settings.group.export': 'Exporter',
   'settings.exportWhat': 'Quoi exporter',
   'settings.exportEverything': 'Tout',
@@ -858,6 +865,10 @@ export const fr: Catalog = {
   'settings.libraryExported': '{name} exporté',
   'settings.libraryImported': 'Bibliothèque importée',
   'settings.libraryUnchanged': 'Cette bibliothèque est déjà celle du fichier : rien n’a changé',
+  'confirm.removeTitle': 'Supprimer cette bibliothèque ?',
+  'confirm.removeAction': 'Supprimer cette bibliothèque',
+  'confirm.removeBody':
+    'Tout son contenu est supprimé de ce navigateur. C’est définitif et irréversible. Tapez {word} pour confirmer.',
   'confirm.replaceTitle': 'Remplacer cette bibliothèque ?',
   'confirm.discardAction': 'Télécharger depuis le serveur',
   'confirm.overwriteAction': 'Envoyer cet appareil',

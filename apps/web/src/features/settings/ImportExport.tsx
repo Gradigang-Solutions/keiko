@@ -35,6 +35,7 @@ import { Group, Row, Segmented, SettingsPage } from './rows'
 import { DropZone } from '@/components/DropZone'
 import { useDeckOptions } from '@/components/DeckSelect'
 import { saveFile } from '@/lib/files'
+import { useOpenLibrary } from '@/lib/openLibrary'
 import { TypedConfirm } from '@/components/TypedConfirm'
 
 /**
@@ -330,16 +331,53 @@ function ExportGroup() {
 const dangerButton = 'border-red/40 text-red hover:bg-red/5'
 
 /**
- * What can't be taken back: replacing the library with a file, and deleting deleted items for
- * good. Apart from the rest, in red, as Sync & account's danger zone.
+ * What can't be taken back: replacing the library with a file, deleting deleted items for good,
+ * and for a library without an account, removing it from this browser. Apart from the rest, in
+ * red, as Sync & account's danger zone.
  */
 function DangerZone({ signedIn }: { signedIn: boolean }) {
   const t = useT()
+  const library = useOpenLibrary()
   return (
     <Group title={t('settings.group.danger')} tone="danger">
       <ReplaceLibraryRow signedIn={signedIn} />
       <CleanUpRow />
+      {!signedIn && library.accountId === null && <RemoveLibraryRow />}
     </Group>
+  )
+}
+
+/**
+ * Removes a library without an account from this browser (typed confirmation): the app opens the
+ * library opened last, or a new one, and its databases and files are deleted as it starts.
+ */
+function RemoveLibraryRow() {
+  const t = useT()
+  const device = useDevice()
+  const [asking, setAsking] = useState(false)
+  return (
+    <Row label={t('settings.libraryRemove')} description={t('settings.libraryRemoveBody')}>
+      <Button variant="outline" size="sm" className={dangerButton} onClick={() => setAsking(true)}>
+        {t('settings.libraryRemoveAction')}
+      </Button>
+      {asking && (
+        <TypedConfirm
+          word="remove"
+          title="confirm.removeTitle"
+          action="confirm.removeAction"
+          body="confirm.removeBody"
+          onConfirm={async () => {
+            try {
+              await device.registry.remove(device.library.id)
+              location.reload()
+            } catch (error) {
+              reportFailure(t, error)
+            }
+          }}
+          onCancel={() => setAsking(false)}
+        />
+      )}
+    </Row>
   )
 }
 

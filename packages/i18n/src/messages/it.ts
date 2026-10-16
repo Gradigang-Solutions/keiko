@@ -51,12 +51,13 @@ export const it: Catalog = {
   'signIn.anotherLibrary': 'Questa è la libreria di un altro account.',
   'signIn.noRecoveryKey':
     'Il tuo account è pronto, ma non è stato possibile creare la sua chiave di recupero. Creane una in Impostazioni › Sincronizzazione e account.',
-  'switcher.accounts': 'Account su questo dispositivo',
-  'switcher.withoutAccount': 'Senza account',
+  'switcher.accounts': 'Su questo dispositivo',
+  'library.unnamed': 'La mia libreria',
+  'library.numbered': 'Libreria {n}',
   'switcher.addAccount': 'Aggiungi un account',
   'switcher.addTitle': 'Aggiungi un account',
   'switcher.addBody':
-    'Accedi con un altro account o creane uno. La sua libreria si apre al posto di questa, che resta su questo dispositivo.',
+    'Accedi con un altro account, creane uno o usa una nuova libreria senza account. Si apre al posto di questa, che resta su questo dispositivo.',
   'recover.title': 'Recupera il tuo account',
   'recover.body':
     'Inserisci la tua chiave di recupero. Salverai una nuova passkey e riceverai una nuova chiave di recupero.',
@@ -817,6 +818,12 @@ export const it: Catalog = {
   'settings.deleteAccountWarning':
     'Questa libreria verrà eliminata anche da questo browser. È definitivo e non si può annullare: esportala prima per tenerne una copia.',
   'settings.deleteAccountExport': 'Esporta la libreria',
+  'settings.libraryName': 'Nome della libreria',
+  'settings.libraryNameBody': 'Come appare questa libreria nel menu dell’account.',
+  'settings.libraryRemove': 'Rimuovi questa libreria',
+  'settings.libraryRemoveBody':
+    'Elimina questa libreria, con le sue schede, la cronologia e i media, da questo browser. Esportala prima per tenerne una copia.',
+  'settings.libraryRemoveAction': 'Rimuovi libreria…',
   'settings.group.export': 'Esporta',
   'settings.exportWhat': 'Cosa esportare',
   'settings.exportEverything': 'Tutto',
@@ -853,6 +860,10 @@ export const it: Catalog = {
   'settings.libraryExported': '{name} esportato',
   'settings.libraryImported': 'Libreria importata',
   'settings.libraryUnchanged': 'Questa libreria è già quella del file: non è cambiato nulla',
+  'confirm.removeTitle': 'Rimuovere questa libreria?',
+  'confirm.removeAction': 'Rimuovi questa libreria',
+  'confirm.removeBody':
+    'Tutto il suo contenuto viene eliminato da questo browser. È definitivo e non si può annullare. Digita {word} per confermare.',
   'confirm.replaceTitle': 'Sostituire questa libreria?',
   'confirm.discardAction': 'Scarica dal server',
   'confirm.overwriteAction': 'Carica questo dispositivo',

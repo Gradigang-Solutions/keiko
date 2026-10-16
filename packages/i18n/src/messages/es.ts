@@ -51,12 +51,13 @@ export const es: Catalog = {
   'signIn.anotherLibrary': 'Esta es la biblioteca de otra cuenta.',
   'signIn.noRecoveryKey':
     'Tu cuenta está lista, pero no se pudo crear su clave de recuperación. Crea una en Ajustes › Sincronización y cuenta.',
-  'switcher.accounts': 'Cuentas en este dispositivo',
-  'switcher.withoutAccount': 'Sin cuenta',
+  'switcher.accounts': 'En este dispositivo',
+  'library.unnamed': 'Mi biblioteca',
+  'library.numbered': 'Biblioteca {n}',
   'switcher.addAccount': 'Añadir una cuenta',
   'switcher.addTitle': 'Añadir una cuenta',
   'switcher.addBody':
-    'Inicia sesión con otra cuenta o crea una. Su biblioteca se abre en lugar de esta, que se queda en este dispositivo.',
+    'Inicia sesión con otra cuenta, crea una o usa una biblioteca nueva sin cuenta. Se abre en lugar de esta, que se queda en este dispositivo.',
   'recover.title': 'Recuperar tu cuenta',
   'recover.body':
     'Introduce tu clave de recuperación. Guardarás una nueva llave de acceso y recibirás una nueva clave de recuperación.',
@@ -813,6 +814,12 @@ export const es: Catalog = {
   'settings.deleteAccountWarning':
     'Esta biblioteca también se eliminará de este navegador. Es definitivo y no se puede deshacer: expórtala antes para conservar una copia.',
   'settings.deleteAccountExport': 'Exportar la biblioteca',
+  'settings.libraryName': 'Nombre de la biblioteca',
+  'settings.libraryNameBody': 'Cómo aparece esta biblioteca en el menú de la cuenta.',
+  'settings.libraryRemove': 'Quitar esta biblioteca',
+  'settings.libraryRemoveBody':
+    'Elimina esta biblioteca, con sus tarjetas, su historial y sus archivos multimedia, de este navegador. Expórtala antes para conservar una copia.',
+  'settings.libraryRemoveAction': 'Quitar la biblioteca…',
   'settings.group.export': 'Exportar',
   'settings.exportWhat': 'Qué exportar',
   'settings.exportEverything': 'Todo',
@@ -849,6 +856,10 @@ export const es: Catalog = {
   'settings.libraryExported': '{name} exportado',
   'settings.libraryImported': 'Biblioteca importada',
   'settings.libraryUnchanged': 'Esta biblioteca ya es la del archivo: no ha cambiado nada',
+  'confirm.removeTitle': '¿Quitar esta biblioteca?',
+  'confirm.removeAction': 'Quitar esta biblioteca',
+  'confirm.removeBody':
+    'Todo su contenido se elimina de este navegador. Es definitivo y no se puede deshacer. Escribe {word} para confirmar.',
   'confirm.replaceTitle': '¿Reemplazar esta biblioteca?',
   'confirm.discardAction': 'Descargar del servidor',
   'confirm.overwriteAction': 'Subir este dispositivo',

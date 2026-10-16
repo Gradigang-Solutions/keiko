@@ -44,6 +44,8 @@ export interface PageRegistry {
   switchTo(libraryId: string): Promise<void>
   detach(libraryId: string): Promise<void>
   remove(libraryId: string): Promise<void>
+  create(name: string): Promise<Library>
+  rename(libraryId: string, name: string): Promise<void>
 }
 
 /**
@@ -235,6 +237,8 @@ export async function startDevice(options: {
       'switchTo',
       'detach',
       'remove',
+      'create',
+      'rename',
     ].map((method) => [method, (...args: unknown[]) => call(['registry', method], args)]),
   ) as unknown as PageRegistry
 

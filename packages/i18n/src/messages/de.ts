@@ -51,12 +51,13 @@ export const de: Catalog = {
   'signIn.anotherLibrary': 'Das ist die Bibliothek eines anderen Kontos.',
   'signIn.noRecoveryKey':
     'Dein Konto ist bereit, aber sein Wiederherstellungsschlüssel konnte nicht erstellt werden. Erstelle einen unter Einstellungen › Synchronisierung & Konto.',
-  'switcher.accounts': 'Konten auf diesem Gerät',
-  'switcher.withoutAccount': 'Ohne Konto',
+  'switcher.accounts': 'Auf diesem Gerät',
+  'library.unnamed': 'Meine Bibliothek',
+  'library.numbered': 'Bibliothek {n}',
   'switcher.addAccount': 'Konto hinzufügen',
   'switcher.addTitle': 'Konto hinzufügen',
   'switcher.addBody':
-    'Melde dich mit einem anderen Konto an oder erstelle eines. Seine Bibliothek öffnet sich anstelle dieser, die auf diesem Gerät bleibt.',
+    'Melde dich mit einem anderen Konto an, erstelle eines oder nutze eine neue Bibliothek ohne Konto. Sie öffnet sich anstelle dieser, die auf diesem Gerät bleibt.',
   'recover.title': 'Konto wiederherstellen',
   'recover.body':
     'Gib deinen Wiederherstellungsschlüssel ein. Du speicherst einen neuen Passkey und erhältst einen neuen Wiederherstellungsschlüssel.',
@@ -818,6 +819,12 @@ export const de: Catalog = {
   'settings.deleteAccountWarning':
     'Diese Bibliothek wird auch aus diesem Browser gelöscht. Das ist endgültig und lässt sich nicht rückgängig machen: Exportiere sie zuerst, um eine Kopie zu behalten.',
   'settings.deleteAccountExport': 'Bibliothek exportieren',
+  'settings.libraryName': 'Name der Bibliothek',
+  'settings.libraryNameBody': 'So erscheint diese Bibliothek im Kontomenü.',
+  'settings.libraryRemove': 'Diese Bibliothek entfernen',
+  'settings.libraryRemoveBody':
+    'Löscht diese Bibliothek mit ihren Karten, ihrem Verlauf und ihren Medien aus diesem Browser. Exportiere sie zuerst, um eine Kopie zu behalten.',
+  'settings.libraryRemoveAction': 'Bibliothek entfernen…',
   'settings.group.export': 'Exportieren',
   'settings.exportWhat': 'Was exportieren',
   'settings.exportEverything': 'Alles',
@@ -854,6 +861,10 @@ export const de: Catalog = {
   'settings.libraryExported': '{name} exportiert',
   'settings.libraryImported': 'Bibliothek importiert',
   'settings.libraryUnchanged': 'Diese Bibliothek ist schon die der Datei: nichts geändert',
+  'confirm.removeTitle': 'Diese Bibliothek entfernen?',
+  'confirm.removeAction': 'Diese Bibliothek entfernen',
+  'confirm.removeBody':
+    'Alles darin wird aus diesem Browser gelöscht. Das ist endgültig und lässt sich nicht rückgängig machen. Gib {word} ein, um zu bestätigen.',
   'confirm.replaceTitle': 'Diese Bibliothek ersetzen?',
   'confirm.discardAction': 'Vom Server laden',
   'confirm.overwriteAction': 'Dieses Gerät hochladen',
