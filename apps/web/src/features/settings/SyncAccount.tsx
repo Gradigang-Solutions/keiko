@@ -33,6 +33,7 @@ import { statusLine, useDrastic, useSince, useSyncView } from '@/features/sync'
 import { useSync } from '@/lib/syncContext'
 import { Group, Row, SettingsPage, useSetting } from './rows'
 import { Avatar } from '@/components/Avatar'
+import { WithWord, WORD_MARK } from '@/components/TypedConfirm'
 
 /**
  * Sync & account (08g): the account, sync and its switches, this account's devices,
@@ -365,9 +366,20 @@ function DangerZone() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>{t('settings.deleteAccountTitle')}</DialogTitle>
-            <DialogDescription>{t('settings.deleteAccountConfirm', { word })}</DialogDescription>
+            <DialogDescription>
+              <WithWord
+                text={t('settings.deleteAccountConfirm', { word: WORD_MARK })}
+                word={word}
+              />
+            </DialogDescription>
           </DialogHeader>
-          <Input dir="ltr" value={typed} onChange={(event) => setTyped(event.target.value)} />
+          <Input
+            dir="ltr"
+            placeholder={word}
+            aria-label={word}
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+          />
           <DialogFooter>
             <Button variant="ghost" onClick={() => setAsking(false)}>
               {t('dialog.cancel')}

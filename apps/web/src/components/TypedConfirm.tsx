@@ -9,20 +9,46 @@ import {
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useT } from '@/lib/language'
+
+/** Stands in for the word in a message, to set it apart where it lands. */
+export const WORD_MARK = '\u2063'
+
+/**
+ * A message saying which word to type, the word set apart as it's typed (it stays English in
+ * every language, so in a sentence it's easy to read past).
+ */
+export function WithWord({ text, word }: { text: string; word: string }): ReactNode {
+  const [before, after = ''] = text.split(WORD_MARK)
+  return (
+    <>
+      {before}
+      <code
+        dir="ltr"
+        className="rounded bg-pane px-1.5 py-0.5 font-mono text-[0.92em] font-medium text-ink-1"
+      >
+        {word}
+      </code>
+      {after}
+    </>
+  )
+}
 
 /** Asks for a typed word before dropping or replacing history (sync.md §4, storage.md §7). */
 export function TypedConfirm({
   word,
   title,
   body,
+  action,
   onConfirm,
   onCancel,
 }: {
   word: 'discard' | 'overwrite' | 'replace'
   title: MessageKey
   body: MessageKey
+  /** The confirming button's label: what it does (the title asks). */
+  action: MessageKey
   onConfirm: () => Promise<void>
   onCancel: () => void
 }) {
@@ -34,9 +60,17 @@ export function TypedConfirm({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>{t(title)}</DialogTitle>
-          <DialogDescription>{t(body, { word })}</DialogDescription>
+          <DialogDescription>
+            <WithWord text={t(body, { word: WORD_MARK })} word={word} />
+          </DialogDescription>
         </DialogHeader>
-        <Input dir="ltr" value={typed} onChange={(event) => setTyped(event.target.value)} />
+        <Input
+          dir="ltr"
+          placeholder={word}
+          aria-label={word}
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+        />
         <DialogFooter>
           <Button variant="ghost" onClick={onCancel}>
             {t('confirm.cancel')}
@@ -49,7 +83,7 @@ export function TypedConfirm({
               void onConfirm().finally(() => setBusy(false))
             }}
           >
-            {t(title)}
+            {t(action)}
           </Button>
         </DialogFooter>
       </DialogContent>

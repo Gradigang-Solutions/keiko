@@ -805,7 +805,7 @@ export const es: Catalog = {
   'settings.deleteAccountAction': 'Eliminar la cuenta…',
   'settings.deleteAccountTitle': '¿Eliminar tu cuenta?',
   'settings.deleteAccountConfirm':
-    'Todo lo del servidor desaparece, en cada dispositivo. Escribe «{word}» para confirmar.',
+    'Todo lo del servidor desaparece, en cada dispositivo. Escribe {word} para confirmar.',
   'settings.accountDeleted':
     'Tu cuenta está eliminada. Este dispositivo conserva su copia de tu biblioteca.',
   'settings.group.export': 'Exportar',
@@ -820,10 +820,8 @@ export const es: Catalog = {
   'settings.exportHistoryBody': 'Anki conserva tus respuestas y sus estadísticas las muestran.',
   'settings.exportRun': 'Exportar',
   'settings.exported': '{name}: {notes} notas',
-  'settings.group.libraryFile': 'Archivo de biblioteca',
-  'settings.group.cleanUp': 'Limpieza',
   'settings.cleanUpBody':
-    'Las tarjetas, notas y mazos eliminados conservan su historial de repaso, que las estadísticas siguen contando, y sus archivos multimedia se quedan. Elimínalos definitivamente para liberar espacio.',
+    'Las tarjetas, notas y mazos eliminados conservan su historial de repaso y sus archivos multimedia, y siguen contando en tus estadísticas. Elimínalos definitivamente para liberar espacio.',
   'settings.cleanUp': 'Eliminar definitivamente lo eliminado',
   'settings.cleanUpTitle': '¿Eliminar definitivamente lo eliminado?',
   'settings.cleanUpConfirm':
@@ -835,12 +833,20 @@ export const es: Catalog = {
     'Toda tu biblioteca en un archivo: para guardarla o abrirla en otro dispositivo o cuenta.',
   'settings.libraryMedia': 'Incluir multimedia',
   'settings.libraryMediaBody': 'Las imágenes, sonidos y documentos que usa.',
-  'settings.libraryExport': 'Exportar archivo de biblioteca',
   'settings.libraryImport': 'Importar un archivo de biblioteca',
+  'settings.libraryReplace': 'Reemplazar con un archivo de biblioteca',
+  'settings.libraryReplaceBody':
+    'Todo lo de esta biblioteca pasa a ser lo del archivo. Se guarda una copia de seguridad en este dispositivo.',
+  'settings.libraryReplaceBodyAccount':
+    'Todo lo de esta biblioteca, aquí, en el servidor y en tus otros dispositivos, pasa a ser lo del archivo. El servidor guarda la biblioteca reemplazada como copia de seguridad.',
+  'settings.cleanUpAction': 'Eliminar definitivamente',
   'settings.libraryExported': '{name} exportado',
   'settings.libraryImported': 'Biblioteca importada',
   'settings.libraryUnchanged': 'Esta biblioteca ya es la del archivo: no ha cambiado nada',
   'confirm.replaceTitle': '¿Reemplazar esta biblioteca?',
+  'confirm.discardAction': 'Descargar del servidor',
+  'confirm.overwriteAction': 'Subir este dispositivo',
+  'confirm.replaceAction': 'Reemplazar esta biblioteca',
   'confirm.replaceBody':
     'Todo lo de esta biblioteca se reemplaza por lo del archivo. Se guarda una copia de seguridad en este dispositivo. Escribe {word} para confirmar.',
   'confirm.replaceBodyAccount':

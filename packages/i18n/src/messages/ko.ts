@@ -773,7 +773,7 @@ export const ko: Catalog = {
   'settings.deleteAccountAction': '계정 삭제…',
   'settings.deleteAccountTitle': '계정을 삭제할까요?',
   'settings.deleteAccountConfirm':
-    '서버의 모든 것이 모든 기기에서 사라져요. 확인하려면 “{word}”를 입력하세요.',
+    '서버의 모든 것이 모든 기기에서 사라져요. 확인하려면 {word}를 입력하세요.',
   'settings.accountDeleted': '계정이 삭제됐어요. 이 기기에는 라이브러리 사본이 남아 있어요.',
   'settings.group.export': '내보내기',
   'settings.exportWhat': '내보낼 항목',
@@ -787,10 +787,8 @@ export const ko: Catalog = {
   'settings.exportHistoryBody': 'Anki가 답변을 보관하고 통계에 보여 줍니다.',
   'settings.exportRun': '내보내기',
   'settings.exported': '{name}: 노트 {notes}개',
-  'settings.group.libraryFile': '라이브러리 파일',
-  'settings.group.cleanUp': '정리',
   'settings.cleanUpBody':
-    '삭제한 카드, 노트, 덱에는 복습 기록이 남아 통계에 계속 집계되고 미디어도 남습니다. 영구 삭제해 공간을 확보하세요.',
+    '삭제한 카드, 노트, 덱은 복습 기록과 미디어를 그대로 두며 통계에도 계속 포함됩니다. 완전히 삭제하면 공간을 확보할 수 있습니다.',
   'settings.cleanUp': '삭제한 항목 영구 삭제',
   'settings.cleanUpTitle': '삭제한 항목을 영구 삭제할까요?',
   'settings.cleanUpConfirm':
@@ -801,12 +799,20 @@ export const ko: Catalog = {
     '라이브러리 전체를 하나의 파일로: 보관하거나 다른 기기나 계정에서 열 수 있습니다.',
   'settings.libraryMedia': '미디어 포함',
   'settings.libraryMediaBody': '사용하는 이미지, 소리, 문서.',
-  'settings.libraryExport': '라이브러리 파일 내보내기',
   'settings.libraryImport': '라이브러리 파일 가져오기',
+  'settings.libraryReplace': '라이브러리 파일로 바꾸기',
+  'settings.libraryReplaceBody':
+    '이 라이브러리의 모든 내용이 파일의 내용으로 바뀝니다. 이 기기에 백업이 남습니다.',
+  'settings.libraryReplaceBodyAccount':
+    '이 라이브러리의 모든 내용이 이 기기, 서버, 다른 기기에서 파일의 내용으로 바뀝니다. 바뀌기 전 라이브러리는 서버에 백업으로 남습니다.',
+  'settings.cleanUpAction': '완전히 삭제',
   'settings.libraryExported': '{name} 내보냄',
   'settings.libraryImported': '라이브러리를 가져왔습니다',
   'settings.libraryUnchanged': '이 라이브러리는 이미 파일과 같습니다. 바뀐 것이 없습니다',
   'confirm.replaceTitle': '이 라이브러리를 바꿀까요?',
+  'confirm.discardAction': '서버에서 내려받기',
+  'confirm.overwriteAction': '이 기기 올리기',
+  'confirm.replaceAction': '이 라이브러리 바꾸기',
   'confirm.replaceBody':
     '이 라이브러리의 모든 내용을 파일의 내용으로 바꿉니다. 백업은 이 기기에 남습니다. 확인하려면 {word}을(를) 입력하세요.',
   'confirm.replaceBodyAccount':

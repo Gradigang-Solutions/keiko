@@ -25,7 +25,7 @@ export function DropZone({
     <button
       type="button"
       className={cn(
-        'flex items-center gap-3 rounded-xl border border-dashed border-line px-4 py-4 text-start hover:bg-pane',
+        'flex w-full items-center gap-3 rounded-xl border border-dashed border-line px-4 py-4 text-start hover:bg-pane',
         over && 'border-brand bg-brand/5',
         className,
       )}

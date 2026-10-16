@@ -778,7 +778,7 @@ export const ja: Catalog = {
   'settings.deleteAccountAction': 'アカウントを削除…',
   'settings.deleteAccountTitle': 'アカウントを削除しますか?',
   'settings.deleteAccountConfirm':
-    'サーバー上のすべてが、すべてのデバイスで消えます。確認のため「{word}」と入力してください。',
+    'サーバー上のすべてが、すべてのデバイスで消えます。確認のため{word}と入力してください。',
   'settings.accountDeleted':
     'アカウントを削除しました。このデバイスはライブラリのコピーを保持します。',
   'settings.group.export': 'エクスポート',
@@ -793,10 +793,8 @@ export const ja: Catalog = {
   'settings.exportHistoryBody': 'Anki が回答を保持し、統計に表示します。',
   'settings.exportRun': 'エクスポート',
   'settings.exported': '{name}：ノート {notes} 件',
-  'settings.group.libraryFile': 'ライブラリファイル',
-  'settings.group.cleanUp': 'クリーンアップ',
   'settings.cleanUpBody':
-    '削除したカード・ノート・デッキには復習履歴が残り、統計に数えられ続け、メディアも残ります。完全に削除して容量を空けましょう。',
+    '削除したカード・ノート・デッキは復習履歴とメディアを残し、統計にも数えられたままです。完全に削除すると容量を空けられます。',
   'settings.cleanUp': '削除した項目を完全に削除',
   'settings.cleanUpTitle': '削除した項目を完全に削除しますか？',
   'settings.cleanUpConfirm':
@@ -807,12 +805,20 @@ export const ja: Catalog = {
     'ライブラリ全体を1つのファイルに。保管用にも、別のデバイスやアカウントで開くのにも使えます。',
   'settings.libraryMedia': 'メディアを含める',
   'settings.libraryMediaBody': '使われている画像、音声、ドキュメント。',
-  'settings.libraryExport': 'ライブラリファイルを書き出す',
   'settings.libraryImport': 'ライブラリファイルを読み込む',
+  'settings.libraryReplace': 'ライブラリファイルで置き換える',
+  'settings.libraryReplaceBody':
+    'このライブラリの内容がすべてファイルの内容になります。この端末にバックアップが残ります。',
+  'settings.libraryReplaceBodyAccount':
+    'このライブラリの内容が、この端末・サーバー・ほかの端末のすべてでファイルの内容になります。置き換えられたライブラリはサーバーにバックアップとして残ります。',
+  'settings.cleanUpAction': '完全に削除',
   'settings.libraryExported': '{name} を書き出しました',
   'settings.libraryImported': 'ライブラリを読み込みました',
   'settings.libraryUnchanged': 'このライブラリはすでにファイルと同じです。何も変わっていません',
   'confirm.replaceTitle': 'このライブラリを置き換えますか？',
+  'confirm.discardAction': 'サーバーからダウンロード',
+  'confirm.overwriteAction': 'この端末をアップロード',
+  'confirm.replaceAction': 'このライブラリを置き換える',
   'confirm.replaceBody':
     'このライブラリの内容をすべてファイルの内容で置き換えます。バックアップはこのデバイスに残ります。確認のため {word} と入力してください。',
   'confirm.replaceBodyAccount':

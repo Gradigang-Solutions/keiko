@@ -33,6 +33,7 @@ export function useDrastic(onDone: () => void) {
       word={asking}
       title={asking === 'discard' ? 'confirm.discardTitle' : 'confirm.overwriteTitle'}
       body={asking === 'discard' ? 'confirm.discardBody' : 'confirm.overwriteBody'}
+      action={asking === 'discard' ? 'confirm.discardAction' : 'confirm.overwriteAction'}
       onConfirm={() => run(asking)}
       onCancel={() => setAsking(null)}
     />

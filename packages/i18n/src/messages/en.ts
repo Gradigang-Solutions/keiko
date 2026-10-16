@@ -850,7 +850,7 @@ export const en = {
   'command.export.run': 'Export',
   'command.library.export': 'Export library file',
   'command.library.import': 'Import library file',
-  'command.library.deleted.purge': 'Delete deleted items for good',
+  'command.library.deleted.purge': 'Clear deleted items',
   'command.stats.export': 'Export stats',
   'command.backup.restore': 'Restore backup',
   'command.backup.delete': 'Delete backup',
@@ -1047,7 +1047,7 @@ export const en = {
   'settings.deleteAccountAction': 'Delete account…',
   'settings.deleteAccountTitle': 'Delete your account?',
   'settings.deleteAccountConfirm':
-    'Everything on the server goes, on every device. Type “{word}” to confirm.',
+    'Everything on the server goes, on every device. Type {word} to confirm.',
   'settings.accountDeleted': 'Your account is deleted. This device keeps its copy of your library.',
   'settings.group.export': 'Export',
   'settings.exportWhat': 'What to export',
@@ -1061,26 +1061,33 @@ export const en = {
   'settings.exportHistoryBody': 'Anki keeps your answers, and its stats show them.',
   'settings.exportRun': 'Export',
   'settings.exported': '{name}: {notes} notes',
-  'settings.group.libraryFile': 'Library file',
-  'settings.group.cleanUp': 'Clean up',
   'settings.cleanUpBody':
-    'Deleted cards, notes and decks keep their review history, which stats go on counting, and their media stay. Delete them for good to free the space.',
-  'settings.cleanUp': 'Delete deleted items for good',
-  'settings.cleanUpTitle': 'Delete deleted items for good?',
+    'Deleted cards, notes and decks keep their review history and media, and still count in your stats. Delete them permanently to free the space.',
+  'settings.cleanUp': 'Clear deleted items',
+  'settings.cleanUpTitle': 'Clear deleted items?',
   'settings.cleanUpConfirm':
-    'Every deleted card goes for good, with its reviews and schedule changes, as do the notes and decks left empty and the media no note uses any more. Stats stop counting them. This can’t be undone.',
+    'Every deleted card is deleted permanently, with its reviews and schedule changes, as do the notes and decks left empty and the media no note uses any more. Stats stop counting them. This can’t be undone.',
   'settings.cleanUpNothing': 'Nothing to delete: no deleted items are left.',
-  'settings.cleanedUp': 'Deleted for good: {cards} cards, {reviews} reviews, {media} media files.',
+  'settings.cleanedUp':
+    'Permanently deleted: {cards} cards, {reviews} reviews, {media} media files.',
   'settings.libraryFileBody':
     'Your whole library in one file: to keep, or to open on another device or account.',
   'settings.libraryMedia': 'Include media',
   'settings.libraryMediaBody': 'The pictures, sounds and documents it uses.',
-  'settings.libraryExport': 'Export library file',
   'settings.libraryImport': 'Import a library file',
+  'settings.libraryReplace': 'Replace with a library file',
+  'settings.libraryReplaceBody':
+    'Everything in this library becomes the file’s. A backup of it is kept on this device.',
+  'settings.libraryReplaceBodyAccount':
+    'Everything in this library, here, on the server and on your other devices, becomes the file’s. The server keeps the replaced library as a backup.',
+  'settings.cleanUpAction': 'Delete permanently',
   'settings.libraryExported': '{name} exported',
   'settings.libraryImported': 'Library imported',
   'settings.libraryUnchanged': 'This library already is the file’s: nothing changed',
   'confirm.replaceTitle': 'Replace this library?',
+  'confirm.discardAction': 'Download from the server',
+  'confirm.overwriteAction': 'Upload this device',
+  'confirm.replaceAction': 'Replace this library',
   'confirm.replaceBody':
     'Everything in this library is replaced with the file’s. A backup of it is kept on this device. Type {word} to confirm.',
   'confirm.replaceBodyAccount':

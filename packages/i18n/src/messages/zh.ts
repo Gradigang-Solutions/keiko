@@ -757,7 +757,7 @@ export const zh: Catalog = {
     '从 Keiko 的服务器上永久删除你的卡片、主题、历史和备份。本设备保留其副本。',
   'settings.deleteAccountAction': '删除账户…',
   'settings.deleteAccountTitle': '删除你的账户？',
-  'settings.deleteAccountConfirm': '服务器上的一切都会删除，所有设备都受影响。输入“{word}”以确认。',
+  'settings.deleteAccountConfirm': '服务器上的一切都会删除，所有设备都受影响。输入{word}以确认。',
   'settings.accountDeleted': '你的账户已删除。本设备保留资料库的副本。',
   'settings.group.export': '导出',
   'settings.exportWhat': '导出内容',
@@ -770,10 +770,8 @@ export const zh: Catalog = {
   'settings.exportHistoryBody': 'Anki 会保留你的回答，并在统计中显示。',
   'settings.exportRun': '导出',
   'settings.exported': '{name}：{notes} 条笔记',
-  'settings.group.libraryFile': '资料库文件',
-  'settings.group.cleanUp': '清理',
   'settings.cleanUpBody':
-    '已删除的卡片、笔记和卡组会保留复习记录，统计仍会计入，其媒体也会保留。永久删除它们以释放空间。',
+    '已删除的卡片、笔记和卡组仍保留复习记录和媒体，并继续计入统计。永久删除即可释放空间。',
   'settings.cleanUp': '永久删除已删除的项目',
   'settings.cleanUpTitle': '永久删除已删除的项目？',
   'settings.cleanUpConfirm':
@@ -783,12 +781,19 @@ export const zh: Catalog = {
   'settings.libraryFileBody': '将整个资料库存为一个文件：用于保存，或在其他设备或账户中打开。',
   'settings.libraryMedia': '包含媒体',
   'settings.libraryMediaBody': '它使用的图片、声音和文档。',
-  'settings.libraryExport': '导出资料库文件',
   'settings.libraryImport': '导入资料库文件',
+  'settings.libraryReplace': '用资料库文件替换',
+  'settings.libraryReplaceBody': '此资料库的全部内容将变为文件中的内容。本设备上会保留一份备份。',
+  'settings.libraryReplaceBodyAccount':
+    '此资料库的全部内容（本设备、服务器和你的其他设备）将变为文件中的内容。服务器会把被替换的资料库保留为备份。',
+  'settings.cleanUpAction': '永久删除',
   'settings.libraryExported': '已导出 {name}',
   'settings.libraryImported': '资料库已导入',
   'settings.libraryUnchanged': '此资料库已与文件相同：没有任何更改',
   'confirm.replaceTitle': '替换此资料库？',
+  'confirm.discardAction': '从服务器下载',
+  'confirm.overwriteAction': '上传此设备',
+  'confirm.replaceAction': '替换此资料库',
   'confirm.replaceBody':
     '此资料库的全部内容将被文件中的内容替换，备份会保留在此设备上。输入 {word} 以确认。',
   'confirm.replaceBodyAccount':

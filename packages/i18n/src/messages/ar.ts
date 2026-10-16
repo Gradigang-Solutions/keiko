@@ -803,7 +803,7 @@ export const ar: Catalog = {
     'يحذف بطاقاتك ومواضيعك وسجلك ونسخك الاحتياطية من خوادم Keiko نهائيًا. يحتفظ هذا الجهاز بنسخته.',
   'settings.deleteAccountAction': 'حذف الحساب…',
   'settings.deleteAccountTitle': 'أتحذف حسابك؟',
-  'settings.deleteAccountConfirm': 'يُحذف كل ما على الخادم، على كل جهاز. اكتب «{word}» للتأكيد.',
+  'settings.deleteAccountConfirm': 'يُحذف كل ما على الخادم، على كل جهاز. اكتب {word} للتأكيد.',
   'settings.accountDeleted': 'حُذف حسابك. يحتفظ هذا الجهاز بنسخته من مكتبتك.',
   'settings.group.export': 'التصدير',
   'settings.exportWhat': 'ما الذي تريد تصديره',
@@ -817,10 +817,8 @@ export const ar: Catalog = {
   'settings.exportHistoryBody': 'يحتفظ Anki بإجاباتك وتعرضها إحصاءاته.',
   'settings.exportRun': 'تصدير',
   'settings.exported': '{name}: {notes} ملاحظة',
-  'settings.group.libraryFile': 'ملف المكتبة',
-  'settings.group.cleanUp': 'التنظيف',
   'settings.cleanUpBody':
-    'تحتفظ البطاقات والملاحظات والرزم المحذوفة بسجل مراجعتها الذي تواصل الإحصاءات احتسابه، وتبقى وسائطها. احذفها نهائيًا لتحرير المساحة.',
+    'تحتفظ البطاقات والملاحظات والمجموعات المحذوفة بسجل مراجعتها ووسائطها، وتظل محسوبة في إحصاءاتك. احذفها نهائيًا لتحرير المساحة.',
   'settings.cleanUp': 'احذف العناصر المحذوفة نهائيًا',
   'settings.cleanUpTitle': 'حذف العناصر المحذوفة نهائيًا؟',
   'settings.cleanUpConfirm':
@@ -830,12 +828,20 @@ export const ar: Catalog = {
   'settings.libraryFileBody': 'مكتبتك كاملة في ملف واحد: لتحتفظ به أو تفتحه على جهاز أو حساب آخر.',
   'settings.libraryMedia': 'تضمين الوسائط',
   'settings.libraryMediaBody': 'الصور والأصوات والمستندات التي تستخدمها.',
-  'settings.libraryExport': 'تصدير ملف المكتبة',
   'settings.libraryImport': 'استيراد ملف مكتبة',
+  'settings.libraryReplace': 'الاستبدال بملف مكتبة',
+  'settings.libraryReplaceBody':
+    'يصبح كل ما في هذه المكتبة محتوى الملف. تُحفظ نسخة احتياطية منها على هذا الجهاز.',
+  'settings.libraryReplaceBodyAccount':
+    'يصبح كل ما في هذه المكتبة، هنا وعلى الخادم وعلى أجهزتك الأخرى، محتوى الملف. يحتفظ الخادم بالمكتبة المستبدلة نسخة احتياطية.',
+  'settings.cleanUpAction': 'حذف نهائي',
   'settings.libraryExported': 'تم تصدير {name}',
   'settings.libraryImported': 'تم استيراد المكتبة',
   'settings.libraryUnchanged': 'هذه المكتبة هي مكتبة الملف بالفعل: لم يتغير شيء',
   'confirm.replaceTitle': 'استبدال هذه المكتبة؟',
+  'confirm.discardAction': 'التنزيل من الخادم',
+  'confirm.overwriteAction': 'رفع هذا الجهاز',
+  'confirm.replaceAction': 'استبدال هذه المكتبة',
   'confirm.replaceBody':
     'يُستبدل كل ما في هذه المكتبة بما في الملف. تُحفظ نسخة احتياطية على هذا الجهاز. اكتب {word} للتأكيد.',
   'confirm.replaceBodyAccount':

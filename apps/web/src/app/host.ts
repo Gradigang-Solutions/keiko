@@ -243,6 +243,18 @@ async function start() {
       await files.prune(store, picture ? [picture] : [])
     })().catch((error: unknown) => console.error('Letting go of unused files failed', error))
   })
+  // An import that ended lets go of its package: everything came out of it (an aborted one's
+  // notes are removed by their import's id).
+  bus.onRun((record) => {
+    if (record.status !== 'ok') return
+    const finished =
+      record.commandId === 'import.run' &&
+      (record.params as { step: { kind: string } }).step.kind === 'finish'
+    if (!finished && record.commandId !== 'import.abort') return
+    files
+      .dropPackages(store)
+      .catch((error: unknown) => console.error('Letting go of an import’s package failed', error))
+  })
   bus.onActivity((activity) => post({ type: 'event', topic: 'activity', payload: activity }))
 
   /** What the page may call, by path. */
