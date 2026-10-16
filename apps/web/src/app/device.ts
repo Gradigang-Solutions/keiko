@@ -31,6 +31,8 @@ export interface PageFiles {
   blobs: { has(hash: string): Promise<boolean> }
   /** Fetches the files the library refers to that this device doesn't hold yet. */
   download(): Promise<void>
+  /** How far a download is: how many of the files it fetches have come. */
+  onDownload(listener: (progress: { done: number; total: number }) => void): () => void
   /** A media file by the name a card's field gives it. */
   byName(name: string): Promise<Blob | null>
 }
@@ -96,6 +98,7 @@ export async function startDevice(options: {
   const changeListeners = new Set<(change: DeviceChange) => void>()
   const runListeners = new Set<(record: RunRecord) => void>()
   const activityListeners = new Set<(activity: Activity) => void>()
+  const downloadListeners = new Set<(progress: { done: number; total: number }) => void>()
 
   /** Calls the device at `path`; `long`: a command that reports progress and can be cancelled. */
   function call(
@@ -154,6 +157,10 @@ export async function startDevice(options: {
       case 'event':
         if (message.topic === 'run') {
           for (const listener of runListeners) listener(message.payload as RunRecord)
+        } else if (message.topic === 'download') {
+          for (const listener of downloadListeners) {
+            listener(message.payload as { done: number; total: number })
+          }
         } else {
           for (const listener of activityListeners) listener(message.payload as Activity)
         }
@@ -208,6 +215,10 @@ export async function startDevice(options: {
     get: (hash) => call(['files', 'get'], [hash]) as Promise<Blob | null>,
     blobs: { has: (hash) => call(['files', 'has'], [hash]) as Promise<boolean> },
     download: () => call(['files', 'download'], []) as Promise<void>,
+    onDownload(listener) {
+      downloadListeners.add(listener)
+      return () => downloadListeners.delete(listener)
+    },
     byName: (name) => call(['files', 'byName'], [name]) as Promise<Blob | null>,
   }
   filesRef = files

@@ -164,6 +164,17 @@ export const settingSpecs = {
     schema: z.boolean(),
     default: true,
   }),
+  /**
+   * A card's sounds play on their own as it shows, then the answer's as it's revealed, one after
+   * another. This device's: whether it plays sound is about where it is (storage.md §10).
+   */
+  'review.autoplayAudio': setting({
+    title: 'Play audio automatically',
+    section: 'review',
+    scope: 'local',
+    schema: z.boolean(),
+    default: true,
+  }),
   'review.openMaterialOnAgain': setting({
     title: 'Open material after Again',
     section: 'review',

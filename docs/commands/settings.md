@@ -29,6 +29,7 @@ Account-wide settings sync (**S**). Device settings stay local (**L**).
 | `settings.review.learnAhead.set` | Learn ahead limit | S U |
 | `settings.review.showIntervals.set` | Show next interval | S U |
 | `settings.review.openMaterialOnAgain.set` | Open material after Again | S U |
+| `settings.review.autoplayAudio.set` | Play audio automatically | L U |
 
 ## AI assistant (08b)
 

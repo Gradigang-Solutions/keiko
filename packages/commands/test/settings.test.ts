@@ -32,6 +32,7 @@ const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
   'review.learnAhead': fc.integer({ min: 0, max: 120 }),
   'review.buryRelated': fc.boolean(),
   'review.showIntervals': fc.boolean(),
+  'review.autoplayAudio': fc.boolean(),
   'review.openMaterialOnAgain': fc.boolean(),
   'ai.enabled': fc.boolean(),
   'ai.model': fc.record({

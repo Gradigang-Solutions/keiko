@@ -97,6 +97,7 @@ export const ja: Catalog = {
   'sync.signInAgain': 'もう一度サインインして同期',
   'sync.thisDeviceOnly': 'このデバイスのみ',
   'sync.syncing': '同期中…',
+  'sync.downloadingMedia': 'メディアをダウンロード中',
   'sync.synced': '同期済み · {when}',
   'sync.justNow': 'たった今',
   'sync.notYet': 'まだ同期していません',
@@ -754,6 +755,9 @@ export const ja: Catalog = {
   'settings.group.reviewScreenBody': '集中できるセッション',
   'settings.showIntervals': '評価ボタンに次の間隔を表示',
   'settings.showIntervalsBody': '例:「普通 · 6日」。',
+  'settings.autoplayAudio': '音声を自動再生',
+  'settings.autoplayAudioBody':
+    'カードが表示されると音声を再生し、答えを表示するとその音声を順番に再生します。',
   'settings.sidePanel': 'サイドパネル',
   'settings.sidePanelBody': 'パネルは余白の上に重なります。カードは動きません。',
   'settings.overlay': '重ねて表示',

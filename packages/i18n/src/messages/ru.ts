@@ -101,6 +101,7 @@ export const ru: Catalog = {
   'sync.signInAgain': 'Войдите снова для синхронизации',
   'sync.thisDeviceOnly': 'Только на этом устройстве',
   'sync.syncing': 'Синхронизация…',
+  'sync.downloadingMedia': 'Загрузка медиафайлов',
   'sync.synced': 'Синхронизировано · {when}',
   'sync.justNow': 'только что',
   'sync.notYet': 'Ещё не синхронизировано',
@@ -802,6 +803,9 @@ export const ru: Catalog = {
   'settings.group.reviewScreenBody': 'Сосредоточенные сессии',
   'settings.showIntervals': 'Показывать следующий интервал на кнопках',
   'settings.showIntervalsBody': 'Например, «Хорошо · 6 дн.».',
+  'settings.autoplayAudio': 'Воспроизводить аудио автоматически',
+  'settings.autoplayAudioBody':
+    'Звуки карточки играют при её показе, а звуки ответа — после того как он открыт, один за другим.',
   'settings.sidePanel': 'Боковая панель',
   'settings.sidePanelBody': 'Панели выезжают поверх поля. Карточка никогда не сдвигается.',
   'settings.overlay': 'Поверх',

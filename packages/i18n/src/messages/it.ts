@@ -101,6 +101,7 @@ export const it: Catalog = {
   'sync.signInAgain': 'Accedi di nuovo per sincronizzare',
   'sync.thisDeviceOnly': 'Solo su questo dispositivo',
   'sync.syncing': 'Sincronizzazione…',
+  'sync.downloadingMedia': 'Download dei media',
   'sync.synced': 'Sincronizzato · {when}',
   'sync.justNow': 'proprio ora',
   'sync.notYet': 'Non ancora sincronizzato',
@@ -790,6 +791,9 @@ export const it: Catalog = {
   'settings.group.reviewScreenBody': 'Sessioni concentrate',
   'settings.showIntervals': 'Mostra il prossimo intervallo sui pulsanti',
   'settings.showIntervalsBody': 'Per esempio, «Bene · 6 g».',
+  'settings.autoplayAudio': 'Riproduci l’audio automaticamente',
+  'settings.autoplayAudioBody':
+    'I suoni di una carta partono quando appare, quelli della risposta una volta rivelata, uno dopo l’altro.',
   'settings.sidePanel': 'Pannello laterale',
   'settings.sidePanelBody': 'I pannelli scorrono sul margine. La scheda non si muove mai.',
   'settings.overlay': 'Sovrapposto',

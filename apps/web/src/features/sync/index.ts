@@ -1,5 +1,5 @@
 export { createSyncController, useSyncView } from './controller'
 export type { SyncController } from './controller'
 export { useDrastic } from './Drastic'
-export { statusLine, useSince } from './status'
+export { statusLine, syncShare, useSince } from './status'
 export { SyncScreens } from './SyncScreens'

@@ -55,7 +55,7 @@ The two toggles are the **only** switch between panel contents; the panel itself
 | Element | Content | Behaviour |
 |---|---|---|
 | Meta line | `REVIEW · LAST SEEN 6D AGO` | Mono, muted. Card state (New / Learning / Review / Relearning) + time since last review. |
-| Question | The card's question, rendered from its note type's front template | Newsreader 30 px. Fields written in Keiko are Markdown (KaTeX, HTML); imported fields are HTML. Images by file name (the media table); `[sound:…]` shows a play button. |
+| Question | The card's question, rendered from its note type's front template | Newsreader 30 px. Fields written in Keiko are Markdown (KaTeX, HTML); imported fields are HTML. Images by file name (the media table); `[sound:…]` shows a play button; with **Play audio automatically** on (Settings → Review, this device's), the question's sounds play as the card shows, one after another, about half a second apart. |
 | Hint (question side) | "Answer in your head first. Reveal when ready." | Bottom of the card, muted. |
 | Divider | "ANSWER" | Appears on reveal. |
 | Answer | The card's answer, rendered from its note type's back template | Newsreader 20 px. Example contains a small comparison table. |
@@ -217,3 +217,4 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 - Built (M3b · F5, 2026-10-14): the next two cards of the queue are read ahead while one shows: their faces kept, their media found on the device (or fetched) and their pictures decoded, so the next card shows at once.
 - Built (M3b · F5, 2026-10-14, owner's note): an imported card drops the default `.card` rule every Anki note type carries (Arial, 20px, centred, black on white), so plain cards take Keiko's fonts and background (no white box in the dark theme); a value a note type set itself (another font, a colour) stays, as do its other rules. Only how cards show: the note type's CSS is kept as imported, for export. Whether Keiko centres cards is open.
 - Fixed (2026-10-15, owner's report): a card whose answer shows stays until it's graded. Before, revealing a card read after a learning card came due (one graded Again a minute earlier) showed that card's question instead: the session picks the next card when it reads, and the revealed one was no longer first.
+- Sounds play on their own (2026-10-16, owner's request): while `review.autoplayAudio` is on (the default, set per device), a card's question sounds play as it shows and, once revealed, the answer's, each after the one before ends with a pause of about 0.6 s; a sound already played on that showing isn't played again (a back repeating its front), and moving on stops what's playing. A browser that won't play before a tap (a phone, on arrival) leaves them to their buttons.

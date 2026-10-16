@@ -195,6 +195,7 @@ export function ReviewSettings() {
   const [bury, setBury] = useSetting('review.buryRelated')
   const [learnAhead, setLearnAhead] = useSetting('review.learnAhead')
   const [showIntervals, setShowIntervals] = useSetting('review.showIntervals')
+  const [autoplay, setAutoplay] = useSetting('review.autoplayAudio')
   return (
     <SettingsPage title={t('settings.review')} subtitle={t('settings.reviewBody')}>
       <Group title={t('settings.group.scheduling')} caption={t('settings.group.schedulingBody')}>
@@ -268,6 +269,13 @@ export function ReviewSettings() {
             checked={showIntervals ?? false}
             onCheckedChange={setShowIntervals}
           />
+        </Row>
+        <Row
+          label={t('settings.autoplayAudio')}
+          description={t('settings.autoplayAudioBody')}
+          htmlFor="setting-autoplay"
+        >
+          <Switch id="setting-autoplay" checked={autoplay ?? true} onCheckedChange={setAutoplay} />
         </Row>
         <Row label={t('settings.sidePanel')} description={t('settings.sidePanelBody')}>
           <span className="text-[13px] text-ink-2">{t('settings.overlay')}</span>

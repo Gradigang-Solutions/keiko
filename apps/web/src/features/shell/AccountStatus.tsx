@@ -12,7 +12,8 @@ import { useDevice } from '@/lib/deviceContext'
 import type { Library } from '@/lib/libraries'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
-import { statusLine, useSince, useSyncView } from '@/features/sync'
+import { statusLine, syncShare, useSince, useSyncView } from '@/features/sync'
+import { useFormat } from '@/lib/format'
 import { useSync } from '@/lib/syncContext'
 import { Avatar } from '@/components/Avatar'
 
@@ -29,6 +30,7 @@ export function AccountStatus({
   variant?: 'sidebar' | 'avatar' | 'row'
 }) {
   const t = useT()
+  const format = useFormat()
   const device = useDevice()
   const sync = useSync()
   const view = useSyncView(sync)
@@ -43,11 +45,15 @@ export function AccountStatus({
         view.state === 'signedOut' && !view.expired ? { ...view, state: 'idle' } : view,
         since,
         t,
+        format.number,
       )
     : account?.offline && device.library.accountId === null
       ? t('sync.thisDeviceOnly')
       : t('sync.signedOut')
   const warn = view.state === 'blocked' || view.state === 'failed' || view.phase === 'conflicts'
+  // A long sync or media download fills a bar under the line (the avatar: a dot while it runs).
+  const share = signedIn ? syncShare(view) : null
+  const busy = signedIn && (view.state === 'syncing' || view.media !== null)
 
   const loadOthers = () => {
     device.registry
@@ -81,8 +87,12 @@ export function AccountStatus({
               className="relative rounded-full"
             >
               <Avatar name={name} image={account?.image ?? device.library.profile?.image} />
-              {warn && (
+              {warn ? (
                 <span className="absolute -end-0.5 -top-0.5 size-2 rounded-full border border-surface bg-amber" />
+              ) : (
+                busy && (
+                  <span className="absolute -end-0.5 -top-0.5 size-2 animate-pulse rounded-full border border-surface bg-brand" />
+                )
               )}
             </button>
           ) : (
@@ -96,13 +106,25 @@ export function AccountStatus({
               }
             >
               <Avatar name={name} image={account?.image ?? device.library.profile?.image} />
-              <span className="flex min-w-0 flex-col leading-tight">
+              <span className="flex min-w-0 flex-1 flex-col leading-tight">
                 <span dir="auto" className="truncate text-[13px] font-medium">
                   {name}
                 </span>
-                <span className={warn ? 'text-[11.5px] text-amber' : 'text-[11.5px] text-ink-4'}>
+                <span
+                  className={
+                    warn ? 'truncate text-[11.5px] text-amber' : 'truncate text-[11.5px] text-ink-4'
+                  }
+                >
                   {line}
                 </span>
+                {share !== null && (
+                  <span className="mt-1 block h-0.5 overflow-hidden rounded-full bg-line">
+                    <span
+                      className="block h-full bg-brand transition-[width] duration-300"
+                      style={{ width: `${Math.round(share * 100)}%` }}
+                    />
+                  </span>
+                )}
               </span>
             </button>
           )}
