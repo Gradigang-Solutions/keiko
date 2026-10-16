@@ -165,7 +165,7 @@ describe('only what changes is recalculated', () => {
     const schedules = async () =>
       (await app.store.all('schedules')).toSorted((a, b) => (a.id < b.id ? -1 : 1))
     const before = await schedules()
-    await app.store.rebuildProjections(['schedules'])
+    await app.store.rebuildDerived()
     expect(await schedules()).toEqual(before)
   })
 })

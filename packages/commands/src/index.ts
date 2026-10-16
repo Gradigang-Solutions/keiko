@@ -2,7 +2,6 @@ export * from './errors.ts'
 export * from './define.ts'
 export * from './bus.ts'
 export * from './registry.ts'
-export { createSyncLock, type SyncLock } from './syncLock.ts'
 export {
   settingSpecs,
   settingKeys,

@@ -1,13 +1,18 @@
 import type { JsonValue } from '@keiko/core'
 import { z } from 'zod'
-import { defineQuery, type Flag } from '../define.ts'
+import { defineQuery, type AiAccess } from '../define.ts'
 import { effectiveShortcuts } from '../shortcut/commands.ts'
-import { isExternal, isHiddenFrom } from '../actors.ts'
+import { isExternal } from '../actors.ts'
 
 export interface CommandListItem {
   id: string
   title: string
-  flags: readonly Flag[]
+  writes: boolean
+  /** It needs the user's confirmation (destructive). */
+  confirm?: true
+  ai: AiAccess
+  /** Long-running: it reports progress and can be cancelled. */
+  long?: true
   location?: string
   keys?: string
   keysScope?: string
@@ -33,17 +38,20 @@ export const commandList = defineQuery({
     // `actor` lets the user see what an assistant would; an assistant only ever sees its own list.
     const viewer = isExternal(ctx.actor) ? ctx.actor : (actor ?? ctx.actor)
     const needle = query?.trim().toLowerCase()
-    const bindings = await effectiveShortcuts(ctx.local, ctx.commands)
-    const custom = new Set((await ctx.local.all('shortcuts')).map((row) => row.id))
+    const bindings = await effectiveShortcuts(ctx.store, ctx.commands)
+    const custom = new Set((await ctx.store.all('shortcuts')).map((row) => row.id))
     const items: CommandListItem[] = []
     for (const command of ctx.commands) {
-      if (isExternal(viewer) && isHiddenFrom(command.flags)) continue
+      if (isExternal(viewer) && command.ai === 'never') continue
       if (needle && !`${command.title} ${command.id}`.toLowerCase().includes(needle)) continue
       const keys = bindings.get(command.id)
       items.push({
         id: command.id,
         title: command.title,
-        flags: command.flags,
+        writes: command.writes,
+        ...(command.confirm ? { confirm: true as const } : {}),
+        ai: command.ai,
+        ...(command.long ? { long: true as const } : {}),
         params: !command.schema
           ? 'none'
           : command.schema.safeParse(undefined).success

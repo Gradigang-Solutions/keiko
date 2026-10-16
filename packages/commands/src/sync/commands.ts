@@ -25,95 +25,49 @@ async function engine<T>(services: Services, call: (sync: SyncService) => Promis
   }
 }
 
-const side = z.enum(['mine', 'theirs'])
-
-/** A sync never starts or rebases during a review session (sync.md §2.1). */
+/** A sync never starts during a review session: the card shown stays as it is. */
 const notReviewing = async (ctx: AvailabilityContext) =>
-  !(await reviewInProgress(ctx.local, ctx.settings, ctx.now, ctx.timeZone))
+  !(await reviewInProgress(ctx.store, ctx.settings, ctx.now, ctx.timeZone))
 
 export const syncRun = defineCommand({
   id: 'sync.run',
   title: 'Sync now',
-  flags: ['L', 'H', 'A'],
-  writes: 'none',
+  writes: false,
+  ai: 'never',
+  long: true,
   isEnabled: notReviewing,
   execute: (_params, ctx) => engine(ctx.services, (sync) => sync.run()),
 })
 
-export const syncIncomingApply = defineCommand({
-  id: 'sync.incoming.apply',
-  title: 'Apply and reapply my changes',
-  flags: ['L', 'H', 'A'],
-  writes: 'none',
-  isEnabled: notReviewing,
-  execute: (_params, ctx) => engine(ctx.services, (sync) => sync.applyIncoming()),
-})
-
-export const syncConflictResolve = defineCommand({
-  id: 'sync.conflict.resolve',
-  title: 'Resolve conflict',
-  schema: z.object({ conflictId: z.string().min(1), keep: side }),
-  flags: ['L', 'H'],
-  writes: 'none',
-  execute: ({ conflictId, keep }, ctx) =>
-    engine(ctx.services, (sync) => sync.resolve(conflictId, keep)),
-})
-
-export const syncConflictResolveAll = defineCommand({
-  id: 'sync.conflict.resolveAll',
-  title: 'Keep all mine / Keep all theirs',
-  schema: z.object({ keep: side }),
-  flags: ['L', 'H'],
-  writes: 'none',
-  execute: ({ keep }, ctx) => engine(ctx.services, (sync) => sync.resolveAll(keep)),
-})
-
 export const syncLocalDiscard = defineCommand({
   id: 'sync.local.discard',
-  title: 'Discard local changes',
-  /** The user types `discard`. */
+  title: 'Download from server',
+  /** The user types `discard`: this device's changes not synced yet are dropped. */
   schema: z.object({ confirmation: z.literal('discard') }),
-  flags: ['L', 'H', 'D', 'A'],
-  writes: 'none',
-  execute: (_params, ctx) => engine(ctx.services, (sync) => sync.discardLocal()),
+  writes: false,
+  confirm: true,
+  ai: 'never',
+  long: true,
+  execute: (_params, ctx) => engine(ctx.services, (sync) => sync.download()),
 })
 
 export const syncRemoteOverwrite = defineCommand({
   id: 'sync.remote.overwrite',
-  title: 'Overwrite server with this device',
-  /** The user types `overwrite`. */
+  title: 'Upload this device',
+  /** The user types `overwrite`: the server's library is replaced (it keeps a backup). */
   schema: z.object({ confirmation: z.literal('overwrite') }),
-  // L: it acts on the server through the sync service, not on the synced store or the outbox,
-  // and must run while the sync lock is held (from the conflict screen).
-  flags: ['L', 'H', 'D', 'A'],
-  writes: 'none',
-  execute: (_params, ctx) => engine(ctx.services, (sync) => sync.overwriteRemote()),
+  writes: false,
+  confirm: true,
+  ai: 'never',
+  long: true,
+  execute: (_params, ctx) => engine(ctx.services, (sync) => sync.upload()),
 })
 
 export const syncStatusGet = defineQuery({
   id: 'sync.status.get',
   title: 'Sync status',
-  flags: ['H'],
+  ai: 'never',
   async run(_params, ctx) {
     return syncService(ctx.services).status()
-  },
-})
-
-export const syncIncomingGet = defineQuery({
-  id: 'sync.incoming.get',
-  title: 'Incoming changes',
-  schema: z.object({ syncId: z.string().optional() }),
-  flags: ['H'],
-  async run({ syncId }, ctx) {
-    return syncService(ctx.services).incoming(syncId)
-  },
-})
-
-export const syncConflictList = defineQuery({
-  id: 'sync.conflict.list',
-  title: 'Sync conflicts',
-  flags: ['H'],
-  async run(_params, ctx) {
-    return syncService(ctx.services).conflicts()
   },
 })

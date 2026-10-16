@@ -223,7 +223,7 @@ describe('idempotency', () => {
             throw error
           }
           await app.bus.execute(id as never, params as never, { confirmed: true })
-          expect({ id, events: app.runs.at(-1)!.events }).toEqual({ id, events: [] })
+          expect({ id, tables: app.runs.at(-1)!.tables }).toEqual({ id, tables: [] })
         }
       }),
       { numRuns: 400 },

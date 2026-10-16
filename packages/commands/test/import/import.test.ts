@@ -1,11 +1,10 @@
 import { describe, expect, test } from 'vitest'
 import { sample } from '@keiko/anki/testing'
-import { batchRows, derivedId, tableNames, upcastEvent, type StoredEvent } from '@keiko/core'
+import { derivedId } from '@keiko/core'
 import { abortImport, runImport } from '../../src/index.ts'
 import {
   createTestApp,
   createTestServer,
-  createTestStore,
   type TestApp,
 } from '../../src/testing/index.ts'
 import { ankiFiles, importingApp, stopAfter, variant } from './helpers.ts'
@@ -25,17 +24,6 @@ const reviewCount = async (app: TestApp) =>
   (await app.bus.query('stats.summary.get', { range: 'all' })).reviews
 const deckNamed = async (app: TestApp, name: string) =>
   (await app.store.all('decks')).find((deck) => !deck.deleted && deck.name === name)
-
-/** The tables `events` project to, each event in its own transaction, as a device applies them. */
-async function project(events: readonly StoredEvent[]) {
-  const store = createTestStore()
-  for (const event of events) await store.transaction(async (tx) => tx.append(event))
-  const tables: Record<string, unknown[]> = {}
-  for (const name of tableNames) {
-    tables[name] = (await store.all(name)).toSorted((a, b) => (a.id < b.id ? -1 : 1))
-  }
-  return tables
-}
 
 describe('Anki import', () => {
   test('an Anki package imports with its decks, presets, notes, cards and history', async () => {
@@ -140,25 +128,6 @@ describe('Anki import', () => {
     )
     expect(partial.status).toBe('finished')
     expect(await cardCount(verbsOnly)).toBe(before + inVerbs.length)
-  })
-
-  test('an import’s batch events project as their rows would, one by one', async () => {
-    const files = ankiFiles()
-    const app = await importingApp(files)
-    await files.upload('pkg', sample)
-    await runImport(
-      app.bus,
-      { importId: IMPORT, blobId: 'pkg', name: 'sample.apkg' },
-      { notesPerStep: 5, mediaPerStep: 1 },
-    )
-    const log = await app.store.events()
-    expect(log.some((event) => event.type === 'ImportBatchAdded')).toBe(true)
-    const rows = log.flatMap((event) =>
-      event.type === 'ImportBatchAdded'
-        ? batchRows(upcastEvent(event) as Parameters<typeof batchRows>[0])
-        : [event],
-    )
-    expect(await project(log)).toEqual(await project(rows as StoredEvent[]))
   })
 
   test('an interrupted import resumes where it stopped; a re-import adds only what is missing', async () => {
@@ -284,7 +253,7 @@ describe('Anki import', () => {
     expect(await snapshot()).toEqual(imported)
   })
 
-  test('two devices importing the same file end with one copy; an abort stops the other’s steps', async () => {
+  test('two devices importing the same file end with one copy', async () => {
     const server = createTestServer()
     const [macFiles, phoneFiles] = [ankiFiles(), ankiFiles()]
     const mac = createTestApp({ server, deviceId: 'mac', anki: macFiles.service })
@@ -303,33 +272,6 @@ describe('Anki import', () => {
       expect(await reviewCount(app)).toBe(5)
     }
 
-    // The Mac imports another file, partly; the phone aborts it while the Mac goes on offline.
-    const other = variant((c) => {
-      for (const note of c.content.notes) note.guid = `${note.guid}-other`
-    })
-    await macFiles.upload('other', other)
-    await runImport(
-      mac.bus,
-      { importId: THIRD, blobId: 'other' },
-      { notesPerStep: 5, ...stopAfter(2) },
-    )
-    await mac.bus.execute('sync.run')
-    await phone.bus.execute('sync.run')
-    await abortImport(phone.bus, THIRD)
-    await phone.bus.execute('sync.run')
-    await runImport(mac.bus, { importId: THIRD, blobId: 'other' }, { notesPerStep: 5 })
-
-    // Its later steps (and its finish) no longer apply: dropped, nothing of that file left.
-    expect(await mac.bus.execute('sync.run')).toMatchObject({ status: 'conflicts' })
-    const conflicts = (await mac.bus.query('sync.conflict.list')) as { reason: string | null }[]
-    expect(conflicts.length).toBeGreaterThan(0)
-    expect(conflicts.every((c) => c.reason === 'This import was aborted')).toBe(true)
-    await mac.bus.execute('sync.conflict.resolveAll', { keep: 'theirs' })
-    expect(await mac.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
-    expect(await mac.bus.query('import.get', { importId: THIRD })).toMatchObject({
-      status: 'aborted',
-    })
-    expect(await cardCount(mac)).toBe(18)
   })
 
   test('media map by name; a name holding other content is renamed and the fields follow', async () => {

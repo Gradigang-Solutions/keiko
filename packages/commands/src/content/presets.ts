@@ -2,9 +2,9 @@ import { presetSettingsPatch, type PresetRow, type ReadTables } from '@keiko/cor
 import { z } from 'zod'
 import { defineCommand, defineQuery } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { undoByRevert } from '../undo.ts'
 import { settingsChanges, unsetStudySettings } from './decks.ts'
 import { entityId, newId } from './lookup.ts'
+import { markDeleted, namedId } from './writes.ts'
 
 const presetName = z.string().trim().min(1).max(100)
 const lower = (name: string) => name.toLowerCase()
@@ -19,8 +19,6 @@ async function livePresets(ctx: { store: ReadTables }): Promise<PresetRow[]> {
   return (await ctx.store.all('presets')).filter((preset) => !preset.deleted)
 }
 
-const presetSnapshotOf = ({ id: _id, deleted: _deleted, ...preset }: PresetRow) => preset
-
 export const presetCreate = defineCommand({
   id: 'preset.create',
   title: 'New preset',
@@ -29,15 +27,16 @@ export const presetCreate = defineCommand({
     /** Chosen by the caller to make retries safe; generated otherwise. */
     presetId: newId.optional(),
   }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ name, presetId: requested, ...settings }, ctx) {
     const existing = requested ? await ctx.store.get('presets', requested) : undefined
     // The caller's own id: a retry, whatever was changed since.
     if (existing && !existing.deleted) return { presetId: existing.id }
-    // A preset is identified by its name: creating one that exists with the same settings (the
-    // same preset made on two devices) returns it. With other settings it's refused, never an
-    // edit: a "new preset" mustn't change what a shared preset does (on sync, the second device's
-    // create becomes a conflict to resolve).
+    // A preset is identified by its name: creating one that exists with the same settings
+    // returns it. With other settings it's refused, never an edit: a "new preset" mustn't change
+    // what a shared preset does. Made on two devices, it's one preset once they sync (its id comes
+    // from its name), the newest settings winning.
     const same = (await livePresets(ctx)).find((preset) => lower(preset.name) === lower(name))
     if (same) {
       if (settingsChanges(same.settings, settings)) {
@@ -48,25 +47,27 @@ export const presetCreate = defineCommand({
       }
       return { presetId: same.id }
     }
-    const presetId = requested ?? ctx.ids.next('preset')
+    const presetId =
+      requested ??
+      (await namedId(ctx, 'presets', lower(name), (preset) => lower(preset.name) === lower(name)))
     const changes = settingsChanges(unsetStudySettings(), settings)
-    await ctx.store.emit('PresetCreated', presetId, {
-      preset: {
-        name,
-        settings: { ...unsetStudySettings(), ...changes?.settings },
-        createdAt: ctx.clock.now(),
-      },
+    await ctx.store.put('presets', {
+      id: presetId,
+      deleted: false,
+      name,
+      settings: { ...unsetStudySettings(), ...changes },
+      createdAt: ctx.clock.now(),
     })
     return { presetId }
   },
-  undo: undoByRevert,
 })
 
 export const presetRename = defineCommand({
   id: 'preset.rename',
   title: 'Rename preset',
   schema: z.object({ presetId: entityId, name: presetName }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ presetId, name }, ctx) {
     const preset = await requirePreset(ctx, presetId)
     if (preset.name === name) return
@@ -74,9 +75,8 @@ export const presetRename = defineCommand({
       (other) => other.id !== presetId && lower(other.name) === lower(name),
     )
     if (taken) throw new CommandError('failed', `A preset named "${name}" already exists`)
-    await ctx.store.emit('PresetRenamed', presetId, { name, previous: preset.name })
+    await ctx.store.put('presets', { ...preset, name })
   },
-  undo: undoByRevert,
 })
 
 export const presetUpdate = defineCommand({
@@ -85,34 +85,37 @@ export const presetUpdate = defineCommand({
   schema: presetSettingsPatch
     .extend({ presetId: entityId })
     .refine((p) => Object.keys(p).length > 1, 'Nothing to update'),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ presetId, ...patch }, ctx) {
     const preset = await requirePreset(ctx, presetId)
     const changes = settingsChanges(preset.settings, patch)
-    if (changes) await ctx.store.emit('PresetSettingsUpdated', presetId, changes)
+    if (changes) {
+      await ctx.store.put('presets', { ...preset, settings: { ...preset.settings, ...changes } })
+    }
   },
   async reschedules({ presetId, ...patch }, read) {
     const preset = await read.get('presets', presetId)
     if (!preset) return {}
     const changes = settingsChanges(preset.settings, patch)
-    return { presets: [{ ...preset, settings: { ...preset.settings, ...changes?.settings } }] }
+    return { presets: [{ ...preset, settings: { ...preset.settings, ...changes } }] }
   },
-  undo: undoByRevert,
 })
 
 export const presetDelete = defineCommand({
   id: 'preset.delete',
   title: 'Delete preset',
   schema: z.object({ presetId: entityId }),
-  flags: ['S', 'U', 'D'],
+  writes: true,
+  confirm: true,
+  ai: 'never',
   async execute({ presetId }, ctx) {
     const preset = await ctx.store.get('presets', presetId)
     if (!preset) throw new CommandError('notFound', `No preset ${presetId}`)
     if (preset.deleted) return
     // Decks using it fall back as if they had none; undo gives it back to them.
-    await ctx.store.emit('PresetDeleted', presetId, { preset: presetSnapshotOf(preset) })
+    await markDeleted(ctx.store, 'presets', preset)
   },
-  undo: undoByRevert,
 })
 
 export const presetList = defineQuery({

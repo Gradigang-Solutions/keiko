@@ -1,7 +1,12 @@
-import { isFileHash } from '@keiko/core'
-import type { ReadTables } from '@keiko/core'
+import { isFileHash, type AccountRow, type ReadTables } from '@keiko/core'
 import { z } from 'zod'
-import { defineCommand, defineQuery, type AccountService, type Services } from '../define.ts'
+import {
+  defineCommand,
+  defineQuery,
+  type AccountService,
+  type CommandContext,
+  type Services,
+} from '../define.ts'
 import { CommandError } from '../errors.ts'
 
 /** Runs a call to the account on the server, turning its refusals into command errors. */
@@ -20,8 +25,10 @@ export const accountDelete = defineCommand({
   id: 'account.delete',
   title: 'Delete account',
   // Nothing is written here: the server deletes the account and all it holds (server.md §3.5).
-  flags: ['R', 'H', 'D', 'A'],
-  writes: 'none',
+  writes: false,
+  confirm: true,
+  ai: 'never',
+  long: true,
   execute: (_params, ctx) => account(ctx.services, (a) => a.deleteAccount()),
 })
 
@@ -30,8 +37,9 @@ export const deviceRemove = defineCommand({
   title: 'Remove device',
   schema: z.object({ deviceId: z.string().min(1).max(100) }),
   // The server revokes the device's session; nothing is written here (server.md §3.3).
-  flags: ['R', 'H', 'D'],
-  writes: 'none',
+  writes: false,
+  confirm: true,
+  ai: 'never',
   execute: ({ deviceId }, ctx) => account(ctx.services, (a) => a.removeDevice(deviceId)),
 })
 
@@ -48,7 +56,27 @@ const anotherLibrary = () =>
   })
 
 /** Who uses this device, as recorded (a device that never signed in has no row yet). */
-const accountOf = async (ctx: { local: ReadTables }) => ctx.local.get('account', 'device')
+const accountOf = async (ctx: { store: ReadTables }) => ctx.store.get('account', 'device')
+
+const noAccount: AccountRow = {
+  id: 'device',
+  userId: null,
+  name: null,
+  email: null,
+  image: null,
+  libraryUserId: null,
+  offline: false,
+}
+
+/** Records who uses this device: signed in to an account, its library this device's from now on. */
+async function recordSignIn(ctx: CommandContext, next: z.infer<typeof signedIn>) {
+  const row = (await accountOf(ctx)) ?? noAccount
+  await ctx.store.put('account', {
+    ...row,
+    ...next,
+    libraryUserId: row.libraryUserId ?? next.userId,
+  })
+}
 
 export const accountSignIn = defineCommand({
   id: 'account.signIn',
@@ -57,7 +85,9 @@ export const accountSignIn = defineCommand({
   // records it, and is that account's from now on (server.md §3.4). The interface opens each
   // account's own library first; another account here is refused, as a safety net.
   schema: z.object({ account: signedIn }),
-  flags: ['L', 'H'],
+  writes: true,
+  undo: false,
+  ai: 'never',
   // Another account's library: this session can't sync it, so it ends (on the server, before
   // the transaction).
   async prepare({ account: next }, ctx) {
@@ -75,7 +105,7 @@ export const accountSignIn = defineCommand({
       row.name === next.name &&
       row.email === next.email &&
       row.image === next.image
-    if (!same) await ctx.store.emit('AccountSignedIn', 'device', next)
+    if (!same) await recordSignIn(ctx, next)
     return { userId: next.userId }
   },
 })
@@ -92,7 +122,10 @@ export const accountProfileUpdate = defineCommand({
       image: z.string().refine(isFileHash, 'Expected a file hash').nullable().optional(),
     })
     .refine((p) => p.name !== undefined || p.image !== undefined, 'Nothing to change'),
-  flags: ['L', 'H', 'A'],
+  writes: true,
+  undo: false,
+  ai: 'never',
+  long: true,
   // Changed on the server first (before the transaction), then recorded here.
   async prepare({ name, image }, ctx) {
     const row = await accountOf(ctx)
@@ -116,7 +149,7 @@ export const accountProfileUpdate = defineCommand({
   async execute(_params, ctx, next) {
     const row = await accountOf(ctx)
     if (!next || !row?.userId) return
-    await ctx.store.emit('AccountSignedIn', 'device', {
+    await recordSignIn(ctx, {
       userId: row.userId,
       name: next.name,
       email: row.email,
@@ -128,9 +161,12 @@ export const accountProfileUpdate = defineCommand({
 export const accountUseOffline = defineCommand({
   id: 'account.useOffline',
   title: 'Use without an account',
-  flags: ['L', 'H'],
+  writes: true,
+  undo: false,
+  ai: 'never',
   async execute(_params, ctx) {
-    if (!(await accountOf(ctx))?.offline) await ctx.store.emit('OfflineChosen', 'device', {})
+    const row = (await accountOf(ctx)) ?? noAccount
+    if (!row.offline) await ctx.store.put('account', { ...row, offline: true })
   },
 })
 
@@ -139,7 +175,10 @@ export const accountSignOut = defineCommand({
   title: 'Sign out',
   // The library stays on the device, still this account's, and other accounts stay signed in
   // (server.md §3.4).
-  flags: ['L', 'H', 'D'],
+  writes: true,
+  undo: false,
+  confirm: true,
+  ai: 'never',
   // The server's session ends first (before the transaction); offline, it outlives this, and
   // the device no longer uses it.
   async prepare(_params, ctx) {
@@ -147,8 +186,10 @@ export const accountSignOut = defineCommand({
     if (userId) await ctx.services.auth?.signOut(userId).catch(() => undefined)
   },
   async execute(_params, ctx) {
-    if (!(await accountOf(ctx))?.userId) return
-    await ctx.store.emit('AccountSignedOut', 'device', {})
+    const row = await accountOf(ctx)
+    if (!row?.userId) return
+    // The library stays tied to its account (`libraryUserId`).
+    await ctx.store.put('account', { ...row, userId: null, name: null, email: null, image: null })
   },
 })
 
@@ -162,8 +203,9 @@ export const deviceRegister = defineCommand({
   }),
   // The signed-in session becomes this device on the server (server.md §3.3); nothing is
   // written here, and registering again changes nothing.
-  flags: ['R', 'H', 'A'],
-  writes: 'none',
+  writes: false,
+  ai: 'never',
+  long: true,
   execute: (device, ctx) => account(ctx.services, (a) => a.registerDevice(device)),
 })
 
@@ -171,13 +213,13 @@ export const deviceRegister = defineCommand({
 export const accountGet = defineQuery({
   id: 'account.get',
   title: 'This device’s account',
-  flags: ['H'],
-  run: async (_params, ctx) => (await ctx.local.get('account', 'device')) ?? null,
+  ai: 'never',
+  run: async (_params, ctx) => (await ctx.store.get('account', 'device')) ?? null,
 })
 
 export const deviceList = defineQuery({
   id: 'device.list',
   title: 'Devices',
-  flags: ['H'],
+  ai: 'never',
   run: (_params, ctx) => account(ctx.services, (a) => a.listDevices()),
 })

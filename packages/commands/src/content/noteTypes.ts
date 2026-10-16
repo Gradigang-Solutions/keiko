@@ -13,18 +13,16 @@ import {
 import { z } from 'zod'
 import { defineCommand, defineQuery, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { undoByRevert } from '../undo.ts'
 import {
   allNoteTypes,
-  cardSnapshotOf,
   entityId,
   newId,
-  noteSnapshotOf,
   noteTypeOf,
   noteTypeSnapshotOf,
   requireNoteType,
 } from './lookup.ts'
 import { reconcileCards } from './notes.ts'
+import { markDeleted, namedId } from './writes.ts'
 
 const fieldName = z
   .string()
@@ -65,7 +63,7 @@ function assertWorks(type: Pick<NoteTypeSnapshot, 'kind' | 'fields' | 'templates
   if (problem) throw new CommandError('failed', problem)
 }
 
-/** Emits the change to a note type's lists, with what they were. */
+/** Writes the change to a user note type's name, lists or styling; false when nothing changes. */
 async function update(
   ctx: CommandContext,
   type: NoteType,
@@ -73,15 +71,13 @@ async function update(
 ) {
   assertWorks({ ...type, ...next })
   const changes: typeof next = {}
-  const previous: typeof next = {}
   for (const key of ['name', 'fields', 'templates', 'css'] as const) {
     const value = next[key]
-    if (value === undefined || sameJson(value, type[key])) continue
-    Object.assign(changes, { [key]: value })
-    Object.assign(previous, { [key]: type[key] })
+    if (value !== undefined && !sameJson(value, type[key])) Object.assign(changes, { [key]: value })
   }
   if (Object.keys(changes).length === 0) return false
-  await ctx.store.emit('NoteTypeUpdated', type.id, { ...changes, previous })
+  const row = (await ctx.store.get('noteTypes', type.id))!
+  await ctx.store.put('noteTypes', { ...row, ...changes })
   return true
 }
 
@@ -118,11 +114,13 @@ export const noteTypeCreate = defineCommand({
     .refine((p) => p.from !== undefined || (p.fields !== undefined && p.templates !== undefined), {
       message: 'Copy a note type (from) or give fields and templates',
     }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ name, from, kind, fields, templates, css, noteTypeId: requested }, ctx) {
     const existing = requested ? await ctx.store.get('noteTypes', requested) : undefined
     if (existing && !existing.deleted) return { noteTypeId: existing.id }
-    // A note type is identified by its name: creating one that exists returns it.
+    // A note type is identified by its name: creating one that exists returns it. Made on two
+    // devices, it's one note type once they sync (its id comes from its name).
     const same = (await allNoteTypes(ctx.store)).find((type) => lower(type.name) === lower(name))
     if (same) return { noteTypeId: same.id }
     const base = from ? noteTypeSnapshotOf(await requireNoteType(ctx.store, from)) : null
@@ -141,25 +139,26 @@ export const noteTypeCreate = defineCommand({
       createdAt: ctx.clock.now(),
     }
     assertWorks(snapshot)
-    const noteTypeId = requested ?? ctx.ids.next('noteType')
-    await ctx.store.emit('NoteTypeCreated', noteTypeId, { noteType: snapshot })
+    const noteTypeId =
+      requested ??
+      (await namedId(ctx, 'noteTypes', lower(name), (type) => lower(type.name) === lower(name)))
+    await ctx.store.put('noteTypes', { id: noteTypeId, deleted: false, ...snapshot })
     return { noteTypeId }
   },
-  undo: undoByRevert,
 })
 
 export const noteTypeRename = defineCommand({
   id: 'noteType.rename',
   title: 'Rename note type',
   schema: z.object({ noteTypeId: entityId, name: typeName }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ noteTypeId, name }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     if (type.name === name) return
     await assertNameFree(ctx, name, noteTypeId)
     await update(ctx, type, { name })
   },
-  undo: undoByRevert,
 })
 
 export const noteTypeUpdate = defineCommand({
@@ -182,7 +181,8 @@ export const noteTypeUpdate = defineCommand({
         .optional(),
     })
     .refine((p) => p.css !== undefined || p.templates !== undefined, 'Nothing to update'),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ noteTypeId, css, templates: edits = [] }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     const templates = type.templates.map((template) => ({ ...template }))
@@ -197,14 +197,15 @@ export const noteTypeUpdate = defineCommand({
       await addMissingCards(ctx, noteTypeId)
     }
   },
-  undo: undoByRevert,
 })
 
 export const noteTypeDelete = defineCommand({
   id: 'noteType.delete',
   title: 'Delete note type',
   schema: z.object({ noteTypeId: entityId }),
-  flags: ['S', 'U', 'D'],
+  writes: true,
+  confirm: true,
+  ai: 'never',
   async execute({ noteTypeId }, ctx) {
     if (builtInNoteTypeIds.has(noteTypeId)) {
       throw new CommandError('failed', 'Built-in note types can’t be deleted')
@@ -214,9 +215,8 @@ export const noteTypeDelete = defineCommand({
     if (row.deleted) return
     const used = (await ctx.store.where('notes', 'noteTypeId', noteTypeId)).some((n) => !n.deleted)
     if (used) throw new CommandError('failed', `${row.name} has notes: delete or retype them first`)
-    await ctx.store.emit('NoteTypeDeleted', noteTypeId, { noteType: noteTypeSnapshotOf(row) })
+    await markDeleted(ctx.store, 'noteTypes', row)
   },
-  undo: undoByRevert,
 })
 
 export const noteTypeFieldAdd = defineCommand({
@@ -227,22 +227,23 @@ export const noteTypeFieldAdd = defineCommand({
     name: fieldName,
     format: z.enum(fieldFormats).optional(),
   }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ noteTypeId, name, format }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     if (type.fields.some((f) => lower(f.name) === lower(name))) return
     // A new id, never a removed field's (notes keep removed fields' values).
-    const field = { id: ctx.ids.next('field'), name, format: format ?? 'markdown' }
+    const field = { id: ctx.ids.next(), name, format: format ?? 'markdown' }
     await update(ctx, type, { fields: [...type.fields, field] })
   },
-  undo: undoByRevert,
 })
 
 export const noteTypeFieldRename = defineCommand({
   id: 'noteType.field.rename',
   title: 'Rename field',
   schema: z.object({ noteTypeId: entityId, field: fieldName, name: fieldName }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ noteTypeId, field: current, name }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     const field = type.fields.find((f) => lower(f.name) === lower(current))
@@ -263,14 +264,15 @@ export const noteTypeFieldRename = defineCommand({
       })),
     })
   },
-  undo: undoByRevert,
 })
 
 export const noteTypeFieldRemove = defineCommand({
   id: 'noteType.field.remove',
   title: 'Remove field',
   schema: z.object({ noteTypeId: entityId, field: fieldName }),
-  flags: ['S', 'U', 'D'],
+  writes: true,
+  confirm: true,
+  ai: 'never',
   async execute({ noteTypeId, field: name }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     const field = type.fields.find((f) => lower(f.name) === lower(name))
@@ -288,7 +290,6 @@ export const noteTypeFieldRemove = defineCommand({
     // Notes keep the values under the field's id, unread: undoing brings them back.
     await update(ctx, type, { fields: type.fields.filter((f) => f.id !== field.id) })
   },
-  undo: undoByRevert,
 })
 
 export const noteTypeTemplateAdd = defineCommand({
@@ -300,7 +301,8 @@ export const noteTypeTemplateAdd = defineCommand({
     front: z.string(),
     back: z.string(),
   }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ noteTypeId, name, front, back }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     if (type.templates.some((t) => lower(t.name) === lower(name))) return
@@ -308,19 +310,20 @@ export const noteTypeTemplateAdd = defineCommand({
       throw new CommandError('failed', 'A cloze note type has exactly one template')
     }
     // A new id, never a removed template's (its cards' ids are taken).
-    const template = { id: ctx.ids.next('template'), name, front, back }
+    const template = { id: ctx.ids.next(), name, front, back }
     await update(ctx, type, { templates: [...type.templates, template] })
     // Each note whose fields fill the new front gets its card.
     await addMissingCards(ctx, noteTypeId)
   },
-  undo: undoByRevert,
 })
 
 export const noteTypeTemplateRemove = defineCommand({
   id: 'noteType.template.remove',
   title: 'Remove card template',
   schema: z.object({ noteTypeId: entityId, template: templateName }),
-  flags: ['S', 'U', 'D'],
+  writes: true,
+  confirm: true,
+  ai: 'never',
   async execute({ noteTypeId, template: name }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     const template = type.templates.find((t) => lower(t.name) === lower(name))
@@ -333,16 +336,13 @@ export const noteTypeTemplateRemove = defineCommand({
       if (note.deleted) continue
       const cards = (await ctx.store.where('cards', 'noteId', note.id)).filter((c) => !c.deleted)
       const going = cards.filter((c) => c.slot === template.id)
-      for (const card of going) {
-        await ctx.store.emit('CardDeleted', card.id, { card: cardSnapshotOf(card) })
-      }
+      for (const card of going) await markDeleted(ctx.store, 'cards', card)
       if (going.length > 0 && going.length === cards.length) {
-        await ctx.store.emit('NoteDeleted', note.id, { note: noteSnapshotOf(note) })
+        await markDeleted(ctx.store, 'notes', note)
       }
     }
     await update(ctx, type, { templates: type.templates.filter((t) => t.id !== template.id) })
   },
-  undo: undoByRevert,
 })
 
 export const noteTypeList = defineQuery({

@@ -217,23 +217,31 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
       if (isDerived(table)) throw new Error(`${table} is derived: only derive writes it`)
       if (isSynced(table) && !hlc) throw new Error(`A write to ${table} needs the run's HLC`)
     }
-    function write(table: WritableTable, many: readonly Row<WritableTable>[]) {
+    /**
+     * Writes rows, then derives from what they changed at once: what the command reads next (a
+     * card's schedule after a grade) is up to date.
+     */
+    async function write(table: WritableTable, many: readonly Row<WritableTable>[]) {
       writable(table)
       const current = rows.getMany(
         table,
         many.map((row) => row.id),
       )
-      const changed = many.filter((row, i) => !sameJson(current[i] ?? null, row))
-      if (changed.length === 0) return
-      changed.forEach((row) => {
-        const change = changeOf(table, row.id, () => (current[many.indexOf(row)] ?? null) as never)
-        change.after = copy(row) as never
+      const written: RowChange[] = []
+      many.forEach((row, i) => {
+        const before = (current[i] ?? null) as Row<TableName> | null
+        if (sameJson(before, row)) return
+        changeOf(table, row.id, () => before).after = copy(row) as never
+        written.push({ table, id: row.id, before, after: row, hlc: hlc ?? null })
       })
+      if (written.length === 0) return
+      const changed = written.map((change) => change.after as Row<WritableTable>)
       if (isSynced(table)) {
         rows.putMany(table, changed, { hlc: hlc!, pending: true })
         for (const row of changed) unbury(table, row.id)
       } else rows.putMany(table, changed)
       touched.add(table)
+      await derive(written, derivedWrites(touched), run)
     }
     const tx: Transaction = {
       ...rows.view,
@@ -243,7 +251,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         const row = rows.get(table, id)
         if (!row) return undefined
         const next = { ...row, ...change }
-        write(table, [next])
+        await write(table, [next])
         return next
       },
       async delete(table, id) {
@@ -254,13 +262,17 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         rows.remove(table, id)
         if (isSynced(table)) bury(table, id, hlc!, true)
         touched.add(table)
+        await derive(
+          [{ table, id, before: row, after: null, hlc: hlc ?? null }],
+          derivedWrites(touched),
+          run,
+        )
       },
       changes: () => real(changes.values()),
     }
     const result = await inTransaction(async () => {
       const value = await fn(tx)
       const made = real(changes.values())
-      await derive(made, derivedWrites(touched), run)
       if (hlc && made.some((change) => isSynced(change.table))) noteHlc(hlc)
       return { result: value, changes: made }
     }, dryRun)
@@ -391,6 +403,16 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
               'UPDATE graves SET pending = 0 WHERE tbl = ? AND id = ? AND hlc = ? AND pending = 1',
             ).run(table, id, hlc)
           }
+        }),
+      )
+    },
+    pushedUpTo(hlc) {
+      return serial(() =>
+        inTransaction(async () => {
+          for (const table of syncedTables) {
+            sql(`UPDATE ${sqlTable(table)} SET pending = 0 WHERE pending = 1 AND hlc <= ?`).run(hlc)
+          }
+          sql('UPDATE graves SET pending = 0 WHERE pending = 1 AND hlc <= ?').run(hlc)
         }),
       )
     },

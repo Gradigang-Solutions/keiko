@@ -110,7 +110,7 @@ describe('review', () => {
     await app.bus.execute('review.reveal', card)
 
     expect(await app.bus.query('review.current.get')).toMatchObject({ revealed: true })
-    expect(app.runs.at(-1)!.events).toEqual([])
+    expect(app.runs.at(-1)!.tables).toEqual([])
   })
 
   test('a revealed card stays the current one until it’s graded, though another came due', async () => {
@@ -225,7 +225,7 @@ describe('review', () => {
     expect(await app.bus.execute('review.end', { sessionId })).toMatchObject({ reviewed: 1 })
     expect(await app.bus.query('review.current.get')).toBeNull()
     expect(await app.bus.execute('review.end', { sessionId })).toMatchObject({ reviewed: 1 })
-    expect(app.runs.at(-1)!.events).toEqual([])
+    expect(app.runs.at(-1)!.tables).toEqual([])
   })
 
   test('a grade records what the learner opened during the card', async () => {
@@ -303,15 +303,6 @@ describe('review', () => {
     await expect(
       app.bus.execute('review.event.record', { sessionId, cardId: 'nope', type: 'panelOpened' }),
     ).rejects.toMatchObject({ code: 'notFound' })
-  })
-
-  test('a review can’t start while a sync holds the lock', async () => {
-    const app = await seededApp()
-    app.syncLock.lock()
-
-    await expect(app.bus.execute('review.start', { scope: { kind: 'all' } })).rejects.toMatchObject(
-      { code: 'syncLocked' },
-    )
   })
 
   test('a card made again starts new, while undoing its deletion brings its history back', async () => {

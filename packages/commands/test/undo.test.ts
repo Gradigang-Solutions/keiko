@@ -271,7 +271,7 @@ describe('undo', () => {
           try {
             await app.bus.execute(id as never, params as never, { confirmed: true })
             // Only runs that changed something are undo steps.
-            if (app.runs.at(-1)!.events.length > 0) succeeded++
+            if (app.runs.at(-1)!.tables.length > 0) succeeded++
           } catch (error) {
             if (!(error instanceof CommandError) || !refusals.has(error.code)) throw error
             const after = await visibleState(app)
@@ -316,52 +316,5 @@ describe('undo', () => {
     await bus.execute('app.undo')
     expect((await bus.query('deck.get', { deckId: ids.decks.chemistry })).name).toBe('Chemistry')
     expect(await bus.query('card.count', { query: 'is:flagged' })).toBe(0)
-  })
-
-  test('a kept history older than the stores is dropped at restart', async () => {
-    const app = await seededApp()
-    await app.bus.execute('card.flag', { cardIds: [app.ids.cards.krebs], flag: 'red' })
-    // A change whose history save never happened (the app closed in between).
-    await app.store.transaction(async (tx) => {
-      await tx.append({
-        id: 'late',
-        seq: null,
-        epoch: 'e',
-        type: 'ProposalCreated',
-        version: 1,
-        entity: { kind: 'proposal', id: 'prop-late' },
-        data: { source: { actor: 'mcp', chatId: null }, createdAt: 0 },
-        meta: {
-          commandId: 'test',
-          commandRunId: 'run-late',
-          actor: 'mcp',
-          deviceId: 'other',
-          hlc: '999999999999999:00000:other',
-          index: 0,
-        },
-      })
-    })
-
-    const { bus } = await restart(app)
-
-    await expect(bus.execute('app.undo')).rejects.toMatchObject({ code: 'unavailable' })
-    expect(await bus.query('card.count', { query: 'is:flagged' })).toBe(1)
-  })
-
-  test('a rewrite of the synced store drops the kept history, whatever the device-only one holds', async () => {
-    const app = await seededApp()
-    await app.bus.execute('card.flag', { cardIds: [app.ids.cards.krebs], flag: 'red' })
-    const flag = app.runs.at(-1)!.runId
-    // The flag thrown away by a rewrite (a reset), then a device-only change, newer, kept with it.
-    await app.store.rebuild((current) => ({
-      ...current,
-      events: current.events.filter((event) => event.meta.commandRunId !== flag),
-      outbox: current.outbox.filter((entry) => (entry as { runId: string }).runId !== flag),
-    }))
-    await app.bus.execute('onboarding.complete')
-
-    const { bus } = await restart(app)
-
-    await expect(bus.execute('app.undo')).rejects.toMatchObject({ code: 'unavailable' })
   })
 })

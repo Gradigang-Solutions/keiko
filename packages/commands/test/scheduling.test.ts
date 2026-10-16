@@ -4,7 +4,7 @@ import {
   formatHlc,
   ratings,
   SCHEDULER_DEFAULTS,
-  type KeikoEvent,
+  type SyncRow,
   type ReviewRating,
 } from '@keiko/core'
 import { createTestApp, type TestApp } from '../src/testing/index.ts'
@@ -18,16 +18,18 @@ interface Review {
   hlc: string
 }
 
-function reviewEvent(cardId: string, review: Review, i: number): KeikoEvent {
+/** A review as it comes from another device through sync: a row, with its write's HLC. */
+function reviewRow(cardId: string, review: Review, i: number): SyncRow {
   return {
-    id: `remote-${i}`,
-    seq: null,
-    epoch: 'epoch-test',
-    type: 'ReviewRecorded',
-    version: 2,
-    entity: { kind: 'card', id: cardId },
-    data: {
-      reviewId: `review-${i}`,
+    table: 'reviews',
+    id: `review-${i}`,
+    hlc: review.hlc,
+    row: {
+      id: `review-${i}`,
+      cardId,
+      hlc: review.hlc,
+      // Reviews that share an HLC share a run: their positions in it.
+      index: i,
       sessionId: `session-${review.device}`,
       rating: review.rating,
       at: review.at,
@@ -38,15 +40,6 @@ function reviewEvent(cardId: string, review: Review, i: number): KeikoEvent {
       previousState: 'new',
       utcOffset: 60,
       scheduled: true,
-    },
-    meta: {
-      commandId: 'review.grade',
-      commandRunId: `run-${i}`,
-      actor: 'user',
-      deviceId: review.device,
-      hlc: review.hlc,
-      // Reviews that share an HLC share a run: their positions in it.
-      index: i,
     },
   }
 }
@@ -137,11 +130,10 @@ describe('scheduling', () => {
                 tags: [],
               })
             ).cardIds
-            await app.store.transaction(async (tx) => {
-              for (const review of arrival) {
-                await tx.append(reviewEvent(cardId!, review, inOrder.indexOf(review)))
-              }
-            })
+            // Each review comes in a sync of its own, in the arrival order.
+            for (const review of arrival) {
+              await app.store.merge([reviewRow(cardId!, review, inOrder.indexOf(review))])
+            }
             app.clock.advance(inOrder.at(-1)!.at - app.clock.now())
             return { app, cardId: cardId! }
           }

@@ -230,9 +230,6 @@ const definedCommands = [
   proposals.proposalApply,
   proposals.proposalDiscard,
   sync.syncRun,
-  sync.syncIncomingApply,
-  sync.syncConflictResolve,
-  sync.syncConflictResolveAll,
   sync.syncLocalDiscard,
   sync.syncRemoteOverwrite,
   importCommands.importRun,
@@ -258,28 +255,24 @@ const definedCommands = [
 ] as const
 
 /**
- * AI changes to data are always proposals: a synced command is P (proposed when the AI or MCP
- * calls it), H (only a person may run it) or D (destructive, never exposed to the AI). Settings
- * are the documented exception.
+ * AI changes to data are always proposals: a writing command open to the AI and MCP is `propose`
+ * (settings, which apply instantly, are the documented exception), and one that needs the user's
+ * confirmation is `never`.
  */
-function assertProposedOrHidden(command: AnyCommand): AnyCommand {
-  const { flags, id } = command
-  // Where it writes: synced data, this device's, or nothing here (the server's).
-  const where = (['S', 'L', 'R'] as const).filter((flag) => flags.includes(flag))
-  if (where.length !== 1) throw new Error(`${id} must be exactly one of S, L or R`)
-  if (flags.includes('R') && command.writes !== 'none') {
-    throw new Error(`${id} is remote (R), so it writes nothing on the device`)
+function assertAiAccess(command: AnyCommand): AnyCommand {
+  const { id, ai } = command
+  if (command.confirm && ai !== 'never') {
+    throw new Error(`${id} needs the user's confirmation, so the AI may never call it`)
   }
-  const guarded = flags.includes('P') || flags.includes('H') || flags.includes('D')
-  if (flags.includes('S') && !guarded && !id.startsWith('settings.')) {
-    throw new Error(`${id} changes synced data, so it must be P, H or D`)
+  if (command.writes && ai === 'run' && !id.startsWith('settings.')) {
+    throw new Error(`${id} changes data, so the AI may only propose it`)
   }
   return command
 }
 
 /** Every registered command. */
 export const commands: readonly AnyCommand[] = [...definedCommands, ...settingsCommands].map(
-  assertProposedOrHidden,
+  assertAiAccess,
 )
 
 /** Every registered query. */
@@ -335,8 +328,6 @@ const definedQueries = [
   proposals.proposalGet,
   proposals.proposalList,
   sync.syncStatusGet,
-  sync.syncIncomingGet,
-  sync.syncConflictList,
   importQueries.importInspect,
   importQueries.importGet,
   importQueries.importList,

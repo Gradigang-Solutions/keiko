@@ -1,10 +1,10 @@
 import { z } from 'zod'
-import { DAY_MS, parseHlc, studyDay, upcastEvent } from '@keiko/core'
+import { checkRow, DAY_MS, parseHlc, studyDay } from '@keiko/core'
 import { defineCommand, type LibraryFileService, type Services } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { entityId } from '../content/lookup.ts'
 
-/** Events checked between two progress reports (and looks at Cancel). */
+/** Rows checked between two progress reports (and looks at Cancel). */
 const CHECK_STEP = 2000
 
 function libraryFiles(services: Services): LibraryFileService {
@@ -37,8 +37,9 @@ export const libraryExport = defineCommand({
     /** The files the library refers to (media, documents), in the file too. */
     media: z.boolean().default(true),
   }),
-  flags: ['L', 'H', 'A'],
-  writes: 'none',
+  writes: false,
+  ai: 'never',
+  long: true,
   async execute({ media }, ctx) {
     const today = studyDay(ctx.clock.now(), ctx.clock.timeZone, '00:00')
     return refusing(() =>
@@ -58,52 +59,59 @@ export const libraryImport = defineCommand({
     /** The library is an account's: the server's is replaced too, in the same step. */
     account: z.boolean(),
   }),
-  // L: it replaces the synced store whole (as a reset does), not through events of its own.
-  flags: ['L', 'H', 'D', 'A'],
-  writes: 'none',
+  // It replaces the library whole, through the sync engine (as a download does).
+  writes: false,
+  confirm: true,
+  ai: 'never',
+  long: true,
   async execute({ blobId, account }, ctx) {
     const sync = ctx.services.sync
     if (!sync) throw new CommandError('failed', 'Sync is not set up on this device')
     const opened = await refusing(() => libraryFiles(ctx.services).open(blobId))
-    const { events } = opened
-    if (events.length === 0) throw new CommandError('failed', 'This library file holds nothing')
-    // The file is untrusted: every event checked, as a push is, before anything changes.
+    const { rows } = opened
+    if (rows.every((row) => row.row === null)) {
+      throw new CommandError('failed', 'This library file holds nothing')
+    }
+    // The file is untrusted: every row checked, as a push is, before anything changes.
     const seen = new Set<string>()
     const latest = ctx.clock.now() + DAY_MS
-    // One scale: the checks, then (on the account) the upload.
-    const total = account ? 2 * events.length : events.length
-    for (const [i, event] of events.entries()) {
+    // One scale: the checks, then the load (and, on the account, the upload).
+    const total = 2 * rows.length
+    for (const [i, row] of rows.entries()) {
       if (i % CHECK_STEP === 0) {
         ctx.progress({ done: i, total })
         if (ctx.signal.aborted) throw new CommandError('cancelled', 'Cancelled')
       }
       try {
-        upcastEvent(event)
+        const checked = checkRow(row.table, row.row)
+        if (checked && checked.id !== row.id) throw new Error(`A ${row.table} row is misfiled`)
+        parseHlc(row.hlc)
       } catch (error) {
         throw new CommandError(
           'failed',
-          `This library file holds an invalid change: ${(error as Error).message}`,
+          `This library file holds an invalid row: ${(error as Error).message}`,
         )
       }
-      if (seen.has(event.id)) {
-        throw new CommandError('failed', `This library file holds a change twice: ${event.id}`)
+      const key = `${row.table}\0${row.id}`
+      if (seen.has(key)) {
+        throw new CommandError('failed', `This library file holds a row twice: ${row.id}`)
       }
-      seen.add(event.id)
-      // A server refuses a change timed more than a day ahead: the library could never sync.
-      if (parseHlc(event.meta.hlc).ms > latest) {
+      seen.add(key)
+      // A server refuses a row timed more than a day ahead: the library could never sync.
+      if (parseHlc(row.hlc).ms > latest) {
         throw new CommandError(
           'failed',
           'This library file holds changes timed more than a day ahead: check the clock of the device that made it',
         )
       }
     }
-    ctx.progress({ done: events.length, total })
+    ctx.progress({ done: rows.length, total })
     if (ctx.signal.aborted) throw new CommandError('cancelled', 'Cancelled')
     // Its files are kept only once the checks that need none have passed too (in the engine).
     return refusing(() =>
-      sync.replaceLibrary(events, {
+      sync.replaceLibrary(rows, {
         remote: account,
-        progress: ({ done }) => ctx.progress({ done: events.length + done, total }),
+        progress: ({ done }) => ctx.progress({ done: rows.length + done, total }),
         signal: ctx.signal,
         keepFiles: () => opened.keepFiles(),
       }),

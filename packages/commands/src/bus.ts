@@ -1,23 +1,21 @@
 import {
-  createKeyedIds,
   redirectIds,
   returnedIdRedirects,
-  type KeyedIds,
-  eventCatalog,
+  reportError,
   type Actor,
   type HlcClock,
   type IdGenerator,
   type JsonValue,
-  type KeikoEvent,
-  type DeviceStore,
+  type PreviewChange,
   type ReadTables,
+  type Row,
+  type RowChange,
   type Store,
-  type TransactionOptions,
-  OUTBOX_FORMAT,
-  reportError,
+  type TableName,
   type Transaction,
+  type WritableTable,
 } from '@keiko/core'
-import { isExternal, isHiddenFrom } from './actors.ts'
+import { isExternal } from './actors.ts'
 import type {
   AnyCommand,
   AnyQuery,
@@ -44,16 +42,12 @@ import {
 } from './registry.ts'
 import { writeProposal } from './proposal/commands.ts'
 import { createSettingsReader } from './settings/read.ts'
-import { lockedWhileSyncing, type SyncLock } from './syncLock.ts'
 import { validateParams } from './validate.ts'
-
-/** Which store a command writes to. */
-export type Target = 'synced' | 'local' | 'none'
 
 export interface ExecuteOptions {
   /** Who is calling. Defaults to `user`. */
   actor?: Actor
-  /** The user already confirmed this destructive command in the interface. */
+  /** The user already confirmed this command in the interface (`confirm` commands). */
   confirmed?: boolean
   signal?: Signal
   onProgress?: (progress: Progress) => void
@@ -62,10 +56,10 @@ export interface ExecuteOptions {
 export interface QueryOptions {
   actor?: Actor
   /**
-   * Read through these instead of the device's stores: views of them, such as ones that record
-   * which tables a query reads so an interface can run it again when those change.
+   * Read through this instead of the library: a view of it, such as one that records which
+   * tables a query reads so an interface can run it again when those change.
    */
-  reads?: { store: ReadTables; local: ReadTables }
+  reads?: ReadTables
 }
 
 export interface ConfirmationRequest {
@@ -86,58 +80,48 @@ export interface Activity {
   done: boolean
 }
 
-/** One command run, as reported to `onRun` listeners: the logging and sync outbox feed. */
+/** One command run, as reported to `onRun` listeners: what interfaces and logs follow. */
 export interface RunRecord {
   runId: string
   commandId: string
   actor: Actor
   params: unknown
-  target: Target
   status: 'ok' | 'rejected' | 'failed'
   error?: { code: string; message: string }
   /** HLC timestamp and time zone of the run; absent when it was rejected before running. */
   hlc?: string
   timeZone?: string
-  /** Ids the run took from `ctx.ids`, by key, so a replay gets the same id for the same thing. */
-  ids: Readonly<Record<string, string>>
-  events: readonly KeikoEvent[]
+  /** The tables its writes changed (an undo's and a redo's included), the derived ones aside. */
+  tables: TableName[]
   durationMs: number
-  /** For an undo: the run it reverted. */
-  undoOf?: string
-  /** For an AI/MCP call that became a proposal: the call's options, so a replay does the same. */
+  /** For an AI/MCP call that became a proposal: the call's options. */
   proposal?: CallOptions
 }
 
 export interface BusOptions {
-  /** Synced data, with the sync outbox. */
-  store: DeviceStore
-  /** Device-local data (L commands). Never synced. */
-  localStore: Store
+  /** The library. */
+  store: Store
   deviceId: string
   clock: HlcClock
   /** Backs `ctx.ids`. */
   ids: IdGenerator
-  /** Event and run ids. Kept apart from `ids` so replays don't shift recorded ids. */
-  eventIds: IdGenerator
-  /** Current history generation (sync.md §8). */
-  epoch?: () => string
-  /** Wall clock for durations and query time; never reaches commands. */
+  /** Run ids. */
+  runIds: IdGenerator
+  /** Wall clock for runs, durations and query time; commands see it only through `ctx.clock`. */
   now?: () => number
-  /** IANA time zone of the device. Read once per run and recorded, so replays use the same one. */
+  /** IANA time zone of the device. Read once per run. */
   timeZone?: () => string
-  syncLock?: SyncLock
-  /** Asks the user to confirm a destructive (D) command. Without it, D commands need `confirmed`. */
+  /** Asks the user to confirm a `confirm` command. Without it, they need `confirmed`. */
   confirm?: (request: ConfirmationRequest) => Promise<boolean>
   services?: Services
   commands?: readonly AnyCommand[]
   queries?: readonly AnyQuery[]
   undoLimit?: number
   /**
-   * Keep the undo history in the device store's meta (`UNDO_HISTORY`, never synced), so it outlives a reload:
-   * the device's own bus does, a replaying one doesn't. `undoHistory` is what was kept.
+   * Keep the undo history in the library's meta (never synced), so it outlives a reload, starting
+   * from what was kept (`loadUndoHistory`).
    */
-  keepHistory?: boolean
-  undoHistory?: JsonValue | undefined
+  undoHistory?: KeptHistory
   /**
    * Where an `onRun` listener's error goes. By default it's logged (`reportError`): the run
    * stands, and its caller never sees the error. A host that wants to fail hard passes its own.
@@ -152,32 +136,10 @@ type QueryArgs<P> = undefined extends P
   ? [params?: P, options?: QueryOptions]
   : [params: P, options?: QueryOptions]
 
-/** A pending command as the sync engine stores it: what a deterministic replay needs. */
-export interface ReplayRecord {
-  runId: string
-  commandId: string
-  actor: Actor
-  params: unknown
-  hlc: string
-  /** The device's wall-clock time of the run (`ctx.clock.now()`), kept for replays. */
-  at: number
-  timeZone: string
-  ids: Readonly<Record<string, string>>
-  events: readonly KeikoEvent[]
-  undoOf?: string
-  proposal?: CallOptions
-  /** What the command's `prepare` returned: a replay uses it, never calling `prepare` again. */
-  prepared?: JsonValue
-}
-
-export type ReplayOutcome =
-  | { ok: true; events: KeikoEvent[] }
-  | { ok: false; error: { code: string; message: string; issues: readonly string[] } }
-
 /** What AI and MCP adapters get back from `bus.call`. */
 export type CallOutcome =
   | { status: 'done'; result: unknown }
-  /** A P command from AI/MCP: stored as a proposal item for the user to accept. */
+  /** A `propose` command from AI/MCP: stored as a proposal item for the user to accept. */
   | { status: 'proposed'; proposalId: string; itemId: string }
 
 export interface CallOptions {
@@ -193,18 +155,18 @@ export interface Bus {
     id: K,
     ...args: ExecuteArgs<CommandMap[K]['params']>
   ): Promise<CommandMap[K]['result']>
-  /** Runs validation through execute in a rolled-back transaction; returns the would-be events. */
+  /** Runs the command in a rolled-back transaction: its result, and the rows it would change. */
   preview<K extends CommandId>(
     id: K,
     ...args: ExecuteArgs<CommandMap[K]['params']>
-  ): Promise<{ result: CommandMap[K]['result']; events: KeikoEvent[] }>
+  ): Promise<{ result: CommandMap[K]['result']; changes: RowChange[] }>
   query<K extends QueryId>(
     id: K,
     ...args: QueryArgs<QueryMap[K]['params']>
   ): Promise<QueryMap[K]['result']>
   /**
-   * For AI and MCP adapters, which call commands by id with untyped params. Data-changing (P)
-   * commands are validated and previewed, then proposed to the user rather than run.
+   * For AI and MCP adapters, which call commands by id with untyped params. Commands that change
+   * the user's data are validated and previewed, then proposed to the user rather than run.
    */
   call(
     actor: 'ai' | 'mcp',
@@ -213,68 +175,52 @@ export interface Bus {
     options?: CallOptions,
   ): Promise<CallOutcome>
   onRun(listener: (record: RunRecord) => void): () => void
-  /** Top-level commands as they start, progress and end (previews and replays aren't reported). */
+  /** Top-level commands as they start, progress and end (previews aren't reported). */
   onActivity(listener: (activity: Activity) => void): () => void
-  /** Sync rebase: re-runs a pending command on the store's current state (see `ReplayRecord`). */
-  replay(record: ReplayRecord): Promise<ReplayOutcome>
-  /** Forgets undo/redo history (after a rebase rewrote what it refers to). */
-  /** Empties the undo history; resolves once that's kept. */
+  /** Empties the undo history (the library was replaced); resolves once that's kept. */
   clearHistory(): Promise<void>
 }
 
-interface Step {
-  def: AnyCommand
-  params: unknown
-  result: unknown
-  events: KeikoEvent[]
-}
-
-/**
- * Where a device keeps its undo history: its device store's meta, which never syncs. The index
- * (`UNDO_HISTORY`: the run ids of both stacks) and each step under its own key.
- */
-export const UNDO_HISTORY = 'undoHistory'
-export const historyEntryKey = (runId: string) => `${UNDO_HISTORY}:${runId}`
-const HISTORY_FORMAT = 4
-
-/**
- * The history as `prepareStores` hands it over: the index (both stacks' run ids, the HLC they
- * match, every step key that may be stored) with the stacks' steps read.
- */
-export interface KeptHistory {
-  v: number
-  /** The newest HLC of each store when the history was saved; null in a save cut short. */
-  hlc: HistoryStamp | null
-  keys: string[]
-  undo: StoredEntry[]
-  redo: StoredEntry[]
-}
-
-/** The newest event's HLC in each store, as the bus last left them (null: none yet). */
-export interface HistoryStamp {
-  synced: string | null
-  local: string | null
-}
-
-/** A history entry as kept: plain data, its steps naming their command. */
-type StoredEntry = Omit<HistoryEntry, 'steps'> & {
-  steps: (Omit<Step, 'def'> & { commandId: string })[]
-}
-
+/** An undoable run: the rows it changed, as they were before it and as it left them. */
 interface HistoryEntry {
   runId: string
   commandId: string
-  params: unknown
-  target: Target
-  /** Undoable runs of the group (the command and the commands it called), in completion order. */
-  steps: Step[]
-  /** Ids the run took, by key, so a redo recreates the same things (later history refers to them). */
-  ids: Readonly<Record<string, string>>
+  changes: RowChange[]
+}
+
+/**
+ * Where a device keeps its undo history: the library's meta, which never syncs. The index (both
+ * stacks' run ids) under `UNDO_HISTORY`, and each entry under its own key, written once.
+ */
+export const UNDO_HISTORY = 'undoHistory'
+const entryKey = (runId: string) => `${UNDO_HISTORY}:${runId}`
+const HISTORY_FORMAT = 5
+
+/** The undo history a device kept, read back (`loadUndoHistory`). */
+export interface KeptHistory {
+  undo: HistoryEntry[]
+  redo: HistoryEntry[]
+}
+
+/** Reads the undo history the library keeps; an index of another format is dropped. */
+export async function loadUndoHistory(store: Store): Promise<KeptHistory> {
+  const index = (await store.meta(UNDO_HISTORY)) as
+    { v: number; undo: string[]; redo: string[] } | undefined
+  if (index?.v !== HISTORY_FORMAT) return { undo: [], redo: [] }
+  const read = async (runIds: string[]) => {
+    const entries: HistoryEntry[] = []
+    for (const runId of runIds) {
+      const entry = await store.meta(entryKey(runId))
+      if (entry !== undefined) entries.push(entry as unknown as HistoryEntry)
+    }
+    return entries
+  }
+  return { undo: await read(index.undo), redo: await read(index.redo) }
 }
 
 interface Run {
   runId: string
-  /** Next position in the run: `ctx.clock.order()` and each event's `meta.index` share it. */
+  /** Next position in the run: `ctx.clock.order()`. */
   order: number
   actor: Actor
   hlc: string
@@ -284,10 +230,7 @@ interface Run {
    */
   at: number
   timeZone: string
-  ids: ReturnType<typeof createKeyedIds>
-  target: Target
   tx: Transaction | null
-  steps: Step[]
   signal: Signal
   onProgress: (progress: Progress) => void
   /** What the command's `prepare` returned (see `CommandDefinition.prepare`). */
@@ -330,51 +273,6 @@ function nextTask(): Promise<void> {
   })
 }
 
-/** Ids for a nested run called without an `idScope`: asking for one is a bug in the caller. */
-function noIds(commandId: string): KeyedIds {
-  const refuse = (): never => {
-    throw new CommandError(
-      'failed',
-      `${commandId} was called without an idScope, so it can't create anything`,
-    )
-  }
-  return { next: refuse, scope: refuse }
-}
-
-function targetOf(def: AnyCommand): Target {
-  if (def.writes === 'none') return 'none'
-  return def.flags.includes('S') ? 'synced' : 'local'
-}
-
-/**
- * The outbox entry for a synced run, written in the run's own transaction so pending commands
- * and the data they changed can never disagree. Holds what a replay needs.
- */
-function enqueuePending(
-  tx: Transaction,
-  queue: Queue,
-  run: Run,
-  what: { commandId: string; params: unknown; undoOf?: string; proposal?: CallOptions },
-) {
-  if (tx.appended.length === 0) return
-  const entry: ReplayRecord & { v: typeof OUTBOX_FORMAT } = {
-    v: OUTBOX_FORMAT,
-    runId: run.runId,
-    commandId: what.commandId,
-    actor: run.actor,
-    params: what.params,
-    hlc: run.hlc,
-    at: run.at,
-    timeZone: run.timeZone,
-    ids: { ...run.ids.issued },
-    events: [...tx.appended],
-    ...(what.undoOf ? { undoOf: what.undoOf } : {}),
-    ...(what.proposal ? { proposal: what.proposal } : {}),
-    ...(run.prepared !== undefined ? { prepared: run.prepared } : {}),
-  }
-  queue?.(JSON.parse(JSON.stringify(entry)) as JsonValue)
-}
-
 /** Services that reach the network: never used inside a transaction (see `withoutNetwork`). */
 const networkServices = ['ai', 'account', 'auth', 'backups', 'sync'] as const
 
@@ -402,8 +300,18 @@ function withoutNetwork(services: Services, commandId: string): Services {
   return guarded
 }
 
-/** Adds to the synced store's outbox; null for the device-local store, which never syncs. */
-type Queue = ((entry: JsonValue) => void) | null
+/** The tables changes touched, for a run record. */
+const tablesOf = (changes: readonly RowChange[]) => [
+  ...new Set(changes.map((change) => change.table)),
+]
+
+/** A row change as a proposal shows it: plain JSON. */
+const previewOf = (changes: readonly RowChange[]): PreviewChange[] =>
+  JSON.parse(
+    JSON.stringify(
+      changes.map(({ table, id, before, after }) => ({ table, id, before, after })),
+    ),
+  ) as PreviewChange[]
 
 export function createBus(options: BusOptions): Bus {
   const commandList = options.commands ?? registeredCommands
@@ -412,119 +320,75 @@ export function createBus(options: BusOptions): Bus {
   const queriesById = new Map(queryList.map((q) => [q.id, q]))
   const commandInfo: ReadonlyMap<string, CommandInfo> = commandsById
   const now = options.now ?? (() => Date.now())
-  const epoch = options.epoch ?? (() => 'epoch-0')
   const timeZone = options.timeZone ?? (() => Intl.DateTimeFormat().resolvedOptions().timeZone)
-  const syncLock = options.syncLock ?? { isLocked: () => false }
   const services = options.services ?? {}
   const undoLimit = options.undoLimit ?? 100
   const listeners = new Set<(record: RunRecord) => void>()
   const activityListeners = new Set<(activity: Activity) => void>()
   let activityKeys = 0
   const onListenerError = options.onListenerError ?? reportError
-  const undoStack: HistoryEntry[] = []
-  const redoStack: HistoryEntry[] = []
+  const keeps = options.undoHistory !== undefined
+  const undoStack: HistoryEntry[] = [...(options.undoHistory?.undo ?? [])]
+  const redoStack: HistoryEntry[] = [...(options.undoHistory?.redo ?? [])]
+  /** Entries written under their own key (each once: a big one isn't written again). */
+  const written = new Set([...undoStack, ...redoStack].map((entry) => entry.runId))
 
-  /** An entry as stored: its steps name their command, and everything else is data. */
-  const stored = (entry: HistoryEntry) =>
-    JSON.parse(
-      JSON.stringify({
-        ...entry,
-        steps: entry.steps.map(({ def, ...step }) => ({ commandId: def.id, ...step })),
-      }),
-    ) as StoredEntry
-  // What the device kept (`prepareStores` checked it still matches the stores): entries whose
-  // commands this app doesn't know any more are left out.
-  const kept = options.undoHistory as KeptHistory | undefined
-  /** The steps written under their own key (`historyEntryKey`), by run. */
-  const keptSteps = new Set<string>()
-  /** Every step key that may be in the store: the index lists them, so a start can clean up. */
-  const knownKeys = new Set<string>()
-  /**
-   * The HLC of the last run this bus committed events for, in each store (from what the stores
-   * held at start). A saved history carries them: a start finding another newest event in either
-   * store (a change whose history save never happened, a rewrite) drops it.
-   */
-  const committed: HistoryStamp = kept?.hlc ? { ...kept.hlc } : { synced: null, local: null }
-  if (kept?.v === HISTORY_FORMAT) {
-    for (const runId of kept.keys) knownKeys.add(runId)
-    const revive = (entries: StoredEntry[]) =>
-      entries.flatMap((entry): HistoryEntry[] => {
-        keptSteps.add(entry.runId)
-        const steps = entry.steps.map(({ commandId, ...step }) => ({
-          ...step,
-          def: commandsById.get(commandId),
-        }))
-        if (!commandsById.has(entry.commandId) || steps.some((step) => !step.def)) return []
-        return [{ ...entry, steps: steps as Step[] }]
-      })
-    undoStack.push(...revive(kept.undo))
-    redoStack.push(...revive(kept.redo))
-  }
   /**
    * Saves the history as it is now, after the change that made it so has committed; one save
-   * after another. New steps are listed in the index before they're written and written once
-   * (a big one isn't written again with every grade), then the index takes the stacks and the
-   * HLC they match, then steps neither stack holds are removed. A save cut short leaves an
-   * index whose HLC no longer matches the stores: the next start drops it, and removes every
-   * listed key it doesn't use.
+   * after another. New entries first, then the index, then entries neither stack holds go.
    */
   let saving = Promise.resolve()
   function keepHistory(): Promise<void> {
-    if (!options.keepHistory) return saving
+    if (!keeps) return saving
     const entries = [...undoStack, ...redoStack]
     const index = {
       v: HISTORY_FORMAT,
-      hlc: { ...committed },
       undo: undoStack.map((entry) => entry.runId),
       redo: redoStack.map((entry) => entry.runId),
     }
     const { store } = options
     saving = saving
       .then(async () => {
-        const fresh = entries.filter((entry) => !keptSteps.has(entry.runId))
-        if (fresh.length > 0) {
-          for (const entry of fresh) knownKeys.add(entry.runId)
-          // Listed first (with the stacks as last saved, which no longer match): a write cut
-          // short leaves nothing unlisted.
-          await store.setMeta(UNDO_HISTORY, { ...index, hlc: null, keys: [...knownKeys] })
-          for (const entry of fresh) {
-            await store.setMeta(historyEntryKey(entry.runId), stored(entry) as unknown as JsonValue)
-            keptSteps.add(entry.runId)
-          }
+        for (const entry of entries) {
+          if (written.has(entry.runId)) continue
+          await store.setMeta(entryKey(entry.runId), entry as unknown as JsonValue)
+          written.add(entry.runId)
         }
-        await store.setMeta(UNDO_HISTORY, { ...index, keys: [...knownKeys] })
+        await store.setMeta(UNDO_HISTORY, index)
         const live = new Set(entries.map((entry) => entry.runId))
-        for (const runId of [...knownKeys].filter((id) => !live.has(id))) {
-          await store.setMeta(historyEntryKey(runId), undefined)
-          keptSteps.delete(runId)
-          knownKeys.delete(runId)
+        for (const runId of [...written].filter((id) => !live.has(id))) {
+          await store.setMeta(entryKey(runId), undefined)
+          written.delete(runId)
         }
       })
       .catch((error: unknown) => onListenerError(error))
     return saving
   }
 
-  const committedSettings = createSettingsReader(options.store, options.localStore)
+  const committedSettings = createSettingsReader(options.store)
 
   /**
-   * A transaction on the store a target writes to; synced ones can queue an outbox entry. With a
-   * run, its projections report their progress to it and stop when it's cancelled: the whole
-   * transaction rolls back, and the caller gets `cancelled`. A run cancelled by the time its
-   * command returns rolls back too, so a cancel the work didn't see in time still keeps nothing.
+   * A transaction on the library for a run: its writes take the run's HLC. With a long run,
+   * `derive` reports its progress to it and stops when it's cancelled: the whole transaction
+   * rolls back, and the caller gets `cancelled`. A run cancelled by the time its command returns
+   * rolls back too, so a cancel the work didn't see in time still keeps nothing.
    */
   async function transact<R>(
-    target: 'synced' | 'local',
-    fn: (tx: Transaction, queue: Queue) => Promise<R>,
-    txOptions: { dryRun?: boolean; run?: Run } = {},
+    run: Run,
+    fn: (tx: Transaction) => Promise<R>,
+    { dryRun = false }: { dryRun?: boolean } = {},
   ) {
-    const { run, ...rest } = txOptions
-    const settled = async (result: R) => {
-      if (run?.signal.aborted) throw new CommandError('cancelled', 'Cancelled')
-      return result
-    }
-    const projected: TransactionOptions = run
-      ? {
-          ...rest,
+    try {
+      return await options.store.transaction(
+        async (tx) => {
+          run.tx = tx
+          const result = await fn(tx)
+          if (run.signal.aborted) throw new CommandError('cancelled', 'Cancelled')
+          return result
+        },
+        {
+          hlc: run.hlc,
+          dryRun,
           run: {
             async progress(progress) {
               run.onProgress(progress)
@@ -532,21 +396,16 @@ export function createBus(options: BusOptions): Bus {
             },
             signal: run.signal,
           },
-        }
-      : rest
-    try {
-      return await (target === 'synced'
-        ? options.store.transaction(
-            async (tx) => settled(await fn(tx, (entry) => tx.enqueue(entry))),
-            projected,
-          )
-        : options.localStore.transaction(async (tx) => settled(await fn(tx, null)), projected))
+        },
+      )
     } catch (error) {
-      // By name, like IdKeyError: robust if two copies of core are ever loaded.
+      // By name: robust if two copies of core are ever loaded.
       if (error instanceof Error && error.name === 'CancelledError') {
         throw new CommandError('cancelled', 'Cancelled')
       }
       throw error
+    } finally {
+      run.tx = null
     }
   }
 
@@ -568,94 +427,70 @@ export function createBus(options: BusOptions): Bus {
   }
 
   /**
-   * Checked before a run starts, and again first thing in its transaction: a run that waited
-   * (for a confirmation, a blob check, a queued transaction) must not commit mid-rebase.
+   * Writes back what an entry's run changed (`side`: before for an undo, after for a redo), as a
+   * run of its own: a new HLC, so it syncs and wins like any change.
    */
-  function assertUnlocked(id: string, target: Target) {
-    if (syncLock.isLocked() && (target === 'synced' || lockedWhileSyncing.has(id))) {
-      throw new CommandError('syncLocked', `${id} waits for the sync to finish`)
-    }
+  async function restore(entry: HistoryEntry, side: 'before' | 'after', long?: LongRun) {
+    const run = newRun(
+      'user',
+      long ? { signal: long.signal, onProgress: (progress) => long.progress(progress) } : {},
+    )
+    const startedAt = now()
+    const { changes } = await transact(run, async (tx) => {
+      for (const change of side === 'before' ? entry.changes.toReversed() : entry.changes) {
+        const row = change[side]
+        const table = change.table as WritableTable
+        if (row) await tx.put(table, row as Row<WritableTable>)
+        else await tx.delete(table, change.id)
+      }
+    })
+    emitRecord({
+      runId: run.runId,
+      commandId: side === 'before' ? 'app.undo' : 'app.redo',
+      actor: 'user',
+      params: null,
+      status: 'ok',
+      hlc: run.hlc,
+      timeZone: run.timeZone,
+      tables: tablesOf(changes),
+      durationMs: now() - startedAt,
+    })
   }
 
   const history: UndoHistory = {
     canUndo: () => undoStack.length > 0,
     canRedo: () => redoStack.length > 0,
     async undo(long?: LongRun) {
-      const entry = undoStack.at(-1)
+      const entry = undoStack.pop()
       if (!entry) return null
-      if (entry.target === 'none') throw new CommandError('failed', 'Nothing to undo')
-      assertUnlocked('app.undo', entry.target)
-      // Taken off before the transaction waits: a second undo meanwhile takes the next step, and
-      // a command finishing meanwhile stacks on top without being popped in its place.
-      const position = undoStack.length - 1
-      undoStack.pop()
-      const startedAt = now()
-      const run = newRun(
-        'user',
-        entry.target,
-        long ? { signal: long.signal, onProgress: (progress) => long.progress(progress) } : {},
-      )
-      let events: KeikoEvent[]
       try {
-        ;({ events } = await transact(
-          entry.target,
-          async (tx, queue) => {
-            assertUnlocked('app.undo', entry.target)
-            run.tx = tx
-            for (const step of entry.steps.toReversed()) {
-              if (!step.def.undo) continue
-              const ctx = contextFor(run, 'app.undo', [])
-              await step.def.undo(step.params, step.result, ctx, { events: step.events })
-            }
-            enqueuePending(tx, queue, run, {
-              commandId: 'app.undo',
-              params: null,
-              undoOf: entry.runId,
-            })
-          },
-          { run },
-        ))
+        await restore(entry, 'before', long)
       } catch (error) {
-        undoStack.splice(Math.min(position, undoStack.length), 0, entry)
+        undoStack.push(entry)
         throw error
       }
-      if (events.length > 0) committed[entry.target] = run.hlc
       redoStack.push(entry)
       await keepHistory()
-      emitRecord({
-        ...recordOf(run, 'app.undo', undefined, startedAt, events),
-        undoOf: entry.runId,
-      })
       return entry.runId
     },
     async redo(long?: LongRun) {
       const entry = redoStack.pop()
       if (!entry) return null
       try {
-        const { runId } = await runTop(
-          entry.commandId,
-          entry.params,
-          {
-            actor: 'user',
-            confirmed: true,
-            ...(long
-              ? { signal: long.signal, onProgress: (progress) => long.progress(progress) }
-              : {}),
-          },
-          { preview: false, fromRedo: true, ids: entry.ids },
-        )
-        return runId
+        await restore(entry, 'after', long)
       } catch (error) {
         redoStack.push(entry)
         throw error
       }
+      undoStack.push(entry)
+      await keepHistory()
+      return entry.runId
     },
   }
 
   function availability(actor: Actor): AvailabilityContext {
     return {
       store: options.store,
-      local: options.localStore,
       now: now(),
       timeZone: timeZone(),
       settings: committedSettings,
@@ -664,132 +499,51 @@ export function createBus(options: BusOptions): Bus {
     }
   }
 
-  function newRun(
-    actor: Actor,
-    target: Target,
-    execute: ExecuteOptions,
-    reuseIds?: Readonly<Record<string, string>>,
-  ): Run {
+  function newRun(actor: Actor, execute: ExecuteOptions): Run {
     return {
-      runId: options.eventIds.next(),
-
+      runId: options.runIds.next(),
       order: 0,
       actor,
       hlc: options.clock.tick(),
       at: now(),
       timeZone: timeZone(),
-      ids: createKeyedIds(options.ids, reuseIds),
-      target,
       tx: null,
-      steps: [],
       signal: execute.signal ?? NEVER_ABORTED,
       onProgress: execute.onProgress ?? (() => {}),
     }
   }
 
-  function recordOf(
-    run: Run,
-    commandId: string,
-    params: unknown,
-    startedAt: number,
-    events: readonly KeikoEvent[],
-  ): RunRecord {
-    return {
-      runId: run.runId,
-      commandId,
-      actor: run.actor,
-      params,
-      target: run.target,
-      status: 'ok',
-      hlc: run.hlc,
-      timeZone: run.timeZone,
-      ids: { ...run.ids.issued },
-      events,
-      durationMs: now() - startedAt,
-    }
-  }
-
-  /** The store a command sees. Events it emits are collected in `own` (for its undo). */
-  function commandStore(
-    run: Run,
-    commandId: string,
-    own: KeikoEvent[],
-    proposalId?: string,
-  ): CommandStore {
+  /** The store a command sees: its run's transaction, or reads alone for a command that doesn't write. */
+  function commandStore(run: Run, commandId: string): CommandStore {
     const tx = run.tx
-    if (!tx) {
-      const refuse = (): never => {
-        throw new CommandError('failed', `${commandId} doesn't write data`)
-      }
-      return {
-        get: refuse,
-        getMany: refuse,
-        all: refuse,
-        where: refuse,
-        whereMany: refuse,
-        range: refuse,
-        emit: refuse,
-      }
+    if (tx) return tx
+    const refuse = (): never => {
+      throw new CommandError('failed', `${commandId} doesn't write data`)
     }
     return {
-      get: (table, id) => tx.get(table, id),
-      getMany: (table, ids) => tx.getMany(table, ids),
-      all: (table) => tx.all(table),
-      where: (table, field, value) => tx.where(table, field, value),
-      whereMany: (table, field, values) => tx.whereMany(table, field, values),
-      range: (table, field, bounds) => tx.range(table, field, bounds),
-      async emit(type, entityId, data) {
-        const definition = eventCatalog[type]
-        const event = {
-          id: options.eventIds.next(),
-          seq: null,
-          epoch: epoch(),
-          type,
-          version: definition.version,
-          entity: { kind: definition.entity, id: entityId },
-          data,
-          meta: {
-            commandId,
-            commandRunId: run.runId,
-            actor: run.actor,
-            deviceId: options.deviceId,
-            hlc: run.hlc,
-            index: run.order++,
-            ...(proposalId ? { proposalId } : {}),
-          },
-        } as KeikoEvent
-        await tx.append(event)
-        own.push(tx.appended.at(-1)!)
-      },
+      get: (table, id) => options.store.get(table, id),
+      getMany: (table, ids) => options.store.getMany(table, ids),
+      all: (table) => options.store.all(table),
+      where: (table, field, value) => options.store.where(table, field, value),
+      whereMany: (table, field, values) => options.store.whereMany(table, field, values),
+      range: (table, index, bounds) => options.store.range(table, index, bounds),
+      put: refuse,
+      putMany: refuse,
+      patch: refuse,
+      delete: refuse,
     }
   }
 
-  function contextFor(
-    run: Run,
-    commandId: string,
-    own: KeikoEvent[],
-    proposalId?: string,
-    ids: KeyedIds = run.ids,
-  ): CommandContext {
-    const synced = run.target === 'synced' && run.tx ? run.tx : options.store
-    const local = run.target === 'local' && run.tx ? run.tx : options.localStore
-    const settings = createSettingsReader(synced, local)
+  function contextFor(run: Run, commandId: string, proposalId?: string): CommandContext {
+    const store = commandStore(run, commandId)
     return {
-      store: commandStore(run, commandId, own, proposalId),
-      synced,
-      local,
-      settings,
+      store,
+      settings: run.tx ? createSettingsReader(run.tx) : committedSettings,
       clock: { now: () => run.at, hlc: run.hlc, timeZone: run.timeZone, order: () => run.order++ },
-      ids,
+      ids: options.ids,
       actor: run.actor,
-      execute: (id, params, nested) => {
-        // A nested run's ids live under a stable key of its own (a topic path, a proposal
-        // item). Without one it gets no ids: counting calls would shift ids when a replay
-        // takes another branch.
-        const scope = nested?.idScope
-        const nestedIds = scope === undefined ? noIds(id) : ids.scope(scope)
-        return runNested(run, id, params, nested?.proposalId ?? proposalId, nestedIds)
-      },
+      execute: (id, params, nested) =>
+        runNested(run, id, params, nested?.proposalId ?? proposalId),
       progress: run.onProgress,
       signal: run.signal,
       history,
@@ -803,17 +557,8 @@ export function createBus(options: BusOptions): Bus {
     def: AnyCommand,
     params: unknown,
     proposalId?: string,
-    ids: KeyedIds = run.ids,
-    prepared?: JsonValue,
   ): Promise<unknown> {
-    const own: KeikoEvent[] = []
-    const result = await def.execute(
-      params,
-      contextFor(run, def.id, own, proposalId, ids),
-      prepared,
-    )
-    if (def.flags.includes('U')) run.steps.push({ def, params, result, events: own })
-    return result
+    return def.execute(params, contextFor(run, def.id, proposalId), run.prepared)
   }
 
   async function runNested(
@@ -821,29 +566,42 @@ export function createBus(options: BusOptions): Bus {
     id: string,
     params: unknown,
     proposalId: string | undefined,
-    ids: KeyedIds,
   ): Promise<unknown> {
     const def = lookup(id)
     const parsed = validateParams(def, params)
-    // No `isEnabled` here: a nested command is part of a run that already passed its checks,
-    // and the run must mean the same thing when it's replayed.
-    if (targetOf(def) !== run.target) {
-      throw new CommandError('failed', `${id} can't run inside a command that writes elsewhere`)
+    // No `isEnabled` here: a nested command is part of a run that already passed its checks.
+    if (def.writes && !run.tx) {
+      throw new CommandError('failed', `${id} writes, so it can't run inside a command that doesn't`)
     }
     if (def.prepare) {
       throw new CommandError('failed', `${id} has a prepare step, so it can't run inside another`)
     }
-    // A command the caller couldn't run directly stays out of reach through another one. (P is
-    // fine: an assistant's nested calls only happen inside a proposal's preview.)
-    if (isExternal(run.actor) && isHiddenFrom(def.flags)) {
+    // A command the caller couldn't run directly stays out of reach through another one
+    // (proposing is fine: an assistant's nested calls only happen inside a proposal's preview).
+    if (isExternal(run.actor) && def.ai === 'never') {
       throw new CommandError('forbidden', `${id} is not available to ${run.actor}`)
     }
-    return invoke(run, def, parsed, proposalId, ids)
+    return invoke(run, def, parsed, proposalId)
   }
 
   /**
-   * An AI/MCP call to a P command: dry-runs it for the preview, then stores it as a proposal item
-   * instead of applying it. Same run (id, HLC, ids), same command id and actor as a direct call.
+   * The rows changed since `earlier` (a snapshot of `tx.changes()`): each as it was then (or
+   * before the transaction) and as it is now.
+   */
+  function changedSince(earlier: readonly RowChange[], now: readonly RowChange[]): RowChange[] {
+    const then = new Map(earlier.map((change) => [`${change.table}\0${change.id}`, change.after]))
+    return now.flatMap((change) => {
+      const key = `${change.table}\0${change.id}`
+      const before = then.has(key) ? then.get(key)! : change.before
+      return JSON.stringify(before) === JSON.stringify(change.after)
+        ? []
+        : [{ ...change, before }]
+    })
+  }
+
+  /**
+   * An AI/MCP call to a `propose` command: dry-runs it for the preview, then stores it as a
+   * proposal item instead of applying it.
    */
   async function propose(
     def: AnyCommand,
@@ -853,22 +611,16 @@ export function createBus(options: BusOptions): Bus {
     execute: ExecuteOptions,
     call: CallOptions,
     startedAt: number,
-    track: (run: Run) => void,
-    replayed?: Run,
   ) {
-    if (targetOf(def) !== 'synced' || def.prepare) {
+    if (!def.writes || def.prepare) {
       throw new CommandError('failed', `${def.id} can't be proposed`)
     }
-    const current = replayed ?? newRun(actor, 'synced', execute)
-    track(current)
+    const current = newRun(actor, execute)
     // The new item is previewed on top of the proposal's earlier included items, in order, so
     // it can build on them (a card in a deck the same proposal creates).
-    const { result: preview } = await options.store.transaction(
+    const { result: preview } = await transact(
+      current,
       async (tx) => {
-        current.tx = tx
-        // Preview ids live under their own keys: they never decide the real ids, and a replay
-        // gives the preview the same ids again.
-        const scratch = current.ids.scope('preview')
         const earlier = call.proposalId ? await tx.get('proposals', call.proposalId) : undefined
         // Items refer to what earlier ones created; a create that found the thing already there
         // (a deck by name) returns another id, and later items follow it.
@@ -878,13 +630,7 @@ export function createBus(options: BusOptions): Bus {
           if (!itemDef) continue
           try {
             const itemParams = redirectIds(item.params, redirects)
-            const result = await invoke(
-              current,
-              itemDef,
-              validateParams(itemDef, itemParams),
-              undefined,
-              scratch.scope(`item:${item.itemId}`),
-            )
+            const result = await invoke(current, itemDef, validateParams(itemDef, itemParams))
             for (const [from, to] of returnedIdRedirects(itemParams, result))
               redirects.set(from, to)
           } catch (error) {
@@ -896,127 +642,58 @@ export function createBus(options: BusOptions): Bus {
             )
           }
         }
-        const before = tx.appended.length
+        const before = tx.changes()
         const redirected = redirects.size
           ? validateParams(def, redirectIds(params, redirects))
           : parsed
         // What an AI or MCP writes is checked before the user sees it (a card's quality): a
         // problem the change brings refuses the call, so the caller can fix it; one that was
-        // there before (an edit to a note that already broke a rule) doesn't. A replay keeps
-        // what was proposed.
-        const check = replayed ? undefined : def.checkProposal
+        // there before (an edit to a note that already broke a rule) doesn't.
+        const check = def.checkProposal
         const prior = check ? await check(redirected, undefined, tx) : []
-        const result = await invoke(current, def, redirected, undefined, scratch.scope('new'))
+        const result = await invoke(current, def, redirected)
         const after = check ? await check(redirected, result, tx) : []
         const brought = after.find((problem) => !prior.some((p) => p.code === problem.code))
         if (brought) throw new CommandError('failed', brought.message)
-        return tx.appended.slice(before)
+        return changedSince(before, tx.changes())
       },
       { dryRun: true },
     )
-    current.steps = []
-    const { result, events } = await options.store.transaction(async (tx) => {
-      if (!replayed) assertUnlocked(def.id, 'synced')
-      current.tx = tx
-      const written = await writeProposal(
-        commandStore(current, def.id, []),
-        current.ids,
-        current.at,
-        {
-          proposalId: call.proposalId,
-          requestId: call.requestId,
-          source: { actor, chatId: call.chatId ?? null },
-          commandId: def.id,
-          params: params as JsonValue,
-          preview: preview.map(({ type, entity, data }) => ({
-            type,
-            entity,
-            data: data as JsonValue,
-          })),
-        },
-      )
-      enqueuePending(tx, (entry) => tx.enqueue(entry), current, {
+    const { result, changes } = await transact(current, async (tx) =>
+      writeProposal(tx, options.ids, current.at, {
+        proposalId: call.proposalId,
+        requestId: call.requestId,
+        source: { actor, chatId: call.chatId ?? null },
         commandId: def.id,
-        params,
-        proposal: call,
-      })
-      return written
+        params: params as JsonValue,
+        preview: previewOf(preview),
+      }),
+    )
+    emitRecord({
+      ...recordOf(current, def.id, params, startedAt, changes),
+      proposal: call,
     })
-    if (!replayed)
-      emitRecord({ ...recordOf(current, def.id, params, startedAt, events), proposal: call })
-    return { result, events, runId: current.runId }
+    return { result, changes, runId: current.runId }
   }
 
-  /**
-   * Re-runs a recorded command for a sync rebase, on whatever state the store now holds: same
-   * run id, actor, HLC, time zone and ids. Undo runs re-append the compensating events they
-   * produced (their intent is "revert those changes"). Not recorded in history or `onRun`.
-   */
-  async function replayRun(record: ReplayRecord): Promise<ReplayOutcome> {
-    try {
-      const def = commandsById.get(record.commandId)
-      if (record.undoOf !== undefined) {
-        const { events } = await options.store.transaction(async (tx) => {
-          for (const event of record.events)
-            await tx.append({ ...event, seq: null, epoch: epoch() })
-        })
-        return { ok: true, events }
-      }
-      if (!def) throw new CommandError('unknownCommand', `No command ${record.commandId}`)
-      const parsed = validateParams(def, record.params)
-      const run: Run = {
-        runId: record.runId,
-
-        order: 0,
-        actor: record.actor,
-        hlc: record.hlc,
-        at: record.at,
-        timeZone: record.timeZone,
-        ids: createKeyedIds(options.ids, record.ids),
-        target: targetOf(def),
-        tx: null,
-        steps: [],
-        signal: NEVER_ABORTED,
-        onProgress: () => {},
-        ...(record.prepared !== undefined ? { prepared: record.prepared } : {}),
-      }
-      if (record.proposal && isExternal(record.actor)) {
-        const { events } = await propose(
-          def,
-          record.params,
-          parsed,
-          record.actor,
-          {},
-          record.proposal,
-          0,
-          () => {},
-          run,
-        )
-        return { ok: true, events }
-      }
-      if (run.target !== 'synced') throw new CommandError('failed', `${def.id} isn't synced`)
-      const { events } = await options.store.transaction(async (tx) => {
-        run.tx = tx
-        await invoke(run, def, parsed, undefined, run.ids, run.prepared)
-      })
-      return { ok: true, events }
-    } catch (error) {
-      if (error instanceof CommandError) return { ok: false, error: error.toJSON() }
-      // A command bug (an id key used twice) becomes a conflict the user can drop, instead of
-      // breaking every sync while the command stays pending.
-      // Checked by name, like SyncError: robust if two copies of core are ever loaded.
-      if (error instanceof Error && error.name === 'IdKeyError') {
-        return { ok: false, error: { code: 'failed', message: error.message, issues: [] } }
-      }
-      throw error
+  function recordOf(
+    run: Run,
+    commandId: string,
+    params: unknown,
+    startedAt: number,
+    changes: readonly RowChange[],
+  ): RunRecord {
+    return {
+      runId: run.runId,
+      commandId,
+      actor: run.actor,
+      params,
+      status: 'ok',
+      hlc: run.hlc,
+      timeZone: run.timeZone,
+      tables: tablesOf(changes),
+      durationMs: now() - startedAt,
     }
-  }
-
-  interface RunMode {
-    preview: boolean
-    fromRedo?: boolean
-    propose?: CallOptions
-    ids?: Readonly<Record<string, string>>
   }
 
   function reportActivity(activity: Activity) {
@@ -1029,12 +706,14 @@ export function createBus(options: BusOptions): Bus {
     }
   }
 
-  /**
-   * A top-level run, reported to activity listeners while it runs. A redo is reported as the
-   * `app.redo` that runs it, and a preview not at all.
-   */
+  interface RunMode {
+    preview: boolean
+    propose?: CallOptions
+  }
+
+  /** A top-level run, reported to activity listeners while it runs (a preview isn't). */
   async function runTop(id: string, params: unknown, execute: ExecuteOptions, mode: RunMode) {
-    if (mode.preview || mode.fromRedo) return runCommand(id, params, execute, mode)
+    if (mode.preview) return runCommand(id, params, execute, mode)
     const key = ++activityKeys
     const actor = execute.actor ?? 'user'
     const report = (progress: Progress | null, done: boolean) =>
@@ -1063,20 +742,20 @@ export function createBus(options: BusOptions): Bus {
     params: unknown,
     execute: ExecuteOptions,
     mode: RunMode,
-  ): Promise<{ result: unknown; events: KeikoEvent[]; runId: string; proposed?: boolean }> {
+  ): Promise<{ result: unknown; changes: RowChange[]; runId: string; proposed?: boolean }> {
     const actor = execute.actor ?? 'user'
     const startedAt = now()
     let run: Run | null = null
-    let done: { value: { result: unknown; events: KeikoEvent[]; runId: string }; record: RunRecord }
+    let done: { value: { result: unknown; changes: RowChange[]; runId: string }; record: RunRecord }
     try {
       const def = lookup(id)
       const parsed = validateParams(def, params)
       if (def.isEnabled && !(await def.isEnabled(availability(actor)))) {
         throw new CommandError('unavailable', `${id} is not available right now`)
       }
-      const proposing = isExternal(actor) && def.flags.includes('P')
+      const proposing = isExternal(actor) && def.ai === 'propose'
       if (isExternal(actor)) {
-        if (isHiddenFrom(def.flags)) {
+        if (def.ai === 'never') {
           throw new CommandError('forbidden', `${id} is not available to ${actor}`)
         }
         if (proposing && !mode.propose) {
@@ -1086,9 +765,7 @@ export function createBus(options: BusOptions): Bus {
           )
         }
       }
-      const target = targetOf(def)
-      assertUnlocked(id, target)
-      // After the actor and lock checks: a call that may not run learns nothing about blobs.
+      // After the actor checks: a call that may not run learns nothing about blobs.
       const blobs =
         (await def.blobs?.(parsed, { store: options.store, commands: commandInfo })) ?? []
       for (const blobId of blobs) {
@@ -1105,37 +782,26 @@ export function createBus(options: BusOptions): Bus {
           execute,
           mode.propose,
           startedAt,
-          (r) => {
-            run = r
-          },
         )
-        // A proposal is written to the synced store: the kept history follows it.
-        const [first] = proposed.events
-        if (first) {
-          committed.synced = first.meta.hlc
-          await keepHistory()
-        }
         return { ...proposed, proposed: true }
       }
-      if (!mode.preview && def.flags.includes('D')) {
+      if (!mode.preview && def.confirm) {
         const confirmed =
           (execute.confirmed === true && !isExternal(actor)) ||
           (await options.confirm?.({ commandId: id, params: parsed, actor })) === true
         if (!confirmed)
           throw new CommandError('confirmationRequired', `${id} needs your confirmation`)
       }
-
-      if (mode.preview && (target === 'none' || def.prepare)) {
-        // Nothing to roll back: previewing it would really run it (an undo, a sync discard, the
-        // network calls of a prepare step).
+      if (mode.preview && (!def.writes || def.prepare)) {
+        // Nothing to roll back: previewing it would really run it (an undo, a sync, the network
+        // calls of a prepare step).
         throw new CommandError('unavailable', `${id} can't be previewed`)
       }
-      const current = newRun(actor, target, execute, mode.ids)
+      const current = newRun(actor, execute)
       run = current
       if (def.prepare) {
         const context: PrepareContext = {
           store: options.store,
-          local: options.localStore,
           settings: committedSettings,
           services,
           actor,
@@ -1145,73 +811,38 @@ export function createBus(options: BusOptions): Bus {
         const prepared = await def.prepare(parsed, context)
         if (prepared !== undefined) current.prepared = JSON.parse(JSON.stringify(prepared))
       }
-      let outcome: { result: unknown; events: KeikoEvent[] }
-      if (target === 'none') {
-        outcome = {
-          result: await invoke(current, def, parsed, undefined, current.ids, current.prepared),
-          events: [],
-        }
+      let outcome: { result: unknown; changes: RowChange[] }
+      if (!def.writes) {
+        outcome = { result: await invoke(current, def, parsed), changes: [] }
       } else {
-        outcome = await transact(
-          target,
-          async (tx, queue) => {
-            assertUnlocked(id, target)
-            current.tx = tx
-            const result = await invoke(
-              current,
-              def,
-              parsed,
-              undefined,
-              current.ids,
-              current.prepared,
-            )
-            // The params as the caller sent them: parsing again must see the original input
-            // (a schema's cleaned-up output isn't always valid input).
-            enqueuePending(tx, queue, current, { commandId: id, params })
-            return result
-          },
-          { dryRun: mode.preview, run: current },
-        )
+        outcome = await transact(current, (tx) => invoke(current, def, parsed), {
+          dryRun: mode.preview,
+        })
       }
-
       // A run that changed nothing (an idempotent repeat) leaves no undo step.
-      if (!mode.preview && outcome.events.length > 0 && target !== 'none') {
-        committed[target] = current.hlc
-        if (def.flags.includes('U') && current.steps.length > 0) {
-          undoStack.push({
-            runId: current.runId,
-            commandId: id,
-            // As sent, for redo (see the outbox entry above).
-            params,
-            target,
-            steps: current.steps,
-            ids: { ...current.ids.issued },
-          })
-          if (undoStack.length > undoLimit) undoStack.shift()
-          if (!mode.fromRedo) redoStack.length = 0
-        }
-        // Every change moves the HLC the kept history must match, undoable or not.
+      if (!mode.preview && def.writes && def.undo !== false && outcome.changes.length > 0) {
+        undoStack.push({ runId: current.runId, commandId: id, changes: outcome.changes })
+        if (undoStack.length > undoLimit) undoStack.shift()
+        redoStack.length = 0
         await keepHistory()
       }
       done = {
         value: { ...outcome, runId: current.runId },
-        record: recordOf(current, id, parsed, startedAt, outcome.events),
+        record: recordOf(current, id, parsed, startedAt, outcome.changes),
       }
     } catch (error) {
       if (!mode.preview) {
         const failure =
           error instanceof CommandError ? error : new CommandError('failed', String(error))
         emitRecord({
-          runId: run?.runId ?? options.eventIds.next(),
+          runId: run?.runId ?? options.runIds.next(),
           commandId: id,
           actor,
           params,
-          target: run?.target ?? 'none',
           status: run ? 'failed' : 'rejected',
           error: { code: failure.code, message: failure.message },
           ...(run ? { hlc: run.hlc, timeZone: run.timeZone } : {}),
-          ids: run ? { ...run.ids.issued } : {},
-          events: [],
+          tables: [],
           durationMs: now() - startedAt,
         })
       }
@@ -1228,22 +859,21 @@ export function createBus(options: BusOptions): Bus {
       return result as never
     },
     async preview(id, ...[params, execute]) {
-      const { result, events } = await runTop(id, params, execute ?? {}, { preview: true })
-      return { result: result as never, events }
+      const { result, changes } = await runTop(id, params, execute ?? {}, { preview: true })
+      return { result: result as never, changes }
     },
     async query(id, ...[params, queryOptions]) {
       const def = queriesById.get(id)
       if (!def) throw new CommandError('unknownCommand', `No query ${id}`)
       const actor = queryOptions?.actor ?? 'user'
-      if (isExternal(actor) && def.flags.includes('H')) {
+      if (isExternal(actor) && def.ai === 'never') {
         throw new CommandError('forbidden', `${id} is not available to ${actor}`)
       }
       const reads = queryOptions?.reads
       const ctx: QueryContext = {
         services,
-        store: reads?.store ?? options.store,
-        local: reads?.local ?? options.localStore,
-        settings: reads ? createSettingsReader(reads.store, reads.local) : committedSettings,
+        store: reads ?? options.store,
+        settings: reads ? createSettingsReader(reads) : committedSettings,
         actor,
         commands: commandList,
         now: now(),
@@ -1262,7 +892,6 @@ export function createBus(options: BusOptions): Bus {
       const { proposalId, itemId } = result as { proposalId: string; itemId: string }
       return { status: 'proposed', proposalId, itemId }
     },
-    replay: replayRun,
     clearHistory() {
       undoStack.length = 0
       redoStack.length = 0

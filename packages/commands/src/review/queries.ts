@@ -287,9 +287,9 @@ export const cardHistoryGet = defineQuery({
 export const reviewCurrentGet = defineQuery({
   id: 'review.current.get',
   title: 'Current review',
-  flags: ['H'],
+  ai: 'never',
   async run(_params, ctx) {
-    const session = await activeSession(ctx.local)
+    const session = await activeSession(ctx.store)
     if (!session) return null
     // Shown for every card: today's and the session's reviews are all it needs.
     const view = await loadSessionView(ctx.store, ctx.settings, ctx.now, ctx.timeZone, session)
@@ -348,10 +348,10 @@ export const reviewSessionStateGet = defineQuery({
   id: 'review.session.state.get',
   title: 'Review session on this device',
   schema: z.object({ sessionId: entityId.optional() }),
-  flags: ['H'],
+  ai: 'never',
   async run({ sessionId }, ctx) {
-    if (sessionId) return (await ctx.local.get('sessions', sessionId)) ?? null
-    return (await activeSession(ctx.local)) ?? null
+    if (sessionId) return (await ctx.store.get('sessions', sessionId)) ?? null
+    return (await activeSession(ctx.store)) ?? null
   },
 })
 
@@ -363,7 +363,7 @@ export const cardTimelineGet = defineQuery({
   id: 'card.timeline.get',
   title: 'Card history',
   schema: z.object({ cardId: entityId }),
-  flags: ['H'],
+  ai: 'never',
   async run({ cardId }, ctx) {
     const reviews = (await ctx.store.where('reviews', 'cardId', cardId)).map((review) => ({
       kind: 'review' as const,

@@ -11,7 +11,7 @@ export const importInspect = defineQuery({
   id: 'import.inspect',
   title: 'What an Anki package holds',
   schema: z.object({ blobId: entityId }),
-  flags: ['H'],
+  ai: 'never',
   // Before the user chooses: what the file holds, what's here already, what Keiko won't keep.
   async run({ blobId }, ctx) {
     const anki = ctx.services.anki

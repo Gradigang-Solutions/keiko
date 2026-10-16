@@ -1,8 +1,7 @@
-import { materialKinds, type MaterialRow } from '@keiko/core'
+import { materialKinds, type HighlightRow, type MaterialRow } from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { undoByRevert } from '../undo.ts'
 import { entityId, newId, requireTopic, unlessDeleted } from './lookup.ts'
 
 export async function requireMaterial(ctx: CommandContext, id: string): Promise<MaterialRow> {
@@ -11,16 +10,17 @@ export async function requireMaterial(ctx: CommandContext, id: string): Promise<
   return material
 }
 
-const snapshotOf = ({ id: _id, deleted: _deleted, ...material }: MaterialRow) => material
+/** A highlight deleted: it stays, marked, without its text and note. */
+const deleteHighlight = (ctx: CommandContext, highlight: HighlightRow) =>
+  ctx.store.put('highlights', { ...highlight, deleted: true, text: '', note: null })
 
 /** Removes material and its highlights (used by topic deletion too). */
 export async function removeMaterial(ctx: CommandContext, material: MaterialRow) {
   for (const highlight of await ctx.store.where('highlights', 'materialId', material.id)) {
-    if (highlight.deleted) continue
-    const { id, deleted: _deleted, cardIds: _cardIds, ...snapshot } = highlight
-    await ctx.store.emit('HighlightDeleted', id, { highlight: snapshot })
+    if (!highlight.deleted) await deleteHighlight(ctx, highlight)
   }
-  await ctx.store.emit('MaterialRemoved', material.id, { material: snapshotOf(material) })
+  // It stays, marked, without a note's text.
+  await ctx.store.put('materials', { ...material, deleted: true, markdown: null })
 }
 
 const defaultTitles = { document: 'Document', note: 'Note', image: 'Image', link: 'Link' } as const
@@ -52,89 +52,82 @@ export const materialAdd = defineCommand({
       message: 'A note needs its markdown',
       path: ['markdown'],
     }),
-  flags: ['S', 'U', 'P', 'A'],
+  writes: true,
+  ai: 'propose',
+  long: true,
   blobs: ({ blobId }) => (blobId ? [blobId] : []),
   async execute({ topicId, kind, title, blobId, url, markdown, materialId: requested }, ctx) {
     const existing = requested ? await ctx.store.get('materials', requested) : undefined
     if (existing && !existing.deleted) return { materialId: existing.id }
     await requireTopic(ctx.store, topicId)
-    const materialId = requested ?? ctx.ids.next('material')
-    await ctx.store.emit('MaterialAdded', materialId, {
-      material: {
-        topicId,
-        kind,
-        title: title ?? (kind === 'link' && url ? url : defaultTitles[kind]),
-        blobId: blobId ?? null,
-        url: url ?? null,
-        markdown: kind === 'note' ? (markdown ?? '') : null,
-        createdAt: ctx.clock.now(),
-      },
+    const materialId = requested ?? ctx.ids.next()
+    await ctx.store.put('materials', {
+      id: materialId,
+      deleted: false,
+      topicId,
+      kind,
+      title: title ?? (kind === 'link' && url ? url : defaultTitles[kind]),
+      blobId: blobId ?? null,
+      url: url ?? null,
+      markdown: kind === 'note' ? (markdown ?? '') : null,
+      createdAt: ctx.clock.now(),
     })
     return { materialId }
   },
-  undo: undoByRevert,
 })
 
 export const materialUpdate = defineCommand({
   id: 'topic.material.update',
   title: 'Edit note',
   schema: z.object({ materialId: entityId, markdown: z.string() }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ materialId, markdown }, ctx) {
     const material = await requireMaterial(ctx, materialId)
     if (material.kind !== 'note') throw new CommandError('failed', 'Only notes can be edited')
     if (material.markdown === markdown) return
-    await ctx.store.emit('MaterialUpdated', materialId, {
-      markdown,
-      previous: { markdown: material.markdown },
-    })
+    await ctx.store.put('materials', { ...material, markdown })
   },
-  undo: undoByRevert,
 })
 
 export const materialRename = defineCommand({
   id: 'topic.material.rename',
   title: 'Rename material',
   schema: z.object({ materialId: entityId, title: z.string().trim().min(1) }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ materialId, title }, ctx) {
     const material = await requireMaterial(ctx, materialId)
     if (material.title === title) return
-    await ctx.store.emit('MaterialUpdated', materialId, {
-      title,
-      previous: { title: material.title },
-    })
+    await ctx.store.put('materials', { ...material, title })
   },
-  undo: undoByRevert,
 })
 
 export const materialMove = defineCommand({
   id: 'topic.material.move',
   title: 'Move material to topic',
   schema: z.object({ materialId: entityId, topicId: entityId }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ materialId, topicId }, ctx) {
     const material = await requireMaterial(ctx, materialId)
     await requireTopic(ctx.store, topicId)
     if (material.topicId === topicId) return
-    await ctx.store.emit('MaterialUpdated', materialId, {
-      topicId,
-      previous: { topicId: material.topicId },
-    })
+    await ctx.store.put('materials', { ...material, topicId })
   },
-  undo: undoByRevert,
 })
 
 export const materialRemove = defineCommand({
   id: 'topic.material.remove',
   title: 'Remove material',
   schema: z.object({ materialId: entityId }),
-  flags: ['S', 'U', 'D'],
+  writes: true,
+  confirm: true,
+  ai: 'never',
   async execute({ materialId }, ctx) {
     const material = await unlessDeleted(ctx.store, 'materials', materialId)
     if (material) await removeMaterial(ctx, material)
   },
-  undo: undoByRevert,
 })
 
 async function requireHighlight(ctx: CommandContext, id: string) {
@@ -156,7 +149,8 @@ export const highlightCreate = defineCommand({
       highlightId: newId.optional(),
     })
     .refine((p) => p.range.end > p.range.start, { message: 'Empty selection', path: ['range'] }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   keys: 'H',
   // Only while reading a document: elsewhere H stays free (and typing an H selects nothing).
   keysScope: 'documentViewer',
@@ -166,44 +160,47 @@ export const highlightCreate = defineCommand({
     const material = await requireMaterial(ctx, materialId)
     if (material.kind !== 'document')
       throw new CommandError('failed', 'Only documents have highlights')
-    const highlightId = requested ?? ctx.ids.next('highlight')
-    await ctx.store.emit('HighlightCreated', highlightId, {
-      highlight: { materialId, page, range, text, note: null, createdAt: ctx.clock.now() },
+    const highlightId = requested ?? ctx.ids.next()
+    await ctx.store.put('highlights', {
+      id: highlightId,
+      deleted: false,
+      cardIds: existing?.cardIds ?? [],
+      materialId,
+      page,
+      range,
+      text,
+      note: null,
+      createdAt: ctx.clock.now(),
     })
     return { highlightId }
   },
-  undo: undoByRevert,
 })
 
 export const highlightUpdate = defineCommand({
   id: 'doc.highlight.update',
   title: 'Edit highlight note',
   schema: z.object({ highlightId: entityId, note: z.string() }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ highlightId, note }, ctx) {
     const highlight = await requireHighlight(ctx, highlightId)
     const next = note.trim() ? note : null
     if (next === highlight.note) return
-    await ctx.store.emit('HighlightNoteUpdated', highlightId, {
-      note: next,
-      previous: highlight.note,
-    })
+    await ctx.store.put('highlights', { ...highlight, note: next })
   },
-  undo: undoByRevert,
 })
 
 export const highlightDelete = defineCommand({
   id: 'doc.highlight.delete',
   title: 'Remove highlight',
   schema: z.object({ highlightId: entityId }),
-  flags: ['S', 'U', 'P'],
+  writes: true,
+  ai: 'propose',
   async execute({ highlightId }, ctx) {
     const highlight = await unlessDeleted(ctx.store, 'highlights', highlightId)
     if (!highlight) return
-    const { id: _id, deleted: _deleted, cardIds: _cardIds, ...snapshot } = highlight
-    await ctx.store.emit('HighlightDeleted', highlightId, { highlight: snapshot })
+    await deleteHighlight(ctx, highlight)
   },
-  undo: undoByRevert,
 })
 
 export const docCardCreate = defineCommand({
@@ -215,16 +212,16 @@ export const docCardCreate = defineCommand({
     text: z.string().trim().min(1),
     highlightId: entityId.optional(),
   }),
-  flags: ['L', 'H'],
-  writes: 'none',
+  writes: false,
+  ai: 'never',
   async execute({ materialId, text, highlightId }, ctx) {
     if (!ctx.services.ui) throw new CommandError('unavailable', 'There is no screen to show')
-    const material = await ctx.synced.get('materials', materialId)
+    const material = await ctx.store.get('materials', materialId)
     if (!material || material.deleted) {
       throw new CommandError('notFound', `No material ${materialId}`)
     }
     if (highlightId) {
-      const highlight = await ctx.synced.get('highlights', highlightId)
+      const highlight = await ctx.store.get('highlights', highlightId)
       if (!highlight || highlight.deleted || highlight.materialId !== materialId) {
         throw new CommandError('notFound', `No highlight ${highlightId} in ${materialId}`)
       }

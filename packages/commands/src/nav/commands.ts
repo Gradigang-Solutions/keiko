@@ -19,9 +19,9 @@ function open<const Id extends string>(id: Id, title: string, keys: string | nul
   return defineCommand({
     id,
     title,
-    flags: ['L', 'H'],
+    writes: false,
+    ai: 'never',
     ...(keys ? { keys } : {}),
-    writes: 'none',
     async execute(_params, ctx) {
       ui(ctx.services).navigate(route)
     },
@@ -44,9 +44,9 @@ export const navSettingsOpen = defineCommand({
   title: 'Open Settings',
   /** Without a section, the first (on a phone, the index of sections). */
   schema: z.object({ section: z.enum(settingsSections).optional() }).optional(),
-  flags: ['L', 'H'],
+  writes: false,
+  ai: 'never',
   keys: 'Mod+,',
-  writes: 'none',
   async execute(params, ctx) {
     const section = params?.section
     ui(ctx.services).navigate({ screen: 'settings', ...(section ? { section } : {}) })
@@ -58,9 +58,9 @@ export const navBrowseOpen = defineCommand({
   title: 'Go to Browse',
   // A query shows those cards (a deck's, a topic's); without one, every card.
   schema: z.object({ query: z.string().max(2000).optional() }).optional(),
-  flags: ['L', 'H'],
+  writes: false,
+  ai: 'never',
   keys: 'Mod+4',
-  writes: 'none',
   async execute(params, ctx) {
     const query = params?.query
     ui(ctx.services).navigate({ screen: 'browse', ...(query ? { query } : {}) })
@@ -71,10 +71,10 @@ export const navDeckOpen = defineCommand({
   id: 'nav.deck.open',
   title: 'Open deck',
   schema: z.object({ deckId: id }),
-  flags: ['L', 'H'],
-  writes: 'none',
+  writes: false,
+  ai: 'never',
   async execute({ deckId }, ctx) {
-    const deck = await ctx.synced.get('decks', deckId)
+    const deck = await ctx.store.get('decks', deckId)
     if (!deck || deck.deleted) throw new CommandError('notFound', `No deck ${deckId}`)
     ui(ctx.services).navigate({ screen: 'deck', deckId })
   },
@@ -84,10 +84,10 @@ export const navTopicOpen = defineCommand({
   id: 'nav.topic.open',
   title: 'Open topic',
   schema: z.object({ topicId: id }),
-  flags: ['L', 'H'],
-  writes: 'none',
+  writes: false,
+  ai: 'never',
   async execute({ topicId }, ctx) {
-    const topic = await ctx.synced.get('topics', topicId)
+    const topic = await ctx.store.get('topics', topicId)
     if (!topic || topic.deleted) throw new CommandError('notFound', `No topic ${topicId}`)
     ui(ctx.services).navigate({ screen: 'topic', topicId })
   },
@@ -97,10 +97,10 @@ export const navMaterialOpen = defineCommand({
   id: 'nav.material.open',
   title: 'Open material',
   schema: z.object({ materialId: id }),
-  flags: ['L', 'H'],
-  writes: 'none',
+  writes: false,
+  ai: 'never',
   async execute({ materialId }, ctx) {
-    const material = await ctx.synced.get('materials', materialId)
+    const material = await ctx.store.get('materials', materialId)
     if (!material || material.deleted) {
       throw new CommandError('notFound', `No material ${materialId}`)
     }
@@ -111,9 +111,9 @@ export const navMaterialOpen = defineCommand({
 export const navBack = defineCommand({
   id: 'nav.back',
   title: 'Go back',
-  flags: ['L', 'H'],
+  writes: false,
+  ai: 'never',
   keys: 'Mod+[',
-  writes: 'none',
   async execute(_params, ctx) {
     const screens = ui(ctx.services)
     if (!screens.canGoBack()) throw new CommandError('unavailable', 'Nothing to go back to')

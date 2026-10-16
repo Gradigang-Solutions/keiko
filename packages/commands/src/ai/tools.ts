@@ -1,6 +1,5 @@
 import type { AgentTools, Tool, ToolOutcome } from '@keiko/ai'
 import { z } from 'zod'
-import { isHiddenFrom } from '../actors.ts'
 import type { Bus } from '../bus.ts'
 import { CommandError } from '../errors.ts'
 import { commands, queries } from '../registry.ts'
@@ -31,7 +30,7 @@ let entries: Entry[] | undefined
 function registryTools(): Entry[] {
   entries ??= [
     ...queries
-      .filter((query) => !query.flags.includes('H'))
+      .filter((query) => query.ai !== 'never')
       .map((query) => ({
         id: query.id,
         kind: 'query' as const,
@@ -39,10 +38,10 @@ function registryTools(): Entry[] {
         title: query.title,
       })),
     ...commands
-      .filter((command) => !isHiddenFrom(command.flags))
+      .filter((command) => command.ai !== 'never')
       .map((command) => ({
         id: command.id,
-        kind: command.flags.includes('P') ? ('proposed' as const) : ('direct' as const),
+        kind: command.ai === 'propose' ? ('proposed' as const) : ('direct' as const),
         schema: command.schema,
         title: command.title,
       })),
@@ -71,7 +70,7 @@ function cut(content: string): string {
 }
 
 /**
- * The library as an answer's tools, called through the bus as `actor`: queries read, P commands
+ * The library as an answer's tools, called through the bus as `actor`: queries read, `propose` commands
  * become items of one proposal per answer (`proposalId` once one is made), the others run.
  * `include` narrows the tools a task offers. A refusal goes back to the model as a tool error,
  * with its reason, for it to fix the call.

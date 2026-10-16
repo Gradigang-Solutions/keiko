@@ -54,7 +54,6 @@ const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
   'appearance.reduceMotion': fc.boolean(),
   'sync.auto': fc.boolean(),
   'sync.media': fc.boolean(),
-  'sync.autoRebase': fc.boolean(),
 }
 
 const change = fc
@@ -83,7 +82,7 @@ describe('settings', () => {
         }
         // Setting a value that's already there changes nothing and leaves no undo step.
         const steps = runs.filter(
-          (run) => run.commandId.startsWith('settings.') && run.events.length > 0,
+          (run) => run.commandId.startsWith('settings.') && run.tables.length > 0,
         ).length
         for (let i = 0; i < steps; i++) await bus.execute('app.undo')
         expect(await bus.query('settings.get', {})).toEqual(initial)

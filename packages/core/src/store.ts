@@ -129,6 +129,11 @@ export interface Store extends ReadTables {
   /** These rows reached the server: those not written again since stop being pending. */
   pushed(rows: readonly Omit<SyncRow, 'row'>[]): Promise<void>
   /**
+   * Every row written at or before `hlc` reached the server (an upload sent the library as it was
+   * when it began): those stop being pending; later writes stay.
+   */
+  pushedUpTo(hlc: string): Promise<void>
+  /**
    * Every synced row, removals included, in `syncedTables` order then by id, after `after`, about
    * `maxBytes` of them (at least one when there's any): an upload, a library file.
    */
