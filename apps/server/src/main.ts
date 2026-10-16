@@ -44,7 +44,7 @@ const trustedOrigins = (process.env['TRUSTED_ORIGINS'] ?? '')
 const google = provider('GOOGLE')
 const github = provider('GITHUB')
 const discord = provider('DISCORD')
-const { app, auth, files, libraries } = createServer({
+const { app, auth, files, libraries, collectFiles } = createServer({
   pool,
   dataDir: process.env['DATA_DIR'] ?? '/data',
   ...(process.env['SNAPSHOT_DIR'] ? { snapshotDir: process.env['SNAPSHOT_DIR'] } : {}),
@@ -100,6 +100,22 @@ if (snapshots) {
   snapshotting = setInterval(take, 60 * 60 * 1000)
 }
 
+// Stored files nothing refers to any more (deleted for good, or replaced), once a day.
+let collecting: ReturnType<typeof setInterval> | undefined
+if (collectFiles) {
+  let running: Promise<void> | null = null
+  const collect = () => {
+    running ??= collectFiles()
+      .then((count) => {
+        if (count > 0) console.log(`Deleted ${count} files nothing refers to`)
+      })
+      .catch((error: unknown) => console.error('Collecting files failed', error))
+      .finally(() => (running = null))
+  }
+  void collect()
+  collecting = setInterval(collect, 24 * 60 * 60 * 1000)
+}
+
 const port = Number(process.env['PORT'] ?? 3000)
 const server = serve({ fetch: app.fetch, port }, (info) =>
   console.log(`Keiko server on port ${info.port}`),
@@ -108,6 +124,7 @@ const server = serve({ fetch: app.fetch, port }, (info) =>
 stop = () =>
   server.close(() => {
     clearInterval(snapshotting)
+    clearInterval(collecting)
     void libraries
       .close()
       .then(() => pool.end())

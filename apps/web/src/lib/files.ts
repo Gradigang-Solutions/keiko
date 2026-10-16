@@ -11,6 +11,8 @@ interface FileStore {
   has(hash: string): Promise<boolean>
   /** Stores files: the small ones in one transaction, one flush for them all. */
   putMany(files: readonly { hash: string; bytes: Uint8Array }[]): Promise<void>
+  /** Lets go of every file but `keep`'s; how many went. */
+  keepOnly(keep: ReadonlySet<string>): Promise<number>
 }
 
 type SyncAccessHandle = {
@@ -128,6 +130,29 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
       for (const { hash, bytes } of fresh)
         if (bytes.length > SMALL_FILE) await putLarge(hash, bytes)
     },
+    async keepOnly(keep) {
+      const gone = db
+        .prepare('SELECT id, bytes IS NULL AS large FROM files')
+        .all()
+        .filter((file) => !keep.has(file['id'] as string))
+      if (gone.length === 0) return 0
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        const forget = db.prepare('DELETE FROM files WHERE id = ?')
+        for (const file of gone) forget.run(file['id'] as string)
+        db.exec('COMMIT')
+      } catch (error) {
+        db.exec('ROLLBACK')
+        throw error
+      }
+      // Unlisted first: a file whose removal fails is only space, never a row without its file.
+      for (const file of gone) {
+        if (file['large']) await dir.removeEntry(file['id'] as string).catch(() => {})
+      }
+      // The small ones' bytes were in the database: it gives their space back.
+      db.exec('VACUUM')
+      return gone.length
+    },
   }
 }
 
@@ -154,6 +179,12 @@ export interface DeviceFiles {
   get(hash: string): Promise<Blob | null>
   /** The `blobs` service: whether this device holds the file. */
   blobs: BlobService
+  /**
+   * Lets go of the files on this device that nothing in `reads` refers to any more (after a
+   * deletion for good): those of live media and material, an unfinished import's package and
+   * `also` (the account's picture) stay. Returns how many went.
+   */
+  prune(reads: ReadTables, also?: readonly string[]): Promise<number>
   /**
    * For the sync engine: uploads the files of `hashes` this device holds, several requests at
    * once; `onProgress` counts the files done (uploaded, or not held here) as their requests end.
@@ -226,6 +257,17 @@ export async function openDeviceFiles(
       return (await db.files.get(hash)) ?? fetchFile(hash)
     },
     blobs: { has },
+    async prune(reads, also = []) {
+      const keep = new Set<string>(also)
+      for (const material of await reads.all('materials')) {
+        if (!material.deleted && material.blobId) keep.add(material.blobId)
+      }
+      for (const media of await reads.all('media')) if (!media.deleted) keep.add(media.blobId)
+      for (const row of await reads.all('imports')) {
+        if (row.status !== 'finished') keep.add(row.blobId)
+      }
+      return db.files.keepOnly(keep)
+    },
     async upload(hashes, onProgress) {
       let done = 0
       const finished = (count: number) => {

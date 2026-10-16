@@ -794,6 +794,15 @@ export const ja: Catalog = {
   'settings.exportRun': 'エクスポート',
   'settings.exported': '{name}：ノート {notes} 件',
   'settings.group.libraryFile': 'ライブラリファイル',
+  'settings.group.cleanUp': 'クリーンアップ',
+  'settings.cleanUpBody':
+    '削除したカード・ノート・デッキには復習履歴が残り、統計に数えられ続け、メディアも残ります。完全に削除して容量を空けましょう。',
+  'settings.cleanUp': '削除した項目を完全に削除',
+  'settings.cleanUpTitle': '削除した項目を完全に削除しますか？',
+  'settings.cleanUpConfirm':
+    '削除したカードは復習とスケジュール変更とともに完全に削除され、空になったノートとデッキ、どのノートも使わなくなったメディアも削除されます。統計にも数えられなくなります。元に戻せません。',
+  'settings.cleanUpNothing': '削除するものはありません：削除済みの項目は残っていません。',
+  'settings.cleanedUp': '完全に削除しました：カード{cards}枚、復習{reviews}件、メディア{media}件。',
   'settings.libraryFileBody':
     'ライブラリ全体を1つのファイルに。保管用にも、別のデバイスやアカウントで開くのにも使えます。',
   'settings.libraryMedia': 'メディアを含める',
@@ -896,6 +905,8 @@ export const ja: Catalog = {
   'import.summaryMedia': 'メディアファイル {count}',
   'import.drift': 'カードの{share}はAnkiの期限から1日以内です。',
   'import.driftCard': '{days}日ずれたカード',
+  'import.driftClose': 'カードの{share}がAnkiの日付に近い期日です（間隔の10分の1以内）。',
+  'import.driftCardOf': '間隔{interval}日のカードが{days}日ずれています',
   'import.done': '完了',
   'import.goToDecks': 'デッキへ',
   'import.close': '閉じる',

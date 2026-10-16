@@ -94,6 +94,7 @@ Each row has a pencil to rebind.
 | Export | What to export (Everything / a deck / a topic) · Format (.apkg / CSV) · Include review history (.apkg) · Export: the file downloads. Topic material and Markdown wait for a Markdown export; no size estimate. |
 | Library file | Include media (on) · Import a library file · Export library file. Export downloads the whole library as a `.keiko` file. Import picks one, asks to type `replace`, then replaces the library (an account's on the server too); a toast says it's done. |
 | Backups | Back up now · list with Restore and Delete (no limit, deleted only by the user; an upload or a restore keeps the library it replaced as a backup saying what replaced it) |
+| Clean up | Caption: deleted cards, notes and decks keep their review history (stats count it) and their media stay. **Delete deleted items for good** (`library.deleted.purge`): a confirmation saying it can't be undone, its progress in the dialog, then a toast with what went ("Deleted for good: 3 cards, 120 reviews, 4 media files", or that nothing was left to delete). |
 
 ## 10. Note types (08i)
 
@@ -170,3 +171,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Play audio automatically (2026-10-16, owner's request): a switch in Review → Review screen and in the phone's settings index, on by default, kept per device (`review.autoplayAudio`): whether a device plays sound is about where it is.
 - Row sync (2026-10-16): Troubleshooting's actions are **Download from server** and **Upload this device**, the same two Y3 offers when the account's library was replaced (14-sync.md).
 - Built (2026-10-16, owner's note): Note types, after Appearance, with its first group: whether each note type's cards take the theme's colours over plain white and black. It lives here rather than in the card editor, where a switch read as the card's own.
+- Built (2026-10-17, owner's request): Clean up in Import & export: deleting deleted items for good, with their history and the media nothing uses, so a library that deleted a large deck the old way (keeping its history) can free the space; the device and the server then let go of the files nothing refers to.

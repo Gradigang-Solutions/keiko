@@ -429,7 +429,8 @@ function Done({ importId, onClose }: { importId: string; onClose: () => void }) 
   const row = useQuery('import.get', { importId })
   if (!row) return null
   const { done, created, drift } = row
-  const within = drift.compared ? drift.withinDay / drift.compared : null
+  // Close: within a tenth of the card's interval (or a day). Imports from before it say a day.
+  const share = drift.compared ? (drift.close ?? drift.withinDay) / drift.compared : null
   return (
     <div className="flex flex-col gap-4 text-[13.5px]">
       <p className="flex items-center gap-2 font-medium text-green">
@@ -445,9 +446,13 @@ function Done({ importId, onClose }: { importId: string; onClose: () => void }) 
           t('import.summaryMedia', { count: done.media }),
         ].join(' · ')}
       </p>
-      {within !== null && (
+      {share !== null && (
         <div className="flex flex-col gap-2 rounded-lg bg-pane px-3 py-2.5">
-          <span>{t('import.drift', { share: format.percent(within) })}</span>
+          <span>
+            {drift.close === undefined
+              ? t('import.drift', { share: format.percent(share) })
+              : t('import.driftClose', { share: format.percent(share) })}
+          </span>
           {drift.furthest.length > 0 && (
             <ul className="flex flex-col gap-1">
               {drift.furthest.slice(0, 5).map((card) => (
@@ -461,7 +466,12 @@ function Done({ importId, onClose }: { importId: string; onClose: () => void }) 
                         .catch(console.error)
                     }
                   >
-                    {t('import.driftCard', { days: Math.round(card.days) })}
+                    {card.interval === undefined
+                      ? t('import.driftCard', { days: Math.round(card.days) })
+                      : t('import.driftCardOf', {
+                          days: Math.round(card.days),
+                          interval: format.number(card.interval),
+                        })}
                   </button>
                 </li>
               ))}

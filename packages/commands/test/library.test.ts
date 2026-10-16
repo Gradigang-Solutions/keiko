@@ -111,3 +111,56 @@ describe('library files', () => {
     expect(await decks(app)).toEqual(before)
   })
 })
+
+/** A file id made of one digit. */
+const hash = (digit: string) => digit.repeat(64)
+
+describe('deleted items', () => {
+  test('library.deleted.purge deletes what was deleted for good, with its history and the media nothing uses', async () => {
+    const app = createTestApp()
+    const { bus, store, files } = app
+    const ids = await seed(app)
+    files.upload(hash('a'))
+    files.upload(hash('b'))
+    await bus.execute('media.add', { name: 'used.png', blobId: hash('a'), size: 100 })
+    await bus.execute('media.add', { name: 'unused.png', blobId: hash('b'), size: 100 })
+    await bus.execute('note.create', {
+      deckId: ids.decks.chemistry,
+      noteTypeId: 'basic',
+      fields: { Front: 'Which flask? <img src="used.png">', Back: 'Erlenmeyer' },
+      tags: [],
+    })
+    // A deck deleted as before: its cards and notes deleted, their review kept.
+    await bus.execute('review.start', { scope: { kind: 'deck', deckId: ids.decks.biology } })
+    const current = (await bus.query('review.current.get'))!
+    await bus.execute('review.grade', {
+      sessionId: current.sessionId,
+      cardId: current.cardId!,
+      rating: 'good',
+      durationMs: 5000,
+      revealMs: 2000,
+      reviewId: '00000000-0000-7000-8000-000000000001',
+    })
+    await bus.execute(
+      'deck.delete',
+      { deckId: ids.decks.biology, cards: 'delete' },
+      { confirmed: true },
+    )
+
+    expect(await bus.execute('library.deleted.purge', undefined, { confirmed: true })).toEqual({
+      cards: 3,
+      reviews: 1,
+      notes: 2,
+      decks: 2,
+      media: 1,
+    })
+
+    expect(await store.all('reviews')).toEqual([])
+    expect(await bus.query('stats.summary.get', { range: 'all' })).toMatchObject({ reviews: 0 })
+    expect(await store.get('notes', ids.notes.krebs)).toBeUndefined()
+    expect(await store.get('decks', ids.decks.biology)).toBeUndefined()
+    expect(await store.get('notes', ids.notes.acid)).toMatchObject({ deleted: false })
+    expect((await store.all('media')).map((file) => file.name)).toEqual(['used.png'])
+    await expect(bus.execute('app.undo')).rejects.toMatchObject({ code: 'unavailable' })
+  })
+})

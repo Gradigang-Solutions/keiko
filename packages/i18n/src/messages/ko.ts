@@ -788,6 +788,15 @@ export const ko: Catalog = {
   'settings.exportRun': '내보내기',
   'settings.exported': '{name}: 노트 {notes}개',
   'settings.group.libraryFile': '라이브러리 파일',
+  'settings.group.cleanUp': '정리',
+  'settings.cleanUpBody':
+    '삭제한 카드, 노트, 덱에는 복습 기록이 남아 통계에 계속 집계되고 미디어도 남습니다. 영구 삭제해 공간을 확보하세요.',
+  'settings.cleanUp': '삭제한 항목 영구 삭제',
+  'settings.cleanUpTitle': '삭제한 항목을 영구 삭제할까요?',
+  'settings.cleanUpConfirm':
+    '삭제한 카드는 복습과 일정 변경과 함께 영구 삭제되며, 비게 된 노트와 덱, 어떤 노트도 쓰지 않는 미디어도 삭제됩니다. 통계에서도 빠집니다. 되돌릴 수 없습니다.',
+  'settings.cleanUpNothing': '삭제할 것이 없습니다: 삭제된 항목이 남아 있지 않습니다.',
+  'settings.cleanedUp': '영구 삭제됨: 카드 {cards}개, 복습 {reviews}개, 미디어 파일 {media}개.',
   'settings.libraryFileBody':
     '라이브러리 전체를 하나의 파일로: 보관하거나 다른 기기나 계정에서 열 수 있습니다.',
   'settings.libraryMedia': '미디어 포함',
@@ -888,6 +897,9 @@ export const ko: Catalog = {
   'import.summaryMedia': '미디어 파일 {count}개',
   'import.drift': '카드의 {share}는 Anki 예정일과 하루 이내로 맞아요.',
   'import.driftCard': '{days}일 차이 나는 카드',
+  'import.driftClose':
+    '카드의 {share}가 Anki 날짜에 가깝게 예정되어 있습니다(간격의 10분의 1 이내).',
+  'import.driftCardOf': '간격 {interval}일인 카드가 {days}일 차이 납니다',
   'import.done': '완료',
   'import.goToDecks': '덱으로 가기',
   'import.close': '닫기',

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { createTestApp } from '@keiko/commands/testing'
 import { hex, sha256, utf8 } from '@keiko/core'
 import { expect, test } from 'vitest'
+import { collectFiles, FILE_GRACE_MS } from '../src/files/collect.ts'
 import { createServer } from '../src/server.ts'
 import { pool } from './syncBackend.ts'
 import { testServer, URL } from './testServer.ts'
@@ -129,4 +130,45 @@ test('health is ok while the database and the store answer, and 503 when the sto
     },
   })
   expect((await unreachable.app.request('/health')).status).toBe(503)
+})
+
+test('stored files nothing refers to go after a day; a library’s, a picture and recent ones stay', async () => {
+  const userId = await newUser()
+  const session = await signIn(userId)
+  const [used, unused, picture] = [
+    packed('a picture a note shows'),
+    packed('a sound nothing plays any more'),
+    packed('the account’s face'),
+  ]
+  await session.files.uploadBatch([used, unused, picture])
+  await pool.query('UPDATE "user" SET image = $1 WHERE id = $2', [
+    `${URL}/pictures/${userId}/${picture.hash}`,
+    userId,
+  ])
+  const device = createTestApp({ server: { forUser: () => session.sync }, deviceId: 'mac' })
+  device.files.upload(used.hash)
+  await device.bus.execute('media.add', {
+    name: 'used.png',
+    blobId: used.hash,
+    size: used.bytes.length,
+  })
+  await device.bus.execute('sync.run')
+  const collect = (now: number) =>
+    collectFiles({
+      pool,
+      files: server.files!,
+      referencedFiles: (id) => server.libraries.referencedFiles(id),
+      now: () => now,
+      userIds: [userId],
+    })
+  const stored = async () =>
+    (await session.files.fetchBatch([used, unused, picture].map(asked)))
+      .map((file) => file.hash)
+      .toSorted()
+
+  // Stored just now: it may be about to be used (a device uploads files before their rows).
+  expect(await collect(Date.now())).toBe(0)
+  expect(await collect(Date.now() + FILE_GRACE_MS + 60_000)).toBe(1)
+
+  expect(await stored()).toEqual([used.hash, picture.hash].toSorted())
 })

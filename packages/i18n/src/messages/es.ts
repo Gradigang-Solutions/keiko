@@ -821,6 +821,16 @@ export const es: Catalog = {
   'settings.exportRun': 'Exportar',
   'settings.exported': '{name}: {notes} notas',
   'settings.group.libraryFile': 'Archivo de biblioteca',
+  'settings.group.cleanUp': 'Limpieza',
+  'settings.cleanUpBody':
+    'Las tarjetas, notas y mazos eliminados conservan su historial de repaso, que las estadísticas siguen contando, y sus archivos multimedia se quedan. Elimínalos definitivamente para liberar espacio.',
+  'settings.cleanUp': 'Eliminar definitivamente lo eliminado',
+  'settings.cleanUpTitle': '¿Eliminar definitivamente lo eliminado?',
+  'settings.cleanUpConfirm':
+    'Cada tarjeta eliminada se va definitivamente, con sus repasos y cambios de programación, así como las notas y mazos que quedan vacíos y los archivos que ninguna nota usa ya. Las estadísticas dejan de contarlos. No se puede deshacer.',
+  'settings.cleanUpNothing': 'Nada que eliminar: no quedan elementos eliminados.',
+  'settings.cleanedUp':
+    'Eliminado definitivamente: {cards} tarjetas, {reviews} repasos, {media} archivos multimedia.',
   'settings.libraryFileBody':
     'Toda tu biblioteca en un archivo: para guardarla o abrirla en otro dispositivo o cuenta.',
   'settings.libraryMedia': 'Incluir multimedia',
@@ -924,6 +934,10 @@ export const es: Catalog = {
   'import.drift':
     'El {share} de las tarjetas vence con un día de diferencia como mucho respecto a Anki.',
   'import.driftCard': 'Una tarjeta desviada {days, plural, one {# día} other {# días}}',
+  'import.driftClose':
+    'El {share} de las tarjetas vence cerca de la fecha de Anki: a menos de una décima parte de su intervalo.',
+  'import.driftCardOf':
+    'Una tarjeta a {days, plural, one {# día} other {# días}}, con un intervalo de {interval} días',
   'import.done': 'Hecho',
   'import.goToDecks': 'Ir a los mazos',
   'import.close': 'Cerrar',

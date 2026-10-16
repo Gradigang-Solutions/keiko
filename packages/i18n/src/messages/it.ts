@@ -824,6 +824,16 @@ export const it: Catalog = {
   'settings.exportRun': 'Esporta',
   'settings.exported': '{name}: {notes} note',
   'settings.group.libraryFile': 'File della libreria',
+  'settings.group.cleanUp': 'Pulizia',
+  'settings.cleanUpBody':
+    'Schede, note e mazzi eliminati conservano la cronologia di ripasso, che le statistiche continuano a contare, e i loro media restano. Eliminali definitivamente per liberare spazio.',
+  'settings.cleanUp': 'Elimina definitivamente gli elementi eliminati',
+  'settings.cleanUpTitle': 'Eliminare definitivamente gli elementi eliminati?',
+  'settings.cleanUpConfirm':
+    'Ogni scheda eliminata se ne va definitivamente, con i suoi ripassi e cambi di pianificazione, così come le note e i mazzi rimasti vuoti e i media che nessuna nota usa più. Le statistiche smettono di contarli. Non si può annullare.',
+  'settings.cleanUpNothing': 'Niente da eliminare: non restano elementi eliminati.',
+  'settings.cleanedUp':
+    'Eliminati definitivamente: {cards} schede, {reviews} ripassi, {media} file multimediali.',
   'settings.libraryFileBody':
     'Tutta la tua libreria in un file: da conservare o da aprire su un altro dispositivo o account.',
   'settings.libraryMedia': 'Includi i media',
@@ -927,6 +937,10 @@ export const it: Catalog = {
   'import.summaryMedia': '{count, plural, one {# file multimediale} other {# file multimediali}}',
   'import.drift': 'Il {share} delle schede scade entro un giorno dalla data di Anki.',
   'import.driftCard': 'Una scheda sfasata di {days, plural, one {# giorno} other {# giorni}}',
+  'import.driftClose':
+    'Il {share} delle schede scade vicino alla data di Anki: entro un decimo del loro intervallo.',
+  'import.driftCardOf':
+    'Una scheda sfasata di {days, plural, one {# giorno} other {# giorni}}, su un intervallo di {interval} giorni',
   'import.done': 'Fatto',
   'import.goToDecks': 'Vai ai mazzi',
   'import.close': 'Chiudi',

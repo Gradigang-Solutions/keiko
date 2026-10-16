@@ -224,6 +224,41 @@ export function createFiles(config: FilesConfig) {
       return urls
     },
 
+    /**
+     * Deletes the user's files that `keep` doesn't name and that were stored before `before`
+     * (ms): a device uploads a file before it pushes the rows that use it, so a recent one may be
+     * about to be used. One deleted that was still wanted comes back with the next push that
+     * needs it. Returns how many went.
+     */
+    async deleteUnreferenced(userId: string, keep: ReadonlySet<string>, before: number) {
+      const prefix = `${prefixOf(userId)}blobs/`
+      const gone: string[] = []
+      let token: string | undefined
+      do {
+        const page = await internal.send(
+          new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }),
+        )
+        for (const object of page.Contents ?? []) {
+          const hash = object.Key?.slice(prefix.length)
+          if (!hash || keep.has(hash)) continue
+          if ((object.LastModified?.getTime() ?? Infinity) >= before) continue
+          gone.push(object.Key!)
+        }
+        token = page.IsTruncated ? page.NextContinuationToken : undefined
+      } while (token)
+      for (let i = 0; i < gone.length; i += 1000) {
+        const deleted = await internal.send(
+          new DeleteObjectsCommand({
+            Bucket: bucket,
+            Delete: { Objects: gone.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true },
+          }),
+        )
+        if (deleted.Errors?.length)
+          throw new Error(`Couldn't delete ${deleted.Errors.length} files`)
+      }
+      return gone.length
+    },
+
     /** Deletes every file of a user (account deletion: server.md §3.5). */
     async deleteUser(userId: string) {
       let token: string | undefined

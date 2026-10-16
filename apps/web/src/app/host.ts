@@ -233,6 +233,16 @@ async function start() {
   // What changes, for the page's reads and listeners.
   store.subscribe(changeForwarder(bus))
   bus.onRun((record) => post({ type: 'event', topic: 'run', payload: record }))
+  // After a deletion for good, the files nothing refers to any more go too (the account's picture
+  // stays: only its account row names it).
+  bus.onRun((record) => {
+    if (record.status !== 'ok') return
+    if (record.commandId !== 'library.deleted.purge' && record.commandId !== 'deck.purge') return
+    void (async () => {
+      const picture = (await store.get('account', 'device'))?.image?.split('/').at(-1)
+      await files.prune(store, picture ? [picture] : [])
+    })().catch((error: unknown) => console.error('Letting go of unused files failed', error))
+  })
   bus.onActivity((activity) => post({ type: 'event', topic: 'activity', payload: activity }))
 
   /** What the page may call, by path. */
