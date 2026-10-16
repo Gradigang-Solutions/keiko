@@ -814,7 +814,7 @@ export const fr: Catalog = {
   'settings.deleteAccountAction': 'Supprimer le compte…',
   'settings.deleteAccountTitle': 'Supprimer votre compte ?',
   'settings.deleteAccountConfirm':
-    'Tout disparaît du serveur, sur chaque appareil. Tapez « {word} » pour confirmer.',
+    'Tout disparaît du serveur, sur chaque appareil. Tapez {word} pour confirmer.',
   'settings.accountDeleted':
     'Votre compte est supprimé. Cet appareil garde sa copie de votre bibliothèque.',
   'settings.group.export': 'Exporter',
@@ -853,6 +853,9 @@ export const fr: Catalog = {
   'settings.libraryImported': 'Bibliothèque importée',
   'settings.libraryUnchanged': 'Cette bibliothèque est déjà celle du fichier : rien n’a changé',
   'confirm.replaceTitle': 'Remplacer cette bibliothèque ?',
+  'confirm.discardAction': 'Télécharger depuis le serveur',
+  'confirm.overwriteAction': 'Envoyer cet appareil',
+  'confirm.replaceAction': 'Remplacer cette bibliothèque',
   'confirm.replaceBody':
     'Tout le contenu de cette bibliothèque est remplacé par celui du fichier. Une sauvegarde est conservée sur cet appareil. Tapez {word} pour confirmer.',
   'confirm.replaceBodyAccount':

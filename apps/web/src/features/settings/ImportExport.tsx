@@ -402,6 +402,7 @@ function ReplaceLibraryRow({ signedIn }: { signedIn: boolean }) {
         <TypedConfirm
           word="replace"
           title="confirm.replaceTitle"
+          action="confirm.replaceAction"
           body={signedIn ? 'confirm.replaceBodyAccount' : 'confirm.replaceBody'}
           onConfirm={replace}
           onCancel={() => {

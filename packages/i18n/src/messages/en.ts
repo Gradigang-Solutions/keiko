@@ -1047,7 +1047,7 @@ export const en = {
   'settings.deleteAccountAction': 'Delete account…',
   'settings.deleteAccountTitle': 'Delete your account?',
   'settings.deleteAccountConfirm':
-    'Everything on the server goes, on every device. Type “{word}” to confirm.',
+    'Everything on the server goes, on every device. Type {word} to confirm.',
   'settings.accountDeleted': 'Your account is deleted. This device keeps its copy of your library.',
   'settings.group.export': 'Export',
   'settings.exportWhat': 'What to export',
@@ -1085,6 +1085,9 @@ export const en = {
   'settings.libraryImported': 'Library imported',
   'settings.libraryUnchanged': 'This library already is the file’s: nothing changed',
   'confirm.replaceTitle': 'Replace this library?',
+  'confirm.discardAction': 'Download from the server',
+  'confirm.overwriteAction': 'Upload this device',
+  'confirm.replaceAction': 'Replace this library',
   'confirm.replaceBody':
     'Everything in this library is replaced with the file’s. A backup of it is kept on this device. Type {word} to confirm.',
   'confirm.replaceBodyAccount':

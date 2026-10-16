@@ -803,7 +803,7 @@ export const ar: Catalog = {
     'يحذف بطاقاتك ومواضيعك وسجلك ونسخك الاحتياطية من خوادم Keiko نهائيًا. يحتفظ هذا الجهاز بنسخته.',
   'settings.deleteAccountAction': 'حذف الحساب…',
   'settings.deleteAccountTitle': 'أتحذف حسابك؟',
-  'settings.deleteAccountConfirm': 'يُحذف كل ما على الخادم، على كل جهاز. اكتب «{word}» للتأكيد.',
+  'settings.deleteAccountConfirm': 'يُحذف كل ما على الخادم، على كل جهاز. اكتب {word} للتأكيد.',
   'settings.accountDeleted': 'حُذف حسابك. يحتفظ هذا الجهاز بنسخته من مكتبتك.',
   'settings.group.export': 'التصدير',
   'settings.exportWhat': 'ما الذي تريد تصديره',
@@ -839,6 +839,9 @@ export const ar: Catalog = {
   'settings.libraryImported': 'تم استيراد المكتبة',
   'settings.libraryUnchanged': 'هذه المكتبة هي مكتبة الملف بالفعل: لم يتغير شيء',
   'confirm.replaceTitle': 'استبدال هذه المكتبة؟',
+  'confirm.discardAction': 'التنزيل من الخادم',
+  'confirm.overwriteAction': 'رفع هذا الجهاز',
+  'confirm.replaceAction': 'استبدال هذه المكتبة',
   'confirm.replaceBody':
     'يُستبدل كل ما في هذه المكتبة بما في الملف. تُحفظ نسخة احتياطية على هذا الجهاز. اكتب {word} للتأكيد.',
   'confirm.replaceBodyAccount':

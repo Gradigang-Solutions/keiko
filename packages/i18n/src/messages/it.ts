@@ -808,7 +808,7 @@ export const it: Catalog = {
   'settings.deleteAccountAction': 'Elimina account…',
   'settings.deleteAccountTitle': 'Eliminare il tuo account?',
   'settings.deleteAccountConfirm':
-    'Tutto sul server sparisce, su ogni dispositivo. Scrivi «{word}» per confermare.',
+    'Tutto sul server sparisce, su ogni dispositivo. Scrivi {word} per confermare.',
   'settings.accountDeleted':
     'Il tuo account è eliminato. Questo dispositivo tiene la sua copia della libreria.',
   'settings.group.export': 'Esporta',
@@ -847,6 +847,9 @@ export const it: Catalog = {
   'settings.libraryImported': 'Libreria importata',
   'settings.libraryUnchanged': 'Questa libreria è già quella del file: non è cambiato nulla',
   'confirm.replaceTitle': 'Sostituire questa libreria?',
+  'confirm.discardAction': 'Scarica dal server',
+  'confirm.overwriteAction': 'Carica questo dispositivo',
+  'confirm.replaceAction': 'Sostituisci questa libreria',
   'confirm.replaceBody':
     'Tutto il contenuto di questa libreria viene sostituito con quello del file. Un backup resta su questo dispositivo. Scrivi {word} per confermare.',
   'confirm.replaceBodyAccount':

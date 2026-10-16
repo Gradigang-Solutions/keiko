@@ -773,7 +773,7 @@ export const ko: Catalog = {
   'settings.deleteAccountAction': '계정 삭제…',
   'settings.deleteAccountTitle': '계정을 삭제할까요?',
   'settings.deleteAccountConfirm':
-    '서버의 모든 것이 모든 기기에서 사라져요. 확인하려면 “{word}”를 입력하세요.',
+    '서버의 모든 것이 모든 기기에서 사라져요. 확인하려면 {word}를 입력하세요.',
   'settings.accountDeleted': '계정이 삭제됐어요. 이 기기에는 라이브러리 사본이 남아 있어요.',
   'settings.group.export': '내보내기',
   'settings.exportWhat': '내보낼 항목',
@@ -810,6 +810,9 @@ export const ko: Catalog = {
   'settings.libraryImported': '라이브러리를 가져왔습니다',
   'settings.libraryUnchanged': '이 라이브러리는 이미 파일과 같습니다. 바뀐 것이 없습니다',
   'confirm.replaceTitle': '이 라이브러리를 바꿀까요?',
+  'confirm.discardAction': '서버에서 내려받기',
+  'confirm.overwriteAction': '이 기기 올리기',
+  'confirm.replaceAction': '이 라이브러리 바꾸기',
   'confirm.replaceBody':
     '이 라이브러리의 모든 내용을 파일의 내용으로 바꿉니다. 백업은 이 기기에 남습니다. 확인하려면 {word}을(를) 입력하세요.',
   'confirm.replaceBodyAccount':

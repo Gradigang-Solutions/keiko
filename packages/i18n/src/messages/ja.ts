@@ -778,7 +778,7 @@ export const ja: Catalog = {
   'settings.deleteAccountAction': 'アカウントを削除…',
   'settings.deleteAccountTitle': 'アカウントを削除しますか?',
   'settings.deleteAccountConfirm':
-    'サーバー上のすべてが、すべてのデバイスで消えます。確認のため「{word}」と入力してください。',
+    'サーバー上のすべてが、すべてのデバイスで消えます。確認のため{word}と入力してください。',
   'settings.accountDeleted':
     'アカウントを削除しました。このデバイスはライブラリのコピーを保持します。',
   'settings.group.export': 'エクスポート',
@@ -816,6 +816,9 @@ export const ja: Catalog = {
   'settings.libraryImported': 'ライブラリを読み込みました',
   'settings.libraryUnchanged': 'このライブラリはすでにファイルと同じです。何も変わっていません',
   'confirm.replaceTitle': 'このライブラリを置き換えますか？',
+  'confirm.discardAction': 'サーバーからダウンロード',
+  'confirm.overwriteAction': 'この端末をアップロード',
+  'confirm.replaceAction': 'このライブラリを置き換える',
   'confirm.replaceBody':
     'このライブラリの内容をすべてファイルの内容で置き換えます。バックアップはこのデバイスに残ります。確認のため {word} と入力してください。',
   'confirm.replaceBodyAccount':

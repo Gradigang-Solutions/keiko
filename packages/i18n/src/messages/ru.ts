@@ -823,7 +823,7 @@ export const ru: Catalog = {
   'settings.deleteAccountAction': 'Удалить аккаунт…',
   'settings.deleteAccountTitle': 'Удалить аккаунт?',
   'settings.deleteAccountConfirm':
-    'Всё на сервере исчезнет, на всех устройствах. Введите «{word}» для подтверждения.',
+    'Всё на сервере исчезнет, на всех устройствах. Введите {word} для подтверждения.',
   'settings.accountDeleted': 'Аккаунт удалён. Это устройство сохранило свою копию библиотеки.',
   'settings.group.export': 'Экспорт',
   'settings.exportWhat': 'Что экспортировать',
@@ -861,6 +861,9 @@ export const ru: Catalog = {
   'settings.libraryImported': 'Библиотека импортирована',
   'settings.libraryUnchanged': 'Эта библиотека уже совпадает с файлом: ничего не изменилось',
   'confirm.replaceTitle': 'Заменить эту библиотеку?',
+  'confirm.discardAction': 'Загрузить с сервера',
+  'confirm.overwriteAction': 'Выгрузить это устройство',
+  'confirm.replaceAction': 'Заменить эту библиотеку',
   'confirm.replaceBody':
     'Всё содержимое этой библиотеки будет заменено содержимым файла. Резервная копия сохранится на этом устройстве. Введите {word} для подтверждения.',
   'confirm.replaceBodyAccount':

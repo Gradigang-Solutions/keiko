@@ -810,7 +810,7 @@ export const de: Catalog = {
   'settings.deleteAccountAction': 'Konto löschen…',
   'settings.deleteAccountTitle': 'Dein Konto löschen?',
   'settings.deleteAccountConfirm':
-    'Alles auf dem Server verschwindet, auf jedem Gerät. Tippe „{word}“ zum Bestätigen.',
+    'Alles auf dem Server verschwindet, auf jedem Gerät. Tippe {word} zum Bestätigen.',
   'settings.accountDeleted':
     'Dein Konto ist gelöscht. Dieses Gerät behält seine Kopie deiner Bibliothek.',
   'settings.group.export': 'Exportieren',
@@ -849,6 +849,9 @@ export const de: Catalog = {
   'settings.libraryImported': 'Bibliothek importiert',
   'settings.libraryUnchanged': 'Diese Bibliothek ist schon die der Datei: nichts geändert',
   'confirm.replaceTitle': 'Diese Bibliothek ersetzen?',
+  'confirm.discardAction': 'Vom Server laden',
+  'confirm.overwriteAction': 'Dieses Gerät hochladen',
+  'confirm.replaceAction': 'Diese Bibliothek ersetzen',
   'confirm.replaceBody':
     'Alles in dieser Bibliothek wird durch den Inhalt der Datei ersetzt. Eine Sicherung bleibt auf diesem Gerät. Gib zur Bestätigung {word} ein.',
   'confirm.replaceBodyAccount':
