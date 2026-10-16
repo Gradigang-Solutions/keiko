@@ -1,7 +1,10 @@
 import { Input } from '@keiko/ui-web/components/input'
 import { useEffect, useState } from 'react'
 
-/** A text box that commits on Enter or leaving it, when what's typed parses. */
+/**
+ * A text box that commits on Enter or leaving it, when what's typed parses; what doesn't stays,
+ * marked invalid, until it's corrected or Escape puts the value back.
+ */
 export function Field({
   value,
   parse,
@@ -21,9 +24,7 @@ export function Field({
   useEffect(() => setText(value), [value])
   const parsed = parse(text)
   const commit = () => {
-    if (text === value) return
-    if (parsed === null) setText(value)
-    else onCommit(parsed)
+    if (text !== value && parsed !== null) onCommit(parsed)
   }
   return (
     <span className="flex items-center gap-1">

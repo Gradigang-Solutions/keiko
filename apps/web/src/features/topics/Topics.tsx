@@ -11,8 +11,10 @@ import { Button } from '@keiko/ui-web/components/button'
 import { cn } from 'cn'
 import {
   AlignLeft,
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   ChevronRight,
   FileText,
   Hash,
@@ -23,6 +25,7 @@ import {
   Plus,
   Search,
   Table2,
+  X,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
@@ -37,15 +40,41 @@ import { MasteryBar, TopicDot } from '@/components/Topic'
 
 type TopicRow = NonNullable<ReturnType<typeof useTopicRows>>[number]
 
-/** Every topic, in the order chosen (the query's order, or its reverse). */
-function useTopicRows() {
+/**
+ * Every topic (a deck's only, with `deckId`), in the order chosen: the query's order, or its
+ * reverse (`descending`).
+ */
+function useTopicRows(deckId?: string) {
   const sort = useView('topics.sort')
-  const rows = useQuery('topic.list', { sort: sort.by }, [useMinute()])
+  const rows = useQuery('topic.list', { sort: sort.by, ...(deckId ? { deckId } : {}) }, [
+    useMinute(),
+  ])
   return rows && (sort.descending ? rows.toReversed() : rows)
 }
 
-/** Orders the sort menu offers, as `topic.list` gives them. */
+/** Orders the sort menu offers (in the grid, which has no column headers), as `topic.list` gives them. */
 const menuOrders: TopicOrder[] = ['mastery', 'name', 'cards', 'due', 'recent', 'studied']
+
+/** `topic.list`'s order puts the largest values first (counts, dates); else smallest first. */
+const largestFirst: Record<TopicOrder, boolean> = {
+  name: false,
+  mastery: false,
+  cards: true,
+  due: true,
+  materials: true,
+  recent: true,
+  studied: true,
+}
+
+/**
+ * A column chosen anew sorts this way: names A to Z, the rest largest first (mastery too: best
+ * known first). Choosing it again reverses it.
+ */
+const firstSort = (by: TopicOrder) => ({ by, descending: by === 'mastery' })
+
+/** Whether the values shown go down the list (for the header's arrow and `aria-sort`). */
+const valuesDescend = (sort: { by: TopicOrder; descending?: boolean }) =>
+  largestFirst[sort.by] !== Boolean(sort.descending)
 
 const shows = (filter: TopicFilter, topic: { materials: number }) =>
   filter === 'all' || (filter === 'with') === topic.materials > 0
@@ -54,9 +83,9 @@ const shows = (filter: TopicFilter, topic: { materials: number }) =>
  * Topics (03): every tag, with its material and how well it's known, as a grid or a table, the
  * library's tree beside them; on a phone (M04), the recent topics and the tree as drill-down.
  */
-export function Topics() {
+export function Topics({ deckId }: { deckId?: string }) {
   const phone = usePhone()
-  const topics = useTopicRows()
+  const topics = useTopicRows(deckId)
   const filter = useView('topics.filter')
   const view = useView('topics.view')
   const sort = useView('topics.sort')
@@ -77,8 +106,9 @@ export function Topics() {
       <Header topics={topics} />
       <div className="flex flex-wrap items-center gap-3">
         <FilterTabs topics={topics} filter={filter} />
+        {deckId && <DeckChip deckId={deckId} />}
         <div className="ms-auto flex items-center gap-2">
-          <SortMenu sort={sort} />
+          {view === 'grid' && <SortMenu sort={sort} />}
           <ViewToggle view={view} />
         </div>
       </div>
@@ -155,6 +185,27 @@ function FilterTabs({ topics, filter }: { topics: readonly TopicRow[]; filter: T
   )
 }
 
+/** The deck the list is limited to (its "All" topics); × shows every topic again. */
+function DeckChip({ deckId }: { deckId: string }) {
+  const t = useT()
+  const { bus } = useDevice()
+  const deck = useQuery('deck.get', { deckId })
+  if (!deck) return null
+  return (
+    <span className="flex items-center gap-1.5 rounded-full border border-line bg-surface ps-3 pe-1.5 py-1 text-[12.5px]">
+      {t('topics.inDeck', { deck: deck.name })}
+      <button
+        type="button"
+        aria-label={t('topics.allDecks')}
+        className="rounded-full p-0.5 text-ink-4 hover:bg-pane hover:text-ink-1"
+        onClick={() => void bus.execute('nav.topics.open').catch(console.error)}
+      >
+        <X className="size-3.5" />
+      </button>
+    </span>
+  )
+}
+
 function SortMenu({ sort }: { sort: { by: TopicOrder; descending?: boolean } }) {
   const t = useT()
   const { bus } = useDevice()
@@ -162,7 +213,7 @@ function SortMenu({ sort }: { sort: { by: TopicOrder; descending?: boolean } }) 
     <Select
       value={sort.by}
       onValueChange={(by) =>
-        void bus.execute('ui.topics.sort.set', { by: by as TopicOrder }).catch(console.error)
+        void bus.execute('ui.topics.sort.set', firstSort(by as TopicOrder)).catch(console.error)
       }
     >
       <SelectTrigger size="sm" className="gap-1.5" aria-label={t('topics.sortLabel')}>
@@ -326,26 +377,32 @@ function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
   const format = useFormat()
   const { bus } = useDevice()
   const sort = useView('topics.sort')
+  const descend = valuesDescend(sort)
   const header = (label: string, by: TopicOrder | null, end = false) => (
     <th
       scope="col"
-      aria-sort={by && sort.by === by ? (sort.descending ? 'descending' : 'ascending') : undefined}
+      aria-sort={by && sort.by === by ? (descend ? 'descending' : 'ascending') : undefined}
       className={cn('px-3 py-2.5 font-medium', end ? 'text-end' : 'text-start')}
     >
       {by ? (
         <button
           type="button"
-          className={cn('hover:text-ink-1', sort.by === by && 'text-ink-1')}
+          className={cn(
+            'inline-flex items-center gap-1 hover:text-ink-1',
+            sort.by === by && 'text-ink-1',
+          )}
           onClick={() =>
             void bus
-              .execute('ui.topics.sort.set', {
-                by,
-                descending: sort.by === by ? !sort.descending : false,
-              })
+              .execute(
+                'ui.topics.sort.set',
+                sort.by === by ? { by, descending: !sort.descending } : firstSort(by),
+              )
               .catch(console.error)
           }
         >
           {label}
+          {sort.by === by &&
+            (descend ? <ArrowDown className="size-3" /> : <ArrowUp className="size-3" />)}
         </button>
       ) : (
         label

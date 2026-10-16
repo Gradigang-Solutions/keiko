@@ -132,6 +132,7 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 
 | Decision | Why |
 |---|---|
+| Card content is centred by default (as Anki), with no weight, so a note type's own alignment wins. Topics sort by their table's headers, each column's first click giving its natural order (best known first for mastery, the default); a deck's "All" topics opens Topics limited to it. A deck's study settings are a form with Save, like the preset dialog; a value that doesn't parse stays marked instead of going back. | The owner's notes: "ascending" meant opposite things on different columns, the deck's "All" showed every topic, and settings saved field by field, an invalid one silently undone. |
 | One tab at a time runs Keiko (a Web Lock); the device (bus, store, sync, AI, Anki reader, files) runs in a module worker reached by messages; screens read through queries only, re-run when the tables they read change. | `opfs-sahpool` needs a worker and exclusive files; mobile reads through the same queries. |
 | `apps/web/src` is `lib`, `theme`, `components`, `features`, `app`, each importing only from those before it; a feature is reached only through its `index.ts`. Checked by oxlint. | Editing one screen can't break others. |
 | Every screen ships with its phone layout. | Building for both widths at once costs less than retrofitting. |

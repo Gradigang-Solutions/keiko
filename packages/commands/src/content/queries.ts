@@ -453,11 +453,17 @@ export const topicList = defineQuery({
     /** `recent`: newest topics first; `studied`: most recently studied first. */
     sort: z.enum(topicOrders).optional(),
     query: z.string().optional(),
+    /** Only the topics the deck's cards have (its own cards' tags, as `deck.get` counts them). */
+    deckId: entityId.optional(),
   }),
-  async run({ filter = 'all', sort = 'name', query }, ctx) {
+  async run({ filter = 'all', sort = 'name', query, deckId }, ctx) {
     const content = await load(ctx)
     const needle = query?.trim().toLowerCase()
+    const inDeck = deckId
+      ? new Set(content.cards.filter((card) => card.deckId === deckId).flatMap((card) => card.tags))
+      : null
     const rows = content.topics
+      .filter((topic) => !inDeck || inDeck.has(topic.path))
       .filter((topic) => {
         const has = materialTotal(content.materials.get(topic.id)) > 0
         return filter === 'all' || (filter === 'with') === has

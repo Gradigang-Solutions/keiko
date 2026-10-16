@@ -52,7 +52,8 @@ const defaults: Views = {
   'newCard.noteType': 'basic',
   'decks.selected': null,
   'topics.filter': 'all',
-  'topics.sort': { by: 'mastery' },
+  // Best known first.
+  'topics.sort': { by: 'mastery', descending: true },
   'topics.view': 'grid',
   'topicTree.open': [],
   'topic.sidePanel': true,

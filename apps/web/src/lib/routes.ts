@@ -10,7 +10,7 @@ export function pathOf(route: Route): string {
     case 'deck':
       return `/decks/${encodeURIComponent(route.deckId)}`
     case 'topics':
-      return '/topics'
+      return route.deckId ? `/topics?deck=${encodeURIComponent(route.deckId)}` : '/topics'
     case 'topic':
       return `/topics/${encodeURIComponent(route.topicId)}`
     case 'material':
