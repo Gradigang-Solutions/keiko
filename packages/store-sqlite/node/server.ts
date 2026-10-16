@@ -279,12 +279,19 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
     }
   }
 
-  /** Keeps the library's rows as a backup (one per point in its history: the one there already). */
+  /**
+   * Keeps the library's rows as a backup: one per point in its history, so the one there already
+   * when the library is at a backup's point (there, or restored from it and unchanged since).
+   */
   function backUp(db: SqliteDriver, kind: BackupKind, note: ReplaceNote | null, now: number) {
-    const { generation, head } = libraryOf(db)
-    const existing = db
-      .prepare('SELECT * FROM library_backups WHERE generation = ? AND head = ?')
-      .get(generation, head)
+    const { generation, head, origin } = libraryOf(db)
+    const existing =
+      db
+        .prepare('SELECT * FROM library_backups WHERE generation = ? AND head = ?')
+        .get(generation, head) ??
+      (origin?.head === head
+        ? db.prepare('SELECT * FROM library_backups WHERE id = ?').get(origin.backupId)
+        : undefined)
     if (existing) return backupOf(existing)
     const id = randomUUID()
     db.prepare(

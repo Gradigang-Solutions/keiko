@@ -72,10 +72,9 @@ export async function createHttpTestServer({
         fetch,
         headers: () => ({ authorization: `Bearer ${user(userId)}` }),
       }),
-    appendUnchecked: (userId, events) => inner.appendUnchecked(user(userId), events),
-    projection: (userId) => inner.projection(user(userId)),
+    rows: (userId) => inner.rows(user(userId)),
     head: (userId) => inner.head(user(userId)),
-    run: (userId, runId) => inner.run(user(userId), runId),
+    inject: (userId, rows) => inner.inject(user(userId), rows),
   }
   return { server, app, users: prefix }
 }

@@ -226,8 +226,6 @@ export function createHttpBackups(options: HttpSyncServerOptions) {
           backups: {
             id: string
             kind: string
-            epoch: string
-            head: number
             createdAt: string
             note: ReplaceNote | null
           }[]

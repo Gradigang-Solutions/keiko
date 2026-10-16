@@ -7,7 +7,7 @@ afterAll(async () => {
   await pool.end()
 })
 
-test('two devices pushing at once: one goes first, each seq is used once', async () => {
+test('two devices pushing at once: both kept, each seq used once', async () => {
   const first = await createHttpTestServer()
   const second = await createHttpTestServer({ users: first.users })
   const mac = createTestApp({ server: first.server, deviceId: 'mac' })
@@ -17,9 +17,10 @@ test('two devices pushing at once: one goes first, each seq is used once', async
 
   await Promise.all([mac.bus.execute('sync.run'), phone.bus.execute('sync.run')])
   await mac.bus.execute('sync.run')
+  await phone.bus.execute('sync.run')
 
-  const log = await (await first.server.projection('user-test')).events()
-  expect(log.map((event) => event.seq)).toEqual(log.map((_, i) => i + 1))
+  const seqs = (await first.server.rows('user-test')).map((row) => row.seq)
+  expect(new Set(seqs).size).toBe(seqs.length)
   for (const device of [mac, phone]) {
     const names = (await device.bus.query('deck.list')).map((deck) => deck.name)
     expect(names).toEqual(expect.arrayContaining(['From the Mac', 'From the phone']))
@@ -31,21 +32,21 @@ test('a request without a signed-in user is refused', async () => {
   for (const [method, path] of [
     ['GET', '/sync/pull?after=0'],
     ['POST', '/sync/push'],
-    ['POST', '/sync/overwrite'],
+    ['POST', '/sync/upload'],
     ['GET', '/sync/status'],
   ] as const) {
     expect((await app.request(path, { method })).status).toBe(401)
   }
 })
 
-test('one user never reads another’s stream', async () => {
+test('one user never reads another’s library', async () => {
   const { server } = await createHttpTestServer()
   const alice = createTestApp({ server, deviceId: 'mac', userId: 'alice' })
   await alice.bus.execute('deck.create', { name: 'Alice’s', color: 'blue' })
   await alice.bus.execute('sync.run')
 
   expect(await server.head('alice')).toBeGreaterThan(0)
-  expect(await server.forUser('bob').pull(0, null)).toMatchObject({ head: 0, events: [] })
+  expect(await server.forUser('bob').pull(0, null)).toMatchObject({ head: 0, rows: [] })
   const bob = createTestApp({ server, deviceId: 'phone', userId: 'bob' })
   await bob.bus.execute('sync.run')
   expect(await bob.bus.query('deck.list')).toEqual([])

@@ -1,5 +1,4 @@
 import { createTestApp } from '@keiko/commands/testing'
-import { DatabaseSync } from 'node:sqlite'
 import { expect, test } from 'vitest'
 import { testServer } from './testServer.ts'
 
@@ -11,29 +10,24 @@ async function library() {
   const userId = await newUser()
   const session = await signIn(userId)
   const device = createTestApp({ server: { forUser: () => session.sync }, deviceId: 'mac' })
-  const decks = async () => {
-    const store = await server.libraries.storage.projection(userId)
-    return (await store.all('decks')).map((deck) => deck.name).toSorted()
-  }
+  const decks = () =>
+    server.libraries.storage.read(userId, async (stored) =>
+      (await stored.rows(0, Number.MAX_SAFE_INTEGER))
+        .flatMap((row) =>
+          row.table === 'decks' && row.row && !(row.row as { deleted: boolean }).deleted
+            ? [(row.row as { name: string }).name]
+            : [],
+        )
+        .toSorted(),
+    )
   return { userId, session, device, decks }
 }
 
 const deckId = '0199f000-0000-7000-8000-000000000001'
+const upload = (device: ReturnType<typeof createTestApp>) =>
+  device.bus.execute('sync.remote.overwrite', { confirmation: 'overwrite' }, { confirmed: true })
 
-/** The epochs a user's file keeps archived events of, one entry per archived event. */
-function archivedEpochs(userId: string): string[] {
-  const file = new DatabaseSync(server.libraries.pathOf(userId), { readOnly: true })
-  try {
-    return file
-      .prepare('SELECT epoch FROM archived_events')
-      .all()
-      .map((row) => row['epoch'] as string)
-  } finally {
-    file.close()
-  }
-}
-
-test('a restore brings a backup back as a new epoch, and the history it replaces stays restorable', async () => {
+test('a restore brings a backup back as a new generation, and the library it replaces stays restorable', async () => {
   const { session, device, decks } = await library()
   await device.bus.execute('deck.create', { name: 'Kept', color: 'blue', deckId })
   await device.bus.execute('sync.run')
@@ -44,46 +38,33 @@ test('a restore brings a backup back as a new epoch, and the history it replaces
   await session.backups.restore(backupId)
 
   expect(await decks()).toEqual(['Kept'])
+  // The device had nothing pending: it takes the restored library.
+  await device.bus.execute('sync.run')
+  expect((await device.bus.query('deck.list')).map((deck) => deck.name)).toEqual(['Kept'])
   const replaced = (await session.backups.list()).find((backup) => backup.kind === 'replaced')!
   await session.backups.restore(replaced.id)
   expect(await decks()).toEqual(['Kept', 'Later'])
 })
 
-test('a force push keeps the epoch it replaces restorable', async () => {
-  const { userId, session, device, decks } = await library()
+test('an upload keeps the library it replaces restorable', async () => {
+  const { session, device, decks } = await library()
   await device.bus.execute('deck.create', { name: 'Old', color: 'blue', deckId })
   await device.bus.execute('sync.run')
-  await device.bus.execute(
-    'sync.remote.overwrite',
-    { confirmation: 'overwrite' },
-    { confirmed: true },
-  )
+  await upload(device)
   await device.bus.execute('deck.rename', { deckId, name: 'New' })
   await device.bus.execute('sync.run')
 
   const [replaced] = (await session.backups.list()).filter((b) => b.kind === 'replaced')
+  expect(replaced).toMatchObject({ note: { kind: 'upload' } })
   await session.backups.restore(replaced!.id)
-  expect(await decks()).toEqual(['Old'])
-
-  // A history no longer whole (pruned meanwhile, say) isn't restored at all.
-  const latest = (await session.backups.list()).find(
-    (b) => b.kind === 'replaced' && b.id !== replaced!.id,
-  )!
-  const file = new DatabaseSync(server.libraries.pathOf(userId))
-  file.prepare('DELETE FROM archived_events WHERE epoch = ? AND seq = 1').run(latest.epoch)
-  file.close()
-  await expect(session.backups.restore(latest.id)).rejects.toMatchObject({ status: 404 })
   expect(await decks()).toEqual(['Old'])
 })
 
-test('backups have no limit, go only when the user deletes them, and nothing goes on its own', async () => {
-  const { userId, session, device } = await library()
+test('backups have no limit and go only when the user deletes them', async () => {
+  const { session, device } = await library()
   await device.bus.execute('deck.create', { name: 'Before', color: 'blue', deckId })
   await device.bus.execute('sync.run')
-  const overwrite = () =>
-    device.bus.execute('sync.remote.overwrite', { confirmation: 'overwrite' }, { confirmed: true })
-  await overwrite()
-  const archived = async () => archivedEpochs(userId).length
+  await upload(device)
   const [replaced] = await session.backups.list()
   expect(replaced).toMatchObject({ kind: 'replaced' })
 
@@ -93,16 +74,15 @@ test('backups have no limit, go only when the user deletes them, and nothing goe
     await device.bus.execute('sync.run')
     await session.backups.create()
   }
-  // The history this force push replaces is the last backup's point: it keeps no second one.
-  await overwrite()
+  // The library this upload replaces is the last backup's point: it keeps no second one.
+  await upload(device)
   expect(await session.backups.list()).toHaveLength(32)
 
   await session.backups.delete(replaced!.id)
   expect(await session.backups.list()).toHaveLength(31)
-  expect(await archived()).toBeGreaterThan(0)
 })
 
-test('a backup is a point in the history: one per point, and restoring the point the history is at changes nothing', async () => {
+test('a backup is a point in the library’s history: one per point, and restoring the point it’s at changes nothing', async () => {
   const { session, device } = await library()
   await device.bus.execute('deck.create', { name: 'Kept', color: 'blue', deckId })
   await device.bus.execute('sync.run')
@@ -112,12 +92,15 @@ test('a backup is a point in the history: one per point, and restoring the point
   const before = await session.sync.status()
 
   expect(await session.backups.restore(backupId)).toEqual({ restored: false })
-  expect(await session.sync.status()).toMatchObject({ epoch: before.epoch, head: before.head })
+  expect(await session.sync.status()).toMatchObject({
+    generation: before.generation,
+    head: before.head,
+  })
   expect(await session.backups.list()).toHaveLength(1)
 })
 
-test('a restore keeps the history it replaces as a backup saying so, unless a backup holds it already', async () => {
-  const { userId, session, device } = await library()
+test('a restore keeps the library it replaces as a backup saying so, unless a backup holds it already', async () => {
+  const { session, device } = await library()
   await device.bus.execute('deck.create', { name: 'Kept', color: 'blue', deckId })
   await device.bus.execute('sync.run')
   const { backupId } = await session.backups.create()
@@ -131,15 +114,15 @@ test('a restore keeps the history it replaces as a backup saying so, unless a ba
     { note: { kind: 'restore', backupAt: Date.parse(made.createdAt) } },
   ])
 
-  // Restored, the history is at the backup's place under a new epoch: restoring it again or
-  // backing up changes nothing, and replacing it keeps no second copy of that place.
+  // Restored, the library is at the backup's point under a new generation: restoring it again or
+  // backing up changes nothing, and replacing it keeps no second copy of that point.
   const status = await session.sync.status()
   expect(await session.backups.restore(backupId)).toEqual({ restored: false })
-  expect(await session.sync.status()).toMatchObject({ epoch: status.epoch, head: status.head })
+  expect(await session.sync.status()).toMatchObject({
+    generation: status.generation,
+    head: status.head,
+  })
   expect(await session.backups.create()).toEqual({ backupId })
   expect(await session.backups.restore(replaced[0]!.id)).toEqual({ restored: true })
   expect(await session.backups.list()).toHaveLength(2)
-  // Only epochs a backup points into keep archived events.
-  const pointedAt = new Set((await session.backups.list()).map((backup) => backup.epoch))
-  expect(archivedEpochs(userId).every((epoch) => pointedAt.has(epoch))).toBe(true)
 })
