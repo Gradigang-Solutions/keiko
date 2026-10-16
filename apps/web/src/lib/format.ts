@@ -78,14 +78,16 @@ export function useFormat() {
       const days = Math.round((midnight(now) - midnight(at)) / DAY)
       return intl.formatRelativeTime(-days, 'day', { numeric: 'auto' })
     },
-    /** How long since something happened, short ("now", "3 min ago", "6 days ago"). */
+    /**
+     * How long since something happened, in words ("now", "3 minutes ago", "il y a 441 jours"):
+     * the narrow style reads as a sign in some languages ("-441 j").
+     */
     ago(at: number, now: number): string {
       const minutes = Math.max(0, Math.round((now - at) / MINUTE))
       if (minutes === 0) return intl.formatRelativeTime(0, 'second', { numeric: 'auto' })
-      if (minutes < 60) return intl.formatRelativeTime(-minutes, 'minute', { style: 'narrow' })
-      if (minutes < 24 * 60)
-        return intl.formatRelativeTime(-Math.round(minutes / 60), 'hour', { style: 'narrow' })
-      return intl.formatRelativeTime(-Math.round(minutes / (24 * 60)), 'day', { style: 'narrow' })
+      if (minutes < 60) return intl.formatRelativeTime(-minutes, 'minute')
+      if (minutes < 24 * 60) return intl.formatRelativeTime(-Math.round(minutes / 60), 'hour')
+      return intl.formatRelativeTime(-Math.round(minutes / (24 * 60)), 'day')
     },
     percent(share: number, digits = 0): string {
       return intl.formatNumber(share, {

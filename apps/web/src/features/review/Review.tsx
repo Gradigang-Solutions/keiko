@@ -267,7 +267,7 @@ function Studying({ current }: { current: Current }) {
               : 'min-h-[560px] rounded-2xl px-10 pt-7 pb-8',
           )}
         >
-          <Meta cardId={cardId} showing={showing} />
+          <Meta cardId={cardId} showing={showing} revealed={revealed} />
           {faces === null ? (
             <p className="mt-9 text-[15px] text-ink-3">{t('review.missing')}</p>
           ) : faces ? (
@@ -413,8 +413,18 @@ function Progress({
 /**
  * The card's state, and how long since it was last seen, as they were when it was shown: a
  * grade changes them before the next card comes up, and the label mustn't show that meanwhile.
+ * Only once the answer shows: before, "Relearning" or "2 days ago" would hint at the answer. Its
+ * line is kept meanwhile, so the card doesn't move on reveal.
  */
-function Meta({ cardId, showing }: { cardId: string; showing: string }) {
+function Meta({
+  cardId,
+  showing,
+  revealed,
+}: {
+  cardId: string
+  showing: string
+  revealed: boolean
+}) {
   const t = useT()
   const format = useFormat()
   const live = useQueries(
@@ -430,7 +440,7 @@ function Meta({ cardId, showing }: { cardId: string; showing: string }) {
   const [shown, setShown] = useState<{ showing: string; meta: NonNullable<typeof live> }>()
   if (live && shown?.showing !== showing) setShown({ showing, meta: live })
   const meta = shown?.showing === showing ? shown.meta : undefined
-  if (!meta) return <div className="h-4" />
+  if (!meta || !revealed) return <div className="h-4" />
   return (
     <div className="font-mono text-[11.5px] text-ink-4 uppercase">
       {t(`review.state.${meta.state}`)}
