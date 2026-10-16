@@ -148,6 +148,8 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 
 ## 10. Changes this implies
 
+Made with the server milestone. Since milestone 6 (storage.md §7), the store is a SQLite file per user, not `store-postgres`.
+
 - **CLAUDE.md**: `apps/server`, `packages/store-postgres` and `deploy/` in the repository layout.
 - **data.md** §3: the Postgres layout (§6), files per user (§5), stores bound to one user; §6: account deletion as in §3.5.
 - **sync.md**: the HTTP endpoints (§4) and the file check on push; §8: restore and force push keep the replaced epoch as a backup (one per point, no limit, deleted only by the user).
@@ -174,6 +176,8 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 All taken with the owner on 2026-10-11.
 
 ## 12. Order of work (the server milestone)
+
+Done. Step 1's Postgres store was replaced in milestone 6 by a SQLite file per user (storage.md §7); file records and the push's file check went with the quota (storage.md §7).
 
 1. `packages/store-postgres` passing the storage contract suite.
 2. `apps/server`: the sync API on it, passing the sync tests over HTTP (convergence included).

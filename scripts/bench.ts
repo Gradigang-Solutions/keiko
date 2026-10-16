@@ -75,7 +75,8 @@ async function bench(label: string, inner: DeviceStore) {
       id: `bench-n-${i}`,
       entity: { kind: 'note', id: `bench-note-${i}` },
       meta: { ...noted.meta, hlc: hlc(createdAt, i) },
-      data: { note: { ...(noted.data as { note: object }).note, createdAt } },
+      // Every note in one topic: the topic page reads the whole collection's history.
+      data: { note: { ...(noted.data as { note: object }).note, createdAt, tags: ['bench'] } },
     } as StoredEvent)
     events.push({
       ...created,
@@ -187,6 +188,64 @@ async function bench(label: string, inner: DeviceStore) {
   await measure('deck.settings.update (learning steps: every card)', () =>
     app.bus.execute('deck.settings.update', { deckId, learningSteps: ['2m', '10m'] }),
   )
+
+  // Each screen's queries as it opens them (storage.md §2: 150 ms to its content on the phone,
+  // about 4.5 times these): timed and counted, not budgeted.
+  const { topicId } = await app.bus.execute('topic.create', { path: 'bench' })
+  const q = app.bus.query as (id: string, params?: unknown) => Promise<unknown>
+  const screens: [string, [string, unknown?][]][] = [
+    [
+      'Home',
+      [
+        ['deck.list'],
+        ['review.current.get'],
+        ['review.forecast.get', { days: 7 }],
+        ['review.queue.get', {}],
+        ['review.streak.get'],
+        ['stats.retention.get', { range: '1m', bucket: 'week' }],
+        ['topic.list', {}],
+      ],
+    ],
+    ['Deck', [['deck.list'], ['deck.get', { deckId }], ['preset.list'], ['topic.list', {}]]],
+    [
+      'Topic (every card)',
+      [
+        ['topic.get', { topicId }],
+        ['stats.summary.get', { range: '1m', scope: { topicId } }],
+        ['stats.summary.get', { range: 'all', scope: { topicId } }],
+        ['card.search', { query: 'tag:bench', limit: 5, sort: { by: 'due' } }],
+        ['topic.weakSpots.get', { topicId }],
+        ['stats.heatmap.get', { range: '1m', scope: { topicId } }],
+      ],
+    ],
+    [
+      'Browse',
+      [
+        ['card.count', { query: '' }],
+        ['card.search', { query: '', limit: 50 }],
+      ],
+    ],
+    [
+      'Stats (all time)',
+      [
+        ['stats.summary.get', { range: 'all' }],
+        ['stats.heatmap.get', { range: 'all' }],
+        ['stats.retention.get', { range: 'all', bucket: 'month' }],
+        ['stats.answers.get', { range: 'all' }],
+        ['stats.time.get', { days: 30 }],
+        ['stats.byDeck.get', { range: 'all' }],
+        ['stats.byTopic.get', { range: 'all', sort: 'weakest' }],
+        ['review.forecast.get', { days: 30 }],
+      ],
+    ],
+  ]
+  for (const [screen, queries] of screens) {
+    rows = 0
+    const start = performance.now()
+    for (const [query, params] of queries) await q(query, params)
+    const ms = Math.round(performance.now() - start)
+    console.log(`     screen ${screen}: ${queries.length} queries, ${rows} rows read, ${ms} ms`)
+  }
 }
 
 await bench('sqlite', createTestStore())

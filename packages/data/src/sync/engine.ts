@@ -1169,14 +1169,14 @@ export function createSyncEngine(options: SyncEngineOptions) {
     }
     options.lock.lock()
     try {
+      // What's in the log as the lock is taken: a command already running may still commit after
+      // it, and is kept (`rebuild` below).
+      const before = await store.logSize()
       // On the account, what the server holds now: the library is the file's only if it's that.
       const onServer = remote ? await server.pull(Number.MAX_SAFE_INTEGER, null) : null
       if (await holdsAlready(events, meta, onServer)) {
         return { replaced: false, events: events.length }
       }
-      // What's in the log now: a command already running when the lock was taken may still
-      // commit after it, and is kept (`rebuild` below).
-      const before = await store.logSize()
       const backup = await newBackup()
       const sending = events.map((event) => ({ ...event, seq: null }))
       await keepFiles?.()

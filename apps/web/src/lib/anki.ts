@@ -1,12 +1,12 @@
 import type { AnkiService, ExportedFile, ExportService } from '@keiko/commands'
 import { openAnkiPackage, writeAnkiPackage, type AnkiPackage } from '@keiko/anki'
-import { blobSource, sqlJsCreator, sqlJsOpener } from '@keiko/anki/browser'
-// oxlint-disable-next-line import/default -- Vite's `?url` import: the file's address, made at build
-import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url'
+import { blobSource, sqliteWasmCreator, sqliteWasmOpener } from '@keiko/anki/browser'
+import { loadSqliteWasm } from '@keiko/store-sqlite/web'
 import type { DeviceFiles } from './files'
 
-const openSqlite = sqlJsOpener({ url: wasmUrl })
-const createSqlite = sqlJsCreator({ url: wasmUrl })
+// The worker's one SQLite module, which its stores use too.
+const openSqlite = sqliteWasmOpener(loadSqliteWasm)
+const createSqlite = sqliteWasmCreator(loadSqliteWasm)
 
 /**
  * Anki packages in the browser (import.md): read from the device's files, where the package
@@ -46,7 +46,7 @@ export type WebExports = ExportService & {
 }
 
 /**
- * Exports in the browser: an Anki package written with sql.js, its media read from the device's
+ * Exports in the browser: an Anki package written with SQLite's WebAssembly build, its media read from the device's
  * files. Each is kept in memory under an id of its own until the page takes it as a download, so
  * an export never touches the library's files (one with the same bytes as a library file
  * included).

@@ -1,6 +1,6 @@
 # Storage
 
-> **Draft for approval.** Nothing here is built. It proposes how Keiko stores its data on every platform (web, mobile, server), what goes in the event log, and the order of work to make every screen fast on a phone. Section 3 records what the owner has decided; section 14 lists what's left to decide; section 13 the changes it implies to the other architecture docs.
+> **Built in milestone 6** (section 15, steps 0–11, 2026-10-15 to 16), except mobile's driver, which waits for its milestone; where the build departed from the first draft, the section says so (sections 6 and 8: the scratch store kept, projections in bulk rather than SQL). It sets how Keiko stores its data on every platform (web, mobile, server), what goes in the event log, and the order of work that made every screen faster. Section 3 records what the owner has decided; section 14 lists what's left to decide; section 13 the changes it implies to the other architecture docs.
 
 The event log stays the truth, the bus stays the only way to change anything, and sync stays a rebase. What changes is how much work each change costs, which engine holds the data (SQLite everywhere, the server included), what goes in the log (less), and how screens read.
 
