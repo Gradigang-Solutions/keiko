@@ -15,8 +15,10 @@ export type StoredSyncRow = SyncRow & { seq: number }
 export interface LibraryRead {
   generation: string
   head: number
-  /** The rows with `seq` after `after`, in order, at most `limit`. */
-  rows(after: number, limit: number): Promise<StoredSyncRow[]>
+  /** The rows with `seq` after `after`, in order, at most `limit`; removals too unless `graves` is false. */
+  rows(after: number, limit: number, graves?: boolean): Promise<StoredSyncRow[]>
+  /** How many rows `rows` would give from `after`, all of them. */
+  count(after: number, graves?: boolean): Promise<number>
 }
 
 /**
@@ -114,15 +116,17 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
   /** The sync API for one user; `context.device` names the device asking (an upload's label). */
   function forUser(userId: string, context: { device?: string | null } = {}): SyncServer {
     return {
-      pull(after, generation): Promise<PullResult> {
+      pull(after, generation, asked = {}): Promise<PullResult> {
+        const graves = asked.graves ?? true
         return storage.read(userId, async (library) => {
           const replaced = generation !== null && generation !== library.generation
           const rows: StoredSyncRow[] = []
           let bytes = 0
           let more = false
           let from = replaced ? 0 : after
+          const left = await library.count(from, graves)
           fill: for (;;) {
-            const page = await library.rows(from, READ)
+            const page = await library.rows(from, READ, graves)
             for (const row of page) {
               const size = sizeOf(row)
               if (rows.length > 0 && bytes + size > pullBytes) {
@@ -141,6 +145,7 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
             rows: rows.map(withoutSeq),
             next: more ? rows.at(-1)!.seq : library.head,
             more,
+            left,
             replaced,
           }
         })

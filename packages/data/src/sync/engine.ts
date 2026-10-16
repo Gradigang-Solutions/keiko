@@ -53,6 +53,12 @@ export interface SyncEngineOptions {
    * progress follows the merge (where a slow device spends its time), not the page's arrival.
    */
   mergeRows?: number
+  /**
+   * Rows to come from which a download merges the rows only and computes the derived tables once
+   * at the end, instead of after every chunk (a new device, a Download, a large import elsewhere).
+   * Defaults to 5,000.
+   */
+  largeDownload?: number
   /** About how many bytes of rows each part of an upload sends. Defaults to 8 MB. */
   uploadBytes?: number
   /**
@@ -140,6 +146,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
   const { store, server } = options
   const pushBytes = options.pushBytes ?? 8 * 1024 * 1024
   const mergeRows = options.mergeRows ?? 1000
+  const largeDownload = options.largeDownload ?? 5000
   const uploadBytes = options.uploadBytes ?? 8 * 1024 * 1024
   let syncing = false
   let progress: SyncProgress | null = null
@@ -161,13 +168,16 @@ export function createSyncEngine(options: SyncEngineOptions) {
   }
 
   /** Takes rows in: the clock carries on after them, then each newer version replaces this one. */
-  async function take(rows: readonly SyncRow[]) {
+  async function take(rows: readonly SyncRow[], derive = true, onRows?: (rows: number) => void) {
     if (rows.length === 0) return 0
     let latest = rows[0]!.hlc
     for (const row of rows) if (compareHlc(row.hlc, latest) > 0) latest = row.hlc
     options.clock.receive(latest)
     try {
-      return await store.merge(rows)
+      return await store.merge(
+        rows,
+        derive ? undefined : { derive: false, ...(onRows ? { progress: onRows } : {}) },
+      )
     } catch (error) {
       if (!(error instanceof Error) || error.name !== 'RowError') throw error
       await updateMeta({ blocked: NEWER_APP })
@@ -191,33 +201,54 @@ export function createSyncEngine(options: SyncEngineOptions) {
    */
   async function pull(): Promise<number | 'replaced'> {
     let { generation, cursor } = await readMeta()
-    let from = cursor
+    // Holding nothing, this device has nothing a removal could remove: graves stay on the server.
+    let empty = cursor === 0 && (await store.syncedRows({ maxBytes: 1 })).length === 0
     let incoming = 0
     let done = 0
-    for (;;) {
-      const page = await server.pull(cursor, generation)
-      if (page.replaced) {
-        if ((await store.pendingCount()) > 0) {
-          await updateMeta({ replaced: true })
-          return 'replaced'
+    // A large download merges the rows only; the derived tables are computed once, after.
+    let stale = false
+    try {
+      for (;;) {
+        const page = await server.pull(cursor, generation, empty ? { graves: false } : undefined)
+        if (page.replaced) {
+          if ((await store.pendingCount()) > 0) {
+            await updateMeta({ replaced: true })
+            return 'replaced'
+          }
+          await emptyHere()
+          cursor = 0
+          empty = true
         }
-        await emptyHere()
-        cursor = 0
-        from = 0
+        generation = page.generation
+        if (!stale && page.left >= largeDownload) {
+          await store.markDerivedStale()
+          stale = true
+        }
+        // The server says what's left: this page and what's still to come.
+        const total = done + page.left
+        // At once, before the page's first chunk merges: the step shows as soon as it's known.
+        if (page.rows.length > 0) report({ step: 'download', done, total })
+        // Rows only, a page per transaction: on the web a commit costs more the larger the library
+        // grows, so fewer of them (a 39,000-row download in Chromium: 15 s in commits of 1,000
+        // rows, 7.7 s a page at a time). The merge says how far it is meanwhile.
+        const size = stale ? page.rows.length : mergeRows
+        for (let at = 0; at < page.rows.length; at += size) {
+          const chunk = page.rows.slice(at, at + size)
+          const before = done
+          incoming += await take(chunk, !stale, (rows) =>
+            report({ step: 'download', done: before + rows, total }),
+          )
+          done += chunk.length
+          report({ step: 'download', done, total })
+        }
+        cursor = page.next
+        await updateMeta({ generation, cursor })
+        if (!page.more) return incoming
       }
-      generation = page.generation
-      const total = Math.max(done + page.rows.length, page.head - from)
-      // At once, before the page's first chunk merges: the step shows as soon as it's known.
-      if (page.rows.length > 0) report({ step: 'download', done, total })
-      for (let at = 0; at < page.rows.length; at += mergeRows) {
-        const chunk = page.rows.slice(at, at + mergeRows)
-        incoming += await take(chunk)
-        done += chunk.length
-        report({ step: 'download', done, total })
-      }
-      cursor = page.next
-      await updateMeta({ generation, cursor })
-      if (!page.more) return incoming
+    } finally {
+      // Also when the download stops midway: what came is counted. A device closed before this
+      // computes them as it starts (`derivedVersion`).
+      if (stale) await store.rebuildDerived()
     }
   }
 

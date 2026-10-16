@@ -310,13 +310,22 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
         const read: LibraryRead = {
           generation,
           head,
-          async rows(after, limit) {
+          async rows(after, limit, graves = true) {
             return db
               .prepare(
-                `SELECT tbl, id, hlc, body, seq FROM rows WHERE seq > ? ORDER BY seq LIMIT ${Math.min(limit, 2 ** 31)}`,
+                `SELECT tbl, id, hlc, body, seq FROM rows WHERE seq > ?${graves ? '' : ' AND body IS NOT NULL'} ORDER BY seq LIMIT ${Math.min(limit, 2 ** 31)}`,
               )
               .all(after)
               .map((row) => ({ ...rowOf(row), seq: Number(row['seq']) }) as StoredSyncRow)
+          },
+          async count(after, graves = true) {
+            return Number(
+              db
+                .prepare(
+                  `SELECT COUNT(*) AS n FROM rows WHERE seq > ?${graves ? '' : ' AND body IS NOT NULL'}`,
+                )
+                .get(after)!['n'],
+            )
           },
         }
         return fn(read)

@@ -46,7 +46,7 @@ export interface DeviceOptions {
   /** Sync batch sizes, the files uploaded before a push, the backups kept before a replace. */
   sync?: Pick<
     SyncEngineOptions,
-    'pushBytes' | 'uploadBytes' | 'mergeRows' | 'files' | 'onProgress' | 'backup'
+    'pushBytes' | 'uploadBytes' | 'mergeRows' | 'largeDownload' | 'files' | 'onProgress' | 'backup'
   >
 }
 

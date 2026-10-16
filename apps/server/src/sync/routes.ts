@@ -34,6 +34,7 @@ const row = z.object({
 const pull = z.object({
   after: z.coerce.number().int().min(0),
   generation: z.string().min(1).optional(),
+  graves: z.enum(['0', '1']).optional(),
 })
 const push = z.object({
   generation: z.string().min(1).nullable(),
@@ -84,8 +85,12 @@ export function syncRoutes(options: SyncRoutesOptions) {
   app.get('/sync/pull', async (c) => {
     const query = pull.safeParse(c.req.query())
     if (!query.success) return c.json({ error: 'Invalid pull' }, 400)
-    const { after, generation } = query.data
-    return c.json(await service.forUser(c.get('userId')).pull(after, generation ?? null))
+    const { after, generation, graves } = query.data
+    return c.json(
+      await service
+        .forUser(c.get('userId'))
+        .pull(after, generation ?? null, { graves: graves !== '0' }),
+    )
   })
 
   app.post('/sync/push', async (c) => {

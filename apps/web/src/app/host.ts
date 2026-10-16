@@ -1,5 +1,12 @@
 /// <reference lib="webworker" />
-import type { Bus, ExecuteOptions, Progress, QueryOptions, UiService } from '@keiko/commands'
+import {
+  commands,
+  type Bus,
+  type ExecuteOptions,
+  type Progress,
+  type QueryOptions,
+  type UiService,
+} from '@keiko/commands'
 import { createDevice, prepareStore } from '@keiko/commands/device'
 import { createUuidV7Ids, type ReadTables, type TableName } from '@keiko/core'
 import {
@@ -64,6 +71,51 @@ const ui: UiService = {
 /** Forwards the library's changes to the page, for its reads and listeners. */
 const forward = (change: { tables: ReadonlySet<TableName>; reset?: boolean }) =>
   post({ type: 'changed', tables: [...change.tables], reset: change.reset === true })
+
+/** How often the page hears of changes while a long run goes on (an import, a sync). */
+const BUSY_CHANGES_MS = 2000
+const longCommands = new Set(
+  commands.filter((command) => command.long).map((command) => command.id),
+)
+
+/**
+ * Store changes for the page, which reads again what they touch. While a long run goes on (and
+ * just after one, as an import's steps follow each other), they're gathered and sent at most every
+ * two seconds: reading again after each step would take the worker from the run, more so as the
+ * library grows. Otherwise they go at once, as a review needs.
+ */
+function changeForwarder(bus: Bus) {
+  const running = new Set<number>()
+  let endedAt = 0
+  let sentAt = 0
+  let gathered: { tables: Set<TableName>; reset: boolean } | null = null
+  let timer: ReturnType<typeof setTimeout> | null = null
+  const send = () => {
+    timer = null
+    if (!gathered) return
+    forward(gathered)
+    gathered = null
+    sentAt = Date.now()
+  }
+  bus.onActivity((activity) => {
+    if (!longCommands.has(activity.commandId)) return
+    if (activity.done) {
+      running.delete(activity.key)
+      endedAt = Date.now()
+    } else running.add(activity.key)
+  })
+  return (change: { tables: ReadonlySet<TableName>; reset?: boolean }) => {
+    const busy = running.size > 0 || Date.now() - endedAt < BUSY_CHANGES_MS
+    if (!busy && !gathered) {
+      forward(change)
+      return
+    }
+    gathered ??= { tables: new Set(), reset: false }
+    for (const table of change.tables) gathered.tables.add(table)
+    gathered.reset ||= change.reset === true
+    timer ??= setTimeout(send, Math.max(0, BUSY_CHANGES_MS - (Date.now() - sentAt)))
+  }
+}
 
 /** The server's backups, their times as ms. */
 function webBackups(api: HttpSyncServerOptions): BackupService {
@@ -179,7 +231,7 @@ async function start() {
   const { bus } = device
 
   // What changes, for the page's reads and listeners.
-  store.subscribe(forward)
+  store.subscribe(changeForwarder(bus))
   bus.onRun((record) => post({ type: 'event', topic: 'run', payload: record }))
   bus.onActivity((activity) => post({ type: 'event', topic: 'activity', payload: activity }))
 

@@ -33,6 +33,8 @@ Only synced tables sync. Derived tables (schedules, counts, stats) are computed 
 ```
 
 - **Files go before their rows.** Before each push request (and each part of an upload), the device uploads the files its rows refer to (media, documents, images: server.md §5) that it holds, several requests at once. A device that pulls a row whose file isn't there yet shows it missing until it arrives. Other devices fetch a file when it's opened, and in the background after a sync while "Sync media" (`sync.media`) is on.
+- **Large downloads merge the rows only.** With 5,000 rows or more to come (a new device, a Download, a large import made elsewhere), the device marks its derived tables stale, merges each page in one transaction without them, and computes them once at the end, then tells the screens. Merged chunk by chunk, every chunk replayed the history of cards whose reviews arrive in random order, more of it as the download went on, and each commit cost more as the library grew. A download cut short leaves them stale: the next start computes them.
+- **A device holding nothing downloads no graves**: it has nothing a removal could remove. The server says how many rows are left after the cursor (`left`), which is what the progress counts towards, not every version since.
 - **Nothing locks.** A merge is an ordinary store transaction, serialized with commands like any other: the user keeps working while a sync runs. A large download (a new device, a Download) shows an overlay with progress (Y1) while its pages come down; each chunk of a page is its own transaction, so it never freezes the app, and the progress counts rows as they merge, files as they go up, then rows as they go up.
 - **Everything is repeatable.** A pull cut short carries on from the last page kept. A push whose reply was lost is sent again: the server keeps only versions newer than its own, so nothing changes twice. A push whose cursor is the server's head moves the cursor past its own rows, so they don't come back on the next pull.
 - One sync operation at a time per device: automatic syncs, Sync now, Upload and Download queue up.
@@ -82,7 +84,7 @@ The first account that signs in attaches the library made without an account (se
 
 ## 5. Server rules
 
-- A pull returns the rows stored after the cursor, in `seq` order, about 4 MB per page, with whether more follow, the head and the generation. Asked with another generation than the server's, it starts from 0 and says the library was replaced.
+- A pull returns the rows stored after the cursor, in `seq` order, about 4 MB per page, with whether more follow, how many rows are left from the cursor, the head and the generation; asked without graves, it leaves removals out. Asked with another generation than the server's, it starts from 0 and says the library was replaced.
 - A push names the device's generation: if it's not the server's, the push is refused (`replaced`) and the device asks (§4). Otherwise each row is kept if the server has no version of it or an older one, and takes the next `seq`.
 - Every row is checked before it's kept: a known table, the table's row shape, its id matching, an HLC no more than a day ahead of the server's clock. One bad row refuses the whole request, with the reason, so no device ever pulls a row it can't read.
 - An upload arrives in parts, the first starting it (dropping any other unfinished one), each in order; the last replaces the library in the same step. The parts of an abandoned upload are dropped by the next one.
