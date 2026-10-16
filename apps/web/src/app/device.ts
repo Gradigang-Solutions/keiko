@@ -45,7 +45,7 @@ export interface PageRegistry {
 }
 
 /**
- * The device as the page has it (storage.md §9): the bus, files, registry and sync state of a
+ * The device as the page has it (storage.md §4): the bus, files, registry and sync state of a
  * device that runs in a worker, reached by messages. Commands and queries take and give plain
  * data, as everywhere.
  */

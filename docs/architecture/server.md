@@ -1,8 +1,6 @@
 # Server
 
-> **Built** (2026-10-11 design; storage on SQLite files since milestone 6; row sync since 2026-10-16: sections 4, 6 and 7 describe it). Section 11 records the decisions; sections 10 and 12 are the record of the server milestone.
-
-The server is the backbone of sync: it holds each user's library (the newest version of each synced row), accounts and devices, files, and backups. Today the sync engine only talks to an in-memory stand-in (`createMemorySyncServer`, tests only); nothing reaches a user until a real server exists, so it comes **before the web app**.
+The server is the backbone of sync: it holds each user's library (the newest version of each synced row), accounts and devices, files, and backups.
 
 It implements what `data.md` and `sync.md` describe on the server side (the user's rows in a SQLite file of their own, the rules of `sync.md` §5) and adds what they don't: identity, files, backups, hosting.
 
@@ -11,7 +9,7 @@ It implements what `data.md` and `sync.md` describe on the server side (the user
 ## 1. Principles
 
 - **Don't build identity.** Sign-in, sessions, OAuth flows, passkeys and token handling come from a maintained auth system, not our code.
-- **Self-hosted, on Coolify.** Everything runs as containers on our own [Coolify](https://coolify.io) instance: the server, Postgres and object storage, deployed from Docker Compose (§13). No hosted service holds user data.
+- **Self-hosted, on Coolify.** Everything runs as containers on our own [Coolify](https://coolify.io) instance: the server, Postgres and object storage, deployed from Docker Compose (§11). No hosted service holds user data.
 - **Open source, so anyone can run it.** Keiko is meant to be open source: the same stack must run for anyone, on Coolify or plain Docker Compose, with nothing specific to our instance (domains, keys and providers come from configuration). AI features stay optional and switch off globally (`ai.enabled`), so a Keiko without any AI provider is complete.
 - **The server runs Keiko's own code.** Row shapes and the HLC come from `packages/core`, the sync rules from `packages/data`, as on devices: one implementation of the rules. It keeps rows; it computes nothing from them.
 - **The same tests as devices.** The HTTP sync server passes the same sync tests devices run against the service directly.
@@ -23,7 +21,7 @@ It implements what `data.md` and `sync.md` describe on the server side (the user
 |---|---|---|
 | Server | One TypeScript process (Node 24): HTTP API for auth, sync, files, backups | `apps/server`, [Hono](https://hono.dev), in a container built from the repo |
 | Auth | Accounts, sign-in, sessions, devices, OAuth for MCP clients | [Better Auth](https://better-auth.com), a library inside the server, users in our Postgres |
-| Libraries | Each user's rows, generation and backups | A SQLite file per user on the server's volume (`DATA_DIR/libraries/<id>.sqlite`, storage.md §7) |
+| Libraries | Each user's rows, generation and backups | A SQLite file per user on the server's volume (`DATA_DIR/libraries/<id>.sqlite`, storage.md §3) |
 | Database | Auth tables, devices: what spans users | Postgres 18, a container |
 | Files | Media, documents, uploaded packages, backups | [Garage](https://garagehq.deuxfleurs.fr) (S3-compatible, single node to start), a container |
 | Hosting | Containers, domains, TLS, deploys | Our Coolify instance: its proxy serves the server's and the files' domains with TLS |
@@ -68,7 +66,7 @@ Self-hosting rules out hosted identity services (Auth0, WorkOS, Clerk). Better A
 
 ### 3.5 Deleting an account
 
-`account.delete` (confirmed by a fresh sign-in: a session under 10 minutes old): Better Auth's deletion, whose `beforeDelete` hook first signs every device out (revoking the user's sessions), then removes the user's library file (their rows and backups) and its snapshot copy (§13), files and devices (a request under way can't make the file again: the process refuses a user's file while it's deleted, and after that while the account is gone); then the auth records go, and `afterDelete` clears the server's records and the file again (one a request made between the hook and the auth records going). A request already under way, or an upload URL signed before, can still leave a stray file or row for the deleted user: accepted, as it needs a device busy during its own account's deletion (garbage collection of unreferenced files, later, removes stray files). If the auth deletion failed after the hook, the account would remain, empty, and deleting it again finishes. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out (§7.3).
+`account.delete` (confirmed by a fresh sign-in: a session under 10 minutes old): Better Auth's deletion, whose `beforeDelete` hook first signs every device out (revoking the user's sessions), then removes the user's library file (their rows and backups) and its snapshot copy (§11), files and devices (a request under way can't make the file again: the process refuses a user's file while it's deleted, and after that while the account is gone); then the auth records go, and `afterDelete` clears the server's records and the file again (one a request made between the hook and the auth records going). A request already under way, or an upload URL signed before, can still leave a stray file or row for the deleted user: accepted, as it needs a device busy during its own account's deletion (garbage collection of unreferenced files, later, removes stray files). If the auth deletion failed after the hook, the account would remain, empty, and deleting it again finishes. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out (§7.3).
 
 ## 4. Sync API
 
@@ -99,12 +97,12 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 
 ## 6. Storage: a file per user
 
-What is one user's is in their SQLite file (`DATA_DIR/libraries/<userId>.sqlite`, storage.md §7); what spans users stays in Postgres (Better Auth's tables, `keiko_devices`).
+What is one user's is in their SQLite file (`DATA_DIR/libraries/<userId>.sqlite`, storage.md §3); what spans users stays in Postgres (Better Auth's tables, `keiko_devices`).
 
 - **The user's file** holds `library` (the generation, the head, and the backup it was restored from while it's still at that point), `rows` (table, id, HLC, the row as JSON or null for a removal, and the `seq` it was stored with), `upload_parts` (an upload's parts, held aside until the last one), `library_backups` and `backup_rows` (§7.1).
 - **One server process** serves the files: a user's writes (pushes, uploads, restores, backups) take turns in a queue, each one SQLite transaction; reads open the file again, read-only, in a snapshot. The most recently used files stay open (64 by default); opening one takes about a millisecond.
 - **Isolation** comes from the file: a request's user comes from its session, and only that user's file is opened for it. Jobs across users (snapshots, file clean-up) go through the files one by one.
-- **Scaling**: one host serves every user. More than one machine later means routing each user to the machine holding their file (storage.md §7).
+- **Scaling**: one host serves every user. More than one machine later means routing each user to the machine holding their file (storage.md §3).
 
 ## 7. Backups
 
@@ -144,18 +142,7 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 - The sync suites run on users' files directly (`pnpm test`, in memory) and through the HTTP server (`pnpm test:server`, which needs Postgres and Garage for accounts, devices and files), the convergence property included: devices talk to it over HTTP with a test session.
 - Auth flows are the auth system's; we test our parts through it: a session maps to its user, a removed device is refused, one user can never read another's library.
 
-## 10. Changes this implies
-
-Made with the server milestone. Since milestone 6 (storage.md §7), the store is a SQLite file per user, not `store-postgres`.
-
-- **CLAUDE.md**: `apps/server`, `packages/store-postgres` and `deploy/` in the repository layout.
-- **data.md** §3: the Postgres layout (§6), files per user (§5), stores bound to one user; §6: account deletion as in §3.5.
-- **sync.md**: the HTTP endpoints (§4) and the file check on push; §8: restore and force push keep the replaced epoch as a backup (one per point, no limit, deleted only by the user).
-- **Command catalog**: `account.signIn` takes a method (provider or passkey); `account.signUp` with a passkey alone; `account.passkey.add` / `account.passkey.remove`; `account.recovery.use` (recovery key → a new passkey); `account.provider.link`; `device.register`; `backup.create` / `backup.restore` server-side; `account.attach` for the offline-first case (§3.4).
-- **Screens**: O1 sign-in (providers, passkey), 08g Sync & account (devices, passkeys, linked providers, delete account), 08h Backups (list, restore), the attach choice when an offline library meets an account with data.
-- **progress.md**: the server milestone comes before the web app.
-
-## 11. Decisions
+## 10. Decisions
 
 | # | Decision | Chosen |
 |---|---|---|
@@ -166,27 +153,14 @@ Made with the server milestone. Since milestone 6 (storage.md §7), the store is
 | D5 | API framework | Hono |
 | D6 | Passkey-only accounts | Yes, with no email at all: passkey-first registration, a recovery key shown once at sign-up |
 | D7 | Offline library meeting an account with data | Ask: keep the account's, or merge (an ordinary sync: the newest version of each row wins) |
-| D8 | User backups | Back up now only, one per point, no limit, deleted only by the user (revised: no daily backups, no automatic deletion, no cap of 30); restore as a new generation (was: epoch), nothing when already there |
+| D8 | User backups | Back up now only, one per point, no limit, deleted only by the user (revised: no daily backups, no automatic deletion, no cap of 30); restore as a new generation, nothing when already there |
 | D9 | Realtime "head moved" channel | Later (server-sent events), after the first release |
 | D10 | Environments | Production only for now; preview deployments (per pull request) to work out later |
 | D11 | License | AGPL-3.0-or-later: a hosted modification of Keiko stays open, as Anki's |
 
 All taken with the owner on 2026-10-11.
 
-## 12. Order of work (the server milestone)
-
-Done. Step 1's Postgres store was replaced in milestone 6 by a SQLite file per user (storage.md §7); file records and the push's file check went with the quota (storage.md §7).
-
-1. `packages/store-postgres` passing the storage contract suite.
-2. `apps/server`: the sync API on it, passing the sync tests over HTTP (convergence included).
-3. Auth: Better Auth, OAuth providers and passkeys, sessions, devices; the sync API behind it.
-4. Files: pre-signed uploads and downloads, the file check on push.
-5. Backups: automatic and on demand, restore as a new epoch.
-6. Deployment: the server's image, `docker-compose.coolify.yml` on Coolify (production), migrations on start, secrets, CI against a real Postgres; self-hosting instructions for anyone running Keiko.
-
-The web app (milestone after) then talks to this server from day one.
-
-## 13. Deployment on Coolify
+## 11. Deployment on Coolify
 
 Two independent Compose files describe the same stack, kept in step:
 

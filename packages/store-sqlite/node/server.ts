@@ -166,7 +166,7 @@ function backUp(db: SqliteDriver, kind: BackupKind, note: ReplaceNote | null, no
 }
 
 /**
- * Each user's library on the server as a SQLite file of its own (storage.md §7): the newest
+ * Each user's library on the server as a SQLite file of its own (storage.md §3): the newest
  * version of each synced row, the backups, an upload's parts. One process serves them: a user's
  * writes take turns, each one SQLite transaction; reads open the file again, read-only, and see a
  * snapshot (WAL), never waiting on a write. The most recently used files stay open.

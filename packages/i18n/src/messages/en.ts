@@ -135,7 +135,7 @@ export const en = {
 
   // Y3 · Conflicts.
 
-  // Typed confirmations (sync.md §8).
+  // Typed confirmations (sync.md §4).
   'confirm.discardTitle': 'Download from the server?',
   'confirm.discardBody':
     'This library becomes your account’s, and this device’s changes that aren’t on the server are dropped. A backup is kept on this device. Type {word} to confirm.',

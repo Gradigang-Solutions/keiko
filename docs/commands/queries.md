@@ -122,4 +122,4 @@ Notes:
 | `review.session.state.get` | A review session's record on this device, or the active one | ai: never |
 | `entity.names.get` | What cards, notes, decks, topics and material are called on screen | ai: never |
 
-Screens read only through queries (storage.md §9): the interface asks them through `useQueries` / `useQuery`, which ask again when a table one of them read changes. The `ai: never` queries above serve screens and aren't offered to AI or MCP.
+Screens read only through queries (storage.md §4): the interface asks them through `useQueries` / `useQuery`, which ask again when a table one of them read changes. The `ai: never` queries above serve screens and aren't offered to AI or MCP.

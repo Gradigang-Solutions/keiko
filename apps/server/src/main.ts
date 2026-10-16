@@ -14,7 +14,7 @@ process.once('SIGTERM', () => {
   stop()
 })
 
-/** The server process: configuration from the environment (docker-compose.yml, server.md §13). */
+/** The server process: configuration from the environment (docker-compose.yml, server.md §11). */
 function required(name: string): string {
   const value = process.env[name]
   if (!value) throw new Error(`${name} is required`)
@@ -84,7 +84,7 @@ if (files) {
 }
 
 // Copies of every user's file for the host to back up (a live SQLite file copied as it is can be
-// torn): every hour, when SNAPSHOT_DIR is set (storage.md §7).
+// torn): every hour, when SNAPSHOT_DIR is set (storage.md §3).
 const snapshots = process.env['SNAPSHOT_DIR']
 let snapshotting: ReturnType<typeof setInterval> | undefined
 if (snapshots) {

@@ -39,7 +39,7 @@ function keptFor(store: object): Map<string, unknown> {
 }
 
 /**
- * Asks queries (screens read only through queries: storage.md §9), and asks again when a commit
+ * Asks queries (screens read only through queries: storage.md §4), and asks again when a commit
  * changes a table one of them read (or a rebuild replaces them). `deps` are the read's inputs:
  * `undefined` until a read for the current ones resolves, never a value read for others (deck
  * A's name under deck B). `refresh` only reads again (the minute, for what's due now): the last

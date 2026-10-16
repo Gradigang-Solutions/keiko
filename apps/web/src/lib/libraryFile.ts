@@ -14,7 +14,7 @@ import type { WebExports } from './anki'
 import type { DeviceFiles } from './files'
 
 /**
- * Library files in the browser (storage.md §11), in the worker: the library's database copied
+ * Library files in the browser (storage.md §7), in the worker: the library's database copied
  * into a file of the pool (`VACUUM INTO`), trimmed to its synced rows, then zipped with the files
  * they refer to; read back the other way, on a file of the pool of its own.
  */

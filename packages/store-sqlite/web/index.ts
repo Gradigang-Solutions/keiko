@@ -58,7 +58,7 @@ function poolOf(name: string, clear: boolean): Promise<Pool> {
 }
 
 /**
- * A database in the origin's private file system, through `opfs-sahpool` (storage.md §6): only
+ * A database in the origin's private file system, through `opfs-sahpool` (storage.md §2): only
  * in a worker, no COOP/COEP headers needed, one tab at a time (the pool opens its files
  * exclusively). `pool` names the pool's directory; `clear` empties it first (a scratch pool).
  */

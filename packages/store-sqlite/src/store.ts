@@ -74,7 +74,7 @@ function checked(incoming: readonly SyncRow[]): SyncRow[] {
 }
 
 /**
- * The library's database (storage.md §6): the synced tables (each row with its last write's HLC,
+ * The library's database (storage.md §2): the synced tables (each row with its last write's HLC,
  * and whether it's this device's change to push), the graves removed synced rows leave, this
  * device's tables, the derived tables, and the meta values. The driver is synchronous; a store
  * transaction is a SQLite transaction, one at a time, and reads from outside wait for it.

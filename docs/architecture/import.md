@@ -1,7 +1,5 @@
 # Import (Anki)
 
-> **Draft for approval.** Nothing here is built. Section 9 records the decisions taken on it; section 8 lists the changes it implies to `data.md`, `sync.md` and the command catalog.
-
 Most people arrive with an Anki collection. Importing it must keep their **progress**, their **notes as they wrote them** (any note type, with media) and their **study settings**, at any size: 100k cards and 2M reviews is a heavy but real collection.
 
 Facts about the Anki format below were checked against Anki's source (`ankitects/anki`, October 2026). Keiko's reader is its own implementation of the file format; no Anki code is copied (Anki is AGPL).
@@ -108,16 +106,9 @@ Preset settings: new and review limits, steps (minutes become `1m`, `6h`, `1d` s
 - **`packages/anki`** (new, framework-free): reads packages (zip, zstd, protobuf, the three generations), maps them to Keiko's model, and renders nothing. It reads SQLite through an interface each platform provides: SQLite in WebAssembly on the web, native SQLite on mobile, Node's on the server and in MCP.
 - **The import service** (`ctx.services`) opens an uploaded package and serves batches to the command; the command stays deterministic for a given file and reader version.
 - **`packages/markdown`** renders templates, HTML fields and Markdown fields, and plays audio.
-- Export to `.apkg` uses the same package code in reverse (later).
+- Export to `.apkg` uses the same package code in reverse.
 
-## 8. Changes this implies
-
-- **data.md** §2: projections for note types, notes and presets; cards point at their note and template; tags on notes; field formats; flags with colours; reviews that don't count for scheduling; forget and due-date events in the schedule replay; reviews of one card in one run replay in time order; a deck's settings resolve to its override, then its preset or (without one) its parent, then the global settings. §5: the card events change (versioned, upcast).
-- **sync.md**: import steps are ordinary runs; after an abort, the import's later steps no longer apply; a rebase replays pending import batches from the file.
-- **Command catalog**: note-type commands; `note.create` and `note.update` replace `card.create` and `card.update`, and `note.tags.update` replaces `card.tags.update` (tags are on notes); preset commands (create, rename, update, delete, assign to a deck); `card.forget`, `card.dueDate.set`; `card.flag` with a colour; `import.inspect` (query), `import.run` by steps, `import.abort` while unfinished, `import.get` and `import.list`.
-- **Screens**: the import flow (inspect, choose decks, progress, drift report); the card editor edits notes by note type; Browse shows notes or cards; a note-type editor (Settings or Decks); deck options choose and edit a preset (`05-decks.md` open question 2 answered).
-
-## 9. Decisions
+## 8. Decisions
 
 Taken 2026-10-11:
 

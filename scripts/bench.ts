@@ -197,7 +197,7 @@ async function bench(label: string, inner: SqliteStore) {
     app.bus.execute('deck.settings.update', { deckId, learningSteps: ['2m', '10m'] }),
   )
 
-  // Each screen's queries as it opens them (storage.md §2: 150 ms to its content on the phone,
+  // Each screen's queries as it opens them (storage.md §1: 150 ms to its content on the phone,
   // about 4.5 times these): timed and counted, not budgeted.
   const { topicId } = await app.bus.execute('topic.create', { path: 'bench' })
   const q = app.bus.query as (id: string, params?: unknown) => Promise<unknown>

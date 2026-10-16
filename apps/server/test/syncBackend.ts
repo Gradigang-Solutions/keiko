@@ -32,7 +32,7 @@ const users = new Set<string>()
 
 /**
  * Users' library files, per `users` prefix: servers given the same prefix serve the same users
- * from the same open files, as one server process does (storage.md §7).
+ * from the same open files, as one server process does (storage.md §3).
  */
 const libraries = new Map<string, { dir: string; libraries: SqliteLibraries }>()
 function librariesFor(prefix: string): SqliteLibraries {

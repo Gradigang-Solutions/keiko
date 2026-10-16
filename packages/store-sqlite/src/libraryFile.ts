@@ -6,7 +6,7 @@ import { sqlTable } from './rows.ts'
 import { LAYOUT } from './store.ts'
 
 /**
- * A library file (`.keiko`, storage.md §11): a zip holding the library's database, its synced
+ * A library file (`.keiko`, storage.md §7): a zip holding the library's database, its synced
  * rows only, and its media files, each named by its SHA-256.
  */
 const DATABASE = 'library.sqlite'

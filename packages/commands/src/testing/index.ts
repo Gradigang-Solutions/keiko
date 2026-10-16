@@ -313,7 +313,7 @@ function openTestStore(name: string, options: SqliteStoreOptions): SqliteStore {
 
 /**
  * A store on a new SQLite database in memory (`node:sqlite`): the store every platform runs, so
- * tests run the same SQL (storage.md §8). It refuses a read while a transaction is open
+ * tests run the same SQL (data.md §3). It refuses a read while a transaction is open
  * (`strictReads`), so a read from inside a transaction fails its test instead of hanging it; a
  * test that reads beside a transaction on purpose passes `{ strictReads: false }`.
  */

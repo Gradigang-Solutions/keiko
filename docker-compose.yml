@@ -1,4 +1,4 @@
-# Keiko's server stack, locally (architecture/server.md §13): `docker compose up` runs Postgres and
+# Keiko's server stack, locally (architecture/server.md §11): `docker compose up` runs Postgres and
 # Garage (what the tests need); `docker compose --profile server up --build` adds the server.
 # Local development values only: nothing here is a real secret. Hosting on Coolify uses its own,
 # independent file (docker-compose.coolify.yml): keep the two in step.
@@ -45,7 +45,7 @@ services:
       garage:
         condition: service_started
     healthcheck:
-      # Checks the database and Garage (server.md §13).
+      # Checks the database and Garage (server.md §11).
       test:
         - CMD
         - node

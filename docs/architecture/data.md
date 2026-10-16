@@ -44,9 +44,9 @@ Related: [sync.md](sync.md) (how devices exchange rows) · [../commands/README.m
 
 ## 4. Storage
 
-- **On a device**, one SQLite database per library holds every table, of every kind, and its meta (sync state, undo history) (storage.md §6): on the web in the worker's origin private file system (`opfs-sahpool`), on mobile in the app's files. Its files (media, documents), by their SHA-256, are listed in a files database of the library's own, which holds the small ones' bytes; a larger file (over 1 MB) is a file of its own beside it.
+- **On a device**, one SQLite database per library holds every table, of every kind, and its meta (sync state, undo history) (storage.md §2): on the web in the worker's origin private file system (`opfs-sahpool`), on mobile in the app's files. Its files (media, documents), by their SHA-256, are listed in a files database of the library's own, which holds the small ones' bytes; a larger file (over 1 MB) is a file of its own beside it.
 - **On the server**, a SQLite file per user holds the newest version of each of their synced rows, the order versions arrived in, and their backups (server.md §6); Postgres holds what spans users (accounts, sessions, devices).
-- **A library file** (`.keiko`, storage.md §11) carries a library from one device or account to another: its synced rows and files in a zip.
+- **A library file** (`.keiko`, storage.md §7) carries a library from one device or account to another: its synced rows and files in a zip.
 - **Blobs** (PDFs, images, imports): object storage, **content-addressed** (key = hash). Rows reference blobs by hash; blobs upload before the rows that reference them.
 
 ## 5. Undo

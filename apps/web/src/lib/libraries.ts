@@ -29,7 +29,7 @@ export interface Profile {
 }
 
 /**
- * A library's databases (paths in the origin's private file system, storage.md §6): its rows,
+ * A library's databases (paths in the origin's private file system, storage.md §2): its rows,
  * the copies kept before it was replaced, its AI keys and request log (never synced:
  * architecture/ai.md §2), its files' database (every file listed, the small ones' bytes) and the
  * folder of its larger files.

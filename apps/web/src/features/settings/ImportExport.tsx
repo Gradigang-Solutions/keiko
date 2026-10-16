@@ -287,7 +287,7 @@ function ExportGroup() {
 }
 
 /**
- * The library file (storage.md §11): the whole library exported, with its files unless left out,
+ * The library file (storage.md §7): the whole library exported, with its files unless left out,
  * or replaced by one imported (typed confirmation; an account's on the server too).
  */
 function LibraryFileGroup({ signedIn }: { signedIn: boolean }) {

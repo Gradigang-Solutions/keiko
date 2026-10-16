@@ -33,7 +33,7 @@ export interface AuthConfig {
   rateLimit?: boolean
   /** Deletes a user's files (account deletion), when files are set up. */
   deleteFiles?: (userId: string) => Promise<void>
-  /** Deletes a user's library file (storage.md §7). */
+  /** Deletes a user's library file (storage.md §3). */
   deleteLibrary: (userId: string) => Promise<void>
 }
 

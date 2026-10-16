@@ -27,7 +27,7 @@ import {
 } from '@/lib/remote'
 
 /**
- * The device, in a worker (storage.md §9): the library's stores, the bus, the sync engine and the
+ * The device, in a worker (storage.md §4): the library's stores, the bus, the sync engine and the
  * services that need no window. The page reaches it by messages (`lib/remote.ts`); it reaches the
  * page for what needs the window (navigation, a PDF's text).
  */

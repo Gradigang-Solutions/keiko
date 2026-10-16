@@ -50,7 +50,7 @@ export const shortcutUpdate = defineCommand({
     commandId: z.string().min(1),
     keys: z.string().refine((keys) => normalizeKeys(keys) !== null, 'Not a valid key combination'),
   }),
-  // This device's: keyboards differ between devices (storage.md §10).
+  // This device's: keyboards differ between devices (storage.md §6).
   writes: true,
   ai: 'never',
   location: 'Settings › Keyboard shortcuts',
@@ -70,7 +70,7 @@ export const shortcutReset = defineCommand({
   id: 'shortcut.reset',
   title: 'Reset shortcut(s)',
   schema: z.object({ commandId: z.string().min(1).optional() }),
-  // This device's: keyboards differ between devices (storage.md §10).
+  // This device's: keyboards differ between devices (storage.md §6).
   writes: true,
   ai: 'never',
   location: 'Settings › Keyboard shortcuts',

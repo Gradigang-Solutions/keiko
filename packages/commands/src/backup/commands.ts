@@ -48,7 +48,7 @@ export const backupRestore = defineCommand({
   title: 'Restore backup',
   schema: z.object({ backupId: z.string().min(1).max(100) }),
   // A new epoch on the server; this device sees it at its next sync and reviews its pending
-  // changes (sync.md §8). Nothing is written here. At the backup's point already, nothing
+  // changes (sync.md §4). Nothing is written here. At the backup's point already, nothing
   // happens (`restored` false).
   writes: false,
   confirm: true,

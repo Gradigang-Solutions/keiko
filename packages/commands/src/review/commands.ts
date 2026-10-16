@@ -336,7 +336,7 @@ export const reviewEventRecord = defineCommand({
     /** Chosen by the caller to make retries safe; generated otherwise. */
     interactionId: newId.optional(),
   }),
-  // This device's: how a session went here feeds `ai.session.analyze` here (storage.md §10). A
+  // This device's: how a session went here feeds `ai.session.analyze` here (storage.md §6). A
   // grade carries what other devices need (`panelsOpened`).
   writes: true,
   undo: false,

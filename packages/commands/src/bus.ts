@@ -278,7 +278,7 @@ const networkServices = ['ai', 'account', 'auth', 'backups', 'sync'] as const
 
 /**
  * The services as a command's transaction gets them: a network one throws when used, since the
- * transaction holds the whole library meanwhile (storage.md §14, decision 2). Its calls go in
+ * transaction holds the whole library meanwhile (data.md §3, decision 2). Its calls go in
  * `prepare`.
  */
 function withoutNetwork(services: Services, commandId: string): Services {

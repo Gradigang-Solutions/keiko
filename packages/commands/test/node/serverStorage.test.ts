@@ -8,7 +8,7 @@ import { createSqliteLibraries, type SqliteLibraries } from '@keiko/store-sqlite
 import { createTestApp } from '../../src/testing/index.ts'
 import { convergenceSuite, syncSuite } from '../sync/index.ts'
 
-// The sync tests the test server passes, on the server's storage: users' SQLite files (storage.md §7).
+// The sync tests the test server passes, on the server's storage: users' SQLite files (storage.md §3).
 const made: { dir: string; libraries: SqliteLibraries }[] = []
 const backend = {
   create(options = {}) {

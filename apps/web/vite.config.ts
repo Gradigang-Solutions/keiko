@@ -11,7 +11,7 @@ const conditions = ['@keiko/source', 'module', 'browser', 'development|productio
 
 /**
  * Markdown's dependencies whose browser build needs the DOM (`DOMParser`, `document`), which a
- * worker doesn't have (the device runs in one: storage.md §9): their worker build instead, which
+ * worker doesn't have (the device runs in one: storage.md §4): their worker build instead, which
  * runs on the page too. Found through pnpm's links to every installed package.
  */
 const workerBuild = (name: string) =>

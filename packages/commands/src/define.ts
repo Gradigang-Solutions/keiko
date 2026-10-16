@@ -454,7 +454,7 @@ export interface Services {
   libraryFiles?: LibraryFileService
 }
 
-/** Library files (`.keiko`, storage.md §11), on this device. */
+/** Library files (`.keiko`, storage.md §7), on this device. */
 export interface LibraryFileService {
   /**
    * A library file of the library, kept on this device as an export is: its synced rows, and
@@ -505,7 +505,7 @@ export interface QueryContext {
 
 /**
  * What a command's `prepare` gets: committed reads and the services, network ones included, before
- * any transaction is open (storage.md §14, decision 2). Nothing it does is undone if the run fails.
+ * any transaction is open (data.md §3, decision 2). Nothing it does is undone if the run fails.
  */
 export interface PrepareContext {
   readonly store: ReadTables
