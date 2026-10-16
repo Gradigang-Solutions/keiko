@@ -387,12 +387,19 @@ export function createSyncEngine(options: SyncEngineOptions) {
   const { store, server } = options
   let phase: SyncPhase = 'idle'
   let progress: SyncProgress | null = null
-  /** The steps of the sync under way (`SyncProgress.steps`), set as it learns what it has to do. */
-  let steps: SyncStep[] = stepsOf(false, false)
-  /** Whether the sync under way started with changes of this device's to reapply and upload. */
+  /**
+   * What the sync under way has to do, for its steps (`SyncProgress.steps`): learnt as it goes,
+   * and a step it reports is always among them.
+   */
+  let changesIn = false
   let local = false
+  /** The events pending when the sync started: the only ones of this device's that can come back. */
+  let pendingEvents: ReadonlySet<string> = new Set()
   const report = (next: Omit<SyncProgress, 'steps'>) => {
-    progress = { ...next, steps }
+    if (next.step === 'apply' || next.step === 'save') changesIn = true
+    if (next.step === 'reapply') changesIn = local = true
+    if (next.step === 'upload') local = true
+    progress = { ...next, steps: stepsOf(changesIn, local) }
     options.onProgress?.(progress)
   }
   /**
@@ -503,8 +510,11 @@ export function createSyncEngine(options: SyncEngineOptions) {
       const end = await store.stageEnd()
       const page = await server.pull(end?.seq ?? meta.base, end?.epoch ?? meta.epoch)
       const from = page.fromScratch ? 0 : meta.base
-      // Anything to download: changes come in (or the history was replaced).
-      if (page.head > from || page.fromScratch) steps = stepsOf(true, local)
+      // Events other than this device's own push coming back: changes come in (or the history
+      // was replaced).
+      if (page.fromScratch || page.events.some((event) => !pendingEvents.has(event.id))) {
+        changesIn = true
+      }
       report({
         step: 'download',
         done: (page.events.at(-1)?.seq ?? end?.seq ?? from) - from,
@@ -548,8 +558,10 @@ export function createSyncEngine(options: SyncEngineOptions) {
   async function cycle(applyIncoming: boolean, attempts: number): Promise<SyncResult> {
     phase = 'fetching'
     progress = null
-    local = (await pendingOf()).length > 0
-    steps = stepsOf(false, local)
+    const before = await pendingOf()
+    changesIn = false
+    local = before.length > 0
+    pendingEvents = new Set(before.flatMap((p) => p.events.map((event) => event.id)))
     const meta = await readMeta()
     const pulled = await fetch(meta)
     const epochChanged = pulled.fromScratch
@@ -561,7 +573,6 @@ export function createSyncEngine(options: SyncEngineOptions) {
     const read = await readPulled(pending, summary.add)
     if (read.incoming === 0 && !epochChanged && refused.size === 0) {
       // What came down was this device's own push: nothing to apply.
-      steps = stepsOf(false, local)
       const acked = read.acked
       if (acked.size > 0) {
         // Only this device's own push came back: it was accepted, so it's done. Stored as the
@@ -602,6 +613,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     const index = remoteIndex(touchedBy(all))
     const read = await readPulled(all, index.add)
     const pending = all.filter((p) => !read.acked.has(p.runId))
+    local = pending.length > 0
     const cancelled = cancelledPairs(pending)
     const live = pending.filter((p) => !cancelled.has(p.runId))
     const epochChanged = pulled.fromScratch
@@ -882,6 +894,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
   async function push(incoming: number, reapplied: number, attempts: number): Promise<SyncResult> {
     const planned = new Set((await pendingOf()).map((p) => p.runId))
     const total = planned.size
+    local = total > 0
     for (;;) {
       const batch = (await pendingOf())
         .filter((p) => planned.has(p.runId))
