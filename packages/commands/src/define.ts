@@ -258,7 +258,8 @@ export type Route =
   | { screen: 'home' }
   | { screen: 'decks' }
   | { screen: 'deck'; deckId: string }
-  | { screen: 'topics' }
+  /** `deckId`: only the topics of that deck's cards. */
+  | { screen: 'topics'; deckId?: string }
   | { screen: 'topic'; topicId: string }
   | { screen: 'material'; materialId: string }
   | { screen: 'browse'; query?: string }

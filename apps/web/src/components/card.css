@@ -5,6 +5,13 @@
 .card-face {
   overflow-wrap: anywhere;
 }
+/*
+ * Centred, as Anki's default `.card` style has it. Without any weight (`:where`): a note type's
+ * own `text-align` wins wherever it says one.
+ */
+:where(.card-face) {
+  text-align: center;
+}
 .card-face > :first-child {
   margin-top: 0;
 }

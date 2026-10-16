@@ -32,7 +32,6 @@ const id = z.string().min(1).max(100)
 
 export const navHomeOpen = open('nav.home.open', 'Go to Home', 'Mod+1', { screen: 'home' })
 export const navDecksOpen = open('nav.decks.open', 'Go to Decks', 'Mod+2', { screen: 'decks' })
-export const navTopicsOpen = open('nav.topics.open', 'Go to Topics', 'Mod+3', { screen: 'topics' })
 export const navStatsOpen = open('nav.stats.open', 'Go to Stats', 'Mod+5', { screen: 'stats' })
 export const navAiLogOpen = open('nav.aiLog.open', 'Open AI request log', null, {
   screen: 'settings',
@@ -50,6 +49,24 @@ export const navSettingsOpen = defineCommand({
   async execute(params, ctx) {
     const section = params?.section
     ui(ctx.services).navigate({ screen: 'settings', ...(section ? { section } : {}) })
+  },
+})
+
+export const navTopicsOpen = defineCommand({
+  id: 'nav.topics.open',
+  title: 'Go to Topics',
+  // A deck shows only its cards' topics (Decks: "All" topics of a deck); without one, every topic.
+  schema: z.object({ deckId: id.optional() }).optional(),
+  writes: false,
+  ai: 'never',
+  keys: 'Mod+3',
+  async execute(params, ctx) {
+    const deckId = params?.deckId
+    if (deckId) {
+      const deck = await ctx.store.get('decks', deckId)
+      if (!deck || deck.deleted) throw new CommandError('notFound', `No deck ${deckId}`)
+    }
+    ui(ctx.services).navigate({ screen: 'topics', ...(deckId ? { deckId } : {}) })
   },
 })
 

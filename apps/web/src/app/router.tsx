@@ -130,7 +130,16 @@ const tree = root.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/', component: Home }),
     createRoute({ getParentRoute: () => shell, path: '/more', component: More }),
     decks.addChildren([deck]),
-    createRoute({ getParentRoute: () => shell, path: '/topics', component: Topics }),
+    createRoute({
+      getParentRoute: () => shell,
+      path: '/topics',
+      validateSearch: (search: Record<string, unknown>): { deck?: string } =>
+        typeof search['deck'] === 'string' ? { deck: search['deck'] } : {},
+      component: function TopicsRoute() {
+        const search: { deck?: string } = useSearch({ strict: false })
+        return <Topics {...(search.deck ? { deckId: search.deck } : {})} />
+      },
+    }),
     createRoute({
       getParentRoute: () => shell,
       path: '/topics/$topicId',

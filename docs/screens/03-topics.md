@@ -36,7 +36,7 @@ Breadcrumb "Topics", global search `⌘K`, **New topic** (112 px) → New topic 
 | Element | Behaviour |
 |---|---|
 | Segmented filter | All (142) · With material (61) · No material (81). |
-| Sort | "Sort: Mastery, low first" dropdown. |
+| Sort | In the list, the column headers: a header sorts by its column (names A to Z, the rest largest first, mastery best known first), again reverses it, and the sorted one shows an arrow. In the grid, which has no headers, a "Sort" menu. By default, best known first. |
 | View toggle | Grid / list. |
 
 ## 5. Tree
@@ -96,3 +96,4 @@ Large title + "+"; search field; segmented filter; "Continue" (two recent topic 
 - Filter moved into the tree (with `/`); New topic lives only in the top bar.
 - A topic made from an Anki tag that needed changing (characters a topic path refuses) shows the tag as Anki had it as its title.
 - Built (W6, 2026-10-13): the grid and the list view (a table: tag, title, cards, due, material count, mastery bar; a header sorts by its column, again reverses it), the sort menu, the material filter, and the tree with its filter (`/`), each kept per library on the device. A topic's colour is its root tag's, picked from the deck colours by the root's name. A tree row's right-click (a long press on touch) opens the topic's menu (rename / move, merge, pin, delete), as does a pinned topic in the sidebar (to unpin it there); each tree row has a pin that pins or unpins it: dim and shown on hover (or focus) while unpinned, darker and always shown once pinned; on touch, the long press pins. "Draft with AI" waits for `packages/ai`. On a phone (M04): the two most recently studied topics, then the roots, each opening onto its subtopics with a way back and "Open <topic>"; typing in the search lists matching topics.
+- Changed (2026-10-16, owner's notes): best known topics first by default (it was weakest first). The list sorts by its headers only (the sort menu stays for the grid, which has none): each column's first click gives its natural order (names A to Z, counts and dates largest first, mastery best first), the next reverses it, and an arrow shows the direction; before, "ascending" meant smallest first on some columns and largest on others. A deck's "All" topics (05) opens this page limited to that deck's topics (`/topics?deck=…`), with a chip naming the deck whose × shows every topic again.

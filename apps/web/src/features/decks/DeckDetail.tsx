@@ -1,4 +1,4 @@
-import { type DeckColor, deckColors } from '@keiko/core'
+import { type DeckColor, deckColors, sameJson } from '@keiko/core'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -90,6 +90,9 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
   const minute = useMinute()
   const startReview = useStartReview()
   const deck = useQueryOrNull('deck.get', { deckId })
+  // Study settings as a form: edits stay here until Save sends them together (another deck: none).
+  const [draft, setDraft] = useState<Own>({})
+  useEffect(() => setDraft({}), [deckId])
   const today = useQuery('review.queue.get', { scope: { deckId } }, [minute])
   const tree = useQuery('deck.list', undefined)
   const topics = useQuery('topic.list', { sort: 'name' })
@@ -104,8 +107,27 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
   if (!deck) return null
   const subdecks = (tree && findDeck(tree, deckId)?.children.length) ?? 0
   const mastery = new Map((topics ?? []).map((topic) => [topic.path, topic]))
-  const set = (key: StudyKey, value: unknown) =>
-    void long.run('deck.settings.update', { deckId, [key]: value }).catch(fail)
+  /** The edits that differ from the deck's own settings: what Save sends. */
+  const edits = Object.fromEntries(
+    Object.entries(draft).filter(
+      ([key, value]) => !sameJson(value ?? null, (deck.settings as Own)[key as StudyKey] ?? null),
+    ),
+  )
+  const edited = Object.keys(edits).length > 0
+  // What the form shows: the values in effect, the edits over them (one made inherited again
+  // shows what it was until saved).
+  const shown = {
+    ...deck.effective,
+    ...Object.fromEntries(Object.entries(draft).filter(([, value]) => value != null)),
+  } as typeof deck.effective
+  const save = () =>
+    void long
+      .run('deck.settings.update', { deckId, ...edits })
+      .then((saved) => {
+        // A recalculation declined: the edits stay, to save or cancel.
+        if (saved) setDraft({})
+      })
+      .catch(fail)
 
   const header = (
     <div className={cn('flex gap-3', phone ? 'flex-col items-center text-center' : 'items-center')}>
@@ -192,7 +214,9 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
             <button
               type="button"
               className="text-[12.5px] text-brand-text hover:underline"
-              onClick={() => void bus.execute('nav.topics.open').catch(console.error)}
+              onClick={() =>
+                void bus.execute('nav.topics.open', { deckId: deck.id }).catch(console.error)
+              }
             >
               {t('decks.allTopics', { count: deck.topics })}
             </button>
@@ -237,7 +261,21 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
         <PresetPicker deckId={deckId} presetId={deck.presetId} />
       </Section>
       <Section title={t('decks.settings')}>
-        <StudySettings effective={deck.effective} own={deck.settings as Own} onSet={set} />
+        <StudySettings
+          effective={shown}
+          own={{ ...(deck.settings as Own), ...draft }}
+          onSet={(key, value) => setDraft((now) => ({ ...now, [key]: value }))}
+        />
+        {edited && (
+          <div className="flex justify-end gap-2 pt-3">
+            <Button variant="ghost" size="sm" onClick={() => setDraft({})}>
+              {t('dialog.cancel')}
+            </Button>
+            <Button size="sm" onClick={save}>
+              {t('decks.saveSettings')}
+            </Button>
+          </div>
+        )}
       </Section>
     </div>
   )
@@ -600,7 +638,7 @@ function PresetPicker({ deckId, presetId }: { deckId: string; presetId: string |
           ))}
         </SelectContent>
       </Select>
-      <div className="flex flex-wrap gap-x-3 gap-y-1 text-[12.5px]">
+      <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[12.5px]">
         {preset && (
           <>
             <button
