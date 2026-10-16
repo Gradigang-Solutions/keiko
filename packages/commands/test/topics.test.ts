@@ -23,6 +23,27 @@ describe('topic', () => {
     await bus.execute('topic.create', { path: 'हिन्दी' })
   })
 
+  test("Anki's status tags stay on notes but are never topics", async () => {
+    const app = createTestApp()
+    const { deckId } = await app.bus.execute('deck.create', { name: 'Chemistry', color: 'blue' })
+
+    const { createdTopicIds } = await app.bus.execute('note.create', {
+      deckId,
+      noteTypeId: 'basic',
+      fields: { Front: 'pH of pure water', Back: '7' },
+      tags: ['chemistry', 'leech', 'Marked'],
+    })
+
+    expect(createdTopicIds).toHaveLength(1)
+    expect(await app.bus.query('topic.tree.get', {})).toMatchObject([
+      { path: 'chemistry', cards: 1 },
+    ])
+    expect(await app.bus.query('card.count', { query: 'tag:leech tag:marked' })).toBe(1)
+    await expect(app.bus.execute('topic.create', { path: 'Leech' })).rejects.toMatchObject({
+      code: 'invalidParams',
+    })
+  })
+
   test('topic.get says when it last changed and how its mastery moved over the week', async () => {
     const app = await seededApp()
     await app.bus.execute('review.start', { scope: { kind: 'all' } })

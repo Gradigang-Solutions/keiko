@@ -15,7 +15,7 @@ import {
   type SchedulingInputs,
 } from '../scheduling/reschedule.ts'
 import type { ScheduledReview, Scheduler } from '../scheduling/types.ts'
-import { topicLineage } from '../domain/topics.ts'
+import { isStatusTag, topicLineage } from '../domain/topics.ts'
 import { sameJson } from '../json.ts'
 import { CancelledError, type RebuildProgress, type WriteRun } from '../store.ts'
 import { bucketStart, countGlobal, globalBucketKey, tallied, tallyAll } from './buckets.ts'
@@ -387,9 +387,12 @@ interface DeckChange {
   sign: 1 | -1
 }
 
-/** The topic paths tags reach, each once, sorted: `a::b` reaches `a::b` and `a`. */
+/**
+ * The topic paths tags reach, each once, sorted: `a::b` reaches `a::b` and `a`. Anki's status
+ * tags reach none.
+ */
 function topicPathsOf(tags: readonly string[]): string[] {
-  return [...new Set(tags.flatMap(topicLineage))].toSorted()
+  return [...new Set(tags.filter((tag) => !isStatusTag(tag)).flatMap(topicLineage))].toSorted()
 }
 
 const samePaths = (a: readonly string[], b: readonly string[]) =>

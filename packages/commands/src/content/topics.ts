@@ -1,4 +1,5 @@
 import {
+  isStatusTag,
   isWithinTopic,
   rebaseTopicPath,
   topicLineage,
@@ -15,9 +16,9 @@ import {
   liveNotes,
   liveTopics,
   newId,
+  newTopicPath,
   requireTopic,
   topicAt,
-  topicPath,
   unlessDeleted,
 } from './lookup.ts'
 import { namedId, runTime } from './writes.ts'
@@ -30,12 +31,14 @@ export async function ensureTopics(
   ctx: CommandContext,
   paths: readonly string[],
 ): Promise<string[]> {
-  // The topics at these paths and above, not every topic: a note's tags are a few paths.
-  const lineages = [...new Set(paths.flatMap(topicLineage))]
+  // The topics at these paths and above, not every topic: a note's tags are a few paths. Anki's
+  // status tags stay tags.
+  const topical = paths.filter((path) => !isStatusTag(path))
+  const lineages = [...new Set(topical.flatMap(topicLineage))]
   const found = await ctx.store.whereMany('topics', 'path', lineages)
   const existing = new Set(lineages.filter((_, i) => found[i]!.some((topic) => !topic.deleted)))
   const created: string[] = []
-  for (const path of paths) {
+  for (const path of topical) {
     for (const lineage of topicLineage(path)) {
       if (existing.has(lineage)) continue
       const { topicId } = (await ctx.execute('topic.create', { path: lineage })) as {
@@ -109,7 +112,7 @@ export const topicCreate = defineCommand({
   id: 'topic.create',
   title: 'New topic',
   schema: z.object({
-    path: topicPath,
+    path: newTopicPath,
     title: optionalText,
     summary: z.string().optional(),
     /** Chosen by the caller to make retries safe (and to refer to it in a proposal). */
@@ -200,7 +203,7 @@ export const topicSummaryUpdate = defineCommand({
 export const topicRename = defineCommand({
   id: 'topic.rename',
   title: 'Rename / re-parent topic',
-  schema: z.object({ topicId: entityId, path: topicPath }),
+  schema: z.object({ topicId: entityId, path: newTopicPath }),
   writes: true,
   ai: 'propose',
   async execute({ topicId, path }, ctx) {
