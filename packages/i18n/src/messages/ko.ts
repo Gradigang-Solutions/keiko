@@ -787,7 +787,6 @@ export const ko: Catalog = {
   'settings.exportHistoryBody': 'Anki가 답변을 보관하고 통계에 보여 줍니다.',
   'settings.exportRun': '내보내기',
   'settings.exported': '{name}: 노트 {notes}개',
-  'settings.group.libraryFile': '라이브러리 파일',
   'settings.cleanUpBody':
     '삭제한 카드, 노트, 덱에는 복습 기록이 남아 통계에 계속 집계되고 미디어도 남습니다. 영구 삭제해 공간을 확보하세요.',
   'settings.cleanUp': '삭제한 항목 영구 삭제',
@@ -800,7 +799,6 @@ export const ko: Catalog = {
     '라이브러리 전체를 하나의 파일로: 보관하거나 다른 기기나 계정에서 열 수 있습니다.',
   'settings.libraryMedia': '미디어 포함',
   'settings.libraryMediaBody': '사용하는 이미지, 소리, 문서.',
-  'settings.libraryExport': '라이브러리 파일 내보내기',
   'settings.libraryImport': '라이브러리 파일 가져오기',
   'settings.libraryReplace': '라이브러리 파일로 바꾸기',
   'settings.libraryReplaceBody':

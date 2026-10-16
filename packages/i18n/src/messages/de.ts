@@ -825,7 +825,6 @@ export const de: Catalog = {
   'settings.exportHistoryBody': 'Anki behält deine Antworten, und seine Statistiken zeigen sie.',
   'settings.exportRun': 'Exportieren',
   'settings.exported': '{name}: {notes} Notizen',
-  'settings.group.libraryFile': 'Bibliotheksdatei',
   'settings.cleanUpBody':
     'Gelöschte Karten, Notizen und Stapel behalten ihren Lernverlauf, den die Statistik weiter zählt, und ihre Medien bleiben. Lösche sie endgültig, um Platz freizugeben.',
   'settings.cleanUp': 'Gelöschtes endgültig löschen',
@@ -839,7 +838,6 @@ export const de: Catalog = {
     'Deine ganze Bibliothek in einer Datei: zum Aufbewahren oder zum Öffnen auf einem anderen Gerät oder Konto.',
   'settings.libraryMedia': 'Medien einschließen',
   'settings.libraryMediaBody': 'Die Bilder, Töne und Dokumente, die sie verwendet.',
-  'settings.libraryExport': 'Bibliotheksdatei exportieren',
   'settings.libraryImport': 'Bibliotheksdatei importieren',
   'settings.libraryReplace': 'Durch eine Bibliotheksdatei ersetzen',
   'settings.libraryReplaceBody':

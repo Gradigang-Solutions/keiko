@@ -817,7 +817,6 @@ export const ar: Catalog = {
   'settings.exportHistoryBody': 'يحتفظ Anki بإجاباتك وتعرضها إحصاءاته.',
   'settings.exportRun': 'تصدير',
   'settings.exported': '{name}: {notes} ملاحظة',
-  'settings.group.libraryFile': 'ملف المكتبة',
   'settings.cleanUpBody':
     'تحتفظ البطاقات والملاحظات والرزم المحذوفة بسجل مراجعتها الذي تواصل الإحصاءات احتسابه، وتبقى وسائطها. احذفها نهائيًا لتحرير المساحة.',
   'settings.cleanUp': 'احذف العناصر المحذوفة نهائيًا',
@@ -829,7 +828,6 @@ export const ar: Catalog = {
   'settings.libraryFileBody': 'مكتبتك كاملة في ملف واحد: لتحتفظ به أو تفتحه على جهاز أو حساب آخر.',
   'settings.libraryMedia': 'تضمين الوسائط',
   'settings.libraryMediaBody': 'الصور والأصوات والمستندات التي تستخدمها.',
-  'settings.libraryExport': 'تصدير ملف المكتبة',
   'settings.libraryImport': 'استيراد ملف مكتبة',
   'settings.libraryReplace': 'الاستبدال بملف مكتبة',
   'settings.libraryReplaceBody':

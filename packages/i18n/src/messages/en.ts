@@ -1061,7 +1061,6 @@ export const en = {
   'settings.exportHistoryBody': 'Anki keeps your answers, and its stats show them.',
   'settings.exportRun': 'Export',
   'settings.exported': '{name}: {notes} notes',
-  'settings.group.libraryFile': 'Library file',
   'settings.cleanUpBody':
     'Deleted cards, notes and decks keep their review history, which stats go on counting, and their media stay. Delete them permanently to free the space.',
   'settings.cleanUp': 'Clear deleted items',
@@ -1075,7 +1074,6 @@ export const en = {
     'Your whole library in one file: to keep, or to open on another device or account.',
   'settings.libraryMedia': 'Include media',
   'settings.libraryMediaBody': 'The pictures, sounds and documents it uses.',
-  'settings.libraryExport': 'Export library file',
   'settings.libraryImport': 'Import a library file',
   'settings.libraryReplace': 'Replace with a library file',
   'settings.libraryReplaceBody':

@@ -793,7 +793,6 @@ export const ja: Catalog = {
   'settings.exportHistoryBody': 'Anki が回答を保持し、統計に表示します。',
   'settings.exportRun': 'エクスポート',
   'settings.exported': '{name}：ノート {notes} 件',
-  'settings.group.libraryFile': 'ライブラリファイル',
   'settings.cleanUpBody':
     '削除したカード・ノート・デッキには復習履歴が残り、統計に数えられ続け、メディアも残ります。完全に削除して容量を空けましょう。',
   'settings.cleanUp': '削除した項目を完全に削除',
@@ -806,7 +805,6 @@ export const ja: Catalog = {
     'ライブラリ全体を1つのファイルに。保管用にも、別のデバイスやアカウントで開くのにも使えます。',
   'settings.libraryMedia': 'メディアを含める',
   'settings.libraryMediaBody': '使われている画像、音声、ドキュメント。',
-  'settings.libraryExport': 'ライブラリファイルを書き出す',
   'settings.libraryImport': 'ライブラリファイルを読み込む',
   'settings.libraryReplace': 'ライブラリファイルで置き換える',
   'settings.libraryReplaceBody':

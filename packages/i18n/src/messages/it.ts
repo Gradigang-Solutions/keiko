@@ -823,7 +823,6 @@ export const it: Catalog = {
   'settings.exportHistoryBody': 'Anki conserva le tue risposte e le sue statistiche le mostrano.',
   'settings.exportRun': 'Esporta',
   'settings.exported': '{name}: {notes} note',
-  'settings.group.libraryFile': 'File della libreria',
   'settings.cleanUpBody':
     'Schede, note e mazzi eliminati conservano la cronologia di ripasso, che le statistiche continuano a contare, e i loro media restano. Eliminali definitivamente per liberare spazio.',
   'settings.cleanUp': 'Elimina definitivamente gli elementi eliminati',
@@ -837,7 +836,6 @@ export const it: Catalog = {
     'Tutta la tua libreria in un file: da conservare o da aprire su un altro dispositivo o account.',
   'settings.libraryMedia': 'Includi i media',
   'settings.libraryMediaBody': 'Le immagini, i suoni e i documenti che usa.',
-  'settings.libraryExport': 'Esporta il file della libreria',
   'settings.libraryImport': 'Importa un file della libreria',
   'settings.libraryReplace': 'Sostituisci con un file di libreria',
   'settings.libraryReplaceBody':

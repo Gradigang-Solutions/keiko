@@ -837,7 +837,6 @@ export const ru: Catalog = {
   'settings.exportHistoryBody': 'Anki сохранит ваши ответы и покажет их в статистике.',
   'settings.exportRun': 'Экспортировать',
   'settings.exported': '{name}: заметок — {notes}',
-  'settings.group.libraryFile': 'Файл библиотеки',
   'settings.cleanUpBody':
     'Удалённые карточки, заметки и колоды сохраняют историю повторений, которую статистика продолжает учитывать, а их медиафайлы остаются. Удалите их окончательно, чтобы освободить место.',
   'settings.cleanUp': 'Окончательно удалить удалённое',
@@ -851,7 +850,6 @@ export const ru: Catalog = {
     'Вся ваша библиотека в одном файле: чтобы сохранить или открыть на другом устройстве или в другом аккаунте.',
   'settings.libraryMedia': 'Включить медиафайлы',
   'settings.libraryMediaBody': 'Изображения, звуки и документы, которые в ней используются.',
-  'settings.libraryExport': 'Экспортировать файл библиотеки',
   'settings.libraryImport': 'Импортировать файл библиотеки',
   'settings.libraryReplace': 'Заменить файлом библиотеки',
   'settings.libraryReplaceBody':

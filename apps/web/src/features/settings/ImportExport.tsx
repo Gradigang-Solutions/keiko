@@ -51,7 +51,6 @@ export function ImportExportSettings() {
       <ExportGroup />
       {account !== undefined && (
         <>
-          <LibraryFileGroup />
           <BackupsGroup signedIn={Boolean(account?.userId)} />
           <DangerZone signedIn={Boolean(account?.userId)} />
         </>
@@ -202,7 +201,11 @@ function scopeOf(value: string) {
       : ({ kind: 'all' } as const)
 }
 
-/** Export (08h): what, in which format, with the review history or not; then the download. */
+/**
+ * Export (08h): a Keiko library file (the whole library, its files unless left out: storage.md
+ * §7), or an Anki package or CSV of everything, a deck or a topic, with the review history or not;
+ * then the download.
+ */
 function ExportGroup() {
   const t = useT()
   const format = useFormat()
@@ -210,15 +213,26 @@ function ExportGroup() {
   const decks = useDeckOptions()
   const topics = useQuery('topic.list', { sort: 'name' })
   const [what, setWhat] = useState('all')
-  const [kind, setKind] = useState<'apkg' | 'csv'>('apkg')
+  const [kind, setKind] = useState<'keiko' | 'apkg' | 'csv'>('keiko')
   const [history, setHistory] = useState(true)
+  const [media, setMedia] = useState(true)
   const [busy, setBusy] = useState(false)
   const run = async () => {
     setBusy(true)
     try {
-      const file = await bus.execute('export.run', { scope: scopeOf(what), format: kind, history })
-      await saveFile(exports, file)
-      toast.success(t('settings.exported', { name: file.name, notes: format.number(file.notes) }))
+      if (kind === 'keiko') {
+        const file = await bus.execute('library.export', { media })
+        await saveFile(exports, file)
+        toast.success(t('settings.libraryExported', { name: file.name }))
+      } else {
+        const file = await bus.execute('export.run', {
+          scope: scopeOf(what),
+          format: kind,
+          history,
+        })
+        await saveFile(exports, file)
+        toast.success(t('settings.exported', { name: file.name, notes: format.number(file.notes) }))
+      }
     } catch (error) {
       reportFailure(t, error)
     } finally {
@@ -227,49 +241,64 @@ function ExportGroup() {
   }
   return (
     <Group title={t('settings.group.export')}>
-      <Row label={t('settings.exportWhat')}>
-        <Select value={what} onValueChange={setWhat}>
-          <SelectTrigger className="w-56" aria-label={t('settings.exportWhat')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('settings.exportEverything')}</SelectItem>
-            {decks && decks.length > 0 && (
-              <SelectGroup>
-                <SelectLabel>{t('settings.exportDecks')}</SelectLabel>
-                {decks.map((deck) => (
-                  <SelectItem key={deck.id} value={`deck:${deck.id}`}>
-                    <span dir="auto">{deck.path}</span>
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            )}
-            {topics && topics.length > 0 && (
-              <SelectGroup>
-                <SelectLabel>{t('settings.exportTopics')}</SelectLabel>
-                {topics.map((topic) => (
-                  <SelectItem key={topic.id} value={`topic:${topic.id}`}>
-                    <span dir="auto" className="font-mono text-[12.5px]">
-                      {topic.path}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            )}
-          </SelectContent>
-        </Select>
-      </Row>
-      <Row label={t('settings.exportFormat')} description={t('settings.exportFormatBody')}>
+      <Row
+        label={t('settings.exportFormat')}
+        description={t(kind === 'keiko' ? 'settings.libraryFileBody' : 'settings.exportFormatBody')}
+      >
         <Segmented
           label={t('settings.exportFormat')}
           value={kind}
           options={[
+            { value: 'keiko', label: '.keiko' },
             { value: 'apkg', label: '.apkg' },
             { value: 'csv', label: 'CSV' },
           ]}
           onChange={setKind}
         />
       </Row>
+      {kind !== 'keiko' && (
+        <Row label={t('settings.exportWhat')}>
+          <Select value={what} onValueChange={setWhat}>
+            <SelectTrigger className="w-56" aria-label={t('settings.exportWhat')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('settings.exportEverything')}</SelectItem>
+              {decks && decks.length > 0 && (
+                <SelectGroup>
+                  <SelectLabel>{t('settings.exportDecks')}</SelectLabel>
+                  {decks.map((deck) => (
+                    <SelectItem key={deck.id} value={`deck:${deck.id}`}>
+                      <span dir="auto">{deck.path}</span>
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              )}
+              {topics && topics.length > 0 && (
+                <SelectGroup>
+                  <SelectLabel>{t('settings.exportTopics')}</SelectLabel>
+                  {topics.map((topic) => (
+                    <SelectItem key={topic.id} value={`topic:${topic.id}`}>
+                      <span dir="auto" className="font-mono text-[12.5px]">
+                        {topic.path}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              )}
+            </SelectContent>
+          </Select>
+        </Row>
+      )}
+      {kind === 'keiko' && (
+        <Row
+          label={t('settings.libraryMedia')}
+          description={t('settings.libraryMediaBody')}
+          htmlFor="library-media"
+        >
+          <Switch id="library-media" checked={media} onCheckedChange={setMedia} />
+        </Row>
+      )}
       {kind === 'apkg' && (
         <Row
           label={t('settings.exportHistory')}
@@ -282,42 +311,6 @@ function ExportGroup() {
       <div className="flex justify-end px-4 py-3 sm:px-5">
         <Button disabled={busy} onClick={() => void run()}>
           {t('settings.exportRun')}
-        </Button>
-      </div>
-    </Group>
-  )
-}
-
-/** The library file (storage.md §7): the whole library exported, with its files unless left out. */
-function LibraryFileGroup() {
-  const t = useT()
-  const { bus, exports } = useDevice()
-  const [media, setMedia] = useState(true)
-  const [busy, setBusy] = useState(false)
-  const exportFile = async () => {
-    setBusy(true)
-    try {
-      const file = await bus.execute('library.export', { media })
-      await saveFile(exports, file)
-      toast.success(t('settings.libraryExported', { name: file.name }))
-    } catch (error) {
-      reportFailure(t, error)
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <Group title={t('settings.group.libraryFile')} caption={t('settings.libraryFileBody')}>
-      <Row
-        label={t('settings.libraryMedia')}
-        description={t('settings.libraryMediaBody')}
-        htmlFor="library-media"
-      >
-        <Switch id="library-media" checked={media} onCheckedChange={setMedia} />
-      </Row>
-      <div className="flex flex-wrap justify-end gap-2 px-4 py-3 sm:px-5">
-        <Button disabled={busy} onClick={() => void exportFile()}>
-          {t('settings.libraryExport')}
         </Button>
       </div>
     </Group>
