@@ -523,6 +523,11 @@ interface Returning {
 /**
  * The next card from what's left: a returning card that is due, else the next unseen card, else
  * a returning card due within the learn-ahead limit. Done for now when only later ones are left.
+ *
+ * The card is picked as of `since`, when the session's position began (its last answer, or its
+ * start), as Anki picks the next card when one is answered: a session read again later (each
+ * minute, or a phone unlocked) shows the same card, though a learning step ended meanwhile. Only
+ * when nothing was left then is it picked as of now: a card that came due since.
  */
 function pickNext(
   view: StudyView,
@@ -530,21 +535,28 @@ function pickNext(
   unseen: readonly string[],
   returning: readonly Returning[],
   revealed: Revealed | null | undefined,
+  since: number,
 ): SessionProgress {
-  const soon = (card: Returning) =>
-    card.early && card.due <= view.now + view.defaults.learnAhead * 60_000
-  const ready = returning
-    .filter((card) => card.due <= view.now || soon(card))
-    .toSorted((a, b) => a.due - b.due || (a.id < b.id ? -1 : 1))
+  const readyAt = (at: number) =>
+    returning
+      .filter(
+        (card) =>
+          card.due <= at || (card.early && card.due <= at + view.defaults.learnAhead * 60_000),
+      )
+      .toSorted((a, b) => a.due - b.due || (a.id < b.id ? -1 : 1))
+  const pickAt = (at: number) => {
+    const ready = readyAt(at)
+    return ready.find((card) => card.due <= at)?.id ?? unseen[0] ?? ready[0]?.id ?? null
+  }
+  const ready = readyAt(view.now)
   const pending = new Set([...unseen, ...ready.map((card) => card.id)])
-  // A card whose answer shows stays until it's graded, though another came due meanwhile (a
-  // learning step ending while it was read); one buried, suspended or deleted meanwhile doesn't.
+  // A card whose answer shows stays until it's graded, whatever came due meanwhile; one buried,
+  // suspended or deleted meanwhile doesn't.
   const kept =
     revealed && revealed.position === done + 1 && pending.has(revealed.cardId)
       ? revealed.cardId
       : null
-  const current =
-    kept ?? ready.find((card) => card.due <= view.now)?.id ?? unseen[0] ?? ready[0]?.id ?? null
+  const current = kept ?? pickAt(Math.min(since, view.now)) ?? pickAt(view.now)
   const later = returning.filter((card) => !ready.includes(card)).map((card) => card.due)
   return {
     current,
@@ -573,6 +585,8 @@ export function sessionProgress(
     queue: readonly string[]
     custom?: CustomStudy | undefined
     revealed?: Revealed | null | undefined
+    /** When it started; now when left out (a session about to start). */
+    startedAt?: number | undefined
   },
   inScope: readonly CardRow[],
 ): SessionProgress {
@@ -592,7 +606,25 @@ export function sessionProgress(
     const card = live.get(id)
     return card !== undefined && !seen.has(id) && dueKind(view, card) !== null
   })
-  return pickNext(view, sessionReviews.length, unseen, returning, session.revealed)
+  return pickNext(
+    view,
+    sessionReviews.length,
+    unseen,
+    returning,
+    session.revealed,
+    positionSince(view, session, sessionReviews),
+  )
+}
+
+/** When a session's current position began: its last answer, else its start. */
+function positionSince(
+  view: StudyView,
+  session: { startedAt?: number | undefined },
+  sessionReviews: readonly { at: number }[],
+): number {
+  let since = session.startedAt ?? view.now
+  for (const review of sessionReviews) since = Math.max(since, review.at)
+  return since
 }
 
 /**
@@ -603,7 +635,12 @@ export function sessionProgress(
  */
 function customProgress(
   view: StudyView,
-  session: { id: string; queue: readonly string[]; revealed?: Revealed | null | undefined },
+  session: {
+    id: string
+    queue: readonly string[]
+    revealed?: Revealed | null | undefined
+    startedAt?: number | undefined
+  },
 ): SessionProgress {
   const sessionReviews = view.reviews
     .filter((review) => review.sessionId === session.id)
@@ -630,5 +667,12 @@ function customProgress(
     }
   }
   const unseen = session.queue.filter((id) => !last.has(id) && usable(id))
-  return pickNext(view, sessionReviews.length, unseen, returning, session.revealed)
+  return pickNext(
+    view,
+    sessionReviews.length,
+    unseen,
+    returning,
+    session.revealed,
+    positionSince(view, session, sessionReviews),
+  )
 }

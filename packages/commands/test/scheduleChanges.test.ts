@@ -155,7 +155,7 @@ describe('schedule changes', () => {
     expect(await app.bus.query('review.current.get')).toMatchObject({ cardId: krebs })
 
     // A learning card due now, answered without rescheduling, is done for the session.
-    const answer = (reschedule: boolean) =>
+    const answer = (sessionId: string, reschedule: boolean) =>
       app.bus.execute('review.grade', {
         sessionId,
         cardId: krebs,
@@ -165,10 +165,14 @@ describe('schedule changes', () => {
         reviewId: nextReviewId(),
         reschedule,
       })
-    await answer(true)
+    await answer(sessionId, true)
     app.clock.advance(2 * 60_000)
-    expect(await app.bus.query('review.current.get')).toMatchObject({ cardId: krebs })
-    await answer(false)
+    // A session started now begins with it.
+    await endSession(app)
+    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    const next = (await app.bus.query('review.current.get'))!
+    expect(next).toMatchObject({ cardId: krebs })
+    await answer(next.sessionId, false)
     expect(await app.bus.query('review.current.get')).not.toMatchObject({ cardId: krebs })
   })
 
