@@ -43,7 +43,7 @@ Accent alternatives (Settings → Appearance): Ai-iro `#3D5682`, Ruri `#2756C5`,
 
 Background `#141417`, surface `#1C1C21`, line `#2A2A30`, ink `#ECECEF` / `#C4C4CC` / `#9A9AA4` / `#85858F`. Status: amber `#E0913F`, green `#5FB383`, red `#E06A4A`. Each accent has a fill and a text tint — Fuji: fill `#6553D6`, text `#AEA2F2`.
 
-**Pure black** (Appearance setting, for OLED screens): dark on black — background, sidebar and the review card `#000000`, other surfaces `#0B0B0D`, pane `#08080A`, line `#26262B`; inks, status and accents as dark.
+**Pure black** (Appearance setting, for OLED screens): dark on black — background and sidebar `#000000`, surfaces (the review card too) `#0B0B0D`, pane `#08080A`, line `#26262B`; inks, status and accents as dark; a card's drawings invert at 0.96 (0.92 on dark).
 
 ### Deck colours
 

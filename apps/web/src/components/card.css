@@ -193,14 +193,14 @@
 }
 /*
  * Pictures on the dark theme (`useImageKinds`): a drawing on white turns light on dark, its colours'
- * hues kept (white goes to about the paper's dark, to black on pure black); a photo is dimmed a
+ * hues kept (white goes to about the paper's dark, a little darker on pure black); a photo is dimmed a
  * little and rounded so it doesn't glare.
  */
 :is(.dark, [data-theme='dark']) .card-face img[data-kind='diagram'] {
   filter: invert(0.92) hue-rotate(180deg);
 }
-.pure-black .card-face img[data-kind='diagram'] {
-  filter: invert(1) hue-rotate(180deg);
+:is(.pure-black, [data-pure-black]) .card-face img[data-kind='diagram'] {
+  filter: invert(0.96) hue-rotate(180deg);
 }
 :is(.dark, [data-theme='dark']) .card-face img[data-kind='photo'] {
   filter: brightness(0.9);

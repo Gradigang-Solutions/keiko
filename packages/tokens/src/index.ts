@@ -10,7 +10,7 @@ export interface Palette {
   paper: string
   sidebar: string
   surface: string
-  /** The review card: the surface, but black on pure black. */
+  /** The review card's background (the surface, on every palette so far). */
   reviewCard: string
   pane: string
   line: string
@@ -74,14 +74,15 @@ export const palettes: Record<ThemeName, Palette> = {
 
 /**
  * The dark theme on black, for OLED screens (Appearance → Pure black): the page and the sidebar
- * black, as is the review card, what else sits on them barely lifted, so lines draw the edges; its inks and colours are dark's.
+ * black, what sits on them (the review card too) barely lifted, so lines draw the edges; its inks
+ * and colours are dark's.
  */
 export const pureBlack: Palette = {
   ...palettes.dark,
   paper: '#000000',
   sidebar: '#000000',
   surface: '#0B0B0D',
-  reviewCard: '#000000',
+  reviewCard: '#0B0B0D',
   pane: '#08080A',
   line: '#26262B',
   lineSoft: '#1C1C20',
