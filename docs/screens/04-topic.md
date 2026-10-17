@@ -61,7 +61,7 @@ One card, five cells: **Mastery** 48% (−6 this week) with a stacked bar Mature
 | Documents | PDF card with page thumbnail, "29 pages · 12 highlights". Dashed drop zone: "Drop PDFs, slides or notes · Shared by every card using this tag". | Upload |
 | Links | 4 rows: icon, title, host, meta (video length, article…), external icon. | Add link |
 | Images | Figure with caption (placeholder). | — |
-| Cards | Heading "Cards 38 · the 5 due soonest" (the topic's count, then in light text what's listed): the soonest first, new and suspended cards left out. Mini table: Question (serif, the card's rendered question), Status, Due, Lapses (amber ≥ 3). None scheduled: it says they're all new or suspended. | Open in Browse |
+| Cards | Mini table: Question (serif, the card's rendered question), Status, Due, Lapses (amber ≥ 3). The first 20 by due date, in a list of five rows' height that scrolls, its header row kept in view. | Open in Browse |
 
 ## 7. Right rail
 
@@ -131,4 +131,4 @@ Replaces the content area; tree pane stays.
 - Built (M3b · F4, 2026-10-14): the tag line says when the topic last changed ("updated 3 days ago": the newest change to it, a subtopic, their material or a note tagged with them), and Mastery its change over the week ("−6 this week": the same cards' mastery a week ago, from their history replayed to then).
 - No reading position (owner's decision, 2026-10-15): a document opens at its first page, and the list no longer shows "Last read". Keiko doesn't keep where someone stopped reading.
 - Changed (2026-10-17, owner's note): Weak spots says what it counts: an info mark beside its title (the cards answered Again most in the last 30 days, learning steps included, cramming not), and each count reads "2× Again". "17 lapses" beside "4" read as a contradiction.
-- Changed (2026-10-17, owner's note): the Cards section says what it lists after its count, in light text ("Cards 38 · the 5 due soonest"), soonest first, without new or suspended cards (not scheduled): five cards under "Cards 38" read as a list cut short.
+- Changed (2026-10-17, owner's note): Cards lists the first 20 by due date (it listed 5, with no way to more but Browse), in a list of the same height that scrolls.

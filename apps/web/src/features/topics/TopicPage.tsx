@@ -504,12 +504,12 @@ function MaterialSections({ topicId }: { topicId: string }) {
   )
 }
 
-/** How many of a topic's cards the page lists: the ones due soonest. */
-const DUE_SOONEST = 5
+/** How many of a topic's cards the page lists, the soonest due first; Browse has them all. */
+const LISTED = 20
 
 /**
- * The topic's cards due soonest (its subtopics' included), the soonest first: new and suspended
- * ones, which aren't scheduled, left out; and the way to all of them in Browse.
+ * The topic's cards (its subtopics' included), the soonest due first: the first 20, in a list of
+ * five rows' height that scrolls, and the way to all of them in Browse.
  */
 function TopicCards({ topic }: { topic: Topic }) {
   const t = useT()
@@ -518,11 +518,7 @@ function TopicCards({ topic }: { topic: Topic }) {
   const status = useStatus()
   const minute = useMinute()
   const query = `tag:${topic.path}`
-  const found = useQuery(
-    'card.search',
-    { query: `${query} -is:new -is:suspended`, limit: DUE_SOONEST, sort: { by: 'due' } },
-    [minute],
-  )
+  const found = useQuery('card.search', { query, limit: LISTED, sort: { by: 'due' } }, [minute])
   const browse = (
     <button
       type="button"
@@ -534,22 +530,13 @@ function TopicCards({ topic }: { topic: Topic }) {
   )
   if (!found) return null
   return (
-    <Section
-      title={t('topic.cards')}
-      count={topic.cards}
-      {...(found.cards.length > 0
-        ? { note: t('topic.dueSoonest', { count: found.cards.length }) }
-        : {})}
-      action={topic.cards > 0 ? browse : undefined}
-    >
+    <Section title={t('topic.cards')} count={found.total} action={browse}>
       {found.cards.length === 0 ? (
-        <p className="text-[13.5px] text-ink-4">
-          {t(topic.cards === 0 ? 'topic.noCards' : 'topic.noneScheduled')}
-        </p>
+        <p className="text-[13.5px] text-ink-4">{t('topic.noCards')}</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+        <div className="max-h-[270px] overflow-auto rounded-xl border border-line bg-surface">
           <table className="w-full text-[13px]">
-            <thead className="border-b border-line-soft text-[11.5px] text-ink-4">
+            <thead className="sticky top-0 z-[1] bg-surface text-[11.5px] text-ink-4 shadow-[inset_0_-1px_0_var(--line-soft)]">
               <tr>
                 <th className="px-4 py-2.5 text-start font-medium">{t('browse.column.front')}</th>
                 <th className="px-3 py-2.5 text-start font-medium">{t('browse.column.status')}</th>

@@ -633,9 +633,6 @@ export const fr: Catalog = {
   'topic.material': 'Ressources',
   'topic.openInBrowse': 'Ouvrir dans Parcourir',
   'topic.noCards': 'Aucune carte n’a encore cette étiquette.',
-  'topic.dueSoonest': '{count, plural, one {celle due le plus tôt} other {les # dues le plus tôt}}',
-  'topic.noneScheduled':
-    'Aucune de ses cartes n’est encore planifiée : elles sont toutes nouvelles ou suspendues.',
   'topic.weakSpots': 'Points faibles',
   'topic.weakSpotsHint':
     'Les cartes de ce sujet auxquelles vous avez le plus souvent répondu À revoir ces 30 derniers jours, étapes d’apprentissage comprises, bachotage non.',

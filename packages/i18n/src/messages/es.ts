@@ -625,9 +625,6 @@ export const es: Catalog = {
   'topic.material': 'Material',
   'topic.openInBrowse': 'Abrir en Explorar',
   'topic.noCards': 'Ninguna tarjeta usa aún esta etiqueta.',
-  'topic.dueSoonest': '{count, plural, one {la que vence antes} other {las # que vencen antes}}',
-  'topic.noneScheduled':
-    'Ninguna de sus tarjetas está programada todavía: todas son nuevas o están suspendidas.',
   'topic.weakSpots': 'Puntos débiles',
   'topic.weakSpotsHint':
     'Las tarjetas de este tema que más veces respondiste Otra vez en los últimos 30 días, pasos de aprendizaje incluidos, repasos intensivos no.',
