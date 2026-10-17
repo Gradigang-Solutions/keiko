@@ -54,7 +54,7 @@ export const syncLocalDiscard = defineCommand({
 export const syncRemoteOverwrite = defineCommand({
   id: 'sync.remote.overwrite',
   title: 'Upload this device',
-  /** The user types `overwrite`: the server's library is replaced (it keeps a backup). */
+  /** The user types `overwrite`: the server's library is replaced, on every device. */
   schema: z.object({ confirmation: z.literal('overwrite') }),
   writes: false,
   confirm: true,

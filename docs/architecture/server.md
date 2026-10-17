@@ -1,6 +1,6 @@
 # Server
 
-The server is the backbone of sync: it holds each user's library (the newest version of each synced row), accounts and devices, files, and backups.
+The server is the backbone of sync: it holds each user's library (the newest version of each synced row), accounts and devices, and files.
 
 It implements what `data.md` and `sync.md` describe on the server side (the user's rows in a SQLite file of their own, the rules of `sync.md` §5) and adds what they don't: identity, files, backups, hosting.
 
@@ -19,13 +19,13 @@ It implements what `data.md` and `sync.md` describe on the server side (the user
 
 | Piece | What | Choice |
 |---|---|---|
-| Server | One TypeScript process (Node 24): HTTP API for auth, sync, files, backups | `apps/server`, [Hono](https://hono.dev), in a container built from the repo |
+| Server | One TypeScript process (Node 24): HTTP API for auth, sync, files | `apps/server`, [Hono](https://hono.dev), in a container built from the repo |
 | Auth | Accounts, sign-in, sessions, devices, OAuth for MCP clients | [Better Auth](https://better-auth.com), a library inside the server, users in our Postgres |
-| Libraries | Each user's rows, generation and backups | A SQLite file per user on the server's volume (`DATA_DIR/libraries/<id>.sqlite`, storage.md §3) |
+| Libraries | Each user's rows and generation | A SQLite file per user on the server's volume (`DATA_DIR/libraries/<id>.sqlite`, storage.md §3) |
 | Database | Auth tables, devices: what spans users | Postgres 18, a container |
-| Files | Media, documents, uploaded packages, backups | [Garage](https://garagehq.deuxfleurs.fr) (S3-compatible, single node to start), a container |
+| Files | Media, documents, profile pictures | [Garage](https://garagehq.deuxfleurs.fr) (S3-compatible, single node to start), a container |
 | Hosting | Containers, domains, TLS, deploys | Our Coolify instance: its proxy serves the server's and the files' domains with TLS |
-| Store | The users' files | `packages/store-sqlite` (`/node`: the users' rows and backups) |
+| Store | The users' files | `packages/store-sqlite` (`/node`: the users' rows) |
 
 MinIO, the usual self-hosted S3, is out: its open-source edition stopped publishing images in October 2025 and was archived in 2026. Garage is built for small self-hosted deployments and grows to several nodes later.
 
@@ -59,14 +59,14 @@ Self-hosting rules out hosted identity services (Auth0, WorkOS, Clerk). Better A
 - "Use without an account" keeps everything on the device, with no server (onboarding O1).
 - An account that signs in on a library without an account attaches it (when the account has no library on the device yet):
   - **The account is new or empty**: the library's rows push as any changes do, keeping their ids and HLCs.
-  - **The account has data** (another device synced): the user chooses: keep the account's and drop this device's (a download, with a backup on the device), or merge: an ordinary sync, the newest version of each row winning (`sync.md` §4.1).
+  - **The account has data** (another device synced): the user chooses: keep the account's and drop this device's (a download, the device's library kept as an earlier version), or merge: an ordinary sync, the newest version of each row winning (`sync.md` §4.1).
 - Signing in with any other account opens that account's library on the device, made and synced down the first time. Nothing is merged across accounts.
 - Signing out keeps that account's library until the user removes it (Settings), so signing back in is a sync, not a download.
 - **Which account a request is for**: the browser sends its active session with every request, whichever library is open, and switching works offline, when the active session can't change (setting it is a server call). So the device names the open library's account in each request (`X-Keiko-Account`), and the server refuses a request whose session is another account's (403, `anotherAccount`); the device then makes the library's account the active one (on its own after a switch made offline, which was the user's choice; otherwise it asks), or opens the active account's library. Authentication stays the session; requests that name no account (mobile, MCP) aren't checked.
 
 ### 3.5 Deleting an account
 
-`account.delete` (confirmed by a fresh sign-in: a session under 10 minutes old): Better Auth's deletion, whose `beforeDelete` hook first signs every device out (revoking the user's sessions), then removes the user's library file (their rows and backups) and its snapshot copy (§11), files and devices (a request under way can't make the file again: the process refuses a user's file while it's deleted, and after that while the account is gone); then the auth records go, and `afterDelete` clears the server's records and the file again (one a request made between the hook and the auth records going). A request already under way, or an upload URL signed before, can still leave a stray file or row for the deleted user: accepted, as it needs a device busy during its own account's deletion (garbage collection of unreferenced files, later, removes stray files). If the auth deletion failed after the hook, the account would remain, empty, and deleting it again finishes. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out (§7.3).
+`account.delete` (confirmed by a fresh sign-in: a session under 10 minutes old): Better Auth's deletion, whose `beforeDelete` hook first signs every device out (revoking the user's sessions), then removes the user's library file (their rows and backups) and its snapshot copy (§11), files and devices (a request under way can't make the file again: the process refuses a user's file while it's deleted, and after that while the account is gone); then the auth records go, and `afterDelete` clears the server's records and the file again (one a request made between the hook and the auth records going). A request already under way, or an upload URL signed before, can still leave a stray file or row for the deleted user: accepted, as it needs a device busy during its own account's deletion (garbage collection of unreferenced files, later, removes stray files). If the auth deletion failed after the hook, the account would remain, empty, and deleting it again finishes. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out (§7.2).
 
 On the device that deletes it, the user chooses: keep the library there, without an account (`library.detach`: every row is pushed wherever it syncs next), or remove it from the browser.
 
@@ -78,7 +78,7 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 |---|---|
 | `GET /sync/pull?after=<seq>&generation=<id>` | The rows stored after `seq`, in `seq` order, about 4 MB, whether more follow, the head and the generation; from 0, saying so, when the generation isn't the server's (`sync.md` §5). |
 | `POST /sync/push` | `{ generation, after, rows }`: each row kept if it's newer than the server's version, with the next `seq`. Refused whole when a row is invalid, or when the generation isn't the server's (`replaced`). |
-| `POST /sync/upload` | Upload, in parts; the last one replaces the library as a new generation, keeping the one it replaced as a backup. |
+| `POST /sync/upload` | Upload, in parts; the last one replaces the library as a new generation. |
 | `GET /sync/status` | Head, generation, server time (for the device's clock checks). |
 
 - **A push is one SQLite transaction on the user's file**: it waits its turn behind the user's other writes (one server process: §6), checks the generation and every row (its table's shape, its id, an HLC not more than a day ahead), keeps the newer ones, commits, and returns the head. Two devices pushing at once take turns, and both are kept. A pull reads the file on a connection of its own (WAL), in a snapshot, never waiting on a push.
@@ -94,37 +94,29 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 - **No check on push**: a push doesn't check that the files its rows name are uploaded. A device uploads them before it pushes (sync.md §2); one that fetches a file not there yet shows it missing until it arrives, as Anki does.
 - **Download**: signed URLs, short-lived (5 minutes), signed without asking Garage whether each file is there (one that isn't answers 404): `POST /files/urls` signs many at once (a device fetching an import's media), and `GET /files/:hash` redirects to one, for image and audio elements loading with the session cookie. Devices cache what they show.
 - **Garage's public address** (`S3_PUBLIC_ENDPOINT`) is a path of the app's domain (`/files`) or a domain of its own. Under a path the proxy strips, URLs are signed for the domain alone and the path is added after, since Garage checks a signature against the path it receives. On a domain of its own the browser calls it cross-origin, so its bucket allows the app's origins (`APP_URL`, `TRUSTED_ORIGINS`) for `GET`, `PUT` and `HEAD`; the server sets those CORS rules at start (an S3 `PutBucketCors`, the same every time).
-- **What's stored**: media (images, audio from imports and the editor), documents (topic material), profile pictures, backups (§7). A profile picture is a file like the others, set as the account's picture by `account.profile.update`: its address is `/pictures/<userId>/<hash>`, which anyone may load (the account switcher shows other accounts' pictures, and an image element sends no session) and which redirects to a signed download only for the file that is the account's picture. Not an import's package: it stays on the device that runs the import (an interrupted import resumes there), and no other device needs it.
-- **Garbage collection**: once a day (at start, then every 24 hours), account by account, the server deletes the stored files that nothing refers to: not the library's rows (its `media` and `materials`), its backups' rows (a restore brings them back), an unfinished upload's parts, or the account's picture, though no row names it. Only files stored more than a day before go: a device uploads a file before it pushes the rows that use it. One deleted that was still wanted comes back with the next push that needs it. An account that fails is logged and skipped. This is what frees the space after a deletion for good (`deck.purge`, `library.deleted.purge`).
+- **What's stored**: media (images, audio from imports and the editor), documents (topic material), profile pictures. A profile picture is a file like the others, set as the account's picture by `account.profile.update`: its address is `/pictures/<userId>/<hash>`, which anyone may load (the account switcher shows other accounts' pictures, and an image element sends no session) and which redirects to a signed download only for the file that is the account's picture. Not an import's package: it stays on the device that runs the import (an interrupted import resumes there), and no other device needs it.
+- **Garbage collection**: once a day (at start, then every 24 hours), account by account, the server deletes the stored files that nothing refers to: not the library's rows (its `media` and `materials`), an unfinished upload's parts, or the account's picture, though no row names it. Only files stored more than a day before go: a device uploads a file before it pushes the rows that use it. One deleted that was still wanted comes back with the next push that needs it. An account that fails is logged and skipped. This is what frees the space after a deletion for good (`deck.purge`, `library.deleted.purge`).
 
 ## 6. Storage: a file per user
 
 What is one user's is in their SQLite file (`DATA_DIR/libraries/<userId>.sqlite`, storage.md §3); what spans users stays in Postgres (Better Auth's tables, `keiko_devices`).
 
-- **The user's file** holds `library` (the generation, the head, and the backup it was restored from while it's still at that point), `rows` (table, id, HLC, the row as JSON or null for a removal, and the `seq` it was stored with), `upload_parts` (an upload's parts, held aside until the last one), `library_backups` and `backup_rows` (§7.1).
-- **One server process** serves the files: a user's writes (pushes, uploads, restores, backups) take turns in a queue, each one SQLite transaction; reads open the file again, read-only, in a snapshot. The most recently used files stay open (64 by default); opening one takes about a millisecond.
+- **The user's file** holds `library` (the generation and the head), `rows` (table, id, HLC, the row as JSON or null for a removal, and the `seq` it was stored with), and `upload_parts` (an upload's parts, held aside until the last one).
+- **One server process** serves the files: a user's writes (pushes, uploads) take turns in a queue, each one SQLite transaction; reads open the file again, read-only, in a snapshot. The most recently used files stay open (64 by default); opening one takes about a millisecond.
 - **Isolation** comes from the file: a request's user comes from its session, and only that user's file is opened for it. Jobs across users (snapshots, file clean-up) go through the files one by one.
 - **Scaling**: one host serves every user. More than one machine later means routing each user to the machine holding their file (storage.md §3).
 
 ## 7. Backups
 
-Three different things:
+The server keeps no copies of a user's library beyond the library itself. Two other things protect it:
 
-### 7.1 Library backups (user-facing)
+### 7.1 Earlier versions on each device
 
-- **A backup is a copy of the library's rows** at a point (`library_backups`, `backup_rows` in the user's file); files are content-addressed and stay. **One backup per point**: Back up now where a backup already holds the library as it is (the same generation and head, or restored from that backup and unchanged since) returns that one.
-- **Manual only** (`backup.create`, Back up now, Settings 08h). No automatic backups.
-- **Restore** (`backup.restore`): the library becomes the backup's rows, as a **new generation** (`sync.md` §4); devices download it, or ask Upload or Download when they have changes. The library replaced becomes a `replaced` backup saying what replaced it (a restore of the backup of a given time), unless a backup already holds it. Restoring the backup the library is at changes nothing: no new generation, no backup.
-- **Upload** keeps the library it replaces the same way, as a `replaced` backup naming the device that uploaded.
-- **No limit, deleted only by the user** (`backup.delete`): nothing is ever deleted on its own.
-- Endpoints: `GET /backups`, `POST /backups`, `DELETE /backups/:id`, `POST /backups/:id/restore`.
+- Before a library is replaced on a device (a Download, a new library coming down after another device's upload, a library file, a restore), the device keeps a copy of its database (`VACUUM INTO`, the last three), with when it was kept and what replaced it. Settings → Import & export lists them as **Earlier versions on this device**.
+- Restoring one (`library.version.restore`, typed confirmation) replaces the library as a library file does: on an account, the server's too, as a new generation every device follows (`sync.md` §4); the library replaced is kept first, as an earlier version in turn.
+- So a wrong Upload from one device leaves the library as it was on the others, which can restore it. Exports (an Anki package, a library file) are the copies a user keeps themselves.
 
-### 7.2 Device backups
-
-- Before Download or a library file replaces the library on a device, the device keeps a copy of its database (`VACUUM INTO`, the last three), so changes that weren't synced aren't lost outright. There's no screen to restore one yet.
-- Export to a file (an Anki package, a library file) for a copy the user holds.
-
-### 7.3 Disaster recovery (out of scope)
+### 7.2 Disaster recovery (out of scope)
 
 The machine is backed up daily by its host, containers and volumes included. Recovering from that is an operator's task outside this design: the server has no mechanism of its own for it. Account deletion is final once those backups age out (stated in the privacy policy).
 
@@ -151,11 +143,11 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 | D1 | Hosting | Self-hosted on Coolify, from `docker-compose.coolify.yml` |
 | D2 | Auth system | Better Auth, inside the server (hosted identity services are ruled out by self-hosting) |
 | D3 | Object storage | Garage, single node to start |
-| D4 | Disaster recovery | Out of scope: the host's daily backup (§7.3) |
+| D4 | Disaster recovery | Out of scope: the host's daily backup (§7.2) |
 | D5 | API framework | Hono |
 | D6 | Passkey-only accounts | Yes, with no email at all: passkey-first registration, a recovery key shown once at sign-up |
 | D7 | Offline library meeting an account with data | Ask: keep the account's, or merge (an ordinary sync: the newest version of each row wins) |
-| D8 | User backups | Back up now only, one per point, no limit, deleted only by the user (revised: no daily backups, no automatic deletion, no cap of 30); restore as a new generation, nothing when already there |
+| D8 | User backups | None on the server: each device's earlier versions (the last three, kept before the library is replaced, restorable) and exports (revised 2026-10-17: server backups removed, as exports and the devices' copies cover them without the server's storage and code) |
 | D9 | Realtime "head moved" channel | Later (server-sent events), after the first release |
 | D10 | Environments | Production only for now; preview deployments (per pull request) to work out later |
 | D11 | License | AGPL-3.0-or-later: a hosted modification of Keiko stays open, as Anki's |

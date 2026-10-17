@@ -34,7 +34,7 @@ test('a request naming another account than its session’s is refused', async (
       reason: ((await response.json()) as { reason?: string }).reason,
     }
   }
-  for (const path of ['/sync/status', '/devices', '/backups']) {
+  for (const path of ['/sync/status', '/devices']) {
     expect((await answer(path)).status).toBe(200)
     expect((await answer(path, userId)).status).toBe(200)
     expect(await answer(path, 'someone-else')).toEqual({ status: 403, reason: 'anotherAccount' })

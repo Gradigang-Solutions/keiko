@@ -974,6 +974,19 @@ export const de: Catalog = {
   'settings.libraryReplaceBodyAccount':
     'Alles in dieser Bibliothek, hier, auf dem Server und auf deinen anderen Geräten, wird zum Inhalt der Datei. Der Server behält die ersetzte Bibliothek als Sicherung.',
   'settings.cleanUpAction': 'Endgültig löschen',
+  'settings.versions': 'Frühere Versionen auf diesem Gerät',
+  'settings.versionsBody':
+    'Jedes Mal, wenn die Bibliothek ersetzt wird (ein Download, eine Bibliotheksdatei, eine Wiederherstellung), behält dieses Gerät zuerst eine Kopie, die letzten drei. Eine wiederherzustellen macht sie wieder zur Bibliothek.',
+  'settings.versionsBodyAccount':
+    'Jedes Mal, wenn die Bibliothek ersetzt wird (ein Download, eine Bibliotheksdatei, eine Wiederherstellung), behält dieses Gerät zuerst eine Kopie, die letzten drei. Eine wiederherzustellen macht sie wieder zur Bibliothek, auch auf dem Server: Alle Geräte folgen.',
+  'settings.versionsNone':
+    'Noch keine: Bei jedem Ersetzen der Bibliothek wird eine Kopie behalten.',
+  'settings.versionDownload': 'Vor einem Download vom Server',
+  'settings.versionFile': 'Vor dem Ersetzen durch eine Bibliotheksdatei',
+  'settings.versionRestore': 'Vor dem Wiederherstellen einer früheren Version',
+  'settings.versionUnknown': 'Vor dem Ersetzen der Bibliothek',
+  'settings.versionRestoreAction': 'Wiederherstellen…',
+  'settings.versionRestored': 'Frühere Version wiederhergestellt',
   'settings.libraryExported': '{name} exportiert',
   'settings.libraryImported': 'Bibliothek importiert',
   'settings.libraryUnchanged': 'Diese Bibliothek ist schon die der Datei: nichts geändert',
@@ -982,6 +995,12 @@ export const de: Catalog = {
   'confirm.removeBody':
     'Alles darin wird aus diesem Browser gelöscht. Das ist endgültig und lässt sich nicht rückgängig machen. Gib {word} ein, um zu bestätigen.',
   'confirm.replaceTitle': 'Diese Bibliothek ersetzen?',
+  'confirm.restoreTitle': 'Diese Version wiederherstellen?',
+  'confirm.restoreAction': 'Diese Version wiederherstellen',
+  'confirm.restoreBody':
+    'Diese Bibliothek wird zur Version vom {when}; die jetzige Bibliothek wird als frühere Version behalten. Gib {word} ein, um zu bestätigen.',
+  'confirm.restoreBodyAccount':
+    'Diese Bibliothek wird zur Version vom {when}, hier und auf dem Server: Deine anderen Geräte folgen bei ihrer nächsten Synchronisierung. Die jetzige Bibliothek wird auf diesem Gerät als frühere Version behalten. Gib {word} ein, um zu bestätigen.',
   'confirm.discardAction': 'Vom Server laden',
   'confirm.overwriteAction': 'Dieses Gerät hochladen',
   'confirm.replaceAction': 'Diese Bibliothek ersetzen',
@@ -1000,27 +1019,6 @@ export const de: Catalog = {
   'settings.abortTitle': 'Import von {name} abbrechen?',
   'settings.abortBody':
     'Entfernt die bisher importierten Notizen, ihren Verlauf und die dabei angelegten Stapel, Voreinstellungen und Themen, die sonst nichts nutzt.',
-  'settings.group.backups': 'Sicherungen',
-  'settings.backupsBody':
-    'Auf dem Server: eine Wiederherstellung macht eine Sicherung zum neuen Ausgangspunkt.',
-  'settings.backupsSignedOut':
-    'Sicherungen liegen auf dem Server: melde dich an, um welche anzulegen.',
-  'settings.backUpNow': 'Jetzt sichern',
-  'settings.backupsCount': '{count, plural, one {# Sicherung} other {# Sicherungen}}',
-  'settings.backupsOffline': 'Die Sicherungen lassen sich offline nicht auflisten.',
-  'settings.backupManual': 'Gesichert',
-  'settings.backupBeforeRestore': 'Vor dem Wiederherstellen der Sicherung vom {when}',
-  'settings.alreadyRestored': 'Schon auf dem Stand dieser Sicherung: nichts wiederherzustellen',
-  'settings.restore': 'Wiederherstellen',
-  'settings.delete': 'Löschen',
-  'settings.backedUp': 'Gesichert',
-  'settings.restored':
-    'Wiederhergestellt: deine Geräte übernehmen es bei der nächsten Synchronisation',
-  'settings.restoreTitle': 'Sicherung vom {when} wiederherstellen?',
-  'settings.restoreBody':
-    'Sie wird deine Bibliothek auf jedem Gerät. Was sie ersetzt, bleibt als Sicherung.',
-  'settings.deleteBackupTitle': 'Sicherung vom {when} löschen?',
-  'settings.deleteBackupBody': 'Sie lässt sich danach nicht mehr wiederherstellen.',
   'fresh.title': 'Bestätige, dass du es bist',
   'fresh.body':
     'Melde dich erneut an: dafür braucht es eine Anmeldung aus den letzten Minuten. Mit einem Anbieter kommst du hierher zurück und versuchst es erneut.',

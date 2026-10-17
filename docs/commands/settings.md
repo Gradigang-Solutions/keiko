@@ -53,7 +53,7 @@ Every setting is one command, `settings.<section>.<key>.set`, which takes the ne
 | `settings.appearance.density.set` | Density | device | writes, ai: run |
 | `settings.appearance.reduceMotion.set` | Reduce motion | device | writes, ai: run |
 
-## Sync & backups (08g, 08h)
+## Sync (08g)
 
 | Command | Title | Scope | Properties |
 |---|---|---|---|

@@ -13,8 +13,6 @@ export interface SyncRoutesOptions extends SyncServiceOptions {
   storage: SyncStorage
   /** Whose request it is (the session's user), or null: refused. Never from the request body. */
   userOf(request: Request): string | null | Promise<string | null>
-  /** The name of the device making the request, when known: an upload's backup says it. */
-  deviceOf?(request: Request): string | null | Promise<string | null>
   /** The largest request body, in bytes. Defaults to 32 MB (devices send about 8 MB at most). */
   maxBodySize?: number
   /** Sync requests per user and minute. Defaults to 1200 (a first sync pulls page after page). */
@@ -57,7 +55,6 @@ export function syncRoutes(options: SyncRoutesOptions) {
   const {
     storage,
     userOf,
-    deviceOf,
     maxBodySize = 32 * 1024 * 1024,
     syncPerMinute = 1200,
     ...rules
@@ -103,9 +100,7 @@ export function syncRoutes(options: SyncRoutesOptions) {
     const body = upload.safeParse(await c.req.json().catch(() => null))
     if (!body.success) return c.json({ error: 'Invalid upload' }, 400)
     return c.json(
-      await service
-        .forUser(c.get('userId'), { device: (await deviceOf?.(c.req.raw)) ?? null })
-        .upload(body.data as unknown as UploadRequest),
+      await service.forUser(c.get('userId')).upload(body.data as unknown as UploadRequest),
     )
   })
 

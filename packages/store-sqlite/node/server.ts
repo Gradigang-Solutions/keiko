@@ -3,27 +3,9 @@ import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { backup as copyDatabase, DatabaseSync } from 'node:sqlite'
 import { filesOf, type SyncRow, type SyncedTable, type TableName } from '@keiko/core'
-import type {
-  LibraryRead,
-  LibraryWrite,
-  ReplaceNote,
-  StoredSyncRow,
-  SyncStorage,
-} from '@keiko/data'
+import type { LibraryRead, LibraryWrite, StoredSyncRow, SyncStorage } from '@keiko/data'
 import type { SqliteDriver } from '../src/index.ts'
 import { openNodeSqlite } from './index.ts'
-
-/** A backup's kind: Back up now (`manual`), or the library an upload or restore replaced. */
-export type BackupKind = 'manual' | 'replaced'
-
-/** A library backup (server.md §7.1): the library's rows at a point in its history. */
-export interface Backup {
-  id: string
-  kind: BackupKind
-  createdAt: Date
-  /** What replaced the library a `replaced` backup holds; null for a manual one. */
-  note: ReplaceNote | null
-}
 
 export interface SqliteLibrariesOptions {
   /** Where the users' libraries are (`<dir>/libraries/<userId>.sqlite`). */
@@ -81,13 +63,12 @@ function closeLibrary(library: Library) {
 }
 
 /**
- * A library's tables: its generation and head (and the backup it was restored from, while it's at
- * that point), the newest version of each row with its `seq`, an upload's parts, and the backups
- * with their rows.
+ * A library's tables: its generation and head, the newest version of each row with its `seq`, and
+ * an upload's parts. Backups were kept here once: their tables go, with the space they took.
  */
 function createTables(db: SqliteDriver) {
   db.exec(
-    'CREATE TABLE IF NOT EXISTS library (id INTEGER PRIMARY KEY CHECK (id = 1), generation TEXT NOT NULL, head INTEGER NOT NULL, origin TEXT)',
+    'CREATE TABLE IF NOT EXISTS library (id INTEGER PRIMARY KEY CHECK (id = 1), generation TEXT NOT NULL, head INTEGER NOT NULL)',
   )
   db.exec(
     'CREATE TABLE IF NOT EXISTS rows (tbl TEXT NOT NULL, id TEXT NOT NULL, hlc TEXT NOT NULL, body TEXT, seq INTEGER NOT NULL, PRIMARY KEY (tbl, id)) WITHOUT ROWID',
@@ -96,42 +77,19 @@ function createTables(db: SqliteDriver) {
   db.exec(
     'CREATE TABLE IF NOT EXISTS upload_parts (upload_id TEXT NOT NULL, part INTEGER NOT NULL, rows TEXT NOT NULL, PRIMARY KEY (upload_id, part))',
   )
-  db.exec(
-    'CREATE TABLE IF NOT EXISTS library_backups (id TEXT PRIMARY KEY, kind TEXT NOT NULL, generation TEXT NOT NULL, head INTEGER NOT NULL, created_at INTEGER NOT NULL, note TEXT)',
+  db.exec('DROP TABLE IF EXISTS library_backups')
+  db.exec('DROP TABLE IF EXISTS backup_rows')
+  db.prepare('INSERT OR IGNORE INTO library (id, generation, head) VALUES (1, ?, 0)').run(
+    randomUUID(),
   )
-  db.exec(
-    'CREATE TABLE IF NOT EXISTS backup_rows (backup TEXT NOT NULL, tbl TEXT NOT NULL, id TEXT NOT NULL, hlc TEXT NOT NULL, body TEXT, PRIMARY KEY (backup, tbl, id)) WITHOUT ROWID',
-  )
-  db.prepare(
-    'INSERT OR IGNORE INTO library (id, generation, head, origin) VALUES (1, ?, 0, NULL)',
-  ).run(randomUUID())
 }
 
 const parse = <T>(text: unknown) => JSON.parse(text as string) as T
 
-/** The backup a library was restored from, while it's still at that point. */
-interface Origin {
-  backupId: string
-  head: number
-}
-
-/** The library's generation, head and origin, as a connection to the user's file reads them. */
+/** The library's generation and head, as a connection to the user's file reads them. */
 function libraryOf(db: SqliteDriver) {
-  const row = db.prepare('SELECT generation, head, origin FROM library WHERE id = 1').get()!
-  return {
-    generation: row['generation'] as string,
-    head: Number(row['head']),
-    origin: row['origin'] ? parse<Origin>(row['origin']) : null,
-  }
-}
-
-function backupOf(row: Record<string, unknown>): Backup {
-  return {
-    id: row['id'] as string,
-    kind: row['kind'] as BackupKind,
-    createdAt: new Date(Number(row['created_at'])),
-    note: row['note'] ? parse<ReplaceNote>(row['note']) : null,
-  }
+  const row = db.prepare('SELECT generation, head FROM library WHERE id = 1').get()!
+  return { generation: row['generation'] as string, head: Number(row['head']) }
 }
 
 const rowOf = (row: Record<string, unknown>): SyncRow => ({
@@ -142,32 +100,8 @@ const rowOf = (row: Record<string, unknown>): SyncRow => ({
 })
 
 /**
- * Keeps the library's rows as a backup: one per point in its history, so the one there already
- * when the library is at a backup's point (there, or restored from it and unchanged since).
- */
-function backUp(db: SqliteDriver, kind: BackupKind, note: ReplaceNote | null, now: number) {
-  const { generation, head, origin } = libraryOf(db)
-  const existing =
-    db
-      .prepare('SELECT * FROM library_backups WHERE generation = ? AND head = ?')
-      .get(generation, head) ??
-    (origin?.head === head
-      ? db.prepare('SELECT * FROM library_backups WHERE id = ?').get(origin.backupId)
-      : undefined)
-  if (existing) return backupOf(existing)
-  const id = randomUUID()
-  db.prepare(
-    'INSERT INTO library_backups (id, kind, generation, head, created_at, note) VALUES (?, ?, ?, ?, ?, ?)',
-  ).run(id, kind, generation, head, now, note ? JSON.stringify(note) : null)
-  db.prepare(
-    'INSERT INTO backup_rows (backup, tbl, id, hlc, body) SELECT ?, tbl, id, hlc, body FROM rows WHERE body IS NOT NULL',
-  ).run(id)
-  return backupOf(db.prepare('SELECT * FROM library_backups WHERE id = ?').get(id)!)
-}
-
-/**
  * Each user's library on the server as a SQLite file of its own (storage.md §3): the newest
- * version of each synced row, the backups, an upload's parts. One process serves them: a user's
+ * version of each synced row, an upload's parts. One process serves them: a user's
  * writes take turns, each one SQLite transaction; reads open the file again, read-only, and see a
  * snapshot (WAL), never waiting on a write. The most recently used files stay open.
  */
@@ -334,8 +268,7 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
 
     write(userId, fn) {
       return exclusive(userId, async (db) => {
-        let { generation, head, origin } = libraryOf(db)
-        let restored: string | null = null
+        let { generation, head } = libraryOf(db)
         const write: LibraryWrite = {
           get generation() {
             return generation
@@ -354,14 +287,10 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
               'INSERT OR REPLACE INTO rows (tbl, id, hlc, body, seq) VALUES (?, ?, ?, ?, ?)',
             ).run(row.table, row.id, row.hlc, row.row ? JSON.stringify(row.row) : null, head)
           },
-          async replace(note: ReplaceNote, backupId?: string) {
-            // The library replaced stays restorable, unless it held nothing.
-            if (head > 0) backUp(db, 'replaced', note, Date.now())
+          async replace() {
             db.prepare('DELETE FROM rows').run()
             generation = randomUUID()
             head = 0
-            origin = null
-            restored = backupId ?? null
             return generation
           },
           async upload() {
@@ -385,79 +314,14 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
           },
         }
         const result = await fn(write)
-        if (restored) origin = { backupId: restored, head }
-        db.prepare('UPDATE library SET generation = ?, head = ?, origin = ? WHERE id = 1').run(
-          generation,
-          head,
-          origin === null ? null : JSON.stringify(origin),
-        )
+        db.prepare('UPDATE library SET generation = ?, head = ? WHERE id = 1').run(generation, head)
         return result
-      })
-    },
-  }
-
-  /** Library backups (server.md §7.1): each holds the library's rows at its point. */
-  const backups = {
-    async list(userId: string): Promise<Backup[]> {
-      return snapshot(userId, async (db) =>
-        db
-          .prepare('SELECT * FROM library_backups ORDER BY created_at DESC, id')
-          .all()
-          .map(backupOf),
-      )
-    },
-
-    /**
-     * A backup of the library as it is (Back up now): the one there already when the library is
-     * at its very point, `empty` when the library holds nothing yet.
-     */
-    create(userId: string, now = new Date()): Promise<Backup | 'empty'> {
-      return exclusive(userId, async (db) => {
-        if (libraryOf(db).head === 0) return 'empty'
-        return backUp(db, 'manual', null, now.getTime())
-      })
-    },
-
-    /** Deletes a backup and its rows. Deleting it again changes nothing. */
-    delete(userId: string, backupId: string): Promise<boolean> {
-      return exclusive(userId, async (db) => {
-        if (!db.prepare('SELECT 1 AS found FROM library_backups WHERE id = ?').get(backupId)) {
-          return false
-        }
-        db.prepare('DELETE FROM library_backups WHERE id = ?').run(backupId)
-        db.prepare('DELETE FROM backup_rows WHERE backup = ?').run(backupId)
-        return true
-      })
-    },
-
-    /**
-     * A backup's rows, and whether the library is at its point already (there, or restored from
-     * it and unchanged since): then a restore changes nothing. Null when there's no such backup.
-     */
-    contentsOf(
-      userId: string,
-      backupId: string,
-    ): Promise<{ at: Date; rows: SyncRow[]; here: boolean } | null> {
-      return snapshot(userId, async (db) => {
-        const backup = db.prepare('SELECT * FROM library_backups WHERE id = ?').get(backupId)
-        if (!backup) return null
-        const library = libraryOf(db)
-        const here =
-          (library.generation === backup['generation'] &&
-            library.head === Number(backup['head'])) ||
-          (library.origin?.backupId === backupId && library.origin.head === library.head)
-        const rows = db
-          .prepare('SELECT tbl, id, hlc, body FROM backup_rows WHERE backup = ? ORDER BY tbl, id')
-          .all(backupId)
-          .map(rowOf)
-        return { at: backupOf(backup).createdAt, rows, here }
       })
     },
   }
 
   return {
     storage,
-    backups,
     /** Where a user's file is (tests read it directly). */
     pathOf,
 
@@ -494,9 +358,8 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
     },
 
     /**
-     * The files the user's library refers to (server.md §5): its rows', its backups' (a restore
-     * brings them back), and an unfinished upload's. Null when the user has no library here, which
-     * reading doesn't make.
+     * The files the user's library refers to (server.md §5): its rows', and an unfinished upload's.
+     * Null when the user has no library here, which reading doesn't make.
      */
     async referencedFiles(userId: string): Promise<Set<string> | null> {
       if (memory ? !opened.has(userId) : !existsSync(pathOf(userId))) return null
@@ -505,14 +368,12 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
         const add = (table: string, row: unknown) => {
           for (const id of filesOf(table as TableName, row as never)) files.add(id)
         }
-        for (const source of ['rows', 'backup_rows']) {
-          for (const row of db
-            .prepare(
-              `SELECT tbl, body FROM ${source} WHERE tbl IN ('media', 'materials') AND body IS NOT NULL`,
-            )
-            .all()) {
-            add(row['tbl'] as string, JSON.parse(row['body'] as string))
-          }
+        for (const row of db
+          .prepare(
+            "SELECT tbl, body FROM rows WHERE tbl IN ('media', 'materials') AND body IS NOT NULL",
+          )
+          .all()) {
+          add(row['tbl'] as string, JSON.parse(row['body'] as string))
         }
         for (const part of db.prepare('SELECT rows FROM upload_parts').all()) {
           for (const row of JSON.parse(part['rows'] as string) as SyncRow[]) add(row.table, row.row)
@@ -580,4 +441,3 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
 }
 
 export type SqliteLibraries = ReturnType<typeof createSqliteLibraries>
-export type SqliteBackups = SqliteLibraries['backups']

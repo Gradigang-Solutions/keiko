@@ -40,6 +40,7 @@ export function TypedConfirm({
   word,
   title,
   body,
+  values,
   action,
   onConfirm,
   onCancel,
@@ -47,6 +48,8 @@ export function TypedConfirm({
   word: 'discard' | 'overwrite' | 'replace' | 'remove'
   title: MessageKey
   body: MessageKey
+  /** The body's other placeholders (`{when}`). */
+  values?: Record<string, string>
   /** The confirming button's label: what it does (the title asks). */
   action: MessageKey
   onConfirm: () => Promise<void>
@@ -61,7 +64,7 @@ export function TypedConfirm({
         <DialogHeader>
           <DialogTitle>{t(title)}</DialogTitle>
           <DialogDescription>
-            <WithWord text={t(body, { word: WORD_MARK })} word={word} />
+            <WithWord text={t(body, { ...values, word: WORD_MARK })} word={word} />
           </DialogDescription>
         </DialogHeader>
         <Input

@@ -47,6 +47,30 @@ describe('library files', () => {
     expect(await decks(other)).toContain('After')
   })
 
+  test('an earlier version kept before a replace brings the library back', async () => {
+    const mac = createTestApp({ deviceId: 'mac' })
+    await seed(mac)
+    const other = createTestApp({ deviceId: 'other' })
+    await other.bus.execute('deck.create', { name: 'Mine', color: 'blue' })
+    await other.bus.execute(
+      'library.import',
+      { blobId: await exported(mac, other), confirmation: 'replace', account: false },
+      { confirmed: true },
+    )
+    const [before] = await other.bus.query('library.version.list')
+    expect(before).toMatchObject({ reason: 'file' })
+
+    await other.bus.execute(
+      'library.version.restore',
+      { versionId: before!.id, confirmation: 'replace', account: false },
+      { confirmed: true },
+    )
+
+    expect(await decks(other)).toEqual(['Mine'])
+    // The library it replaced is an earlier version in turn.
+    expect((await other.bus.query('library.version.list'))[0]).toMatchObject({ reason: 'version' })
+  })
+
   test('signed in, an imported library replaces the account’s, and other devices follow', async () => {
     const server = createTestServer()
     const mac = createTestApp({ server, deviceId: 'mac' })

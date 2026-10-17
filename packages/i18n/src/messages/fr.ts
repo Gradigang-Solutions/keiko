@@ -979,6 +979,19 @@ export const fr: Catalog = {
   'settings.libraryReplaceBodyAccount':
     'Tout le contenu de cette bibliothèque, ici, sur le serveur et sur vos autres appareils, devient celui du fichier. Le serveur garde la bibliothèque remplacée en sauvegarde.',
   'settings.cleanUpAction': 'Supprimer définitivement',
+  'settings.versions': 'Versions précédentes sur cet appareil',
+  'settings.versionsBody':
+    'Chaque fois que la bibliothèque est remplacée (un téléchargement, un fichier de bibliothèque, une restauration), cet appareil en garde d’abord une copie, les trois dernières. En restaurer une en refait la bibliothèque.',
+  'settings.versionsBodyAccount':
+    'Chaque fois que la bibliothèque est remplacée (un téléchargement, un fichier de bibliothèque, une restauration), cet appareil en garde d’abord une copie, les trois dernières. En restaurer une en refait la bibliothèque, sur le serveur aussi : tous les appareils suivent.',
+  'settings.versionsNone':
+    'Aucune pour l’instant : une copie est gardée chaque fois que la bibliothèque est remplacée.',
+  'settings.versionDownload': 'Avant un téléchargement depuis le serveur',
+  'settings.versionFile': 'Avant un remplacement par un fichier de bibliothèque',
+  'settings.versionRestore': 'Avant la restauration d’une version précédente',
+  'settings.versionUnknown': 'Avant un remplacement de la bibliothèque',
+  'settings.versionRestoreAction': 'Restaurer…',
+  'settings.versionRestored': 'Version précédente restaurée',
   'settings.libraryExported': '{name} exporté',
   'settings.libraryImported': 'Bibliothèque importée',
   'settings.libraryUnchanged': 'Cette bibliothèque est déjà celle du fichier : rien n’a changé',
@@ -987,6 +1000,12 @@ export const fr: Catalog = {
   'confirm.removeBody':
     'Tout son contenu est supprimé de ce navigateur. C’est définitif et irréversible. Tapez {word} pour confirmer.',
   'confirm.replaceTitle': 'Remplacer cette bibliothèque ?',
+  'confirm.restoreTitle': 'Restaurer cette version ?',
+  'confirm.restoreAction': 'Restaurer cette version',
+  'confirm.restoreBody':
+    'Cette bibliothèque devient la version du {when} ; la bibliothèque actuelle est gardée comme version précédente. Tapez {word} pour confirmer.',
+  'confirm.restoreBodyAccount':
+    'Cette bibliothèque devient la version du {when}, ici et sur le serveur : vos autres appareils suivent à leur prochaine synchronisation. La bibliothèque actuelle est gardée sur cet appareil comme version précédente. Tapez {word} pour confirmer.',
   'confirm.discardAction': 'Télécharger depuis le serveur',
   'confirm.overwriteAction': 'Envoyer cet appareil',
   'confirm.replaceAction': 'Remplacer cette bibliothèque',
@@ -1005,26 +1024,6 @@ export const fr: Catalog = {
   'settings.abortTitle': 'Interrompre l’import de {name} ?',
   'settings.abortBody':
     'Retire les notes importées jusqu’ici, leur historique, et les decks, préréglages et sujets créés que rien d’autre n’utilise.',
-  'settings.group.backups': 'Sauvegardes',
-  'settings.backupsBody':
-    'Conservées sur le serveur : une restauration fait d’une sauvegarde le nouveau point de départ.',
-  'settings.backupsSignedOut':
-    'Les sauvegardes sont sur le serveur : connectez-vous pour en faire.',
-  'settings.backUpNow': 'Sauvegarder maintenant',
-  'settings.backupsCount': '{count, plural, one {# sauvegarde} other {# sauvegardes}}',
-  'settings.backupsOffline': 'Les sauvegardes ne peuvent pas être listées hors ligne.',
-  'settings.backupManual': 'Sauvegardé',
-  'settings.backupBeforeRestore': 'Avant la restauration de la sauvegarde du {when}',
-  'settings.alreadyRestored': 'Déjà à cette sauvegarde : rien à restaurer',
-  'settings.restore': 'Restaurer',
-  'settings.delete': 'Supprimer',
-  'settings.backedUp': 'Sauvegardé',
-  'settings.restored': 'Restauré : vos appareils le reprennent à leur prochaine synchronisation',
-  'settings.restoreTitle': 'Restaurer la sauvegarde du {when} ?',
-  'settings.restoreBody':
-    'Elle devient votre bibliothèque sur chaque appareil. Ce qu’elle remplace est gardé en sauvegarde.',
-  'settings.deleteBackupTitle': 'Supprimer la sauvegarde du {when} ?',
-  'settings.deleteBackupBody': 'Elle ne pourra plus être restaurée.',
   'fresh.title': 'Confirmez que c’est vous',
   'fresh.body':
     'Reconnectez-vous pour continuer : il faut une connexion de ces dernières minutes. Avec un fournisseur, vous revenez ici et réessayez.',

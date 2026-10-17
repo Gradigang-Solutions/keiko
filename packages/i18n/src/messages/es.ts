@@ -968,6 +968,19 @@ export const es: Catalog = {
   'settings.libraryReplaceBodyAccount':
     'Todo lo de esta biblioteca, aquí, en el servidor y en tus otros dispositivos, pasa a ser lo del archivo. El servidor guarda la biblioteca reemplazada como copia de seguridad.',
   'settings.cleanUpAction': 'Eliminar definitivamente',
+  'settings.versions': 'Versiones anteriores en este dispositivo',
+  'settings.versionsBody':
+    'Cada vez que se reemplaza la biblioteca (una descarga, un archivo de biblioteca, una restauración), este dispositivo guarda antes una copia, las tres últimas. Restaurar una la vuelve a hacer la biblioteca.',
+  'settings.versionsBodyAccount':
+    'Cada vez que se reemplaza la biblioteca (una descarga, un archivo de biblioteca, una restauración), este dispositivo guarda antes una copia, las tres últimas. Restaurar una la vuelve a hacer la biblioteca, también en el servidor: todos los dispositivos la siguen.',
+  'settings.versionsNone':
+    'Ninguna todavía: se guarda una copia cada vez que se reemplaza la biblioteca.',
+  'settings.versionDownload': 'Antes de una descarga del servidor',
+  'settings.versionFile': 'Antes de reemplazarla con un archivo de biblioteca',
+  'settings.versionRestore': 'Antes de restaurar una versión anterior',
+  'settings.versionUnknown': 'Antes de que se reemplazara la biblioteca',
+  'settings.versionRestoreAction': 'Restaurar…',
+  'settings.versionRestored': 'Versión anterior restaurada',
   'settings.libraryExported': '{name} exportado',
   'settings.libraryImported': 'Biblioteca importada',
   'settings.libraryUnchanged': 'Esta biblioteca ya es la del archivo: no ha cambiado nada',
@@ -976,6 +989,12 @@ export const es: Catalog = {
   'confirm.removeBody':
     'Todo su contenido se elimina de este navegador. Es definitivo y no se puede deshacer. Escribe {word} para confirmar.',
   'confirm.replaceTitle': '¿Reemplazar esta biblioteca?',
+  'confirm.restoreTitle': '¿Restaurar esta versión?',
+  'confirm.restoreAction': 'Restaurar esta versión',
+  'confirm.restoreBody':
+    'Esta biblioteca pasa a ser la versión del {when}; la biblioteca actual se guarda como versión anterior. Escribe {word} para confirmar.',
+  'confirm.restoreBodyAccount':
+    'Esta biblioteca pasa a ser la versión del {when}, aquí y en el servidor: tus otros dispositivos la siguen en su próxima sincronización. La biblioteca actual se guarda en este dispositivo como versión anterior. Escribe {word} para confirmar.',
   'confirm.discardAction': 'Descargar del servidor',
   'confirm.overwriteAction': 'Subir este dispositivo',
   'confirm.replaceAction': 'Reemplazar esta biblioteca',
@@ -994,25 +1013,6 @@ export const es: Catalog = {
   'settings.abortTitle': '¿Anular la importación de {name}?',
   'settings.abortBody':
     'Quita las notas importadas hasta ahora, su historial, y los mazos, ajustes y temas que creó y que nada más usa.',
-  'settings.group.backups': 'Copias de seguridad',
-  'settings.backupsBody':
-    'En el servidor: restaurar convierte una copia en el nuevo punto de partida.',
-  'settings.backupsSignedOut': 'Las copias están en el servidor: inicia sesión para hacerlas.',
-  'settings.backUpNow': 'Hacer copia ahora',
-  'settings.backupsCount': '{count, plural, one {# copia} other {# copias}}',
-  'settings.backupsOffline': 'Las copias no se pueden listar sin conexión.',
-  'settings.backupManual': 'Copia hecha',
-  'settings.backupBeforeRestore': 'Antes de restaurar la copia del {when}',
-  'settings.alreadyRestored': 'Ya está en esta copia: nada que restaurar',
-  'settings.restore': 'Restaurar',
-  'settings.delete': 'Eliminar',
-  'settings.backedUp': 'Copia hecha',
-  'settings.restored': 'Restaurada: tus dispositivos la toman en su próxima sincronización',
-  'settings.restoreTitle': '¿Restaurar la copia del {when}?',
-  'settings.restoreBody':
-    'Pasa a ser tu biblioteca en cada dispositivo. Lo que sustituye se guarda como copia.',
-  'settings.deleteBackupTitle': '¿Eliminar la copia del {when}?',
-  'settings.deleteBackupBody': 'Ya no se podrá restaurar.',
   'fresh.title': 'Confirma que eres tú',
   'fresh.body':
     'Vuelve a iniciar sesión: hace falta un inicio de sesión de los últimos minutos. Con un proveedor, vuelves aquí e intentas de nuevo.',

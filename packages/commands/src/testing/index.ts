@@ -1,6 +1,6 @@
 import { createAi, createFakeProvider, memoryAiStorage } from '@keiko/ai'
 import { writeAnkiPackage, type CreateSqlite } from '@keiko/anki'
-import { createSequentialIds, filesOfLibrary, hex, sha256, utf8 } from '@keiko/core'
+import { createSequentialIds, filesOfLibrary, hex, sha256, utf8, type SyncRow } from '@keiko/core'
 import {
   createTestSyncServer,
   type SyncEngine,
@@ -23,6 +23,8 @@ import type {
   DeckSort,
   ExportService,
   LibraryFileService,
+  LibraryVersion,
+  ReplaceReason,
   Route,
   UiAction,
 } from '../define.ts'
@@ -144,6 +146,8 @@ export function createFakeExports(sqlite?: CreateSqlite) {
  */
 export function createFakeLibraryFiles(store: SqliteStore) {
   const held = new Map<string, Uint8Array>()
+  /** The earlier versions kept (`keep`), newest last. */
+  const versions: { version: LibraryVersion; rows: SyncRow[] }[] = []
   const exports = new Map<string, { name: string; bytes: Uint8Array }>()
   const service: LibraryFileService = {
     async write({ media, name }) {
@@ -182,11 +186,32 @@ export function createFakeLibraryFiles(store: SqliteStore) {
         },
       }
     },
+    async versions() {
+      return versions.map(({ version }) => version).toReversed()
+    },
+    async openVersion(versionId) {
+      const kept = versions.find(({ version }) => version.id === versionId)
+      if (!kept) throw new LibraryFileError('That earlier version isn’t on this device anymore')
+      return { rows: kept.rows }
+    },
   }
   return {
     held,
     exports,
     service,
+    /** Keeps the library's synced rows as an earlier version (a device's copy before a replace). */
+    async keep(id: string, at: number, reason: ReplaceReason) {
+      const rows: SyncRow[] = []
+      for (let page = await store.syncedRows({ maxBytes: 1 << 20 }); page.length > 0;) {
+        rows.push(...page.filter((row) => row.row !== null))
+        const last = page.at(-1)!
+        page = await store.syncedRows({
+          after: { table: last.table, id: last.id },
+          maxBytes: 1 << 20,
+        })
+      }
+      versions.push({ version: { id, at, reason }, rows })
+    },
     put(bytes: Uint8Array) {
       const id = hex(sha256(bytes))
       held.set(id, bytes)
@@ -205,42 +230,6 @@ export function createFakeAi(now: () => number) {
     openai: createFakeProvider('openai', { keys: ['sk-good'] }),
   }
   return { providers, service: createAi({ storage: memoryAiStorage(), providers, now }) }
-}
-
-/** In-memory backups on the server: those made, and the one last restored. */
-export function createFakeBackups() {
-  const state = { backups: [] as string[], restored: null as string | null }
-  return {
-    state,
-    service: {
-      // Newest first; a fake's backups are made a minute apart.
-      async list() {
-        return state.backups
-          .map((id, i) => ({
-            id,
-            kind: 'manual',
-            createdAt: Date.UTC(2026, 0, 5) + i * 60_000,
-            note: null,
-          }))
-          .toReversed()
-      },
-      async create() {
-        const backupId = `backup-${state.backups.length + 1}`
-        state.backups.push(backupId)
-        return { backupId }
-      },
-      async restore(backupId: string) {
-        if (!state.backups.includes(backupId)) {
-          throw Object.assign(new Error('No such backup'), { name: 'BackupError' })
-        }
-        state.restored = backupId
-        return { restored: true }
-      },
-      async delete(backupId: string) {
-        state.backups = state.backups.filter((id) => id !== backupId)
-      },
-    },
-  }
 }
 
 /** An in-memory interface: the screens shown, newest last, starting at Home. */
@@ -282,7 +271,6 @@ export interface TestApp {
   runs: RunRecord[]
   files: ReturnType<typeof createFakeFiles>
   account: ReturnType<typeof createFakeAccount>
-  backups: ReturnType<typeof createFakeBackups>
   exports: ReturnType<typeof createFakeExports>
   libraryFiles: ReturnType<typeof createFakeLibraryFiles>
   ui: ReturnType<typeof createFakeUi>
@@ -383,7 +371,6 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   const store = options.store ?? createTestStore()
   const files = createFakeFiles()
   const account = createFakeAccount(['device-test', 'phone'], (hash) => files.blobs.has(hash))
-  const backups = createFakeBackups()
   const exports = createFakeExports(options.sqlite)
   const libraryFiles = createFakeLibraryFiles(store)
   const ui = createFakeUi()
@@ -404,7 +391,6 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
       documents: files.documents,
       account: account.service,
       auth: account.auth,
-      backups: backups.service,
       exports: exports.service,
       libraryFiles: libraryFiles.service,
       ui: ui.service,
@@ -417,9 +403,10 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     ...(options.onListenerError ? { onListenerError: options.onListenerError } : {}),
     sync: {
       ...options.sync,
-      async backup() {
+      async backup(reason) {
         const id = `${prefix}backup-${deviceBackups.length + 1}`
         deviceBackups.push(id)
+        await libraryFiles.keep(id, now(), reason)
         return id
       },
     },
@@ -440,7 +427,6 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     files,
     libraryFiles,
     account,
-    backups,
     exports,
     ui,
     ai,

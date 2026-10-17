@@ -960,6 +960,18 @@ export const ar: Catalog = {
   'settings.libraryReplaceBodyAccount':
     'يصبح كل ما في هذه المكتبة، هنا وعلى الخادم وعلى أجهزتك الأخرى، محتوى الملف. يحتفظ الخادم بالمكتبة المستبدلة نسخة احتياطية.',
   'settings.cleanUpAction': 'حذف نهائي',
+  'settings.versions': 'الإصدارات السابقة على هذا الجهاز',
+  'settings.versionsBody':
+    'في كل مرة تُستبدل فيها المكتبة (تنزيل، ملف مكتبة، استعادة)، يحتفظ هذا الجهاز بنسخة منها أولًا، آخر ثلاث نسخ. استعادة إحداها تجعلها المكتبة من جديد.',
+  'settings.versionsBodyAccount':
+    'في كل مرة تُستبدل فيها المكتبة (تنزيل، ملف مكتبة، استعادة)، يحتفظ هذا الجهاز بنسخة منها أولًا، آخر ثلاث نسخ. استعادة إحداها تجعلها المكتبة من جديد، على الخادم أيضًا: تتبعها كل الأجهزة.',
+  'settings.versionsNone': 'لا شيء بعد: تُحفظ نسخة في كل مرة تُستبدل فيها المكتبة.',
+  'settings.versionDownload': 'قبل تنزيل من الخادم',
+  'settings.versionFile': 'قبل الاستبدال بملف مكتبة',
+  'settings.versionRestore': 'قبل استعادة إصدار سابق',
+  'settings.versionUnknown': 'قبل استبدال المكتبة',
+  'settings.versionRestoreAction': 'استعادة…',
+  'settings.versionRestored': 'استُعيد الإصدار السابق',
   'settings.libraryExported': 'تم تصدير {name}',
   'settings.libraryImported': 'تم استيراد المكتبة',
   'settings.libraryUnchanged': 'هذه المكتبة هي مكتبة الملف بالفعل: لم يتغير شيء',
@@ -968,6 +980,12 @@ export const ar: Catalog = {
   'confirm.removeBody':
     'يُحذف كل ما فيها من هذا المتصفح. هذا نهائي ولا يمكن التراجع عنه. اكتب {word} للتأكيد.',
   'confirm.replaceTitle': 'استبدال هذه المكتبة؟',
+  'confirm.restoreTitle': 'هل تريد استعادة هذا الإصدار؟',
+  'confirm.restoreAction': 'استعادة هذا الإصدار',
+  'confirm.restoreBody':
+    'تصبح هذه المكتبة إصدار {when}؛ وتُحفظ المكتبة الحالية إصدارًا سابقًا. اكتب {word} للتأكيد.',
+  'confirm.restoreBodyAccount':
+    'تصبح هذه المكتبة إصدار {when}، هنا وعلى الخادم: تتبعها أجهزتك الأخرى في مزامنتها التالية. وتُحفظ المكتبة الحالية على هذا الجهاز إصدارًا سابقًا. اكتب {word} للتأكيد.',
   'confirm.discardAction': 'التنزيل من الخادم',
   'confirm.overwriteAction': 'رفع هذا الجهاز',
   'confirm.replaceAction': 'استبدال هذه المكتبة',
@@ -986,24 +1004,6 @@ export const ar: Catalog = {
   'settings.abortTitle': 'أتوقف استيراد {name}؟',
   'settings.abortBody':
     'يزيل الملاحظات المستوردة حتى الآن وسجلها، والرزم والإعدادات المسبقة والمواضيع التي أنشأها ولا يستخدمها شيء آخر.',
-  'settings.group.backups': 'النسخ الاحتياطية',
-  'settings.backupsBody': 'على الخادم: الاستعادة تجعل نسخة احتياطية نقطة البداية الجديدة.',
-  'settings.backupsSignedOut': 'النسخ الاحتياطية على الخادم: سجّل الدخول لإنشائها.',
-  'settings.backUpNow': 'انسخ احتياطيًا الآن',
-  'settings.backupsCount':
-    '{count, plural, zero {لا نسخ احتياطية} one {نسخة احتياطية واحدة} two {نسختان احتياطيتان} few {# نسخ احتياطية} many {# نسخة احتياطية} other {# نسخة احتياطية}}',
-  'settings.backupsOffline': 'لا يمكن عرض النسخ الاحتياطية دون اتصال.',
-  'settings.backupManual': 'نسخة احتياطية',
-  'settings.backupBeforeRestore': 'قبل استعادة النسخة الاحتياطية من {when}',
-  'settings.alreadyRestored': 'المكتبة على هذه النسخة بالفعل: لا شيء لاستعادته',
-  'settings.restore': 'استعد',
-  'settings.delete': 'احذف',
-  'settings.backedUp': 'تم النسخ الاحتياطي',
-  'settings.restored': 'تمت الاستعادة: تأخذها أجهزتك في مزامنتها التالية',
-  'settings.restoreTitle': 'أتستعيد النسخة الاحتياطية من {when}؟',
-  'settings.restoreBody': 'تصبح مكتبتك على كل جهاز. ويبقى ما تستبدله نسخةً احتياطية.',
-  'settings.deleteBackupTitle': 'أتحذف النسخة الاحتياطية من {when}؟',
-  'settings.deleteBackupBody': 'لن يمكن استعادتها بعد ذلك.',
   'fresh.title': 'تأكد أنه أنت',
   'fresh.body':
     'سجّل الدخول مجددًا للمتابعة: يلزم تسجيل دخول من الدقائق الأخيرة. مع مزوّد خارجي، تعود إلى هنا وتحاول مجددًا.',

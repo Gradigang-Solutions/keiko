@@ -10,7 +10,6 @@ import { Progress } from '@keiko/ui-web/components/progress'
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from '@keiko/ui-web/components/sonner'
-import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { stepShare } from './status'
@@ -25,7 +24,6 @@ export function SyncScreens() {
   const view = useSyncView(sync)
   useSyncedToast()
   useNoticeToast()
-  useBackedUpToast()
   const close = () => sync.show(null)
   return (
     <>
@@ -134,21 +132,6 @@ function ReplacedDialog({ count, onClose }: { count: number; onClose: () => void
         {drastic.dialog}
       </DialogContent>
     </Dialog>
-  )
-}
-
-/** "Backed up" once a backup is made, wherever it started (Settings, the palette). */
-function useBackedUpToast() {
-  const t = useT()
-  const { bus } = useDevice()
-  useEffect(
-    () =>
-      bus.onRun((record) => {
-        if (record.commandId === 'backup.create' && record.status === 'ok') {
-          toast.success(t('settings.backedUp'))
-        }
-      }),
-    [bus, t],
   )
 }
 

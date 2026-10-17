@@ -973,6 +973,19 @@ export const it: Catalog = {
   'settings.libraryReplaceBodyAccount':
     'Tutto in questa libreria, qui, sul server e sugli altri dispositivi, diventa il contenuto del file. Il server conserva la libreria sostituita come backup.',
   'settings.cleanUpAction': 'Elimina definitivamente',
+  'settings.versions': 'Versioni precedenti su questo dispositivo',
+  'settings.versionsBody':
+    'Ogni volta che la libreria viene sostituita (un download, un file di libreria, un ripristino), questo dispositivo ne tiene prima una copia, le ultime tre. Ripristinarne una la rende di nuovo la libreria.',
+  'settings.versionsBodyAccount':
+    'Ogni volta che la libreria viene sostituita (un download, un file di libreria, un ripristino), questo dispositivo ne tiene prima una copia, le ultime tre. Ripristinarne una la rende di nuovo la libreria, anche sul server: tutti i dispositivi la seguono.',
+  'settings.versionsNone':
+    'Nessuna per ora: una copia viene tenuta ogni volta che la libreria viene sostituita.',
+  'settings.versionDownload': 'Prima di un download dal server',
+  'settings.versionFile': 'Prima della sostituzione con un file di libreria',
+  'settings.versionRestore': 'Prima del ripristino di una versione precedente',
+  'settings.versionUnknown': 'Prima della sostituzione della libreria',
+  'settings.versionRestoreAction': 'Ripristina…',
+  'settings.versionRestored': 'Versione precedente ripristinata',
   'settings.libraryExported': '{name} esportato',
   'settings.libraryImported': 'Libreria importata',
   'settings.libraryUnchanged': 'Questa libreria è già quella del file: non è cambiato nulla',
@@ -981,6 +994,12 @@ export const it: Catalog = {
   'confirm.removeBody':
     'Tutto il suo contenuto viene eliminato da questo browser. È definitivo e non si può annullare. Digita {word} per confermare.',
   'confirm.replaceTitle': 'Sostituire questa libreria?',
+  'confirm.restoreTitle': 'Ripristinare questa versione?',
+  'confirm.restoreAction': 'Ripristina questa versione',
+  'confirm.restoreBody':
+    'Questa libreria diventa la versione del {when}; la libreria attuale viene tenuta come versione precedente. Digita {word} per confermare.',
+  'confirm.restoreBodyAccount':
+    'Questa libreria diventa la versione del {when}, qui e sul server: gli altri tuoi dispositivi la seguono alla prossima sincronizzazione. La libreria attuale viene tenuta su questo dispositivo come versione precedente. Digita {word} per confermare.',
   'confirm.discardAction': 'Scarica dal server',
   'confirm.overwriteAction': 'Carica questo dispositivo',
   'confirm.replaceAction': 'Sostituisci questa libreria',
@@ -999,25 +1018,6 @@ export const it: Catalog = {
   'settings.abortTitle': 'Interrompere l’importazione di {name}?',
   'settings.abortBody':
     'Rimuove le note importate finora, la loro cronologia, e i mazzi, le preimpostazioni e gli argomenti creati che nient’altro usa.',
-  'settings.group.backups': 'Backup',
-  'settings.backupsBody': 'Sul server: un ripristino rende un backup il nuovo punto di partenza.',
-  'settings.backupsSignedOut': 'I backup stanno sul server: accedi per farli.',
-  'settings.backUpNow': 'Fai un backup ora',
-  'settings.backupsCount': '{count, plural, one {# backup} other {# backup}}',
-  'settings.backupsOffline': 'I backup non si possono elencare offline.',
-  'settings.backupManual': 'Backup fatto',
-  'settings.backupBeforeRestore': 'Prima del ripristino del backup del {when}',
-  'settings.alreadyRestored': 'Già a questo backup: niente da ripristinare',
-  'settings.restore': 'Ripristina',
-  'settings.delete': 'Elimina',
-  'settings.backedUp': 'Backup fatto',
-  'settings.restored':
-    'Ripristinato: i tuoi dispositivi lo prendono alla prossima sincronizzazione',
-  'settings.restoreTitle': 'Ripristinare il backup del {when}?',
-  'settings.restoreBody':
-    'Diventa la tua libreria su ogni dispositivo. Ciò che sostituisce resta come backup.',
-  'settings.deleteBackupTitle': 'Eliminare il backup del {when}?',
-  'settings.deleteBackupBody': 'Non si potrà più ripristinare.',
   'fresh.title': 'Conferma che sei tu',
   'fresh.body':
     'Accedi di nuovo per continuare: serve un accesso degli ultimi minuti. Con un provider torni qui e riprovi.',

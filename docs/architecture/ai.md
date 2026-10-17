@@ -68,10 +68,10 @@ The loop runs on the device, in `packages/ai` (on the web, in the worker with th
 
 Chats sync, but outside the library: they're conversations, not learning data.
 
-- **Why apart:** a chat is long (answers, tool results, documents read) and only ever grows; nothing else in the library depends on it; two devices never edit the same message; and nothing in it needs undo. In the library, every message would be downloaded by every new device and copied into every backup.
+- **Why apart:** a chat is long (answers, tool results, documents read) and only ever grows; nothing else in the library depends on it; two devices never edit the same message; and nothing in it needs undo. In the library, every message would be downloaded by every new device and copied into every earlier version.
 - **How:** the server keeps each user's chats in a table of the user's SQLite file on the server (storage.md §3: a chat's title, its messages in order, each with an id), behind a small API (list, read, append messages, rename, delete). A device keeps the chats it has opened in its local store, to read them offline, and asks for those changed since its last look when Ask AI opens. A message is written once; renaming takes the last title; deleting removes the chat everywhere.
 - **What stays in the log:** what the AI proposed (proposals are library data, applied through the bus), each proposal naming the chat it came from.
-- Backups (`server.md` §7.1) don't hold chats: restoring a backup doesn't bring old conversations back, nor remove newer ones. Deleting the account deletes them.
+- A device's earlier versions (`server.md` §7.1) don't hold chats: restoring one doesn't bring old conversations back, nor remove newer ones. Deleting the account deletes them.
 
 ## 8. Usage
 

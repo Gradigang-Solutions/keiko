@@ -53,7 +53,7 @@ On a mid-range Android phone (the owner's), production build:
 
 ## 3. The server on SQLite
 
-**A library file per user** (`libraries/<userId>.sqlite` on the server's volume) holds what is that user's: the newest version of each synced row with the `seq` it was stored with (sync.md §1), the generation, an upload's parts while it arrives, and the backups (copies of the rows). It's not a device's schema: the server keeps rows as JSON by table and id, and computes nothing from them (server.md §6).
+**A library file per user** (`libraries/<userId>.sqlite` on the server's volume) holds what is that user's: the newest version of each synced row with the `seq` it was stored with (sync.md §1), the generation, and an upload's parts while it arrives. It's not a device's schema: the server keeps rows as JSON by table and id, and computes nothing from them (server.md §6).
 
 **Postgres** keeps what spans users: Better Auth's tables (users, sessions, accounts, passkeys, verification), devices (`keiko_devices`), MCP clients and their grants.
 
@@ -104,7 +104,7 @@ Some changes stay long however fast the store is: switching the scheduler, or ch
 
 **Synced**: content (notes, cards, decks, presets, note types, topics, material, highlights, media), reviews and schedule changes, imports, AI proposals (one made on a laptop can be reviewed on a phone), and the settings that follow the person: the week start, the day start, the review settings and the AI preferences, and a topic's pin. Set on two devices, the later change wins, as for every synced row.
 
-**Neither**: commands that act on the server (`account.delete`, `device.remove`, `backup.*`) write nothing on the device. AI chats sync through the chat store on the server, outside the library (ai.md §7).
+**Neither**: commands that act on the server (`account.delete`, `device.remove`) write nothing on the device. AI chats sync through the chat store on the server, outside the library (ai.md §7).
 
 ## 7. The library file
 
@@ -112,5 +112,5 @@ A library can leave as a file and come back.
 
 - **Export** writes a copy of the library (`VACUUM INTO`) trimmed to its synced rows, without what's specific to where it was taken (device tables, derived tables, sync state). On the web, the copy is a file in the pool, read out as bytes (`exportFile`).
 - **Import never trusts the file.** Importing reads its rows, checks each one as the server checks a push (its table's shape, its id, its time), and computes the derived tables from them: nothing derived is read from the file. Each file it carries must hash to its name.
-- On a device, the import replaces the library the device has open, keeping a backup of it on the device. When that's an account's, the server's is replaced in the same step, through an upload (a new generation, the library replaced kept there as a backup); other devices see the new generation at their next sync. Without an account, only the device's.
+- On a device, the import replaces the library the device has open, keeping a copy of it on the device as an earlier version (server.md §7.1). When that's an account's, the server's is replaced in the same step, through an upload (a new generation); other devices see the new generation at their next sync. Without an account, only the device's.
 - The file is a zip: `library.sqlite` (deflated) and `media/<sha256>`, one per file its rows refer to that the device holds (stored as they are). It's written and read as a stream, a file at a time.

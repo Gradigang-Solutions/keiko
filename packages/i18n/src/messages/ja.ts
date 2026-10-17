@@ -939,6 +939,18 @@ export const ja: Catalog = {
   'settings.libraryReplaceBodyAccount':
     'このライブラリの内容が、この端末・サーバー・ほかの端末のすべてでファイルの内容になります。置き換えられたライブラリはサーバーにバックアップとして残ります。',
   'settings.cleanUpAction': '完全に削除',
+  'settings.versions': 'このデバイスの以前のバージョン',
+  'settings.versionsBody':
+    'ライブラリが置き換えられるたび（ダウンロード、ライブラリファイル、復元）、このデバイスは先にコピーを保存します（直近3つまで）。復元すると、そのコピーが再びライブラリになります。',
+  'settings.versionsBodyAccount':
+    'ライブラリが置き換えられるたび（ダウンロード、ライブラリファイル、復元）、このデバイスは先にコピーを保存します（直近3つまで）。復元すると、そのコピーがサーバー上でも再びライブラリになり、すべてのデバイスが続きます。',
+  'settings.versionsNone': 'まだありません。ライブラリが置き換えられるたびにコピーが保存されます。',
+  'settings.versionDownload': 'サーバーからのダウンロード前',
+  'settings.versionFile': 'ライブラリファイルでの置き換え前',
+  'settings.versionRestore': '以前のバージョンの復元前',
+  'settings.versionUnknown': 'ライブラリの置き換え前',
+  'settings.versionRestoreAction': '復元…',
+  'settings.versionRestored': '以前のバージョンを復元しました',
   'settings.libraryExported': '{name} を書き出しました',
   'settings.libraryImported': 'ライブラリを読み込みました',
   'settings.libraryUnchanged': 'このライブラリはすでにファイルと同じです。何も変わっていません',
@@ -947,6 +959,12 @@ export const ja: Catalog = {
   'confirm.removeBody':
     '中身はすべてこのブラウザから削除されます。この操作は取り消せません。確認のため {word} と入力してください。',
   'confirm.replaceTitle': 'このライブラリを置き換えますか？',
+  'confirm.restoreTitle': 'このバージョンを復元しますか？',
+  'confirm.restoreAction': 'このバージョンを復元',
+  'confirm.restoreBody':
+    'このライブラリは{when}のバージョンになります。現在のライブラリは以前のバージョンとして保存されます。確認のため {word} と入力してください。',
+  'confirm.restoreBodyAccount':
+    'このライブラリは{when}のバージョンになります（このデバイスとサーバーの両方）。ほかのデバイスは次の同期で続きます。現在のライブラリはこのデバイスに以前のバージョンとして保存されます。確認のため {word} と入力してください。',
   'confirm.discardAction': 'サーバーからダウンロード',
   'confirm.overwriteAction': 'この端末をアップロード',
   'confirm.replaceAction': 'このライブラリを置き換える',
@@ -965,25 +983,6 @@ export const ja: Catalog = {
   'settings.abortTitle': '{name}のインポートを中止しますか?',
   'settings.abortBody':
     'これまでにインポートしたノートとその履歴、作成したデッキ・プリセット・トピックのうち他で使われていないものを削除します。',
-  'settings.group.backups': 'バックアップ',
-  'settings.backupsBody': 'サーバーに保存されます。復元するとバックアップが新しい起点になります。',
-  'settings.backupsSignedOut':
-    'バックアップはサーバーにあります。作成するにはサインインしてください。',
-  'settings.backUpNow': '今すぐバックアップ',
-  'settings.backupsCount': 'バックアップ {count} 件',
-  'settings.backupsOffline': 'オフラインではバックアップを一覧できません。',
-  'settings.backupManual': 'バックアップ',
-  'settings.backupBeforeRestore': '{when}のバックアップを復元する前',
-  'settings.alreadyRestored': 'すでにこのバックアップの状態です。復元するものはありません',
-  'settings.restore': '復元',
-  'settings.delete': '削除',
-  'settings.backedUp': 'バックアップしました',
-  'settings.restored': '復元しました。各デバイスは次の同期で反映します',
-  'settings.restoreTitle': '{when}のバックアップを復元しますか?',
-  'settings.restoreBody':
-    'すべてのデバイスでこれがライブラリになります。置き換えられた内容はバックアップとして残ります。',
-  'settings.deleteBackupTitle': '{when}のバックアップを削除しますか?',
-  'settings.deleteBackupBody': '削除後は復元できません。',
   'fresh.title': 'ご本人の確認',
   'fresh.body':
     '続けるにはもう一度サインインしてください。直近数分以内のサインインが必要です。外部サービスの場合は、ここに戻ってもう一度お試しください。',

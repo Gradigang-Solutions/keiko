@@ -6,7 +6,7 @@ import type { SyncRow } from '@keiko/core'
  * the last `seq` it has, keeps whichever version of each row is newer (by HLC), then pushes its
  * own changes the same way. Nothing depends on order, so a lost reply or a retry is harmless.
  *
- * A library is one `generation`: an upload (a device replacing the server's library, a restore)
+ * A library is one `generation`: an upload (a device replacing the server's library)
  * starts another, and devices still on the old one download the new one.
  */
 
@@ -85,8 +85,7 @@ export interface SyncServer {
   }): Promise<PushResult>
   /**
    * Replaces the library with the rows of all its parts, in order, as a new generation (Upload
-   * this device, a library file): the parts are held aside until the `last` one arrives. The
-   * replaced library stays restorable, as a backup on the server.
+   * this device, a library file): the parts are held aside until the `last` one arrives.
    */
   upload(request: {
     /** Chosen by the device for this upload; every part carries it. */

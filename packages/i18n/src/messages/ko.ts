@@ -929,6 +929,18 @@ export const ko: Catalog = {
   'settings.libraryReplaceBodyAccount':
     '이 라이브러리의 모든 내용이 이 기기, 서버, 다른 기기에서 파일의 내용으로 바뀝니다. 바뀌기 전 라이브러리는 서버에 백업으로 남습니다.',
   'settings.cleanUpAction': '완전히 삭제',
+  'settings.versions': '이 기기의 이전 버전',
+  'settings.versionsBody':
+    '라이브러리가 바뀔 때마다(다운로드, 라이브러리 파일, 복원) 이 기기는 먼저 사본을 남겨요. 최근 세 개까지요. 하나를 복원하면 그 사본이 다시 라이브러리가 돼요.',
+  'settings.versionsBodyAccount':
+    '라이브러리가 바뀔 때마다(다운로드, 라이브러리 파일, 복원) 이 기기는 먼저 사본을 남겨요. 최근 세 개까지요. 하나를 복원하면 서버에서도 그 사본이 다시 라이브러리가 되고, 모든 기기가 따라와요.',
+  'settings.versionsNone': '아직 없어요. 라이브러리가 바뀔 때마다 사본이 남아요.',
+  'settings.versionDownload': '서버에서 다운로드하기 전',
+  'settings.versionFile': '라이브러리 파일로 바꾸기 전',
+  'settings.versionRestore': '이전 버전을 복원하기 전',
+  'settings.versionUnknown': '라이브러리가 바뀌기 전',
+  'settings.versionRestoreAction': '복원…',
+  'settings.versionRestored': '이전 버전을 복원했어요',
   'settings.libraryExported': '{name} 내보냄',
   'settings.libraryImported': '라이브러리를 가져왔습니다',
   'settings.libraryUnchanged': '이 라이브러리는 이미 파일과 같습니다. 바뀐 것이 없습니다',
@@ -937,6 +949,12 @@ export const ko: Catalog = {
   'confirm.removeBody':
     '안의 모든 내용이 이 브라우저에서 삭제돼요. 영구적이며 되돌릴 수 없어요. 확인하려면 {word}를 입력하세요.',
   'confirm.replaceTitle': '이 라이브러리를 바꿀까요?',
+  'confirm.restoreTitle': '이 버전을 복원할까요?',
+  'confirm.restoreAction': '이 버전 복원',
+  'confirm.restoreBody':
+    '이 라이브러리가 {when}의 버전이 돼요. 지금의 라이브러리는 이전 버전으로 남아요. 확인하려면 {word}를 입력하세요.',
+  'confirm.restoreBodyAccount':
+    '이 라이브러리가 이 기기와 서버 모두에서 {when}의 버전이 돼요. 다른 기기는 다음 동기화 때 따라와요. 지금의 라이브러리는 이 기기에 이전 버전으로 남아요. 확인하려면 {word}를 입력하세요.',
   'confirm.discardAction': '서버에서 내려받기',
   'confirm.overwriteAction': '이 기기 올리기',
   'confirm.replaceAction': '이 라이브러리 바꾸기',
@@ -955,24 +973,6 @@ export const ko: Catalog = {
   'settings.abortTitle': '{name} 가져오기를 중단할까요?',
   'settings.abortBody':
     '지금까지 가져온 노트와 그 기록, 그리고 가져오기가 만든 덱·프리셋·주제 중 다른 데서 쓰지 않는 것을 지워요.',
-  'settings.group.backups': '백업',
-  'settings.backupsBody': '서버에 보관돼요. 복원하면 백업이 새 기준점이 돼요.',
-  'settings.backupsSignedOut': '백업은 서버에 있어요. 만들려면 로그인하세요.',
-  'settings.backUpNow': '지금 백업',
-  'settings.backupsCount': '백업 {count}개',
-  'settings.backupsOffline': '오프라인에서는 백업 목록을 볼 수 없어요.',
-  'settings.backupManual': '백업',
-  'settings.backupBeforeRestore': '{when} 백업을 복원하기 전',
-  'settings.alreadyRestored': '이미 이 백업 상태예요. 복원할 게 없어요',
-  'settings.restore': '복원',
-  'settings.delete': '삭제',
-  'settings.backedUp': '백업했어요',
-  'settings.restored': '복원했어요. 다음 동기화 때 각 기기에 반영돼요',
-  'settings.restoreTitle': '{when} 백업을 복원할까요?',
-  'settings.restoreBody':
-    '모든 기기에서 이것이 라이브러리가 돼요. 대체되는 내용은 백업으로 남아요.',
-  'settings.deleteBackupTitle': '{when} 백업을 삭제할까요?',
-  'settings.deleteBackupBody': '삭제하면 다시 복원할 수 없어요.',
   'fresh.title': '본인 확인',
   'fresh.body':
     '계속하려면 다시 로그인하세요. 최근 몇 분 안의 로그인이 필요해요. 외부 서비스로 로그인하면 여기로 돌아와 다시 시도하세요.',

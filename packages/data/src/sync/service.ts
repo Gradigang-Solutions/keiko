@@ -22,13 +22,6 @@ export interface LibraryRead {
 }
 
 /**
- * What replaced a library (a backup of it says so): a restore of the backup made at `backupAt`
- * (ms), or an upload from a device (its name, when the server knows it).
- */
-export type ReplaceNote =
-  { kind: 'restore'; backupAt: number } | { kind: 'upload'; device: string | null }
-
-/**
  * One user's library inside a write: no other write of that user runs meanwhile, and the write
  * stores all of its changes or, when it throws, none.
  */
@@ -39,12 +32,8 @@ export interface LibraryWrite {
   hlcOf(table: SyncedTable, id: string): Promise<string | undefined>
   /** Keeps this version of a row, with the next `seq`. */
   put(row: SyncRow): Promise<void>
-  /**
-   * Starts a new, empty generation and returns its id. The library as it was stays restorable,
-   * as a backup saying what replaced it (`note`). `backupId`: the backup being restored, which
-   * the library is at until it changes.
-   */
-  replace(note: ReplaceNote, backupId?: string): Promise<string>
+  /** Starts a new, empty generation and returns its id. */
+  replace(): Promise<string>
   /** The upload under way, if one is: its id and the next part it expects. */
   upload(): Promise<{ uploadId: string; next: number } | null>
   /** Holds a part aside; part 0 starts the upload, dropping any other. */
@@ -113,8 +102,8 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
     return null
   }
 
-  /** The sync API for one user; `context.device` names the device asking (an upload's label). */
-  function forUser(userId: string, context: { device?: string | null } = {}): SyncServer {
+  /** The sync API for one user. */
+  function forUser(userId: string): SyncServer {
     return {
       pull(after, generation, asked = {}): Promise<PullResult> {
         const graves = asked.graves ?? true
@@ -182,10 +171,7 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
           await library.addPart(uploadId, part, rows)
           if (!last) return { ok: true, done: false }
           const all = await library.takeUpload()
-          const generation = await library.replace({
-            kind: 'upload',
-            device: context.device ?? null,
-          })
+          const generation = await library.replace()
           await keepNewer(library, all)
           return { ok: true, done: true, generation, head: library.head }
         })
@@ -205,20 +191,6 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
   return {
     forUser,
     status,
-    /**
-     * Replaces a user's library with a backup's rows, as a new generation (server.md §7.1); the
-     * library replaced stays restorable. Devices see the generation change.
-     */
-    restore(userId: string, backup: { id: string; at: number; rows: readonly SyncRow[] }) {
-      return storage.write(userId, async (library) => {
-        const generation = await library.replace(
-          { kind: 'restore', backupAt: backup.at },
-          backup.id,
-        )
-        await keepNewer(library, backup.rows)
-        return { generation, head: library.head }
-      })
-    },
   }
 }
 
