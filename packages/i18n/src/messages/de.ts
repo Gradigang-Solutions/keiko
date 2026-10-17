@@ -980,6 +980,8 @@ export const de: Catalog = {
   'settings.exportHistory': 'Wiederholungsverlauf einschließen',
   'settings.exportHistoryBody': 'Anki behält deine Antworten, und seine Statistiken zeigen sie.',
   'settings.exportRun': 'Exportieren',
+  'export.body':
+    'Eine Kopie deiner Bibliothek, eines Stapels oder eines Themas, zum Aufbewahren oder zum Öffnen in Anki.',
   'settings.exporting': 'Wird exportiert…',
   'settings.exported': '{name}: {notes} Notizen',
   'settings.cleanUpBody': 'Gibt den Platz frei, den gelöschte Elemente noch belegen.',

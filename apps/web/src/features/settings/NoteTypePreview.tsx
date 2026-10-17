@@ -17,7 +17,7 @@ import {
   type FaceSource,
   type Platform,
 } from '@/components/CardFace'
-import { Segmented } from './rows'
+import { Segmented } from '@/components/SettingRow'
 
 /** The scope a preview's styles are kept to. */
 const SCOPE = 'note-type-preview'

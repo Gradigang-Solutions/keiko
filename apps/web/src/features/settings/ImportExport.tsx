@@ -10,18 +10,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@keiko/ui-web/components/alert-dialog'
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from '@keiko/ui-web/components/select'
 import { Progress } from '@keiko/ui-web/components/progress'
 import { toast } from '@keiko/ui-web/components/sonner'
-import { Switch } from '@keiko/ui-web/components/switch'
 import { cn } from 'cn'
 import { ChevronRight, FileArchive, LoaderCircle } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -29,13 +19,13 @@ import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { ANKI_TYPES, handImportFile, useAbortImport } from '@/features/import'
+import { ExportForm } from '@/features/export'
 import { useT } from '@/lib/language'
 import { useAsync, useQuery } from '@/lib/read'
 import { useSync } from '@/lib/syncContext'
-import { Group, Row, Segmented, SettingsPage } from './rows'
+import { Group, SettingsPage } from './rows'
+import { Row } from '@/components/SettingRow'
 import { DropZone } from '@/components/DropZone'
-import { useDeckOptions } from '@/components/DeckSelect'
-import { saveFile } from '@/lib/files'
 import { useOpenLibrary } from '@/lib/openLibrary'
 import { reloadIntoSplash } from '@/lib/splash'
 import { TypedConfirm } from '@/components/TypedConfirm'
@@ -212,130 +202,22 @@ function ImportGroup() {
   )
 }
 
-/** The server's backups: Back up now, and each one's Restore and Delete. */
-/** What `export.run` takes as its scope, as the select's value: `all`, `deck:<id>`, `topic:<id>`. */
-function scopeOf(value: string) {
-  const [kind, id] = value.split(':') as [string, string]
-  return kind === 'deck'
-    ? ({ kind: 'deck', deckId: id } as const)
-    : kind === 'topic'
-      ? ({ kind: 'topic', topicId: id } as const)
-      : ({ kind: 'all' } as const)
-}
-
-/**
- * Export (08h): a Keiko library file (the whole library, its files unless left out: storage.md
- * §7), or an Anki package or CSV of everything, a deck or a topic, with the review history or not;
- * then the download.
- */
+/** Export (08h): the export form (`ExportForm`, the Export dialog's too) in its group. */
 function ExportGroup() {
   const t = useT()
-  const format = useFormat()
-  const { bus, exports } = useDevice()
-  const decks = useDeckOptions()
-  const topics = useQuery('topic.list', { sort: 'name' })
-  const [what, setWhat] = useState('all')
-  const [kind, setKind] = useState<'keiko' | 'apkg' | 'csv'>('keiko')
-  const [history, setHistory] = useState(true)
-  const [media, setMedia] = useState(true)
-  const [busy, setBusy] = useState(false)
-  const run = async () => {
-    setBusy(true)
-    try {
-      if (kind === 'keiko') {
-        const file = await bus.execute('library.export', { media })
-        await saveFile(exports, file)
-        toast.success(t('settings.libraryExported', { name: file.name }))
-      } else {
-        const file = await bus.execute('export.run', {
-          scope: scopeOf(what),
-          format: kind,
-          history,
-        })
-        await saveFile(exports, file)
-        toast.success(t('settings.exported', { name: file.name, notes: format.number(file.notes) }))
-      }
-    } catch (error) {
-      reportFailure(t, error)
-    } finally {
-      setBusy(false)
-    }
-  }
   return (
     <Group title={t('settings.group.export')}>
-      <Row
-        label={t('settings.exportFormat')}
-        description={t(kind === 'keiko' ? 'settings.libraryFileBody' : 'settings.exportFormatBody')}
-      >
-        <Segmented
-          label={t('settings.exportFormat')}
-          value={kind}
-          options={[
-            { value: 'keiko', label: '.keiko' },
-            { value: 'apkg', label: '.apkg' },
-            { value: 'csv', label: 'CSV' },
-          ]}
-          onChange={setKind}
-        />
-      </Row>
-      {kind !== 'keiko' && (
-        <Row label={t('settings.exportWhat')}>
-          <Select value={what} onValueChange={setWhat}>
-            <SelectTrigger className="w-56" aria-label={t('settings.exportWhat')}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('settings.exportEverything')}</SelectItem>
-              {decks && decks.length > 0 && (
-                <SelectGroup>
-                  <SelectLabel>{t('settings.exportDecks')}</SelectLabel>
-                  {decks.map((deck) => (
-                    <SelectItem key={deck.id} value={`deck:${deck.id}`}>
-                      <span dir="auto">{deck.path}</span>
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              )}
-              {topics && topics.length > 0 && (
-                <SelectGroup>
-                  <SelectLabel>{t('settings.exportTopics')}</SelectLabel>
-                  {topics.map((topic) => (
-                    <SelectItem key={topic.id} value={`topic:${topic.id}`}>
-                      <span dir="auto" className="font-mono text-[12.5px]">
-                        {topic.path}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              )}
-            </SelectContent>
-          </Select>
-        </Row>
-      )}
-      {kind === 'keiko' && (
-        <Row
-          label={t('settings.libraryMedia')}
-          description={t('settings.libraryMediaBody')}
-          htmlFor="library-media"
-        >
-          <Switch id="library-media" checked={media} onCheckedChange={setMedia} />
-        </Row>
-      )}
-      {kind === 'apkg' && (
-        <Row
-          label={t('settings.exportHistory')}
-          description={t('settings.exportHistoryBody')}
-          htmlFor="export-history"
-        >
-          <Switch id="export-history" checked={history} onCheckedChange={setHistory} />
-        </Row>
-      )}
-      <div className="flex justify-end px-4 py-3 sm:px-5">
-        <Button disabled={busy} onClick={() => void run()}>
-          {busy && <LoaderCircle className="animate-spin" />}
-          {t(busy ? 'settings.exporting' : 'settings.exportRun')}
-        </Button>
-      </div>
+      <ExportForm
+        id="settings-export"
+        footer={(busy) => (
+          <div className="flex justify-end px-4 py-3 sm:px-5">
+            <Button type="submit" disabled={busy}>
+              {busy && <LoaderCircle className="animate-spin" />}
+              {t(busy ? 'settings.exporting' : 'settings.exportRun')}
+            </Button>
+          </div>
+        )}
+      />
     </Group>
   )
 }

@@ -973,6 +973,8 @@ export const es: Catalog = {
   'settings.exportHistory': 'Incluir el historial de repasos',
   'settings.exportHistoryBody': 'Anki conserva tus respuestas y sus estadísticas las muestran.',
   'settings.exportRun': 'Exportar',
+  'export.body':
+    'Una copia de tu biblioteca, o de un mazo o un tema, para guardarla o abrirla en Anki.',
   'settings.exporting': 'Exportando…',
   'settings.exported': '{name}: {notes} notas',
   'settings.cleanUpBody': 'Libera el espacio que aún ocupan los elementos eliminados.',

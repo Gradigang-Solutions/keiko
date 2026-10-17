@@ -902,6 +902,7 @@ export const zh: Catalog = {
   'settings.exportHistory': '包含复习记录',
   'settings.exportHistoryBody': 'Anki 会保留你的回答，并在统计中显示。',
   'settings.exportRun': '导出',
+  'export.body': '资料库或某个卡组、主题的副本，可留存或在 Anki 中打开。',
   'settings.exporting': '正在导出…',
   'settings.exported': '{name}：{notes} 条笔记',
   'settings.cleanUpBody': '释放已删除项目仍占用的空间。',

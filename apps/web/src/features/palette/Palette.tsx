@@ -55,6 +55,7 @@ const anywhere = new Set([
   'ui.newDeck.open',
   'ui.newTopic.open',
   'ui.import.open',
+  'ui.export.open',
   'ui.search.open',
 ])
 

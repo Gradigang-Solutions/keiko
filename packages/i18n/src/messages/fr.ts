@@ -983,6 +983,8 @@ export const fr: Catalog = {
   'settings.exportHistory': 'Inclure l’historique des révisions',
   'settings.exportHistoryBody': 'Anki garde vos réponses, et ses statistiques les montrent.',
   'settings.exportRun': 'Exporter',
+  'export.body':
+    'Une copie de votre bibliothèque, ou d’un deck ou d’un sujet, à garder ou à ouvrir dans Anki.',
   'settings.exporting': 'Exportation…',
   'settings.exported': '{name} : {notes} notes',
   'settings.cleanUpBody': 'Libère la place que prennent encore les éléments supprimés.',

@@ -940,6 +940,7 @@ export const ja: Catalog = {
   'settings.exportHistory': '復習履歴を含める',
   'settings.exportHistoryBody': 'Anki が回答を保持し、統計に表示します。',
   'settings.exportRun': 'エクスポート',
+  'export.body': 'ライブラリ、またはデッキやトピックのコピー。保管したり Anki で開いたりできます。',
   'settings.exporting': 'エクスポート中…',
   'settings.exported': '{name}：ノート {notes} 件',
   'settings.cleanUpBody': '削除した項目がまだ使っている容量を空けます。',

@@ -409,6 +409,11 @@ export const uiImportOpen = uiAction(
   (params) => ({ type: 'import.open', ...given(params ?? {}) }),
 )
 
+/** The Export dialog: the export of Settings → Import & export (a library file, Anki, CSV). */
+export const uiExportOpen = uiAction({ id: 'ui.export.open', title: 'Export…' }, () => ({
+  type: 'export.open',
+}))
+
 export const uiSearchOpen = uiAction(
   {
     id: 'ui.search.open',

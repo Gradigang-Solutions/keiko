@@ -127,6 +127,7 @@ test('ui.* commands hand what was asked to the screen', async () => {
     ['ui.doc.highlights.set', undefined, { type: 'doc.highlights.set' }],
     ['ui.stats.range.set', { range: '3m' }, { type: 'stats.range.set', range: '3m' }],
     ['ui.import.open', undefined, { type: 'import.open' }],
+    ['ui.export.open', undefined, { type: 'export.open' }],
     ['ui.search.open', { query: 'krebs' }, { type: 'search.open', query: 'krebs' }],
     ['ui.search.close', undefined, { type: 'search.close' }],
     ['ui.search.query.set', { query: 'atp' }, { type: 'search.query.set', query: 'atp' }],

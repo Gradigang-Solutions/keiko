@@ -930,6 +930,7 @@ export const ko: Catalog = {
   'settings.exportHistory': '복습 기록 포함',
   'settings.exportHistoryBody': 'Anki가 답변을 보관하고 통계에 보여 줍니다.',
   'settings.exportRun': '내보내기',
+  'export.body': '라이브러리, 또는 덱이나 주제의 사본. 보관하거나 Anki에서 열 수 있습니다.',
   'settings.exporting': '내보내는 중…',
   'settings.exported': '{name}: 노트 {notes}개',
   'settings.cleanUpBody': '삭제한 항목이 아직 차지하는 공간을 비워요.',
