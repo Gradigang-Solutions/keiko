@@ -70,6 +70,25 @@ const json = <T>(value: SqlValue | undefined) => JSON.parse(value as string) as 
 /** Rows are plain JSON: a round-trip is a copy nothing else holds. */
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
+/**
+ * SQLite's order for `id` (BINARY: the UTF-8 bytes, which is code point order), where JavaScript's
+ * `<` compares UTF-16 code units: a page merged from two queries keeps the order they read in.
+ */
+function binaryOrder(a: string, b: string): number {
+  for (let k = 0; k < Math.min(a.length, b.length); k++) {
+    let x = a.charCodeAt(k)
+    let y = b.charCodeAt(k)
+    if (x === y) continue
+    // Past U+D800, surrogates (code points from U+10000) go after U+E000–U+FFFF.
+    if (x >= 0xd800 && y >= 0xd800) {
+      x = x >= 0xe000 ? x - 0x800 : x + 0x2000
+      y = y >= 0xe000 ? y - 0x800 : y + 0x2000
+    }
+    return x - y
+  }
+  return a.length - b.length
+}
+
 /** Changes that end where they began are no change. */
 const real = (changes: Iterable<RowChange>) =>
   [...changes].filter((change) => !sameJson(change.before ?? null, change.after ?? null))
@@ -389,40 +408,69 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     })
   }
 
-  /** Synced rows of `table` matching `where` (graves included), after `after` by id, a page. */
-  function syncPage(table: SyncedTable, where: string, after: string, limit: number): SyncRow[] {
-    return sql(
-      `SELECT id, hlc, body FROM (SELECT id, hlc, body, pending FROM ${sqlTable(table)} UNION ALL SELECT id, hlc, NULL AS body, pending FROM graves WHERE tbl = ?) WHERE id > ?${where} ORDER BY id LIMIT ${limit}`,
-    )
-      .all(table, after)
-      .map((row) => ({
-        table,
-        id: row['id'] as string,
-        hlc: row['hlc'] as string,
-        row: row['body'] === null ? null : json<Row<SyncedTable>>(row['body']),
-      }))
+  /**
+   * Synced rows of `table` (graves included), only the pending ones with `pendingOnly`, after
+   * `after` by id, a page: each with its size as sent (its JSON and `ROW_OVERHEAD`). The table and
+   * its graves are read apart, each in the order of its index (pending ones by their partial
+   * index), then merged: read as one union, every page sorted all the rows left, so a push of
+   * 190,000 rows spent 16 of its 20 seconds reading them.
+   */
+  function syncPage(table: SyncedTable, pendingOnly: boolean, after: string, limit: number) {
+    const pending = pendingOnly ? ' AND pending = 1' : ''
+    const here = sql(
+      `SELECT id, hlc, body FROM ${sqlTable(table)} WHERE id > ?${pending} ORDER BY id LIMIT ${limit}`,
+    ).all(after)
+    // The pending ones by their own index: by the primary key, those already pushed are stepped over.
+    const graves = sql(
+      `SELECT id, hlc FROM graves${pendingOnly ? ' INDEXED BY graves_pending' : ''} WHERE tbl = ? AND id > ?${pending} ORDER BY id LIMIT ${limit}`,
+    ).all(table, after)
+    const page: { sync: SyncRow; size: number }[] = []
+    let i = 0
+    let j = 0
+    while (page.length < limit && (i < here.length || j < graves.length)) {
+      const row = here[i]
+      const grave = graves[j]
+      if (row && (!grave || binaryOrder(row['id'] as string, grave['id'] as string) < 0)) {
+        const body = row['body'] as string
+        page.push({
+          sync: { table, id: row['id'] as string, hlc: row['hlc'] as string, row: json(body) },
+          size: ROW_OVERHEAD + body.length,
+        })
+        i++
+      } else {
+        page.push({
+          sync: { table, id: grave!['id'] as string, hlc: grave!['hlc'] as string, row: null },
+          size: ROW_OVERHEAD,
+        })
+        j++
+      }
+    }
+    return page
   }
 
   /**
-   * Synced rows matching `where`, in `syncedTables` order then by id, from `start`, until about
-   * `maxBytes` (at least one, when there's any).
+   * Synced rows (only the pending ones with `pendingOnly`), in `syncedTables` order then by id,
+   * from `start`, until about `maxBytes` (at least one, when there's any).
    */
-  function collect(where: string, maxBytes: number, start?: { table: SyncedTable; id: string }) {
+  function collect(
+    pendingOnly: boolean,
+    maxBytes: number,
+    start?: { table: SyncedTable; id: string },
+  ) {
     const found: SyncRow[] = []
     let bytes = 0
     const first = start ? syncedTables.indexOf(start.table) : 0
     for (const table of syncedTables.slice(first)) {
       let after = start && table === start.table ? start.id : ''
       for (;;) {
-        const page = syncPage(table, where, after, PAGE)
-        for (const sync of page) {
-          const size = ROW_OVERHEAD + (sync.row ? JSON.stringify(sync.row).length : 0)
+        const page = syncPage(table, pendingOnly, after, PAGE)
+        for (const { sync, size } of page) {
           if (found.length > 0 && bytes + size > maxBytes) return found
           found.push(sync)
           bytes += size
         }
         if (page.length < PAGE) break
-        after = page.at(-1)!.id
+        after = page.at(-1)!.sync.id
       }
     }
     return found
@@ -444,7 +492,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     async load(incoming, { pending }) {
       await apply(incoming, { onlyNewer: false, pending })
     },
-    pending: ({ maxBytes }) => serial(() => collect(' AND pending = 1', maxBytes)),
+    pending: ({ maxBytes }) => serial(() => collect(true, maxBytes)),
     pendingCount: () =>
       serial(() => {
         let count = Number(sql('SELECT COUNT(*) AS n FROM graves WHERE pending = 1').get()!['n'])
@@ -493,7 +541,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         }),
       )
     },
-    syncedRows: ({ after, maxBytes }) => serial(() => collect('', maxBytes, after)),
+    syncedRows: ({ after, maxBytes }) => serial(() => collect(false, maxBytes, after)),
     markUnpushed() {
       return serial(() =>
         inTransaction(async () => {
