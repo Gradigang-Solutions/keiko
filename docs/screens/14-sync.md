@@ -83,3 +83,4 @@ Y3 as a full-screen sheet with the two choices.
 - Changed (2026-10-17, owner's report: 38,000 changes showed "Uploading · 0 / 38,000" until the sync was over): a push goes about 128 KB at a time and its count moves after each request, up to the total; 38,000 removals had fit in one 8 MB request.
 - Changed (2026-10-17, owner's comparison: with 128 KB requests a large import's push was noticeably slower): pushes are about 8 MB again; the count still moves after each request.
 - Changed (2026-10-17, owner's request): every sync that works toasts "Synced", automatic ones too (on start, when the tab comes back, every 10 minutes, after reviews), and the synced toasts show for 1.2 seconds, not 4. Offline and failures are unchanged.
+- Changed (2026-10-17, owner's request): coming back to the tab syncs only when the last sync is 10 minutes old or more (as the timer would); switching away and back (Alt-Tab) no longer syncs each time.
