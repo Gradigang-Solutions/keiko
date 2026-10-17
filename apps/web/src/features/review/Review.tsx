@@ -283,7 +283,10 @@ function Studying({ current }: { current: Current }) {
                   fill={!revealed || faces.whole}
                   className={cn(
                     'card-text leading-[1.28] font-normal tracking-[-0.012em] text-ink-1',
-                    phone ? '[--card-size:25px]' : '[--card-size:30px]',
+                    phone ? 'mt-6 [--card-size:25px]' : 'mt-9 [--card-size:30px]',
+                    // The same space below while it fills the card: content a note type centres
+                    // sits in the middle, and plain content keeps its space above.
+                    (!revealed || faces.whole) && (phone ? 'mb-6' : 'mb-9'),
                   )}
                 />
               </div>
