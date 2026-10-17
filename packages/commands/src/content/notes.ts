@@ -180,7 +180,7 @@ export const noteCreate = defineCommand({
 
 export const noteUpdate = defineCommand({
   id: 'note.update',
-  title: 'Edit note',
+  title: 'Save note',
   schema: z
     .object({ noteId: entityId, fields: fieldValues })
     .refine((p) => Object.keys(p.fields).length > 0, 'Nothing to update'),
