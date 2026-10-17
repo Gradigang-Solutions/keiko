@@ -10,7 +10,7 @@ What has been built, at a surface level, and the decisions still in force. Updat
 | 2 · Server | done | `apps/server` (Hono): accounts with Better Auth (providers, passkey-only accounts with a recovery key), devices, the sync API, content-addressed files in Garage, library backups; self-hosted on Coolify (`deploy/`). |
 | 3 · Web app | done (PRs #35–#44) | Every screen of the inventories but Ask AI, each with its phone layout: Home, Review, Decks, Browse and the card editor, the create modals, Topics, the topic page and document viewer, Settings, Stats, the import, ⌘K search, the ⌘P palette, onboarding; ten interface languages, right to left; libraries per account on the device; offline start. |
 | 3b · Fixes and polish | done (PRs #46–#51) | Review and undo fixes, scheduling correctness, export (Anki package, CSV, stats), Review's Material panel, media pasted into fields, small files in batches, per-deck counts and buckets, phone and visual fixes, the web app's folder layout. |
-| 4 · AI assistant (`architecture/ai.md`) | A1–A3 done (PRs #54, #55, branch `a3-ask-ai`) | Providers (Anthropic, OpenAI) with keys and a request log on the device; the agent loop on the device, its tools generated from the registry, proposals checked before the user sees them; Ask AI: chats synced through a chat store on the server (on the device without an account), answers streamed piece by piece, tool rows, Thinking, Stop, Continue and Retry, web search per chat, context and attachments, the proposal card and its review modal. A4–A6 below. |
+| 4 · AI assistant (`architecture/ai.md`) | A1–A4 done (PRs #54, #55, #111, branch `a4-pending-changes`) | Providers (Anthropic, OpenAI) with keys and a request log on the device; the agent loop on the device, its tools generated from the registry, proposals checked before the user sees them; Ask AI: chats synced through a chat store on the server (on the device without an account), answers streamed piece by piece, tool rows, Thinking, Stop, Continue and Retry, web search per chat, context and attachments, the proposal card and its review modal, each change shown by what it does; Pending changes in the sidebar (on a phone, the Ask AI tab) opening every proposal waiting. A5–A6 below. |
 | 5 · Live sync | planned | See below. |
 | 6 · Performance and UI feedback (`architecture/storage.md`) | done (PR #60) | Long changes ask first and show progress with Cancel; only decks whose scheduler changed are recalculated; SQLite on every platform (the web's device in a worker, on OPFS; a file per user on the server); screens read through queries only; topic stats from buckets; the library file (`.keiko`). |
 | Row sync | done (PR #65) | Sync the Anki way (`architecture/sync.md`): the library is its rows, one database per library; each synced row carries the HLC of its last write and the newest wins everywhere; derived tables (schedules, counts, buckets) computed from the rows; undo writes back before-images; Upload and Download replace the whole event log, rebase and conflict machinery; command properties (`writes`, `undo`, `confirm`, `ai`, `long`) replace the flag letters. |
@@ -21,7 +21,6 @@ What has been built, at a surface level, and the decisions still in force. Updat
 
 | # | Step | Status |
 |---|---|---|
-| A4 | Notifications | planned: notifications on the device, every toast landing there too, proposals as the important ones; the bell and the list (16, after their mockups), opening the review modal built with A3. |
 | A5 | AI in Review and documents | planned: Explain with AI and its follow-ups (02), Propose a card, Explain selection (04b), fixing a flagged card. |
 | A6 | Generators | planned: material the AI writes is marked as drafted by AI ("Drafted with AI" on the topic page); Build a deck (a guided chat, then a proposal), Draft material, Edit with AI (Browse), Draft cards from highlights, Analyze session, Ask AI why (weak spots), Explain a trend (Stats), Clean up my tags; the onboarding tutor (O3); "Ask AI about …" and ⌘↵ from search and the palette. May split in two. |
 
@@ -181,6 +180,7 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 | An answer runs as `ai.chat.send` in the device (the worker on the web), beside its tools; each piece goes to the page as an event the moment the provider sends it (numbered, so a screen opened midway catches up without gaps), drawn once per frame; each message the loop adds is kept as it comes. | A query re-run on a timer would show the text in steps; postMessage is cheap. |
 | A proposal shows what it changes, read from each item's dry run against the library as it is (`proposal.impact.get`): cards as they are now and as they'd be, those losing the most first; notes' tags gained and lost; a value's old and new; otherwise its rows counted. Nothing in it comes from the AI. | After a first real chat, "Reset cards to new · 1 change" left the owner trusting the AI on what Apply would do. |
 | An answer's tool calls fold into one line per run, worded by what they did, closed by default; a call a check sent back is quiet. | 17 calls in a row (a deck and its cards, six fixed after a check) buried the answer. |
+| No notifications list: only pending changes, a sidebar row (the Ask AI tab on a phone) shown while proposals wait, opening them all in one modal, each applied on its own. Toasts aren't kept. | The owner: a list of pending changes is worth more than a history of everything mixed together. |
 | Retry and Continue are one command: the chat goes back to the model as it is, which carries on from where the answer ended. A message's context is written with it (attachments too), so the conversation stays append-only. | Messages are written once; a model reads its own stopped answer and goes on. |
 
 ## Later (not scheduled)
@@ -204,4 +204,4 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 
 ## Next
 
-A4 (notifications): the bell and the list need their mockups first. Then A5 (AI in Review and documents).
+A5 (AI in Review and documents): Explain with AI and its follow-ups (02), Propose a card, Explain selection (04b), fixing a flagged card.

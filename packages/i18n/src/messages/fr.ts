@@ -1498,4 +1498,15 @@ export const fr: Catalog = {
   'ask.kind.material.link': 'Nouveau lien',
   'ask.kind.material.document': 'Nouveau document',
   'ask.kind.material.image': 'Nouvelle image',
+  'command.ui.pendingChanges.open': 'Examiner les changements en attente',
+  'ask.pending': 'Changements en attente',
+  'ask.proposals': '{count, plural, one {# proposition} other {# propositions}}',
+  'ask.pendingHint': 'Les changements proposés par l’IA, en attente de votre décision.',
+  'ask.pendingNone': 'Rien en attente.',
+  'ask.eachOneStep': 'Chaque proposition s’applique en une étape, annulable avec',
+  'ask.aChat': 'une discussion',
+  'ask.fromMcp': 'D’un client MCP',
+  'ask.fromAi': 'De l’IA',
+  'ask.pendingCount':
+    '{count, plural, one {# changement en attente} other {# changements en attente}}',
 }

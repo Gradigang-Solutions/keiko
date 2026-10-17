@@ -1721,4 +1721,15 @@ export const en = {
   'ask.kind.material.link': 'New link',
   'ask.kind.material.document': 'New document',
   'ask.kind.material.image': 'New picture',
+  // Pending changes (16).
+  'command.ui.pendingChanges.open': 'Review pending changes',
+  'ask.pending': 'Pending changes',
+  'ask.proposals': '{count, plural, one {# proposal} other {# proposals}}',
+  'ask.pendingHint': 'Changes the AI proposed, waiting for you to apply or reject them.',
+  'ask.pendingNone': 'Nothing waiting.',
+  'ask.eachOneStep': 'Each proposal is applied as one step, undone with',
+  'ask.aChat': 'a chat',
+  'ask.fromMcp': 'From an MCP client',
+  'ask.fromAi': 'From the AI',
+  'ask.pendingCount': '{count, plural, one {# pending change} other {# pending changes}}',
 } as const

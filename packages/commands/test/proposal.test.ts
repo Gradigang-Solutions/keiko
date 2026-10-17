@@ -381,4 +381,16 @@ describe('proposal', () => {
     ])
     expect(impact.cards).toBe(2)
   })
+
+  test('ui.pendingChanges.open shows the changes waiting, and only while some wait', async () => {
+    const app = await seededApp()
+    await expect(app.bus.execute('ui.pendingChanges.open')).rejects.toMatchObject({
+      code: 'unavailable',
+    })
+    await app.bus.call('ai', 'deck.create', { name: 'Physics', color: 'amber' }, {})
+
+    await app.bus.execute('ui.pendingChanges.open')
+
+    expect(app.ui.actions).toEqual([{ type: 'pendingChanges.open' }])
+  })
 })

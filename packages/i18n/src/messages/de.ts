@@ -1494,4 +1494,15 @@ export const de: Catalog = {
   'ask.kind.material.link': 'Neuer Link',
   'ask.kind.material.document': 'Neues Dokument',
   'ask.kind.material.image': 'Neues Bild',
+  'command.ui.pendingChanges.open': 'Ausstehende Änderungen prüfen',
+  'ask.pending': 'Ausstehende Änderungen',
+  'ask.proposals': '{count, plural, one {# Vorschlag} other {# Vorschläge}}',
+  'ask.pendingHint': 'Von der KI vorgeschlagene Änderungen, die auf deine Entscheidung warten.',
+  'ask.pendingNone': 'Nichts ausstehend.',
+  'ask.eachOneStep': 'Jeder Vorschlag wird in einem Schritt angewendet, rückgängig mit',
+  'ask.aChat': 'einem Chat',
+  'ask.fromMcp': 'Von einem MCP-Client',
+  'ask.fromAi': 'Von der KI',
+  'ask.pendingCount':
+    '{count, plural, one {# ausstehende Änderung} other {# ausstehende Änderungen}}',
 }

@@ -54,7 +54,7 @@ Centred: ✦ mark, "What do you want to learn?", note that nothing is saved with
 
 ## 6. Proposals
 
-In the chat a proposal is a compact card (M12b): "Proposed changes", what it touches ("44 cards", else its changes) and its state (NOT APPLIED, APPLIED, REJECTED), its first three items each with its checkbox, kind and what it does ("Reset 44 cards to New"), **Review all changes** (the review modal, 16 §3), **Reject all** and **Apply N changes**. The views below are the modal's content (architecture/ai.md §9).
+In the chat a proposal is a compact card (M12b): "Proposed changes", what it touches ("44 cards", else its changes) and its state (NOT APPLIED, APPLIED, REJECTED), its first three items each with its checkbox, kind and what it does ("Reset 44 cards to New"), **Review all changes** (the review modal, 16 §2), **Reject all** and **Apply N changes**. The views below are the modal's content (architecture/ai.md §9).
 
 | Element | Behaviour |
 |---|---|

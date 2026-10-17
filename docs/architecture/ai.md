@@ -1,6 +1,6 @@
 # AI
 
-How Keiko's AI assistant works: where model calls run, which providers and models qualify, what the AI can read and change, how answers stream, and how its proposals reach the user. Commands are in [commands/ai.md](../commands/ai.md) and [commands/proposal.md](../commands/proposal.md); screens in [09 Ask AI](../screens/09-ask-ai.md) and [08 Settings](../screens/08-settings.md) §4–5.
+How Keiko's AI assistant works: where model calls run, which providers and models qualify, what the AI can read and change, how answers stream, and how its proposals reach the user. Commands are in [commands/ai.md](../commands/ai.md) and [commands/proposal.md](../commands/proposal.md); screens in [09 Ask AI](../screens/09-ask-ai.md), [16 Pending changes](../screens/16-pending-changes.md) and [08 Settings](../screens/08-settings.md) §4–5.
 
 ## 1. Principles
 
@@ -78,14 +78,13 @@ Chats sync, but outside the library: they're conversations, not learning data.
 - Neither provider's API says what a request cost, so Keiko shows **no prices, estimates or spending limits**. What the APIs do report is shown as reported: tokens in, out and from cache, per request.
 - The **request log** (08c) is the device's own: time, feature, provider, model, tokens, duration and outcome of each request. The user sees costs in their provider's dashboard.
 
-## 9. Proposals and notifications
+## 9. Proposals and pending changes
 
-- **Notifications** are one place, in the app shell, for everything the app tells the user: every message shown today as a toast lands there too (the toast still shows at the moment), to be read later. This starts broad on purpose, to see what's worth keeping.
-- **Important ones:** AI proposals are marked important: they show first, in the accent colour, counted apart on the bell, and stay until applied or discarded (opening the list doesn't clear them, as it does the others).
-- **Where:** a bell in the sidebar's header, beside the library's name (desktop), and at the top of Home (phone), each with a count of what's unread; the list opens as a panel over the screen. Review (a focus mode) shows no bell: a proposal made while reviewing (Propose a card) waits there for after the session.
-- **Proposals** land there as soon as the AI makes them, with their chat; pending ones stay until applied or discarded. They're synced like proposals already are, so a proposal made on one device waits on the others too. Other notifications are the device's own.
-- **Reviewing** opens a modal built from the proposal views of the Ask AI mockups (09 §6: 09a, 09b, M12b, M12c), not a new design: each item with its kind (SPLIT, REWRITE, NEW, RETAG), the old version struck through above the new one, a new card as the new version only, and **Accept** or **Reject** on each (the mockups' checkbox and Reject); **Accept all** / **Reject all** at the foot (their Apply N changes / Reject all). A whole deck uses the deck proposal view (09b: deck, parent, topics, cards). Applying runs the accepted items as one undo step (`proposal.apply`), as today.
-- The chat shows a proposal as a compact card ("Proposed changes · 6 cards · Review") opening the same modal, so a proposal is reviewed the same way wherever it's found.
+- **Pending changes** are the proposals the AI or MCP made that wait for the user: the one thing the app has to tell them that needs their action. There's no notification list: toasts show at the moment and aren't kept.
+- **Where:** a **Pending changes** row in the sidebar, above Settings, with the count of changes waiting, shown only while something waits (desktop); on a phone, the same count on the Ask AI tab and a row at the top of its chat list. Review (a focus mode) shows none: a proposal made while reviewing (Propose a card) waits for after the session.
+- **What it opens:** one modal with every pending proposal, newest first, each with where it came from (its chat, which it opens, or an MCP client), when, its items and its own **Reject all** and **Apply**: each applied as one undo step (`proposal.apply`). Proposals sync, so one made on one device waits on the others too.
+- **Each proposal shows what it changes**, not the commands it calls (`proposal.impact.get`, 09d): each item worded by its effect ("Reset 44 cards to New"), what it keeps, and the cards it touches as they are now and as they'd be, the old version of a note struck through above the new; **Include** or **Reject** on each, Edit for a note. A whole deck will use the deck proposal view (09b: deck, parent, topics, cards).
+- The chat shows a proposal as a compact card ("Proposed changes · 44 cards · Not applied") with Review all changes opening the same view, so a proposal is reviewed the same way wherever it's found.
 
 ## 10. Instructions and card quality
 

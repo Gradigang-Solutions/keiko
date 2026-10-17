@@ -61,6 +61,7 @@ Shared component ([mockup](../design/mockups/00-foundations/sidebar-component.ht
 | Stats | Icon + label | Navigates to 07 Stats. |
 | Ask AI | Icon + label + `⌘J` hint | Navigates to the Ask AI page. `⌘J` does the same from anywhere. |
 | Pinned topics | Section label + up to N topics | Each row: root-tag colour dot + tag path in mono. Opens that topic's page. |
+| Pending changes | Icon + label + count | Above Settings, only while the AI or MCP has changes waiting; opens them (16). |
 | Settings | Icon + label | Pinned to the bottom of the sidebar. Opens Settings → General. |
 | Account | Avatar initial, name, sync status | "Synced · just now". Avatar uses the accent tint. |
 
@@ -247,3 +248,4 @@ Same content, simplified:
 - Changed (2026-10-17, owner's note): the empty Home adds **Open a Keiko library** (a .keiko file), as How to start does, for whoever skipped it.
 - Changed (2026-10-17, owner's note): on a phone, a screen's way back and a selection's actions sit in the top bar (its start; in place of search, `+` and the avatar), not in a row of the screen's that pushed its content down.
 - Built (A3, 2026-10-17): Ask AI in the sidebar, after Stats, with its ⌘J hint, and in the phone's tab bar between Topics and More.
+- Built (A4, 2026-10-18): Pending changes above Settings while changes wait, with their count; on a phone the count is on the Ask AI tab (16).

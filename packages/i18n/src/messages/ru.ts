@@ -1523,4 +1523,16 @@ export const ru: Catalog = {
   'ask.kind.material.link': 'Новая ссылка',
   'ask.kind.material.document': 'Новый документ',
   'ask.kind.material.image': 'Новое изображение',
+  'command.ui.pendingChanges.open': 'Просмотреть ожидающие изменения',
+  'ask.pending': 'Ожидающие изменения',
+  'ask.proposals':
+    '{count, plural, one {# предложение} few {# предложения} many {# предложений} other {# предложения}}',
+  'ask.pendingHint': 'Изменения, предложенные ИИ, ждут вашего решения.',
+  'ask.pendingNone': 'Ничего не ожидает.',
+  'ask.eachOneStep': 'Каждое предложение применяется одним шагом, отмена —',
+  'ask.aChat': 'чата',
+  'ask.fromMcp': 'От MCP-клиента',
+  'ask.fromAi': 'От ИИ',
+  'ask.pendingCount':
+    '{count, plural, one {# изменение ждёт} few {# изменения ждут} many {# изменений ждут} other {# изменения ждут}}',
 }
