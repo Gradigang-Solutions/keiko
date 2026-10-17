@@ -28,6 +28,17 @@ type SyncAccessHandle = {
 const fileId = /^[0-9a-f]{64}$/
 
 /**
+ * Files a clean-up lets go of, or database pages it gives back, at a time: between steps the
+ * worker answers what's waiting (a query, a sync). Done at once, one after a deck's deletion for
+ * good held the worker for minutes on a phone (160 MB of media rewritten by a VACUUM).
+ */
+const STEP_FILES = 200
+const STEP_PAGES = 256
+
+/** Lets the worker's other work (its messages) run before a long clean-up's next step. */
+const giveWay = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+
+/**
  * A library's files on this device (storage.md §2): a database of the library's own lists every
  * one (`files`: its id and size), and only what it lists is here. A small one (up to
  * `SMALL_FILE`: media, as a rule) has its bytes in its row, so storing many costs a row each, a
@@ -44,6 +55,9 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
   // a flush per file before the list). Its rows are rarely read twice: a small cache.
   db.exec('PRAGMA synchronous = FULL')
   db.exec('PRAGMA cache_size = -2048')
+  // Space a clean-up frees is given back a few pages at a time (`reclaim`), never in one VACUUM.
+  // A new database takes it here; one made before, at its first clean-up.
+  db.exec('PRAGMA auto_vacuum = INCREMENTAL')
   db.exec(
     'CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, size INTEGER NOT NULL, bytes BLOB) WITHOUT ROWID',
   )
@@ -74,6 +88,8 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
     }
   }
   const row = (hash: string) => db.prepare('SELECT bytes FROM files WHERE id = ?').get(hash)
+  /** A numeric pragma's value (`auto_vacuum`: 2 is incremental). */
+  const pragma = (name: string) => Number(db.prepare(`PRAGMA ${name}`).get()?.[name] ?? 0)
   const listed = (hash: string) =>
     db.prepare('SELECT 1 AS found FROM files WHERE id = ?').get(hash) !== undefined
   /** A listed file's bytes: in its row, or (a larger one, or one from before) in the directory. */
@@ -103,24 +119,54 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
     // Listed once whole: a row always means the file is there.
     list(hash, bytes.length, null)
   }
+  /** Lets go of `ids`' files, `STEP_FILES` at a time, giving way between. */
   async function forget(ids: readonly string[]) {
-    const gone = ids.flatMap((id) => {
-      const found = db.prepare('SELECT bytes IS NULL AS large FROM files WHERE id = ?').get(id)
-      return found ? [{ id, large: Boolean(found['large']) }] : []
-    })
-    if (gone.length === 0) return 0
-    db.exec('BEGIN IMMEDIATE')
-    try {
-      const unlist = db.prepare('DELETE FROM files WHERE id = ?')
-      for (const file of gone) unlist.run(file.id)
-      db.exec('COMMIT')
-    } catch (error) {
-      db.exec('ROLLBACK')
-      throw error
+    let count = 0
+    for (let at = 0; at < ids.length; at += STEP_FILES) {
+      if (at > 0) await giveWay()
+      const gone = ids.slice(at, at + STEP_FILES).flatMap((id) => {
+        const found = db.prepare('SELECT bytes IS NULL AS large FROM files WHERE id = ?').get(id)
+        return found ? [{ id, large: Boolean(found['large']) }] : []
+      })
+      if (gone.length === 0) continue
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        const unlist = db.prepare('DELETE FROM files WHERE id = ?')
+        for (const file of gone) unlist.run(file.id)
+        db.exec('COMMIT')
+      } catch (error) {
+        db.exec('ROLLBACK')
+        throw error
+      }
+      // Unlisted first: a file whose removal fails is only space, never a row without its file.
+      for (const file of gone) if (file.large) await dir.removeEntry(file.id).catch(() => {})
+      count += gone.length
     }
-    // Unlisted first: a file whose removal fails is only space, never a row without its file.
-    for (const file of gone) if (file.large) await dir.removeEntry(file.id).catch(() => {})
-    return gone.length
+    return count
+  }
+  /**
+   * Gives the space small files' bytes took back, `STEP_PAGES` pages at a time. A database made
+   * before incremental vacuuming takes it on with one VACUUM, the once.
+   */
+  async function reclaim() {
+    if (pragma('auto_vacuum') !== 2) {
+      db.exec('VACUUM')
+      return
+    }
+    while (pragma('freelist_count') > 0) {
+      db.exec(`PRAGMA incremental_vacuum(${STEP_PAGES})`)
+      await giveWay()
+    }
+  }
+  /**
+   * The writes take turns (a clean-up gives way between its steps, and an import mustn't store
+   * files in the middle of one).
+   */
+  let writing: Promise<unknown> = Promise.resolve()
+  function inTurn<T>(write: () => Promise<T>): Promise<T> {
+    const next = writing.then(write)
+    writing = next.catch(() => undefined)
+    return next
   }
   return {
     async get(hash) {
@@ -134,34 +180,36 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
     async has(hash) {
       return listed(hash)
     },
-    async putMany(files) {
-      // What's listed already isn't copied again (an import run twice).
-      const fresh = files.filter(({ hash }) => !listed(hash))
-      const small = fresh.filter(({ bytes }) => bytes.length <= SMALL_FILE)
-      if (small.length > 0) {
-        db.exec('BEGIN IMMEDIATE')
-        try {
-          for (const { hash, bytes } of small) list(hash, bytes.length, bytes)
-          db.exec('COMMIT')
-        } catch (error) {
-          db.exec('ROLLBACK')
-          throw error
+    putMany: (files) =>
+      inTurn(async () => {
+        // What's listed already isn't copied again (an import run twice).
+        const fresh = files.filter(({ hash }) => !listed(hash))
+        const small = fresh.filter(({ bytes }) => bytes.length <= SMALL_FILE)
+        if (small.length > 0) {
+          db.exec('BEGIN IMMEDIATE')
+          try {
+            for (const { hash, bytes } of small) list(hash, bytes.length, bytes)
+            db.exec('COMMIT')
+          } catch (error) {
+            db.exec('ROLLBACK')
+            throw error
+          }
         }
-      }
-      for (const { hash, bytes } of fresh)
-        if (bytes.length > SMALL_FILE) await putLarge(hash, bytes)
-    },
-    async keepOnly(keep) {
-      const ids = db
-        .prepare('SELECT id FROM files')
-        .all()
-        .map((file) => file['id'] as string)
-      const gone = await forget(ids.filter((id) => !keep.has(id)))
-      // The small ones' bytes were in the database: it gives their space back.
-      if (gone > 0) db.exec('VACUUM')
-      return gone
-    },
-    forget,
+        for (const { hash, bytes } of fresh)
+          if (bytes.length > SMALL_FILE) await putLarge(hash, bytes)
+      }),
+    keepOnly: (keep) =>
+      inTurn(async () => {
+        const ids = db
+          .prepare('SELECT id FROM files')
+          .all()
+          .map((file) => file['id'] as string)
+        const gone = await forget(ids.filter((id) => !keep.has(id)))
+        // The small ones' bytes were in the database: it gives their space back.
+        if (gone > 0) await reclaim()
+        return gone
+      }),
+    forget: (ids) => inTurn(() => forget(ids)),
   }
 }
 

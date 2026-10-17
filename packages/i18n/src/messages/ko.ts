@@ -113,6 +113,9 @@ export const ko: Catalog = {
   'syncing.upload': '올리는 중',
   'syncing.media': '미디어 올리는 중',
   'syncing.count': '{done} / {total}',
+  'syncing.starting': '준비 중…',
+  'syncing.keepUsing': '그동안 Keiko를 계속 사용할 수 있습니다.',
+  'syncing.hide': '숨기기',
   'synced.title': '동기화됨',
   'confirm.cancel': '취소',
 

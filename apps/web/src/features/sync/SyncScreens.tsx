@@ -3,16 +3,19 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
+import { Button } from '@keiko/ui-web/components/button'
 import { Progress } from '@keiko/ui-web/components/progress'
+import { cn } from 'cn'
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { stepShare } from './status'
+import { stepLabels, stepShare } from './status'
 import { useSync } from '@/lib/syncContext'
 import { useSyncView } from './controller'
 import { AnotherAccountDialog, AttachDialog } from './Accounts'
@@ -27,7 +30,11 @@ export function SyncScreens() {
   const close = () => sync.show(null)
   return (
     <>
-      <DownloadingOverlay progress={view.progress} />
+      <SyncingDialog
+        progress={view.progress}
+        watching={view.watching}
+        onHide={() => sync.hideProgress()}
+      />
       {view.dialog?.kind === 'replaced' && (
         <ReplacedDialog count={view.dialog.count} onClose={close} />
       )}
@@ -37,55 +44,88 @@ export function SyncScreens() {
   )
 }
 
-/** How long a download runs before Y1 shows: a quick one doesn't flash it. */
+/** How long a sync runs before Y1 shows: a quick one doesn't flash it. */
 const OVERLAY_DELAY = 300
-/** Rows a download brings for Y1 to show: a library coming down, not a few changes. */
+/** Rows a download brings for Y1 to show on its own: a library coming down, not a few changes. */
 const OVERLAY_ROWS = 1000
 
 /**
- * Y1: while a library comes down from the account (a new device, a download), with how far it
- * is. Not dismissable: it's over once the library is here.
+ * Y1: a sync's steps and how far each is. It shows for a sync the user asked for (`watching`),
+ * from the moment they did, whatever it waits on first (the device busy, the network), and they
+ * can hide it; and on its own while a library comes down from the account (a new device, a
+ * download), till it's here.
  */
-function DownloadingOverlay({ progress }: { progress: SyncProgress | null }) {
+function SyncingDialog({
+  progress,
+  watching,
+  onHide,
+}: {
+  progress: SyncProgress | null
+  watching: boolean
+  onHide: () => void
+}) {
   const t = useT()
   const format = useFormat()
   const big = progress?.step === 'download' && (progress.total ?? 0) >= OVERLAY_ROWS
+  const wanted = watching || big
   const [shown, setShown] = useState(false)
   useEffect(() => {
-    if (!big) {
+    if (!wanted) {
       setShown(false)
       return
     }
     const timer = setTimeout(() => setShown(true), OVERLAY_DELAY)
     return () => clearTimeout(timer)
-  }, [big])
+  }, [wanted])
+  // Its step and count once the sync says them; until then, that it's getting ready (the bar's
+  // track pulsing: how far is unknown yet).
+  const line = progress
+    ? `${t(stepLabels[progress.step])}${
+        progress.total
+          ? ` · ${t('syncing.count', {
+              done: format.number(progress.done),
+              total: format.number(progress.total),
+            })}`
+          : ''
+      }`
+    : t('syncing.starting')
+  const keep = (event: Event) => {
+    if (!watching) event.preventDefault()
+  }
   return (
-    <Dialog open={big && shown}>
+    <Dialog open={wanted && shown} onOpenChange={(open) => !open && watching && onHide()}>
       <DialogContent
         showCloseButton={false}
-        onEscapeKeyDown={(event) => event.preventDefault()}
-        onPointerDownOutside={(event) => event.preventDefault()}
+        onEscapeKeyDown={keep}
+        onPointerDownOutside={keep}
         aria-describedby={undefined}
         className="max-w-sm"
       >
         <DialogHeader>
           <div className="flex items-center gap-3">
             <span className="flex size-8 items-center justify-center rounded-md bg-brand text-white">
-              <RefreshCw className="size-4" />
+              <RefreshCw className="size-4 motion-safe:animate-spin" />
             </span>
             <DialogTitle>{t('syncing.title')}</DialogTitle>
           </div>
         </DialogHeader>
-        {progress?.total ? (
-          <p className="text-[13px] text-ink-3">
-            {t('syncing.download')} ·{' '}
-            {t('syncing.count', {
-              done: format.number(progress.done),
-              total: format.number(progress.total),
-            })}
-          </p>
-        ) : null}
-        <Progress value={progress ? stepShare(progress) * 100 : 0} />
+        <p role="status" className="text-[13px] text-ink-3">
+          {line}
+        </p>
+        <Progress
+          value={progress?.total ? stepShare(progress) * 100 : 0}
+          className={cn(!progress?.total && 'motion-safe:animate-pulse')}
+        />
+        {watching && (
+          <>
+            <p className="text-[12.5px] text-ink-4">{t('syncing.keepUsing')}</p>
+            <DialogFooter>
+              <Button variant="outline" onClick={onHide}>
+                {t('syncing.hide')}
+              </Button>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   )

@@ -114,6 +114,9 @@ export const ja: Catalog = {
   'syncing.upload': 'アップロード中',
   'syncing.media': 'メディアをアップロード中',
   'syncing.count': '{done} / {total}',
+  'syncing.starting': '準備中…',
+  'syncing.keepUsing': 'その間も Keiko を使い続けられます。',
+  'syncing.hide': '閉じる',
   'synced.title': '同期しました',
   'confirm.cancel': 'キャンセル',
 

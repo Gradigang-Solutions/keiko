@@ -10,8 +10,8 @@ Mockups: [`docs/design/mockups/14-sync/`](../design/mockups/14-sync/) — `Y1` s
 
 | Step | UI |
 |---|---|
-| Pull the rows changed since the last sync | Y1 overlay when a large library comes down (a new device, a Download); otherwise the account line |
-| Push this device's changes | The account line |
+| Pull the rows changed since the last sync | Y1 when the user asked for the sync (Sync now), or when a large library comes down (a new device, a Download); otherwise the account line |
+| Push this device's changes | Y1 when asked for; the account line |
 | Done | Y2a toast when changes came in |
 | The account's library was replaced, this device has changes | Y3 dialog: Upload or Download |
 
@@ -19,14 +19,15 @@ Nothing locks: commands and reviews keep working while a sync runs. A sync never
 
 ## 2. Y1 · Syncing
 
-Small centred dialog over the dimmed screen, not dismissable.
+Small centred dialog over the dimmed screen.
 
 | Element | Behaviour |
 |---|---|
-| Shown | While a download brings 1,000 rows or more, after 300 ms, so a quick one doesn't flash it; gone once the library is here. |
-| Title | "Syncing…" with the sync icon in an accent tile. |
-| Count | "Downloading changes · x / N": rows down of the server's. |
-| Progress bar | The share of rows down. |
+| Shown | From the moment the user asks for a sync (Sync now, in the account menu or Settings), whatever the sync waits on first, until it ends; and on its own while a download brings 1,000 rows or more, till the library is here. Either way after 300 ms, so a quick one doesn't flash it. |
+| Title | "Syncing…" with the sync icon, turning, in an accent tile. |
+| Step | "Getting ready…" until the sync names its step, then the step and its count: "Downloading changes · x / N", "Uploading media · x / N", "Uploading · x / N". |
+| Progress bar | The step's share; its track pulses while the count is unknown. |
+| Hide | For a sync the user asked for: "You can keep using Keiko meanwhile." and **Hide** (or Esc, or a tap outside); the sync goes on, the account line and the avatar's dot showing it. The dialog of a library coming down on its own can't be hidden. |
 
 ## 3. Y2a · Synced toast
 
@@ -78,3 +79,4 @@ Y3 as a full-screen sheet with the two choices.
 - Switching accounts works offline: back online, the library's account becomes the active one on its own (the switch was the choice). Otherwise, when the browser's active account isn't the open library's, the server refuses its syncs and a dialog asks: **Use Ada's account here** (the library syncs again; Ada signs in again if her session ended meanwhile) or **Go to Bob's library**. It can't be dismissed: the library doesn't sync until the user picks.
 - Changed (2026-10-17, owner's note): a browser holds several libraries without an account, each with a name: Add an account offers "Use offline, without an account" (a new one, named "Library 2" and so on), Settings renames and removes them, and the account menu lists them under "On this device" with the accounts. Before, a second one only came from deleting an account and keeping its library.
 - Changed (2026-10-17, owner's note): the texts no longer say the server keeps a backup (gone since earlier versions replaced server backups): replacing or uploading says each device keeps a copy of its own library first.
+- Changed (2026-10-17, owner's report: after deleting most decks for good, Sync now on a phone seemed to do nothing for minutes, no dot, until the library was replaced from the account): a sync the user asks for opens Y1 at once, saying it's getting ready until its first step, with Hide; the avatar's dot pulses from the moment it's asked for. What held it: the device letting go of the deleted decks' media rewrote its files database in one go after each deletion (`architecture/storage.md` §2), the worker answering nothing meanwhile; it now goes a few files and pages at a time.
