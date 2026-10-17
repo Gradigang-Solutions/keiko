@@ -896,6 +896,7 @@ export const ar: Catalog = {
   'settings.newRecoveryKey': 'مفتاح استرداد جديد…',
   'settings.group.sync': 'المزامنة',
   'settings.autoBody': 'بعد كل جلسة مراجعة، وكل 10 دقائق.',
+  'settings.syncNeedsAccount': 'تسري هذه الخيارات بعد تسجيل دخول هذه المكتبة إلى حساب.',
   'settings.mediaBody': 'ملفات PDF والصور في المواضيع، ووسائط البطاقات، على كل جهاز.',
   'settings.group.devices': 'الأجهزة',
   'settings.devicesCount': 'المسجّلة: {count}',

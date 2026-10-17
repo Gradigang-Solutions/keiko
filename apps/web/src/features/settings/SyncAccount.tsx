@@ -178,7 +178,10 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
   const ok = view.state === 'idle' && view.phase === 'idle' && view.pending === 0
   const warn = view.state === 'blocked' || view.state === 'failed' || view.phase === 'replaced'
   return (
-    <Group title={t('settings.group.sync')}>
+    <Group
+      title={t('settings.group.sync')}
+      {...(signedIn ? {} : { caption: t('settings.syncNeedsAccount') })}
+    >
       {signedIn && (
         <div className="flex flex-wrap items-center gap-3 border-b border-line-soft px-4 py-3.5 sm:px-5">
           <span
@@ -217,14 +220,24 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
         </div>
       )}
       <Row label={t('setting.sync.auto')} description={t('settings.autoBody')} htmlFor="sync-auto">
-        <Switch id="sync-auto" checked={auto ?? true} onCheckedChange={setAuto} />
+        <Switch
+          id="sync-auto"
+          disabled={!signedIn}
+          checked={auto ?? true}
+          onCheckedChange={setAuto}
+        />
       </Row>
       <Row
         label={t('setting.sync.media')}
         description={t('settings.mediaBody')}
         htmlFor="sync-media"
       >
-        <Switch id="sync-media" checked={media ?? true} onCheckedChange={setMedia} />
+        <Switch
+          id="sync-media"
+          disabled={!signedIn}
+          checked={media ?? true}
+          onCheckedChange={setMedia}
+        />
       </Row>
     </Group>
   )

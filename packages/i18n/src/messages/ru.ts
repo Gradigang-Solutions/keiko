@@ -918,6 +918,8 @@ export const ru: Catalog = {
   'settings.newRecoveryKey': 'Новый ключ восстановления…',
   'settings.group.sync': 'Синхронизация',
   'settings.autoBody': 'После каждой сессии повторения и каждые 10 минут.',
+  'settings.syncNeedsAccount':
+    'Эти переключатели начнут действовать, когда библиотека войдёт в аккаунт.',
   'settings.mediaBody': 'PDF и изображения тем, медиа карточек — на каждом устройстве.',
   'settings.group.devices': 'Устройства',
   'settings.devicesCount':

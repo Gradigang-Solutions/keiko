@@ -903,6 +903,8 @@ export const de: Catalog = {
   'settings.newRecoveryKey': 'Neuer Wiederherstellungsschlüssel…',
   'settings.group.sync': 'Sync',
   'settings.autoBody': 'Nach jeder Wiederholungssitzung und alle 10 Minuten.',
+  'settings.syncNeedsAccount':
+    'Diese Schalter gelten, sobald diese Bibliothek mit einem Konto angemeldet ist.',
   'settings.mediaBody': 'PDFs und Bilder der Themen und Kartenmedien, auf jedem Gerät.',
   'settings.group.devices': 'Geräte',
   'settings.devicesCount': '{count} angemeldet',

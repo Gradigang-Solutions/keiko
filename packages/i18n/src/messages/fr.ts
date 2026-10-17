@@ -908,6 +908,8 @@ export const fr: Catalog = {
   'settings.newRecoveryKey': 'Nouvelle clé de récupération…',
   'settings.group.sync': 'Synchronisation',
   'settings.autoBody': 'Après chaque séance de révision, et toutes les 10 minutes.',
+  'settings.syncNeedsAccount':
+    'Ces réglages s’appliquent une fois cette bibliothèque connectée à un compte.',
   'settings.mediaBody':
     'Les PDF et images des sujets, et les médias des cartes, sur chaque appareil.',
   'settings.group.devices': 'Appareils',

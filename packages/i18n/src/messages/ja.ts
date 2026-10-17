@@ -869,6 +869,8 @@ export const ja: Catalog = {
   'settings.newRecoveryKey': '新しいリカバリーキー…',
   'settings.group.sync': '同期',
   'settings.autoBody': '復習セッションのたびと、10分ごと。',
+  'settings.syncNeedsAccount':
+    'これらの設定は、このライブラリをアカウントにサインインすると有効になります。',
   'settings.mediaBody': 'トピックのPDFと画像、カードのメディアをすべてのデバイスに。',
   'settings.group.devices': 'デバイス',
   'settings.devicesCount': '{count}台がサインイン中',

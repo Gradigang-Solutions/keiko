@@ -896,6 +896,8 @@ export const es: Catalog = {
   'settings.newRecoveryKey': 'Nueva clave de recuperación…',
   'settings.group.sync': 'Sincronización',
   'settings.autoBody': 'Tras cada sesión de repaso y cada 10 minutos.',
+  'settings.syncNeedsAccount':
+    'Estas opciones se aplican cuando esta biblioteca inicia sesión en una cuenta.',
   'settings.mediaBody':
     'PDF e imágenes de los temas, y medios de las tarjetas, en cada dispositivo.',
   'settings.group.devices': 'Dispositivos',

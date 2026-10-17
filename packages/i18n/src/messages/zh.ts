@@ -839,6 +839,7 @@ export const zh: Catalog = {
   'settings.newRecoveryKey': '新的恢复密钥…',
   'settings.group.sync': '同步',
   'settings.autoBody': '每次复习结束后，以及每 10 分钟。',
+  'settings.syncNeedsAccount': '此资料库登录账户后，这些开关才会生效。',
   'settings.mediaBody': '主题的 PDF 和图片，以及卡片媒体，同步到每台设备。',
   'settings.group.devices': '设备',
   'settings.devicesCount': '已登录 {count} 台',

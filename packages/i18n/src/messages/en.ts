@@ -1136,6 +1136,7 @@ export const en = {
   'settings.newRecoveryKey': 'New recovery key…',
   'settings.group.sync': 'Sync',
   'settings.autoBody': 'After each review session, and every 10 minutes.',
+  'settings.syncNeedsAccount': 'These apply once this library is signed in to an account.',
   'settings.mediaBody': 'Topic PDFs and images, and card media, on every device.',
   'settings.group.devices': 'Devices',
   'settings.devicesCount': '{count, plural, one {# signed in} other {# signed in}}',

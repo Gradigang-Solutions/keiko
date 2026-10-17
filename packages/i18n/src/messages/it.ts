@@ -901,6 +901,7 @@ export const it: Catalog = {
   'settings.newRecoveryKey': 'Nuova chiave di recupero…',
   'settings.group.sync': 'Sincronizzazione',
   'settings.autoBody': 'Dopo ogni sessione di ripasso e ogni 10 minuti.',
+  'settings.syncNeedsAccount': 'Queste opzioni valgono quando questa libreria accede a un account.',
   'settings.mediaBody':
     'PDF e immagini degli argomenti, e media delle schede, su ogni dispositivo.',
   'settings.group.devices': 'Dispositivi',

@@ -863,6 +863,7 @@ export const ko: Catalog = {
   'settings.newRecoveryKey': '새 복구 키…',
   'settings.group.sync': '동기화',
   'settings.autoBody': '복습 세션이 끝날 때마다, 그리고 10분마다.',
+  'settings.syncNeedsAccount': '이 라이브러리가 계정에 로그인하면 이 설정이 적용돼요.',
   'settings.mediaBody': '주제의 PDF와 이미지, 카드 미디어를 모든 기기에.',
   'settings.group.devices': '기기',
   'settings.devicesCount': '{count}대 로그인됨',
