@@ -24,6 +24,7 @@ import { CaughtUp, ReviewScreen } from '@/features/review'
 import { Placeholder } from '@/components/Placeholder'
 import { NoteTypeEditor, Settings } from '@/features/settings'
 import { Stats } from '@/features/stats'
+import { PhoneBarProvider } from '@/components/PhoneBar'
 import { TopicPage, Topics } from '@/features/topics'
 
 /**
@@ -40,21 +41,23 @@ function Shell() {
   useStartScreen()
   const phone = usePhone()
   return (
-    <div
-      className={cn(
-        'flex h-dvh overflow-hidden bg-paper px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)]',
-        phone && 'flex-col',
-      )}
-    >
-      {!phone && <Sidebar />}
-      {phone && <PhoneTopBar />}
-      <main className={cn('flex flex-1 flex-col overflow-y-auto', phone ? 'min-h-0' : 'min-w-0')}>
-        {!phone && <TopBar />}
-        <Outlet />
-      </main>
-      {phone && <TabBar />}
-      <Palette />
-    </div>
+    <PhoneBarProvider>
+      <div
+        className={cn(
+          'flex h-dvh overflow-hidden bg-paper px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)]',
+          phone && 'flex-col',
+        )}
+      >
+        {!phone && <Sidebar />}
+        {phone && <PhoneTopBar />}
+        <main className={cn('flex flex-1 flex-col overflow-y-auto', phone ? 'min-h-0' : 'min-w-0')}>
+          {!phone && <TopBar />}
+          <Outlet />
+        </main>
+        {phone && <TabBar />}
+        <Palette />
+      </div>
+    </PhoneBarProvider>
   )
 }
 

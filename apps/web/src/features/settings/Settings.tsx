@@ -2,8 +2,9 @@ import type { SettingsSection } from '@keiko/commands'
 import type { MessageKey } from '@keiko/i18n'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { cn } from 'cn'
-import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { PhoneBar } from '@/components/PhoneBar'
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
@@ -56,18 +57,14 @@ export function Settings({ section }: { section: SettingsSection | null }) {
     if (!section) return <PhoneIndex />
     const title =
       section === 'aiLog' ? 'settings.aiLog' : sections.find((s) => s.section === section)!.title
+    // The AI log is a page of AI's: back there, not to the index.
+    const back =
+      section === 'aiLog'
+        ? { label: t('settings.ai'), onBack: () => open(bus, 'ai') }
+        : { label: t('screen.settings'), onBack: () => open(bus) }
     return (
       <div className="flex flex-col gap-4 px-4 pt-1 pb-4">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="flex items-center gap-1 text-[15px] text-brand-text"
-            onClick={() => open(bus)}
-          >
-            <ArrowLeft className="size-4 rtl:-scale-x-100" />
-            {t('screen.settings')}
-          </button>
-        </div>
+        <PhoneBar back={back} />
         <h1 className="font-serif text-[30px] leading-tight">{t(title)}</h1>
         {pages[section]()}
       </div>

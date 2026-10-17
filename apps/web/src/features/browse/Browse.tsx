@@ -36,6 +36,7 @@ import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
+import { PhoneBar } from '@/components/PhoneBar'
 import { useQuery } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { saveView, useView } from '@/lib/views'
@@ -217,21 +218,29 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
       {!(editorOpen && maximized) && (
         <div className="relative flex min-w-0 flex-1 flex-col gap-3 px-4 pt-4 sm:px-7 sm:pt-6">
           {phone && (selecting || selected.size > 0) && (
-            <div className="flex items-center justify-between text-[15px]">
-              <button type="button" className="text-brand-text" onClick={() => void selectAll()}>
-                {t('browse.selectAll')}
-              </button>
-              <span className="font-semibold">
-                {t('browse.selected', { count: selected.size })}
-              </span>
-              <button
-                type="button"
-                className="font-semibold text-brand-text"
-                onClick={() => run('ui.browse.selection.clear')}
-              >
-                {t('browse.done')}
-              </button>
-            </div>
+            <PhoneBar
+              actions={
+                <div className="flex flex-1 items-center justify-between text-[15px]">
+                  <button
+                    type="button"
+                    className="text-brand-text"
+                    onClick={() => void selectAll()}
+                  >
+                    {t('browse.selectAll')}
+                  </button>
+                  <span className="font-semibold">
+                    {t('browse.selected', { count: selected.size })}
+                  </span>
+                  <button
+                    type="button"
+                    className="font-semibold text-brand-text"
+                    onClick={() => run('ui.browse.selection.clear')}
+                  >
+                    {t('browse.done')}
+                  </button>
+                </div>
+              }
+            />
           )}
           <label className="flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 focus-within:border-brand/60">
             <Search className="size-4 text-ink-4" />

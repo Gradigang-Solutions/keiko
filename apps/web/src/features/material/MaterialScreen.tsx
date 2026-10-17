@@ -7,7 +7,9 @@ import { MarkdownField } from '@/features/editor'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQueryOrNull } from '@/lib/read'
+import { usePhone } from '@/lib/phone'
 import { Placeholder } from '@/components/Placeholder'
+import { PhoneBar } from '@/components/PhoneBar'
 import { DocumentViewer } from './DocumentViewer'
 import { useFileUrl } from '@/lib/media'
 
@@ -64,16 +66,22 @@ function Frame({
 }) {
   const t = useT()
   const { bus } = useDevice()
+  const phone = usePhone()
+  const back = () => void bus.execute('nav.topic.open', { topicId }).catch(console.error)
   return (
-    <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 px-4 pt-5 pb-4 sm:px-7 sm:pt-7 sm:pb-7">
-      <button
-        type="button"
-        className="flex items-center gap-1 self-start text-[13.5px] text-brand-text"
-        onClick={() => void bus.execute('nav.topic.open', { topicId }).catch(console.error)}
-      >
-        <ArrowLeft className="size-4 rtl:-scale-x-100" />
-        {t('screen.topic')}
-      </button>
+    <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 px-4 pt-1 pb-4 sm:px-7 sm:pt-7 sm:pb-7">
+      {phone ? (
+        <PhoneBar back={{ label: t('screen.topic'), onBack: back }} />
+      ) : (
+        <button
+          type="button"
+          className="flex items-center gap-1 self-start text-[13.5px] text-brand-text"
+          onClick={back}
+        >
+          <ArrowLeft className="size-4 rtl:-scale-x-100" />
+          {t('screen.topic')}
+        </button>
+      )}
       <h1 dir="auto" className="font-serif text-[32px] leading-tight">
         {title}
       </h1>

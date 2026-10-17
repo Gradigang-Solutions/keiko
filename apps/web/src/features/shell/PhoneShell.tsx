@@ -1,7 +1,8 @@
 import { cn } from 'cn'
-import { Home, Layers, Menu, Plus, Search, Tags } from 'lucide-react'
+import { ArrowLeft, Home, Layers, Menu, Plus, Search, Tags } from 'lucide-react'
 import { useLocation } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { usePhoneBar } from '@/components/PhoneBar'
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
@@ -16,12 +17,38 @@ export function useDueToday(): number | undefined {
 /** The screens More lists: More's tab is current on them too. */
 const underMore = ['/more', '/browse', '/stats', '/settings']
 
-/** The phone's top bar (01 §7): New card and the account; each screen shows its own title. */
+/**
+ * The phone's top bar (01 §7): search, New card and the account; each screen shows its own title.
+ * A screen's way back takes its start, and its passing actions (a selection's) take the place of
+ * the bar's own (`PhoneBar`).
+ */
 export function PhoneTopBar() {
+  const { back, actions } = usePhoneBar()
+  return (
+    <header className="flex h-11 shrink-0 items-center gap-3 px-4">
+      {back && (
+        <button
+          type="button"
+          className="flex min-w-0 items-center gap-1 text-[15px] text-brand-text"
+          onClick={back.onBack}
+        >
+          <ArrowLeft className="size-4 shrink-0 rtl:-scale-x-100" />
+          <span dir="auto" className="truncate">
+            {back.label}
+          </span>
+        </button>
+      )}
+      {actions ?? <BarActions />}
+    </header>
+  )
+}
+
+/** The bar's own actions, at its end: search, New card, the account. */
+function BarActions() {
   const t = useT()
   const { bus } = useDevice()
   return (
-    <header className="flex h-11 shrink-0 items-center justify-end gap-3 px-4">
+    <div className="ms-auto flex shrink-0 items-center gap-3">
       <button
         type="button"
         aria-label={t('search.title')}
@@ -39,7 +66,7 @@ export function PhoneTopBar() {
         <Plus className="size-5" />
       </button>
       <AccountStatus variant="avatar" />
-    </header>
+    </div>
   )
 }
 
