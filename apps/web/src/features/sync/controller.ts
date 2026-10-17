@@ -283,8 +283,12 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
   const onOffline = () => set({ state: 'offline' })
 
   function start(): () => void {
+    // Back on the tab: a sync only when the last is as old as the timer's (an Alt-Tab away and back
+    // isn't a reason to sync).
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void auto()
+      if (document.visibilityState !== 'visible') return
+      const last = view.lastSyncedAt
+      if (last === null || Date.now() - last >= TEN_MINUTES) void auto()
     }
     const onOnline = () => void auto()
     document.addEventListener('visibilitychange', onVisible)

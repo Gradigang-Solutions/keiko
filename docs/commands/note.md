@@ -5,7 +5,7 @@ A **note** holds the content: field values and tags (topics). Its **note type** 
 | Command | Title | Properties | Keys | Screens |
 |---|---|---|---|---|
 | `note.create` | New note | writes, ai: propose | ⌘↵ (in form) | 10a, 04b, M13 |
-| `note.update` | Edit note | writes, ai: propose | ⌘S (in editor) | 06, 02, M09 |
+| `note.update` | Save note | writes, ai: propose | ⌘S (in editor) | 06, 02, M09 |
 | `note.tags.update` | Retag notes | writes, ai: propose | | 06 bulk, 06 editor, 10a |
 | `note.delete` | Delete notes | writes, confirm, ai: never | | 06 bulk |
 | `note.type.set` | Change note type | writes, ai: propose | | 06 editor |

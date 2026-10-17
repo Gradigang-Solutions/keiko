@@ -118,12 +118,12 @@ function listed(item: CommandListItem): boolean {
 }
 
 /**
- * Commands that act on one deck or topic: the palette lists them, and picks the item first. Study
- * a deck is `review.start` too, with a deck (the plain one studies everything).
+ * Commands that act on one deck, topic, preset or note type: the palette lists them, and picks the
+ * item first. Study a deck is `review.start` too, with a deck (the plain one studies everything).
  */
 interface Picker {
   id: string
-  kind: 'deck' | 'topic' | 'preset'
+  kind: 'deck' | 'topic' | 'preset' | 'noteType'
   /** Its own title, when it's a second row of a command listed already. */
   title?: MessageKey
 }
@@ -132,6 +132,7 @@ const pickers: readonly Picker[] = [
   { id: 'nav.topic.open', kind: 'topic' },
   { id: 'review.start', kind: 'deck', title: 'palette.studyDeck' },
   { id: 'ui.presetEditor.open', kind: 'preset' },
+  { id: 'nav.noteType.open', kind: 'noteType' },
 ]
 
 /** A typed value for a setting without options: as the field shows it, and back. */
@@ -292,6 +293,7 @@ export function Palette() {
   const decks = useDeckOptions(open)
   const topics = useQuery('topic.list', open ? { sort: 'name' } : null)
   const presets = useQuery('preset.list', open ? undefined : null)
+  const noteTypes = useQuery('noteType.list', open ? undefined : null)
   const account = useQuery('account.get', undefined)
   /** A command whose shortcut is being recorded: the next keys pressed. */
   const [recording, setRecording] = useState<CommandListItem | null>(null)
@@ -415,7 +417,12 @@ export function Palette() {
         ? decks
         : picking.picker.kind === 'topic'
           ? topics
-          : presets?.map((preset) => ({ id: preset.id, path: preset.name }))) ?? []
+          : picking.picker.kind === 'preset'
+            ? presets?.map((preset) => ({ id: preset.id, path: preset.name }))
+            : // Built-in types have no page: they can't change.
+              noteTypes
+                ?.filter((type) => !type.builtIn)
+                .map((type) => ({ id: type.id, path: type.name }))) ?? []
     // The path's letters in order, separators aside ("chemacid": chemistry::acids), the best
     // matches first.
     const needle = searchable(text)
@@ -425,7 +432,7 @@ export function Palette() {
       .filter((item) => item.match !== null)
       .toSorted((a, b) => b.match!.score - a.match!.score)
       .map(({ id, path }) => ({ id, path }))
-  }, [picking, decks, topics, text])
+  }, [picking, decks, topics, presets, noteTypes, text])
   const count = options ? shownChoices.length : picking ? picks.length : typing ? 0 : rows.length
   // What's highlighted first: the current value among a setting's options (so nothing changes
   // until you move), none when it isn't one of them (a custom accent) and nothing is typed, the
@@ -557,7 +564,9 @@ export function Palette() {
         ? { deckId: target.id }
         : picker.kind === 'topic'
           ? { topicId: target.id }
-          : { presetId: target.id }
+          : picker.kind === 'preset'
+            ? { presetId: target.id }
+            : { noteTypeId: target.id }
     runPicked(item.id, params).catch((error: unknown) => reportFailure(t, error))
   }
   const back = () => {
