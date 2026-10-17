@@ -2,6 +2,16 @@ import { describe, expect, test } from 'vitest'
 import { seededApp } from './fixture.ts'
 
 describe('card', () => {
+  test('note: finds the cards of a note type, by its name', async () => {
+    const { bus } = await seededApp()
+    const count = (query: string) => bus.query('card.count', { query })
+
+    expect(await count('note:basic')).toBe(1)
+    expect(await count('note:"Basic (and reversed card)"')).toBe(2)
+    expect(await count('note:basic*')).toBe(3)
+    expect(await count('-note:cloze deck:biology')).toBe(1)
+  })
+
   test('card.move moves cards to a deck', async () => {
     const { bus, ids } = await seededApp()
 

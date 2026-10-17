@@ -442,6 +442,7 @@ export const fr: Catalog = {
   'browse.not': 'pas',
   'browse.field.deck': 'Deck',
   'browse.field.tag': 'Étiquette',
+  'browse.field.note': 'Type de note',
   'browse.field.is': 'Statut',
   'browse.status.new': 'Nouvelle',
   'browse.status.learning': 'Apprentissage',

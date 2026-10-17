@@ -420,6 +420,7 @@ export const ja: Catalog = {
   'browse.not': '以外',
   'browse.field.deck': 'デッキ',
   'browse.field.tag': 'タグ',
+  'browse.field.note': 'ノートタイプ',
   'browse.field.is': '状態',
   'browse.status.new': '新規',
   'browse.status.learning': '学習中',

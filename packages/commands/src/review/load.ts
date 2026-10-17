@@ -321,7 +321,7 @@ export async function customCards(
   }
   if (scope.kind === 'search') {
     const { textOf } = cardContents(synced, view.decks)
-    return searchCards(view, textOf, scope.query)
+    return searchCards(synced, view, textOf, scope.query)
   }
   return cardsInScope(view, scope)
 }

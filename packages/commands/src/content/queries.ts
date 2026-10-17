@@ -130,8 +130,8 @@ async function topicFigures(ctx: QueryContext) {
 }
 
 /** The cards of `content` that `query` finds, newest first. */
-function search(content: Content, query: string): Promise<CardRow[]> {
-  return searchCards(content.view, content.contentOf.textOf, query)
+function search(ctx: QueryContext, content: Content, query: string): Promise<CardRow[]> {
+  return searchCards(ctx.store, content.view, content.contentOf.textOf, query)
 }
 
 export interface CardSummary {
@@ -298,7 +298,7 @@ export const cardSearch = defineQuery({
   }),
   async run({ query, limit = 50, cursor, sort }, ctx) {
     const content = await load(ctx)
-    const found = await search(content, query)
+    const found = await search(ctx, content, query)
     const matches = sort ? await sortCards(content, found, sort) : found
     const offset = cursor ? Number(cursor) : 0
     const page = matches.slice(offset, offset + limit)
@@ -315,7 +315,7 @@ export const cardCount = defineQuery({
   title: 'Count cards',
   schema: z.object({ query: z.string() }),
   async run({ query }, ctx) {
-    return (await search(await load(ctx), query)).length
+    return (await search(ctx, await load(ctx), query)).length
   },
 })
 
@@ -677,7 +677,7 @@ export const searchResultsGet = defineQuery({
 
     // Cards: what Browse finds for the same query, so "Show all" there lists these. A query
     // Browse can't read (an unclosed quote, an unknown `is:`) finds none.
-    const matched = await search(content, query).catch((error: unknown) => {
+    const matched = await search(ctx, content, query).catch((error: unknown) => {
       if (error instanceof CommandError && error.code === 'invalidParams') return []
       throw error
     })

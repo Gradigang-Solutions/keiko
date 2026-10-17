@@ -421,6 +421,7 @@ export const ko: Catalog = {
   'browse.not': '제외',
   'browse.field.deck': '덱',
   'browse.field.tag': '태그',
+  'browse.field.note': '노트 유형',
   'browse.field.is': '상태',
   'browse.status.new': '새 카드',
   'browse.status.learning': '학습 중',

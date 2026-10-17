@@ -412,6 +412,7 @@ export const en = {
   'browse.not': 'not',
   'browse.field.deck': 'Deck',
   'browse.field.tag': 'Tag',
+  'browse.field.note': 'Note type',
   'browse.field.is': 'Status',
   'browse.status.new': 'New',
   'browse.status.learning': 'Learning',

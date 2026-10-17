@@ -412,6 +412,7 @@ export const zh: Catalog = {
   'browse.not': '非',
   'browse.field.deck': '卡组',
   'browse.field.tag': '标签',
+  'browse.field.note': '笔记类型',
   'browse.field.is': '状态',
   'browse.status.new': '新卡片',
   'browse.status.learning': '学习中',

@@ -447,6 +447,7 @@ export const ru: Catalog = {
   'browse.not': 'не',
   'browse.field.deck': 'Колода',
   'browse.field.tag': 'Тег',
+  'browse.field.note': 'Тип записи',
   'browse.field.is': 'Статус',
   'browse.status.new': 'Новая',
   'browse.status.learning': 'Изучение',

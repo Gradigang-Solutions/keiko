@@ -439,6 +439,7 @@ export const ar: Catalog = {
   'browse.not': 'ليس',
   'browse.field.deck': 'الرزمة',
   'browse.field.tag': 'الوسم',
+  'browse.field.note': 'نوع الملاحظة',
   'browse.field.is': 'الحالة',
   'browse.status.new': 'جديدة',
   'browse.status.learning': 'قيد التعلم',

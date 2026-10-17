@@ -439,6 +439,7 @@ export const de: Catalog = {
   'browse.not': 'nicht',
   'browse.field.deck': 'Stapel',
   'browse.field.tag': 'Tag',
+  'browse.field.note': 'Notiztyp',
   'browse.field.is': 'Status',
   'browse.status.new': 'Neu',
   'browse.status.learning': 'Lernen',
