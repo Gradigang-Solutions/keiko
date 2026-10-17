@@ -27,9 +27,15 @@ const highlight = HighlightStyle.define([
 ])
 
 const theme = EditorView.theme({
-  '&': { fontSize: '12.5px', backgroundColor: 'transparent', minHeight: '196px' },
+  // Long code scrolls inside the editor, keeping the page's Save bar and preview in reach.
+  '&': {
+    fontSize: '12.5px',
+    backgroundColor: 'transparent',
+    minHeight: '196px',
+    maxHeight: 'min(480px, 60dvh)',
+  },
   '&.cm-focused': { outline: 'none' },
-  '.cm-scroller': { lineHeight: '1.75' },
+  '.cm-scroller': { lineHeight: '1.75', overflow: 'auto' },
   '.cm-content': {
     fontFamily: "'Geist Mono Variable', ui-monospace, monospace",
     padding: '12px 0 14px',
