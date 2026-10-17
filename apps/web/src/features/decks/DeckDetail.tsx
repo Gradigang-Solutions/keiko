@@ -40,7 +40,7 @@ import {
   SelectValue,
 } from '@keiko/ui-web/components/select'
 import { cn } from 'cn'
-import { ArrowLeft, ChevronRight, MoreHorizontal, Play } from 'lucide-react'
+import { ChevronRight, MoreHorizontal, Play } from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -52,6 +52,7 @@ import { type Own, type StudyKey, StudySettings } from './StudySettings'
 import { DeckSelect, NONE } from '@/components/DeckSelect'
 import { deckTerm } from '@/lib/cards'
 import { DeckTile } from '@/components/DeckTile'
+import { PhoneBar } from '@/components/PhoneBar'
 import { Swatch } from '@/components/Swatch'
 import { useLongChanges } from '@/components/LongChange'
 import { PresetDialog } from './PresetDialog'
@@ -130,7 +131,12 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
       .catch(fail)
 
   const header = (
-    <div className={cn('flex gap-3', phone ? 'flex-col items-center text-center' : 'items-center')}>
+    <div
+      className={cn(
+        'flex gap-3',
+        phone ? 'relative flex-col items-center text-center' : 'items-center',
+      )}
+    >
       <DeckTile deck={deck} size={phone ? 56 : 40} />
       <div className="flex min-w-0 flex-1 flex-col">
         <h1
@@ -146,7 +152,13 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
           })}
         </p>
       </div>
-      {!phone && <DeckMenu deck={deck} />}
+      {phone ? (
+        <div className="absolute end-0 top-0">
+          <DeckMenu deck={deck} />
+        </div>
+      ) : (
+        <DeckMenu deck={deck} />
+      )}
     </div>
   )
 
@@ -158,17 +170,12 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
       )}
     >
       {phone && (
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            className="flex items-center gap-1 text-[15px] text-brand-text"
-            onClick={() => void bus.execute('nav.decks.open').catch(console.error)}
-          >
-            <ArrowLeft className="size-4 rtl:-scale-x-100" />
-            {t('screen.decks')}
-          </button>
-          <DeckMenu deck={deck} />
-        </div>
+        <PhoneBar
+          back={{
+            label: t('screen.decks'),
+            onBack: () => void bus.execute('nav.decks.open').catch(console.error),
+          }}
+        />
       )}
       {header}
       <div className="grid grid-cols-4 overflow-hidden rounded-lg border border-line-soft">

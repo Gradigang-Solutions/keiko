@@ -341,6 +341,7 @@ export function AiLogSettings() {
   const t = useT()
   const format = useFormat()
   const { bus, exports } = useDevice()
+  const phone = usePhone()
   const [range, setRange] = useState<string>('30')
   const days = range === 'all' ? null : Number(range)
   const requests = useAiQuery(() => bus.query('ai.request.list', { days }), days ?? 0)
@@ -360,16 +361,18 @@ export function AiLogSettings() {
   return (
     <SettingsPage title={t('settings.aiLog')} subtitle={t('settings.aiLogSubtitle')}>
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          className="flex items-center gap-1 text-[13.5px] text-brand-text"
-          onClick={() =>
-            void bus.execute('nav.settings.open', { section: 'ai' }).catch(console.error)
-          }
-        >
-          <ArrowLeft className="size-4 rtl:-scale-x-100" />
-          {t('settings.ai')}
-        </button>
+        {!phone && (
+          <button
+            type="button"
+            className="flex items-center gap-1 text-[13.5px] text-brand-text"
+            onClick={() =>
+              void bus.execute('nav.settings.open', { section: 'ai' }).catch(console.error)
+            }
+          >
+            <ArrowLeft className="size-4 rtl:-scale-x-100" />
+            {t('settings.ai')}
+          </button>
+        )}
         <div className="ms-auto flex items-center gap-2">
           <Segmented
             label={t('settings.aiLog')}

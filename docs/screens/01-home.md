@@ -190,7 +190,7 @@ Rows are 58 px tall, hover fills `#F7F7F4`.
 Same content, simplified:
 
 - Tab bar replaces the sidebar (Home tab active, `142` badge).
-- Large serif title with date eyebrow; search, `+` (New card) and avatar in the header.
+- Large serif title with date eyebrow; search, `+` (New card) and avatar in the header. On every phone screen, that top bar holds the screen's way back at its start (← Settings, ← Decks, ← the parent topic…), and a passing state's actions take the place of search, `+` and the avatar (Browse's Select all · n selected · Done): the screen spends no row of its own on them.
 - Due today card: total, breakdown, full-width Start review. No forecast, no Custom session.
 - Streak and retention side by side in two small cards.
 - Decks as a grouped list: tile, name, New/Learn/Due counts, chevron. No maturity, last studied, sort or New deck.
@@ -245,3 +245,4 @@ Same content, simplified:
 - Changed (2026-10-16, owner's note): the retention sparkline is the rolling 30-day retention instead of each day's: daily values (a few reviews each, scaled from their lowest to their highest) could climb while the number shown fell against the 30 days before.
 - Changed (2026-10-17, owner's note): the empty Home's Import from Anki opens the file picker, and the import flow opens on the file chosen: it opened the import dialog, whose only content was another button to choose the file.
 - Changed (2026-10-17, owner's note): the empty Home adds **Open a Keiko library** (a .keiko file), as How to start does, for whoever skipped it.
+- Changed (2026-10-17, owner's note): on a phone, a screen's way back and a selection's actions sit in the top bar (its start; in place of search, `+` and the avatar), not in a row of the screen's that pushed its content down.

@@ -195,3 +195,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Changed (2026-10-17, owner's note): the descriptions in Import & export's Danger zone and in Sync & account's Troubleshooting and Danger zone are a line each (what the action does, what's kept); the details are in each confirmation.
 - Changed (2026-10-17, owner's note): on a phone, a provider not yet connected has its API key field and Connect on a line of their own under its name, across the row.
 - Changed (2026-10-17, owner's note): with no provider connected, each model row says **Not connected**, beside its label, instead of a sentence under it.
+- Changed (2026-10-17, owner's note): on a phone, a section's "← Settings" ("← AI assistant" on the request log, "← Note types" on a note type's page) is in the top bar, not a row of its own above the title.

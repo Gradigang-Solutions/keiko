@@ -13,7 +13,7 @@ import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
 import { cn } from 'cn'
-import { AlignLeft, ArrowLeft, ChevronRight, Hash, Info, Pencil, Upload } from 'lucide-react'
+import { AlignLeft, ChevronRight, Hash, Info, Pencil, Upload } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
@@ -40,6 +40,7 @@ import { PinToggle, TopicMenu } from './TopicMenu'
 import { TopicTree } from './TopicTree'
 import { MasteryBar, masteryTone, TopicDot } from '@/components/Topic'
 import { DropZone } from '@/components/DropZone'
+import { PhoneBar } from '@/components/PhoneBar'
 import { questionOf } from '@/lib/cards'
 import { useStatus } from '@/components/cardStatus'
 import { DeckTile } from '@/components/DeckTile'
@@ -95,7 +96,16 @@ export function TopicPage({ topicId }: { topicId: string }) {
   )
 }
 
-function TopicHeader({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
+function TopicHeader({
+  topic,
+  phone = false,
+  actions,
+}: {
+  topic: Topic
+  phone?: boolean
+  /** At the end of its first row (a phone's tree and menu). */
+  actions?: ReactNode
+}) {
   const t = useT()
   const format = useFormat()
   const [editing, setEditing] = useState(false)
@@ -118,6 +128,7 @@ function TopicHeader({ topic, phone = false }: { topic: Topic; phone?: boolean }
             t('topic.updated', { when: format.daysAgo(topic.updatedAt, Date.now()) }),
           ].join(' · ')}
         </span>
+        {actions && <div className="ms-auto flex items-center">{actions}</div>}
       </div>
       <div className="group flex items-start gap-2">
         <h1
@@ -729,32 +740,34 @@ function PhoneTopic({ topic }: { topic: Topic }) {
   const browse = useRef<HTMLInputElement>(null)
   return (
     <div className="flex flex-col gap-5 px-4 pt-1 pb-4">
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          className="flex items-center gap-1 text-[15px] text-brand-text"
-          onClick={() =>
+      <PhoneBar
+        back={{
+          label: parent ? topicName(parent.path) : t('screen.topics'),
+          onBack: () =>
             void (
               parent
                 ? bus.execute('nav.topic.open', { topicId: parent.id })
                 : bus.execute('nav.topics.open')
-            ).catch(console.error)
-          }
-        >
-          <ArrowLeft className="size-4 rtl:-scale-x-100" />
-          <span dir="auto">{parent ? topicName(parent.path) : t('screen.topics')}</span>
-        </button>
-        <button
-          type="button"
-          aria-label={t('topic.showTree')}
-          className="ms-auto flex size-9 items-center justify-center rounded-full text-ink-2 hover:bg-pane"
-          onClick={() => setTree(true)}
-        >
-          <Hash className="size-4.5" />
-        </button>
-        <TopicMenu topic={topic} />
-      </div>
-      <TopicHeader topic={topic} phone />
+            ).catch(console.error),
+        }}
+      />
+      <TopicHeader
+        topic={topic}
+        phone
+        actions={
+          <>
+            <button
+              type="button"
+              aria-label={t('topic.showTree')}
+              className="flex size-8 items-center justify-center rounded-full text-ink-2 hover:bg-pane"
+              onClick={() => setTree(true)}
+            >
+              <Hash className="size-4.5" />
+            </button>
+            <TopicMenu topic={topic} />
+          </>
+        }
+      />
       <StatsStrip topic={topic} phone />
       {topic.subtopics.length > 0 && (
         <section className="flex flex-col gap-2">

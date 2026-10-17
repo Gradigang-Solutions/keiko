@@ -35,6 +35,7 @@ import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
+import { PhoneBar } from '@/components/PhoneBar'
 import { useQuery } from '@/lib/read'
 import { NoteTypePreview } from './NoteTypePreview'
 import { NewNoteTypeDialog } from './NoteTypes'
@@ -482,16 +483,21 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
     />
   )
 
+  const backToList = () => run(() => bus.execute('nav.settings.open', { section: 'noteTypes' }))
   const header = (
     <div className="flex flex-col gap-2.5">
-      <button
-        type="button"
-        className="flex items-center gap-1 self-start text-[13px] text-ink-3 hover:text-ink-1"
-        onClick={() => run(() => bus.execute('nav.settings.open', { section: 'noteTypes' }))}
-      >
-        <ArrowLeft className="size-3.5 rtl:-scale-x-100" />
-        {t('settings.noteTypes')}
-      </button>
+      {phone ? (
+        <PhoneBar back={{ label: t('settings.noteTypes'), onBack: backToList }} />
+      ) : (
+        <button
+          type="button"
+          className="flex items-center gap-1 self-start text-[13px] text-ink-3 hover:text-ink-1"
+          onClick={backToList}
+        >
+          <ArrowLeft className="size-3.5 rtl:-scale-x-100" />
+          {t('settings.noteTypes')}
+        </button>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <h1 dir="auto" className="font-serif text-[30px] leading-tight sm:text-[34px]">
           {type.name}
