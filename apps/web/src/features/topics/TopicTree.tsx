@@ -24,9 +24,6 @@ export interface TreeNode {
   children: TreeNode[]
 }
 
-const countUnder = (node: TreeNode): number =>
-  node.children.reduce((sum, child) => sum + 1 + countUnder(child), 0)
-
 /** The rows shown: a node, then its children while it's expanded (all of them while filtering). */
 function rowsOf(nodes: readonly TreeNode[], open: ReadonlySet<string>, filter: string) {
   const rows: { node: TreeNode; depth: number }[] = []
@@ -46,8 +43,8 @@ function rowsOf(nodes: readonly TreeNode[], open: ReadonlySet<string>, filter: s
 
 /**
  * The library's tree of topics, with its filter (`/`). On a topic page (04) the topic is
- * highlighted, with its ancestors and itself expanded, and rows show mastery; on Topics (03),
- * card counts. A row opens its topic; a right-click (a long press) opens its menu.
+ * highlighted, with its ancestors and itself expanded, and every row shows its mastery; on Topics
+ * (03), every row its card count (its subtopics' cards included). A row opens its topic; a right-click (a long press) opens its menu.
  */
 export function TopicTree({
   currentId = null,
@@ -196,16 +193,14 @@ export function TopicTree({
                   <span
                     className={cn(
                       'min-w-8 text-end font-mono text-[11px]',
-                      depth > 0 && currentId !== null && node.cards > 0 ? tone.text : 'text-ink-4',
+                      currentId !== null && node.cards > 0 ? tone.text : 'text-ink-4',
                     )}
                   >
-                    {depth === 0
-                      ? format.number(countUnder(node))
-                      : currentId === null
-                        ? format.number(node.cards)
-                        : node.cards > 0
-                          ? format.percent(node.mastery / 100)
-                          : '–'}
+                    {currentId === null
+                      ? format.number(node.cards)
+                      : node.cards > 0
+                        ? format.percent(node.mastery / 100)
+                        : '–'}
                   </span>
                 </div>
               </TopicContextMenu>
