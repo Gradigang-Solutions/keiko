@@ -1004,7 +1004,7 @@ export const es: Catalog = {
   'confirm.replaceBody':
     'Todo lo de esta biblioteca se reemplaza por lo del archivo. Se guarda una copia de seguridad en este dispositivo. Escribe {word} para confirmar.',
   'confirm.replaceBodyAccount':
-    'Todo lo de esta biblioteca, aquí y en el servidor, se reemplaza por lo del archivo; tus otros dispositivos se actualizan en su próxima sincronización. El servidor guarda el historial reemplazado como copia de seguridad. Escribe {word} para confirmar.',
+    'Todo lo de esta biblioteca, aquí y en el servidor, se reemplaza por lo del archivo; tus otros dispositivos se actualizan en su próxima sincronización. Se guarda una copia en este dispositivo. Escribe {word} para confirmar.',
   'settings.group.import': 'Importar',
   'settings.importBody': 'Las etiquetas de los mazos importados se convierten en temas.',
   'settings.recentImports': 'Recientes',

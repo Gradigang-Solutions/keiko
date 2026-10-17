@@ -40,14 +40,14 @@ Bottom-right, light, auto-dismisses after a few seconds.
 
 ## 4. Y3 · Library replaced
 
-Dialog (448 px), not dismissable: shown when a sync finds the account's library replaced (an upload from another device, a restored backup, an imported library file) while this device has changes not synced yet. A device without changes downloads the new library by itself, with no dialog.
+Dialog (448 px), not dismissable: shown when a sync finds the account's library replaced (an upload from another device, a restored earlier version, an imported library file) while this device has changes not synced yet. A device without changes downloads the new library by itself, with no dialog.
 
 | Element | Behaviour |
 |---|---|
 | Title | "Your account's library was replaced". |
 | Body | How many changes this device holds, and that they wait for the choice. |
 | Use the account's library | Download: this device's changes are dropped; a backup is kept on this device. Typed confirmation (`discard`). |
-| Upload this device's library | Upload: the account's library becomes this device's; the server keeps the one it replaces as a backup. Typed confirmation (`overwrite`). |
+| Upload this device's library | Upload: the account's library becomes this device's; your other devices follow at their next sync, each keeping a copy of its library first (an earlier version). Typed confirmation (`overwrite`). |
 
 ## 5. Settings → Sync & account → Troubleshooting
 
@@ -77,3 +77,4 @@ Y3 as a full-screen sheet with the two choices.
 - Signing in with a library made without an account: an empty account takes the library as it is; when both hold changes, the user picks **Merge** (the newest version of each item kept) or **Use the account's library** (this device's changes dropped, with a backup).
 - Switching accounts works offline: back online, the library's account becomes the active one on its own (the switch was the choice). Otherwise, when the browser's active account isn't the open library's, the server refuses its syncs and a dialog asks: **Use Ada's account here** (the library syncs again; Ada signs in again if her session ended meanwhile) or **Go to Bob's library**. It can't be dismissed: the library doesn't sync until the user picks.
 - Changed (2026-10-17, owner's note): a browser holds several libraries without an account, each with a name: Add an account offers "Use offline, without an account" (a new one, named "Library 2" and so on), Settings renames and removes them, and the account menu lists them under "On this device" with the accounts. Before, a second one only came from deleting an account and keeping its library.
+- Changed (2026-10-17, owner's note): the texts no longer say the server keeps a backup (gone since earlier versions replaced server backups): replacing or uploading says each device keeps a copy of its own library first.

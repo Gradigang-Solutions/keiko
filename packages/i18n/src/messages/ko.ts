@@ -962,7 +962,7 @@ export const ko: Catalog = {
   'confirm.replaceBody':
     '이 라이브러리의 모든 내용을 파일의 내용으로 바꿉니다. 백업은 이 기기에 남습니다. 확인하려면 {word}을(를) 입력하세요.',
   'confirm.replaceBodyAccount':
-    '이 라이브러리의 모든 내용을 이 기기와 서버 모두에서 파일의 내용으로 바꿉니다. 다른 기기는 다음 동기화 때 따라옵니다. 바뀐 기록은 서버에 백업으로 남습니다. 확인하려면 {word}을(를) 입력하세요.',
+    '이 라이브러리의 모든 내용을 이 기기와 서버 모두에서 파일의 내용으로 바꿉니다. 다른 기기는 다음 동기화 때 따라옵니다. 사본은 이 기기에 남습니다. 확인하려면 {word}을(를) 입력하세요.',
   'settings.group.import': '가져오기',
   'settings.importBody': '가져온 덱의 태그는 주제가 돼요.',
   'settings.recentImports': '최근',
