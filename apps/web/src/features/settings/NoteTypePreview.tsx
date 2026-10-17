@@ -330,14 +330,14 @@ export function NoteTypePreview({
           </span>
           {faces &&
             (side === 'front' ? (
-              <Face html={faces.front} scope={SCOPE} css={faces.css} platform={platform} />
+              <Face html={faces.front} scope={SCOPE} css={faces.css} platform={platform} fill />
             ) : faces.whole ? (
-              <Face html={faces.back} scope={SCOPE} css={faces.css} platform={platform} />
+              <Face html={faces.back} scope={SCOPE} css={faces.css} platform={platform} fill />
             ) : (
               <>
                 <Face html={faces.front} scope={SCOPE} css={faces.css} platform={platform} />
                 <hr className="border-line" />
-                <Face html={faces.back} scope={SCOPE} css={faces.css} platform={platform} />
+                <Face html={faces.back} scope={SCOPE} css={faces.css} platform={platform} fill />
               </>
             ))}
         </div>

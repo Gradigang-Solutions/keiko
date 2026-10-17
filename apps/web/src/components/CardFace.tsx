@@ -270,6 +270,7 @@ export function Face({
   css,
   className,
   platform = devicePlatform,
+  fill = false,
 }: {
   html: string
   /** A class naming the card, for its scoped styles. */
@@ -278,6 +279,11 @@ export function Face({
   className?: string
   /** The system the card shows as (the note type preview's choice); this device's by default. */
   platform?: Platform
+  /**
+   * Takes the height left in its column (a flex column): `.card` then spans it, so a note type can
+   * centre its content in the card (`display: flex; align-items: center`), as in Anki.
+   */
+  fill?: boolean
 }) {
   const dark = useTheme() === 'dark'
   const [face, setFace] = useState<HTMLDivElement | null>(null)
@@ -286,7 +292,7 @@ export function Face({
   return (
     <>
       {css && <style>{css}</style>}
-      <div className={cn(scope, 'contain-paint')}>
+      <div className={cn(scope, 'contain-paint', fill && 'flex flex-1 flex-col')}>
         <div
           ref={setFace}
           dir="auto"
@@ -294,6 +300,7 @@ export function Face({
             'card-face card',
             platformClasses(platform),
             dark && 'nightMode night_mode',
+            fill && 'flex-1',
             className,
           )}
           dangerouslySetInnerHTML={{ __html: html }}
