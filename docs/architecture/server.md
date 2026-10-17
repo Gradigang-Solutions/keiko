@@ -112,7 +112,7 @@ The server keeps no copies of a user's library beyond the library itself. Two ot
 
 ### 7.1 Earlier versions on each device
 
-- Before a library is replaced on a device (a Download, a new library coming down after another device's upload, a library file, a restore), the device keeps a copy of its database (`VACUUM INTO`, the last three), with when it was kept and what replaced it. Settings → Import & export lists them as **Earlier versions on this device**.
+- Before a library is replaced on a device (a Download, a new library coming down after another device's upload, a library file, a restore), the device keeps a copy of its database (`VACUUM INTO`, the last three), with when it was kept and what replaced it; none when the library holds nothing (a new library opened from a file), which would restore to nothing. Settings → Import & export lists them as **Earlier versions on this device**.
 - Restoring one (`library.version.restore`, typed confirmation) replaces the library as a library file does: on an account, the server's too, as a new generation every device follows (`sync.md` §4); the library replaced is kept first, as an earlier version in turn.
 - So a wrong Upload from one device leaves the library as it was on the others, which can restore it. Exports (an Anki package, a library file) are the copies a user keeps themselves.
 

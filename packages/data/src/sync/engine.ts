@@ -185,9 +185,25 @@ export function createSyncEngine(options: SyncEngineOptions) {
     }
   }
 
+  /**
+   * A copy of the library kept before it's replaced, an earlier version (`backup`): none when it
+   * holds nothing, which there'd be nothing to restore from (a new library opened from a file).
+   */
+  async function keepCopy(reason: 'download' | 'file' | 'version') {
+    for (let page = await store.syncedRows({ maxBytes: 64 * 1024 }); page.length > 0;) {
+      if (page.some((row) => row.row !== null)) return (await options.backup?.(reason)) ?? null
+      const last = page.at(-1)!
+      page = await store.syncedRows({
+        after: { table: last.table, id: last.id },
+        maxBytes: 64 * 1024,
+      })
+    }
+    return null
+  }
+
   /** This device's library is about to become the server's: a copy kept first, then it's emptied. */
   async function emptyHere() {
-    const backupId = (await options.backup?.('download')) ?? null
+    const backupId = await keepCopy('download')
     await store.clearSynced()
     await updateMeta({ generation: null, cursor: 0, replaced: false })
     await options.onReplaced?.()
@@ -411,7 +427,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
         }
         if (remote && meta.blocked) throw new SyncError(meta.blocked)
         if (await holdsAlready(rows)) return { replaced: false, rows: rows.length }
-        const backupId = (await options.backup?.(reason)) ?? undefined
+        const backupId = (await keepCopy(reason)) ?? undefined
         await keepFiles?.()
         await store.clearSynced()
         const CHUNK = 1000
