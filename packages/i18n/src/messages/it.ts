@@ -1009,7 +1009,7 @@ export const it: Catalog = {
   'confirm.replaceBody':
     'Tutto il contenuto di questa libreria viene sostituito con quello del file. Un backup resta su questo dispositivo. Scrivi {word} per confermare.',
   'confirm.replaceBodyAccount':
-    'Tutto il contenuto di questa libreria, qui e sul server, viene sostituito con quello del file; gli altri tuoi dispositivi si allineano alla prossima sincronizzazione. Il server conserva la cronologia sostituita come backup. Scrivi {word} per confermare.',
+    'Tutto il contenuto di questa libreria, qui e sul server, viene sostituito con quello del file; gli altri tuoi dispositivi si allineano alla prossima sincronizzazione. Una copia resta su questo dispositivo. Scrivi {word} per confermare.',
   'settings.group.import': 'Importa',
   'settings.importBody': 'I tag dei mazzi importati diventano argomenti.',
   'settings.recentImports': 'Recenti',

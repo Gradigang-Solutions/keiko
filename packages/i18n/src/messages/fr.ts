@@ -1015,7 +1015,7 @@ export const fr: Catalog = {
   'confirm.replaceBody':
     'Tout le contenu de cette bibliothèque est remplacé par celui du fichier. Une sauvegarde est conservée sur cet appareil. Tapez {word} pour confirmer.',
   'confirm.replaceBodyAccount':
-    'Tout le contenu de cette bibliothèque, ici et sur le serveur, est remplacé par celui du fichier ; vos autres appareils suivent à leur prochaine synchronisation. Le serveur conserve l’historique remplacé en sauvegarde. Tapez {word} pour confirmer.',
+    'Tout le contenu de cette bibliothèque, ici et sur le serveur, est remplacé par celui du fichier ; vos autres appareils suivent à leur prochaine synchronisation. Une copie en est gardée sur cet appareil. Tapez {word} pour confirmer.',
   'settings.group.import': 'Import',
   'settings.importBody': 'Les étiquettes des decks importés deviennent des sujets.',
   'settings.recentImports': 'Récents',

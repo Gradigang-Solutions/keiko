@@ -115,12 +115,12 @@ export const en = {
   // A library replaced while this device has changes of its own.
   'replaced.title': 'Your account’s library was replaced',
   'replaced.body':
-    'Another device uploaded its library, or a backup was restored. This device has {count, plural, one {# change} other {# changes}} the account doesn’t.',
+    'Another device uploaded its library, or an earlier version was restored. This device has {count, plural, one {# change} other {# changes}} the account doesn’t.',
   'replaced.download': 'Use the account’s library',
   'replaced.downloadHint': 'This device’s changes are dropped. A backup is kept on this device.',
   'replaced.upload': 'Upload this device’s library',
   'replaced.uploadHint':
-    'The account’s library becomes this one. The server keeps the one it replaces as a backup.',
+    'The account’s library becomes this one. Your other devices each keep a copy of theirs first.',
   'sync.replaced': 'Your account’s library was replaced',
 
   // Y1 · Syncing.
@@ -142,7 +142,7 @@ export const en = {
     'This library becomes your account’s, and this device’s changes that aren’t on the server are dropped. A backup is kept on this device. Type {word} to confirm.',
   'confirm.overwriteTitle': 'Upload this device?',
   'confirm.overwriteBody':
-    'Your account’s library becomes this device’s. Your other devices download it at their next sync, and the server keeps the library it replaces as a backup. Type {word} to confirm.',
+    'Your account’s library becomes this device’s. Your other devices download it at their next sync, each keeping a copy of its library first. Type {word} to confirm.',
   'confirm.cancel': 'Cancel',
 
   // Errors from commands, by code.
@@ -1242,7 +1242,7 @@ export const en = {
   'confirm.replaceBody':
     'Everything in this library is replaced with the file’s. A backup of it is kept on this device. Type {word} to confirm.',
   'confirm.replaceBodyAccount':
-    'Everything in this library, here and on the server, is replaced with the file’s; your other devices follow at their next sync. The server keeps the replaced history as a backup. Type {word} to confirm.',
+    'Everything in this library, here and on the server, is replaced with the file’s; your other devices follow at their next sync. A copy of it is kept on this device. Type {word} to confirm.',
   'settings.group.import': 'Import',
   'settings.importBody': 'Tags in imported decks become topics.',
   'settings.recentImports': 'Recent',

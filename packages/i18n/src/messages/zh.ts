@@ -933,7 +933,7 @@ export const zh: Catalog = {
   'confirm.replaceBody':
     '此资料库的全部内容将被文件中的内容替换，备份会保留在此设备上。输入 {word} 以确认。',
   'confirm.replaceBodyAccount':
-    '此资料库的全部内容（此设备和服务器上）将被文件中的内容替换，你的其他设备会在下次同步时跟进。被替换的历史会作为备份保留在服务器上。输入 {word} 以确认。',
+    '此资料库的全部内容（此设备和服务器上）将被文件中的内容替换，你的其他设备会在下次同步时跟进。本设备上会保留一份副本。输入 {word} 以确认。',
   'settings.group.import': '导入',
   'settings.importBody': '导入卡组的标签会成为主题。',
   'settings.recentImports': '最近',

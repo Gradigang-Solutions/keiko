@@ -1010,7 +1010,7 @@ export const de: Catalog = {
   'confirm.replaceBody':
     'Alles in dieser Bibliothek wird durch den Inhalt der Datei ersetzt. Eine Sicherung bleibt auf diesem Gerät. Gib zur Bestätigung {word} ein.',
   'confirm.replaceBodyAccount':
-    'Alles in dieser Bibliothek, hier und auf dem Server, wird durch den Inhalt der Datei ersetzt; deine anderen Geräte folgen bei ihrer nächsten Synchronisierung. Der Server behält den ersetzten Verlauf als Sicherung. Gib zur Bestätigung {word} ein.',
+    'Alles in dieser Bibliothek, hier und auf dem Server, wird durch den Inhalt der Datei ersetzt; deine anderen Geräte folgen bei ihrer nächsten Synchronisierung. Eine Kopie bleibt auf diesem Gerät. Gib zur Bestätigung {word} ein.',
   'settings.group.import': 'Import',
   'settings.importBody': 'Tags importierter Stapel werden zu Themen.',
   'settings.recentImports': 'Zuletzt',
