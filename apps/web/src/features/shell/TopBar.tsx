@@ -227,7 +227,10 @@ export function TopBar() {
             variant="outline"
             size="sm"
             className="min-w-new-button"
-            onClick={() => void bus.execute('nav.ai.open').catch(console.error)}
+            // A chat of its own: Ask AI alone reopens the last one.
+            onClick={() =>
+              void bus.execute('nav.ai.open', { chatId: crypto.randomUUID() }).catch(console.error)
+            }
           >
             <Plus />
             {t('ask.newChat')}
