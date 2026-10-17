@@ -951,7 +951,7 @@ export const fr: Catalog = {
   'settings.libraryNameBody': 'Le nom de cette bibliothèque dans le menu du compte.',
   'settings.libraryRemove': 'Supprimer cette bibliothèque',
   'settings.libraryRemoveBody':
-    'Supprime cette bibliothèque, avec ses cartes, son historique et ses médias, de ce navigateur. Exportez-la d’abord pour en garder une copie.',
+    'La supprime de ce navigateur. Exportez-la d’abord pour en garder une copie.',
   'settings.libraryRemoveAction': 'Supprimer la bibliothèque…',
   'settings.group.export': 'Exporter',
   'settings.exportWhat': 'Quoi exporter',
@@ -966,8 +966,7 @@ export const fr: Catalog = {
   'settings.exportRun': 'Exporter',
   'settings.exporting': 'Exportation…',
   'settings.exported': '{name} : {notes} notes',
-  'settings.cleanUpBody':
-    'Les cartes, notes et decks supprimés gardent leur historique de révision et leurs médias, et comptent toujours dans vos statistiques. Supprimez-les définitivement pour libérer la place.',
+  'settings.cleanUpBody': 'Libère la place que prennent encore les éléments supprimés.',
   'settings.cleanUp': 'Supprimer définitivement les éléments supprimés',
   'settings.cleanUpTitle': 'Supprimer définitivement les éléments supprimés ?',
   'settings.cleanUpConfirm':
@@ -982,17 +981,15 @@ export const fr: Catalog = {
   'settings.libraryImport': 'Importer un fichier de bibliothèque',
   'settings.libraryReplace': 'Remplacer par un fichier de bibliothèque',
   'settings.libraryReplaceBody':
-    'Tout le contenu de cette bibliothèque devient celui du fichier. Une sauvegarde en est gardée sur cet appareil.',
+    'Remplace cette bibliothèque par celle du fichier. Une copie est gardée ici.',
   'settings.libraryReplaceBodyAccount':
-    'Tout le contenu de cette bibliothèque, ici, sur le serveur et sur vos autres appareils, devient celui du fichier. Le serveur garde la bibliothèque remplacée en sauvegarde.',
+    'Remplace cette bibliothèque sur tous vos appareils. Une copie est gardée ici.',
   'settings.cleanUpAction': 'Supprimer définitivement',
   'settings.versions': 'Versions précédentes sur cet appareil',
-  'settings.versionsBody':
-    'Chaque fois que la bibliothèque est remplacée (un téléchargement, un fichier de bibliothèque, une restauration), cet appareil en garde d’abord une copie, les trois dernières. En restaurer une en refait la bibliothèque.',
+  'settings.versionsBody': 'Copies gardées avant chaque remplacement, les trois dernières.',
   'settings.versionsBodyAccount':
-    'Chaque fois que la bibliothèque est remplacée (un téléchargement, un fichier de bibliothèque, une restauration), cet appareil en garde d’abord une copie, les trois dernières. En restaurer une en refait la bibliothèque, sur le serveur aussi : tous les appareils suivent.',
-  'settings.versionsNone':
-    'Aucune pour l’instant : une copie est gardée chaque fois que la bibliothèque est remplacée.',
+    'Copies gardées avant chaque remplacement, les trois dernières. Une restauration atteint tous vos appareils.',
+  'settings.versionsNone': 'Aucune pour l’instant.',
   'settings.versionDownload': 'Avant un téléchargement depuis le serveur',
   'settings.versionFile': 'Avant un remplacement par un fichier de bibliothèque',
   'settings.versionRestore': 'Avant la restauration d’une version précédente',

@@ -900,8 +900,7 @@ export const ko: Catalog = {
   'settings.libraryName': '라이브러리 이름',
   'settings.libraryNameBody': '계정 메뉴에 표시되는 이 라이브러리의 이름이에요.',
   'settings.libraryRemove': '이 라이브러리 제거',
-  'settings.libraryRemoveBody':
-    '이 라이브러리를 카드, 기록, 미디어와 함께 이 브라우저에서 삭제해요. 사본을 남기려면 먼저 내보내세요.',
+  'settings.libraryRemoveBody': '이 브라우저에서 삭제해요. 사본을 남기려면 먼저 내보내세요.',
   'settings.libraryRemoveAction': '라이브러리 제거…',
   'settings.group.export': '내보내기',
   'settings.exportWhat': '내보낼 항목',
@@ -916,8 +915,7 @@ export const ko: Catalog = {
   'settings.exportRun': '내보내기',
   'settings.exporting': '내보내는 중…',
   'settings.exported': '{name}: 노트 {notes}개',
-  'settings.cleanUpBody':
-    '삭제한 카드, 노트, 덱은 복습 기록과 미디어를 그대로 두며 통계에도 계속 포함됩니다. 완전히 삭제하면 공간을 확보할 수 있습니다.',
+  'settings.cleanUpBody': '삭제한 항목이 아직 차지하는 공간을 비워요.',
   'settings.cleanUp': '삭제한 항목 영구 삭제',
   'settings.cleanUpTitle': '삭제한 항목을 영구 삭제할까요?',
   'settings.cleanUpConfirm':
@@ -930,17 +928,15 @@ export const ko: Catalog = {
   'settings.libraryMediaBody': '사용하는 이미지, 소리, 문서.',
   'settings.libraryImport': '라이브러리 파일 가져오기',
   'settings.libraryReplace': '라이브러리 파일로 바꾸기',
-  'settings.libraryReplaceBody':
-    '이 라이브러리의 모든 내용이 파일의 내용으로 바뀝니다. 이 기기에 백업이 남습니다.',
+  'settings.libraryReplaceBody': '이 라이브러리를 파일의 내용으로 바꿔요. 사본은 이 기기에 남아요.',
   'settings.libraryReplaceBodyAccount':
-    '이 라이브러리의 모든 내용이 이 기기, 서버, 다른 기기에서 파일의 내용으로 바뀝니다. 바뀌기 전 라이브러리는 서버에 백업으로 남습니다.',
+    '모든 기기에서 이 라이브러리를 바꿔요. 사본은 이 기기에 남아요.',
   'settings.cleanUpAction': '완전히 삭제',
   'settings.versions': '이 기기의 이전 버전',
-  'settings.versionsBody':
-    '라이브러리가 바뀔 때마다(다운로드, 라이브러리 파일, 복원) 이 기기는 먼저 사본을 남겨요. 최근 세 개까지요. 하나를 복원하면 그 사본이 다시 라이브러리가 돼요.',
+  'settings.versionsBody': '바뀔 때마다 남는 사본, 최근 세 개까지요.',
   'settings.versionsBodyAccount':
-    '라이브러리가 바뀔 때마다(다운로드, 라이브러리 파일, 복원) 이 기기는 먼저 사본을 남겨요. 최근 세 개까지요. 하나를 복원하면 서버에서도 그 사본이 다시 라이브러리가 되고, 모든 기기가 따라와요.',
-  'settings.versionsNone': '아직 없어요. 라이브러리가 바뀔 때마다 사본이 남아요.',
+    '바뀔 때마다 남는 사본, 최근 세 개까지요. 복원하면 모든 기기에 반영돼요.',
+  'settings.versionsNone': '아직 없어요.',
   'settings.versionDownload': '서버에서 다운로드하기 전',
   'settings.versionFile': '라이브러리 파일로 바꾸기 전',
   'settings.versionRestore': '이전 버전을 복원하기 전',

@@ -945,7 +945,7 @@ export const it: Catalog = {
   'settings.libraryNameBody': 'Come appare questa libreria nel menu dell’account.',
   'settings.libraryRemove': 'Rimuovi questa libreria',
   'settings.libraryRemoveBody':
-    'Elimina questa libreria, con le sue schede, la cronologia e i media, da questo browser. Esportala prima per tenerne una copia.',
+    'La elimina da questo browser. Esportala prima per tenerne una copia.',
   'settings.libraryRemoveAction': 'Rimuovi libreria…',
   'settings.group.export': 'Esporta',
   'settings.exportWhat': 'Cosa esportare',
@@ -960,8 +960,7 @@ export const it: Catalog = {
   'settings.exportRun': 'Esporta',
   'settings.exporting': 'Esportazione…',
   'settings.exported': '{name}: {notes} note',
-  'settings.cleanUpBody':
-    'Schede, note e mazzi eliminati conservano la cronologia di ripasso e i media, e contano ancora nelle tue statistiche. Eliminali definitivamente per liberare spazio.',
+  'settings.cleanUpBody': 'Libera lo spazio che gli elementi eliminati occupano ancora.',
   'settings.cleanUp': 'Elimina definitivamente gli elementi eliminati',
   'settings.cleanUpTitle': 'Eliminare definitivamente gli elementi eliminati?',
   'settings.cleanUpConfirm':
@@ -976,17 +975,15 @@ export const it: Catalog = {
   'settings.libraryImport': 'Importa un file della libreria',
   'settings.libraryReplace': 'Sostituisci con un file di libreria',
   'settings.libraryReplaceBody':
-    'Tutto in questa libreria diventa il contenuto del file. Un backup resta su questo dispositivo.',
+    'Sostituisce questa libreria con quella del file. Una copia resta qui.',
   'settings.libraryReplaceBodyAccount':
-    'Tutto in questa libreria, qui, sul server e sugli altri dispositivi, diventa il contenuto del file. Il server conserva la libreria sostituita come backup.',
+    'Sostituisce questa libreria su tutti i dispositivi. Una copia resta qui.',
   'settings.cleanUpAction': 'Elimina definitivamente',
   'settings.versions': 'Versioni precedenti su questo dispositivo',
-  'settings.versionsBody':
-    'Ogni volta che la libreria viene sostituita (un download, un file di libreria, un ripristino), questo dispositivo ne tiene prima una copia, le ultime tre. Ripristinarne una la rende di nuovo la libreria.',
+  'settings.versionsBody': 'Copie tenute prima di ogni sostituzione, le ultime tre.',
   'settings.versionsBodyAccount':
-    'Ogni volta che la libreria viene sostituita (un download, un file di libreria, un ripristino), questo dispositivo ne tiene prima una copia, le ultime tre. Ripristinarne una la rende di nuovo la libreria, anche sul server: tutti i dispositivi la seguono.',
-  'settings.versionsNone':
-    'Nessuna per ora: una copia viene tenuta ogni volta che la libreria viene sostituita.',
+    'Copie tenute prima di ogni sostituzione, le ultime tre. Un ripristino raggiunge tutti i dispositivi.',
+  'settings.versionsNone': 'Nessuna per ora.',
   'settings.versionDownload': 'Prima di un download dal server',
   'settings.versionFile': 'Prima della sostituzione con un file di libreria',
   'settings.versionRestore': 'Prima del ripristino di una versione precedente',

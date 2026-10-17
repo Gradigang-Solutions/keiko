@@ -1180,8 +1180,7 @@ export const en = {
   'settings.libraryName': 'Library name',
   'settings.libraryNameBody': 'How the account menu lists this library.',
   'settings.libraryRemove': 'Remove this library',
-  'settings.libraryRemoveBody':
-    'Deletes this library, with its cards, history and media, from this browser. Export it first to keep a copy.',
+  'settings.libraryRemoveBody': 'Deletes it from this browser. Export it first to keep a copy.',
   'settings.libraryRemoveAction': 'Remove library…',
   'settings.group.export': 'Export',
   'settings.exportWhat': 'What to export',
@@ -1196,8 +1195,7 @@ export const en = {
   'settings.exportRun': 'Export',
   'settings.exporting': 'Exporting…',
   'settings.exported': '{name}: {notes} notes',
-  'settings.cleanUpBody':
-    'Deleted cards, notes and decks keep their review history and media, and still count in your stats. Delete them permanently to free the space.',
+  'settings.cleanUpBody': 'Frees the space deleted items still take.',
   'settings.cleanUp': 'Clear deleted items',
   'settings.cleanUpTitle': 'Clear deleted items?',
   'settings.cleanUpConfirm':
@@ -1211,17 +1209,15 @@ export const en = {
   'settings.libraryMediaBody': 'The pictures, sounds and documents it uses.',
   'settings.libraryImport': 'Import a library file',
   'settings.libraryReplace': 'Replace with a library file',
-  'settings.libraryReplaceBody':
-    'Everything in this library becomes the file’s. A backup of it is kept on this device.',
+  'settings.libraryReplaceBody': 'Replaces this library with the file’s. A copy is kept here.',
   'settings.libraryReplaceBodyAccount':
-    'Everything in this library, here, on the server and on your other devices, becomes the file’s. The server keeps the replaced library as a backup.',
+    'Replaces this library on every device. A copy is kept here.',
   'settings.cleanUpAction': 'Delete permanently',
   'settings.versions': 'Earlier versions on this device',
-  'settings.versionsBody':
-    'Each time the library is replaced (a download, a library file, a restore), this device keeps a copy of it first, the last three. Restoring one makes it the library again.',
+  'settings.versionsBody': 'Copies kept before each replacement, the last three.',
   'settings.versionsBodyAccount':
-    'Each time the library is replaced (a download, a library file, a restore), this device keeps a copy of it first, the last three. Restoring one makes it the library again, on the server too: every device follows.',
-  'settings.versionsNone': 'None yet: a copy is kept each time the library is replaced.',
+    'Copies kept before each replacement, the last three. A restore reaches every device.',
+  'settings.versionsNone': 'None yet.',
   'settings.versionDownload': 'Before a download from the server',
   'settings.versionFile': 'Before replacing with a library file',
   'settings.versionRestore': 'Before restoring an earlier version',

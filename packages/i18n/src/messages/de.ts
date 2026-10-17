@@ -946,7 +946,7 @@ export const de: Catalog = {
   'settings.libraryNameBody': 'So erscheint diese Bibliothek im Kontomenü.',
   'settings.libraryRemove': 'Diese Bibliothek entfernen',
   'settings.libraryRemoveBody':
-    'Löscht diese Bibliothek mit ihren Karten, ihrem Verlauf und ihren Medien aus diesem Browser. Exportiere sie zuerst, um eine Kopie zu behalten.',
+    'Löscht sie aus diesem Browser. Exportiere sie zuerst, um eine Kopie zu behalten.',
   'settings.libraryRemoveAction': 'Bibliothek entfernen…',
   'settings.group.export': 'Exportieren',
   'settings.exportWhat': 'Was exportieren',
@@ -961,8 +961,7 @@ export const de: Catalog = {
   'settings.exportRun': 'Exportieren',
   'settings.exporting': 'Wird exportiert…',
   'settings.exported': '{name}: {notes} Notizen',
-  'settings.cleanUpBody':
-    'Gelöschte Karten, Notizen und Stapel behalten ihren Lernverlauf und ihre Medien und zählen weiter in deiner Statistik. Lösche sie endgültig, um Platz freizugeben.',
+  'settings.cleanUpBody': 'Gibt den Platz frei, den gelöschte Elemente noch belegen.',
   'settings.cleanUp': 'Gelöschtes endgültig löschen',
   'settings.cleanUpTitle': 'Gelöschtes endgültig löschen?',
   'settings.cleanUpConfirm':
@@ -977,17 +976,15 @@ export const de: Catalog = {
   'settings.libraryImport': 'Bibliotheksdatei importieren',
   'settings.libraryReplace': 'Durch eine Bibliotheksdatei ersetzen',
   'settings.libraryReplaceBody':
-    'Alles in dieser Bibliothek wird zum Inhalt der Datei. Eine Sicherung bleibt auf diesem Gerät.',
+    'Ersetzt diese Bibliothek durch die der Datei. Eine Kopie bleibt hier.',
   'settings.libraryReplaceBodyAccount':
-    'Alles in dieser Bibliothek, hier, auf dem Server und auf deinen anderen Geräten, wird zum Inhalt der Datei. Der Server behält die ersetzte Bibliothek als Sicherung.',
+    'Ersetzt diese Bibliothek auf allen Geräten. Eine Kopie bleibt hier.',
   'settings.cleanUpAction': 'Endgültig löschen',
   'settings.versions': 'Frühere Versionen auf diesem Gerät',
-  'settings.versionsBody':
-    'Jedes Mal, wenn die Bibliothek ersetzt wird (ein Download, eine Bibliotheksdatei, eine Wiederherstellung), behält dieses Gerät zuerst eine Kopie, die letzten drei. Eine wiederherzustellen macht sie wieder zur Bibliothek.',
+  'settings.versionsBody': 'Kopien vor jedem Ersetzen, die letzten drei.',
   'settings.versionsBodyAccount':
-    'Jedes Mal, wenn die Bibliothek ersetzt wird (ein Download, eine Bibliotheksdatei, eine Wiederherstellung), behält dieses Gerät zuerst eine Kopie, die letzten drei. Eine wiederherzustellen macht sie wieder zur Bibliothek, auch auf dem Server: Alle Geräte folgen.',
-  'settings.versionsNone':
-    'Noch keine: Bei jedem Ersetzen der Bibliothek wird eine Kopie behalten.',
+    'Kopien vor jedem Ersetzen, die letzten drei. Eine Wiederherstellung erreicht alle Geräte.',
+  'settings.versionsNone': 'Noch keine.',
   'settings.versionDownload': 'Vor einem Download vom Server',
   'settings.versionFile': 'Vor dem Ersetzen durch eine Bibliotheksdatei',
   'settings.versionRestore': 'Vor dem Wiederherstellen einer früheren Version',

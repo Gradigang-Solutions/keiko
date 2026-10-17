@@ -875,8 +875,7 @@ export const zh: Catalog = {
   'settings.libraryName': '资料库名称',
   'settings.libraryNameBody': '此资料库在账户菜单中显示的名称。',
   'settings.libraryRemove': '移除此资料库',
-  'settings.libraryRemoveBody':
-    '从此浏览器中删除此资料库及其卡片、历史和媒体。请先导出以保留副本。',
+  'settings.libraryRemoveBody': '从此浏览器中删除。请先导出以保留副本。',
   'settings.libraryRemoveAction': '移除资料库…',
   'settings.group.export': '导出',
   'settings.exportWhat': '导出内容',
@@ -890,8 +889,7 @@ export const zh: Catalog = {
   'settings.exportRun': '导出',
   'settings.exporting': '正在导出…',
   'settings.exported': '{name}：{notes} 条笔记',
-  'settings.cleanUpBody':
-    '已删除的卡片、笔记和卡组仍保留复习记录和媒体，并继续计入统计。永久删除即可释放空间。',
+  'settings.cleanUpBody': '释放已删除项目仍占用的空间。',
   'settings.cleanUp': '永久删除已删除的项目',
   'settings.cleanUpTitle': '永久删除已删除的项目？',
   'settings.cleanUpConfirm':
@@ -903,16 +901,13 @@ export const zh: Catalog = {
   'settings.libraryMediaBody': '它使用的图片、声音和文档。',
   'settings.libraryImport': '导入资料库文件',
   'settings.libraryReplace': '用资料库文件替换',
-  'settings.libraryReplaceBody': '此资料库的全部内容将变为文件中的内容。本设备上会保留一份备份。',
-  'settings.libraryReplaceBodyAccount':
-    '此资料库的全部内容（本设备、服务器和你的其他设备）将变为文件中的内容。服务器会把被替换的资料库保留为备份。',
+  'settings.libraryReplaceBody': '用文件中的资料库替换此资料库。本设备上会保留一份副本。',
+  'settings.libraryReplaceBodyAccount': '在所有设备上替换此资料库。本设备上会保留一份副本。',
   'settings.cleanUpAction': '永久删除',
   'settings.versions': '本设备上的早期版本',
-  'settings.versionsBody':
-    '每次资料库被替换（下载、资料库文件、恢复）之前，本设备都会先保留一份副本，最多保留最近三份。恢复其中一份，它就会重新成为资料库。',
-  'settings.versionsBodyAccount':
-    '每次资料库被替换（下载、资料库文件、恢复）之前，本设备都会先保留一份副本，最多保留最近三份。恢复其中一份，它就会重新成为资料库，服务器上也一样：所有设备都会跟随。',
-  'settings.versionsNone': '暂无：每次替换资料库时都会保留一份副本。',
+  'settings.versionsBody': '每次替换前保留的副本，最多最近三份。',
+  'settings.versionsBodyAccount': '每次替换前保留的副本，最多最近三份。恢复会同步到所有设备。',
+  'settings.versionsNone': '暂无。',
   'settings.versionDownload': '从服务器下载之前',
   'settings.versionFile': '用资料库文件替换之前',
   'settings.versionRestore': '恢复早期版本之前',
