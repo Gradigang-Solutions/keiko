@@ -119,6 +119,9 @@ export const ru: Catalog = {
   'syncing.upload': 'Отправка',
   'syncing.media': 'Отправка медиафайлов',
   'syncing.count': '{done} / {total}',
+  'syncing.starting': 'Подготовка…',
+  'syncing.keepUsing': 'Пока идёт синхронизация, Keiko можно пользоваться.',
+  'syncing.hide': 'Скрыть',
   'synced.title': 'Синхронизировано',
   'confirm.cancel': 'Отмена',
 

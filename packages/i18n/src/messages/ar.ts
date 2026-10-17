@@ -115,6 +115,9 @@ export const ar: Catalog = {
   'syncing.upload': 'الرفع',
   'syncing.media': 'رفع الوسائط',
   'syncing.count': '{done} / {total}',
+  'syncing.starting': 'جارٍ التحضير…',
+  'syncing.keepUsing': 'يمكنك متابعة استخدام Keiko في أثناء ذلك.',
+  'syncing.hide': 'إخفاء',
   'synced.title': 'تمت المزامنة',
   'confirm.cancel': 'إلغاء',
 

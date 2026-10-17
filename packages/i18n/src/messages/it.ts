@@ -118,6 +118,9 @@ export const it: Catalog = {
   'syncing.upload': 'Caricamento',
   'syncing.media': 'Caricamento dei media',
   'syncing.count': '{done} / {total}',
+  'syncing.starting': 'Preparazione…',
+  'syncing.keepUsing': 'Puoi continuare a usare Keiko nel frattempo.',
+  'syncing.hide': 'Nascondi',
   'synced.title': 'Sincronizzato',
   'confirm.cancel': 'Annulla',
 

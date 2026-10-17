@@ -119,6 +119,9 @@ export const fr: Catalog = {
   'syncing.upload': 'Envoi',
   'syncing.media': 'Envoi des médias',
   'syncing.count': '{done} / {total}',
+  'syncing.starting': 'Préparation…',
+  'syncing.keepUsing': 'Vous pouvez continuer à utiliser Keiko pendant ce temps.',
+  'syncing.hide': 'Masquer',
   'synced.title': 'Synchronisé',
   'confirm.cancel': 'Annuler',
 

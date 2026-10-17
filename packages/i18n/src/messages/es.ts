@@ -117,6 +117,9 @@ export const es: Catalog = {
   'syncing.upload': 'Subiendo',
   'syncing.media': 'Subiendo multimedia',
   'syncing.count': '{done} / {total}',
+  'syncing.starting': 'Preparando…',
+  'syncing.keepUsing': 'Puedes seguir usando Keiko mientras tanto.',
+  'syncing.hide': 'Ocultar',
   'synced.title': 'Sincronizado',
   'confirm.cancel': 'Cancelar',
 

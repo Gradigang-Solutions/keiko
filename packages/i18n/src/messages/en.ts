@@ -129,6 +129,9 @@ export const en = {
   'syncing.upload': 'Uploading',
   'syncing.media': 'Uploading media',
   'syncing.count': '{done} / {total}',
+  'syncing.starting': 'Getting ready…',
+  'syncing.keepUsing': 'You can keep using Keiko meanwhile.',
+  'syncing.hide': 'Hide',
 
   // Y2 · Synced.
   'synced.title': 'Synced',

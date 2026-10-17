@@ -108,6 +108,9 @@ export const zh: Catalog = {
   'syncing.upload': '正在上传',
   'syncing.media': '正在上传媒体',
   'syncing.count': '{done} / {total}',
+  'syncing.starting': '正在准备…',
+  'syncing.keepUsing': '同步期间可以继续使用 Keiko。',
+  'syncing.hide': '隐藏',
   'synced.title': '已同步',
   'confirm.cancel': '取消',
 

@@ -118,6 +118,9 @@ export const de: Catalog = {
   'syncing.upload': 'Hochladen',
   'syncing.media': 'Medien werden hochgeladen',
   'syncing.count': '{done} / {total}',
+  'syncing.starting': 'Wird vorbereitet…',
+  'syncing.keepUsing': 'Du kannst Keiko währenddessen weiter nutzen.',
+  'syncing.hide': 'Ausblenden',
   'synced.title': 'Synchronisiert',
   'confirm.cancel': 'Abbrechen',
 

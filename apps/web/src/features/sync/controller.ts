@@ -41,6 +41,11 @@ export interface SyncView {
     | { kind: 'replaced'; count: number }
     | { kind: 'attach'; count: number }
     | { kind: 'anotherAccount' }
+  /**
+   * A sync the user asked for (Sync now) is under way: its dialog shows how it goes (Y1), from
+   * the moment it's asked for, until it ends or they hide it.
+   */
+  watching: boolean
   /** The last sync that brought changes, for the "Synced" toast (Y2a). */
   synced: null | { at: number; incoming: number }
   /**
@@ -94,6 +99,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     tried: false,
     reason: null,
     dialog: null,
+    watching: false,
     synced: null,
     notice: null,
   }
@@ -229,11 +235,15 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
    * user chose to merge a library made without an account into the account's.
    */
   function syncNow({ merge = false, asked: byUser = false } = {}): Promise<void> {
-    // Asked for while one runs: that run's outcome is the answer, and says how it went.
-    if (byUser) asked = true
+    // Asked for while one runs: that run's outcome is the answer, and says how it went; its
+    // dialog shows at once, whatever the run is waiting on.
+    if (byUser) {
+      asked = true
+      set({ watching: true })
+    }
     running ??= run(merge).finally(() => {
       running = null
-      if (!view.tried) set({ tried: true })
+      set({ watching: false, ...(view.tried ? {} : { tried: true }) })
       notify()
     })
     return running
@@ -310,6 +320,10 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     },
     dismissSynced() {
       set({ synced: null })
+    },
+    /** Hides the dialog of a sync asked for: it goes on, the account line showing it. */
+    hideProgress() {
+      set({ watching: false })
     },
     dismissNotice() {
       set({ notice: null })

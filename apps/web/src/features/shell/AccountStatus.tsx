@@ -56,7 +56,8 @@ export function AccountStatus({
   const warn = view.state === 'blocked' || view.state === 'failed' || view.phase === 'conflicts'
   // A long sync or media download fills a bar under the line (the avatar: a dot while it runs).
   const share = signedIn ? syncShare(view) : null
-  const busy = signedIn && (view.state === 'syncing' || view.media !== null)
+  // From the moment a sync is asked for, whatever it waits on before it starts.
+  const busy = signedIn && (view.state === 'syncing' || view.watching || view.media !== null)
 
   const loadOthers = () => {
     device.registry
