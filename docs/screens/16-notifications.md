@@ -34,8 +34,8 @@ Opened from a proposal in the list, or from its card in a chat (09 §6).
 | Element | Behaviour |
 |---|---|
 | Header | "Proposed changes" + summary ("3 cards → 6 cards") + NOT APPLIED; the chat it came from. |
-| Items | The 09 proposal views: each item with its kind (SPLIT, REWRITE, NEW, RETAG), the old version struck through above the new one (a new item shows only the new one), **Accept** or **Reject** on each, Edit. A whole deck uses the deck proposal view (09b: deck, parent, topics, cards). |
-| Footer | The safety note ("Originals are suspended, not deleted") · **Reject all** · **Accept all** / Apply N changes. |
+| Items | The 09 proposal views: each item with its kind (NEW, REWRITE, RESET, MOVE, RETAG, RENAME, SETTING…) and what it does in the user's terms; a note's old version struck through above the new one (a new item shows only the new one); the cards it changes as they are now → after, five then Show all, and Open in Browse (09d); **Include** or **Reject** on each, Edit for a note. A whole deck uses the deck proposal view (09b: deck, parent, topics, cards). |
+| Footer | "Applied as one step, undone with ⌘Z" · **Reject all** · **Apply**. |
 
 ## 4. Actions
 

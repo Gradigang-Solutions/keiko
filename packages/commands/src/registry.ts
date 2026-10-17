@@ -88,6 +88,7 @@ import * as material from './content/material.ts'
 import * as media from './content/media.ts'
 import * as topics from './content/topics.ts'
 import * as proposals from './proposal/commands.ts'
+import { proposalImpactGet } from './proposal/impact.ts'
 import * as review from './review/commands.ts'
 import * as reviewQueries from './review/queries.ts'
 import * as stats from './stats/queries.ts'
@@ -355,6 +356,7 @@ const definedQueries = [
   materialQueries.highlightList,
   proposals.proposalGet,
   proposals.proposalList,
+  proposalImpactGet,
   sync.syncStatusGet,
   libraryVersionList,
   importQueries.importInspect,

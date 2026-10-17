@@ -34,6 +34,19 @@ function AnswerText({ text }: { text: string }) {
   )
 }
 
+/** A reasoning summary, written in Markdown as the answer is (its headings in bold). */
+function ThinkingText({ text }: { text: string }) {
+  const html = useMemo(() => renderMarkdown(text), [text])
+  return (
+    <div
+      dir="auto"
+      className="card-face mt-1.5 border-s-2 border-line ps-3 text-[13px] leading-[1.55]"
+      style={{ textAlign: 'start' }}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  )
+}
+
 /** The model's reasoning summary, closed unless opened (architecture/ai.md §6). */
 function Thinking({ text, live }: { text: string; live: boolean }) {
   const t = useT()
@@ -44,9 +57,7 @@ function Thinking({ text, live }: { text: string; live: boolean }) {
         <ChevronDown className="size-3.5 transition-transform group-data-[state=open]:rotate-180" />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div dir="auto" className="mt-1.5 border-s-2 border-line ps-3 whitespace-pre-wrap">
-          {text}
-        </div>
+        <ThinkingText text={text} />
       </CollapsibleContent>
     </Collapsible>
   )

@@ -409,10 +409,14 @@ function Pill({
     <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface ps-2 pe-1 text-[12.5px]">
       <span className="text-ink-4">
         {negated && `${t('browse.not')} `}
-        {t(`browse.field.${term.field as 'tag' | 'deck' | 'note' | 'is'}`)}
+        {t(`browse.field.${term.field as 'tag' | 'deck' | 'note' | 'is' | 'cid'}`)}
       </span>
       <span dir="auto" className="font-mono text-ink-1">
-        {term.field === 'is' ? t(`browse.status.${term.value.toLowerCase() as 'new'}`) : term.value}
+        {term.field === 'is'
+          ? t(`browse.status.${term.value.toLowerCase() as 'new'}`)
+          : term.field === 'cid'
+            ? t('browse.cidCount', { count: term.value.split(',').filter(Boolean).length })
+            : term.value}
       </span>
       <button
         type="button"

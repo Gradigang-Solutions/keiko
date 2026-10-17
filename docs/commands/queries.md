@@ -98,6 +98,7 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 |---|---|---|
 | `proposal.get` | Proposal | ai: run |
 | `proposal.list` | Pending proposals | ai: run |
+| `proposal.impact.get` | What a proposal changes | ai: never |
 
 ## Import
 

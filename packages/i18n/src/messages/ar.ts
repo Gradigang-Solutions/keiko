@@ -1405,8 +1405,6 @@ export const ar: Catalog = {
   'ask.discarded': 'مرفوض',
   'ask.reviewAll': 'راجع كل التغييرات',
   'ask.rejectAll': 'ارفض الكل',
-  'ask.apply':
-    '{count, plural, zero {طبّق} one {طبّق تغييرًا واحدًا} two {طبّق تغييرين} few {طبّق # تغييرات} many {طبّق # تغييرًا} other {طبّق # تغيير}}',
   'ask.edit': 'تعديل',
   'ask.reject': 'رفض',
   'ask.include': 'تضمين',
@@ -1416,6 +1414,55 @@ export const ar: Catalog = {
   'ask.kind.deck': 'رزمة جديدة',
   'ask.kind.topic': 'موضوع جديد',
   'ask.kind.change': 'تغيير',
-  'ask.safety': 'تحتفظ البطاقات المعاد صياغتها بسجل مراجعتها.',
   'ask.fromChat': 'من المحادثة «{title}»',
+  'browse.field.cid': 'البطاقات',
+  'browse.cidCount': 'المختارة: {count}',
+  'ask.kind.reset': 'إعادة تعيين',
+  'ask.kind.dueDate': 'موعد',
+  'ask.kind.move': 'نقل',
+  'ask.kind.suspend': 'تعليق',
+  'ask.kind.unsuspend': 'إلغاء التعليق',
+  'ask.kind.bury': 'تأجيل',
+  'ask.kind.flag': 'علامة',
+  'ask.kind.rename': 'إعادة تسمية',
+  'ask.kind.setting': 'إعداد',
+  'ask.impact.reset':
+    'أعد {count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}} إلى جديدة',
+  'ask.impact.dueDate':
+    'موعد جديد لـ {count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}}',
+  'ask.impact.move':
+    'انقل {count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}} إلى {deck}',
+  'ask.impact.suspend':
+    'علّق {count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}}',
+  'ask.impact.unsuspend':
+    'ألغِ تعليق {count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}}',
+  'ask.impact.bury':
+    'أجّل {count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}} إلى الغد',
+  'ask.impact.flag':
+    'غيّر علامة {count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}}',
+  'ask.impact.retag':
+    'غيّر وسوم {count, plural, zero {لا ملاحظات} one {ملاحظة واحدة} two {ملاحظتين} few {# ملاحظات} many {# ملاحظة} other {# ملاحظة}}',
+  'ask.impact.rename': 'أعد تسمية «{before}» إلى «{after}»',
+  'ask.impact.resetKeeps': 'تبدأ من جديد كبطاقات جديدة. تبقى مراجعاتها في سجلك وإحصاءاتك.',
+  'ask.impact.moveKeeps': 'تتبع مراجعاتها القادمة إعدادات الرزمة التي تنتقل إليها.',
+  'ask.impact.rescheduled':
+    'يعيد جدولة {count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}}: تتغير مواعيدها وتبقى مراجعاتها.',
+  'ask.impact.unchanged':
+    '{count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتان} few {# بطاقات} many {# بطاقة} other {# بطاقة}} كما طُلب أصلًا وتبقى كما هي.',
+  'ask.impact.rows':
+    '{count, plural, zero {لا تغيير} one {تغيير واحد} two {تغييران} few {# تغييرات} many {# تغييرًا} other {# تغيير}} في مكتبتك.',
+  'ask.impact.due': 'مستحقة {when}',
+  'ask.impact.active': 'نشطة',
+  'ask.impact.noFlag': 'بلا علامة',
+  'ask.impact.card': 'البطاقة',
+  'ask.impact.deck': 'الرزمة',
+  'ask.impact.nowAfter': 'الآن ← بعد',
+  'ask.impact.gone': 'لم تعد في مكتبتك',
+  'ask.impact.showAll': 'اعرض الكل ({count})',
+  'ask.impact.browse': 'افتح في التصفح',
+  'ask.impact.listed': 'معروضة أول {count} من {total}.',
+  'ask.oneStep': 'تُطبَّق في خطوة واحدة، وتُلغى بـ',
+  'ask.applyNow': 'طبّق',
+  'ask.moreChanges':
+    '{count, plural, zero {لا تغييرات أخرى} one {تغيير آخر} two {تغييران آخران} few {# تغييرات أخرى} many {# تغييرًا آخر} other {# تغيير آخر}}',
 }

@@ -1451,8 +1451,6 @@ export const ru: Catalog = {
   'ask.discarded': 'Отклонено',
   'ask.reviewAll': 'Просмотреть все изменения',
   'ask.rejectAll': 'Отклонить все',
-  'ask.apply':
-    '{count, plural, one {Применить # изменение} few {Применить # изменения} many {Применить # изменений} other {Применить # изменения}}',
   'ask.edit': 'Изменить',
   'ask.reject': 'Отклонить',
   'ask.include': 'Включить',
@@ -1462,6 +1460,53 @@ export const ru: Catalog = {
   'ask.kind.deck': 'Новая колода',
   'ask.kind.topic': 'Новая тема',
   'ask.kind.change': 'Изменение',
-  'ask.safety': 'Переписанные карточки сохраняют историю повторений.',
   'ask.fromChat': 'Из чата «{title}»',
+  'browse.field.cid': 'Карточки',
+  'browse.cidCount': 'выбрано: {count}',
+  'ask.kind.reset': 'Сброс',
+  'ask.kind.dueDate': 'Срок',
+  'ask.kind.move': 'Перенос',
+  'ask.kind.suspend': 'Пауза',
+  'ask.kind.unsuspend': 'Возобновить',
+  'ask.kind.bury': 'Отложить',
+  'ask.kind.flag': 'Флаг',
+  'ask.kind.rename': 'Переименовать',
+  'ask.kind.setting': 'Настройка',
+  'ask.impact.reset':
+    'Сбросить {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}} в новые',
+  'ask.impact.dueDate': 'Новый срок для {count, plural, one {# карточки} other {# карточек}}',
+  'ask.impact.move':
+    'Перенести {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}} в {deck}',
+  'ask.impact.suspend':
+    'Приостановить {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}}',
+  'ask.impact.unsuspend':
+    'Возобновить {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}}',
+  'ask.impact.bury':
+    'Отложить {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}} до завтра',
+  'ask.impact.flag': 'Изменить флаг у {count, plural, one {# карточки} other {# карточек}}',
+  'ask.impact.retag': 'Изменить теги у {count, plural, one {# записи} other {# записей}}',
+  'ask.impact.rename': 'Переименовать «{before}» в «{after}»',
+  'ask.impact.resetKeeps':
+    'Они начинают заново как новые карточки. Их повторения остаются в истории и статистике.',
+  'ask.impact.moveKeeps': 'Их следующие повторения следуют настройкам колоды, куда они переходят.',
+  'ask.impact.rescheduled':
+    'Перепланирует {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}}: сроки сдвигаются, повторения остаются.',
+  'ask.impact.unchanged':
+    '{count, plural, one {# карточка уже} few {# карточки уже} many {# карточек уже} other {# карточки уже}} как нужно и не меняются.',
+  'ask.impact.rows':
+    '{count, plural, one {# изменение} few {# изменения} many {# изменений} other {# изменения}} в библиотеке.',
+  'ask.impact.due': 'к повторению {when}',
+  'ask.impact.active': 'Активна',
+  'ask.impact.noFlag': 'Без флага',
+  'ask.impact.card': 'Карточка',
+  'ask.impact.deck': 'Колода',
+  'ask.impact.nowAfter': 'Сейчас → после',
+  'ask.impact.gone': 'Больше нет в библиотеке',
+  'ask.impact.showAll': 'Показать все ({count})',
+  'ask.impact.browse': 'Открыть в обзоре',
+  'ask.impact.listed': 'Показаны первые {count} из {total}.',
+  'ask.oneStep': 'Применяется одним шагом, отмена —',
+  'ask.applyNow': 'Применить',
+  'ask.moreChanges':
+    '{count, plural, one {ещё # изменение} few {ещё # изменения} many {ещё # изменений} other {ещё # изменения}}',
 }

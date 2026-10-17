@@ -2,14 +2,16 @@
  * The Browse query language, shared by Browse, `card.search` and `card.count`.
  *
  *   tag:biology::krebs*   deck:"Molecular Biology"   note:Basic   is:suspended   -is:new   mitochondria
+ *   cid:<id>,<id>
  *
  * Terms are ANDed (there is no `OR`: it's searched as text). `-` negates a term. Values may be
  * quoted; `*` matches any characters. `tag:x` also matches tags nested under x, `deck:x` also
  * matches its subdecks, `note:x` matches cards whose note is of the note type named x (Anki's
- * `note:`). A `key:` that isn't a field is text (`3:1`, a URL, `c1::`).
+ * `note:`), `cid:` the cards of those ids (Anki's: what a proposal's "Open in Browse" opens). A
+ * `key:` that isn't a field is text (`3:1`, a URL, `c1::`).
  * Matching is case-insensitive.
  */
-export type SearchField = 'tag' | 'deck' | 'note' | 'is' | 'text'
+export type SearchField = 'tag' | 'deck' | 'note' | 'is' | 'cid' | 'text'
 export const cardStatuses = [
   'new',
   'learning',
@@ -41,7 +43,8 @@ export function parseSearch(query: string): SearchTerm[] {
     if (bare?.startsWith('"')) {
       throw new SearchSyntaxError(`Unclosed quote in ${match[0]}`)
     }
-    const known = key !== undefined && ['tag', 'deck', 'note', 'is'].includes(key.toLowerCase())
+    const known =
+      key !== undefined && ['tag', 'deck', 'note', 'is', 'cid'].includes(key.toLowerCase())
     const field = (known ? key.toLowerCase() : 'text') as SearchField
     const raw = (quoted ?? bare ?? '').trim()
     const value = key !== undefined && !known ? `${key}:${raw}` : raw
@@ -56,6 +59,7 @@ export function parseSearch(query: string): SearchTerm[] {
 
 /** What the matcher needs to know about one card. */
 export interface SearchableCard {
+  id: string
   /** Its note's field values, as plain text. */
   text: string
   tags: readonly string[]
@@ -87,6 +91,8 @@ function matchesTerm(card: SearchableCard, term: SearchTerm): boolean {
       return pattern(term.value).test(card.noteType)
     case 'is':
       return card.statuses.has(term.value as CardStatus)
+    case 'cid':
+      return term.value.split(',').includes(card.id.toLowerCase())
     case 'text':
       if (term.value.includes('*')) {
         return new RegExp(pattern(term.value).source.slice(1, -1), 'i').test(card.text)

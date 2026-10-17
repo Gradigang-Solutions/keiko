@@ -294,7 +294,7 @@ export function AskAi({ chatId }: { chatId?: string }) {
         <ChatList
           currentId={chatId ?? null}
           className={cn(
-            'w-[248px] shrink-0 overflow-y-auto border-e border-line-soft bg-sidebar p-3',
+            'w-[248px] shrink-0 overflow-y-auto border-e border-line-soft bg-pane/60 p-3',
           )}
         />
       )}

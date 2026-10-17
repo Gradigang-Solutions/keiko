@@ -2,7 +2,7 @@
 
 A full app page for conversations with the assistant. The AI can explain, analyse and **propose** changes; every change is a preview the user accepts, edits or rejects. Context (cards, topics, decks, files, a review session) points the AI at something; it can search and read the whole library anyway (architecture/ai.md §5).
 
-Mockups — desktop: [New chat](../design/mockups/09-ask-ai/desktop/E4-new-chat.html) · [Editing cards](../design/mockups/09-ask-ai/desktop/09a-editing-cards.html) · [Proposed deck](../design/mockups/09-ask-ai/desktop/09b-proposed-deck.html) · [Session analysis](../design/mockups/09-ask-ai/desktop/09c-session-analysis.html). Mobile: [Chats](../design/mockups/09-ask-ai/mobile/M12a-chats.html) · [Proposal in chat](../design/mockups/09-ask-ai/mobile/M12b-proposal-in-chat.html) · [Proposed deck](../design/mockups/09-ask-ai/mobile/M12c-proposed-deck.html) · [Session analysis](../design/mockups/09-ask-ai/mobile/M12d-session-analysis.html).
+Mockups — desktop: [New chat](../design/mockups/09-ask-ai/desktop/E4-new-chat.html) · [What a proposal changes](../design/mockups/09-ask-ai/desktop/09d-proposal-impact.html) · [Editing cards](../design/mockups/09-ask-ai/desktop/09a-editing-cards.html) · [Proposed deck](../design/mockups/09-ask-ai/desktop/09b-proposed-deck.html) · [Session analysis](../design/mockups/09-ask-ai/desktop/09c-session-analysis.html). Mobile: [Chats](../design/mockups/09-ask-ai/mobile/M12a-chats.html) · [Proposal in chat](../design/mockups/09-ask-ai/mobile/M12b-proposal-in-chat.html) · [Proposed deck](../design/mockups/09-ask-ai/mobile/M12c-proposed-deck.html) · [Session analysis](../design/mockups/09-ask-ai/mobile/M12d-session-analysis.html).
 
 ---
 
@@ -53,7 +53,7 @@ Centred: ✦ mark, "What do you want to learn?", note that nothing is saved with
 
 ## 6. Proposals
 
-In the chat a proposal is a compact card (M12b): "Proposed changes", its count and state (NOT APPLIED, APPLIED, REJECTED), its first three items each with its checkbox and kind, **Review all changes** (the review modal, 16 §3), **Reject all** and **Apply N changes**. The views below are the modal's content (architecture/ai.md §9).
+In the chat a proposal is a compact card (M12b): "Proposed changes", what it touches ("44 cards", else its changes) and its state (NOT APPLIED, APPLIED, REJECTED), its first three items each with its checkbox, kind and what it does ("Reset 44 cards to New"), **Review all changes** (the review modal, 16 §3), **Reject all** and **Apply N changes**. The views below are the modal's content (architecture/ai.md §9).
 
 | Element | Behaviour |
 |---|---|
@@ -107,3 +107,5 @@ Every change the AI proposes is a list of **commands** (`note.update`, `note.cre
 - Following architecture/ai.md (2026-10-14, with the owner): context points rather than gates (the AI can read the whole library); proposals are reviewed in the notifications' review modal, the chat showing a card; Stop replaces Send while streaming, and an answer pauses at the step limit with Continue; reasoning shows collapsed; web search per chat, off by default; chats sync outside the library.
 - Built (A3, 2026-10-17): the page, the chats synced through the chat store (on the device without an account), streaming answers with Thinking, tool rows, sources, Stop, Continue and Retry, the Search toggle, context chips with + Context and attachments, the proposal card and the review modal. + Context is a search popover as ⌘K searches (owner's choice). Retry carries the stopped answer on rather than asking again. Apply is one undo step per proposal, as `proposal.apply` always was. Inline charts, status steps and quick replies come with the flows that need them (A6). The deck proposal panel (09b) comes with Build a deck (A6).
 - The waiting state is "Thinking…" with a sweeping light, not a spinner (owner's request, 2026-10-17).
+- A proposal shows what it changes, not the commands it calls (owner's request after a first chat, 2026-10-17; mockup 09d): each item worded by its effect ("Reset 44 cards to New", "Move 12 cards to …", "Retag 64 notes"), what it keeps ("Their reviews stay"), and the cards it touches as they are now and as they'd be, those that lose the most first, five shown, then Show all and Open in Browse (`cid:`). The count is what changes (44 cards), not the calls (1). Thinking renders its Markdown.
+- The chat list's background is the topic tree's (owner's request).

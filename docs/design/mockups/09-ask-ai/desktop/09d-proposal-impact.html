@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask AI — what a proposal changes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FAFAF8; --sidebar: #F3F3F0; --surface: #FFFFFF; --pane: #F7F7F4;
+    --line: #E6E5E1; --line-soft: #EEEDEA;
+    --ink-1: #1A1A1F; --ink-2: #3D3D46; --ink-3: #55555F; --ink-4: #6B6B75; --muted: #A3A3AB;
+    --brand: #5847C2; --brand-soft: #EEECF9; --brand-text: #4A3AB0;
+    --amber: #C2620A; --green: #2F7D4F; --red: #B4471A; --warn-tint: #FBF0E4; --ok-tint: #E7F2EB;
+    --serif: 'Newsreader', Georgia, serif; --sans: 'Geist', system-ui, sans-serif; --mono: 'Geist Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink-1); font: 14px/1.45 var(--sans); }
+  .page { max-width: 1320px; margin: 0 auto; padding: 32px 28px 64px; display: grid; gap: 40px; grid-template-columns: 520px 1fr; align-items: start; }
+  h1 { font: 500 26px/1.2 var(--serif); margin: 0 0 4px; grid-column: 1 / -1; }
+  .lede { grid-column: 1 / -1; margin: -32px 0 0; color: var(--ink-3); max-width: 760px; }
+  .label { font: 500 11px/1 var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-4); margin: 0 0 10px; }
+  .note { font-size: 12.5px; color: var(--ink-4); margin: 10px 2px 0; }
+  .note b { color: var(--ink-2); font-weight: 500; }
+
+  /* Chat context */
+  .ai { display: flex; gap: 12px; }
+  .mark { width: 24px; height: 24px; border-radius: 6px; background: var(--brand-soft); color: var(--brand-text); display: grid; place-items: center; font-size: 12px; flex: none; margin-top: 2px; }
+  .stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1; }
+  .answer { font: 16.5px/1.6 var(--serif); }
+  .tool { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 12px; display: flex; gap: 8px; font-size: 12px; align-items: center; }
+  .tool code { font: 12.5px var(--mono); color: var(--ink-2); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tool code span { color: var(--ink-4); }
+  .ok { color: var(--green); }
+
+  /* Card and modal */
+  .card { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; overflow: hidden; }
+  .head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line-soft); }
+  .head .title { font-weight: 600; font-size: 14px; }
+  .head .count { font-size: 12.5px; color: var(--ink-4); }
+  .pill { margin-inline-start: auto; font: 600 10.5px/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; padding: 4px 6px; border-radius: 4px; background: var(--warn-tint); color: var(--amber); }
+  .tag { font: 500 10.5px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase; padding: 4px 6px; border-radius: 4px; background: var(--pane); color: var(--ink-3); flex: none; }
+  .tag.new { background: var(--ok-tint); color: var(--green); }
+  .tag.reset { background: var(--warn-tint); color: var(--amber); }
+  .row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line-soft); }
+  .check { width: 16px; height: 16px; border-radius: 4px; background: var(--brand); flex: none; display: grid; place-items: center; color: #fff; font-size: 10px; }
+  .row .what { font-size: 14px; }
+  .row .what b { font-weight: 600; }
+  .row .sub { font-size: 12.5px; color: var(--ink-4); }
+  .foot { display: flex; align-items: center; gap: 12px; padding: 12px 16px; flex-wrap: wrap; }
+  .link { color: var(--brand-text); font-size: 13px; }
+  .grow { flex: 1; }
+  .btn { font: 500 13px var(--sans); border-radius: 7px; padding: 7px 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-1); }
+  .btn.ghost { border-color: transparent; background: none; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn.xs { font-size: 12px; padding: 3px 8px; border-radius: 6px; }
+
+  .modal { box-shadow: 0 24px 60px rgba(20,20,30,.12), 0 2px 6px rgba(20,20,30,.06); }
+  .from { padding: 10px 20px 0; font-size: 12.5px; color: var(--ink-4); }
+  .items { padding: 12px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .item { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .item-head { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--line-soft); font-size: 12.5px; }
+  .item-head .num { font: 12px var(--mono); color: var(--ink-4); }
+  .item-head .act { margin-inline-start: auto; display: flex; gap: 6px; }
+  .effect { padding: 12px 16px 4px; display: flex; gap: 12px; }
+  .effect h3 { margin: 0; font: 500 16px/1.35 var(--serif); }
+  .effect p { margin: 3px 0 0; font-size: 12.5px; color: var(--ink-3); }
+  .effect p .keep { color: var(--green); }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 0; }
+  th { text-align: start; font: 500 11px var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-4); padding: 6px 16px; border-bottom: 1px solid var(--line-soft); }
+  td { padding: 8px 16px; border-bottom: 1px solid var(--line-soft); vertical-align: top; font-size: 12.5px; color: var(--ink-3); }
+  td.front { font: 15px/1.35 var(--serif); color: var(--ink-1); max-width: 300px; }
+  td.change { white-space: nowrap; }
+  .was { color: var(--ink-3); }
+  .arrow { color: var(--muted); margin: 0 6px; }
+  .now { color: var(--ink-1); font-weight: 500; }
+  .more { display: flex; gap: 16px; padding: 10px 16px; font-size: 13px; }
+  .modal .foot { border-top: 1px solid var(--line-soft); padding: 12px 20px; }
+  .undo { font-size: 12.5px; color: var(--ink-4); display: flex; align-items: center; gap: 6px; }
+  kbd { font: 11px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--ink-3); background: var(--surface); }
+
+  /* Other kinds */
+  .kinds { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .kind .effect { padding-bottom: 12px; }
+  .diff-old { text-decoration: line-through; color: var(--muted); }
+  .chip { font: 12px var(--mono); padding: 2px 6px; border-radius: 4px; background: var(--pane); margin-inline-end: 4px; }
+  .chip.add { background: var(--ok-tint); color: var(--green); }
+  .chip.del { background: var(--warn-tint); color: var(--red); text-decoration: line-through; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>What a proposal changes</h1>
+  <p class="lede">A proposal shows its impact on the user's things, not the command it calls: what's affected, as it is now and as it will be, with what stays. Drawn from each item's dry run (the rows it would write), read against the library as it is.</p>
+
+  <!-- In the chat -->
+  <section>
+    <p class="label">In the chat (09 §6, M12b)</p>
+    <div class="ai">
+      <div class="mark">✦</div>
+      <div class="stack">
+        <div class="tool"><code>card_forget<span>(cardIds: ["0daa094f…", "4d1304…", … 44])</span></code><span class="ok">✓ Proposed</span></div>
+        <div class="answer">I proposed resetting the 44 cards from that session to New. Nothing changes until you apply it.</div>
+        <div class="card">
+          <div class="head">
+            <span class="title">Proposed changes</span>
+            <span class="count">44 cards</span>
+            <span class="pill">Not applied</span>
+          </div>
+          <div class="row">
+            <span class="check">✓</span>
+            <span class="tag reset">Reset</span>
+            <span class="what"><b>44 cards</b> back to New</span>
+          </div>
+          <div class="row" style="border-bottom:0; padding-top:0">
+            <span style="width:16px"></span>
+            <span class="sub">From Japanese N3 and Spanish · due in 1 to 40 days now · reviews stay in your history</span>
+          </div>
+          <div class="foot">
+            <span class="link">Review all changes</span>
+            <span class="grow"></span>
+            <button class="btn ghost">Reject all</button>
+            <button class="btn primary">✓ Apply</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="note">The count says <b>what</b> changes (44 cards), not how many calls the AI made (1). Each row is one item, worded by its effect.</p>
+  </section>
+
+  <!-- The review modal -->
+  <section>
+    <p class="label">Review all changes (16 §3)</p>
+    <div class="card modal">
+      <div class="head" style="padding:16px 20px">
+        <span class="title" style="font-size:15px">Proposed changes</span>
+        <span class="count">44 cards</span>
+        <span class="pill">Not applied</span>
+      </div>
+      <div class="from">From the chat “Analyze my latest review session”</div>
+      <div class="items">
+        <div class="item">
+          <div class="item-head">
+            <span class="num">1</span>
+            <span class="tag reset">Reset</span>
+            <span class="act"><button class="btn xs">✕ Reject</button></span>
+          </div>
+          <div class="effect">
+            <span class="check" style="margin-top:3px">✓</span>
+            <div>
+              <h3>Reset 44 cards to New</h3>
+              <p>They start over as new cards, shown again with today's new cards. <span class="keep">Their reviews stay in your history and stats.</span></p>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>Card</th><th>Deck</th><th>Now → after</th></tr></thead>
+            <tbody>
+              <tr><td class="front">経験 (けいけん) — meaning?</td><td>Japanese N3</td><td class="change"><span class="was">Review · due in 12 d</span><span class="arrow">→</span><span class="now">New</span></td></tr>
+              <tr><td class="front">Subjunctive after “ojalá”?</td><td>Spanish</td><td class="change"><span class="was">Review · due in 3 d</span><span class="arrow">→</span><span class="now">New</span></td></tr>
+              <tr><td class="front">約束 (やくそく) — meaning?</td><td>Japanese N3</td><td class="change"><span class="was">Review · due in 40 d</span><span class="arrow">→</span><span class="now">New</span></td></tr>
+              <tr><td class="front">Por or para: “Gracias ___ todo”</td><td>Spanish</td><td class="change"><span class="was">Learning · due tomorrow</span><span class="arrow">→</span><span class="now">New</span></td></tr>
+              <tr><td class="front">試験 (しけん) — meaning?</td><td>Japanese N3</td><td class="change"><span class="was">Review · due in 7 d</span><span class="arrow">→</span><span class="now">New</span></td></tr>
+            </tbody>
+          </table>
+          <div class="more"><span class="link">Show all 44 cards</span><span class="link">Open in Browse ↗</span></div>
+        </div>
+      </div>
+      <div class="foot">
+        <span class="undo">↶ Applied as one step: <kbd>⌘</kbd><kbd>Z</kbd> undoes it.</span>
+        <span class="grow"></span>
+        <button class="btn ghost">Reject all</button>
+        <button class="btn primary">✓ Apply</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Other kinds -->
+  <section style="grid-column:1/-1">
+    <p class="label">The same, for the other kinds an AI proposes</p>
+    <div class="kinds">
+      <div class="item kind">
+        <div class="item-head"><span class="num">2</span><span class="tag">Move</span><span class="act"><button class="btn xs">✕ Reject</button></span></div>
+        <div class="effect"><span class="check" style="margin-top:3px">✓</span><div>
+          <h3>Move 12 cards to Biology / Molecular</h3>
+          <p>From Biology. Their schedules follow the new deck's settings. <span class="link">Show the 12 cards</span></p>
+        </div></div>
+      </div>
+      <div class="item kind">
+        <div class="item-head"><span class="num">3</span><span class="tag">Retag</span><span class="act"><button class="btn xs">✕ Reject</button></span></div>
+        <div class="effect"><span class="check" style="margin-top:3px">✓</span><div>
+          <h3>Retag 64 notes</h3>
+          <p><span class="chip add">+ spanish::verbs::subjunctive</span><span class="chip del">spanish::misc</span> · <span class="link">Show the 64 notes</span></p>
+        </div></div>
+      </div>
+      <div class="item kind">
+        <div class="item-head"><span class="num">4</span><span class="tag">Setting</span><span class="act"><button class="btn xs">✕ Reject</button></span></div>
+        <div class="effect"><span class="check" style="margin-top:3px">✓</span><div>
+          <h3>Desired retention <span class="diff-old">90%</span> → 85%</h3>
+          <p>Reschedules the 1,240 cards of Japanese N3 (their due dates move; their reviews stay).</p>
+        </div></div>
+      </div>
+      <div class="item kind">
+        <div class="item-head"><span class="num">5</span><span class="tag">Rename</span><span class="act"><button class="btn xs">✕ Reject</button></span></div>
+        <div class="effect"><span class="check" style="margin-top:3px">✓</span><div>
+          <h3>Deck <span class="diff-old">Spanish</span> → Spanish A2</h3>
+          <p>Its 380 cards and subdecks follow.</p>
+        </div></div>
+      </div>
+      <div class="item kind">
+        <div class="item-head"><span class="num">6</span><span class="tag new">New</span><span class="act"><button class="btn xs">✎ Edit</button><button class="btn xs">✕ Reject</button></span></div>
+        <div class="effect"><span class="check" style="margin-top:3px">✓</span><div>
+          <h3>How many NADH does one turn of the cycle produce?</h3>
+          <p>3 · in Biology / Molecular · makes 1 card</p>
+        </div></div>
+      </div>
+      <div class="item kind">
+        <div class="item-head"><span class="num">7</span><span class="tag">Change</span><span class="act"><button class="btn xs">✕ Reject</button></span></div>
+        <div class="effect"><span class="check" style="margin-top:3px">✓</span><div>
+          <h3>Bury cards</h3>
+          <p>Any command without its own wording: what its dry run changes, counted. <b style="font-weight:500;color:var(--ink-2)">Hides 6 cards until tomorrow.</b> <span class="link">Show the 6 cards</span></p>
+        </div></div>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

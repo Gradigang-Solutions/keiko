@@ -1,0 +1,306 @@
+import type {
+  CardRow,
+  DeckRow,
+  JsonValue,
+  NoteRow,
+  PreviewChange,
+  ProposalItem,
+  ScheduleChangeRow,
+} from '@keiko/core'
+import { z } from 'zod'
+import { deckPath, entityId, liveDecks } from '../content/lookup.ts'
+import { cardContents } from '../content/render.ts'
+import { defineQuery, type QueryContext } from '../define.ts'
+import { CommandError } from '../errors.ts'
+import { studyView } from '../review/queries.ts'
+
+/** How many cards or notes an item lists; past it, a count (and Browse) says the rest. */
+const LISTED = 200
+
+/** What kind of change an item is, by what its dry run writes. */
+export type ImpactKind =
+  | 'note'
+  | 'reset'
+  | 'dueDate'
+  | 'move'
+  | 'suspend'
+  | 'unsuspend'
+  | 'bury'
+  | 'flag'
+  | 'retag'
+  | 'create'
+  | 'rename'
+  | 'setting'
+  | 'change'
+
+/** A card as it is now, as far as an item changes it. */
+export interface CardFacts {
+  state: 'new' | 'learning' | 'review' | 'relearning'
+  /** When it's due (ms); null for a new card. */
+  due: number | null
+  /** Its deck's path. */
+  deck: string
+  suspended: boolean
+  buried: boolean
+  flag: CardRow['flag']
+}
+
+/** One card an item changes: its question, as it is now, and what the item changes of it. */
+export interface CardLine {
+  cardId: string
+  /** Its front (HTML, as Browse's Front column has it). */
+  front: string
+  now: CardFacts | null
+  after: Partial<CardFacts>
+}
+
+/** One note an item retags: its question, the tags added and removed. */
+export interface NoteLine {
+  noteId: string
+  front: string
+  added: string[]
+  removed: string[]
+}
+
+export interface ItemImpact {
+  itemId: string
+  commandId: string
+  status: ProposalItem['status']
+  kind: ImpactKind
+  /** The cards it changes, those that lose the most first (at most 200 listed). */
+  cards: { total: number; lines: CardLine[] }
+  /** Cards the call names that it leaves as they are (a reset of cards already new). */
+  unchanged: number
+  /** The notes it retags (at most 200 listed). */
+  notes: { total: number; lines: NoteLine[] }
+  /** A value it changes (a name, a setting): before (null: made by it) and after. */
+  value: { before: JsonValue | null; after: JsonValue | null } | null
+  /** For a setting: how many cards it reschedules. */
+  rescheduled: number | null
+  /** What its dry run writes, counted by table: what a change without its own wording says. */
+  rows: Record<string, number>
+}
+
+const facts = (card: CardRow, view: Awaited<ReturnType<typeof studyView>>): CardFacts => {
+  const state = view.states.get(card.id) ?? null
+  return {
+    state: state?.state ?? 'new',
+    due: state && state.state !== 'new' ? view.dueOf(card.id) : null,
+    deck: deckPath(view.decks, card.deckId),
+    suspended: card.suspended,
+    buried: card.buriedUntil !== null && card.buriedUntil > view.now,
+    flag: card.flag,
+  }
+}
+
+const kindByCommand: Record<string, ImpactKind> = {
+  'note.create': 'note',
+  'note.update': 'note',
+  'card.forget': 'reset',
+  'card.dueDate.set': 'dueDate',
+  'card.move': 'move',
+  'card.deck.set': 'move',
+  'card.suspend': 'suspend',
+  'card.unsuspend': 'unsuspend',
+  'card.bury': 'bury',
+  'card.flag': 'flag',
+}
+
+/** An item's kind: by its command, else by what it writes (a tag change, a rename, a setting). */
+function kindOf(item: ProposalItem): ImpactKind {
+  const known = kindByCommand[item.commandId]
+  if (known) return known
+  const tables = new Set(item.preview.map((change) => change.table))
+  if (item.commandId.startsWith('settings.') || item.commandId.startsWith('preset.'))
+    return 'setting'
+  if (item.commandId === 'deck.settings.update' || item.commandId === 'deck.preset.set')
+    return 'setting'
+  const notes = item.preview.filter((change) => change.table === 'notes')
+  if (
+    notes.length > 0 &&
+    notes.every((change) => {
+      const before = change.before as NoteRow | null
+      const after = change.after as NoteRow | null
+      return before && after && JSON.stringify(before.fields) === JSON.stringify(after.fields)
+    })
+  )
+    return 'retag'
+  const main = item.preview[0]
+  if (main && main.before === null && !tables.has('cards')) return 'create'
+  if (item.commandId.endsWith('.rename')) return 'rename'
+  return 'change'
+}
+
+/** The value a rename or a setting changes, from the row it writes. */
+function valueOf(kind: ImpactKind, change: PreviewChange | undefined): ItemImpact['value'] {
+  if (!change) return null
+  const pick = (row: JsonValue | null): JsonValue | null => {
+    if (row === null || typeof row !== 'object' || Array.isArray(row)) return null
+    if (kind === 'setting' && 'value' in row) return row['value'] ?? null
+    if (kind === 'setting' && 'settings' in row) return row['settings'] ?? null
+    return (row['name'] ?? row['path'] ?? row['title'] ?? null) as JsonValue | null
+  }
+  return {
+    before: pick(change.before as JsonValue | null),
+    after: pick(change.after as JsonValue | null),
+  }
+}
+
+/** How much a card stands to lose by the change: what's listed first. */
+function loss(kind: ImpactKind, line: CardLine): number {
+  const now = line.now
+  if (!now) return 0
+  if (kind === 'reset') return now.due === null ? 0 : now.due
+  if (kind === 'dueDate' && now.due !== null && line.after.due != null)
+    return Math.abs(line.after.due - now.due)
+  return 0
+}
+
+/** The cards in a deck and the decks under it, or using a preset, or everywhere: a setting's reach. */
+async function cardsRescheduled(ctx: QueryContext, item: ProposalItem, decks: DeckRow[]) {
+  const params = (item.params ?? {}) as Record<string, unknown>
+  let scope: string[]
+  if (typeof params['deckId'] === 'string') {
+    const path = deckPath(new Map(decks.map((deck) => [deck.id, deck])), params['deckId'])
+    const byId = new Map(decks.map((deck) => [deck.id, deck]))
+    scope = decks
+      .filter((deck) => {
+        const own = deckPath(byId, deck.id)
+        return own === path || own.startsWith(`${path}::`)
+      })
+      .map((deck) => deck.id)
+  } else if (typeof params['presetId'] === 'string')
+    scope = decks.filter((deck) => deck.presetId === params['presetId']).map((deck) => deck.id)
+  else return (await ctx.store.all('cards')).filter((card) => !card.deleted).length
+  let count = 0
+  for (const deckId of scope)
+    count += (await ctx.store.where('cards', 'deckId', deckId)).filter(
+      (card) => !card.deleted,
+    ).length
+  return count
+}
+
+export const proposalImpactGet = defineQuery({
+  id: 'proposal.impact.get',
+  title: 'What a proposal changes',
+  schema: z.object({ proposalId: entityId }),
+  ai: 'never',
+  /**
+   * What each item of a proposal changes, in the user's terms: the cards and notes it touches as
+   * they are now and as they'd be, a value's before and after, or what it writes counted. Read
+   * from each item's dry run (the rows it would write) against the library as it is.
+   */
+  async run({ proposalId }, ctx) {
+    const proposal = await ctx.store.get('proposals', proposalId)
+    if (!proposal) throw new CommandError('notFound', `No proposal ${proposalId}`)
+    // Every card an item names or writes, read once.
+    const touched = new Set<string>()
+    for (const item of proposal.items) {
+      for (const change of item.preview) {
+        if (change.table === 'cards') touched.add(change.id)
+        if (change.table === 'scheduleChanges')
+          touched.add((change.after as ScheduleChangeRow | null)?.cardId ?? '')
+      }
+      const named = (item.params as { cardIds?: unknown } | null)?.cardIds
+      if (Array.isArray(named)) for (const id of named) if (typeof id === 'string') touched.add(id)
+    }
+    touched.delete('')
+    const view = await studyView(ctx, { cardIds: [...touched] })
+    const decks = await liveDecks(ctx.store)
+    const contentOf = cardContents(ctx.store, view.decks)
+    const cardsById = new Map(
+      (await ctx.store.getMany('cards', [...touched])).flatMap((card) =>
+        card ? [[card.id, card]] : [],
+      ),
+    )
+
+    const items: ItemImpact[] = []
+    for (const item of proposal.items) {
+      const kind = kindOf(item)
+      const rows: Record<string, number> = {}
+      for (const change of item.preview) rows[change.table] = (rows[change.table] ?? 0) + 1
+      // What each card would be after, from the rows the item writes.
+      const after = new Map<string, Partial<CardFacts>>()
+      const set = (cardId: string, change: Partial<CardFacts>) =>
+        after.set(cardId, { ...after.get(cardId), ...change })
+      for (const change of item.preview) {
+        if (change.table === 'scheduleChanges') {
+          const row = change.after as ScheduleChangeRow | null
+          if (!row) continue
+          if (row.kind === 'forget') set(row.cardId, { state: 'new', due: null })
+          else set(row.cardId, { state: 'review', due: row.due })
+        }
+        if (change.table === 'cards' && change.before && change.after) {
+          const was = change.before as CardRow
+          const is = change.after as CardRow
+          if (was.deckId !== is.deckId) set(is.id, { deck: deckPath(view.decks, is.deckId) })
+          if (was.suspended !== is.suspended) set(is.id, { suspended: is.suspended })
+          if (was.buriedUntil !== is.buriedUntil)
+            set(is.id, { buried: is.buriedUntil !== null && is.buriedUntil > view.now })
+          if (was.flag !== is.flag) set(is.id, { flag: is.flag })
+        }
+      }
+      const lines: CardLine[] = []
+      for (const [cardId, change] of after) {
+        const card = cardsById.get(cardId)
+        lines.push({
+          cardId,
+          front: card ? (await contentOf(card)).front : '',
+          now: card && !card.deleted ? facts(card, view) : null,
+          after: change,
+        })
+      }
+      // The AI's order, then those that lose the most first.
+      const named = (item.params as { cardIds?: unknown } | null)?.cardIds
+      const order = new Map(Array.isArray(named) ? named.map((id, i) => [id as string, i]) : [])
+      lines.sort(
+        (a, b) =>
+          loss(kind, b) - loss(kind, a) ||
+          (a.now?.deck ?? '').localeCompare(b.now?.deck ?? '') ||
+          (order.get(a.cardId) ?? 0) - (order.get(b.cardId) ?? 0),
+      )
+      const notes: NoteLine[] = []
+      if (kind === 'retag') {
+        for (const change of item.preview) {
+          if (change.table !== 'notes' || !change.before || !change.after) continue
+          const was = (change.before as NoteRow).tags
+          const is = (change.after as NoteRow).tags
+          const card = (await ctx.store.where('cards', 'noteId', change.id)).find((c) => !c.deleted)
+          notes.push({
+            noteId: change.id,
+            front: card ? (await contentOf(card)).front : '',
+            added: is.filter((tag) => !was.includes(tag)),
+            removed: was.filter((tag) => !is.includes(tag)),
+          })
+          if (notes.length >= LISTED) break
+        }
+      }
+      const retagged = kind === 'retag' ? item.preview.filter((c) => c.table === 'notes').length : 0
+      const valueRow =
+        kind === 'setting'
+          ? item.preview.find((change) => ['settings', 'decks', 'presets'].includes(change.table))
+          : kind === 'rename' || kind === 'create'
+            ? item.preview[0]
+            : undefined
+      items.push({
+        itemId: item.itemId,
+        commandId: item.commandId,
+        status: item.status,
+        kind,
+        cards: { total: lines.length, lines: lines.slice(0, LISTED) },
+        unchanged: Array.isArray(named) ? Math.max(0, named.length - lines.length) : 0,
+        notes: { total: retagged, lines: notes },
+        value: valueOf(kind, valueRow),
+        rescheduled: kind === 'setting' ? await cardsRescheduled(ctx, item, decks) : null,
+        rows,
+      })
+    }
+    const cards = new Set(items.flatMap((item) => item.cards.lines.map((line) => line.cardId)))
+    return {
+      status: proposal.status,
+      /** The cards the proposal changes, each once (its notes' new cards aside). */
+      cards: Math.max(cards.size, ...items.map((item) => item.cards.total)),
+      items,
+    }
+  },
+})
