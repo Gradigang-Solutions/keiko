@@ -68,6 +68,26 @@ export const palettes: Record<ThemeName, Palette> = {
   },
 }
 
+/**
+ * The dark theme on black, for OLED screens (Appearance → Pure black): the page and the sidebar
+ * black, what sits on them barely lifted, so lines draw the edges; its inks and colours are dark's.
+ */
+export const pureBlack: Palette = {
+  ...palettes.dark,
+  paper: '#000000',
+  sidebar: '#000000',
+  surface: '#0B0B0D',
+  pane: '#08080A',
+  line: '#26262B',
+  lineSoft: '#1C1C20',
+  warnTint: '#211A11',
+  okTint: '#111C15',
+}
+
+/** A theme's colours: `black` puts the dark theme on black (`pureBlack`). */
+export const paletteOf = (theme: ThemeName, black = false): Palette =>
+  theme === 'dark' && black ? pureBlack : palettes[theme]
+
 export type AccentName = 'fuji' | 'aiIro' | 'ruri' | 'aotake'
 
 /** An accent: its colour on light, and on dark a fill and a text tint. */
@@ -150,12 +170,16 @@ export function accentColors(setting: AccentSetting, theme: ThemeName) {
 }
 
 /**
- * The CSS custom properties for a theme and accent: `--paper`, `--ink-1`, `--accent`,
- * `--deck-blue-tint`… Soft accent tints are mixed in CSS (`--accent-soft`), so a custom accent
- * gets them too.
+ * The CSS custom properties for a theme and accent (the dark theme on black with `black`):
+ * `--paper`, `--ink-1`, `--accent`, `--deck-blue-tint`… Soft accent tints are mixed in CSS
+ * (`--accent-soft`), so a custom accent gets them too.
  */
-export function cssVariables(theme: ThemeName, accent: AccentSetting): Record<string, string> {
-  const palette = palettes[theme]
+export function cssVariables(
+  theme: ThemeName,
+  accent: AccentSetting,
+  black = false,
+): Record<string, string> {
+  const palette = paletteOf(theme, black)
   const variables: Record<string, string> = {}
   for (const [name, value] of Object.entries(palette)) variables[`--${kebab(name)}`] = value
   const { fill, text } = accentColors(accent, theme)

@@ -880,6 +880,8 @@ export const de: Catalog = {
   'settings.theme.light': 'Hell',
   'settings.theme.dark': 'Dunkel',
   'settings.theme.system': 'Wie das System',
+  'settings.pureBlack': 'Reines Schwarz',
+  'settings.pureBlackBody': 'Schwarze Hintergründe im dunklen Design, für OLED-Bildschirme.',
   'settings.group.colour': 'Farbe',
   'settings.accent': 'Akzent',
   'settings.accentBody': 'Schaltflächen, Links, Auswahl und Logo.',

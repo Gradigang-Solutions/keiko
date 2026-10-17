@@ -1,4 +1,4 @@
-import { cssVariables, palettes, type AccentSetting, type ThemeName } from '@keiko/tokens'
+import { cssVariables, paletteOf, type AccentSetting, type ThemeName } from '@keiko/tokens'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { usePreview } from '@/lib/preview'
 import { rememberedDark, rememberSplash } from '@/lib/splash'
@@ -10,17 +10,19 @@ const dark = () => window.matchMedia('(prefers-color-scheme: dark)')
  * Sets the tokens' CSS variables on the page, the `dark` class shadcn's styles read, and what the
  * system's bars around the app follow: the page's colour scheme (the style and the `color-scheme`
  * meta, which the browser's own interface reads, Android's navigation bar included) and their
- * colour (`theme-color`, the app's background).
+ * colour (`theme-color`, the app's background). `black`: the dark theme on black.
  */
-export function applyTheme(theme: ThemeName, accent: AccentSetting) {
+export function applyTheme(theme: ThemeName, accent: AccentSetting, black = false) {
   const root = document.documentElement
-  for (const [name, value] of Object.entries(cssVariables(theme, accent))) {
+  for (const [name, value] of Object.entries(cssVariables(theme, accent, black))) {
     root.style.setProperty(name, value)
   }
   root.classList.toggle('dark', theme === 'dark')
   root.style.colorScheme = theme
   document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', palettes[theme].paper)
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', paletteOf(theme, black).paper)
 }
 
 /**
@@ -45,19 +47,22 @@ export function useThemeFromSettings(): ThemeName {
   }, [])
   const stored = useSettingValue('appearance.theme')
   const accent = useSettingValue('appearance.accent')
+  const storedBlack = useSettingValue('appearance.pureBlack')
   // The palette's preview, over what's stored.
   const previewTheme = usePreview('appearance.theme') as 'light' | 'dark' | 'system' | undefined
   const previewAccent = usePreview('appearance.accent') as AccentSetting | undefined
+  const black =
+    ((usePreview('appearance.pureBlack') as boolean | undefined) ?? storedBlack) === true
   const chosen = previewTheme ?? stored ?? 'system'
   const theme: ThemeName = chosen === 'system' ? (systemDark ? 'dark' : 'light') : chosen
   // Applied once the settings are read (not with the defaults first), and again as they change.
   const shown = previewAccent ?? accent
   useEffect(() => {
     if (shown === undefined) return
-    applyTheme(theme, shown)
-    rememberSplash({ paper: palettes[theme].paper, dark: theme === 'dark' })
+    applyTheme(theme, shown, black)
+    rememberSplash({ paper: paletteOf(theme, black).paper, dark: theme === 'dark' })
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- by value: a custom accent is an object
-  }, [theme, JSON.stringify(shown)])
+  }, [theme, JSON.stringify(shown), black])
   return theme
 }
 

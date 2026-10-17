@@ -845,6 +845,8 @@ export const ja: Catalog = {
   'settings.theme.light': 'ライト',
   'settings.theme.dark': 'ダーク',
   'settings.theme.system': 'システムに合わせる',
+  'settings.pureBlack': '完全な黒',
+  'settings.pureBlackBody': 'ダークテーマの背景を黒に。OLED 画面向け。',
   'settings.group.colour': '色',
   'settings.accent': 'アクセント',
   'settings.accentBody': 'ボタン、リンク、選択範囲、ロゴ。',

@@ -363,6 +363,7 @@ export function AppearanceSettings() {
   const t = useT()
   const [theme, setTheme] = useSetting('appearance.theme')
   const [accent, setAccent] = useSetting('appearance.accent')
+  const [black, setBlack] = useSetting('appearance.pureBlack')
   const [size, setSize] = useSetting('appearance.cardTextSize')
   const [font, setFont] = useSetting('appearance.cardFont')
   const [density, setDensity] = useSetting('appearance.density')
@@ -391,6 +392,13 @@ export function AppearanceSettings() {
             />
           ))}
         </div>
+        <Row
+          label={t('settings.pureBlack')}
+          description={t('settings.pureBlackBody')}
+          htmlFor="setting-black"
+        >
+          <Switch id="setting-black" checked={black ?? false} onCheckedChange={setBlack} />
+        </Row>
       </Group>
       <Group title={t('settings.group.colour')}>
         <Row label={t('settings.accent')} description={t('settings.accentBody')}>

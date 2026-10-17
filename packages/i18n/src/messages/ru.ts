@@ -897,6 +897,8 @@ export const ru: Catalog = {
   'settings.theme.light': 'Светлая',
   'settings.theme.dark': 'Тёмная',
   'settings.theme.system': 'Как в системе',
+  'settings.pureBlack': 'Чистый чёрный',
+  'settings.pureBlackBody': 'Чёрный фон в тёмной теме, для экранов OLED.',
   'settings.group.colour': 'Цвет',
   'settings.accent': 'Акцент',
   'settings.accentBody': 'Кнопки, ссылки, выделение и логотип.',

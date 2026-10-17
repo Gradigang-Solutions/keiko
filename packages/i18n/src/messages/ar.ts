@@ -876,6 +876,8 @@ export const ar: Catalog = {
   'settings.theme.light': 'فاتحة',
   'settings.theme.dark': 'داكنة',
   'settings.theme.system': 'مثل النظام',
+  'settings.pureBlack': 'أسود خالص',
+  'settings.pureBlackBody': 'خلفيات سوداء في السمة الداكنة، لشاشات OLED.',
   'settings.group.colour': 'اللون',
   'settings.accent': 'لون التمييز',
   'settings.accentBody': 'الأزرار والروابط والتحديد والشعار.',

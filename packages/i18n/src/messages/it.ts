@@ -879,6 +879,8 @@ export const it: Catalog = {
   'settings.theme.light': 'Chiaro',
   'settings.theme.dark': 'Scuro',
   'settings.theme.system': 'Come il sistema',
+  'settings.pureBlack': 'Nero puro',
+  'settings.pureBlackBody': 'Sfondi neri nel tema scuro, per gli schermi OLED.',
   'settings.group.colour': 'Colore',
   'settings.accent': 'Accento',
   'settings.accentBody': 'Pulsanti, link, selezione e logo.',
