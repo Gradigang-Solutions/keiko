@@ -198,6 +198,11 @@ export async function startDevice(options: {
   const pageState = () => send({ type: 'pageState', canGoBack: options.ui.canGoBack() })
   options.onHistory(pageState)
   pageState()
+  // In the background, the worker lets go of the rows its store keeps decoded (storage.md §2): a
+  // phone reclaims a hidden tab's memory first, and they're read again once it's back.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') call(['releaseRows'], []).catch(console.error)
+  })
   send({ type: 'start' })
   const { deviceId, library } = await started
 

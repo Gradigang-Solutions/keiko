@@ -304,6 +304,8 @@ async function start() {
       rename: (libraryId: string, name: string) => registry.rename(libraryId, name),
     },
     serverStatus: () => server.status(),
+    /** The page is hidden: the rows the store keeps decoded go (storage.md §2). */
+    releaseRows: () => store.release(),
     meta: (key: string) => store.meta(key),
     setMeta: (key: string, value: never) => store.setMeta(key, value),
   }
