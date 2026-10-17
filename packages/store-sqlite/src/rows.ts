@@ -57,21 +57,20 @@ function columnsOf(table: TableName) {
 
 /**
  * Creates the row tables with their indexes (missing ones only). A synced table's rows also carry
- * `hlc` (their last write's) and `pending` (1: this device's change, not pushed yet); a synced row
- * removed leaves a grave with its removal's HLC.
+ * `hlc` (their last write's); a synced row removed leaves a grave with its removal's HLC. This
+ * device's changes not pushed yet, rows and graves alike, are listed in `pending` by table, id and
+ * HLC: marking them pushed deletes there, never rewriting a row with its content.
  */
 export function createRowTables(db: SqliteDriver) {
   for (const table of tableNames) {
     const name = sqlTable(table)
     const columns = columnsOf(table)
-    const sync = isSynced(table) ? ', hlc TEXT NOT NULL, pending INTEGER NOT NULL' : ''
+    const sync = isSynced(table) ? ', hlc TEXT NOT NULL' : ''
     db.exec(
       `CREATE TABLE IF NOT EXISTS ${name} (id TEXT PRIMARY KEY, sid TEXT NOT NULL, body TEXT NOT NULL${sync}${columns
         .map((column) => `, ${column}`)
         .join('')}) WITHOUT ROWID`,
     )
-    if (sync)
-      db.exec(`CREATE INDEX IF NOT EXISTS ${name}_pending ON ${name} (id) WHERE pending = 1`)
     for (const field of indexFields(table)) {
       db.exec(`CREATE INDEX IF NOT EXISTS ${name}_i_${field} ON ${name} (i_${field})`)
     }
@@ -83,9 +82,41 @@ export function createRowTables(db: SqliteDriver) {
     }
   }
   db.exec(
-    'CREATE TABLE IF NOT EXISTS graves (tbl TEXT NOT NULL, id TEXT NOT NULL, hlc TEXT NOT NULL, pending INTEGER NOT NULL, PRIMARY KEY (tbl, id)) WITHOUT ROWID',
+    'CREATE TABLE IF NOT EXISTS graves (tbl TEXT NOT NULL, id TEXT NOT NULL, hlc TEXT NOT NULL, PRIMARY KEY (tbl, id)) WITHOUT ROWID',
   )
-  db.exec('CREATE INDEX IF NOT EXISTS graves_pending ON graves (tbl, id) WHERE pending = 1')
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS pending (tbl TEXT NOT NULL, id TEXT NOT NULL, hlc TEXT NOT NULL, PRIMARY KEY (tbl, id)) WITHOUT ROWID',
+  )
+}
+
+/**
+ * A database of layout 2 to layout 3, in place: the pending marks move from a column of each
+ * synced table and of the graves to `pending`. Temporary (owner's choice, 2026-10-17): it spares
+ * the owner's devices setting up again, and goes at release, when the layouts start over.
+ */
+export function upgradeFromLayout2(db: SqliteDriver) {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    createRowTables(db)
+    for (const table of tableNames) {
+      if (!isSynced(table)) continue
+      const name = sqlTable(table)
+      db.prepare(
+        `INSERT OR REPLACE INTO pending (tbl, id, hlc) SELECT ?, id, hlc FROM ${name} WHERE pending = 1`,
+      ).run(table)
+      db.exec(`DROP INDEX IF EXISTS ${name}_pending`)
+      db.exec(`ALTER TABLE ${name} DROP COLUMN pending`)
+    }
+    db.exec(
+      'INSERT OR REPLACE INTO pending (tbl, id, hlc) SELECT tbl, id, hlc FROM graves WHERE pending = 1',
+    )
+    db.exec('DROP INDEX IF EXISTS graves_pending')
+    db.exec('ALTER TABLE graves DROP COLUMN pending')
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
 }
 
 /** A row's kept values, in the order of `columnsOf`. */
@@ -366,10 +397,10 @@ export function rowTables(db: SqliteDriver) {
       })
       return
     }
-    const columns = ['id', 'sid', 'body', ...(synced ? ['hlc', 'pending'] : []), ...columnsKept]
+    const columns = ['id', 'sid', 'body', ...(synced ? ['hlc'] : []), ...columnsKept]
     const tuple = `(${columns.map(() => '?').join(', ')})`
     const per = Math.max(1, Math.floor(LOOKUP_CHUNK / columns.length))
-    const syncValues: SqlValue[] = sync ? [sync.hlc, sync.pending ? 1 : 0] : []
+    const syncValues: SqlValue[] = sync ? [sync.hlc] : []
     for (let i = 0; i < rows.length; i += per) {
       const chunk = rows.slice(i, i + per)
       sql(
@@ -386,7 +417,34 @@ export function rowTables(db: SqliteDriver) {
         ]),
       )
     }
+    if (sync) {
+      markPending(
+        table,
+        rows.map((row) => row.id),
+        sync.pending ? sync.hlc : null,
+      )
+    }
     if (entry) for (const body of bodies) keep(entry, JSON.parse(body) as { id: string })
+  }
+
+  /**
+   * Lists `ids` of `table` as this device's changes at `hlc` (rows or graves), or, with null, as
+   * not this device's to push (what came from the server).
+   */
+  function markPending(table: TableName, ids: readonly string[], hlc: string | null) {
+    for (let i = 0; i < ids.length; i += LOOKUP_CHUNK) {
+      const chunk = ids.slice(i, i + LOOKUP_CHUNK)
+      if (hlc === null) {
+        sql(`DELETE FROM pending WHERE tbl = ? AND id IN (${chunk.map(() => '?').join(', ')})`).run(
+          table,
+          ...chunk,
+        )
+      } else {
+        sql(
+          `INSERT OR REPLACE INTO pending (tbl, id, hlc) VALUES ${chunk.map(() => '(?, ?, ?)').join(', ')}`,
+        ).run(...chunk.flatMap((id) => [table, id, hlc]))
+      }
+    }
   }
 
   function remove(table: TableName, id: string) {
@@ -425,7 +483,10 @@ export function rowTables(db: SqliteDriver) {
       const marks = chunk.map(() => '?').join(', ')
       if (grave) {
         sql(
-          `INSERT OR REPLACE INTO graves (tbl, id, hlc, pending) SELECT ?, id, ?, 1 FROM ${sqlTable(table)} WHERE id IN (${marks})`,
+          `INSERT OR REPLACE INTO graves (tbl, id, hlc) SELECT ?, id, ? FROM ${sqlTable(table)} WHERE id IN (${marks})`,
+        ).run(table, grave.hlc, ...chunk)
+        sql(
+          `INSERT OR REPLACE INTO pending (tbl, id, hlc) SELECT ?, id, ? FROM ${sqlTable(table)} WHERE id IN (${marks})`,
         ).run(table, grave.hlc, ...chunk)
       }
       sql(`DELETE FROM ${sqlTable(table)} WHERE id IN (${marks})`).run(...chunk)
@@ -477,6 +538,7 @@ export function rowTables(db: SqliteDriver) {
     clear,
     transaction,
     release,
+    markPending,
     view,
   }
 }

@@ -22,13 +22,14 @@ export class LibraryFileError extends Error {
 
 /**
  * Leaves a copy of a library's database (`SqliteStore.copyInto`) with its synced rows only: no
- * device tables, derived tables (each device computes them), graves or meta.
+ * device tables, derived tables (each device computes them), graves, pending changes or meta.
  */
 export function trimLibraryCopy(db: SqliteDriver) {
   for (const table of tableNames) {
     if (tableKinds[table] !== 'synced') db.exec(`DELETE FROM ${sqlTable(table)}`)
   }
   db.exec('DELETE FROM graves')
+  db.exec('DELETE FROM pending')
   db.exec('DELETE FROM meta')
   db.exec('VACUUM')
 }
@@ -53,7 +54,9 @@ export async function* libraryFileRows(db: SqliteDriver): AsyncGenerator<SyncRow
   } catch {
     throw new LibraryFileError('This file isn’t a Keiko library, or it’s damaged')
   }
-  if (layout !== LAYOUT) {
+  // Layout 2's synced tables read the same (id, HLC, body): temporary, till release, as
+  // `upgradeFromLayout2`.
+  if (layout !== LAYOUT && layout !== 2) {
     throw new LibraryFileError('This library file was made by another version of Keiko')
   }
   for (const table of syncedTables) {

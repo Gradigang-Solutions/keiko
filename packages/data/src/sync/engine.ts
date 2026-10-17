@@ -46,10 +46,7 @@ export interface SyncEngineOptions {
   backup?(reason: 'download' | 'file' | 'version'): Promise<string>
   /** After the library was replaced here: what refers to the old one (the undo history) goes. */
   onReplaced?(): Promise<void> | void
-  /**
-   * About how many bytes of rows a push sends. Defaults to 128 KB: small enough that a long push's
-   * count moves (38,000 removals once fit in one 8 MB request, the count at 0 till the end).
-   */
+  /** About how many bytes of rows a push sends. Defaults to 8 MB. */
   pushBytes?: number
   /**
    * Rows merged in one transaction. Defaults to 1,000: a page is merged a chunk at a time, so the
@@ -147,7 +144,7 @@ const keyOf = (rows: readonly SyncRow[]): SyncedKey | undefined => {
  */
 export function createSyncEngine(options: SyncEngineOptions) {
   const { store, server } = options
-  const pushBytes = options.pushBytes ?? 128 * 1024
+  const pushBytes = options.pushBytes ?? 8 * 1024 * 1024
   const mergeRows = options.mergeRows ?? 1000
   const largeDownload = options.largeDownload ?? 5000
   const uploadBytes = options.uploadBytes ?? 8 * 1024 * 1024
@@ -280,31 +277,58 @@ export function createSyncEngine(options: SyncEngineOptions) {
     await options.files.upload(blobIds, ({ done, total }) => report({ step: 'media', done, total }))
   }
 
-  /** Pushes this device's changes, a batch of about `pushBytes` at a time. */
+  /**
+   * Pushes this device's changes, a batch of about `pushBytes` at a time. This device's work and
+   * the server's overlap: while a batch is at the server, the next is read, and the one sent is
+   * marked while the next goes up (one after the other, a long push idled the network half its
+   * time). Rows written meanwhile among those read already go up in a pass from the start, once
+   * the rest is through.
+   */
   async function push(): Promise<number | 'replaced'> {
     const total = await store.pendingCount()
+    let { generation, cursor } = await readMeta()
     let pushed = 0
-    for (;;) {
-      const rows = await store.pending({ maxBytes: pushBytes })
-      if (rows.length === 0) return pushed
-      await uploadFiles(rows)
-      report({ step: 'upload', done: pushed, total: Math.max(total, pushed + rows.length) })
-      const meta = await readMeta()
-      const result = await server.push({ generation: meta.generation, after: meta.cursor, rows })
-      if (!result.ok) {
-        if (result.reason === 'replaced') {
-          await updateMeta({ replaced: true })
-          return 'replaced'
+    /** The batch sent last being marked pushed, its sync state kept. */
+    let marking: Promise<void> = Promise.resolve()
+    try {
+      for (;;) {
+        // What's marked never comes back from the start.
+        await marking
+        let batch = await store.pending({ maxBytes: pushBytes })
+        if (batch.length === 0) return pushed
+        while (batch.length > 0) {
+          await uploadFiles(batch)
+          report({ step: 'upload', done: pushed, total: Math.max(total, pushed + batch.length) })
+          const sending = server.push({ generation, after: cursor, rows: batch })
+          const reading = store.pending({ maxBytes: pushBytes, after: keyOf(batch)! })
+          // Settled either way: a push refused or failed leaves it unread.
+          reading.catch(() => undefined)
+          const result = await sending
+          if (!result.ok) {
+            if (result.reason === 'replaced') {
+              await marking
+              await updateMeta({ replaced: true })
+              return 'replaced'
+            }
+            throw new SyncError(`The server refused a change: ${result.message}`)
+          }
+          generation = result.generation
+          if (result.cursor !== null) cursor = result.cursor
+          const sent = batch
+          const state = { generation, cursor }
+          await marking
+          marking = (async () => {
+            await store.pushed(sent)
+            await updateMeta(state)
+          })()
+          pushed += sent.length
+          report({ step: 'upload', done: pushed, total: Math.max(total, pushed) })
+          batch = await reading
         }
-        throw new SyncError(`The server refused a change: ${result.message}`)
       }
-      await store.pushed(rows)
-      pushed += rows.length
-      report({ step: 'upload', done: pushed, total: Math.max(total, pushed) })
-      await updateMeta({
-        generation: result.generation,
-        ...(result.cursor === null ? {} : { cursor: result.cursor }),
-      })
+    } finally {
+      // A push that stops midway still keeps what reached the server.
+      await marking.catch(() => undefined)
     }
   }
 
