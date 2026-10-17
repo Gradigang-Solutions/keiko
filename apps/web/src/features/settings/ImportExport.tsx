@@ -22,7 +22,8 @@ import {
 import { Progress } from '@keiko/ui-web/components/progress'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { Switch } from '@keiko/ui-web/components/switch'
-import { FileArchive, LoaderCircle } from 'lucide-react'
+import { cn } from 'cn'
+import { ChevronRight, FileArchive, LoaderCircle } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -40,7 +41,8 @@ import { reloadIntoSplash } from '@/lib/splash'
 import { TypedConfirm } from '@/components/TypedConfirm'
 
 /**
- * Import & export (08h): the Anki import with its recent imports (Resume, Abort),
+ * Import & export (08h): the Anki import with its recent imports (Resume, Abort; a finished one
+ * opens its report),
  * export (an Anki package or CSV, of everything, a deck or a topic), the library file, and the
  * server's backups.
  */
@@ -105,11 +107,11 @@ function ImportGroup() {
           {imports.map((row) => {
             const onDevice = here?.has(row.blobId) ?? false
             const unfinished = row.status === 'running'
-            return (
-              <div
-                key={row.id}
-                className="flex flex-wrap items-center gap-3 border-b border-line-soft px-4 py-3 last:border-b-0 sm:px-5"
-              >
+            const finished = row.status === 'finished'
+            const rowClass =
+              'flex w-full flex-wrap items-center gap-3 border-b border-line-soft px-4 py-3 text-start last:border-b-0 sm:px-5'
+            const about = (
+              <>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pane text-ink-3">
                   <FileArchive className="size-4" />
                 </span>
@@ -133,6 +135,27 @@ function ImportGroup() {
                       .join(' · ')}
                   </span>
                 </span>
+              </>
+            )
+            // A finished import opens its report.
+            if (finished) {
+              return (
+                <button
+                  key={row.id}
+                  type="button"
+                  className={cn(rowClass, 'hover:bg-pane')}
+                  onClick={() =>
+                    void bus.execute('ui.import.open', { importId: row.id }).catch(console.error)
+                  }
+                >
+                  {about}
+                  <ChevronRight className="size-4 shrink-0 text-muted rtl:-scale-x-100" />
+                </button>
+              )
+            }
+            return (
+              <div key={row.id} className={rowClass}>
+                {about}
                 {unfinished ? (
                   <span className="flex gap-2">
                     {onDevice && (
@@ -157,9 +180,7 @@ function ImportGroup() {
                     </Button>
                   </span>
                 ) : (
-                  row.status === 'aborted' && (
-                    <span className="text-[12.5px] text-ink-4">{t('settings.aborted')}</span>
-                  )
+                  <span className="text-[12.5px] text-ink-4">{t('settings.aborted')}</span>
                 )}
               </div>
             )
