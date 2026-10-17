@@ -280,6 +280,10 @@ export const ru: Catalog = {
   // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': 'Новая колода',
   'dialog.cancel': 'Отмена',
+  'undo.undone': 'Отменено: {what}',
+  'undo.redone': 'Повторено: {what}',
+  'undo.undo': 'Отменить',
+  'undo.redo': 'Повторить',
   'newCard.title': 'Новая карточка',
   'newCard.body': 'Напишите запись: её карточки берутся из типа записи.',
   'newCard.deck': 'Колода',
@@ -642,6 +646,8 @@ export const ru: Catalog = {
   'topic.openInBrowse': 'Открыть в Обзоре',
   'topic.noCards': 'Этот тег пока не стоит ни на одной карточке.',
   'topic.weakSpots': 'Слабые места',
+  'topic.weakSpotsHint':
+    'Карточки этой темы, на которые вы чаще всего отвечали «Снова» за последние 30 дней, включая шаги изучения, но не зубрёжку.',
   'topic.noWeakSpots': 'За последние 30 дней ничего не забыто.',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': 'В колодах',

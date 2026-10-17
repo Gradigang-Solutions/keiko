@@ -9,6 +9,9 @@ Interface-level commands. All `nav.*` and `ui.*` commands write nothing on the d
 | `app.undo` | Undo | ai: never | ⌘Z (Review: also Backspace) | all (02 "Undo last grade") |
 | `app.redo` | Redo | ai: never | ⌘⇧Z | all |
 
+Notes:
+- Undo and redo say which command they took back or did again (its id, with the run's): the interface names it in a toast, with the other one as its action.
+
 ## nav
 
 | Command | Title | Properties | Keys | Screens |

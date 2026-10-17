@@ -273,6 +273,10 @@ export const de: Catalog = {
   // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': 'Neuer Stapel',
   'dialog.cancel': 'Abbrechen',
+  'undo.undone': 'Rückgängig gemacht: {what}',
+  'undo.redone': 'Wiederhergestellt: {what}',
+  'undo.undo': 'Rückgängig',
+  'undo.redo': 'Wiederholen',
   'newCard.title': 'Neue Karte',
   'newCard.body': 'Schreibe eine Notiz: Ihre Karten ergeben sich aus ihrem Notiztyp.',
   'newCard.deck': 'Stapel',
@@ -630,6 +634,8 @@ export const de: Catalog = {
   'topic.openInBrowse': 'In Durchsuchen öffnen',
   'topic.noCards': 'Noch keine Karte hat diesen Tag.',
   'topic.weakSpots': 'Schwachstellen',
+  'topic.weakSpotsHint':
+    'Die Karten dieses Themas, die du in den letzten 30 Tagen am häufigsten mit Nochmal beantwortet hast, Lernschritte eingeschlossen, Pauken nicht.',
   'topic.noWeakSpots': 'In den letzten 30 Tagen nichts vergessen.',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': 'In Stapeln',

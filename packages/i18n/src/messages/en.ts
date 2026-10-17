@@ -243,6 +243,10 @@ export const en = {
 
   // Create modals (10).
   'dialog.cancel': 'Cancel',
+  'undo.undone': 'Undone: {what}',
+  'undo.redone': 'Redone: {what}',
+  'undo.undo': 'Undo',
+  'undo.redo': 'Redo',
   'newCard.title': 'New card',
   'newCard.body': 'Write a note: its cards come from its note type.',
   'newCard.deck': 'Deck',
@@ -604,6 +608,8 @@ export const en = {
   'topic.openInBrowse': 'Open in Browse',
   'topic.noCards': 'No cards use this tag yet.',
   'topic.weakSpots': 'Weak spots',
+  'topic.weakSpotsHint':
+    'The cards of this topic you answered Again most often in the last 30 days, learning steps included, cramming not.',
   'topic.noWeakSpots': 'Nothing forgotten in the last 30 days.',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': 'In decks',

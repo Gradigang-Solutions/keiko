@@ -10,8 +10,10 @@ import {
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
 import { cn } from 'cn'
-import { AlignLeft, ArrowLeft, ChevronRight, Hash, Pencil, Upload } from 'lucide-react'
+import { AlignLeft, ArrowLeft, ChevronRight, Hash, Info, Pencil, Upload } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
@@ -502,7 +504,13 @@ function MaterialSections({ topicId }: { topicId: string }) {
   )
 }
 
-/** The topic's first cards (its subtopics' included), and the way to all of them in Browse. */
+/** How many of a topic's cards the page lists, the soonest due first; Browse has them all. */
+const LISTED = 20
+
+/**
+ * The topic's cards (its subtopics' included), the soonest due first: the first 20, in a list of
+ * five rows' height that scrolls, and the way to all of them in Browse.
+ */
 function TopicCards({ topic }: { topic: Topic }) {
   const t = useT()
   const format = useFormat()
@@ -510,7 +518,7 @@ function TopicCards({ topic }: { topic: Topic }) {
   const status = useStatus()
   const minute = useMinute()
   const query = `tag:${topic.path}`
-  const found = useQuery('card.search', { query, limit: 5, sort: { by: 'due' } }, [minute])
+  const found = useQuery('card.search', { query, limit: LISTED, sort: { by: 'due' } }, [minute])
   const browse = (
     <button
       type="button"
@@ -526,9 +534,9 @@ function TopicCards({ topic }: { topic: Topic }) {
       {found.cards.length === 0 ? (
         <p className="text-[13.5px] text-ink-4">{t('topic.noCards')}</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+        <div className="max-h-[270px] overflow-auto rounded-xl border border-line bg-surface">
           <table className="w-full text-[13px]">
-            <thead className="border-b border-line-soft text-[11.5px] text-ink-4">
+            <thead className="sticky top-0 z-[1] bg-surface text-[11.5px] text-ink-4 shadow-[inset_0_-1px_0_var(--line-soft)]">
               <tr>
                 <th className="px-4 py-2.5 text-start font-medium">{t('browse.column.front')}</th>
                 <th className="px-3 py-2.5 text-start font-medium">{t('browse.column.status')}</th>
@@ -584,7 +592,7 @@ function WeakSpots({ topicId }: { topicId: string }) {
   const weak = useQueryOrNull('topic.weakSpots.get', { topicId }, [useMinute()])
   if (!weak) return null
   return (
-    <RailCard title={t('topic.weakSpots')}>
+    <RailCard title={t('topic.weakSpots')} hint={t('topic.weakSpotsHint')}>
       {weak.length === 0 ? (
         <p className="text-[13px] text-ink-4">{t('topic.noWeakSpots')}</p>
       ) : (
@@ -600,8 +608,8 @@ function WeakSpots({ topicId }: { topicId: string }) {
                     .catch(console.error)
                 }
               >
-                <span className="font-mono text-[12px] text-amber">
-                  {t('topic.lapses', { count: spot.lapses })}
+                <span className="shrink-0 font-mono text-[12px] text-amber">
+                  {t('topic.lapses', { count: spot.lapses })} {t('review.rating.again')}
                 </span>
                 <span dir="auto" className="min-w-0 truncate">
                   {questionOf({ id: spot.cardId, front: spot.front })}
@@ -685,17 +693,21 @@ function ReviewBars({ topicId }: { topicId: string }) {
 function RailCard({
   title,
   count,
+  hint,
   children,
 }: {
   title: string
   count?: number | string
+  /** What it's based on, behind an info mark beside the title. */
+  hint?: string
   children: ReactNode
 }) {
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
-      <div className="flex items-baseline gap-2">
+      <div className="flex items-center gap-2">
         <h2 className="text-[14px] font-semibold">{title}</h2>
         {count !== undefined && <span className="text-[12px] text-ink-4">{count}</span>}
+        {hint && <InfoHint label={title} text={hint} />}
       </div>
       {children}
     </section>
@@ -841,5 +853,38 @@ function PhoneTopic({ topic }: { topic: Topic }) {
         </DialogContent>
       </Dialog>
     </div>
+  )
+}
+
+/**
+ * An info mark explaining what something is based on: a tooltip under a pointer, a popover a tap
+ * opens on a phone (a tooltip never opens on touch).
+ */
+function InfoHint({ label, text }: { label: string; text: string }) {
+  const phone = usePhone()
+  const mark = (
+    <button
+      type="button"
+      aria-label={label}
+      className="rounded-full text-ink-4 hover:text-ink-2 focus-visible:text-ink-2"
+    >
+      <Info className="size-3.5" />
+    </button>
+  )
+  if (phone) {
+    return (
+      <Popover>
+        <PopoverTrigger asChild>{mark}</PopoverTrigger>
+        <PopoverContent className="w-72 text-[12.5px] leading-relaxed text-ink-2">
+          {text}
+        </PopoverContent>
+      </Popover>
+    )
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{mark}</TooltipTrigger>
+      <TooltipContent className="max-w-72 text-[12.5px] leading-relaxed">{text}</TooltipContent>
+    </Tooltip>
   )
 }

@@ -262,6 +262,10 @@ export const ja: Catalog = {
   // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': '新しいデッキ',
   'dialog.cancel': 'キャンセル',
+  'undo.undone': '元に戻しました：{what}',
+  'undo.redone': 'やり直しました：{what}',
+  'undo.undo': '元に戻す',
+  'undo.redo': 'やり直す',
   'newCard.title': '新しいカード',
   'newCard.body': 'ノートを書きます。カードはノートタイプから作られます。',
   'newCard.deck': 'デッキ',
@@ -605,6 +609,8 @@ export const ja: Catalog = {
   'topic.openInBrowse': 'ブラウズで開く',
   'topic.noCards': 'このタグを使うカードはまだありません。',
   'topic.weakSpots': '弱点',
+  'topic.weakSpotsHint':
+    'このトピックのカードのうち、過去30日間に「もう一度」と答えた回数が多いものです（学習ステップを含み、詰め込み学習は含みません）。',
   'topic.noWeakSpots': 'この30日間に忘れたカードはありません。',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': '含まれるデッキ',

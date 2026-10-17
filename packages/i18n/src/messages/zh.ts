@@ -255,6 +255,10 @@ export const zh: Catalog = {
   // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': '新建卡组',
   'dialog.cancel': '取消',
+  'undo.undone': '已撤销：{what}',
+  'undo.redone': '已重做：{what}',
+  'undo.undo': '撤销',
+  'undo.redo': '重做',
   'newCard.title': '新建卡片',
   'newCard.body': '写一条笔记：它的卡片由笔记类型生成。',
   'newCard.deck': '卡组',
@@ -593,6 +597,8 @@ export const zh: Catalog = {
   'topic.openInBrowse': '在浏览中打开',
   'topic.noCards': '还没有卡片使用此标签。',
   'topic.weakSpots': '薄弱点',
+  'topic.weakSpotsHint':
+    '此主题中过去 30 天里你最常回答“重来”的卡片，包括学习步骤，不包括突击复习。',
   'topic.noWeakSpots': '过去 30 天没有遗忘。',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': '所在卡组',

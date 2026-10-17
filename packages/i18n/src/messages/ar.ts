@@ -275,6 +275,10 @@ export const ar: Catalog = {
   // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': 'رزمة جديدة',
   'dialog.cancel': 'إلغاء',
+  'undo.undone': 'تم التراجع: {what}',
+  'undo.redone': 'تمت الإعادة: {what}',
+  'undo.undo': 'تراجع',
+  'undo.redo': 'إعادة',
   'newCard.title': 'بطاقة جديدة',
   'newCard.body': 'اكتب ملاحظة: بطاقاتها تأتي من نوع الملاحظة.',
   'newCard.deck': 'الرزمة',
@@ -632,6 +636,8 @@ export const ar: Catalog = {
   'topic.openInBrowse': 'افتح في التصفح',
   'topic.noCards': 'لا تحمل أي بطاقة هذا الوسم بعد.',
   'topic.weakSpots': 'نقاط الضعف',
+  'topic.weakSpotsHint':
+    'بطاقات هذا الموضوع التي أجبت عنها بـ«مجددًا» أكثر من غيرها في آخر 30 يومًا، بما فيها خطوات التعلّم، دون المراجعة المكثّفة.',
   'topic.noWeakSpots': 'لم يُنسَ شيء في آخر 30 يومًا.',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': 'في الرزم',

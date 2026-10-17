@@ -277,6 +277,10 @@ export const fr: Catalog = {
   // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': 'Nouveau deck',
   'dialog.cancel': 'Annuler',
+  'undo.undone': 'Annulé : {what}',
+  'undo.redone': 'Rétabli : {what}',
+  'undo.undo': 'Annuler',
+  'undo.redo': 'Rétablir',
   'newCard.title': 'Nouvelle carte',
   'newCard.body': 'Écrivez une note : ses cartes découlent de son type de note.',
   'newCard.deck': 'Deck',
@@ -634,6 +638,8 @@ export const fr: Catalog = {
   'topic.openInBrowse': 'Ouvrir dans Parcourir',
   'topic.noCards': 'Aucune carte n’a encore cette étiquette.',
   'topic.weakSpots': 'Points faibles',
+  'topic.weakSpotsHint':
+    'Les cartes de ce sujet auxquelles vous avez le plus souvent répondu À revoir ces 30 derniers jours, étapes d’apprentissage comprises, bachotage non.',
   'topic.noWeakSpots': 'Rien d’oublié ces 30 derniers jours.',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': 'Dans les decks',

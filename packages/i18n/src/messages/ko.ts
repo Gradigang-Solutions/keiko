@@ -261,6 +261,10 @@ export const ko: Catalog = {
   // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': '새 덱',
   'dialog.cancel': '취소',
+  'undo.undone': '실행 취소함: {what}',
+  'undo.redone': '다시 실행함: {what}',
+  'undo.undo': '실행 취소',
+  'undo.redo': '다시 실행',
   'newCard.title': '새 카드',
   'newCard.body': '노트를 작성하세요. 카드는 노트 유형에 따라 만들어져요.',
   'newCard.deck': '덱',
@@ -605,6 +609,8 @@ export const ko: Catalog = {
   'topic.openInBrowse': '탐색에서 열기',
   'topic.noCards': '아직 이 태그를 쓰는 카드가 없어요.',
   'topic.weakSpots': '약점',
+  'topic.weakSpotsHint':
+    '이 주제의 카드 중 최근 30일 동안 다시를 가장 많이 누른 카드예요. 학습 단계는 포함하고 벼락치기는 빼요.',
   'topic.noWeakSpots': '최근 30일 동안 잊은 카드가 없어요.',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': '포함된 덱',

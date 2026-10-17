@@ -274,6 +274,10 @@ export const it: Catalog = {
   // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': 'Nuovo mazzo',
   'dialog.cancel': 'Annulla',
+  'undo.undone': 'Annullato: {what}',
+  'undo.redone': 'Ripristinato: {what}',
+  'undo.undo': 'Annulla',
+  'undo.redo': 'Ripeti',
   'newCard.title': 'Nuova scheda',
   'newCard.body': 'Scrivi una nota: le sue schede derivano dal tipo di nota.',
   'newCard.deck': 'Mazzo',
@@ -629,6 +633,8 @@ export const it: Catalog = {
   'topic.openInBrowse': 'Apri in Sfoglia',
   'topic.noCards': 'Nessuna scheda usa ancora questo tag.',
   'topic.weakSpots': 'Punti deboli',
+  'topic.weakSpotsHint':
+    'Le schede di questo argomento a cui hai risposto più spesso Di nuovo negli ultimi 30 giorni, passi di apprendimento inclusi, ripassi intensivi no.',
   'topic.noWeakSpots': 'Niente dimenticato negli ultimi 30 giorni.',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': 'Nei mazzi',
