@@ -489,7 +489,7 @@ export function createBus(options: BusOptions): Bus {
       }
       redoStack.push(entry)
       await keepHistory()
-      return entry.runId
+      return { runId: entry.runId, commandId: entry.commandId }
     },
     async redo(long?: LongRun) {
       const entry = redoStack.pop()
@@ -502,7 +502,7 @@ export function createBus(options: BusOptions): Bus {
       }
       undoStack.push(entry)
       await keepHistory()
-      return entry.runId
+      return { runId: entry.runId, commandId: entry.commandId }
     },
   }
 

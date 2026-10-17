@@ -272,6 +272,10 @@ export const es: Catalog = {
   // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': 'Nuevo mazo',
   'dialog.cancel': 'Cancelar',
+  'undo.undone': 'Deshecho: {what}',
+  'undo.redone': 'Rehecho: {what}',
+  'undo.undo': 'Deshacer',
+  'undo.redo': 'Rehacer',
   'newCard.title': 'Nueva tarjeta',
   'newCard.body': 'Escribe una nota: sus tarjetas salen de su tipo de nota.',
   'newCard.deck': 'Mazo',

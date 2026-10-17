@@ -262,6 +262,10 @@ export const ja: Catalog = {
   // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': '新しいデッキ',
   'dialog.cancel': 'キャンセル',
+  'undo.undone': '元に戻しました：{what}',
+  'undo.redone': 'やり直しました：{what}',
+  'undo.undo': '元に戻す',
+  'undo.redo': 'やり直す',
   'newCard.title': '新しいカード',
   'newCard.body': 'ノートを書きます。カードはノートタイプから作られます。',
   'newCard.deck': 'デッキ',

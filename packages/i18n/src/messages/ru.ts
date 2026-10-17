@@ -280,6 +280,10 @@ export const ru: Catalog = {
   // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': 'Новая колода',
   'dialog.cancel': 'Отмена',
+  'undo.undone': 'Отменено: {what}',
+  'undo.redone': 'Повторено: {what}',
+  'undo.undo': 'Отменить',
+  'undo.redo': 'Повторить',
   'newCard.title': 'Новая карточка',
   'newCard.body': 'Напишите запись: её карточки берутся из типа записи.',
   'newCard.deck': 'Колода',

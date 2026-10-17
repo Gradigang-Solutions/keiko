@@ -255,6 +255,10 @@ export const zh: Catalog = {
   // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': '新建卡组',
   'dialog.cancel': '取消',
+  'undo.undone': '已撤销：{what}',
+  'undo.redone': '已重做：{what}',
+  'undo.undo': '撤销',
+  'undo.redo': '重做',
   'newCard.title': '新建卡片',
   'newCard.body': '写一条笔记：它的卡片由笔记类型生成。',
   'newCard.deck': '卡组',

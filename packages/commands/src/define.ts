@@ -50,11 +50,12 @@ export interface UndoHistory {
   canUndo(): boolean
   canRedo(): boolean
   /**
-   * Undoes the last undoable run. Returns its run id, or null when there is nothing to undo.
-   * `run`: the calling command's progress and signal, for an undo that recalculates schedules.
+   * Undoes the last undoable run. Returns its run id and command, or null when there is nothing
+   * to undo. `run`: the calling command's progress and signal, for an undo that recalculates
+   * schedules.
    */
-  undo(run?: LongRun): Promise<string | null>
-  redo(run?: LongRun): Promise<string | null>
+  undo(run?: LongRun): Promise<{ runId: string; commandId: string } | null>
+  redo(run?: LongRun): Promise<{ runId: string; commandId: string } | null>
   /**
    * Empties the history. From a command, once its run commits: a run that removed rows for good,
    * which undoing an earlier run must not bring back.

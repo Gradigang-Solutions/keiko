@@ -243,6 +243,10 @@ export const en = {
 
   // Create modals (10).
   'dialog.cancel': 'Cancel',
+  'undo.undone': 'Undone: {what}',
+  'undo.redone': 'Redone: {what}',
+  'undo.undo': 'Undo',
+  'undo.redo': 'Redo',
   'newCard.title': 'New card',
   'newCard.body': 'Write a note: its cards come from its note type.',
   'newCard.deck': 'Deck',

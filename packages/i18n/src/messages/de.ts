@@ -273,6 +273,10 @@ export const de: Catalog = {
   // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': 'Neuer Stapel',
   'dialog.cancel': 'Abbrechen',
+  'undo.undone': 'Rückgängig gemacht: {what}',
+  'undo.redone': 'Wiederhergestellt: {what}',
+  'undo.undo': 'Rückgängig',
+  'undo.redo': 'Wiederholen',
   'newCard.title': 'Neue Karte',
   'newCard.body': 'Schreibe eine Notiz: Ihre Karten ergeben sich aus ihrem Notiztyp.',
   'newCard.deck': 'Stapel',

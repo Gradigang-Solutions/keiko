@@ -274,6 +274,10 @@ export const it: Catalog = {
   // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': 'Nuovo mazzo',
   'dialog.cancel': 'Annulla',
+  'undo.undone': 'Annullato: {what}',
+  'undo.redone': 'Ripristinato: {what}',
+  'undo.undo': 'Annulla',
+  'undo.redo': 'Ripeti',
   'newCard.title': 'Nuova scheda',
   'newCard.body': 'Scrivi una nota: le sue schede derivano dal tipo di nota.',
   'newCard.deck': 'Mazzo',

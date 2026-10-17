@@ -17,6 +17,7 @@ import type { WebDevice } from './device'
 import { DeviceContext } from '@/lib/deviceContext'
 import { LanguageFromSettings, LanguageProvider, useT } from '@/lib/language'
 import { ActivityCue } from '@/components/ActivityCue'
+import { UndoToasts } from '@/components/UndoToasts'
 import { LongChangesProvider } from '@/components/LongChange'
 import { useQuery } from '@/lib/read'
 import { Rebuilding, SplashUntilDrawn } from './Rebuilding'
@@ -164,6 +165,7 @@ function Running({ device }: { device: WebDevice }) {
                 <SplashUntilDrawn />
               )}
             <SyncScreens />
+            <UndoToasts />
             <RecoveryKeyDialog />
             <NameDialog />
             <ActivityCue />

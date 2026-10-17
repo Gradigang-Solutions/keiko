@@ -261,6 +261,10 @@ export const ko: Catalog = {
   // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': '새 덱',
   'dialog.cancel': '취소',
+  'undo.undone': '실행 취소함: {what}',
+  'undo.redone': '다시 실행함: {what}',
+  'undo.undo': '실행 취소',
+  'undo.redo': '다시 실행',
   'newCard.title': '새 카드',
   'newCard.body': '노트를 작성하세요. 카드는 노트 유형에 따라 만들어져요.',
   'newCard.deck': '덱',

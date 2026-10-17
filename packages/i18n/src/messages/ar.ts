@@ -275,6 +275,10 @@ export const ar: Catalog = {
   // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': 'رزمة جديدة',
   'dialog.cancel': 'إلغاء',
+  'undo.undone': 'تم التراجع: {what}',
+  'undo.redone': 'تمت الإعادة: {what}',
+  'undo.undo': 'تراجع',
+  'undo.redo': 'إعادة',
   'newCard.title': 'بطاقة جديدة',
   'newCard.body': 'اكتب ملاحظة: بطاقاتها تأتي من نوع الملاحظة.',
   'newCard.deck': 'الرزمة',

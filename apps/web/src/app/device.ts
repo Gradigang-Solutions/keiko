@@ -2,6 +2,7 @@ import type { Activity, Bus, Progress, RunRecord, UiService } from '@keiko/comma
 import type { RebuildProgress, TableName } from '@keiko/core'
 import type { ServerStatus, SyncProgress } from '@keiko/data'
 import type { Library, Profile } from '@/lib/libraries'
+import { noticeUndo } from '@/lib/undoNotice'
 import {
   receiveError,
   sendError,
@@ -194,13 +195,19 @@ export async function startDevice(options: {
   const { deviceId, library } = await started
 
   const bus = {
-    execute(id: string, params?: unknown, execute: Record<string, unknown> = {}) {
+    async execute(id: string, params?: unknown, execute: Record<string, unknown> = {}) {
       const { signal, onProgress, ...plain } = execute as {
         signal?: AbortSignal
         onProgress?: (p: Progress) => void
       }
       const long = signal || onProgress ? { signal, progress: onProgress } : undefined
-      return call(['bus', 'execute'], [id, params, plain], long as never)
+      const result = await call(['bus', 'execute'], [id, params, plain], long as never)
+      // An undo or redo, from anywhere on the page (a shortcut, the palette, a menu): said so.
+      if (id === 'app.undo' || id === 'app.redo') {
+        const { commandId } = result as { commandId: string }
+        noticeUndo({ kind: id === 'app.undo' ? 'undo' : 'redo', commandId })
+      }
+      return result
     },
     async query(id: string, params?: unknown) {
       return ((await call(['bus', 'query'], [id, params])) as { value: unknown }).value
