@@ -731,7 +731,7 @@ export const ja: Catalog = {
   'noteTypes.back': '裏面',
   'noteTypes.styling': 'スタイル',
   'noteTypes.format': '整形',
-  'noteTypes.formatFailed': 'スタイルを整形できませんでした',
+  'noteTypes.formatFailed': '整形できませんでした',
   'noteTypes.frontLower': '表面',
   'noteTypes.backLower': '裏面',
   'noteTypes.templateLanguage': 'Anki のテンプレート言語',

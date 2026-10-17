@@ -765,7 +765,7 @@ export const fr: Catalog = {
   'noteTypes.back': 'Verso',
   'noteTypes.styling': 'Style',
   'noteTypes.format': 'Mettre en forme',
-  'noteTypes.formatFailed': 'Le style n’a pas pu être mis en forme',
+  'noteTypes.formatFailed': 'Impossible de mettre en forme ce code',
   'noteTypes.frontLower': 'recto',
   'noteTypes.backLower': 'verso',
   'noteTypes.templateLanguage': 'Le langage de modèles d’Anki',

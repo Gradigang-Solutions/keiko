@@ -101,7 +101,10 @@ export function NoteTypePreview({
   const t = useT()
   const appTheme = useTheme()
   const accent = useSettingValue('appearance.accent')
+  const pureBlack = useSettingValue('appearance.pureBlack')
   const [theme, setTheme] = useState<ThemeName>(appTheme)
+  // The dark side on black, as the app is when Pure black is on.
+  const black = theme === 'dark' && pureBlack === true
   const [query, setQuery] = useState('')
   const [searched, setSearched] = useState('')
   const [picking, setPicking] = useState(false)
@@ -307,8 +310,9 @@ export function NoteTypePreview({
       <ThemeContext.Provider value={theme}>
         <div
           data-theme={theme}
-          style={cssVariables(theme, accent ?? 'fuji')}
-          className="m-4 flex min-h-[380px] flex-col gap-4 rounded-2xl border border-line bg-surface px-6 pt-5 pb-7 text-ink-1"
+          data-pure-black={black ? '' : undefined}
+          style={cssVariables(theme, accent ?? 'fuji', black)}
+          className="m-4 flex min-h-[380px] flex-col gap-4 rounded-2xl border border-line bg-review-card px-6 pt-5 pb-7 text-ink-1"
         >
           <span className="flex items-center gap-1.5 text-[11.5px] text-ink-4">
             {theme === 'dark' ? <Moon className="size-3" /> : <Sun className="size-3" />}

@@ -778,7 +778,7 @@ export const ru: Catalog = {
   'noteTypes.back': 'Оборот',
   'noteTypes.styling': 'Оформление',
   'noteTypes.format': 'Форматировать',
-  'noteTypes.formatFailed': 'Не удалось отформатировать стили',
+  'noteTypes.formatFailed': 'Не удалось отформатировать',
   'noteTypes.frontLower': 'лицо',
   'noteTypes.backLower': 'оборот',
   'noteTypes.templateLanguage': 'Язык шаблонов Anki',

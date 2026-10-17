@@ -762,7 +762,7 @@ export const de: Catalog = {
   'noteTypes.back': 'Rückseite',
   'noteTypes.styling': 'Gestaltung',
   'noteTypes.format': 'Formatieren',
-  'noteTypes.formatFailed': 'Das Styling konnte nicht formatiert werden',
+  'noteTypes.formatFailed': 'Das konnte nicht formatiert werden',
   'noteTypes.frontLower': 'Vorderseite',
   'noteTypes.backLower': 'Rückseite',
   'noteTypes.templateLanguage': 'Ankis Vorlagensprache',

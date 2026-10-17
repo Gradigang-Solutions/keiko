@@ -764,7 +764,7 @@ export const ar: Catalog = {
   'noteTypes.back': 'الظهر',
   'noteTypes.styling': 'التنسيق',
   'noteTypes.format': 'تنسيق',
-  'noteTypes.formatFailed': 'تعذّر تنسيق الأنماط',
+  'noteTypes.formatFailed': 'تعذّر التنسيق',
   'noteTypes.frontLower': 'الوجه',
   'noteTypes.backLower': 'الظهر',
   'noteTypes.templateLanguage': 'لغة القوالب في Anki',
