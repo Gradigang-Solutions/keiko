@@ -7,7 +7,7 @@ import {
   CollapsibleTrigger,
 } from '@keiko/ui-web/components/collapsible'
 import { cn } from 'cn'
-import { Check, ChevronDown, FileText, Image, Sparkle, X } from 'lucide-react'
+import { Check, ChevronDown, CornerDownLeft, FileText, Globe, Image, Sparkle } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { useT } from '@/lib/language'
 import type { Segment, ToolView } from './live'
@@ -77,7 +77,7 @@ function useResultSummary() {
   const t = useT()
   return (result: ToolView['result']): string => {
     if (!result) return t('ask.toolRunning')
-    if (result.error) return t('ask.toolRefused')
+    if (result.error) return t('ask.toolSentBack')
     if (result.content.startsWith('Proposed to the user')) return t('ask.toolProposed')
     try {
       const value = JSON.parse(result.content) as unknown
@@ -103,10 +103,16 @@ function ToolRow({ tool }: { tool: ToolView }) {
         <span
           className={cn(
             'flex shrink-0 items-center gap-1 text-[12px]',
-            failed ? 'text-red' : tool.result ? 'text-green' : 'text-ink-4',
+            // A call sent back (a card that broke a rule) is the checks at work: the model fixes it.
+            failed ? 'text-ink-4' : tool.result ? 'text-green' : 'text-ink-4',
           )}
         >
-          {tool.result && (failed ? <X className="size-3.5" /> : <Check className="size-3.5" />)}
+          {tool.result &&
+            (failed ? (
+              <CornerDownLeft className="size-3.5 rtl:-scale-x-100" />
+            ) : (
+              <Check className="size-3.5" />
+            ))}
           <span className={cn(!tool.result && 'ai-shimmer')}>{summary(tool.result)}</span>
         </span>
         <ChevronDown className="size-3.5 shrink-0 text-ink-4 transition-transform group-data-[state=open]:rotate-180" />
@@ -150,23 +156,157 @@ function Sources({ sources }: { sources: { url: string; title: string }[] }) {
   )
 }
 
-/** One stretch of an answer: its thinking, its text, its tool calls and sources. */
-export function AnswerPart({
-  text,
-  reasoning,
-  tools,
-  sources,
-  live,
-}: Pick<Segment, 'text' | 'reasoning' | 'tools' | 'sources'> & { live: boolean }) {
+/** A piece of an answer, in the order it was written. */
+type Piece =
+  | { kind: 'thinking'; text: string; live: boolean }
+  | { kind: 'text'; text: string }
+  | { kind: 'tool'; tool: ToolView }
+  | { kind: 'search'; query: string }
+  | { kind: 'sources'; sources: { url: string; title: string }[] }
+
+/** A stretch of an answer as its pieces: thinking, web searches, text, tool calls, sources. */
+function piecesOf(
+  part: Pick<Segment, 'text' | 'reasoning' | 'tools' | 'sources' | 'searches'>,
+  live: boolean,
+): Piece[] {
+  return [
+    ...(part.reasoning
+      ? [
+          {
+            kind: 'thinking' as const,
+            text: part.reasoning,
+            live: live && !part.text && part.tools.length === 0,
+          },
+        ]
+      : []),
+    ...part.searches.map((query) => ({ kind: 'search' as const, query })),
+    ...(part.text ? [{ kind: 'text' as const, text: part.text }] : []),
+    ...part.tools.map((tool) => ({ kind: 'tool' as const, tool })),
+    ...(part.sources.length > 0 ? [{ kind: 'sources' as const, sources: part.sources }] : []),
+  ]
+}
+
+/** What a run of tool calls did, counted: lookups, proposals, sends back, changes, searches. */
+function tallyOf(pieces: readonly Piece[]) {
+  const tally = { reads: 0, proposed: 0, refused: 0, applied: 0, searches: 0 }
+  for (const piece of pieces) {
+    if (piece.kind === 'search') tally.searches++
+    if (piece.kind !== 'tool' || !piece.tool.result) continue
+    const { name, result } = piece.tool
+    if (result.error) tally.refused++
+    else if (result.content.startsWith('Proposed to the user')) tally.proposed++
+    else if (/_(list|get|search|count)$/.test(name)) tally.reads++
+    else tally.applied++
+  }
+  return tally
+}
+
+/**
+ * A run of tool calls (and the thinking between them) as one line, closed like Thinking: what
+ * they did, counted ("Looked up 3 things · proposed 10 changes · 6 sent back by a check"); opens
+ * to each call. While it runs, "Working" shimmers before the counts so far.
+ */
+function Activity({ pieces, working }: { pieces: readonly Piece[]; working: boolean }) {
+  const t = useT()
+  const tally = tallyOf(pieces)
+  const said = [
+    tally.reads > 0 && t('ask.activity.reads', { count: tally.reads }),
+    tally.searches > 0 && t('ask.activity.searches', { count: tally.searches }),
+    tally.proposed > 0 && t('ask.activity.proposed', { count: tally.proposed }),
+    tally.applied > 0 && t('ask.activity.applied', { count: tally.applied }),
+    tally.refused > 0 && t('ask.activity.refused', { count: tally.refused }),
+  ].filter((part): part is string => Boolean(part))
+  const summary = said.join(' · ')
   return (
-    <div className="flex flex-col gap-2">
-      {reasoning && <Thinking text={reasoning} live={live && !text && tools.length === 0} />}
-      {text && <AnswerText text={text} />}
-      {tools.map((tool) => (
-        <ToolRow key={tool.id} tool={tool} />
-      ))}
-      {sources.length > 0 && <Sources sources={sources} />}
-    </div>
+    <Collapsible className="text-[13px] text-ink-3">
+      <CollapsibleTrigger className="group flex max-w-full items-center gap-1.5 text-start hover:text-ink-1">
+        {working && <span className="ai-shimmer shrink-0">{t('ask.activity.working')}</span>}
+        {working && summary && <span className="text-ink-4">·</span>}
+        <span className="truncate">
+          {working ? summary : summary.charAt(0).toLocaleUpperCase() + summary.slice(1)}
+        </span>
+        <ChevronDown className="size-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-180" />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="mt-2 flex flex-col gap-2 border-s-2 border-line ps-3">
+          {pieces.map((piece, i) =>
+            piece.kind === 'thinking' ? (
+              <ThinkingText key={i} text={piece.text} />
+            ) : piece.kind === 'search' ? (
+              <span
+                key={i}
+                dir="auto"
+                className="flex items-center gap-1.5 text-[12.5px] text-ink-3"
+              >
+                <Globe className="size-3.5 shrink-0 text-ink-4" />
+                {t('ask.activity.searched', { query: piece.query })}
+              </span>
+            ) : piece.kind === 'tool' ? (
+              <ToolRow key={piece.tool.id} tool={piece.tool} />
+            ) : null,
+          )}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+/** Pieces grouped as they're shown: runs of tool calls folded into one line. */
+type Shown = { kind: 'piece'; piece: Piece } | { kind: 'activity'; pieces: Piece[] }
+
+/** Folds each run of two calls or searches or more (thinking between them included) into a line. */
+function grouped(pieces: readonly Piece[]): Shown[] {
+  const shown: Shown[] = []
+  let run: Piece[] = []
+  const flush = () => {
+    const calls = run.filter((piece) => piece.kind === 'tool' || piece.kind === 'search').length
+    if (calls >= 2) shown.push({ kind: 'activity', pieces: run })
+    else for (const piece of run) shown.push({ kind: 'piece', piece })
+    run = []
+  }
+  for (const piece of pieces) {
+    if (piece.kind === 'thinking' || piece.kind === 'tool' || piece.kind === 'search')
+      run.push(piece)
+    else {
+      flush()
+      shown.push({ kind: 'piece', piece })
+    }
+  }
+  flush()
+  return shown
+}
+
+/** An answer's pieces as the chat shows them. */
+function Pieces({ pieces, working }: { pieces: readonly Piece[]; working: boolean }) {
+  const t = useT()
+  const shown = grouped(pieces)
+  return (
+    <>
+      {shown.map((item, i) => {
+        const last = i === shown.length - 1
+        if (item.kind === 'activity')
+          return <Activity key={i} pieces={item.pieces} working={working && last} />
+        const { piece } = item
+        switch (piece.kind) {
+          case 'thinking':
+            return <Thinking key={i} text={piece.text} live={piece.live} />
+          case 'text':
+            return <AnswerText key={i} text={piece.text} />
+          case 'tool':
+            return <ToolRow key={piece.tool.id} tool={piece.tool} />
+          case 'search':
+            return (
+              <span key={i} dir="auto" className="flex items-center gap-1.5 text-[13px] text-ink-3">
+                <Globe className="size-3.5 shrink-0 text-ink-4" />
+                {t('ask.activity.searched', { query: piece.query })}
+              </span>
+            )
+          case 'sources':
+            return <Sources key={i} sources={piece.sources} />
+        }
+      })}
+      {working && !(shown.at(-1)?.kind === 'activity') && <Working />}
+    </>
   )
 }
 
@@ -319,10 +459,14 @@ export function Timeline({
   const lastRun = runs.at(-1)
   // The answer being written joins the stored messages of its answer.
   const liveJoins = running && lastRun?.kind === 'answer'
-  // Waiting on the model (its first word, or its next round after the tools): "Thinking…".
-  const last = pending.at(-1)
-  const waiting =
-    running && (!last || (!last.text && !last.reasoning && last.tools.every((tool) => tool.result)))
+  const livePieces = pending.flatMap((segment, i) =>
+    piecesOf(segment, running && i === pending.length - 1),
+  )
+  // The model at work but not writing text ("Thinking…", or a run of calls shimmering), unless
+  // its thinking already shows it.
+  const lastPiece = livePieces.at(-1)
+  const working =
+    running && lastPiece?.kind !== 'text' && !(lastPiece?.kind === 'thinking' && lastPiece.live)
   return (
     <div className="flex flex-col gap-6">
       {runs.map((run, i) => {
@@ -330,50 +474,55 @@ export function Timeline({
           return <UserBubble key={run.message.id} entry={run.message.entry as never} />
         const tools = toolsOf(run.messages)
         const withLive = liveJoins && i === runs.length - 1
-        return (
-          <FromAi key={run.messages[0]!.id}>
-            {run.messages.map(({ id, entry }) => {
-              if (entry.role === 'assistant') {
-                const text = entry.parts.flatMap((part) =>
-                  part.type === 'text' ? [part.text] : [],
-                )
-                const calls = entry.parts.flatMap((part) =>
-                  part.type === 'toolCall' ? [tools.get(part.id)!] : [],
-                )
-                return (
-                  <AnswerPart
-                    key={id}
-                    text={text.join('\n\n')}
-                    reasoning={entry.reasoning ?? ''}
-                    tools={calls}
-                    sources={entry.sources ?? []}
-                    live={false}
-                  />
-                )
-              }
-              if (entry.role === 'status')
-                return (
-                  <Status
-                    key={id}
-                    end={entry.end}
-                    error={entry.error}
-                    last={id === lastStatusId && !running}
-                    onContinue={onContinue}
-                  />
-                )
-              if (entry.role === 'proposal')
-                return <ProposalCard key={id} proposalId={entry.proposalId} />
-              return null
-            })}
-            {withLive && <LiveParts segments={pending} running={running} />}
-            {withLive && waiting && <Working />}
-          </FromAi>
-        )
+        // An answer's content between its statuses and proposals, in order.
+        const blocks: ReactNode[] = []
+        let chunk: Piece[] = []
+        const flush = (key: string, last = false) => {
+          if (chunk.length > 0 || last)
+            blocks.push(<Pieces key={key} pieces={chunk} working={last && working} />)
+          chunk = []
+        }
+        for (const { id, entry } of run.messages) {
+          if (entry.role === 'assistant') {
+            chunk.push(
+              ...piecesOf(
+                {
+                  text: entry.parts
+                    .flatMap((part) => (part.type === 'text' ? [part.text] : []))
+                    .join('\n\n'),
+                  reasoning: entry.reasoning ?? '',
+                  tools: entry.parts.flatMap((part) =>
+                    part.type === 'toolCall' ? [tools.get(part.id)!] : [],
+                  ),
+                  sources: entry.sources ?? [],
+                  searches: entry.searches ?? [],
+                },
+                false,
+              ),
+            )
+          } else if (entry.role === 'status') {
+            flush(`before-${id}`)
+            blocks.push(
+              <Status
+                key={id}
+                end={entry.end}
+                error={entry.error}
+                last={id === lastStatusId && !running}
+                onContinue={onContinue}
+              />,
+            )
+          } else if (entry.role === 'proposal') {
+            flush(`before-${id}`)
+            blocks.push(<ProposalCard key={id} proposalId={entry.proposalId} />)
+          }
+        }
+        if (withLive) chunk.push(...livePieces)
+        flush('end', withLive)
+        return <FromAi key={run.messages[0]!.id}>{blocks}</FromAi>
       })}
       {(pending.length > 0 || running) && !liveJoins && (
         <FromAi>
-          <LiveParts segments={pending} running={running} />
-          {waiting && <Working />}
+          <Pieces pieces={livePieces} working={working} />
         </FromAi>
       )}
     </div>
@@ -384,14 +533,4 @@ export function Timeline({
 function Working() {
   const t = useT()
   return <span className="ai-shimmer self-start text-[14.5px]">{t('ask.thinking')}…</span>
-}
-
-function LiveParts({ segments, running }: { segments: readonly Segment[]; running: boolean }) {
-  return (
-    <>
-      {segments.map((segment, i) => (
-        <AnswerPart key={i} {...segment} live={running && i === segments.length - 1} />
-      ))}
-    </>
-  )
 }

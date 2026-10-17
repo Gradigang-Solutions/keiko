@@ -31,6 +31,8 @@ const tagOf = (item: ItemImpact): MessageKey => {
   switch (item.kind) {
     case 'note':
       return item.commandId === 'note.create' ? 'ask.kind.new' : 'ask.kind.rewrite'
+    case 'material':
+      return `ask.kind.material.${item.material?.kind ?? 'note'}` as MessageKey
     case 'create':
       return item.commandId.startsWith('deck.')
         ? 'ask.kind.deck'
@@ -81,6 +83,8 @@ function useHeadline() {
         })
       case 'create':
         return shown(item.value?.after ?? null)
+      case 'material':
+        return item.material?.title ?? ''
       case 'setting':
         return item.value && typeof item.value.after !== 'object'
           ? `${t(`command.${item.commandId}` as MessageKey)}: ${shown(item.value.before)} → ${shown(item.value.after)}`
@@ -97,6 +101,8 @@ function useDetail() {
   return (item: ItemImpact): string | null => {
     const parts: string[] = []
     if (item.kind === 'reset') parts.push(t('ask.impact.resetKeeps'))
+    if (item.kind === 'material' && item.material?.topic)
+      parts.push(t('ask.impact.inTopic', { topic: item.material.topic }))
     if (item.kind === 'move') parts.push(t('ask.impact.moveKeeps'))
     if (item.kind === 'setting' && item.rescheduled !== null)
       parts.push(t('ask.impact.rescheduled', { count: item.rescheduled }))
@@ -260,7 +266,8 @@ function NoteTags({ item }: { item: ItemImpact }) {
 /** The kind tag: NEW, RESET, MOVE… */
 export function KindTag({ item }: { item: ItemImpact }) {
   const t = useT()
-  const fresh = item.kind === 'create' || item.commandId === 'note.create'
+  const fresh =
+    item.kind === 'create' || item.kind === 'material' || item.commandId === 'note.create'
   return (
     <span
       className={cn(
@@ -306,7 +313,7 @@ export function useItemTitle() {
   }
 }
 
-const Markdown = ({ source, className }: { source: string; className?: string }) => {
+export const Markdown = ({ source, className }: { source: string; className?: string }) => {
   const html = useMemo(() => renderMarkdown(source), [source])
   return (
     <div

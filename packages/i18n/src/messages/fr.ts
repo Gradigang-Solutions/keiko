@@ -1406,7 +1406,6 @@ export const fr: Catalog = {
   'ask.thought': 'Réflexion',
   'ask.sources': 'Sources',
   'ask.toolRunning': 'En cours…',
-  'ask.toolRefused': 'Refusé',
   'ask.toolProposed': 'Proposé',
   'ask.toolDone': 'Fait',
   'ask.toolResults': '{count, plural, one {# résultat} other {# résultats}}',
@@ -1483,4 +1482,20 @@ export const fr: Catalog = {
   'ask.oneStep': 'Appliqué en une étape, annulable avec',
   'ask.applyNow': 'Appliquer',
   'ask.moreChanges': '{count, plural, one {# autre changement} other {# autres changements}}',
+  'ask.toolSentBack': 'Renvoyé',
+  'ask.activity.reads': '{count, plural, one {# consultation} other {# consultations}}',
+  'ask.activity.searches': '{count, plural, one {# recherche web} other {# recherches web}}',
+  'ask.activity.proposed':
+    '{count, plural, one {# changement proposé} other {# changements proposés}}',
+  'ask.activity.applied':
+    '{count, plural, one {# changement appliqué} other {# changements appliqués}}',
+  'ask.activity.refused':
+    '{count, plural, one {# renvoyé par une vérification} other {# renvoyés par une vérification}}',
+  'ask.activity.working': 'En cours',
+  'ask.activity.searched': 'Recherche web : {query}',
+  'ask.impact.inTopic': 'Dans le sujet {topic}.',
+  'ask.kind.material.note': 'Nouvelle note',
+  'ask.kind.material.link': 'Nouveau lien',
+  'ask.kind.material.document': 'Nouveau document',
+  'ask.kind.material.image': 'Nouvelle image',
 }

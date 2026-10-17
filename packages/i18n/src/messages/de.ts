@@ -1403,7 +1403,6 @@ export const de: Catalog = {
   'ask.thought': 'Gedanken',
   'ask.sources': 'Quellen',
   'ask.toolRunning': 'Läuft…',
-  'ask.toolRefused': 'Abgelehnt',
   'ask.toolProposed': 'Vorgeschlagen',
   'ask.toolDone': 'Erledigt',
   'ask.toolResults': '{count, plural, one {# Ergebnis} other {# Ergebnisse}}',
@@ -1480,4 +1479,19 @@ export const de: Catalog = {
   'ask.oneStep': 'In einem Schritt angewendet, rückgängig mit',
   'ask.applyNow': 'Anwenden',
   'ask.moreChanges': '{count, plural, one {# weitere Änderung} other {# weitere Änderungen}}',
+  'ask.toolSentBack': 'Zurückgegeben',
+  'ask.activity.reads': '{count, plural, one {# Abfrage} other {# Abfragen}}',
+  'ask.activity.searches': '{count, plural, one {# Websuche} other {# Websuchen}}',
+  'ask.activity.proposed':
+    '{count, plural, one {# Änderung vorgeschlagen} other {# Änderungen vorgeschlagen}}',
+  'ask.activity.applied':
+    '{count, plural, one {# Änderung angewendet} other {# Änderungen angewendet}}',
+  'ask.activity.refused': '{count} von einer Prüfung zurückgegeben',
+  'ask.activity.working': 'Arbeitet',
+  'ask.activity.searched': 'Websuche: {query}',
+  'ask.impact.inTopic': 'Im Thema {topic}.',
+  'ask.kind.material.note': 'Neue Notiz',
+  'ask.kind.material.link': 'Neuer Link',
+  'ask.kind.material.document': 'Neues Dokument',
+  'ask.kind.material.image': 'Neues Bild',
 }

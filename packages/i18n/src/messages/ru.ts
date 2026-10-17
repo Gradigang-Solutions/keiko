@@ -1425,7 +1425,6 @@ export const ru: Catalog = {
   'ask.thought': 'Рассуждение',
   'ask.sources': 'Источники',
   'ask.toolRunning': 'Выполняется…',
-  'ask.toolRefused': 'Отклонено',
   'ask.toolProposed': 'Предложено',
   'ask.toolDone': 'Готово',
   'ask.toolResults':
@@ -1509,4 +1508,19 @@ export const ru: Catalog = {
   'ask.applyNow': 'Применить',
   'ask.moreChanges':
     '{count, plural, one {ещё # изменение} few {ещё # изменения} many {ещё # изменений} other {ещё # изменения}}',
+  'ask.toolSentBack': 'Возвращено',
+  'ask.activity.reads':
+    '{count, plural, one {# запрос} few {# запроса} many {# запросов} other {# запроса}}',
+  'ask.activity.searches':
+    '{count, plural, one {# поиск в сети} few {# поиска в сети} many {# поисков в сети} other {# поиска в сети}}',
+  'ask.activity.proposed': 'предложено изменений: {count}',
+  'ask.activity.applied': 'применено изменений: {count}',
+  'ask.activity.refused': 'возвращено проверкой: {count}',
+  'ask.activity.working': 'Работает',
+  'ask.activity.searched': 'Поиск в сети: {query}',
+  'ask.impact.inTopic': 'В теме {topic}.',
+  'ask.kind.material.note': 'Новая заметка',
+  'ask.kind.material.link': 'Новая ссылка',
+  'ask.kind.material.document': 'Новый документ',
+  'ask.kind.material.image': 'Новое изображение',
 }

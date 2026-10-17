@@ -1380,7 +1380,6 @@ export const ar: Catalog = {
   'ask.thought': 'التفكير',
   'ask.sources': 'المصادر',
   'ask.toolRunning': 'قيد التنفيذ…',
-  'ask.toolRefused': 'مرفوض',
   'ask.toolProposed': 'مقترح',
   'ask.toolDone': 'تم',
   'ask.toolResults':
@@ -1465,4 +1464,17 @@ export const ar: Catalog = {
   'ask.applyNow': 'طبّق',
   'ask.moreChanges':
     '{count, plural, zero {لا تغييرات أخرى} one {تغيير آخر} two {تغييران آخران} few {# تغييرات أخرى} many {# تغييرًا آخر} other {# تغيير آخر}}',
+  'ask.toolSentBack': 'أُعيد',
+  'ask.activity.reads': 'عمليات بحث في المكتبة: {count}',
+  'ask.activity.searches': 'عمليات بحث في الويب: {count}',
+  'ask.activity.proposed': 'تغييرات مقترحة: {count}',
+  'ask.activity.applied': 'تغييرات مطبّقة: {count}',
+  'ask.activity.refused': 'أعادها فحص: {count}',
+  'ask.activity.working': 'يعمل',
+  'ask.activity.searched': 'بحث في الويب: {query}',
+  'ask.impact.inTopic': 'في الموضوع {topic}.',
+  'ask.kind.material.note': 'ملاحظة جديدة',
+  'ask.kind.material.link': 'رابط جديد',
+  'ask.kind.material.document': 'مستند جديد',
+  'ask.kind.material.image': 'صورة جديدة',
 }

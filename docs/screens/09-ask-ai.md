@@ -42,7 +42,8 @@ Centred: ✦ mark, "What do you want to learn?", note that nothing is saved with
 | AI message | ✦ avatar + serif text (Newsreader 16.5 px). |
 | Thinking | Collapsed "Thinking" row above the answer while and after the model reasons ("Thought" once done); opens to its summary. |
 | Writing | While the model is yet to write (its first word, its next round after the tools), "Thinking…" with a light sweeping across it, as AI chats do; still without motion. A tool still running shows its "Running…" the same way. |
-| Tool calls | Compact expandable rows: mono call `deck_list()` + green result ("3 results", "Proposed", red "Refused"); open to the call's input and what it answered. Always visible so the user sees what data was read. |
+| Tool calls | Compact expandable rows: mono call `deck_list()` + its result ("3 results", "Proposed", a quiet "Sent back" when a check refused it and the model fixes it); open to the call's input and what it answered. Two calls or web searches in a row, with the thinking between them, fold into one line, closed like Thinking, that says what they did ("Looked up 3 things · searched the web once · proposed 10 changes · 6 sent back by a check") and opens to each; while they run, "Working" shimmers before the counts. So the user can always see what was read, one click away. |
+| Web searches | Each search the provider ran ("Searched the web: …"), in the activity line or on its own. |
 | Sources | The web pages an answer drew on, listed under it. |
 | Status steps | Checklist rows ("Read 46 pages", "Compared with 90 days of reviews"…). |
 | Inline chart | Small chart inside the message (lapses per 20 cards). |
@@ -109,3 +110,4 @@ Every change the AI proposes is a list of **commands** (`note.update`, `note.cre
 - The waiting state is "Thinking…" with a sweeping light, not a spinner (owner's request, 2026-10-17).
 - A proposal shows what it changes, not the commands it calls (owner's request after a first chat, 2026-10-17; mockup 09d): each item worded by its effect ("Reset 44 cards to New", "Move 12 cards to …", "Retag 64 notes"), what it keeps ("Their reviews stay"), and the cards it touches as they are now and as they'd be, those that lose the most first, five shown, then Show all and Open in Browse (`cid:`). The count is what changes (44 cards), not the calls (1). Thinking renders its Markdown.
 - The chat list's background is the topic tree's (owner's request).
+- Tool calls fold into an activity line (owner's request after a chat that made 17 calls, 2026-10-18): runs of two calls or more, closed by default, worded by what they did; a call a check sent back is quiet, not red. Web searches show. Instructions `chat@2`: the model can't open links by their address and says what it actually read (it had claimed to read a PDF it only had the link of).

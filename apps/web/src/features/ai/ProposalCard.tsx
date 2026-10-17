@@ -5,6 +5,7 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import {
   KindTag,
+  Markdown,
   ProposalActions,
   ProposalPill,
   ProposalReview,
@@ -58,9 +59,10 @@ export function ProposalCard({ proposalId }: { proposalId: string }) {
                 onCheckedChange={() => toggle(item)}
               />
               {effect && <KindTag item={effect} />}
-              <span dir="auto" className="min-w-0 truncate font-serif text-[15px] text-ink-1">
-                {title(item, effect)}
-              </span>
+              <Markdown
+                source={title(item, effect)}
+                className="line-clamp-1 min-w-0 font-serif text-[15px] text-ink-1"
+              />
             </li>
           )
         })}

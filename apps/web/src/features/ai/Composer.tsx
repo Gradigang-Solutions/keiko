@@ -92,8 +92,8 @@ export function Composer({
   const add = (items: ContextItem[]) =>
     void bus.execute('ai.context.add', { chatId, items }).catch(fail)
 
-  async function attach(files: FileList | null) {
-    for (const file of files ?? []) {
+  async function attach(files: readonly File[]) {
+    for (const file of files) {
       if (!(attachmentTypes as readonly string[]).includes(file.type)) {
         toast.error(t('ask.fileType'))
         continue
@@ -165,8 +165,10 @@ export function Composer({
           hidden
           accept={attachmentTypes.join(',')}
           onChange={(event) => {
-            void ensureChat().then(() => attach(event.target.files))
+            // Taken now: clearing the input (to pick the same file again) empties its list.
+            const picked = [...(event.target.files ?? [])]
             event.target.value = ''
+            void ensureChat().then(() => attach(picked))
           }}
         />
         <button

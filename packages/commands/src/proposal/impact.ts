@@ -2,6 +2,7 @@ import type {
   CardRow,
   DeckRow,
   JsonValue,
+  MaterialRow,
   NoteRow,
   PreviewChange,
   ProposalItem,
@@ -29,6 +30,7 @@ export type ImpactKind =
   | 'flag'
   | 'retag'
   | 'create'
+  | 'material'
   | 'rename'
   | 'setting'
   | 'change'
@@ -77,6 +79,8 @@ export interface ItemImpact {
   value: { before: JsonValue | null; after: JsonValue | null } | null
   /** For a setting: how many cards it reschedules. */
   rescheduled: number | null
+  /** Material it adds: its kind, its title and the topic it goes to. */
+  material: { kind: MaterialRow['kind']; title: string; topic: string } | null
   /** What its dry run writes, counted by table: what a change without its own wording says. */
   rows: Record<string, number>
 }
@@ -110,6 +114,8 @@ const kindByCommand: Record<string, ImpactKind> = {
 function kindOf(item: ProposalItem): ImpactKind {
   const known = kindByCommand[item.commandId]
   if (known) return known
+  if (item.preview.some((change) => change.table === 'materials' && change.before === null))
+    return 'material'
   const tables = new Set(item.preview.map((change) => change.table))
   if (item.commandId.startsWith('settings.') || item.commandId.startsWith('preset.'))
     return 'setting'
@@ -178,6 +184,18 @@ async function cardsRescheduled(ctx: QueryContext, item: ProposalItem, decks: De
       (card) => !card.deleted,
     ).length
   return count
+}
+
+/** The material an item adds, and the topic it goes to. */
+async function materialOf(ctx: QueryContext, item: ProposalItem): Promise<ItemImpact['material']> {
+  const row = item.preview.find((change) => change.table === 'materials' && change.before === null)
+    ?.after as MaterialRow | undefined
+  if (!row) return null
+  // A topic the same proposal makes isn't in the library yet: its row is in the dry run.
+  const made = item.preview.find((change) => change.table === 'topics' && change.id === row.topicId)
+  const topic =
+    (await ctx.store.get('topics', row.topicId)) ?? (made?.after as { path: string } | undefined)
+  return { kind: row.kind, title: row.title, topic: topic?.path ?? '' }
 }
 
 export const proposalImpactGet = defineQuery({
@@ -292,6 +310,7 @@ export const proposalImpactGet = defineQuery({
         notes: { total: retagged, lines: notes },
         value: valueOf(kind, valueRow),
         rescheduled: kind === 'setting' ? await cardsRescheduled(ctx, item, decks) : null,
+        material: kind === 'material' ? await materialOf(ctx, item) : null,
         rows,
       })
     }
