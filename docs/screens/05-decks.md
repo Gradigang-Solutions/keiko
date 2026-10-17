@@ -51,6 +51,7 @@ Columns: Name · New · Learn · Due · Maturity · ▶.
 | Counts | due 38 · learning 14 · new 10 · total 912. |
 | Actions | **▶ Study deck** (primary), **Browse cards** (opens Browse filtered to this deck). |
 | Topics in this deck | Top 5 tags by card count, with mastery bar and count; "All 22" → Topics, limited to this deck's topics. |
+| Note types in this deck | The note types its notes use, the most used first, each with its number of notes in the deck: a row opens the type's page (Settings → Note types → it, `nav.noteType.open`); a built-in type says so and opens nothing (it has no page: it's duplicated to change). Hidden when the deck has no notes. |
 | Preset | Dropdown: "No preset" (the parent's settings, or Review settings) or a shared preset, with the number of decks using it. Edit preset (opens its settings as a form: edits stay in the dialog until **Save**, which sends them at once and applies them to every deck using it; Cancel or Esc drops them, closing otherwise with edits asks first) · New preset · Rename · Delete. Not in the mockups yet. |
 | Study settings | New cards/day 20 · Max reviews/day 300 · Scheduler FSRS · 90% · Order "Reviews first, then new, mixed by topic". Each a dropdown, showing the value the deck gets (its own, its preset's, its parent's or the global one); changing one here overrides it for this deck only once saved: edits stay in the panel until **Save** sends them together (**Cancel** drops them), and a value that doesn't parse stays, marked, until corrected. A change that recalculates the schedules of 500 cards or more (a scheduling value, the preset, moving the deck) asks first, saying how many cards and decks, then shows its progress with Cancel (§9). |
 | Advanced scheduling | Collapsed group: Learning steps · Relearning steps · Maximum interval · FSRS parameters · SM-2 settings (starting ease, easy bonus, hard multiplier, interval modifier, lapse multiplier, minimum lapse interval, graduating and easy intervals; shown under SM-2). Each shows the inherited value (from the preset, the parent deck or Review settings) until overridden; "Use inherited" clears one override. Not in the mockups yet. |
@@ -62,7 +63,7 @@ Columns: Name · New · Learn · Due · Maturity · ▶.
 ## 6. Mobile
 
 - **Decks (M06):** large title with import and "+" icons; search; column labels New/Lrn/Due; grouped list with tiles, subdeck indented, counts.
-- **Deck detail (M07):** back to Decks; centred tile + name + meta; counts card; **Study deck** + **Cards**; Topics in this deck; Study settings list.
+- **Deck detail (M07):** back to Decks; centred tile + name + meta; counts card; **Study deck** + **Cards**; Topics in this deck; Note types in this deck; Study settings list.
 
 ## 7. Actions
 
@@ -99,3 +100,4 @@ Columns: Name · New · Learn · Due · Maturity · ▶.
 - Deleting with the history is for good (2026-10-16, owner's decision): no undo, and the undo history is emptied, since an undo that keeps the rows means nothing was deleted. It's its own command (`deck.purge`), removing the rows in bulk: a 10,000-card deck with 166,000 reviews went from about 15 s (row by row, with a 100 MB undo entry, no progress shown) to 1.5 s in Node. The dialog stays open with a progress bar until it's done.
 - Changed (2026-10-16, owner's notes): study settings save with a Save button (with Cancel), shown once something changed, as the preset dialog does; each field used to save on its own when left, and a value that didn't parse silently went back. "All" topics opens Topics limited to the deck. The preset's links (Edit preset, Rename, Delete, New preset) are centred.
 - Changed (2026-10-17, owner's note): on a phone, "← Decks" is in the top bar and the deck's menu at the top end of its header, not a row of their own.
+- Added (2026-10-17, owner's request): the deck's panel lists **Note types in this deck**, below its topics, each opening its page in Settings → Note types to edit it.

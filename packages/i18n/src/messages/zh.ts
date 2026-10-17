@@ -330,6 +330,7 @@ export const zh: Catalog = {
   'decks.browse': '浏览卡片',
   'decks.cards': '卡片',
   'decks.topics': '此卡组的主题',
+  'decks.noteTypes': '此卡组的笔记类型',
   'decks.allTopics': '全部 {count} 个',
   'decks.preset': '预设',
   'decks.noPreset': '无预设',

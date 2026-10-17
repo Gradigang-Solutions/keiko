@@ -350,6 +350,7 @@ export const es: Catalog = {
   'decks.browse': 'Ver tarjetas',
   'decks.cards': 'Tarjetas',
   'decks.topics': 'Temas de este mazo',
+  'decks.noteTypes': 'Tipos de nota de este mazo',
   'decks.allTopics': 'Los {count}',
   'decks.preset': 'Preajuste',
   'decks.noPreset': 'Sin preajuste',

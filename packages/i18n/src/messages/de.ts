@@ -351,6 +351,7 @@ export const de: Catalog = {
   'decks.browse': 'Karten durchsuchen',
   'decks.cards': 'Karten',
   'decks.topics': 'Themen in diesem Stapel',
+  'decks.noteTypes': 'Notiztypen in diesem Stapel',
   'decks.allTopics': 'Alle {count}',
   'decks.preset': 'Vorlage',
   'decks.noPreset': 'Keine Vorlage',
