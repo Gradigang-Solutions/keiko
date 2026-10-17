@@ -19,6 +19,7 @@ import { LanguageFromSettings, LanguageProvider, useT } from '@/lib/language'
 import { ActivityCue } from '@/components/ActivityCue'
 import { UndoToasts } from '@/components/UndoToasts'
 import { LongChangesProvider } from '@/components/LongChange'
+import { usePhone } from '@/lib/phone'
 import { useQuery } from '@/lib/read'
 import { Rebuilding, SplashUntilDrawn } from './Rebuilding'
 import { createSyncController, SyncScreens } from '@/features/sync'
@@ -83,6 +84,8 @@ export function App() {
 function Running({ device }: { device: WebDevice }) {
   const t = useT()
   const theme = useThemeFromSettings()
+  // On a phone, toasts come in at the top, clear of the bottom bars.
+  const phone = usePhone()
   useAppearanceFromSettings()
   const [sync] = useState(() =>
     createSyncController(device, async () =>
@@ -169,7 +172,7 @@ function Running({ device }: { device: WebDevice }) {
             <RecoveryKeyDialog />
             <NameDialog />
             <ActivityCue />
-            <Toaster theme={theme} position="bottom-right" />
+            <Toaster theme={theme} position={phone ? 'top-center' : 'bottom-right'} />
           </LongChangesProvider>
         </TooltipProvider>
       </ThemeContext.Provider>

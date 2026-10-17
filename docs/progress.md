@@ -150,6 +150,7 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 | Sign out is only in Settings → Sync & account, saying the library stays on the device. A sync says how it went: "Synced" when asked for, a failure once until a sync works again. | Signing out from the account menu seemed to do nothing; automatic syncs mustn't toast every time. |
 | The card editor saves a card's changes when another card is shown or it closes, as Anki does; Browse's filters are views of the query. The Markdown field is CodeMirror 6. | One source of truth for the query; no lost edits. |
 | Charts are shadcn Chart (Recharts), themed with the design tokens; the heatmap stays our own grid with its own instant tooltip. | Hand-drawn SVG charts kept needing fixes (axes, tooltips, outliers) that a library handles. |
+| Toasts show at the bottom right on a wide window, at the top on a phone. | On a phone the bars along the bottom (review's grades, Browse's selection bar) covered them. |
 
 ### AI
 
