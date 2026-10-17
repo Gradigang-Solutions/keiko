@@ -48,7 +48,7 @@ Anki's model being wider than Keiko's is a reason to widen Keiko's, not to flatt
 - **Shared presets**: study settings live in presets that several decks can use (Anki's options groups); a deck uses a preset and may still override single values.
 - **SM-2 settings**: presets carry Anki's SM-2 settings (starting ease, easy and hard multipliers, interval modifier, lapse multiplier, minimum lapse interval, graduating intervals), and Keiko's SM-2 uses them.
 
-## 3. Progress: replay, with the drift measured
+## 3. Progress: replay
 
 A card's schedule stays the replay of its reviews (`data.md` §2): no imported state, no exception. Anki does the same to compute FSRS memory states from its review log, so the two agree closely. What can still differ is the **due date**: Anki fuzzes intervals, and earlier answers may have been scheduled with other parameters or SM-2.
 
@@ -61,7 +61,7 @@ How reviews replay:
 - Reviews of one card within one run replay in the order the run wrote them (`order`): the import writes them in time order.
 - Each deck gets its preset's settings (section 5), so the replay uses the parameters Anki used last.
 
-The import measures the drift: after replaying, it compares each card's Keiko due date with Anki's and reports it ("98% of cards due within a day of Anki's date"), with the cards furthest off. The import screen warns beforehand that due dates can move a little.
+The import screen warns beforehand that due dates can move a little. At the end, the import reports what came in: decks made, notes, cards, reviews and media files. It doesn't compare the replayed due dates with Anki's: Anki's fuzz on long intervals made a faithful replay look days off, and the comparison read every review card's schedule after each batch.
 
 ## 4. Mapping
 
