@@ -730,6 +730,8 @@ export const ko: Catalog = {
   'noteTypes.front': '앞면',
   'noteTypes.back': '뒷면',
   'noteTypes.styling': '스타일',
+  'noteTypes.format': '정리',
+  'noteTypes.formatFailed': '스타일을 정리하지 못했어요',
   'noteTypes.frontLower': '앞면',
   'noteTypes.backLower': '뒷면',
   'noteTypes.templateLanguage': 'Anki 템플릿 언어',

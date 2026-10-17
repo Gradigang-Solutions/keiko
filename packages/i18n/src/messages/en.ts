@@ -1001,6 +1001,8 @@ export const en = {
   'noteTypes.front': 'Front',
   'noteTypes.back': 'Back',
   'noteTypes.styling': 'Styling',
+  'noteTypes.format': 'Format',
+  'noteTypes.formatFailed': 'The styling couldn’t be formatted',
   'noteTypes.frontLower': 'front',
   'noteTypes.backLower': 'back',
   'noteTypes.templateLanguage': 'Anki’s template language',

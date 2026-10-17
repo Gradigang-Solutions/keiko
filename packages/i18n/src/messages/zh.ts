@@ -714,6 +714,8 @@ export const zh: Catalog = {
   'noteTypes.front': '正面',
   'noteTypes.back': '背面',
   'noteTypes.styling': '样式',
+  'noteTypes.format': '格式化',
+  'noteTypes.formatFailed': '无法格式化样式',
   'noteTypes.frontLower': '正面',
   'noteTypes.backLower': '背面',
   'noteTypes.templateLanguage': 'Anki 的模板语言',

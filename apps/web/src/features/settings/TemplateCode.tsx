@@ -93,6 +93,8 @@ const fromOutside = Annotation.define<boolean>()
 export interface TemplateCodeHandle {
   /** Puts `text` where the cursor is (a field from the Insert row), and focuses the editor. */
   insert(text: string): void
+  /** Replaces the whole text (the styling formatted), as one change Undo takes back. */
+  replace(text: string): void
 }
 
 /**
@@ -127,6 +129,11 @@ export function TemplateCode({
         selection: { anchor: from + text.length },
       })
       editor.focus()
+    },
+    replace(text) {
+      const editor = view.current
+      if (!editor || editor.state.doc.toString() === text) return
+      editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: text } })
     },
   }))
 

@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Input } from '@keiko/ui-web/components/input'
+import { toast } from '@keiko/ui-web/components/sonner'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { cn } from 'cn'
 import { ArrowLeft, Copy, GripVertical, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
@@ -40,6 +41,7 @@ import { useQuery } from '@/lib/read'
 import { NoteTypePreview } from './NoteTypePreview'
 import { NewNoteTypeDialog } from './NoteTypes'
 import { Group, Row, Segmented } from './rows'
+import { formatCss } from './formatCss'
 import { TemplateCode, type TemplateCodeHandle } from './TemplateCode'
 
 type Side = 'front' | 'back' | 'styling'
@@ -300,8 +302,32 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
             if (next !== 'styling') setPreviewSide(next)
           }}
         />
-        {!phone && (
-          <span className="ms-auto text-[12px] text-ink-4">{t('noteTypes.templateLanguage')}</span>
+        {side === 'styling' ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="ms-auto"
+            onClick={() =>
+              void formatCss(edited.css)
+                .then((formatted) => code.current?.replace(formatted))
+                .catch((error: unknown) =>
+                  // What Prettier found wrong, and where (its first line, without the code frame).
+                  toast.error(t('noteTypes.formatFailed'), {
+                    description: String(error instanceof Error ? error.message : error).split(
+                      '\n',
+                    )[0],
+                  }),
+                )
+            }
+          >
+            {t('noteTypes.format')}
+          </Button>
+        ) : (
+          !phone && (
+            <span className="ms-auto text-[12px] text-ink-4">
+              {t('noteTypes.templateLanguage')}
+            </span>
+          )
         )}
       </div>
       <div className="border-t border-line-soft">

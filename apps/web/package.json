@@ -44,6 +44,7 @@
     "cn": "^0.4.0",
     "lucide-react": "^1.55.0",
     "pdfjs-dist": "^6.4.299",
+    "prettier": "^3.9.10",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-intl": "^12.1.4",

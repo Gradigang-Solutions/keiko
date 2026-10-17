@@ -759,6 +759,8 @@ export const it: Catalog = {
   'noteTypes.front': 'Fronte',
   'noteTypes.back': 'Retro',
   'noteTypes.styling': 'Stile',
+  'noteTypes.format': 'Formatta',
+  'noteTypes.formatFailed': 'Impossibile formattare lo stile',
   'noteTypes.frontLower': 'fronte',
   'noteTypes.backLower': 'retro',
   'noteTypes.templateLanguage': 'Il linguaggio dei modelli di Anki',
