@@ -8,7 +8,7 @@ import {
   presetSnapshot,
   topicSnapshot,
 } from './schemas/content.ts'
-import { importCreated, importDrift, importTotals, mediaFile } from './schemas/import.ts'
+import { importCreated, importTotals, mediaFile } from './schemas/import.ts'
 import { highlightSnapshot, materialSnapshot } from './schemas/material.ts'
 import { proposalItem, proposalStatuses } from './schemas/proposal.ts'
 import { reviewData, scheduleChange } from './schemas/review.ts'
@@ -82,7 +82,6 @@ export const rowSchemas = {
       notesDone: z.boolean(),
     }),
     created: importCreated,
-    drift: importDrift,
     renamed: z.record(z.string(), z.string()),
     startedAt: z.number(),
     endedAt: z.number().nullable(),

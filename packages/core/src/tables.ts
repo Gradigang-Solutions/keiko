@@ -8,7 +8,7 @@ import type {
 import type { NoteTypeSnapshot } from './domain/notes.ts'
 import type { HighlightSnapshot, MaterialSnapshot } from './schemas/material.ts'
 import type { ProposalItem } from './schemas/proposal.ts'
-import type { ImportCreated, ImportDrift, ImportTotals, MediaFile } from './schemas/import.ts'
+import type { ImportCreated, ImportTotals, MediaFile } from './schemas/import.ts'
 import type { CustomStudy, ReviewData, ReviewScope } from './schemas/review.ts'
 import type { JsonValue } from './json.ts'
 import type { ScheduledChange, SchedulingState } from './scheduling/types.ts'
@@ -228,7 +228,6 @@ export interface ImportRow {
    */
   next: { media: number | null; notes: number | null; notesDone: boolean }
   created: ImportCreated
-  drift: ImportDrift
   /** Media its fields name that are kept under another name (source name → name). */
   renamed: Record<string, string>
   startedAt: number

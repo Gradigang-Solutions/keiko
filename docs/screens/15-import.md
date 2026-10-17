@@ -16,7 +16,7 @@ Entry points: Settings → Import & export (08h), Decks → Import .apkg (05), o
 | Inspect (I1) | What the file holds and what's already here (§2). | `import.inspect` |
 | Choose decks (I2) | The decks to bring (§3). | — |
 | Importing (I3) | Progress, with Cancel (§4). | The import driver: `import.run` step by step |
-| Done (I4) | What came in and how close the schedule is to Anki's (§5). | — |
+| Done (I4) | What came in (§5). | — |
 
 A modal over the screen it was opened from, like the create modals (10), one step at a time with Back.
 
@@ -56,8 +56,7 @@ The import runs in steps, each saved as it completes, so a crash or a lost conne
 
 | Element | Behaviour |
 |---|---|
-| Summary | Decks, notes, cards, reviews and media brought; note types and presets made (with their "(Anki)" names when renamed). |
-| Drift report | "98% of cards are due close to Anki's date: within a tenth of their interval", and the cards furthest off relative to their interval ("A card 12 days off, on a 400-day interval"; each opens in Browse). Anki fuzzes each interval and a replay doesn't, so a long interval is a few days off however well the replay follows Anki. |
+| Summary | One row per figure, each with its icon and its number at the end: decks made, notes, cards, reviews and media files brought. |
 | Footer | **Go to decks** · Done. |
 
 A finished import is ordinary data: there's no undo; delete its decks or notes like any others.
@@ -89,8 +88,7 @@ Full-screen sheets for I1–I4 with the same content; the deck tree as a grouped
 ## 9. Open questions
 
 1. Choosing decks: a tree with checkboxes, or a flat list with search for collections with hundreds of decks?
-2. Should the drift report link to a Browse search of the cards furthest off?
-3. Media-heavy imports (gigabytes): show media progress separately?
+2. Media-heavy imports (gigabytes): show media progress separately?
 
 ## 10. Decisions log
 
@@ -102,3 +100,4 @@ Full-screen sheets for I1–I4 with the same content; the deck tree as a grouped
 - Changed (2026-10-17, owner's note): the drift report measures each card against its interval: a 2,000-card deck reviewed for years showed "1% within a day" and "911 days off" though its schedule followed Anki's within its fuzz.
 - Changed (2026-10-17, owner's note): once an import finishes or is aborted, its package is deleted from the device: everything came out of it, and only a running import (to resume) reads it again. A finished import's package stayed, taking as much space as the file (163 MB for a real collection).
 - Changed (2026-10-17, owner's note): Import (Decks, More, the empty Home, the palette) opens the browser's file picker; the dialog opens once a file is chosen, at what it holds. Its drop zone stays only for when the browser won't open the picker (no recent click or key). It opened on a drop zone that was one more button to choose the file.
+- Changed (2026-10-17, owner's note): the report at the end lists what came in, a row per figure with its icon (decks made, notes, cards, reviews, media files), and no longer compares the replayed due dates with Anki's; the import no longer measures that, which also spared a schedule read per card in review.

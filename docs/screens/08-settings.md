@@ -150,8 +150,8 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Keyboard shortcuts moved out of Review into its own section; ⌘P added.
 - Model names show versions (Claude Haiku 5.5, Claude Sonnet 5.5).
 - Note types section added (import.md §2): note types are data, built-in ones can only be duplicated.
-- Anki import flow: inspect, choose decks, progress with Cancel; Resume or Abort while unfinished (no undo once finished); drift report at the end. Anki's day rollover isn't imported.
-- The import flow moved to its own inventory (15); Recent imports keeps Resume, Abort and the drift report.
+- Anki import flow: inspect, choose decks, progress with Cancel; Resume or Abort while unfinished (no undo once finished); a report at the end. Anki's day rollover isn't imported.
+- The import flow moved to its own inventory (15); Recent imports keeps Resume, Abort and the report.
 - Learn ahead limit added to Review (Anki's Preferences setting, 20 minutes by default).
 - Backups are manual only: no automatic daily backups, whose server round could prune a backup while it was being restored. A user keeps as many as they like and deletes them (Delete); nothing goes on its own. An upload or a restore keeps the library it replaced as a backup.
 - Interface language follows the device's preferred languages by default (System), and lists the ten launch languages by their own names; Arabic mirrors the whole interface (architecture/i18n.md).
@@ -190,3 +190,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Changed (2026-10-17, owner's note): a finished import in Recent imports opens its report when the row itself is clicked or tapped (a chevron says so), instead of a Report button.
 - Changed (2026-10-17, owner's note): without an account signed in (a library on this device only, or one signed out), Sync's switches are off, the group's caption saying they apply once the library is signed in to an account.
 - Changed (2026-10-17, owner's decision): no backups on the server any more (Back up now, Restore, Delete gone with them). The Danger zone lists the device's **earlier versions**, the copies it already kept before the library was replaced, to restore one. Exports cover keeping a copy; the earlier versions cover a replacement gone wrong, such as an Upload from a device that was behind (the others still hold the library from before).
+- Changed (2026-10-17, owner's note): a library that holds nothing keeps no earlier version when it's replaced: a new library opened from a file listed one, a copy of its empty self, which read as the other library's.

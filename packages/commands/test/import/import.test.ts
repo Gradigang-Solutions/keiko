@@ -100,11 +100,6 @@ describe('Anki import', () => {
       .toSorted((a, b) => (a.newOrder! < b.newOrder! ? -1 : 1))
       .map((row) => row.id)
     expect(queued).toEqual(fresh)
-    // The drift report compares the card Anki has in review.
-    expect((await app.bus.query('import.get', { importId: IMPORT })).drift).toMatchObject({
-      compared: 1,
-      furthest: [{ cardId: (await cardsOf(0)).id }],
-    })
 
     // Only the decks chosen bring cards: Verbs alone brings its cards, not its parent's.
     // A deck id the package doesn't have (a card whose deck is gone) brings nothing.
@@ -143,9 +138,8 @@ describe('Anki import', () => {
       { notesPerStep: 5, ...stopAfter(2) },
     )
     expect(stopped).toMatchObject({ status: 'running', done: { notes: 5, media: 2 } })
-    // A step run again (a retry, a replay) changes nothing, its drift counted once.
+    // A step run again (a retry, a replay) changes nothing.
     const once = await app.bus.query('import.get', { importId: IMPORT })
-    expect(once.drift.compared).toBeGreaterThan(0)
     await app.bus.execute('import.run', {
       importId: IMPORT,
       step: { kind: 'notes', after: null, limit: 5 },

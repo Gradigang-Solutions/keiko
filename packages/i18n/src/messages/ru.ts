@@ -1084,18 +1084,16 @@ export const ru: Catalog = {
   'import.keepUsing':
     'Можно продолжать пользоваться Keiko. Если закрыть приложение, импорт приостановится — его можно будет продолжить.',
   'import.finished': '{name} импортирован',
-  'import.summaryDecks': 'Создано колод: {count}',
-  'import.summaryNotes': 'Заметок: {count}',
-  'import.summaryCards': 'Карточек: {count}',
-  'import.summaryReviews': 'Повторений: {count}',
-  'import.summaryMedia': 'Медиафайлов: {count}',
-  'import.drift': '{share} карточек — в пределах дня от срока Anki.',
-  'import.driftCard':
-    'Карточка со сдвигом {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}',
-  'import.driftClose':
-    '{share} карточек назначены близко к дате Anki: в пределах десятой части интервала.',
-  'import.driftCardOf':
-    'Карточка смещена на {days, plural, one {# день} few {# дня} many {# дней} other {# дня}} при интервале {interval} дн.',
+  'import.figureDecks':
+    '{count, plural, one {Колода создана} few {Колоды созданы} many {Колод создано} other {Колоды создано}}',
+  'import.figureNotes':
+    '{count, plural, one {Заметка} few {Заметки} many {Заметок} other {Заметки}}',
+  'import.figureCards':
+    '{count, plural, one {Карточка} few {Карточки} many {Карточек} other {Карточки}}',
+  'import.figureReviews':
+    '{count, plural, one {Повторение} few {Повторения} many {Повторений} other {Повторения}}',
+  'import.figureMedia':
+    '{count, plural, one {Медиафайл} few {Медиафайла} many {Медиафайлов} other {Медиафайла}}',
   'import.done': 'Готово',
   'import.goToDecks': 'К колодам',
   'import.close': 'Закрыть',

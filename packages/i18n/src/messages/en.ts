@@ -1305,17 +1305,11 @@ export const en = {
   'import.keepUsing':
     'You can keep using Keiko. Closing the app pauses the import: you can resume it later.',
   'import.finished': '{name} is imported',
-  'import.summaryDecks': '{count, plural, one {# deck made} other {# decks made}}',
-  'import.summaryNotes': '{count, plural, one {# note} other {# notes}}',
-  'import.summaryCards': '{count, plural, one {# card} other {# cards}}',
-  'import.summaryReviews': '{count, plural, one {# review} other {# reviews}}',
-  'import.summaryMedia': '{count, plural, one {# media file} other {# media files}}',
-  'import.drift': '{share} of cards are due within a day of Anki’s date.',
-  'import.driftCard': 'A card {days, plural, one {# day} other {# days}} off',
-  'import.driftClose':
-    '{share} of cards are due close to Anki’s date: within a tenth of their interval.',
-  'import.driftCardOf':
-    'A card {days, plural, one {# day} other {# days}} off, on a {interval}-day interval',
+  'import.figureDecks': '{count, plural, one {Deck made} other {Decks made}}',
+  'import.figureNotes': '{count, plural, one {Note} other {Notes}}',
+  'import.figureCards': '{count, plural, one {Card} other {Cards}}',
+  'import.figureReviews': '{count, plural, one {Review} other {Reviews}}',
+  'import.figureMedia': '{count, plural, one {Media file} other {Media files}}',
   'import.done': 'Done',
   'import.goToDecks': 'Go to decks',
   'import.close': 'Close',

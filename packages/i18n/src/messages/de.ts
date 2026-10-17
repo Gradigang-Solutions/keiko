@@ -1069,17 +1069,11 @@ export const de: Catalog = {
   'import.keepUsing':
     'Du kannst Keiko weiter nutzen. Schließen der App pausiert den Import: du kannst ihn später fortsetzen.',
   'import.finished': '{name} ist importiert',
-  'import.summaryDecks': '{count, plural, one {# Stapel angelegt} other {# Stapel angelegt}}',
-  'import.summaryNotes': '{count, plural, one {# Notiz} other {# Notizen}}',
-  'import.summaryCards': '{count, plural, one {# Karte} other {# Karten}}',
-  'import.summaryReviews': '{count, plural, one {# Wiederholung} other {# Wiederholungen}}',
-  'import.summaryMedia': '{count, plural, one {# Mediendatei} other {# Mediendateien}}',
-  'import.drift': '{share} der Karten sind bis auf einen Tag zu Ankis Datum fällig.',
-  'import.driftCard': 'Eine Karte {days, plural, one {# Tag} other {# Tage}} daneben',
-  'import.driftClose':
-    '{share} der Karten sind nah an Ankis Datum fällig: innerhalb eines Zehntels ihres Intervalls.',
-  'import.driftCardOf':
-    'Eine Karte {days, plural, one {# Tag} other {# Tage}} daneben, bei einem Intervall von {interval} Tagen',
+  'import.figureDecks': '{count, plural, one {Stapel angelegt} other {Stapel angelegt}}',
+  'import.figureNotes': '{count, plural, one {Notiz} other {Notizen}}',
+  'import.figureCards': '{count, plural, one {Karte} other {Karten}}',
+  'import.figureReviews': '{count, plural, one {Wiederholung} other {Wiederholungen}}',
+  'import.figureMedia': '{count, plural, one {Mediendatei} other {Mediendateien}}',
   'import.done': 'Fertig',
   'import.goToDecks': 'Zu den Stapeln',
   'import.close': 'Schließen',
