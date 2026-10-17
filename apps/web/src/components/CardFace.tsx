@@ -20,6 +20,8 @@ export interface CardFaces {
   whole: boolean
   /** The note type's styling, scoped to the card; empty for built-in types (Keiko's design). */
   css: string
+  /** Its sounds may play on their own (its note type doesn't keep them for their button). */
+  autoplay: boolean
 }
 
 /**
@@ -175,6 +177,7 @@ export function renderFaces(
     back: answer.html,
     whole: answer.whole,
     css: noteType.builtIn ? '' : scopedCss(noteType.css, scope, colors, media),
+    autoplay: noteType.autoplay !== false,
   }
 }
 

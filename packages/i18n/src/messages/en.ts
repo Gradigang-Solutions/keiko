@@ -1041,6 +1041,10 @@ export const en = {
   'noteTypes.shownOn': 'Shown on {places}',
   'noteTypes.shownNowhere': 'Not shown on any card',
   'noteTypes.place': '{card} ({side})',
+  'noteTypes.autoplay.setting': 'Review setting',
+  'noteTypes.autoplay.off': 'Off',
+  'noteTypes.autoplayBody':
+    'Off: its cards’ sounds wait for their play button, whatever this device plays on its own.',
   'noteTypes.colors': 'Colours',
   'noteTypes.colorsCaption':
     'How this note type’s own colours meet the theme, changed at once. The preview shows each change.',

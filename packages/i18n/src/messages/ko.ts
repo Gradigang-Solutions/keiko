@@ -767,6 +767,10 @@ export const ko: Catalog = {
   'noteTypes.shownOn': '{places}에 표시',
   'noteTypes.shownNowhere': '어떤 카드에도 표시되지 않음',
   'noteTypes.place': '{card} ({side})',
+  'noteTypes.autoplay.setting': '복습 설정',
+  'noteTypes.autoplay.off': '끔',
+  'noteTypes.autoplayBody':
+    '끔: 이 유형 카드의 소리는 이 기기의 자동 재생 설정과 관계없이 재생 버튼을 기다립니다.',
   'noteTypes.colors': '색상',
   'noteTypes.colorsCaption':
     '이 노트 유형의 자체 색상을 테마와 어떻게 맞출지 정해요. 바로 적용되고, 미리 보기에서 확인할 수 있어요.',

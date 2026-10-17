@@ -819,6 +819,10 @@ export const ru: Catalog = {
   'noteTypes.shownOn': 'Показывается: {places}',
   'noteTypes.shownNowhere': 'Не показывается ни на одной карточке',
   'noteTypes.place': '{card} ({side})',
+  'noteTypes.autoplay.setting': 'Настройка повторения',
+  'noteTypes.autoplay.off': 'Выкл.',
+  'noteTypes.autoplayBody':
+    'Выкл.: звуки его карточек ждут своей кнопки воспроизведения, что бы это устройство ни воспроизводило само.',
   'noteTypes.colors': 'Цвета',
   'noteTypes.colorsCaption':
     'Как собственные цвета этого типа записи сочетаются с темой; изменения применяются сразу. Просмотр показывает каждое изменение.',

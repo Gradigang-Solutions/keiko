@@ -70,13 +70,17 @@ function assertWorks(type: Pick<NoteTypeSnapshot, 'kind' | 'fields' | 'templates
 async function update(
   ctx: CommandContext,
   type: NoteType,
-  next: Partial<Pick<NoteTypeSnapshot, 'name' | 'fields' | 'templates' | 'css' | 'colors'>>,
+  next: Partial<
+    Pick<NoteTypeSnapshot, 'name' | 'fields' | 'templates' | 'css' | 'colors' | 'autoplay'>
+  >,
 ) {
   assertWorks({ ...type, ...next })
   const changes: typeof next = {}
-  for (const key of ['name', 'fields', 'templates', 'css', 'colors'] as const) {
+  for (const key of ['name', 'fields', 'templates', 'css', 'colors', 'autoplay'] as const) {
     const value = next[key]
-    if (value !== undefined && !sameJson(value, type[key])) Object.assign(changes, { [key]: value })
+    // Autoplay is on unless false: true where nothing was set changes nothing.
+    const current = key === 'autoplay' ? type.autoplay !== false : type[key]
+    if (value !== undefined && !sameJson(value, current)) Object.assign(changes, { [key]: value })
   }
   if (Object.keys(changes).length === 0) return false
   const row = (await ctx.store.get('noteTypes', type.id))!
@@ -140,6 +144,7 @@ export const noteTypeCreate = defineCommand({
         templates?.map((template, i) => ({ id: `t${i + 1}`, ...template })) ?? base!.templates,
       css: css ?? base?.css ?? '',
       ...(base?.colors === undefined ? {} : { colors: base.colors }),
+      ...(base?.autoplay === undefined ? {} : { autoplay: base.autoplay }),
       createdAt: ctx.clock.now(),
     }
     assertWorks(snapshot)
@@ -195,14 +200,23 @@ export const noteTypeUpdate = defineCommand({
           drawings: z.boolean().optional(),
         })
         .optional(),
+      /**
+       * Whether its cards' sounds play on their own: as Review's setting says on each device
+       * (true, the default), or never (false).
+       */
+      autoplay: z.boolean().optional(),
     })
     .refine(
-      (p) => p.css !== undefined || p.templates !== undefined || p.colors !== undefined,
+      (p) =>
+        p.css !== undefined ||
+        p.templates !== undefined ||
+        p.colors !== undefined ||
+        p.autoplay !== undefined,
       'Nothing to update',
     ),
   writes: true,
   ai: 'propose',
-  async execute({ noteTypeId, css, templates: edits = [], colors }, ctx) {
+  async execute({ noteTypeId, css, templates: edits = [], colors, autoplay }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     const templates = type.templates.map((template) => ({ ...template }))
     for (const edit of edits) {
@@ -219,6 +233,7 @@ export const noteTypeUpdate = defineCommand({
       templates,
       ...(css === undefined ? {} : { css }),
       ...(colors === undefined ? {} : { colors: { ...type.colors, ...chosen } }),
+      ...(autoplay === undefined ? {} : { autoplay }),
     }
     // A front that now shows a field makes cards for notes that fill it (as in Anki).
     if ((await update(ctx, type, changes)) && !sameJson(templates, type.templates)) {

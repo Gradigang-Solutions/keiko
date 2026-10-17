@@ -88,6 +88,25 @@ describe('note type', () => {
     expect(await colors(copy.noteTypeId)).toEqual({ paper: true, text: false, drawings: false })
   })
 
+  test('a note type can keep its sounds from playing on their own, undoably; a copy keeps it', async () => {
+    const app = createTestApp()
+    const { noteTypeId } = await app.bus.execute('noteType.create', {
+      name: 'Listening',
+      from: 'basic',
+    })
+    const autoplay = async (id: string) =>
+      (await app.bus.query('noteType.get', { noteTypeId: id })).autoplay !== false
+    expect(await autoplay(noteTypeId)).toBe(true)
+
+    await app.bus.execute('noteType.update', { noteTypeId, autoplay: false })
+    expect(await autoplay(noteTypeId)).toBe(false)
+    const copy = await app.bus.execute('noteType.create', { name: 'Dictation', from: noteTypeId })
+    expect(await autoplay(copy.noteTypeId)).toBe(false)
+    await app.bus.execute('app.undo')
+    await app.bus.execute('app.undo')
+    expect(await autoplay(noteTypeId)).toBe(true)
+  })
+
   test('noteType.field.move reorders fields; what cards show doesn’t change', async () => {
     const app = createTestApp()
     const { noteTypeId } = await app.bus.execute('noteType.create', {

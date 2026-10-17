@@ -28,6 +28,7 @@ export const noteTypeSnapshot = z.object({
       drawings: z.boolean().optional(),
     })
     .optional(),
+  autoplay: z.boolean().optional(),
   createdAt: z.number(),
 })
 

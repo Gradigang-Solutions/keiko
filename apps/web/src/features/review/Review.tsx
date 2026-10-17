@@ -108,7 +108,8 @@ function Studying({ current }: { current: Current }) {
   const questionRef = useRef<HTMLDivElement>(null)
   const answerRef = useRef<HTMLDivElement>(null)
   useAutoplay({
-    enabled: useSettingValue('review.autoplayAudio') ?? true,
+    // The device's setting, unless the card's note type keeps its sounds for their button.
+    enabled: (useSettingValue('review.autoplayAudio') ?? true) && faces?.autoplay !== false,
     showing,
     revealed,
     question: questionRef,
