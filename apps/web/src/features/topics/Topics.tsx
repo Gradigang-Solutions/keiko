@@ -33,7 +33,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useMinute, useQuery } from '@/lib/read'
+import { useLastAnswer, useMinute, useQuery } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
 import { TopicTree, type TreeNode } from './TopicTree'
 import { MasteryBar, TopicDot } from '@/components/Topic'
@@ -46,9 +46,11 @@ type TopicRow = NonNullable<ReturnType<typeof useTopicRows>>[number]
  */
 function useTopicRows(deckId?: string) {
   const sort = useView('topics.sort')
-  const rows = useQuery('topic.list', { sort: sort.by, ...(deckId ? { deckId } : {}) }, [
-    useMinute(),
-  ])
+  // The list shown stays until the new order is read: another order is another query, and the
+  // page would otherwise go blank meanwhile.
+  const rows = useLastAnswer(
+    useQuery('topic.list', { sort: sort.by, ...(deckId ? { deckId } : {}) }, [useMinute()]),
+  )
   return rows && (sort.descending ? rows.toReversed() : rows)
 }
 
