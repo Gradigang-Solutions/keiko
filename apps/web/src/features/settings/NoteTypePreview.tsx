@@ -1,4 +1,4 @@
-import { cssVariables, type ThemeName } from '@keiko/tokens'
+import { cssVariables, themeOf, type ThemeMode } from '@keiko/tokens'
 import { Button } from '@keiko/ui-web/components/button'
 import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
@@ -8,8 +8,8 @@ import { ChevronDown, ChevronLeft, ChevronRight, Moon, Shuffle, Sun } from 'luci
 import { useEffect, useMemo, useState } from 'react'
 import { useT } from '@/lib/language'
 import { useMedia } from '@/lib/media'
-import { useLastAnswer, useQuery, useSettingValue } from '@/lib/read'
-import { ThemeContext, useTheme } from '@/theme/theme'
+import { useLastAnswer, useQuery } from '@/lib/read'
+import { ThemeContext, useChosenThemes, useTheme } from '@/theme/theme'
 import {
   devicePlatform,
   Face,
@@ -106,13 +106,11 @@ export function NoteTypePreview({
 }) {
   const t = useT()
   const appTheme = useTheme()
-  const accent = useSettingValue('appearance.accent')
-  const pureBlack = useSettingValue('appearance.pureBlack')
-  const [theme, setTheme] = useState<ThemeName>(appTheme)
+  // The preview's sides: the light theme and the dark one the app switches between.
+  const chosen = useChosenThemes()
+  const [theme, setTheme] = useState<ThemeMode>(appTheme)
   // The system the card shows as, for a note type's platform styles (`.mac .japanese`).
   const [platform, setPlatform] = useState<Platform>(devicePlatform)
-  // The dark side on black, as the app is when Pure black is on.
-  const black = theme === 'dark' && pureBlack === true
   const [query, setQuery] = useState('')
   const [searched, setSearched] = useState('')
   const [picking, setPicking] = useState(false)
@@ -318,8 +316,7 @@ export function NoteTypePreview({
       <ThemeContext.Provider value={theme}>
         <div
           data-theme={theme}
-          data-pure-black={black ? '' : undefined}
-          style={cssVariables(theme, accent ?? 'fuji', black)}
+          style={cssVariables(themeOf(chosen?.[theme] ?? ''))}
           className="m-4 flex min-h-[380px] flex-col gap-4 rounded-2xl border border-line bg-review-card px-6 pt-5 pb-7 text-ink-1"
         >
           <span className="flex items-center gap-1.5 text-[11.5px] text-ink-4">

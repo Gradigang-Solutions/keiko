@@ -71,7 +71,7 @@ describe('proposal', () => {
   test('bus.call groups a turn’s changes and runs commands that don’t need review directly', async () => {
     const { bus, proposalId } = await proposedCards()
 
-    expect(await bus.call('ai', 'settings.appearance.theme.set', { value: 'dark' })).toEqual({
+    expect(await bus.call('ai', 'settings.appearance.theme.set', { value: 'keikoDark' })).toEqual({
       status: 'done',
       result: undefined,
     })

@@ -121,7 +121,10 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
       fc.record({ topicId: topic, path: fc.constantFrom('science', 'chemistry::bases') }),
     ),
     call('topic.delete', fc.record({ topicId: topic, untagNotes: fc.boolean() })),
-    call('settings.appearance.theme.set', fc.record({ value: fc.constantFrom('light', 'dark') })),
+    call(
+      'settings.appearance.theme.set',
+      fc.record({ value: fc.constantFrom('keikoLight', 'keikoDark') }),
+    ),
     call(
       'review.grade',
       fc.record({

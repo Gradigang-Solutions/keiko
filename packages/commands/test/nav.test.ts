@@ -136,8 +136,8 @@ test('ui.* commands hand what was asked to the screen', async () => {
     ['ui.palette.close', undefined, { type: 'palette.close' }],
     [
       'ui.settingPreview.set',
-      { key: 'appearance.accent', value: 'ruri' },
-      { type: 'settingPreview.set', key: 'appearance.accent', value: 'ruri' },
+      { key: 'appearance.theme', value: 'keikoOled' },
+      { type: 'settingPreview.set', key: 'appearance.theme', value: 'keikoOled' },
     ],
     ['ui.settingPreview.clear', undefined, { type: 'settingPreview.clear' }],
     ['ui.stats.scope.set', { topicId: card }, { type: 'stats.scope.set', topicId: card }],

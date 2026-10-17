@@ -7,13 +7,15 @@ import {
   SelectValue,
 } from '@keiko/ui-web/components/select'
 import { Switch } from '@keiko/ui-web/components/switch'
-import { accents, type AccentName } from '@keiko/tokens'
+import { darkThemeIds, lightThemeIds, themes, type ThemeId } from '@keiko/tokens'
 import { cn } from 'cn'
-import { Lock } from 'lucide-react'
+import { Check, Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useFormat } from '@/lib/format'
+import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
+import { useChosenThemes } from '@/theme/theme'
 import { Group, Row, Segmented, SettingsPage, useSetting } from './rows'
 import { parseSteps } from '@/lib/decks'
 import { Field, number } from '@/components/StudyField'
@@ -289,138 +291,128 @@ export function ReviewSettings() {
   )
 }
 
-/** A small picture of the app in a theme. */
-function ThemePane({ dark }: { dark: boolean }) {
-  return (
-    <span className={cn('flex flex-1 gap-1.5 p-2', dark ? 'bg-[#16161b]' : 'bg-[#f7f7f4]')}>
-      <span className="flex w-1/3 flex-col gap-1">
-        <span className="h-1 w-3/4 rounded-full bg-[var(--accent)]" />
-        <span className={cn('h-1 rounded-full', dark ? 'bg-white/15' : 'bg-black/10')} />
-        <span className={cn('h-1 rounded-full', dark ? 'bg-white/15' : 'bg-black/10')} />
-      </span>
-      <span className="flex flex-1 flex-col gap-1.5">
-        <span className={cn('h-1.5 w-2/3 rounded-full', dark ? 'bg-white/30' : 'bg-black/30')} />
-        <span
-          className={cn(
-            'h-6 rounded border',
-            dark ? 'border-white/10 bg-white/5' : 'border-black/10 bg-white',
-          )}
-        />
-        <span className="h-1.5 w-1/2 rounded-full bg-[var(--accent)]" />
-      </span>
-    </span>
-  )
-}
-
-/** A theme's choice: a small picture of the app in it, and its name. */
-function ThemeCard({
-  theme,
-  label,
+/**
+ * A theme's choice, drawn in the theme itself: its name in its ink on its paper, with its accent,
+ * its body text and its status colours as dots. Pointing at it previews it on the whole app.
+ */
+function ThemeTile({
+  id,
   selected,
   onSelect,
+  onPreview,
 }: {
-  theme: 'light' | 'dark' | 'system'
-  label: string
+  id: ThemeId
   selected: boolean
   onSelect: () => void
+  onPreview: (id: ThemeId | null) => void
 }) {
+  const { name, colors } = themes[id]
   return (
     <button
       type="button"
       role="radio"
       aria-checked={selected}
       className={cn(
-        'flex min-w-[150px] flex-1 flex-col gap-2.5 rounded-xl border p-2.5 text-start',
-        selected ? 'border-brand/50 bg-brand-soft' : 'border-line hover:bg-pane',
+        'flex h-11 min-w-0 items-center gap-2.5 rounded-lg border px-3 text-start text-[13px]',
+        selected && 'ring-2 ring-brand ring-offset-2 ring-offset-surface',
       )}
+      style={{ background: colors.paper, borderColor: colors.line, color: colors.ink1 }}
       onClick={onSelect}
+      onPointerEnter={(event) => event.pointerType === 'mouse' && onPreview(id)}
+      onPointerLeave={() => onPreview(null)}
     >
-      <span className="flex h-[84px] overflow-hidden rounded-lg border border-line">
-        {theme === 'system' ? (
-          <>
-            <ThemePane dark={false} />
-            <ThemePane dark />
-          </>
-        ) : (
-          <ThemePane dark={theme === 'dark'} />
-        )}
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <span aria-hidden className="flex shrink-0 gap-1">
+        {[colors.accent, colors.ink3, colors.green, colors.red].map((color, i) => (
+          <span key={i} className="size-2.5 rounded-full" style={{ background: color }} />
+        ))}
       </span>
-      <span className="flex items-center gap-2 px-1 text-[13.5px]">
-        <span
-          className={cn(
-            'size-3.5 rounded-full border',
-            selected ? 'border-[4px] border-brand' : 'border-line',
-          )}
-        />
-        {label}
-      </span>
+      {selected && <Check aria-hidden className="size-3.5 shrink-0" />}
     </button>
   )
 }
 
-/** Appearance (08e): theme, accent, the card's text, the interface. */
+/**
+ * Every theme, the light ones then the dark ones. Matching the system, a light and a dark one
+ * are chosen (Light theme, Dark theme); otherwise the one theme.
+ */
+function ThemePicker() {
+  const t = useT()
+  const { bus } = useDevice()
+  const [theme, setTheme] = useSetting('appearance.theme')
+  const [light, setLight] = useSetting('appearance.lightTheme')
+  const [dark, setDark] = useSetting('appearance.darkTheme')
+  const chosen = useChosenThemes()
+  const matching = theme === 'system'
+  const preview = (id: ThemeId | null) => {
+    const run = id
+      ? bus.execute('ui.settingPreview.set', {
+          key: matching ? `appearance.${themes[id].mode}Theme` : 'appearance.theme',
+          value: id,
+        })
+      : bus.execute('ui.settingPreview.clear')
+    void run.catch(console.error)
+  }
+  // The preview goes with the page.
+  useEffect(() => () => void bus.execute('ui.settingPreview.clear').catch(console.error), [bus])
+  const select = (id: ThemeId) => {
+    preview(null)
+    if (!matching) setTheme(id)
+    else if (themes[id].mode === 'light') setLight(id)
+    else setDark(id)
+  }
+  return (
+    <>
+      <Row
+        label={t('settings.theme.system')}
+        description={t('settings.theme.systemBody')}
+        htmlFor="setting-match-system"
+      >
+        <Switch
+          id="setting-match-system"
+          checked={matching}
+          disabled={chosen === undefined}
+          // Turned off, the theme in use stays.
+          onCheckedChange={(on) => chosen && setTheme(on ? 'system' : chosen.theme)}
+        />
+      </Row>
+      {(['light', 'dark'] as const).map((mode) => (
+        <div key={mode} className="flex flex-col gap-2 p-3">
+          <span className="px-1 text-[12px] font-medium text-ink-4">
+            {t(`settings.theme.${mode}`)}
+          </span>
+          <div
+            role="radiogroup"
+            aria-label={t(`settings.theme.${mode}`)}
+            className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-2"
+          >
+            {(mode === 'light' ? lightThemeIds : darkThemeIds).map((id) => (
+              <ThemeTile
+                key={id}
+                id={id}
+                selected={matching ? id === (mode === 'light' ? light : dark) : id === theme}
+                onSelect={() => select(id)}
+                onPreview={preview}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </>
+  )
+}
+
+/** Appearance (08e): the theme, the card's text, the interface. */
 export function AppearanceSettings() {
   const t = useT()
-  const [theme, setTheme] = useSetting('appearance.theme')
-  const [accent, setAccent] = useSetting('appearance.accent')
-  const [black, setBlack] = useSetting('appearance.pureBlack')
   const [size, setSize] = useSetting('appearance.cardTextSize')
   const [font, setFont] = useSetting('appearance.cardFont')
   const [density, setDensity] = useSetting('appearance.density')
   const [motion, setMotion] = useSetting('appearance.reduceMotion')
-  const accentNames: Record<AccentName, string> = {
-    fuji: t('settings.accent.fuji'),
-    aiIro: t('settings.accent.aiIro'),
-    ruri: t('settings.accent.ruri'),
-    aotake: t('settings.accent.aotake'),
-  }
   return (
     <SettingsPage title={t('settings.appearance')}>
       <Group title={t('settings.group.theme')}>
-        <div
-          role="radiogroup"
-          aria-label={t('settings.group.theme')}
-          className="flex flex-wrap gap-3 p-3"
-        >
-          {(['light', 'dark', 'system'] as const).map((value) => (
-            <ThemeCard
-              key={value}
-              theme={value}
-              label={t(`settings.theme.${value}`)}
-              selected={theme === value}
-              onSelect={() => setTheme(value)}
-            />
-          ))}
-        </div>
-        <Row
-          label={t('settings.pureBlack')}
-          description={t('settings.pureBlackBody')}
-          htmlFor="setting-black"
-        >
-          <Switch id="setting-black" checked={black ?? false} onCheckedChange={setBlack} />
-        </Row>
-      </Group>
-      <Group title={t('settings.group.colour')}>
-        <Row label={t('settings.accent')} description={t('settings.accentBody')}>
-          <div role="radiogroup" aria-label={t('settings.accent')} className="flex gap-2">
-            {(Object.keys(accents) as AccentName[]).map((name) => (
-              <button
-                key={name}
-                type="button"
-                role="radio"
-                aria-checked={accent === name}
-                aria-label={accentNames[name]}
-                title={accentNames[name]}
-                className={cn(
-                  'size-8 rounded-full border-2 border-transparent',
-                  accent === name && 'ring-2 ring-brand ring-offset-2 ring-offset-surface',
-                )}
-                style={{ background: accents[name].light }}
-                onClick={() => setAccent(name)}
-              />
-            ))}
-          </div>
-        </Row>
+        <ThemePicker />
       </Group>
       <Group title={t('settings.group.reading')} caption={t('settings.group.readingBody')}>
         <Row label={t('settings.cardTextSize')} htmlFor="setting-size" stacked>

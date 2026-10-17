@@ -66,7 +66,7 @@ export function EmptyHome() {
                 <span
                   className={cn(
                     'flex size-9 shrink-0 items-center justify-center rounded-lg',
-                    way.main ? 'bg-brand text-white' : 'bg-pane text-ink-3',
+                    way.main ? 'bg-brand text-on-brand' : 'bg-pane text-ink-3',
                   )}
                 >
                   {way.icon}
@@ -95,7 +95,7 @@ export function EmptyHome() {
               <span
                 className={cn(
                   'flex size-9 items-center justify-center rounded-lg',
-                  way.main ? 'bg-brand text-white' : 'bg-pane text-ink-3',
+                  way.main ? 'bg-brand text-on-brand' : 'bg-pane text-ink-3',
                 )}
               >
                 {way.icon}

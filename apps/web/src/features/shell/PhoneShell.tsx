@@ -133,7 +133,7 @@ export function TabBar() {
           {tab.icon}
           {tab.label}
           {tab.badge !== undefined && (
-            <span className="absolute -top-1 start-1/2 ms-2 rounded-full bg-brand px-1.5 font-mono text-[10px] leading-4 text-white">
+            <span className="absolute -top-1 start-1/2 ms-2 rounded-full bg-brand px-1.5 font-mono text-[10px] leading-4 text-on-brand">
               {format.number(tab.badge)}
             </span>
           )}

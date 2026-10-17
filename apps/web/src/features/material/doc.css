@@ -58,7 +58,7 @@
   }
 
   ::selection {
-    background: rgb(79 70 229 / 0.22);
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
     color: transparent;
   }
 
@@ -93,5 +93,5 @@
 }
 
 .pdf-mark[data-match] {
-  background: rgb(79 70 229 / 0.25);
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
 }

@@ -82,7 +82,7 @@ export function UnusedNotice({
           <AlertDialogFooter>
             <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
             <Button
-              className="bg-red text-white hover:bg-red/90"
+              className="bg-red text-on-red hover:bg-red/90"
               disabled={chosen.length === 0}
               onClick={() => {
                 setOpen(false)

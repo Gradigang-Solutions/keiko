@@ -197,7 +197,7 @@ function ImportGroup() {
           <AlertDialogFooter>
             <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-red text-white hover:bg-red/90"
+              className="bg-red text-on-red hover:bg-red/90"
               onClick={() => {
                 if (!aborting) return
                 abort(aborting.id).catch((error: unknown) => reportFailure(t, error))
@@ -611,7 +611,7 @@ function CleanUpRow() {
             <AlertDialogCancel disabled={running !== null}>{t('dialog.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               disabled={running !== null}
-              className="bg-red text-white hover:bg-red/90"
+              className="bg-red text-on-red hover:bg-red/90"
               onClick={(event) => {
                 // The dialog stays, with its progress, until it's done.
                 event.preventDefault()

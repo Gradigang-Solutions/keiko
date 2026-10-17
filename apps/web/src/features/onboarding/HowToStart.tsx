@@ -199,7 +199,7 @@ export function HowToStart() {
               <span
                 className={cn(
                   'flex size-10 shrink-0 items-center justify-center rounded-lg',
-                  choice === option.value ? 'bg-brand text-white' : 'bg-pane text-ink-3',
+                  choice === option.value ? 'bg-brand text-on-brand' : 'bg-pane text-ink-3',
                 )}
               >
                 {option.icon}

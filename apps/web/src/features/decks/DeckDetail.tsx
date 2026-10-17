@@ -558,7 +558,7 @@ function DeleteDeckDialog({
           <AlertDialogCancel disabled={purging !== null}>{t('dialog.cancel')}</AlertDialogCancel>
           <AlertDialogAction
             disabled={!ready || purging !== null}
-            className="bg-red text-white hover:bg-red/90"
+            className="bg-red text-on-red hover:bg-red/90"
             onClick={(event) => {
               if (!purge) {
                 void bus
@@ -709,7 +709,7 @@ function PresetPicker({ deckId, presetId }: { deckId: string; presetId: string |
             <AlertDialogFooter>
               <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
               <AlertDialogAction
-                className="bg-red text-white hover:bg-red/90"
+                className="bg-red text-on-red hover:bg-red/90"
                 onClick={() =>
                   void bus
                     .execute('preset.delete', { presetId: preset.id }, { confirmed: true })

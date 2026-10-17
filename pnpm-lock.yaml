@@ -432,6 +432,9 @@ importers:
       '@keiko/store-sqlite':
         specifier: workspace:*
         version: link:../store-sqlite
+      '@keiko/tokens':
+        specifier: workspace:*
+        version: link:../tokens
       zod:
         specifier: ^4.6.5
         version: 4.6.5

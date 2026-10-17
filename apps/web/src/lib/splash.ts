@@ -12,6 +12,8 @@ const TURN_MS = 800
 interface Remembered {
   paper?: string
   dark?: boolean
+  /** The theme the app was on. */
+  theme?: string
   text?: string
 }
 
@@ -34,10 +36,10 @@ export function rememberSplash(next: Remembered): void {
   }
 }
 
-/** Whether the app was last on its dark theme; null when it's not known. */
-export function rememberedDark(): boolean | null {
+/** The theme the app was last on; null when it's not known. */
+export function rememberedTheme(): string | null {
   try {
-    return (JSON.parse(localStorage.getItem(KEY) ?? 'null') as Remembered | null)?.dark ?? null
+    return (JSON.parse(localStorage.getItem(KEY) ?? 'null') as Remembered | null)?.theme ?? null
   } catch {
     return null
   }

@@ -235,7 +235,7 @@ function NewCardForm({
         </Button>
         <Button type="submit" disabled={!deckId || !filled || busy}>
           {t('newCard.add')}
-          <Shortcut keys="Mod+Enter" className="border-white/30 bg-white/15 text-white" />
+          <Shortcut keys="Mod+Enter" className="border-on-brand/30 bg-on-brand/15 text-on-brand" />
         </Button>
       </DialogFooter>
     </form>

@@ -180,7 +180,7 @@
   --card-ink-l-max: 0.55;
   --card-highlight-l-max: 1;
 }
-/* A preview's own theme (`data-theme`, Settings → Note types) over the app's. */
+/* A preview's own theme's mode (`data-theme`, Settings → Note types) over the app's. */
 :is(.dark, [data-theme='dark']) .card-face {
   --card-ink-l-min: 0.74;
   --card-ink-l-max: 1;
@@ -192,15 +192,12 @@
   --card-highlight-l-max: 1;
 }
 /*
- * Pictures on the dark theme (`useImageKinds`): a drawing on white turns light on dark, its colours'
- * hues kept (white goes to about the paper's dark, a little darker on pure black); a photo is dimmed a
- * little and rounded so it doesn't glare.
+ * Pictures on a dark theme (`useImageKinds`): a drawing on white turns light on dark, its colours'
+ * hues kept (white goes to about the paper's dark: the theme's `--drawing-invert`); a photo is
+ * dimmed a little and rounded so it doesn't glare.
  */
 :is(.dark, [data-theme='dark']) .card-face img[data-kind='diagram'] {
-  filter: invert(0.92) hue-rotate(180deg);
-}
-:is(.pure-black, [data-pure-black]) .card-face img[data-kind='diagram'] {
-  filter: invert(0.96) hue-rotate(180deg);
+  filter: invert(var(--drawing-invert)) hue-rotate(180deg);
 }
 :is(.dark, [data-theme='dark']) .card-face img[data-kind='photo'] {
   filter: brightness(0.9);

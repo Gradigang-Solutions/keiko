@@ -370,7 +370,7 @@ function DeleteTopicDialog({
         <AlertDialogFooter>
           <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
           <AlertDialogAction
-            className="bg-red text-white hover:bg-red/90"
+            className="bg-red text-on-red hover:bg-red/90"
             onClick={() =>
               void bus
                 .execute(

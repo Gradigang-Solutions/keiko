@@ -146,7 +146,7 @@ export function SessionComplete({
         {summary && (
           <div className="flex h-fit w-full max-w-[640px] flex-col gap-[22px]">
             <div className="flex shrink-0 flex-col items-center gap-3 text-center">
-              <span className="flex size-[52px] items-center justify-center rounded-full bg-brand text-white">
+              <span className="flex size-[52px] items-center justify-center rounded-full bg-brand text-on-brand">
                 <Check className="size-6" />
               </span>
               <h1 className="font-serif text-[32px] font-normal tracking-[-0.02em] sm:text-[38px]">

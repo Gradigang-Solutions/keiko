@@ -169,7 +169,7 @@ export function BulkBar({
         <div className="absolute inset-x-0 bottom-6 z-10 flex justify-center px-4">
           <div className="flex max-w-full items-center gap-1 rounded-xl border border-line bg-surface p-1.5 ps-3 shadow-[0_8px_24px_rgba(20,20,30,0.12)]">
             <span className="me-2 flex shrink-0 items-center gap-1.5 text-[13px] text-ink-3">
-              <span className="rounded-md bg-brand px-1.5 font-mono text-[12px] text-white">
+              <span className="rounded-md bg-brand px-1.5 font-mono text-[12px] text-on-brand">
                 {format.number(selected.size)}
               </span>
               {t('browse.selectedShort')}
@@ -231,7 +231,7 @@ export function BulkBar({
           <AlertDialogFooter>
             <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-red text-white hover:bg-red/90"
+              className="bg-red text-on-red hover:bg-red/90"
               onClick={() =>
                 void bus
                   .execute('card.delete', { cardIds }, { confirmed: true })

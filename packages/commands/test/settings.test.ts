@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
 import { interfaceLanguages, type JsonValue } from '@keiko/core'
+import { darkThemeIds, lightThemeIds, themeIds } from '@keiko/tokens'
 import { settingKeys, type SettingKey } from '../src/index.ts'
 import { createTestApp } from '../src/testing/index.ts'
 
@@ -41,14 +42,9 @@ const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
   }),
   'ai.explanationDepth': fc.constantFrom('brief', 'standard', 'deep'),
   'ai.cardStyle': fc.constantFrom('atomic', 'cloze', 'mixed'),
-  'appearance.theme': fc.constantFrom('light', 'dark', 'system'),
-  'appearance.pureBlack': fc.boolean(),
-  'appearance.accent': fc.oneof(
-    fc.constantFrom('fuji', 'aiIro', 'ruri', 'aotake'),
-    fc
-      .integer({ min: 0, max: 0xffffff })
-      .map((n) => ({ custom: `#${n.toString(16).padStart(6, '0')}` })),
-  ),
+  'appearance.theme': fc.constantFrom('system', ...themeIds),
+  'appearance.lightTheme': fc.constantFrom(...lightThemeIds),
+  'appearance.darkTheme': fc.constantFrom(...darkThemeIds),
   'appearance.cardTextSize': fc.integer({ min: -2, max: 3 }),
   'appearance.cardFont': fc.constantFrom('serif', 'sans'),
   'appearance.density': fc.constantFrom('comfortable', 'compact'),
@@ -117,7 +113,7 @@ describe('settings', () => {
       ['settings.review.learningSteps.set', ['10']],
       ['settings.review.learningSteps.set', []],
       ['settings.appearance.cardTextSize.set', 4],
-      ['settings.appearance.accent.set', { custom: 'red' }],
+      ['settings.appearance.lightTheme.set', 'keikoDark'],
     ] as const
 
     for (const [id, value] of invalid) {

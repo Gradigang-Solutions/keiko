@@ -431,7 +431,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
         <div className="flex min-h-0 flex-1">
           <div
             ref={surface}
-            className="relative min-w-0 flex-1 overflow-auto bg-[#ecebe7] px-2 py-4 sm:px-6 sm:py-6 dark:bg-[#26251f]"
+            className="relative min-w-0 flex-1 overflow-auto bg-[color-mix(in_srgb,var(--ink-1)_6%,var(--paper))] px-2 py-4 sm:px-6 sm:py-6"
           >
             {missing ? (
               <p className="mx-auto max-w-[420px] pt-16 text-center text-[14px] text-ink-3">
