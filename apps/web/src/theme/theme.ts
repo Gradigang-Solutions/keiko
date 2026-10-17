@@ -10,7 +10,7 @@ const dark = () => window.matchMedia('(prefers-color-scheme: dark)')
  * Sets the tokens' CSS variables on the page, the `dark` class shadcn's styles read, and what the
  * system's bars around the app follow: the page's colour scheme (the style and the `color-scheme`
  * meta, which the browser's own interface reads, Android's navigation bar included) and their
- * colour (`theme-color`, the app's background). `black`: the dark theme on black.
+ * colour (`theme-color`, the app's background). `black`: the dark theme on black (`pure-black`).
  */
 export function applyTheme(theme: ThemeName, accent: AccentSetting, black = false) {
   const root = document.documentElement
@@ -18,6 +18,7 @@ export function applyTheme(theme: ThemeName, accent: AccentSetting, black = fals
     root.style.setProperty(name, value)
   }
   root.classList.toggle('dark', theme === 'dark')
+  root.classList.toggle('pure-black', theme === 'dark' && black)
   root.style.colorScheme = theme
   document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme)
   document
