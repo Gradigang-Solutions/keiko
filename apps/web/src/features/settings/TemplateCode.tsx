@@ -1,7 +1,7 @@
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap, indentLess, insertTab } from '@codemirror/commands'
 import { css } from '@codemirror/lang-css'
 import { html } from '@codemirror/lang-html'
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
+import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { Annotation, EditorState } from '@codemirror/state'
 import {
   Decoration,
@@ -27,9 +27,15 @@ const highlight = HighlightStyle.define([
 ])
 
 const theme = EditorView.theme({
-  '&': { fontSize: '12.5px', backgroundColor: 'transparent', minHeight: '196px' },
+  // Long code scrolls inside the editor, keeping the page's Save bar and preview in reach.
+  '&': {
+    fontSize: '12.5px',
+    backgroundColor: 'transparent',
+    minHeight: '196px',
+    maxHeight: 'min(480px, 60dvh)',
+  },
   '&.cm-focused': { outline: 'none' },
-  '.cm-scroller': { lineHeight: '1.75' },
+  '.cm-scroller': { lineHeight: '1.75', overflow: 'auto' },
   '.cm-content': {
     fontFamily: "'Geist Mono Variable', ui-monospace, monospace",
     padding: '12px 0 14px',
@@ -71,17 +77,35 @@ const fields = ViewPlugin.fromClass(
   { decorations: (plugin) => plugin.decorations },
 )
 
+/**
+ * Tab types a tab (indents the lines selected), Shift-Tab unindents, as in a code editor. Escape
+ * then Tab still leaves the editor (CodeMirror's tab-focus mode, for two seconds); Escape goes on
+ * to the page's own keys.
+ */
+const tabKeys = keymap.of([
+  {
+    key: 'Escape',
+    run: (view) => {
+      view.setTabFocusMode(2000)
+      return false
+    },
+  },
+  { key: 'Tab', run: insertTab, shift: indentLess },
+])
+
 /** A change made from outside (another template shown), not typed. */
 const fromOutside = Annotation.define<boolean>()
 
 export interface TemplateCodeHandle {
   /** Puts `text` where the cursor is (a field from the Insert row), and focuses the editor. */
   insert(text: string): void
+  /** Replaces the whole text (the styling formatted), as one change Undo takes back. */
+  replace(text: string): void
 }
 
 /**
  * A card template's front or back (HTML in Anki's template language) or its styling (CSS), with
- * line numbers, the fields it shows marked, and `insert` for the Insert row.
+ * line numbers, the fields it shows marked, tabs typed (`tabKeys`), and `insert` for the Insert row.
  */
 export function TemplateCode({
   value,
@@ -112,6 +136,11 @@ export function TemplateCode({
       })
       editor.focus()
     },
+    replace(text) {
+      const editor = view.current
+      if (!editor || editor.state.doc.toString() === text) return
+      editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: text } })
+    },
   }))
 
   useEffect(() => {
@@ -122,7 +151,9 @@ export function TemplateCode({
         doc: value,
         extensions: [
           history(),
+          tabKeys,
           keymap.of([...defaultKeymap, ...historyKeymap]),
+          indentUnit.of('\t'),
           language === 'css' ? css() : html(),
           syntaxHighlighting(highlight),
           fields,

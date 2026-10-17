@@ -228,22 +228,62 @@ export function CardPreload({ cardId, scope }: { cardId: string; scope: string }
   return null
 }
 
+/** The systems Anki styles cards for (`platformClasses`). */
+export type Platform = 'win' | 'mac' | 'linux' | 'mobile'
+
+const agent = navigator.userAgent
+const android = /Android/.test(agent)
+// iPadOS asks for desktop pages, as a Mac with a touch screen.
+const ios =
+  /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)
+
+/** The system this device runs, from the system, not the window's width: a narrow window on a Mac is still a Mac. */
+export const devicePlatform: Platform =
+  android || ios
+    ? 'mobile'
+    : /Windows/.test(agent)
+      ? 'win'
+      : /Mac OS X|Macintosh/.test(agent)
+        ? 'mac'
+        : 'linux'
+
+/**
+ * The classes Anki gives a card for the system it runs on, which note types style by (`.mac
+ * .japanese { … }`): `mobile` on a phone or tablet (AnkiMobile, AnkiDroid), with `android` on
+ * Android; else `win`, `mac` or `linux`, as Anki's desktop, with their newer `isWin`, `isMac`,
+ * `isLin`.
+ */
+function platformClasses(platform: Platform): string {
+  if (platform === 'mobile') return android ? 'mobile android' : 'mobile'
+  return { win: 'win isWin', mac: 'mac isMac', linux: 'linux isLin' }[platform]
+}
+
 /**
  * Rendered card content in a scope of its own: the note type's styles reach only it, and nothing
- * in it can draw outside it. The face inside the scope takes Anki's classes: `.card`, and
- * `.nightMode` in the dark.
+ * in it can draw outside it. The face inside the scope takes Anki's classes: `.card`, the
+ * system's (`platformClasses`: this device's, or `platform`'s in a preview), and `.nightMode` in
+ * the dark.
  */
 export function Face({
   html,
   scope,
   css,
   className,
+  platform = devicePlatform,
+  fill = false,
 }: {
   html: string
   /** A class naming the card, for its scoped styles. */
   scope: string
   css: string
   className?: string
+  /** The system the card shows as (the note type preview's choice); this device's by default. */
+  platform?: Platform
+  /**
+   * Takes the height left in its column (a flex column): `.card` then spans it, so a note type can
+   * centre its content in the card (`display: flex; align-items: center`), as in Anki.
+   */
+  fill?: boolean
 }) {
   const dark = useTheme() === 'dark'
   const [face, setFace] = useState<HTMLDivElement | null>(null)
@@ -252,11 +292,17 @@ export function Face({
   return (
     <>
       {css && <style>{css}</style>}
-      <div className={cn(scope, 'contain-paint')}>
+      <div className={cn(scope, 'contain-paint', fill && 'flex flex-1 flex-col')}>
         <div
           ref={setFace}
           dir="auto"
-          className={cn('card-face card', dark && 'nightMode night_mode', className)}
+          className={cn(
+            'card-face card',
+            platformClasses(platform),
+            dark && 'nightMode night_mode',
+            fill && 'flex-1',
+            className,
+          )}
           dangerouslySetInnerHTML={{ __html: html }}
         />
       </div>

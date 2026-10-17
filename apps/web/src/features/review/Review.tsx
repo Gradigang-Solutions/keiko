@@ -272,14 +272,21 @@ function Studying({ current }: { current: Current }) {
             <p className="mt-9 text-[15px] text-ink-3">{t('review.missing')}</p>
           ) : faces ? (
             <>
-              <div ref={questionRef}>
+              <div
+                ref={questionRef}
+                className={cn((!revealed || faces.whole) && 'flex flex-1 flex-col')}
+              >
                 <Face
                   html={faces.whole && revealed ? faces.back : faces.front}
                   scope={SCOPE}
                   css={faces.css}
+                  fill={!revealed || faces.whole}
                   className={cn(
                     'card-text leading-[1.28] font-normal tracking-[-0.012em] text-ink-1',
                     phone ? 'mt-6 [--card-size:25px]' : 'mt-9 [--card-size:30px]',
+                    // The same space below while it fills the card: content a note type centres
+                    // sits in the middle, and plain content keeps its space above.
+                    (!revealed || faces.whole) && (phone ? 'mb-6' : 'mb-9'),
                   )}
                 />
               </div>
@@ -292,11 +299,12 @@ function Studying({ current }: { current: Current }) {
                     </span>
                     <div className="h-px flex-1 bg-line-soft" />
                   </div>
-                  <div ref={answerRef}>
+                  <div ref={answerRef} className="flex flex-1 flex-col">
                     <Face
                       html={faces.back}
                       scope={SCOPE}
                       css={faces.css}
+                      fill
                       className="card-text leading-[1.5] text-ink-1 [--card-size:20px]"
                     />
                   </div>

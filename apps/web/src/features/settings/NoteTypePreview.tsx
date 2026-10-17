@@ -10,7 +10,13 @@ import { useT } from '@/lib/language'
 import { useMedia } from '@/lib/media'
 import { useLastAnswer, useQuery, useSettingValue } from '@/lib/read'
 import { ThemeContext, useTheme } from '@/theme/theme'
-import { Face, renderFaces, type FaceSource } from '@/components/CardFace'
+import {
+  devicePlatform,
+  Face,
+  renderFaces,
+  type FaceSource,
+  type Platform,
+} from '@/components/CardFace'
 import { Segmented } from './rows'
 
 /** The scope a preview's styles are kept to. */
@@ -101,7 +107,12 @@ export function NoteTypePreview({
   const t = useT()
   const appTheme = useTheme()
   const accent = useSettingValue('appearance.accent')
+  const pureBlack = useSettingValue('appearance.pureBlack')
   const [theme, setTheme] = useState<ThemeName>(appTheme)
+  // The system the card shows as, for a note type's platform styles (`.mac .japanese`).
+  const [platform, setPlatform] = useState<Platform>(devicePlatform)
+  // The dark side on black, as the app is when Pure black is on.
+  const black = theme === 'dark' && pureBlack === true
   const [query, setQuery] = useState('')
   const [searched, setSearched] = useState('')
   const [picking, setPicking] = useState(false)
@@ -307,8 +318,9 @@ export function NoteTypePreview({
       <ThemeContext.Provider value={theme}>
         <div
           data-theme={theme}
-          style={cssVariables(theme, accent ?? 'fuji')}
-          className="m-4 flex min-h-[380px] flex-col gap-4 rounded-2xl border border-line bg-surface px-6 pt-5 pb-7 text-ink-1"
+          data-pure-black={black ? '' : undefined}
+          style={cssVariables(theme, accent ?? 'fuji', black)}
+          className="m-4 flex min-h-[380px] flex-col gap-4 rounded-2xl border border-line bg-review-card px-6 pt-5 pb-7 text-ink-1"
         >
           <span className="flex items-center gap-1.5 text-[11.5px] text-ink-4">
             {theme === 'dark' ? <Moon className="size-3" /> : <Sun className="size-3" />}
@@ -318,21 +330,31 @@ export function NoteTypePreview({
           </span>
           {faces &&
             (side === 'front' ? (
-              <Face html={faces.front} scope={SCOPE} css={faces.css} />
+              <Face html={faces.front} scope={SCOPE} css={faces.css} platform={platform} fill />
             ) : faces.whole ? (
-              <Face html={faces.back} scope={SCOPE} css={faces.css} />
+              <Face html={faces.back} scope={SCOPE} css={faces.css} platform={platform} fill />
             ) : (
               <>
-                <Face html={faces.front} scope={SCOPE} css={faces.css} />
+                <Face html={faces.front} scope={SCOPE} css={faces.css} platform={platform} />
                 <hr className="border-line" />
-                <Face html={faces.back} scope={SCOPE} css={faces.css} />
+                <Face html={faces.back} scope={SCOPE} css={faces.css} platform={platform} fill />
               </>
             ))}
         </div>
       </ThemeContext.Provider>
-      <p className="px-4 pb-4 text-[12px] text-ink-4">
-        {t(sample ? 'noteTypes.sampleHint' : 'noteTypes.previewHint')}
-      </p>
+      <div className="flex justify-center px-4 pb-4">
+        <Segmented
+          label={t('noteTypes.platform')}
+          value={platform}
+          options={[
+            { value: 'win', label: t('noteTypes.platform.win') },
+            { value: 'mac', label: t('noteTypes.platform.mac') },
+            { value: 'linux', label: t('noteTypes.platform.linux') },
+            { value: 'mobile', label: t('noteTypes.platform.mobile') },
+          ]}
+          onChange={setPlatform}
+        />
+      </div>
     </aside>
   )
 }

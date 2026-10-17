@@ -756,6 +756,8 @@ export const es: Catalog = {
   'noteTypes.front': 'Anverso',
   'noteTypes.back': 'Reverso',
   'noteTypes.styling': 'Estilo',
+  'noteTypes.format': 'Formatear',
+  'noteTypes.formatFailed': 'No se pudo formatear',
   'noteTypes.frontLower': 'anverso',
   'noteTypes.backLower': 'reverso',
   'noteTypes.templateLanguage': 'El lenguaje de plantillas de Anki',
@@ -813,9 +815,11 @@ export const es: Catalog = {
   'noteTypes.sampleBody':
     'Aún no hay notas: palabras de ejemplo, una imagen y un sonido rellenan los campos.',
   'noteTypes.sampleWord': '{field} de ejemplo',
-  'noteTypes.sampleHint': 'Cuando haya notas de este tipo, elige aquí cualquiera de sus tarjetas.',
-  'noteTypes.previewHint':
-    'Cualquier tarjeta de este tipo de nota: busca por sus campos o recórrelas. Los cambios sin guardar se ven aquí primero.',
+  'noteTypes.platform': 'Sistema',
+  'noteTypes.platform.win': 'Windows',
+  'noteTypes.platform.mac': 'macOS',
+  'noteTypes.platform.linux': 'Linux',
+  'noteTypes.platform.mobile': 'Móvil',
   'noteTypes.searchCards': 'Buscar tarjetas de este tipo de nota…',
   'noteTypes.searchForMore': 'Busca para encontrar las demás.',
   'noteTypes.sampleNoCard':

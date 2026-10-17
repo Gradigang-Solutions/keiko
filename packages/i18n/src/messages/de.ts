@@ -761,6 +761,8 @@ export const de: Catalog = {
   'noteTypes.front': 'Vorderseite',
   'noteTypes.back': 'Rückseite',
   'noteTypes.styling': 'Gestaltung',
+  'noteTypes.format': 'Formatieren',
+  'noteTypes.formatFailed': 'Das konnte nicht formatiert werden',
   'noteTypes.frontLower': 'Vorderseite',
   'noteTypes.backLower': 'Rückseite',
   'noteTypes.templateLanguage': 'Ankis Vorlagensprache',
@@ -818,9 +820,11 @@ export const de: Catalog = {
   'noteTypes.sampleBody':
     'Noch keine Notizen: Beispielwörter, ein Bild und ein Ton füllen die Felder.',
   'noteTypes.sampleWord': '{field} (Beispiel)',
-  'noteTypes.sampleHint': 'Sobald Notizen diesen Typ verwenden, wähle hier eine ihrer Karten.',
-  'noteTypes.previewHint':
-    'Eine beliebige Karte dieses Notiztyps: Suche nach ihren Feldern oder blättere durch. Ungespeicherte Änderungen erscheinen zuerst hier.',
+  'noteTypes.platform': 'System',
+  'noteTypes.platform.win': 'Windows',
+  'noteTypes.platform.mac': 'macOS',
+  'noteTypes.platform.linux': 'Linux',
+  'noteTypes.platform.mobile': 'Mobil',
   'noteTypes.searchCards': 'Karten dieses Notiztyps suchen…',
   'noteTypes.searchForMore': 'Suche, um die anderen zu finden.',
   'noteTypes.sampleNoCard':

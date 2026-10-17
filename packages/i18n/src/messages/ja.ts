@@ -730,6 +730,8 @@ export const ja: Catalog = {
   'noteTypes.front': '表面',
   'noteTypes.back': '裏面',
   'noteTypes.styling': 'スタイル',
+  'noteTypes.format': '整形',
+  'noteTypes.formatFailed': '整形できませんでした',
   'noteTypes.frontLower': '表面',
   'noteTypes.backLower': '裏面',
   'noteTypes.templateLanguage': 'Anki のテンプレート言語',
@@ -786,9 +788,11 @@ export const ja: Catalog = {
   'noteTypes.sampleBody':
     'ノートはまだありません。サンプルの単語、画像、音声でフィールドを埋めています。',
   'noteTypes.sampleWord': 'サンプルの{field}',
-  'noteTypes.sampleHint': 'このタイプのノートができたら、ここでそのカードを選べます。',
-  'noteTypes.previewHint':
-    'このノートタイプのどのカードでも表示できます。フィールドで検索するか、順に切り替えてください。未保存の編集はまずここに反映されます。',
+  'noteTypes.platform': 'システム',
+  'noteTypes.platform.win': 'Windows',
+  'noteTypes.platform.mac': 'macOS',
+  'noteTypes.platform.linux': 'Linux',
+  'noteTypes.platform.mobile': 'モバイル',
   'noteTypes.searchCards': 'このノートタイプのカードを検索…',
   'noteTypes.searchForMore': 'ほかのカードは検索して探してください。',
   'noteTypes.sampleNoCard':

@@ -730,6 +730,8 @@ export const ko: Catalog = {
   'noteTypes.front': '앞면',
   'noteTypes.back': '뒷면',
   'noteTypes.styling': '스타일',
+  'noteTypes.format': '정리',
+  'noteTypes.formatFailed': '정리하지 못했어요',
   'noteTypes.frontLower': '앞면',
   'noteTypes.backLower': '뒷면',
   'noteTypes.templateLanguage': 'Anki 템플릿 언어',
@@ -783,9 +785,11 @@ export const ko: Catalog = {
   'noteTypes.sample': '샘플',
   'noteTypes.sampleBody': '아직 노트가 없어요. 샘플 단어, 그림, 소리로 필드를 채웠어요.',
   'noteTypes.sampleWord': '샘플 {field}',
-  'noteTypes.sampleHint': '이 유형을 쓰는 노트가 생기면 여기서 그 카드를 골라 볼 수 있어요.',
-  'noteTypes.previewHint':
-    '이 노트 유형의 어떤 카드든 볼 수 있어요. 필드로 검색하거나 차례로 넘겨 보세요. 저장하지 않은 편집이 여기에 먼저 보여요.',
+  'noteTypes.platform': '시스템',
+  'noteTypes.platform.win': 'Windows',
+  'noteTypes.platform.mac': 'macOS',
+  'noteTypes.platform.linux': 'Linux',
+  'noteTypes.platform.mobile': '모바일',
   'noteTypes.searchCards': '이 노트 유형의 카드 검색…',
   'noteTypes.searchForMore': '나머지는 검색해서 찾아보세요.',
   'noteTypes.sampleNoCard':
