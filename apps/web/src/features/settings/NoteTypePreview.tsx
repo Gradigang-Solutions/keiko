@@ -342,7 +342,7 @@ export function NoteTypePreview({
             ))}
         </div>
       </ThemeContext.Provider>
-      <div className="flex px-4 pb-4">
+      <div className="flex justify-center px-4 pb-4">
         <Segmented
           label={t('noteTypes.platform')}
           value={platform}
