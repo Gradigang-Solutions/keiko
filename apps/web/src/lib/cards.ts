@@ -13,7 +13,7 @@ export function queryTerms(query: string): { raw: string; field: string | null; 
     const named = key?.toLowerCase()
     // A status the parser doesn't know (`is:su` while typing) is no filter yet.
     const field =
-      named === 'tag' || named === 'deck'
+      named === 'tag' || named === 'deck' || named === 'note'
         ? named
         : named === 'is' && (cardStatuses as readonly string[]).includes(value.toLowerCase())
           ? named
@@ -34,6 +34,9 @@ export const withoutTerm = (query: string, term: string) =>
 
 /** A deck path as a `deck:` term, quoted when it has spaces. */
 export const deckTerm = (path: string) => (/\s/.test(path) ? `deck:"${path}"` : `deck:${path}`)
+
+/** A note type's name as a `note:` term, quoted when it has spaces. */
+export const noteTypeTerm = (name: string) => (/\s/.test(name) ? `note:"${name}"` : `note:${name}`)
 
 /** A card's question as one line of text: its Markdown read, its markup gone. */
 const questions = new Map<string, { front: string; text: string }>()

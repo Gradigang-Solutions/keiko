@@ -176,6 +176,7 @@ const definedCommands = [
   noteTypes.noteTypeRename,
   noteTypes.noteTypeUpdate,
   noteTypes.noteTypeDelete,
+  noteTypes.noteTypeUnusedDelete,
   noteTypes.noteTypeFieldAdd,
   noteTypes.noteTypeFieldRename,
   noteTypes.noteTypeFieldMove,

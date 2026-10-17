@@ -6,10 +6,11 @@ import {
   type CardRow,
   type CardStatus,
   type SearchTerm,
+  type ReadTables,
   type StudyView,
 } from '@keiko/core'
 import { CommandError } from '../errors.ts'
-import { deckPath } from './lookup.ts'
+import { allNoteTypes, deckPath } from './lookup.ts'
 
 function statusesOf(view: StudyView, card: CardRow): Set<CardStatus> {
   const state = view.states.get(card.id)?.state ?? 'new'
@@ -31,23 +32,36 @@ function parse(query: string): SearchTerm[] {
   }
 }
 
+/** Each note's note type name, by note id: what `note:` terms match. */
+async function noteTypeNames(store: ReadTables): Promise<Map<string, string>> {
+  const names = new Map((await allNoteTypes(store)).map((type) => [type.id, type.name]))
+  const byNote = new Map<string, string>()
+  for (const note of await store.all('notes')) {
+    byNote.set(note.id, names.get(note.noteTypeId) ?? '')
+  }
+  return byNote
+}
+
 /**
  * The view's cards that a Browse query finds, newest first. `textOf` gives a card's note text,
- * read only when the query searches text.
+ * read only when the query searches text; notes' types are read only for a `note:` term.
  */
 export async function searchCards(
+  store: ReadTables,
   view: StudyView,
   textOf: (card: CardRow) => Promise<string>,
   query: string,
 ): Promise<CardRow[]> {
   const terms = parse(query)
   const needsText = terms.some((term) => term.field === 'text')
+  const noteTypes = terms.some((term) => term.field === 'note') ? await noteTypeNames(store) : null
   const matches: CardRow[] = []
   for (const card of view.cards) {
     const searchable = {
       text: needsText ? await textOf(card) : '',
       tags: card.tags,
       deckPath: deckPath(view.decks, card.deckId),
+      noteType: noteTypes?.get(card.noteId) ?? '',
       statuses: statusesOf(view, card),
     }
     if (matchesSearch(searchable, terms)) matches.push(card)

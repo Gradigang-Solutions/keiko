@@ -442,6 +442,7 @@ export const fr: Catalog = {
   'browse.not': 'pas',
   'browse.field.deck': 'Deck',
   'browse.field.tag': 'Étiquette',
+  'browse.field.note': 'Type de note',
   'browse.field.is': 'Statut',
   'browse.status.new': 'Nouvelle',
   'browse.status.learning': 'Apprentissage',
@@ -564,7 +565,7 @@ export const fr: Catalog = {
   'topics.noMatch': 'Aucun sujet ne correspond',
   'topics.unused':
     '{count, plural, one {# sujet n’a} other {# sujets n’ont}} ni cartes ni ressources',
-  'topics.unusedOpen': 'Supprimer…',
+  'unused.open': 'Supprimer…',
   'topics.unusedTitle': 'Supprimer les sujets inutilisés ?',
   'topics.unusedBody':
     'Ils n’ont ni cartes, ni ressources, ni titre, description, résumé ou épingle de votre part. Décochez ceux que vous voulez garder. Annuler les rétablit.',
@@ -732,7 +733,7 @@ export const fr: Catalog = {
   'noteTypes.duplicate': 'Dupliquer',
   'noteTypes.fromAnki': 'Importé d’Anki',
   'noteTypes.fieldCount': '{count, plural, one {# champ} other {# champs}}',
-  'noteTypes.cardCount': '{count, plural, one {# carte} other {# cartes}}',
+  'noteTypes.cardCount': '{count, plural, one {# carte par note} other {# cartes par note}}',
   'noteTypes.clozeCards': '1 carte par trou',
   'noteTypes.noNotes': 'aucune note pour l’instant',
   'noteTypes.mine': 'Vos types de note',
@@ -763,6 +764,13 @@ export const fr: Catalog = {
   'noteTypes.side': 'Face',
   'noteTypes.front': 'Recto',
   'noteTypes.back': 'Verso',
+  'noteTypes.unused':
+    '{count, plural, one {# type de note n’a} other {# types de note n’ont}} aucune note',
+  'noteTypes.unusedTitle': 'Supprimer les types de note inutilisés ?',
+  'noteTypes.unusedBody':
+    'Ces types de note n’ont aucune note, donc aucune carte. Décochez ceux que vous voulez garder. Annuler les rétablit.',
+  'noteTypes.unusedRemove':
+    '{count, plural, one {Supprimer # type de note} other {Supprimer # types de note}}',
   'noteTypes.styling': 'Style',
   'noteTypes.format': 'Mettre en forme',
   'noteTypes.formatFailed': 'Impossible de mettre en forme ce code',

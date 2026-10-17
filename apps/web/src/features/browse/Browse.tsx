@@ -46,6 +46,7 @@ import { useDeckOptions } from '@/components/DeckSelect'
 import {
   type CardSummary,
   deckTerm,
+  noteTypeTerm,
   queryTerms,
   questionOf,
   withoutTerm,
@@ -386,7 +387,7 @@ function Pill({
     <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface ps-2 pe-1 text-[12.5px]">
       <span className="text-ink-4">
         {negated && `${t('browse.not')} `}
-        {t(`browse.field.${term.field as 'tag' | 'deck' | 'is'}`)}
+        {t(`browse.field.${term.field as 'tag' | 'deck' | 'note' | 'is'}`)}
       </span>
       <span dir="auto" className="font-mono text-ink-1">
         {term.field === 'is' ? t(`browse.status.${term.value.toLowerCase() as 'new'}`) : term.value}
@@ -403,11 +404,12 @@ function Pill({
   )
 }
 
-/** Add filter: a deck, a topic or a status. */
+/** Add filter: a deck, a topic, a note type or a status. */
 function AddFilter({ onAdd }: { onAdd: (term: string) => void }) {
   const t = useT()
   const decks = useDeckOptions()
   const topics = useQuery('topic.list', { sort: 'name' })
+  const noteTypes = useQuery('noteType.list', undefined)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -438,6 +440,16 @@ function AddFilter({ onAdd }: { onAdd: (term: string) => void }) {
                 <span dir="auto" className="font-mono text-[12.5px]">
                   {topic.path}
                 </span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>{t('browse.field.note')}</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
+            {(noteTypes ?? []).map((type) => (
+              <DropdownMenuItem key={type.id} onSelect={() => onAdd(noteTypeTerm(type.name))}>
+                <span dir="auto">{type.name}</span>
               </DropdownMenuItem>
             ))}
           </DropdownMenuSubContent>

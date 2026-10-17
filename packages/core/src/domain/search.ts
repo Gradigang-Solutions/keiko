@@ -1,14 +1,15 @@
 /**
  * The Browse query language, shared by Browse, `card.search` and `card.count`.
  *
- *   tag:biology::krebs*   deck:"Molecular Biology"   is:suspended   -is:new   mitochondria
+ *   tag:biology::krebs*   deck:"Molecular Biology"   note:Basic   is:suspended   -is:new   mitochondria
  *
  * Terms are ANDed (there is no `OR`: it's searched as text). `-` negates a term. Values may be
  * quoted; `*` matches any characters. `tag:x` also matches tags nested under x, `deck:x` also
- * matches its subdecks. A `key:` that isn't a field is text (`3:1`, a URL, `c1::`).
+ * matches its subdecks, `note:x` matches cards whose note is of the note type named x (Anki's
+ * `note:`). A `key:` that isn't a field is text (`3:1`, a URL, `c1::`).
  * Matching is case-insensitive.
  */
-export type SearchField = 'tag' | 'deck' | 'is' | 'text'
+export type SearchField = 'tag' | 'deck' | 'note' | 'is' | 'text'
 export const cardStatuses = [
   'new',
   'learning',
@@ -40,7 +41,7 @@ export function parseSearch(query: string): SearchTerm[] {
     if (bare?.startsWith('"')) {
       throw new SearchSyntaxError(`Unclosed quote in ${match[0]}`)
     }
-    const known = key !== undefined && ['tag', 'deck', 'is'].includes(key.toLowerCase())
+    const known = key !== undefined && ['tag', 'deck', 'note', 'is'].includes(key.toLowerCase())
     const field = (known ? key.toLowerCase() : 'text') as SearchField
     const raw = (quoted ?? bare ?? '').trim()
     const value = key !== undefined && !known ? `${key}:${raw}` : raw
@@ -60,6 +61,8 @@ export interface SearchableCard {
   tags: readonly string[]
   /** Full deck path, e.g. `Biology::Molecular Biology`. */
   deckPath: string
+  /** Its note type's name (read only when the query has a `note:` term). */
+  noteType: string
   statuses: ReadonlySet<CardStatus>
 }
 
@@ -80,6 +83,8 @@ function matchesTerm(card: SearchableCard, term: SearchTerm): boolean {
       return card.tags.some((tag) => matchesNested(tag, term.value))
     case 'deck':
       return matchesNested(card.deckPath, term.value)
+    case 'note':
+      return pattern(term.value).test(card.noteType)
     case 'is':
       return card.statuses.has(term.value as CardStatus)
     case 'text':

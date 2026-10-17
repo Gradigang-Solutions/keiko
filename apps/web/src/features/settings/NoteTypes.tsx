@@ -18,6 +18,7 @@ import {
 } from '@keiko/ui-web/components/select'
 import { ChevronRight, Copy, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
+import { UnusedNotice } from '@/components/UnusedNotice'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
@@ -131,8 +132,26 @@ export function NoteTypeSettings() {
   )
   const none = <p className="px-5 py-4 text-[13px] text-ink-4">{t('noteTypes.noMatch')}</p>
 
+  // The user's note types without notes, to remove (as Topics offers its unused topics).
+  const unused = (types ?? []).filter((type) => !type.builtIn && type.notes === 0)
+  const notice = (
+    <UnusedNotice
+      items={unused.map((type) => ({ id: type.id, label: type.name }))}
+      text={(count) => t('noteTypes.unused', { count })}
+      title={t('noteTypes.unusedTitle')}
+      body={t('noteTypes.unusedBody')}
+      removeLabel={(count) => t('noteTypes.unusedRemove', { count })}
+      onRemove={(noteTypeIds) =>
+        void bus
+          .execute('noteType.unused.delete', { noteTypeIds }, { confirmed: true })
+          .catch((error: unknown) => reportFailure(t, error))
+      }
+    />
+  )
+
   return (
     <SettingsPage title={t('settings.noteTypes')} subtitle={t('noteTypes.intro')}>
+      {notice}
       {phone ? (
         <>
           <div className="overflow-hidden rounded-xl border border-line bg-surface">

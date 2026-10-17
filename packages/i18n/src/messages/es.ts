@@ -436,6 +436,7 @@ export const es: Catalog = {
   'browse.not': 'no',
   'browse.field.deck': 'Mazo',
   'browse.field.tag': 'Etiqueta',
+  'browse.field.note': 'Tipo de nota',
   'browse.field.is': 'Estado',
   'browse.status.new': 'Nueva',
   'browse.status.learning': 'Aprendiendo',
@@ -557,7 +558,7 @@ export const es: Catalog = {
   'topics.noMatch': 'Ningún tema coincide',
   'topics.unused':
     '{count, plural, one {# tema no tiene} other {# temas no tienen}} tarjetas ni material',
-  'topics.unusedOpen': 'Quitar…',
+  'unused.open': 'Quitar…',
   'topics.unusedTitle': '¿Quitar los temas sin usar?',
   'topics.unusedBody':
     'No tienen tarjetas, ni material, ni título, descripción, resumen o fijado tuyo. Desmarca los que quieras conservar. Deshacer los recupera.',
@@ -724,7 +725,7 @@ export const es: Catalog = {
   'noteTypes.duplicate': 'Duplicar',
   'noteTypes.fromAnki': 'De Anki',
   'noteTypes.fieldCount': '{count, plural, one {# campo} other {# campos}}',
-  'noteTypes.cardCount': '{count, plural, one {# tarjeta} other {# tarjetas}}',
+  'noteTypes.cardCount': '{count, plural, one {# tarjeta por nota} other {# tarjetas por nota}}',
   'noteTypes.clozeCards': '1 tarjeta por hueco',
   'noteTypes.noNotes': 'aún no hay notas',
   'noteTypes.mine': 'Tus tipos de nota',
@@ -755,6 +756,13 @@ export const es: Catalog = {
   'noteTypes.side': 'Cara',
   'noteTypes.front': 'Anverso',
   'noteTypes.back': 'Reverso',
+  'noteTypes.unused':
+    '{count, plural, one {# tipo de nota no tiene} other {# tipos de nota no tienen}} notas',
+  'noteTypes.unusedTitle': '¿Quitar los tipos de nota sin usar?',
+  'noteTypes.unusedBody':
+    'Estos tipos de nota no tienen notas, así que tampoco tarjetas. Desmarca los que quieras conservar. Deshacer los recupera.',
+  'noteTypes.unusedRemove':
+    '{count, plural, one {Quitar # tipo de nota} other {Quitar # tipos de nota}}',
   'noteTypes.styling': 'Estilo',
   'noteTypes.format': 'Formatear',
   'noteTypes.formatFailed': 'No se pudo formatear',

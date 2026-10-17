@@ -447,6 +447,7 @@ export const ru: Catalog = {
   'browse.not': 'не',
   'browse.field.deck': 'Колода',
   'browse.field.tag': 'Тег',
+  'browse.field.note': 'Тип записи',
   'browse.field.is': 'Статус',
   'browse.status.new': 'Новая',
   'browse.status.learning': 'Изучение',
@@ -569,7 +570,7 @@ export const ru: Catalog = {
   'topics.noMatch': 'Нет подходящих тем',
   'topics.unused':
     '{count, plural, one {# тема без карточек} few {# темы без карточек} many {# тем без карточек} other {# темы без карточек}} и материалов',
-  'topics.unusedOpen': 'Удалить…',
+  'unused.open': 'Удалить…',
   'topics.unusedTitle': 'Удалить неиспользуемые темы?',
   'topics.unusedBody':
     'У них нет карточек, материалов, а также вашего названия, описания, конспекта или закрепления. Снимите отметку с тех, что хотите оставить. Отмена вернёт их.',
@@ -745,7 +746,7 @@ export const ru: Catalog = {
   'noteTypes.fieldCount':
     '{count, plural, one {# поле} few {# поля} many {# полей} other {# поля}}',
   'noteTypes.cardCount':
-    '{count, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}}',
+    '{count, plural, one {# карточка на запись} few {# карточки на запись} many {# карточек на запись} other {# карточки на запись}}',
   'noteTypes.clozeCards': '1 карточка на пропуск',
   'noteTypes.noNotes': 'записей пока нет',
   'noteTypes.mine': 'Ваши типы записей',
@@ -776,6 +777,13 @@ export const ru: Catalog = {
   'noteTypes.side': 'Сторона',
   'noteTypes.front': 'Лицо',
   'noteTypes.back': 'Оборот',
+  'noteTypes.unused':
+    '{count, plural, one {# тип записей без записей} few {# типа записей без записей} many {# типов записей без записей} other {# типа записей без записей}}',
+  'noteTypes.unusedTitle': 'Удалить неиспользуемые типы записей?',
+  'noteTypes.unusedBody':
+    'В этих типах нет записей, а значит, и карточек. Снимите отметку с тех, что хотите оставить. Отмена вернёт их.',
+  'noteTypes.unusedRemove':
+    '{count, plural, one {Удалить # тип записей} few {Удалить # типа записей} many {Удалить # типов записей} other {Удалить # типа записей}}',
   'noteTypes.styling': 'Оформление',
   'noteTypes.format': 'Форматировать',
   'noteTypes.formatFailed': 'Не удалось отформатировать',
