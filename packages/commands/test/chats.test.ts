@@ -1,0 +1,162 @@
+import { fakeTurn, STEP_LIMIT, type StreamEvent } from '@keiko/ai'
+import { describe, expect, test } from 'vitest'
+import type { ChatEntry } from '../src/index.ts'
+import { createTestApp, createTestServer, type TestApp } from '../src/testing/index.ts'
+import { seededApp } from './fixture.ts'
+
+const physicsId = '6f1d2c0e-8a4b-4c3d-9e2f-1a2b3c4d5e6f'
+
+async function askAi(app: TestApp) {
+  await app.bus.execute('settings.ai.enabled.set', { value: true })
+  await app.bus.execute('ai.provider.connect', { provider: 'anthropic', key: 'sk-ant-good' })
+  return app.ai.providers.anthropic
+}
+
+const entries = async (app: TestApp, chatId: string) =>
+  (await app.bus.query('ai.chat.get', { chatId }))!.messages.map((message) => message.entry)
+
+describe('chats', () => {
+  test('a message gets an answer: tools read, changes become one proposal named after the chat', async () => {
+    const app = await seededApp()
+    const provider = await askAi(app)
+    const pdf = 'a'.repeat(64)
+    app.files.upload(pdf, ['Light is fast.'], new Uint8Array([37, 80, 68, 70]))
+    await app.bus.execute('ai.context.add', {
+      chatId: 'chat-1',
+      items: [
+        { kind: 'deck', id: physicsId, label: 'Physics' },
+        { kind: 'file', hash: pdf, name: 'Optics.pdf', mediaType: 'application/pdf' },
+      ],
+    })
+    provider.queue(
+      fakeTurn({ toolCalls: [{ id: 'call-1', name: 'deck_list', input: {} }] }),
+      fakeTurn({
+        text: 'I proposed a deck.',
+        toolCalls: [
+          {
+            id: 'call-2',
+            name: 'deck_create',
+            input: { name: 'Physics', color: 'amber', deckId: physicsId },
+          },
+        ],
+      }),
+      fakeTurn({ text: 'Accept it to start.' }),
+    )
+
+    const result = await app.bus.execute('ai.chat.send', {
+      chatId: 'chat-1',
+      text: 'Start a physics deck from this chapter',
+    })
+
+    expect(result).toMatchObject({ end: 'done', proposalId: expect.any(String) })
+    // The attachment went with the message, as a document; the chip pointing at the deck stays.
+    expect(provider.requests[0]!.messages[0]!.parts).toMatchObject([
+      { type: 'text', text: expect.stringContaining('deck "Physics"') },
+      { type: 'text', text: 'Start a physics deck from this chapter' },
+      { type: 'document', title: 'Optics.pdf', data: 'JVBERg==', text: 'Light is fast.' },
+    ])
+    const chat = await app.bus.query('ai.chat.get', { chatId: 'chat-1' })
+    expect(chat!.chat).toMatchObject({
+      title: 'Start a physics deck from this chapter',
+      context: [{ kind: 'deck', id: physicsId }],
+    })
+    expect(chat!.messages.map((message) => message.entry.role)).toEqual([
+      'user',
+      'assistant',
+      'user',
+      'assistant',
+      'user',
+      'assistant',
+      'proposal',
+    ])
+    const proposal = await app.bus.query('proposal.get', { proposalId: result.proposalId! })
+    expect(proposal).toMatchObject({
+      source: { actor: 'ai', chatId: 'chat-1' },
+      items: [{ commandId: 'deck.create' }],
+    })
+    expect(await app.bus.query('ai.chat.list')).toMatchObject([
+      { id: 'chat-1', title: 'Start a physics deck from this chapter' },
+    ])
+  })
+
+  test('Stop keeps what was written; Continue carries on, and resumes an answer paused at the step limit', async () => {
+    const app = await seededApp()
+    const provider = await askAi(app)
+    const words: StreamEvent[] = ['Light ', 'is ', 'fast.'].map((text) => ({ type: 'text', text }))
+    provider.queue(words)
+    // The user presses Stop as the second word arrives.
+    let seen = 0
+    const unsubscribe = app.answers.subscribe((_chat, _seq, event) => {
+      if (event.type === 'text' && ++seen === 2)
+        void app.bus.execute('ai.chat.stop', { chatId: 'chat-1' })
+    })
+
+    const stopped = await app.bus.execute('ai.chat.send', { chatId: 'chat-1', text: 'Light?' })
+    unsubscribe()
+
+    expect(stopped.end).toBe('stopped')
+    expect((await entries(app, 'chat-1')).slice(1)).toEqual<ChatEntry[]>([
+      { role: 'assistant', parts: [{ type: 'text', text: 'Light is ' }] },
+      { role: 'status', end: 'stopped' },
+    ])
+
+    provider.queue(
+      ...Array.from({ length: STEP_LIMIT }, (_, i) =>
+        fakeTurn({ toolCalls: [{ id: `call-${i}`, name: 'deck_list', input: {} }] }),
+      ),
+    )
+    const paused = await app.bus.execute('ai.chat.continue', { chatId: 'chat-1' })
+    expect(paused.end).toBe('stepLimit')
+    // Retry told the model to carry on after its stopped answer.
+    expect(provider.requests[1]!.messages.at(-1)).toEqual({
+      role: 'user',
+      parts: [{ type: 'text', text: expect.stringContaining('Carry on') }],
+    })
+
+    provider.queue(fakeTurn({ text: 'About 300 000 km/s.' }))
+    const resumed = await app.bus.execute('ai.chat.continue', { chatId: 'chat-1' })
+    expect(resumed.end).toBe('done')
+    // It went on from the last results.
+    expect(provider.requests.at(-1)!.messages.at(-1)!.parts[0]).toMatchObject({
+      type: 'toolResult',
+      id: `call-${STEP_LIMIT - 1}`,
+    })
+    expect((await entries(app, 'chat-1')).at(-1)).toMatchObject({
+      role: 'assistant',
+      parts: [{ type: 'text', text: 'About 300 000 km/s.' }],
+    })
+  })
+
+  test('chats sync between devices: messages, the later rename, and deletion', async () => {
+    const server = createTestServer()
+    const laptop = createTestApp({ server, deviceId: 'laptop' })
+    const phone = createTestApp({ server, deviceId: 'phone' })
+    await phone.bus.execute('settings.ai.enabled.set', { value: true })
+    const provider = await askAi(laptop)
+    provider.queue(fakeTurn({ text: 'Por looks back at a cause.' }))
+    await laptop.bus.execute('ai.chat.send', { chatId: 'chat-1', text: 'Explain por vs. para' })
+    await laptop.bus.execute('ai.chat.sync')
+
+    await phone.bus.execute('ai.chat.sync')
+    expect(await phone.bus.query('ai.chat.list')).toMatchObject([
+      { id: 'chat-1', title: 'Explain por vs. para' },
+    ])
+    // Its messages come when it's opened there.
+    expect((await phone.bus.query('ai.chat.get', { chatId: 'chat-1' }))!.messages).toHaveLength(2)
+
+    await laptop.bus.execute('ai.chat.rename', { chatId: 'chat-1', title: 'Por and para' })
+    phone.clock.advance(1000)
+    await phone.bus.execute('ai.chat.rename', { chatId: 'chat-1', title: 'Spanish prepositions' })
+    for (const device of [laptop, phone, laptop]) await device.bus.execute('ai.chat.sync')
+    for (const device of [laptop, phone])
+      expect((await device.bus.query('ai.chat.get', { chatId: 'chat-1' }))!.chat.title).toBe(
+        'Spanish prepositions',
+      )
+
+    await phone.bus.execute('ai.chat.delete', { chatId: 'chat-1' }, { confirmed: true })
+    await phone.bus.execute('ai.chat.sync')
+    await laptop.bus.execute('ai.chat.sync')
+    expect(await laptop.bus.query('ai.chat.get', { chatId: 'chat-1' })).toBeNull()
+    expect(await laptop.bus.query('ai.chat.list')).toEqual([])
+  })
+})

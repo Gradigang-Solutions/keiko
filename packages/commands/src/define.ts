@@ -1,4 +1,4 @@
-import type { Ai } from '@keiko/ai'
+import type { AgentTools, Ai } from '@keiko/ai'
 import type { AnkiExport, AnkiPackage } from '@keiko/anki'
 import type {
   Actor,
@@ -11,6 +11,8 @@ import type {
 } from '@keiko/core'
 import type { z } from 'zod'
 import type { SettingsReader } from './settings/read.ts'
+import type { DeviceChats } from '@keiko/data'
+import type { Answers } from './ai/answers.ts'
 
 /**
  * How the AI and MCP may call a command (docs/commands/README.md): `run` it, `propose` it to the
@@ -114,6 +116,11 @@ export interface CommandContext {
 /** Content-addressed file storage (documents, images, imports). Blobs upload before the events that use them. */
 export interface BlobService {
   has(blobId: string): Promise<boolean>
+  /**
+   * A blob's bytes: this device's copy, fetched from the account's files when it has none;
+   * null when it can't be had.
+   */
+  bytes?(blobId: string): Promise<Uint8Array | null>
 }
 
 /** Text of an uploaded document, page by page (PDF extraction). */
@@ -251,6 +258,8 @@ export type Route =
   | { screen: 'noteType'; noteTypeId: string }
   /** At phone width, the screens the tab bar has no room for, and the account (01 M03). */
   | { screen: 'more' }
+  /** Ask AI (09): a chat, or a new one without `chatId`. */
+  | { screen: 'ai'; chatId?: string }
 
 /** The interface `nav.*` and `ui.*` act on: what's on screen, never stored data. */
 export interface UiService {
@@ -434,6 +443,12 @@ export interface ExportService {
 export interface Services {
   /** The AI on this device: its providers, keys and request log (architecture/ai.md). */
   ai?: Ai
+  /** The chats on this device, synced through the chat store (architecture/ai.md §7). */
+  chats?: DeviceChats
+  /** The answers being written here (set by `createDevice`). */
+  answers?: Answers
+  /** The library as an answer's tools, through this device's bus (set by `createDevice`). */
+  agentTools?: (options: { chatId?: string }) => AgentTools & { proposalId(): string | null }
   ui?: UiService
   auth?: AuthService
   account?: AccountService

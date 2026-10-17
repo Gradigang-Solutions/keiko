@@ -8,3 +8,4 @@ export {
 } from './libraryFile.ts'
 export { preparedOnce, type SqlStatement, type SqlValue, type SqliteDriver } from './driver.ts'
 export { LAYOUT, openSqliteStore, type SqliteStore, type SqliteStoreOptions } from './store.ts'
+export { openSqliteChats } from './chats.ts'

@@ -16,3 +16,10 @@ export { normalizeKeys } from './shortcut/keys.ts'
 export { reviewInProgress } from './review/load.ts'
 export { runImport, abortImport, type ImportOptions } from './import/driver.ts'
 export { agentTools, toolName } from './ai/tools.ts'
+export type { AnswerEnd, AnswerEvent, LiveAnswer } from './ai/answers.ts'
+export {
+  attachmentTypes,
+  type ChatEntry,
+  type ContextItem,
+  type FilePart,
+} from './ai/conversation.ts'

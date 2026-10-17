@@ -3,7 +3,18 @@ import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { backup as copyDatabase, DatabaseSync } from 'node:sqlite'
 import { filesOf, type SyncRow, type SyncedTable, type TableName } from '@keiko/core'
-import type { LibraryRead, LibraryWrite, StoredSyncRow, SyncStorage } from '@keiko/data'
+import type {
+  ChatMessage,
+  ChatStorage,
+  ChatsRead,
+  ChatsWrite,
+  LibraryRead,
+  LibraryWrite,
+  StoredChat,
+  StoredChatMessage,
+  StoredSyncRow,
+  SyncStorage,
+} from '@keiko/data'
 import type { SqliteDriver } from '../src/index.ts'
 import { openNodeSqlite } from './index.ts'
 
@@ -64,7 +75,9 @@ function closeLibrary(library: Library) {
 
 /**
  * A library's tables: its generation and head, the newest version of each row with its `seq`, and
- * an upload's parts. Backups were kept here once: their tables go, with the space they took.
+ * an upload's parts. Beside them, outside the library, the user's chats (architecture/ai.md §7):
+ * each chat with its `seq`, and their messages in order. Backups were kept here once: their
+ * tables go, with the space they took.
  */
 function createTables(db: SqliteDriver) {
   db.exec(
@@ -77,6 +90,15 @@ function createTables(db: SqliteDriver) {
   db.exec(
     'CREATE TABLE IF NOT EXISTS upload_parts (upload_id TEXT NOT NULL, part INTEGER NOT NULL, rows TEXT NOT NULL, PRIMARY KEY (upload_id, part))',
   )
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, seq INTEGER NOT NULL, body TEXT NOT NULL)',
+  )
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS chats_seq ON chats (seq)')
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS chat_messages (pos INTEGER PRIMARY KEY AUTOINCREMENT, chat_id TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, files TEXT NOT NULL, body TEXT NOT NULL)',
+  )
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS chat_messages_id ON chat_messages (chat_id, id)')
+  db.exec('CREATE INDEX IF NOT EXISTS chat_messages_chat ON chat_messages (chat_id, pos)')
   db.exec('DROP TABLE IF EXISTS library_backups')
   db.exec('DROP TABLE IF EXISTS backup_rows')
   db.prepare('INSERT OR IGNORE INTO library (id, generation, head) VALUES (1, ?, 0)').run(
@@ -99,9 +121,85 @@ const rowOf = (row: Record<string, unknown>): SyncRow => ({
   row: row['body'] === null ? null : parse<SyncRow['row']>(row['body']),
 })
 
+const chatOf = (row: Record<string, unknown>): StoredChat => ({
+  ...parse<Omit<StoredChat, 'seq'>>(row['body']),
+  seq: Number(row['seq']),
+})
+
+/** A user's chats, as a connection to their file reads them. */
+function chatsRead(db: SqliteDriver): ChatsRead {
+  return {
+    async list(after) {
+      return db
+        .prepare('SELECT seq, body FROM chats WHERE seq > ? ORDER BY seq')
+        .all(after)
+        .map(chatOf)
+    },
+    async head() {
+      return Number(db.prepare('SELECT COALESCE(MAX(seq), 0) AS head FROM chats').get()!['head'])
+    },
+    async get(chatId) {
+      const row = db.prepare('SELECT seq, body FROM chats WHERE id = ?').get(chatId)
+      return row ? chatOf(row) : null
+    },
+    async messages(chatId, after, limit) {
+      return db
+        .prepare(
+          `SELECT pos, id, at, files, body FROM chat_messages WHERE chat_id = ? AND pos > ? ORDER BY pos LIMIT ${Math.min(limit, 2 ** 31)}`,
+        )
+        .all(chatId, after)
+        .map((row): StoredChatMessage => ({
+          pos: Number(row['pos']),
+          id: row['id'] as string,
+          at: Number(row['at']),
+          files: parse<string[]>(row['files']),
+          body: parse<unknown>(row['body']),
+        }))
+    },
+  }
+}
+
+function chatsWrite(db: SqliteDriver): ChatsWrite {
+  const read = chatsRead(db)
+  return {
+    ...read,
+    async put(chat) {
+      const seq = (await read.head()) + 1
+      db.prepare('INSERT OR REPLACE INTO chats (id, seq, body) VALUES (?, ?, ?)').run(
+        chat.id,
+        seq,
+        JSON.stringify(chat),
+      )
+    },
+    async append(chatId, messages: readonly ChatMessage[]) {
+      let added = 0
+      for (const message of messages) {
+        const here = db
+          .prepare('SELECT 1 FROM chat_messages WHERE chat_id = ? AND id = ?')
+          .get(chatId, message.id)
+        if (here) continue
+        db.prepare(
+          'INSERT INTO chat_messages (chat_id, id, at, files, body) VALUES (?, ?, ?, ?, ?)',
+        ).run(
+          chatId,
+          message.id,
+          message.at,
+          JSON.stringify(message.files),
+          JSON.stringify(message.body),
+        )
+        added++
+      }
+      return added
+    },
+    async clear(chatId) {
+      db.prepare('DELETE FROM chat_messages WHERE chat_id = ?').run(chatId)
+    },
+  }
+}
+
 /**
  * Each user's library on the server as a SQLite file of its own (storage.md §3): the newest
- * version of each synced row, an upload's parts. One process serves them: a user's
+ * version of each synced row, an upload's parts, the user's chats. One process serves them: a user's
  * writes take turns, each one SQLite transaction; reads open the file again, read-only, and see a
  * snapshot (WAL), never waiting on a write. The most recently used files stay open.
  */
@@ -320,8 +418,15 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
     },
   }
 
+  /** The user's chats, in their file beside the library (architecture/ai.md §7). */
+  const chats: ChatStorage = {
+    read: (userId, fn) => snapshot(userId, (db) => fn(chatsRead(db))),
+    write: (userId, fn) => exclusive(userId, (db) => fn(chatsWrite(db))),
+  }
+
   return {
     storage,
+    chats,
     /** Where a user's file is (tests read it directly). */
     pathOf,
 
@@ -358,7 +463,8 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
     },
 
     /**
-     * The files the user's library refers to (server.md §5): its rows', and an unfinished upload's.
+     * The files the user's library refers to (server.md §5): its rows', an unfinished upload's,
+     * and those attached in their chats.
      * Null when the user has no library here, which reading doesn't make.
      */
     async referencedFiles(userId: string): Promise<Set<string> | null> {
@@ -377,6 +483,11 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
         }
         for (const part of db.prepare('SELECT rows FROM upload_parts').all()) {
           for (const row of JSON.parse(part['rows'] as string) as SyncRow[]) add(row.table, row.row)
+        }
+        for (const message of db
+          .prepare("SELECT files FROM chat_messages WHERE files != '[]'")
+          .all()) {
+          for (const id of JSON.parse(message['files'] as string) as string[]) files.add(id)
         }
         return files
       })

@@ -10,6 +10,7 @@ import {
   deviceRemove,
 } from './account/commands.ts'
 import * as ai from './ai/commands.ts'
+import * as chat from './ai/chat.ts'
 import { exportRun, statsExport } from './export/commands.ts'
 import {
   libraryDetach,
@@ -118,6 +119,7 @@ const definedCommands = [
   nav.navStatsOpen,
   nav.navMoreOpen,
   nav.navAiLogOpen,
+  nav.navAiOpen,
   nav.navSettingsOpen,
   nav.navBack,
   uiHomeDeckSortSet,
@@ -257,6 +259,16 @@ const definedCommands = [
   ai.aiProviderDisconnect,
   ai.aiProviderTest,
   ai.aiLogExport,
+  chat.aiChatNew,
+  chat.aiChatSend,
+  chat.aiChatContinue,
+  chat.aiChatStop,
+  chat.aiChatRename,
+  chat.aiChatDelete,
+  chat.aiChatSearchSet,
+  chat.aiChatSync,
+  chat.aiContextAdd,
+  chat.aiContextRemove,
   exportRun,
   statsExport,
   libraryExport,
@@ -296,6 +308,9 @@ const definedQueries = [
   ai.aiModelList,
   ai.aiRequestList,
   ai.aiUsageGet,
+  chat.aiChatList,
+  chat.aiChatGet,
+  chat.aiChatAnswerGet,
   settingsGet,
   presets.presetList,
   presets.presetGet,

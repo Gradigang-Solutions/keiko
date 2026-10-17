@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import {
   createHttpAccountService,
+  createHttpChatServer,
   createHttpFiles,
   createHttpSyncServer,
   type Fetch,
@@ -104,6 +105,7 @@ export function testServer({ files = false }: { files?: boolean } = {}) {
       sync: createHttpSyncServer(options),
       account: createHttpAccountService(options),
       files: createHttpFiles(options),
+      chats: createHttpChatServer(options),
     }
   }
 
