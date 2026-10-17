@@ -12,7 +12,7 @@ import {
 import * as ai from './ai/commands.ts'
 import { backupCreate, backupDelete, backupList, backupRestore } from './backup/commands.ts'
 import { exportRun, statsExport } from './export/commands.ts'
-import { libraryExport, libraryImport } from './library/commands.ts'
+import { libraryDetach, libraryExport, libraryImport } from './library/commands.ts'
 import { libraryDeletedPurge } from './library/deleted.ts'
 import { appRedo, appUndo } from './app/commands.ts'
 import { commandList } from './command/queries.ts'
@@ -251,6 +251,7 @@ const definedCommands = [
   statsExport,
   libraryExport,
   libraryImport,
+  libraryDetach,
   libraryDeletedPurge,
   backupRestore,
   backupDelete,

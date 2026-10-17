@@ -51,12 +51,13 @@ export const fr: Catalog = {
   'signIn.anotherLibrary': 'Cette bibliothèque est celle d’un autre compte.',
   'signIn.noRecoveryKey':
     'Votre compte est prêt, mais sa clé de récupération n’a pas pu être créée. Créez-en une dans Réglages › Synchronisation et compte.',
-  'switcher.accounts': 'Comptes sur cet appareil',
-  'switcher.withoutAccount': 'Sans compte',
+  'switcher.accounts': 'Sur cet appareil',
+  'library.unnamed': 'Ma bibliothèque',
+  'library.numbered': 'Bibliothèque {n}',
   'switcher.addAccount': 'Ajouter un compte',
   'switcher.addTitle': 'Ajouter un compte',
   'switcher.addBody':
-    'Connectez-vous avec un autre compte, ou créez-en un. Sa bibliothèque s’ouvre à la place de celle-ci, qui reste sur cet appareil.',
+    'Connectez-vous avec un autre compte, créez-en un, ou utilisez une nouvelle bibliothèque sans compte. Elle s’ouvre à la place de celle-ci, qui reste sur cet appareil.',
   'recover.title': 'Récupérer votre compte',
   'recover.body':
     'Saisissez votre clé de récupération. Vous enregistrerez une nouvelle clé d’accès et recevrez une nouvelle clé de récupération.',
@@ -810,13 +811,24 @@ export const fr: Catalog = {
   'settings.group.danger': 'Zone de danger',
   'settings.deleteAccount': 'Supprimer le compte',
   'settings.deleteAccountBody':
-    'Supprime définitivement vos cartes, sujets, historique et sauvegardes des serveurs de Keiko. Cet appareil garde sa copie.',
+    'Supprime définitivement vos cartes, sujets, historique et sauvegardes des serveurs de Keiko. Cet appareil peut garder sa copie.',
   'settings.deleteAccountAction': 'Supprimer le compte…',
   'settings.deleteAccountTitle': 'Supprimer votre compte ?',
   'settings.deleteAccountConfirm':
     'Tout disparaît du serveur, sur chaque appareil. Tapez {word} pour confirmer.',
   'settings.accountDeleted':
     'Votre compte est supprimé. Cet appareil garde sa copie de votre bibliothèque.',
+  'settings.deleteAccountKeep': 'Garder cette bibliothèque sur cet appareil',
+  'settings.deleteAccountKeepBody': 'Vos cartes et leur historique restent ici, sans compte.',
+  'settings.deleteAccountWarning':
+    'Cette bibliothèque sera aussi supprimée de ce navigateur. C’est définitif et irréversible : exportez-la d’abord pour en garder une copie.',
+  'settings.deleteAccountExport': 'Exporter la bibliothèque',
+  'settings.libraryName': 'Nom de la bibliothèque',
+  'settings.libraryNameBody': 'Le nom de cette bibliothèque dans le menu du compte.',
+  'settings.libraryRemove': 'Supprimer cette bibliothèque',
+  'settings.libraryRemoveBody':
+    'Supprime cette bibliothèque, avec ses cartes, son historique et ses médias, de ce navigateur. Exportez-la d’abord pour en garder une copie.',
+  'settings.libraryRemoveAction': 'Supprimer la bibliothèque…',
   'settings.group.export': 'Exporter',
   'settings.exportWhat': 'Quoi exporter',
   'settings.exportEverything': 'Tout',
@@ -828,6 +840,7 @@ export const fr: Catalog = {
   'settings.exportHistory': 'Inclure l’historique des révisions',
   'settings.exportHistoryBody': 'Anki garde vos réponses, et ses statistiques les montrent.',
   'settings.exportRun': 'Exporter',
+  'settings.exporting': 'Exportation…',
   'settings.exported': '{name} : {notes} notes',
   'settings.cleanUpBody':
     'Les cartes, notes et decks supprimés gardent leur historique de révision et leurs médias, et comptent toujours dans vos statistiques. Supprimez-les définitivement pour libérer la place.',
@@ -852,6 +865,10 @@ export const fr: Catalog = {
   'settings.libraryExported': '{name} exporté',
   'settings.libraryImported': 'Bibliothèque importée',
   'settings.libraryUnchanged': 'Cette bibliothèque est déjà celle du fichier : rien n’a changé',
+  'confirm.removeTitle': 'Supprimer cette bibliothèque ?',
+  'confirm.removeAction': 'Supprimer cette bibliothèque',
+  'confirm.removeBody':
+    'Tout son contenu est supprimé de ce navigateur. C’est définitif et irréversible. Tapez {word} pour confirmer.',
   'confirm.replaceTitle': 'Remplacer cette bibliothèque ?',
   'confirm.discardAction': 'Télécharger depuis le serveur',
   'confirm.overwriteAction': 'Envoyer cet appareil',
@@ -1080,6 +1097,11 @@ export const fr: Catalog = {
   'onboarding.import': 'Importer depuis Anki',
   'onboarding.importBody':
     'Apportez vos decks et tout votre historique de révision. Les tags deviennent des sujets, prêts à accueillir vos ressources.',
+  'onboarding.library': 'Ouvrir une bibliothèque Keiko',
+  'onboarding.libraryBody':
+    'Un fichier de bibliothèque exporté de Keiko, avec ses cartes, son historique et ses médias.',
+  'libraryOpen.title': 'Ouverture de {name}',
+  'libraryOpen.body': 'Une grande bibliothèque peut prendre un moment.',
   'onboarding.empty': 'Partir de zéro',
   'onboarding.emptyBody': 'Créez votre premier deck et écrivez vous-même vos cartes.',
   'onboarding.skip': 'Passer pour l’instant',

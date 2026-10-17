@@ -1,6 +1,6 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { cn } from 'cn'
-import { Copy, Upload } from 'lucide-react'
+import { Copy, FileArchive, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -8,6 +8,7 @@ import { ANKI_TYPES, handImportFile } from '@/features/import'
 import { useT } from '@/lib/language'
 import { useQueries } from '@/lib/read'
 import { type SyncController, useSyncView } from '@/features/sync'
+import { useOpenLibraryFile } from '@/components/OpenLibraryFile'
 
 /**
  * Whether the first-run step shows (13 · O2): not done or skipped on this device, and the
@@ -114,11 +115,12 @@ function useAccountHasData(
   return known
 }
 
-type Choice = 'import' | 'empty'
+type Choice = 'import' | 'library' | 'empty'
 
 /**
- * How to start (13 · O2, MO2): import from Anki (into the import flow) or start empty. Building
- * with AI waits for `packages/ai`. Choosing either, or skipping, finishes setup on this device.
+ * How to start (13 · O2, MO2): import from Anki (into the import flow), open a Keiko library file
+ * (it becomes this library) or start empty. Building with AI waits for `packages/ai`. Choosing
+ * one, or skipping, finishes setup on this device.
  */
 export function HowToStart() {
   const t = useT()
@@ -127,6 +129,7 @@ export function HowToStart() {
   const input = useRef<HTMLInputElement>(null)
   const finish = (id: 'onboarding.complete' | 'onboarding.skip') =>
     bus.execute(id).catch((error: unknown) => reportFailure(t, error))
+  const library = useOpenLibraryFile(() => void finish('onboarding.complete'))
   const options: {
     value: Choice
     icon: React.ReactNode
@@ -140,6 +143,13 @@ export function HowToStart() {
       title: t('onboarding.import'),
       body: t('onboarding.importBody'),
       hint: '.apkg · .colpkg',
+    },
+    {
+      value: 'library',
+      icon: <FileArchive className="size-4" />,
+      title: t('onboarding.library'),
+      body: t('onboarding.libraryBody'),
+      hint: '.keiko',
     },
     {
       value: 'empty',
@@ -218,8 +228,11 @@ export function HowToStart() {
           >
             {t('onboarding.skip')}
           </button>
-          {choice === 'import' ? (
-            <Button className="ms-auto" onClick={() => input.current?.click()}>
+          {choice !== 'empty' ? (
+            <Button
+              className="ms-auto"
+              onClick={() => (choice === 'import' ? input.current?.click() : library.choose())}
+            >
               <Upload />
               {t('onboarding.chooseFile')}
             </Button>
@@ -242,6 +255,7 @@ export function HowToStart() {
               void finish('onboarding.complete')
             }}
           />
+          {library.dialog}
         </div>
       </main>
     </div>

@@ -49,12 +49,13 @@ export const en = {
   'signIn.anotherLibrary': 'This is another account’s library.',
   'signIn.noRecoveryKey':
     'Your account is ready, but its recovery key couldn’t be made. Make one in Settings › Sync & account.',
-  'switcher.accounts': 'Accounts on this device',
-  'switcher.withoutAccount': 'Without an account',
+  'switcher.accounts': 'On this device',
+  'library.unnamed': 'My library',
+  'library.numbered': 'Library {n}',
   'switcher.addAccount': 'Add an account',
   'switcher.addTitle': 'Add an account',
   'switcher.addBody':
-    'Sign in with another account, or create one. Its library opens in place of this one, which stays on this device.',
+    'Sign in with another account, create one, or use a new library without an account. It opens in place of this one, which stays on this device.',
   'recover.title': 'Recover your account',
   'recover.body': 'Enter your recovery key. You’ll save a new passkey, and get a new recovery key.',
   'recover.field': 'Recovery key',
@@ -850,6 +851,7 @@ export const en = {
   'command.export.run': 'Export',
   'command.library.export': 'Export library file',
   'command.library.import': 'Import library file',
+  'command.library.detach': 'Keep on this device only',
   'command.library.deleted.purge': 'Clear deleted items',
   'command.stats.export': 'Export stats',
   'command.backup.restore': 'Restore backup',
@@ -1043,12 +1045,23 @@ export const en = {
   'settings.group.danger': 'Danger zone',
   'settings.deleteAccount': 'Delete account',
   'settings.deleteAccountBody':
-    'Permanently removes your cards, topics, history and backups from Keiko’s servers. This device keeps its copy.',
+    'Permanently removes your cards, topics, history and backups from Keiko’s servers. This device can keep its copy.',
   'settings.deleteAccountAction': 'Delete account…',
   'settings.deleteAccountTitle': 'Delete your account?',
   'settings.deleteAccountConfirm':
     'Everything on the server goes, on every device. Type {word} to confirm.',
   'settings.accountDeleted': 'Your account is deleted. This device keeps its copy of your library.',
+  'settings.deleteAccountKeep': 'Keep this library on this device',
+  'settings.deleteAccountKeepBody': 'Your cards and their history stay here, without an account.',
+  'settings.deleteAccountWarning':
+    'This library will be deleted from this browser too. This is permanent and can’t be undone: export it first to keep a copy.',
+  'settings.deleteAccountExport': 'Export library',
+  'settings.libraryName': 'Library name',
+  'settings.libraryNameBody': 'How the account menu lists this library.',
+  'settings.libraryRemove': 'Remove this library',
+  'settings.libraryRemoveBody':
+    'Deletes this library, with its cards, history and media, from this browser. Export it first to keep a copy.',
+  'settings.libraryRemoveAction': 'Remove library…',
   'settings.group.export': 'Export',
   'settings.exportWhat': 'What to export',
   'settings.exportEverything': 'Everything',
@@ -1060,6 +1073,7 @@ export const en = {
   'settings.exportHistory': 'Include review history',
   'settings.exportHistoryBody': 'Anki keeps your answers, and its stats show them.',
   'settings.exportRun': 'Export',
+  'settings.exporting': 'Exporting…',
   'settings.exported': '{name}: {notes} notes',
   'settings.cleanUpBody':
     'Deleted cards, notes and decks keep their review history and media, and still count in your stats. Delete them permanently to free the space.',
@@ -1084,6 +1098,10 @@ export const en = {
   'settings.libraryExported': '{name} exported',
   'settings.libraryImported': 'Library imported',
   'settings.libraryUnchanged': 'This library already is the file’s: nothing changed',
+  'confirm.removeTitle': 'Remove this library?',
+  'confirm.removeAction': 'Remove this library',
+  'confirm.removeBody':
+    'Everything in it is deleted from this browser. This is permanent and can’t be undone. Type {word} to confirm.',
   'confirm.replaceTitle': 'Replace this library?',
   'confirm.discardAction': 'Download from the server',
   'confirm.overwriteAction': 'Upload this device',
@@ -1315,6 +1333,11 @@ export const en = {
   'onboarding.import': 'Import from Anki',
   'onboarding.importBody':
     'Bring your decks and full review history. Tags become topics, ready for reference material.',
+  'onboarding.library': 'Open a Keiko library',
+  'onboarding.libraryBody':
+    'A library file exported from Keiko, with its cards, history and media.',
+  'libraryOpen.title': 'Opening {name}',
+  'libraryOpen.body': 'A large library can take a little while.',
   'onboarding.empty': 'Start empty',
   'onboarding.emptyBody': 'Create your first deck and write cards yourself.',
   'onboarding.skip': 'Skip for now',

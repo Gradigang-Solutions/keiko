@@ -164,3 +164,28 @@ describe('deleted items', () => {
     await expect(bus.execute('app.undo')).rejects.toMatchObject({ code: 'unavailable' })
   })
 })
+
+test('library.detach: a library that left its account goes whole to the next one', async () => {
+  const server = createTestServer()
+  const ada = { userId: 'user-ada', name: 'Ada', email: null, image: null }
+  const mac = createTestApp({ server, deviceId: 'mac', userId: 'user-ada' })
+  await seed(mac)
+  await mac.bus.execute('account.signIn', { account: ada })
+  await mac.bus.execute('sync.run')
+  await mac.bus.execute('account.signOut', undefined, { confirmed: true })
+
+  await mac.bus.execute('library.detach')
+
+  expect(await mac.store.get('account', 'device')).toMatchObject({
+    libraryUserId: null,
+    offline: true,
+  })
+  // Bob signs in on the same library: everything goes up to his account.
+  const asBob = createTestApp({ server, deviceId: 'mac', userId: 'user-bob', store: mac.store })
+  const bob = { ...ada, userId: 'user-bob', name: 'Bob' }
+  await asBob.bus.execute('account.signIn', { account: bob })
+  await asBob.bus.execute('sync.run')
+  const phone = createTestApp({ server, deviceId: 'phone', userId: 'user-bob' })
+  await phone.bus.execute('sync.run')
+  expect(await decks(phone)).toEqual(await decks(mac))
+})

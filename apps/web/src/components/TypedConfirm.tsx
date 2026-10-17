@@ -35,7 +35,7 @@ export function WithWord({ text, word }: { text: string; word: string }): ReactN
   )
 }
 
-/** Asks for a typed word before dropping or replacing history (sync.md §4, storage.md §7). */
+/** Asks for a typed word before dropping, replacing or removing history (sync.md §4, storage.md §7). */
 export function TypedConfirm({
   word,
   title,
@@ -44,7 +44,7 @@ export function TypedConfirm({
   onConfirm,
   onCancel,
 }: {
-  word: 'discard' | 'overwrite' | 'replace'
+  word: 'discard' | 'overwrite' | 'replace' | 'remove'
   title: MessageKey
   body: MessageKey
   /** The confirming button's label: what it does (the title asks). */

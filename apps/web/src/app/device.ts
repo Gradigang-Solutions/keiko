@@ -42,6 +42,10 @@ export interface PageRegistry {
   libraryFor(accountId: string): Promise<Library>
   attach(libraryId: string, accountId: string): Promise<void>
   switchTo(libraryId: string): Promise<void>
+  detach(libraryId: string): Promise<void>
+  remove(libraryId: string): Promise<void>
+  create(name: string): Promise<Library>
+  rename(libraryId: string, name: string): Promise<void>
 }
 
 /**
@@ -223,9 +227,19 @@ export async function startDevice(options: {
   }
   filesRef = files
   const registry = Object.fromEntries(
-    ['get', 'list', 'setProfile', 'forAccount', 'libraryFor', 'attach', 'switchTo'].map(
-      (method) => [method, (...args: unknown[]) => call(['registry', method], args)],
-    ),
+    [
+      'get',
+      'list',
+      'setProfile',
+      'forAccount',
+      'libraryFor',
+      'attach',
+      'switchTo',
+      'detach',
+      'remove',
+      'create',
+      'rename',
+    ].map((method) => [method, (...args: unknown[]) => call(['registry', method], args)]),
   ) as unknown as PageRegistry
 
   return {

@@ -244,3 +244,4 @@ Same content, simplified:
 - The summary sentence's second half is computed, not written by the AI (2026-10-14): the AI only acts when the user asks (architecture/ai.md §1).
 - Changed (2026-10-16, owner's note): the retention sparkline is the rolling 30-day retention instead of each day's: daily values (a few reviews each, scaled from their lowest to their highest) could climb while the number shown fell against the 30 days before.
 - Changed (2026-10-17, owner's note): the empty Home's Import from Anki opens the file picker, and the import flow opens on the file chosen: it opened the import dialog, whose only content was another button to choose the file.
+- Changed (2026-10-17, owner's note): the empty Home adds **Open a Keiko library** (a .keiko file), as How to start does, for whoever skipped it.

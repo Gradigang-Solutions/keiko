@@ -9,7 +9,8 @@ import {
 import { useState } from 'react'
 import { SignInDialog, switchAccount } from '@/features/account'
 import { useDevice } from '@/lib/deviceContext'
-import type { Library } from '@/lib/libraries'
+import { libraryLabel, type Library } from '@/lib/libraries'
+import { useOpenLibrary } from '@/lib/openLibrary'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { statusLine, syncShare, useSince, useSyncView } from '@/features/sync'
@@ -20,7 +21,8 @@ import { Avatar } from '@/components/Avatar'
 /**
  * The sidebar's footer: who is signed in, and how sync stands (14). It opens the account menu:
  * the action sync calls for (sync now, sign in, what's waiting), the other accounts with a
- * library on this device to switch to, and adding an account. Signing out is in Settings, where
+ * library on this device to switch to, and the libraries without an account (by their name, on
+ * this device only), and adding an account or a library without one. Signing out is in Settings, where
  * it says what it does.
  */
 export function AccountStatus({
@@ -39,7 +41,8 @@ export function AccountStatus({
   const [others, setOthers] = useState<Library[]>([])
   const [dialog, setDialog] = useState<null | 'signIn' | 'add'>(null)
   const signedIn = Boolean(account?.userId)
-  const name = account?.name || device.library.profile?.name || t('shell.device')
+  const library = useOpenLibrary()
+  const name = account?.name || libraryLabel(library, t('library.unnamed'))
   const line = signedIn
     ? statusLine(
         view.state === 'signedOut' && !view.expired ? { ...view, state: 'idle' } : view,
@@ -47,7 +50,7 @@ export function AccountStatus({
         t,
         format.number,
       )
-    : account?.offline && device.library.accountId === null
+    : account?.offline && library.accountId === null
       ? t('sync.thisDeviceOnly')
       : t('sync.signedOut')
   const warn = view.state === 'blocked' || view.state === 'failed' || view.phase === 'conflicts'
@@ -87,7 +90,7 @@ export function AccountStatus({
               title={view.reason ?? undefined}
               className="relative rounded-full"
             >
-              <Avatar name={name} image={account?.image ?? device.library.profile?.image} />
+              <Avatar name={name} image={account?.image ?? library.profile?.image} />
               {warn ? (
                 <span className="absolute -end-0.5 -top-0.5 size-2 rounded-full border border-surface bg-amber" />
               ) : (
@@ -106,7 +109,7 @@ export function AccountStatus({
                   : 'mt-2 flex items-center gap-2.5 rounded-nav border-t border-line px-2.5 pt-2.5 pb-1 text-start hover:bg-pane'
               }
             >
-              <Avatar name={name} image={account?.image ?? device.library.profile?.image} />
+              <Avatar name={name} image={account?.image ?? library.profile?.image} />
               <span className="flex min-w-0 flex-1 flex-col leading-tight">
                 <span dir="auto" className="truncate text-[13px] font-medium">
                   {name}
@@ -142,26 +145,32 @@ export function AccountStatus({
               <DropdownMenuLabel className="text-[11.5px] font-medium text-ink-4">
                 {t('switcher.accounts')}
               </DropdownMenuLabel>
-              {others.map((library) => {
-                const label = library.profile?.name ?? t('switcher.withoutAccount')
+              {others.map((other) => {
+                const label = libraryLabel(other, t('library.unnamed'))
                 return (
                   <DropdownMenuItem
-                    key={library.id}
+                    key={other.id}
                     onSelect={() =>
-                      void switchAccount(device, library).catch((error: unknown) =>
+                      void switchAccount(device, other).catch((error: unknown) =>
                         console.error(error),
                       )
                     }
                   >
-                    <Avatar name={label} image={library.profile?.image} />
+                    <Avatar name={label} image={other.profile?.image} />
                     <span className="flex min-w-0 flex-col leading-tight">
                       <span dir="auto" className="truncate">
                         {label}
                       </span>
-                      {library.profile?.email && (
-                        <span dir="auto" className="truncate text-[11.5px] text-ink-4">
-                          {library.profile.email}
+                      {other.accountId === null ? (
+                        <span className="truncate text-[11.5px] text-ink-4">
+                          {t('sync.thisDeviceOnly')}
                         </span>
+                      ) : (
+                        other.profile?.email && (
+                          <span dir="auto" className="truncate text-[11.5px] text-ink-4">
+                            {other.profile.email}
+                          </span>
+                        )
                       )}
                     </span>
                   </DropdownMenuItem>

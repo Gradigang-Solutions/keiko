@@ -55,9 +55,9 @@ Self-hosting rules out hosted identity services (Auth0, WorkOS, Clerk). Better A
 
 ### 3.4 Offline-first accounts
 
-- A device keeps a library per account that signs in on it, and one made without an account. Several accounts can be signed in at once (at most twenty per browser: one more is refused until one signs out), with one library open; switching makes another session active and opens its library.
+- A device keeps a library per account that signs in on it, and libraries without an account: made by the user ("Use offline", on the first screen or with Add an account) or kept after their account was deleted. Several accounts can be signed in at once (at most twenty per browser: one more is refused until one signs out), with one library open; switching makes another session active and opens its library.
 - "Use without an account" keeps everything on the device, with no server (onboarding O1).
-- The first account that signs in attaches the library made without an account:
+- An account that signs in on a library without an account attaches it (when the account has no library on the device yet):
   - **The account is new or empty**: the library's rows push as any changes do, keeping their ids and HLCs.
   - **The account has data** (another device synced): the user chooses: keep the account's and drop this device's (a download, with a backup on the device), or merge: an ordinary sync, the newest version of each row winning (`sync.md` §4.1).
 - Signing in with any other account opens that account's library on the device, made and synced down the first time. Nothing is merged across accounts.
@@ -67,6 +67,8 @@ Self-hosting rules out hosted identity services (Auth0, WorkOS, Clerk). Better A
 ### 3.5 Deleting an account
 
 `account.delete` (confirmed by a fresh sign-in: a session under 10 minutes old): Better Auth's deletion, whose `beforeDelete` hook first signs every device out (revoking the user's sessions), then removes the user's library file (their rows and backups) and its snapshot copy (§11), files and devices (a request under way can't make the file again: the process refuses a user's file while it's deleted, and after that while the account is gone); then the auth records go, and `afterDelete` clears the server's records and the file again (one a request made between the hook and the auth records going). A request already under way, or an upload URL signed before, can still leave a stray file or row for the deleted user: accepted, as it needs a device busy during its own account's deletion (garbage collection of unreferenced files, later, removes stray files). If the auth deletion failed after the hook, the account would remain, empty, and deleting it again finishes. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out (§7.3).
+
+On the device that deletes it, the user chooses: keep the library there, without an account (`library.detach`: every row is pushed wherever it syncs next), or remove it from the browser.
 
 ## 4. Sync API
 

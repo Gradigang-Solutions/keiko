@@ -51,12 +51,13 @@ export const ru: Catalog = {
   'signIn.anotherLibrary': 'Это библиотека другого аккаунта.',
   'signIn.noRecoveryKey':
     'Аккаунт готов, но ключ восстановления создать не удалось. Создайте его в разделе «Настройки › Синхронизация и аккаунт».',
-  'switcher.accounts': 'Аккаунты на этом устройстве',
-  'switcher.withoutAccount': 'Без аккаунта',
+  'switcher.accounts': 'На этом устройстве',
+  'library.unnamed': 'Моя библиотека',
+  'library.numbered': 'Библиотека {n}',
   'switcher.addAccount': 'Добавить аккаунт',
   'switcher.addTitle': 'Добавить аккаунт',
   'switcher.addBody':
-    'Войдите с другим аккаунтом или создайте новый. Его библиотека откроется вместо этой, а эта останется на устройстве.',
+    'Войдите в другой аккаунт, создайте его или используйте новую библиотеку без аккаунта. Она откроется вместо этой, а эта останется на устройстве.',
   'recover.title': 'Восстановление аккаунта',
   'recover.body':
     'Введите ключ восстановления. Вы сохраните новый ключ доступа и получите новый ключ восстановления.',
@@ -819,12 +820,23 @@ export const ru: Catalog = {
   'settings.group.danger': 'Опасная зона',
   'settings.deleteAccount': 'Удалить аккаунт',
   'settings.deleteAccountBody':
-    'Навсегда удаляет ваши карточки, темы, историю и резервные копии с серверов Keiko. Это устройство сохранит свою копию.',
+    'Навсегда удаляет ваши карточки, темы, историю и резервные копии с серверов Keiko. Это устройство может сохранить свою копию.',
   'settings.deleteAccountAction': 'Удалить аккаунт…',
   'settings.deleteAccountTitle': 'Удалить аккаунт?',
   'settings.deleteAccountConfirm':
     'Всё на сервере исчезнет, на всех устройствах. Введите {word} для подтверждения.',
   'settings.accountDeleted': 'Аккаунт удалён. Это устройство сохранило свою копию библиотеки.',
+  'settings.deleteAccountKeep': 'Оставить эту библиотеку на этом устройстве',
+  'settings.deleteAccountKeepBody': 'Ваши карточки и их история останутся здесь, без аккаунта.',
+  'settings.deleteAccountWarning':
+    'Эта библиотека будет удалена и из этого браузера. Это навсегда и необратимо: сначала экспортируйте её, чтобы сохранить копию.',
+  'settings.deleteAccountExport': 'Экспортировать библиотеку',
+  'settings.libraryName': 'Название библиотеки',
+  'settings.libraryNameBody': 'Так эта библиотека называется в меню аккаунта.',
+  'settings.libraryRemove': 'Удалить эту библиотеку',
+  'settings.libraryRemoveBody':
+    'Удаляет эту библиотеку вместе с карточками, историей и медиафайлами из этого браузера. Сначала экспортируйте её, чтобы сохранить копию.',
+  'settings.libraryRemoveAction': 'Удалить библиотеку…',
   'settings.group.export': 'Экспорт',
   'settings.exportWhat': 'Что экспортировать',
   'settings.exportEverything': 'Всё',
@@ -836,6 +848,7 @@ export const ru: Catalog = {
   'settings.exportHistory': 'Включить историю повторений',
   'settings.exportHistoryBody': 'Anki сохранит ваши ответы и покажет их в статистике.',
   'settings.exportRun': 'Экспортировать',
+  'settings.exporting': 'Экспорт…',
   'settings.exported': '{name}: заметок — {notes}',
   'settings.cleanUpBody':
     'Удалённые карточки, записи и колоды сохраняют историю повторений и медиафайлы и по-прежнему учитываются в статистике. Удалите их навсегда, чтобы освободить место.',
@@ -860,6 +873,10 @@ export const ru: Catalog = {
   'settings.libraryExported': '{name}: экспорт готов',
   'settings.libraryImported': 'Библиотека импортирована',
   'settings.libraryUnchanged': 'Эта библиотека уже совпадает с файлом: ничего не изменилось',
+  'confirm.removeTitle': 'Удалить эту библиотеку?',
+  'confirm.removeAction': 'Удалить эту библиотеку',
+  'confirm.removeBody':
+    'Всё её содержимое будет удалено из этого браузера. Это навсегда и необратимо. Введите {word} для подтверждения.',
   'confirm.replaceTitle': 'Заменить эту библиотеку?',
   'confirm.discardAction': 'Загрузить с сервера',
   'confirm.overwriteAction': 'Выгрузить это устройство',
@@ -1092,6 +1109,11 @@ export const ru: Catalog = {
   'onboarding.import': 'Импорт из Anki',
   'onboarding.importBody':
     'Перенесите колоды и всю историю повторений. Теги станут темами, готовыми для справочных материалов.',
+  'onboarding.library': 'Открыть библиотеку Keiko',
+  'onboarding.libraryBody':
+    'Файл библиотеки, экспортированный из Keiko, с её карточками, историей и медиафайлами.',
+  'libraryOpen.title': 'Открываем {name}',
+  'libraryOpen.body': 'Большая библиотека может открываться какое-то время.',
   'onboarding.empty': 'Начать с нуля',
   'onboarding.emptyBody': 'Создайте первую колоду и напишите карточки сами.',
   'onboarding.skip': 'Пропустить пока',

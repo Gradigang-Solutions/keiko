@@ -2,8 +2,8 @@ import { createUuidV7Ids } from '@keiko/core'
 import type { SqliteDriver } from '@keiko/store-sqlite'
 
 /**
- * The libraries this browser holds, one per account that signed in here, and one made without
- * an account: each its own SQLite databases (its synced store, its device-only store, its AI's
+ * The libraries this browser holds, one per account that signed in here, and those without an
+ * account (made by the user, or kept after their account was deleted): each its own SQLite databases (its synced store, its device-only store, its AI's
  * keys and log) and folder of files, `libraryDatabases`, so nothing is ever merged across
  * accounts. The registry, a small database of its own, lists them, says which one is open, and
  * keeps the device's id (one per browser, whichever account uses it).
@@ -20,6 +20,16 @@ export interface Library {
   openedAt: number
   /** Its account's name, email and avatar, for the account switcher (null until signed in). */
   profile: Profile | null
+  /** A library without an account: its name, as the user gave it (absent: none given). */
+  name?: string | null
+  /** Made to be used without an account: its first start records that (`account.useOffline`). */
+  startOffline?: boolean
+}
+
+/** What a library is called on screen: its account's name, or for one without, its own. */
+export function libraryLabel(library: Library, unnamed: string): string {
+  if (library.accountId !== null) return library.profile?.name || unnamed
+  return library.name || library.profile?.name || unnamed
 }
 
 export interface Profile {
@@ -72,6 +82,26 @@ export interface Registry {
   attach(libraryId: string, accountId: string): Promise<void>
   /** Opens another library at the next start (the caller reloads the page); it must exist. */
   switchTo(libraryId: string): Promise<void>
+  /** A new library without an account, named `name`, used without one from its first start. */
+  create(name: string): Promise<Library>
+  /** Names a library without an account. */
+  rename(libraryId: string, name: string): Promise<void>
+  /** A library made to be used without an account has started (and recorded it). */
+  started(libraryId: string): Promise<void>
+  /**
+   * The library leaves its account (deleted): it's this device's alone, still showing the
+   * account's name. A later sign-in may attach it, as any library without an account.
+   */
+  detach(libraryId: string): Promise<void>
+  /**
+   * Removes a library from this browser: the next start opens the one opened last (or a new one)
+   * and deletes its databases and files first (`removing`), as nothing has them open then.
+   */
+  remove(libraryId: string): Promise<void>
+  /** The libraries removed whose databases and files are still to delete. */
+  removing: string[]
+  /** A removed library's databases and files are gone. */
+  removed(libraryId: string): Promise<void>
 }
 
 /** A library from its stored row. */
@@ -85,6 +115,7 @@ export function openRegistry(db: SqliteDriver): Registry {
     'CREATE TABLE IF NOT EXISTS libraries (id TEXT PRIMARY KEY, accountId TEXT, openedAt INTEGER NOT NULL, body TEXT NOT NULL)',
   )
   db.exec('CREATE INDEX IF NOT EXISTS libraries_account ON libraries (accountId)')
+  db.exec('CREATE TABLE IF NOT EXISTS removing (id TEXT PRIMARY KEY)')
   const systemValue = (key: string) =>
     db.prepare('SELECT value FROM system WHERE key = ?').get(key)?.['value'] as string | undefined
   const setSystem = (key: string, value: string) =>
@@ -183,6 +214,57 @@ export function openRegistry(db: SqliteDriver): Registry {
     async switchTo(libraryId) {
       if (!get(libraryId)) throw new Error(`No library ${libraryId} on this device`)
       setSystem('open', libraryId)
+    },
+    async create(name) {
+      const library: Library = {
+        id: ids.next(),
+        accountId: null,
+        createdAt: Date.now(),
+        openedAt: 0,
+        profile: null,
+        name,
+        startOffline: true,
+      }
+      put(library)
+      return library
+    },
+    async rename(libraryId, name) {
+      atomically(() => {
+        const library = get(libraryId)
+        if (!library) throw new Error(`No library ${libraryId} on this device`)
+        if (library.accountId !== null) throw new Error('An account’s library has its name')
+        put({ ...library, name })
+      })
+    },
+    async started(libraryId) {
+      atomically(() => {
+        const library = get(libraryId)
+        if (library?.startOffline) put({ ...library, startOffline: false })
+      })
+    },
+    async detach(libraryId) {
+      atomically(() => {
+        const library = get(libraryId)
+        if (!library) throw new Error(`No library ${libraryId} on this device`)
+        // The name only: the account's email and picture went with it.
+        const profile = library.profile && { name: library.profile.name, email: null, image: null }
+        put({ ...library, accountId: null, profile })
+      })
+    },
+    async remove(libraryId) {
+      atomically(() => {
+        db.prepare('DELETE FROM libraries WHERE id = ?').run(libraryId)
+        db.prepare('INSERT OR IGNORE INTO removing (id) VALUES (?)').run(libraryId)
+        if (systemValue('open') === libraryId)
+          db.prepare("DELETE FROM system WHERE key = 'open'").run()
+      })
+    },
+    removing: db
+      .prepare('SELECT id FROM removing')
+      .all()
+      .map((row) => row['id'] as string),
+    async removed(libraryId) {
+      db.prepare('DELETE FROM removing WHERE id = ?').run(libraryId)
     },
   }
 }

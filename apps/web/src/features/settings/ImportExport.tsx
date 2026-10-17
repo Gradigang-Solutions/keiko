@@ -22,7 +22,7 @@ import {
 import { Progress } from '@keiko/ui-web/components/progress'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { Switch } from '@keiko/ui-web/components/switch'
-import { FileArchive } from 'lucide-react'
+import { FileArchive, LoaderCircle } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -35,6 +35,8 @@ import { Group, Row, Segmented, SettingsPage } from './rows'
 import { DropZone } from '@/components/DropZone'
 import { useDeckOptions } from '@/components/DeckSelect'
 import { saveFile } from '@/lib/files'
+import { useOpenLibrary } from '@/lib/openLibrary'
+import { reloadIntoSplash } from '@/lib/splash'
 import { TypedConfirm } from '@/components/TypedConfirm'
 
 /**
@@ -59,11 +61,19 @@ export function ImportExportSettings() {
   )
 }
 
+/** How many imports that ended (finished or aborted) Recent imports lists. */
+const RECENT_IMPORTS = 5
+
 function ImportGroup() {
   const t = useT()
   const format = useFormat()
   const { bus, files } = useDevice()
-  const imports = useQuery('import.list', undefined)
+  // Running ones always (to resume or abort), then the last few that ended.
+  const all = useQuery('import.list', undefined)
+  const imports = all && [
+    ...all.filter((row) => row.status === 'running'),
+    ...all.filter((row) => row.status !== 'running').slice(0, RECENT_IMPORTS),
+  ]
   const { busy, abort } = useAbortImport()
   const [aborting, setAborting] = useState<{ id: string; name: string } | null>(null)
   // Which packages are on this device: one started elsewhere resumes there.
@@ -310,7 +320,8 @@ function ExportGroup() {
       )}
       <div className="flex justify-end px-4 py-3 sm:px-5">
         <Button disabled={busy} onClick={() => void run()}>
-          {t('settings.exportRun')}
+          {busy && <LoaderCircle className="animate-spin" />}
+          {t(busy ? 'settings.exporting' : 'settings.exportRun')}
         </Button>
       </div>
     </Group>
@@ -321,16 +332,53 @@ function ExportGroup() {
 const dangerButton = 'border-red/40 text-red hover:bg-red/5'
 
 /**
- * What can't be taken back: replacing the library with a file, and deleting deleted items for
- * good. Apart from the rest, in red, as Sync & account's danger zone.
+ * What can't be taken back: replacing the library with a file, deleting deleted items for good,
+ * and for a library without an account, removing it from this browser. Apart from the rest, in
+ * red, as Sync & account's danger zone.
  */
 function DangerZone({ signedIn }: { signedIn: boolean }) {
   const t = useT()
+  const library = useOpenLibrary()
   return (
     <Group title={t('settings.group.danger')} tone="danger">
       <ReplaceLibraryRow signedIn={signedIn} />
       <CleanUpRow />
+      {!signedIn && library.accountId === null && <RemoveLibraryRow />}
     </Group>
+  )
+}
+
+/**
+ * Removes a library without an account from this browser (typed confirmation): the app opens the
+ * library opened last, or a new one, and its databases and files are deleted as it starts.
+ */
+function RemoveLibraryRow() {
+  const t = useT()
+  const device = useDevice()
+  const [asking, setAsking] = useState(false)
+  return (
+    <Row label={t('settings.libraryRemove')} description={t('settings.libraryRemoveBody')}>
+      <Button variant="outline" size="sm" className={dangerButton} onClick={() => setAsking(true)}>
+        {t('settings.libraryRemoveAction')}
+      </Button>
+      {asking && (
+        <TypedConfirm
+          word="remove"
+          title="confirm.removeTitle"
+          action="confirm.removeAction"
+          body="confirm.removeBody"
+          onConfirm={async () => {
+            try {
+              await device.registry.remove(device.library.id)
+              reloadIntoSplash()
+            } catch (error) {
+              reportFailure(t, error)
+            }
+          }}
+          onCancel={() => setAsking(false)}
+        />
+      )}
+    </Row>
   )
 }
 

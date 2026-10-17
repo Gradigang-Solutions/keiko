@@ -51,12 +51,13 @@ export const it: Catalog = {
   'signIn.anotherLibrary': 'Questa è la libreria di un altro account.',
   'signIn.noRecoveryKey':
     'Il tuo account è pronto, ma non è stato possibile creare la sua chiave di recupero. Creane una in Impostazioni › Sincronizzazione e account.',
-  'switcher.accounts': 'Account su questo dispositivo',
-  'switcher.withoutAccount': 'Senza account',
+  'switcher.accounts': 'Su questo dispositivo',
+  'library.unnamed': 'La mia libreria',
+  'library.numbered': 'Libreria {n}',
   'switcher.addAccount': 'Aggiungi un account',
   'switcher.addTitle': 'Aggiungi un account',
   'switcher.addBody':
-    'Accedi con un altro account o creane uno. La sua libreria si apre al posto di questa, che resta su questo dispositivo.',
+    'Accedi con un altro account, creane uno o usa una nuova libreria senza account. Si apre al posto di questa, che resta su questo dispositivo.',
   'recover.title': 'Recupera il tuo account',
   'recover.body':
     'Inserisci la tua chiave di recupero. Salverai una nuova passkey e riceverai una nuova chiave di recupero.',
@@ -804,13 +805,25 @@ export const it: Catalog = {
   'settings.group.danger': 'Zona pericolosa',
   'settings.deleteAccount': 'Elimina account',
   'settings.deleteAccountBody':
-    'Rimuove per sempre schede, argomenti, cronologia e backup dai server di Keiko. Questo dispositivo tiene la sua copia.',
+    'Rimuove per sempre schede, argomenti, cronologia e backup dai server di Keiko. Questo dispositivo può tenere la sua copia.',
   'settings.deleteAccountAction': 'Elimina account…',
   'settings.deleteAccountTitle': 'Eliminare il tuo account?',
   'settings.deleteAccountConfirm':
     'Tutto sul server sparisce, su ogni dispositivo. Scrivi {word} per confermare.',
   'settings.accountDeleted':
     'Il tuo account è eliminato. Questo dispositivo tiene la sua copia della libreria.',
+  'settings.deleteAccountKeep': 'Tieni questa libreria su questo dispositivo',
+  'settings.deleteAccountKeepBody':
+    'Le tue schede e la loro cronologia restano qui, senza account.',
+  'settings.deleteAccountWarning':
+    'Questa libreria verrà eliminata anche da questo browser. È definitivo e non si può annullare: esportala prima per tenerne una copia.',
+  'settings.deleteAccountExport': 'Esporta la libreria',
+  'settings.libraryName': 'Nome della libreria',
+  'settings.libraryNameBody': 'Come appare questa libreria nel menu dell’account.',
+  'settings.libraryRemove': 'Rimuovi questa libreria',
+  'settings.libraryRemoveBody':
+    'Elimina questa libreria, con le sue schede, la cronologia e i media, da questo browser. Esportala prima per tenerne una copia.',
+  'settings.libraryRemoveAction': 'Rimuovi libreria…',
   'settings.group.export': 'Esporta',
   'settings.exportWhat': 'Cosa esportare',
   'settings.exportEverything': 'Tutto',
@@ -822,6 +835,7 @@ export const it: Catalog = {
   'settings.exportHistory': 'Includi la cronologia dei ripassi',
   'settings.exportHistoryBody': 'Anki conserva le tue risposte e le sue statistiche le mostrano.',
   'settings.exportRun': 'Esporta',
+  'settings.exporting': 'Esportazione…',
   'settings.exported': '{name}: {notes} note',
   'settings.cleanUpBody':
     'Schede, note e mazzi eliminati conservano la cronologia di ripasso e i media, e contano ancora nelle tue statistiche. Eliminali definitivamente per liberare spazio.',
@@ -846,6 +860,10 @@ export const it: Catalog = {
   'settings.libraryExported': '{name} esportato',
   'settings.libraryImported': 'Libreria importata',
   'settings.libraryUnchanged': 'Questa libreria è già quella del file: non è cambiato nulla',
+  'confirm.removeTitle': 'Rimuovere questa libreria?',
+  'confirm.removeAction': 'Rimuovi questa libreria',
+  'confirm.removeBody':
+    'Tutto il suo contenuto viene eliminato da questo browser. È definitivo e non si può annullare. Digita {word} per confermare.',
   'confirm.replaceTitle': 'Sostituire questa libreria?',
   'confirm.discardAction': 'Scarica dal server',
   'confirm.overwriteAction': 'Carica questo dispositivo',
@@ -1073,6 +1091,11 @@ export const it: Catalog = {
   'onboarding.import': 'Importa da Anki',
   'onboarding.importBody':
     'Porta i tuoi mazzi e tutta la cronologia dei ripassi. I tag diventano argomenti, pronti per il materiale di consultazione.',
+  'onboarding.library': 'Apri una libreria Keiko',
+  'onboarding.libraryBody':
+    'Un file di libreria esportato da Keiko, con le sue schede, la cronologia e i media.',
+  'libraryOpen.title': 'Apertura di {name}',
+  'libraryOpen.body': 'Una libreria grande può richiedere un po’ di tempo.',
   'onboarding.empty': 'Inizia da zero',
   'onboarding.emptyBody': 'Crea il tuo primo mazzo e scrivi le carte da solo.',
   'onboarding.skip': 'Salta per ora',

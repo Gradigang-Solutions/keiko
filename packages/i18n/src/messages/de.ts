@@ -51,12 +51,13 @@ export const de: Catalog = {
   'signIn.anotherLibrary': 'Das ist die Bibliothek eines anderen Kontos.',
   'signIn.noRecoveryKey':
     'Dein Konto ist bereit, aber sein Wiederherstellungsschlüssel konnte nicht erstellt werden. Erstelle einen unter Einstellungen › Synchronisierung & Konto.',
-  'switcher.accounts': 'Konten auf diesem Gerät',
-  'switcher.withoutAccount': 'Ohne Konto',
+  'switcher.accounts': 'Auf diesem Gerät',
+  'library.unnamed': 'Meine Bibliothek',
+  'library.numbered': 'Bibliothek {n}',
   'switcher.addAccount': 'Konto hinzufügen',
   'switcher.addTitle': 'Konto hinzufügen',
   'switcher.addBody':
-    'Melde dich mit einem anderen Konto an oder erstelle eines. Seine Bibliothek öffnet sich anstelle dieser, die auf diesem Gerät bleibt.',
+    'Melde dich mit einem anderen Konto an, erstelle eines oder nutze eine neue Bibliothek ohne Konto. Sie öffnet sich anstelle dieser, die auf diesem Gerät bleibt.',
   'recover.title': 'Konto wiederherstellen',
   'recover.body':
     'Gib deinen Wiederherstellungsschlüssel ein. Du speicherst einen neuen Passkey und erhältst einen neuen Wiederherstellungsschlüssel.',
@@ -806,13 +807,24 @@ export const de: Catalog = {
   'settings.group.danger': 'Gefahrenzone',
   'settings.deleteAccount': 'Konto löschen',
   'settings.deleteAccountBody':
-    'Löscht deine Karten, Themen, deinen Verlauf und deine Sicherungen dauerhaft von Keikos Servern. Dieses Gerät behält seine Kopie.',
+    'Löscht deine Karten, Themen, deinen Verlauf und deine Sicherungen dauerhaft von Keikos Servern. Dieses Gerät kann seine Kopie behalten.',
   'settings.deleteAccountAction': 'Konto löschen…',
   'settings.deleteAccountTitle': 'Dein Konto löschen?',
   'settings.deleteAccountConfirm':
     'Alles auf dem Server verschwindet, auf jedem Gerät. Tippe {word} zum Bestätigen.',
   'settings.accountDeleted':
     'Dein Konto ist gelöscht. Dieses Gerät behält seine Kopie deiner Bibliothek.',
+  'settings.deleteAccountKeep': 'Diese Bibliothek auf diesem Gerät behalten',
+  'settings.deleteAccountKeepBody': 'Deine Karten und ihr Verlauf bleiben hier, ohne Konto.',
+  'settings.deleteAccountWarning':
+    'Diese Bibliothek wird auch aus diesem Browser gelöscht. Das ist endgültig und lässt sich nicht rückgängig machen: Exportiere sie zuerst, um eine Kopie zu behalten.',
+  'settings.deleteAccountExport': 'Bibliothek exportieren',
+  'settings.libraryName': 'Name der Bibliothek',
+  'settings.libraryNameBody': 'So erscheint diese Bibliothek im Kontomenü.',
+  'settings.libraryRemove': 'Diese Bibliothek entfernen',
+  'settings.libraryRemoveBody':
+    'Löscht diese Bibliothek mit ihren Karten, ihrem Verlauf und ihren Medien aus diesem Browser. Exportiere sie zuerst, um eine Kopie zu behalten.',
+  'settings.libraryRemoveAction': 'Bibliothek entfernen…',
   'settings.group.export': 'Exportieren',
   'settings.exportWhat': 'Was exportieren',
   'settings.exportEverything': 'Alles',
@@ -824,6 +836,7 @@ export const de: Catalog = {
   'settings.exportHistory': 'Wiederholungsverlauf einschließen',
   'settings.exportHistoryBody': 'Anki behält deine Antworten, und seine Statistiken zeigen sie.',
   'settings.exportRun': 'Exportieren',
+  'settings.exporting': 'Wird exportiert…',
   'settings.exported': '{name}: {notes} Notizen',
   'settings.cleanUpBody':
     'Gelöschte Karten, Notizen und Stapel behalten ihren Lernverlauf und ihre Medien und zählen weiter in deiner Statistik. Lösche sie endgültig, um Platz freizugeben.',
@@ -848,6 +861,10 @@ export const de: Catalog = {
   'settings.libraryExported': '{name} exportiert',
   'settings.libraryImported': 'Bibliothek importiert',
   'settings.libraryUnchanged': 'Diese Bibliothek ist schon die der Datei: nichts geändert',
+  'confirm.removeTitle': 'Diese Bibliothek entfernen?',
+  'confirm.removeAction': 'Diese Bibliothek entfernen',
+  'confirm.removeBody':
+    'Alles darin wird aus diesem Browser gelöscht. Das ist endgültig und lässt sich nicht rückgängig machen. Gib {word} ein, um zu bestätigen.',
   'confirm.replaceTitle': 'Diese Bibliothek ersetzen?',
   'confirm.discardAction': 'Vom Server laden',
   'confirm.overwriteAction': 'Dieses Gerät hochladen',
@@ -1076,6 +1093,11 @@ export const de: Catalog = {
   'onboarding.import': 'Aus Anki importieren',
   'onboarding.importBody':
     'Bring deine Stapel und deinen ganzen Wiederholungsverlauf mit. Tags werden zu Themen, bereit für Referenzmaterial.',
+  'onboarding.library': 'Eine Keiko-Bibliothek öffnen',
+  'onboarding.libraryBody':
+    'Eine aus Keiko exportierte Bibliotheksdatei mit ihren Karten, ihrem Verlauf und ihren Medien.',
+  'libraryOpen.title': '{name} wird geöffnet',
+  'libraryOpen.body': 'Eine große Bibliothek kann einen Moment dauern.',
   'onboarding.empty': 'Leer beginnen',
   'onboarding.emptyBody': 'Erstelle deinen ersten Stapel und schreib die Karten selbst.',
   'onboarding.skip': 'Vorerst überspringen',

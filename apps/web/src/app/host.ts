@@ -173,6 +173,21 @@ async function backUpLibrary(store: SqliteStore, library: Pick<Library, 'id'>): 
 async function start() {
   const registry = openRegistry(await openOpfsSqlite('/registry.sqlite'))
   const { deviceId, open: library } = registry
+  for (const libraryId of registry.removing) await deleteLibrary(libraryId)
+  async function deleteLibrary(libraryId: string) {
+    // Not open (removing one opens another): its databases, its folder of files, then its entry.
+    const pool = await opfsFiles()
+    for (const path of pool.names()) {
+      if (path.startsWith(`/library-${libraryId}-`) || path === `/library-${libraryId}.sqlite`) {
+        pool.remove(path)
+      }
+    }
+    const root = await navigator.storage.getDirectory()
+    await root
+      .removeEntry(libraryDatabases({ id: libraryId }).files, { recursive: true })
+      .catch(() => {})
+    await registry.removed(libraryId)
+  }
   const names = libraryDatabases(library)
   const store = openSqliteStore(await openOpfsSqlite(names.store))
   const { lastHlc, undoHistory } = await prepareStore(store, {
@@ -229,6 +244,12 @@ async function start() {
     },
   })
   const { bus } = device
+  // A library made to be used without an account: recorded at its first start, so it opens on
+  // How to start, not the sign-in page.
+  if (library.startOffline) {
+    await bus.execute('account.useOffline')
+    await registry.started(library.id)
+  }
 
   // What changes, for the page's reads and listeners.
   store.subscribe(changeForwarder(bus))
@@ -305,6 +326,10 @@ async function start() {
       libraryFor: (accountId: string) => registry.libraryFor(accountId),
       attach: (libraryId: string, accountId: string) => registry.attach(libraryId, accountId),
       switchTo: (libraryId: string) => registry.switchTo(libraryId),
+      detach: (libraryId: string) => registry.detach(libraryId),
+      remove: (libraryId: string) => registry.remove(libraryId),
+      create: (name: string) => registry.create(name),
+      rename: (libraryId: string, name: string) => registry.rename(libraryId, name),
     },
     serverStatus: () => server.status(),
     meta: (key: string) => store.meta(key),

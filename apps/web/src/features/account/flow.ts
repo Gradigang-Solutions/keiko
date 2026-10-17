@@ -11,6 +11,8 @@ import {
   type DeviceSession,
 } from '@/lib/auth'
 import type { Library } from '@/lib/libraries'
+import { reloadLibrary } from '@/lib/openLibrary'
+import { reloadIntoSplash } from '@/lib/splash'
 import type { WebDevice } from '@/app/device'
 
 /** This browser and system, as the device's name on the account ("Chrome · macOS"). */
@@ -59,7 +61,7 @@ export async function finishSignIn(device: WebDevice, account: SignedInAccount):
     image: account.image,
   })
   // The open library as the registry now has it (attached, its profile), for the app to show.
-  Object.assign(device.library, await device.registry.get(device.library.id))
+  await reloadLibrary(device)
   // Not waited for: a device that isn't registered still syncs, and shows in the device list
   // once it is.
   void bus
@@ -103,6 +105,17 @@ export async function routeSignIn(
   leaving = true
   signInSettled()
   return 'elsewhere'
+}
+
+/**
+ * Opens a new library without an account in place of this one (which stays on this device), named
+ * `name`: it starts on How to start, as "Use offline" does on a new device.
+ */
+export async function openNewLibrary(device: WebDevice, name: string): Promise<void> {
+  const library = await device.registry.create(name)
+  leaving = true
+  await device.registry.switchTo(library.id)
+  reloadIntoSplash()
 }
 
 /** The library a switch opened without the server (see `settleOfflineSwitch`). */
@@ -157,7 +170,7 @@ export async function switchAccount(device: WebDevice, library: Library): Promis
     leaving = false
     throw error
   }
-  location.reload()
+  reloadIntoSplash()
 }
 
 /**
@@ -180,7 +193,7 @@ export async function activateLibraryAccount(device: WebDevice): Promise<boolean
 export async function goToActiveAccount(device: WebDevice): Promise<void> {
   const active = await currentAccount()
   if (!active) return
-  if ((await routeSignIn(device, active)) === 'elsewhere') location.reload()
+  if ((await routeSignIn(device, active)) === 'elsewhere') reloadIntoSplash()
 }
 
 /** One look at the sessions per page (React may run the start-up effect twice in development). */
@@ -219,7 +232,7 @@ async function resume(device: WebDevice): Promise<void> {
     const made = await sessionMade(sessions)
     if (!made) signInSettled()
     else if ((await routeSignIn(device, made.account)) === 'elsewhere') {
-      location.reload()
+      reloadIntoSplash()
       return
     }
   }

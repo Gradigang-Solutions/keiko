@@ -17,20 +17,25 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@keiko/ui-web/components/alert-dialog'
+import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { Input } from '@keiko/ui-web/components/input'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from 'cn'
-import { Check, Laptop, RefreshCw, Smartphone, TriangleAlert } from 'lucide-react'
+import { Check, Laptop, LoaderCircle, RefreshCw, Smartphone, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SignInDialog, useFreshSignIn } from '@/features/account'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
+import { saveFile } from '@/lib/files'
+import { libraryLabel } from '@/lib/libraries'
+import { reloadLibrary, useOpenLibrary } from '@/lib/openLibrary'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useMinute, useQuery } from '@/lib/read'
 import { statusLine, useDrastic, useSince, useSyncView } from '@/features/sync'
 import { useSync } from '@/lib/syncContext'
+import { reloadIntoSplash } from '@/lib/splash'
 import { Group, Row, SettingsPage, useSetting } from './rows'
 import { Avatar } from '@/components/Avatar'
 import { WithWord, WORD_MARK } from '@/components/TypedConfirm'
@@ -52,6 +57,7 @@ export function SyncAccountSettings() {
           <AccountGroup />
         ) : (
           <Group title={t('settings.group.account')}>
+            <LibraryNameRow />
             <Row label={t('settings.signedOut')} description={t('settings.signedOutBody')}>
               <Button size="sm" onClick={() => setSigningIn(true)}>
                 {t('signIn.title')}
@@ -65,6 +71,44 @@ export function SyncAccountSettings() {
       {signedIn && <DangerZone />}
       <SignInDialog mode={signingIn ? 'signIn' : null} onClose={() => setSigningIn(false)} />
     </SettingsPage>
+  )
+}
+
+/**
+ * A library without an account's name (the account menu lists it by it), changed as the field
+ * is left. An account's library is called by the account's name.
+ */
+function LibraryNameRow() {
+  const t = useT()
+  const device = useDevice()
+  const library = useOpenLibrary()
+  const shown = libraryLabel(library, t('library.unnamed'))
+  const [name, setName] = useState(shown)
+  useEffect(() => setName(shown), [shown])
+  if (library.accountId !== null) return null
+  const save = async () => {
+    const next = name.trim()
+    if (!next || next === shown) return setName(shown)
+    await device.registry.rename(library.id, next)
+    await reloadLibrary(device)
+  }
+  return (
+    <Row
+      label={t('settings.libraryName')}
+      description={t('settings.libraryNameBody')}
+      htmlFor="library-name"
+    >
+      <Input
+        id="library-name"
+        dir="auto"
+        className="w-56"
+        maxLength={60}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        onBlur={() => void save().catch((error: unknown) => reportFailure(t, error))}
+        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+      />
+    </Row>
   )
 }
 
@@ -317,8 +361,9 @@ function TroubleshootingGroup() {
 }
 
 /**
- * Deleting the account, confirmed by typing `delete` and a fresh sign-in. This device then signs
- * out and keeps its copy of the library, to use without an account.
+ * Deleting the account, after a fresh sign-in and the word typed. This device's library stays,
+ * on this device only (`library.detach`), unless the user unchecks it: then it's removed from
+ * this browser too, after a warning that offers an export first; the app opens another library.
  */
 function DangerZone() {
   const t = useT()
@@ -327,8 +372,22 @@ function DangerZone() {
   const fresh = useFreshSignIn()
   const [asking, setAsking] = useState(false)
   const [typed, setTyped] = useState('')
+  const [keep, setKeep] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const word = 'delete'
+  const exportLibrary = async () => {
+    setExporting(true)
+    try {
+      const file = await device.bus.execute('library.export', { media: true })
+      await saveFile(device.exports, file)
+      toast.success(t('settings.libraryExported', { name: file.name }))
+    } catch (error) {
+      reportFailure(t, error)
+    } finally {
+      setExporting(false)
+    }
+  }
   const remove = async () => {
     setBusy(true)
     try {
@@ -337,8 +396,16 @@ function DangerZone() {
         return true
       })
       if (!done) return
-      setAsking(false)
       await device.bus.execute('account.signOut', undefined, { confirmed: true }).catch(() => {})
+      if (!keep) {
+        await device.registry.remove(device.library.id)
+        reloadIntoSplash()
+        return
+      }
+      await device.bus.execute('library.detach')
+      await device.registry.detach(device.library.id)
+      await reloadLibrary(device)
+      setAsking(false)
       await sync.accountChanged()
       toast(t('settings.accountDeleted'))
     } catch (error) {
@@ -356,6 +423,7 @@ function DangerZone() {
           className="border-red/40 text-red hover:bg-red/5"
           onClick={() => {
             setTyped('')
+            setKeep(true)
             setAsking(true)
           }}
         >
@@ -373,6 +441,36 @@ function DangerZone() {
               />
             </DialogDescription>
           </DialogHeader>
+          <label className="flex items-start gap-2.5 text-[13.5px]">
+            <Checkbox
+              className="mt-0.5"
+              checked={keep}
+              onCheckedChange={(state) => setKeep(state === true)}
+            />
+            <span className="flex flex-col gap-0.5">
+              {t('settings.deleteAccountKeep')}
+              <span className="text-[12.5px] text-ink-3">
+                {t('settings.deleteAccountKeepBody')}
+              </span>
+            </span>
+          </label>
+          {!keep && (
+            <div className="flex flex-col items-start gap-2.5 rounded-lg border border-red/30 bg-red/5 px-3.5 py-3 text-[13px] text-ink-2">
+              <span className="flex gap-2">
+                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-red" />
+                {t('settings.deleteAccountWarning')}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={exporting}
+                onClick={() => void exportLibrary()}
+              >
+                {exporting && <LoaderCircle className="animate-spin" />}
+                {t(exporting ? 'settings.exporting' : 'settings.deleteAccountExport')}
+              </Button>
+            </div>
+          )}
           <Input
             dir="ltr"
             placeholder={word}
@@ -386,7 +484,7 @@ function DangerZone() {
             </Button>
             <Button
               variant="destructive"
-              disabled={typed.trim() !== word || busy}
+              disabled={typed.trim() !== word || busy || exporting}
               onClick={() => void remove()}
             >
               {t('settings.deleteAccount')}
