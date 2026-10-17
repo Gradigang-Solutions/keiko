@@ -229,9 +229,27 @@ export function CardPreload({ cardId, scope }: { cardId: string; scope: string }
 }
 
 /**
+ * The classes Anki gives a card for the system it runs on, which note types style by (`.mac
+ * .japanese { … }`): `mobile` on a phone or tablet (AnkiMobile, AnkiDroid), with `android` on
+ * Android; else `win`, `mac` or `linux`, as Anki's desktop, with their newer `isWin`, `isMac`,
+ * `isLin`. From the system, not the window's width: a narrow window on a Mac is still a Mac.
+ */
+const platformClasses = (() => {
+  const agent = navigator.userAgent
+  // iPadOS asks for desktop pages, as a Mac with a touch screen.
+  const ios =
+    /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)
+  if (/Android/.test(agent)) return 'mobile android'
+  if (ios) return 'mobile'
+  if (/Windows/.test(agent)) return 'win isWin'
+  if (/Mac OS X|Macintosh/.test(agent)) return 'mac isMac'
+  return 'linux isLin'
+})()
+
+/**
  * Rendered card content in a scope of its own: the note type's styles reach only it, and nothing
- * in it can draw outside it. The face inside the scope takes Anki's classes: `.card`, and
- * `.nightMode` in the dark.
+ * in it can draw outside it. The face inside the scope takes Anki's classes: `.card`, the
+ * system's (`platformClasses`), and `.nightMode` in the dark.
  */
 export function Face({
   html,
@@ -256,7 +274,12 @@ export function Face({
         <div
           ref={setFace}
           dir="auto"
-          className={cn('card-face card', dark && 'nightMode night_mode', className)}
+          className={cn(
+            'card-face card',
+            platformClasses,
+            dark && 'nightMode night_mode',
+            className,
+          )}
           dangerouslySetInnerHTML={{ __html: html }}
         />
       </div>
