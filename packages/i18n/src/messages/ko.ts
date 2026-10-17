@@ -442,6 +442,9 @@ export const ko: Catalog = {
   'browse.withoutFilter': "'{filter}' 없이 카드 {count}장이 일치해요.",
   'browse.clearFilters': '필터 지우기',
   'browse.retag': '태그 변경',
+  'browse.noteType': '노트 유형 바꾸기',
+  'browse.noteTypeMixed':
+    '선택한 카드의 노트 유형이 서로 달라요. 한 가지 노트 유형의 카드를 선택하세요.',
   'browse.retagTitle': '태그 변경',
   'browse.retagBody': '선택한 노트 {count}개에 추가하거나 뺄 주제예요.',
   'browse.retagAdd': '추가',
@@ -490,6 +493,8 @@ export const ko: Catalog = {
   'editor.history.fromAnki': 'Anki에서',
   'editor.history.dueDate': '예정일 설정',
   'noteTypeChange.title': '노트 유형 바꾸기',
+  'noteTypeChange.pick': '{from} 유형 노트 {count, plural, other {#개}}의 노트 유형을 바꿔요.',
+  'noteTypeChange.to': '새 노트 유형',
   'noteTypeChange.body':
     '{from}에서 {to}(으)로: 새 필드마다 무엇을 가져올지, 새 카드마다 어떤 카드(기록 포함)를 이어받을지 고르세요.',
   'noteTypeChange.fields': '필드',

@@ -461,6 +461,9 @@ export const de: Catalog = {
     '{count, plural, one {# Karte passt} other {# Karten passen}} ohne „{filter}“.',
   'browse.clearFilters': 'Filter löschen',
   'browse.retag': 'Neu taggen',
+  'browse.noteType': 'Notiztyp ändern',
+  'browse.noteTypeMixed':
+    'Die ausgewählten Karten haben verschiedene Notiztypen: Wähle Karten eines einzigen Notiztyps aus.',
   'browse.retagTitle': 'Neu taggen',
   'browse.retagBody':
     'Themen, die {count, plural, one {der ausgewählten Notiz} other {den # ausgewählten Notizen}} hinzugefügt oder entfernt werden.',
@@ -511,6 +514,9 @@ export const de: Catalog = {
   'editor.history.fromAnki': 'Aus Anki',
   'editor.history.dueDate': 'Fälligkeit festgelegt',
   'noteTypeChange.title': 'Notiztyp ändern',
+  'noteTypeChange.pick':
+    'Den Notiztyp von {count, plural, one {# Notiz} other {# Notizen}} vom Typ {from} ändern.',
+  'noteTypeChange.to': 'Neuer Notiztyp',
   'noteTypeChange.body':
     'Von {from} zu {to}: Wähle, was jedes neue Feld übernimmt und welche Karte (mit ihrem Verlauf) jede neue Karte weiterführt.',
   'noteTypeChange.fields': 'Felder',

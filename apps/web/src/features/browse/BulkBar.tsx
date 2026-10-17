@@ -21,20 +21,20 @@ import { cn } from 'cn'
 import { X } from 'lucide-react'
 import { useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { DueDateDialog, TopicsInput } from '@/features/editor'
+import { DueDateDialog, NoteTypeDialog, TopicsInput } from '@/features/editor'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useQueries } from '@/lib/read'
+import { useQueries, useQuery } from '@/lib/read'
 import { DeckSelect } from '@/components/DeckSelect'
 import type { CardSummary } from '@/lib/cards'
 
-type Open = 'retag' | 'move' | 'dueDate' | 'delete' | null
+type Open = 'retag' | 'move' | 'dueDate' | 'noteType' | 'delete' | null
 
 /**
  * What can be done to the selected cards (06 §5): retag their notes, move them, suspend or
- * unsuspend, reset to new, set a due date, delete. Floating at the bottom of the table; on a
+ * unsuspend, reset to new, set a due date, change their notes' type (all of one type), delete. Floating at the bottom of the table; on a
  * phone, the bar across the bottom (M08).
  */
 export function BulkBar({
@@ -64,32 +64,52 @@ export function BulkBar({
       [cardIds.join(' ')],
     ) ?? false
   const fail = (error: unknown) => reportFailure(t, error)
+  // Their notes' type, when they share one: the change maps its fields and cards.
+  const typeIds = [...new Set(cards.map((card) => card.noteTypeId))]
+  const oneType = typeIds.length === 1 ? typeIds[0]! : null
+  const noteType = useQuery(
+    'noteType.get',
+    open === 'noteType' && oneType ? { noteTypeId: oneType } : null,
+  )
 
-  const actions: { key: string; label: string; run: () => void; tone?: string; phone?: boolean }[] =
-    [
-      { key: 'retag', label: t('browse.retag'), run: () => setOpen('retag'), phone: true },
-      { key: 'move', label: t('browse.move'), run: () => setOpen('move'), phone: true },
-      {
-        key: 'suspend',
-        label: t(suspended ? 'browse.unsuspend' : 'browse.suspend'),
-        run: () =>
-          void bus.execute(suspended ? 'card.unsuspend' : 'card.suspend', { cardIds }).catch(fail),
-        phone: true,
-      },
-      {
-        key: 'forget',
-        label: t('review.forget'),
-        run: () => void bus.execute('card.forget', { cardIds }).catch(fail),
-      },
-      { key: 'dueDate', label: t('review.dueDate'), run: () => setOpen('dueDate') },
-      {
-        key: 'delete',
-        label: t('browse.delete'),
-        run: () => setOpen('delete'),
-        tone: 'text-red',
-        phone: true,
-      },
-    ]
+  const actions: {
+    key: string
+    label: string
+    run: () => void
+    tone?: string
+    phone?: boolean
+    /** Why it's off, when it is. */
+    off?: string
+  }[] = [
+    { key: 'retag', label: t('browse.retag'), run: () => setOpen('retag'), phone: true },
+    { key: 'move', label: t('browse.move'), run: () => setOpen('move'), phone: true },
+    {
+      key: 'suspend',
+      label: t(suspended ? 'browse.unsuspend' : 'browse.suspend'),
+      run: () =>
+        void bus.execute(suspended ? 'card.unsuspend' : 'card.suspend', { cardIds }).catch(fail),
+      phone: true,
+    },
+    {
+      key: 'forget',
+      label: t('review.forget'),
+      run: () => void bus.execute('card.forget', { cardIds }).catch(fail),
+    },
+    { key: 'dueDate', label: t('review.dueDate'), run: () => setOpen('dueDate') },
+    {
+      key: 'noteType',
+      label: t('browse.noteType'),
+      run: () => setOpen('noteType'),
+      ...(oneType ? {} : { off: t('browse.noteTypeMixed') }),
+    },
+    {
+      key: 'delete',
+      label: t('browse.delete'),
+      run: () => setOpen('delete'),
+      tone: 'text-red',
+      phone: true,
+    },
+  ]
 
   return (
     <>
@@ -123,6 +143,8 @@ export function BulkBar({
                 variant="ghost"
                 size="sm"
                 className={cn('h-8 text-[13px]', action.tone)}
+                disabled={action.off !== undefined}
+                title={action.off}
                 onClick={action.run}
               >
                 {action.label}
@@ -141,6 +163,9 @@ export function BulkBar({
       )}
       <RetagDialog noteIds={noteIds} open={open === 'retag'} onClose={() => setOpen(null)} />
       <MoveDialog cardIds={cardIds} open={open === 'move'} onClose={() => setOpen(null)} />
+      {open === 'noteType' && noteType && (
+        <NoteTypeDialog noteIds={noteIds} from={noteType} onClose={() => setOpen(null)} />
+      )}
       <DueDateDialog
         cardIds={cardIds}
         open={open === 'dueDate'}

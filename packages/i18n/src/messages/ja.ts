@@ -441,6 +441,9 @@ export const ja: Catalog = {
   'browse.withoutFilter': '「{filter}」を外すと{count}枚が一致します。',
   'browse.clearFilters': 'フィルタをクリア',
   'browse.retag': 'タグを変更',
+  'browse.noteType': 'ノートタイプを変更',
+  'browse.noteTypeMixed':
+    '選択したカードのノートタイプが異なります。1つのノートタイプのカードを選択してください。',
   'browse.retagTitle': 'タグを変更',
   'browse.retagBody': '選択した{count}件のノートに追加・削除するトピック。',
   'browse.retagAdd': '追加',
@@ -489,6 +492,8 @@ export const ja: Catalog = {
   'editor.history.fromAnki': 'Anki から',
   'editor.history.dueDate': '期日を設定した',
   'noteTypeChange.title': 'ノートタイプを変更',
+  'noteTypeChange.pick': '{from}の{count, plural, other {#件のノート}}のノートタイプを変更します。',
+  'noteTypeChange.to': '新しいノートタイプ',
   'noteTypeChange.body':
     '{from}から{to}へ：新しい各フィールドに何を入れるか、新しい各カードがどのカード（履歴付き）を引き継ぐかを選びます。',
   'noteTypeChange.fields': 'フィールド',

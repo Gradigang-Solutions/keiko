@@ -286,7 +286,7 @@ export function CardEditor({
       </div>
       {card && noteType && changingType && changingType !== noteType.id && (
         <NoteTypeDialog
-          noteId={card.noteId}
+          noteIds={[card.noteId]}
           from={noteType}
           toId={changingType}
           onClose={() => setChangingType(null)}

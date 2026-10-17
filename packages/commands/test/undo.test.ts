@@ -55,7 +55,10 @@ function calls(ids: Ids): fc.Arbitrary<Call> {
     call('note.update', fc.record({ noteId: note, fields: fc.record({ Back: text }) })),
     call(
       'note.type.set',
-      fc.record({ noteId: note, noteTypeId: fc.constantFrom('basic', 'basicReverse', CUSTOM) }),
+      fc.record({
+        noteIds: note.map((id) => [id]),
+        noteTypeId: fc.constantFrom('basic', 'basicReverse', CUSTOM),
+      }),
     ),
     call('note.tags.update', fc.record({ noteIds: notes, add: tags, remove: tags })),
     call('note.tags.update', fc.record({ noteIds: notes, set: tags })),

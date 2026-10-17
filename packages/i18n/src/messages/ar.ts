@@ -460,6 +460,8 @@ export const ar: Catalog = {
   'browse.withoutFilter': 'تطابق {count} بطاقة دون «{filter}».',
   'browse.clearFilters': 'امسح عوامل التصفية',
   'browse.retag': 'أعد الوسم',
+  'browse.noteType': 'غيّر نوع الملاحظة',
+  'browse.noteTypeMixed': 'للبطاقات المحددة أنواع ملاحظات مختلفة: حدّد بطاقات من نوع واحد.',
   'browse.retagTitle': 'أعد الوسم',
   'browse.retagBody': 'مواضيع تُضاف إلى الملاحظات المحددة ({count}) وتُزال منها.',
   'browse.retagAdd': 'أضف',
@@ -508,6 +510,9 @@ export const ar: Catalog = {
   'editor.history.fromAnki': 'من Anki',
   'editor.history.dueDate': 'حُدد تاريخ الاستحقاق',
   'noteTypeChange.title': 'غيّر نوع الملاحظة',
+  'noteTypeChange.pick':
+    'غيّر نوع {count, plural, zero {# ملاحظة} one {ملاحظة واحدة} two {ملاحظتين} few {# ملاحظات} many {# ملاحظة} other {# ملاحظة}} من نوع {from}.',
+  'noteTypeChange.to': 'نوع الملاحظة الجديد',
   'noteTypeChange.body':
     'من {from} إلى {to}: اختر ما يأخذه كل حقل جديد، وأي بطاقة (مع سجلها) تكملها كل بطاقة جديدة.',
   'noteTypeChange.fields': 'الحقول',

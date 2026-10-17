@@ -433,6 +433,8 @@ export const zh: Catalog = {
   'browse.withoutFilter': '去掉“{filter}”后有 {count} 张卡片匹配。',
   'browse.clearFilters': '清除筛选',
   'browse.retag': '重新加标签',
+  'browse.noteType': '更改笔记类型',
+  'browse.noteTypeMixed': '所选卡片的笔记类型不同：请选择同一笔记类型的卡片。',
   'browse.retagTitle': '重新加标签',
   'browse.retagBody': '为选中的 {count} 条笔记添加或移除的主题。',
   'browse.retagAdd': '添加',
@@ -481,6 +483,8 @@ export const zh: Catalog = {
   'editor.history.fromAnki': '来自 Anki',
   'editor.history.dueDate': '已设置到期日',
   'noteTypeChange.title': '更改笔记类型',
+  'noteTypeChange.pick': '更改 {count, plural, other {# 条}}「{from}」笔记的笔记类型。',
+  'noteTypeChange.to': '新的笔记类型',
   'noteTypeChange.body':
     '从 {from} 到 {to}：选择每个新字段取哪个值，以及每张新卡片接续哪张卡片（含其历史）。',
   'noteTypeChange.fields': '字段',

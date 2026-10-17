@@ -161,8 +161,8 @@ describe('note', () => {
     }
 
     // Basic and its reverse share the front-to-back card, history and all.
-    await app.bus.execute('note.type.set', { noteId, noteTypeId: 'basic' })
-    await app.bus.execute('note.type.set', { noteId, noteTypeId: 'basicReverse' })
+    await app.bus.execute('note.type.set', { noteIds: [noteId], noteTypeId: 'basic' })
+    await app.bus.execute('note.type.set', { noteIds: [noteId], noteTypeId: 'basicReverse' })
     expect(await app.bus.query('card.get', { cardId: forward })).toMatchObject({ reps: 1 })
     expect(await slots(app, noteId)).toEqual(['card1', 'card2'])
 
@@ -183,7 +183,7 @@ describe('note', () => {
       ],
     })
     await app.bus.execute('note.type.set', {
-      noteId: other.noteId,
+      noteIds: [other.noteId],
       noteTypeId: mixed,
       templateMap: { Second: 'Card 1' },
     })
@@ -199,7 +199,7 @@ describe('note', () => {
       templates: [{ name: 'Value', front: '{{Value}}', back: '{{Quantity}}' }],
     })
     await app.bus.execute('note.type.set', {
-      noteId,
+      noteIds: [noteId],
       noteTypeId,
       fieldMap: { Quantity: 'Front', Value: 'Back' },
       templateMap: { Value: 'Card 1' },
@@ -213,12 +213,37 @@ describe('note', () => {
     // To cloze: a text with no deletion would leave the note without cards, so it's refused.
     await expect(
       app.bus.execute('note.type.set', {
-        noteId,
+        noteIds: [noteId],
         noteTypeId: 'cloze',
         fieldMap: { Text: 'Quantity' },
       }),
     ).rejects.toMatchObject({ code: 'failed' })
     expect(await slots(app, noteId)).toEqual(['t1'])
+  })
+
+  test('note.type.set changes several notes of one type at once, and refuses a mix of types', async () => {
+    const app = createTestApp()
+    const deckId = await deckOf(app)
+    const make = async (noteTypeId: string, front: string) =>
+      (
+        await app.bus.execute('note.create', {
+          deckId,
+          noteTypeId,
+          fields: { Front: front, Back: 'back' },
+          tags: [],
+        })
+      ).noteId
+    const [one, two] = [await make('basic', 'one'), await make('basic', 'two')]
+    await app.bus.execute('note.type.set', { noteIds: [one, two], noteTypeId: 'basicReverse' })
+    expect([await slots(app, one), await slots(app, two)]).toEqual([
+      ['card1', 'card2'],
+      ['card1', 'card2'],
+    ])
+    const three = await make('basic', 'three')
+    await expect(
+      app.bus.execute('note.type.set', { noteIds: [one, three], noteTypeId: 'cloze' }),
+    ).rejects.toMatchObject({ code: 'failed' })
+    expect(await slots(app, three)).toEqual(['card1'])
   })
 
   test('tags are the note’s: retagging a note retags its cards, and topics and search follow', async () => {

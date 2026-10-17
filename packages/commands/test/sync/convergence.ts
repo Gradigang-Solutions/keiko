@@ -90,7 +90,10 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
     ),
     call(
       'note.type.set',
-      fc.record({ noteId: note, noteTypeId: fc.constantFrom('basic', 'basicReverse') }),
+      fc.record({
+        noteIds: note.map((id) => [id]),
+        noteTypeId: fc.constantFrom('basic', 'basicReverse'),
+      }),
     ),
     // Made on several devices with one id and name: one preset after sync.
     call('preset.create', fc.constant({ name: 'Exam', presetId: PRESET })),

@@ -460,6 +460,9 @@ export const it: Catalog = {
     '{count, plural, one {# scheda corrisponde} other {# schede corrispondono}} senza «{filter}».',
   'browse.clearFilters': 'Cancella filtri',
   'browse.retag': 'Ritagga',
+  'browse.noteType': 'Cambia tipo di nota',
+  'browse.noteTypeMixed':
+    'Le schede selezionate hanno tipi di nota diversi: seleziona schede di un solo tipo.',
   'browse.retagTitle': 'Ritagga',
   'browse.retagBody':
     'Argomenti da aggiungere e togliere {count, plural, one {alla nota selezionata} other {alle # note selezionate}}.',
@@ -510,6 +513,9 @@ export const it: Catalog = {
   'editor.history.fromAnki': 'Da Anki',
   'editor.history.dueDate': 'Scadenza impostata',
   'noteTypeChange.title': 'Cambia tipo di nota',
+  'noteTypeChange.pick':
+    'Cambia il tipo di {count, plural, one {# nota} other {# note}} di tipo {from}.',
+  'noteTypeChange.to': 'Nuovo tipo di nota',
   'noteTypeChange.body':
     'Da {from} a {to}: scegli cosa prende ogni nuovo campo e quale scheda (con la sua cronologia) ogni nuova scheda continua.',
   'noteTypeChange.fields': 'Campi',

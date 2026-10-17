@@ -458,6 +458,9 @@ export const es: Catalog = {
     '{count, plural, one {# tarjeta coincide} other {# tarjetas coinciden}} sin «{filter}».',
   'browse.clearFilters': 'Quitar filtros',
   'browse.retag': 'Reetiquetar',
+  'browse.noteType': 'Cambiar tipo de nota',
+  'browse.noteTypeMixed':
+    'Las tarjetas seleccionadas tienen tipos de nota distintos: selecciona tarjetas de un solo tipo.',
   'browse.retagTitle': 'Reetiquetar',
   'browse.retagBody':
     'Temas para añadir y quitar de {count, plural, one {la nota seleccionada} other {las # notas seleccionadas}}.',
@@ -508,6 +511,9 @@ export const es: Catalog = {
   'editor.history.fromAnki': 'Desde Anki',
   'editor.history.dueDate': 'Fecha fijada',
   'noteTypeChange.title': 'Cambiar tipo de nota',
+  'noteTypeChange.pick':
+    'Cambiar el tipo de {count, plural, one {# nota} other {# notas}} de tipo {from}.',
+  'noteTypeChange.to': 'Nuevo tipo de nota',
   'noteTypeChange.body':
     'De {from} a {to}: elige qué toma cada campo nuevo y qué tarjeta (con su historial) conserva cada tarjeta nueva.',
   'noteTypeChange.fields': 'Campos',

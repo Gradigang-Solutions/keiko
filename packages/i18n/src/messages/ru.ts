@@ -470,6 +470,9 @@ export const ru: Catalog = {
     'Без «{filter}» подходит {count, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}}.',
   'browse.clearFilters': 'Сбросить фильтры',
   'browse.retag': 'Изменить теги',
+  'browse.noteType': 'Изменить тип записи',
+  'browse.noteTypeMixed':
+    'У выбранных карточек разные типы записей: выберите карточки одного типа.',
   'browse.retagTitle': 'Изменить теги',
   'browse.retagBody': 'Темы, которые добавить к выбранным записям ({count}) и убрать из них.',
   'browse.retagAdd': 'Добавить',
@@ -520,6 +523,9 @@ export const ru: Catalog = {
   'editor.history.fromAnki': 'Из Anki',
   'editor.history.dueDate': 'Назначена дата',
   'noteTypeChange.title': 'Изменить тип записи',
+  'noteTypeChange.pick':
+    'Изменить тип {count, plural, one {# записи} few {# записей} many {# записей} other {# записи}} типа «{from}».',
+  'noteTypeChange.to': 'Новый тип записи',
   'noteTypeChange.body':
     'С {from} на {to}: выберите, что получит каждое новое поле и какую карточку (с историей) продолжит каждая новая.',
   'noteTypeChange.fields': 'Поля',

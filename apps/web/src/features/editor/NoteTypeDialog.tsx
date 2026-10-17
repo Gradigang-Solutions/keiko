@@ -75,25 +75,29 @@ function MapRows({
 }
 
 /**
- * Changing a note's type (`note.type.set`): which old field fills each new one, and which old
- * card (with its history) each new template takes over. Cloze to cloze keeps the cards of each
- * cloze number.
+ * Changing notes' type (`note.type.set`; a card's, or a selection's in Browse, all of one type):
+ * which old field fills each new one, and which old card (with its history) each new template
+ * takes over. Cloze to cloze keeps the cards of each cloze number. Without `toId`, it asks for the
+ * new type first.
  */
 export function NoteTypeDialog({
-  noteId,
+  noteIds,
   from,
-  toId,
+  toId: chosen,
   onClose,
 }: {
-  noteId: string
+  noteIds: string[]
   from: NoteType
-  toId: string
+  toId?: string
   onClose: () => void
 }) {
   const t = useT()
   const { bus } = useDevice()
   const typeName = useNoteTypeName()
-  const to = useQuery('noteType.get', { noteTypeId: toId })
+  const types = useQuery('noteType.list', undefined)
+  const [toId, setToId] = useState<string | null>(chosen ?? null)
+  const asks = chosen === undefined
+  const to = useQuery('noteType.get', toId ? { noteTypeId: toId } : null)
   const [fieldMap, setFieldMap] = useState<Record<string, string | null>>({})
   const [templateMap, setTemplateMap] = useState<Record<string, string | null>>({})
   const oldFields = from.fields.map((field) => field.name)
@@ -101,7 +105,7 @@ export function NoteTypeDialog({
   const mapsTemplates = to !== undefined && !(to.kind === 'cloze' && from.kind === 'cloze')
 
   useEffect(() => {
-    if (!to) return
+    if (!to || to.id !== toId) return
     setFieldMap(
       defaults(
         to.fields.map((f) => f.name),
@@ -121,8 +125,9 @@ export function NoteTypeDialog({
 
   const submit = async () => {
     try {
+      if (!toId) return
       await bus.execute('note.type.set', {
-        noteId,
+        noteIds,
         noteTypeId: toId,
         fieldMap,
         ...(mapsTemplates ? { templateMap } : {}),
@@ -139,9 +144,27 @@ export function NoteTypeDialog({
         <DialogHeader>
           <DialogTitle>{t('noteTypeChange.title')}</DialogTitle>
           <DialogDescription>
-            {t('noteTypeChange.body', { from: typeName(from), to: to ? typeName(to) : '…' })}
+            {to
+              ? t('noteTypeChange.body', { from: typeName(from), to: typeName(to) })
+              : t('noteTypeChange.pick', { from: typeName(from), count: noteIds.length })}
           </DialogDescription>
         </DialogHeader>
+        {asks && (
+          <Select value={toId ?? ''} onValueChange={setToId}>
+            <SelectTrigger aria-label={t('noteTypeChange.to')} className="w-full">
+              <SelectValue placeholder={t('noteTypeChange.to')} />
+            </SelectTrigger>
+            <SelectContent>
+              {(types ?? [])
+                .filter((type) => type.id !== from.id)
+                .map((type) => (
+                  <SelectItem key={type.id} value={type.id}>
+                    <span dir="auto">{typeName(type)}</span>
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+        )}
         {to && (
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">

@@ -434,6 +434,9 @@ export const en = {
     '{count, plural, one {# card matches} other {# cards match}} without “{filter}”.',
   'browse.clearFilters': 'Clear filters',
   'browse.retag': 'Retag',
+  'browse.noteType': 'Change note type',
+  'browse.noteTypeMixed':
+    'The selected cards have different note types: select cards of one note type.',
   'browse.retagTitle': 'Retag',
   'browse.retagBody':
     'Topics to add to and take off {count, plural, one {the selected note} other {the # selected notes}}.',
@@ -486,6 +489,9 @@ export const en = {
   'editor.history.fromAnki': 'From Anki',
   'editor.history.dueDate': 'Due date set',
   'noteTypeChange.title': 'Change note type',
+  'noteTypeChange.pick':
+    'Change the note type of {count, plural, one {# note} other {# notes}} of {from}.',
+  'noteTypeChange.to': 'New note type',
   'noteTypeChange.body':
     'From {from} to {to}: choose what each new field takes, and which card each new card keeps (with its history).',
   'noteTypeChange.fields': 'Fields',
