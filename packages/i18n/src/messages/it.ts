@@ -568,7 +568,6 @@ export const it: Catalog = {
   'topics.col.path': 'Tag',
   'topics.col.title': 'Titolo',
   'topics.col.cards': 'Schede',
-  'topics.col.due': 'Da ripassare',
   'topics.col.material': 'Materiale',
   'topics.col.mastery': 'Padronanza',
   'topics.emptyTitle': 'Ancora nessun argomento',

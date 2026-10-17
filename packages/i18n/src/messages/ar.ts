@@ -571,7 +571,6 @@ export const ar: Catalog = {
   'topics.col.path': 'الوسم',
   'topics.col.title': 'العنوان',
   'topics.col.cards': 'البطاقات',
-  'topics.col.due': 'المستحقة',
   'topics.col.material': 'المادة',
   'topics.col.mastery': 'الإتقان',
   'topics.emptyTitle': 'لا مواضيع بعد',

@@ -573,7 +573,6 @@ export const fr: Catalog = {
   'topics.col.path': 'Étiquette',
   'topics.col.title': 'Titre',
   'topics.col.cards': 'Cartes',
-  'topics.col.due': 'Dues',
   'topics.col.material': 'Ressources',
   'topics.col.mastery': 'Maîtrise',
   'topics.emptyTitle': 'Aucun sujet pour l’instant',

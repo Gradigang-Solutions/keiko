@@ -580,7 +580,6 @@ export const ru: Catalog = {
   'topics.col.path': 'Тег',
   'topics.col.title': 'Название',
   'topics.col.cards': 'Карточки',
-  'topics.col.due': 'К повторению',
   'topics.col.material': 'Материалы',
   'topics.col.mastery': 'Освоение',
   'topics.emptyTitle': 'Пока нет тем',

@@ -544,7 +544,6 @@ export const en = {
   'topics.col.path': 'Tag',
   'topics.col.title': 'Title',
   'topics.col.cards': 'Cards',
-  'topics.col.due': 'Due',
   'topics.col.material': 'Material',
   'topics.col.mastery': 'Mastery',
   'topics.emptyTitle': 'No topics yet',

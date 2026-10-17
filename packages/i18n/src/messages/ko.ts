@@ -547,7 +547,6 @@ export const ko: Catalog = {
   'topics.col.path': '태그',
   'topics.col.title': '제목',
   'topics.col.cards': '카드',
-  'topics.col.due': '복습',
   'topics.col.material': '자료',
   'topics.col.mastery': '숙련도',
   'topics.emptyTitle': '아직 주제가 없어요',

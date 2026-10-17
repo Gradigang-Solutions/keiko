@@ -546,7 +546,6 @@ export const ja: Catalog = {
   'topics.col.path': 'タグ',
   'topics.col.title': 'タイトル',
   'topics.col.cards': 'カード',
-  'topics.col.due': '期限',
   'topics.col.material': '資料',
   'topics.col.mastery': '習熟度',
   'topics.emptyTitle': 'まだトピックがありません',

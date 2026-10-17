@@ -569,7 +569,6 @@ export const de: Catalog = {
   'topics.col.path': 'Tag',
   'topics.col.title': 'Titel',
   'topics.col.cards': 'Karten',
-  'topics.col.due': 'Fällig',
   'topics.col.material': 'Material',
   'topics.col.mastery': 'Beherrschung',
   'topics.emptyTitle': 'Noch keine Themen',
