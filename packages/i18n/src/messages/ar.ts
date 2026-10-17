@@ -352,6 +352,7 @@ export const ar: Catalog = {
   'decks.browse': 'تصفح البطاقات',
   'decks.cards': 'البطاقات',
   'decks.topics': 'مواضيع هذه الرزمة',
+  'decks.noteTypes': 'أنواع الملاحظات في هذه الرزمة',
   'decks.allTopics': 'كلها ({count})',
   'decks.preset': 'الإعداد المسبق',
   'decks.noPreset': 'دون إعداد مسبق',

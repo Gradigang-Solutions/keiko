@@ -336,6 +336,7 @@ export const ja: Catalog = {
   'decks.browse': 'カードを表示',
   'decks.cards': 'カード',
   'decks.topics': 'このデッキのトピック',
+  'decks.noteTypes': 'このデッキのノートタイプ',
   'decks.allTopics': '全{count}件',
   'decks.preset': 'プリセット',
   'decks.noPreset': 'プリセットなし',

@@ -21,7 +21,7 @@ import { defineQuery, topicOrders, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { studyView } from '../review/queries.ts'
 import { masteryAt, masteryOf } from '../stats/queries.ts'
-import { deckPath, entityId, liveDecks, liveTopics, unusedTopics } from './lookup.ts'
+import { deckPath, entityId, liveDecks, liveTopics, noteTypeOf, unusedTopics } from './lookup.ts'
 import { cardContents } from './render.ts'
 import { searchCards } from './search.ts'
 
@@ -431,6 +431,19 @@ export const deckGet = defineQuery({
     const byTopic = new Map<string, number>()
     for (const card of cards)
       for (const tag of card.tags) byTopic.set(tag, (byTopic.get(tag) ?? 0) + 1)
+    // The note types its cards' notes use, with how many of its notes each has.
+    const noteIds = [...new Set(cards.map((card) => card.noteId))]
+    const byNoteType = new Map<string, number>()
+    for (const note of await ctx.store.getMany('notes', noteIds)) {
+      if (!note || note.deleted) continue
+      byNoteType.set(note.noteTypeId, (byNoteType.get(note.noteTypeId) ?? 0) + 1)
+    }
+    const noteTypes = await Promise.all(
+      [...byNoteType].map(async ([noteTypeId, notes]) => {
+        const type = await noteTypeOf(ctx.store, noteTypeId)
+        return type && { id: type.id, name: type.name, builtIn: type.builtIn, notes }
+      }),
+    )
     return {
       id: deck.id,
       name: deck.name,
@@ -454,6 +467,10 @@ export const deckGet = defineQuery({
         .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
         .slice(0, 5)
         .map(([path, count]) => ({ path, cards: count })),
+      /** Its notes' note types, the most used first; built-in ones have no page to open. */
+      noteTypes: noteTypes
+        .filter((type) => type !== undefined)
+        .toSorted((a, b) => b.notes - a.notes || a.name.localeCompare(b.name)),
     }
   },
 })

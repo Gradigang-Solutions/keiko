@@ -324,6 +324,7 @@ export const en = {
   'decks.browse': 'Browse cards',
   'decks.cards': 'Cards',
   'decks.topics': 'Topics in this deck',
+  'decks.noteTypes': 'Note types in this deck',
   'decks.allTopics': 'All {count}',
   'decks.preset': 'Preset',
   'decks.noPreset': 'No preset',

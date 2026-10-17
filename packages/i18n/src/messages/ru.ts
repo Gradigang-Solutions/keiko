@@ -359,6 +359,7 @@ export const ru: Catalog = {
   'decks.browse': 'Смотреть карточки',
   'decks.cards': 'Карточки',
   'decks.topics': 'Темы в этой колоде',
+  'decks.noteTypes': 'Типы записей в этой колоде',
   'decks.allTopics': 'Все {count}',
   'decks.preset': 'Пресет',
   'decks.noPreset': 'Без пресета',

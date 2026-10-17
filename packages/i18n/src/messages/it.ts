@@ -352,6 +352,7 @@ export const it: Catalog = {
   'decks.browse': 'Sfoglia le schede',
   'decks.cards': 'Schede',
   'decks.topics': 'Argomenti in questo mazzo',
+  'decks.noteTypes': 'Tipi di nota in questo mazzo',
   'decks.allTopics': 'Tutti i {count}',
   'decks.preset': 'Preset',
   'decks.noPreset': 'Nessun preset',

@@ -337,6 +337,7 @@ export const ko: Catalog = {
   'decks.browse': '카드 둘러보기',
   'decks.cards': '카드',
   'decks.topics': '이 덱의 주제',
+  'decks.noteTypes': '이 덱의 노트 유형',
   'decks.allTopics': '전체 {count}개',
   'decks.preset': '프리셋',
   'decks.noPreset': '프리셋 없음',

@@ -130,6 +130,25 @@ describe('content queries', () => {
     })
   })
 
+  test('deck.get lists the note types of its notes, the most used first', async () => {
+    const { bus, ids } = await seededApp()
+    const { noteTypeId } = await bus.execute('noteType.create', { name: 'Vocab', from: 'basic' })
+    for (const Front of ['chat', 'chien'])
+      await bus.execute('note.create', {
+        deckId: ids.decks.molecular,
+        noteTypeId,
+        fields: { Front, Back: '' },
+        tags: [],
+      })
+
+    // The cloze note's two cards count as one note.
+    expect((await bus.query('deck.get', { deckId: ids.decks.molecular })).noteTypes).toEqual([
+      { id: noteTypeId, name: 'Vocab', builtIn: false, notes: 2 },
+      { id: 'basic', name: 'Basic', builtIn: true, notes: 1 },
+      { id: 'cloze', name: 'Cloze', builtIn: true, notes: 1 },
+    ])
+  })
+
   test('topic.tree.get nests topics and counts cards under each', async () => {
     const { bus, ids } = await seededApp()
 

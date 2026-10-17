@@ -356,6 +356,7 @@ export const fr: Catalog = {
   'decks.browse': 'Parcourir les cartes',
   'decks.cards': 'Cartes',
   'decks.topics': 'Sujets de ce deck',
+  'decks.noteTypes': 'Types de note de ce deck',
   'decks.allTopics': 'Les {count}',
   'decks.preset': 'Préréglage',
   'decks.noPreset': 'Aucun préréglage',

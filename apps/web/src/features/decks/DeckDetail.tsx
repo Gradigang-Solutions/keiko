@@ -264,6 +264,35 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
           })}
         </Section>
       )}
+      {deck.noteTypes.length > 0 && (
+        <Section title={t('decks.noteTypes')}>
+          {deck.noteTypes.map((type) => (
+            <button
+              key={type.id}
+              type="button"
+              // Built-in types have no page: they can't change.
+              disabled={type.builtIn}
+              className="flex items-center gap-3 rounded-md px-1 py-1 text-start hover:bg-pane disabled:hover:bg-transparent"
+              onClick={() =>
+                void bus.execute('nav.noteType.open', { noteTypeId: type.id }).catch(fail)
+              }
+            >
+              <span dir="auto" className="min-w-0 flex-1 truncate text-[13px]">
+                {type.name}
+              </span>
+              {type.builtIn && (
+                <span className="text-[12px] text-ink-4">{t('noteTypes.builtInGroup')}</span>
+              )}
+              <span className="text-[12px] text-ink-4">
+                {t('settings.notesCount', { count: type.notes })}
+              </span>
+              {phone && !type.builtIn && (
+                <ChevronRight className="size-4 text-ink-4 rtl:-scale-x-100" />
+              )}
+            </button>
+          ))}
+        </Section>
+      )}
       <Section title={t('decks.preset')}>
         <PresetPicker deckId={deckId} presetId={deck.presetId} />
       </Section>
