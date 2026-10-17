@@ -1,4 +1,5 @@
 import { abortImport, runImport, type QueryMap } from '@keiko/commands'
+import type { MessageKey } from '@keiko/i18n'
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import {
@@ -11,8 +12,17 @@ import {
 } from '@keiko/ui-web/components/dialog'
 import { Progress } from '@keiko/ui-web/components/progress'
 import { cn } from 'cn'
-import { Check, FileArchive, Info } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import {
+  Check,
+  FileArchive,
+  History,
+  Image as ImageIcon,
+  Info,
+  Layers,
+  RectangleVertical,
+  StickyNote,
+} from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
@@ -448,64 +458,48 @@ function ChooseDecks({
   )
 }
 
-/** I4: what came in, and how close the replayed due dates are to Anki's. */
+/** I4: what came in: decks made, notes, cards, reviews and media, each a figure of its own. */
 function Done({ importId, onClose }: { importId: string; onClose: () => void }) {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
   const row = useQuery('import.get', { importId })
   if (!row) return null
-  const { done, created, drift } = row
-  // Close: within a tenth of the card's interval (or a day). Imports from before it say a day.
-  const share = drift.compared ? (drift.close ?? drift.withinDay) / drift.compared : null
+  const { done, created } = row
+  const figures: { key: string; count: number; label: MessageKey; icon: ReactNode }[] = [
+    { key: 'decks', count: created.decks.length, label: 'import.figureDecks', icon: <Layers /> },
+    { key: 'notes', count: done.notes, label: 'import.figureNotes', icon: <StickyNote /> },
+    {
+      key: 'cards',
+      count: done.cards,
+      label: 'import.figureCards',
+      icon: <RectangleVertical />,
+    },
+    { key: 'reviews', count: done.reviews, label: 'import.figureReviews', icon: <History /> },
+    { key: 'media', count: done.media, label: 'import.figureMedia', icon: <ImageIcon /> },
+  ]
   return (
     <div className="flex flex-col gap-4 text-[13.5px]">
       <p className="flex items-center gap-2 font-medium text-green">
         <Check className="size-4" />
         {t('import.finished', { name: row.name })}
       </p>
-      <p className="text-ink-2">
-        {[
-          t('import.summaryDecks', { count: created.decks.length }),
-          t('import.summaryNotes', { count: done.notes }),
-          t('import.summaryCards', { count: done.cards }),
-          t('import.summaryReviews', { count: done.reviews }),
-          t('import.summaryMedia', { count: done.media }),
-        ].join(' · ')}
-      </p>
-      {share !== null && (
-        <div className="flex flex-col gap-2 rounded-lg bg-pane px-3 py-2.5">
-          <span>
-            {drift.close === undefined
-              ? t('import.drift', { share: format.percent(share) })
-              : t('import.driftClose', { share: format.percent(share) })}
-          </span>
-          {drift.furthest.length > 0 && (
-            <ul className="flex flex-col gap-1">
-              {drift.furthest.slice(0, 5).map((card) => (
-                <li key={card.cardId}>
-                  <button
-                    type="button"
-                    className="text-[12.5px] text-brand-text hover:underline"
-                    onClick={() =>
-                      void bus
-                        .execute('ui.cardEditor.open', { cardId: card.cardId })
-                        .catch(console.error)
-                    }
-                  >
-                    {card.interval === undefined
-                      ? t('import.driftCard', { days: Math.round(card.days) })
-                      : t('import.driftCardOf', {
-                          days: Math.round(card.days),
-                          interval: format.number(card.interval),
-                        })}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      <dl className="flex flex-col rounded-lg border border-line-soft bg-pane">
+        {figures.map((figure) => (
+          <div
+            key={figure.key}
+            className="flex items-center gap-2.5 border-b border-line-soft px-3 py-2 last:border-b-0"
+          >
+            <dt className="flex min-w-0 flex-1 items-center gap-2.5 text-ink-2 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-ink-4">
+              {figure.icon}
+              {t(figure.label, { count: figure.count })}
+            </dt>
+            <dd className="font-mono text-[14px] font-medium text-ink-1">
+              {format.number(figure.count)}
+            </dd>
+          </div>
+        ))}
+      </dl>
       <DialogFooter>
         <Button variant="ghost" onClick={onClose}>
           {t('import.done')}

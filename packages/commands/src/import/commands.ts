@@ -1,7 +1,6 @@
 import type { AnkiCard, AnkiNoteType, AnkiPackage, AnkiReview, AnkiSettings } from '@keiko/anki'
 import {
   addDays,
-  DAY_MS,
   deckColors,
   nextStudyDayStart,
   studyDay,
@@ -10,7 +9,6 @@ import {
   type CardRow,
   type CardState,
   type ImportCreated,
-  type ImportDrift,
   type ImportRow,
   type ImportTotals,
   type NoteRow,
@@ -52,10 +50,6 @@ export const ABORT_BATCH = 200
 
 const noTotals: ImportTotals = { notes: 0, cards: 0, reviews: 0, media: 0 }
 const noneCreated = (): ImportCreated => ({ noteTypes: [], decks: [], presets: [], topics: [] })
-const noDrift = (): ImportDrift => ({ compared: 0, withinDay: 0, close: 0, furthest: [] })
-
-/** How many cards furthest off an import keeps for its drift report. */
-const DRIFT_FURTHEST = 10
 
 const addTotals = (a: ImportTotals, b: ImportTotals): ImportTotals => ({
   notes: a.notes + b.notes,
@@ -71,28 +65,9 @@ const addCreated = (a: ImportCreated, b: ImportCreated): ImportCreated => ({
   topics: [...new Set([...a.topics, ...b.topics])],
 })
 
-/** How far off a card is for the report: a share of its interval (days, for one without). */
-const offBy = ({ days, interval }: ImportDrift['furthest'][number]) =>
-  interval ? days / interval : days
-
-/** The furthest off first, relative to their interval. */
-const furthestFirst = (cards: ImportDrift['furthest']) =>
-  cards
-    .toSorted((x, y) => offBy(y) - offBy(x) || (x.cardId < y.cardId ? -1 : 1))
-    .slice(0, DRIFT_FURTHEST)
-
-function addDrift(a: ImportDrift, b: ImportDrift): ImportDrift {
-  return {
-    compared: a.compared + b.compared,
-    withinDay: a.withinDay + b.withinDay,
-    close: (a.close ?? 0) + (b.close ?? 0),
-    furthest: furthestFirst([...a.furthest, ...b.furthest]),
-  }
-}
-
 /**
- * Records a media or notes step done: what it covered, what it brought and created, and its
- * cards' drift. Media steps go by file index; notes steps by source note id (`from` null: the
+ * Records a media or notes step done: what it covered, and what it brought and created. Media
+ * steps go by file index; notes steps by source note id (`from` null: the
  * first). A step already counted (repeated) changes nothing.
  */
 async function stepDone(
@@ -105,7 +80,6 @@ async function stepDone(
     next: number | null
     done: ImportTotals
     created: ImportCreated
-    drift: ImportDrift
     /** Media steps: files kept under a name of their own (source name → name). */
     renamed: Record<string, string>
   },
@@ -124,7 +98,6 @@ async function stepDone(
           : { ...row.next, notes: step.next },
     done: addTotals(row.done, step.done),
     created: addCreated(row.created, step.created),
-    drift: addDrift(row.drift, step.drift),
     renamed: { ...row.renamed, ...step.renamed },
   })
 }
@@ -144,8 +117,8 @@ async function requireImport(ctx: CommandContext, importId: string): Promise<Imp
 
 /** What a step's caller needs to go on: how far the import is, where it resumes. */
 function progressOf(row: ImportRow) {
-  const { id: importId, status, totals, done, next, drift } = row
-  return { importId, status, totals, done, next, drift }
+  const { id: importId, status, totals, done, next } = row
+  return { importId, status, totals, done, next }
 }
 
 /** `name`, or `name (Anki)`, `name (Anki 2)`… when another has it. */
@@ -328,7 +301,6 @@ async function setUp(
     steps: [],
     next: { media: 0, notes: null, notesDone: false },
     created,
-    drift: noDrift(),
     renamed: {},
     startedAt: now,
     endedAt: null,
@@ -428,7 +400,6 @@ async function importMedia(
     next: end < pkg.media.length ? end : null,
     done: { ...noTotals, media: added },
     created: noneCreated(),
-    drift: noDrift(),
     renamed,
   })
 }
@@ -517,10 +488,7 @@ async function importNotes(
   }
   const done = { ...noTotals }
   const created = noneCreated()
-  const drift = noDrift()
   const rows = rowBuffer(ctx)
-  /** Cards with a due date in the source, compared once their schedules are projected. */
-  const compared: { cardId: string; ankiDue: number; interval: number }[] = []
   const here = await alreadyHere(ctx, batch, types, cardsByNote, logByCard)
 
   for (const note of batch.notes) {
@@ -582,28 +550,15 @@ async function importNotes(
         logByCard.get(card.id) ?? [],
         { ...time, settings: pkg.settings },
       )
-      const ankiDue = ankiDueOf(card, pkg.settings)
-      if (ankiDue !== null) compared.push({ cardId, ankiDue, interval: card.interval })
     }
   }
   await rows.flush()
-  for (const { cardId, ankiDue, interval } of compared) {
-    const state = (await ctx.store.get('schedules', cardId))?.state
-    if (!state) continue
-    const days = Math.round((Math.abs(state.due - ankiDue) / DAY_MS) * 10) / 10
-    drift.compared++
-    if (days <= 1) drift.withinDay++
-    if (days <= Math.max(1, interval / 10)) drift.close = (drift.close ?? 0) + 1
-    drift.furthest.push({ cardId, days, interval: Math.max(1, interval) })
-  }
-  drift.furthest = furthestFirst(drift.furthest)
   await stepDone(ctx, row.id, {
     kind: 'notes',
     from: after,
     next: batch.notes.length < limit ? null : batch.notes.at(-1)!.id,
     done,
     created,
-    drift,
     renamed: {},
   })
 }

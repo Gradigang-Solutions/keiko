@@ -1074,17 +1074,11 @@ export const fr: Catalog = {
   'import.keepUsing':
     'Vous pouvez continuer à utiliser Keiko. Fermer l’application met l’import en pause : vous pourrez le reprendre.',
   'import.finished': '{name} est importé',
-  'import.summaryDecks': '{count, plural, one {# deck créé} other {# decks créés}}',
-  'import.summaryNotes': '{count, plural, one {# note} other {# notes}}',
-  'import.summaryCards': '{count, plural, one {# carte} other {# cartes}}',
-  'import.summaryReviews': '{count, plural, one {# révision} other {# révisions}}',
-  'import.summaryMedia': '{count, plural, one {# fichier média} other {# fichiers médias}}',
-  'import.drift': '{share} des cartes sont dues à un jour près de la date d’Anki.',
-  'import.driftCard': 'Une carte décalée de {days, plural, one {# jour} other {# jours}}',
-  'import.driftClose':
-    '{share} des cartes tombent près de la date d’Anki : à un dixième de leur intervalle.',
-  'import.driftCardOf':
-    'Une carte décalée de {days, plural, one {# jour} other {# jours}}, sur un intervalle de {interval} jours',
+  'import.figureDecks': '{count, plural, one {Deck créé} other {Decks créés}}',
+  'import.figureNotes': '{count, plural, one {Note} other {Notes}}',
+  'import.figureCards': '{count, plural, one {Carte} other {Cartes}}',
+  'import.figureReviews': '{count, plural, one {Révision} other {Révisions}}',
+  'import.figureMedia': '{count, plural, one {Fichier média} other {Fichiers médias}}',
   'import.done': 'Terminé',
   'import.goToDecks': 'Aller aux decks',
   'import.close': 'Fermer',

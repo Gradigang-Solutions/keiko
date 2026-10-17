@@ -146,7 +146,7 @@ export function decksToCreate(decks: readonly AnkiDeck[], chosen: ReadonlySet<nu
 }
 
 /**
- * When Anki has a review card due (ms), for the drift report; null for cards not in review.
+ * When Anki has a review card due (ms): a due date set by hand keeps it; null for cards not in review.
  * Review cards' due is a day number counted from the collection's creation day.
  */
 export function ankiDueOf(card: AnkiCard, settings: AnkiSettings): number | null {

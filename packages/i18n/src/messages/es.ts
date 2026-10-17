@@ -1063,18 +1063,11 @@ export const es: Catalog = {
   'import.keepUsing':
     'Puedes seguir usando Keiko. Cerrar la aplicación pausa la importación: podrás reanudarla.',
   'import.finished': '{name} está importado',
-  'import.summaryDecks': '{count, plural, one {# mazo creado} other {# mazos creados}}',
-  'import.summaryNotes': '{count, plural, one {# nota} other {# notas}}',
-  'import.summaryCards': '{count, plural, one {# tarjeta} other {# tarjetas}}',
-  'import.summaryReviews': '{count, plural, one {# repaso} other {# repasos}}',
-  'import.summaryMedia': '{count, plural, one {# archivo de medios} other {# archivos de medios}}',
-  'import.drift':
-    'El {share} de las tarjetas vence con un día de diferencia como mucho respecto a Anki.',
-  'import.driftCard': 'Una tarjeta desviada {days, plural, one {# día} other {# días}}',
-  'import.driftClose':
-    'El {share} de las tarjetas vence cerca de la fecha de Anki: a menos de una décima parte de su intervalo.',
-  'import.driftCardOf':
-    'Una tarjeta a {days, plural, one {# día} other {# días}}, con un intervalo de {interval} días',
+  'import.figureDecks': '{count, plural, one {Mazo creado} other {Mazos creados}}',
+  'import.figureNotes': '{count, plural, one {Nota} other {Notas}}',
+  'import.figureCards': '{count, plural, one {Tarjeta} other {Tarjetas}}',
+  'import.figureReviews': '{count, plural, one {Repaso} other {Repasos}}',
+  'import.figureMedia': '{count, plural, one {Archivo de medios} other {Archivos de medios}}',
   'import.done': 'Hecho',
   'import.goToDecks': 'Ir a los mazos',
   'import.close': 'Cerrar',

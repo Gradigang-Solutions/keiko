@@ -1069,17 +1069,11 @@ export const it: Catalog = {
   'import.keepUsing':
     'Puoi continuare a usare Keiko. Chiudere l’app mette in pausa l’importazione: potrai riprenderla.',
   'import.finished': '{name} è importato',
-  'import.summaryDecks': '{count, plural, one {# mazzo creato} other {# mazzi creati}}',
-  'import.summaryNotes': '{count, plural, one {# nota} other {# note}}',
-  'import.summaryCards': '{count, plural, one {# scheda} other {# schede}}',
-  'import.summaryReviews': '{count, plural, one {# ripasso} other {# ripassi}}',
-  'import.summaryMedia': '{count, plural, one {# file multimediale} other {# file multimediali}}',
-  'import.drift': 'Il {share} delle schede scade entro un giorno dalla data di Anki.',
-  'import.driftCard': 'Una scheda sfasata di {days, plural, one {# giorno} other {# giorni}}',
-  'import.driftClose':
-    'Il {share} delle schede scade vicino alla data di Anki: entro un decimo del loro intervallo.',
-  'import.driftCardOf':
-    'Una scheda sfasata di {days, plural, one {# giorno} other {# giorni}}, su un intervallo di {interval} giorni',
+  'import.figureDecks': '{count, plural, one {Mazzo creato} other {Mazzi creati}}',
+  'import.figureNotes': '{count, plural, one {Nota} other {Note}}',
+  'import.figureCards': '{count, plural, one {Scheda} other {Schede}}',
+  'import.figureReviews': '{count, plural, one {Ripasso} other {Ripassi}}',
+  'import.figureMedia': '{count, plural, one {File multimediale} other {File multimediali}}',
   'import.done': 'Fatto',
   'import.goToDecks': 'Vai ai mazzi',
   'import.close': 'Chiudi',

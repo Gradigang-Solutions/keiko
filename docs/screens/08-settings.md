@@ -150,8 +150,8 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Keyboard shortcuts moved out of Review into its own section; ⌘P added.
 - Model names show versions (Claude Haiku 5.5, Claude Sonnet 5.5).
 - Note types section added (import.md §2): note types are data, built-in ones can only be duplicated.
-- Anki import flow: inspect, choose decks, progress with Cancel; Resume or Abort while unfinished (no undo once finished); drift report at the end. Anki's day rollover isn't imported.
-- The import flow moved to its own inventory (15); Recent imports keeps Resume, Abort and the drift report.
+- Anki import flow: inspect, choose decks, progress with Cancel; Resume or Abort while unfinished (no undo once finished); a report at the end. Anki's day rollover isn't imported.
+- The import flow moved to its own inventory (15); Recent imports keeps Resume, Abort and the report.
 - Learn ahead limit added to Review (Anki's Preferences setting, 20 minutes by default).
 - Backups are manual only: no automatic daily backups, whose server round could prune a backup while it was being restored. A user keeps as many as they like and deletes them (Delete); nothing goes on its own. An upload or a restore keeps the library it replaced as a backup.
 - Interface language follows the device's preferred languages by default (System), and lists the ten launch languages by their own names; Arabic mirrors the whole interface (architecture/i18n.md).
