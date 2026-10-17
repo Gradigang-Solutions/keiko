@@ -70,7 +70,8 @@ export function ModelEffort() {
       <DropdownMenu>
         <DropdownMenuTrigger className={trigger} title={t('ask.modelTitle')}>
           <span>
-            {current?.name ?? t('ask.model')} · {level}
+            <span className="text-ink-1">{current?.name ?? t('ask.model')}</span>
+            {` · ${level}`}
           </span>
           <ChevronDown className="size-3 shrink-0" />
         </DropdownMenuTrigger>
