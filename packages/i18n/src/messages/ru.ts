@@ -643,6 +643,8 @@ export const ru: Catalog = {
   'topic.images': 'Изображения',
   'topic.material': 'Материалы',
   'topic.openInBrowse': 'Открыть в Обзоре',
+  'topic.moreInBrowse':
+    '{count, plural, one {Ещё # карточка в обзоре} few {Ещё # карточки в обзоре} many {Ещё # карточек в обзоре} other {Ещё # карточки в обзоре}}',
   'topic.noCards': 'Этот тег пока не стоит ни на одной карточке.',
   'topic.weakSpots': 'Слабые места',
   'topic.weakSpotsHint':

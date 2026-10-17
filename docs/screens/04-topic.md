@@ -61,7 +61,7 @@ One card, five cells: **Mastery** 48% (−6 this week) with a stacked bar Mature
 | Documents | PDF card with page thumbnail, "29 pages · 12 highlights". Dashed drop zone: "Drop PDFs, slides or notes · Shared by every card using this tag". | Upload |
 | Links | 4 rows: icon, title, host, meta (video length, article…), external icon. | Add link |
 | Images | Figure with caption (placeholder). | — |
-| Cards | Mini table: Question (serif, the card's rendered question), Status, Due, Lapses (amber ≥ 3). The first 5 by due date. | Open in Browse |
+| Cards | Mini table: Question (serif, the card's rendered question), Status, Due, Lapses (amber ≥ 3). The first 5 by due date, then a last row to the rest in Browse ("33 more cards in Browse"; "Open in Browse" when all five fit). | — |
 
 ## 7. Right rail
 
@@ -131,3 +131,4 @@ Replaces the content area; tree pane stays.
 - Built (M3b · F4, 2026-10-14): the tag line says when the topic last changed ("updated 3 days ago": the newest change to it, a subtopic, their material or a note tagged with them), and Mastery its change over the week ("−6 this week": the same cards' mastery a week ago, from their history replayed to then).
 - No reading position (owner's decision, 2026-10-15): a document opens at its first page, and the list no longer shows "Last read". Keiko doesn't keep where someone stopped reading.
 - Changed (2026-10-17, owner's note): Weak spots says what it counts: an info mark beside its title (the cards answered Again most in the last 30 days, learning steps included, cramming not), and each count reads "2× Again". "17 lapses" beside "4" read as a contradiction.
+- Changed (2026-10-17, owner's note): the way to Browse is the table's last row, saying how many more cards it holds ("33 more cards in Browse"), not a link beside the heading.

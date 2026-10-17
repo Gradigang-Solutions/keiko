@@ -594,6 +594,7 @@ export const zh: Catalog = {
   'topic.images': '图片',
   'topic.material': '资料',
   'topic.openInBrowse': '在浏览中打开',
+  'topic.moreInBrowse': '{count, plural, other {浏览中还有 # 张卡片}}',
   'topic.noCards': '还没有卡片使用此标签。',
   'topic.weakSpots': '薄弱点',
   'topic.weakSpotsHint':

@@ -633,6 +633,8 @@ export const ar: Catalog = {
   'topic.images': 'الصور',
   'topic.material': 'المادة',
   'topic.openInBrowse': 'افتح في التصفح',
+  'topic.moreInBrowse':
+    '{count, plural, zero {لا مزيد في التصفح} one {بطاقة أخرى في التصفح} two {بطاقتان أخريان في التصفح} few {# بطاقات أخرى في التصفح} many {# بطاقة أخرى في التصفح} other {# بطاقة أخرى في التصفح}}',
   'topic.noCards': 'لا تحمل أي بطاقة هذا الوسم بعد.',
   'topic.weakSpots': 'نقاط الضعف',
   'topic.weakSpotsHint':

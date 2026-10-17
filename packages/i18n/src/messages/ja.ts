@@ -606,6 +606,7 @@ export const ja: Catalog = {
   'topic.images': '画像',
   'topic.material': '資料',
   'topic.openInBrowse': 'ブラウズで開く',
+  'topic.moreInBrowse': '{count, plural, other {ブラウズにあと#枚}}',
   'topic.noCards': 'このタグを使うカードはまだありません。',
   'topic.weakSpots': '弱点',
   'topic.weakSpotsHint':

@@ -631,6 +631,8 @@ export const de: Catalog = {
   'topic.images': 'Bilder',
   'topic.material': 'Material',
   'topic.openInBrowse': 'In Durchsuchen öffnen',
+  'topic.moreInBrowse':
+    '{count, plural, one {# weitere Karte in Durchsuchen} other {# weitere Karten in Durchsuchen}}',
   'topic.noCards': 'Noch keine Karte hat diesen Tag.',
   'topic.weakSpots': 'Schwachstellen',
   'topic.weakSpotsHint':

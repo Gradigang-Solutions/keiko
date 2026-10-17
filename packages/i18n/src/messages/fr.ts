@@ -635,6 +635,8 @@ export const fr: Catalog = {
   'topic.images': 'Images',
   'topic.material': 'Ressources',
   'topic.openInBrowse': 'Ouvrir dans Parcourir',
+  'topic.moreInBrowse':
+    '{count, plural, one {# carte de plus dans Parcourir} other {# cartes de plus dans Parcourir}}',
   'topic.noCards': 'Aucune carte n’a encore cette étiquette.',
   'topic.weakSpots': 'Points faibles',
   'topic.weakSpotsHint':
