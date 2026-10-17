@@ -940,13 +940,12 @@ export const ru: Catalog = {
   'settings.removeDeviceBody':
     'Оно выходит из аккаунта навсегда; новый вход там добавит его снова.',
   'settings.group.troubleshooting': 'Устранение неполадок',
-  'settings.troubleshootingBody':
-    'Если синхронизация застряла. Оба действия сначала делают резервную копию и просят подтверждения.',
+  'settings.troubleshootingBody': 'Если синхронизация застряла.',
   'settings.done': 'Готово',
   'settings.group.danger': 'Опасная зона',
   'settings.deleteAccount': 'Удалить аккаунт',
   'settings.deleteAccountBody':
-    'Навсегда удаляет ваши карточки, темы, историю и резервные копии с серверов Keiko. Это устройство может сохранить свою копию.',
+    'Стирает вашу библиотеку с сервера. Это устройство может сохранить копию.',
   'settings.deleteAccountAction': 'Удалить аккаунт…',
   'settings.deleteAccountTitle': 'Удалить аккаунт?',
   'settings.deleteAccountConfirm':

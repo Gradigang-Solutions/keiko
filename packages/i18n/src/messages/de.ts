@@ -924,13 +924,12 @@ export const de: Catalog = {
   'settings.removeDeviceBody':
     'Es wird endgültig abgemeldet; eine neue Anmeldung dort fügt es wieder hinzu.',
   'settings.group.troubleshooting': 'Fehlerbehebung',
-  'settings.troubleshootingBody':
-    'Wenn die Synchronisation hängt. Beides sichert zuerst und fragt nach.',
+  'settings.troubleshootingBody': 'Wenn die Synchronisation hängt.',
   'settings.done': 'Erledigt',
   'settings.group.danger': 'Gefahrenzone',
   'settings.deleteAccount': 'Konto löschen',
   'settings.deleteAccountBody':
-    'Löscht deine Karten, Themen, deinen Verlauf und deine Sicherungen dauerhaft von Keikos Servern. Dieses Gerät kann seine Kopie behalten.',
+    'Löscht deine Bibliothek vom Server. Dieses Gerät kann eine Kopie behalten.',
   'settings.deleteAccountAction': 'Konto löschen…',
   'settings.deleteAccountTitle': 'Dein Konto löschen?',
   'settings.deleteAccountConfirm':

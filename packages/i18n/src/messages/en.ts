@@ -1154,19 +1154,17 @@ export const en = {
   'settings.removeDeviceTitle': 'Remove {device}?',
   'settings.removeDeviceBody': 'It’s signed out for good; signing in there again adds it back.',
   'settings.group.troubleshooting': 'Troubleshooting',
-  'settings.troubleshootingBody':
-    'For when sync gets stuck. Both back up first and ask you to confirm.',
+  'settings.troubleshootingBody': 'For when sync gets stuck.',
   'settings.discardBody':
-    'Make this device’s library your account’s, as it is on the server. {count, plural, =0 {Nothing is waiting.} one {# change of this device’s would be lost.} other {# changes of this device’s would be lost.}}',
+    'Replaces this device’s library with the server’s. {count, plural, =0 {Nothing is waiting.} one {# change would be lost.} other {# changes would be lost.}}',
   'settings.discard': 'Download from server…',
   'settings.overwriteBody':
-    'Make this device’s library your account’s. Your other devices download it at their next sync, and the server keeps the one it replaces as a backup.',
+    'Replaces the server’s library with this device’s. Other devices follow.',
   'settings.overwrite': 'Upload this device…',
   'settings.done': 'Done',
   'settings.group.danger': 'Danger zone',
   'settings.deleteAccount': 'Delete account',
-  'settings.deleteAccountBody':
-    'Permanently removes your cards, topics, history and backups from Keiko’s servers. This device can keep its copy.',
+  'settings.deleteAccountBody': 'Erases your library from the server. This device can keep a copy.',
   'settings.deleteAccountAction': 'Delete account…',
   'settings.deleteAccountTitle': 'Delete your account?',
   'settings.deleteAccountConfirm':

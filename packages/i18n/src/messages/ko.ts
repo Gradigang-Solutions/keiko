@@ -881,12 +881,11 @@ export const ko: Catalog = {
   'settings.removeDeviceTitle': '{device}을(를) 제거할까요?',
   'settings.removeDeviceBody': '완전히 로그아웃돼요. 그 기기에서 다시 로그인하면 다시 추가돼요.',
   'settings.group.troubleshooting': '문제 해결',
-  'settings.troubleshootingBody': '동기화가 멈췄을 때. 둘 다 먼저 백업하고 확인을 받아요.',
+  'settings.troubleshootingBody': '동기화가 멈췄을 때.',
   'settings.done': '완료',
   'settings.group.danger': '위험 영역',
   'settings.deleteAccount': '계정 삭제',
-  'settings.deleteAccountBody':
-    'Keiko 서버에서 카드, 주제, 기록, 백업을 영구히 지워요. 이 기기에는 사본을 남길 수 있어요.',
+  'settings.deleteAccountBody': '서버에서 라이브러리를 지워요. 이 기기에 사본을 남길 수 있어요.',
   'settings.deleteAccountAction': '계정 삭제…',
   'settings.deleteAccountTitle': '계정을 삭제할까요?',
   'settings.deleteAccountConfirm':

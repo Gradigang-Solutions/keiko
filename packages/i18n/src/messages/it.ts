@@ -922,13 +922,12 @@ export const it: Catalog = {
   'settings.removeDeviceBody':
     'Viene disconnesso per sempre; accedere di nuovo da lì lo riaggiunge.',
   'settings.group.troubleshooting': 'Risoluzione dei problemi',
-  'settings.troubleshootingBody':
-    'Per quando la sincronizzazione si blocca. Entrambi fanno prima un backup e chiedono conferma.',
+  'settings.troubleshootingBody': 'Per quando la sincronizzazione si blocca.',
   'settings.done': 'Fatto',
   'settings.group.danger': 'Zona pericolosa',
   'settings.deleteAccount': 'Elimina account',
   'settings.deleteAccountBody':
-    'Rimuove per sempre schede, argomenti, cronologia e backup dai server di Keiko. Questo dispositivo può tenere la sua copia.',
+    'Cancella la tua libreria dal server. Questo dispositivo può tenerne una copia.',
   'settings.deleteAccountAction': 'Elimina account…',
   'settings.deleteAccountTitle': 'Eliminare il tuo account?',
   'settings.deleteAccountConfirm':

@@ -929,13 +929,12 @@ export const fr: Catalog = {
   'settings.removeDeviceTitle': 'Retirer {device} ?',
   'settings.removeDeviceBody': 'Il est déconnecté pour de bon ; s’y reconnecter le rajoute.',
   'settings.group.troubleshooting': 'Dépannage',
-  'settings.troubleshootingBody':
-    'Quand la synchronisation est bloquée. Les deux sauvegardent d’abord et demandent confirmation.',
+  'settings.troubleshootingBody': 'Quand la synchronisation est bloquée.',
   'settings.done': 'Terminé',
   'settings.group.danger': 'Zone de danger',
   'settings.deleteAccount': 'Supprimer le compte',
   'settings.deleteAccountBody':
-    'Supprime définitivement vos cartes, sujets, historique et sauvegardes des serveurs de Keiko. Cet appareil peut garder sa copie.',
+    'Efface votre bibliothèque du serveur. Cet appareil peut en garder une copie.',
   'settings.deleteAccountAction': 'Supprimer le compte…',
   'settings.deleteAccountTitle': 'Supprimer votre compte ?',
   'settings.deleteAccountConfirm':

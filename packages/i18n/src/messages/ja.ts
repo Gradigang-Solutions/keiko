@@ -889,13 +889,11 @@ export const ja: Catalog = {
   'settings.removeDeviceBody':
     '完全にサインアウトされます。そこで再びサインインすると追加されます。',
   'settings.group.troubleshooting': 'トラブルシューティング',
-  'settings.troubleshootingBody':
-    '同期が止まったときに。どちらも先にバックアップし、確認を求めます。',
+  'settings.troubleshootingBody': '同期が止まったときに。',
   'settings.done': '完了',
   'settings.group.danger': '危険な操作',
   'settings.deleteAccount': 'アカウントを削除',
-  'settings.deleteAccountBody':
-    'カード、トピック、履歴、バックアップをKeikoのサーバーから完全に削除します。このデバイスにコピーを残すこともできます。',
+  'settings.deleteAccountBody': 'サーバーからライブラリを消去します。この端末にコピーを残せます。',
   'settings.deleteAccountAction': 'アカウントを削除…',
   'settings.deleteAccountTitle': 'アカウントを削除しますか?',
   'settings.deleteAccountConfirm':

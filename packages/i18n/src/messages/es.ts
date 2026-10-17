@@ -918,13 +918,12 @@ export const es: Catalog = {
   'settings.removeDeviceBody':
     'Su sesión se cierra para siempre; volver a iniciarla allí lo añade de nuevo.',
   'settings.group.troubleshooting': 'Solución de problemas',
-  'settings.troubleshootingBody':
-    'Para cuando la sincronización se atasca. Ambas opciones respaldan primero y piden confirmación.',
+  'settings.troubleshootingBody': 'Para cuando la sincronización se atasca.',
   'settings.done': 'Hecho',
   'settings.group.danger': 'Zona de peligro',
   'settings.deleteAccount': 'Eliminar la cuenta',
   'settings.deleteAccountBody':
-    'Elimina para siempre tus tarjetas, temas, historial y copias de los servidores de Keiko. Este dispositivo puede conservar su copia.',
+    'Borra tu biblioteca del servidor. Este dispositivo puede conservar una copia.',
   'settings.deleteAccountAction': 'Eliminar la cuenta…',
   'settings.deleteAccountTitle': '¿Eliminar tu cuenta?',
   'settings.deleteAccountConfirm':
