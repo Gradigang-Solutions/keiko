@@ -505,12 +505,9 @@ function MaterialSections({ topicId }: { topicId: string }) {
 }
 
 /** How many of a topic's cards the page lists, the soonest due first; Browse has them all. */
-const LISTED = 20
+const LISTED = 5
 
-/**
- * The topic's cards (its subtopics' included), the soonest due first: the first 20, in a list of
- * five rows' height that scrolls, and the way to all of them in Browse.
- */
+/** The topic's first cards (its subtopics' included), and the way to all of them in Browse. */
 function TopicCards({ topic }: { topic: Topic }) {
   const t = useT()
   const format = useFormat()
@@ -534,9 +531,9 @@ function TopicCards({ topic }: { topic: Topic }) {
       {found.cards.length === 0 ? (
         <p className="text-[13.5px] text-ink-4">{t('topic.noCards')}</p>
       ) : (
-        <div className="max-h-[270px] overflow-auto rounded-xl border border-line bg-surface">
+        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
           <table className="w-full text-[13px]">
-            <thead className="sticky top-0 z-[1] bg-surface text-[11.5px] text-ink-4 shadow-[inset_0_-1px_0_var(--line-soft)]">
+            <thead className="border-b border-line-soft text-[11.5px] text-ink-4">
               <tr>
                 <th className="px-4 py-2.5 text-start font-medium">{t('browse.column.front')}</th>
                 <th className="px-3 py-2.5 text-start font-medium">{t('browse.column.status')}</th>
