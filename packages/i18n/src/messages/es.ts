@@ -566,7 +566,6 @@ export const es: Catalog = {
   'topics.col.path': 'Etiqueta',
   'topics.col.title': 'Título',
   'topics.col.cards': 'Tarjetas',
-  'topics.col.due': 'Pendientes',
   'topics.col.material': 'Material',
   'topics.col.mastery': 'Dominio',
   'topics.emptyTitle': 'Aún no hay temas',
@@ -628,6 +627,8 @@ export const es: Catalog = {
   'topic.images': 'Imágenes',
   'topic.material': 'Material',
   'topic.openInBrowse': 'Abrir en Explorar',
+  'topic.moreInBrowse':
+    '{count, plural, one {# tarjeta más en Explorar} other {# tarjetas más en Explorar}}',
   'topic.noCards': 'Ninguna tarjeta usa aún esta etiqueta.',
   'topic.weakSpots': 'Puntos débiles',
   'topic.weakSpotsHint':

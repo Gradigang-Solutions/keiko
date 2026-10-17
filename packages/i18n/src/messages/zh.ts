@@ -536,7 +536,6 @@ export const zh: Catalog = {
   'topics.col.path': '标签',
   'topics.col.title': '标题',
   'topics.col.cards': '卡片',
-  'topics.col.due': '到期',
   'topics.col.material': '资料',
   'topics.col.mastery': '掌握度',
   'topics.emptyTitle': '还没有主题',
@@ -595,6 +594,7 @@ export const zh: Catalog = {
   'topic.images': '图片',
   'topic.material': '资料',
   'topic.openInBrowse': '在浏览中打开',
+  'topic.moreInBrowse': '{count, plural, other {浏览中还有 # 张卡片}}',
   'topic.noCards': '还没有卡片使用此标签。',
   'topic.weakSpots': '薄弱点',
   'topic.weakSpotsHint':

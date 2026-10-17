@@ -546,7 +546,6 @@ export const ja: Catalog = {
   'topics.col.path': 'タグ',
   'topics.col.title': 'タイトル',
   'topics.col.cards': 'カード',
-  'topics.col.due': '期限',
   'topics.col.material': '資料',
   'topics.col.mastery': '習熟度',
   'topics.emptyTitle': 'まだトピックがありません',
@@ -607,6 +606,7 @@ export const ja: Catalog = {
   'topic.images': '画像',
   'topic.material': '資料',
   'topic.openInBrowse': 'ブラウズで開く',
+  'topic.moreInBrowse': '{count, plural, other {ブラウズにあと#枚}}',
   'topic.noCards': 'このタグを使うカードはまだありません。',
   'topic.weakSpots': '弱点',
   'topic.weakSpotsHint':

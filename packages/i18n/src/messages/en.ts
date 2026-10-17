@@ -544,7 +544,6 @@ export const en = {
   'topics.col.path': 'Tag',
   'topics.col.title': 'Title',
   'topics.col.cards': 'Cards',
-  'topics.col.due': 'Due',
   'topics.col.material': 'Material',
   'topics.col.mastery': 'Mastery',
   'topics.emptyTitle': 'No topics yet',
@@ -606,6 +605,8 @@ export const en = {
   'topic.images': 'Images',
   'topic.material': 'Material',
   'topic.openInBrowse': 'Open in Browse',
+  'topic.moreInBrowse':
+    '{count, plural, one {# more card in Browse} other {# more cards in Browse}}',
   'topic.noCards': 'No cards use this tag yet.',
   'topic.weakSpots': 'Weak spots',
   'topic.weakSpotsHint':

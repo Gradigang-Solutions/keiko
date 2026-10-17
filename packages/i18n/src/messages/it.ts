@@ -568,7 +568,6 @@ export const it: Catalog = {
   'topics.col.path': 'Tag',
   'topics.col.title': 'Titolo',
   'topics.col.cards': 'Schede',
-  'topics.col.due': 'Da ripassare',
   'topics.col.material': 'Materiale',
   'topics.col.mastery': 'Padronanza',
   'topics.emptyTitle': 'Ancora nessun argomento',
@@ -631,6 +630,8 @@ export const it: Catalog = {
   'topic.images': 'Immagini',
   'topic.material': 'Materiale',
   'topic.openInBrowse': 'Apri in Sfoglia',
+  'topic.moreInBrowse':
+    '{count, plural, one {# altra scheda in Sfoglia} other {altre # schede in Sfoglia}}',
   'topic.noCards': 'Nessuna scheda usa ancora questo tag.',
   'topic.weakSpots': 'Punti deboli',
   'topic.weakSpotsHint':

@@ -505,11 +505,11 @@ function MaterialSections({ topicId }: { topicId: string }) {
 }
 
 /** How many of a topic's cards the page lists, the soonest due first; Browse has them all. */
-const LISTED = 20
+const LISTED = 5
 
 /**
- * The topic's cards (its subtopics' included), the soonest due first: the first 20, in a list of
- * five rows' height that scrolls, and the way to all of them in Browse.
+ * The topic's first cards (its subtopics' included), then a last row to all of them in Browse
+ * ("33 more in Browse").
  */
 function TopicCards({ topic }: { topic: Topic }) {
   const t = useT()
@@ -519,24 +519,17 @@ function TopicCards({ topic }: { topic: Topic }) {
   const minute = useMinute()
   const query = `tag:${topic.path}`
   const found = useQuery('card.search', { query, limit: LISTED, sort: { by: 'due' } }, [minute])
-  const browse = (
-    <button
-      type="button"
-      className="text-[12.5px] text-brand-text hover:underline"
-      onClick={() => void bus.execute('nav.browse.open', { query }).catch(console.error)}
-    >
-      {t('topic.openInBrowse')}
-    </button>
-  )
+  const openBrowse = () => void bus.execute('nav.browse.open', { query }).catch(console.error)
   if (!found) return null
+  const more = found.total - found.cards.length
   return (
-    <Section title={t('topic.cards')} count={found.total} action={browse}>
+    <Section title={t('topic.cards')} count={found.total}>
       {found.cards.length === 0 ? (
         <p className="text-[13.5px] text-ink-4">{t('topic.noCards')}</p>
       ) : (
-        <div className="max-h-[270px] overflow-auto rounded-xl border border-line bg-surface">
+        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
           <table className="w-full text-[13px]">
-            <thead className="sticky top-0 z-[1] bg-surface text-[11.5px] text-ink-4 shadow-[inset_0_-1px_0_var(--line-soft)]">
+            <thead className="border-b border-line-soft text-[11.5px] text-ink-4">
               <tr>
                 <th className="px-4 py-2.5 text-start font-medium">{t('browse.column.front')}</th>
                 <th className="px-3 py-2.5 text-start font-medium">{t('browse.column.status')}</th>
@@ -577,6 +570,13 @@ function TopicCards({ topic }: { topic: Topic }) {
                   </tr>
                 )
               })}
+              <tr className="cursor-pointer text-brand-text hover:bg-pane" onClick={openBrowse}>
+                <td colSpan={4} className="px-4 py-2.5 text-[12.5px]">
+                  <button type="button" className="hover:underline">
+                    {more > 0 ? t('topic.moreInBrowse', { count: more }) : t('topic.openInBrowse')}
+                  </button>
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>

@@ -419,7 +419,7 @@ function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
             {header(t('topics.col.path'), 'name')}
             {header(t('topics.col.title'), null)}
             {header(t('topics.col.cards'), 'cards', true)}
-            {header(t('topics.col.due'), 'due', true)}
+            {header(t('topic.dueToday'), 'due', true)}
             {header(t('topics.col.material'), 'materials', true)}
             {header(t('topics.col.mastery'), 'mastery')}
           </tr>

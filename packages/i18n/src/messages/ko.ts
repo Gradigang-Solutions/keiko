@@ -547,7 +547,6 @@ export const ko: Catalog = {
   'topics.col.path': '태그',
   'topics.col.title': '제목',
   'topics.col.cards': '카드',
-  'topics.col.due': '복습',
   'topics.col.material': '자료',
   'topics.col.mastery': '숙련도',
   'topics.emptyTitle': '아직 주제가 없어요',
@@ -607,6 +606,7 @@ export const ko: Catalog = {
   'topic.images': '이미지',
   'topic.material': '자료',
   'topic.openInBrowse': '탐색에서 열기',
+  'topic.moreInBrowse': '{count, plural, other {둘러보기에 카드 #장 더}}',
   'topic.noCards': '아직 이 태그를 쓰는 카드가 없어요.',
   'topic.weakSpots': '약점',
   'topic.weakSpotsHint':
