@@ -30,6 +30,7 @@ Breadcrumb "Topics", global search `⌘K`, **New topic** (112 px) → New topic 
 | Title | "Topics" (Newsreader 34 px) |
 | Subtitle | "Every tag is a topic. Reference material lives here, so any deck using the tag shares it." |
 | Counts | 142 topics · 61 with material |
+| Unused topics | While some topics hold nothing (no card tagged with them, no material, no title, description, summary or pin of the user's): "4 topics have no cards and no material" with Remove…, which lists them, each ticked, to remove the ticked ones (undoable). Also on a phone, under the filter. |
 
 ## 4. Filter row
 
@@ -45,7 +46,7 @@ Breadcrumb "Topics", global search `⌘K`, **New topic** (112 px) → New topic 
 |---|---|
 | Filter | "Filter topics…" + `/` hint. Filters the tree. |
 | Root tags | biology, spanish, japanese, law, rust, art — bold, chevron to expand, count of topics. |
-| Children | Indented 16 px per level, mono, card count, 📄 icon if the topic has material. |
+| Children | Indented 16 px per level, mono, mastery % coloured by threshold (a dash without cards), 📄 icon if the topic has material. |
 | Row click | Opens the topic page (04). |
 
 ## 6. Topic cards
@@ -83,6 +84,7 @@ Large title + "+"; search field; segmented filter; "Continue" (two recent topic 
 | Switch grid/list | `ui.topics.view.set` |
 | Draft material with AI | `ai.topic.material.draft` |
 | Expand/collapse tree node | `ui.topicTree.node.set` |
+| Remove unused topics | `topic.unused.delete` |
 
 ## 11. Open questions
 
@@ -98,6 +100,8 @@ Large title + "+"; search field; segmented filter; "Continue" (two recent topic 
 - Built (W6, 2026-10-13): the grid and the list view (a table: tag, title, cards, due, material count, mastery bar; a header sorts by its column, again reverses it), the sort menu, the material filter, and the tree with its filter (`/`), each kept per library on the device. A topic's colour is its root tag's, picked from the deck colours by the root's name. A tree row's right-click (a long press on touch) opens the topic's menu (rename / move, merge, pin, delete), as does a pinned topic in the sidebar (to unpin it there); each tree row has a pin that pins or unpins it: dim and shown on hover (or focus) while unpinned, darker and always shown once pinned; on touch, the long press pins. "Draft with AI" waits for `packages/ai`. On a phone (M04): the two most recently studied topics, then the roots, each opening onto its subtopics with a way back and "Open <topic>"; typing in the search lists matching topics.
 - Changed (2026-10-16, owner's notes): best known topics first by default (it was weakest first). The list sorts by its headers only (the sort menu stays for the grid, which has none): each column's first click gives its natural order (names A to Z, counts and dates largest first, mastery best first), the next reverses it, and an arrow shows the direction; before, "ascending" meant smallest first on some columns and largest on others. A deck's "All" topics (05) opens this page limited to that deck's topics (`/topics?deck=…`), with a chip naming the deck whose × shows every topic again.
 - Changed (2026-10-16, owner's note): Anki's status tags (`leech`, added after too many lapses, and `marked`) are never topics: they stay on the notes (Browse's `tag:leech` finds them, an export takes them back to Anki), but no topic is made from them, a topic can't be created or renamed to one, and one made before is no longer shown. A deck whose only tag was `leech` has no topics.
-- Changed (2026-10-17, owner's note): every row of the tree shows its card count (its subtopics' included); a top-level topic showed how many subtopics it has, so a library of flat topics (Anki tags without `::`) showed 0 on every row. On a topic's page, every row shows its mastery, top-level ones too.
+- Changed (2026-10-17, owner's note): every row of the tree shows its card count (its subtopics' included); a top-level topic showed how many subtopics it has, so a library of flat topics (Anki tags without `::`) showed 0 on every row.
 - Changed (2026-10-17, owner's note): changing the sort column keeps the list on screen until the new order is read; the page went blank for a moment between two columns.
 - Changed (2026-10-17, owner's note): the list's Due column is headed **Due today**, as the topic page's figure is: it counts the cards due today, overdue and learning ones included, before the daily limits.
+- Changed (2026-10-17, owner's note): the tree shows mastery on every row, here as on a topic's page, its subtopics' cards included (a dash without cards); the card counts read differently from the topic page's tree and said less.
+- Added (2026-10-17, owner's note): deleting or purging a deck removes the topics its cards leave holding nothing, and the page offers to remove the ones already left (from decks deleted before, or made and never filled), listing them so any can be kept. Topics stayed behind a deleted deck and had to be deleted one by one.

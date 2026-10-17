@@ -557,6 +557,13 @@ export const it: Catalog = {
   'topics.filter': 'Filtra gli argomenti…',
   'topics.none': 'Ancora nessun argomento',
   'topics.noMatch': 'Nessun argomento corrisponde',
+  'topics.unused':
+    '{count, plural, one {# argomento non ha} other {# argomenti non hanno}} schede né materiale',
+  'topics.unusedOpen': 'Rimuovi…',
+  'topics.unusedTitle': 'Rimuovere gli argomenti inutilizzati?',
+  'topics.unusedBody':
+    'Non hanno schede, materiale, né un tuo titolo, descrizione, riassunto o fissaggio. Togli la spunta a quelli da tenere. Annulla li riporta.',
+  'topics.unusedRemove': '{count, plural, one {Rimuovi # argomento} other {Rimuovi # argomenti}}',
   'topics.expand': 'Mostra i sottoargomenti',
   'topics.collapse': 'Nascondi i sottoargomenti',
   'topics.hasMaterial': 'ha materiale',

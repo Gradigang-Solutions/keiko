@@ -536,6 +536,12 @@ export const ko: Catalog = {
   'topics.filter': '주제 필터…',
   'topics.none': '아직 주제가 없어요',
   'topics.noMatch': '일치하는 주제가 없어요',
+  'topics.unused': '카드도 자료도 없는 주제가 {count}개 있어요',
+  'topics.unusedOpen': '삭제…',
+  'topics.unusedTitle': '사용하지 않는 주제를 삭제할까요?',
+  'topics.unusedBody':
+    '카드, 자료, 직접 단 제목·설명·요약·고정이 하나도 없어요. 남길 주제는 체크를 해제하세요. 실행 취소하면 되돌아와요.',
+  'topics.unusedRemove': '주제 {count}개 삭제',
   'topics.expand': '하위 주제 보기',
   'topics.collapse': '하위 주제 숨기기',
   'topics.hasMaterial': '자료 있음',

@@ -20,6 +20,7 @@ import {
   requireTopic,
   topicAt,
   unlessDeleted,
+  unusedTopics,
 } from './lookup.ts'
 import { namedId, runTime } from './writes.ts'
 
@@ -60,6 +61,16 @@ export const deleteTopic = (ctx: CommandContext, topic: TopicRow) =>
     summary: null,
     updatedAt: runTime(ctx),
   })
+
+/**
+ * Removes the topics the cards' tags reached that nothing holds any more (`unusedTopics`): what a
+ * deck's deletion leaves behind.
+ */
+export async function removeTopicsLeftBy(ctx: CommandContext, tags: readonly string[]) {
+  const paths = [...new Set(tags.flatMap(topicLineage))]
+  const topics = (await ctx.store.whereMany('topics', 'path', paths)).flat()
+  for (const topic of await unusedTopics(ctx.store, topics)) await deleteTopic(ctx, topic)
+}
 
 /** Topics at or under `root`, shallowest first. */
 function subtree(topics: readonly TopicRow[], root: string): TopicRow[] {
@@ -282,6 +293,22 @@ export const topicDelete = defineCommand({
     }
     for (const t of doomed) await deleteTopic(ctx, t)
     if (untagNotes) await retag(ctx, await liveNotes(ctx.store), topic.path, null)
+  },
+})
+
+/** Removes those of the topics nothing holds any more (`topic.unused.list`); the rest stay. */
+export const topicUnusedDelete = defineCommand({
+  id: 'topic.unused.delete',
+  title: 'Remove unused topics',
+  schema: z.object({ topicIds: z.array(entityId).min(1) }),
+  writes: true,
+  confirm: true,
+  ai: 'never',
+  async execute({ topicIds }, ctx) {
+    const topics = (await ctx.store.getMany('topics', topicIds)).flatMap((t) => (t ? [t] : []))
+    const unused = await unusedTopics(ctx.store, topics)
+    for (const topic of unused) await deleteTopic(ctx, topic)
+    return { removed: unused.length }
   },
 })
 

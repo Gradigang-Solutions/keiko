@@ -190,6 +190,33 @@ describe('topic', () => {
     expect(await bus.query('card.count', { query: 'tag:biology' })).toBe(0)
   })
 
+  test('topic.unused.delete removes the listed topics nothing holds any more', async () => {
+    const { bus, ids } = await seededApp()
+    const { topicId: optics } = await bus.execute('topic.create', { path: 'physics::optics' })
+    await bus.execute('topic.create', { path: 'history', title: 'History' })
+    expect((await bus.query('topic.unused.list')).map((topic) => topic.path)).toEqual([
+      'physics',
+      'physics::optics',
+    ])
+
+    const { removed } = await bus.execute(
+      'topic.unused.delete',
+      { topicIds: [optics, ids.topics.acids] },
+      { confirmed: true },
+    )
+
+    expect(removed).toBe(1)
+    expect((await bus.query('topic.paths.list')).map((topic) => topic.path)).toEqual([
+      'biology',
+      'biology::cell',
+      'biology::krebs-cycle',
+      'chemistry',
+      'chemistry::acids',
+      'history',
+      'physics',
+    ])
+  })
+
   test('topic.pin pins a topic', async () => {
     const { bus, ids } = await seededApp()
 

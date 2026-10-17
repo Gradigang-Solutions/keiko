@@ -21,7 +21,7 @@ import { defineQuery, topicOrders, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { studyView } from '../review/queries.ts'
 import { masteryAt, masteryOf } from '../stats/queries.ts'
-import { deckPath, entityId, liveDecks, liveTopics } from './lookup.ts'
+import { deckPath, entityId, liveDecks, liveTopics, unusedTopics } from './lookup.ts'
 import { cardContents } from './render.ts'
 import { searchCards } from './search.ts'
 
@@ -876,6 +876,18 @@ export const topicPathsList = defineQuery({
   async run(_params, ctx) {
     return (await liveTopics(ctx.store))
       .map(({ id, path, title, pinned }) => ({ id, path, title, pinned }))
+      .toSorted((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+  },
+})
+
+/** The topics nothing holds any more (`unusedTopics`), by path: what "Remove unused topics" offers. */
+export const topicUnusedList = defineQuery({
+  id: 'topic.unused.list',
+  title: 'Unused topics',
+  ai: 'run',
+  async run(_params, ctx) {
+    return (await unusedTopics(ctx.store, await liveTopics(ctx.store)))
+      .map(({ id, path }) => ({ id, path }))
       .toSorted((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
   },
 })

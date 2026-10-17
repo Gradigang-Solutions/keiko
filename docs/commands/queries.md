@@ -59,6 +59,7 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 |---|---|---|
 | `topic.tree.get` | Topic tree | ai: run |
 | `topic.paths.list` | Every topic's id, path, title and pin, without counts | ai: never |
+| `topic.unused.list` | Unused topics | ai: run |
 | `topic.list` | Topics | ai: run |
 | `topic.get` | Topic | ai: run |
 | `topic.weakSpots.get` | Weak spots | ai: run |

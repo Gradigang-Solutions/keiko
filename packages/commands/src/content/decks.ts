@@ -23,6 +23,7 @@ import {
   requireDeck,
   unlessDeleted,
 } from './lookup.ts'
+import { removeTopicsLeftBy } from './topics.ts'
 import { markDeleted, namedId } from './writes.ts'
 
 const deckName = z.string().trim().min(1).max(100)
@@ -235,12 +236,14 @@ export const deckDelete = defineCommand({
       }
     }
     const notes = new Set<string>()
+    const tags: string[] = []
     for (const card of await liveCards(ctx.store)) {
       if (!doomedIds.has(card.deckId)) continue
       if (cards === 'moveTo') await ctx.store.put('cards', { ...card, deckId: targetDeckId! })
       else {
         await markDeleted(ctx.store, 'cards', card)
         notes.add(card.noteId)
+        tags.push(...card.tags)
       }
     }
     // A note whose last card goes goes with it, as with `card.delete`.
@@ -251,6 +254,7 @@ export const deckDelete = defineCommand({
       }
     }
     for (const deck of doomed.toReversed()) await markDeleted(ctx.store, 'decks', deck)
+    await removeTopicsLeftBy(ctx, tags)
   },
 })
 
@@ -258,7 +262,7 @@ export const deckDelete = defineCommand({
  * Deletes a deck for good, as Anki deletes one: the deck and its subdecks, every card in them
  * (deleted ones too), those cards' reviews and schedule changes, and the notes left without any
  * card are removed in bulk, nothing kept; stats no longer count them. A note with cards in other
- * decks stays (deleted when none of those is live). It can't be undone, and empties the undo
+ * decks stays (deleted when none of those is live), and the topics left with nothing go too. It can't be undone, and empties the undo
  * history, which could otherwise bring some of it back; a repeat finds no deck.
  */
 export const deckPurge = defineCommand({
@@ -292,6 +296,10 @@ export const deckPurge = defineCommand({
     }
     await ctx.store.removeAll('notes', 'id', gone)
     await ctx.store.removeAll('decks', 'id', doomedIds)
+    await removeTopicsLeftBy(
+      ctx,
+      cards.flatMap((card) => card.tags),
+    )
     ctx.history.clear()
     return { cards: cards.length, reviews }
   },

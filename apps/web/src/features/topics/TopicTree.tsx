@@ -42,9 +42,9 @@ function rowsOf(nodes: readonly TreeNode[], open: ReadonlySet<string>, filter: s
 }
 
 /**
- * The library's tree of topics, with its filter (`/`). On a topic page (04) the topic is
- * highlighted, with its ancestors and itself expanded, and every row shows its mastery; on Topics
- * (03), every row its card count (its subtopics' cards included). A row opens its topic; a right-click (a long press) opens its menu.
+ * The library's tree of topics, with its filter (`/`); every row shows its mastery (its subtopics'
+ * cards included), or a dash without cards. On a topic page (04) the topic is highlighted, with its
+ * ancestors and itself expanded. A row opens its topic; a right-click (a long press) opens its menu.
  */
 export function TopicTree({
   currentId = null,
@@ -130,7 +130,6 @@ export function TopicTree({
       <ul role="tree" aria-label={t('screen.topics')} className="flex flex-col">
         {rows.map(({ node, depth }) => {
           const expanded = filter.trim() !== '' || open.has(node.id)
-          const tone = masteryTone(node.mastery)
           return (
             <li
               key={node.id}
@@ -193,14 +192,10 @@ export function TopicTree({
                   <span
                     className={cn(
                       'min-w-8 text-end font-mono text-[11px]',
-                      currentId !== null && node.cards > 0 ? tone.text : 'text-ink-4',
+                      node.cards > 0 ? masteryTone(node.mastery).text : 'text-ink-4',
                     )}
                   >
-                    {currentId === null
-                      ? format.number(node.cards)
-                      : node.cards > 0
-                        ? format.percent(node.mastery / 100)
-                        : '–'}
+                    {node.cards > 0 ? format.percent(node.mastery / 100) : '–'}
                   </span>
                 </div>
               </TopicContextMenu>

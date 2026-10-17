@@ -535,6 +535,12 @@ export const ja: Catalog = {
   'topics.filter': 'トピックを絞り込む…',
   'topics.none': 'まだトピックがありません',
   'topics.noMatch': '一致するトピックがありません',
+  'topics.unused': 'カードも資料もないトピックが{count}件あります',
+  'topics.unusedOpen': '削除…',
+  'topics.unusedTitle': '使われていないトピックを削除しますか？',
+  'topics.unusedBody':
+    'カード、資料、あなたが付けたタイトル・説明・要約・ピンがどれもありません。残したいものはチェックを外してください。元に戻すと復元されます。',
+  'topics.unusedRemove': '{count}件のトピックを削除',
   'topics.expand': 'サブトピックを表示',
   'topics.collapse': 'サブトピックを隠す',
   'topics.hasMaterial': '資料あり',

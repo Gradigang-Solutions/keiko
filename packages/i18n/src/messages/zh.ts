@@ -525,6 +525,12 @@ export const zh: Catalog = {
   'topics.filter': '筛选主题…',
   'topics.none': '还没有主题',
   'topics.noMatch': '没有匹配的主题',
+  'topics.unused': '有 {count} 个主题没有卡片也没有资料',
+  'topics.unusedOpen': '移除…',
+  'topics.unusedTitle': '移除未使用的主题？',
+  'topics.unusedBody':
+    '它们没有卡片、没有资料，也没有你写的标题、描述、摘要或置顶。取消勾选要保留的主题。撤销可恢复。',
+  'topics.unusedRemove': '移除 {count} 个主题',
   'topics.expand': '显示子主题',
   'topics.collapse': '隐藏子主题',
   'topics.hasMaterial': '有资料',

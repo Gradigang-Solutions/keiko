@@ -555,6 +555,14 @@ export const ar: Catalog = {
   'topics.filter': 'صفِّ المواضيع…',
   'topics.none': 'لا مواضيع بعد',
   'topics.noMatch': 'لا مواضيع مطابقة',
+  'topics.unused':
+    '{count, plural, zero {لا مواضيع} one {موضوع واحد} two {موضوعان} few {# مواضيع} many {# موضوعًا} other {# موضوع}} بلا بطاقات ولا مادة',
+  'topics.unusedOpen': 'إزالة…',
+  'topics.unusedTitle': 'أتزيل المواضيع غير المستخدمة؟',
+  'topics.unusedBody':
+    'ليس فيها بطاقات ولا مادة، ولا عنوان أو وصف أو ملخص أو تثبيت منك. ألغِ تحديد ما تريد إبقاءه. التراجع يعيدها.',
+  'topics.unusedRemove':
+    '{count, plural, zero {إزالة} one {إزالة موضوع واحد} two {إزالة موضوعين} few {إزالة # مواضيع} many {إزالة # موضوعًا} other {إزالة # موضوع}}',
   'topics.expand': 'أظهر المواضيع الفرعية',
   'topics.collapse': 'أخفِ المواضيع الفرعية',
   'topics.hasMaterial': 'فيه مادة',

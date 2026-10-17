@@ -533,6 +533,13 @@ export const en = {
   'topics.filter': 'Filter topics…',
   'topics.none': 'No topics yet',
   'topics.noMatch': 'No topics match',
+  'topics.unused':
+    '{count, plural, one {# topic has} other {# topics have}} no cards and no material',
+  'topics.unusedOpen': 'Remove…',
+  'topics.unusedTitle': 'Remove unused topics?',
+  'topics.unusedBody':
+    'These have no cards, no material, and no title, description, summary or pin of yours. Untick any you want to keep. Undo brings them back.',
+  'topics.unusedRemove': '{count, plural, one {Remove # topic} other {Remove # topics}}',
   'topics.expand': 'Show subtopics',
   'topics.collapse': 'Hide subtopics',
   'topics.hasMaterial': 'has material',
@@ -832,6 +839,7 @@ export const en = {
   'command.topic.rename': 'Rename / re-parent topic',
   'command.topic.merge': 'Merge topics',
   'command.topic.delete': 'Delete topic',
+  'command.topic.unused.delete': 'Remove unused topics',
   'command.topic.summary.update': 'Edit summary',
   'command.topic.pin': 'Pin topic',
   'command.topic.unpin': 'Unpin topic',

@@ -2,6 +2,7 @@ import {
   builtInNoteTypes,
   isStatusTag,
   normalizeTopicPath,
+  topicLineage,
   type NoteRow,
   type NoteSnapshot,
   type NoteType,
@@ -57,6 +58,44 @@ export async function liveDecks(store: ReadTables): Promise<DeckRow[]> {
 /** The topics, without one an earlier version made from an Anki status tag (`isStatusTag`). */
 export async function liveTopics(store: ReadTables): Promise<TopicRow[]> {
   return (await store.all('topics')).filter((topic) => !topic.deleted && !isStatusTag(topic.path))
+}
+
+/**
+ * Those of `candidates` nothing holds any more, deepest first: no note is tagged at or under one,
+ * no subtopic stays, no material is in it, and it has nothing of the user's (a title, a
+ * description, a summary, a pin).
+ */
+export async function unusedTopics(
+  store: ReadTables,
+  candidates: readonly TopicRow[],
+): Promise<TopicRow[]> {
+  const tagged = new Set(
+    (await liveNotes(store)).flatMap((note) => note.tags.flatMap(topicLineage)),
+  )
+  const held = new Set(
+    (await store.all('materials')).flatMap((material) =>
+      material.deleted ? [] : material.topicId,
+    ),
+  )
+  // How many topics stay under each path; a topic is removed only once none does.
+  const under = new Map<string, number>()
+  const count = (path: string, by: number) => {
+    for (const above of topicLineage(path).slice(0, -1))
+      under.set(above, (under.get(above) ?? 0) + by)
+  }
+  for (const topic of await liveTopics(store)) count(topic.path, 1)
+  const unused: TopicRow[] = []
+  const seen = new Set<string>()
+  const live = candidates.filter((topic) => !topic.deleted && !isStatusTag(topic.path))
+  for (const topic of live.toSorted((a, b) => b.path.length - a.path.length)) {
+    if (seen.has(topic.id)) continue
+    seen.add(topic.id)
+    if (tagged.has(topic.path) || held.has(topic.id) || (under.get(topic.path) ?? 0) > 0) continue
+    if (topic.title || topic.description || topic.summary || topic.pinned) continue
+    count(topic.path, -1)
+    unused.push(topic)
+  }
+  return unused
 }
 
 export async function requireCard(store: ReadTables, id: string): Promise<CardRow> {
