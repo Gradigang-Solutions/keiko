@@ -101,11 +101,16 @@ export function Row({
   return (
     <div
       className={cn(
-        'flex gap-x-6 gap-y-3 border-b border-line-soft px-4 py-3.5 last:border-b-0 sm:px-5',
+        'flex gap-x-4 gap-y-3 border-b border-line-soft px-4 py-3.5 last:border-b-0 sm:gap-x-6 sm:px-5',
         stacked ? 'flex-col' : 'flex-wrap items-center',
       )}
     >
-      <div className={cn('flex min-w-0 flex-col gap-0.5', !stacked && 'flex-[1_1_240px]')}>
+      <div
+        className={cn(
+          'flex min-w-0 flex-col gap-0.5',
+          !stacked && 'flex-[1_1_112px] sm:flex-[1_1_240px]',
+        )}
+      >
         <label htmlFor={htmlFor} className="text-[14px] font-medium text-ink-1">
           {label}
         </label>
