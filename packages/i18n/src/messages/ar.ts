@@ -1477,4 +1477,16 @@ export const ar: Catalog = {
   'ask.kind.material.link': 'رابط جديد',
   'ask.kind.material.document': 'مستند جديد',
   'ask.kind.material.image': 'صورة جديدة',
+  'command.ui.pendingChanges.open': 'راجع التغييرات المعلّقة',
+  'ask.pending': 'التغييرات المعلّقة',
+  'ask.proposals':
+    '{count, plural, zero {لا اقتراحات} one {اقتراح واحد} two {اقتراحان} few {# اقتراحات} many {# اقتراحًا} other {# اقتراح}}',
+  'ask.pendingHint': 'تغييرات اقترحها الذكاء الاصطناعي بانتظار أن تطبّقها أو ترفضها.',
+  'ask.pendingNone': 'لا شيء معلّق.',
+  'ask.eachOneStep': 'يُطبَّق كل اقتراح في خطوة واحدة، ويُلغى بـ',
+  'ask.aChat': 'محادثة',
+  'ask.fromMcp': 'من عميل MCP',
+  'ask.fromAi': 'من الذكاء الاصطناعي',
+  'ask.pendingCount':
+    '{count, plural, zero {لا تغييرات معلّقة} one {تغيير معلّق واحد} two {تغييران معلّقان} few {# تغييرات معلّقة} many {# تغييرًا معلّقًا} other {# تغيير معلّق}}',
 }

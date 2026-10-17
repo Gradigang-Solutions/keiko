@@ -46,6 +46,8 @@ export const navAiOpen = defineCommand({
   writes: false,
   ai: 'never',
   keys: 'Mod+J',
+  // With AI off, nothing of it shows (⌘J and the palette included).
+  isEnabled: async (ctx) => (await ctx.settings.get('ai.enabled')) === true,
   async execute(params, ctx) {
     const chatId = params?.chatId
     ui(ctx.services).navigate({ screen: 'ai', ...(chatId ? { chatId } : {}) })

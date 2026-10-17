@@ -11,6 +11,7 @@ import {
   topicViews,
   statsRanges,
   searchFilters,
+  type AvailabilityContext,
   type KeysScope,
   type ParamsOut,
   type Schema,
@@ -29,6 +30,7 @@ function uiAction<const Id extends `ui.${string}`, S extends Schema = undefined>
     schema?: S
     keys?: string
     keysScope?: KeysScope
+    isEnabled?: (ctx: AvailabilityContext) => boolean | Promise<boolean>
   },
   action: (params: ParamsOut<S>) => UiAction,
 ) {
@@ -87,6 +89,17 @@ export const uiNewTopicOpen = uiAction(
     schema: z.object({ parentId: entityId.optional() }).optional(),
   },
   (params) => ({ type: 'newTopic.open', ...given(params ?? {}) }),
+)
+
+export const uiPendingChangesOpen = uiAction(
+  {
+    id: 'ui.pendingChanges.open',
+    title: 'Review pending changes',
+    // Only while the AI or MCP has changes waiting for the user.
+    isEnabled: async (ctx) =>
+      (await ctx.store.all('proposals')).some((proposal) => proposal.status === 'pending'),
+  },
+  () => ({ type: 'pendingChanges.open' }),
 )
 
 export const uiCardEditorOpen = uiAction(

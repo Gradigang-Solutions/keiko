@@ -50,6 +50,7 @@ Notes:
 | `ui.cardEditor.close` | Close card editor | ai: never | Esc | 06 |
 | `ui.newCard.open` | New card… | ai: never | ⌘N | top bar, 04b |
 | `ui.newTopic.open` | New topic… | ai: never | | top bar |
+| `ui.pendingChanges.open` | Review pending changes | ai: never | | sidebar, Ask AI (phone), 16 |
 | `ui.newDeck.open` | New deck… | ai: never | | top bar |
 | `ui.import.open` | Import… | ai: never | | 08h, 05, 01, More |
 | `ui.export.open` | Export… | ai: never | | ⌘P |

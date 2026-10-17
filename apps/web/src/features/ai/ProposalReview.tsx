@@ -394,7 +394,7 @@ function NoteEdit({
 }
 
 /** One item: its kind and headline, what it keeps, and the cards or notes it changes. */
-function ItemView({
+export function ItemView({
   proposal,
   item,
   impact,
@@ -418,7 +418,7 @@ function ItemView({
   const editable = pending && (item.commandId === 'note.create' || item.commandId === 'note.update')
   const note = detail(impact)
   return (
-    <li className="overflow-hidden rounded-lg border border-line bg-surface">
+    <li className="shrink-0 overflow-hidden rounded-lg border border-line bg-surface">
       <div className="flex items-center gap-2.5 border-b border-line-soft px-3.5 py-2 text-[12.5px]">
         <span className="font-mono text-ink-4">{index + 1}</span>
         <KindTag item={impact} />

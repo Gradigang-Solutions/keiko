@@ -1,0 +1,44 @@
+# 16 · Pending changes
+
+Where the changes the AI or MCP proposed wait for the user: one list of the pending proposals, each reviewed and applied or rejected. Design: [`docs/architecture/ai.md`](../architecture/ai.md) §9. It replaces a notifications list (owner's choice, 2026-10-18): pending changes are the one thing that needs the user's action.
+
+Mockups: the items reuse 09's proposal views and [09d](../design/mockups/09-ask-ai/desktop/09d-proposal-impact.html) (what a proposal changes).
+
+---
+
+## 1. Where
+
+| Where | Behaviour |
+|---|---|
+| Desktop | A **Pending changes** row in the sidebar, above Settings, with the count of changes waiting (accent badge, as Review's). Shown only while something waits. |
+| Phone | The same count on the Ask AI tab, and a "N pending changes" row at the top of its chat list; with AI off (no Ask AI tab), a Pending changes row in More. |
+| Review | Nothing (focus mode): what arrives meanwhile waits. |
+| ⌘P | **Review pending changes**, while something waits. |
+
+## 2. The modal
+
+| Element | Behaviour |
+|---|---|
+| Header | "Pending changes" + how many proposals. |
+| A proposal | Where it came from ("From the chat “…”", opening that chat; "From an MCP client"), when, what it touches ("44 cards", else its changes); its items; **Reject all** · **Apply** (one undo step). Newest first. Applied or rejected, it leaves the list. |
+| Items | Each with its kind (NEW, REWRITE, RESET, MOVE, RETAG, RENAME, SETTING, NEW NOTE…) and what it does in the user's terms; a note's old version struck through above the new (a new item shows only the new one); the cards it changes as they are now → after, five then Show all, and Open in Browse (09d); **Include** or **Reject**, Edit for a note. A whole deck will use the deck proposal view (09b). |
+| Footer | "Each proposal is applied as one step, undone with ⌘Z". |
+| Empty | "Nothing waiting." |
+
+A proposal's card in a chat (09 §6) opens the same view for that one proposal.
+
+## 3. Actions
+
+| Action | Command |
+|---|---|
+| Open | `ui.pendingChanges.open` |
+| Include / reject / edit an item | `proposal.item.accept`, `proposal.item.reject`, `proposal.item.update` |
+| Apply / reject a proposal | `proposal.apply`, `proposal.discard` |
+| Open its chat, open its cards | `nav.ai.open`, `nav.browse.open` (`cid:`) |
+
+## 4. Decisions log
+
+- Notifications start broad (every toast lands there too) to see what's worth keeping; AI proposals are the important ones (owner's choice, 2026-10-14). Replaced (owner's choice, 2026-10-18): only pending changes, in a sidebar row opening this modal; toasts aren't kept.
+- The review modal reuses the Ask AI proposal views rather than a new design (owner's note, 2026-10-14).
+- The review modal is built with Ask AI (A3, 2026-10-17), opened from a proposal's card in a chat. SPLIT, which needs to know an item replaces another, comes later.
+- Built (A4, 2026-10-18): the sidebar row, the phone's tab badge and row, the modal of every pending proposal, `ui.pendingChanges.open`. Items keep their full height in the modal (they were cropped to fit it).

@@ -1,7 +1,17 @@
 import type { ContextItem } from '@keiko/commands'
 import { Button } from '@keiko/ui-web/components/button'
 import { cn } from 'cn'
-import { BarChart3, ChevronRight, FileText, Flag, Hash, Plus, Sparkle, Tag } from 'lucide-react'
+import {
+  BarChart3,
+  ChevronRight,
+  FileText,
+  Flag,
+  Hash,
+  Inbox,
+  Plus,
+  Sparkle,
+  Tag,
+} from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { PhoneBar } from '@/components/PhoneBar'
 import { useUiAction } from '@/lib/actions'
@@ -16,6 +26,7 @@ import { saveView, useView } from '@/lib/views'
 import { ChatList } from './ChatList'
 import { Composer } from './Composer'
 import { useLiveAnswer } from './live'
+import { usePendingCount } from './PendingChanges'
 import { Timeline } from './Messages'
 
 /** A new chat's id, chosen here: the chat exists once something is added to it. */
@@ -221,6 +232,7 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
               messages={messages}
               live={live?.segments ?? []}
               running={running}
+              lastAt={live?.lastAt ?? 0}
               onContinue={resume}
             />
           )}
@@ -256,6 +268,7 @@ export function AskAi({ chatId }: { chatId?: string }) {
   const { bus } = useDevice()
   const phone = usePhone()
   const listOpen = useView('ai.chatList')
+  const pendingChanges = usePendingCount()
   useUiAction('sidePanel.set', ({ open }) => saveView('ai.chatList', open ?? !listOpen))
   // A new chat each time the page opens without one.
   const [draftId, setDraftId] = useState(newChatId)
@@ -267,6 +280,14 @@ export function AskAi({ chatId }: { chatId?: string }) {
     void bus.execute('ai.chat.sync').catch(console.error)
   }, [bus])
   const current = chatId ?? draftId
+  // With AI off, nothing of it shows: reached by its address, the page says so.
+  const enabled = useSettingValue('ai.enabled')
+  if (enabled === false)
+    return (
+      <div className="mx-auto flex w-full max-w-[520px] flex-1 items-center px-5">
+        <Unavailable off />
+      </div>
+    )
 
   if (phone && !chatId) {
     return (
@@ -284,6 +305,17 @@ export function AskAi({ chatId }: { chatId?: string }) {
             {t('ask.newChat')}
           </Button>
         </div>
+        {pendingChanges > 0 && (
+          <button
+            type="button"
+            className="flex items-center gap-2.5 rounded-xl border border-brand/30 bg-brand-soft px-4 py-3 text-start text-[14.5px] text-ink-1"
+            onClick={() => void bus.execute('ui.pendingChanges.open').catch(console.error)}
+          >
+            <Inbox className="size-4 text-brand-text" />
+            <span className="flex-1">{t('ask.pendingCount', { count: pendingChanges })}</span>
+            <ChevronRight className="size-4 text-brand-text rtl:-scale-x-100" />
+          </button>
+        )}
         <ChatList currentId={null} />
       </div>
     )

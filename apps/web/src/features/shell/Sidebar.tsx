@@ -1,9 +1,19 @@
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
-import { BarChart3, Home, Layers, Play, Search, Settings, Sparkles, Tags } from 'lucide-react'
+import {
+  BarChart3,
+  Home,
+  Inbox,
+  Layers,
+  Play,
+  Search,
+  Settings,
+  Sparkles,
+  Tags,
+} from 'lucide-react'
 import { useLocation } from '@tanstack/react-router'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
-import { useQueries } from '@/lib/read'
+import { useQueries, useSettingValue } from '@/lib/read'
 import { pathOf } from '@/lib/routes'
 import { useFormat } from '@/lib/format'
 import { useStartReview } from '@/features/review'
@@ -12,6 +22,7 @@ import { useDueToday } from './PhoneShell'
 import { NavItem } from './NavItem'
 import { TopicContextMenu } from '@/features/topics'
 import { TopicDot } from '@/components/Topic'
+import { usePendingCount } from '@/features/ai'
 
 const items = [
   { command: 'nav.home.open', label: 'screen.home', icon: <Home />, path: '/' },
@@ -32,6 +43,10 @@ export function Sidebar() {
   const { pathname } = useLocation()
   const format = useFormat()
   const due = useDueToday()
+  const pendingChanges = usePendingCount()
+  // With AI off, nothing of it shows.
+  const aiOn = useSettingValue('ai.enabled') === true
+  const shownItems = items.filter((item) => aiOn || item.command !== 'nav.ai.open')
   const startReview = useStartReview()
   const pinned = useQueries(
     async (ask) => (await ask('topic.paths.list')).filter((topic) => topic.pinned),
@@ -81,7 +96,7 @@ export function Sidebar() {
             </span>
           )}
         </button>
-        {items.slice(1).map((item) => (
+        {shownItems.slice(1).map((item) => (
           <NavItem
             key={item.command}
             href={item.path}
@@ -132,6 +147,19 @@ export function Sidebar() {
       )}
 
       <div className="mt-auto flex flex-col gap-px">
+        {pendingChanges > 0 && (
+          <button
+            type="button"
+            className="flex h-8 items-center gap-2.5 rounded-nav px-2.5 text-ink-2 transition-colors hover:bg-pane [&_svg]:size-4 [&_svg]:shrink-0"
+            onClick={() => void bus.execute('ui.pendingChanges.open').catch(console.error)}
+          >
+            <Inbox />
+            {t('ask.pending')}
+            <span className="ms-auto rounded-full bg-brand px-1.5 font-mono text-[11px] leading-[18px] text-on-brand">
+              {format.number(pendingChanges)}
+            </span>
+          </button>
+        )}
         <NavItem
           href="/settings"
           run={run('nav.settings.open')}

@@ -28,6 +28,8 @@ export interface LiveView {
   segments: Segment[]
   running: boolean
   end: AnswerEnd | null
+  /** When its last piece came (ms): a pause in its text shows it's still at work. */
+  lastAt: number
 }
 
 const blank = (): Segment => ({
@@ -99,7 +101,7 @@ export function useLiveAnswer(chatId: string): LiveView | null {
   useEffect(() => {
     let alive = true
     let seq: number | null = null
-    let current: LiveView = { segments: [], running: false, end: null }
+    let current: LiveView = { segments: [], running: false, end: null, lastAt: 0 }
     const early: { seq: number; event: AnswerEvent }[] = []
     let frame: number | null = null
     const draw = () => {
@@ -109,10 +111,11 @@ export function useLiveAnswer(chatId: string): LiveView | null {
     const take = (at: number, event: AnswerEvent) => {
       // A new answer starts at 1 (the one under way already counted its own).
       if (at === 1 && !(current.running && seq !== null && seq >= 1))
-        current = { segments: [], running: true, end: null }
+        current = { segments: [], running: true, end: null, lastAt: Date.now() }
       else if (seq !== null && at <= seq) return
       seq = at
       apply(current, event)
+      current.lastAt = Date.now()
       frame ??= requestAnimationFrame(draw)
     }
     const stop = device.onAnswer((id, at, event) => {
@@ -125,7 +128,7 @@ export function useLiveAnswer(chatId: string): LiveView | null {
       .then(({ value }) => {
         if (!alive) return
         const answer = value as LiveAnswer | null
-        current = { segments: [], running: answer?.running ?? false, end: null }
+        current = { segments: [], running: answer?.running ?? false, end: null, lastAt: Date.now() }
         for (const event of answer?.events ?? []) apply(current, event)
         seq = answer?.seq ?? 0
         for (const piece of early.splice(0)) take(piece.seq, piece.event)

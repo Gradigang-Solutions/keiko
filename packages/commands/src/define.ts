@@ -364,6 +364,8 @@ export type UiAction =
     }
   | { type: 'newDeck.open'; parentId?: string | undefined }
   | { type: 'newTopic.open'; parentId?: string | undefined }
+  /** The proposals waiting for the user, to review and apply or reject. */
+  | { type: 'pendingChanges.open' }
   | { type: 'cardEditor.open'; cardId: string }
   | { type: 'cardEditor.close' }
   | { type: 'editor.preview.set'; mode?: EditorMode | undefined }
