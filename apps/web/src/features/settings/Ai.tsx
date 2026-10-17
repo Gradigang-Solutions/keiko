@@ -14,6 +14,7 @@ import { Input } from '@keiko/ui-web/components/input'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { toast } from '@keiko/ui-web/components/sonner'
 import type { MessageKey } from '@keiko/i18n'
+import { cn } from 'cn'
 import { ArrowLeft, Lock } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -21,6 +22,7 @@ import { reportFailure } from '@/lib/errors'
 import { saveFile } from '@/lib/files'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
+import { usePhone } from '@/lib/phone'
 import { Choice } from './Preferences'
 import { Group, Row, Segmented, SettingsPage, useSetting } from './rows'
 
@@ -121,7 +123,7 @@ export function AiSettings() {
                 onChange={(model) => setModel(kind.feature, model)}
               />
             ) : (
-              <span className="text-[13px] text-ink-4">{t('settings.noModels')}</span>
+              <span className="text-[13px] text-ink-4">{t('settings.providerNotConnected')}</span>
             )}
           </Row>
         ))}
@@ -202,7 +204,10 @@ export function AiSettings() {
   )
 }
 
-/** A provider: Connect with a key, or the masked key with Test and Disconnect. */
+/**
+ * A provider: Connect with a key, or the masked key with Test and Disconnect. On a phone, the key
+ * and Connect take a line of their own, across the row.
+ */
 function ProviderRow({
   provider,
   connection,
@@ -213,6 +218,7 @@ function ProviderRow({
   onChange: () => void
 }) {
   const t = useT()
+  const phone = usePhone()
   const { bus } = useDevice()
   const [key, setKey] = useState('')
   const [busy, setBusy] = useState(false)
@@ -232,6 +238,7 @@ function ProviderRow({
   return (
     <Row
       label={name}
+      stacked={phone && !connection}
       description={
         connection
           ? t('settings.providerKey', { hint: connection.hint })
@@ -265,7 +272,7 @@ function ProviderRow({
         </>
       ) : (
         <form
-          className="flex items-center gap-2"
+          className={cn('flex items-center gap-2', phone && 'w-full')}
           onSubmit={(event) => {
             event.preventDefault()
             void act(async () => {
@@ -281,7 +288,7 @@ function ProviderRow({
             autoComplete="off"
             aria-label={t('settings.apiKey', { provider: name })}
             placeholder={t('settings.apiKey', { provider: name })}
-            className="h-8 w-56"
+            className={phone ? 'h-8 flex-1' : 'h-8 w-56'}
             value={key}
             onChange={(event) => setKey(event.target.value)}
           />

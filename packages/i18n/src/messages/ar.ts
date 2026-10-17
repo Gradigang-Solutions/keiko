@@ -915,12 +915,11 @@ export const ar: Catalog = {
   'settings.removeDeviceTitle': 'أتزيل {device}؟',
   'settings.removeDeviceBody': 'يُسجَّل خروجه نهائيًا؛ وتسجيل الدخول منه مجددًا يعيده.',
   'settings.group.troubleshooting': 'حل المشكلات',
-  'settings.troubleshootingBody': 'حين تتعطل المزامنة. كلاهما ينسخ احتياطيًا أولًا ويطلب التأكيد.',
+  'settings.troubleshootingBody': 'حين تتعطل المزامنة.',
   'settings.done': 'تم',
   'settings.group.danger': 'منطقة الخطر',
   'settings.deleteAccount': 'حذف الحساب',
-  'settings.deleteAccountBody':
-    'يحذف بطاقاتك ومواضيعك وسجلك ونسخك الاحتياطية من خوادم Keiko نهائيًا. يمكن لهذا الجهاز الاحتفاظ بنسخته.',
+  'settings.deleteAccountBody': 'يمحو مكتبتك من الخادم. يمكن لهذا الجهاز الاحتفاظ بنسخة.',
   'settings.deleteAccountAction': 'حذف الحساب…',
   'settings.deleteAccountTitle': 'أتحذف حسابك؟',
   'settings.deleteAccountConfirm': 'يُحذف كل ما على الخادم، على كل جهاز. اكتب {word} للتأكيد.',
@@ -933,8 +932,7 @@ export const ar: Catalog = {
   'settings.libraryName': 'اسم المكتبة',
   'settings.libraryNameBody': 'كيف تظهر هذه المكتبة في قائمة الحساب.',
   'settings.libraryRemove': 'إزالة هذه المكتبة',
-  'settings.libraryRemoveBody':
-    'يحذف هذه المكتبة، ببطاقاتها وسجلها ووسائطها، من هذا المتصفح. صدّرها أولًا للاحتفاظ بنسخة.',
+  'settings.libraryRemoveBody': 'يحذفها من هذا المتصفح. صدّرها أولًا للاحتفاظ بنسخة.',
   'settings.libraryRemoveAction': 'إزالة المكتبة…',
   'settings.group.export': 'التصدير',
   'settings.exportWhat': 'ما الذي تريد تصديره',
@@ -949,8 +947,7 @@ export const ar: Catalog = {
   'settings.exportRun': 'تصدير',
   'settings.exporting': 'جارٍ التصدير…',
   'settings.exported': '{name}: {notes} ملاحظة',
-  'settings.cleanUpBody':
-    'تحتفظ البطاقات والملاحظات والمجموعات المحذوفة بسجل مراجعتها ووسائطها، وتظل محسوبة في إحصاءاتك. احذفها نهائيًا لتحرير المساحة.',
+  'settings.cleanUpBody': 'يحرّر المساحة التي لا تزال العناصر المحذوفة تشغلها.',
   'settings.cleanUp': 'احذف العناصر المحذوفة نهائيًا',
   'settings.cleanUpTitle': 'حذف العناصر المحذوفة نهائيًا؟',
   'settings.cleanUpConfirm':
@@ -962,17 +959,14 @@ export const ar: Catalog = {
   'settings.libraryMediaBody': 'الصور والأصوات والمستندات التي تستخدمها.',
   'settings.libraryImport': 'استيراد ملف مكتبة',
   'settings.libraryReplace': 'الاستبدال بملف مكتبة',
-  'settings.libraryReplaceBody':
-    'يصبح كل ما في هذه المكتبة محتوى الملف. تُحفظ نسخة احتياطية منها على هذا الجهاز.',
-  'settings.libraryReplaceBodyAccount':
-    'يصبح كل ما في هذه المكتبة، هنا وعلى الخادم وعلى أجهزتك الأخرى، محتوى الملف. يحتفظ الخادم بالمكتبة المستبدلة نسخة احتياطية.',
+  'settings.libraryReplaceBody': 'يستبدل هذه المكتبة بمكتبة الملف. تُحفظ نسخة هنا.',
+  'settings.libraryReplaceBodyAccount': 'يستبدل هذه المكتبة على كل أجهزتك. تُحفظ نسخة هنا.',
   'settings.cleanUpAction': 'حذف نهائي',
   'settings.versions': 'الإصدارات السابقة على هذا الجهاز',
-  'settings.versionsBody':
-    'في كل مرة تُستبدل فيها المكتبة (تنزيل، ملف مكتبة، استعادة)، يحتفظ هذا الجهاز بنسخة منها أولًا، آخر ثلاث نسخ. استعادة إحداها تجعلها المكتبة من جديد.',
+  'settings.versionsBody': 'نسخ محفوظة قبل كل استبدال، آخر ثلاث.',
   'settings.versionsBodyAccount':
-    'في كل مرة تُستبدل فيها المكتبة (تنزيل، ملف مكتبة، استعادة)، يحتفظ هذا الجهاز بنسخة منها أولًا، آخر ثلاث نسخ. استعادة إحداها تجعلها المكتبة من جديد، على الخادم أيضًا: تتبعها كل الأجهزة.',
-  'settings.versionsNone': 'لا شيء بعد: تُحفظ نسخة في كل مرة تُستبدل فيها المكتبة.',
+    'نسخ محفوظة قبل كل استبدال، آخر ثلاث. الاستعادة تصل إلى كل أجهزتك.',
+  'settings.versionsNone': 'لا شيء بعد.',
   'settings.versionDownload': 'قبل تنزيل من الخادم',
   'settings.versionFile': 'قبل الاستبدال بملف مكتبة',
   'settings.versionRestore': 'قبل استعادة إصدار سابق',
@@ -1254,7 +1248,6 @@ export const ar: Catalog = {
   'settings.modelChatBody': 'المحادثات وتعديل البطاقات وتشخيص النسيان.',
   'settings.modelGeneration': 'إنشاء المجموعات والمواد',
   'settings.modelGenerationBody': 'قراءة المستندات وكتابة مسودات البطاقات.',
-  'settings.noModels': 'اربط مزوّدًا لاختيار النماذج.',
   'settings.group.behaviour': 'السلوك',
   'settings.previewChanges': 'معاينة كل تغيير',
   'settings.previewChangesBody':

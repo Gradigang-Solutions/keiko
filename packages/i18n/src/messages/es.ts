@@ -918,13 +918,12 @@ export const es: Catalog = {
   'settings.removeDeviceBody':
     'Su sesión se cierra para siempre; volver a iniciarla allí lo añade de nuevo.',
   'settings.group.troubleshooting': 'Solución de problemas',
-  'settings.troubleshootingBody':
-    'Para cuando la sincronización se atasca. Ambas opciones respaldan primero y piden confirmación.',
+  'settings.troubleshootingBody': 'Para cuando la sincronización se atasca.',
   'settings.done': 'Hecho',
   'settings.group.danger': 'Zona de peligro',
   'settings.deleteAccount': 'Eliminar la cuenta',
   'settings.deleteAccountBody':
-    'Elimina para siempre tus tarjetas, temas, historial y copias de los servidores de Keiko. Este dispositivo puede conservar su copia.',
+    'Borra tu biblioteca del servidor. Este dispositivo puede conservar una copia.',
   'settings.deleteAccountAction': 'Eliminar la cuenta…',
   'settings.deleteAccountTitle': '¿Eliminar tu cuenta?',
   'settings.deleteAccountConfirm':
@@ -940,7 +939,7 @@ export const es: Catalog = {
   'settings.libraryNameBody': 'Cómo aparece esta biblioteca en el menú de la cuenta.',
   'settings.libraryRemove': 'Quitar esta biblioteca',
   'settings.libraryRemoveBody':
-    'Elimina esta biblioteca, con sus tarjetas, su historial y sus archivos multimedia, de este navegador. Expórtala antes para conservar una copia.',
+    'La elimina de este navegador. Expórtala antes para conservar una copia.',
   'settings.libraryRemoveAction': 'Quitar la biblioteca…',
   'settings.group.export': 'Exportar',
   'settings.exportWhat': 'Qué exportar',
@@ -955,8 +954,7 @@ export const es: Catalog = {
   'settings.exportRun': 'Exportar',
   'settings.exporting': 'Exportando…',
   'settings.exported': '{name}: {notes} notas',
-  'settings.cleanUpBody':
-    'Las tarjetas, notas y mazos eliminados conservan su historial de repaso y sus archivos multimedia, y siguen contando en tus estadísticas. Elimínalos definitivamente para liberar espacio.',
+  'settings.cleanUpBody': 'Libera el espacio que aún ocupan los elementos eliminados.',
   'settings.cleanUp': 'Eliminar definitivamente lo eliminado',
   'settings.cleanUpTitle': '¿Eliminar definitivamente lo eliminado?',
   'settings.cleanUpConfirm':
@@ -971,17 +969,15 @@ export const es: Catalog = {
   'settings.libraryImport': 'Importar un archivo de biblioteca',
   'settings.libraryReplace': 'Reemplazar con un archivo de biblioteca',
   'settings.libraryReplaceBody':
-    'Todo lo de esta biblioteca pasa a ser lo del archivo. Se guarda una copia de seguridad en este dispositivo.',
+    'Reemplaza esta biblioteca por la del archivo. Se guarda una copia aquí.',
   'settings.libraryReplaceBodyAccount':
-    'Todo lo de esta biblioteca, aquí, en el servidor y en tus otros dispositivos, pasa a ser lo del archivo. El servidor guarda la biblioteca reemplazada como copia de seguridad.',
+    'Reemplaza esta biblioteca en todos tus dispositivos. Se guarda una copia aquí.',
   'settings.cleanUpAction': 'Eliminar definitivamente',
   'settings.versions': 'Versiones anteriores en este dispositivo',
-  'settings.versionsBody':
-    'Cada vez que se reemplaza la biblioteca (una descarga, un archivo de biblioteca, una restauración), este dispositivo guarda antes una copia, las tres últimas. Restaurar una la vuelve a hacer la biblioteca.',
+  'settings.versionsBody': 'Copias guardadas antes de cada reemplazo, las tres últimas.',
   'settings.versionsBodyAccount':
-    'Cada vez que se reemplaza la biblioteca (una descarga, un archivo de biblioteca, una restauración), este dispositivo guarda antes una copia, las tres últimas. Restaurar una la vuelve a hacer la biblioteca, también en el servidor: todos los dispositivos la siguen.',
-  'settings.versionsNone':
-    'Ninguna todavía: se guarda una copia cada vez que se reemplaza la biblioteca.',
+    'Copias guardadas antes de cada reemplazo, las tres últimas. Una restauración llega a todos tus dispositivos.',
+  'settings.versionsNone': 'Ninguna todavía.',
   'settings.versionDownload': 'Antes de una descarga del servidor',
   'settings.versionFile': 'Antes de reemplazarla con un archivo de biblioteca',
   'settings.versionRestore': 'Antes de restaurar una versión anterior',
@@ -1266,7 +1262,6 @@ export const es: Catalog = {
   'settings.modelChatBody': 'Conversaciones, edición de tarjetas y diagnóstico de fallos.',
   'settings.modelGeneration': 'Generación de mazos y material',
   'settings.modelGenerationBody': 'Lectura de documentos y borradores de tarjetas.',
-  'settings.noModels': 'Conecta un proveedor para elegir modelos.',
   'settings.group.behaviour': 'Comportamiento',
   'settings.previewChanges': 'Previsualizar cada cambio',
   'settings.previewChangesBody':

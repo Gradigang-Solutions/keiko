@@ -1154,19 +1154,17 @@ export const en = {
   'settings.removeDeviceTitle': 'Remove {device}?',
   'settings.removeDeviceBody': 'It’s signed out for good; signing in there again adds it back.',
   'settings.group.troubleshooting': 'Troubleshooting',
-  'settings.troubleshootingBody':
-    'For when sync gets stuck. Both back up first and ask you to confirm.',
+  'settings.troubleshootingBody': 'For when sync gets stuck.',
   'settings.discardBody':
-    'Make this device’s library your account’s, as it is on the server. {count, plural, =0 {Nothing is waiting.} one {# change of this device’s would be lost.} other {# changes of this device’s would be lost.}}',
+    'Replaces this device’s library with the server’s. {count, plural, =0 {Nothing is waiting.} one {# change would be lost.} other {# changes would be lost.}}',
   'settings.discard': 'Download from server…',
   'settings.overwriteBody':
-    'Make this device’s library your account’s. Your other devices download it at their next sync, and the server keeps the one it replaces as a backup.',
+    'Replaces the server’s library with this device’s. Other devices follow.',
   'settings.overwrite': 'Upload this device…',
   'settings.done': 'Done',
   'settings.group.danger': 'Danger zone',
   'settings.deleteAccount': 'Delete account',
-  'settings.deleteAccountBody':
-    'Permanently removes your cards, topics, history and backups from Keiko’s servers. This device can keep its copy.',
+  'settings.deleteAccountBody': 'Erases your library from the server. This device can keep a copy.',
   'settings.deleteAccountAction': 'Delete account…',
   'settings.deleteAccountTitle': 'Delete your account?',
   'settings.deleteAccountConfirm':
@@ -1180,8 +1178,7 @@ export const en = {
   'settings.libraryName': 'Library name',
   'settings.libraryNameBody': 'How the account menu lists this library.',
   'settings.libraryRemove': 'Remove this library',
-  'settings.libraryRemoveBody':
-    'Deletes this library, with its cards, history and media, from this browser. Export it first to keep a copy.',
+  'settings.libraryRemoveBody': 'Deletes it from this browser. Export it first to keep a copy.',
   'settings.libraryRemoveAction': 'Remove library…',
   'settings.group.export': 'Export',
   'settings.exportWhat': 'What to export',
@@ -1196,8 +1193,7 @@ export const en = {
   'settings.exportRun': 'Export',
   'settings.exporting': 'Exporting…',
   'settings.exported': '{name}: {notes} notes',
-  'settings.cleanUpBody':
-    'Deleted cards, notes and decks keep their review history and media, and still count in your stats. Delete them permanently to free the space.',
+  'settings.cleanUpBody': 'Frees the space deleted items still take.',
   'settings.cleanUp': 'Clear deleted items',
   'settings.cleanUpTitle': 'Clear deleted items?',
   'settings.cleanUpConfirm':
@@ -1211,17 +1207,15 @@ export const en = {
   'settings.libraryMediaBody': 'The pictures, sounds and documents it uses.',
   'settings.libraryImport': 'Import a library file',
   'settings.libraryReplace': 'Replace with a library file',
-  'settings.libraryReplaceBody':
-    'Everything in this library becomes the file’s. A backup of it is kept on this device.',
+  'settings.libraryReplaceBody': 'Replaces this library with the file’s. A copy is kept here.',
   'settings.libraryReplaceBodyAccount':
-    'Everything in this library, here, on the server and on your other devices, becomes the file’s. The server keeps the replaced library as a backup.',
+    'Replaces this library on every device. A copy is kept here.',
   'settings.cleanUpAction': 'Delete permanently',
   'settings.versions': 'Earlier versions on this device',
-  'settings.versionsBody':
-    'Each time the library is replaced (a download, a library file, a restore), this device keeps a copy of it first, the last three. Restoring one makes it the library again.',
+  'settings.versionsBody': 'Copies kept before each replacement, the last three.',
   'settings.versionsBodyAccount':
-    'Each time the library is replaced (a download, a library file, a restore), this device keeps a copy of it first, the last three. Restoring one makes it the library again, on the server too: every device follows.',
-  'settings.versionsNone': 'None yet: a copy is kept each time the library is replaced.',
+    'Copies kept before each replacement, the last three. A restore reaches every device.',
+  'settings.versionsNone': 'None yet.',
   'settings.versionDownload': 'Before a download from the server',
   'settings.versionFile': 'Before replacing with a library file',
   'settings.versionRestore': 'Before restoring an earlier version',
@@ -1501,7 +1495,6 @@ export const en = {
   'settings.modelChatBody': 'Conversations, editing cards and diagnosing lapses.',
   'settings.modelGeneration': 'Deck & material generation',
   'settings.modelGenerationBody': 'Reading documents and drafting cards.',
-  'settings.noModels': 'Connect a provider to choose models.',
   'settings.group.behaviour': 'Behaviour',
   'settings.previewChanges': 'Preview every change',
   'settings.previewChangesBody':

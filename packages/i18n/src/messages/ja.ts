@@ -889,13 +889,11 @@ export const ja: Catalog = {
   'settings.removeDeviceBody':
     '完全にサインアウトされます。そこで再びサインインすると追加されます。',
   'settings.group.troubleshooting': 'トラブルシューティング',
-  'settings.troubleshootingBody':
-    '同期が止まったときに。どちらも先にバックアップし、確認を求めます。',
+  'settings.troubleshootingBody': '同期が止まったときに。',
   'settings.done': '完了',
   'settings.group.danger': '危険な操作',
   'settings.deleteAccount': 'アカウントを削除',
-  'settings.deleteAccountBody':
-    'カード、トピック、履歴、バックアップをKeikoのサーバーから完全に削除します。このデバイスにコピーを残すこともできます。',
+  'settings.deleteAccountBody': 'サーバーからライブラリを消去します。この端末にコピーを残せます。',
   'settings.deleteAccountAction': 'アカウントを削除…',
   'settings.deleteAccountTitle': 'アカウントを削除しますか?',
   'settings.deleteAccountConfirm':
@@ -911,7 +909,7 @@ export const ja: Catalog = {
   'settings.libraryNameBody': 'アカウントメニューでのこのライブラリの表示名です。',
   'settings.libraryRemove': 'このライブラリを削除',
   'settings.libraryRemoveBody':
-    'このライブラリを、カード・履歴・メディアごとこのブラウザから削除します。コピーを残すには、先にエクスポートしてください。',
+    'このブラウザから削除します。コピーを残すには、先にエクスポートしてください。',
   'settings.libraryRemoveAction': 'ライブラリを削除…',
   'settings.group.export': 'エクスポート',
   'settings.exportWhat': 'エクスポートする内容',
@@ -926,8 +924,7 @@ export const ja: Catalog = {
   'settings.exportRun': 'エクスポート',
   'settings.exporting': 'エクスポート中…',
   'settings.exported': '{name}：ノート {notes} 件',
-  'settings.cleanUpBody':
-    '削除したカード・ノート・デッキは復習履歴とメディアを残し、統計にも数えられたままです。完全に削除すると容量を空けられます。',
+  'settings.cleanUpBody': '削除した項目がまだ使っている容量を空けます。',
   'settings.cleanUp': '削除した項目を完全に削除',
   'settings.cleanUpTitle': '削除した項目を完全に削除しますか？',
   'settings.cleanUpConfirm':
@@ -941,16 +938,15 @@ export const ja: Catalog = {
   'settings.libraryImport': 'ライブラリファイルを読み込む',
   'settings.libraryReplace': 'ライブラリファイルで置き換える',
   'settings.libraryReplaceBody':
-    'このライブラリの内容がすべてファイルの内容になります。この端末にバックアップが残ります。',
+    'このライブラリをファイルの内容に置き換えます。コピーはこの端末に残ります。',
   'settings.libraryReplaceBodyAccount':
-    'このライブラリの内容が、この端末・サーバー・ほかの端末のすべてでファイルの内容になります。置き換えられたライブラリはサーバーにバックアップとして残ります。',
+    'すべての端末でこのライブラリを置き換えます。コピーはこの端末に残ります。',
   'settings.cleanUpAction': '完全に削除',
   'settings.versions': 'このデバイスの以前のバージョン',
-  'settings.versionsBody':
-    'ライブラリが置き換えられるたび（ダウンロード、ライブラリファイル、復元）、このデバイスは先にコピーを保存します（直近3つまで）。復元すると、そのコピーが再びライブラリになります。',
+  'settings.versionsBody': '置き換えのたびに残るコピー（直近3つ）。',
   'settings.versionsBodyAccount':
-    'ライブラリが置き換えられるたび（ダウンロード、ライブラリファイル、復元）、このデバイスは先にコピーを保存します（直近3つまで）。復元すると、そのコピーがサーバー上でも再びライブラリになり、すべてのデバイスが続きます。',
-  'settings.versionsNone': 'まだありません。ライブラリが置き換えられるたびにコピーが保存されます。',
+    '置き換えのたびに残るコピー（直近3つ）。復元はすべての端末に反映されます。',
+  'settings.versionsNone': 'まだありません。',
   'settings.versionDownload': 'サーバーからのダウンロード前',
   'settings.versionFile': 'ライブラリファイルでの置き換え前',
   'settings.versionRestore': '以前のバージョンの復元前',
@@ -1233,7 +1229,6 @@ export const ja: Catalog = {
   'settings.modelChatBody': '会話、カードの編集、つまずきの分析。',
   'settings.modelGeneration': 'デッキと資料の生成',
   'settings.modelGenerationBody': '資料の読み取りとカードの下書き。',
-  'settings.noModels': 'モデルを選ぶにはプロバイダーを接続してください。',
   'settings.group.behaviour': '動作',
   'settings.previewChanges': 'すべての変更をプレビュー',
   'settings.previewChangesBody':
