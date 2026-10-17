@@ -1,5 +1,5 @@
-import type { Activity, Bus, Progress, RunRecord, UiService } from '@keiko/commands'
-import type { RebuildProgress, TableName } from '@keiko/core'
+import type { Activity, AnswerEvent, Bus, Progress, RunRecord, UiService } from '@keiko/commands'
+import type { RebuildProgress } from '@keiko/core'
 import type { ServerStatus, SyncProgress } from '@keiko/data'
 import type { Library, Profile } from '@/lib/libraries'
 import { noticeUndo } from '@/lib/undoNotice'
@@ -8,16 +8,17 @@ import {
   sendError,
   type DeviceInfo,
   type FromWorker,
+  type ReadSource,
   type ToWorker,
 } from '@/lib/remote'
 import { documentService } from '@/features/material'
 
-/** What a query read, so a screen reads again when one of those tables changes. */
-export type QueryReads = TableName[]
+/** What a query read, so a screen reads again when one of those tables (or the chats) changes. */
+export type QueryReads = ReadSource[]
 
-/** A commit's (or a rebuild's) changed tables in the library. */
+/** A commit's (or a rebuild's) changed tables in the library, or the chats changing. */
 export interface DeviceChange {
-  tables: ReadonlySet<TableName>
+  tables: ReadonlySet<ReadSource>
   reset: boolean
 }
 
@@ -62,6 +63,8 @@ export interface WebDevice {
   query(id: string, params: unknown): Promise<{ value: unknown; tables: QueryReads }>
   /** Called after each commit, rebuild or rebase in the device's stores. */
   onChange(listener: (change: DeviceChange) => void): () => void
+  /** Each piece of an answer being written, as it comes, numbered in its chat (`seq`). */
+  onAnswer(listener: (chatId: string, seq: number, event: AnswerEvent) => void): () => void
   /** A sync's steps as it goes, as the engine reports them; null once it's over. */
   onSyncProgress(listener: (progress: SyncProgress | null) => void): () => void
   files: PageFiles
@@ -105,6 +108,7 @@ export async function startDevice(options: {
   const activityListeners = new Set<(activity: Activity) => void>()
   const downloadListeners = new Set<(progress: { done: number; total: number }) => void>()
   const syncListeners = new Set<(progress: SyncProgress | null) => void>()
+  const answerListeners = new Set<(chatId: string, seq: number, event: AnswerEvent) => void>()
   /**
    * Queries under way, by id and params: the same one asked meanwhile shares their answer (Home
    * asks for today's queue three times as it opens). A change starts afresh, so a read after it
@@ -171,6 +175,9 @@ export async function startDevice(options: {
           for (const listener of runListeners) listener(message.payload as RunRecord)
         } else if (message.topic === 'sync') {
           for (const listener of syncListeners) listener(message.payload as SyncProgress | null)
+        } else if (message.topic === 'answer') {
+          const answer = message.payload as { chatId: string; seq: number; event: AnswerEvent }
+          for (const listener of answerListeners) listener(answer.chatId, answer.seq, answer.event)
         } else if (message.topic === 'download') {
           for (const listener of downloadListeners) {
             listener(message.payload as { done: number; total: number })
@@ -290,6 +297,10 @@ export async function startDevice(options: {
     onChange(listener) {
       changeListeners.add(listener)
       return () => changeListeners.delete(listener)
+    },
+    onAnswer(listener) {
+      answerListeners.add(listener)
+      return () => answerListeners.delete(listener)
     },
     onSyncProgress(listener) {
       syncListeners.add(listener)

@@ -86,6 +86,20 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 - **Limits**: request size (devices send about 8 MB at most, the server takes 32 MB), sync requests per minute per user. Over a limit, a clear refusal the device shows; nothing is half-stored.
 - **Realtime (later)**: a server-sent-events channel that says "head moved" so other open devices sync soon after; until then, the triggers of `sync.md` §2.1.
 
+### Chats (ai.md §7)
+
+The user's chats, outside the library, authenticated, JSON:
+
+| Endpoint | Does |
+|---|---|
+| `GET /chats?after=<seq>` | The chats changed after `seq`, deletions included, and the last `seq`. |
+| `GET /chats/:id/messages?after=<pos>` | A chat's messages after `pos`, about 4 MB at a time, and whether more follow. |
+| `POST /chats/:id` | Changes a chat's title, Search or context, each keeping its newest change; creates the chat. A deleted chat stays deleted. |
+| `POST /chats/:id/messages` | Adds messages, each written once: one already there is skipped. |
+| `DELETE /chats/:id` | Deletes the chat and its messages; the deletion is listed for the other devices. |
+
+Signed in; 600 requests per user and minute; 32 MB a request.
+
 ## 5. Files
 
 - **Content-addressed, per user**: key `users/<userId>/blobs/<sha256>` in Garage's `keiko` bucket; a file's id is the SHA-256 of its bytes, in lowercase hex, and the server takes nothing else as one. The same file twice is stored once.
@@ -95,13 +109,13 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 - **Download**: signed URLs, short-lived (5 minutes), signed without asking Garage whether each file is there (one that isn't answers 404): `POST /files/urls` signs many at once (a device fetching an import's media), and `GET /files/:hash` redirects to one, for image and audio elements loading with the session cookie. Devices cache what they show.
 - **Garage's public address** (`S3_PUBLIC_ENDPOINT`) is a path of the app's domain (`/files`) or a domain of its own. Under a path the proxy strips, URLs are signed for the domain alone and the path is added after, since Garage checks a signature against the path it receives. On a domain of its own the browser calls it cross-origin, so its bucket allows the app's origins (`APP_URL`, `TRUSTED_ORIGINS`) for `GET`, `PUT` and `HEAD`; the server sets those CORS rules at start (an S3 `PutBucketCors`, the same every time).
 - **What's stored**: media (images, audio from imports and the editor), documents (topic material), profile pictures. A profile picture is a file like the others, set as the account's picture by `account.profile.update`: its address is `/pictures/<userId>/<hash>`, which anyone may load (the account switcher shows other accounts' pictures, and an image element sends no session) and which redirects to a signed download only for the file that is the account's picture. Not an import's package: it stays on the device that runs the import (an interrupted import resumes there), and no other device needs it.
-- **Garbage collection**: once a day (at start, then every 24 hours), account by account, the server deletes the stored files that nothing refers to: not the library's rows (its `media` and `materials`), an unfinished upload's parts, or the account's picture, though no row names it. Only files stored more than a day before go: a device uploads a file before it pushes the rows that use it. One deleted that was still wanted comes back with the next push that needs it. An account that fails is logged and skipped. This is what frees the space after a deletion for good (`deck.purge`, `library.deleted.purge`).
+- **Garbage collection**: once a day (at start, then every 24 hours), account by account, the server deletes the stored files that nothing refers to: not the library's rows (its `media` and `materials`), an unfinished upload's parts, the files chat messages refer to, or the account's picture, though no row names it. Only files stored more than a day before go: a device uploads a file before it pushes the rows that use it. One deleted that was still wanted comes back with the next push that needs it. An account that fails is logged and skipped. This is what frees the space after a deletion for good (`deck.purge`, `library.deleted.purge`).
 
 ## 6. Storage: a file per user
 
 What is one user's is in their SQLite file (`DATA_DIR/libraries/<userId>.sqlite`, storage.md §3); what spans users stays in Postgres (Better Auth's tables, `keiko_devices`).
 
-- **The user's file** holds `library` (the generation and the head), `rows` (table, id, HLC, the row as JSON or null for a removal, and the `seq` it was stored with), and `upload_parts` (an upload's parts, held aside until the last one).
+- **The user's file** holds `library` (the generation and the head), `rows` (table, id, HLC, the row as JSON or null for a removal, and the `seq` it was stored with), and `upload_parts` (an upload's parts, held aside until the last one). Beside the library, outside it, the user's chats (ai.md §7): `chats` (each chat's title, Search, context and the time of each one's last change, with a `seq` of its own) and `chat_messages` (each message in order, with the files it refers to). An upload replaces `rows` only: chats stay; deleting the account deletes the file, chats included.
 - **One server process** serves the files: a user's writes (pushes, uploads) take turns in a queue, each one SQLite transaction; reads open the file again, read-only, in a snapshot. The most recently used files stay open (64 by default); opening one takes about a millisecond.
 - **Isolation** comes from the file: a request's user comes from its session, and only that user's file is opened for it. Jobs across users (snapshots, file clean-up) go through the files one by one.
 - **Scaling**: one host serves every user. More than one machine later means routing each user to the machine holding their file (storage.md §3).

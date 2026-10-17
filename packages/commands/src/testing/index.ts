@@ -2,7 +2,12 @@ import { createAi, createFakeProvider, memoryAiStorage } from '@keiko/ai'
 import { writeAnkiPackage, type CreateSqlite } from '@keiko/anki'
 import { createSequentialIds, filesOfLibrary, hex, sha256, utf8, type SyncRow } from '@keiko/core'
 import {
+  createChatService,
+  createDeviceChats,
   createTestSyncServer,
+  type ChatLocalStorage,
+  type ChatServerHost,
+  type DeviceChats,
   type SyncEngine,
   type SyncEngineOptions,
   type SyncServerHost,
@@ -16,6 +21,7 @@ import {
   type SqliteStoreOptions,
 } from '@keiko/store-sqlite'
 import { openNodeLibraryFile, openNodeSqlite, writeNodeLibraryFile } from '@keiko/store-sqlite/node'
+import { openSqliteChats } from '@keiko/store-sqlite'
 import { createSqliteLibraries } from '@keiko/store-sqlite/server'
 import type { Bus, ConfirmationRequest, KeptHistory, RunRecord } from '../bus.ts'
 import type {
@@ -29,16 +35,22 @@ import type {
   UiAction,
 } from '../define.ts'
 import { createDevice, prepareStore } from '../device.ts'
+import { createAnswers, type Answers } from '../ai/answers.ts'
 
 /** In-memory stand-ins for blob storage and PDF text extraction. */
 export function createFakeFiles() {
   const documents = new Map<string, string[]>()
+  const contents = new Map<string, Uint8Array>()
   return {
-    /** "Uploads" a document: its blob id and the text of each page. */
-    upload(blobId: string, pages: string[] = []) {
+    /** "Uploads" a document: its blob id, the text of each page, and its bytes. */
+    upload(blobId: string, pages: string[] = [], bytes?: Uint8Array) {
       documents.set(blobId, pages)
+      if (bytes) contents.set(blobId, bytes)
     },
-    blobs: { has: async (blobId: string) => documents.has(blobId) },
+    blobs: {
+      has: async (blobId: string) => documents.has(blobId),
+      bytes: async (blobId: string) => contents.get(blobId) ?? null,
+    },
     documents: { pages: async (blobId: string) => documents.get(blobId) ?? [] },
   }
 }
@@ -276,14 +288,18 @@ export interface TestApp {
   ui: ReturnType<typeof createFakeUi>
   ai: ReturnType<typeof createFakeAi>
   sync: SyncEngine
-  server: SyncServerHost
+  server: SyncServerHost & { chats?: ChatServerHost }
+  chats: DeviceChats
+  /** The answers being written, as the screens follow them. */
+  answers: Answers
   /** The library copies kept before it was replaced (a download, a library file), by id. */
   deviceBackups: string[]
   /** How to bring the same device back up (used by `restart`). */
   restartOptions: TestAppOptions & {
     deviceId: string
-    server: SyncServerHost
+    server: SyncServerHost & { chats?: ChatServerHost }
     store: SqliteStore
+    chatStore: ChatLocalStorage
     restarts: number
   }
 }
@@ -319,10 +335,13 @@ export function reopenTestStore(store: SqliteStore, options: SqliteStoreOptions 
   return openTestStore(name, options)
 }
 
-/** The sync server, its users' libraries in memory (SQLite, as on the server). */
-export function createTestServer(options: SyncServiceOptions = {}): TestSyncServer {
-  const { storage } = createSqliteLibraries({ dir: '', memory: true })
-  return createTestSyncServer(storage, options)
+/** The sync server and the chat store, as one server for each user's devices. */
+export type TestServer = TestSyncServer & { chats: ChatServerHost }
+
+/** The server, its users' libraries and chats in memory (SQLite, as on the server). */
+export function createTestServer(options: SyncServiceOptions = {}): TestServer {
+  const { storage, chats } = createSqliteLibraries({ dir: '', memory: true })
+  return { ...createTestSyncServer(storage, options), chats: createChatService(chats) }
 }
 
 export interface TestAppOptions {
@@ -339,7 +358,9 @@ export interface TestAppOptions {
   /** Defaults to Europe/Paris. */
   timeZone?: string
   /** Share one server between several test apps to simulate devices of one user. */
-  server?: SyncServerHost
+  server?: SyncServerHost & { chats?: ChatServerHost }
+  /** The device's chats (see `restart`). */
+  chatStore?: ChatLocalStorage
   /** Also prefixes generated ids, so devices never mint the same id. */
   deviceId?: string
   userId?: string
@@ -377,9 +398,14 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   const ai = createFakeAi(now)
   const server = options.server ?? createTestServer()
   const deviceBackups: string[] = []
+  const userId = options.userId ?? 'user-test'
+  const chatStore = options.chatStore ?? openSqliteChats(openNodeSqlite(':memory:'))
+  const chatServer = server.chats?.forUser(userId) ?? null
+  const chats = createDeviceChats({ local: chatStore, server: () => chatServer })
+  const answers = createAnswers()
   const { bus, sync } = createDevice({
     store,
-    server: server.forUser(options.userId ?? 'user-test'),
+    server: server.forUser(userId),
     deviceId,
     ids: createSequentialIds(`${prefix}id`),
     runIds: createSequentialIds(`${prefix}run`),
@@ -395,6 +421,8 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
       libraryFiles: libraryFiles.service,
       ui: ui.service,
       ai: ai.service,
+      chats,
+      answers,
       ...(options.anki ? { anki: options.anki } : {}),
     },
     ...(options.lastHlc ? { lastHlc: options.lastHlc } : {}),
@@ -432,10 +460,13 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     ai,
     sync,
     server,
+    chats,
+    answers,
     deviceBackups,
     restartOptions: {
       ...lasting,
       store,
+      chatStore,
       deviceId,
       server,
       restarts: options.restarts ?? 0,

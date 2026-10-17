@@ -10,6 +10,7 @@ import {
   deviceRemove,
 } from './account/commands.ts'
 import * as ai from './ai/commands.ts'
+import * as chat from './ai/chat.ts'
 import { exportRun, statsExport } from './export/commands.ts'
 import {
   libraryDetach,
@@ -87,6 +88,7 @@ import * as material from './content/material.ts'
 import * as media from './content/media.ts'
 import * as topics from './content/topics.ts'
 import * as proposals from './proposal/commands.ts'
+import { proposalImpactGet } from './proposal/impact.ts'
 import * as review from './review/commands.ts'
 import * as reviewQueries from './review/queries.ts'
 import * as stats from './stats/queries.ts'
@@ -118,6 +120,7 @@ const definedCommands = [
   nav.navStatsOpen,
   nav.navMoreOpen,
   nav.navAiLogOpen,
+  nav.navAiOpen,
   nav.navSettingsOpen,
   nav.navBack,
   uiHomeDeckSortSet,
@@ -257,6 +260,16 @@ const definedCommands = [
   ai.aiProviderDisconnect,
   ai.aiProviderTest,
   ai.aiLogExport,
+  chat.aiChatNew,
+  chat.aiChatSend,
+  chat.aiChatContinue,
+  chat.aiChatStop,
+  chat.aiChatRename,
+  chat.aiChatDelete,
+  chat.aiChatSearchSet,
+  chat.aiChatSync,
+  chat.aiContextAdd,
+  chat.aiContextRemove,
   exportRun,
   statsExport,
   libraryExport,
@@ -296,6 +309,9 @@ const definedQueries = [
   ai.aiModelList,
   ai.aiRequestList,
   ai.aiUsageGet,
+  chat.aiChatList,
+  chat.aiChatGet,
+  chat.aiChatAnswerGet,
   settingsGet,
   presets.presetList,
   presets.presetGet,
@@ -340,6 +356,7 @@ const definedQueries = [
   materialQueries.highlightList,
   proposals.proposalGet,
   proposals.proposalList,
+  proposalImpactGet,
   sync.syncStatusGet,
   libraryVersionList,
   importQueries.importInspect,

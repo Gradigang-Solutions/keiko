@@ -54,7 +54,7 @@ On a mid-range Android phone (the owner's), production build:
 
 ## 3. The server on SQLite
 
-**A library file per user** (`libraries/<userId>.sqlite` on the server's volume) holds what is that user's: the newest version of each synced row with the `seq` it was stored with (sync.md §1), the generation, and an upload's parts while it arrives. It's not a device's schema: the server keeps rows as JSON by table and id, and computes nothing from them (server.md §6).
+**A library file per user** (`libraries/<userId>.sqlite` on the server's volume) holds what is that user's: the newest version of each synced row with the `seq` it was stored with (sync.md §1), the generation, an upload's parts while it arrives, and, outside the library, the user's chats (ai.md §7). It's not a device's schema: the server keeps rows as JSON by table and id, and computes nothing from them (server.md §6).
 
 **Postgres** keeps what spans users: Better Auth's tables (users, sessions, accounts, passkeys, verification), devices (`keiko_devices`), MCP clients and their grants.
 

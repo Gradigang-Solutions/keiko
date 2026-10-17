@@ -13,7 +13,7 @@ export function queryTerms(query: string): { raw: string; field: string | null; 
     const named = key?.toLowerCase()
     // A status the parser doesn't know (`is:su` while typing) is no filter yet.
     const field =
-      named === 'tag' || named === 'deck' || named === 'note'
+      named === 'tag' || named === 'deck' || named === 'note' || named === 'cid'
         ? named
         : named === 'is' && (cardStatuses as readonly string[]).includes(value.toLowerCase())
           ? named

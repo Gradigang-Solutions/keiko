@@ -1,0 +1,40 @@
+/*
+ * The words an answer shows while it's being written ("Thinking…", a tool still running): a light
+ * sweeping across them, as AI chats do. It sweeps the way the text reads; without motion (the
+ * setting, or the system's), the words stay still and readable.
+ */
+.ai-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--ink-4) 0%,
+    var(--ink-4) 35%,
+    var(--ink-1) 50%,
+    var(--ink-4) 65%,
+    var(--ink-4) 100%
+  );
+  background-size: 250% 100%;
+  background-position: 0 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ai-shimmer 1.8s linear infinite;
+}
+.ai-shimmer:dir(rtl) {
+  animation-direction: reverse;
+}
+@keyframes ai-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-shimmer {
+    animation: none;
+  }
+}
+:root[data-reduce-motion] .ai-shimmer {
+  animation: none;
+}

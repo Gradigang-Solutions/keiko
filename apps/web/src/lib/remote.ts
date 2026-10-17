@@ -61,17 +61,23 @@ export interface CallProgress {
   progress: { done: number; total?: number; message?: string }
 }
 
-/** Tables a commit changed in the library (or all of them: `reset`). */
+/**
+ * What a read depends on: the library's tables, and the device's chats (kept outside the library:
+ * architecture/ai.md §7).
+ */
+export type ReadSource = TableName | 'chats'
+
+/** What a commit changed in the library (or all of it: `reset`), or the chats changing. */
 export interface Changed {
   type: 'changed'
-  tables: TableName[]
+  tables: ReadSource[]
   reset: boolean
 }
 
 /** Something the device reports to whoever listens: a finished run, a run's activity. */
 export interface Event {
   type: 'event'
-  topic: 'run' | 'activity' | 'download' | 'sync'
+  topic: 'run' | 'activity' | 'download' | 'sync' | 'answer'
   payload: unknown
 }
 

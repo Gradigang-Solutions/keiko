@@ -1,0 +1,304 @@
+import type { ContextItem } from '@keiko/commands'
+import { Button } from '@keiko/ui-web/components/button'
+import { cn } from 'cn'
+import { BarChart3, ChevronRight, FileText, Flag, Hash, Plus, Sparkle, Tag } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { PhoneBar } from '@/components/PhoneBar'
+import { useUiAction } from '@/lib/actions'
+import { useDevice } from '@/lib/deviceContext'
+import { reportFailure } from '@/lib/errors'
+import { useFormat } from '@/lib/format'
+import { useT } from '@/lib/language'
+import { usePhone } from '@/lib/phone'
+import { useQuery, useQueryOrNull, useSettingValue } from '@/lib/read'
+import { useScreenKeys } from '@/lib/shortcuts'
+import { saveView, useView } from '@/lib/views'
+import { ChatList } from './ChatList'
+import { Composer } from './Composer'
+import { useLiveAnswer } from './live'
+import { Timeline } from './Messages'
+
+/** A new chat's id, chosen here: the chat exists once something is added to it. */
+const newChatId = () => crypto.randomUUID()
+
+/** Keeps a scrolled list at its bottom while it grows, unless the user scrolled up. */
+function useStickToBottom(deps: readonly unknown[]) {
+  const ref = useRef<HTMLDivElement>(null)
+  const stuck = useRef(true)
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (element && stuck.current) element.scrollTop = element.scrollHeight
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the caller says what makes it grow
+  }, deps)
+  const onScroll = () => {
+    const element = ref.current
+    if (element)
+      stuck.current = element.scrollHeight - element.scrollTop - element.clientHeight < 40
+  }
+  return { ref, onScroll }
+}
+
+function Suggestion({
+  icon,
+  title,
+  body,
+  onPick,
+}: {
+  icon: ReactNode
+  title: string
+  body: string
+  onPick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3.5 text-start hover:border-ink-4/40 [&_svg]:size-4 [&_svg]:text-brand-text"
+      onClick={onPick}
+    >
+      <span className="flex items-center gap-2 text-[14px] font-semibold text-ink-1">
+        {icon}
+        {title}
+      </span>
+      <span className="text-[13px] text-ink-3">{body}</span>
+    </button>
+  )
+}
+
+/** A new chat (E4): what it's for, the latest session to analyse, and four ways to start. */
+function Welcome({ onStart }: { onStart: (text: string, context?: ContextItem) => void }) {
+  const t = useT()
+  const format = useFormat()
+  const latest = useQuery('review.session.list', { limit: 1 })?.[0]
+  return (
+    <div className="flex flex-col items-center gap-6 py-10 text-center">
+      <span className="flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand-text">
+        <Sparkle className="size-4" />
+      </span>
+      <div className="flex flex-col gap-2">
+        <h1 className="font-serif text-[32px] leading-tight font-medium tracking-[-0.01em] max-sm:text-[26px]">
+          {t('ask.welcomeTitle')}
+        </h1>
+        <p className="text-[14.5px] text-ink-3">{t('ask.welcomeBody')}</p>
+      </div>
+      <div className="grid w-full gap-2.5 text-start sm:grid-cols-2">
+        {latest && (
+          <button
+            type="button"
+            className="flex items-center gap-3.5 rounded-xl border border-brand/30 bg-brand-soft px-4 py-3.5 text-start sm:col-span-2"
+            onClick={() =>
+              onStart(t('ask.prompt.session'), {
+                kind: 'session',
+                id: latest.id,
+                label: t('ask.sessionLabel', {
+                  when: format.date(latest.startedAt, { dateStyle: 'medium', timeStyle: 'short' }),
+                }),
+              })
+            }
+          >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand text-on-brand">
+              <BarChart3 className="size-4" />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-[14.5px] font-semibold text-ink-1">
+                {t('ask.suggest.session')}
+              </span>
+              <span className="text-[13px] text-ink-3">
+                {t('ask.sessionSummary', {
+                  when: format.date(latest.startedAt, { dateStyle: 'medium', timeStyle: 'short' }),
+                  cards: latest.cards,
+                  minutes: Math.max(1, Math.round(latest.durationMs / 60_000)),
+                  lapses: latest.lapses,
+                })}
+              </span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-brand-text rtl:-scale-x-100" />
+          </button>
+        )}
+        <Suggestion
+          icon={<FileText />}
+          title={t('ask.suggest.deck')}
+          body={t('ask.suggest.deckBody')}
+          onPick={() => onStart(t('ask.prompt.deck'))}
+        />
+        <Suggestion
+          icon={<Hash />}
+          title={t('ask.suggest.course')}
+          body={t('ask.suggest.courseBody')}
+          onPick={() => onStart(t('ask.prompt.course'))}
+        />
+        <Suggestion
+          icon={<Flag />}
+          title={t('ask.suggest.lapses')}
+          body={t('ask.suggest.lapsesBody')}
+          onPick={() => onStart(t('ask.prompt.lapses'))}
+        />
+        <Suggestion
+          icon={<Tag />}
+          title={t('ask.suggest.tags')}
+          body={t('ask.suggest.tagsBody')}
+          onPick={() => onStart(t('ask.prompt.tags'))}
+        />
+      </div>
+    </div>
+  )
+}
+
+/** Why chats can't be written to here: AI off, or no provider connected (Settings 08b). */
+function Unavailable({ off }: { off: boolean }) {
+  const t = useT()
+  const { bus } = useDevice()
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-line bg-surface px-5 py-4 text-center">
+      <p className="text-[14px] font-semibold text-ink-1">
+        {t(off ? 'ask.off' : 'ask.noProvider')}
+      </p>
+      <p className="text-[13px] text-ink-3">{t(off ? 'ask.offBody' : 'ask.noProviderBody')}</p>
+      <Button
+        size="sm"
+        onClick={() =>
+          void bus.execute('nav.settings.open', { section: 'ai' }).catch(console.error)
+        }
+      >
+        {t('ask.openSettings')}
+      </Button>
+    </div>
+  )
+}
+
+/** One chat: its messages and the answer being written, the composer at the foot. */
+function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
+  const t = useT()
+  const { bus } = useDevice()
+  const phone = usePhone()
+  const data = useQueryOrNull('ai.chat.get', { chatId })
+  const live = useLiveAnswer(chatId)
+  const enabled = useSettingValue('ai.enabled')
+  const providers = useQuery('ai.provider.list', undefined)
+  const [draft, setDraft] = useState('')
+  const running = live?.running ?? false
+  const messages = data?.messages ?? []
+  const fail = (error: unknown) => reportFailure(t, error)
+  const { ref, onScroll } = useStickToBottom([messages.length, live])
+
+  const ensureChat = async () => {
+    if (!data) await bus.execute('ai.chat.new', { chatId })
+  }
+  const send = (text: string) => {
+    setDraft('')
+    // A new chat's address becomes its own once it has a message.
+    if (isNew) void bus.execute('nav.ai.open', { chatId }).catch(console.error)
+    void bus.execute('ai.chat.send', { chatId, messageId: crypto.randomUUID(), text }).catch(fail)
+  }
+  const stop = () => void bus.execute('ai.chat.stop', { chatId }).catch(fail)
+  const resume = () => void bus.execute('ai.chat.continue', { chatId }).catch(fail)
+  useScreenKeys('askAi', {
+    'ai.chat.send': () => draft.trim() && !running && send(draft.trim()),
+    'ai.chat.stop': () => running && stop(),
+  })
+
+  const usable = enabled === true && (providers?.length ?? 0) > 0
+  const known = enabled !== undefined && providers !== undefined
+  const empty = messages.length === 0 && !running
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {phone && data?.chat.title && (
+        <PhoneBar back={{ label: t('ask.chats'), onBack: () => void bus.execute('nav.ai.open') }} />
+      )}
+      <div ref={ref} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-end px-5 py-6 max-sm:px-4">
+          {empty ? (
+            <Welcome
+              onStart={(text, context) => {
+                setDraft(text)
+                if (context)
+                  void ensureChat()
+                    .then(() => bus.execute('ai.context.add', { chatId, items: [context] }))
+                    .catch(fail)
+              }}
+            />
+          ) : (
+            <Timeline
+              messages={messages}
+              live={live?.segments ?? []}
+              running={running}
+              onContinue={resume}
+            />
+          )}
+        </div>
+      </div>
+      <div className="mx-auto w-full max-w-[760px] px-5 pb-5 max-sm:px-3 max-sm:pb-3">
+        {known && !usable ? (
+          <Unavailable off={enabled !== true} />
+        ) : (
+          <Composer
+            chatId={chatId}
+            context={data?.chat.context ?? []}
+            search={data?.chat.search ?? false}
+            running={running}
+            draft={draft}
+            onDraft={setDraft}
+            onSend={send}
+            onStop={stop}
+            ensureChat={ensureChat}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Ask AI (09): the chats beside the chat open, or a new one. On a phone, the list of chats (M12a)
+ * is its own screen, each chat another.
+ */
+export function AskAi({ chatId }: { chatId?: string }) {
+  const t = useT()
+  const { bus } = useDevice()
+  const phone = usePhone()
+  const listOpen = useView('ai.chatList')
+  useUiAction('sidePanel.set', ({ open }) => saveView('ai.chatList', open ?? !listOpen))
+  // A new chat each time the page opens without one.
+  const [draftId, setDraftId] = useState(newChatId)
+  useEffect(() => {
+    if (!chatId) setDraftId(newChatId())
+  }, [chatId])
+  // Chats changed on other devices, when the page opens (architecture/ai.md §7).
+  useEffect(() => {
+    void bus.execute('ai.chat.sync').catch(console.error)
+  }, [bus])
+  const current = chatId ?? draftId
+
+  if (phone && !chatId) {
+    return (
+      <div className="flex flex-col gap-4 px-4 pb-6">
+        <div className="flex items-center justify-between">
+          <h1 className="font-serif text-[28px] font-medium">{t('screen.ai')}</h1>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              void bus.execute('nav.ai.open', { chatId: draftId }).catch(console.error)
+            }
+          >
+            <Plus />
+            {t('ask.newChat')}
+          </Button>
+        </div>
+        <ChatList currentId={null} />
+      </div>
+    )
+  }
+  return (
+    <div className="flex min-h-0 flex-1">
+      {!phone && listOpen && (
+        <ChatList
+          currentId={chatId ?? null}
+          className={cn(
+            'w-[248px] shrink-0 overflow-y-auto border-e border-line-soft bg-pane/60 p-3',
+          )}
+        />
+      )}
+      <Conversation key={current} chatId={current} isNew={!chatId} />
+    </div>
+  )
+}

@@ -38,6 +38,19 @@ export const navAiLogOpen = open('nav.aiLog.open', 'Open AI request log', null, 
   screen: 'settings',
   section: 'aiLog',
 })
+export const navAiOpen = defineCommand({
+  id: 'nav.ai.open',
+  title: 'Go to Ask AI',
+  /** Without a chat, a new one. */
+  schema: z.object({ chatId: id.optional() }).optional(),
+  writes: false,
+  ai: 'never',
+  keys: 'Mod+J',
+  async execute(params, ctx) {
+    const chatId = params?.chatId
+    ui(ctx.services).navigate({ screen: 'ai', ...(chatId ? { chatId } : {}) })
+  },
+})
 export const navMoreOpen = open('nav.more.open', 'Go to More', null, { screen: 'more' })
 export const navSettingsOpen = defineCommand({
   id: 'nav.settings.open',
@@ -75,7 +88,7 @@ export const navBrowseOpen = defineCommand({
   id: 'nav.browse.open',
   title: 'Go to Browse',
   // A query shows those cards (a deck's, a topic's); without one, every card.
-  schema: z.object({ query: z.string().max(2000).optional() }).optional(),
+  schema: z.object({ query: z.string().max(20_000).optional() }).optional(),
   writes: false,
   ai: 'never',
   keys: 'Mod+4',

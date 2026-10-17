@@ -333,4 +333,52 @@ describe('proposal', () => {
     const proposed = noteIds.map((noteId) => `${noteId}.card1`)
     expect(queue.filter((id) => proposed.includes(id))).toEqual(proposed)
   })
+
+  test('proposal.impact.get shows what each item changes: the cards as they are and would be', async () => {
+    const app = await seededApp()
+    const { bus } = app
+    const deckId = app.ids.decks.chemistry
+    const cardIds: string[] = []
+    for (const front of ['Acid?', 'Base?', 'Salt?']) {
+      const note = await bus.execute('note.create', {
+        deckId,
+        noteTypeId: 'basic',
+        fields: { Front: front, Back: 'A' },
+        tags: ['chemistry::basics'],
+      })
+      cardIds.push(note.cardIds[0]!)
+    }
+    // Two studied cards, due soon and later; the third still new.
+    await bus.execute('card.dueDate.set', { cardIds: [cardIds[0]!], day: '2026-01-08' })
+    await bus.execute('card.dueDate.set', { cardIds: [cardIds[1]!], day: '2026-02-04' })
+    const reset = await bus.call('ai', 'card.forget', { cardIds }, {})
+    if (reset.status !== 'proposed') throw new Error('expected a proposal')
+    await bus.call(
+      'ai',
+      'deck.rename',
+      { deckId, name: 'Chemistry I' },
+      {
+        proposalId: reset.proposalId,
+      },
+    )
+
+    const impact = await bus.query('proposal.impact.get', { proposalId: reset.proposalId })
+
+    expect(impact.items).toMatchObject([
+      {
+        kind: 'reset',
+        // The card already new is left as it is; the one due later, losing more, comes first.
+        unchanged: 1,
+        cards: {
+          total: 2,
+          lines: [
+            { cardId: cardIds[1], now: { state: 'review' }, after: { state: 'new', due: null } },
+            { cardId: cardIds[0], now: { state: 'review' }, after: { state: 'new', due: null } },
+          ],
+        },
+      },
+      { kind: 'rename', value: { before: 'Chemistry', after: 'Chemistry I' } },
+    ])
+    expect(impact.cards).toBe(2)
+  })
 })

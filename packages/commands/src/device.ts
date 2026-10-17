@@ -19,6 +19,8 @@ import {
   type ConfirmationRequest,
   type KeptHistory,
 } from './bus.ts'
+import { createAnswers } from './ai/answers.ts'
+import { agentTools } from './ai/tools.ts'
 import type { Services } from './define.ts'
 
 export interface DeviceOptions {
@@ -107,5 +109,7 @@ export function createDevice(options: DeviceOptions): Device {
     ...options.sync,
   })
   services.sync = sync
+  services.answers ??= createAnswers()
+  services.agentTools = (tools) => agentTools(bus, tools)
   return { bus, sync }
 }

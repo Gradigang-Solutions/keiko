@@ -86,6 +86,7 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 |---|---|---|
 | `ai.chat.list` | Chats | ai: run |
 | `ai.chat.get` | Chat | ai: run |
+| `ai.chat.answer.get` | Answer being written | ai: never |
 | `ai.provider.list` | AI providers | ai: never |
 | `ai.model.list` | AI models | ai: never |
 | `ai.usage.get` | AI usage | ai: never |
@@ -97,6 +98,7 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 |---|---|---|
 | `proposal.get` | Proposal | ai: run |
 | `proposal.list` | Pending proposals | ai: run |
+| `proposal.impact.get` | What a proposal changes | ai: never |
 
 ## Import
 

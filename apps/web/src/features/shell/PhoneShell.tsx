@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { ArrowLeft, Home, Layers, Menu, Plus, Search, Tags } from 'lucide-react'
+import { ArrowLeft, Home, Layers, Menu, Plus, Search, Sparkles, Tags } from 'lucide-react'
 import { useLocation } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { usePhoneBar } from '@/components/PhoneBar'
@@ -70,7 +70,7 @@ function BarActions() {
   )
 }
 
-/** The phone's tab bar: Home (with today's due count), Decks, Topics, More. */
+/** The phone's tab bar: Home (with today's due count), Decks, Topics, Ask AI, More. */
 export function TabBar() {
   const t = useT()
   const format = useFormat()
@@ -97,6 +97,12 @@ export function TabBar() {
         icon: <Tags />,
         path: '/topics',
         run: () => void bus.execute('nav.topics.open').catch(console.error),
+      },
+      {
+        label: t('screen.ai'),
+        icon: <Sparkles />,
+        path: '/ai',
+        run: () => void bus.execute('nav.ai.open').catch(console.error),
       },
       {
         label: t('shell.more'),

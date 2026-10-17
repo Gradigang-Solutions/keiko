@@ -58,6 +58,7 @@ export async function searchCards(
   const matches: CardRow[] = []
   for (const card of view.cards) {
     const searchable = {
+      id: card.id,
       text: needsText ? await textOf(card) : '',
       tags: card.tags,
       deckPath: deckPath(view.decks, card.deckId),

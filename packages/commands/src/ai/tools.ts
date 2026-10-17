@@ -106,7 +106,7 @@ export function agentTools(
           return { content: cut(JSON.stringify(outcome.result ?? null)) }
         proposalId = outcome.proposalId
         return {
-          content: `Proposed to the user for review (item ${outcome.itemId}); not applied yet. Later changes in this answer can build on it.`,
+          content: `Proposed to the user for review (proposal ${outcome.proposalId}, item ${outcome.itemId}); not applied yet. Later changes in this answer can build on it, and go into the same proposal.`,
         }
       } catch (error) {
         if (!(error instanceof CommandError)) throw error

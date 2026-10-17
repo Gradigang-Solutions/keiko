@@ -3,6 +3,7 @@ import { getMigrations } from 'better-auth/db/migration'
 import { Hono } from 'hono'
 import type { Pool } from 'pg'
 import { accountRoutes } from './auth/routes.ts'
+import { chatRoutes } from './chats/routes.ts'
 import { syncRoutes } from './sync/routes.ts'
 import { createAuth, type AuthConfig } from './auth/auth.ts'
 import { sameAccount, sessionOf } from './auth/signedIn.ts'
@@ -87,6 +88,7 @@ export function createServer(config: ServerConfig) {
   )
   const { storage } = libraries
   app.route('/', deviceRoutes(pool, auth))
+  app.route('/', chatRoutes(auth, { storage: libraries.chats }))
   if (files) app.route('/', fileRoutes(auth, files, pool))
   app.route(
     '/',

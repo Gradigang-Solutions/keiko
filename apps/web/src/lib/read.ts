@@ -5,8 +5,8 @@ import {
   type SettingKey,
   type SettingValue,
 } from '@keiko/commands'
-import type { TableName } from '@keiko/core'
 import type { DeviceChange } from '@/app/device'
+import type { ReadSource } from './remote'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from './deviceContext'
 
@@ -22,7 +22,7 @@ export type Ask = <K extends QueryId>(
 ) => Promise<QueryMap[K]['result']>
 
 /** Whether a change touches what a read used. */
-const touches = (change: DeviceChange, read: ReadonlySet<TableName>) =>
+const touches = (change: DeviceChange, read: ReadonlySet<ReadSource>) =>
   change.reset || [...change.tables].some((name) => read.has(name))
 
 const sameDeps = (a: readonly unknown[], b: readonly unknown[]) =>
@@ -88,7 +88,7 @@ export function useQueries<T>(
   useEffect(() => {
     let live = true
     let generation = 0
-    let used = new Set<TableName>()
+    let used = new Set<ReadSource>()
     const run = async () => {
       inFlight++
       try {
@@ -100,8 +100,8 @@ export function useQueries<T>(
     const runOnce = async () => {
       const mine = ++generation
       // Each query of the read says which tables it read, in the worker that ran it.
-      const reads = new Set<TableName>()
-      const record = (tables: TableName[] | undefined) => {
+      const reads = new Set<ReadSource>()
+      const record = (tables: ReadSource[] | undefined) => {
         for (const name of tables ?? []) reads.add(name)
       }
       const ask = (async (id: string, params?: unknown) => {
@@ -111,7 +111,7 @@ export function useQueries<T>(
           return value
         } catch (error) {
           // A query that failed still says what it read: a change there may make it answer.
-          record((error as { tables?: TableName[] }).tables)
+          record((error as { tables?: ReadSource[] }).tables)
           throw error
         }
       }) as Ask

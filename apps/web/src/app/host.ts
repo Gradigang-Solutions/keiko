@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import {
   commands,
+  createAnswers,
   type Bus,
   type ExecuteOptions,
   type Progress,
@@ -9,8 +10,13 @@ import {
 } from '@keiko/commands'
 import { createDevice, prepareStore } from '@keiko/commands/device'
 import { createUuidV7Ids, type ReadTables, type TableName } from '@keiko/core'
-import { createHttpAccountService, createHttpSyncServer } from '@keiko/data'
-import { openSqliteStore } from '@keiko/store-sqlite'
+import {
+  createDeviceChats,
+  createHttpAccountService,
+  createHttpChatServer,
+  createHttpSyncServer,
+} from '@keiko/data'
+import { openSqliteChats, openSqliteStore } from '@keiko/store-sqlite'
 import { openOpfsSqlite, opfsFiles } from '@keiko/store-sqlite/web'
 import { openDeviceAi } from '@/lib/ai'
 import { libraryFileService } from '@/lib/libraryFile'
@@ -24,6 +30,7 @@ import {
   type Call,
   type FromWorker,
   type PageAnswer,
+  type ReadSource,
   type ToWorker,
 } from '@/lib/remote'
 
@@ -68,8 +75,11 @@ const forward = (change: { tables: ReadonlySet<TableName>; reset?: boolean }) =>
 
 /** How often the page hears of changes while a long run goes on (an import, a sync). */
 const BUSY_CHANGES_MS = 2000
+// A chat's answer is long (it can be stopped), but changes made meanwhile (a proposal) show at once.
 const longCommands = new Set(
-  commands.filter((command) => command.long).map((command) => command.id),
+  commands
+    .filter((command) => command.long && !command.id.startsWith('ai.chat.'))
+    .map((command) => command.id),
 )
 
 /**
@@ -159,6 +169,15 @@ async function start() {
   const files = await openDeviceFiles(names.files, await openOpfsSqlite(names.filesDb), api)
   const exports = exportService(files)
   const libraryFiles = libraryFileService(store, files, exports, library)
+  const aiDatabase = await openOpfsSqlite(names.ai)
+  // Chats sync with the account's chat store; without an account they stay here (ai.md §7).
+  const chatServer = createHttpChatServer(api)
+  const chats = createDeviceChats({
+    local: openSqliteChats(aiDatabase),
+    server: () => (library.accountId ? chatServer : null),
+    uploadFiles: (hashes) => files.upload(hashes),
+  })
+  const answers = createAnswers()
   const device = createDevice({
     store,
     server,
@@ -182,13 +201,21 @@ async function start() {
           return new URL(`${api.url}/pictures/${userId}/${hash}`, location.origin).href
         },
       },
-      blobs: files.blobs,
+      blobs: {
+        ...files.blobs,
+        async bytes(hash) {
+          const blob = await files.get(hash)
+          return blob ? new Uint8Array(await blob.arrayBuffer()) : null
+        },
+      },
       // Read on the page, which has pdf.js and the window it needs.
       documents: { pages: (blobId) => callPage(['documents', 'pages'], [blobId]) as never },
       anki: ankiService(files),
       exports,
       libraryFiles,
-      ai: openDeviceAi(await openOpfsSqlite(names.ai)),
+      ai: openDeviceAi(aiDatabase),
+      chats,
+      answers,
     },
     sync: {
       files,
@@ -215,7 +242,8 @@ async function start() {
     if (record.commandId !== 'library.deleted.purge' && record.commandId !== 'deck.purge') return
     void (async () => {
       const picture = (await store.get('account', 'device'))?.image?.split('/').at(-1)
-      await files.prune(store, picture ? [picture] : [])
+      // Files attached in chats stay too.
+      await files.prune(store, [...(picture ? [picture] : []), ...(await chats.files())])
     })().catch((error: unknown) => console.error('Letting go of unused files failed', error))
   })
   // An import that ended lets go of its package: everything came out of it (an aborted one's
@@ -231,6 +259,11 @@ async function start() {
       .catch((error: unknown) => console.error('Letting go of an import’s package failed', error))
   })
   bus.onActivity((activity) => post({ type: 'event', topic: 'activity', payload: activity }))
+  // Chats change outside the library: their screens read again. An answer's pieces go as they come.
+  chats.subscribe(() => post({ type: 'changed', tables: ['chats'], reset: false }))
+  answers.subscribe((chatId, seq, event) =>
+    post({ type: 'event', topic: 'answer', payload: { chatId, seq, event } }),
+  )
 
   /** What the page may call, by path. */
   const device$ = {
@@ -240,7 +273,11 @@ async function start() {
         const read = new Set<TableName>()
         const reads = tracking(store, read)
         const query = bus.query as (id: string, p: unknown, o: QueryOptions) => Promise<unknown>
-        const tables = () => [...read]
+        // Chat queries read the chats, kept outside the library.
+        const tables = (): ReadSource[] => [
+          ...read,
+          ...(id.startsWith('ai.chat.') ? ['chats' as const] : []),
+        ]
         try {
           return { value: await query(id, params, { reads }), tables: tables() }
         } catch (error) {

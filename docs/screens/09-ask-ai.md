@@ -2,7 +2,7 @@
 
 A full app page for conversations with the assistant. The AI can explain, analyse and **propose** changes; every change is a preview the user accepts, edits or rejects. Context (cards, topics, decks, files, a review session) points the AI at something; it can search and read the whole library anyway (architecture/ai.md §5).
 
-Mockups — desktop: [New chat](../design/mockups/09-ask-ai/desktop/E4-new-chat.html) · [Editing cards](../design/mockups/09-ask-ai/desktop/09a-editing-cards.html) · [Proposed deck](../design/mockups/09-ask-ai/desktop/09b-proposed-deck.html) · [Session analysis](../design/mockups/09-ask-ai/desktop/09c-session-analysis.html). Mobile: [Chats](../design/mockups/09-ask-ai/mobile/M12a-chats.html) · [Proposal in chat](../design/mockups/09-ask-ai/mobile/M12b-proposal-in-chat.html) · [Proposed deck](../design/mockups/09-ask-ai/mobile/M12c-proposed-deck.html) · [Session analysis](../design/mockups/09-ask-ai/mobile/M12d-session-analysis.html).
+Mockups — desktop: [New chat](../design/mockups/09-ask-ai/desktop/E4-new-chat.html) · [What a proposal changes](../design/mockups/09-ask-ai/desktop/09d-proposal-impact.html) · [Editing cards](../design/mockups/09-ask-ai/desktop/09a-editing-cards.html) · [Proposed deck](../design/mockups/09-ask-ai/desktop/09b-proposed-deck.html) · [Session analysis](../design/mockups/09-ask-ai/desktop/09c-session-analysis.html). Mobile: [Chats](../design/mockups/09-ask-ai/mobile/M12a-chats.html) · [Proposal in chat](../design/mockups/09-ask-ai/mobile/M12b-proposal-in-chat.html) · [Proposed deck](../design/mockups/09-ask-ai/mobile/M12c-proposed-deck.html) · [Session analysis](../design/mockups/09-ask-ai/mobile/M12d-session-analysis.html).
 
 ---
 
@@ -31,8 +31,8 @@ Mockups — desktop: [New chat](../design/mockups/09-ask-ai/desktop/E4-new-chat.
 ## 4. New chat (E4)
 
 Centred: ✦ mark, "What do you want to learn?", note that nothing is saved without acceptance.
-**Featured:** "Analyze my latest session" (accent card with session time, cards, duration, lapses).
-**Suggestions:** Build a deck from a PDF · Create a course on a topic · Why do I keep failing these? · Clean up my tags.
+**Featured:** "Analyze my latest session" (accent card with session time, cards, duration, lapses), when there's a session: it adds the session as context and fills the composer.
+**Suggestions:** Build a deck from a PDF · Create a course on a topic · Why do I keep failing these? · Clean up my tags. Each fills the composer with its request, to send as it is or completed; their own flows come with A6.
 
 ## 5. Messages
 
@@ -40,17 +40,21 @@ Centred: ✦ mark, "What do you want to learn?", note that nothing is saved with
 |---|---|
 | User message | Right-aligned grey bubble. |
 | AI message | ✦ avatar + serif text (Newsreader 16.5 px). |
-| Thinking | Collapsed "Thinking" row above the answer while and after the model reasons; opens to its summary. |
-| Tool calls | Compact expandable rows: mono call `get_review_session(latest)` + green result ("219 events · 09:12–09:53"). Always visible so the user sees what data was read. |
+| Thinking | Collapsed "Thinking" row above the answer while and after the model reasons ("Thought" once done); opens to its summary. |
+| Writing | While the model is yet to write (its first word, its next round after the tools), "Thinking…" with a light sweeping across it, as AI chats do; still without motion. A tool still running shows its "Running…" the same way. |
+| Tool calls | Compact expandable rows: mono call `deck_list()` + its result ("3 results", "Proposed", a quiet "Sent back" when a check refused it and the model fixes it); open to the call's input and what it answered. Two calls or web searches in a row, with the thinking between them, fold into one line, closed like Thinking, that says what they did ("Looked up 3 things · searched the web once · proposed 10 changes · 6 sent back by a check") and opens to each; while they run, "Working" shimmers before the counts. So the user can always see what was read, one click away. |
+| Web searches | Each search the provider ran ("Searched the web: …"), in the activity line or on its own. |
+| Sources | The web pages an answer drew on, listed under it. |
 | Status steps | Checklist rows ("Read 46 pages", "Compared with 90 days of reviews"…). |
 | Inline chart | Small chart inside the message (lapses per 20 cards). |
 | Quick replies | Chips ("Fewer, harder cards", "Add cloze versions"…). |
 | Paused | At the step limit (25 rounds of tool calls) the answer pauses with what it has: **Continue** · Stop. |
-| Stopped | An answer stopped (Stop, Esc, a dropped connection) keeps what was written, marked stopped, with Retry. |
+| Stopped | An answer stopped (Stop, Esc, a dropped connection) keeps what was written, marked stopped, with Retry. A failed one says why, with Retry. |
+| Streaming | Each piece of the answer reaches the screen as the provider sends it, drawn once per frame; a chat opened while its answer is written catches up and follows it. |
 
 ## 6. Proposals
 
-In the chat a proposal is a compact card ("Proposed changes · 6 cards · Review") that opens the proposal review modal (16 Notifications), where it also waits; the views below are that modal's content, reused (architecture/ai.md §9).
+In the chat a proposal is a compact card (M12b): "Proposed changes", what it touches ("44 cards", else its changes) and its state (NOT APPLIED, APPLIED, REJECTED), its first three items each with its checkbox, kind and what it does ("Reset 44 cards to New"), **Review all changes** (the review modal, 16 §3), **Reject all** and **Apply N changes**. The views below are the modal's content (architecture/ai.md §9).
 
 | Element | Behaviour |
 |---|---|
@@ -61,7 +65,7 @@ In the chat a proposal is a compact card ("Proposed changes · 6 cards · Review
 
 ## 7. Composer
 
-Context chips ("3 selected cards", `biology::krebs-cycle`, a PDF, "Session · today 09:12"), each removable; input "Ask, or tell me what to change…"; 📎 attach; **+ Context** (points the AI at cards, topics, decks, files or sessions); **Search** toggle (web search for this chat, off by default); "Changes are always previewed"; send, replaced by **Stop** while an answer streams.
+Context chips ("3 selected cards", `biology::krebs-cycle`, a PDF, "Session · today 09:12"), each removable; input "Ask, or tell me what to change…"; 📎 attach (a PDF or a picture: it goes with the next message, then leaves the chips); **+ Context** (a popover searching decks, topics, material and cards as ⌘K does, and "My latest review session"); **Search** toggle (web search for this chat, off by default); "Changes are always previewed"; send, replaced by **Stop** while an answer streams. With AI off or no provider connected, a note and **Open AI settings** take the composer's place; the chats stay readable.
 
 ## 8. Shortcuts
 
@@ -69,7 +73,7 @@ Context chips ("3 selected cards", `biology::krebs-cycle`, a PDF, "Session · to
 
 ## 9. Mobile
 
-Chats list (M12a) with filter and Today / This week groups; chat (M12b, M12d) with compact proposal cards (Review / Apply) and a composer with "+" context and chips; full-screen deck proposal (M12c) with sticky "Create deck".
+Ask AI is a tab (Home, Decks, Topics, Ask AI, More). Chats list (M12a) with filter, New chat and Today / This week / Earlier groups; a chat (M12b, M12d) with "← Chats" in the top bar, compact proposal cards and the composer; the review modal full screen. The full-screen deck proposal (M12c) comes with Build a deck (A6).
 
 ## 10. Actions
 
@@ -80,6 +84,7 @@ Chats list (M12a) with filter and Today / This week groups; chat (M12b, M12d) wi
 | Stop / continue an answer | `ai.chat.stop`, `ai.chat.continue` |
 | Search the web in this chat | `ai.chat.search.set` |
 | Add / remove context | `ai.context.add`, `ai.context.remove` |
+| Read chats changed elsewhere (on opening) | `ai.chat.sync` |
 | Attach file | `ai.context.add` |
 | Accept / reject / edit a proposal item | `proposal.item.accept`, `proposal.item.reject`, `proposal.item.update` |
 | Apply all / reject all | `proposal.apply`, `proposal.discard` |
@@ -90,9 +95,7 @@ Every change the AI proposes is a list of **commands** (`note.update`, `note.cre
 
 ## 11. Open questions
 
-1. + Context picker design.
-2. Undo after Apply (one step per proposal?).
-3. Chat-level ⋯ menu (rename, delete, view usage for this chat).
+1. View usage for one chat (the ⋯ menu has Rename and Delete).
 
 ## 12. Decisions log
 
@@ -103,3 +106,8 @@ Every change the AI proposes is a list of **commands** (`note.update`, `note.cre
 - Proposal review commands renamed from `ai.proposal.*` to `proposal.*`: they're the user's actions on changes proposed by the AI or MCP, not AI features.
 - Proposed cards are notes: a note type and its fields (Front / Back for Basic), not front and back.
 - Following architecture/ai.md (2026-10-14, with the owner): context points rather than gates (the AI can read the whole library); proposals are reviewed in the notifications' review modal, the chat showing a card; Stop replaces Send while streaming, and an answer pauses at the step limit with Continue; reasoning shows collapsed; web search per chat, off by default; chats sync outside the library.
+- Built (A3, 2026-10-17): the page, the chats synced through the chat store (on the device without an account), streaming answers with Thinking, tool rows, sources, Stop, Continue and Retry, the Search toggle, context chips with + Context and attachments, the proposal card and the review modal. + Context is a search popover as ⌘K searches (owner's choice). Retry carries the stopped answer on rather than asking again. Apply is one undo step per proposal, as `proposal.apply` always was. Inline charts, status steps and quick replies come with the flows that need them (A6). The deck proposal panel (09b) comes with Build a deck (A6).
+- The waiting state is "Thinking…" with a sweeping light, not a spinner (owner's request, 2026-10-17).
+- A proposal shows what it changes, not the commands it calls (owner's request after a first chat, 2026-10-17; mockup 09d): each item worded by its effect ("Reset 44 cards to New", "Move 12 cards to …", "Retag 64 notes"), what it keeps ("Their reviews stay"), and the cards it touches as they are now and as they'd be, those that lose the most first, five shown, then Show all and Open in Browse (`cid:`). The count is what changes (44 cards), not the calls (1). Thinking renders its Markdown.
+- The chat list's background is the topic tree's (owner's request).
+- Tool calls fold into an activity line (owner's request after a chat that made 17 calls, 2026-10-18): runs of two calls or more, closed by default, worded by what they did; a call a check sent back is quiet, not red. Web searches show. Instructions `chat@2`: the model can't open links by their address and says what it actually read (it had claimed to read a PDF it only had the link of).

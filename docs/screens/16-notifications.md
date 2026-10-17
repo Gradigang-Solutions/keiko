@@ -34,8 +34,8 @@ Opened from a proposal in the list, or from its card in a chat (09 §6).
 | Element | Behaviour |
 |---|---|
 | Header | "Proposed changes" + summary ("3 cards → 6 cards") + NOT APPLIED; the chat it came from. |
-| Items | The 09 proposal views: each item with its kind (SPLIT, REWRITE, NEW, RETAG), the old version struck through above the new one (a new item shows only the new one), **Accept** or **Reject** on each, Edit. A whole deck uses the deck proposal view (09b: deck, parent, topics, cards). |
-| Footer | The safety note ("Originals are suspended, not deleted") · **Reject all** · **Accept all** / Apply N changes. |
+| Items | The 09 proposal views: each item with its kind (NEW, REWRITE, RESET, MOVE, RETAG, RENAME, SETTING…) and what it does in the user's terms; a note's old version struck through above the new one (a new item shows only the new one); the cards it changes as they are now → after, five then Show all, and Open in Browse (09d); **Include** or **Reject** on each, Edit for a note. A whole deck uses the deck proposal view (09b: deck, parent, topics, cards). |
+| Footer | "Applied as one step, undone with ⌘Z" · **Reject all** · **Apply**. |
 
 ## 4. Actions
 
@@ -55,3 +55,4 @@ Opened from a proposal in the list, or from its card in a chat (09 §6).
 
 - Notifications start broad (every toast lands there too) to see what's worth keeping; AI proposals are the important ones (owner's choice, 2026-10-14).
 - The review modal reuses the Ask AI proposal views rather than a new design (owner's note, 2026-10-14).
+- The review modal is built with Ask AI (A3, 2026-10-17), opened from a proposal's card in a chat: items with their kind (NEW, REWRITE, RETAG, NEW DECK, NEW TOPIC), a note's old version struck through above the new, Include or Reject, Edit for a proposed note's fields, Reject all and Apply N changes. SPLIT, which needs to know an item replaces another, comes later. The bell and the list come with A4.
