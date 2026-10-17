@@ -257,7 +257,7 @@ export const reviewGrade = defineCommand({
   writes: true,
   ai: 'never',
   // A synced fact: `sessionId` only groups reviews; nothing here depends on this device's
-  // session, which only gives the next card.
+  // session.
   async execute(
     {
       sessionId: id,
@@ -296,16 +296,9 @@ export const reviewGrade = defineCommand({
       })
     }
     const state = (await ctx.store.get('schedules', cardId))?.state ?? null
-    // The next card comes from this device's session, when it has one: one study view, after.
-    const session = await ctx.store.get('sessions', id)
-    const next = session ? progressOf(await sessionView(ctx, session), session) : null
-    return {
-      ...(next?.current ? { nextCardId: next.current } : {}),
-      intervalDays: state ? Math.max(0, (state.due - ctx.clock.now()) / DAY_MS) : 0,
-      sessionComplete: next ? next.current === null : true,
-      // Done for now (as in Anki): learning cards come back later today, once due.
-      ...(next?.nextDueAt ? { nextDueAt: next.nextDueAt } : {}),
-    }
+    // The next card is `review.current.get`'s, read once the grade is in: building today's queue
+    // here too would read it twice per grade, inside the transaction.
+    return { intervalDays: state ? Math.max(0, (state.due - ctx.clock.now()) / DAY_MS) : 0 }
   },
 })
 

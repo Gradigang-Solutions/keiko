@@ -24,7 +24,7 @@ export function MaterialPanel({
 }) {
   const t = useT()
   const card = useQuery('card.get', { cardId })
-  const topics = useQuery('topic.list', {})
+  const topics = useQuery('topic.paths.list', undefined)
   const own = (card?.tags ?? []).flatMap(
     (tag) => topics?.filter((topic) => topic.path === tag) ?? [],
   )

@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
-import { addDays } from '@keiko/core'
+import { addDays, tableNames } from '@keiko/core'
 import { CommandError } from '../src/index.ts'
-import { restart, type TestApp } from '../src/testing/index.ts'
+import { reopenTestStore, restart, type TestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
 
 type Ids = Awaited<ReturnType<typeof seededApp>>['ids'] & { material: string; highlight: string }
@@ -319,5 +319,45 @@ describe('undo', () => {
     await bus.execute('app.undo')
     expect((await bus.query('deck.get', { deckId: ids.decks.chemistry })).name).toBe('Chemistry')
     expect(await bus.query('card.count', { query: 'is:flagged' })).toBe(0)
+  })
+})
+
+describe('rows kept in memory', () => {
+  test('after any commands, previews, refusals and undos, the store reads what its database holds', async () => {
+    const { ids } = await libraryApp()
+    const step = fc.record({ call: calls(ids), preview: fc.boolean(), undo: fc.boolean() })
+    await fc.assert(
+      fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 6 }), async (steps) => {
+        const app = await libraryApp()
+        // Kept from the start, so each step's writes (and rollbacks) update them.
+        for (const table of tableNames) await app.store.all(table)
+        for (const {
+          call: { id, params },
+          preview,
+          undo,
+        } of steps) {
+          try {
+            if (preview) await app.bus.preview(id as never, params as never)
+            else await app.bus.execute(id as never, params as never, { confirmed: true })
+            if (undo) await app.bus.execute('app.undo')
+          } catch (error) {
+            if (!(error instanceof CommandError)) throw error
+            if (!refusals.has(error.code) && error.code !== 'unavailable') throw error
+          }
+        }
+        // A connection of its own keeps nothing yet: it reads the database.
+        const database = reopenTestStore(app.store)
+        for (const table of tableNames) {
+          const held = await database.all(table)
+          const byId = await app.store.getMany(
+            table,
+            held.map((row) => row.id),
+          )
+          expect({ table, rows: byId }).toEqual({ table, rows: held })
+          expect({ table, rows: await app.store.all(table) }).toEqual({ table, rows: held })
+        }
+      }),
+      { numRuns: 100 },
+    )
   })
 })

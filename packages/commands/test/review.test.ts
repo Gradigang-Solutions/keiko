@@ -128,7 +128,10 @@ describe('review', () => {
       cardId: app.ids.cards.acid[0],
       revealed: true,
     })
-    expect(await grade(app, 'good')).toMatchObject({ nextCardId: app.ids.cards.krebs })
+    await grade(app, 'good')
+    expect(await app.bus.query('review.current.get')).toMatchObject({
+      cardId: app.ids.cards.krebs,
+    })
   })
 
   test('the card shown stays the current one before it’s revealed, though another came due', async () => {
@@ -150,7 +153,10 @@ describe('review', () => {
       sessionId: (await app.bus.query('review.current.get'))!.sessionId,
       cardId: app.ids.cards.acid[0]!,
     })
-    expect(await grade(app, 'good')).toMatchObject({ nextCardId: app.ids.cards.krebs })
+    await grade(app, 'good')
+    expect(await app.bus.query('review.current.get')).toMatchObject({
+      cardId: app.ids.cards.krebs,
+    })
   })
 
   test('review.grade records the review, schedules the card and moves on', async () => {
@@ -159,13 +165,16 @@ describe('review', () => {
 
     const result = await grade(app, 'easy')
 
-    expect(result).toMatchObject({ nextCardId: app.ids.cards.acid[0], sessionComplete: false })
     expect(result.intervalDays).toBeGreaterThan(1)
     expect(await app.bus.query('card.get', { cardId: app.ids.cards.krebs })).toMatchObject({
       state: 'review',
       reps: 1,
     })
-    expect(await app.bus.query('review.current.get')).toMatchObject({ done: 1, revealed: false })
+    expect(await app.bus.query('review.current.get')).toMatchObject({
+      cardId: app.ids.cards.acid[0],
+      done: 1,
+      revealed: false,
+    })
   })
 
   test('a card graded Again comes back in the same session', async () => {
@@ -174,10 +183,13 @@ describe('review', () => {
       scope: { kind: 'deck', deckId: app.ids.decks.chemistry },
     })
 
-    const result = await grade(app, 'again')
+    await grade(app, 'again')
 
-    expect(result).toMatchObject({ nextCardId: app.ids.cards.acid[0], sessionComplete: false })
-    expect(await app.bus.query('review.current.get')).toMatchObject({ done: 1, total: 2 })
+    expect(await app.bus.query('review.current.get')).toMatchObject({
+      cardId: app.ids.cards.acid[0],
+      done: 1,
+      total: 2,
+    })
 
     // Back at once: its 1-minute step is within the learn-ahead limit. Without one, the session
     // is done for now, as in Anki, and says when the card is due.
@@ -186,8 +198,9 @@ describe('review', () => {
     await strict.bus.execute('review.start', {
       scope: { kind: 'deck', deckId: strict.ids.decks.chemistry },
     })
-    expect(await grade(strict, 'again')).toMatchObject({
-      sessionComplete: true,
+    await grade(strict, 'again')
+    expect(await strict.bus.query('review.current.get')).toMatchObject({
+      cardId: null,
       nextDueAt: strict.clock.now() + 60_000,
     })
     strict.clock.advance(60_000)
@@ -374,16 +387,15 @@ describe('review', () => {
     )
 
     expect(await bus.query('review.current.get')).toMatchObject({ cardId: null })
-    expect(
-      await bus.execute('review.grade', {
-        sessionId: current.sessionId,
-        cardId: current.cardId!,
-        rating: 'good',
-        durationMs: 1000,
-        revealMs: 500,
-        reviewId: nextReviewId(),
-      }),
-    ).toMatchObject({ sessionComplete: true })
+    await bus.execute('review.grade', {
+      sessionId: current.sessionId,
+      cardId: current.cardId!,
+      rating: 'good',
+      durationMs: 1000,
+      revealMs: 500,
+      reviewId: nextReviewId(),
+    })
+    expect(await bus.query('review.current.get')).toMatchObject({ cardId: null })
     expect(await app.store.all('reviews')).toHaveLength(1)
   })
 })

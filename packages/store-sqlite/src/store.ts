@@ -36,6 +36,11 @@ export interface SqliteStore extends Store {
    * library file (`trimLibraryCopy`) or a backup is made from.
    */
   copyInto(path: string): Promise<void>
+  /**
+   * Lets go of the rows kept decoded in memory (the app in the background, storage.md §2): the
+   * next reads take them from the database again.
+   */
+  release(): Promise<void>
 }
 
 export interface SqliteStoreOptions {
@@ -161,16 +166,20 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
   /** Runs `body` in one SQLite transaction, committed unless it throws (or `rollback`). */
   async function inTransaction<R>(body: () => Promise<R>, rollback = false): Promise<R> {
     db.exec('BEGIN IMMEDIATE')
+    rows.transaction.begin()
+    let committed = false
     let end!: () => void
     open = new Promise<void>((resolve) => (end = resolve))
     try {
       const result = await body()
       db.exec(rollback ? 'ROLLBACK' : 'COMMIT')
+      committed = !rollback
       return result
     } catch (error) {
       db.exec('ROLLBACK')
       throw error
     } finally {
+      rows.transaction.end(committed)
       open = null
       end()
     }
@@ -518,6 +527,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         }
       })
     },
+    release: () => serial(() => rows.release()),
     copyInto(path) {
       return serial(() => {
         db.prepare('VACUUM INTO ?').run(path)

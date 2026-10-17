@@ -172,7 +172,7 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
   const view = useSyncView(sync)
   const since = useSince(view.lastSyncedAt)
   const cards = useQuery('card.count', { query: '' })
-  const topics = useQuery('topic.list', {})
+  const topics = useQuery('topic.paths.list', undefined)
   const [auto, setAuto] = useSetting('sync.auto')
   const [media, setMedia] = useSetting('sync.media')
   const ok = view.state === 'idle' && view.phase === 'idle' && view.pending === 0

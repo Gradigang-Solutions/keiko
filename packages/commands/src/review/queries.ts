@@ -4,9 +4,9 @@ import {
   buildDailyQueue,
   byReplayOrder,
   decksRescheduled,
-  isWithinTopic,
   ratings,
   readSchedulingInputs,
+  studyDayStart,
   reviewKind,
   utcOffsetAt,
   weekday,
@@ -15,7 +15,7 @@ import {
   type StudyView,
 } from '@keiko/core'
 import { z } from 'zod'
-import { entityId } from '../content/lookup.ts'
+import { deckSubtree, entityId } from '../content/lookup.ts'
 import { defineQuery, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { validateParams } from '../validate.ts'
@@ -68,21 +68,34 @@ export const reviewForecastGet = defineQuery({
   title: 'Upcoming reviews',
   schema: z.object({ days: z.number().int().min(1).max(365), scope: forecastScope }),
   async run({ days, scope }, ctx) {
-    // Schedules alone: no reviews.
-    const view = await studyView(ctx, { allCards: true })
-    const counts = new Map<string, number>()
-    let cards = cardsInScope(view, scopeOf(scope))
+    // The schedules due before the window ends (overdue ones count today): never every card.
+    const view = await studyView(ctx, {})
+    let deckIds: Set<string> | null = null
+    if (scope?.deckId) {
+      if (!view.decks.has(scope.deckId))
+        throw new CommandError('notFound', `No deck ${scope.deckId}`)
+      deckIds = new Set(deckSubtree([...view.decks.values()], scope.deckId).map((deck) => deck.id))
+    }
+    let topicPath: string | null = null
     if (scope?.topicId) {
       const topic = await ctx.store.get('topics', scope.topicId)
       if (!topic || topic.deleted) throw new CommandError('notFound', `No topic ${scope.topicId}`)
-      cards = cards.filter((card) => card.tags.some((tag) => isWithinTopic(tag, topic.path)))
+      topicPath = topic.path
     }
-    for (const card of cards) {
-      const state = view.states.get(card.id)
-      if (card.suspended || !state || state.state === 'new') continue
-      // With a cram session's hold: a held card comes back when the hold ends.
-      const due = view.dueOf(card.id)
-      const day = due <= view.now ? view.today : view.dayOf(due)
+    const end = studyDayStart(
+      addDays(view.today, days),
+      view.defaults.timeZone,
+      view.defaults.dayStart,
+    )
+    const counts = new Map<string, number>()
+    for (const row of await ctx.store.range('schedules', 'due', { to: end })) {
+      // `due` (with a cram session's hold: a held card comes back when the hold ends) is null for
+      // a suspended or deleted card; a forgotten one is new again.
+      if (row.due === null || !row.state || row.state.state === 'new') continue
+      if (deckIds && !deckIds.has(row.deckId)) continue
+      // A card's row lists each topic path its tags reach: a topic's cards and its subtopics'.
+      if (topicPath !== null && !row.topics.includes(topicPath)) continue
+      const day = row.due <= view.now ? view.today : view.dayOf(row.due)
       counts.set(day, (counts.get(day) ?? 0) + 1)
     }
     return Array.from({ length: days }, (_, i) => {

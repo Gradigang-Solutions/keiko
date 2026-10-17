@@ -105,6 +105,12 @@ export async function startDevice(options: {
   const activityListeners = new Set<(activity: Activity) => void>()
   const downloadListeners = new Set<(progress: { done: number; total: number }) => void>()
   const syncListeners = new Set<(progress: SyncProgress | null) => void>()
+  /**
+   * Queries under way, by id and params: the same one asked meanwhile shares their answer (Home
+   * asks for today's queue three times as it opens). A change starts afresh, so a read after it
+   * never gets an answer from before it.
+   */
+  const asking = new Map<string, Promise<{ value: unknown; tables: QueryReads }>>()
 
   /** Calls the device at `path`; `long`: a command that reports progress and can be cancelled. */
   function call(
@@ -156,6 +162,7 @@ export async function startDevice(options: {
           tables: new Set(message.tables),
           reset: message.reset,
         }
+        asking.clear()
         for (const listener of changeListeners) listener(change)
         return
       }
@@ -191,6 +198,11 @@ export async function startDevice(options: {
   const pageState = () => send({ type: 'pageState', canGoBack: options.ui.canGoBack() })
   options.onHistory(pageState)
   pageState()
+  // In the background, the worker lets go of the rows its store keeps decoded (storage.md §2): a
+  // phone reclaims a hidden tab's memory first, and they're read again once it's back.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') call(['releaseRows'], []).catch(console.error)
+  })
   send({ type: 'start' })
   const { deviceId, library } = await started
 
@@ -253,8 +265,22 @@ export async function startDevice(options: {
 
   return {
     bus,
-    query: (id, params) =>
-      call(['bus', 'query'], [id, params]) as Promise<{ value: unknown; tables: QueryReads }>,
+    query(id, params) {
+      const key = `${id}\u0000${JSON.stringify(params ?? null)}`
+      let answer = asking.get(key)
+      if (!answer) {
+        answer = call(['bus', 'query'], [id, params]) as Promise<{
+          value: unknown
+          tables: QueryReads
+        }>
+        asking.set(key, answer)
+        const done = () => {
+          if (asking.get(key) === answer) asking.delete(key)
+        }
+        answer.then(done, done)
+      }
+      return answer
+    },
     async previewCards(id, params) {
       const { cards } = (await call(['bus', 'preview'], [id, params])) as {
         cards: { added: number; removed: number }
