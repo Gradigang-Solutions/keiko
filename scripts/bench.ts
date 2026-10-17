@@ -211,7 +211,15 @@ async function bench(label: string, inner: SqliteStore) {
         ['review.queue.get', {}],
         ['review.streak.get'],
         ['stats.retention.get', { range: '1m', bucket: 'week' }],
+        ['topic.list', { sort: 'studied' }],
+      ],
+    ],
+    [
+      'Topics',
+      [
         ['topic.list', {}],
+        ['topic.tree.get', {}],
+        ['review.forecast.get', { days: 7 }],
       ],
     ],
     ['Deck', [['deck.list'], ['deck.get', { deckId }], ['preset.list'], ['topic.list', {}]]],

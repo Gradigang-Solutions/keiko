@@ -19,7 +19,6 @@ import {
 import { z } from 'zod'
 import { defineQuery, topicOrders, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import type { StudyWindow } from '../review/load.ts'
 import { studyView } from '../review/queries.ts'
 import { masteryAt, masteryOf } from '../stats/queries.ts'
 import { deckPath, entityId, liveDecks, liveTopics } from './lookup.ts'
@@ -39,9 +38,21 @@ interface Content {
   contentOf: ReturnType<typeof cardContents>
 }
 
-/** Every card and what's shown of them; `window` narrows the reviews read (see `StudyWindow`). */
-async function load(ctx: QueryContext, window: StudyWindow = 'all'): Promise<Content> {
-  const view = await studyView(ctx, window)
+/** Every card and what's shown of them, with their schedules: no reviews. */
+async function load(ctx: QueryContext): Promise<Content> {
+  const view = await studyView(ctx, { allCards: true })
+  return {
+    cards: view.cards,
+    decks: view.decks,
+    topics: await liveTopics(ctx.store),
+    view,
+    materials: await materialCounts(ctx),
+    contentOf: cardContents(ctx.store, view.decks),
+  }
+}
+
+/** Live material per topic id, by kind. */
+async function materialCounts(ctx: QueryContext): Promise<Map<string, MaterialCounts>> {
   const materials = new Map<string, MaterialCounts>()
   for (const m of await ctx.store.all('materials')) {
     if (m.deleted) continue
@@ -49,14 +60,73 @@ async function load(ctx: QueryContext, window: StudyWindow = 'all'): Promise<Con
     counts[m.kind] += 1
     materials.set(m.topicId, counts)
   }
-  return {
-    cards: view.cards,
-    decks: view.decks,
-    topics: await liveTopics(ctx.store),
-    view,
-    materials,
-    contentOf: cardContents(ctx.store, view.decks),
+  return materials
+}
+
+/** What a topic's cards add up to, its subtopics' included. */
+interface TopicFigures {
+  cards: number
+  /** Review and learning cards due today, daily limits aside (as `dueToday`). */
+  due: number
+  /** The cards' probability of recall now, summed (`masteryOf` is its mean). */
+  recall: number
+  decks: Set<string>
+  /** The latest review of one of its cards (ms), or null. */
+  lastStudied: number | null
+}
+
+const noFigures = (): TopicFigures => ({
+  cards: 0,
+  due: 0,
+  recall: 0,
+  decks: new Set(),
+  lastStudied: null,
+})
+
+/** 0–100, as `masteryOf`. */
+const masteryFrom = (figures: TopicFigures) =>
+  figures.cards === 0 ? 0 : Math.round((100 * figures.recall) / figures.cards)
+
+/**
+ * Every topic path's figures, from the schedules alone: a card's row has its deck, its state, its
+ * last review and each topic path its tags reach, so neither the cards nor their reviews are read.
+ * Also each deck's own cards' tags, as `deck.get` counts them.
+ */
+async function topicFigures(ctx: QueryContext) {
+  // The decks' schedulers and the study day; no card.
+  const view = await studyView(ctx, {})
+  const figures = new Map<string, TopicFigures>()
+  const deckTags = new Map<string, Set<string>>()
+  for (const row of await ctx.store.all('schedules')) {
+    // A deleted card keeps its row (its history still counts) but is in no topic.
+    if (row.counted === null) continue
+    const tags = deckTags.get(row.deckId) ?? new Set()
+    for (const tag of row.counted.tags) tags.add(tag)
+    deckTags.set(row.deckId, tags)
+    const state = row.state
+    const studied = state !== null && state.state !== 'new'
+    const recall = studied ? view.schedulerOf(row.deckId).retrievability(state, view.now) : 0
+    // As `dueKind`: `due` is null for a suspended card; a card buried till after it's due, its
+    // burial still on, waits (a burial ends at a day start).
+    const dueAt = studied ? row.due : null
+    const buried =
+      dueAt !== null &&
+      row.availableAt !== null &&
+      row.availableAt > dueAt &&
+      row.availableAt > view.now
+    const due = dueAt !== null && dueAt < view.dayEnd && !buried
+    for (const path of row.topics) {
+      let topic = figures.get(path)
+      if (!topic) figures.set(path, (topic = noFigures()))
+      topic.cards += 1
+      topic.recall += recall
+      topic.decks.add(row.deckId)
+      if (due) topic.due += 1
+      if (row.recency !== null)
+        topic.lastStudied = Math.max(topic.lastStudied ?? -Infinity, -row.recency)
+    }
   }
+  return { figures, deckTags }
 }
 
 /** The cards of `content` that `query` finds, newest first. */
@@ -227,8 +297,7 @@ export const cardSearch = defineQuery({
     sort: z.object({ by: z.enum(searchOrders), descending: z.boolean().optional() }).optional(),
   }),
   async run({ query, limit = 50, cursor, sort }, ctx) {
-    // Statuses come from the schedules: no reviews are read.
-    const content = await load(ctx, { allCards: true })
+    const content = await load(ctx)
     const found = await search(content, query)
     const matches = sort ? await sortCards(content, found, sort) : found
     const offset = cursor ? Number(cursor) : 0
@@ -246,7 +315,7 @@ export const cardCount = defineQuery({
   title: 'Count cards',
   schema: z.object({ query: z.string() }),
   async run({ query }, ctx) {
-    return (await search(await load(ctx, { allCards: true }), query)).length
+    return (await search(await load(ctx), query)).length
   },
 })
 
@@ -269,16 +338,6 @@ export interface DeckNode {
   topics: number
   lastStudied: number | null
   children: DeckNode[]
-}
-
-/** When any of these cards was last reviewed, from the reviews the view loaded; null if never. */
-function lastReviewOf(view: StudyView, cards: readonly CardRow[]): number | null {
-  // A loop, not Math.max(...): a big deck's reviews would overflow the argument list.
-  let last = -Infinity
-  for (const card of cards) {
-    for (const review of view.reviewsByCard.get(card.id) ?? []) last = Math.max(last, review.at)
-  }
-  return Number.isFinite(last) ? last : null
 }
 
 /** Ids of the presets that aren't deleted. */
@@ -417,17 +476,19 @@ export const topicTreeGet = defineQuery({
   title: 'Topic tree',
   schema: z.object({ rootId: entityId.optional() }),
   async run({ rootId }, ctx) {
-    const content = await load(ctx)
-    const byPath = [...content.topics].toSorted((a, b) => a.path.localeCompare(b.path))
+    const topics = await liveTopics(ctx.store)
+    const materials = await materialCounts(ctx)
+    const { figures } = await topicFigures(ctx)
+    const byPath = [...topics].toSorted((a, b) => a.path.localeCompare(b.path))
     const node = (topic: TopicRow): TopicNode => ({
       id: topic.id,
       path: topic.path,
       name: topicName(topic.path),
       title: topic.title,
       pinned: topic.pinned,
-      cards: cardsTaggedWithin(content.cards, topic.path).length,
-      mastery: masteryOf(content.view, cardsTaggedWithin(content.cards, topic.path)),
-      hasMaterial: materialTotal(content.materials.get(topic.id)) > 0,
+      cards: figures.get(topic.path)?.cards ?? 0,
+      mastery: masteryFrom(figures.get(topic.path) ?? noFigures()),
+      hasMaterial: materialTotal(materials.get(topic.id)) > 0,
       children: byPath
         .filter(
           (t) =>
@@ -437,7 +498,7 @@ export const topicTreeGet = defineQuery({
         .map(node),
     })
     if (rootId) {
-      const root = content.topics.find((t) => t.id === rootId)
+      const root = topics.find((t) => t.id === rootId)
       if (!root) throw new CommandError('notFound', `No topic ${rootId}`)
       return [node(root)]
     }
@@ -457,37 +518,37 @@ export const topicList = defineQuery({
     deckId: entityId.optional(),
   }),
   async run({ filter = 'all', sort = 'name', query, deckId }, ctx) {
-    const content = await load(ctx)
+    const topics = await liveTopics(ctx.store)
+    const materials = await materialCounts(ctx)
+    const { figures, deckTags } = await topicFigures(ctx)
     const needle = query?.trim().toLowerCase()
-    const inDeck = deckId
-      ? new Set(content.cards.filter((card) => card.deckId === deckId).flatMap((card) => card.tags))
-      : null
-    const rows = content.topics
+    const inDeck = deckId ? (deckTags.get(deckId) ?? new Set<string>()) : null
+    const rows = topics
       .filter((topic) => !inDeck || inDeck.has(topic.path))
       .filter((topic) => {
-        const has = materialTotal(content.materials.get(topic.id)) > 0
+        const has = materialTotal(materials.get(topic.id)) > 0
         return filter === 'all' || (filter === 'with') === has
       })
       .filter(
         (topic) => !needle || `${topic.path} ${topic.title ?? ''}`.toLowerCase().includes(needle),
       )
       .map((topic) => {
-        const cards = cardsTaggedWithin(content.cards, topic.path)
-        const kinds = content.materials.get(topic.id) ?? noMaterial
+        const own = figures.get(topic.path) ?? noFigures()
+        const kinds = materials.get(topic.id) ?? noMaterial
         return {
           id: topic.id,
           path: topic.path,
           title: topic.title,
           summary: topic.summary,
           pinned: topic.pinned,
-          cards: cards.length,
-          due: dueToday(content.view, cards),
-          mastery: masteryOf(content.view, cards),
-          decks: new Set(cards.map((card) => card.deckId)).size,
+          cards: own.cards,
+          due: own.due,
+          mastery: masteryFrom(own),
+          decks: own.decks.size,
           materials: materialTotal(kinds),
           /** Material by kind. */
           kinds: { ...kinds },
-          lastStudied: lastReviewOf(content.view, cards),
+          lastStudied: own.lastStudied,
           createdAt: topic.createdAt,
         }
       })
