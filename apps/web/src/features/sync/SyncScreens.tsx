@@ -175,7 +175,10 @@ function ReplacedDialog({ count, onClose }: { count: number; onClose: () => void
   )
 }
 
-/** How a run ended, when it calls for saying so: synced (asked for), failed, offline. */
+/** A sync that worked says so briefly: every sync does, automatic ones too. */
+const SYNCED_TOAST_MS = 1200
+
+/** How a run ended, when it calls for saying so: synced, failed, offline. */
 function useNoticeToast() {
   const t = useT()
   const sync = useSync()
@@ -183,7 +186,7 @@ function useNoticeToast() {
   useEffect(() => {
     if (!notice) return
     sync.dismissNotice()
-    if (notice.kind === 'synced') toast.success(t('sync.done'))
+    if (notice.kind === 'synced') toast.success(t('sync.done'), { duration: SYNCED_TOAST_MS })
     else if (notice.kind === 'offline') toast(t('sync.offlineNow'))
     else toast.error(t('sync.failed'), notice.reason ? { description: notice.reason } : {})
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per notice
@@ -200,6 +203,7 @@ function useSyncedToast() {
     sync.dismissSynced()
     toast.success(t('synced.title'), {
       description: t('synced.summary', { incoming: synced.incoming }),
+      duration: SYNCED_TOAST_MS,
     })
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per sync that brought changes
   }, [synced])

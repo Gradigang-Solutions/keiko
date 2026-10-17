@@ -37,7 +37,7 @@ No topic-level actions in the top bar; each section carries its own.
 |---|---|
 | Filter | "Filter topics…" + `/`. |
 | Tree | Whole library. Ancestors of the current topic expanded; current topic highlighted as a white pill; its children expanded. Other roots collapsed. |
-| Row | Chevron (if children), mono name, 📄 if it has material, mastery % coloured by threshold (its subtopics' cards included; a dash without cards), as on Topics. Guide lines show depth. |
+| Row | Chevron (if children), mono name, 📄 if it has material, mastery % coloured by threshold (its subtopics' cards included; a dash without cards), as on Topics, siblings best known first. Guide lines show depth. |
 
 ## 4. Header
 

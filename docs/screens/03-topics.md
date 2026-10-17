@@ -46,7 +46,7 @@ Breadcrumb "Topics", global search `⌘K`, **New topic** (112 px) → New topic 
 |---|---|
 | Filter | "Filter topics…" + `/` hint. Filters the tree. |
 | Root tags | biology, spanish, japanese, law, rust, art — bold, chevron to expand, count of topics. |
-| Children | Indented 16 px per level, mono, mastery % coloured by threshold (a dash without cards), 📄 icon if the topic has material. |
+| Children | Indented 16 px per level, mono, mastery % coloured by threshold (a dash without cards), 📄 icon if the topic has material. Siblings best known first at every level, topics without cards last, then by name. |
 | Row click | Opens the topic page (04). |
 
 ## 6. Topic cards
@@ -105,3 +105,4 @@ Large title + "+"; search field; segmented filter; "Continue" (two recent topic 
 - Changed (2026-10-17, owner's note): the list's Due column is headed **Due today**, as the topic page's figure is: it counts the cards due today, overdue and learning ones included, before the daily limits.
 - Changed (2026-10-17, owner's note): the tree shows mastery on every row, here as on a topic's page, its subtopics' cards included (a dash without cards); the card counts read differently from the topic page's tree and said less.
 - Added (2026-10-17, owner's note): deleting or purging a deck removes the topics its cards leave holding nothing, and the page offers to remove the ones already left (from decks deleted before, or made and never filled), listing them so any can be kept. Topics stayed behind a deleted deck and had to be deleted one by one.
+- Changed (2026-10-17, owner's request): the tree lists each level best known first (subtopics too), topics without cards last; it was by name.

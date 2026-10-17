@@ -24,14 +24,23 @@ export interface TreeNode {
   children: TreeNode[]
 }
 
-/** The rows shown: a node, then its children while it's expanded (all of them while filtering). */
+/** Best known first, topics without cards last, then by name. */
+function byMastery(a: TreeNode, b: TreeNode) {
+  const known = (node: TreeNode) => (node.cards > 0 ? node.mastery : -1)
+  return known(b) - known(a) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
+}
+
+/**
+ * The rows shown, siblings best known first: a node, then its children while it's expanded (all
+ * of them while filtering).
+ */
 function rowsOf(nodes: readonly TreeNode[], open: ReadonlySet<string>, filter: string) {
   const rows: { node: TreeNode; depth: number }[] = []
   const needle = filter.trim().toLowerCase()
   const matches = (node: TreeNode): boolean =>
     `${node.path} ${node.title ?? ''}`.toLowerCase().includes(needle) || node.children.some(matches)
   const visit = (list: readonly TreeNode[], depth: number) => {
-    for (const node of list) {
+    for (const node of list.toSorted(byMastery)) {
       if (needle && !matches(node)) continue
       rows.push({ node, depth })
       if (needle || open.has(node.id)) visit(node.children, depth + 1)
