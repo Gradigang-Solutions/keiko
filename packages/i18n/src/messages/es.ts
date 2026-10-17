@@ -797,6 +797,10 @@ export const es: Catalog = {
   'noteTypes.shownOn': 'Se muestra en {places}',
   'noteTypes.shownNowhere': 'No se muestra en ninguna tarjeta',
   'noteTypes.place': '{card} ({side})',
+  'noteTypes.autoplay.setting': 'Ajuste de Repaso',
+  'noteTypes.autoplay.off': 'No',
+  'noteTypes.autoplayBody':
+    'No: los sonidos de sus tarjetas esperan a su botón de reproducir, reproduzca lo que reproduzca este dispositivo por sí solo.',
   'noteTypes.colors': 'Colores',
   'noteTypes.colorsCaption':
     'Cómo encajan con el tema los colores propios de este tipo de nota, cambiado al instante. La vista previa muestra cada cambio.',

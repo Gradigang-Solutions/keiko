@@ -36,6 +36,11 @@ export interface NoteTypeSnapshot {
   css: string
   /** How its own colours meet the theme (`colorsOf`); each on unless false. */
   colors?: NoteTypeColors
+  /**
+   * Whether its cards' sounds play on their own: as Review's setting says on each device (unless
+   * false), or never (the sound is a hint, or the answer).
+   */
+  autoplay?: boolean
   createdAt: number
 }
 

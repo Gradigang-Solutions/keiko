@@ -767,6 +767,10 @@ export const ja: Catalog = {
   'noteTypes.shownOn': '{places}に表示',
   'noteTypes.shownNowhere': 'どのカードにも表示されていません',
   'noteTypes.place': '{card}（{side}）',
+  'noteTypes.autoplay.setting': '復習の設定',
+  'noteTypes.autoplay.off': 'オフ',
+  'noteTypes.autoplayBody':
+    'オフ：このタイプのカードの音声は、この端末の自動再生の設定にかかわらず、再生ボタンを押すまで再生されません。',
   'noteTypes.colors': '色',
   'noteTypes.colorsCaption':
     'このノートタイプ独自の色をテーマにどう合わせるかを設定します。変更はすぐに反映され、プレビューで確認できます。',

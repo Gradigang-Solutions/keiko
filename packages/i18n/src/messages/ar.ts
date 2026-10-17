@@ -803,6 +803,10 @@ export const ar: Catalog = {
   'noteTypes.shownOn': 'يظهر على {places}',
   'noteTypes.shownNowhere': 'لا يظهر على أي بطاقة',
   'noteTypes.place': '{card} ({side})',
+  'noteTypes.autoplay.setting': 'إعداد المراجعة',
+  'noteTypes.autoplay.off': 'إيقاف',
+  'noteTypes.autoplayBody':
+    'إيقاف: تنتظر أصوات بطاقاته زر تشغيلها، مهما كان ما يشغّله هذا الجهاز تلقائيًا.',
   'noteTypes.colors': 'الألوان',
   'noteTypes.colorsCaption':
     'كيف تتلاءم ألوان نوع الملاحظة هذا مع السمة، ويتغيّر فورًا. تعرض المعاينة كل تغيير.',

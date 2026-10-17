@@ -802,6 +802,10 @@ export const de: Catalog = {
   'noteTypes.shownOn': 'Angezeigt auf {places}',
   'noteTypes.shownNowhere': 'Auf keiner Karte angezeigt',
   'noteTypes.place': '{card} ({side})',
+  'noteTypes.autoplay.setting': 'Wiederholungseinstellung',
+  'noteTypes.autoplay.off': 'Aus',
+  'noteTypes.autoplayBody':
+    'Aus: Die Töne seiner Karten warten auf ihre Wiedergabetaste, was dieses Gerät sonst auch von selbst abspielt.',
   'noteTypes.colors': 'Farben',
   'noteTypes.colorsCaption':
     'Wie die eigenen Farben dieses Notiztyps zum Design passen, sofort geändert. Die Vorschau zeigt jede Änderung.',

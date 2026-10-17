@@ -488,6 +488,25 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
     </Group>
   )
 
+  // Its cards' sounds: as Review's setting says on each device, or never.
+  const review = (
+    <Group title={t('settings.review')}>
+      <Row label={t('settings.autoplayAudio')} description={t('noteTypes.autoplayBody')}>
+        <Segmented
+          label={t('settings.autoplayAudio')}
+          value={type.autoplay === false ? 'off' : 'setting'}
+          options={[
+            { value: 'setting', label: t('noteTypes.autoplay.setting') },
+            { value: 'off', label: t('noteTypes.autoplay.off') },
+          ]}
+          onChange={(next) =>
+            run(() => bus.execute('noteType.update', { noteTypeId, autoplay: next === 'setting' }))
+          }
+        />
+      </Row>
+    </Group>
+  )
+
   const danger = (
     <Group title={t('settings.group.danger')} tone="danger">
       <Row
@@ -584,6 +603,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
             {cards}
             {fields}
             {colours}
+            {review}
             {danger}
           </div>
         )}
