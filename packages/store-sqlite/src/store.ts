@@ -458,13 +458,27 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     pushed(sent) {
       return serial(() =>
         inTransaction(async () => {
+          // By table and HLC, many ids a statement: a run's rows share its HLC (a deck deleted for
+          // good leaves 30,000 graves of one), where two statements a row were most of a long
+          // push's time on a phone.
+          const groups = new Map<string, { table: SyncedTable; hlc: string; ids: string[] }>()
           for (const { table, id, hlc } of sent) {
-            sql(
-              `UPDATE ${sqlTable(table)} SET pending = 0 WHERE id = ? AND hlc = ? AND pending = 1`,
-            ).run(id, hlc)
-            sql(
-              'UPDATE graves SET pending = 0 WHERE tbl = ? AND id = ? AND hlc = ? AND pending = 1',
-            ).run(table, id, hlc)
+            const key = `${table}\0${hlc}`
+            let group = groups.get(key)
+            if (!group) groups.set(key, (group = { table, hlc, ids: [] }))
+            group.ids.push(id)
+          }
+          for (const { table, hlc, ids } of groups.values()) {
+            for (let at = 0; at < ids.length; at += PAGE) {
+              const chunk = ids.slice(at, at + PAGE)
+              const marks = chunk.map(() => '?').join(', ')
+              sql(
+                `UPDATE ${sqlTable(table)} SET pending = 0 WHERE pending = 1 AND hlc = ? AND id IN (${marks})`,
+              ).run(hlc, ...chunk)
+              sql(
+                `UPDATE graves SET pending = 0 WHERE pending = 1 AND tbl = ? AND hlc = ? AND id IN (${marks})`,
+              ).run(table, hlc, ...chunk)
+            }
           }
         }),
       )
