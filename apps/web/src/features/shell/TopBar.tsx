@@ -8,7 +8,7 @@ import { useLocation } from '@tanstack/react-router'
 import type { MessageKey } from '@keiko/i18n'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
-import { useQueries } from '@/lib/read'
+import { useQueries, useSettingValue } from '@/lib/read'
 import { useView } from '@/lib/views'
 
 const sectionTitles: Record<SettingsSection, MessageKey> = {
@@ -162,14 +162,17 @@ export function TopBar() {
   const { bus } = useDevice()
   const { pathname } = useLocation()
   const { crumbs, topicId, panel } = useBreadcrumb()
-  const asking = pathname === '/ai' || pathname.startsWith('/ai/')
+  // Ask AI's own bar (New chat, the chat list's toggle), unless AI is off.
+  const aiOn = useSettingValue('ai.enabled') === true
+  const onAi = pathname === '/ai' || pathname.startsWith('/ai/')
+  const asking = onAi && aiOn
   const topicPanel = useView('topic.sidePanel')
   const chatList = useView('ai.chatList')
   const panelOpen = asking ? chatList : topicPanel
   const topical = pathname.startsWith('/topics') || pathname.startsWith('/materials')
   return (
     <header className="flex min-h-topbar flex-wrap items-center gap-3 border-b border-line-soft px-7">
-      {panel && (
+      {panel && (aiOn || !onAi) && (
         <button
           type="button"
           aria-label={t(asking ? 'ask.showChats' : 'topic.showTree')}

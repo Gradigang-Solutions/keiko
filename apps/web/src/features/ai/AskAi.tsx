@@ -280,6 +280,14 @@ export function AskAi({ chatId }: { chatId?: string }) {
     void bus.execute('ai.chat.sync').catch(console.error)
   }, [bus])
   const current = chatId ?? draftId
+  // With AI off, nothing of it shows: reached by its address, the page says so.
+  const enabled = useSettingValue('ai.enabled')
+  if (enabled === false)
+    return (
+      <div className="mx-auto flex w-full max-w-[520px] flex-1 items-center px-5">
+        <Unavailable off />
+      </div>
+    )
 
   if (phone && !chatId) {
     return (

@@ -13,7 +13,7 @@ import {
 import { useLocation } from '@tanstack/react-router'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
-import { useQueries } from '@/lib/read'
+import { useQueries, useSettingValue } from '@/lib/read'
 import { pathOf } from '@/lib/routes'
 import { useFormat } from '@/lib/format'
 import { useStartReview } from '@/features/review'
@@ -44,6 +44,9 @@ export function Sidebar() {
   const format = useFormat()
   const due = useDueToday()
   const pendingChanges = usePendingCount()
+  // With AI off, nothing of it shows.
+  const aiOn = useSettingValue('ai.enabled') === true
+  const shownItems = items.filter((item) => aiOn || item.command !== 'nav.ai.open')
   const startReview = useStartReview()
   const pinned = useQueries(
     async (ask) => (await ask('topic.paths.list')).filter((topic) => topic.pinned),
@@ -93,7 +96,7 @@ export function Sidebar() {
             </span>
           )}
         </button>
-        {items.slice(1).map((item) => (
+        {shownItems.slice(1).map((item) => (
           <NavItem
             key={item.command}
             href={item.path}

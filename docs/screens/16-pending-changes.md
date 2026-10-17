@@ -11,7 +11,7 @@ Mockups: the items reuse 09's proposal views and [09d](../design/mockups/09-ask-
 | Where | Behaviour |
 |---|---|
 | Desktop | A **Pending changes** row in the sidebar, above Settings, with the count of changes waiting (accent badge, as Review's). Shown only while something waits. |
-| Phone | The same count on the Ask AI tab, and a "N pending changes" row at the top of its chat list. |
+| Phone | The same count on the Ask AI tab, and a "N pending changes" row at the top of its chat list; with AI off (no Ask AI tab), a Pending changes row in More. |
 | Review | Nothing (focus mode): what arrives meanwhile waits. |
 | ⌘P | **Review pending changes**, while something waits. |
 

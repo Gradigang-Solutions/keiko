@@ -6,7 +6,7 @@ import { usePhoneBar } from '@/components/PhoneBar'
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useMinute, useQuery } from '@/lib/read'
+import { useMinute, useQuery, useSettingValue } from '@/lib/read'
 import { AccountStatus } from './AccountStatus'
 import { usePendingCount } from '@/features/ai'
 
@@ -79,6 +79,8 @@ export function TabBar() {
   const { pathname } = useLocation()
   const due = useDueToday()
   const pendingChanges = usePendingCount()
+  // With AI off, nothing of it shows.
+  const aiOn = useSettingValue('ai.enabled') === true
   const tabs: { label: string; icon: ReactNode; path: string; run: () => void; badge?: number }[] =
     [
       {
@@ -100,14 +102,18 @@ export function TabBar() {
         path: '/topics',
         run: () => void bus.execute('nav.topics.open').catch(console.error),
       },
-      {
-        label: t('screen.ai'),
-        icon: <Sparkles />,
-        path: '/ai',
-        run: () => void bus.execute('nav.ai.open').catch(console.error),
-        // The changes the AI left waiting for the user.
-        ...(pendingChanges ? { badge: pendingChanges } : {}),
-      },
+      ...(aiOn
+        ? [
+            {
+              label: t('screen.ai'),
+              icon: <Sparkles />,
+              path: '/ai',
+              run: () => void bus.execute('nav.ai.open').catch(console.error),
+              // The changes the AI left waiting for the user.
+              ...(pendingChanges ? { badge: pendingChanges } : {}),
+            },
+          ]
+        : []),
       {
         label: t('shell.more'),
         icon: <Menu />,

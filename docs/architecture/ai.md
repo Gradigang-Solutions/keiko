@@ -54,7 +54,7 @@ The loop runs on the device, in `packages/ai` (on the web, in the worker with th
 - **Everything stored can be sent:** topics, decks, cards and notes, material and documents, review history, stats, settings. The AI needs all of it to tailor its help, and finds what it needs through its tools rather than through what the user attached.
 - **Context chips** (09 §7) point the AI at something ("these 3 cards", "this PDF", "today's session"); they don't limit what it can read.
 - **Turning AI on** shows what that means, once, before the switch takes effect: the AI can search and read everything in the library, what's sent goes to the connected provider under the user's own account and that provider's terms, and nothing is sent unless the user asks for something.
-- Turning it off stops every AI command at once; chats and proposals stay, read-only, and come back when it's on again.
+- Turning it off stops every AI command at once and hides every AI feature from the interface: Ask AI (its sidebar row and tab, ⌘J, the palette), and the AI's buttons and panels elsewhere (Review, documents, the generators) as they come. Chats are kept and come back when it's on again. Pending changes stay visible (§9): an MCP client can propose changes with AI off.
 
 ## 6. Streaming
 
