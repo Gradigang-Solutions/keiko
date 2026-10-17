@@ -694,10 +694,6 @@ export const ar: Catalog = {
   'settings.review': 'المراجعة',
   'settings.appearance': 'المظهر',
   'settings.noteTypes': 'أنواع الملاحظات',
-  'settings.noteTypesSubtitle': 'ما تتكوّن منه بطاقاتك: حقولها وقوالبها وتنسيقها.',
-  'settings.themeColors': 'استخدام ألوان السمة',
-  'settings.themeColorsCaption':
-    'تحلّ ألوان ورق السمة وحبرها محل الخلفية البيضاء والنص الأسود اللذين يفرضهما تنسيق نوع الملاحظة أو حقوله. أوقفه لتصميم ألوانه مقصودة، مثل رسوم بيانية مرسومة على الأبيض.',
   'settings.builtIn': 'مدمج',
   'settings.notesCount':
     '{count, plural, zero {لا ملاحظات} one {ملاحظة واحدة} two {ملاحظتان} few {# ملاحظات} many {# ملاحظة} other {# ملاحظة}}',

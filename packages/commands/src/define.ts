@@ -270,6 +270,8 @@ export type Route =
   | { screen: 'browse'; query?: string }
   | { screen: 'stats' }
   | { screen: 'settings'; section?: SettingsSection }
+  /** A note type's page in Settings → Note types (08i): its card templates, fields and colours. */
+  | { screen: 'noteType'; noteTypeId: string }
   /** At phone width, the screens the tab bar has no room for, and the account (01 M03). */
   | { screen: 'more' }
 

@@ -92,13 +92,25 @@ export interface ColorDeclarations {
   remove(property: string): void
 }
 
+/** Which of a card's colours fit the theme (a note type's choices, `NoteTypeColors`). */
+export interface ColorFit {
+  /** A plain white background and black text give way to the theme's paper and ink. */
+  paper: boolean
+  /** Other text keeps its hue with a lightness that reads on the theme. */
+  text: boolean
+}
+
 /**
- * A rule's or an element's colours made to fit the theme: a plain white background and black text
- * left out (`isPlainBackground`, `isPlainText`), other text kept readable (`readableText`), and a
- * highlight behind the theme's ink deep enough for it (`readableHighlight`). A background set with
- * its own text colour is a pair designed together, and stays as written.
+ * A rule's or an element's colours made to fit the theme: with `paper`, a plain white background
+ * and black text left out (`isPlainBackground`, `isPlainText`); with `text`, other text kept
+ * readable (`readableText`) and a highlight behind the theme's ink deep enough for it
+ * (`readableHighlight`). A background set with its own text colour is a pair designed together,
+ * and stays as written.
  */
-export function themeColors(declarations: ColorDeclarations) {
+export function themeColors(
+  declarations: ColorDeclarations,
+  fit: ColorFit = { paper: true, text: true },
+) {
   let background = ''
   let backgroundProperty = ''
   for (const property of ['background-color', 'background']) {
@@ -108,7 +120,7 @@ export function themeColors(declarations: ColorDeclarations) {
     if (property === 'background' && parseColor(value) === null && !/^[a-z]+$/i.test(value.trim()))
       continue
     if (isPlainBackground(value)) {
-      declarations.remove(property)
+      if (fit.paper) declarations.remove(property)
       continue
     }
     if (adjustable(value)) {
@@ -118,12 +130,13 @@ export function themeColors(declarations: ColorDeclarations) {
   }
   const text = declarations.get('color')
   if (background) {
-    if (!text) declarations.set(backgroundProperty, readableHighlight(background))
+    if (!text && fit.text) declarations.set(backgroundProperty, readableHighlight(background))
     return
   }
   if (!text) return
-  if (isPlainText(text)) declarations.remove('color')
-  else if (adjustable(text)) declarations.set('color', readableText(text))
+  if (isPlainText(text)) {
+    if (fit.paper) declarations.remove('color')
+  } else if (adjustable(text) && fit.text) declarations.set('color', readableText(text))
 }
 
 /** An inline style's declarations, split at `;` outside brackets (a `url(data:…;base64,…)`). */
@@ -154,18 +167,21 @@ const important = (value: string) => /!\s*important\s*$/i.test(value)
 const bare = (value: string) => value.replace(/!\s*important\s*$/i, '').trim()
 
 /**
- * An inline style with its colours made to fit the theme (`themeColors`); `color` is the colour a
- * `<font color>` gives, folded in. Empty when nothing's left.
+ * An inline style with its colours made to fit the theme (`themeColors`, as `fit` chooses); `color`
+ * is the colour a `<font color>` gives, folded in. Empty when nothing's left.
  */
-export function themedStyle(style: string, color?: string): string {
+export function themedStyle(style: string, color?: string, fit?: ColorFit): string {
   const entries = declarationsOf(style)
   if (color && !entries.some(([property]) => property === 'color')) entries.push(['color', color])
   const values = new Map(entries.map(([property, value]) => [property, value]))
-  themeColors({
-    get: (property) => bare(values.get(property) ?? ''),
-    set: (property, value) =>
-      values.set(property, important(values.get(property) ?? '') ? `${value} !important` : value),
-    remove: (property) => values.delete(property),
-  })
+  themeColors(
+    {
+      get: (property) => bare(values.get(property) ?? ''),
+      set: (property, value) =>
+        values.set(property, important(values.get(property) ?? '') ? `${value} !important` : value),
+      remove: (property) => values.delete(property),
+    },
+    fit,
+  )
   return [...values].map(([property, value]) => `${property}: ${value}`).join('; ')
 }

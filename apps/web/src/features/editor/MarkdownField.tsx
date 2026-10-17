@@ -5,7 +5,7 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { Annotation, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, placeholder as placeholderText } from '@codemirror/view'
 import type { EditorMode } from '@keiko/commands'
-import { clozeNumbersIn, FILE_MAX_SIZE, type FieldFormat } from '@keiko/core'
+import { clozeNumbersIn, FILE_MAX_SIZE, type FieldFormat, type NoteTypeColors } from '@keiko/core'
 import { renderHtml, renderMarkdown } from '@keiko/markdown'
 import { tags } from '@lezer/highlight'
 import { cn } from 'cn'
@@ -159,7 +159,7 @@ export function MarkdownField({
   placeholder,
   className,
   media: takesMedia = false,
-  themeColors = true,
+  colors,
 }: {
   label: string
   value: string
@@ -174,8 +174,8 @@ export function MarkdownField({
    * the library's media (`media.add`) and named where it lands. For a card's fields.
    */
   media?: boolean
-  /** Plain colours left out of the preview for the theme's, as the card's note type says. */
-  themeColors?: boolean
+  /** How the preview fits colours to the theme, as the card’s note type chooses. */
+  colors?: NoteTypeColors
 }) {
   const t = useT()
   const id = useId()
@@ -320,11 +320,11 @@ export function MarkdownField({
       mode === 'write'
         ? ''
         : format === 'html'
-          ? renderHtml(value, { media, playLabel, themeColors })
-          : renderMarkdown(value, { media, playLabel, themeColors }),
+          ? renderHtml(value, { media, playLabel, ...(colors ? { colors } : {}) })
+          : renderMarkdown(value, { media, playLabel, ...(colors ? { colors } : {}) }),
     // `version`: media found since the last render.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `media` reads what `version` counts
-    [mode, format, value, version, playLabel, themeColors],
+    [mode, format, value, version, playLabel, colors],
   )
   const [previewElement, setPreviewElement] = useState<HTMLDivElement | null>(null)
   useSoundButtons(previewElement)

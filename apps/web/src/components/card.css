@@ -180,20 +180,30 @@
   --card-ink-l-max: 0.55;
   --card-highlight-l-max: 1;
 }
-.dark .card-face {
+/* A preview's own theme (`data-theme`, Settings → Note types) over the app's. */
+:is(.dark, [data-theme='dark']) .card-face {
   --card-ink-l-min: 0.74;
   --card-ink-l-max: 1;
   --card-highlight-l-max: 0.42;
+}
+[data-theme='light'] .card-face {
+  --card-ink-l-min: 0;
+  --card-ink-l-max: 0.55;
+  --card-highlight-l-max: 1;
 }
 /*
  * Pictures on the dark theme (`useImageKinds`): a drawing on white turns light on dark, its colours'
  * hues kept (white goes to about the paper's dark); a photo is dimmed a little and rounded so it
  * doesn't glare.
  */
-.dark .card-face img[data-kind='diagram'] {
+:is(.dark, [data-theme='dark']) .card-face img[data-kind='diagram'] {
   filter: invert(0.92) hue-rotate(180deg);
 }
-.dark .card-face img[data-kind='photo'] {
+:is(.dark, [data-theme='dark']) .card-face img[data-kind='photo'] {
   filter: brightness(0.9);
   border-radius: 6px;
+}
+[data-theme='light'] .card-face img[data-kind] {
+  filter: none;
+  border-radius: 0;
 }

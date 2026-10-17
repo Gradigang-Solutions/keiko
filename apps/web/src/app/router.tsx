@@ -22,7 +22,7 @@ import { cn } from 'cn'
 import { Surfaces } from './surfaces'
 import { CaughtUp, ReviewScreen } from '@/features/review'
 import { Placeholder } from '@/components/Placeholder'
-import { Settings } from '@/features/settings'
+import { NoteTypeEditor, Settings } from '@/features/settings'
 import { Stats } from '@/features/stats'
 import { TopicPage, Topics } from '@/features/topics'
 
@@ -168,6 +168,14 @@ const tree = root.addChildren([
     }),
     createRoute({ getParentRoute: () => shell, path: '/stats', component: Stats }),
     settings.addChildren([settingsSection]),
+    createRoute({
+      getParentRoute: () => shell,
+      path: '/settings/noteTypes/$noteTypeId',
+      component: function NoteTypeRoute() {
+        const { noteTypeId } = useParams({ strict: false }) as { noteTypeId: string }
+        return <NoteTypeEditor key={noteTypeId} noteTypeId={noteTypeId} />
+      },
+    }),
   ]),
   caughtUp,
   review,

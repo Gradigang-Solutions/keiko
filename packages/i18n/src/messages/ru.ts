@@ -706,10 +706,6 @@ export const ru: Catalog = {
   'settings.review': 'Повторение',
   'settings.appearance': 'Оформление',
   'settings.noteTypes': 'Типы записей',
-  'settings.noteTypesSubtitle': 'Из чего сделаны карточки: поля, шаблоны и оформление.',
-  'settings.themeColors': 'Цвета темы',
-  'settings.themeColorsCaption':
-    'Белый фон и чёрный текст, заданные оформлением или полями типа записи, заменяются бумагой и чернилами темы. Отключите для оформления, где цвета важны, например схем, нарисованных на белом.',
   'settings.builtIn': 'Встроенный',
   'settings.notesCount':
     '{count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}',

@@ -1,4 +1,4 @@
-import type { ReviewRating } from '@keiko/core'
+import { colorsOf, type ReviewRating } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import {
   Select,
@@ -242,7 +242,7 @@ export function CardEditor({
                   }
                   defaultMode="split"
                   media
-                  themeColors={noteType.themeColors !== false}
+                  colors={colorsOf(noteType)}
                 />
               ))}
               <TopicsInput

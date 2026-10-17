@@ -697,10 +697,6 @@ export const fr: Catalog = {
   'settings.review': 'Révision',
   'settings.appearance': 'Apparence',
   'settings.noteTypes': 'Types de note',
-  'settings.noteTypesSubtitle': 'Ce dont vos cartes sont faites : leurs champs, modèles et styles.',
-  'settings.themeColors': 'Utiliser les couleurs du thème',
-  'settings.themeColorsCaption':
-    'Un fond blanc et un texte noir imposés par le style ou les champs d’un type de note laissent place au papier et à l’encre du thème. Désactivez-le pour un design dont les couleurs sont voulues, comme des schémas dessinés sur fond blanc.',
   'settings.builtIn': 'Intégré',
   'settings.notesCount': '{count, plural, one {# note} other {# notes}}',
   'settings.shortcuts': 'Raccourcis clavier',

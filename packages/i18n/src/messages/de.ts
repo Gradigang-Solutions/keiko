@@ -694,10 +694,6 @@ export const de: Catalog = {
   'settings.review': 'Wiederholung',
   'settings.appearance': 'Darstellung',
   'settings.noteTypes': 'Notiztypen',
-  'settings.noteTypesSubtitle': 'Woraus deine Karten bestehen: Felder, Vorlagen und Gestaltung.',
-  'settings.themeColors': 'Farben des Designs verwenden',
-  'settings.themeColorsCaption':
-    'Ein weißer Hintergrund und schwarzer Text aus der Gestaltung oder den Feldern eines Notiztyps weichen Papier und Tinte des Designs. Schalte es für eine Gestaltung mit gewollten Farben aus, etwa auf Weiß gezeichnete Diagramme.',
   'settings.builtIn': 'Integriert',
   'settings.notesCount': '{count, plural, one {# Notiz} other {# Notizen}}',
   'settings.shortcuts': 'Tastenkürzel',

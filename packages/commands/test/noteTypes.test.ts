@@ -70,21 +70,67 @@ describe('note type', () => {
     expect(await app.bus.query('card.count', { query: 'secret' })).toBe(0)
   })
 
-  test('a note type takes the theme’s colours until told to keep its own', async () => {
+  test('a note type takes the theme’s colours until told to keep some of its own', async () => {
     const app = createTestApp()
     const { noteTypeId } = await app.bus.execute('noteType.create', {
       name: 'Vocabulary',
       from: 'basic',
     })
-    expect((await app.bus.query('noteType.get', { noteTypeId })).themeColors).toBeUndefined()
+    const colors = async (id: string) =>
+      (await app.bus.query('noteType.list')).find((type) => type.id === id)!.colors
+    expect(await colors(noteTypeId)).toEqual({ paper: true, text: true, drawings: true })
 
-    await app.bus.execute('noteType.update', { noteTypeId, themeColors: false })
-    expect((await app.bus.query('noteType.get', { noteTypeId })).themeColors).toBe(false)
-    // A copy keeps the choice.
+    await app.bus.execute('noteType.update', { noteTypeId, colors: { drawings: false } })
+    await app.bus.execute('noteType.update', { noteTypeId, colors: { text: false } })
+    expect(await colors(noteTypeId)).toEqual({ paper: true, text: false, drawings: false })
+    // A copy keeps the choices.
     const copy = await app.bus.execute('noteType.create', { name: 'Kanji', from: noteTypeId })
-    expect((await app.bus.query('noteType.get', { noteTypeId: copy.noteTypeId })).themeColors).toBe(
-      false,
-    )
+    expect(await colors(copy.noteTypeId)).toEqual({ paper: true, text: false, drawings: false })
+  })
+
+  test('noteType.field.move reorders fields; what cards show doesn’t change', async () => {
+    const app = createTestApp()
+    const { noteTypeId } = await app.bus.execute('noteType.create', {
+      name: 'Words',
+      from: 'basic',
+    })
+    await app.bus.execute('noteType.field.add', { noteTypeId, name: 'Example' })
+    await app.bus.execute('noteType.field.move', { noteTypeId, field: 'Example', index: 0 })
+    await app.bus.execute('noteType.field.move', { noteTypeId, field: 'Back', index: 9 })
+    const type = await app.bus.query('noteType.get', { noteTypeId })
+    expect(type.fields.map((field) => field.name)).toEqual(['Example', 'Front', 'Back'])
+  })
+
+  test('noteType.card.list names each card of a note type by its note, found by its fields', async () => {
+    const app = createTestApp()
+    const { deckId } = await app.bus.execute('deck.create', { name: 'Words', color: 'blue' })
+    const { noteTypeId } = await app.bus.execute('noteType.create', {
+      name: 'Words',
+      from: 'basicReverse',
+    })
+    for (const [front, back] of [
+      ['chat', 'cat'],
+      ['chien', 'dog'],
+    ]) {
+      await app.bus.execute('note.create', {
+        deckId,
+        noteTypeId,
+        fields: { Front: front!, Back: back! },
+        tags: [],
+      })
+    }
+    const all = await app.bus.query('noteType.card.list', { noteTypeId, limit: 3 })
+    expect(all).toMatchObject({ more: true })
+    expect(all.cards.map((card) => card.label)).toEqual(['chat · cat', 'chat · cat', 'chien · dog'])
+    const card2 = (await app.bus.query('noteType.get', { noteTypeId })).templates[1]!.id
+    const found = await app.bus.query('noteType.card.list', {
+      noteTypeId,
+      query: 'DOG',
+      slot: card2,
+    })
+    expect(found.cards.map((card) => [card.label, card.template, card.index])).toEqual([
+      ['chien · dog', 'Card 2', 1],
+    ])
   })
 
   test('note types that can’t work are refused', async () => {

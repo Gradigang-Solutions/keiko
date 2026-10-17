@@ -16,6 +16,7 @@ A **note** holds the content: field values and tags (topics). Its **note type** 
 | `noteType.delete` | Delete note type | writes, confirm, ai: never | | 08i |
 | `noteType.field.add` | Add field | writes, ai: propose | | 08i |
 | `noteType.field.rename` | Rename field | writes, ai: propose | | 08i |
+| `noteType.field.move` | Move field | writes, ai: propose | | 08i |
 | `noteType.field.remove` | Remove field | writes, confirm, ai: never | | 08i |
 | `noteType.template.add` | Add card template | writes, ai: propose | | 08i |
 | `noteType.template.remove` | Remove card template | writes, confirm, ai: never | | 08i |
@@ -34,4 +35,5 @@ Notes:
 - A note type that can't work is refused: two fields or templates with one name, a field named like a special field (Deck, Tags…), a template showing a field the type doesn't have, a cloze type whose template doesn't use the cloze filter.
 - `note.type.set` gives each old field and card to one new one at most; explicit mappings are applied first.
 - Templates use Anki's template language: `{{Field}}`, filters (`text`, `cloze`, `cloze-only`, `hint`, `type`, `furigana`, `kana`, `kanji`, `tts`), sections `{{#Field}}…{{/Field}}` and `{{^Field}}…{{/Field}}`, `{{FrontSide}}` and the special fields (Tags, Type, Deck, Subdeck, Card, CardFlag).
-- Adding a template, or a template edit that makes its front show a field, creates the cards it now makes; removing a template deletes its cards. Renaming a field rewrites the templates that name it; a field a template shows can't be removed.
+- Adding a template, or a template edit that makes its front show a field, creates the cards it now makes; removing a template deletes its cards. Renaming a field rewrites the templates that name it; a field a template shows can't be removed. Moving a field changes only its place in the list (the editor, Browse): nothing a card shows.
+- A note type's colours meet the theme in three ways, each on unless switched off (`noteType.update`, a copy keeps them): a plain white background and black text give way to the theme's paper and ink; other text colours keep their hue with a lightness that reads on the theme; on the dark theme, pictures drawn on white turn light on dark.

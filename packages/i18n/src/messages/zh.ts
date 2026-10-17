@@ -653,10 +653,6 @@ export const zh: Catalog = {
   'settings.review': '复习',
   'settings.appearance': '外观',
   'settings.noteTypes': '笔记类型',
-  'settings.noteTypesSubtitle': '卡片的组成：字段、模板和样式。',
-  'settings.themeColors': '使用主题颜色',
-  'settings.themeColorsCaption':
-    '笔记类型的样式或字段设定的白色背景和黑色文字改用主题的纸张与墨色。若设计的颜色有意为之（例如画在白底上的图示），请关闭。',
   'settings.builtIn': '内置',
   'settings.notesCount': '{count} 条笔记',
   'settings.shortcuts': '键盘快捷键',

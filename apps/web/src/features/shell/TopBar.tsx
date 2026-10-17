@@ -42,12 +42,19 @@ function useBreadcrumb(): { crumbs: Crumb[]; topicId: string | null; panel: bool
   const t = useT()
   const { bus } = useDevice()
   const { pathname } = useLocation()
-  const [, section = '', id] = pathname.split('/')
+  const [, section = '', id, sub] = pathname.split('/')
   const itemId = id ? decodeURIComponent(id) : undefined
+  // A note type's page, under Settings → Note types.
+  const noteTypeId =
+    section === 'settings' && id === 'noteTypes' && sub ? decodeURIComponent(sub) : null
   const item = useQueries(
     // The item's name, and for a topic or material the topic's levels; null when it doesn't
     // exist or was deleted.
     async (ask) => {
+      if (noteTypeId) {
+        const type = await ask('noteType.get', { noteTypeId }).catch(() => null)
+        return type ? { name: type.name, levels: null, topicId: null, panel: false } : null
+      }
       if (!itemId) return null
       if (section === 'topics' || section === 'materials') {
         const material =
@@ -76,7 +83,7 @@ function useBreadcrumb(): { crumbs: Crumb[]; topicId: string | null; panel: bool
       const deck = await ask('deck.get', { deckId: itemId }).catch(() => null)
       return deck ? { name: deck.name, levels: null, topicId: null, panel: false } : null
     },
-    [section, itemId],
+    [section, itemId, noteTypeId],
   )
   const titles: Record<string, MessageKey> = {
     '': 'screen.home',
@@ -103,7 +110,14 @@ function useBreadcrumb(): { crumbs: Crumb[]; topicId: string | null; panel: bool
       : null
   if (settingsSection) {
     crumbs[0]!.run = run(() => bus.execute('nav.settings.open'))
-    crumbs.push({ text: t(sectionTitles[settingsSection]), item: false })
+    crumbs.push({
+      text: t(sectionTitles[settingsSection]),
+      item: false,
+      ...(noteTypeId
+        ? { run: run(() => bus.execute('nav.settings.open', { section: 'noteTypes' })) }
+        : {}),
+    })
+    if (noteTypeId) crumbs.push({ text: item?.name ?? '…', item: true })
   }
   // `undefined` while it's read; null when it doesn't exist or was deleted.
   else if (itemId) {

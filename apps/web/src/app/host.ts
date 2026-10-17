@@ -298,6 +298,24 @@ async function start() {
         }
       },
       call: (...args: Parameters<Bus['call']>) => bus.call(...args),
+      /**
+       * What a command would do, run in a rolled-back transaction: how many cards it would add and
+       * remove (a note type's Save says so first).
+       */
+      async preview(id: string, params: unknown) {
+        const preview = bus.preview as (id: string, p: unknown) => ReturnType<Bus['preview']>
+        const { changes } = await preview(id, params)
+        let added = 0
+        let removed = 0
+        for (const { table, before, after } of changes) {
+          if (table !== 'cards') continue
+          const was = before !== null && !(before as { deleted: boolean }).deleted
+          const is = after !== null && !(after as { deleted: boolean }).deleted
+          if (!was && is) added++
+          if (was && !is) removed++
+        }
+        return { cards: { added, removed } }
+      },
     },
     files: {
       put: (file: Blob) => files.put(file),

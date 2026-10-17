@@ -55,6 +55,8 @@ export interface PageRegistry {
  */
 export interface WebDevice {
   bus: Bus
+  /** How many cards a command would add and remove, run in a rolled-back transaction. */
+  previewCards(id: string, params: unknown): Promise<{ added: number; removed: number }>
   /** A query, with the tables it read (`useQueries` reads again when one changes). */
   query(id: string, params: unknown): Promise<{ value: unknown; tables: QueryReads }>
   /** Called after each commit, rebuild or rebase in the device's stores. */
@@ -246,6 +248,12 @@ export async function startDevice(options: {
     bus,
     query: (id, params) =>
       call(['bus', 'query'], [id, params]) as Promise<{ value: unknown; tables: QueryReads }>,
+    async previewCards(id, params) {
+      const { cards } = (await call(['bus', 'preview'], [id, params])) as {
+        cards: { added: number; removed: number }
+      }
+      return cards
+    },
     onChange(listener) {
       changeListeners.add(listener)
       return () => changeListeners.delete(listener)

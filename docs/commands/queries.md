@@ -28,6 +28,7 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 |---|---|---|
 | `noteType.list` | Note types | ai: run |
 | `noteType.get` | Note type | ai: run |
+| `noteType.card.list` | Cards of a note type | ai: never |
 
 ## Cards
 

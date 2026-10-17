@@ -35,11 +35,12 @@ export interface RenderOptions {
   /** The name of a sound's play button, in the interface's language. */
   playLabel?: string
   /**
-   * Colours fit to the theme (`themeColors` in `colors.ts`): a white background and black text left
-   * out for its own, other text kept readable on it. On unless false, as a note type that keeps its
-   * own colours has it.
+   * How the content's colours meet the theme (`themeColors` in `colors.ts`), as its note type
+   * chooses (`NoteTypeColors`): a white background and black text left out for its own (`paper`),
+   * other text kept readable on it (`text`), pictures marked for the app to fit to the dark theme
+   * (`drawings`). Each on unless false.
    */
-  themeColors?: boolean
+  colors?: { paper?: boolean; text?: boolean; drawings?: boolean }
 }
 
 const markdown = unified()
@@ -89,7 +90,7 @@ export function renderMarkdown(source: string, options: RenderOptions = {}): str
   return renderHtml(markdownToHtml(source), options)
 }
 
-export { themeColors, type ColorDeclarations } from './colors.ts'
+export { themeColors, type ColorDeclarations, type ColorFit } from './colors.ts'
 
 const MATH_CLASSES = ['language-math', 'math-inline', 'math-display']
 
@@ -243,10 +244,12 @@ function drawn(options: RenderOptions) {
       // text stays readable on it), a `<font color>` with them.
       const style = node.properties['style']
       const fontColor = node.tagName === 'font' ? node.properties['color'] : undefined
-      if (options.themeColors !== false && (typeof style === 'string' || fontColor)) {
+      const fit = { paper: options.colors?.paper !== false, text: options.colors?.text !== false }
+      if ((fit.paper || fit.text) && (typeof style === 'string' || fontColor)) {
         const themed = themedStyle(
           typeof style === 'string' ? style : '',
           fontColor ? String(fontColor) : undefined,
+          fit,
         )
         delete node.properties['color']
         if (themed) node.properties['style'] = themed
@@ -254,7 +257,7 @@ function drawn(options: RenderOptions) {
       }
       if (node.tagName === 'img') {
         // A picture the app may fit to the theme too (a drawing on white, lightened on dark).
-        if (options.themeColors !== false) node.properties['dataFit'] = ''
+        if (options.colors?.drawings !== false) node.properties['dataFit'] = ''
         const src = String(node.properties['src'] ?? '')
         if (!isMediaName(src)) return
         const url = options.media?.(fileName(src)) ?? null
