@@ -10,7 +10,7 @@ Tokens belong in `packages/tokens` and are exported to CSS (web) and React Nativ
 2. **Focus never reflows.** Panels overlay margins; the review card never moves.
 3. **AI proposes, you decide.** Every AI change is a preview to accept, edit or reject.
 4. **One accent, sparingly.** Accent = next action, new cards, selection. Status uses amber and green.
-5. **Keyboard first.** Every main action has a visible shortcut; ⌘K finds, ⌘P runs, ⌘J asks.
+5. **Keyboard first.** Every main action has a visible shortcut; ⌘K finds, ⌘P runs, ⌘J asks. A phone has no keyboard: key hints aren't shown at phone width.
 
 ## Colour
 
