@@ -28,6 +28,7 @@ import {
 import { CommandError } from '../errors.ts'
 import { deckPath, deckSubtree, entityId, liveTopics, noteTypeOf } from '../content/lookup.ts'
 import { loadStudyView } from '../review/load.ts'
+import { csvText } from './csv.ts'
 
 const exportScope = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('all') }),
@@ -401,7 +402,11 @@ export const exportRun = defineCommand({
     const service = exporter(ctx.services)
     if (format === 'csv') {
       const { content, label, counts } = await csvExport(ctx.store, view, scope)
-      const file = await service.text(content, fileName(label, view.today, 'csv'), 'text/csv')
+      const file = await service.text(
+        csvText(content),
+        fileName(label, view.today, 'csv'),
+        'text/csv',
+      )
       return { ...file, ...counts }
     }
     const { data, media, label, counts } = await ankiExport(ctx.store, view, scope, history)
@@ -475,7 +480,11 @@ export const statsExport = defineCommand({
       )
     }
     const name = `Keiko - Review log - ${view.today}.csv`
-    const file = await exporter(ctx.services).text(`${lines.join('\r\n')}\r\n`, name, 'text/csv')
+    const file = await exporter(ctx.services).text(
+      csvText(`${lines.join('\r\n')}\r\n`),
+      name,
+      'text/csv',
+    )
     return { ...file, reviews: rows.length }
   },
 })

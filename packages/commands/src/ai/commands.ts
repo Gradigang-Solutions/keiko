@@ -2,6 +2,7 @@ import { AiError, providerIds, type Ai } from '@keiko/ai'
 import { z } from 'zod'
 import { defineCommand, defineQuery, type Services } from '../define.ts'
 import { CommandError } from '../errors.ts'
+import { csvText } from '../export/csv.ts'
 
 const provider = z.enum(providerIds)
 
@@ -176,7 +177,7 @@ export const aiLogExport = defineCommand({
       const header =
         'time,feature,provider,model,context,task,input_tokens,output_tokens,cached_tokens,duration_ms,outcome,error'
       return ctx.services.exports.text(
-        [header, ...rows].join('\n'),
+        csvText([header, ...rows].join('\n')),
         'keiko-ai-requests.csv',
         'text/csv',
       )
