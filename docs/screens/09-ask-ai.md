@@ -65,7 +65,7 @@ In the chat a proposal is a compact card (M12b): "Proposed changes", what it tou
 
 ## 7. Composer
 
-Context chips ("3 selected cards", `biology::krebs-cycle`, a PDF, "Session · today 09:12"), each removable; input "Ask, or tell me what to change…"; 📎 attach (a PDF or a picture: it goes with the next message, then leaves the chips); **+ Context** (a popover searching decks, topics, material and cards as ⌘K does, and "My latest review session"); **Search** toggle (web search for this chat, off by default); "Changes are always previewed"; send, replaced by **Stop** while an answer streams. With AI off or no provider connected, a note and **Open AI settings** take the composer's place; the chats stay readable.
+Context chips ("3 selected cards", `biology::krebs-cycle`, a PDF, "Session · today 09:12"), each removable; input "Ask, or tell me what to change…"; 📎 attach (a PDF or a picture: it goes with the next message, then leaves the chips); **+ Context** (a popover searching decks, topics, material and cards as ⌘K does, and "My latest review session"); **Search** toggle (web search for this chat, off by default); one menu for the model and its effort ("Claude Sonnet 5.5 · High", always in full): the models of the providers connected here, each with what it's for, and an Effort submenu with the provider's own levels (Claude: Low, Medium, High, Extra, Max; OpenAI: Light, Medium, High, Extra high, Max), both this device's settings for Ask AI; send, replaced by **Stop** while an answer streams. With AI off or no provider connected, a note and **Open AI settings** take the composer's place; the chats stay readable.
 
 ## 8. Shortcuts
 
@@ -113,3 +113,4 @@ Every change the AI proposes is a list of **commands** (`note.update`, `note.cre
 - Tool calls fold into an activity line (owner's request after a chat that made 17 calls, 2026-10-18): runs of two calls or more, closed by default, worded by what they did; a call a check sent back is quiet, not red. Web searches show. Instructions `chat@2`: the model can't open links by their address and says what it actually read (it had claimed to read a PDF it only had the link of).
 - With AI off, Ask AI isn't shown anywhere (sidebar, tab bar, ⌘J, the palette); its page, reached by address, only says AI is off (owner's rule, 2026-10-18).
 - Opening Ask AI (the sidebar, ⌘J) reopens the chat shown last on this device, if it's still there; New chat starts a fresh one (owner's request, 2026-10-18). On a phone the tab still opens the chat list (M12a).
+- The composer's model and effort menu replaces "Changes are always previewed" (owner's request, 2026-10-18): one menu, each model described, effort a submenu named as each provider names its levels; the welcome still says nothing is saved until accepted.

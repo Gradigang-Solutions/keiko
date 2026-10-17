@@ -1,4 +1,5 @@
 import { interfaceLanguages, SCHEDULER_DEFAULTS } from '@keiko/core'
+import { reasoningLevels } from '@keiko/ai'
 import { darkThemeIds, lightThemeIds, themeIds } from '@keiko/tokens'
 import { z } from 'zod'
 
@@ -202,6 +203,20 @@ export const settingSpecs = {
     default: { explain: null, chat: null, generation: null },
     input: z.object({ feature: aiFeature, model: z.string().min(1) }),
     apply: (previous, { feature, model }) => ({ ...previous, [feature]: model }),
+  }),
+  'ai.effort': setting({
+    title: 'Effort for a feature',
+    section: 'ai',
+    // Per device, as the model: how hard each kind of work thinks, chosen beside the model.
+    scope: 'device',
+    schema: z.object({
+      explain: z.enum(reasoningLevels),
+      chat: z.enum(reasoningLevels),
+      generation: z.enum(reasoningLevels),
+    }),
+    default: { explain: 'medium', chat: 'medium', generation: 'medium' },
+    input: z.object({ feature: aiFeature, effort: z.enum(reasoningLevels) }),
+    apply: (previous, { feature, effort }) => ({ ...previous, [feature]: effort }),
   }),
   'ai.explanationDepth': setting({
     title: 'Explanation depth',

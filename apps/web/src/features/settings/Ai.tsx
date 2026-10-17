@@ -387,13 +387,14 @@ export function AiLogSettings() {
         </div>
       </div>
       {usage && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           <Figure label={t('settings.logRequests')} value={format.number(usage.requests)}>
             {t('settings.logProblems', { errors: usage.errors, stopped: usage.stopped })}
           </Figure>
           <Figure label={t('settings.logInput')} value={format.number(usage.input)} />
           <Figure label={t('settings.logOutput')} value={format.number(usage.output)} />
           <Figure label={t('settings.logCached')} value={format.number(usage.cached)} />
+          <Figure label={t('settings.logCacheWrite')} value={format.number(usage.cacheWrite)} />
         </div>
       )}
       {requests && requests.length === 0 ? (
@@ -408,6 +409,8 @@ export function AiLogSettings() {
                 <th className="px-2 py-2 text-start font-medium">{t('settings.logContext')}</th>
                 <th className="px-2 py-2 text-start font-medium">{t('settings.logModel')}</th>
                 <th className="px-2 py-2 text-end font-medium">{t('settings.logIn')}</th>
+                <th className="px-2 py-2 text-end font-medium">{t('settings.logCacheRead')}</th>
+                <th className="px-2 py-2 text-end font-medium">{t('settings.logCacheWritten')}</th>
                 <th className="px-4 py-2 text-end font-medium">{t('settings.logOut')}</th>
               </tr>
             </thead>
@@ -415,7 +418,7 @@ export function AiLogSettings() {
               <tbody key={day}>
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={8}
                     className="bg-pane px-4 py-1.5 text-[12px] font-medium text-ink-3"
                   >
                     {day}
@@ -442,6 +445,12 @@ export function AiLogSettings() {
                     <td className="px-2 py-2 text-ink-3">{request.model}</td>
                     <td className="px-2 py-2 text-end tabular-nums">
                       {format.number(request.usage.input)}
+                    </td>
+                    <td className="px-2 py-2 text-end text-ink-3 tabular-nums">
+                      {format.number(request.usage.cached)}
+                    </td>
+                    <td className="px-2 py-2 text-end text-ink-3 tabular-nums">
+                      {format.number(request.usage.cacheWrite ?? 0)}
                     </td>
                     <td className="px-4 py-2 text-end tabular-nums">
                       {format.number(request.usage.output)}

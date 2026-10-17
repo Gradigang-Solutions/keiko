@@ -75,7 +75,7 @@ Chats sync, but outside the library: they're conversations, not learning data.
 
 ## 8. Usage
 
-- Neither provider's API says what a request cost, so Keiko shows **no prices, estimates or spending limits**. What the APIs do report is shown as reported: tokens in, out and from cache, per request.
+- Neither provider's API says what a request cost, so Keiko shows **no prices, estimates or spending limits**. What the APIs do report is shown as reported: tokens in, out, read from cache and written to it, per request.
 - The **request log** (08c) is the device's own: time, feature, provider, model, tokens, duration and outcome of each request. The user sees costs in their provider's dashboard.
 
 ## 9. Proposals and pending changes

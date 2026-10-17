@@ -20,6 +20,7 @@ import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { ContextPicker } from './ContextPicker'
+import { ModelEffort } from './ModelEffort'
 
 const icons: Record<ContextItem['kind'], ReactNode> = {
   cards: <Rows3 />,
@@ -200,9 +201,7 @@ export function Composer({
           <Globe className="size-3.5" />
           {t('ask.search')}
         </button>
-        <span className="ms-auto me-2 text-[12px] text-ink-4 max-sm:hidden">
-          {t('ask.previewed')}
-        </span>
+        <ModelEffort />
         {running ? (
           <button
             type="button"

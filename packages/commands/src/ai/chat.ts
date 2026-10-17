@@ -1,4 +1,4 @@
-import { AiError, chatTask, runAgent, type Ai, type Model } from '@keiko/ai'
+import { AiError, chatTask, runAgent, type Ai, type Model, type Reasoning } from '@keiko/ai'
 import type { DeviceChats } from '@keiko/data'
 import { z } from 'zod'
 import {
@@ -50,6 +50,10 @@ async function chatModel(ai: Ai, ctx: CommandContext): Promise<Model> {
   return model
 }
 
+/** The effort chosen, when the model takes it (models may offer fewer levels); else medium. */
+const effortFor = (model: Model, chosen: Reasoning): Reasoning =>
+  model.efforts.includes(chosen) ? chosen : 'medium'
+
 const entriesOf = async (chats: DeviceChats, chat: string) =>
   (await chats.messages(chat)).map((message) => message.body as ChatEntry)
 
@@ -87,6 +91,7 @@ async function answer(chat: string, model: Model, run: AnswerRun, ctx: CommandCo
       messages: await conversationOf(await entriesOf(chats, chat), ctx.services),
       tools,
       ...(info.search ? { webSearch: true } : {}),
+      reasoning: effortFor(model, (await ctx.settings.get('ai.effort')).chat),
       context: `Chat · ${info.title}`,
       signal: run.signal,
     })) {

@@ -135,6 +135,8 @@ export const aiUsageGet = defineQuery({
         input: sum((r) => r.usage.input),
         output: sum((r) => r.usage.output),
         cached: sum((r) => r.usage.cached),
+        // Requests logged before cache writes were recorded have none.
+        cacheWrite: sum((r) => r.usage.cacheWrite ?? 0),
       }
     }),
 })
@@ -167,6 +169,7 @@ export const aiLogExport = defineCommand({
           r.usage.input,
           r.usage.output,
           r.usage.cached,
+          r.usage.cacheWrite ?? 0,
           r.durationMs,
           r.outcome,
           r.error ?? '',
@@ -175,7 +178,7 @@ export const aiLogExport = defineCommand({
           .join(','),
       )
       const header =
-        'time,feature,provider,model,context,task,input_tokens,output_tokens,cached_tokens,duration_ms,outcome,error'
+        'time,feature,provider,model,context,task,input_tokens,output_tokens,cached_tokens,cache_write_tokens,duration_ms,outcome,error'
       return ctx.services.exports.text(
         csvText([header, ...rows].join('\n')),
         'keiko-ai-requests.csv',

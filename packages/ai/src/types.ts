@@ -2,8 +2,12 @@
 export const providerIds = ['anthropic', 'openai'] as const
 export type ProviderId = (typeof providerIds)[number]
 
-/** How much a model reasons before answering. */
-export type Reasoning = 'low' | 'medium' | 'high'
+/**
+ * How much a model reasons before answering: both providers' own values (Anthropic's `effort`,
+ * OpenAI's `reasoning.effort`); each names them its own way in the interface.
+ */
+export const reasoningLevels = ['low', 'medium', 'high', 'xhigh', 'max'] as const
+export type Reasoning = (typeof reasoningLevels)[number]
 
 /** What a piece of work is, for the model it uses and the request log. */
 export type Feature = 'explain' | 'chat' | 'generation' | 'test'
@@ -56,6 +60,8 @@ export interface Usage {
   output: number
   /** Input read from the provider's cache (part of `input`). */
   cached: number
+  /** Input written to the provider's cache (part of `input`): billed above the base price. */
+  cacheWrite: number
 }
 
 /**

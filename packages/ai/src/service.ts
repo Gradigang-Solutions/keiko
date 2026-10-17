@@ -141,7 +141,7 @@ export function createAi(options: AiOptions) {
           `Connect ${model.provider === 'anthropic' ? 'Anthropic' : 'OpenAI'} first`,
         )
       const started = now()
-      let usage: Usage = { input: 0, output: 0, cached: 0 }
+      let usage: Usage = { input: 0, output: 0, cached: 0, cacheWrite: 0 }
       let outcome: LoggedRequest['outcome'] = 'done'
       let error: string | undefined
       try {

@@ -81,7 +81,17 @@ export function anthropicBody(request: Request): Record<string, unknown> {
     model: request.model,
     max_tokens: request.maxOutputTokens ?? 16_000,
     stream: true,
-    system: [{ type: 'text', text: request.instructions, cache_control: { type: 'ephemeral' } }],
+    // The tools and instructions are the same for every request of a task: cached for an hour, so
+    // the next chat, or a pause in this one, reads them instead of writing them again. The
+    // conversation's own mark (below) keeps the 5 minutes rounds of an answer need; the longer
+    // one must come first, and does.
+    system: [
+      {
+        type: 'text',
+        text: request.instructions,
+        cache_control: { type: 'ephemeral', ttl: '1h' },
+      },
+    ],
     messages: request.messages.map((message, i) => {
       const content = blocksOf(message)
       // The conversation is cached up to its last message: each round of an answer, and each
@@ -109,7 +119,7 @@ const endReasons: Record<string, EndReason> = {
 
 /**
  * Usage from Anthropic's counts: every input token (cache reads and writes too), those read from
- * the cache, and the output.
+ * and written to the cache, and the output.
  */
 const usageOf = (counts: Record<string, number>) => ({
   input:
@@ -118,6 +128,7 @@ const usageOf = (counts: Record<string, number>) => ({
     (counts.cache_creation_input_tokens ?? 0),
   output: counts.output_tokens ?? 0,
   cached: counts.cache_read_input_tokens ?? 0,
+  cacheWrite: counts.cache_creation_input_tokens ?? 0,
 })
 
 /** The stream of a Messages response, as our events (`events` are its server-sent events, parsed). */
