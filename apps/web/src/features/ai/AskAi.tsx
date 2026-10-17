@@ -13,6 +13,7 @@ import {
   Tag,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { PhoneBar } from '@/components/PhoneBar'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
@@ -190,6 +191,11 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   const messages = data?.messages ?? []
   const fail = (error: unknown) => reportFailure(t, error)
   const { ref, onScroll } = useStickToBottom([messages.length, live])
+  // A chat with something in it is the one Ask AI opens next time.
+  const started = Boolean(data?.chat.title)
+  useEffect(() => {
+    if (started) saveView('ai.lastChat', chatId)
+  }, [started, chatId])
 
   const ensureChat = async () => {
     if (!data) await bus.execute('ai.chat.new', { chatId })
@@ -280,8 +286,20 @@ export function AskAi({ chatId }: { chatId?: string }) {
     void bus.execute('ai.chat.sync').catch(console.error)
   }, [bus])
   const current = chatId ?? draftId
+  // Opened without a chat (the sidebar, ⌘J): the last one shown here, if it's still there.
+  const lastChat = useView('ai.lastChat')
+  const chats = useQuery('ai.chat.list', !chatId && !phone && lastChat ? undefined : null)
+  const reopen = !chatId && !phone && lastChat !== null
+  const navigate = useNavigate()
+  const reopening = reopen && chats?.some((chat) => chat.id === lastChat) === true
+  useEffect(() => {
+    if (reopening && lastChat)
+      void navigate({ to: '/ai/$chatId', params: { chatId: lastChat }, replace: true })
+  }, [reopening, lastChat, navigate])
   // With AI off, nothing of it shows: reached by its address, the page says so.
   const enabled = useSettingValue('ai.enabled')
+  // Nothing drawn while it looks for the last chat, so a new one doesn't flash first.
+  if (enabled !== false && reopen && (chats === undefined || reopening)) return null
   if (enabled === false)
     return (
       <div className="mx-auto flex w-full max-w-[520px] flex-1 items-center px-5">

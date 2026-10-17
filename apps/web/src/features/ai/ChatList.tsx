@@ -88,7 +88,7 @@ function ChatMenu({ chat, onRename }: { chat: ChatSummary; onRename: () => void 
               onClick={() =>
                 void bus
                   .execute('ai.chat.delete', { chatId: chat.id }, { confirmed: true })
-                  .then(() => bus.execute('nav.ai.open'))
+                  .then(() => bus.execute('nav.ai.open', { chatId: crypto.randomUUID() }))
                   .catch((error: unknown) => reportFailure(t, error))
               }
             >

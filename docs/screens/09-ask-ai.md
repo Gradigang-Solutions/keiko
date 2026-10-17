@@ -112,3 +112,4 @@ Every change the AI proposes is a list of **commands** (`note.update`, `note.cre
 - The chat list's background is the topic tree's (owner's request).
 - Tool calls fold into an activity line (owner's request after a chat that made 17 calls, 2026-10-18): runs of two calls or more, closed by default, worded by what they did; a call a check sent back is quiet, not red. Web searches show. Instructions `chat@2`: the model can't open links by their address and says what it actually read (it had claimed to read a PDF it only had the link of).
 - With AI off, Ask AI isn't shown anywhere (sidebar, tab bar, ⌘J, the palette); its page, reached by address, only says AI is off (owner's rule, 2026-10-18).
+- Opening Ask AI (the sidebar, ⌘J) reopens the chat shown last on this device, if it's still there; New chat starts a fresh one (owner's request, 2026-10-18). On a phone the tab still opens the chat list (M12a).

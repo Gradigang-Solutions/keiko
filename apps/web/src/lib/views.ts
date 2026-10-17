@@ -34,6 +34,8 @@ export interface Views {
   'topic.sidePanel': boolean
   /** Whether Ask AI shows its list of chats beside the chat. */
   'ai.chatList': boolean
+  /** The chat Ask AI showed last on this device: opening Ask AI opens it again. */
+  'ai.lastChat': string | null
   /** The document viewer's zoom (1 is the page at its reading width). */
   'doc.zoom': number
   /** The last screen shown, for "Open on: Last screen". */
@@ -60,6 +62,7 @@ const defaults: Views = {
   'topicTree.open': [],
   'topic.sidePanel': true,
   'ai.chatList': true,
+  'ai.lastChat': null,
   'doc.zoom': 1,
   'app.lastScreen': '/',
   'stats.range': '1y',
