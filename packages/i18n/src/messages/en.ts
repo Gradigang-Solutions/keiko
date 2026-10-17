@@ -604,6 +604,8 @@ export const en = {
   'topic.openInBrowse': 'Open in Browse',
   'topic.noCards': 'No cards use this tag yet.',
   'topic.weakSpots': 'Weak spots',
+  'topic.weakSpotsHint':
+    'The cards of this topic you answered Again most often in the last 30 days, learning steps included, cramming not. The Lapses column counts something else: each time a card was forgotten after graduating, over its whole history.',
   'topic.noWeakSpots': 'Nothing forgotten in the last 30 days.',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': 'In decks',

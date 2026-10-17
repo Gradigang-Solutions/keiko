@@ -630,6 +630,8 @@ export const de: Catalog = {
   'topic.openInBrowse': 'In Durchsuchen öffnen',
   'topic.noCards': 'Noch keine Karte hat diesen Tag.',
   'topic.weakSpots': 'Schwachstellen',
+  'topic.weakSpotsHint':
+    'Die Karten dieses Themas, die du in den letzten 30 Tagen am häufigsten mit Nochmal beantwortet hast, Lernschritte eingeschlossen, Pauken nicht. Die Spalte Fehler zählt etwas anderes: jedes Mal, wenn eine Karte nach dem Erlernen vergessen wurde, über ihren ganzen Verlauf.',
   'topic.noWeakSpots': 'In den letzten 30 Tagen nichts vergessen.',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': 'In Stapeln',

@@ -629,6 +629,8 @@ export const it: Catalog = {
   'topic.openInBrowse': 'Apri in Sfoglia',
   'topic.noCards': 'Nessuna scheda usa ancora questo tag.',
   'topic.weakSpots': 'Punti deboli',
+  'topic.weakSpotsHint':
+    'Le schede di questo argomento a cui hai risposto più spesso Di nuovo negli ultimi 30 giorni, passi di apprendimento inclusi, ripassi intensivi no. La colonna Errori conta altro: ogni volta che una scheda è stata dimenticata dopo essere stata appresa, in tutta la sua cronologia.',
   'topic.noWeakSpots': 'Niente dimenticato negli ultimi 30 giorni.',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': 'Nei mazzi',

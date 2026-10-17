@@ -10,8 +10,10 @@ import {
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
 import { cn } from 'cn'
-import { AlignLeft, ArrowLeft, ChevronRight, Hash, Pencil, Upload } from 'lucide-react'
+import { AlignLeft, ArrowLeft, ChevronRight, Hash, Info, Pencil, Upload } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
@@ -584,7 +586,7 @@ function WeakSpots({ topicId }: { topicId: string }) {
   const weak = useQueryOrNull('topic.weakSpots.get', { topicId }, [useMinute()])
   if (!weak) return null
   return (
-    <RailCard title={t('topic.weakSpots')}>
+    <RailCard title={t('topic.weakSpots')} hint={t('topic.weakSpotsHint')}>
       {weak.length === 0 ? (
         <p className="text-[13px] text-ink-4">{t('topic.noWeakSpots')}</p>
       ) : (
@@ -600,8 +602,8 @@ function WeakSpots({ topicId }: { topicId: string }) {
                     .catch(console.error)
                 }
               >
-                <span className="font-mono text-[12px] text-amber">
-                  {t('topic.lapses', { count: spot.lapses })}
+                <span className="shrink-0 font-mono text-[12px] text-amber">
+                  {t('topic.lapses', { count: spot.lapses })} {t('review.rating.again')}
                 </span>
                 <span dir="auto" className="min-w-0 truncate">
                   {questionOf({ id: spot.cardId, front: spot.front })}
@@ -685,17 +687,21 @@ function ReviewBars({ topicId }: { topicId: string }) {
 function RailCard({
   title,
   count,
+  hint,
   children,
 }: {
   title: string
   count?: number | string
+  /** What it's based on, behind an info mark beside the title. */
+  hint?: string
   children: ReactNode
 }) {
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
-      <div className="flex items-baseline gap-2">
+      <div className="flex items-center gap-2">
         <h2 className="text-[14px] font-semibold">{title}</h2>
         {count !== undefined && <span className="text-[12px] text-ink-4">{count}</span>}
+        {hint && <InfoHint label={title} text={hint} />}
       </div>
       {children}
     </section>
@@ -841,5 +847,38 @@ function PhoneTopic({ topic }: { topic: Topic }) {
         </DialogContent>
       </Dialog>
     </div>
+  )
+}
+
+/**
+ * An info mark explaining what something is based on: a tooltip under a pointer, a popover a tap
+ * opens on a phone (a tooltip never opens on touch).
+ */
+function InfoHint({ label, text }: { label: string; text: string }) {
+  const phone = usePhone()
+  const mark = (
+    <button
+      type="button"
+      aria-label={label}
+      className="rounded-full text-ink-4 hover:text-ink-2 focus-visible:text-ink-2"
+    >
+      <Info className="size-3.5" />
+    </button>
+  )
+  if (phone) {
+    return (
+      <Popover>
+        <PopoverTrigger asChild>{mark}</PopoverTrigger>
+        <PopoverContent className="w-72 text-[12.5px] leading-relaxed text-ink-2">
+          {text}
+        </PopoverContent>
+      </Popover>
+    )
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{mark}</TooltipTrigger>
+      <TooltipContent className="max-w-72 text-[12.5px] leading-relaxed">{text}</TooltipContent>
+    </Tooltip>
   )
 }

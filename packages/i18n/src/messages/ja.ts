@@ -605,6 +605,8 @@ export const ja: Catalog = {
   'topic.openInBrowse': 'ブラウズで開く',
   'topic.noCards': 'このタグを使うカードはまだありません。',
   'topic.weakSpots': '弱点',
+  'topic.weakSpotsHint':
+    'このトピックのカードのうち、過去30日間に「もう一度」と答えた回数が多いものです（学習ステップを含み、詰め込み学習は含みません）。「忘却」列は別のもので、習得後にカードを忘れた回数を、全履歴を通して数えます。',
   'topic.noWeakSpots': 'この30日間に忘れたカードはありません。',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': '含まれるデッキ',

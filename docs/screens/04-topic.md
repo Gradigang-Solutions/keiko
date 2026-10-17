@@ -67,7 +67,7 @@ One card, five cells: **Mastery** 48% (−6 this week) with a stacked bar Mature
 
 | Section | Content |
 |---|---|
-| Weak spots | AI/stats insight in serif ("6 of your 9 lapses this week are yield questions…"), top 3 lapsing items with counts (Again answers, learning steps included; answers in a preview don't count), "✦ Ask AI why ⌘J". Hidden when AI is off (falls back to the lapse list). |
+| Weak spots | AI/stats insight in serif ("6 of your 9 lapses this week are yield questions…"), an info mark beside the title explaining it (a tooltip; a popover a tap opens on a phone), top 3 lapsing items with counts read as "2× Again" (Again answers in the last 30 days, learning steps included; answers in a preview don't count), "✦ Ask AI why ⌘J". Hidden when AI is off (falls back to the lapse list). |
 | In decks | Decks containing cards with this tag, with card counts. Opens Decks. |
 | Reviews | 30-day bar chart of reviews on this topic; last week in accent. |
 
@@ -130,3 +130,4 @@ Replaces the content area; tree pane stays.
 - Built (W6): on a phone (M05), back goes to the parent topic (or Topics), the tree opens as a sheet, the stats are chips in a row, subtopics are a drill-down list, the summary shows five lines with "Read full note".
 - Built (M3b · F4, 2026-10-14): the tag line says when the topic last changed ("updated 3 days ago": the newest change to it, a subtopic, their material or a note tagged with them), and Mastery its change over the week ("−6 this week": the same cards' mastery a week ago, from their history replayed to then).
 - No reading position (owner's decision, 2026-10-15): a document opens at its first page, and the list no longer shows "Last read". Keiko doesn't keep where someone stopped reading.
+- Changed (2026-10-17, owner's note): Weak spots says what it counts: an info mark beside its title (the cards answered Again most in the last 30 days, learning steps included, cramming not; unlike the Cards table's Lapses, every forgetting after graduating over the card's whole history), and each count reads "2× Again". "17 lapses" beside "4" read as a contradiction.
