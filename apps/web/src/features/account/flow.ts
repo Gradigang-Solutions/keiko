@@ -12,6 +12,7 @@ import {
 } from '@/lib/auth'
 import type { Library } from '@/lib/libraries'
 import { reloadLibrary } from '@/lib/openLibrary'
+import { reloadIntoSplash } from '@/lib/splash'
 import type { WebDevice } from '@/app/device'
 
 /** This browser and system, as the device's name on the account ("Chrome · macOS"). */
@@ -114,7 +115,7 @@ export async function openNewLibrary(device: WebDevice, name: string): Promise<v
   const library = await device.registry.create(name)
   leaving = true
   await device.registry.switchTo(library.id)
-  location.reload()
+  reloadIntoSplash()
 }
 
 /** The library a switch opened without the server (see `settleOfflineSwitch`). */
@@ -169,7 +170,7 @@ export async function switchAccount(device: WebDevice, library: Library): Promis
     leaving = false
     throw error
   }
-  location.reload()
+  reloadIntoSplash()
 }
 
 /**
@@ -192,7 +193,7 @@ export async function activateLibraryAccount(device: WebDevice): Promise<boolean
 export async function goToActiveAccount(device: WebDevice): Promise<void> {
   const active = await currentAccount()
   if (!active) return
-  if ((await routeSignIn(device, active)) === 'elsewhere') location.reload()
+  if ((await routeSignIn(device, active)) === 'elsewhere') reloadIntoSplash()
 }
 
 /** One look at the sessions per page (React may run the start-up effect twice in development). */
@@ -231,7 +232,7 @@ async function resume(device: WebDevice): Promise<void> {
     const made = await sessionMade(sessions)
     if (!made) signInSettled()
     else if ((await routeSignIn(device, made.account)) === 'elsewhere') {
-      location.reload()
+      reloadIntoSplash()
       return
     }
   }

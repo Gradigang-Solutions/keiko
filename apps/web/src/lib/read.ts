@@ -38,6 +38,33 @@ function keptFor(store: object): Map<string, unknown> {
   return kept
 }
 
+/** Reads under way on the page: the first screen is drawn once they've settled. */
+let inFlight = 0
+const settledListeners = new Set<() => void>()
+const readEnded = () => {
+  inFlight--
+  if (inFlight === 0) for (const listener of settledListeners) listener()
+}
+
+/**
+ * Resolves once no read is under way, two frames running (a read's answer mounts what reads
+ * next): the screen is drawn with its content, not before it.
+ */
+export function whenReadsSettle(): Promise<void> {
+  return new Promise((resolve) => {
+    const check = () =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (inFlight > 0) return
+          settledListeners.delete(check)
+          resolve()
+        }),
+      )
+    settledListeners.add(check)
+    check()
+  })
+}
+
 /**
  * Asks queries (screens read only through queries: storage.md §4), and asks again when a commit
  * changes a table one of them read (or a rebuild replaces them). `deps` are the read's inputs:
@@ -63,6 +90,14 @@ export function useQueries<T>(
     let generation = 0
     let used = new Set<TableName>()
     const run = async () => {
+      inFlight++
+      try {
+        await runOnce()
+      } finally {
+        readEnded()
+      }
+    }
+    const runOnce = async () => {
       const mine = ++generation
       // Each query of the read says which tables it read, in the worker that ran it.
       const reads = new Set<TableName>()

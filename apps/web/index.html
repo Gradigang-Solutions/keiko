@@ -8,9 +8,80 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <title>Keiko</title>
+    <style>
+      /* The splash (lib/splash.ts): this page's until the app draws the same one, then the app's
+         while the library opens, and over the app before it reloads into another library. */
+      :root {
+        --keiko-splash-bg: #fafaf8;
+        background: var(--keiko-splash-bg);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --keiko-splash-bg: #141417;
+        }
+      }
+      .keiko-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: var(--keiko-splash-bg);
+        color: #8c8c88;
+        font:
+          14px/1.4 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      .keiko-splash-spinner {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid rgb(140 140 136 / 0.25);
+        border-top-color: rgb(140 140 136 / 0.9);
+        animation: keiko-spin 0.8s linear infinite;
+      }
+      .keiko-splash-text {
+        min-height: 1.4em;
+        margin: 0;
+      }
+      @keyframes keiko-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+    <script>
+      // The theme and words the app last showed: the splash is drawn as the app will draw it.
+      try {
+        const last = JSON.parse(localStorage.getItem('keiko:splash') || 'null')
+        if (last && last.paper) {
+          document.documentElement.style.setProperty('--keiko-splash-bg', last.paper)
+          document.documentElement.style.colorScheme = last.dark ? 'dark' : 'light'
+        }
+        window.keikoSplashText = (last && last.text) || ''
+      } catch {
+        window.keikoSplashText = ''
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="keiko-splash" role="status">
+        <div class="keiko-splash-spinner" id="keiko-splash-spinner"></div>
+        <p class="keiko-splash-text" id="keiko-splash-text"></p>
+      </div>
+      <script>
+        // The spinner turns with the clock, so the next copy carries on where this one is.
+        document.getElementById('keiko-splash-spinner').style.animationDelay =
+          '-' + (Date.now() % 800) + 'ms'
+        document.getElementById('keiko-splash-text').textContent = window.keikoSplashText
+      </script>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

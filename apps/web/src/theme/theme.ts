@@ -1,6 +1,7 @@
 import { cssVariables, palettes, type AccentSetting, type ThemeName } from '@keiko/tokens'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { usePreview } from '@/lib/preview'
+import { rememberedDark, rememberSplash } from '@/lib/splash'
 import { useSettingValue } from '@/lib/read'
 
 const dark = () => window.matchMedia('(prefers-color-scheme: dark)')
@@ -22,9 +23,12 @@ export function applyTheme(theme: ThemeName, accent: AccentSetting) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', palettes[theme].paper)
 }
 
-/** Before the stores open: the system's theme, the default accent. */
+/**
+ * Before the stores open: the theme the app was last on (the splash's), else the system's, with
+ * the default accent.
+ */
 export function applySystemTheme() {
-  applyTheme(dark().matches ? 'dark' : 'light', 'fuji')
+  applyTheme((rememberedDark() ?? dark().matches) ? 'dark' : 'light', 'fuji')
 }
 
 /**
@@ -49,7 +53,9 @@ export function useThemeFromSettings(): ThemeName {
   // Applied once the settings are read (not with the defaults first), and again as they change.
   const shown = previewAccent ?? accent
   useEffect(() => {
-    if (shown !== undefined) applyTheme(theme, shown)
+    if (shown === undefined) return
+    applyTheme(theme, shown)
+    rememberSplash({ paper: palettes[theme].paper, dark: theme === 'dark' })
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- by value: a custom accent is an object
   }, [theme, JSON.stringify(shown)])
   return theme

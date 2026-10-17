@@ -35,6 +35,7 @@ import { useT } from '@/lib/language'
 import { useMinute, useQuery } from '@/lib/read'
 import { statusLine, useDrastic, useSince, useSyncView } from '@/features/sync'
 import { useSync } from '@/lib/syncContext'
+import { reloadIntoSplash } from '@/lib/splash'
 import { Group, Row, SettingsPage, useSetting } from './rows'
 import { Avatar } from '@/components/Avatar'
 import { WithWord, WORD_MARK } from '@/components/TypedConfirm'
@@ -398,7 +399,7 @@ function DangerZone() {
       await device.bus.execute('account.signOut', undefined, { confirmed: true }).catch(() => {})
       if (!keep) {
         await device.registry.remove(device.library.id)
-        location.reload()
+        reloadIntoSplash()
         return
       }
       await device.bus.execute('library.detach')

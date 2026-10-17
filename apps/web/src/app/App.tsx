@@ -19,7 +19,7 @@ import { LanguageFromSettings, LanguageProvider, useT } from '@/lib/language'
 import { ActivityCue } from '@/components/ActivityCue'
 import { LongChangesProvider } from '@/components/LongChange'
 import { useQuery } from '@/lib/read'
-import { Rebuilding } from './Rebuilding'
+import { Rebuilding, SplashUntilDrawn } from './Rebuilding'
 import { createSyncController, SyncScreens } from '@/features/sync'
 import { SyncContext } from '@/lib/syncContext'
 import { HowToStart, useNeedsOnboarding } from '@/features/onboarding'
@@ -148,7 +148,9 @@ function Running({ device }: { device: WebDevice }) {
       <ThemeContext.Provider value={theme}>
         <TooltipProvider>
           <LongChangesProvider>
-            {account === undefined || (!choosing && onboarding === undefined) ? null : choosing ? (
+            {account === undefined || (!choosing && onboarding === undefined) ? (
+              <Rebuilding progress={null} />
+            ) : choosing ? (
               <SignInPage />
             ) : onboarding === 'wait' ? (
               <Rebuilding progress={null} />
@@ -157,6 +159,10 @@ function Running({ device }: { device: WebDevice }) {
             ) : (
               <RouterProvider router={router} />
             )}
+            {account !== undefined &&
+              (choosing || (onboarding !== undefined && onboarding !== 'wait')) && (
+                <SplashUntilDrawn />
+              )}
             <SyncScreens />
             <RecoveryKeyDialog />
             <NameDialog />

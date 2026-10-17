@@ -36,6 +36,7 @@ import { DropZone } from '@/components/DropZone'
 import { useDeckOptions } from '@/components/DeckSelect'
 import { saveFile } from '@/lib/files'
 import { useOpenLibrary } from '@/lib/openLibrary'
+import { reloadIntoSplash } from '@/lib/splash'
 import { TypedConfirm } from '@/components/TypedConfirm'
 
 /**
@@ -369,7 +370,7 @@ function RemoveLibraryRow() {
           onConfirm={async () => {
             try {
               await device.registry.remove(device.library.id)
-              location.reload()
+              reloadIntoSplash()
             } catch (error) {
               reportFailure(t, error)
             }

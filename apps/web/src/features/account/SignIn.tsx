@@ -19,6 +19,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { askName } from './nameStep'
 import { useT } from '@/lib/language'
 import { useSync } from '@/lib/syncContext'
+import { reloadIntoSplash } from '@/lib/splash'
 import { isAnotherLibrary, routeSignIn } from './flow'
 import { providerStyle } from './providerIcons'
 import { showRecoveryKey } from './recoveryKey'
@@ -85,7 +86,7 @@ export function SignInPanel({
         await sync.accountChanged()
         void sync.syncNow()
         onDone?.()
-      } else if (reload) location.reload()
+      } else if (reload) reloadIntoSplash()
       return where
     } catch (failure) {
       setError(isAnotherLibrary(failure) ? t('signIn.anotherLibrary') : message(failure))
@@ -103,13 +104,13 @@ export function SignInPanel({
     if (result.recoveryKey !== null) {
       showRecoveryKey(
         result.recoveryKey,
-        where === 'elsewhere' ? () => location.reload() : undefined,
+        where === 'elsewhere' ? () => reloadIntoSplash() : undefined,
       )
       return
     }
     if (where !== null) toast.warning(t('signIn.noRecoveryKey'))
     // The warning stays a moment before the app reloads into the account's library.
-    if (where === 'elsewhere') setTimeout(() => location.reload(), 4000)
+    if (where === 'elsewhere') setTimeout(() => reloadIntoSplash(), 4000)
   }
 
   /** Runs a ceremony; null (cancelled) leaves the panel as it was. */
