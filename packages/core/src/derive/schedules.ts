@@ -669,8 +669,9 @@ export async function deriveSchedules(
     const card = cards[i]
     const row = rows[i]
     if (!card) {
-      // A card that's gone altogether takes its history out of the buckets and the counts.
-      if (row) await forget(tables, row)
+      // A card that's gone altogether takes its history out of the buckets and the counts: what
+      // was counted, not reviews arriving with its removal (a sync brings both at once).
+      if (row) await forget(tables, row, new Set((added.get(cardId) ?? []).map((r) => r.id)))
       continue
     }
     if (!row) fresh.push(card)
@@ -730,9 +731,15 @@ export async function deriveSchedules(
   )
 }
 
-/** A card removed altogether: its history leaves the buckets, its count its deck, its schedule goes. */
-async function forget(tables: WriteTables, row: ScheduleRow) {
-  await bucketHistory(tables, row, await tables.where('reviews', 'cardId', row.id), -1)
+/**
+ * A card removed altogether: its history leaves the buckets (but `uncounted`, reviews that came
+ * with the removal and never counted), its count its deck, its schedule goes.
+ */
+async function forget(tables: WriteTables, row: ScheduleRow, uncounted: ReadonlySet<string>) {
+  const counted = (await tables.where('reviews', 'cardId', row.id)).filter(
+    (review) => !uncounted.has(review.id),
+  )
+  await bucketHistory(tables, row, counted, -1)
   await recount(countsIn(tables), row.counted, null)
   await tables.delete('schedules', row.id)
 }

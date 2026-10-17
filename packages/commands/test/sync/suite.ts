@@ -147,6 +147,31 @@ export function syncSuite(backend: SyncSuiteBackend) {
       expect(await libraryOf(phone.store)).toEqual(before)
     })
 
+    test('a review arriving with its card’s removal was never counted: stats aren’t taken below it', async () => {
+      const { server, mac, phone, ids } = await twoDevices()
+      const tablet = createTestApp({ server, deviceId: 'tablet' })
+      await tablet.bus.execute('sync.run')
+      // The tablet reviews the cloze card while the Mac undoes making it (the seed's last run).
+      await tablet.bus.execute('review.grade', {
+        sessionId: '0199b000-0000-7000-8000-000000000001',
+        cardId: ids.cards.cloze[0]!,
+        rating: 'again',
+        durationMs: 1000,
+        revealMs: 500,
+        reviewId: '0199b000-0000-7000-8000-000000000002',
+      })
+      await tablet.bus.execute('sync.run')
+      await mac.bus.execute('app.undo')
+      await mac.bus.execute('sync.run')
+
+      // The phone gets both in one sync.
+      await phone.bus.execute('sync.run')
+
+      const derived = await libraryOf(phone.store)
+      await phone.store.rebuildDerived()
+      expect(await libraryOf(phone.store)).toEqual(derived)
+    })
+
     test('a lost reply is harmless: the next sync pushes again and nothing is kept twice', async () => {
       const server = await backend.create()
       let lose = false
