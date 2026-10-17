@@ -10,9 +10,14 @@ import {
   deviceRemove,
 } from './account/commands.ts'
 import * as ai from './ai/commands.ts'
-import { backupCreate, backupDelete, backupList, backupRestore } from './backup/commands.ts'
 import { exportRun, statsExport } from './export/commands.ts'
-import { libraryDetach, libraryExport, libraryImport } from './library/commands.ts'
+import {
+  libraryDetach,
+  libraryExport,
+  libraryImport,
+  libraryVersionList,
+  libraryVersionRestore,
+} from './library/commands.ts'
 import { libraryDeletedPurge } from './library/deleted.ts'
 import { appRedo, appUndo } from './app/commands.ts'
 import { commandList } from './command/queries.ts'
@@ -107,6 +112,7 @@ const definedCommands = [
   nav.navTopicsOpen,
   nav.navTopicOpen,
   nav.navMaterialOpen,
+  nav.navNoteTypeOpen,
   nav.navBrowseOpen,
   nav.navStatsOpen,
   nav.navMoreOpen,
@@ -172,6 +178,7 @@ const definedCommands = [
   noteTypes.noteTypeDelete,
   noteTypes.noteTypeFieldAdd,
   noteTypes.noteTypeFieldRename,
+  noteTypes.noteTypeFieldMove,
   noteTypes.noteTypeFieldRemove,
   noteTypes.noteTypeTemplateAdd,
   noteTypes.noteTypeTemplateRemove,
@@ -242,7 +249,6 @@ const definedCommands = [
   accountDelete,
   deviceRegister,
   deviceRemove,
-  backupCreate,
   ai.aiProviderConnect,
   ai.aiProviderDisconnect,
   ai.aiProviderTest,
@@ -252,9 +258,8 @@ const definedCommands = [
   libraryExport,
   libraryImport,
   libraryDetach,
+  libraryVersionRestore,
   libraryDeletedPurge,
-  backupRestore,
-  backupDelete,
 ] as const
 
 /**
@@ -283,7 +288,6 @@ const definedQueries = [
   commandList,
   deviceList,
   accountGet,
-  backupList,
   ai.aiProviderList,
   ai.aiModelList,
   ai.aiRequestList,
@@ -293,6 +297,7 @@ const definedQueries = [
   presets.presetGet,
   noteTypes.noteTypeList,
   noteTypes.noteTypeGet,
+  noteTypes.noteTypeCardList,
   contentQueries.cardGet,
   contentQueries.cardSearch,
   contentQueries.cardCount,
@@ -331,6 +336,7 @@ const definedQueries = [
   proposals.proposalGet,
   proposals.proposalList,
   sync.syncStatusGet,
+  libraryVersionList,
   importQueries.importInspect,
   importQueries.importGet,
   importQueries.importList,

@@ -21,6 +21,8 @@ export function pathOf(route: Route): string {
       return '/stats'
     case 'settings':
       return route.section ? `/settings/${route.section}` : '/settings'
+    case 'noteType':
+      return `/settings/noteTypes/${encodeURIComponent(route.noteTypeId)}`
     case 'more':
       return '/more'
   }

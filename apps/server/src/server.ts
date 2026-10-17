@@ -4,7 +4,6 @@ import { Hono } from 'hono'
 import type { Pool } from 'pg'
 import { accountRoutes } from './auth/routes.ts'
 import { syncRoutes } from './sync/routes.ts'
-import { backupRoutes } from './backups/routes.ts'
 import { createAuth, type AuthConfig } from './auth/auth.ts'
 import { sameAccount, sessionOf } from './auth/signedIn.ts'
 import { createFiles, type FilesConfig } from './files/files.ts'
@@ -86,10 +85,9 @@ export function createServer(config: ServerConfig) {
       ),
     }),
   )
-  const { storage, backups } = libraries
+  const { storage } = libraries
   app.route('/', deviceRoutes(pool, auth))
   if (files) app.route('/', fileRoutes(auth, files, pool))
-  app.route('/', backupRoutes(auth, backups, storage))
   app.route(
     '/',
     syncRoutes({
@@ -104,15 +102,6 @@ export function createServer(config: ServerConfig) {
         ])
         return session.user.id
       },
-      async deviceOf(request) {
-        const session = await sessionOf(auth, request)
-        if (!session) return null
-        const row = await pool.query<{ name: string }>(
-          'SELECT name FROM keiko_devices WHERE session_id = $1',
-          [session.session.id],
-        )
-        return row.rows[0]?.name ?? null
-      },
     }),
   )
   /** Deletes the stored files nothing refers to any more (server.md §5); null without a store. */
@@ -124,7 +113,7 @@ export function createServer(config: ServerConfig) {
           referencedFiles: (userId) => libraries.referencedFiles(userId),
         })
     : null
-  return { app, auth, files, backups, libraries, collectFiles: collect }
+  return { app, auth, files, libraries, collectFiles: collect }
 }
 
 /**

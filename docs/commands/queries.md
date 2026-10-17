@@ -28,6 +28,7 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 |---|---|---|
 | `noteType.list` | Note types | ai: run |
 | `noteType.get` | Note type | ai: run |
+| `noteType.card.list` | Cards of a note type | ai: never |
 
 ## Cards
 
@@ -116,7 +117,7 @@ Notes:
 | `command.list` | Commands | ai: run |
 | `settings.get` | Settings | ai: run |
 | `device.list` | Devices | ai: never |
-| `backup.list` | Backups | ai: never |
+| `library.version.list` | Earlier versions on this device | ai: never |
 | `sync.status.get` | Sync status | ai: never |
 | `account.get` | This device's account | ai: never |
 | `review.session.state.get` | A review session's record on this device, or the active one | ai: never |

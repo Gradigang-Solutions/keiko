@@ -1,4 +1,5 @@
 export { CardEditor, CardInfo } from './CardEditor'
 export { DueDateDialog } from './DueDateDialog'
 export { MarkdownField } from './MarkdownField'
+export { NoteTypeDialog } from './NoteTypeDialog'
 export { TopicsInput } from './TopicsInput'

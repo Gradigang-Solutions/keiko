@@ -461,6 +461,7 @@ export const ru: Catalog = {
   'browse.select': 'Выбрать',
   'browse.selected': 'Выбрано: {count}',
   'browse.selectedShort': 'выбрано',
+  'browse.more': 'Ещё',
   'browse.done': 'Готово',
   'browse.lapses':
     '{count, plural, one {# ошибка} few {# ошибки} many {# ошибок} other {# ошибки}}',
@@ -470,6 +471,9 @@ export const ru: Catalog = {
     'Без «{filter}» подходит {count, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}}.',
   'browse.clearFilters': 'Сбросить фильтры',
   'browse.retag': 'Изменить теги',
+  'browse.noteType': 'Изменить тип записи',
+  'browse.noteTypeMixed':
+    'У выбранных карточек разные типы записей: выберите карточки одного типа.',
   'browse.retagTitle': 'Изменить теги',
   'browse.retagBody': 'Темы, которые добавить к выбранным записям ({count}) и убрать из них.',
   'browse.retagAdd': 'Добавить',
@@ -520,6 +524,9 @@ export const ru: Catalog = {
   'editor.history.fromAnki': 'Из Anki',
   'editor.history.dueDate': 'Назначена дата',
   'noteTypeChange.title': 'Изменить тип записи',
+  'noteTypeChange.pick':
+    'Изменить тип {count, plural, one {# записи} few {# записей} many {# записей} other {# записи}} типа «{from}».',
+  'noteTypeChange.to': 'Новый тип записи',
   'noteTypeChange.body':
     'С {from} на {to}: выберите, что получит каждое новое поле и какую карточку (с историей) продолжит каждая новая.',
   'noteTypeChange.fields': 'Поля',
@@ -706,13 +713,123 @@ export const ru: Catalog = {
   'settings.review': 'Повторение',
   'settings.appearance': 'Оформление',
   'settings.noteTypes': 'Типы записей',
-  'settings.noteTypesSubtitle': 'Из чего сделаны карточки: поля, шаблоны и оформление.',
-  'settings.themeColors': 'Цвета темы',
-  'settings.themeColorsCaption':
-    'Белый фон и чёрный текст, заданные оформлением или полями типа записи, заменяются бумагой и чернилами темы. Отключите для оформления, где цвета важны, например схем, нарисованных на белом.',
   'settings.builtIn': 'Встроенный',
   'settings.notesCount':
     '{count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}',
+  'noteTypes.intro':
+    'Тип записи — это поля записи и карточки, которые из них получаются: по одной карточке на каждый шаблон карточки, с раскладкой по его оформлению. Встроенные типы изменить нельзя: создайте копию, чтобы сделать свой.',
+  'noteTypes.filter': 'Фильтр типов записей…',
+  'noteTypes.filterCaption': 'Поиск по названию и по названию поля.',
+  'noteTypes.noMatch': 'Подходящих типов записей нет.',
+  'noteTypes.new': 'Новый тип записи',
+  'noteTypes.duplicate': 'Дублировать',
+  'noteTypes.fromAnki': 'Из Anki',
+  'noteTypes.fieldCount':
+    '{count, plural, one {# поле} few {# поля} many {# полей} other {# поля}}',
+  'noteTypes.cardCount':
+    '{count, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}}',
+  'noteTypes.clozeCards': '1 карточка на пропуск',
+  'noteTypes.noNotes': 'записей пока нет',
+  'noteTypes.mine': 'Ваши типы записей',
+  'noteTypes.builtInGroup': 'Встроенные',
+  'noteTypes.newTitle': 'Новый тип записи',
+  'noteTypes.newBody':
+    'Копия другого типа записи: его поля, карточки, оформление и цвета, которые можно менять как угодно.',
+  'noteTypes.name': 'Название',
+  'noteTypes.startFrom': 'На основе',
+  'noteTypes.copyName': '{name} (копия)',
+  'noteTypes.create': 'Создать',
+  'noteTypes.rename': 'Переименовать',
+  'noteTypes.renameTitle': 'Переименовать тип записи',
+  'noteTypes.cards': 'Карточки',
+  'noteTypes.cardsCaption':
+    'Каждая запись даёт по одной карточке на шаблон карточки. В просмотре — та, которую вы редактируете.',
+  'noteTypes.addCard': 'Добавить карточку',
+  'noteTypes.addCardTitle': 'Добавить карточку',
+  'noteTypes.addCardBody':
+    'Новый шаблон карточки, скопированный с первого. Эту карточку получит каждая запись, чьи поля заполняют её лицевую сторону.',
+  'noteTypes.cardName': 'Название карточки',
+  'noteTypes.cardMenu': 'Действия с карточкой',
+  'noteTypes.renameCard': 'Переименовать карточку',
+  'noteTypes.removeCard': 'Убрать карточку',
+  'noteTypes.removeCardTitle': 'Убрать {name}?',
+  'noteTypes.removeCardBody':
+    '{count, plural, one {# карточка будет удалена} few {# карточки будут удалены} many {# карточек будут удалены} other {# карточки будут удалены}} вместе с расписанием; повторения по-прежнему учитываются в статистике.',
+  'noteTypes.side': 'Сторона',
+  'noteTypes.front': 'Лицо',
+  'noteTypes.back': 'Оборот',
+  'noteTypes.styling': 'Оформление',
+  'noteTypes.frontLower': 'лицо',
+  'noteTypes.backLower': 'оборот',
+  'noteTypes.templateLanguage': 'Язык шаблонов Anki',
+  'noteTypes.insert': 'Вставить',
+  'noteTypes.notSaved': 'Не сохранено',
+  'noteTypes.checking': 'Проверяем, что изменит сохранение…',
+  'noteTypes.effectLook':
+    'Сохранение изменит вид {count, plural, one {# карточки} few {# карточек} many {# карточек} other {# карточки}}.',
+  'noteTypes.effectAdds':
+    '{count, plural, one {Добавится # карточка} few {Добавятся # карточки} many {Добавится # карточек} other {Добавится # карточки}}.',
+  'noteTypes.effectRemoves':
+    '{count, plural, one {Удалится # карточка} few {Удалятся # карточки} many {Удалится # карточек} other {Удалится # карточки}}.',
+  'noteTypes.discard': 'Отменить изменения',
+  'noteTypes.save': 'Сохранить',
+  'noteTypes.saveHint':
+    'Шаблоны и оформление сохраняются вместе. Поля и цвета меняются сразу, как только вы их меняете.',
+  'noteTypes.fields': 'Поля',
+  'noteTypes.fieldsCaption':
+    'То, что заполняет каждая запись; изменения применяются сразу (отмена возвращает изменение). Перетащите, чтобы изменить порядок; поле, которое показывает карточка, убрать нельзя.',
+  'noteTypes.addField': 'Добавить поле',
+  'noteTypes.fieldName': 'Название поля',
+  'noteTypes.renameField': 'Переименовать поле',
+  'noteTypes.renameFieldBody':
+    'Карточки, которые его показывают, переходят на новое название; каждая запись сохраняет своё содержимое.',
+  'noteTypes.removeField': 'Убрать поле',
+  'noteTypes.removeFieldTitle': 'Убрать {name}?',
+  'noteTypes.removeFieldBody': 'Записи сохраняют его содержимое, но скрыто: отмена вернёт его.',
+  'noteTypes.fieldInUse': 'Его показывает карточка: сначала уберите его из шаблонов.',
+  'noteTypes.shownOn': 'Показывается: {places}',
+  'noteTypes.shownNowhere': 'Не показывается ни на одной карточке',
+  'noteTypes.place': '{card} ({side})',
+  'noteTypes.colors': 'Цвета',
+  'noteTypes.colorsCaption':
+    'Как собственные цвета этого типа записи сочетаются с темой; изменения применяются сразу. Просмотр показывает каждое изменение.',
+  'noteTypes.colors.paper': 'Фон и текст темы',
+  'noteTypes.colors.paperBody':
+    'Обычный белый фон и чёрный текст становятся бумагой и чернилами темы, в обеих темах.',
+  'noteTypes.colors.text': 'Читаемый цветной текст',
+  'noteTypes.colors.textBody':
+    'Цветной текст сохраняет оттенок, а его яркость подстраивается, чтобы он читался на теме.',
+  'noteTypes.colors.drawings': 'Инвертировать рисунки в тёмной теме',
+  'noteTypes.colors.drawingsBody':
+    'Изображения, нарисованные на белом, например схемы и порядок черт, становятся светлыми на тёмном. Если выключено, изображения показываются как есть.',
+  'noteTypes.delete': 'Удалить тип записи',
+  'noteTypes.deleteBody': 'Ни одна запись его не использует.',
+  'noteTypes.deleteInUse':
+    '{count, plural, one {# запись использует} few {# записи используют} many {# записей используют} other {# записи используют}} его: сначала измените их тип записи.',
+  'noteTypes.deleteAction': 'Удалить…',
+  'noteTypes.deleteTitle': 'Удалить {name}?',
+  'noteTypes.deleteConfirmBody': 'Ни одна запись его не использует. Отмена вернёт его.',
+  'noteTypes.preview': 'Просмотр',
+  'noteTypes.previewTheme': 'Тема просмотра',
+  'noteTypes.light': 'Светлая',
+  'noteTypes.dark': 'Тёмная',
+  'noteTypes.sample': 'Пример',
+  'noteTypes.sampleBody': 'Записей пока нет: поля заполнены примерами слов, картинкой и звуком.',
+  'noteTypes.sampleWord': 'Пример: {field}',
+  'noteTypes.sampleHint':
+    'Когда этот тип начнут использовать записи, здесь можно будет выбрать любую из их карточек.',
+  'noteTypes.previewHint':
+    'Любая карточка этого типа записи: ищите по её полям или листайте. Несохранённые правки сначала видны здесь.',
+  'noteTypes.searchCards': 'Поиск карточек этого типа записи…',
+  'noteTypes.searchForMore': 'Остальные можно найти поиском.',
+  'noteTypes.sampleNoCard':
+    'Ни у одной записи пока нет этой карточки: поля заполнены примерами слов, картинкой и звуком.',
+  'noteTypes.noCardMatch': 'Подходящих карточек нет.',
+  'noteTypes.previous': 'Предыдущая карточка',
+  'noteTypes.next': 'Следующая карточка',
+  'noteTypes.shuffle': 'Другая карточка',
+  'noteTypes.pane': 'Правка или просмотр',
+  'noteTypes.edit': 'Изменить',
   'settings.shortcuts': 'Сочетания клавиш',
   'settings.sync': 'Синхронизация и аккаунт',
   'settings.data': 'Импорт и экспорт',
@@ -801,6 +918,8 @@ export const ru: Catalog = {
   'settings.newRecoveryKey': 'Новый ключ восстановления…',
   'settings.group.sync': 'Синхронизация',
   'settings.autoBody': 'После каждой сессии повторения и каждые 10 минут.',
+  'settings.syncNeedsAccount':
+    'Эти переключатели начнут действовать, когда библиотека войдёт в аккаунт.',
   'settings.mediaBody': 'PDF и изображения тем, медиа карточек — на каждом устройстве.',
   'settings.group.devices': 'Устройства',
   'settings.devicesCount':
@@ -870,6 +989,18 @@ export const ru: Catalog = {
   'settings.libraryReplaceBodyAccount':
     'Всё в этой библиотеке — здесь, на сервере и на других устройствах — станет содержимым файла. Сервер сохранит заменённую библиотеку как резервную копию.',
   'settings.cleanUpAction': 'Удалить навсегда',
+  'settings.versions': 'Прежние версии на этом устройстве',
+  'settings.versionsBody':
+    'Каждый раз перед заменой библиотеки (загрузка, файл библиотеки, восстановление) это устройство сохраняет её копию, три последние. Восстановление копии снова делает её библиотекой.',
+  'settings.versionsBodyAccount':
+    'Каждый раз перед заменой библиотеки (загрузка, файл библиотеки, восстановление) это устройство сохраняет её копию, три последние. Восстановление копии снова делает её библиотекой, и на сервере тоже: все устройства последуют.',
+  'settings.versionsNone': 'Пока нет: копия сохраняется при каждой замене библиотеки.',
+  'settings.versionDownload': 'Перед загрузкой с сервера',
+  'settings.versionFile': 'Перед заменой файлом библиотеки',
+  'settings.versionRestore': 'Перед восстановлением прежней версии',
+  'settings.versionUnknown': 'Перед заменой библиотеки',
+  'settings.versionRestoreAction': 'Восстановить…',
+  'settings.versionRestored': 'Прежняя версия восстановлена',
   'settings.libraryExported': '{name}: экспорт готов',
   'settings.libraryImported': 'Библиотека импортирована',
   'settings.libraryUnchanged': 'Эта библиотека уже совпадает с файлом: ничего не изменилось',
@@ -878,6 +1009,12 @@ export const ru: Catalog = {
   'confirm.removeBody':
     'Всё её содержимое будет удалено из этого браузера. Это навсегда и необратимо. Введите {word} для подтверждения.',
   'confirm.replaceTitle': 'Заменить эту библиотеку?',
+  'confirm.restoreTitle': 'Восстановить эту версию?',
+  'confirm.restoreAction': 'Восстановить эту версию',
+  'confirm.restoreBody':
+    'Эта библиотека станет версией от {when}; текущая библиотека сохранится как прежняя версия. Введите {word} для подтверждения.',
+  'confirm.restoreBodyAccount':
+    'Эта библиотека станет версией от {when}, здесь и на сервере: другие устройства последуют при следующей синхронизации. Текущая библиотека сохранится на этом устройстве как прежняя версия. Введите {word} для подтверждения.',
   'confirm.discardAction': 'Загрузить с сервера',
   'confirm.overwriteAction': 'Выгрузить это устройство',
   'confirm.replaceAction': 'Заменить эту библиотеку',
@@ -893,28 +1030,9 @@ export const ru: Catalog = {
   'settings.resume': 'Продолжить',
   'settings.abort': 'Прервать',
   'settings.aborted': 'Прерван',
-  'settings.importReport': 'Отчёт',
   'settings.abortTitle': 'Прервать импорт {name}?',
   'settings.abortBody':
     'Удаляет уже импортированные заметки, их историю, а также созданные колоды, пресеты и темы, которыми больше ничто не пользуется.',
-  'settings.group.backups': 'Резервные копии',
-  'settings.backupsBody': 'Хранятся на сервере: восстановление делает копию новой точкой отсчёта.',
-  'settings.backupsSignedOut': 'Резервные копии хранятся на сервере: войдите, чтобы их делать.',
-  'settings.backUpNow': 'Создать копию',
-  'settings.backupsCount': '{count, plural, one {# копия} few {# копии} other {# копий}}',
-  'settings.backupsOffline': 'Без сети список копий недоступен.',
-  'settings.backupManual': 'Копия',
-  'settings.backupBeforeRestore': 'Перед восстановлением копии от {when}',
-  'settings.alreadyRestored': 'Уже на этой копии: восстанавливать нечего',
-  'settings.restore': 'Восстановить',
-  'settings.delete': 'Удалить',
-  'settings.backedUp': 'Копия создана',
-  'settings.restored': 'Восстановлено: устройства подхватят это при следующей синхронизации',
-  'settings.restoreTitle': 'Восстановить копию от {when}?',
-  'settings.restoreBody':
-    'Она станет вашей библиотекой на всех устройствах. То, что она заменит, сохранится копией.',
-  'settings.deleteBackupTitle': 'Удалить копию от {when}?',
-  'settings.deleteBackupBody': 'Восстановить её будет нельзя.',
   'fresh.title': 'Подтвердите, что это вы',
   'fresh.body':
     'Войдите снова, чтобы продолжить: нужен вход за последние минуты. С внешним сервисом вы вернётесь сюда и попробуете ещё раз.',

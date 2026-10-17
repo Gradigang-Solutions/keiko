@@ -16,6 +16,7 @@ A **note** holds the content: field values and tags (topics). Its **note type** 
 | `noteType.delete` | Delete note type | writes, confirm, ai: never | | 08i |
 | `noteType.field.add` | Add field | writes, ai: propose | | 08i |
 | `noteType.field.rename` | Rename field | writes, ai: propose | | 08i |
+| `noteType.field.move` | Move field | writes, ai: propose | | 08i |
 | `noteType.field.remove` | Remove field | writes, confirm, ai: never | | 08i |
 | `noteType.template.add` | Add card template | writes, ai: propose | | 08i |
 | `noteType.template.remove` | Remove card template | writes, confirm, ai: never | | 08i |
@@ -26,7 +27,7 @@ Notes:
 - A note's cards get `<noteId>.<slot>` ids, the slot being the template id or the cloze number (`c1`, `c2`…). A card made again on a slot a card already had is a new card with a new id: the old one keeps its history, and undo brings it back. A deleted note created again under its id (a redo, or a caller reusing the id: an import run again, a retried AI call) gets its cards' old ids back, and they start over; undoing past that re-creation shows the old cards without their earlier history (the reviews stay stored and count in stats).
 - Tags are normalized topic paths (`Biology :: Krebs Cycle` → `biology::krebs-cycle`). New tags create their topic and its missing ancestors, in the same undo step.
 - Deleting a note deletes its cards; deleting a note's last card deletes the note. Reviews stay and count in stats.
-- `note.type.set` maps fields (by name, then position, unless given) and templates (by position, unless given): a card whose template is mapped keeps its history; the others are deleted and their replacements start new. Cloze to cloze keeps each cloze number's card.
+- `note.type.set` changes notes all of one note type (the maps name its fields and templates; a mix is refused; notes already of the new type are left as they are). It maps fields (by name, then position, unless given) and templates (by position, unless given): a card whose template is mapped keeps its history; the others are deleted and their replacements start new. Cloze to cloze keeps each cloze number's card.
 - AI rewrites that keep history use `note.update`; AI splits use `note.create` + `card.suspend` on the original (see `proposal.apply`).
 - A picture, sound or video pasted or dropped into a card's field is stored on the device first, then kept as the library's media by `media.add` under its file name (or a name of its own when that name holds other content), and named where the cursor is (`![](name)`, `[sound:name]`, a video element). It uploads with the next sync.
 - A note made from a document highlight ("Make card" in the document viewer) links its cards to it.
@@ -34,4 +35,5 @@ Notes:
 - A note type that can't work is refused: two fields or templates with one name, a field named like a special field (Deck, Tags…), a template showing a field the type doesn't have, a cloze type whose template doesn't use the cloze filter.
 - `note.type.set` gives each old field and card to one new one at most; explicit mappings are applied first.
 - Templates use Anki's template language: `{{Field}}`, filters (`text`, `cloze`, `cloze-only`, `hint`, `type`, `furigana`, `kana`, `kanji`, `tts`), sections `{{#Field}}…{{/Field}}` and `{{^Field}}…{{/Field}}`, `{{FrontSide}}` and the special fields (Tags, Type, Deck, Subdeck, Card, CardFlag).
-- Adding a template, or a template edit that makes its front show a field, creates the cards it now makes; removing a template deletes its cards. Renaming a field rewrites the templates that name it; a field a template shows can't be removed.
+- Adding a template, or a template edit that makes its front show a field, creates the cards it now makes; removing a template deletes its cards. Renaming a field rewrites the templates that name it; a field a template shows can't be removed. Moving a field changes only its place in the list (the editor, Browse): nothing a card shows.
+- A note type's colours meet the theme in three ways, each on unless switched off (`noteType.update`, a copy keeps them): a plain white background and black text give way to the theme's paper and ink; other text colours keep their hue with a lightness that reads on the theme; on the dark theme, pictures drawn on white turn light on dark.

@@ -1,3 +1,4 @@
+import { builtInNoteTypeIds } from '@keiko/core'
 import { z } from 'zod'
 import {
   defineCommand,
@@ -107,6 +108,23 @@ export const navTopicOpen = defineCommand({
     const topic = await ctx.store.get('topics', topicId)
     if (!topic || topic.deleted) throw new CommandError('notFound', `No topic ${topicId}`)
     ui(ctx.services).navigate({ screen: 'topic', topicId })
+  },
+})
+
+export const navNoteTypeOpen = defineCommand({
+  id: 'nav.noteType.open',
+  title: 'Open note type',
+  schema: z.object({ noteTypeId: id }),
+  writes: false,
+  ai: 'never',
+  async execute({ noteTypeId }, ctx) {
+    // Built-in types have no page: they can't change.
+    if (builtInNoteTypeIds.has(noteTypeId)) {
+      throw new CommandError('failed', 'Built-in note types can’t change: duplicate one instead')
+    }
+    const type = await ctx.store.get('noteTypes', noteTypeId)
+    if (!type || type.deleted) throw new CommandError('notFound', `No note type ${noteTypeId}`)
+    ui(ctx.services).navigate({ screen: 'noteType', noteTypeId })
   },
 })
 

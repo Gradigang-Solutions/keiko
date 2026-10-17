@@ -50,6 +50,7 @@ Floating light bar centred at the bottom of the table area, shown when ≥ 1 car
 |---|---|
 | Count | Accent badge "3" + "selected". |
 | Retag · Move · Suspend | Quiet buttons. |
+| More ▾ | A menu of the rest: **Reset to new**, **Set due date…**, **Change note type** (when the selected cards' notes share a note type: the new type, then which old field fills each new one and which old card each new one keeps, with its history; `note.type.set`, as the editor's; off for a mix of note types, the reason under it). On a phone too, after Delete. |
 | Delete | Red. Asks for confirmation. |
 | ✦ Edit with AI | Accent tint. Opens Ask AI with the selection as context. |
 | × | Clear selection (`Esc`). |
@@ -120,3 +121,5 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 - Built (M3b · F5, 2026-10-14): the card editor's fields take pictures, sounds and videos pasted or dropped in, as New card's do (10 §8).
 - Changed (2026-10-16, owner's note): the preview button says where it leads: "As in review" while editing, "Edit" while previewing, each with its icon, instead of one label that only changed its shade.
 - Changed (2026-10-17, owner's note): an imported answer no longer carries a grey dot (unclear, and rarely what matters on a card); its hover says "From Anki". The hover shows at once, in a box of the app's own kept inside the panel, as the stats heatmap's does (the browser's tooltip came late or not at all).
+- Changed (2026-10-17, owner's note): the bulk bar changes the selected cards' note type, as the editor does for one card; the field and card mapping is the type's, so it takes cards of one note type.
+- Changed (2026-10-17, owner's note): the bulk bar keeps Retag, Move, Suspend and Delete, and puts Reset to new, Set due date and Change note type under **More**: with every action as a button it no longer fit beside the editor. A phone reaches them through More too.

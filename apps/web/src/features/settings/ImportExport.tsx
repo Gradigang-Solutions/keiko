@@ -1,4 +1,4 @@
-import type { BackupInfo } from '@keiko/commands'
+import type { LibraryVersion } from '@keiko/commands'
 import { Button } from '@keiko/ui-web/components/button'
 import {
   AlertDialog,
@@ -22,8 +22,9 @@ import {
 import { Progress } from '@keiko/ui-web/components/progress'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { Switch } from '@keiko/ui-web/components/switch'
-import { FileArchive, LoaderCircle } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { cn } from 'cn'
+import { ChevronRight, FileArchive, LoaderCircle } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
@@ -40,7 +41,8 @@ import { reloadIntoSplash } from '@/lib/splash'
 import { TypedConfirm } from '@/components/TypedConfirm'
 
 /**
- * Import & export (08h): the Anki import with its recent imports (Resume, Abort, the report),
+ * Import & export (08h): the Anki import with its recent imports (Resume, Abort; a finished one
+ * opens its report),
  * export (an Anki package or CSV, of everything, a deck or a topic), the library file, and the
  * server's backups.
  */
@@ -53,7 +55,6 @@ export function ImportExportSettings() {
       <ExportGroup />
       {account !== undefined && (
         <>
-          <BackupsGroup signedIn={Boolean(account?.userId)} />
           <DangerZone signedIn={Boolean(account?.userId)} />
         </>
       )}
@@ -105,11 +106,11 @@ function ImportGroup() {
           {imports.map((row) => {
             const onDevice = here?.has(row.blobId) ?? false
             const unfinished = row.status === 'running'
-            return (
-              <div
-                key={row.id}
-                className="flex flex-wrap items-center gap-3 border-b border-line-soft px-4 py-3 last:border-b-0 sm:px-5"
-              >
+            const finished = row.status === 'finished'
+            const rowClass =
+              'flex w-full flex-wrap items-center gap-3 border-b border-line-soft px-4 py-3 text-start last:border-b-0 sm:px-5'
+            const about = (
+              <>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pane text-ink-3">
                   <FileArchive className="size-4" />
                 </span>
@@ -133,6 +134,27 @@ function ImportGroup() {
                       .join(' · ')}
                   </span>
                 </span>
+              </>
+            )
+            // A finished import opens its report.
+            if (finished) {
+              return (
+                <button
+                  key={row.id}
+                  type="button"
+                  className={cn(rowClass, 'hover:bg-pane')}
+                  onClick={() =>
+                    void bus.execute('ui.import.open', { importId: row.id }).catch(console.error)
+                  }
+                >
+                  {about}
+                  <ChevronRight className="size-4 shrink-0 text-muted rtl:-scale-x-100" />
+                </button>
+              )
+            }
+            return (
+              <div key={row.id} className={rowClass}>
+                {about}
                 {unfinished ? (
                   <span className="flex gap-2">
                     {onDevice && (
@@ -156,16 +178,6 @@ function ImportGroup() {
                       {t('settings.abort')}
                     </Button>
                   </span>
-                ) : row.status === 'finished' ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() =>
-                      void bus.execute('ui.import.open', { importId: row.id }).catch(console.error)
-                    }
-                  >
-                    {t('settings.importReport')}
-                  </Button>
                 ) : (
                   <span className="text-[12.5px] text-ink-4">{t('settings.aborted')}</span>
                 )}
@@ -342,6 +354,7 @@ function DangerZone({ signedIn }: { signedIn: boolean }) {
   return (
     <Group title={t('settings.group.danger')} tone="danger">
       <ReplaceLibraryRow signedIn={signedIn} />
+      <VersionsRow signedIn={signedIn} />
       <CleanUpRow />
       {!signedIn && library.accountId === null && <RemoveLibraryRow />}
     </Group>
@@ -376,6 +389,90 @@ function RemoveLibraryRow() {
             }
           }}
           onCancel={() => setAsking(false)}
+        />
+      )}
+    </Row>
+  )
+}
+
+/** What replaced the library an earlier version holds, as a line. */
+const versionReasons = {
+  download: 'settings.versionDownload',
+  file: 'settings.versionFile',
+  version: 'settings.versionRestore',
+} as const
+
+/**
+ * The earlier versions this device kept of the library, a copy made each time it was replaced
+ * (a download from the server, a library file, a restore): when, and what replaced it. Restoring
+ * one makes it the library again, as a library file would (typed confirmation; an account's on
+ * the server too, every device following), the library as it is kept first.
+ */
+function VersionsRow({ signedIn }: { signedIn: boolean }) {
+  const t = useT()
+  const format = useFormat()
+  const { bus } = useDevice()
+  const sync = useSync()
+  const [restoring, setRestoring] = useState<LibraryVersion | null>(null)
+  // Read again after a restore (which keeps the library it replaced as a version).
+  const [restores, setRestores] = useState(0)
+  const list = useAsync(() => bus.query('library.version.list'), [restores])
+  const when = (at: number) => format.date(at, { dateStyle: 'medium', timeStyle: 'short' })
+  return (
+    <Row
+      stacked
+      label={t('settings.versions')}
+      description={t(signedIn ? 'settings.versionsBodyAccount' : 'settings.versionsBody')}
+    >
+      <div className="flex w-full flex-col">
+        {list && list.length === 0 && (
+          <span className="text-[12.5px] text-ink-4">{t('settings.versionsNone')}</span>
+        )}
+        {list?.map((version) => (
+          <div
+            key={version.id}
+            className="flex items-center gap-3 border-t border-line-soft py-2.5 first:border-t-0"
+          >
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-[13.5px]">{when(version.at)}</span>
+              <span className="text-[12px] text-ink-4">
+                {t(version.reason ? versionReasons[version.reason] : 'settings.versionUnknown')}
+              </span>
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              className={dangerButton}
+              onClick={() => setRestoring(version)}
+            >
+              {t('settings.versionRestoreAction')}
+            </Button>
+          </div>
+        ))}
+      </div>
+      {restoring && (
+        <TypedConfirm
+          word="replace"
+          title="confirm.restoreTitle"
+          action="confirm.restoreAction"
+          body={signedIn ? 'confirm.restoreBodyAccount' : 'confirm.restoreBody'}
+          values={{ when: when(restoring.at) }}
+          onConfirm={async () => {
+            try {
+              await bus.execute(
+                'library.version.restore',
+                { versionId: restoring.id, confirmation: 'replace', account: signedIn },
+                { confirmed: true },
+              )
+              setRestoring(null)
+              setRestores((n) => n + 1)
+              toast.success(t('settings.versionRestored'))
+              if (signedIn) await sync.refresh()
+            } catch (error) {
+              reportFailure(t, error)
+            }
+          }}
+          onCancel={() => setRestoring(null)}
         />
       )}
     </Row>
@@ -527,162 +624,5 @@ function CleanUpRow() {
         </AlertDialogContent>
       </AlertDialog>
     </Row>
-  )
-}
-
-/**
- * The server's backups: Back up now, Restore and Delete. "Backed up" comes from the app, which
- * says so wherever a backup starts (here, the palette).
- */
-function BackupsGroup({ signedIn }: { signedIn: boolean }) {
-  const t = useT()
-  const format = useFormat()
-  const { bus } = useDevice()
-  const sync = useSync()
-  const [backups, setBackups] = useState<BackupInfo[] | null>(null)
-  const [failed, setFailed] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [asking, setAsking] = useState<{
-    kind: 'restore' | 'delete'
-    id: string
-    at: number
-  } | null>(null)
-  const load = useCallback(() => {
-    if (!signedIn) return
-    bus
-      .query('backup.list')
-      .then((list) => {
-        setBackups(list)
-        setFailed(false)
-      })
-      .catch(() => setFailed(true))
-  }, [bus, signedIn])
-  useEffect(load, [load])
-
-  const act = async (run: () => Promise<unknown>, done?: string) => {
-    setBusy(true)
-    try {
-      await run()
-      if (done) toast(done)
-      load()
-    } catch (error) {
-      reportFailure(t, error)
-    } finally {
-      setBusy(false)
-    }
-  }
-  const when = (at: number) => format.date(at, { dateStyle: 'medium', timeStyle: 'short' })
-  /** What a backup holds: one made with Back up now, or the library a restore or upload replaced. */
-  const label = ({ kind, note }: BackupInfo) =>
-    kind !== 'replaced'
-      ? t('settings.backupManual')
-      : note?.kind === 'restore'
-        ? t('settings.backupBeforeRestore', { when: when(note.backupAt) })
-        : note?.kind === 'upload'
-          ? note.device
-            ? t('settings.backupBeforeOverwrite', { device: note.device })
-            : t('settings.backupBeforeOverwriteUnknown')
-          : t('settings.backupReplaced')
-
-  return (
-    <Group title={t('settings.group.backups')} caption={t('settings.backupsBody')}>
-      {!signedIn ? (
-        <p className="px-5 py-4 text-[13px] text-ink-4">{t('settings.backupsSignedOut')}</p>
-      ) : (
-        <>
-          <Row
-            label={t('settings.backUpNow')}
-            description={t('settings.backupsCount', { count: backups?.length ?? 0 })}
-          >
-            <Button
-              size="sm"
-              disabled={busy}
-              onClick={() => void act(() => bus.execute('backup.create'))}
-            >
-              {t('settings.backUpNow')}
-            </Button>
-          </Row>
-          {failed && (
-            <p className="px-5 py-4 text-[13px] text-ink-4">{t('settings.backupsOffline')}</p>
-          )}
-          <div className="sm:max-h-[496px] sm:overflow-y-auto">
-            {backups?.map((backup) => (
-              <div
-                key={backup.id}
-                className="flex flex-wrap items-center gap-3 border-b border-line-soft px-4 py-3 last:border-b-0 sm:px-5"
-              >
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-[14px]">{when(backup.createdAt)}</span>
-                  <span className="text-[12.5px] text-ink-4">{label(backup)}</span>
-                </span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() =>
-                    setAsking({ kind: 'restore', id: backup.id, at: backup.createdAt })
-                  }
-                >
-                  {t('settings.restore')}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-red"
-                  disabled={busy}
-                  onClick={() => setAsking({ kind: 'delete', id: backup.id, at: backup.createdAt })}
-                >
-                  {t('settings.delete')}
-                </Button>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-      <AlertDialog open={asking !== null} onOpenChange={(open) => !open && setAsking(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {asking?.kind === 'restore'
-                ? t('settings.restoreTitle', { when: asking ? when(asking.at) : '' })
-                : t('settings.deleteBackupTitle', { when: asking ? when(asking.at) : '' })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {asking?.kind === 'restore'
-                ? t('settings.restoreBody')
-                : t('settings.deleteBackupBody')}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red text-white hover:bg-red/90"
-              onClick={() => {
-                if (!asking) return
-                const { kind, id } = asking
-                void act(async () => {
-                  if (kind === 'delete') {
-                    await bus.execute('backup.delete', { backupId: id }, { confirmed: true })
-                    return
-                  }
-                  const { restored } = await bus.execute(
-                    'backup.restore',
-                    { backupId: id },
-                    { confirmed: true },
-                  )
-                  // The library was at this backup already: nothing changed.
-                  if (!restored) return toast(t('settings.alreadyRestored'))
-                  toast(t('settings.restored'))
-                  // The restore is a new epoch: this device sees it at its next sync.
-                  void sync.syncNow()
-                })
-              }}
-            >
-              {asking?.kind === 'restore' ? t('settings.restore') : t('settings.delete')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </Group>
   )
 }

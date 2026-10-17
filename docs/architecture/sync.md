@@ -15,7 +15,7 @@ Related: [data.md](data.md) (rows and derived tables) · [server.md](server.md) 
 | **Server library** | Per user, the newest version of each synced row, each with the `seq` it was stored with: the order versions arrived in. |
 | **Head** | The highest `seq` on the server. |
 | **Cursor** | The `seq` this device has pulled up to. |
-| **Generation** | Which library the server holds. Upload, a restored backup and an imported library file start a new one: the rows before don't continue into it. |
+| **Generation** | Which library the server holds. Upload, an imported library file and a restored earlier version start a new one: the rows before don't continue into it. |
 
 Only synced tables sync. Derived tables (schedules, counts, stats) are computed on each device from the synced rows; device tables (sessions, interactions, shortcuts, device settings, the account) never leave it.
 
@@ -69,12 +69,12 @@ The merge is order-independent: any devices, syncing in any order, end with the 
 
 | Action | Command | Effect |
 |---|---|---|
-| **Download from server** | `sync.local.discard` | This device's library becomes the server's: a backup of it is kept on the device, its synced and derived tables are emptied, and everything is pulled from 0. Changes not yet synced are lost (kept in that backup). Clears the undo history. |
-| **Upload this device** | `sync.remote.overwrite` | The server's library becomes this device's: the device sends every synced row in parts of about 8 MB; the server holds them aside and switches to them, as a new generation, when the last part arrives. The library it replaced stays restorable as a backup (server.md §7.1). Rows written here during the upload stay pending and push at the next sync. |
+| **Download from server** | `sync.local.discard` | This device's library becomes the server's: a copy of it is kept on the device as an earlier version (server.md §7.1), its synced and derived tables are emptied, and everything is pulled from 0. Changes not yet synced are lost (kept in that copy). Clears the undo history. |
+| **Upload this device** | `sync.remote.overwrite` | The server's library becomes this device's: the device sends every synced row in parts of about 8 MB; the server holds them aside and switches to them, as a new generation, when the last part arrives. Rows written here during the upload stay pending and push at the next sync. |
 
 Both are in Settings → Sync & account → Troubleshooting, and need a typed confirmation (`discard`, `overwrite`).
 
-**When the server's library was replaced** (an upload from another device, a restored backup, an imported library file), the next pull says so. A device with nothing pending downloads the new library by itself. One with pending changes stops and asks once (Y3): **Download** (drop this device's changes) or **Upload** (replace the account's library with this device's). That's the only question sync ever asks.
+**When the server's library was replaced** (an upload from another device, an imported library file, a restored earlier version), the next pull says so. A device with nothing pending downloads the new library by itself. One with pending changes stops and asks once (Y3): **Download** (drop this device's changes) or **Upload** (replace the account's library with this device's). That's the only question sync ever asks.
 
 ### 4.1 A library made without an account
 

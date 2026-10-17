@@ -1,5 +1,4 @@
 import { hex, packFiles, sha256, unpackFiles, type PackedFile } from '@keiko/core'
-import type { ReplaceNote } from './service.ts'
 import type { ServerStatus, SyncServer } from './types.ts'
 
 /** What the client needs of `fetch` (packages here have no DOM types). */
@@ -204,51 +203,6 @@ export function createHttpFiles(options: HttpSyncServerOptions) {
     async urls(hashes: readonly string[]): Promise<Record<string, string>> {
       return (await request<{ urls: Record<string, string> }>('POST', '/files/urls', { hashes }))
         .urls
-    },
-  }
-}
-
-/** The server refused a backup request; the message says why. */
-export class BackupError extends Error {
-  readonly status: number
-  constructor(status: number, message: string) {
-    super(message)
-    this.name = 'BackupError'
-    this.status = status
-  }
-}
-
-/** The signed-in user's library backups on the server (server.md §7.1). */
-export function createHttpBackups(options: HttpSyncServerOptions) {
-  const request = createApiClient(options, (status, message) => new BackupError(status, message))
-  return {
-    async list() {
-      return (
-        await request<{
-          backups: {
-            id: string
-            kind: string
-            createdAt: string
-            note: ReplaceNote | null
-          }[]
-        }>('GET', '/backups')
-      ).backups
-    },
-    async create(): Promise<{ backupId: string }> {
-      const { backup } = await request<{ backup: { id: string } }>('POST', '/backups', {})
-      return { backupId: backup.id }
-    },
-    /** `restored` false: the history was at the backup's point already, and nothing changed. */
-    async restore(backupId: string): Promise<{ restored: boolean }> {
-      const { restored } = await request<{ restored: boolean }>(
-        'POST',
-        `/backups/${encodeURIComponent(backupId)}/restore`,
-        {},
-      )
-      return { restored }
-    },
-    async delete(backupId: string): Promise<void> {
-      await request('DELETE', `/backups/${encodeURIComponent(backupId)}`)
     },
   }
 }

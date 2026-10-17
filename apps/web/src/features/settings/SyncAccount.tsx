@@ -32,6 +32,7 @@ import { libraryLabel } from '@/lib/libraries'
 import { reloadLibrary, useOpenLibrary } from '@/lib/openLibrary'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
+import { usePhone } from '@/lib/phone'
 import { useMinute, useQuery } from '@/lib/read'
 import { statusLine, useDrastic, useSince, useSyncView } from '@/features/sync'
 import { useSync } from '@/lib/syncContext'
@@ -76,11 +77,13 @@ export function SyncAccountSettings() {
 
 /**
  * A library without an account's name (the account menu lists it by it), changed as the field
- * is left. An account's library is called by the account's name.
+ * is left. An account's library is called by the account's name. On a phone, the field goes
+ * under its label, across the row.
  */
 function LibraryNameRow() {
   const t = useT()
   const device = useDevice()
+  const phone = usePhone()
   const library = useOpenLibrary()
   const shown = libraryLabel(library, t('library.unnamed'))
   const [name, setName] = useState(shown)
@@ -94,6 +97,7 @@ function LibraryNameRow() {
   }
   return (
     <Row
+      stacked={phone}
       label={t('settings.libraryName')}
       description={t('settings.libraryNameBody')}
       htmlFor="library-name"
@@ -101,7 +105,7 @@ function LibraryNameRow() {
       <Input
         id="library-name"
         dir="auto"
-        className="w-56"
+        className={phone ? 'w-full' : 'w-56'}
         maxLength={60}
         value={name}
         onChange={(event) => setName(event.target.value)}
@@ -174,7 +178,10 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
   const ok = view.state === 'idle' && view.phase === 'idle' && view.pending === 0
   const warn = view.state === 'blocked' || view.state === 'failed' || view.phase === 'replaced'
   return (
-    <Group title={t('settings.group.sync')}>
+    <Group
+      title={t('settings.group.sync')}
+      {...(signedIn ? {} : { caption: t('settings.syncNeedsAccount') })}
+    >
       {signedIn && (
         <div className="flex flex-wrap items-center gap-3 border-b border-line-soft px-4 py-3.5 sm:px-5">
           <span
@@ -213,14 +220,24 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
         </div>
       )}
       <Row label={t('setting.sync.auto')} description={t('settings.autoBody')} htmlFor="sync-auto">
-        <Switch id="sync-auto" checked={auto ?? true} onCheckedChange={setAuto} />
+        <Switch
+          id="sync-auto"
+          disabled={!signedIn}
+          checked={auto ?? true}
+          onCheckedChange={setAuto}
+        />
       </Row>
       <Row
         label={t('setting.sync.media')}
         description={t('settings.mediaBody')}
         htmlFor="sync-media"
       >
-        <Switch id="sync-media" checked={media ?? true} onCheckedChange={setMedia} />
+        <Switch
+          id="sync-media"
+          disabled={!signedIn}
+          checked={media ?? true}
+          onCheckedChange={setMedia}
+        />
       </Row>
     </Group>
   )

@@ -453,6 +453,7 @@ export const de: Catalog = {
   'browse.select': 'Auswählen',
   'browse.selected': '{count} ausgewählt',
   'browse.selectedShort': 'ausgewählt',
+  'browse.more': 'Mehr',
   'browse.done': 'Fertig',
   'browse.lapses': '{count, plural, one {# Fehler} other {# Fehler}}',
   'browse.noMatch': 'Keine Karten passen',
@@ -461,6 +462,9 @@ export const de: Catalog = {
     '{count, plural, one {# Karte passt} other {# Karten passen}} ohne „{filter}“.',
   'browse.clearFilters': 'Filter löschen',
   'browse.retag': 'Neu taggen',
+  'browse.noteType': 'Notiztyp ändern',
+  'browse.noteTypeMixed':
+    'Die ausgewählten Karten haben verschiedene Notiztypen: Wähle Karten eines einzigen Notiztyps aus.',
   'browse.retagTitle': 'Neu taggen',
   'browse.retagBody':
     'Themen, die {count, plural, one {der ausgewählten Notiz} other {den # ausgewählten Notizen}} hinzugefügt oder entfernt werden.',
@@ -511,6 +515,9 @@ export const de: Catalog = {
   'editor.history.fromAnki': 'Aus Anki',
   'editor.history.dueDate': 'Fälligkeit festgelegt',
   'noteTypeChange.title': 'Notiztyp ändern',
+  'noteTypeChange.pick':
+    'Den Notiztyp von {count, plural, one {# Notiz} other {# Notizen}} vom Typ {from} ändern.',
+  'noteTypeChange.to': 'Neuer Notiztyp',
   'noteTypeChange.body':
     'Von {from} zu {to}: Wähle, was jedes neue Feld übernimmt und welche Karte (mit ihrem Verlauf) jede neue Karte weiterführt.',
   'noteTypeChange.fields': 'Felder',
@@ -694,12 +701,119 @@ export const de: Catalog = {
   'settings.review': 'Wiederholung',
   'settings.appearance': 'Darstellung',
   'settings.noteTypes': 'Notiztypen',
-  'settings.noteTypesSubtitle': 'Woraus deine Karten bestehen: Felder, Vorlagen und Gestaltung.',
-  'settings.themeColors': 'Farben des Designs verwenden',
-  'settings.themeColorsCaption':
-    'Ein weißer Hintergrund und schwarzer Text aus der Gestaltung oder den Feldern eines Notiztyps weichen Papier und Tinte des Designs. Schalte es für eine Gestaltung mit gewollten Farben aus, etwa auf Weiß gezeichnete Diagramme.',
   'settings.builtIn': 'Integriert',
   'settings.notesCount': '{count, plural, one {# Notiz} other {# Notizen}}',
+  'noteTypes.intro':
+    'Ein Notiztyp sind die Felder einer Notiz und die Karten, die sie daraus macht: eine Karte pro Kartenvorlage, angeordnet nach ihrer Gestaltung. Integrierte Notiztypen lassen sich nicht ändern: Dupliziere einen, um deinen eigenen zu erstellen.',
+  'noteTypes.filter': 'Notiztypen filtern…',
+  'noteTypes.filterCaption': 'Sucht nach Name und Feldname.',
+  'noteTypes.noMatch': 'Kein Notiztyp passt.',
+  'noteTypes.new': 'Neuer Notiztyp',
+  'noteTypes.duplicate': 'Duplizieren',
+  'noteTypes.fromAnki': 'Aus Anki',
+  'noteTypes.fieldCount': '{count, plural, one {# Feld} other {# Felder}}',
+  'noteTypes.cardCount': '{count, plural, one {# Karte} other {# Karten}}',
+  'noteTypes.clozeCards': '1 Karte pro Lücke',
+  'noteTypes.noNotes': 'noch keine Notizen',
+  'noteTypes.mine': 'Deine Notiztypen',
+  'noteTypes.builtInGroup': 'Integriert',
+  'noteTypes.newTitle': 'Neuer Notiztyp',
+  'noteTypes.newBody':
+    'Eine Kopie eines anderen Notiztyps: seine Felder, Karten, Gestaltung und Farben, nach Belieben zu ändern.',
+  'noteTypes.name': 'Name',
+  'noteTypes.startFrom': 'Ausgehend von',
+  'noteTypes.copyName': '{name} (Kopie)',
+  'noteTypes.create': 'Anlegen',
+  'noteTypes.rename': 'Umbenennen',
+  'noteTypes.renameTitle': 'Notiztyp umbenennen',
+  'noteTypes.cards': 'Karten',
+  'noteTypes.cardsCaption':
+    'Jede Notiz ergibt eine Karte pro Kartenvorlage. Die Vorschau zeigt die, die du bearbeitest.',
+  'noteTypes.addCard': 'Karte hinzufügen',
+  'noteTypes.addCardTitle': 'Karte hinzufügen',
+  'noteTypes.addCardBody':
+    'Eine neue Kartenvorlage, kopiert von der ersten. Jede Notiz, deren Felder ihre Vorderseite füllen, bekommt diese Karte.',
+  'noteTypes.cardName': 'Kartenname',
+  'noteTypes.cardMenu': 'Kartenaktionen',
+  'noteTypes.renameCard': 'Karte umbenennen',
+  'noteTypes.removeCard': 'Karte entfernen',
+  'noteTypes.removeCardTitle': '{name} entfernen?',
+  'noteTypes.removeCardBody':
+    'Ihre {count, plural, one {# Karte wird} other {# Karten werden}} samt Planung gelöscht; ihre Wiederholungen zählen weiter in der Statistik.',
+  'noteTypes.side': 'Seite',
+  'noteTypes.front': 'Vorderseite',
+  'noteTypes.back': 'Rückseite',
+  'noteTypes.styling': 'Gestaltung',
+  'noteTypes.frontLower': 'Vorderseite',
+  'noteTypes.backLower': 'Rückseite',
+  'noteTypes.templateLanguage': 'Ankis Vorlagensprache',
+  'noteTypes.insert': 'Einfügen',
+  'noteTypes.notSaved': 'Nicht gespeichert',
+  'noteTypes.checking': 'Prüfe, was das Speichern bewirkt…',
+  'noteTypes.effectLook':
+    'Speichern ändert das Aussehen von {count, plural, one {# Karte} other {# Karten}}.',
+  'noteTypes.effectAdds': 'Es fügt {count, plural, one {# Karte} other {# Karten}} hinzu.',
+  'noteTypes.effectRemoves': 'Es entfernt {count, plural, one {# Karte} other {# Karten}}.',
+  'noteTypes.discard': 'Verwerfen',
+  'noteTypes.save': 'Speichern',
+  'noteTypes.saveHint':
+    'Vorlagen und Gestaltung werden zusammen gespeichert. Felder und Farben ändern sich, sobald du sie änderst.',
+  'noteTypes.fields': 'Felder',
+  'noteTypes.fieldsCaption':
+    'Was jede Notiz ausfüllt, sofort geändert (Rückgängig nimmt eine Änderung zurück). Zum Umsortieren ziehen; ein Feld, das eine Karte zeigt, lässt sich nicht entfernen.',
+  'noteTypes.addField': 'Feld hinzufügen',
+  'noteTypes.fieldName': 'Feldname',
+  'noteTypes.renameField': 'Feld umbenennen',
+  'noteTypes.renameFieldBody':
+    'Die Karten, die es zeigen, übernehmen den neuen Namen; jede Notiz behält ihren Inhalt.',
+  'noteTypes.removeField': 'Feld entfernen',
+  'noteTypes.removeFieldTitle': '{name} entfernen?',
+  'noteTypes.removeFieldBody':
+    'Notizen behalten ihren Inhalt darin, unsichtbar: Rückgängig holt ihn zurück.',
+  'noteTypes.fieldInUse': 'Eine Karte zeigt es: Nimm es zuerst aus den Vorlagen.',
+  'noteTypes.shownOn': 'Angezeigt auf {places}',
+  'noteTypes.shownNowhere': 'Auf keiner Karte angezeigt',
+  'noteTypes.place': '{card} ({side})',
+  'noteTypes.colors': 'Farben',
+  'noteTypes.colorsCaption':
+    'Wie die eigenen Farben dieses Notiztyps zum Design passen, sofort geändert. Die Vorschau zeigt jede Änderung.',
+  'noteTypes.colors.paper': 'Hintergrund und Text des Designs',
+  'noteTypes.colors.paperBody':
+    'Ein schlichter weißer Hintergrund und schwarzer Text werden zu Papier und Tinte des Designs, in beiden Designs.',
+  'noteTypes.colors.text': 'Lesbarer farbiger Text',
+  'noteTypes.colors.textBody':
+    'Farbiger Text behält seinen Farbton; seine Helligkeit wird angepasst, damit er auf dem Design lesbar ist.',
+  'noteTypes.colors.drawings': 'Zeichnungen im dunklen Design umkehren',
+  'noteTypes.colors.drawingsBody':
+    'Auf Weiß gezeichnete Bilder wie Diagramme und Strichfolgen werden auf Dunkel hell. Aus: Bilder erscheinen unverändert.',
+  'noteTypes.delete': 'Notiztyp löschen',
+  'noteTypes.deleteBody': 'Keine Notiz verwendet ihn.',
+  'noteTypes.deleteInUse':
+    '{count, plural, one {# Notiz verwendet} other {# Notizen verwenden}} ihn: Ändere zuerst ihren Notiztyp.',
+  'noteTypes.deleteAction': 'Löschen…',
+  'noteTypes.deleteTitle': '{name} löschen?',
+  'noteTypes.deleteConfirmBody': 'Keine Notiz verwendet ihn. Rückgängig holt ihn zurück.',
+  'noteTypes.preview': 'Vorschau',
+  'noteTypes.previewTheme': 'Design der Vorschau',
+  'noteTypes.light': 'Hell',
+  'noteTypes.dark': 'Dunkel',
+  'noteTypes.sample': 'Beispiel',
+  'noteTypes.sampleBody':
+    'Noch keine Notizen: Beispielwörter, ein Bild und ein Ton füllen die Felder.',
+  'noteTypes.sampleWord': '{field} (Beispiel)',
+  'noteTypes.sampleHint': 'Sobald Notizen diesen Typ verwenden, wähle hier eine ihrer Karten.',
+  'noteTypes.previewHint':
+    'Eine beliebige Karte dieses Notiztyps: Suche nach ihren Feldern oder blättere durch. Ungespeicherte Änderungen erscheinen zuerst hier.',
+  'noteTypes.searchCards': 'Karten dieses Notiztyps suchen…',
+  'noteTypes.searchForMore': 'Suche, um die anderen zu finden.',
+  'noteTypes.sampleNoCard':
+    'Noch keine Notiz hat diese Karte: Beispielwörter, ein Bild und ein Ton füllen die Felder.',
+  'noteTypes.noCardMatch': 'Keine Karte passt.',
+  'noteTypes.previous': 'Vorherige Karte',
+  'noteTypes.next': 'Nächste Karte',
+  'noteTypes.shuffle': 'Andere Karte',
+  'noteTypes.pane': 'Bearbeiten oder Vorschau',
+  'noteTypes.edit': 'Bearbeiten',
   'settings.shortcuts': 'Tastenkürzel',
   'settings.sync': 'Sync & Konto',
   'settings.data': 'Import & Export',
@@ -789,6 +903,8 @@ export const de: Catalog = {
   'settings.newRecoveryKey': 'Neuer Wiederherstellungsschlüssel…',
   'settings.group.sync': 'Sync',
   'settings.autoBody': 'Nach jeder Wiederholungssitzung und alle 10 Minuten.',
+  'settings.syncNeedsAccount':
+    'Diese Schalter gelten, sobald diese Bibliothek mit einem Konto angemeldet ist.',
   'settings.mediaBody': 'PDFs und Bilder der Themen und Kartenmedien, auf jedem Gerät.',
   'settings.group.devices': 'Geräte',
   'settings.devicesCount': '{count} angemeldet',
@@ -858,6 +974,19 @@ export const de: Catalog = {
   'settings.libraryReplaceBodyAccount':
     'Alles in dieser Bibliothek, hier, auf dem Server und auf deinen anderen Geräten, wird zum Inhalt der Datei. Der Server behält die ersetzte Bibliothek als Sicherung.',
   'settings.cleanUpAction': 'Endgültig löschen',
+  'settings.versions': 'Frühere Versionen auf diesem Gerät',
+  'settings.versionsBody':
+    'Jedes Mal, wenn die Bibliothek ersetzt wird (ein Download, eine Bibliotheksdatei, eine Wiederherstellung), behält dieses Gerät zuerst eine Kopie, die letzten drei. Eine wiederherzustellen macht sie wieder zur Bibliothek.',
+  'settings.versionsBodyAccount':
+    'Jedes Mal, wenn die Bibliothek ersetzt wird (ein Download, eine Bibliotheksdatei, eine Wiederherstellung), behält dieses Gerät zuerst eine Kopie, die letzten drei. Eine wiederherzustellen macht sie wieder zur Bibliothek, auch auf dem Server: Alle Geräte folgen.',
+  'settings.versionsNone':
+    'Noch keine: Bei jedem Ersetzen der Bibliothek wird eine Kopie behalten.',
+  'settings.versionDownload': 'Vor einem Download vom Server',
+  'settings.versionFile': 'Vor dem Ersetzen durch eine Bibliotheksdatei',
+  'settings.versionRestore': 'Vor dem Wiederherstellen einer früheren Version',
+  'settings.versionUnknown': 'Vor dem Ersetzen der Bibliothek',
+  'settings.versionRestoreAction': 'Wiederherstellen…',
+  'settings.versionRestored': 'Frühere Version wiederhergestellt',
   'settings.libraryExported': '{name} exportiert',
   'settings.libraryImported': 'Bibliothek importiert',
   'settings.libraryUnchanged': 'Diese Bibliothek ist schon die der Datei: nichts geändert',
@@ -866,6 +995,12 @@ export const de: Catalog = {
   'confirm.removeBody':
     'Alles darin wird aus diesem Browser gelöscht. Das ist endgültig und lässt sich nicht rückgängig machen. Gib {word} ein, um zu bestätigen.',
   'confirm.replaceTitle': 'Diese Bibliothek ersetzen?',
+  'confirm.restoreTitle': 'Diese Version wiederherstellen?',
+  'confirm.restoreAction': 'Diese Version wiederherstellen',
+  'confirm.restoreBody':
+    'Diese Bibliothek wird zur Version vom {when}; die jetzige Bibliothek wird als frühere Version behalten. Gib {word} ein, um zu bestätigen.',
+  'confirm.restoreBodyAccount':
+    'Diese Bibliothek wird zur Version vom {when}, hier und auf dem Server: Deine anderen Geräte folgen bei ihrer nächsten Synchronisierung. Die jetzige Bibliothek wird auf diesem Gerät als frühere Version behalten. Gib {word} ein, um zu bestätigen.',
   'confirm.discardAction': 'Vom Server laden',
   'confirm.overwriteAction': 'Dieses Gerät hochladen',
   'confirm.replaceAction': 'Diese Bibliothek ersetzen',
@@ -881,31 +1016,9 @@ export const de: Catalog = {
   'settings.resume': 'Fortsetzen',
   'settings.abort': 'Abbrechen',
   'settings.aborted': 'Abgebrochen',
-  'settings.importReport': 'Bericht',
   'settings.abortTitle': 'Import von {name} abbrechen?',
   'settings.abortBody':
     'Entfernt die bisher importierten Notizen, ihren Verlauf und die dabei angelegten Stapel, Voreinstellungen und Themen, die sonst nichts nutzt.',
-  'settings.group.backups': 'Sicherungen',
-  'settings.backupsBody':
-    'Auf dem Server: eine Wiederherstellung macht eine Sicherung zum neuen Ausgangspunkt.',
-  'settings.backupsSignedOut':
-    'Sicherungen liegen auf dem Server: melde dich an, um welche anzulegen.',
-  'settings.backUpNow': 'Jetzt sichern',
-  'settings.backupsCount': '{count, plural, one {# Sicherung} other {# Sicherungen}}',
-  'settings.backupsOffline': 'Die Sicherungen lassen sich offline nicht auflisten.',
-  'settings.backupManual': 'Gesichert',
-  'settings.backupBeforeRestore': 'Vor dem Wiederherstellen der Sicherung vom {when}',
-  'settings.alreadyRestored': 'Schon auf dem Stand dieser Sicherung: nichts wiederherzustellen',
-  'settings.restore': 'Wiederherstellen',
-  'settings.delete': 'Löschen',
-  'settings.backedUp': 'Gesichert',
-  'settings.restored':
-    'Wiederhergestellt: deine Geräte übernehmen es bei der nächsten Synchronisation',
-  'settings.restoreTitle': 'Sicherung vom {when} wiederherstellen?',
-  'settings.restoreBody':
-    'Sie wird deine Bibliothek auf jedem Gerät. Was sie ersetzt, bleibt als Sicherung.',
-  'settings.deleteBackupTitle': 'Sicherung vom {when} löschen?',
-  'settings.deleteBackupBody': 'Sie lässt sich danach nicht mehr wiederherstellen.',
   'fresh.title': 'Bestätige, dass du es bist',
   'fresh.body':
     'Melde dich erneut an: dafür braucht es eine Anmeldung aus den letzten Minuten. Mit einem Anbieter kommst du hierher zurück und versuchst es erneut.',

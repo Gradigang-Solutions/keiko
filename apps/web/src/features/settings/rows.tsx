@@ -124,14 +124,21 @@ export function Segmented<V extends string>({
   options,
   onChange,
   label,
+  fill = false,
 }: {
   value: V | undefined
   options: readonly { value: V; label: string }[]
   onChange: (value: V) => void
   label: string
+  /** Across the whole width, the options sharing it (a phone's Edit / Preview). */
+  fill?: boolean
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-lg bg-pane p-0.5">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cn('flex rounded-lg bg-pane p-0.5', fill && 'w-full p-[3px]')}
+    >
       {options.map((option) => (
         <button
           key={option.value}
@@ -140,6 +147,7 @@ export function Segmented<V extends string>({
           aria-checked={value === option.value}
           className={cn(
             'h-7 rounded-md px-3 text-[13px] text-ink-3',
+            fill && 'h-9 flex-1 text-[14px]',
             value === option.value && 'bg-surface font-medium text-ink-1 shadow-xs',
           )}
           onClick={() => onChange(option.value)}

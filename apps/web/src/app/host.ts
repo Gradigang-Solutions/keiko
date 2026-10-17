@@ -9,21 +9,15 @@ import {
 } from '@keiko/commands'
 import { createDevice, prepareStore } from '@keiko/commands/device'
 import { createUuidV7Ids, type ReadTables, type TableName } from '@keiko/core'
-import {
-  createHttpAccountService,
-  createHttpBackups,
-  createHttpSyncServer,
-  type HttpSyncServerOptions,
-} from '@keiko/data'
-import type { BackupService } from '@keiko/commands'
-import { openSqliteStore, type SqliteStore } from '@keiko/store-sqlite'
+import { createHttpAccountService, createHttpSyncServer } from '@keiko/data'
+import { openSqliteStore } from '@keiko/store-sqlite'
 import { openOpfsSqlite, opfsFiles } from '@keiko/store-sqlite/web'
 import { openDeviceAi } from '@/lib/ai'
 import { libraryFileService } from '@/lib/libraryFile'
 import { ankiService, exportService } from '@/lib/anki'
 import { authService } from '@/lib/auth'
 import { openDeviceFiles } from '@/lib/files'
-import { libraryDatabases, openRegistry, type Library } from '@/lib/libraries'
+import { libraryDatabases, openRegistry } from '@/lib/libraries'
 import {
   receiveError,
   sendError,
@@ -118,23 +112,6 @@ function changeForwarder(bus: Bus) {
 }
 
 /** The server's backups, their times as ms. */
-function webBackups(api: HttpSyncServerOptions): BackupService {
-  const backups = createHttpBackups(api)
-  return {
-    async list() {
-      return (await backups.list()).map((backup) => ({
-        id: backup.id,
-        kind: backup.kind,
-        createdAt: Date.parse(backup.createdAt),
-        note: backup.note,
-      }))
-    },
-    create: () => backups.create(),
-    restore: (backupId) => backups.restore(backupId),
-    delete: (backupId) => backups.delete(backupId),
-  }
-}
-
 /** `tables`, recording which ones are read (a query's reads: the page reads again on change). */
 function tracking(tables: ReadTables, read: Set<TableName>): ReadTables {
   return {
@@ -145,28 +122,6 @@ function tracking(tables: ReadTables, read: Set<TableName>): ReadTables {
     whereMany: (name, field, values) => (read.add(name), tables.whereMany(name, field, values)),
     range: (name, index, options) => (read.add(name), tables.range(name, index, options)),
   }
-}
-
-/** The library copies kept on this device before it's replaced (a download, a library file). */
-const KEPT_BACKUPS = 3
-const BACKUPS = 'deviceBackups'
-
-/**
- * Keeps a copy of the library in the origin's private file system before it's replaced, the last
- * few only; returns its id.
- */
-async function backUpLibrary(store: SqliteStore, library: Pick<Library, 'id'>): Promise<string> {
-  const id = String(now())
-  const path = libraryDatabases(library).backup(id)
-  const files = await opfsFiles()
-  await files.reserve(1)
-  await store.copyInto(path)
-  const kept = [...(((await store.meta(BACKUPS)) as string[] | undefined) ?? []), id]
-  for (const old of kept.splice(0, Math.max(0, kept.length - KEPT_BACKUPS))) {
-    files.remove(libraryDatabases(library).backup(old))
-  }
-  await store.setMeta(BACKUPS, kept)
-  return id
 }
 
 /** Opens the library the registry names, rebuilds what an app update changed, starts the bus. */
@@ -203,7 +158,7 @@ async function start() {
   const server = createHttpSyncServer(api)
   const files = await openDeviceFiles(names.files, await openOpfsSqlite(names.filesDb), api)
   const exports = exportService(files)
-  const libraryFiles = libraryFileService(store, files, exports)
+  const libraryFiles = libraryFileService(store, files, exports, library)
   const device = createDevice({
     store,
     server,
@@ -233,14 +188,13 @@ async function start() {
       anki: ankiService(files),
       exports,
       libraryFiles,
-      backups: webBackups(api),
       ai: openDeviceAi(await openOpfsSqlite(names.ai)),
     },
     sync: {
       files,
       // Pushed as it goes: the worker is busy applying, so a status read would wait till the end.
       onProgress: (progress) => post({ type: 'event', topic: 'sync', payload: progress }),
-      backup: () => backUpLibrary(store, library),
+      backup: (reason) => libraryFiles.keepVersion(reason),
     },
   })
   const { bus } = device
@@ -298,6 +252,24 @@ async function start() {
         }
       },
       call: (...args: Parameters<Bus['call']>) => bus.call(...args),
+      /**
+       * What a command would do, run in a rolled-back transaction: how many cards it would add and
+       * remove (a note type's Save says so first).
+       */
+      async preview(id: string, params: unknown) {
+        const preview = bus.preview as (id: string, p: unknown) => ReturnType<Bus['preview']>
+        const { changes } = await preview(id, params)
+        let added = 0
+        let removed = 0
+        for (const { table, before, after } of changes) {
+          if (table !== 'cards') continue
+          const was = before !== null && !(before as { deleted: boolean }).deleted
+          const is = after !== null && !(after as { deleted: boolean }).deleted
+          if (!was && is) added++
+          if (was && !is) removed++
+        }
+        return { cards: { added, removed } }
+      },
     },
     files: {
       put: (file: Blob) => files.put(file),

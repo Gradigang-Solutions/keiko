@@ -1,6 +1,6 @@
-# account · device · sync · import · export · backup · stats · onboarding
+# account · device · sync · import · export · library · stats · onboarding
 
-Data lifecycle and account. Most are `ai: never`: the AI and MCP don't sign out, sync, delete accounts or restore backups.
+Data lifecycle and account. Most are `ai: never`: the AI and MCP don't sign out, sync, delete accounts or restore earlier versions.
 
 ## account & device
 
@@ -33,7 +33,7 @@ See `docs/architecture/sync.md`. A sync pulls the rows changed on the server, ke
 
 Sync otherwise runs on its own (after sessions, on start and resume, on reconnect, every 10 minutes) when `settings.sync.auto` is on.
 
-## import · export · backup
+## import · export · library
 
 | Command | Title | Properties | Screens |
 |---|---|---|---|
@@ -42,10 +42,8 @@ Sync otherwise runs on its own (after sessions, on start and resume, on reconnec
 | `export.run` | Export | writes, no undo, long, ai: never | 08h |
 | `library.export` | Export library file | long, ai: never | 08h |
 | `library.import` | Import library file | confirm, long, ai: never | 08h |
+| `library.version.restore` | Restore an earlier version | confirm, long, ai: never | 08h |
 | `library.deleted.purge` | Clear deleted items | writes, no undo, confirm, long, ai: never | 08h |
-| `backup.create` | Back up now | long, ai: never | 08h |
-| `backup.restore` | Restore backup | confirm, long, ai: never | 08h |
-| `backup.delete` | Delete backup | confirm, long, ai: never | 08h |
 | `stats.export` | Export stats | writes, no undo, long, ai: never | 07 |
 
 Notes:
@@ -55,7 +53,7 @@ Notes:
 - `library.deleted.purge` deletes for good what was deleted, as `deck.purge` does for one deck: every deleted card with its reviews and schedule changes, the notes left without a live card, the deleted decks no live card or deck needs, and the media no live note or note type refers to (when in doubt, a file counts as used), removed in bulk. Stats stop counting them and the space is freed: the device then lets go of the files nothing refers to any more (as after `deck.purge`), and the server deletes them from the account's storage once a day, a day after nothing refers to them (rows, backups, an unfinished upload, the account's picture). It can't be undone and empties the undo history.
 - `export.run` writes everything, a deck (with its subdecks) or a topic (its notes) as a file on the device for the interface to hand over: an Anki package (`.apkg`, the schema Anki 2.1 wrote, which every Anki imports: note types, decks, a preset per set of settings the decks study with, notes with Markdown fields as HTML and math in MathJax's delimiters, cards with their schedule and flags, media, and the review history unless it's left out) or CSV (note type, deck, tags, then the fields as written). `stats.export` writes the review log behind Stats for its range and scope as CSV, one row per answer.
 - `library.export` writes the whole library as a library file (`.keiko`, storage.md §7): its rows, and unless left out the files they refer to that this device holds, for the interface to hand over. `library.import` replaces the library with one: the user types `replace`; the file is untrusted (each row is checked against its table's shape, timestamps more than a day ahead refused; its files must hash to their names and are kept only once the rows pass; nothing derived is read from it) and refused whole if anything in it is wrong. The library it replaces is backed up on the device. When the library is an account's, the account's on the server is replaced in the same step, as a new generation (the server keeps the library it replaced as a backup, as after a restore), so it needs a connection; a library that has synced with an account can't be replaced on the device alone. The file's files are stored only once every check that needs none has passed. It reports its progress and can be cancelled until the server switches; importing the file the library already is (on the account: what the server holds) changes nothing, and says so. It's not undoable, and clears the undo history.
-- A server backup is a copy of the account's rows. `backup.restore` is not undoable through the bus; the library it replaces becomes a backup too. A user keeps as many backups as they like, one per point of the library, and deletes them themselves (`backup.delete`): nothing is deleted on its own. Restoring the backup the library is at changes nothing; Back up now there returns that backup. `backup.create`, `backup.restore` and `backup.delete` act on the server and write nothing on the device; the device sees a restore as a new generation at its next sync.
+- Before the library is replaced on a device (a download, a library file, a restore), the device keeps a copy of it, the last three: its **earlier versions** (`library.version.list`: when, and what replaced it). `library.version.restore` makes one the library again, as `library.import` does a library file's (typed `replace`; with `account`, the server's too, as a new generation every device follows), the library replaced kept first as an earlier version in turn. There are no backups on the server.
 
 ## onboarding
 
@@ -65,7 +63,7 @@ Notes:
 | `onboarding.skip` | Skip for now | writes, no undo, ai: never | O3 |
 
 Sync notes:
-- `sync.local.discard` (Download from server) replaces this device's library with the account's: its changes not yet synced are lost. `sync.remote.overwrite` (Upload this device) replaces the account's library with this device's, as a new generation every other device downloads at its next sync. Both take a typed confirmation (the words `discard` and `overwrite`). A download backs up the library it replaces on the device and clears the undo history; an upload leaves this device's library as it is, and the server keeps the one it replaced as a backup.
+- `sync.local.discard` (Download from server) replaces this device's library with the account's: its changes not yet synced are lost. `sync.remote.overwrite` (Upload this device) replaces the account's library with this device's, as a new generation every other device downloads at its next sync. Both take a typed confirmation (the words `discard` and `overwrite`). A download backs up the library it replaces on the device and clears the undo history; an upload leaves this device's library as it is.
 - When the account's library was replaced (an upload from another device, a restore, a library file), a device with nothing pending downloads it by itself at its next sync; one with pending changes asks once: Upload or Download.
 - Each row keeps the copy written last (its HLC): two devices editing the same note keep the later edit whole, and a delete loses to a later edit (the item comes back). Reviews and schedule changes are rows of their own, so grades from every device all count.
 - Decks (by name within their parent), topics (by path), presets and note types (by name) made on two devices are one row: their ids come from their names.

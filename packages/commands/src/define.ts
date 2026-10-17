@@ -9,7 +9,6 @@ import type {
   SyncRow,
   Transaction,
 } from '@keiko/core'
-import type { ReplaceNote } from '@keiko/data'
 import type { z } from 'zod'
 import type { SettingsReader } from './settings/read.ts'
 
@@ -129,7 +128,7 @@ export interface SyncService {
    * while this device has changes of its own: Upload or Download decides.
    */
   run(): Promise<{ status: 'synced' | 'replaced'; incoming: number; pushed: number }>
-  /** This device's library becomes the server's; the one it had is kept as a backup here. */
+  /** This device's library becomes the server's; the one it had is kept here, an earlier version. */
   download(): Promise<{ backupId: string }>
   /**
    * The server's library becomes this device's (a new generation: other devices download it);
@@ -151,6 +150,8 @@ export interface SyncService {
     rows: readonly SyncRow[],
     options: {
       remote: boolean
+      /** What replaces the library: the earlier version kept of it says so. */
+      reason?: ReplaceReason
       progress?: (progress: Progress) => void
       signal?: Signal
       /** Stores the file's files, once the checks that need none have passed. */
@@ -233,31 +234,6 @@ export interface AuthService {
   signOut(userId: string): Promise<void>
 }
 
-/** Library backups on the server (server.md §7.1). Refusals are `BackupError`s. */
-/** A backup on the server: `manual` (Back up now) or `replaced` (history a force push or restore replaced). */
-export interface BackupInfo {
-  id: string
-  kind: string
-  /** When it was made, ms. */
-  createdAt: number
-  /** What replaced the history a `replaced` backup holds; null otherwise. */
-  note: ReplaceNote | null
-}
-
-export interface BackupService {
-  /** The user's backups, newest first. */
-  list(): Promise<BackupInfo[]>
-  /** Backs up the library as the server has it; its id (one there already, at the same point). */
-  create(): Promise<{ backupId: string }>
-  /**
-   * Starts a new epoch from a backup; the history it replaces stays restorable. `restored`
-   * false: the history was at the backup's point already, and nothing changed.
-   */
-  restore(backupId: string): Promise<{ restored: boolean }>
-  /** Deletes a backup; deleting it again changes nothing. */
-  delete(backupId: string): Promise<void>
-}
-
 /** A screen of the app, as plain data: each app maps it to its own navigation (URLs on web). */
 export type Route =
   | { screen: 'home' }
@@ -270,6 +246,8 @@ export type Route =
   | { screen: 'browse'; query?: string }
   | { screen: 'stats' }
   | { screen: 'settings'; section?: SettingsSection }
+  /** A note type's page in Settings → Note types (08i): its card templates, fields and colours. */
+  | { screen: 'noteType'; noteTypeId: string }
   /** At phone width, the screens the tab bar has no room for, and the account (01 M03). */
   | { screen: 'more' }
 
@@ -457,7 +435,6 @@ export interface Services {
   ui?: UiService
   auth?: AuthService
   account?: AccountService
-  backups?: BackupService
   exports?: ExportService
   blobs?: BlobService
   documents?: DocumentService
@@ -479,6 +456,25 @@ export interface LibraryFileService {
    * caller has checked the rows. Nothing is stored before.
    */
   open(blobId: string): Promise<{ rows: SyncRow[]; keepFiles(): Promise<void> }>
+  /** The earlier versions this device kept of the library (`LibraryVersion`), newest first. */
+  versions(): Promise<LibraryVersion[]>
+  /** An earlier version's synced rows. */
+  openVersion(versionId: string): Promise<{ rows: SyncRow[] }>
+}
+
+/**
+ * Why the library was replaced, which an earlier version of it says: a download from the server
+ * (Download, or another device's library coming down), a library file, a restored version.
+ */
+export type ReplaceReason = 'download' | 'file' | 'version'
+
+/** A copy of the library this device kept before it was replaced: when, and what replaced it. */
+export interface LibraryVersion {
+  id: string
+  /** When it was kept, ms. */
+  at: number
+  /** Null for a copy kept before reasons were recorded. */
+  reason: ReplaceReason | null
 }
 
 /**

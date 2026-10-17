@@ -72,7 +72,10 @@ function repeatable(ids: Ids) {
       'noteType.create',
       fc.record({ name: fc.constant('Custom'), from: fc.constant('basic'), noteTypeId: uuid }),
     ),
-    call('note.type.set', fc.record({ noteId: note, noteTypeId: fc.constant('basicReverse') })),
+    call(
+      'note.type.set',
+      fc.record({ noteIds: note.map((id) => [id]), noteTypeId: fc.constant('basicReverse') }),
+    ),
     call(
       'deck.create',
       fc.record({ name: fc.constant('Physics'), color: fc.constant('blue'), deckId: uuid }),
@@ -113,7 +116,10 @@ function repeatable(ids: Ids) {
     call('settings.appearance.theme.set', fc.record({ value: fc.constant('dark') })),
     call('settings.review.learningSteps.set', fc.record({ value: fc.constant(['5m', '1h']) })),
     // Switching a reverse note to basic removes the reverse card.
-    call('note.type.set', fc.record({ noteId: note, noteTypeId: fc.constant('basic') })),
+    call(
+      'note.type.set',
+      fc.record({ noteIds: note.map((id) => [id]), noteTypeId: fc.constant('basic') }),
+    ),
     call('card.suspend', fc.record({ cardIds: cards })),
     call('card.unsuspend', fc.record({ cardIds: cards })),
     call('card.bury', fc.record({ cardIds: cards })),

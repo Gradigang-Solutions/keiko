@@ -452,6 +452,7 @@ export const it: Catalog = {
   'browse.select': 'Seleziona',
   'browse.selected': '{count} selezionate',
   'browse.selectedShort': 'selezionate',
+  'browse.more': 'Altro',
   'browse.done': 'Fine',
   'browse.lapses': '{count, plural, one {# errore} other {# errori}}',
   'browse.noMatch': 'Nessuna scheda corrisponde',
@@ -460,6 +461,9 @@ export const it: Catalog = {
     '{count, plural, one {# scheda corrisponde} other {# schede corrispondono}} senza «{filter}».',
   'browse.clearFilters': 'Cancella filtri',
   'browse.retag': 'Ritagga',
+  'browse.noteType': 'Cambia tipo di nota',
+  'browse.noteTypeMixed':
+    'Le schede selezionate hanno tipi di nota diversi: seleziona schede di un solo tipo.',
   'browse.retagTitle': 'Ritagga',
   'browse.retagBody':
     'Argomenti da aggiungere e togliere {count, plural, one {alla nota selezionata} other {alle # note selezionate}}.',
@@ -510,6 +514,9 @@ export const it: Catalog = {
   'editor.history.fromAnki': 'Da Anki',
   'editor.history.dueDate': 'Scadenza impostata',
   'noteTypeChange.title': 'Cambia tipo di nota',
+  'noteTypeChange.pick':
+    'Cambia il tipo di {count, plural, one {# nota} other {# note}} di tipo {from}.',
+  'noteTypeChange.to': 'Nuovo tipo di nota',
   'noteTypeChange.body':
     'Da {from} a {to}: scegli cosa prende ogni nuovo campo e quale scheda (con la sua cronologia) ogni nuova scheda continua.',
   'noteTypeChange.fields': 'Campi',
@@ -692,12 +699,120 @@ export const it: Catalog = {
   'settings.review': 'Ripasso',
   'settings.appearance': 'Aspetto',
   'settings.noteTypes': 'Tipi di nota',
-  'settings.noteTypesSubtitle': 'Di cosa sono fatte le tue carte: campi, modelli e stile.',
-  'settings.themeColors': 'Usa i colori del tema',
-  'settings.themeColorsCaption':
-    'Lo sfondo bianco e il testo nero imposti dallo stile o dai campi di un tipo di nota lasciano il posto alla carta e all’inchiostro del tema. Disattivalo per un design con colori voluti, come diagrammi disegnati su bianco.',
   'settings.builtIn': 'Integrato',
   'settings.notesCount': '{count, plural, one {# nota} other {# note}}',
+  'noteTypes.intro':
+    'Un tipo di nota è l’insieme dei campi di una nota e delle schede che ne ricava: una scheda per modello di scheda, impaginata secondo il suo stile. Quelli integrati non si possono cambiare: duplicane uno per crearne uno tuo.',
+  'noteTypes.filter': 'Filtra tipi di nota…',
+  'noteTypes.filterCaption': 'Cerca per nome e per nome del campo.',
+  'noteTypes.noMatch': 'Nessun tipo di nota corrisponde.',
+  'noteTypes.new': 'Nuovo tipo di nota',
+  'noteTypes.duplicate': 'Duplica',
+  'noteTypes.fromAnki': 'Da Anki',
+  'noteTypes.fieldCount': '{count, plural, one {# campo} other {# campi}}',
+  'noteTypes.cardCount': '{count, plural, one {# scheda} other {# schede}}',
+  'noteTypes.clozeCards': '1 scheda per lacuna',
+  'noteTypes.noNotes': 'ancora nessuna nota',
+  'noteTypes.mine': 'I tuoi tipi di nota',
+  'noteTypes.builtInGroup': 'Integrati',
+  'noteTypes.newTitle': 'Nuovo tipo di nota',
+  'noteTypes.newBody':
+    'Una copia di un altro tipo di nota: campi, schede, stile e colori, da cambiare come vuoi.',
+  'noteTypes.name': 'Nome',
+  'noteTypes.startFrom': 'Parti da',
+  'noteTypes.copyName': '{name} (copia)',
+  'noteTypes.create': 'Crea',
+  'noteTypes.rename': 'Rinomina',
+  'noteTypes.renameTitle': 'Rinomina tipo di nota',
+  'noteTypes.cards': 'Schede',
+  'noteTypes.cardsCaption':
+    'Ogni nota crea una scheda per modello di scheda. L’anteprima mostra quella che modifichi.',
+  'noteTypes.addCard': 'Aggiungi scheda',
+  'noteTypes.addCardTitle': 'Aggiungi una scheda',
+  'noteTypes.addCardBody':
+    'Un nuovo modello di scheda, copiato dal primo. Ogni nota i cui campi riempiono il suo fronte riceve questa scheda.',
+  'noteTypes.cardName': 'Nome della scheda',
+  'noteTypes.cardMenu': 'Azioni della scheda',
+  'noteTypes.renameCard': 'Rinomina scheda',
+  'noteTypes.removeCard': 'Rimuovi scheda',
+  'noteTypes.removeCardTitle': 'Rimuovere {name}?',
+  'noteTypes.removeCardBody':
+    '{count, plural, one {# scheda viene eliminata} other {# schede vengono eliminate}} con la loro pianificazione; i loro ripassi contano ancora nelle statistiche.',
+  'noteTypes.side': 'Lato',
+  'noteTypes.front': 'Fronte',
+  'noteTypes.back': 'Retro',
+  'noteTypes.styling': 'Stile',
+  'noteTypes.frontLower': 'fronte',
+  'noteTypes.backLower': 'retro',
+  'noteTypes.templateLanguage': 'Il linguaggio dei modelli di Anki',
+  'noteTypes.insert': 'Inserisci',
+  'noteTypes.notSaved': 'Non salvato',
+  'noteTypes.checking': 'Verifica di cosa fa il salvataggio…',
+  'noteTypes.effectLook':
+    'Salvare cambia l’aspetto di {count, plural, one {# scheda} other {# schede}}.',
+  'noteTypes.effectAdds': 'Aggiunge {count, plural, one {# scheda} other {# schede}}.',
+  'noteTypes.effectRemoves': 'Rimuove {count, plural, one {# scheda} other {# schede}}.',
+  'noteTypes.discard': 'Scarta',
+  'noteTypes.save': 'Salva',
+  'noteTypes.saveHint':
+    'Modelli e stile si salvano insieme. Campi e colori cambiano appena li cambi.',
+  'noteTypes.fields': 'Campi',
+  'noteTypes.fieldsCaption':
+    'Ciò che ogni nota compila, cambiato subito (annulla ritira una modifica). Trascina per riordinare; un campo mostrato da una scheda non si può rimuovere.',
+  'noteTypes.addField': 'Aggiungi campo',
+  'noteTypes.fieldName': 'Nome del campo',
+  'noteTypes.renameField': 'Rinomina campo',
+  'noteTypes.renameFieldBody':
+    'Le schede che lo mostrano seguono il nuovo nome; ogni nota conserva ciò che contiene.',
+  'noteTypes.removeField': 'Rimuovi campo',
+  'noteTypes.removeFieldTitle': 'Rimuovere {name}?',
+  'noteTypes.removeFieldBody':
+    'Le note conservano ciò che vi contengono, nascosto: annulla lo riporta.',
+  'noteTypes.fieldInUse': 'Una scheda lo mostra: toglilo prima dai modelli.',
+  'noteTypes.shownOn': 'Mostrato su {places}',
+  'noteTypes.shownNowhere': 'Non mostrato su nessuna scheda',
+  'noteTypes.place': '{card} ({side})',
+  'noteTypes.colors': 'Colori',
+  'noteTypes.colorsCaption':
+    'Come i colori propri di questo tipo di nota si accordano con il tema, cambiato subito. L’anteprima mostra ogni modifica.',
+  'noteTypes.colors.paper': 'Sfondo e testo del tema',
+  'noteTypes.colors.paperBody':
+    'Uno sfondo bianco e un testo nero semplici diventano la carta e l’inchiostro del tema, in entrambi i temi.',
+  'noteTypes.colors.text': 'Testo colorato leggibile',
+  'noteTypes.colors.textBody':
+    'Il testo colorato mantiene la sua tinta, con la luminosità regolata per leggersi sul tema.',
+  'noteTypes.colors.drawings': 'Inverti i disegni nel tema scuro',
+  'noteTypes.colors.drawingsBody':
+    'Le immagini disegnate su bianco, come diagrammi e ordini dei tratti, diventano chiare su scuro. Se disattivato, le immagini appaiono così come sono.',
+  'noteTypes.delete': 'Elimina tipo di nota',
+  'noteTypes.deleteBody': 'Nessuna nota lo usa.',
+  'noteTypes.deleteInUse':
+    '{count, plural, one {# nota lo usa} other {# note lo usano}}: cambia prima il loro tipo di nota.',
+  'noteTypes.deleteAction': 'Elimina…',
+  'noteTypes.deleteTitle': 'Eliminare {name}?',
+  'noteTypes.deleteConfirmBody': 'Nessuna nota lo usa. Annulla lo ripristina.',
+  'noteTypes.preview': 'Anteprima',
+  'noteTypes.previewTheme': 'Tema dell’anteprima',
+  'noteTypes.light': 'Chiaro',
+  'noteTypes.dark': 'Scuro',
+  'noteTypes.sample': 'Esempio',
+  'noteTypes.sampleBody':
+    'Ancora nessuna nota: parole di esempio, un’immagine e un suono riempiono i campi.',
+  'noteTypes.sampleWord': '{field} di esempio',
+  'noteTypes.sampleHint':
+    'Quando delle note useranno questo tipo, scegli qui una qualsiasi delle loro schede.',
+  'noteTypes.previewHint':
+    'Qualsiasi scheda di questo tipo di nota: cerca per i suoi campi o scorrile. Le modifiche non salvate si vedono prima qui.',
+  'noteTypes.searchCards': 'Cerca le schede di questo tipo di nota…',
+  'noteTypes.searchForMore': 'Cerca per trovare le altre.',
+  'noteTypes.sampleNoCard':
+    'Nessuna nota ha ancora questa scheda: parole di esempio, un’immagine e un suono riempiono i campi.',
+  'noteTypes.noCardMatch': 'Nessuna scheda corrisponde.',
+  'noteTypes.previous': 'Scheda precedente',
+  'noteTypes.next': 'Scheda successiva',
+  'noteTypes.shuffle': 'Un’altra scheda',
+  'noteTypes.pane': 'Modifica o anteprima',
+  'noteTypes.edit': 'Modifica',
   'settings.shortcuts': 'Scorciatoie da tastiera',
   'settings.sync': 'Sincronizzazione e account',
   'settings.data': 'Importa ed esporta',
@@ -786,6 +901,7 @@ export const it: Catalog = {
   'settings.newRecoveryKey': 'Nuova chiave di recupero…',
   'settings.group.sync': 'Sincronizzazione',
   'settings.autoBody': 'Dopo ogni sessione di ripasso e ogni 10 minuti.',
+  'settings.syncNeedsAccount': 'Queste opzioni valgono quando questa libreria accede a un account.',
   'settings.mediaBody':
     'PDF e immagini degli argomenti, e media delle schede, su ogni dispositivo.',
   'settings.group.devices': 'Dispositivi',
@@ -857,6 +973,19 @@ export const it: Catalog = {
   'settings.libraryReplaceBodyAccount':
     'Tutto in questa libreria, qui, sul server e sugli altri dispositivi, diventa il contenuto del file. Il server conserva la libreria sostituita come backup.',
   'settings.cleanUpAction': 'Elimina definitivamente',
+  'settings.versions': 'Versioni precedenti su questo dispositivo',
+  'settings.versionsBody':
+    'Ogni volta che la libreria viene sostituita (un download, un file di libreria, un ripristino), questo dispositivo ne tiene prima una copia, le ultime tre. Ripristinarne una la rende di nuovo la libreria.',
+  'settings.versionsBodyAccount':
+    'Ogni volta che la libreria viene sostituita (un download, un file di libreria, un ripristino), questo dispositivo ne tiene prima una copia, le ultime tre. Ripristinarne una la rende di nuovo la libreria, anche sul server: tutti i dispositivi la seguono.',
+  'settings.versionsNone':
+    'Nessuna per ora: una copia viene tenuta ogni volta che la libreria viene sostituita.',
+  'settings.versionDownload': 'Prima di un download dal server',
+  'settings.versionFile': 'Prima della sostituzione con un file di libreria',
+  'settings.versionRestore': 'Prima del ripristino di una versione precedente',
+  'settings.versionUnknown': 'Prima della sostituzione della libreria',
+  'settings.versionRestoreAction': 'Ripristina…',
+  'settings.versionRestored': 'Versione precedente ripristinata',
   'settings.libraryExported': '{name} esportato',
   'settings.libraryImported': 'Libreria importata',
   'settings.libraryUnchanged': 'Questa libreria è già quella del file: non è cambiato nulla',
@@ -865,6 +994,12 @@ export const it: Catalog = {
   'confirm.removeBody':
     'Tutto il suo contenuto viene eliminato da questo browser. È definitivo e non si può annullare. Digita {word} per confermare.',
   'confirm.replaceTitle': 'Sostituire questa libreria?',
+  'confirm.restoreTitle': 'Ripristinare questa versione?',
+  'confirm.restoreAction': 'Ripristina questa versione',
+  'confirm.restoreBody':
+    'Questa libreria diventa la versione del {when}; la libreria attuale viene tenuta come versione precedente. Digita {word} per confermare.',
+  'confirm.restoreBodyAccount':
+    'Questa libreria diventa la versione del {when}, qui e sul server: gli altri tuoi dispositivi la seguono alla prossima sincronizzazione. La libreria attuale viene tenuta su questo dispositivo come versione precedente. Digita {word} per confermare.',
   'confirm.discardAction': 'Scarica dal server',
   'confirm.overwriteAction': 'Carica questo dispositivo',
   'confirm.replaceAction': 'Sostituisci questa libreria',
@@ -880,29 +1015,9 @@ export const it: Catalog = {
   'settings.resume': 'Riprendi',
   'settings.abort': 'Interrompi',
   'settings.aborted': 'Interrotto',
-  'settings.importReport': 'Resoconto',
   'settings.abortTitle': 'Interrompere l’importazione di {name}?',
   'settings.abortBody':
     'Rimuove le note importate finora, la loro cronologia, e i mazzi, le preimpostazioni e gli argomenti creati che nient’altro usa.',
-  'settings.group.backups': 'Backup',
-  'settings.backupsBody': 'Sul server: un ripristino rende un backup il nuovo punto di partenza.',
-  'settings.backupsSignedOut': 'I backup stanno sul server: accedi per farli.',
-  'settings.backUpNow': 'Fai un backup ora',
-  'settings.backupsCount': '{count, plural, one {# backup} other {# backup}}',
-  'settings.backupsOffline': 'I backup non si possono elencare offline.',
-  'settings.backupManual': 'Backup fatto',
-  'settings.backupBeforeRestore': 'Prima del ripristino del backup del {when}',
-  'settings.alreadyRestored': 'Già a questo backup: niente da ripristinare',
-  'settings.restore': 'Ripristina',
-  'settings.delete': 'Elimina',
-  'settings.backedUp': 'Backup fatto',
-  'settings.restored':
-    'Ripristinato: i tuoi dispositivi lo prendono alla prossima sincronizzazione',
-  'settings.restoreTitle': 'Ripristinare il backup del {when}?',
-  'settings.restoreBody':
-    'Diventa la tua libreria su ogni dispositivo. Ciò che sostituisce resta come backup.',
-  'settings.deleteBackupTitle': 'Eliminare il backup del {when}?',
-  'settings.deleteBackupBody': 'Non si potrà più ripristinare.',
   'fresh.title': 'Conferma che sei tu',
   'fresh.body':
     'Accedi di nuovo per continuare: serve un accesso degli ultimi minuti. Con un provider torni qui e riprovi.',

@@ -276,7 +276,7 @@ function nextTask(): Promise<void> {
 }
 
 /** Services that reach the network: never used inside a transaction (see `withoutNetwork`). */
-const networkServices = ['ai', 'account', 'auth', 'backups', 'sync'] as const
+const networkServices = ['ai', 'account', 'auth', 'sync'] as const
 
 /**
  * The services as a command's transaction gets them: a network one throws when used, since the

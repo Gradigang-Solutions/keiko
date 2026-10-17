@@ -328,8 +328,8 @@ describe('review', () => {
 
     // basicReverse → basic removes the reverse card; back to basicReverse makes it again: a new
     // card, starting new, while the old one keeps its reviews (an undo would bring it back).
-    await app.bus.execute('note.type.set', { noteId, noteTypeId: 'basic' })
-    await app.bus.execute('note.type.set', { noteId, noteTypeId: 'basicReverse' })
+    await app.bus.execute('note.type.set', { noteIds: [noteId], noteTypeId: 'basic' })
+    await app.bus.execute('note.type.set', { noteIds: [noteId], noteTypeId: 'basicReverse' })
     const remade = (await app.store.where('cards', 'noteId', noteId)).find(
       (card) => !card.deleted && card.slot === 'card2',
     )!

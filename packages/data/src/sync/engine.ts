@@ -40,10 +40,10 @@ export interface SyncEngineOptions {
     ): Promise<void>
   }
   /**
-   * Keeps a copy of the library on this device before it's replaced (a download, a library file);
-   * returns its id.
+   * Keeps a copy of the library on this device before it's replaced, an earlier version saying
+   * what replaced it (`reason`); returns its id.
    */
-  backup?(): Promise<string>
+  backup?(reason: 'download' | 'file' | 'version'): Promise<string>
   /** After the library was replaced here: what refers to the old one (the undo history) goes. */
   onReplaced?(): Promise<void> | void
   /** About how many bytes of rows a push sends. Defaults to 8 MB. */
@@ -89,7 +89,7 @@ export interface SyncResult {
 
 export interface SyncStatus {
   /**
-   * `replaced`: the server's library was replaced (an upload from another device, a restore)
+   * `replaced`: the server's library was replaced (an upload from another device)
    * while this device has changes of its own: Upload or Download decides. `blocked`: the server
    * holds rows this app can't read (`reason` says to update Keiko).
    */
@@ -185,9 +185,9 @@ export function createSyncEngine(options: SyncEngineOptions) {
     }
   }
 
-  /** This device's library is about to become another: a backup first, then it's emptied. */
+  /** This device's library is about to become the server's: a copy kept first, then it's emptied. */
   async function emptyHere() {
-    const backupId = (await options.backup?.()) ?? null
+    const backupId = (await options.backup?.('download')) ?? null
     await store.clearSynced()
     await updateMeta({ generation: null, cursor: 0, replaced: false })
     await options.onReplaced?.()
@@ -377,7 +377,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
       })
     },
 
-    /** Upload this device: the server's library becomes this device's (it keeps a backup). */
+    /** Upload this device: the server's library becomes this device's. */
     upload(): Promise<{ generation: string }> {
       return exclusive(async () => ({ generation: await uploadLibrary() }))
     },
@@ -392,11 +392,13 @@ export function createSyncEngine(options: SyncEngineOptions) {
       rows: readonly SyncRow[],
       {
         remote,
+        reason = 'file',
         progress: onProgress,
         signal,
         keepFiles,
       }: {
         remote: boolean
+        reason?: 'file' | 'version'
         progress?: (progress: Progress) => void
         signal?: Signal
         keepFiles?: () => Promise<void>
@@ -409,7 +411,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
         }
         if (remote && meta.blocked) throw new SyncError(meta.blocked)
         if (await holdsAlready(rows)) return { replaced: false, rows: rows.length }
-        const backupId = (await options.backup?.()) ?? undefined
+        const backupId = (await options.backup?.(reason)) ?? undefined
         await keepFiles?.()
         await store.clearSynced()
         const CHUNK = 1000

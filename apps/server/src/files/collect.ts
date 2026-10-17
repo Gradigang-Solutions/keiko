@@ -17,8 +17,8 @@ export interface FileCollection {
 
 /**
  * Deletes, account by account, the stored files nothing refers to any more (server.md §5): not
- * the library's rows, nor its backups, an unfinished upload or the account's picture, and stored
- * more than a grace period ago. An account that fails is skipped (logged), the others go on.
+ * the library's rows, nor an unfinished upload or the account's picture, and stored more than a
+ * grace period ago. An account that fails is skipped (logged), the others go on.
  * Returns how many files went.
  */
 export async function collectFiles({

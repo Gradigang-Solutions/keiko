@@ -34,12 +34,31 @@ export interface NoteTypeSnapshot {
   fields: NoteTypeField[]
   templates: NoteTypeTemplate[]
   css: string
-  /**
-   * Whether its cards take the theme's paper and ink over a plain white background and black text
-   * in its CSS and fields (`isPlainColor`): on unless false, for a design whose colours are meant.
-   */
-  themeColors?: boolean
+  /** How its own colours meet the theme (`colorsOf`); each on unless false. */
+  colors?: NoteTypeColors
   createdAt: number
+}
+
+/**
+ * How a note type's own colours meet the theme (`themeColors` in `packages/markdown`), each on
+ * unless false, for a design whose colours are meant:
+ * - `paper`: a plain white background and black text give way to the theme's paper and ink;
+ * - `text`: other text colours keep their hue with a lightness that reads on the theme;
+ * - `drawings`: on the dark theme, pictures drawn on white turn light on dark.
+ */
+export interface NoteTypeColors {
+  paper?: boolean
+  text?: boolean
+  drawings?: boolean
+}
+
+/** A note type's colour choices, each on unless set to false. */
+export function colorsOf(type: Pick<NoteTypeSnapshot, 'colors'>): Required<NoteTypeColors> {
+  return {
+    paper: type.colors?.paper !== false,
+    text: type.colors?.text !== false,
+    drawings: type.colors?.drawings !== false,
+  }
 }
 
 export type NoteType = NoteTypeSnapshot & { id: string; builtIn: boolean }

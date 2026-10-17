@@ -316,7 +316,8 @@ export const noteTypeSet = defineCommand({
   id: 'note.type.set',
   title: 'Change note type',
   schema: z.object({
-    noteId: entityId,
+    /** The notes, all of one note type: the maps name its fields and templates. */
+    noteIds: noteIdList,
     noteTypeId: entityId,
     /**
      * New field name → the old field whose value it takes (null: empty). Unmapped fields take
@@ -332,10 +333,19 @@ export const noteTypeSet = defineCommand({
   }),
   writes: true,
   ai: 'propose',
-  async execute({ noteId, noteTypeId, fieldMap = {}, templateMap = {} }, ctx) {
-    const note = await requireNote(ctx.store, noteId)
-    if (note.noteTypeId === noteTypeId) return
-    const from = await requireNoteType(ctx.store, note.noteTypeId)
+  async execute({ noteIds, noteTypeId, fieldMap = {}, templateMap = {} }, ctx) {
+    const notes = []
+    for (const noteId of new Set(noteIds)) notes.push(await requireNote(ctx.store, noteId))
+    // Those already of the type change nothing (a repeat).
+    const changing = notes.filter((note) => note.noteTypeId !== noteTypeId)
+    if (changing.length === 0) return
+    if (new Set(changing.map((note) => note.noteTypeId)).size > 1) {
+      throw new CommandError(
+        'failed',
+        'These notes have different note types: change one note type at a time',
+      )
+    }
+    const from = await requireNoteType(ctx.store, changing[0]!.noteTypeId)
     const to = await requireNoteType(ctx.store, noteTypeId)
     // Each old field gives its value to one new field at most.
     const fieldSources = match(
@@ -345,32 +355,37 @@ export const noteTypeSet = defineCommand({
       (name) => `${from.name} has no field "${name}"`,
       true,
     )
-    const fields: Record<string, string> = {}
-    for (const [toId, fromId] of fieldSources) {
-      const value = note.fields[fromId]
-      if (value) fields[toId] = value
-    }
     // Which old card each new slot takes over (each old card goes to one slot at most).
-    const takeover = new Map<string, string>()
-    if (from.kind === 'normal' && to.kind === 'normal') {
-      const templateSources = match(
-        from.templates,
-        to.templates,
-        templateMap,
-        (name) => `${from.name} has no card template "${name}"`,
-        false,
-      )
+    const templateSources =
+      from.kind === 'normal' && to.kind === 'normal'
+        ? match(
+            from.templates,
+            to.templates,
+            templateMap,
+            (name) => `${from.name} has no card template "${name}"`,
+            false,
+          )
+        : []
+    for (const note of changing) {
+      const fields: Record<string, string> = {}
+      for (const [toId, fromId] of fieldSources) {
+        const value = note.fields[fromId]
+        if (value) fields[toId] = value
+      }
+      const cards = await cardsOfNote(ctx.store, note.id)
+      const takeover = new Map<string, string>()
       for (const [toId, fromId] of templateSources) takeover.set(fromId, toId)
-    } else if (from.kind === 'cloze' && to.kind === 'cloze') {
-      for (const card of await cardsOfNote(ctx.store, noteId)) takeover.set(card.slot, card.slot)
+      if (from.kind === 'cloze' && to.kind === 'cloze') {
+        for (const card of cards) takeover.set(card.slot, card.slot)
+      }
+      await ctx.store.put('notes', { ...note, noteTypeId: to.id, fields })
+      const deckId = cards[0]?.deckId
+      for (const card of cards) {
+        const slot = takeover.get(card.slot)
+        if (slot === undefined) await markDeleted(ctx.store, 'cards', card)
+        else if (slot !== card.slot) await ctx.store.put('cards', { ...card, slot })
+      }
+      await reconcileCards(ctx, { id: note.id, fields }, to, deckId ? { deckId } : {})
     }
-    await ctx.store.put('notes', { ...note, noteTypeId: to.id, fields })
-    const deckId = (await cardsOfNote(ctx.store, noteId))[0]?.deckId
-    for (const card of await cardsOfNote(ctx.store, noteId)) {
-      const slot = takeover.get(card.slot)
-      if (slot === undefined) await markDeleted(ctx.store, 'cards', card)
-      else if (slot !== card.slot) await ctx.store.put('cards', { ...card, slot })
-    }
-    await reconcileCards(ctx, { id: noteId, fields }, to, deckId ? { deckId } : {})
   },
 })

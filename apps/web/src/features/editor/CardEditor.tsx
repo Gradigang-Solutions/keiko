@@ -1,4 +1,4 @@
-import type { ReviewRating } from '@keiko/core'
+import { colorsOf, type ReviewRating } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import {
   Select,
@@ -242,7 +242,7 @@ export function CardEditor({
                   }
                   defaultMode="split"
                   media
-                  themeColors={noteType.themeColors !== false}
+                  colors={colorsOf(noteType)}
                 />
               ))}
               <TopicsInput
@@ -286,7 +286,7 @@ export function CardEditor({
       </div>
       {card && noteType && changingType && changingType !== noteType.id && (
         <NoteTypeDialog
-          noteId={card.noteId}
+          noteIds={[card.noteId]}
           from={noteType}
           toId={changingType}
           onClose={() => setChangingType(null)}
