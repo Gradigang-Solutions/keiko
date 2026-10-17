@@ -603,6 +603,9 @@ export const en = {
   'topic.material': 'Material',
   'topic.openInBrowse': 'Open in Browse',
   'topic.noCards': 'No cards use this tag yet.',
+  'topic.dueSoonest': '{count, plural, one {The card due soonest} other {The # cards due soonest}}',
+  'topic.seeAllInBrowse': '{count, plural, one {See it in Browse} other {See all # in Browse}}',
+  'topic.noneScheduled': 'None of its cards is scheduled yet: they’re all new or suspended.',
   'topic.weakSpots': 'Weak spots',
   'topic.weakSpotsHint':
     'The cards of this topic you answered Again most often in the last 30 days, learning steps included, cramming not.',

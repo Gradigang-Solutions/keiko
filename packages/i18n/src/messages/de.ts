@@ -629,6 +629,11 @@ export const de: Catalog = {
   'topic.material': 'Material',
   'topic.openInBrowse': 'In Durchsuchen öffnen',
   'topic.noCards': 'Noch keine Karte hat diesen Tag.',
+  'topic.dueSoonest':
+    '{count, plural, one {Die als Nächstes fällige Karte} other {Die # als Nächstes fälligen Karten}}',
+  'topic.seeAllInBrowse':
+    '{count, plural, one {In Durchsuchen ansehen} other {Alle # in Durchsuchen ansehen}}',
+  'topic.noneScheduled': 'Noch keine ihrer Karten ist geplant: Alle sind neu oder ausgesetzt.',
   'topic.weakSpots': 'Schwachstellen',
   'topic.weakSpotsHint':
     'Die Karten dieses Themas, die du in den letzten 30 Tagen am häufigsten mit Nochmal beantwortet hast, Lernschritte eingeschlossen, Pauken nicht.',

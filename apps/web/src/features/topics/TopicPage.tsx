@@ -504,7 +504,13 @@ function MaterialSections({ topicId }: { topicId: string }) {
   )
 }
 
-/** The topic's first cards (its subtopics' included), and the way to all of them in Browse. */
+/** How many of a topic's cards the page lists: the ones due soonest. */
+const DUE_SOONEST = 5
+
+/**
+ * The topic's cards due soonest (its subtopics' included), the soonest first: new and suspended
+ * ones, which aren't scheduled, left out; and the way to all of them in Browse.
+ */
 function TopicCards({ topic }: { topic: Topic }) {
   const t = useT()
   const format = useFormat()
@@ -512,21 +518,30 @@ function TopicCards({ topic }: { topic: Topic }) {
   const status = useStatus()
   const minute = useMinute()
   const query = `tag:${topic.path}`
-  const found = useQuery('card.search', { query, limit: 5, sort: { by: 'due' } }, [minute])
+  const found = useQuery(
+    'card.search',
+    { query: `${query} -is:new -is:suspended`, limit: DUE_SOONEST, sort: { by: 'due' } },
+    [minute],
+  )
   const browse = (
     <button
       type="button"
       className="text-[12.5px] text-brand-text hover:underline"
       onClick={() => void bus.execute('nav.browse.open', { query }).catch(console.error)}
     >
-      {t('topic.openInBrowse')}
+      {t('topic.seeAllInBrowse', { count: topic.cards })}
     </button>
   )
   if (!found) return null
   return (
-    <Section title={t('topic.cards')} count={found.total} action={browse}>
+    <Section
+      title={t('topic.dueSoonest', { count: Math.max(found.cards.length, 1) })}
+      action={topic.cards > 0 ? browse : undefined}
+    >
       {found.cards.length === 0 ? (
-        <p className="text-[13.5px] text-ink-4">{t('topic.noCards')}</p>
+        <p className="text-[13.5px] text-ink-4">
+          {t(topic.cards === 0 ? 'topic.noCards' : 'topic.noneScheduled')}
+        </p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-line bg-surface">
           <table className="w-full text-[13px]">

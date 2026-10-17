@@ -628,6 +628,12 @@ export const it: Catalog = {
   'topic.material': 'Materiale',
   'topic.openInBrowse': 'Apri in Sfoglia',
   'topic.noCards': 'Nessuna scheda usa ancora questo tag.',
+  'topic.dueSoonest':
+    '{count, plural, one {La scheda in scadenza per prima} other {Le # schede in scadenza per prime}}',
+  'topic.seeAllInBrowse':
+    '{count, plural, one {Vedila in Sfoglia} other {Vedi tutte le # in Sfoglia}}',
+  'topic.noneScheduled':
+    'Nessuna delle sue schede è ancora pianificata: sono tutte nuove o sospese.',
   'topic.weakSpots': 'Punti deboli',
   'topic.weakSpotsHint':
     'Le schede di questo argomento a cui hai risposto più spesso Di nuovo negli ultimi 30 giorni, passi di apprendimento inclusi, ripassi intensivi no.',
