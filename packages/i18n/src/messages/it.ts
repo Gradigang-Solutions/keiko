@@ -452,6 +452,7 @@ export const it: Catalog = {
   'browse.select': 'Seleziona',
   'browse.selected': '{count} selezionate',
   'browse.selectedShort': 'selezionate',
+  'browse.more': 'Altro',
   'browse.done': 'Fine',
   'browse.lapses': '{count, plural, one {# errore} other {# errori}}',
   'browse.noMatch': 'Nessuna scheda corrisponde',

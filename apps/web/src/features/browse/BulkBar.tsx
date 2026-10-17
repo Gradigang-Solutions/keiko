@@ -17,9 +17,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@keiko/ui-web/components/dropdown-menu'
 import { cn } from 'cn'
-import { X } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronDown, X } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { DueDateDialog, NoteTypeDialog, TopicsInput } from '@/features/editor'
 import { reportFailure } from '@/lib/errors'
@@ -34,7 +40,8 @@ type Open = 'retag' | 'move' | 'dueDate' | 'noteType' | 'delete' | null
 
 /**
  * What can be done to the selected cards (06 §5): retag their notes, move them, suspend or
- * unsuspend, reset to new, set a due date, change their notes' type (all of one type), delete. Floating at the bottom of the table; on a
+ * unsuspend, delete; under More, reset to new, set a due date, change their notes' type (all of
+ * one type). Floating at the bottom of the table; on a
  * phone, the bar across the bottom (M08).
  */
 export function BulkBar({
@@ -78,6 +85,8 @@ export function BulkBar({
     run: () => void
     tone?: string
     phone?: boolean
+    /** In the More menu: the bar keeps the actions used most. */
+    more?: boolean
     /** Why it's off, when it is. */
     off?: string
   }[] = [
@@ -94,12 +103,14 @@ export function BulkBar({
       key: 'forget',
       label: t('review.forget'),
       run: () => void bus.execute('card.forget', { cardIds }).catch(fail),
+      more: true,
     },
-    { key: 'dueDate', label: t('review.dueDate'), run: () => setOpen('dueDate') },
+    { key: 'dueDate', label: t('review.dueDate'), run: () => setOpen('dueDate'), more: true },
     {
       key: 'noteType',
       label: t('browse.noteType'),
       run: () => setOpen('noteType'),
+      more: true,
       ...(oneType ? {} : { off: t('browse.noteTypeMixed') }),
     },
     {
@@ -111,45 +122,83 @@ export function BulkBar({
     },
   ]
 
+  const main = actions.filter((action) => !action.more && action.key !== 'delete')
+  const deleting = actions.find((action) => action.key === 'delete')!
+  const more = (trigger: ReactNode) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+      <DropdownMenuContent align="center" side="top" className="min-w-52">
+        {actions
+          .filter((action) => action.more)
+          .map((action) => (
+            <DropdownMenuItem
+              key={action.key}
+              disabled={action.off !== undefined}
+              className="flex-col items-start gap-0.5"
+              onSelect={action.run}
+            >
+              {action.label}
+              {action.off && <span className="max-w-60 text-[12px] text-ink-4">{action.off}</span>}
+            </DropdownMenuItem>
+          ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
   return (
     <>
       {phone ? (
         <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t border-line bg-surface px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
-          {actions
-            .filter((action) => action.phone)
-            .map((action) => (
-              <button
-                key={action.key}
-                type="button"
-                className={cn('px-2 text-[13px] font-medium', action.tone ?? 'text-brand-text')}
-                onClick={action.run}
-              >
-                {action.label}
-              </button>
-            ))}
+          {[...main, deleting].map((action) => (
+            <button
+              key={action.key}
+              type="button"
+              className={cn('px-2 text-[13px] font-medium', action.tone ?? 'text-brand-text')}
+              onClick={action.run}
+            >
+              {action.label}
+            </button>
+          ))}
+          {more(
+            <button type="button" className="px-2 text-[13px] font-medium text-brand-text">
+              {t('browse.more')}
+            </button>,
+          )}
         </nav>
       ) : (
-        <div className="absolute inset-x-0 bottom-6 z-10 flex justify-center">
-          <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1.5 ps-3 shadow-[0_8px_24px_rgba(20,20,30,0.12)]">
-            <span className="me-2 flex items-center gap-1.5 text-[13px] text-ink-3">
+        <div className="absolute inset-x-0 bottom-6 z-10 flex justify-center px-4">
+          <div className="flex max-w-full items-center gap-1 rounded-xl border border-line bg-surface p-1.5 ps-3 shadow-[0_8px_24px_rgba(20,20,30,0.12)]">
+            <span className="me-2 flex shrink-0 items-center gap-1.5 text-[13px] text-ink-3">
               <span className="rounded-md bg-brand px-1.5 font-mono text-[12px] text-white">
                 {format.number(selected.size)}
               </span>
               {t('browse.selectedShort')}
             </span>
-            {actions.map((action) => (
+            {main.map((action) => (
               <Button
                 key={action.key}
                 variant="ghost"
                 size="sm"
                 className={cn('h-8 text-[13px]', action.tone)}
-                disabled={action.off !== undefined}
-                title={action.off}
                 onClick={action.run}
               >
                 {action.label}
               </Button>
             ))}
+            {more(
+              <Button variant="ghost" size="sm" className="h-8 text-[13px]">
+                {t('browse.more')}
+                <ChevronDown className="size-3.5" />
+              </Button>,
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              className={cn('h-8 text-[13px]', deleting.tone)}
+              onClick={deleting.run}
+            >
+              {deleting.label}
+            </Button>
             <button
               type="button"
               aria-label={t('browse.clearSelection')}

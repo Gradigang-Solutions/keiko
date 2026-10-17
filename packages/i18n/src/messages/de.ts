@@ -453,6 +453,7 @@ export const de: Catalog = {
   'browse.select': 'Auswählen',
   'browse.selected': '{count} ausgewählt',
   'browse.selectedShort': 'ausgewählt',
+  'browse.more': 'Mehr',
   'browse.done': 'Fertig',
   'browse.lapses': '{count, plural, one {# Fehler} other {# Fehler}}',
   'browse.noMatch': 'Keine Karten passen',

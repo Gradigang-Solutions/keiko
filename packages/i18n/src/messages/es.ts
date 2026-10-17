@@ -450,6 +450,7 @@ export const es: Catalog = {
   'browse.select': 'Seleccionar',
   'browse.selected': '{count} seleccionadas',
   'browse.selectedShort': 'seleccionadas',
+  'browse.more': 'Más',
   'browse.done': 'Listo',
   'browse.lapses': '{count, plural, one {# fallo} other {# fallos}}',
   'browse.noMatch': 'Ninguna tarjeta coincide',

@@ -426,6 +426,7 @@ export const en = {
   'browse.select': 'Select',
   'browse.selected': '{count} selected',
   'browse.selectedShort': 'selected',
+  'browse.more': 'More',
   'browse.done': 'Done',
   'browse.lapses': '{count, plural, one {# lapse} other {# lapses}}',
   'browse.noMatch': 'No cards match',

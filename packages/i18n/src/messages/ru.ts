@@ -461,6 +461,7 @@ export const ru: Catalog = {
   'browse.select': 'Выбрать',
   'browse.selected': 'Выбрано: {count}',
   'browse.selectedShort': 'выбрано',
+  'browse.more': 'Ещё',
   'browse.done': 'Готово',
   'browse.lapses':
     '{count, plural, one {# ошибка} few {# ошибки} many {# ошибок} other {# ошибки}}',

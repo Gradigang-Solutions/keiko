@@ -456,6 +456,7 @@ export const fr: Catalog = {
   'browse.select': 'Sélectionner',
   'browse.selected': '{count} sélectionnées',
   'browse.selectedShort': 'sélectionnées',
+  'browse.more': 'Plus',
   'browse.done': 'OK',
   'browse.lapses': '{count, plural, one {# oubli} other {# oublis}}',
   'browse.noMatch': 'Aucune carte ne correspond',

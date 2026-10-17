@@ -434,6 +434,7 @@ export const ja: Catalog = {
   'browse.select': '選択',
   'browse.selected': '{count}件選択中',
   'browse.selectedShort': '件選択中',
+  'browse.more': 'その他',
   'browse.done': '完了',
   'browse.lapses': '忘却{count}回',
   'browse.noMatch': '一致するカードはありません',

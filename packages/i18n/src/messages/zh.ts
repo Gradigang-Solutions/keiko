@@ -426,6 +426,7 @@ export const zh: Catalog = {
   'browse.select': '选择',
   'browse.selected': '已选 {count} 张',
   'browse.selectedShort': '已选',
+  'browse.more': '更多',
   'browse.done': '完成',
   'browse.lapses': '遗忘 {count} 次',
   'browse.noMatch': '没有匹配的卡片',

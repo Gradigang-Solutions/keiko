@@ -435,6 +435,7 @@ export const ko: Catalog = {
   'browse.select': '선택',
   'browse.selected': '{count}개 선택됨',
   'browse.selectedShort': '선택됨',
+  'browse.more': '더 보기',
   'browse.done': '완료',
   'browse.lapses': '잊음 {count}회',
   'browse.noMatch': '일치하는 카드가 없어요',

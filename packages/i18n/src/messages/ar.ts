@@ -453,6 +453,7 @@ export const ar: Catalog = {
   'browse.select': 'تحديد',
   'browse.selected': 'المحدد: {count}',
   'browse.selectedShort': 'محددة',
+  'browse.more': 'المزيد',
   'browse.done': 'تم',
   'browse.lapses': 'النسيان: {count}',
   'browse.noMatch': 'لا بطاقات مطابقة',
