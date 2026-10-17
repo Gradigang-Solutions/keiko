@@ -605,7 +605,7 @@ export const en = {
   'topic.noCards': 'No cards use this tag yet.',
   'topic.weakSpots': 'Weak spots',
   'topic.weakSpotsHint':
-    'The cards of this topic you answered Again most often in the last 30 days, learning steps included, cramming not. The Lapses column counts something else: each time a card was forgotten after graduating, over its whole history.',
+    'The cards of this topic you answered Again most often in the last 30 days, learning steps included, cramming not.',
   'topic.noWeakSpots': 'Nothing forgotten in the last 30 days.',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': 'In decks',

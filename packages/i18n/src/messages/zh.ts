@@ -594,7 +594,7 @@ export const zh: Catalog = {
   'topic.noCards': '还没有卡片使用此标签。',
   'topic.weakSpots': '薄弱点',
   'topic.weakSpotsHint':
-    '此主题中过去 30 天里你最常回答“重来”的卡片，包括学习步骤，不包括突击复习。“遗忘”列统计的是另一回事：卡片在毕业后每次被遗忘的次数，涵盖其全部历史。',
+    '此主题中过去 30 天里你最常回答“重来”的卡片，包括学习步骤，不包括突击复习。',
   'topic.noWeakSpots': '过去 30 天没有遗忘。',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': '所在卡组',

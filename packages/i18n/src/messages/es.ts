@@ -627,7 +627,7 @@ export const es: Catalog = {
   'topic.noCards': 'Ninguna tarjeta usa aún esta etiqueta.',
   'topic.weakSpots': 'Puntos débiles',
   'topic.weakSpotsHint':
-    'Las tarjetas de este tema que más veces respondiste Otra vez en los últimos 30 días, pasos de aprendizaje incluidos, repasos intensivos no. La columna Fallos cuenta otra cosa: cada vez que una tarjeta se olvidó tras graduarse, en todo su historial.',
+    'Las tarjetas de este tema que más veces respondiste Otra vez en los últimos 30 días, pasos de aprendizaje incluidos, repasos intensivos no.',
   'topic.noWeakSpots': 'Nada olvidado en los últimos 30 días.',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': 'En mazos',

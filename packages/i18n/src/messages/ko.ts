@@ -606,7 +606,7 @@ export const ko: Catalog = {
   'topic.noCards': '아직 이 태그를 쓰는 카드가 없어요.',
   'topic.weakSpots': '약점',
   'topic.weakSpotsHint':
-    '이 주제의 카드 중 최근 30일 동안 다시를 가장 많이 누른 카드예요. 학습 단계는 포함하고 벼락치기는 빼요. 잊음 열은 다른 것을 세요: 카드가 졸업한 뒤 잊힌 횟수를 전체 기록에서 세요.',
+    '이 주제의 카드 중 최근 30일 동안 다시를 가장 많이 누른 카드예요. 학습 단계는 포함하고 벼락치기는 빼요.',
   'topic.noWeakSpots': '최근 30일 동안 잊은 카드가 없어요.',
   'topic.lapses': '{count}×',
   'topic.inDecksTitle': '포함된 덱',
