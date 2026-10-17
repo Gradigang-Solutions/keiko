@@ -28,7 +28,10 @@ Only synced tables sync. Derived tables (schedules, counts, stats) are computed 
            a page merges 1,000 rows per transaction (§3), then the cursor moves past it
 2. Push    send pending rows, about 8 MB per request (never fewer than one row), the count moving after each;
            the server keeps each one newer than its own version and gives it the next seq;
-           after each request, rows whose HLC didn't change meanwhile stop being pending
+           after each request, rows whose HLC didn't change meanwhile stop being pending;
+           the device reads the next batch while a request is at the server, and marks the last
+           one sent while the next goes up; rows written meanwhile among those read already go up
+           in a last pass from the start
 3. Done    a toast when something came in ("Synced · 46 changes")
 ```
 

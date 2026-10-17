@@ -146,9 +146,10 @@ export interface Store extends ReadTables {
   ): Promise<number>
   /**
    * This device's changes not pushed yet, about `maxBytes` of them (at least one when there's
-   * any), in `syncedTables` order.
+   * any), in `syncedTables` order then by id; after `after`, to read the next ones before these
+   * are pushed.
    */
-  pending(options: { maxBytes: number }): Promise<SyncRow[]>
+  pending(options: { maxBytes: number; after?: SyncedKey }): Promise<SyncRow[]>
   /** How many rows are this device's changes not pushed yet. */
   pendingCount(): Promise<number>
   /** These rows reached the server: those not written again since stop being pending. */
