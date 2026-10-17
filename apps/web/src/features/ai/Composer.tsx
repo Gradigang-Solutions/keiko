@@ -1,60 +1,15 @@
 import { attachmentTypes, type ContextItem } from '@keiko/commands'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from 'cn'
-import {
-  ArrowUp,
-  FileText,
-  Globe,
-  Image,
-  Layers,
-  Paperclip,
-  Play,
-  Rows3,
-  Square,
-  Tag,
-  X,
-} from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { ArrowUp, Globe, Paperclip, Square } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
+import { ContextChip } from './ContextChip'
 import { ContextPicker } from './ContextPicker'
 import { ModelEffort } from './ModelEffort'
-
-const icons: Record<ContextItem['kind'], ReactNode> = {
-  cards: <Rows3 />,
-  deck: <Layers />,
-  topic: <Tag />,
-  material: <FileText />,
-  session: <Play />,
-  file: <FileText />,
-}
-
-function Chip({ item, onRemove }: { item: ContextItem; onRemove: () => void }) {
-  const t = useT()
-  const label = item.kind === 'file' ? item.name : item.label
-  const icon =
-    item.kind === 'file' && item.mediaType !== 'application/pdf' ? <Image /> : icons[item.kind]
-  return (
-    <span className="flex h-7 max-w-64 items-center gap-1.5 rounded-md bg-brand-soft ps-2 pe-1 text-[12.5px] text-ink-1 [&_svg]:size-3.5 [&_svg]:shrink-0">
-      {icon}
-      <span dir="auto" className={cn('truncate', item.kind === 'topic' && 'font-mono')}>
-        {item.kind === 'cards' && item.ids.length > 1
-          ? t('ask.contextCards', { count: item.ids.length })
-          : label}
-      </span>
-      <button
-        type="button"
-        aria-label={t('ask.removeContext')}
-        className="flex size-5 items-center justify-center rounded text-ink-4 hover:text-ink-1"
-        onClick={onRemove}
-      >
-        <X />
-      </button>
-    </span>
-  )
-}
 
 /**
  * The composer (09 §7): the chat's context chips, the message, 📎 to attach a PDF or a picture,
@@ -132,7 +87,7 @@ export function Composer({
       {context.length > 0 && (
         <div className="flex flex-wrap gap-1.5 px-3 pt-3">
           {context.map((item, i) => (
-            <Chip
+            <ContextChip
               key={i}
               item={item}
               onRemove={() => void bus.execute('ai.context.remove', { chatId, item }).catch(fail)}

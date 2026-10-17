@@ -187,8 +187,9 @@ export const aiChatSend = defineCommand({
   keysScope: 'askAi',
   isEnabled: aiOn,
   /**
-   * Adds the user's message (with the chat's attachments, which leave its context, and the rest of
-   * its context), titles a new chat after it, and runs the answer.
+   * Adds the user's message with the chat's context (its attachments and what it points at),
+   * which then leaves the composer, as an attachment does: it's in the message, shown above it.
+   * Titles a new chat after it, and runs the answer.
    */
   async execute({ chatId: chat, messageId, text }, ctx) {
     const { ai, chats } = needs(ctx.services)
@@ -220,7 +221,7 @@ export const aiChatSend = defineCommand({
       chat,
       {
         ...(info.title === '' ? { title: titleOf(text) } : {}),
-        ...(files.length > 0 ? { context: pointers } : {}),
+        ...(items.length > 0 ? { context: [] } : {}),
       },
       at,
     )

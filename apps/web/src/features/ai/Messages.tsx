@@ -7,10 +7,11 @@ import {
   CollapsibleTrigger,
 } from '@keiko/ui-web/components/collapsible'
 import { cn } from 'cn'
-import { Check, ChevronDown, CornerDownLeft, FileText, Globe, Image, Sparkle } from 'lucide-react'
+import { Check, ChevronDown, CornerDownLeft, Globe, Sparkle } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useT } from '@/lib/language'
 import type { Segment, ToolView } from './live'
+import { ContextChip } from './ContextChip'
 import { ProposalCard } from './ProposalCard'
 
 /** A message of the chat, as the screen lists them. */
@@ -315,25 +316,24 @@ function Pieces({ pieces, working }: { pieces: readonly Piece[]; working: boolea
   )
 }
 
-/** What the user wrote, with the files it carried. */
+/** What the user wrote, with what it carried above it: its files, and what it pointed the AI at. */
 function UserBubble({ entry }: { entry: Extract<ChatEntry, { role: 'user' }> }) {
-  const files = entry.parts.flatMap((part) => (part.type === 'file' ? [part] : []))
+  const files = entry.parts.flatMap((part) =>
+    part.type === 'file'
+      ? [{ kind: 'file' as const, hash: part.hash, name: part.name, mediaType: part.mediaType }]
+      : [],
+  )
+  const carried = [...files, ...(entry.context ?? [])]
   const text = entry.parts.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n')
   return (
     <div className="flex flex-col items-end gap-1.5">
-      {files.map((file) => (
-        <span
-          key={file.hash}
-          className="flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1 text-[12.5px] text-ink-2"
-        >
-          {file.mediaType === 'application/pdf' ? (
-            <FileText className="size-3.5 text-red" />
-          ) : (
-            <Image className="size-3.5" />
-          )}
-          <span dir="auto">{file.name}</span>
-        </span>
-      ))}
+      {carried.length > 0 && (
+        <div className="flex max-w-[85%] flex-wrap justify-end gap-1.5">
+          {carried.map((item, i) => (
+            <ContextChip key={i} item={item} />
+          ))}
+        </div>
+      )}
       <div
         dir="auto"
         className="max-w-[85%] rounded-xl bg-pane px-3.5 py-2.5 text-[14.5px] whitespace-pre-wrap text-ink-1"
