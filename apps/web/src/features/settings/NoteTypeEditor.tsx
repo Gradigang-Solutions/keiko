@@ -525,6 +525,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
       {phone && (
         <Segmented
           label={t('noteTypes.pane')}
+          fill
           value={pane}
           options={[
             { value: 'edit', label: t('noteTypes.edit') },
