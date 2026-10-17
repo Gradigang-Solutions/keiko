@@ -630,9 +630,7 @@ export const de: Catalog = {
   'topic.openInBrowse': 'In Durchsuchen öffnen',
   'topic.noCards': 'Noch keine Karte hat diesen Tag.',
   'topic.dueSoonest':
-    '{count, plural, one {Die als Nächstes fällige Karte} other {Die # als Nächstes fälligen Karten}}',
-  'topic.seeAllInBrowse':
-    '{count, plural, one {In Durchsuchen ansehen} other {Alle # in Durchsuchen ansehen}}',
+    '{count, plural, one {die als Nächstes fällige} other {die # als Nächstes fälligen}}',
   'topic.noneScheduled': 'Noch keine ihrer Karten ist geplant: Alle sind neu oder ausgesetzt.',
   'topic.weakSpots': 'Schwachstellen',
   'topic.weakSpotsHint':

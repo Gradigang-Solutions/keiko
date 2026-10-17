@@ -632,9 +632,7 @@ export const ar: Catalog = {
   'topic.openInBrowse': 'افتح في التصفح',
   'topic.noCards': 'لا تحمل أي بطاقة هذا الوسم بعد.',
   'topic.dueSoonest':
-    '{count, plural, zero {البطاقات الأقرب موعدًا} one {البطاقة الأقرب موعدًا} two {البطاقتان الأقرب موعدًا} few {البطاقات الـ# الأقرب موعدًا} many {البطاقات الـ# الأقرب موعدًا} other {البطاقات الـ# الأقرب موعدًا}}',
-  'topic.seeAllInBrowse':
-    '{count, plural, zero {اعرضها في التصفح} one {اعرضها في التصفح} two {اعرض الاثنتين في التصفح} few {اعرض الـ# كلها في التصفح} many {اعرض الـ# كلها في التصفح} other {اعرض الـ# كلها في التصفح}}',
+    '{count, plural, zero {الأقرب موعدًا} one {الأقرب موعدًا} two {الاثنتان الأقرب موعدًا} few {الـ# الأقرب موعدًا} many {الـ# الأقرب موعدًا} other {الـ# الأقرب موعدًا}}',
   'topic.noneScheduled': 'لم تُجدول أي من بطاقاته بعد: كلها جديدة أو معلّقة.',
   'topic.weakSpots': 'نقاط الضعف',
   'topic.weakSpotsHint':

@@ -604,8 +604,7 @@ export const ko: Catalog = {
   'topic.material': '자료',
   'topic.openInBrowse': '탐색에서 열기',
   'topic.noCards': '아직 이 태그를 쓰는 카드가 없어요.',
-  'topic.dueSoonest': '{count, plural, other {가장 먼저 예정된 카드 #장}}',
-  'topic.seeAllInBrowse': '{count, plural, other {둘러보기에서 #장 모두 보기}}',
+  'topic.dueSoonest': '{count, plural, other {가장 먼저 예정된 #장}}',
   'topic.noneScheduled': '아직 예정된 카드가 없어요. 모두 새 카드이거나 보류 중이에요.',
   'topic.weakSpots': '약점',
   'topic.weakSpotsHint':

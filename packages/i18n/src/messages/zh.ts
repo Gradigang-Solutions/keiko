@@ -592,8 +592,7 @@ export const zh: Catalog = {
   'topic.material': '资料',
   'topic.openInBrowse': '在浏览中打开',
   'topic.noCards': '还没有卡片使用此标签。',
-  'topic.dueSoonest': '{count, plural, other {最先到期的 # 张卡片}}',
-  'topic.seeAllInBrowse': '{count, plural, other {在浏览中查看全部 # 张}}',
+  'topic.dueSoonest': '{count, plural, other {最先到期的 # 张}}',
   'topic.noneScheduled': '它的卡片都还没有排期：全部是新卡片或已暂停。',
   'topic.weakSpots': '薄弱点',
   'topic.weakSpotsHint':

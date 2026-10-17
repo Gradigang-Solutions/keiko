@@ -529,13 +529,17 @@ function TopicCards({ topic }: { topic: Topic }) {
       className="text-[12.5px] text-brand-text hover:underline"
       onClick={() => void bus.execute('nav.browse.open', { query }).catch(console.error)}
     >
-      {t('topic.seeAllInBrowse', { count: topic.cards })}
+      {t('topic.openInBrowse')}
     </button>
   )
   if (!found) return null
   return (
     <Section
-      title={t('topic.dueSoonest', { count: Math.max(found.cards.length, 1) })}
+      title={t('topic.cards')}
+      count={topic.cards}
+      {...(found.cards.length > 0
+        ? { note: t('topic.dueSoonest', { count: found.cards.length }) }
+        : {})}
       action={topic.cards > 0 ? browse : undefined}
     >
       {found.cards.length === 0 ? (

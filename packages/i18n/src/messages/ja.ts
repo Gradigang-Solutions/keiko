@@ -604,8 +604,7 @@ export const ja: Catalog = {
   'topic.material': '資料',
   'topic.openInBrowse': 'ブラウズで開く',
   'topic.noCards': 'このタグを使うカードはまだありません。',
-  'topic.dueSoonest': '{count, plural, other {期限が近いカード #枚}}',
-  'topic.seeAllInBrowse': '{count, plural, other {ブラウズで#枚すべてを見る}}',
+  'topic.dueSoonest': '{count, plural, other {期限が近い#枚}}',
   'topic.noneScheduled': 'まだ予定されたカードはありません。すべて新規か一時停止中です。',
   'topic.weakSpots': '弱点',
   'topic.weakSpotsHint':

@@ -603,8 +603,7 @@ export const en = {
   'topic.material': 'Material',
   'topic.openInBrowse': 'Open in Browse',
   'topic.noCards': 'No cards use this tag yet.',
-  'topic.dueSoonest': '{count, plural, one {The card due soonest} other {The # cards due soonest}}',
-  'topic.seeAllInBrowse': '{count, plural, one {See it in Browse} other {See all # in Browse}}',
+  'topic.dueSoonest': '{count, plural, one {the one due soonest} other {the # due soonest}}',
   'topic.noneScheduled': 'None of its cards is scheduled yet: they’re all new or suspended.',
   'topic.weakSpots': 'Weak spots',
   'topic.weakSpotsHint':
