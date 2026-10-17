@@ -49,7 +49,7 @@ export interface SyncView {
   /** The last sync that brought changes, for the "Synced" toast (Y2a). */
   synced: null | { at: number; incoming: number }
   /**
-   * How a run ended, for a toast: synced (asked for, nothing came in: the changes toast says the
+   * How a run ended, for a toast: synced (any run, nothing came in: the changes toast says the
    * rest), failed (once until a sync works again), or offline (asked for).
    */
   notice: null | { at: number; kind: 'synced' | 'failed' | 'offline'; reason?: string }
@@ -258,7 +258,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     const at = Date.now()
     if (done) {
       failing = false
-      if (byUser && done.incoming === 0) set({ notice: { at, kind: 'synced' } })
+      if (done.incoming === 0) set({ notice: { at, kind: 'synced' } })
     } else if (view.state === 'failed') {
       if (byUser || !failing) {
         set({ notice: { at, kind: 'failed', ...(view.reason ? { reason: view.reason } : {}) } })
