@@ -22,7 +22,7 @@ Notes:
 | `nav.topics.open` | Go to Topics | ai: never | ⌘3 | sidebar |
 | `nav.topic.open` | Open topic | ai: never | | 01, 03, 04, 07, 02 |
 | `nav.material.open` | Open material | ai: never | | 02, 04, 04b |
-| `nav.noteType.open` | Open note type | ai: never | | 08i |
+| `nav.noteType.open` | Open note type | ai: never | | 08i, 12 |
 | `nav.browse.open` | Go to Browse | ai: never | ⌘4 | sidebar, 04, 05, 06 |
 | `nav.stats.open` | Go to Stats | ai: never | ⌘5 | sidebar, 01 |
 | `nav.more.open` | Go to More | ai: never | | tab bar (phone) |
