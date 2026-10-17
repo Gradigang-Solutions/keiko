@@ -25,5 +25,7 @@ export function pathOf(route: Route): string {
       return `/settings/noteTypes/${encodeURIComponent(route.noteTypeId)}`
     case 'more':
       return '/more'
+    case 'ai':
+      return route.chatId ? `/ai/${encodeURIComponent(route.chatId)}` : '/ai'
   }
 }

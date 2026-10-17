@@ -26,7 +26,7 @@ Notes:
 | `nav.browse.open` | Go to Browse | ai: never | ⌘4 | sidebar, 04, 05, 06 |
 | `nav.stats.open` | Go to Stats | ai: never | ⌘5 | sidebar, 01 |
 | `nav.more.open` | Go to More | ai: never | | tab bar (phone) |
-| `nav.ai.open` | Go to Ask AI | ai: never | ⌘J | sidebar |
+| `nav.ai.open` | Go to Ask AI | ai: never | ⌘J | sidebar, tab bar |
 | `nav.aiLog.open` | Open AI request log | ai: never | | 08b |
 | `nav.settings.open` | Open Settings (a section) | ai: never | ⌘, | sidebar, 08 |
 | `nav.back` | Go back | ai: never | ⌘[ | all |

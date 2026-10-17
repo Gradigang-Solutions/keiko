@@ -55,6 +55,11 @@ function useBreadcrumb(): { crumbs: Crumb[]; topicId: string | null; panel: bool
         const type = await ask('noteType.get', { noteTypeId }).catch(() => null)
         return type ? { name: type.name, levels: null, topicId: null, panel: false } : null
       }
+      if (section === 'ai') {
+        // A chat's title; a new chat (or one not here yet) is a new chat.
+        const chat = itemId ? await ask('ai.chat.get', { chatId: itemId }).catch(() => null) : null
+        return { name: chat?.chat.title || null, levels: null, topicId: null, panel: true }
+      }
       if (!itemId) return null
       if (section === 'topics' || section === 'materials') {
         const material =
@@ -94,6 +99,7 @@ function useBreadcrumb(): { crumbs: Crumb[]; topicId: string | null; panel: bool
     stats: 'screen.stats',
     settings: 'screen.settings',
     more: 'shell.more',
+    ai: 'screen.ai',
   }
   const topical = section === 'topics' || section === 'materials'
   const crumbs: Crumb[] = [
@@ -118,6 +124,11 @@ function useBreadcrumb(): { crumbs: Crumb[]; topicId: string | null; panel: bool
         : {}),
     })
     if (noteTypeId) crumbs.push({ text: item?.name ?? '…', item: true })
+  }
+  // Ask AI: the chat open, or a new one.
+  else if (section === 'ai') {
+    crumbs[0]!.run = run(() => bus.execute('nav.ai.open'))
+    crumbs.push({ text: item?.name ?? t('ask.newChat'), item: Boolean(item?.name) })
   }
   // `undefined` while it's read; null when it doesn't exist or was deleted.
   else if (itemId) {
@@ -151,16 +162,19 @@ export function TopBar() {
   const { bus } = useDevice()
   const { pathname } = useLocation()
   const { crumbs, topicId, panel } = useBreadcrumb()
-  const panelOpen = useView('topic.sidePanel')
+  const asking = pathname === '/ai' || pathname.startsWith('/ai/')
+  const topicPanel = useView('topic.sidePanel')
+  const chatList = useView('ai.chatList')
+  const panelOpen = asking ? chatList : topicPanel
   const topical = pathname.startsWith('/topics') || pathname.startsWith('/materials')
   return (
     <header className="flex min-h-topbar flex-wrap items-center gap-3 border-b border-line-soft px-7">
       {panel && (
         <button
           type="button"
-          aria-label={t('topic.showTree')}
+          aria-label={t(asking ? 'ask.showChats' : 'topic.showTree')}
           aria-pressed={panelOpen}
-          title={t('topic.showTree')}
+          title={t(asking ? 'ask.showChats' : 'topic.showTree')}
           className="-ms-2 flex size-8 items-center justify-center border-e border-line-soft pe-1 text-ink-3 hover:text-ink-1 max-lg:hidden"
           onClick={() => void bus.execute('ui.sidePanel.set').catch(console.error)}
         >
@@ -205,7 +219,17 @@ export function TopBar() {
           <span className="flex-1">{t('shell.searchPlaceholder')}</span>
           <Shortcut keys="Mod+K" />
         </button>
-        {topical ? (
+        {asking ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="min-w-new-button"
+            onClick={() => void bus.execute('nav.ai.open').catch(console.error)}
+          >
+            <Plus />
+            {t('ask.newChat')}
+          </Button>
+        ) : topical ? (
           <Button
             variant="outline"
             size="sm"

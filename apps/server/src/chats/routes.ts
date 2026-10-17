@@ -43,6 +43,7 @@ const append = z.object({
     .max(500),
 })
 const after = z.object({ after: z.coerce.number().int().min(0) })
+const chatId = (c: Context) => id.safeParse(c.req.param('chatId'))
 
 /** The chat store's API (server.md §4, architecture/ai.md §7): the signed-in user's chats. */
 export function chatRoutes(auth: Auth, options: ChatRoutesOptions) {
@@ -72,7 +73,6 @@ export function chatRoutes(auth: Auth, options: ChatRoutesOptions) {
   )
 
   const chats = (c: Context<{ Variables: { userId: string } }>) => service.forUser(c.get('userId'))
-  const chatId = (c: Context) => id.safeParse(c.req.param('chatId'))
 
   app.get('/chats', async (c) => {
     const query = after.safeParse(c.req.query())

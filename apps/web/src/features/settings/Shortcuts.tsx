@@ -22,6 +22,7 @@ const scopes: { scope: string; title: MessageKey }[] = [
   { scope: 'cardEditor', title: 'shortcuts.cardEditor' },
   { scope: 'browse', title: 'screen.browse' },
   { scope: 'documentViewer', title: 'shortcuts.documentViewer' },
+  { scope: 'askAi', title: 'screen.ai' },
 ]
 
 /**

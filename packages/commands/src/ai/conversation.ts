@@ -41,7 +41,7 @@ export const sameItem = (a: ContextItem, b: ContextItem) => keyOf(a) === keyOf(b
 function keyOf(item: ContextItem): string {
   switch (item.kind) {
     case 'cards':
-      return `cards:${[...item.ids].sort().join(',')}`
+      return `cards:${item.ids.toSorted().join(',')}`
     case 'file':
       return `file:${item.hash}`
     default:

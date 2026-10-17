@@ -10,7 +10,7 @@ export function openSqliteChats(db: SqliteDriver): ChatLocalStorage {
   db.exec('CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, body TEXT NOT NULL)')
   // `ord`: the order messages were added here, after the server's `pos` once it's known.
   db.exec(
-    'CREATE TABLE IF NOT EXISTS chat_messages (chat_id TEXT NOT NULL, id TEXT NOT NULL, ord INTEGER NOT NULL, pos INTEGER, body TEXT NOT NULL, PRIMARY KEY (chat_id, id))',
+    'CREATE TABLE IF NOT EXISTS chat_messages (chat_id TEXT NOT NULL, id TEXT NOT NULL, ord INTEGER NOT NULL, pos INTEGER, files TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY (chat_id, id))',
   )
   db.exec('CREATE INDEX IF NOT EXISTS chat_messages_order ON chat_messages (chat_id, pos, ord)')
   db.exec(
@@ -88,10 +88,24 @@ export function openSqliteChats(db: SqliteDriver): ChatLocalStorage {
             continue
           }
           db.prepare(
-            'INSERT INTO chat_messages (chat_id, id, ord, pos, body) VALUES (?, ?, ?, ?, ?)',
-          ).run(chatId, message.id, ++ord, pos, JSON.stringify(message))
+            'INSERT INTO chat_messages (chat_id, id, ord, pos, files, body) VALUES (?, ?, ?, ?, ?, ?)',
+          ).run(
+            chatId,
+            message.id,
+            ++ord,
+            pos,
+            JSON.stringify(message.files),
+            JSON.stringify(message),
+          )
         }
       })
+    },
+    async files() {
+      const files = new Set<string>()
+      for (const row of db.prepare("SELECT files FROM chat_messages WHERE files != '[]'").all()) {
+        for (const id of JSON.parse(row['files'] as string) as string[]) files.add(id)
+      }
+      return [...files]
     },
     async outbox() {
       return db

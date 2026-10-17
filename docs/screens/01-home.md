@@ -246,3 +246,4 @@ Same content, simplified:
 - Changed (2026-10-17, owner's note): the empty Home's Import from Anki opens the file picker, and the import flow opens on the file chosen: it opened the import dialog, whose only content was another button to choose the file.
 - Changed (2026-10-17, owner's note): the empty Home adds **Open a Keiko library** (a .keiko file), as How to start does, for whoever skipped it.
 - Changed (2026-10-17, owner's note): on a phone, a screen's way back and a selection's actions sit in the top bar (its start; in place of search, `+` and the avatar), not in a row of the screen's that pushed its content down.
+- Built (A3, 2026-10-17): Ask AI in the sidebar, after Stats, with its ⌘J hint, and in the phone's tab bar between Topics and More.

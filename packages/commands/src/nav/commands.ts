@@ -40,7 +40,7 @@ export const navAiLogOpen = open('nav.aiLog.open', 'Open AI request log', null, 
 })
 export const navAiOpen = defineCommand({
   id: 'nav.ai.open',
-  title: 'Open Ask AI',
+  title: 'Go to Ask AI',
   /** Without a chat, a new one. */
   schema: z.object({ chatId: id.optional() }).optional(),
   writes: false,

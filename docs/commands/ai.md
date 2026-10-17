@@ -18,18 +18,19 @@ All `ai.*` commands require `settings.ai.enabled` (via `isEnabled`).
 | Command | Title | Properties | Keys | Screens |
 |---|---|---|---|---|
 | `ai.chat.new` | New chat | ai: never | | 09, E4, 11 (⌘↵) |
-| `ai.chat.send` | Send message | long, ai: never | ⌘↵ | 09 |
+| `ai.chat.send` | Send message | long, ai: never | ⌘↵ (Ask AI) | 09 |
 | `ai.chat.continue` | Continue | long, ai: never | | 09 |
-| `ai.chat.stop` | Stop generating | ai: run | Esc | 09 |
+| `ai.chat.stop` | Stop generating | ai: never | Esc (Ask AI) | 09 |
 | `ai.chat.rename` | Rename chat | ai: never | | 09 |
 | `ai.chat.delete` | Delete chat | confirm, ai: never | | 09 |
 | `ai.chat.search.set` | Search the web | ai: never | | 09 |
-| `ai.context.add` | Add context | ai: never | | 09 (+ Context), 06 bulk |
+| `ai.chat.sync` | Refresh chats | ai: never | | 09 |
+| `ai.context.add` | Add context | ai: never | | 09 (+ Context, 📎), 06 bulk |
 | `ai.context.remove` | Remove context | ai: never | | 09 |
 
-Chat context can be cards, a deck, a topic, a file or a review session: it points the AI at them, it doesn't limit what the AI can read (architecture/ai.md §5).
+Chat context can be cards, a deck, a topic, material or a review session: it points the AI at them, it doesn't limit what the AI can read (architecture/ai.md §5). A file (a PDF or a picture) is an attachment: it goes with the next message and leaves the context then; the others stay on the chat and go with each message.
 
-Chats live in the chat store on the server, not in the library (architecture/ai.md §7): `ai.chat.*` write nothing on the device, sync through the chat store, and aren't undone. `ai.chat.continue` resumes an answer paused at the step limit (§4); `ai.chat.search.set` turns web search on or off for a chat (off by default).
+Chats live in the chat store, outside the library (architecture/ai.md §7): `ai.chat.*` write nothing in the library and aren't undone. A device keeps its chats and sends their changes to the account's chat store as they're made; `ai.chat.sync` sends what waits and reads what other devices changed (Ask AI runs it when it opens). Without an account, chats stay on the device. `ai.chat.send` titles a new chat after its first message, then runs the answer: each piece streams to the screens as it's written, each message is kept as it comes, and an answer that doesn't simply finish ends with how it ended (stopped, paused at the step limit, failed) and is followed by the proposal it made. `ai.chat.continue` is both Continue (an answer paused at the step limit) and Retry (one stopped or failed): the model carries on from where the answer ended. One answer runs at a time per chat. `ai.chat.search.set` turns web search on or off for a chat (off by default).
 
 ## Generators (return proposals)
 

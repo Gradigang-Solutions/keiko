@@ -32,6 +32,8 @@ export interface Views {
   'topicTree.open': string[]
   /** Whether the topic page shows the tree beside it. */
   'topic.sidePanel': boolean
+  /** Whether Ask AI shows its list of chats beside the chat. */
+  'ai.chatList': boolean
   /** The document viewer's zoom (1 is the page at its reading width). */
   'doc.zoom': number
   /** The last screen shown, for "Open on: Last screen". */
@@ -57,6 +59,7 @@ const defaults: Views = {
   'topics.view': 'grid',
   'topicTree.open': [],
   'topic.sidePanel': true,
+  'ai.chatList': true,
   'doc.zoom': 1,
   'app.lastScreen': '/',
   'stats.range': '1y',

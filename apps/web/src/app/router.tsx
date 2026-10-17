@@ -26,6 +26,7 @@ import { NoteTypeEditor, Settings } from '@/features/settings'
 import { Stats } from '@/features/stats'
 import { PhoneBarProvider } from '@/components/PhoneBar'
 import { TopicPage, Topics } from '@/features/topics'
+import { AskAi } from '@/features/ai'
 
 /**
  * The sidebar and top bar around every screen; at phone width, the tab bar and the slim top bar
@@ -170,6 +171,15 @@ const tree = root.addChildren([
       },
     }),
     createRoute({ getParentRoute: () => shell, path: '/stats', component: Stats }),
+    createRoute({ getParentRoute: () => shell, path: '/ai', component: () => <AskAi /> }),
+    createRoute({
+      getParentRoute: () => shell,
+      path: '/ai/$chatId',
+      component: function ChatRoute() {
+        const { chatId } = useParams({ strict: false }) as { chatId: string }
+        return <AskAi chatId={chatId} />
+      },
+    }),
     settings.addChildren([settingsSection]),
     createRoute({
       getParentRoute: () => shell,

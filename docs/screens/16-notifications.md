@@ -55,3 +55,4 @@ Opened from a proposal in the list, or from its card in a chat (09 §6).
 
 - Notifications start broad (every toast lands there too) to see what's worth keeping; AI proposals are the important ones (owner's choice, 2026-10-14).
 - The review modal reuses the Ask AI proposal views rather than a new design (owner's note, 2026-10-14).
+- The review modal is built with Ask AI (A3, 2026-10-17), opened from a proposal's card in a chat: items with their kind (NEW, REWRITE, RETAG, NEW DECK, NEW TOPIC), a note's old version struck through above the new, Include or Reject, Edit for a proposed note's fields, Reject all and Apply N changes. SPLIT, which needs to know an item replaces another, comes later. The bell and the list come with A4.

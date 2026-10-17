@@ -37,10 +37,10 @@ function needs(services: Services): { ai: Ai; chats: DeviceChats; answers: Answe
   return { ai: services.ai, chats: chatsOf(services), answers: services.answers }
 }
 
-async function chatOrFail(chats: DeviceChats, id: string) {
-  const chat = await chats.chat(id)
-  if (!chat) throw new CommandError('notFound', `No chat ${id}`)
-  return chat
+async function chatOrFail(chats: DeviceChats, chat: string) {
+  const found = await chats.chat(chat)
+  if (!found) throw new CommandError('notFound', `No chat ${chat}`)
+  return found
 }
 
 /** The model Ask AI uses on this device; refused without a connected provider. */
@@ -50,8 +50,8 @@ async function chatModel(ai: Ai, ctx: CommandContext): Promise<Model> {
   return model
 }
 
-const entriesOf = async (chats: DeviceChats, id: string) =>
-  (await chats.messages(id)).map((message) => message.body as ChatEntry)
+const entriesOf = async (chats: DeviceChats, chat: string) =>
+  (await chats.messages(chat)).map((message) => message.body as ChatEntry)
 
 /**
  * One answer in a chat: the agent loop over the chat's messages, each piece streamed to the
@@ -179,6 +179,7 @@ export const aiChatSend = defineCommand({
   ai: 'never',
   long: true,
   keys: 'Mod+Enter',
+  keysScope: 'askAi',
   isEnabled: aiOn,
   /**
    * Adds the user's message (with the chat's attachments, which leave its context, and the rest of
@@ -250,6 +251,7 @@ export const aiChatStop = defineCommand({
   writes: false,
   ai: 'never',
   keys: 'Escape',
+  keysScope: 'askAi',
   /** What was written stays, marked stopped (architecture/ai.md §4). */
   async execute({ chatId: chat }, ctx) {
     return { stopped: needs(ctx.services).answers.stop(chat) }
@@ -350,19 +352,24 @@ export const aiContextRemove = defineCommand({
 export const aiChatList = defineQuery({
   id: 'ai.chat.list',
   title: 'Chats',
-  ai: 'never',
+  ai: 'run',
   /** The chats on this device that have a message, the most recently active first. */
   run: async (_params, ctx) =>
     (await chatsOf(ctx.services).list())
       .filter((chat) => chat.title !== '')
-      .map(({ id, title, createdAt, updatedAt }) => ({ id, title, createdAt, updatedAt })),
+      .map((chat) => ({
+        id: chat.id,
+        title: chat.title,
+        createdAt: chat.createdAt,
+        updatedAt: chat.updatedAt,
+      })),
 })
 
 export const aiChatGet = defineQuery({
   id: 'ai.chat.get',
   title: 'Chat',
   schema: z.object({ chatId }),
-  ai: 'never',
+  ai: 'run',
   /** A chat and its messages, fetched the first time it's opened on this device; null if none. */
   async run({ chatId: chat }, ctx) {
     const chats = chatsOf(ctx.services)

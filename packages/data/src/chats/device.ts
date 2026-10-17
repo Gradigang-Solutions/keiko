@@ -32,6 +32,8 @@ export interface ChatLocalStorage {
   messages(chatId: string): Promise<LocalChatMessage[]>
   /** Adds messages, or sets the `pos` of those already here. */
   putMessages(chatId: string, messages: readonly LocalChatMessage[]): Promise<void>
+  /** The files the messages here refer to. */
+  files(): Promise<string[]>
   /** The changes waiting to be sent, in order. */
   outbox(): Promise<{ seq: number; chatId: string; op: ChatOp }[]>
   enqueue(chatId: string, op: ChatOp): Promise<void>
@@ -162,6 +164,8 @@ export function createDeviceChats(options: DeviceChatsOptions) {
     },
 
     chat: (chatId: string) => local.chat(chatId),
+    /** The files attached in the chats here: this device keeps them. */
+    files: () => local.files(),
     messages: (chatId: string) => local.messages(chatId),
 
     /** Fetches a listed chat's messages the first time it's opened here. */

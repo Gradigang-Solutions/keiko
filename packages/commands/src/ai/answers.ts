@@ -4,11 +4,13 @@ import type { AgentEndReason } from '@keiko/ai'
 export type AnswerEnd = AgentEndReason | 'failed'
 
 /**
- * What an answer streams to the screens while it's written: the model's text, its reasoning,
+ * What an answer streams to the screens while it's written: `start` first (Stop shows at once,
+ * before the model's first word), then the model's text, its reasoning,
  * each tool call and result, and its web searches; `saved` once the pieces before it are in the
  * chat as a message (the screen then shows the message instead); `end` last.
  */
 export type AnswerEvent =
+  | { type: 'start' }
   | { type: 'text'; text: string }
   | { type: 'reasoning'; text: string }
   | { type: 'toolCall'; id: string; name: string; input: unknown }
@@ -81,6 +83,7 @@ export function createAnswers() {
       live.set(chatId, answer)
       const { signal, abort } = abortable()
       stops.set(chatId, abort)
+      emit(answer, { type: 'start' })
       return {
         signal,
         push: (event) => {

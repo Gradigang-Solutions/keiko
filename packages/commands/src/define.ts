@@ -67,7 +67,7 @@ export interface UndoHistory {
 
 /** Where a shortcut applies. `global` works everywhere; the others only on that screen or form. */
 export type KeysScope =
-  'global' | 'home' | 'review' | 'browse' | 'cardEditor' | 'cardForm' | 'documentViewer'
+  'global' | 'home' | 'review' | 'browse' | 'cardEditor' | 'cardForm' | 'documentViewer' | 'askAi'
 
 export interface CommandInfo {
   readonly id: string

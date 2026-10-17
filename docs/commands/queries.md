@@ -86,6 +86,7 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 |---|---|---|
 | `ai.chat.list` | Chats | ai: run |
 | `ai.chat.get` | Chat | ai: run |
+| `ai.chat.answer.get` | Answer being written | ai: never |
 | `ai.provider.list` | AI providers | ai: never |
 | `ai.model.list` | AI models | ai: never |
 | `ai.usage.get` | AI usage | ai: never |

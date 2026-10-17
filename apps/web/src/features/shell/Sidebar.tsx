@@ -1,4 +1,5 @@
-import { BarChart3, Home, Layers, Play, Search, Settings, Tags } from 'lucide-react'
+import { Shortcut } from '@keiko/ui-web/components/shortcut'
+import { BarChart3, Home, Layers, Play, Search, Settings, Sparkles, Tags } from 'lucide-react'
 import { useLocation } from '@tanstack/react-router'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
@@ -18,6 +19,7 @@ const items = [
   { command: 'nav.topics.open', label: 'screen.topics', icon: <Tags />, path: '/topics' },
   { command: 'nav.browse.open', label: 'screen.browse', icon: <Search />, path: '/browse' },
   { command: 'nav.stats.open', label: 'screen.stats', icon: <BarChart3 />, path: '/stats' },
+  { command: 'nav.ai.open', label: 'screen.ai', icon: <Sparkles />, path: '/ai' },
 ] as const
 
 /** Whether `path` is the screen shown, or one of its items (a deck under Decks). */
@@ -88,6 +90,11 @@ export function Sidebar() {
             icon={item.icon}
           >
             {t(item.label)}
+            {item.command === 'nav.ai.open' && (
+              <span className="ms-auto">
+                <Shortcut keys="Mod+J" />
+              </span>
+            )}
           </NavItem>
         ))}
       </div>
