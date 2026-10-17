@@ -283,7 +283,7 @@ function Studying({ current }: { current: Current }) {
                   fill={!revealed || faces.whole}
                   className={cn(
                     'card-text leading-[1.28] font-normal tracking-[-0.012em] text-ink-1',
-                    phone ? 'mt-6 [--card-size:25px]' : 'mt-9 [--card-size:30px]',
+                    phone ? '[--card-size:25px]' : '[--card-size:30px]',
                   )}
                 />
               </div>
