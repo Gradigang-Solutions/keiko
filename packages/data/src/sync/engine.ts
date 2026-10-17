@@ -47,7 +47,7 @@ export interface SyncEngineOptions {
   /** After the library was replaced here: what refers to the old one (the undo history) goes. */
   onReplaced?(): Promise<void> | void
   /**
-   * About how many bytes of rows a push sends. Defaults to 512 KB: small enough that a long push's
+   * About how many bytes of rows a push sends. Defaults to 128 KB: small enough that a long push's
    * count moves (38,000 removals once fit in one 8 MB request, the count at 0 till the end).
    */
   pushBytes?: number
@@ -147,7 +147,7 @@ const keyOf = (rows: readonly SyncRow[]): SyncedKey | undefined => {
  */
 export function createSyncEngine(options: SyncEngineOptions) {
   const { store, server } = options
-  const pushBytes = options.pushBytes ?? 512 * 1024
+  const pushBytes = options.pushBytes ?? 128 * 1024
   const mergeRows = options.mergeRows ?? 1000
   const largeDownload = options.largeDownload ?? 5000
   const uploadBytes = options.uploadBytes ?? 8 * 1024 * 1024
