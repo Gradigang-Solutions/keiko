@@ -31,7 +31,7 @@ Small centred dialog over the dimmed screen.
 
 ## 3. Y2a · Synced toast
 
-Bottom-right (top on a phone), light, after every sync that works (automatic ones too), gone after 2 seconds.
+Bottom-right (top on a phone), light, after every sync that works (automatic ones too), gone after 1.2 seconds.
 
 | Element | Behaviour |
 |---|---|
@@ -82,4 +82,4 @@ Y3 as a full-screen sheet with the two choices.
 - Changed (2026-10-17, owner's report: after deleting most decks for good, Sync now on a phone seemed to do nothing for minutes, no dot, until the library was replaced from the account): a sync the user asks for opens Y1 at once, saying it's getting ready until its first step, with Hide; the avatar's dot pulses from the moment it's asked for. What held it: the device letting go of the deleted decks' media rewrote its files database in one go after each deletion (`architecture/storage.md` §2), the worker answering nothing meanwhile; it now goes a few files and pages at a time.
 - Changed (2026-10-17, owner's report: 38,000 changes showed "Uploading · 0 / 38,000" until the sync was over): a push goes about 128 KB at a time and its count moves after each request, up to the total; 38,000 removals had fit in one 8 MB request.
 - Changed (2026-10-17, owner's comparison: with 128 KB requests a large import's push was noticeably slower): pushes are about 8 MB again; the count still moves after each request.
-- Changed (2026-10-17, owner's request): every sync that works toasts "Synced", automatic ones too (on start, when the tab comes back, every 10 minutes, after reviews), and the synced toasts show for 2 seconds, not 4. Offline and failures are unchanged.
+- Changed (2026-10-17, owner's request): every sync that works toasts "Synced", automatic ones too (on start, when the tab comes back, every 10 minutes, after reviews), and the synced toasts show for 1.2 seconds, not 4. Offline and failures are unchanged.
