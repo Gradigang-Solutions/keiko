@@ -1180,7 +1180,6 @@ export const zh: Catalog = {
   'settings.modelChatBody': '对话、编辑卡片和分析遗忘。',
   'settings.modelGeneration': '牌组和资料生成',
   'settings.modelGenerationBody': '阅读文档并起草卡片。',
-  'settings.noModels': '连接服务商后即可选择模型。',
   'settings.group.behaviour': '行为',
   'settings.previewChanges': '预览每项更改',
   'settings.previewChangesBody':

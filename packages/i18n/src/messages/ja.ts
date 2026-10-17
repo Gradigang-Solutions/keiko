@@ -1229,7 +1229,6 @@ export const ja: Catalog = {
   'settings.modelChatBody': '会話、カードの編集、つまずきの分析。',
   'settings.modelGeneration': 'デッキと資料の生成',
   'settings.modelGenerationBody': '資料の読み取りとカードの下書き。',
-  'settings.noModels': 'モデルを選ぶにはプロバイダーを接続してください。',
   'settings.group.behaviour': '動作',
   'settings.previewChanges': 'すべての変更をプレビュー',
   'settings.previewChangesBody':

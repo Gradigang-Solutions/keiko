@@ -1495,7 +1495,6 @@ export const en = {
   'settings.modelChatBody': 'Conversations, editing cards and diagnosing lapses.',
   'settings.modelGeneration': 'Deck & material generation',
   'settings.modelGenerationBody': 'Reading documents and drafting cards.',
-  'settings.noModels': 'Connect a provider to choose models.',
   'settings.group.behaviour': 'Behaviour',
   'settings.previewChanges': 'Preview every change',
   'settings.previewChangesBody':

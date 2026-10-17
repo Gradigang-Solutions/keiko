@@ -1215,7 +1215,6 @@ export const ko: Catalog = {
   'settings.modelChatBody': '대화, 카드 편집, 망각 분석.',
   'settings.modelGeneration': '덱과 자료 생성',
   'settings.modelGenerationBody': '문서 읽기와 카드 초안 작성.',
-  'settings.noModels': '제공업체를 연결하면 모델을 고를 수 있어요.',
   'settings.group.behaviour': '동작',
   'settings.previewChanges': '모든 변경 미리 보기',
   'settings.previewChangesBody':

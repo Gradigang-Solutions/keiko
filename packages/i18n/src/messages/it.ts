@@ -1265,7 +1265,6 @@ export const it: Catalog = {
   'settings.modelChatBody': 'Conversazioni, modifica delle carte e analisi degli errori.',
   'settings.modelGeneration': 'Generazione di mazzi e materiale',
   'settings.modelGenerationBody': 'Lettura di documenti e bozze di carte.',
-  'settings.noModels': 'Collega un fornitore per scegliere i modelli.',
   'settings.group.behaviour': 'Comportamento',
   'settings.previewChanges': 'Anteprima di ogni modifica',
   'settings.previewChangesBody':

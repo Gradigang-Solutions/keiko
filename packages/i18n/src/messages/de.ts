@@ -1266,7 +1266,6 @@ export const de: Catalog = {
   'settings.modelChatBody': 'Gespräche, Karten bearbeiten und Fehler untersuchen.',
   'settings.modelGeneration': 'Deck- und Materialerstellung',
   'settings.modelGenerationBody': 'Dokumente lesen und Karten entwerfen.',
-  'settings.noModels': 'Verbinde einen Anbieter, um Modelle zu wählen.',
   'settings.group.behaviour': 'Verhalten',
   'settings.previewChanges': 'Jede Änderung vorab zeigen',
   'settings.previewChangesBody':

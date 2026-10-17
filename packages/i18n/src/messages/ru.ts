@@ -1291,7 +1291,6 @@ export const ru: Catalog = {
   'settings.modelChatBody': 'Беседы, правка карточек и разбор ошибок.',
   'settings.modelGeneration': 'Создание колод и материалов',
   'settings.modelGenerationBody': 'Чтение документов и черновики карточек.',
-  'settings.noModels': 'Подключите провайдера, чтобы выбрать модели.',
   'settings.group.behaviour': 'Поведение',
   'settings.previewChanges': 'Показывать каждое изменение',
   'settings.previewChangesBody':

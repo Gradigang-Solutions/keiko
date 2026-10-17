@@ -123,7 +123,7 @@ export function AiSettings() {
                 onChange={(model) => setModel(kind.feature, model)}
               />
             ) : (
-              <span className="text-[13px] text-ink-4">{t('settings.noModels')}</span>
+              <span className="text-[13px] text-ink-4">{t('settings.providerNotConnected')}</span>
             )}
           </Row>
         ))}

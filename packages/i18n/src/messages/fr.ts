@@ -1272,7 +1272,6 @@ export const fr: Catalog = {
   'settings.modelChatBody': 'Conversations, modification de cartes et diagnostic des oublis.',
   'settings.modelGeneration': 'Génération de decks et de matériel',
   'settings.modelGenerationBody': 'Lecture de documents et brouillons de cartes.',
-  'settings.noModels': 'Connectez un fournisseur pour choisir les modèles.',
   'settings.group.behaviour': 'Comportement',
   'settings.previewChanges': 'Prévisualiser chaque changement',
   'settings.previewChangesBody':

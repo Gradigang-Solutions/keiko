@@ -194,3 +194,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Changed (2026-10-17, owner's note): on a phone a row keeps its control beside the label and description (switches, dropdowns, fields, buttons, two- and three-option choices), as a phone's settings do; only a control too wide to share the row (the retention slider, an API key field, a wide choice) goes under them.
 - Changed (2026-10-17, owner's note): the descriptions in Import & export's Danger zone and in Sync & account's Troubleshooting and Danger zone are a line each (what the action does, what's kept); the details are in each confirmation.
 - Changed (2026-10-17, owner's note): on a phone, a provider not yet connected has its API key field and Connect on a line of their own under its name, across the row.
+- Changed (2026-10-17, owner's note): with no provider connected, each model row says **Not connected**, beside its label, instead of a sentence under it.

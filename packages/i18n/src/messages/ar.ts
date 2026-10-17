@@ -1248,7 +1248,6 @@ export const ar: Catalog = {
   'settings.modelChatBody': 'المحادثات وتعديل البطاقات وتشخيص النسيان.',
   'settings.modelGeneration': 'إنشاء المجموعات والمواد',
   'settings.modelGenerationBody': 'قراءة المستندات وكتابة مسودات البطاقات.',
-  'settings.noModels': 'اربط مزوّدًا لاختيار النماذج.',
   'settings.group.behaviour': 'السلوك',
   'settings.previewChanges': 'معاينة كل تغيير',
   'settings.previewChangesBody':
