@@ -26,9 +26,7 @@ function rangeOf(schema: z.ZodType): { min: number; max: number } | undefined {
 
 function settingCommand(key: SettingKey): AnyCommand {
   const spec = specOf(key)
-  const options = spec.input
-    ? undefined
-    : ((spec.options as JsonValue[] | undefined) ?? optionsOf(spec.schema))
+  const options = spec.input ? undefined : optionsOf(spec.schema)
   return defineCommand({
     id: `settings.${key}.set`,
     title: spec.title,

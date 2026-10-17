@@ -1,4 +1,5 @@
 import { interfaceLanguages, SCHEDULER_DEFAULTS } from '@keiko/core'
+import { darkThemeIds, lightThemeIds, themeIds } from '@keiko/tokens'
 import { z } from 'zod'
 
 export type SettingSection = 'general' | 'review' | 'ai' | 'appearance' | 'sync' | 'backup'
@@ -24,8 +25,6 @@ export interface SettingSpec<S extends z.ZodType, I extends z.ZodType> {
   /** Shape of the stored value. */
   readonly schema: S
   readonly default: z.output<S>
-  /** The values to pick from, when the schema doesn't list them (a union with a custom value). */
-  readonly options?: readonly z.output<S>[]
   /** Shape of the command's `value` param when it differs from the stored value. */
   readonly input?: I
   /** Builds the stored value from the previous one and the param (for partial updates). */
@@ -223,26 +222,23 @@ export const settingSpecs = {
     title: 'Theme',
     section: 'appearance',
     scope: 'device',
-    schema: z.enum(['light', 'dark', 'system']),
+    // `system`: the light theme or the dark one, as the system is.
+    schema: z.enum(['system', ...themeIds]),
     default: 'system',
   }),
-  'appearance.pureBlack': setting({
-    title: 'Pure black',
+  'appearance.lightTheme': setting({
+    title: 'Light theme',
     section: 'appearance',
     scope: 'device',
-    schema: z.boolean(),
-    default: false,
+    schema: z.enum(lightThemeIds),
+    default: 'keikoLight',
   }),
-  'appearance.accent': setting({
-    title: 'Accent colour',
+  'appearance.darkTheme': setting({
+    title: 'Dark theme',
     section: 'appearance',
     scope: 'device',
-    schema: z.union([
-      z.enum(['fuji', 'aiIro', 'ruri', 'aotake']),
-      z.object({ custom: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Expected a colour like #5847C2') }),
-    ]),
-    options: ['fuji', 'aiIro', 'ruri', 'aotake'],
-    default: 'fuji',
+    schema: z.enum(darkThemeIds),
+    default: 'keikoDark',
   }),
   'appearance.cardTextSize': setting({
     title: 'Card text size',

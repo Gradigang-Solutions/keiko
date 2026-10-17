@@ -11,7 +11,7 @@ import { useDirection } from '@keiko/ui-web/components/direction'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { toast } from '@keiko/ui-web/components/sonner'
-import { accents, type AccentName } from '@keiko/tokens'
+import { themes, type ThemeId } from '@keiko/tokens'
 import { cn } from 'cn'
 import { Check, ChevronRight, CornerDownLeft } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -206,17 +206,7 @@ function useValueLabel() {
     if (value === undefined || value === null) return ''
     if (typeof value === 'boolean') return value ? t('palette.on') : t('palette.off')
     const labels: Record<string, Record<string, MessageKey>> = {
-      'appearance.theme': {
-        light: 'settings.theme.light',
-        dark: 'settings.theme.dark',
-        system: 'settings.theme.system',
-      },
-      'appearance.accent': {
-        fuji: 'settings.accent.fuji',
-        aiIro: 'settings.accent.aiIro',
-        ruri: 'settings.accent.ruri',
-        aotake: 'settings.accent.aotake',
-      },
+      'appearance.theme': { system: 'settings.theme.system' },
       'appearance.cardFont': { serif: 'settings.font.serif', sans: 'settings.font.sans' },
       'appearance.density': {
         comfortable: 'settings.density.comfortable',
@@ -230,6 +220,9 @@ function useValueLabel() {
       },
     }
     if (typeof value === 'string' && labels[key]?.[value]) return t(labels[key][value]!)
+    if (themeKeys.has(key) && typeof value === 'string' && value in themes) {
+      return themes[value as ThemeId].name
+    }
     if (key === 'general.language') {
       if (value === 'system') return t('settings.system')
       return new Intl.DisplayNames([String(value)], { type: 'language' }).of(String(value)) ?? ''
@@ -246,14 +239,20 @@ function useValueLabel() {
   }
 }
 
-/** An option's mark: the accent's colour for accents. */
+/** The settings that name a theme. */
+const themeKeys = new Set(['appearance.theme', 'appearance.lightTheme', 'appearance.darkTheme'])
+
+/** An option's mark: a theme's paper with its accent. */
 function OptionMark({ settingKey: key, value }: { settingKey: string; value: JsonValue }) {
-  if (key === 'appearance.accent' && typeof value === 'string' && value in accents) {
+  if (themeKeys.has(key) && typeof value === 'string' && value in themes) {
+    const { colors } = themes[value as ThemeId]
     return (
       <span
-        className="size-4 rounded-full"
-        style={{ background: accents[value as AccentName].light }}
-      />
+        className="flex size-4 items-center justify-center rounded-full border"
+        style={{ background: colors.paper, borderColor: colors.line }}
+      >
+        <span className="size-2 rounded-full" style={{ background: colors.accent }} />
+      </span>
     )
   }
   return null
@@ -435,8 +434,8 @@ export function Palette() {
   }, [picking, decks, topics, presets, noteTypes, text])
   const count = options ? shownChoices.length : picking ? picks.length : typing ? 0 : rows.length
   // What's highlighted first: the current value among a setting's options (so nothing changes
-  // until you move), none when it isn't one of them (a custom accent) and nothing is typed, the
-  // first row otherwise. Set with the change, not after it, so the preview never shows another
+  // until you move), none when it isn't one of them and nothing is typed, the first row
+  // otherwise. Set with the change, not after it, so the preview never shows another
   // value in between.
   const startOn = (item: CommandListItem | null, filter: string) => {
     const at = choicesOf(item, filter).findIndex(
@@ -456,7 +455,7 @@ export function Palette() {
     const key = options ? settingKey(options.id) : null
     const value = shownChoices[active]
     if (!key?.startsWith('appearance.')) return
-    // Nothing highlighted (a custom accent, before moving): the stored value shows.
+    // Nothing highlighted: the stored value shows.
     const preview =
       value === undefined
         ? bus.execute('ui.settingPreview.clear')

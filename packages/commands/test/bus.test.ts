@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { createTestApp, createTestStore } from '../src/testing/index.ts'
 import { createHlcClock, createSequentialIds } from '@keiko/core'
+import { themeIds } from '@keiko/tokens'
 import { z } from 'zod'
 import { createBus } from '../src/bus.ts'
 import { defineCommand } from '../src/define.ts'
@@ -9,13 +10,13 @@ describe('bus', () => {
   test('the AI changes settings directly but cannot call hidden commands', async () => {
     const { bus } = createTestApp()
 
-    await bus.execute('settings.appearance.theme.set', { value: 'dark' }, { actor: 'ai' })
+    await bus.execute('settings.appearance.theme.set', { value: 'keikoDark' }, { actor: 'ai' })
     await expect(
       bus.execute('settings.ai.enabled.set', { value: true }, { actor: 'ai' }),
     ).rejects.toMatchObject({ code: 'forbidden' })
 
     expect(await bus.query('settings.get', {})).toMatchObject({
-      'appearance.theme': 'dark',
+      'appearance.theme': 'keikoDark',
       'ai.enabled': false,
     })
   })
@@ -27,7 +28,7 @@ describe('bus', () => {
       throw new Error('broken listener')
     })
 
-    await app.bus.execute('settings.appearance.theme.set', { value: 'dark' })
+    await app.bus.execute('settings.appearance.theme.set', { value: 'keikoDark' })
     await app.bus.execute('app.undo')
 
     // Every run was reported, once, as a success.
@@ -36,7 +37,9 @@ describe('bus', () => {
     expect(await app.bus.query('settings.get', {})).toMatchObject({ 'appearance.theme': 'system' })
     // Undone once: the step left the undo stack, so redo brings it back.
     await app.bus.execute('app.redo')
-    expect(await app.bus.query('settings.get', {})).toMatchObject({ 'appearance.theme': 'dark' })
+    expect(await app.bus.query('settings.get', {})).toMatchObject({
+      'appearance.theme': 'keikoDark',
+    })
   })
 
   test('param keys a schema doesn’t declare are refused, inside unions too', async () => {
@@ -48,8 +51,8 @@ describe('bus', () => {
       bus.execute('review.start', { scope: { kind: 'all', deckId } } as never),
     ).rejects.toMatchObject({ code: 'invalidParams' })
     await expect(
-      bus.execute('settings.appearance.accent.set', {
-        value: { custom: '#123456', junk: 1 },
+      bus.execute('settings.general.dailyReminder.set', {
+        value: { enabled: true, time: '09:00', junk: 1 },
       } as never),
     ).rejects.toMatchObject({ code: 'invalidParams' })
     await expect(
@@ -65,14 +68,14 @@ describe('bus', () => {
   test('bus.preview returns the rows a command would change without changing anything', async () => {
     const { bus } = createTestApp()
 
-    const { changes } = await bus.preview('settings.appearance.theme.set', { value: 'dark' })
+    const { changes } = await bus.preview('settings.appearance.theme.set', { value: 'keikoDark' })
 
     expect(changes).toMatchObject([
       {
         table: 'deviceSettings',
         id: 'appearance.theme',
         before: null,
-        after: { id: 'appearance.theme', value: 'dark' },
+        after: { id: 'appearance.theme', value: 'keikoDark' },
       },
     ])
     expect(await bus.query('settings.get', {})).toMatchObject({ 'appearance.theme': 'system' })
@@ -81,20 +84,18 @@ describe('bus', () => {
 
   test('command.list gives the palette titles, locations, values, options and shortcuts', async () => {
     const { bus } = createTestApp()
-    await bus.execute('settings.appearance.theme.set', { value: 'dark' })
+    await bus.execute('settings.appearance.theme.set', { value: 'keikoDark' })
 
-    expect(await bus.query('command.list', { query: 'theme' })).toEqual([
-      {
-        id: 'settings.appearance.theme.set',
-        title: 'Theme',
-        writes: true,
-        ai: 'run',
-        location: 'Settings › Appearance',
-        value: 'dark',
-        options: ['light', 'dark', 'system'],
-        params: 'required',
-      },
-    ])
+    expect(await bus.query('command.list', { query: 'theme' })).toContainEqual({
+      id: 'settings.appearance.theme.set',
+      title: 'Theme',
+      writes: true,
+      ai: 'run',
+      location: 'Settings › Appearance',
+      value: 'keikoDark',
+      options: ['system', ...themeIds],
+      params: 'required',
+    })
     expect(await bus.query('command.list', { query: 'undo' })).toMatchObject([
       { id: 'app.undo', keys: 'Mod+Z', params: 'none' },
     ])
@@ -122,10 +123,10 @@ describe('bus with content', () => {
 
   test('previewing a command that writes nothing is refused instead of run', async () => {
     const { bus } = createTestApp()
-    await bus.execute('settings.appearance.theme.set', { value: 'dark' })
+    await bus.execute('settings.appearance.theme.set', { value: 'keikoDark' })
 
     await expect(bus.preview('app.undo')).rejects.toMatchObject({ code: 'unavailable' })
-    expect(await bus.query('settings.get', {})).toMatchObject({ 'appearance.theme': 'dark' })
+    expect(await bus.query('settings.get', {})).toMatchObject({ 'appearance.theme': 'keikoDark' })
   })
 })
 

@@ -26,6 +26,9 @@
     },
     {
       "path": "../store-sqlite/tsconfig.node.json"
+    },
+    {
+      "path": "../tokens"
     }
   ],
   "exclude": ["test/import", "test/node"]

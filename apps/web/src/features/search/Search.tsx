@@ -411,7 +411,7 @@ export function SearchDialog() {
                 className={cn(
                   'flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-ink-3',
                   filter === f ? 'bg-pane font-medium text-ink-1' : 'hover:bg-pane/60',
-                  phone && filter === f && 'bg-brand text-white',
+                  phone && filter === f && 'bg-brand text-on-brand',
                 )}
                 onClick={() =>
                   void bus.execute('ui.search.filter.set', { filter: f }).catch(console.error)

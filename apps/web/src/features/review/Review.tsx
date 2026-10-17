@@ -337,10 +337,10 @@ function Studying({ current }: { current: Current }) {
             <button
               type="button"
               onClick={() => void reveal()}
-              className="flex h-[60px] w-full items-center justify-center gap-2.5 rounded-lg bg-brand text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_2px_6px_rgba(20,30,60,0.18)] hover:brightness-105"
+              className="flex h-[60px] w-full items-center justify-center gap-2.5 rounded-lg bg-brand text-[15px] font-medium text-on-brand shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_2px_6px_rgba(20,30,60,0.18)] hover:brightness-105"
             >
               {t('review.showAnswer')}
-              <span className="rounded-[4px] bg-white/20 px-[5px] py-0.5 font-mono text-[11px]">
+              <span className="rounded-[4px] bg-on-brand/20 px-[5px] py-0.5 font-mono text-[11px]">
                 Space
               </span>
             </button>

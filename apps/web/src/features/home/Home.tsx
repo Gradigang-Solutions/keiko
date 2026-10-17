@@ -253,7 +253,7 @@ function DueToday({
             <Play className="size-4 fill-current" />
             {t('home.startReview')}
             {!phone && (
-              <span className="rounded-[4px] bg-white/20 px-[5px] py-0.5 font-mono text-[11px]">
+              <span className="rounded-[4px] bg-on-brand/20 px-[5px] py-0.5 font-mono text-[11px]">
                 Space
               </span>
             )}

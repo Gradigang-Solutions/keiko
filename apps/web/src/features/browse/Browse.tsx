@@ -772,7 +772,7 @@ function CardList({
                   aria-hidden
                   className={cn(
                     'flex size-5 shrink-0 items-center justify-center rounded-full border',
-                    isSelected ? 'border-brand bg-brand text-white' : 'border-line',
+                    isSelected ? 'border-brand bg-brand text-on-brand' : 'border-line',
                   )}
                 >
                   {isSelected && '✓'}

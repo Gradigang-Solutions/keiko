@@ -103,7 +103,7 @@ function SyncingDialog({
       >
         <DialogHeader>
           <div className="flex items-center gap-3">
-            <span className="flex size-8 items-center justify-center rounded-md bg-brand text-white">
+            <span className="flex size-8 items-center justify-center rounded-md bg-brand text-on-brand">
               <RefreshCw className="size-4 motion-safe:animate-spin" />
             </span>
             <DialogTitle>{t('syncing.title')}</DialogTitle>

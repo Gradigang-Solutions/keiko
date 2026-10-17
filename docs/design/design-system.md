@@ -1,6 +1,6 @@
 # Design system — "Quiet Instrument"
 
-Calm density for managing, reading comfort for learning. Warm paper and graphite, one accent. Visual reference: [mockups/00-foundations/design-system.html](mockups/00-foundations/design-system.html) and [accent-study.html](mockups/00-foundations/accent-study.html).
+Calm density for managing, reading comfort for learning. Warm paper and graphite, one accent (Keiko's own themes; others bring their own palette, the roles stay). Visual reference: [mockups/00-foundations/design-system.html](mockups/00-foundations/design-system.html) and [accent-study.html](mockups/00-foundations/accent-study.html).
 
 Tokens belong in `packages/tokens` and are exported to CSS (web) and React Native.
 
@@ -14,11 +14,18 @@ Tokens belong in `packages/tokens` and are exported to CSS (web) and React Nativ
 
 ## Colour
 
-| Token | Light | Use |
+Every colour comes from the **theme** (Settings → Appearance), one file of plain values in `packages/tokens/src/themes/`: whether it's light or dark, each token below, the text on the accent and on red, the nine deck colours, and how far a card's drawings invert on it. Nothing in the interface checks which theme is on: a component uses the tokens, and what follows the mode (shadcn's `dark` variant, a card's colours and pictures) follows the theme's mode. Match system switches between a light theme and a dark one.
+
+A theme keeps its authors' colours and so its contrast, low as some keep their comments: Keiko only fills in, from the theme's own colours, the tones it has no word for (a surface between two backgrounds, a second ink between its foreground and comments), and a tone it mixes reads no fainter than the theme's foreground. A test only catches a value set by mistake: body text at 4.5:1, nothing else under 1.8:1.
+
+The tokens, with **Keiko Light**'s values:
+
+| Token | Keiko Light | Use |
 |---|---|---|
 | `paper` | `#FAFAF8` | App background |
 | `sidebar` | `#F3F3F0` | Sidebar, segmented tracks |
 | `surface` | `#FFFFFF` | Cards, panels, dialogs |
+| `review-card` | `#FFFFFF` | The review card |
 | `pane` | `#F7F7F4` | Secondary panes (topic tree, chat list), row hover |
 | `line` | `#E6E5E1` | Borders |
 | `line-soft` | `#EEEDEA` | Dividers, tracks |
@@ -28,26 +35,34 @@ Tokens belong in `packages/tokens` and are exported to CSS (web) and React Nativ
 | `ink-4` | `#6B6B75` | Meta, labels (4.9:1) |
 | `muted` | `#A3A3AB` | Zero values only |
 | `accent` | `#5847C2` (Fuji 藤) | Primary actions, new, links, selection, logo |
-| `accent-soft` | accent 9% on white | Selected rows, AI tints |
-| `accent-soft-2` | accent 16% on white | Avatar, completed streak days |
+| `accent-text` | as the accent | The accent as text (on dark, a lighter tint than the fill) |
+| `on-accent` | `#FFFFFF` | Text on the accent |
+| `accent-soft` | accent 9% on the surface | Selected rows, AI tints |
+| `accent-soft-2` | accent 16% on the surface | Avatar, completed streak days |
 | `amber` | `#C2620A` | Learning, mastery < 50%, warnings |
 | `green` | `#2F7D4F` | Mature, retention, Easy, success |
 | `red` | `#B4471A` | Again, destructive |
+| `on-red` | `#FFFFFF` | Text on red |
 | `brown` | `#8A5A0B` | Hard |
 | `warn-tint` | `#FBF0E4` | NOT APPLIED / NOT SAVED pills |
 | `ok-tint` | `#E7F2EB` | NEW / NEW TOPIC pills |
+| `drawing-invert` | — | On a dark theme, how far a card's drawings on white invert (white lands about on the paper) |
 
-Accent alternatives (Settings → Appearance): Ai-iro `#3D5682`, Ruri `#2756C5`, Aotake `#1B6A73`.
+### Keiko's themes
 
-### Dark (draft)
+Light, Dark and OLED, in Fuji 藤 `#5847C2`; on dark the accent has a fill and a text tint, fill `#6553D6`, text `#AEA2F2`.
 
-Background `#141417`, surface `#1C1C21`, line `#2A2A30`, ink `#ECECEF` / `#C4C4CC` / `#9A9AA4` / `#85858F`. Status: amber `#E0913F`, green `#5FB383`, red `#E06A4A`. Each accent has a fill and a text tint — Fuji: fill `#6553D6`, text `#AEA2F2`.
+**Keiko Dark** (a draft): background `#141417`, surface `#1C1C21`, line `#2A2A30`, ink `#ECECEF` / `#C4C4CC` / `#9A9AA4` / `#85858F`. Status: amber `#E0913F`, green `#5FB383`, red `#E06A4A`. Drawings invert at 0.92.
 
-**Pure black** (Appearance setting, for OLED screens): dark on black — background and sidebar `#000000`, surfaces (the review card too) `#0B0B0D`, pane `#08080A`, line `#26262B`; inks, status and accents as dark; a card's drawings invert at 0.96 (0.92 on dark).
+**Keiko OLED**, for OLED screens: dark on black — background and sidebar `#000000`, surfaces (the review card too) `#0B0B0D`, pane `#08080A`, line `#26262B`; inks, status and accents as dark; drawings invert at 0.96.
+
+### Other themes
+
+The most used colour themes of code editors and terminals, each from its authors' published palette: the roles above mapped to the theme's own (its background, its raised surfaces, its foreground and comment tones, its accent hue), its orange, green, red and yellow for the status colours, and its palette for the deck colours (a palette short of nine hues blends two of its own). By family, most used first: Dracula (Dracula, Alucard), Catppuccin (Latte, Frappé, Macchiato, Mocha), GitHub (Light, Dark), One Dark (One Dark, One Light), Solarized (Light, Dark), Gruvbox (Light, Dark), Tokyo Night (Night, Storm, Day), Nord, Kanagawa (Wave, Dragon, Lotus), Everforest (Dark, Light), Rosé Pine (main, Moon, Dawn).
 
 ### Deck colours
 
-9 pairs (tint / ink): terracotta `#FBE9DF/#9A3A12`, amber `#F5ECD9/#7A4A07`, green `#E2F1E8/#1F5E3A`, teal `#DFEFEF/#1E5F5C`, blue `#E6EAF8/#2E3F73`, violet `#ECE8F8/#4A3A9E`, purple `#F1E6F6/#6A2E8A`, rose `#F8E4E8/#8A2E45`, grey `#ECECE8/#3D3D46`.
+Nine names (terracotta, amber, green, teal, blue, violet, purple, rose, grey), each a tint (backgrounds), an ink (text on the tint) and a dot (small marks), from the theme. Keiko Light's pairs (tint / ink): terracotta `#FBE9DF/#9A3A12`, amber `#F5ECD9/#7A4A07`, green `#E2F1E8/#1F5E3A`, teal `#DFEFEF/#1E5F5C`, blue `#E6EAF8/#2E3F73`, violet `#ECE8F8/#4A3A9E`, purple `#F1E6F6/#6A2E8A`, rose `#F8E4E8/#8A2E45`, grey `#ECECE8/#3D3D46`; on Keiko's dark themes the tint is the ink mixed into the surface and the ink the light tint. Another theme gives one colour of its palette per name: on light, the tint is that colour faint on the surface and the ink the colour deepened toward the theme's ink; on dark, the tint is the colour dimmed into the surface and the ink the colour itself.
 
 ## Typography
 

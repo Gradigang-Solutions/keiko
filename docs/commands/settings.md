@@ -47,8 +47,8 @@ Every setting is one command, `settings.<section>.<key>.set`, which takes the ne
 | Command | Title | Scope | Properties |
 |---|---|---|---|
 | `settings.appearance.theme.set` | Theme | device | writes, ai: run |
-| `settings.appearance.pureBlack.set` | Pure black | device | writes, ai: run |
-| `settings.appearance.accent.set` | Accent colour | device | writes, ai: run |
+| `settings.appearance.lightTheme.set` | Light theme | device | writes, ai: run |
+| `settings.appearance.darkTheme.set` | Dark theme | device | writes, ai: run |
 | `settings.appearance.cardTextSize.set` | Card text size | device | writes, ai: run |
 | `settings.appearance.cardFont.set` | Card font | device | writes, ai: run |
 | `settings.appearance.density.set` | Density | device | writes, ai: run |

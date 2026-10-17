@@ -74,7 +74,7 @@ export function Sidebar() {
           <Play />
           {t('shell.review')}
           {due !== undefined && due > 0 && (
-            <span className="ms-auto rounded-full bg-brand px-1.5 font-mono text-[11px] leading-[18px] text-white">
+            <span className="ms-auto rounded-full bg-brand px-1.5 font-mono text-[11px] leading-[18px] text-on-brand">
               {format.number(due)}
             </span>
           )}

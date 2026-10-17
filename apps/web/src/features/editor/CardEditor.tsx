@@ -281,7 +281,7 @@ export function CardEditor({
         </Button>
         <Button disabled={!dirty} onClick={() => void saveNow()}>
           {t('editor.save')}
-          <Shortcut keys="Mod+S" className="border-white/30 bg-white/15 text-white" />
+          <Shortcut keys="Mod+S" className="border-on-brand/30 bg-on-brand/15 text-on-brand" />
         </Button>
       </div>
       {card && noteType && changingType && changingType !== noteType.id && (

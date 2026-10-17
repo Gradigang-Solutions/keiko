@@ -113,7 +113,7 @@ function repeatable(ids: Ids) {
     call('deck.rename', fc.record({ deckId: deck, name: fc.constant('Renamed') })),
     call('topic.rename', fc.record({ topicId: topic, path: fc.constant('science') })),
     call('topic.pin', fc.record({ topicId: topic })),
-    call('settings.appearance.theme.set', fc.record({ value: fc.constant('dark') })),
+    call('settings.appearance.theme.set', fc.record({ value: fc.constant('keikoDark') })),
     call('settings.review.learningSteps.set', fc.record({ value: fc.constant(['5m', '1h']) })),
     // Switching a reverse note to basic removes the reverse card.
     call(

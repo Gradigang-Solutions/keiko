@@ -1,7 +1,7 @@
 /*
  * Tailwind and shadcn/ui on Keiko's tokens (docs/design/design-system.md). The token values
  * (`--paper`, `--ink-1`, `--accent`…) come from `@keiko/tokens` (`cssVariables`), set on the root
- * element by the app for the theme and accent the settings choose. shadcn's variables
+ * element by the app for the theme the settings choose. shadcn's variables
  * (`--background`, `--primary`…) are names for those tokens.
  */
 @import 'tailwindcss';
@@ -21,7 +21,7 @@
   --popover: var(--surface);
   --popover-foreground: var(--ink-1);
   --primary: var(--accent);
-  --primary-foreground: #ffffff;
+  --primary-foreground: var(--on-accent);
   --secondary: var(--sidebar);
   --secondary-foreground: var(--ink-1);
   --muted: var(--pane);
@@ -99,9 +99,11 @@
   --color-brand-text: var(--accent-text);
   --color-brand-soft: var(--accent-soft);
   --color-brand-soft-2: var(--accent-soft-2);
+  --color-on-brand: var(--on-accent);
   --color-amber: var(--amber);
   --color-green: var(--green);
   --color-red: var(--red);
+  --color-on-red: var(--on-red);
   --color-brown: var(--brown);
   --color-warn-tint: var(--warn-tint);
   --color-ok-tint: var(--ok-tint);
