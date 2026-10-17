@@ -555,6 +555,13 @@ export const es: Catalog = {
   'topics.filter': 'Filtrar temas…',
   'topics.none': 'Aún no hay temas',
   'topics.noMatch': 'Ningún tema coincide',
+  'topics.unused':
+    '{count, plural, one {# tema no tiene} other {# temas no tienen}} tarjetas ni material',
+  'topics.unusedOpen': 'Quitar…',
+  'topics.unusedTitle': '¿Quitar los temas sin usar?',
+  'topics.unusedBody':
+    'No tienen tarjetas, ni material, ni título, descripción, resumen o fijado tuyo. Desmarca los que quieras conservar. Deshacer los recupera.',
+  'topics.unusedRemove': '{count, plural, one {Quitar # tema} other {Quitar # temas}}',
   'topics.expand': 'Mostrar subtemas',
   'topics.collapse': 'Ocultar subtemas',
   'topics.hasMaterial': 'tiene material',

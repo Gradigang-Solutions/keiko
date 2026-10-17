@@ -125,6 +125,33 @@ describe('deck', () => {
     await expect(bus.execute('app.undo')).rejects.toMatchObject({ code: 'unavailable' })
   })
 
+  test('deleting or purging a deck removes the topics its cards leave with nothing', async () => {
+    const app = await seededApp()
+    const { bus, ids } = app
+    await bus.execute('topic.update', { topicId: ids.topics.cell, title: 'The cell' })
+    await bus.execute('topic.create', { path: 'physics' })
+    const paths = async () => (await bus.query('topic.paths.list')).map((topic) => topic.path)
+
+    await bus.execute(
+      'deck.delete',
+      { deckId: ids.decks.biology, cards: 'delete' },
+      { confirmed: true },
+    )
+    // The cell keeps its title (and its parent with it); a topic no card reached stays.
+    expect(await paths()).toEqual([
+      'biology',
+      'biology::cell',
+      'chemistry',
+      'chemistry::acids',
+      'physics',
+    ])
+    await bus.execute('app.undo')
+    expect(await paths()).toContain('biology::krebs-cycle')
+
+    await bus.execute('deck.purge', { deckId: ids.decks.chemistry }, { confirmed: true })
+    expect(await paths()).toEqual(['biology', 'biology::cell', 'biology::krebs-cycle', 'physics'])
+  })
+
   test('deck.delete moving cards needs a target deck', async () => {
     const { bus, ids } = await seededApp()
 

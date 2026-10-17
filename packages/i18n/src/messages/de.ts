@@ -558,6 +558,13 @@ export const de: Catalog = {
   'topics.filter': 'Themen filtern…',
   'topics.none': 'Noch keine Themen',
   'topics.noMatch': 'Keine passenden Themen',
+  'topics.unused':
+    '{count, plural, one {# Thema hat} other {# Themen haben}} keine Karten und kein Material',
+  'topics.unusedOpen': 'Entfernen…',
+  'topics.unusedTitle': 'Ungenutzte Themen entfernen?',
+  'topics.unusedBody':
+    'Sie haben keine Karten, kein Material und keinen Titel, keine Beschreibung, Zusammenfassung oder Anheftung von dir. Entferne den Haken bei denen, die du behalten willst. Rückgängig holt sie zurück.',
+  'topics.unusedRemove': '{count, plural, one {# Thema entfernen} other {# Themen entfernen}}',
   'topics.expand': 'Unterthemen zeigen',
   'topics.collapse': 'Unterthemen ausblenden',
   'topics.hasMaterial': 'mit Material',

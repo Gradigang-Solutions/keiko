@@ -562,6 +562,13 @@ export const fr: Catalog = {
   'topics.filter': 'Filtrer les sujets…',
   'topics.none': 'Aucun sujet pour l’instant',
   'topics.noMatch': 'Aucun sujet ne correspond',
+  'topics.unused':
+    '{count, plural, one {# sujet n’a} other {# sujets n’ont}} ni cartes ni ressources',
+  'topics.unusedOpen': 'Supprimer…',
+  'topics.unusedTitle': 'Supprimer les sujets inutilisés ?',
+  'topics.unusedBody':
+    'Ils n’ont ni cartes, ni ressources, ni titre, description, résumé ou épingle de votre part. Décochez ceux que vous voulez garder. Annuler les rétablit.',
+  'topics.unusedRemove': '{count, plural, one {Supprimer # sujet} other {Supprimer # sujets}}',
   'topics.expand': 'Afficher les sous-sujets',
   'topics.collapse': 'Masquer les sous-sujets',
   'topics.hasMaterial': 'a des ressources',

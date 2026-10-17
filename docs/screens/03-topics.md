@@ -30,6 +30,7 @@ Breadcrumb "Topics", global search `⌘K`, **New topic** (112 px) → New topic 
 | Title | "Topics" (Newsreader 34 px) |
 | Subtitle | "Every tag is a topic. Reference material lives here, so any deck using the tag shares it." |
 | Counts | 142 topics · 61 with material |
+| Unused topics | While some topics hold nothing (no card tagged with them, no material, no title, description, summary or pin of the user's): "4 topics have no cards and no material" with Remove…, which lists them, each ticked, to remove the ticked ones (undoable). Also on a phone, under the filter. |
 
 ## 4. Filter row
 
@@ -83,6 +84,7 @@ Large title + "+"; search field; segmented filter; "Continue" (two recent topic 
 | Switch grid/list | `ui.topics.view.set` |
 | Draft material with AI | `ai.topic.material.draft` |
 | Expand/collapse tree node | `ui.topicTree.node.set` |
+| Remove unused topics | `topic.unused.delete` |
 
 ## 11. Open questions
 
@@ -102,3 +104,4 @@ Large title + "+"; search field; segmented filter; "Continue" (two recent topic 
 - Changed (2026-10-17, owner's note): changing the sort column keeps the list on screen until the new order is read; the page went blank for a moment between two columns.
 - Changed (2026-10-17, owner's note): the list's Due column is headed **Due today**, as the topic page's figure is: it counts the cards due today, overdue and learning ones included, before the daily limits.
 - Changed (2026-10-17, owner's note): the tree shows mastery on every row, here as on a topic's page, its subtopics' cards included (a dash without cards); the card counts read differently from the topic page's tree and said less.
+- Added (2026-10-17, owner's note): deleting or purging a deck removes the topics its cards leave holding nothing, and the page offers to remove the ones already left (from decks deleted before, or made and never filled), listing them so any can be kept. Topics stayed behind a deleted deck and had to be deleted one by one.
