@@ -72,20 +72,58 @@ function withoutAnkiDefaults(rules: CSSRuleList, remove: (index: number) => void
   }
 }
 
+/** A `url(…)` in a font's sources, quoted or not. */
+const sourceUrl = /url\(\s*(['"]?)(.*?)\1\s*\)/g
+
+/**
+ * A note type's font (`@font-face`) with its files' addresses on this device: its sources name
+ * the deck's media (`url('_yumin.ttf')`, which Anki serves beside the card). Null while one of
+ * them isn't found (yet): the faces render again once it is.
+ */
+function fontFace(rule: CSSFontFaceRule, media: (name: string) => string | null): string | null {
+  let missing = false
+  const text = rule.cssText.replace(sourceUrl, (whole, _quote: string, src: string) => {
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(src)) return whole
+    let name = src
+    try {
+      name = decodeURIComponent(src)
+    } catch {
+      // Not encoded: the name as written.
+    }
+    const url = media(name)
+    if (!url) missing = true
+    return url ? `url("${url}")` : whole
+  })
+  return missing ? null : text
+}
+
 /**
  * Rules of a note type's CSS, each kept to elements inside `scope`, a class, without Anki's
  * defaults. Inside `@scope` a rule never matches the scoping element itself, so the face that
- * takes Anki's classes sits in it.
+ * takes Anki's classes sits in it. Its fonts stay outside it, as `@scope` can't hold them, with
+ * their files from `media`; a font's name is the page's, as Anki's is its card's.
  */
-function scopedCss(css: string, scope: string, fit: ColorFit): string {
+function scopedCss(
+  css: string,
+  scope: string,
+  fit: ColorFit,
+  media: (name: string) => string | null,
+): string {
   if (!css.trim()) return ''
   const sheet = new CSSStyleSheet()
   // A rule at a time, as the browser serialises them: a stray `}` can't escape the scope.
   sheet.replaceSync(css)
   withoutAnkiDefaults(sheet.cssRules, (index) => sheet.deleteRule(index), fit)
-  if (sheet.cssRules.length === 0) return ''
-  const rules = [...sheet.cssRules].map((rule) => rule.cssText).join('\n')
-  return `@scope (.${scope}) {\n${rules}\n}`
+  const fonts: string[] = []
+  const rules: string[] = []
+  for (const rule of sheet.cssRules) {
+    if (rule instanceof CSSFontFaceRule) {
+      const font = fontFace(rule, media)
+      if (font) fonts.push(font)
+    } else rules.push(rule.cssText)
+  }
+  const scoped = rules.length > 0 ? `@scope (.${scope}) {\n${rules.join('\n')}\n}` : ''
+  return [...fonts, scoped].filter(Boolean).join('\n')
 }
 
 /** Splits a back face at its answer line, if it has one at the top level. */
@@ -136,7 +174,7 @@ export function renderFaces(
     front: renderHtml(faces.front, options),
     back: answer.html,
     whole: answer.whole,
-    css: noteType.builtIn ? '' : scopedCss(noteType.css, scope, colors),
+    css: noteType.builtIn ? '' : scopedCss(noteType.css, scope, colors, media),
   }
 }
 
