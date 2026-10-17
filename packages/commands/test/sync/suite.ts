@@ -402,9 +402,30 @@ export function syncSuite(backend: SyncSuiteBackend) {
         { step: 'download', done: 0, total: 1 },
         { step: 'download', done: 1, total: 1 },
         { step: 'upload', done: 0, total: 1 },
+        { step: 'upload', done: 1, total: 1 },
         null,
       ])
       expect(await phone.bus.query('sync.status.get')).toMatchObject({ progress: null })
+    })
+
+    test('a push of several requests counts each one sent', async () => {
+      const seen: { step: string; done: number; total: number | null }[] = []
+      const server = await backend.create()
+      // A request about one row's size: each change is a request of its own.
+      const phone = createTestApp({
+        server,
+        deviceId: 'phone',
+        sync: { pushBytes: 1, onProgress: (progress) => progress && seen.push(progress) },
+      })
+      await seed(phone)
+
+      await phone.bus.execute('sync.run')
+
+      const counts = seen.filter((progress) => progress.step === 'upload').map((p) => p.done)
+      const total = seen.find((progress) => progress.step === 'upload')!.total!
+      expect(total).toBeGreaterThan(2)
+      // 0, 1, 2… up to the total: the count moves with each request, not once at the end.
+      expect([...new Set(counts)]).toEqual(Array.from({ length: total + 1 }, (_, i) => i))
     })
 
     test('a device holding nothing downloads no removals, and counts what it does download', async () => {

@@ -46,7 +46,10 @@ export interface SyncEngineOptions {
   backup?(reason: 'download' | 'file' | 'version'): Promise<string>
   /** After the library was replaced here: what refers to the old one (the undo history) goes. */
   onReplaced?(): Promise<void> | void
-  /** About how many bytes of rows a push sends. Defaults to 8 MB. */
+  /**
+   * About how many bytes of rows a push sends. Defaults to 128 KB: small enough that a long push's
+   * count moves (38,000 removals once fit in one 8 MB request, the count at 0 till the end).
+   */
   pushBytes?: number
   /**
    * Rows merged in one transaction. Defaults to 1,000: a page is merged a chunk at a time, so the
@@ -144,7 +147,7 @@ const keyOf = (rows: readonly SyncRow[]): SyncedKey | undefined => {
  */
 export function createSyncEngine(options: SyncEngineOptions) {
   const { store, server } = options
-  const pushBytes = options.pushBytes ?? 8 * 1024 * 1024
+  const pushBytes = options.pushBytes ?? 128 * 1024
   const mergeRows = options.mergeRows ?? 1000
   const largeDownload = options.largeDownload ?? 5000
   const uploadBytes = options.uploadBytes ?? 8 * 1024 * 1024
@@ -297,6 +300,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
       }
       await store.pushed(rows)
       pushed += rows.length
+      report({ step: 'upload', done: pushed, total: Math.max(total, pushed) })
       await updateMeta({
         generation: result.generation,
         ...(result.cursor === null ? {} : { cursor: result.cursor }),
