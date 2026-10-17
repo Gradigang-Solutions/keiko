@@ -14,6 +14,7 @@ A **note** holds the content: field values and tags (topics). Its **note type** 
 | `noteType.rename` | Rename note type | writes, ai: propose | | 08i |
 | `noteType.update` | Edit note type | writes, ai: propose | | 08i |
 | `noteType.delete` | Delete note type | writes, confirm, ai: never | | 08i |
+| `noteType.unused.delete` | Remove unused note types | writes, confirm, ai: never | | 08i |
 | `noteType.field.add` | Add field | writes, ai: propose | | 08i |
 | `noteType.field.rename` | Rename field | writes, ai: propose | | 08i |
 | `noteType.field.move` | Move field | writes, ai: propose | | 08i |

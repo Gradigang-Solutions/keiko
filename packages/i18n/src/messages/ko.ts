@@ -538,7 +538,7 @@ export const ko: Catalog = {
   'topics.none': '아직 주제가 없어요',
   'topics.noMatch': '일치하는 주제가 없어요',
   'topics.unused': '카드도 자료도 없는 주제가 {count}개 있어요',
-  'topics.unusedOpen': '삭제…',
+  'unused.open': '삭제…',
   'topics.unusedTitle': '사용하지 않는 주제를 삭제할까요?',
   'topics.unusedBody':
     '카드, 자료, 직접 단 제목·설명·요약·고정이 하나도 없어요. 남길 주제는 체크를 해제하세요. 실행 취소하면 되돌아와요.',
@@ -730,6 +730,11 @@ export const ko: Catalog = {
   'noteTypes.side': '면',
   'noteTypes.front': '앞면',
   'noteTypes.back': '뒷면',
+  'noteTypes.unused': '노트가 없는 노트 유형이 {count}개 있어요',
+  'noteTypes.unusedTitle': '사용하지 않는 노트 유형을 삭제할까요?',
+  'noteTypes.unusedBody':
+    '이 노트 유형에는 노트가 없어서 카드도 없어요. 남길 유형은 체크를 해제하세요. 실행 취소하면 되돌아와요.',
+  'noteTypes.unusedRemove': '노트 유형 {count}개 삭제',
   'noteTypes.styling': '스타일',
   'noteTypes.format': '정리',
   'noteTypes.formatFailed': '정리하지 못했어요',

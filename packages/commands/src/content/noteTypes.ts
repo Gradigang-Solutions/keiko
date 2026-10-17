@@ -247,6 +247,31 @@ export const noteTypeDelete = defineCommand({
   },
 })
 
+/**
+ * Removes those of the note types that have no notes (so no cards); built-in ones and those with
+ * notes stay. Returns how many it removed.
+ */
+export const noteTypeUnusedDelete = defineCommand({
+  id: 'noteType.unused.delete',
+  title: 'Remove unused note types',
+  schema: z.object({ noteTypeIds: z.array(entityId).min(1) }),
+  writes: true,
+  confirm: true,
+  ai: 'never',
+  async execute({ noteTypeIds }, ctx) {
+    const ids = noteTypeIds.filter((id) => !builtInNoteTypeIds.has(id))
+    const rows = await ctx.store.getMany('noteTypes', ids)
+    const notes = await ctx.store.whereMany('notes', 'noteTypeId', ids)
+    let removed = 0
+    for (const [i, row] of rows.entries()) {
+      if (!row || row.deleted || notes[i]!.some((note) => !note.deleted)) continue
+      await markDeleted(ctx.store, 'noteTypes', row)
+      removed++
+    }
+    return { removed }
+  },
+})
+
 export const noteTypeFieldAdd = defineCommand({
   id: 'noteType.field.add',
   title: 'Add field',

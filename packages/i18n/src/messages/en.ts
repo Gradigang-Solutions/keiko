@@ -536,7 +536,7 @@ export const en = {
   'topics.noMatch': 'No topics match',
   'topics.unused':
     '{count, plural, one {# topic has} other {# topics have}} no cards and no material',
-  'topics.unusedOpen': 'Remove…',
+  'unused.open': 'Remove…',
   'topics.unusedTitle': 'Remove unused topics?',
   'topics.unusedBody':
     'These have no cards, no material, and no title, description, summary or pin of yours. Untick any you want to keep. Undo brings them back.',
@@ -801,6 +801,7 @@ export const en = {
   'command.noteType.create': 'New note type',
   'command.noteType.rename': 'Rename note type',
   'command.noteType.update': 'Edit note type',
+  'command.noteType.unused.delete': 'Remove unused note types',
   'command.noteType.delete': 'Delete note type',
   'command.noteType.field.add': 'Add field',
   'command.noteType.field.rename': 'Rename field',
@@ -1001,6 +1002,11 @@ export const en = {
   'noteTypes.side': 'Side',
   'noteTypes.front': 'Front',
   'noteTypes.back': 'Back',
+  'noteTypes.unused': '{count, plural, one {# note type has} other {# note types have}} no notes',
+  'noteTypes.unusedTitle': 'Remove unused note types?',
+  'noteTypes.unusedBody':
+    'These note types have no notes, so no cards. Untick any you want to keep. Undo brings them back.',
+  'noteTypes.unusedRemove': '{count, plural, one {Remove # note type} other {Remove # note types}}',
   'noteTypes.styling': 'Styling',
   'noteTypes.format': 'Format',
   'noteTypes.formatFailed': 'This couldn’t be formatted',

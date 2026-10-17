@@ -190,6 +190,39 @@ describe('note type', () => {
     }
   })
 
+  test('noteType.unused.delete removes the listed note types without notes', async () => {
+    const { bus } = createTestApp()
+    const { noteTypeId: empty } = await bus.execute('noteType.create', {
+      name: 'Empty',
+      from: 'basic',
+    })
+    const { noteTypeId: used } = await bus.execute('noteType.create', {
+      name: 'Used',
+      from: 'basic',
+    })
+    const { deckId } = await bus.execute('deck.create', { name: 'D', color: 'blue' })
+    await bus.execute('note.create', {
+      deckId,
+      noteTypeId: used,
+      fields: { Front: 'Q', Back: 'A' },
+      tags: [],
+    })
+
+    const { removed } = await bus.execute(
+      'noteType.unused.delete',
+      { noteTypeIds: [empty, used, 'basic'] },
+      { confirmed: true },
+    )
+
+    expect(removed).toBe(1)
+    const names = (await bus.query('noteType.list')).map((type) => type.name)
+    expect(names).toContain('Used')
+    expect(names).toContain('Basic')
+    expect(names).not.toContain('Empty')
+    await bus.execute('app.undo')
+    expect((await bus.query('noteType.list')).map((type) => type.name)).toContain('Empty')
+  })
+
   test('templates render fields, sections, cloze deletions and the front on the back', async () => {
     const word = fc.stringMatching(/^[a-z]{0,5}$/)
     await fc.assert(

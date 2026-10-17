@@ -537,7 +537,7 @@ export const ja: Catalog = {
   'topics.none': 'まだトピックがありません',
   'topics.noMatch': '一致するトピックがありません',
   'topics.unused': 'カードも資料もないトピックが{count}件あります',
-  'topics.unusedOpen': '削除…',
+  'unused.open': '削除…',
   'topics.unusedTitle': '使われていないトピックを削除しますか？',
   'topics.unusedBody':
     'カード、資料、あなたが付けたタイトル・説明・要約・ピンがどれもありません。残したいものはチェックを外してください。元に戻すと復元されます。',
@@ -730,6 +730,11 @@ export const ja: Catalog = {
   'noteTypes.side': '面',
   'noteTypes.front': '表面',
   'noteTypes.back': '裏面',
+  'noteTypes.unused': 'ノートのないノートタイプが{count}件あります',
+  'noteTypes.unusedTitle': '使われていないノートタイプを削除しますか？',
+  'noteTypes.unusedBody':
+    'これらのノートタイプにはノートがなく、カードもありません。残したいものはチェックを外してください。元に戻すと復元されます。',
+  'noteTypes.unusedRemove': '{count}件のノートタイプを削除',
   'noteTypes.styling': 'スタイル',
   'noteTypes.format': '整形',
   'noteTypes.formatFailed': '整形できませんでした',

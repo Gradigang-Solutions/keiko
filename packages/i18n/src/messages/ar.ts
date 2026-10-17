@@ -558,7 +558,7 @@ export const ar: Catalog = {
   'topics.noMatch': 'لا مواضيع مطابقة',
   'topics.unused':
     '{count, plural, zero {لا مواضيع} one {موضوع واحد} two {موضوعان} few {# مواضيع} many {# موضوعًا} other {# موضوع}} بلا بطاقات ولا مادة',
-  'topics.unusedOpen': 'إزالة…',
+  'unused.open': 'إزالة…',
   'topics.unusedTitle': 'أتزيل المواضيع غير المستخدمة؟',
   'topics.unusedBody':
     'ليس فيها بطاقات ولا مادة، ولا عنوان أو وصف أو ملخص أو تثبيت منك. ألغِ تحديد ما تريد إبقاءه. التراجع يعيدها.',
@@ -763,6 +763,13 @@ export const ar: Catalog = {
   'noteTypes.side': 'الجهة',
   'noteTypes.front': 'الوجه',
   'noteTypes.back': 'الظهر',
+  'noteTypes.unused':
+    '{count, plural, zero {لا أنواع ملاحظات} one {نوع ملاحظات واحد} two {نوعا ملاحظات} few {# أنواع ملاحظات} many {# نوعًا من الملاحظات} other {# نوع ملاحظات}} بلا ملاحظات',
+  'noteTypes.unusedTitle': 'أتزيل أنواع الملاحظات غير المستخدمة؟',
+  'noteTypes.unusedBody':
+    'ليس في هذه الأنواع ملاحظات، فلا بطاقات فيها. ألغِ تحديد ما تريد إبقاءه. التراجع يعيدها.',
+  'noteTypes.unusedRemove':
+    '{count, plural, zero {إزالة} one {إزالة نوع ملاحظات واحد} two {إزالة نوعي ملاحظات} few {إزالة # أنواع ملاحظات} many {إزالة # نوعًا من الملاحظات} other {إزالة # نوع ملاحظات}}',
   'noteTypes.styling': 'التنسيق',
   'noteTypes.format': 'تنسيق',
   'noteTypes.formatFailed': 'تعذّر التنسيق',
