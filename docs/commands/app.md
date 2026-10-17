@@ -52,6 +52,7 @@ Notes:
 | `ui.newTopic.open` | New topic… | ai: never | | top bar |
 | `ui.newDeck.open` | New deck… | ai: never | | top bar |
 | `ui.import.open` | Import… | ai: never | | 08h, 05, 01, More |
+| `ui.export.open` | Export… | ai: never | | ⌘P |
 | `ui.editor.preview.set` | Set field preview | ai: never | ⌘⇧P | 06, 10a, 04 |
 
 ## ui — Home

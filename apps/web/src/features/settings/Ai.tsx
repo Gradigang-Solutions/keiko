@@ -24,7 +24,8 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { Choice } from './Preferences'
-import { Group, Row, Segmented, SettingsPage, useSetting } from './rows'
+import { Group, SettingsPage, useSetting } from './rows'
+import { Row, Segmented } from '@/components/SettingRow'
 
 const providerNames: Record<ProviderId, string> = { anthropic: 'Anthropic', openai: 'OpenAI' }
 const kinds = [

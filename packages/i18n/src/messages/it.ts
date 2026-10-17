@@ -977,6 +977,8 @@ export const it: Catalog = {
   'settings.exportHistory': 'Includi la cronologia dei ripassi',
   'settings.exportHistoryBody': 'Anki conserva le tue risposte e le sue statistiche le mostrano.',
   'settings.exportRun': 'Esporta',
+  'export.body':
+    'Una copia della tua libreria, o di un mazzo o di un argomento, da conservare o da aprire in Anki.',
   'settings.exporting': 'Esportazione…',
   'settings.exported': '{name}: {notes} note',
   'settings.cleanUpBody': 'Libera lo spazio che gli elementi eliminati occupano ancora.',

@@ -9,6 +9,7 @@ import {
 } from '@/features/create'
 import { AccountSurfaces } from '@/features/account'
 import { PresetDialog } from '@/features/decks'
+import { ExportDialog } from '@/features/export'
 import { ImportDialog } from '@/features/import'
 import { SearchDialog } from '@/features/search'
 import { CardEditor } from '@/features/editor'
@@ -16,7 +17,8 @@ import { useT } from '@/lib/language'
 
 /**
  * What `ui.*` commands open over any screen: the create modals (10), the card editor for a card
- * shown elsewhere (Review's ⌘E), a preset's settings, and the account's dialogs. Browse docks its own editor.
+ * shown elsewhere (Review's ⌘E), a preset's settings, import and export, and the account's
+ * dialogs. Browse docks its own editor.
  */
 export function Surfaces() {
   const t = useT()
@@ -37,6 +39,7 @@ export function Surfaces() {
       <NewDeckDialog request={newDeck} onClose={() => setNewDeck(null)} />
       <NewTopicDialog request={newTopic} onClose={() => setNewTopic(null)} />
       <ImportDialog />
+      <ExportDialog />
       <SearchDialog />
       <AccountSurfaces />
       {preset && <PresetDialog presetId={preset} open onClose={() => setPreset(null)} />}

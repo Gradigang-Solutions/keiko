@@ -390,6 +390,7 @@ export type UiAction =
   | { type: 'doc.highlights.set'; open?: boolean | undefined }
   | { type: 'stats.range.set'; range: StatsRange }
   | { type: 'import.open'; importId?: string | undefined }
+  | { type: 'export.open' }
   | { type: 'search.open'; query?: string | undefined }
   | { type: 'search.close' }
   | { type: 'search.query.set'; query: string }

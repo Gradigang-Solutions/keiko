@@ -994,6 +994,7 @@ export const ru: Catalog = {
   'settings.exportHistory': 'Включить историю повторений',
   'settings.exportHistoryBody': 'Anki сохранит ваши ответы и покажет их в статистике.',
   'settings.exportRun': 'Экспортировать',
+  'export.body': 'Копия вашей библиотеки, колоды или темы — чтобы сохранить её или открыть в Anki.',
   'settings.exporting': 'Экспорт…',
   'settings.exported': '{name}: заметок — {notes}',
   'settings.cleanUpBody': 'Освобождает место, которое ещё занимают удалённые элементы.',

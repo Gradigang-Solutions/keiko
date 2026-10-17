@@ -967,6 +967,7 @@ export const ar: Catalog = {
   'settings.exportHistory': 'تضمين سجل المراجعات',
   'settings.exportHistoryBody': 'يحتفظ Anki بإجاباتك وتعرضها إحصاءاته.',
   'settings.exportRun': 'تصدير',
+  'export.body': 'نسخة من مكتبتك، أو من رزمة أو موضوع، للاحتفاظ بها أو لفتحها في Anki.',
   'settings.exporting': 'جارٍ التصدير…',
   'settings.exported': '{name}: {notes} ملاحظة',
   'settings.cleanUpBody': 'يحرّر المساحة التي لا تزال العناصر المحذوفة تشغلها.',
