@@ -232,6 +232,7 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
               messages={messages}
               live={live?.segments ?? []}
               running={running}
+              lastAt={live?.lastAt ?? 0}
               onContinue={resume}
             />
           )}

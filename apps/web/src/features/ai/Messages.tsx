@@ -8,7 +8,7 @@ import {
 } from '@keiko/ui-web/components/collapsible'
 import { cn } from 'cn'
 import { Check, ChevronDown, CornerDownLeft, FileText, Globe, Image, Sparkle } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useT } from '@/lib/language'
 import type { Segment, ToolView } from './live'
 import { ProposalCard } from './ProposalCard'
@@ -280,6 +280,9 @@ function grouped(pieces: readonly Piece[]): Shown[] {
 function Pieces({ pieces, working }: { pieces: readonly Piece[]; working: boolean }) {
   const t = useT()
   const shown = grouped(pieces)
+  // A thinking row of its own shimmers already.
+  const end = shown.at(-1)
+  const lastShown = end?.kind === 'piece' ? end.piece : null
   return (
     <>
       {shown.map((item, i) => {
@@ -305,7 +308,9 @@ function Pieces({ pieces, working }: { pieces: readonly Piece[]; working: boolea
             return <Sources key={i} sources={piece.sources} />
         }
       })}
-      {working && !(shown.at(-1)?.kind === 'activity') && <Working />}
+      {working &&
+        shown.at(-1)?.kind !== 'activity' &&
+        !(lastShown?.kind === 'thinking' && lastShown.live) && <Working />}
     </>
   )
 }
@@ -434,13 +439,17 @@ export function Timeline({
   messages,
   live,
   running,
+  lastAt,
   onContinue,
 }: {
   messages: readonly StoredMessage[]
   live: readonly Segment[]
   running: boolean
+  /** When the answer's last piece came (ms). */
+  lastAt: number
   onContinue: () => void
 }) {
+  const quiet = useQuiet(running, lastAt)
   const runs = runsOf(messages)
   // The chat's last word, when it's a status (the answer's proposal may follow it): its action shows.
   const lastStatus = messages.findLastIndex((message) => message.entry.role === 'status')
@@ -462,11 +471,10 @@ export function Timeline({
   const livePieces = pending.flatMap((segment, i) =>
     piecesOf(segment, running && i === pending.length - 1),
   )
-  // The model at work but not writing text ("Thinking…", or a run of calls shimmering), unless
-  // its thinking already shows it.
+  // Something shimmers while the model is at work, unless its text is coming in: its first word,
+  // its thinking or calls (the activity line), a pause in its text (a long call being written).
   const lastPiece = livePieces.at(-1)
-  const working =
-    running && lastPiece?.kind !== 'text' && !(lastPiece?.kind === 'thinking' && lastPiece.live)
+  const working = running && (lastPiece?.kind !== 'text' || quiet)
   return (
     <div className="flex flex-col gap-6">
       {runs.map((run, i) => {
@@ -527,6 +535,21 @@ export function Timeline({
       )}
     </div>
   )
+}
+
+/** How long text may pause before the chat shows the model's still at work. */
+const PAUSE_MS = 1000
+
+/** Whether a running answer's last piece came more than a moment ago. */
+function useQuiet(running: boolean, lastAt: number): boolean {
+  const [quiet, setQuiet] = useState(false)
+  useEffect(() => {
+    setQuiet(false)
+    if (!running) return
+    const timer = setTimeout(() => setQuiet(true), Math.max(0, lastAt + PAUSE_MS - Date.now()))
+    return () => clearTimeout(timer)
+  }, [running, lastAt])
+  return quiet
 }
 
 /** While the model is yet to write: "Thinking…", a light sweeping across it. */

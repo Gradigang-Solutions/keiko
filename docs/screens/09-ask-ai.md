@@ -41,7 +41,7 @@ Centred: ✦ mark, "What do you want to learn?", note that nothing is saved with
 | User message | Right-aligned grey bubble. |
 | AI message | ✦ avatar + serif text (Newsreader 16.5 px). |
 | Thinking | Collapsed "Thinking" row above the answer while and after the model reasons ("Thought" once done); opens to its summary. |
-| Writing | While the model is yet to write (its first word, its next round after the tools), "Thinking…" with a light sweeping across it, as AI chats do; still without motion. A tool still running shows its "Running…" the same way. |
+| Writing | While an answer runs, something always shimmers unless its text is coming in: "Thinking…" before the first word or when the text pauses for a second (a long call being written), the activity line's "Working" while the model calls tools or thinks between them, a tool's "Running…". Still without motion. |
 | Tool calls | Compact expandable rows: mono call `deck_list()` + its result ("3 results", "Proposed", a quiet "Sent back" when a check refused it and the model fixes it); open to the call's input and what it answered. Two calls or web searches in a row, with the thinking between them, fold into one line, closed like Thinking, that says what they did ("Looked up 3 things · searched the web once · proposed 10 changes · 6 sent back by a check") and opens to each; while they run, "Working" shimmers before the counts. So the user can always see what was read, one click away. |
 | Web searches | Each search the provider ran ("Searched the web: …"), in the activity line or on its own. |
 | Sources | The web pages an answer drew on, listed under it. |
