@@ -818,6 +818,8 @@ export const zh: Catalog = {
   'settings.theme.light': '浅色',
   'settings.theme.dark': '深色',
   'settings.theme.system': '跟随系统',
+  'settings.pureBlack': '纯黑',
+  'settings.pureBlackBody': '深色主题使用黑色背景，适合 OLED 屏幕。',
   'settings.group.colour': '颜色',
   'settings.accent': '强调色',
   'settings.accentBody': '按钮、链接、选中内容和标志。',

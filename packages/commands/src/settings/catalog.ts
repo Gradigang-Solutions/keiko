@@ -226,6 +226,13 @@ export const settingSpecs = {
     schema: z.enum(['light', 'dark', 'system']),
     default: 'system',
   }),
+  'appearance.pureBlack': setting({
+    title: 'Pure black',
+    section: 'appearance',
+    scope: 'device',
+    schema: z.boolean(),
+    default: false,
+  }),
   'appearance.accent': setting({
     title: 'Accent colour',
     section: 'appearance',

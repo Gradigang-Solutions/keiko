@@ -841,6 +841,8 @@ export const ko: Catalog = {
   'settings.theme.light': '밝게',
   'settings.theme.dark': '어둡게',
   'settings.theme.system': '시스템과 같게',
+  'settings.pureBlack': '완전한 검정',
+  'settings.pureBlackBody': '다크 테마의 배경을 검정으로. OLED 화면용.',
   'settings.group.colour': '색',
   'settings.accent': '강조 색',
   'settings.accentBody': '버튼, 링크, 선택 영역, 로고.',

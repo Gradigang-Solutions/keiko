@@ -61,7 +61,7 @@ Subtitle: defaults for every deck; decks can override scheduling.
 
 | Group | Rows |
 |---|---|
-| Theme | Light · Dark · Match system (preview cards) |
+| Theme | Light · Dark · Match system (preview cards) · Pure black (switch: the dark theme on black, for OLED screens, whenever it's in use) |
 | Colour | Accent swatches: Fuji (selected), Ai-iro, Ruri, Aotake |
 | Reading | Card text size slider with live serif preview · Card font Serif / Sans |
 | Interface | Density Comfortable / Compact · Reduce motion |
@@ -196,3 +196,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Changed (2026-10-17, owner's note): on a phone, a provider not yet connected has its API key field and Connect on a line of their own under its name, across the row.
 - Changed (2026-10-17, owner's note): with no provider connected, each model row says **Not connected**, beside its label, instead of a sentence under it.
 - Changed (2026-10-17, owner's note): on a phone, a section's "← Settings" ("← AI assistant" on the request log, "← Note types" on a note type's page) is in the top bar, not a row of its own above the title.
+- Added (2026-10-17, owner's request): Appearance → Theme has **Pure black**, which puts the dark theme on black (page, sidebar and the review card black, other cards and panes barely lifted, lines drawing the edges; a card's drawings inverted fully, so their white becomes black) whenever the dark theme is in use, chosen or matching the system; light is unchanged.

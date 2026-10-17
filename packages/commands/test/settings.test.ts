@@ -42,6 +42,7 @@ const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
   'ai.explanationDepth': fc.constantFrom('brief', 'standard', 'deep'),
   'ai.cardStyle': fc.constantFrom('atomic', 'cloze', 'mixed'),
   'appearance.theme': fc.constantFrom('light', 'dark', 'system'),
+  'appearance.pureBlack': fc.boolean(),
   'appearance.accent': fc.oneof(
     fc.constantFrom('fuji', 'aiIro', 'ruri', 'aotake'),
     fc

@@ -261,7 +261,7 @@ function Studying({ current }: { current: Current }) {
       >
         <article
           className={cn(
-            'mx-auto flex w-full max-w-[640px] flex-col border border-line bg-surface shadow-[0_1px_2px_rgba(20,20,30,0.03),0_12px_32px_rgba(20,20,30,0.04)]',
+            'mx-auto flex w-full max-w-[640px] flex-col border border-line bg-review-card shadow-[0_1px_2px_rgba(20,20,30,0.03),0_12px_32px_rgba(20,20,30,0.04)]',
             phone
               ? 'min-h-[500px] rounded-[20px] px-6 pt-6 pb-6'
               : 'min-h-[560px] rounded-2xl px-10 pt-7 pb-8',

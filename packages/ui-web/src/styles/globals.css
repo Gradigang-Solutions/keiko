@@ -86,6 +86,7 @@
   --color-paper: var(--paper);
   --color-sidebar: var(--sidebar);
   --color-surface: var(--surface);
+  --color-review-card: var(--review-card);
   --color-pane: var(--pane);
   --color-line: var(--line);
   --color-line-soft: var(--line-soft);
