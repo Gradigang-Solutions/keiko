@@ -57,15 +57,37 @@ import { useStatus } from '@/components/cardStatus'
 const ROW = 44
 const PHONE_ROW = 76
 
-/** Grid widths per column; Front takes the rest. */
-const widths: Record<BrowseColumn, string> = {
-  front: 'minmax(0,1fr)',
-  tags: '160px',
-  status: '96px',
-  due: '96px',
-  lapses: '64px',
-  deck: '150px',
-  interval: '80px',
+/** Grid widths per column, in pixels; Front takes the rest. */
+const widths: Record<Exclude<BrowseColumn, 'front'>, number> = {
+  tags: 160,
+  status: 96,
+  due: 96,
+  lapses: 64,
+  deck: 150,
+  interval: 80,
+}
+
+/** The least Front keeps: columns go (`dropOrder`) before it gets narrower. */
+const FRONT_MIN = 200
+/** What a row spends besides its columns: its padding (px-4) and the checkbox's column. */
+const ROW_CHROME = 32 + 40
+/** The gap between two cells (gap-3). */
+const GAP = 12
+/** Which columns go first when the table is too narrow for them all; Status always stays. */
+const dropOrder: readonly BrowseColumn[] = ['interval', 'deck', 'lapses', 'tags', 'due']
+
+/** The columns that fit in `width` with Front at least `FRONT_MIN` wide, in their order. */
+function fitting(columns: readonly BrowseColumn[], width: number): BrowseColumn[] {
+  const kept = new Set(columns)
+  const needed = () =>
+    ROW_CHROME +
+    FRONT_MIN +
+    [...kept].reduce((sum, c) => sum + GAP + (c === 'front' ? 0 : widths[c]), 0)
+  for (const column of dropOrder) {
+    if (needed() <= width) break
+    kept.delete(column)
+  }
+  return columns.filter((c) => kept.has(c))
 }
 
 /** The order a column sorts by, for those that sort. */
@@ -541,6 +563,17 @@ function CardTable({
   const format = useFormat()
   const status = useStatus()
   const scroller = useRef<HTMLDivElement>(null)
+  // The table's width, so the columns that don't fit leave room for Front (`fitting`).
+  const [width, setWidth] = useState<number | null>(null)
+  const frame = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = frame.current
+    if (!element) return
+    const observer = new ResizeObserver(([entry]) => setWidth(entry!.contentRect.width))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  const shownColumns = width === null ? columns : fitting(columns, width)
   const rows = useVirtualizer({
     count: cards.length,
     getScrollElement: () => scroller.current,
@@ -556,7 +589,7 @@ function CardTable({
     const i = cards.findIndex((c) => c.id === active)
     if (i >= 0) rows.scrollToIndex(i, { align: 'auto' })
   }, [active, cards, rows])
-  const template = `40px ${columns.map((c) => widths[c]).join(' ')}`
+  const template = `40px ${shownColumns.map((c) => (c === 'front' ? 'minmax(0,1fr)' : `${widths[c]}px`)).join(' ')}`
   const now = Date.now()
   const cell = (card: CardSummary, column: BrowseColumn): ReactNode => {
     switch (column) {
@@ -609,7 +642,10 @@ function CardTable({
     }
   }
   return (
-    <div className="mb-[88px] flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface">
+    <div
+      ref={frame}
+      className="mb-[88px] flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface"
+    >
       <div
         role="row"
         className="grid h-10 shrink-0 items-center gap-3 border-b border-line-soft px-4 text-[11.5px] font-medium tracking-[0.02em] text-ink-4"
@@ -620,7 +656,7 @@ function CardTable({
           checked={selected.size === 0 ? false : selected.size >= total ? true : 'indeterminate'}
           onCheckedChange={onToggleAll}
         />
-        {columns.map((column) => {
+        {shownColumns.map((column) => {
           const order = orderOf[column]
           const sorted = order && sort.by === order
           return (
@@ -667,7 +703,7 @@ function CardTable({
                   onClick={(event) => event.stopPropagation()}
                   onCheckedChange={() => onToggle(card)}
                 />
-                {columns.map((column) => (
+                {shownColumns.map((column) => (
                   <div key={column} className="flex min-w-0 items-center">
                     {cell(card, column)}
                   </div>
