@@ -317,7 +317,7 @@ export const noteTypeSet = defineCommand({
   title: 'Change note type',
   schema: z.object({
     /** The notes, all of one note type: the maps name its fields and templates. */
-    noteIds: z.array(entityId).min(1).max(5000),
+    noteIds: noteIdList,
     noteTypeId: entityId,
     /**
      * New field name → the old field whose value it takes (null: empty). Unmapped fields take

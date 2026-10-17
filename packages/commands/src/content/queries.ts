@@ -738,7 +738,7 @@ export const cardList = defineQuery({
   id: 'card.list',
   title: 'Cards by id',
   schema: z.object({
-    cardIds: z.array(entityId).max(10_000).optional(),
+    cardIds: z.array(entityId).optional(),
     noteIds: z.array(entityId).max(1000).optional(),
   }),
   ai: 'never',
