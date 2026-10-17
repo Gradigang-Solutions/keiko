@@ -836,10 +836,11 @@ export const ru: Catalog = {
   'noteTypes.sample': 'Пример',
   'noteTypes.sampleBody': 'Записей пока нет: поля заполнены примерами слов, картинкой и звуком.',
   'noteTypes.sampleWord': 'Пример: {field}',
-  'noteTypes.sampleHint':
-    'Когда этот тип начнут использовать записи, здесь можно будет выбрать любую из их карточек.',
-  'noteTypes.previewHint':
-    'Любая карточка этого типа записи: ищите по её полям или листайте. Несохранённые правки сначала видны здесь.',
+  'noteTypes.platform': 'Система',
+  'noteTypes.platform.win': 'Windows',
+  'noteTypes.platform.mac': 'macOS',
+  'noteTypes.platform.linux': 'Linux',
+  'noteTypes.platform.mobile': 'Мобильные',
   'noteTypes.searchCards': 'Поиск карточек этого типа записи…',
   'noteTypes.searchForMore': 'Остальные можно найти поиском.',
   'noteTypes.sampleNoCard':

@@ -818,10 +818,11 @@ export const it: Catalog = {
   'noteTypes.sampleBody':
     'Ancora nessuna nota: parole di esempio, un’immagine e un suono riempiono i campi.',
   'noteTypes.sampleWord': '{field} di esempio',
-  'noteTypes.sampleHint':
-    'Quando delle note useranno questo tipo, scegli qui una qualsiasi delle loro schede.',
-  'noteTypes.previewHint':
-    'Qualsiasi scheda di questo tipo di nota: cerca per i suoi campi o scorrile. Le modifiche non salvate si vedono prima qui.',
+  'noteTypes.platform': 'Sistema',
+  'noteTypes.platform.win': 'Windows',
+  'noteTypes.platform.mac': 'macOS',
+  'noteTypes.platform.linux': 'Linux',
+  'noteTypes.platform.mobile': 'Mobile',
   'noteTypes.searchCards': 'Cerca le schede di questo tipo di nota…',
   'noteTypes.searchForMore': 'Cerca per trovare le altre.',
   'noteTypes.sampleNoCard':

@@ -823,10 +823,11 @@ export const fr: Catalog = {
   'noteTypes.sampleBody':
     'Pas encore de notes : des mots d’exemple, une image et un son remplissent les champs.',
   'noteTypes.sampleWord': '{field} d’exemple',
-  'noteTypes.sampleHint':
-    'Dès que des notes utilisent ce type, choisissez ici n’importe laquelle de leurs cartes.',
-  'noteTypes.previewHint':
-    'N’importe quelle carte de ce type de note : cherchez par ses champs, ou parcourez-les. Les modifications non enregistrées s’affichent d’abord ici.',
+  'noteTypes.platform': 'Système',
+  'noteTypes.platform.win': 'Windows',
+  'noteTypes.platform.mac': 'macOS',
+  'noteTypes.platform.linux': 'Linux',
+  'noteTypes.platform.mobile': 'Mobile',
   'noteTypes.searchCards': 'Rechercher les cartes de ce type de note…',
   'noteTypes.searchForMore': 'Recherchez pour trouver les autres.',
   'noteTypes.sampleNoCard':

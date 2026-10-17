@@ -819,9 +819,11 @@ export const ar: Catalog = {
   'noteTypes.sample': 'عيّنة',
   'noteTypes.sampleBody': 'لا ملاحظات بعد: تملأ الحقولَ كلماتٌ نموذجية وصورة وصوت.',
   'noteTypes.sampleWord': '{field} (عيّنة)',
-  'noteTypes.sampleHint': 'حين تستخدم ملاحظاتٌ هذا النوع، اختر هنا أيًّا من بطاقاتها.',
-  'noteTypes.previewHint':
-    'أي بطاقة من نوع الملاحظة هذا: ابحث بحقولها أو تنقّل بينها. تظهر التعديلات غير المحفوظة هنا أولًا.',
+  'noteTypes.platform': 'النظام',
+  'noteTypes.platform.win': 'Windows',
+  'noteTypes.platform.mac': 'macOS',
+  'noteTypes.platform.linux': 'Linux',
+  'noteTypes.platform.mobile': 'الجوال',
   'noteTypes.searchCards': 'ابحث في بطاقات نوع الملاحظة هذا…',
   'noteTypes.searchForMore': 'ابحث لتجد البقية.',
   'noteTypes.sampleNoCard':

@@ -10,7 +10,13 @@ import { useT } from '@/lib/language'
 import { useMedia } from '@/lib/media'
 import { useLastAnswer, useQuery, useSettingValue } from '@/lib/read'
 import { ThemeContext, useTheme } from '@/theme/theme'
-import { Face, renderFaces, type FaceSource } from '@/components/CardFace'
+import {
+  devicePlatform,
+  Face,
+  renderFaces,
+  type FaceSource,
+  type Platform,
+} from '@/components/CardFace'
 import { Segmented } from './rows'
 
 /** The scope a preview's styles are kept to. */
@@ -103,6 +109,8 @@ export function NoteTypePreview({
   const accent = useSettingValue('appearance.accent')
   const pureBlack = useSettingValue('appearance.pureBlack')
   const [theme, setTheme] = useState<ThemeName>(appTheme)
+  // The system the card shows as, for a note type's platform styles (`.mac .japanese`).
+  const [platform, setPlatform] = useState<Platform>(devicePlatform)
   // The dark side on black, as the app is when Pure black is on.
   const black = theme === 'dark' && pureBlack === true
   const [query, setQuery] = useState('')
@@ -322,21 +330,31 @@ export function NoteTypePreview({
           </span>
           {faces &&
             (side === 'front' ? (
-              <Face html={faces.front} scope={SCOPE} css={faces.css} />
+              <Face html={faces.front} scope={SCOPE} css={faces.css} platform={platform} />
             ) : faces.whole ? (
-              <Face html={faces.back} scope={SCOPE} css={faces.css} />
+              <Face html={faces.back} scope={SCOPE} css={faces.css} platform={platform} />
             ) : (
               <>
-                <Face html={faces.front} scope={SCOPE} css={faces.css} />
+                <Face html={faces.front} scope={SCOPE} css={faces.css} platform={platform} />
                 <hr className="border-line" />
-                <Face html={faces.back} scope={SCOPE} css={faces.css} />
+                <Face html={faces.back} scope={SCOPE} css={faces.css} platform={platform} />
               </>
             ))}
         </div>
       </ThemeContext.Provider>
-      <p className="px-4 pb-4 text-[12px] text-ink-4">
-        {t(sample ? 'noteTypes.sampleHint' : 'noteTypes.previewHint')}
-      </p>
+      <div className="flex px-4 pb-4">
+        <Segmented
+          label={t('noteTypes.platform')}
+          value={platform}
+          options={[
+            { value: 'win', label: t('noteTypes.platform.win') },
+            { value: 'mac', label: t('noteTypes.platform.mac') },
+            { value: 'linux', label: t('noteTypes.platform.linux') },
+            { value: 'mobile', label: t('noteTypes.platform.mobile') },
+          ]}
+          onChange={setPlatform}
+        />
+      </div>
     </aside>
   )
 }
