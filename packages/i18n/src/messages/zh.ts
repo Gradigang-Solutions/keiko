@@ -685,7 +685,7 @@ export const zh: Catalog = {
   'noteTypes.duplicate': '复制',
   'noteTypes.fromAnki': '来自 Anki',
   'noteTypes.fieldCount': '{count, plural, other {# 个字段}}',
-  'noteTypes.cardCount': '{count, plural, other {# 张卡片}}',
+  'noteTypes.cardCount': '{count, plural, other {每条笔记 # 张卡片}}',
   'noteTypes.clozeCards': '每个填空 1 张卡片',
   'noteTypes.noNotes': '还没有笔记',
   'noteTypes.mine': '你的笔记类型',

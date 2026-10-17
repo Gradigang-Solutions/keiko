@@ -746,7 +746,7 @@ export const ru: Catalog = {
   'noteTypes.fieldCount':
     '{count, plural, one {# поле} few {# поля} many {# полей} other {# поля}}',
   'noteTypes.cardCount':
-    '{count, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}}',
+    '{count, plural, one {# карточка на запись} few {# карточки на запись} many {# карточек на запись} other {# карточки на запись}}',
   'noteTypes.clozeCards': '1 карточка на пропуск',
   'noteTypes.noNotes': 'записей пока нет',
   'noteTypes.mine': 'Ваши типы записей',

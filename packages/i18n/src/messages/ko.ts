@@ -699,7 +699,7 @@ export const ko: Catalog = {
   'noteTypes.duplicate': '복제',
   'noteTypes.fromAnki': 'Anki에서 가져옴',
   'noteTypes.fieldCount': '{count, plural, other {필드 #개}}',
-  'noteTypes.cardCount': '{count, plural, other {카드 #장}}',
+  'noteTypes.cardCount': '{count, plural, other {노트마다 카드 #장}}',
   'noteTypes.clozeCards': '빈칸마다 카드 1장',
   'noteTypes.noNotes': '아직 노트 없음',
   'noteTypes.mine': '내 노트 유형',

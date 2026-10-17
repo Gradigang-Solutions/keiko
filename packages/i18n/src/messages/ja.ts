@@ -699,7 +699,7 @@ export const ja: Catalog = {
   'noteTypes.duplicate': '複製',
   'noteTypes.fromAnki': 'Anki から',
   'noteTypes.fieldCount': '{count, plural, other {# 個のフィールド}}',
-  'noteTypes.cardCount': '{count, plural, other {#枚のカード}}',
+  'noteTypes.cardCount': '{count, plural, other {ノートごとに#枚}}',
   'noteTypes.clozeCards': '穴埋めごとに1枚',
   'noteTypes.noNotes': 'ノートはまだありません',
   'noteTypes.mine': '自分のノートタイプ',

@@ -733,7 +733,7 @@ export const ar: Catalog = {
   'noteTypes.fieldCount':
     '{count, plural, zero {لا حقول} one {حقل واحد} two {حقلان} few {# حقول} many {# حقلًا} other {# حقل}}',
   'noteTypes.cardCount':
-    '{count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتان} few {# بطاقات} many {# بطاقة} other {# بطاقة}}',
+    '{count, plural, zero {لا بطاقات لكل ملاحظة} one {بطاقة واحدة لكل ملاحظة} two {بطاقتان لكل ملاحظة} few {# بطاقات لكل ملاحظة} many {# بطاقة لكل ملاحظة} other {# بطاقة لكل ملاحظة}}',
   'noteTypes.clozeCards': 'بطاقة واحدة لكل فراغ',
   'noteTypes.noNotes': 'لا ملاحظات بعد',
   'noteTypes.mine': 'أنواع ملاحظاتك',

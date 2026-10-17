@@ -971,7 +971,7 @@ export const en = {
   'noteTypes.duplicate': 'Duplicate',
   'noteTypes.fromAnki': 'From Anki',
   'noteTypes.fieldCount': '{count, plural, one {# field} other {# fields}}',
-  'noteTypes.cardCount': '{count, plural, one {# card} other {# cards}}',
+  'noteTypes.cardCount': '{count, plural, one {# card per note} other {# cards per note}}',
   'noteTypes.clozeCards': '1 card per cloze',
   'noteTypes.noNotes': 'no notes yet',
   'noteTypes.mine': 'Your note types',

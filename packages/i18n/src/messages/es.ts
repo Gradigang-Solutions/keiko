@@ -725,7 +725,7 @@ export const es: Catalog = {
   'noteTypes.duplicate': 'Duplicar',
   'noteTypes.fromAnki': 'De Anki',
   'noteTypes.fieldCount': '{count, plural, one {# campo} other {# campos}}',
-  'noteTypes.cardCount': '{count, plural, one {# tarjeta} other {# tarjetas}}',
+  'noteTypes.cardCount': '{count, plural, one {# tarjeta por nota} other {# tarjetas por nota}}',
   'noteTypes.clozeCards': '1 tarjeta por hueco',
   'noteTypes.noNotes': 'aún no hay notas',
   'noteTypes.mine': 'Tus tipos de nota',
