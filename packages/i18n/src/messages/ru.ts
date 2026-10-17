@@ -1010,7 +1010,6 @@ export const ru: Catalog = {
   'settings.resume': 'Продолжить',
   'settings.abort': 'Прервать',
   'settings.aborted': 'Прерван',
-  'settings.importReport': 'Отчёт',
   'settings.abortTitle': 'Прервать импорт {name}?',
   'settings.abortBody':
     'Удаляет уже импортированные заметки, их историю, а также созданные колоды, пресеты и темы, которыми больше ничто не пользуется.',

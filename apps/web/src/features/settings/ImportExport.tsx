@@ -40,7 +40,7 @@ import { reloadIntoSplash } from '@/lib/splash'
 import { TypedConfirm } from '@/components/TypedConfirm'
 
 /**
- * Import & export (08h): the Anki import with its recent imports (Resume, Abort, the report),
+ * Import & export (08h): the Anki import with its recent imports (Resume, Abort),
  * export (an Anki package or CSV, of everything, a deck or a topic), the library file, and the
  * server's backups.
  */
@@ -156,18 +156,10 @@ function ImportGroup() {
                       {t('settings.abort')}
                     </Button>
                   </span>
-                ) : row.status === 'finished' ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() =>
-                      void bus.execute('ui.import.open', { importId: row.id }).catch(console.error)
-                    }
-                  >
-                    {t('settings.importReport')}
-                  </Button>
                 ) : (
-                  <span className="text-[12.5px] text-ink-4">{t('settings.aborted')}</span>
+                  row.status === 'aborted' && (
+                    <span className="text-[12.5px] text-ink-4">{t('settings.aborted')}</span>
+                  )
                 )}
               </div>
             )

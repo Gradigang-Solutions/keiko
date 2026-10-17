@@ -960,7 +960,6 @@ export const ja: Catalog = {
   'settings.resume': '再開',
   'settings.abort': '中止',
   'settings.aborted': '中止済み',
-  'settings.importReport': 'レポート',
   'settings.abortTitle': '{name}のインポートを中止しますか?',
   'settings.abortBody':
     'これまでにインポートしたノートとその履歴、作成したデッキ・プリセット・トピックのうち他で使われていないものを削除します。',

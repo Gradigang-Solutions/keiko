@@ -982,7 +982,6 @@ export const ar: Catalog = {
   'settings.resume': 'استأنف',
   'settings.abort': 'أوقف',
   'settings.aborted': 'أُوقف',
-  'settings.importReport': 'التقرير',
   'settings.abortTitle': 'أتوقف استيراد {name}؟',
   'settings.abortBody':
     'يزيل الملاحظات المستوردة حتى الآن وسجلها، والرزم والإعدادات المسبقة والمواضيع التي أنشأها ولا يستخدمها شيء آخر.',

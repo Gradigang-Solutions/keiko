@@ -989,7 +989,6 @@ export const es: Catalog = {
   'settings.resume': 'Reanudar',
   'settings.abort': 'Anular',
   'settings.aborted': 'Anulada',
-  'settings.importReport': 'Informe',
   'settings.abortTitle': '¿Anular la importación de {name}?',
   'settings.abortBody':
     'Quita las notas importadas hasta ahora, su historial, y los mazos, ajustes y temas que creó y que nada más usa.',

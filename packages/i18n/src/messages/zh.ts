@@ -923,7 +923,6 @@ export const zh: Catalog = {
   'settings.resume': '继续',
   'settings.abort': '中止',
   'settings.aborted': '已中止',
-  'settings.importReport': '报告',
   'settings.abortTitle': '中止导入 {name}？',
   'settings.abortBody':
     '移除已导入的笔记及其历史，以及它创建且未被其他内容使用的卡组、预设和主题。',

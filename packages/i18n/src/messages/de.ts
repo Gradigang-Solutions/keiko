@@ -995,7 +995,6 @@ export const de: Catalog = {
   'settings.resume': 'Fortsetzen',
   'settings.abort': 'Abbrechen',
   'settings.aborted': 'Abgebrochen',
-  'settings.importReport': 'Bericht',
   'settings.abortTitle': 'Import von {name} abbrechen?',
   'settings.abortBody':
     'Entfernt die bisher importierten Notizen, ihren Verlauf und die dabei angelegten Stapel, Voreinstellungen und Themen, die sonst nichts nutzt.',

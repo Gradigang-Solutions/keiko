@@ -995,7 +995,6 @@ export const it: Catalog = {
   'settings.resume': 'Riprendi',
   'settings.abort': 'Interrompi',
   'settings.aborted': 'Interrotto',
-  'settings.importReport': 'Resoconto',
   'settings.abortTitle': 'Interrompere l’importazione di {name}?',
   'settings.abortBody':
     'Rimuove le note importate finora, la loro cronologia, e i mazzi, le preimpostazioni e gli argomenti creati che nient’altro usa.',

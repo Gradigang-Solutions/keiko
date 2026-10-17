@@ -951,7 +951,6 @@ export const ko: Catalog = {
   'settings.resume': '이어 하기',
   'settings.abort': '중단',
   'settings.aborted': '중단됨',
-  'settings.importReport': '보고서',
   'settings.abortTitle': '{name} 가져오기를 중단할까요?',
   'settings.abortBody':
     '지금까지 가져온 노트와 그 기록, 그리고 가져오기가 만든 덱·프리셋·주제 중 다른 데서 쓰지 않는 것을 지워요.',

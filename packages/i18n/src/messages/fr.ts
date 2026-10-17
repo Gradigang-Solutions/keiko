@@ -1000,7 +1000,6 @@ export const fr: Catalog = {
   'settings.resume': 'Reprendre',
   'settings.abort': 'Interrompre',
   'settings.aborted': 'Interrompu',
-  'settings.importReport': 'Rapport',
   'settings.abortTitle': 'Interrompre l’import de {name} ?',
   'settings.abortBody':
     'Retire les notes importées jusqu’ici, leur historique, et les decks, préréglages et sujets créés que rien d’autre n’utilise.',

@@ -1232,7 +1232,6 @@ export const en = {
   'settings.resume': 'Resume',
   'settings.abort': 'Abort',
   'settings.aborted': 'Aborted',
-  'settings.importReport': 'Report',
   'settings.abortTitle': 'Abort the import of {name}?',
   'settings.abortBody':
     'Removes the notes imported so far, their history, and the decks, presets and topics it made that nothing else uses.',
