@@ -81,6 +81,26 @@ describe('export', () => {
     ])
   })
 
+  test('a CSV starts with a byte order mark, so spreadsheets read it as UTF-8', async () => {
+    const app = await studied()
+    const { deckId } = await app.bus.execute('deck.create', { name: '漢字', color: 'blue' })
+    await app.bus.execute('note.create', {
+      deckId,
+      noteTypeId: 'basic',
+      fields: { Front: '墳', Back: 'tombeau, récent' },
+      tags: [],
+    })
+    const result = await app.bus.execute('export.run', {
+      scope: { kind: 'deck', deckId },
+      format: 'csv',
+      history: false,
+    })
+
+    const { bytes } = exported(app, result.blobId)
+    expect(bytes.slice(0, 3)).toEqual(new Uint8Array([0xef, 0xbb, 0xbf]))
+    expect(text(app, result.blobId)).toContain('漢字,,墳,"tombeau, récent"')
+  })
+
   test('stats.export writes the review log of a range and scope as CSV', async () => {
     const app = await studied()
     const all = await app.bus.execute('stats.export', { range: '1m' })
