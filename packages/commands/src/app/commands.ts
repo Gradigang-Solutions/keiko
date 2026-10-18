@@ -12,6 +12,11 @@ export const appUndo = defineCommand({
        * session's grades and actions, never a change made elsewhere before.
        */
       scope: z.string().min(1).max(200).optional(),
+      /**
+       * Only this step, however long ago it was made (Settings → History). Without it, a step
+       * more than 10 minutes old isn't undone: the result says what it is (`old`).
+       */
+      runId: z.string().min(1).max(200).optional(),
     })
     .optional(),
   writes: false,
@@ -19,10 +24,10 @@ export const appUndo = defineCommand({
   keys: 'Mod+Z',
   isEnabled: (ctx) => ctx.history.canUndo(),
   async execute(params, ctx) {
-    const undone = await ctx.history.undo(ctx, params?.scope)
-    if (!undone) throw new CommandError('unavailable', 'Nothing to undo')
-    // Which command it took back: the interface says so ("Undone: Move cards").
-    return { undoneId: undone.runId, commandId: undone.commandId }
+    const outcome = await ctx.history.undo(ctx, params ?? {})
+    if (!outcome) throw new CommandError('unavailable', 'Nothing to undo')
+    // Which command it took back, left or dropped: the interface says so ("Undone: Move cards").
+    return outcome
   },
 })
 
@@ -34,8 +39,8 @@ export const appRedo = defineCommand({
   keys: 'Mod+Shift+Z',
   isEnabled: (ctx) => ctx.history.canRedo(),
   async execute(_params, ctx) {
-    const redone = await ctx.history.redo(ctx)
-    if (!redone) throw new CommandError('unavailable', 'Nothing to redo')
-    return { redoneId: redone.runId, commandId: redone.commandId }
+    const outcome = await ctx.history.redo(ctx)
+    if (!outcome) throw new CommandError('unavailable', 'Nothing to redo')
+    return outcome
   },
 })

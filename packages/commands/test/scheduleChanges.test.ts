@@ -25,6 +25,12 @@ const grade = (
     ...(reschedule === undefined ? {} : { reschedule }),
   })
 
+/** Undoes the latest step, named as Settings → History does: days later, a plain undo leaves it. */
+const undoLatest = async (app: TestApp) => {
+  const { undo } = await app.bus.query('app.history.list')
+  await app.bus.execute('app.undo', { runId: undo[0]!.runId })
+}
+
 describe('schedule changes', () => {
   test('card.forget leaves a card that is already new alone', async () => {
     const app = await seededApp()
@@ -80,7 +86,7 @@ describe('schedule changes', () => {
     await app.bus.execute('review.end', {
       sessionId: (await app.bus.query('review.current.get'))!.sessionId,
     })
-    await app.bus.execute('app.undo')
+    await undoLatest(app)
     expect(await app.bus.query('card.get', { cardId: krebs })).toMatchObject({ state: 'review' })
   })
 
@@ -123,9 +129,9 @@ describe('schedule changes', () => {
     const after = await app.bus.query('card.get', { cardId: krebs })
     expect(after.stability).toBe((await twin.bus.query('card.get', { cardId: krebs })).stability)
 
-    await app.bus.execute('app.undo')
-    await app.bus.execute('app.undo')
-    await app.bus.execute('app.undo')
+    await undoLatest(app)
+    await undoLatest(app)
+    await undoLatest(app)
     expect(await app.bus.query('card.get', { cardId: krebs })).toMatchObject({
       due: before.due,
       interval: before.interval,

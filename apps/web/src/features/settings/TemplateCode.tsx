@@ -1,7 +1,13 @@
 import { defaultKeymap, history, historyKeymap, indentLess, insertTab } from '@codemirror/commands'
 import { css } from '@codemirror/lang-css'
 import { html } from '@codemirror/lang-html'
-import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language'
+import {
+  HighlightStyle,
+  indentOnInput,
+  indentRange,
+  indentUnit,
+  syntaxHighlighting,
+} from '@codemirror/language'
 import { Annotation, EditorState } from '@codemirror/state'
 import {
   Decoration,
@@ -101,11 +107,17 @@ export interface TemplateCodeHandle {
   insert(text: string): void
   /** Replaces the whole text (the styling formatted), as one change Undo takes back. */
   replace(text: string): void
+  /**
+   * Indents every line by the code's structure, as typing would (what Format falls back to when
+   * the code doesn't parse), as one change Undo takes back.
+   */
+  reindent(): void
 }
 
 /**
  * A card template's front or back (HTML in Anki's template language) or its styling (CSS), with
- * line numbers, the fields it shows marked, tabs typed (`tabKeys`), and `insert` for the Insert row.
+ * line numbers, the fields it shows marked, tabs typed (`tabKeys`), indents following what's
+ * typed, and `insert` for the Insert row.
  */
 export function TemplateCode({
   value,
@@ -141,6 +153,12 @@ export function TemplateCode({
       if (!editor || editor.state.doc.toString() === text) return
       editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: text } })
     },
+    reindent() {
+      const editor = view.current
+      if (!editor) return
+      const changes = indentRange(editor.state, 0, editor.state.doc.length)
+      if (!changes.empty) editor.dispatch({ changes })
+    },
   }))
 
   useEffect(() => {
@@ -154,6 +172,8 @@ export function TemplateCode({
           tabKeys,
           keymap.of([...defaultKeymap, ...historyKeymap]),
           indentUnit.of('\t'),
+          // A line's indent follows what's typed: `}` in styling, a closing tag, back one level.
+          indentOnInput(),
           language === 'css' ? css() : html(),
           syntaxHighlighting(highlight),
           fields,

@@ -6,11 +6,13 @@ Interface-level commands. All `nav.*` and `ui.*` commands write nothing on the d
 
 | Command | Title | Properties | Keys | Screens |
 |---|---|---|---|---|
-| `app.undo` | Undo | ai: never | ⌘Z (Review: also Backspace) | all (02: the session's steps only) |
+| `app.undo` | Undo | ai: never | ⌘Z (Review: also Backspace) | all (02: the session's steps only), 08 History |
 | `app.redo` | Redo | ai: never | ⌘⇧Z | all |
 
 Notes:
 - Undo and redo say which command they took back or did again (its id, with the run's): the interface names it in a toast, with the other one as its action.
+- An undo asked for leaves a step made more than 10 minutes ago: it says which step that is and when it was made, and the interface points to Settings → History, where Undo names the step and takes it back however old it is. A screen's scoped Undo isn't held back: it only reaches that screen's steps.
+- A step whose rows were changed since (another device's edit a sync brought, a change that leaves no step) isn't undone or redone: writing it back would overwrite the newer change. It leaves the history, and the undo says so.
 - An interface may run its commands with an undo scope and undo with that scope: then only its own steps go back. Review's Undo takes back the session's grades and the actions taken from its menus (flag, bury, suspend, reset, due date), never a change made elsewhere; on a revealed card it hides the answer first (`review.answer.hide`).
 
 ## nav

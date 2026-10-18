@@ -389,7 +389,12 @@ function Summary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
         draft === null && (
           <div className="flex gap-2">
             {!topic.summary && drafting && (
-              <Button variant="outline" size="sm" onClick={() => drafting(topic.id)}>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="gap-1.5 bg-brand-soft text-brand-text hover:bg-brand-soft/80"
+                onClick={() => drafting(topic.id)}
+              >
                 <Sparkle />
                 {t('topic.draftWithAi')}
               </Button>

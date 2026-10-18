@@ -7,6 +7,7 @@ import type {
   ReadTables,
   SchedulingChange,
   SyncRow,
+  TableName,
   Transaction,
 } from '@keiko/core'
 import type { z } from 'zod'
@@ -48,16 +49,46 @@ export interface LongRun {
  */
 export type CommandStore = Omit<Transaction, 'changes'>
 
+/** A step of the undo history: the run it takes back, what it touched, and when. */
+export interface HistoryStep {
+  runId: string
+  commandId: string
+  /** This device's wall-clock time when the run was made. */
+  at: number
+  /** The interface it was made in, when it said (`review:<sessionId>`). */
+  scope?: string
+  /** What it changed, when it's one deck, note type, preset, topic, material or note: its name. */
+  subject?: string
+  /** The rows it changed, by table. */
+  rows: { table: TableName; count: number }[]
+}
+
+/**
+ * What an undo did: took the step back; left it, being older than `RECENT_STEP_MS` and not named
+ * (`old`: the interface offers it); or dropped it, its rows changed since (`changed`).
+ */
+export type UndoOutcome =
+  | { status: 'undone' | 'changed'; runId: string; commandId: string }
+  | { status: 'old'; runId: string; commandId: string; at: number }
+
 export interface UndoHistory {
   canUndo(): boolean
   canRedo(): boolean
   /**
-   * Undoes the last undoable run. Returns its run id and command, or null when there is nothing
-   * to undo. `run`: the calling command's progress and signal, for an undo that recalculates
-   * schedules. `scope`: only when that run was made in that interface (`ExecuteOptions.undoScope`).
+   * Undoes the last undoable run, or says why it didn't (`UndoOutcome`); null when there's
+   * nothing to undo. `run`: the calling command's progress and signal, for an undo that
+   * recalculates schedules. `scope`: only when that run was made in that interface
+   * (`ExecuteOptions.undoScope`). `runId`: only when it's that run, however old.
    */
-  undo(run?: LongRun, scope?: string): Promise<{ runId: string; commandId: string } | null>
-  redo(run?: LongRun): Promise<{ runId: string; commandId: string } | null>
+  undo(
+    run?: LongRun,
+    options?: { scope?: string | undefined; runId?: string | undefined },
+  ): Promise<UndoOutcome | null>
+  redo(
+    run?: LongRun,
+  ): Promise<{ status: 'redone' | 'changed'; runId: string; commandId: string } | null>
+  /** The steps to undo and to redo, the next one first in each. */
+  steps(): { undo: HistoryStep[]; redo: HistoryStep[] }
   /**
    * Empties the history. From a command, once its run commits: a run that removed rows for good,
    * which undoing an earlier run must not bring back.
@@ -291,6 +322,7 @@ export const settingsSections = [
   'shortcuts',
   'sync',
   'data',
+  'history',
 ] as const
 export type SettingsSection = (typeof settingsSections)[number]
 
@@ -547,6 +579,8 @@ export interface QueryContext {
   readonly now: number
   /** IANA time zone of the device, for study-day boundaries. */
   readonly timeZone: string
+  /** This device's undo history, as it is now (`app.history.list`). */
+  readonly history: Pick<UndoHistory, 'steps'>
 }
 
 /**

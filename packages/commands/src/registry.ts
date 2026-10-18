@@ -24,6 +24,7 @@ import {
 } from './library/commands.ts'
 import { libraryDeletedPurge } from './library/deleted.ts'
 import { appRedo, appUndo } from './app/commands.ts'
+import { appHistoryList } from './app/queries.ts'
 import { commandList } from './command/queries.ts'
 import * as nav from './nav/commands.ts'
 import { uiHomeDeckSortSet } from './ui/commands.ts'
@@ -326,6 +327,7 @@ export const commands: readonly AnyCommand[] = [...definedCommands, ...settingsC
 
 /** Every registered query. */
 const definedQueries = [
+  appHistoryList,
   commandList,
   deviceList,
   accountGet,

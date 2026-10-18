@@ -36,6 +36,8 @@ export interface Views {
   'ai.chatList': boolean
   /** The chat Ask AI showed last on this device: opening Ask AI opens it again. */
   'ai.lastChat': string | null
+  /** What's typed in each chat and not sent yet, by chat id (`new`: a new chat's). */
+  'ai.drafts': Record<string, string>
   /** The document viewer's zoom (1 is the page at its reading width). */
   'doc.zoom': number
   /** The last screen shown, for "Open on: Last screen". */
@@ -63,6 +65,7 @@ const defaults: Views = {
   'topic.sidePanel': true,
   'ai.chatList': true,
   'ai.lastChat': null,
+  'ai.drafts': {},
   'doc.zoom': 1,
   'app.lastScreen': '/',
   'stats.range': '1y',
