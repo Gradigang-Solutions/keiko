@@ -111,8 +111,14 @@ function groupOf(item: CommandListItem): Group {
 function listed(item: CommandListItem): boolean {
   if (notListed.has(item.id)) return false
   const key = settingKey(item.id)
-  // Settings, but not the AI's (they come with `packages/ai`).
-  if (key) return !key.startsWith('ai.')
+  // Settings it can set: picked from options or typed as one value. Not the AI's (they come with
+  // `packages/ai`), nor one made of several fields (the reminders' switch and time), which would
+  // read as "[object Object]".
+  if (key) {
+    const { value } = item
+    const composite = value !== null && typeof value === 'object' && !Array.isArray(value)
+    return !key.startsWith('ai.') && (item.options !== undefined || !composite)
+  }
   if (item.params === 'required' || item.confirm) return false
   if (item.id.startsWith('ui.')) return anywhere.has(item.id)
   return true
