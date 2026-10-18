@@ -9,6 +9,8 @@ interface FileStore {
   /** A file's bytes, as stored (to send it): a small one's without a blob made of them. */
   bytes(hash: string): Promise<Uint8Array | undefined>
   has(hash: string): Promise<boolean>
+  /** Every stored file's id, read at once (checking thousands one by one costs a phone seconds). */
+  ids(): Promise<Set<string>>
   /** Stores files: the small ones in one transaction, one flush for them all. */
   putMany(files: readonly { hash: string; bytes: Uint8Array }[]): Promise<void>
   /** Lets go of every file but `keep`'s; how many went. */
@@ -61,6 +63,9 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
   db.exec(
     'CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, size INTEGER NOT NULL, bytes BLOB) WITHOUT ROWID',
   )
+  // The ids alone, for reading them all (`ids`): the table's own tree holds the small files'
+  // bytes, a few to a page, and reading every id from it reads most of the database.
+  db.exec('CREATE INDEX IF NOT EXISTS files_ids ON files (id)')
   const list = (hash: string, size: number, bytes: Uint8Array | null) =>
     db
       .prepare('INSERT OR IGNORE INTO files (id, size, bytes) VALUES (?, ?, ?)')
@@ -90,6 +95,13 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
   const row = (hash: string) => db.prepare('SELECT bytes FROM files WHERE id = ?').get(hash)
   /** A numeric pragma's value (`auto_vacuum`: 2 is incremental). */
   const pragma = (name: string) => Number(db.prepare(`PRAGMA ${name}`).get()?.[name] ?? 0)
+  const allIds = () =>
+    new Set(
+      db
+        .prepare('SELECT id FROM files INDEXED BY files_ids')
+        .all()
+        .map((file) => file['id'] as string),
+    )
   const listed = (hash: string) =>
     db.prepare('SELECT 1 AS found FROM files WHERE id = ?').get(hash) !== undefined
   /** A listed file's bytes: in its row, or (a larger one, or one from before) in the directory. */
@@ -180,6 +192,9 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
     async has(hash) {
       return listed(hash)
     },
+    async ids() {
+      return allIds()
+    },
     putMany: (files) =>
       inTurn(async () => {
         // What's listed already isn't copied again (an import run twice).
@@ -200,11 +215,7 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
       }),
     keepOnly: (keep) =>
       inTurn(async () => {
-        const ids = db
-          .prepare('SELECT id FROM files')
-          .all()
-          .map((file) => file['id'] as string)
-        const gone = await forget(ids.filter((id) => !keep.has(id)))
+        const gone = await forget([...allIds()].filter((id) => !keep.has(id)))
         // The small ones' bytes were in the database: it gives their space back.
         if (gone > 0) await reclaim()
         return gone
@@ -405,8 +416,9 @@ export async function openDeviceFiles(
       for (const media of await reads.all('media')) {
         if (!media.deleted) wanted.set(media.blobId, media.size)
       }
+      const here = await db.files.ids()
       let rest: { hash: string; size: number }[] = []
-      for (const [hash, size] of wanted) if (!(await has(hash))) rest.push({ hash, size })
+      for (const [hash, size] of wanted) if (!here.has(hash)) rest.push({ hash, size })
       const total = rest.length
       let done = 0
       if (total > 0) onProgress?.({ done, total })
