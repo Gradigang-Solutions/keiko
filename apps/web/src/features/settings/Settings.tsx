@@ -79,7 +79,10 @@ export function Settings({ section }: { section: SettingsSection | null }) {
         current !== 'aiLog' && 'max-w-content',
       )}
     >
-      <nav aria-label={t('screen.settings')} className="flex w-[200px] shrink-0 flex-col gap-0.5">
+      <nav
+        aria-label={t('screen.settings')}
+        className="sticky top-7 flex w-[200px] shrink-0 flex-col gap-0.5 self-start"
+      >
         {sections.map(({ section: s, title }) => (
           <a
             key={s}
