@@ -50,7 +50,7 @@ const levelNames: Record<ProviderId, Record<Reasoning, MessageKey>> = {
 const trigger =
   'flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-[12.5px] whitespace-nowrap text-ink-3 hover:bg-pane hover:text-ink-1 data-[state=open]:bg-pane'
 
-/** The provider's default model: what most work needs. */
+/** The provider's default model, and the default effort (medium): what most work needs. */
 function Recommended() {
   const t = useT()
   return (
@@ -148,7 +148,10 @@ export function ModelEffort() {
                       setLevelsShown(false)
                     }}
                   >
-                    <span className="flex-1">{t(names[option])}</span>
+                    <span className="flex flex-1 items-center gap-2">
+                      {t(names[option])}
+                      {option === 'medium' && <Recommended />}
+                    </span>
                     {option === shown && tick}
                   </button>
                 ))}
@@ -248,8 +251,9 @@ export function ModelEffort() {
                 onValueChange={(value) => setEffort(value as Reasoning)}
               >
                 {levels.map((option) => (
-                  <DropdownMenuRadioItem key={option} value={option}>
+                  <DropdownMenuRadioItem key={option} value={option} className="gap-2">
                     {t(names[option])}
+                    {option === 'medium' && <Recommended />}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
