@@ -59,7 +59,8 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 
 | Decision | Why |
 |---|---|
-| Commands are described by named properties: `writes` (runs in a store transaction), `undo` (on by default for writing runs; `false` opts out), `confirm`, `ai` (`run`, `propose`, `never`), `long`. The registry refuses a `confirm` command open to the AI, and any writing command the AI may run directly. | Each property says what it means; the AI's changes to data are always proposals. |
+| Commands are described by named properties: `writes` (runs in a store transaction), `undo` (on by default for writing runs; `false` opts out), `confirm`, `ai` (`run`, `propose`, `never`), `long`. The registry refuses a `confirm` command the AI may run, and any writing command the AI may run directly. | Each property says what it means; the AI's changes to data are always proposals. |
+| A `confirm` command may be `ai: propose` (owner's choice, 2026-10-18); `topic.merge` is the first. | Applying a proposal is the user's confirmation. Clean up my tags asks to merge duplicates, which the AI couldn't do: `topic.rename` refuses a path that exists. |
 | The typed command and query maps are derived from the registry (settings commands from the settings catalog). | They can't drift from what's registered. |
 | A command names everything it acts on and only checks facts about those entities; screen-flow rules (reveal before grading) are the interface's. | A command means the same thing from any caller, on any device. |
 | Commands are idempotent, and create commands take an optional caller-chosen UUID, returning the live item when repeated (a deleted one is created again). | Safe retries from MCP and the AI; proposals can refer to what earlier items create. |

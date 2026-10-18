@@ -34,6 +34,7 @@ export type ImpactKind =
   | 'create'
   | 'material'
   | 'rename'
+  | 'merge'
   | 'setting'
   | 'change'
 
@@ -110,6 +111,7 @@ const kindByCommand: Record<string, ImpactKind> = {
   'card.unsuspend': 'unsuspend',
   'card.bury': 'bury',
   'card.flag': 'flag',
+  'topic.merge': 'merge',
 }
 
 /** An item's kind: by its command, else by what it writes (a tag change, a rename, a setting). */
@@ -174,6 +176,17 @@ async function settledValue(
   if (!value || value.before !== null || !key || !(settingKeys as readonly string[]).includes(key))
     return value
   return { ...value, before: (await ctx.settings.get(key as SettingKey)) as JsonValue }
+}
+
+/**
+ * A merge's topics: the source's path as it was (applied, it's gone or moved) and the target's.
+ */
+async function mergedPaths(ctx: QueryContext, item: ProposalItem): Promise<ItemImpact['value']> {
+  const { sourceId, targetId } = item.params as { sourceId: string; targetId: string }
+  const source = item.preview.find((change) => change.table === 'topics' && change.id === sourceId)
+  const before = (source?.before as { path: string } | null)?.path
+  const target = await ctx.store.get('topics', targetId)
+  return { before: before ?? null, after: target?.path ?? null }
 }
 
 /** Whether a setting change reschedules cards (most settings don't). */
@@ -315,8 +328,10 @@ export const proposalImpactGet = defineQuery({
           (a.now?.deck ?? '').localeCompare(b.now?.deck ?? '') ||
           (order.get(a.cardId) ?? 0) - (order.get(b.cardId) ?? 0),
       )
+      // A merge retags the source's notes: listed as a retag's are.
+      const retags = kind === 'retag' || kind === 'merge'
       const notes: NoteLine[] = []
-      if (kind === 'retag') {
+      if (retags) {
         for (const change of item.preview) {
           if (change.table !== 'notes' || !change.before || !change.after) continue
           const was = (change.before as NoteRow).tags
@@ -331,7 +346,7 @@ export const proposalImpactGet = defineQuery({
           if (notes.length >= LISTED) break
         }
       }
-      const retagged = kind === 'retag' ? item.preview.filter((c) => c.table === 'notes').length : 0
+      const retagged = retags ? item.preview.filter((c) => c.table === 'notes').length : 0
       const valueRow =
         kind === 'setting'
           ? item.preview.find((change) => ['settings', 'decks', 'presets'].includes(change.table))
@@ -346,7 +361,10 @@ export const proposalImpactGet = defineQuery({
         cards: { total: lines.length, lines: lines.slice(0, LISTED) },
         unchanged: Array.isArray(named) ? Math.max(0, named.length - lines.length) : 0,
         notes: { total: retagged, lines: notes },
-        value: await settledValue(ctx, item, valueOf(kind, valueRow)),
+        value:
+          kind === 'merge'
+            ? await mergedPaths(ctx, item)
+            : await settledValue(ctx, item, valueOf(kind, valueRow)),
         rescheduled: reschedules(item.commandId) ? await cardsRescheduled(ctx, item, decks) : null,
         material: kind === 'material' ? await materialOf(ctx, item) : null,
         rows,

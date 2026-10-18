@@ -1405,6 +1405,7 @@ export const ja: Catalog = {
   'ask.kind.bury': '延期',
   'ask.kind.flag': 'フラグ',
   'ask.kind.rename': '名前変更',
+  'ask.kind.merge': '統合',
   'ask.kind.setting': '設定',
   'ask.impact.reset': '{count, plural, other {#枚のカード}}を新規に戻す',
   'ask.impact.dueDate': '{count, plural, other {#枚のカード}}に新しい期日',
@@ -1415,6 +1416,7 @@ export const ja: Catalog = {
   'ask.impact.flag': '{count, plural, other {#枚のカード}}のフラグを変更',
   'ask.impact.retag': '{count, plural, other {#件のノート}}のタグを変更',
   'ask.impact.rename': '「{before}」を「{after}」に名前変更',
+  'ask.impact.merge': '「{before}」を「{after}」に統合',
   'ask.impact.resetKeeps': '新しいカードとしてやり直します。復習は履歴と統計に残ります。',
   'ask.impact.moveKeeps': '次からの復習は移動先のデッキの設定に従います。',
   'ask.impact.rescheduled':

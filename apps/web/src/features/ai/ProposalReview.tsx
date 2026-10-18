@@ -82,6 +82,11 @@ function useHeadline() {
           before: shown(item.value?.before ?? null),
           after: shown(item.value?.after ?? null),
         })
+      case 'merge':
+        return t('ask.impact.merge', {
+          before: shown(item.value?.before ?? null),
+          after: shown(item.value?.after ?? null),
+        })
       case 'create':
         return shown(item.value?.after ?? null)
       case 'material':

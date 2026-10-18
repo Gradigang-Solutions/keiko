@@ -248,7 +248,7 @@ export const topicMerge = defineCommand({
   schema: z.object({ sourceId: entityId, targetId: entityId }),
   writes: true,
   confirm: true,
-  ai: 'never',
+  ai: 'propose',
   async execute({ sourceId, targetId }, ctx) {
     const source = await unlessDeleted(ctx.store, 'topics', sourceId)
     if (!source) return { retaggedNotes: 0 }

@@ -1444,6 +1444,7 @@ export const es: Catalog = {
   'ask.kind.bury': 'Enterrar',
   'ask.kind.flag': 'Bandera',
   'ask.kind.rename': 'Renombrar',
+  'ask.kind.merge': 'Fusionar',
   'ask.kind.setting': 'Ajuste',
   'ask.impact.reset': 'Devolver {count, plural, one {# tarjeta} other {# tarjetas}} a Nueva',
   'ask.impact.dueDate':
@@ -1455,6 +1456,7 @@ export const es: Catalog = {
   'ask.impact.flag': 'Cambiar la bandera de {count, plural, one {# tarjeta} other {# tarjetas}}',
   'ask.impact.retag': 'Cambiar las etiquetas de {count, plural, one {# nota} other {# notas}}',
   'ask.impact.rename': 'Renombrar «{before}» a «{after}»',
+  'ask.impact.merge': 'Fusionar «{before}» con «{after}»',
   'ask.impact.resetKeeps':
     'Empiezan de nuevo como tarjetas nuevas. Sus repasos se quedan en tu historial y estadísticas.',
   'ask.impact.moveKeeps': 'Sus próximos repasos siguen los ajustes del mazo al que van.',

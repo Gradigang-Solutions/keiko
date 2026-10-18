@@ -382,6 +382,29 @@ describe('proposal', () => {
     expect(impact.cards).toBe(2)
   })
 
+  test('the AI proposes a merge, shown with the notes it retags; applying it merges', async () => {
+    const { bus, ids } = await seededApp()
+    const merge = await bus.call(
+      'ai',
+      'topic.merge',
+      { sourceId: ids.topics.cell, targetId: ids.topics.krebs },
+      {},
+    )
+    if (merge.status !== 'proposed') throw new Error('expected a proposal')
+
+    const impact = await bus.query('proposal.impact.get', { proposalId: merge.proposalId })
+    expect(impact.items).toMatchObject([
+      {
+        kind: 'merge',
+        value: { before: 'biology::cell', after: 'biology::krebs-cycle' },
+        notes: { total: 1, lines: [{ removed: ['biology::cell'] }] },
+      },
+    ])
+
+    await bus.execute('proposal.apply', { proposalId: merge.proposalId })
+    expect(await bus.query('card.count', { query: 'tag:biology::krebs-cycle' })).toBe(3)
+  })
+
   test('ui.pendingChanges.open shows the changes waiting, and only while some wait', async () => {
     const app = await seededApp()
     await expect(app.bus.execute('ui.pendingChanges.open')).rejects.toMatchObject({

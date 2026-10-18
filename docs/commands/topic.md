@@ -9,7 +9,7 @@ A topic is a tag. Tags nest with `::` (`biology::krebs-cycle::yield`). A topic c
 | `topic.create` | New topic | writes, ai: propose | | 10b, M14, E2 |
 | `topic.update` | Edit topic details | writes, ai: propose | | 04 |
 | `topic.rename` | Rename / re-parent topic | writes, ai: propose | | 04 tree, 03 tree |
-| `topic.merge` | Merge topics | writes, confirm, ai: never | | 04, 03 |
+| `topic.merge` | Merge topics | writes, confirm, ai: propose | | 04, 03 |
 | `topic.delete` | Delete topic | writes, confirm, ai: never | | 04, 03 |
 | `topic.unused.delete` | Remove unused topics | writes, confirm, ai: never | | 03 |
 | `topic.summary.update` | Edit summary | writes, ai: propose | | 04 |

@@ -1681,6 +1681,7 @@ export const en = {
   'ask.kind.bury': 'Bury',
   'ask.kind.flag': 'Flag',
   'ask.kind.rename': 'Rename',
+  'ask.kind.merge': 'Merge',
   'ask.kind.setting': 'Setting',
   'ask.impact.reset': 'Reset {count, plural, one {# card} other {# cards}} to New',
   'ask.impact.dueDate': 'New due date for {count, plural, one {# card} other {# cards}}',
@@ -1691,6 +1692,7 @@ export const en = {
   'ask.impact.flag': 'Change the flag of {count, plural, one {# card} other {# cards}}',
   'ask.impact.retag': 'Retag {count, plural, one {# note} other {# notes}}',
   'ask.impact.rename': 'Rename “{before}” to “{after}”',
+  'ask.impact.merge': 'Merge “{before}” into “{after}”',
   'ask.impact.resetKeeps':
     'They start over as new cards. Their reviews stay in your history and stats.',
   'ask.impact.moveKeeps': 'Their next reviews follow the settings of the deck they move to.',

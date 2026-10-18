@@ -1389,6 +1389,7 @@ export const ko: Catalog = {
   'ask.kind.bury': '미루기',
   'ask.kind.flag': '깃발',
   'ask.kind.rename': '이름 변경',
+  'ask.kind.merge': '병합',
   'ask.kind.setting': '설정',
   'ask.impact.reset': '카드 {count}장을 새 카드로 초기화',
   'ask.impact.dueDate': '카드 {count}장의 새 기한',
@@ -1399,6 +1400,7 @@ export const ko: Catalog = {
   'ask.impact.flag': '카드 {count}장의 깃발 변경',
   'ask.impact.retag': '노트 {count}개의 태그 변경',
   'ask.impact.rename': '“{before}”을(를) “{after}”(으)로 이름 변경',
+  'ask.impact.merge': '“{before}”을(를) “{after}”에 병합',
   'ask.impact.resetKeeps': '새 카드로 다시 시작합니다. 복습 기록은 기록과 통계에 남습니다.',
   'ask.impact.moveKeeps': '다음 복습부터 옮겨 간 덱의 설정을 따릅니다.',
   'ask.impact.rescheduled':

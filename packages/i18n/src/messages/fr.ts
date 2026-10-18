@@ -1454,6 +1454,7 @@ export const fr: Catalog = {
   'ask.kind.bury': 'Enfouir',
   'ask.kind.flag': 'Drapeau',
   'ask.kind.rename': 'Renommer',
+  'ask.kind.merge': 'Fusionner',
   'ask.kind.setting': 'Réglage',
   'ask.impact.reset': 'Remettre {count, plural, one {# carte} other {# cartes}} à Nouvelle',
   'ask.impact.dueDate': 'Nouvelle échéance pour {count, plural, one {# carte} other {# cartes}}',
@@ -1464,6 +1465,7 @@ export const fr: Catalog = {
   'ask.impact.flag': 'Changer le drapeau de {count, plural, one {# carte} other {# cartes}}',
   'ask.impact.retag': 'Changer les tags de {count, plural, one {# note} other {# notes}}',
   'ask.impact.rename': 'Renommer « {before} » en « {after} »',
+  'ask.impact.merge': 'Fusionner « {before} » dans « {after} »',
   'ask.impact.resetKeeps':
     'Elles repartent comme de nouvelles cartes. Leurs révisions restent dans votre historique et vos statistiques.',
   'ask.impact.moveKeeps': 'Leurs prochaines révisions suivent les réglages du deck où elles vont.',
