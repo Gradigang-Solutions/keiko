@@ -1,5 +1,16 @@
-import { AiError, chatTask, runAgent, type Ai, type Model, type Reasoning } from '@keiko/ai'
-import type { DeviceChats } from '@keiko/data'
+import {
+  AiError,
+  chatTask,
+  explainTask,
+  fixTask,
+  runAgent,
+  type Ai,
+  type Feature,
+  type Model,
+  type Reasoning,
+  type Task,
+} from '@keiko/ai'
+import type { ChatTask, DeviceChats } from '@keiko/data'
 import { z } from 'zod'
 import {
   defineCommand,
@@ -24,28 +35,67 @@ const id = z.string().min(1).max(100)
 const chatId = id
 
 /** Chats need AI turned on; off, they stay readable (architecture/ai.md §5). */
-const aiOn = async (ctx: AvailabilityContext) => (await ctx.settings.get('ai.enabled')) === true
+export const aiOn = async (ctx: AvailabilityContext) =>
+  (await ctx.settings.get('ai.enabled')) === true
 
-function chatsOf(services: Services): DeviceChats {
+export function chatsOf(services: Services): DeviceChats {
   if (!services.chats) throw new CommandError('unavailable', 'Chats aren’t available here')
   return services.chats
 }
 
-function needs(services: Services): { ai: Ai; chats: DeviceChats; answers: Answers } {
+export function needs(services: Services): { ai: Ai; chats: DeviceChats; answers: Answers } {
   if (!services.ai || !services.answers || !services.agentTools)
     throw new CommandError('unavailable', 'AI isn’t available here')
   return { ai: services.ai, chats: chatsOf(services), answers: services.answers }
 }
 
-async function chatOrFail(chats: DeviceChats, chat: string) {
+export async function chatOrFail(chats: DeviceChats, chat: string) {
   const found = await chats.chat(chat)
   if (!found) throw new CommandError('notFound', `No chat ${chat}`)
   return found
 }
 
-/** The model Ask AI uses on this device; refused without a connected provider. */
-async function chatModel(ai: Ai, ctx: CommandContext): Promise<Model> {
-  const model = await ai.modelFor('chat', await ctx.settings.get('ai.model'))
+/**
+ * What an answer is, by its chat's task: its instructions, the kind of work it is (its model and
+ * effort on this device) and the tools it offers, the same on every request of a chat (a thinking
+ * block is bound to them). An explanation reads and may propose a card (its instructions keep it
+ * to when it's asked); a fix rewrites and splits notes; Ask AI may call anything.
+ */
+interface Profile {
+  task: Task
+  feature: Exclude<Feature, 'test'>
+  include?: (id: string, kind: 'query' | 'proposed' | 'direct') => boolean
+}
+
+const reads = (_command: string, kind: string) => kind === 'query'
+
+export function profileOf(task: ChatTask | undefined): Profile {
+  switch (task) {
+    case 'explain':
+      return {
+        task: explainTask,
+        feature: 'explain',
+        include: (command, kind) => reads(command, kind) || command === 'note.create',
+      }
+    case 'fix':
+      return {
+        task: fixTask,
+        feature: 'generation',
+        include: (command, kind) =>
+          reads(command, kind) || command === 'note.update' || command === 'note.create',
+      }
+    default:
+      return { task: chatTask, feature: 'chat' }
+  }
+}
+
+/** The model a kind of work uses on this device; refused without a connected provider. */
+export async function modelOf(
+  ai: Ai,
+  feature: Profile['feature'],
+  ctx: CommandContext,
+): Promise<Model> {
+  const model = await ai.modelFor(feature, await ctx.settings.get('ai.model'))
   if (!model) throw new CommandError('failed', 'Connect an AI provider in Settings first')
   return model
 }
@@ -63,9 +113,18 @@ const entriesOf = async (chats: DeviceChats, chat: string) =>
  * finish (stopped, paused at the step limit, failed) ends with a status, and the proposal it
  * made, if any, follows it.
  */
-async function answer(chat: string, model: Model, run: AnswerRun, ctx: CommandContext) {
+async function answer(
+  chat: string,
+  model: Model,
+  profile: Profile,
+  run: AnswerRun,
+  ctx: CommandContext,
+) {
   const { ai, chats } = needs(ctx.services)
-  const tools = ctx.services.agentTools!({ chatId: chat })
+  const tools = ctx.services.agentTools!({
+    chatId: chat,
+    ...(profile.include ? { include: profile.include } : {}),
+  })
   const info = await chatOrFail(chats, chat)
   let reason: AnswerEnd = 'done'
   let error: string | undefined
@@ -85,14 +144,14 @@ async function answer(chat: string, model: Model, run: AnswerRun, ctx: CommandCo
   }
   try {
     for await (const event of runAgent(ai, {
-      feature: 'chat',
+      feature: profile.feature,
       model: model.id,
-      task: chatTask,
+      task: profile.task,
       messages: await conversationOf(await entriesOf(chats, chat), ctx.services),
       tools,
       ...(info.search ? { webSearch: true } : {}),
-      reasoning: effortFor(model, (await ctx.settings.get('ai.effort')).chat),
-      context: `Chat · ${info.title}`,
+      reasoning: effortFor(model, (await ctx.settings.get('ai.effort'))[profile.feature]),
+      context: `${profile.task.id === 'chat' ? 'Chat' : profile.task.id === 'explain' ? 'Explain' : 'Fix'} · ${info.title}`,
       signal: run.signal,
     })) {
       if (ctx.signal.aborted) run.stop()
@@ -141,13 +200,16 @@ async function answer(chat: string, model: Model, run: AnswerRun, ctx: CommandCo
   return { end: reason, ...(error ? { error } : {}), proposalId }
 }
 
-/** Runs an answer in a chat, one at a time per chat; it always ends, whatever happens. */
-async function answering(chat: string, model: Model, ctx: CommandContext) {
-  const run = needs(ctx.services).answers.start(chat)
+/** Runs an answer in a chat, one at a time per chat, as its task has it; it always ends, whatever happens. */
+export async function answering(chat: string, ctx: CommandContext) {
+  const { ai, chats, answers } = needs(ctx.services)
+  const profile = profileOf((await chatOrFail(chats, chat)).task)
+  const model = await modelOf(ai, profile.feature, ctx)
+  const run = answers.start(chat)
   if (!run) throw new CommandError('failed', 'An answer is being written in this chat')
   let end: AnswerEnd = 'failed'
   try {
-    const result = await answer(chat, model, run, ctx)
+    const result = await answer(chat, model, profile, run, ctx)
     end = result.end
     return result
   } finally {
@@ -198,7 +260,8 @@ export const aiChatSend = defineCommand({
     const info = (await chats.chat(chat)) ?? (await chats.create(chat, at))
     if (messageId && (await chats.messages(chat)).some((message) => message.id === messageId))
       return { end: null, proposalId: null }
-    const model = await chatModel(ai, ctx)
+    // Refused before the message is kept, when no provider is connected.
+    await modelOf(ai, profileOf(info.task).feature, ctx)
     const items = info.context as ContextItem[]
     const files = items.filter((item) => item.kind === 'file')
     const pointers = items.filter((item) => item.kind !== 'file')
@@ -226,7 +289,7 @@ export const aiChatSend = defineCommand({
       },
       at,
     )
-    return answering(chat, model, ctx)
+    return answering(chat, ctx)
   },
 })
 
@@ -243,11 +306,11 @@ export const aiChatContinue = defineCommand({
    * it is goes back to the model, which carries on from where the answer ended.
    */
   async execute({ chatId: chat }, ctx) {
-    const { ai, chats } = needs(ctx.services)
+    const { chats } = needs(ctx.services)
     await chatOrFail(chats, chat)
     if ((await chats.messages(chat)).length === 0)
       throw new CommandError('failed', 'There’s nothing to continue in this chat')
-    return answering(chat, await chatModel(ai, ctx), ctx)
+    return answering(chat, ctx)
   },
 })
 
@@ -363,7 +426,8 @@ export const aiChatList = defineQuery({
   /** The chats on this device that have a message, the most recently active first. */
   run: async (_params, ctx) =>
     (await chatsOf(ctx.services).list())
-      .filter((chat) => chat.title !== '')
+      // Explanations and fixes stay out of the list until they're continued in Ask AI.
+      .filter((chat) => chat.title !== '' && chat.listed !== false)
       .map((chat) => ({
         id: chat.id,
         title: chat.title,

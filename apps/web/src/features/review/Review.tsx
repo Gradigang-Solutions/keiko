@@ -1,6 +1,6 @@
 import { type FlagColor, flagColors, PREVIEW_DELAYS, type ReviewRating } from '@keiko/core'
 import { createUuidV7Ids } from '@keiko/core'
-import { CommandError } from '@keiko/commands'
+import { CommandError, explanationOf, fixReasons } from '@keiko/commands'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@keiko/ui-web/components/dialog'
 import {
   DropdownMenu,
@@ -14,8 +14,9 @@ import {
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
+import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from 'cn'
-import { ArrowLeft, BookOpen, Flag, MoreHorizontal, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, Flag, MoreHorizontal, Sparkle, X } from 'lucide-react'
 import { type ReactNode, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
@@ -25,6 +26,7 @@ import { useT } from '@/lib/language'
 import { useMinute, useQueries, useQuery, useSettingValue } from '@/lib/read'
 import { usePhone } from '@/lib/phone'
 import { useKeyboard, useScreenKeys } from '@/lib/shortcuts'
+import { ExplainPanel, Explanation } from '@/features/ai'
 import { CardInfo, DueDateDialog } from '@/features/editor'
 import { CardPreload, Face, useCardFaces } from '@/components/CardFace'
 import { useAutoplay } from './autoplay'
@@ -78,6 +80,46 @@ interface Current {
   upcoming?: string[] | undefined
 }
 
+type Panel = 'material' | 'explain'
+
+/** A session bar button opening a panel: pressed while it's open; an icon alone on a phone. */
+function PanelToggle({
+  pressed,
+  icon,
+  label,
+  keys,
+  phone,
+  onClick,
+}: {
+  pressed: boolean
+  icon: ReactNode
+  label: string
+  keys: string
+  phone: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      aria-label={phone ? label : undefined}
+      onClick={onClick}
+      className={cn(
+        'inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-ink-2 hover:bg-pane [&>svg]:size-4',
+        pressed && 'bg-brand-soft text-brand-text hover:bg-brand-soft',
+      )}
+    >
+      {icon}
+      {!phone && (
+        <>
+          {label}
+          <Kbd>{keys}</Kbd>
+        </>
+      )}
+    </button>
+  )
+}
+
 /** One card at a time: its question, then its answer and the grades. */
 function Studying({ current }: { current: Current }) {
   const t = useT()
@@ -97,10 +139,23 @@ function Studying({ current }: { current: Current }) {
     revealedAt.current = null
   }
   const busy = useRef(false)
-  // The Material panel: following the card shown, or the card just forgotten (after Again).
-  const [panel, setPanel] = useState<{ cardId: string | null } | null>(null)
-  const togglePanel = () => setPanel((open) => (open ? null : { cardId: null }))
-  useUiAction('review.panel.set', togglePanel)
+  // Material or Explain: following the card shown, or the card just forgotten (after Again).
+  const [panel, setPanel] = useState<{ kind: Panel; cardId: string | null } | null>(null)
+  const togglePanel = (kind: Panel) =>
+    setPanel((open) => (open?.kind === kind ? null : { kind, cardId: null }))
+  // With AI off, nothing of it shows (02 §8).
+  const ai = useSettingValue('ai.enabled') === true
+  const panelCardId = panel?.cardId ?? cardId
+  // The panel opens on its own: nothing is sent until the user asks (a card explained already
+  // shows its explanation). Asked again, the explanation kept shows, with no request.
+  const explain = () =>
+    void bus
+      .execute('ai.card.explain', { cardId: panelCardId })
+      .catch((error: unknown) => reportFailure(t, error))
+  const toggleExplain = () => togglePanel('explain')
+  useUiAction('review.panel.set', ({ panel: kind }) =>
+    kind === 'explain' ? ai && toggleExplain() : togglePanel(kind),
+  )
   useUiAction('review.panel.close', () => setPanel(null))
   const openOnAgain = useQuery('settings.get', { section: 'review' })?.[
     'review.openMaterialOnAgain'
@@ -135,7 +190,7 @@ function Studying({ current }: { current: Current }) {
     })
   const grade = (rating: ReviewRating) => {
     if (!revealed) return
-    if (rating === 'again' && openOnAgain === true) setPanel({ cardId })
+    if (rating === 'again' && openOnAgain === true) setPanel({ kind: 'material', cardId })
     void run(() => {
       const now = Date.now()
       return bus.execute('review.grade', {
@@ -168,7 +223,8 @@ function Studying({ current }: { current: Current }) {
       'review.reveal': () => (revealed ? grade('good') : void reveal()),
       // Esc closes the panel first, then ends the session.
       'review.end': () => (panel ? setPanel(null) : void end()),
-      'ui.review.panel.set': togglePanel,
+      'ui.review.panel.set': () => togglePanel('material'),
+      ...(ai ? { 'ai.card.explain': toggleExplain } : {}),
       'ui.cardEditor.open': () =>
         void bus.execute('ui.cardEditor.open', { cardId }).catch(console.error),
     },
@@ -211,37 +267,46 @@ function Studying({ current }: { current: Current }) {
         end={
           <>
             {!reschedule && <PreviewChip />}
-            <button
-              type="button"
-              aria-pressed={panel !== null}
-              aria-label={phone ? t('review.material') : undefined}
-              onClick={togglePanel}
-              className={cn(
-                'inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-ink-2 hover:bg-pane [&>svg]:size-4',
-                panel && 'bg-brand-soft text-brand-text hover:bg-brand-soft',
-              )}
-            >
-              <BookOpen />
-              {!phone && (
-                <>
-                  {t('review.material')}
-                  <Kbd>R</Kbd>
-                </>
-              )}
-            </button>
-            <MoreMenu cardId={cardId} />
+            <PanelToggle
+              pressed={panel?.kind === 'material'}
+              icon={<BookOpen />}
+              label={t('review.material')}
+              keys="R"
+              phone={phone}
+              onClick={() => togglePanel('material')}
+            />
+            {ai && (
+              <PanelToggle
+                pressed={panel?.kind === 'explain'}
+                icon={<Sparkle />}
+                label={t('review.explain')}
+                keys="E"
+                phone={phone}
+                onClick={toggleExplain}
+              />
+            )}
+            <MoreMenu cardId={cardId} ai={ai} />
           </>
         }
       />
       {current.upcoming?.map((id) => (
         <CardPreload key={id} cardId={id} scope={SCOPE} />
       ))}
-      {panel && (
-        <MaterialPanel
-          cardId={panel.cardId ?? cardId}
-          phone={phone}
-          onClose={() => setPanel(null)}
-        />
+      {panel?.kind === 'material' && (
+        <MaterialPanel cardId={panelCardId} phone={phone} onClose={() => setPanel(null)} />
+      )}
+      {panel?.kind === 'explain' && ai && (
+        <ExplainPanel phone={phone} className="top-14" onClose={() => setPanel(null)}>
+          <Explanation
+            key={panelCardId}
+            chatId={explanationOf(panelCardId)}
+            empty={{
+              hint: t('review.explainHint'),
+              action: t('review.explainThisCard'),
+              onAction: explain,
+            }}
+          />
+        </ExplainPanel>
       )}
       <div
         className={cn(
@@ -580,7 +645,7 @@ function FlagItems({
 }
 
 /** Anki's reviewer More menu, for the card on show. */
-function MoreMenu({ cardId }: { cardId: string }) {
+function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
   const t = useT()
   const { bus } = useDevice()
   const [dueDate, setDueDate] = useState(false)
@@ -590,6 +655,21 @@ function MoreMenu({ cardId }: { cardId: string }) {
   const noteCardIds = async (noteId: string) =>
     (await bus.query('card.list', { noteIds: [noteId] })).flatMap((c) => (c ? [c.id] : []))
   const fail = (error: unknown) => reportFailure(t, error)
+  // A fix is written while the session goes on, and waits in Pending changes (02 §6).
+  const fix = (reason: (typeof fixReasons)[number]) => {
+    const note = toast.loading(t('review.fixing'))
+    void bus
+      .execute('ai.card.fix', { cardId, reason })
+      .then((result) =>
+        result.proposalId
+          ? toast.success(t('review.fixProposed'), { id: note })
+          : toast(t('review.fixNone'), { id: note }),
+      )
+      .catch((error: unknown) => {
+        toast.dismiss(note)
+        fail(error)
+      })
+  }
   const forNote = async (id: 'card.bury' | 'card.suspend') => {
     if (!card) return
     await bus.execute(id, { cardIds: await noteCardIds(card.noteId) }).catch(fail)
@@ -645,6 +725,21 @@ function MoreMenu({ cardId }: { cardId: string }) {
             {t('review.dueDate')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
+          {ai && (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <Sparkle className="text-brand-text" />
+                {t('review.fixWithAi')}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                {fixReasons.map((reason) => (
+                  <DropdownMenuItem key={reason} onSelect={() => fix(reason)}>
+                    {t(`ask.fixReason.${reason}`)}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          )}
           <DropdownMenuItem onSelect={() => setInfo(true)}>{t('editor.info')}</DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => void bus.execute('ui.cardEditor.open', { cardId }).catch(fail)}

@@ -78,10 +78,15 @@ function cut(content: string): string {
  */
 export function agentTools(
   bus: Bus,
-  options: { actor?: 'ai' | 'mcp'; chatId?: string; include?: (id: string) => boolean } = {},
+  options: {
+    actor?: 'ai' | 'mcp'
+    chatId?: string
+    /** Which tools a task offers: by id, and whether each reads, is proposed or applies. */
+    include?: (id: string, kind: Entry['kind']) => boolean
+  } = {},
 ): AgentTools & { proposalId(): string | null } {
   const actor = options.actor ?? 'ai'
-  const offered = registryTools().filter((entry) => options.include?.(entry.id) ?? true)
+  const offered = registryTools().filter((entry) => options.include?.(entry.id, entry.kind) ?? true)
   const byName = new Map(offered.map((entry) => [entry.tool.name, entry]))
   let proposalId: string | null = null
   return {

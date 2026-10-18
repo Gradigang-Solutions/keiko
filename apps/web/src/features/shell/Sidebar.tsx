@@ -1,4 +1,3 @@
-import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import {
   BarChart3,
   Home,
@@ -105,11 +104,6 @@ export function Sidebar() {
             icon={item.icon}
           >
             {t(item.label)}
-            {item.command === 'nav.ai.open' && (
-              <span className="ms-auto">
-                <Shortcut keys="Mod+J" />
-              </span>
-            )}
           </NavItem>
         ))}
       </div>

@@ -21,7 +21,7 @@ Mockups: the items reuse 09's proposal views and [09d](../design/mockups/09-ask-
 |---|---|
 | Header | "Pending changes" + how many proposals. |
 | A proposal | Where it came from ("From the chat “…”", opening that chat; "From an MCP client"), when, what it touches ("44 cards", else its changes); its items; **Reject all** · **Apply** (one undo step). Newest first. Applied or rejected, it leaves the list. |
-| Items | Each with its kind (NEW, REWRITE, RESET, MOVE, RETAG, RENAME, SETTING, NEW NOTE…) and what it does in the user's terms; a note's old version struck through above the new (a new item shows only the new one); the cards it changes as they are now → after, five then Show all, and Open in Browse (09d); **Include** or **Reject**, Edit for a note. A whole deck will use the deck proposal view (09b). |
+| Items | Each with its kind (NEW, REWRITE, SPLIT, RESET, MOVE, RETAG, RENAME, SETTING, NEW NOTE…) and what it does in the user's terms; a note's old version struck through above the new (a new item shows only the new one); the cards it changes as they are now → after, five then Show all, and Open in Browse (09d); **Include** or **Reject**, Edit for a note. A fix that splits a card (02, Fix with AI) shows as SPLIT: the old card struck through, its rewrite, then the cards split off it indented under it. A whole deck will use the deck proposal view (09b). |
 | Footer | "Each proposal is applied as one step, undone with ⌘Z". |
 | Empty | "Nothing waiting." |
 
@@ -42,3 +42,4 @@ A proposal's card in a chat (09 §6) opens the same view for that one proposal.
 - The review modal reuses the Ask AI proposal views rather than a new design (owner's note, 2026-10-14).
 - The review modal is built with Ask AI (A3, 2026-10-17), opened from a proposal's card in a chat. SPLIT, which needs to know an item replaces another, comes later.
 - Built (A4, 2026-10-18): the sidebar row, the phone's tab badge and row, the modal of every pending proposal, `ui.pendingChanges.open`. Items keep their full height in the modal (they were cropped to fit it).
+- Built (A5, 2026-10-18): SPLIT, for a fix (a chat whose task is to fix a card) that rewrites a note and adds cards: the rewrite is tagged SPLIT, the new cards follow under it, in the modal, Pending changes and a chat's proposal card.

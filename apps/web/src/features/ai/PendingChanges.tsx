@@ -14,7 +14,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQueries, useQuery } from '@/lib/read'
-import { ItemView, ProposalActions, useProposalCount } from './ProposalReview'
+import { Items, ProposalActions, useProposalCount } from './ProposalReview'
 
 type Impact = QueryMap['proposal.impact.get']['result']
 
@@ -65,19 +65,7 @@ function Section({
         <span>{count(proposal, impact)}</span>
       </div>
       <ol className="flex flex-col gap-2.5">
-        {proposal.items.map((item, i) => {
-          const effect = impact.items.find((entry) => entry.itemId === item.itemId)
-          return effect ? (
-            <ItemView
-              key={item.itemId}
-              proposal={proposal}
-              item={item}
-              impact={effect}
-              index={i}
-              onBrowse={onBrowse}
-            />
-          ) : null
-        })}
+        <Items proposal={proposal} impact={impact} onBrowse={onBrowse} />
       </ol>
       <div className="flex justify-end">
         <ProposalActions proposal={proposal} />
@@ -106,10 +94,13 @@ export function PendingChanges() {
         pending.map(async ({ id }) => {
           const proposal = await ask('proposal.get', { proposalId: id })
           const chatId = proposal.source.chatId
+          // An explanation's or a fix's chat isn't in Ask AI's list: read on its own.
+          const unlisted = async (chat: string) =>
+            (await ask('ai.chat.get', { chatId: chat }).catch(() => null))?.chat.title || null
           return {
             proposal,
             impact: await ask('proposal.impact.get', { proposalId: id }),
-            chatTitle: chatId ? (titles.get(chatId) ?? null) : null,
+            chatTitle: chatId ? (titles.get(chatId) ?? (await unlisted(chatId))) : null,
           }
         }),
       )

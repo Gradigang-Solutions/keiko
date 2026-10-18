@@ -69,7 +69,7 @@ Notes:
 | `ui.profileEditor.open` | Edit profile | ai: never | | 08g, palette |
 | `ui.recoveryKey.replace` | New recovery key | ai: never | | 08g, palette |
 | `ui.presetEditor.open` | Edit preset | ai: never | | 05, palette |
-| `ui.review.panel.set` | Show or hide review panel | ai: never | E / R | 02 |
+| `ui.review.panel.set` | Show or hide review panel | ai: never | R | 02 |
 | `ui.review.panel.close` | Close panel | ai: never | Esc | 02 |
 
 ## ui — Topics & topic tree

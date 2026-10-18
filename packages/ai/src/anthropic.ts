@@ -20,6 +20,12 @@ const headers = (key: string) => ({
   'content-type': 'application/json',
 })
 
+/** A Messages request's: what `thinking.block_binding` needs. */
+const messagesHeaders = (key: string) => ({
+  ...headers(key),
+  'anthropic-beta': 'thinking-binding-controls-2026-08-01',
+})
+
 /** A content block as the Messages API takes and gives it. */
 type Block = Record<string, unknown> & { type: string }
 
@@ -101,8 +107,15 @@ export function anthropicBody(request: Request): Record<string, unknown> {
         content[content.length - 1] = { ...last, cache_control: { type: 'ephemeral' } }
       return { role: message.role, content }
     }),
-    // Thinking is on by default on current models; its summary is shown (collapsed).
-    thinking: { type: 'adaptive', display: 'summarized' },
+    // Thinking is on by default on current models; its summary is shown (collapsed). A thinking
+    // block is bound to the instructions, tools and messages it was written after: one written
+    // before they changed (another model, the chat continued with other tools, an update's tool
+    // definitions) is left out, not refused (`messagesHeaders`).
+    thinking: {
+      type: 'adaptive',
+      display: 'summarized',
+      block_binding: { prefix_mismatch_behavior: 'drop_block' },
+    },
     output_config: { effort: request.reasoning ?? 'medium' },
     ...(tools.length > 0 ? { tools } : {}),
   }
@@ -267,7 +280,7 @@ export function createAnthropic(fetch: Fetch = globalFetch): Provider {
       try {
         const response = await send(fetch, `${API}/messages`, {
           method: 'POST',
-          headers: headers(key),
+          headers: messagesHeaders(key),
           body: JSON.stringify(anthropicBody(request)),
           ...(signal ? { signal } : {}),
         })

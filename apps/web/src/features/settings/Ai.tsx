@@ -1,4 +1,10 @@
-import type { Connection, LoggedRequest, Model, ProviderId } from '@keiko/ai'
+import {
+  providerNames,
+  type Connection,
+  type LoggedRequest,
+  type Model,
+  type ProviderId,
+} from '@keiko/ai'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,7 +33,6 @@ import { Choice } from './Preferences'
 import { Group, SettingsPage, useSetting } from './rows'
 import { Row, Segmented } from '@/components/SettingRow'
 
-const providerNames: Record<ProviderId, string> = { anthropic: 'Anthropic', openai: 'OpenAI' }
 const kinds = [
   { feature: 'explain', label: 'settings.modelExplain', body: 'settings.modelExplainBody' },
   { feature: 'chat', label: 'settings.modelChat', body: 'settings.modelChatBody' },

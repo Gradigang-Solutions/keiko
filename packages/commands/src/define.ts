@@ -390,7 +390,7 @@ export type UiAction =
   | { type: 'topics.view.set'; view?: TopicView | undefined }
   | { type: 'topicTree.node.set'; topicId: string; open?: boolean | undefined }
   | { type: 'sidePanel.set'; open?: boolean | undefined }
-  | { type: 'review.panel.set'; panel: 'material' }
+  | { type: 'review.panel.set'; panel: 'material' | 'explain' }
   | { type: 'review.panel.close' }
   | { type: 'profileEditor.open' }
   | { type: 'recoveryKey.replace' }
@@ -450,7 +450,10 @@ export interface Services {
   /** The answers being written here (set by `createDevice`). */
   answers?: Answers
   /** The library as an answer's tools, through this device's bus (set by `createDevice`). */
-  agentTools?: (options: { chatId?: string }) => AgentTools & { proposalId(): string | null }
+  agentTools?: (options: {
+    chatId?: string
+    include?: (id: string, kind: 'query' | 'proposed' | 'direct') => boolean
+  }) => AgentTools & { proposalId(): string | null }
   ui?: UiService
   auth?: AuthService
   account?: AccountService

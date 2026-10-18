@@ -11,6 +11,7 @@ import {
 } from './account/commands.ts'
 import * as ai from './ai/commands.ts'
 import * as chat from './ai/chat.ts'
+import * as explain from './ai/explain.ts'
 import { exportRun, statsExport } from './export/commands.ts'
 import {
   libraryDetach,
@@ -272,6 +273,12 @@ const definedCommands = [
   chat.aiChatSync,
   chat.aiContextAdd,
   chat.aiContextRemove,
+  explain.aiCardExplain,
+  explain.aiExplanationFollowUp,
+  explain.aiCardPropose,
+  explain.aiSelectionExplain,
+  explain.aiCardFix,
+  explain.aiChatKeep,
   exportRun,
   statsExport,
   libraryExport,

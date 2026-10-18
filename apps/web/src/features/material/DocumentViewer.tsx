@@ -27,6 +27,7 @@ import {
   MoreHorizontal,
   Plus,
   Search,
+  Sparkle,
   X,
 } from 'lucide-react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
@@ -37,8 +38,9 @@ import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useQuery } from '@/lib/read'
+import { useQuery, useSettingValue } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
+import { ExplainPanel, Explanation } from '@/features/ai'
 import { TopicTree, useSidePanel } from '@/features/topics'
 import { saveView, useView } from '@/lib/views'
 import { openPdf, pageText, textItems } from './pdf'
@@ -87,6 +89,9 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     null,
   )
   const [active, setActive] = useState<string | null>(null)
+  // The chat explaining a passage (04b), over the highlights; with AI off, nothing of it shows.
+  const [explaining, setExplaining] = useState<string | null>(null)
+  const ai = useSettingValue('ai.enabled') === true
   const [listOpen, setListOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(true)
   const [search, setSearch] = useState<{ text: string; matches: Match[]; at: number } | null>(null)
@@ -173,6 +178,15 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
         text,
         ...(highlightId ? { highlightId } : {}),
       })
+      .catch((error: unknown) => reportFailure(t, error))
+  }
+  const explain = (from: PageSelection) => {
+    const chatId = crypto.randomUUID()
+    setExplaining(chatId)
+    window.getSelection()?.removeAllRanges()
+    setSelection(null)
+    void bus
+      .execute('ai.selection.explain', { materialId: doc.id, text: from.text, page, chatId })
       .catch((error: unknown) => reportFailure(t, error))
   }
   const selected = () => pageRef.current?.selection(window.getSelection()) ?? null
@@ -347,7 +361,25 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
           <div className="ms-auto flex items-center gap-1">
             {!phone && (
               <>
+                <IconButton
+                  label={t('doc.previousPage')}
+                  disabled={page <= 1}
+                  onClick={() =>
+                    void bus.execute('ui.doc.page.set', { step: -1 }).catch(console.error)
+                  }
+                >
+                  <ChevronLeft className="rtl:-scale-x-100" />
+                </IconButton>
                 <PageField page={page} pages={pages} onGo={go} />
+                <IconButton
+                  label={t('doc.nextPage')}
+                  disabled={pages === 0 || page >= pages}
+                  onClick={() =>
+                    void bus.execute('ui.doc.page.set', { step: 1 }).catch(console.error)
+                  }
+                >
+                  <ChevronRight className="rtl:-scale-x-100" />
+                </IconButton>
                 <span className="mx-1 h-5 border-s border-line-soft" />
                 <IconButton label={t('doc.zoomOut')} onClick={() => zoomBy(-1)}>
                   <Minus />
@@ -428,7 +460,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
             </IconButton>
           </div>
         )}
-        <div className="flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 flex-1">
           <div
             ref={surface}
             className="relative min-w-0 flex-1 overflow-auto bg-[color-mix(in_srgb,var(--ink-1)_6%,var(--paper))] px-2 py-4 sm:px-6 sm:py-6"
@@ -455,6 +487,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
                     if (id) await makeCard(selection.text, id)
                   })
                 }
+                {...(ai ? { onExplain: () => explain(selection) } : {})}
               />
             )}
           </div>
@@ -469,6 +502,11 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto">{list}</div>
             </aside>
+          )}
+          {explaining && ai && (
+            <ExplainPanel phone={phone} onClose={() => setExplaining(null)}>
+              <Explanation key={explaining} chatId={explaining} />
+            </ExplainPanel>
           )}
         </div>
         {phone && (
@@ -509,10 +547,12 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
 function IconButton({
   label,
   onClick,
+  disabled,
   children,
 }: {
   label: string
   onClick: () => void
+  disabled?: boolean
   children: React.ReactNode
 }) {
   return (
@@ -520,7 +560,8 @@ function IconButton({
       type="button"
       aria-label={label}
       title={label}
-      className="flex size-8 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1 [&_svg]:size-4"
+      disabled={disabled}
+      className="flex size-8 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1 disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-4"
       onClick={onClick}
     >
       {children}
@@ -564,19 +605,21 @@ function PageField({
   )
 }
 
-/** Over a selection: Highlight, Make card (Explain waits for the AI). */
+/** Over a selection: Highlight, Make card, and ✦ Explain while AI is on. */
 function SelectionMenu({
   x,
   y,
   phone,
   onHighlight,
   onMakeCard,
+  onExplain,
 }: {
   x: number
   y: number
   phone: boolean
   onHighlight: () => void
   onMakeCard: () => void
+  onExplain?: () => void
 }) {
   const t = useT()
   return (
@@ -615,6 +658,19 @@ function SelectionMenu({
         <Plus className="size-3.5" />
         {t('doc.makeCard')}
       </button>
+      {onExplain && (
+        <button
+          type="button"
+          className={cn(
+            'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px]',
+            phone ? 'hover:bg-white/10' : 'hover:bg-pane',
+          )}
+          onClick={onExplain}
+        >
+          <Sparkle className={cn('size-3.5', !phone && 'text-brand-text')} />
+          {t('doc.explain')}
+        </button>
+      )}
     </div>
   )
 }

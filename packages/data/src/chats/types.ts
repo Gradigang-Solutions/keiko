@@ -12,12 +12,21 @@ export interface ChatFields {
   search: boolean
   /** What the chat points the AI at (its context chips), as the device describes them. */
   context: unknown[]
+  /** What it's for: an Ask AI chat, a card or a passage explained, a card being fixed. */
+  task: ChatTask
+  /** Whether Ask AI lists it (an explanation isn't, until it's continued there). */
+  listed: boolean
 }
+
+export const chatTasks = ['chat', 'explain', 'fix'] as const
+export type ChatTask = (typeof chatTasks)[number]
 
 export const chatFieldNames = [
   'title',
   'search',
   'context',
+  'task',
+  'listed',
 ] as const satisfies readonly (keyof ChatFields)[]
 
 /** A chat as the server lists it. */

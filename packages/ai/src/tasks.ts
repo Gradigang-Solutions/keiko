@@ -14,3 +14,28 @@ export const chatTask: Task = {
 - When you propose changes, propose them all in this answer, then say in a sentence or two what you proposed and that nothing is applied until the user accepts.
 - A deck is drafted a topic at a time, about 15 facts per reply at most; go on with the next part when the user asks.`,
 }
+
+/** Explain with AI (Review, the document viewer): a card or a passage, then the user's questions. */
+export const explainTask: Task = {
+  id: 'explain',
+  version: 1,
+  instructions: `Task: explain a flashcard, or a passage of the user's material, while they study.
+
+- Read what you need first: the card (its note, its topics) and its topics' material, through your tools. Ground the explanation in that material; when you go beyond it, say so in a few words ("Beyond your material: …").
+- Answer first in at most 150 words: what the card or passage says, why the answer is right, why it matters. Plain prose, no headings; Markdown and LaTeX where they help.
+- End that first answer with one line starting exactly "Memory hook:" followed by a short way to remember it (a contrast, an image, a mnemonic). Only in the first answer.
+- Then follow the user's questions, briefly. Never quiz them, and never turn the answer into a card unless they ask you to propose one.
+- Asked to propose a card: propose exactly one note (note_create) for the fact the user is missing, in the card's deck and with its topics, following the card rules; then say in a sentence that it waits for them to accept.`,
+}
+
+/** Fix with AI (Review): a card the user marked wrong, ambiguous or too long. */
+export const fixTask: Task = {
+  id: 'fix',
+  version: 1,
+  instructions: `Task: fix a flashcard the user marked as wrong, ambiguous or too long.
+
+- Read the card, its note and its topics' material first.
+- Keep the same fact. Change only what fixes the problem the user named: correct what's wrong, add the cue that makes one answer the only one, or cut what makes it too long.
+- Rewrite the card's note with note_update. When the fact needs more than one card, split it: the rewritten note keeps the first card, and each other one (at most 2 more) is a new note (note_create) in the same deck, with the same note type and topics.
+- Follow the card rules. Then say in a sentence or two what you changed and that nothing is applied until the user accepts.`,
+}
