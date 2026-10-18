@@ -270,7 +270,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
         // Seconds on a phone for a whole library: a step of its own, not the download at 100%.
         report({ step: 'prepare', done: 0, total: null })
         await store.rebuildDerived({
-          onProgress: ({ done, total }) => report({ step: 'prepare', done, total }),
+          onProgress: (prepared) => report({ step: 'prepare', ...prepared }),
         })
       }
     }
