@@ -176,6 +176,8 @@ async function start() {
     local: openSqliteChats(aiDatabase),
     server: () => (library.accountId ? chatServer : null),
     uploadFiles: (hashes) => files.upload(hashes),
+    onRefused: (chatId, error) =>
+      console.warn(`The account's chat store refused a change to chat ${chatId}:`, error.message),
   })
   const answers = createAnswers()
   const device = createDevice({

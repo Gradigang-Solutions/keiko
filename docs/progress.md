@@ -208,6 +208,7 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 | Each logged request keeps a fingerprint of what it sent (short hashes of the tools, the instructions, the model settings and each message); the log says, for a request of a chat, what changed since the one before it, or that the cache expired (owner's request, 2026-10-18). | A chat's third message once rewrote the whole cache, tools and instructions included (40% of its cost), and the log couldn't say why. |
 | A task loads only the tools it uses most (3 to 8); the others are sent deferred and the model finds them with Anthropic's tool search, which keeps the cache (owner's choice, 2026-10-18). OpenAI gets them all loaded, having no such search. | A chat sent 103 tool definitions, about 12k tokens, with every first request; it now loads 6 (about 600 tokens). |
 | The AI can't change its own model or effort (`settings.ai.model.set`, `settings.ai.effort.set` are `ai: never`); every other setting stays open to it (owner's choice, 2026-10-18). | Those are the user's choice in the composer; the rest answer plausible requests, and deferred they cost nothing. |
+| A chat change the account's chat store refuses (its rules, or a 4xx answer other than 401, 403, 408 or 429) is dropped from the device's queue; the chat stays as it is on the device (owner's choice, 2026-10-18). | Retried, it was refused again and held back every chat change after it: a server older than the app blocked all chat sync. |
 
 ## Later (not scheduled)
 

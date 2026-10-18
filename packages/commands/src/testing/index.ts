@@ -341,7 +341,10 @@ export type TestServer = TestSyncServer & { chats: ChatServerHost }
 /** The server, its users' libraries and chats in memory (SQLite, as on the server). */
 export function createTestServer(options: SyncServiceOptions = {}): TestServer {
   const { storage, chats } = createSqliteLibraries({ dir: '', memory: true })
-  return { ...createTestSyncServer(storage, options), chats: createChatService(chats) }
+  return {
+    ...createTestSyncServer(storage, options),
+    chats: createChatService(chats, options.now ? { now: options.now } : {}),
+  }
 }
 
 export interface TestAppOptions {
