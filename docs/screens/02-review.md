@@ -43,7 +43,7 @@ This is the defining rule of the screen:
 | Progress bar | 160 px thin bar | Fraction of the session completed. |
 | Counter | `38 / 219` | Cards done / cards in session. Learning cards that come back increase the total. |
 | Material toggle | 📖 "Material" + `R` | Opens/closes the side panel on Material. Shows pressed state (accent tint + accent text) when open. |
-| Explain toggle | ✦ "Explain" + `E` | Opens/closes the side panel on Explain. Same pressed state. |
+| Explain toggle | ✦ "Explain" + `E` | Opens/closes the side panel on Explain. Same pressed state. Opening it sends nothing: a card not explained yet shows "Explain this card". |
 | More | ⋯ | Card-level actions, as Anki's reviewer More menu: flag, bury card / note, suspend card / note, **Reset to new**, **Set due date…**, **✦ Fix with AI** (Wrong · Ambiguous · Too long, while AI is on), card info, edit, undo. |
 
 The two toggles are the **only** switch between panel contents; the panel itself has no tabs and no title.
@@ -233,3 +233,4 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 - A note type can keep its sounds for their button (2026-10-17, owner's request): a card whose note type sets Play audio automatically to Off (Settings → Note types) doesn't play its sounds on its own, whatever the device's setting.
 - Built (A5, 2026-10-18): Explain (E, the session bar's ✦ Explain, or Explain with AI under the answer beside Topic material) opens the panel over the window's end, a sheet on a phone. An explanation is a chat of the card's own, kept but out of Ask AI's list: explaining the card again shows it with no request. The panel follows the card shown: a card not explained yet shows "Explain this card". The explanation ends with its memory hook as a callout; Sources are the material it read, opening the viewer; Simpler, Give an analogy and + Propose a card (a proposal in Pending changes, never a saved card) under it; "Continue in Ask AI" lists it there.
 - Fix with AI (A5, owner's choice, 2026-10-18) is in ⋯ with a reason (Wrong, Ambiguous, Too long): it runs while the session goes on, keeps the same fact and splits the card into at most three; the result waits in Pending changes, shown as the card split (16).
+- Opening Explain sends nothing (owner's request, 2026-10-18): the panel says what the AI will do and waits for "Explain this card", so opening it by mistake or out of curiosity costs no request. A card explained already shows its explanation at once.

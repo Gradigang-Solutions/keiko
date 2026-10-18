@@ -1,6 +1,7 @@
 import { type FlagColor, flagColors, PREVIEW_DELAYS, type ReviewRating } from '@keiko/core'
 import { createUuidV7Ids } from '@keiko/core'
 import { CommandError, explanationOf, fixReasons } from '@keiko/commands'
+import { Button } from '@keiko/ui-web/components/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@keiko/ui-web/components/dialog'
 import {
   DropdownMenu,
@@ -171,14 +172,13 @@ function Studying({ current }: { current: Current }) {
   // With AI off, nothing of it shows (02 §8).
   const ai = useSettingValue('ai.enabled') === true
   const panelCardId = panel?.cardId ?? cardId
-  // An explanation's asked for once; asked again, it shows the one kept.
-  const explain = () => {
-    setPanel({ kind: 'explain', cardId: null })
+  // The panel opens on its own: nothing is sent until the user asks (a card explained already
+  // shows its explanation). Asked again, the explanation kept shows, with no request.
+  const explain = () =>
     void bus
-      .execute('ai.card.explain', { cardId })
+      .execute('ai.card.explain', { cardId: panelCardId })
       .catch((error: unknown) => reportFailure(t, error))
-  }
-  const toggleExplain = () => (panel?.kind === 'explain' ? setPanel(null) : explain())
+  const toggleExplain = () => togglePanel('explain')
   useUiAction('review.panel.set', ({ panel: kind }) =>
     kind === 'explain' ? ai && toggleExplain() : togglePanel(kind),
   )
@@ -327,14 +327,13 @@ function Studying({ current }: { current: Current }) {
             key={panelCardId}
             chatId={explanationOf(panelCardId)}
             empty={
-              <button
-                type="button"
-                onClick={explain}
-                className="inline-flex h-8 items-center gap-1.5 self-start rounded-md border border-line bg-surface px-3 text-[13px] font-medium text-ink-1 hover:border-ink-4/40"
-              >
-                <Sparkle className="size-3.5 text-brand-text" />
-                {t('review.explainThisCard')}
-              </button>
+              <div className="flex flex-col items-start gap-3">
+                <p className="text-[13.5px] leading-[1.5] text-ink-3">{t('review.explainHint')}</p>
+                <Button size="sm" onClick={explain}>
+                  <Sparkle />
+                  {t('review.explainThisCard')}
+                </Button>
+              </div>
             }
           />
         </ExplainPanel>

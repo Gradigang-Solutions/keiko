@@ -123,46 +123,48 @@ export function Explanation({ chatId, empty }: { chatId: string; empty?: ReactNo
           </button>
         )}
       </div>
-      <div className="border-t border-line-soft p-3">
-        <div className="flex items-end gap-2 rounded-lg border border-line bg-surface p-1.5 focus-within:border-ink-4/50">
-          <textarea
-            dir="auto"
-            rows={1}
-            value={draft}
-            disabled={!answered}
-            placeholder={t('ask.followUpPlaceholder')}
-            aria-label={t('ask.followUpPlaceholder')}
-            className="field-sizing-content max-h-32 min-h-8 flex-1 resize-none bg-transparent px-1.5 py-1 text-[14px] outline-none placeholder:text-ink-4"
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault()
-                send()
-              }
-            }}
-          />
-          {running ? (
-            <button
-              type="button"
-              aria-label={t('ask.stop')}
-              className="flex size-7 shrink-0 items-center justify-center rounded-md bg-ink-1 text-paper"
-              onClick={() => void bus.execute('ai.chat.stop', { chatId }).catch(fail)}
-            >
-              <Square className="size-3 fill-current" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              aria-label={t('ask.send')}
-              disabled={!draft.trim()}
-              className="flex size-7 shrink-0 items-center justify-center rounded-md bg-ink-1 text-paper disabled:opacity-30"
-              onClick={send}
-            >
-              <ArrowUp className="size-4" />
-            </button>
-          )}
+      {(answered || running) && (
+        <div className="border-t border-line-soft p-3">
+          <div className="flex items-end gap-2 rounded-lg border border-line bg-surface p-1.5 focus-within:border-ink-4/50">
+            <textarea
+              dir="auto"
+              rows={1}
+              value={draft}
+              disabled={!answered}
+              placeholder={t('ask.followUpPlaceholder')}
+              aria-label={t('ask.followUpPlaceholder')}
+              className="field-sizing-content max-h-32 min-h-8 flex-1 resize-none bg-transparent px-1.5 py-1 text-[14px] outline-none placeholder:text-ink-4"
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault()
+                  send()
+                }
+              }}
+            />
+            {running ? (
+              <button
+                type="button"
+                aria-label={t('ask.stop')}
+                className="flex size-7 shrink-0 items-center justify-center rounded-md bg-ink-1 text-paper"
+                onClick={() => void bus.execute('ai.chat.stop', { chatId }).catch(fail)}
+              >
+                <Square className="size-3 fill-current" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-label={t('ask.send')}
+                disabled={!draft.trim()}
+                className="flex size-7 shrink-0 items-center justify-center rounded-md bg-ink-1 text-paper disabled:opacity-30"
+                onClick={send}
+              >
+                <ArrowUp className="size-4" />
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

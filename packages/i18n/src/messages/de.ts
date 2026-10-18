@@ -1566,4 +1566,6 @@ export const de: Catalog = {
   'command.ai.selection.explain': 'Auswahl erklären',
   'command.ai.card.fix': 'Mit KI korrigieren',
   'command.ai.chat.keep': 'In „KI fragen“ fortsetzen',
+  'review.explainHint':
+    'Die KI erklärt diese Karte anhand deines Themenmaterials, mit einer Eselsbrücke. Nichts wird gesendet, bevor du fragst.',
 }

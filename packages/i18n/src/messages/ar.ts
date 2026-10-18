@@ -1549,4 +1549,6 @@ export const ar: Catalog = {
   'command.ai.selection.explain': 'شرح التحديد',
   'command.ai.card.fix': 'التصحيح بالذكاء الاصطناعي',
   'command.ai.chat.keep': 'المتابعة في «اسأل الذكاء الاصطناعي»',
+  'review.explainHint':
+    'يشرح الذكاء الاصطناعي هذه البطاقة من مواد موضوعك، مع وسيلة للتذكّر. لا يُرسَل شيء حتى تطلب ذلك.',
 }

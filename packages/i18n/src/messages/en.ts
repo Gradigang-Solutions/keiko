@@ -1800,4 +1800,6 @@ export const en = {
   'command.ai.selection.explain': 'Explain selection',
   'command.ai.card.fix': 'Fix with AI',
   'command.ai.chat.keep': 'Continue in Ask AI',
+  'review.explainHint':
+    'The AI explains this card from your topic material, with a memory hook. Nothing is sent until you ask.',
 } as const

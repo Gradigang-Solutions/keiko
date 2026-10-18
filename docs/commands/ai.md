@@ -8,7 +8,7 @@ All `ai.*` commands require `settings.ai.enabled` (via `isEnabled`).
 
 | Command | Title | Properties | Keys | Screens |
 |---|---|---|---|---|
-| `ai.card.explain` | Explain with AI | long, ai: never | E (Review) | 02 |
+| `ai.card.explain` | Explain with AI | long, ai: never | E (Review: opens the panel) | 02 |
 | `ai.explanation.followUp` | Ask a follow-up | long, ai: never | | 02, 04b |
 | `ai.card.propose` | Propose a card | long, ai: never | | 02, 04b |
 | `ai.selection.explain` | Explain selection | long, ai: never | | 04b |

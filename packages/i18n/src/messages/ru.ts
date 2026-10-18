@@ -1597,4 +1597,6 @@ export const ru: Catalog = {
   'command.ai.selection.explain': 'Объяснить выделенное',
   'command.ai.card.fix': 'Исправить с ИИ',
   'command.ai.chat.keep': 'Продолжить в «Спросить ИИ»',
+  'review.explainHint':
+    'ИИ объяснит эту карточку по материалам темы и даст подсказку для памяти. Ничего не отправляется, пока вы не попросите.',
 }

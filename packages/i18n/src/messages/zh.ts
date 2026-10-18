@@ -1456,4 +1456,6 @@ export const zh: Catalog = {
   'command.ai.selection.explain': '讲解所选内容',
   'command.ai.card.fix': '用 AI 修改',
   'command.ai.chat.keep': '在「问 AI」中继续',
+  'review.explainHint':
+    'AI 会根据你的主题资料讲解这张卡片，并附上记忆提示。在你请求之前不会发送任何内容。',
 }
