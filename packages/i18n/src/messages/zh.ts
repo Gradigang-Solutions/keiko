@@ -1443,8 +1443,6 @@ export const zh: Catalog = {
   'ask.kind.split': '拆分',
   'review.explain': '讲解',
   'review.explainThisCard': '讲解这张卡片',
-  'review.explainWithAi': '用 AI 讲解',
-  'review.topicMaterial': '主题资料',
   'review.fixWithAi': '用 AI 修改',
   'review.fixing': '正在修改卡片…',
   'review.fixProposed': '修改建议在「待处理的更改」中等你',

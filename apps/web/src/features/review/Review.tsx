@@ -121,31 +121,6 @@ function PanelToggle({
   )
 }
 
-/** Under the answer, where the eye is once it's read: Explain with AI, Topic material. */
-function AnswerButton({
-  icon,
-  keys,
-  onClick,
-  children,
-}: {
-  icon: ReactNode
-  keys: string | null
-  onClick: () => void
-  children: ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex h-[30px] items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-[12.5px] font-medium text-ink-2 hover:border-ink-4/40 [&>svg]:size-3.5 [&>svg]:text-brand-text"
-    >
-      {icon}
-      {children}
-      {keys && <Kbd>{keys}</Kbd>}
-    </button>
-  )
-}
-
 /** One card at a time: its question, then its answer and the grades. */
 function Studying({ current }: { current: Current }) {
   const t = useT()
@@ -409,19 +384,7 @@ function Studying({ current }: { current: Current }) {
             </>
           ) : null}
           {revealed ? (
-            <div className="mt-auto flex flex-wrap gap-2 pt-6">
-              {ai && (
-                <AnswerButton icon={<Sparkle />} keys={phone ? null : 'E'} onClick={toggleExplain}>
-                  {t('review.explainWithAi')}
-                </AnswerButton>
-              )}
-              <AnswerButton
-                icon={<BookOpen />}
-                keys={phone ? null : 'R'}
-                onClick={() => togglePanel('material')}
-              >
-                {t('review.topicMaterial')}
-              </AnswerButton>
+            <div className="mt-auto flex gap-2 pt-6">
               <FlagMenu cardId={cardId} />
             </div>
           ) : (

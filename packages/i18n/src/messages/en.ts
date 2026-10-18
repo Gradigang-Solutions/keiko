@@ -1787,8 +1787,6 @@ export const en = {
   'ask.kind.split': 'Split',
   'review.explain': 'Explain',
   'review.explainThisCard': 'Explain this card',
-  'review.explainWithAi': 'Explain with AI',
-  'review.topicMaterial': 'Topic material',
   'review.fixWithAi': 'Fix with AI',
   'review.fixing': 'Fixing this card…',
   'review.fixProposed': 'A fix waits in Pending changes',

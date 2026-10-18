@@ -1560,8 +1560,6 @@ export const fr: Catalog = {
   'ask.kind.split': 'Division',
   'review.explain': 'Expliquer',
   'review.explainThisCard': 'Expliquer cette carte',
-  'review.explainWithAi': 'Expliquer avec l’IA',
-  'review.topicMaterial': 'Ressources du sujet',
   'review.fixWithAi': 'Corriger avec l’IA',
   'review.fixing': 'Correction de la carte…',
   'review.fixProposed': 'Une correction attend dans Changements en attente',

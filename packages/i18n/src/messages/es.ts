@@ -1544,8 +1544,6 @@ export const es: Catalog = {
   'ask.kind.split': 'División',
   'review.explain': 'Explicar',
   'review.explainThisCard': 'Explicar esta tarjeta',
-  'review.explainWithAi': 'Explicar con IA',
-  'review.topicMaterial': 'Material del tema',
   'review.fixWithAi': 'Corregir con IA',
   'review.fixing': 'Corrigiendo la tarjeta…',
   'review.fixProposed': 'Una corrección espera en Cambios pendientes',

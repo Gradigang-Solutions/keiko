@@ -1553,8 +1553,6 @@ export const de: Catalog = {
   'ask.kind.split': 'Aufteilung',
   'review.explain': 'Erklären',
   'review.explainThisCard': 'Diese Karte erklären',
-  'review.explainWithAi': 'Mit KI erklären',
-  'review.topicMaterial': 'Themenmaterial',
   'review.fixWithAi': 'Mit KI korrigieren',
   'review.fixing': 'Karte wird korrigiert…',
   'review.fixProposed': 'Eine Korrektur wartet unter „Ausstehende Änderungen“',

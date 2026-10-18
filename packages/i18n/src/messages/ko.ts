@@ -1484,8 +1484,6 @@ export const ko: Catalog = {
   'ask.kind.split': '분할',
   'review.explain': '설명',
   'review.explainThisCard': '이 카드 설명',
-  'review.explainWithAi': 'AI로 설명',
-  'review.topicMaterial': '주제 자료',
   'review.fixWithAi': 'AI로 고치기',
   'review.fixing': '카드를 고치는 중…',
   'review.fixProposed': '수정안이 대기 중인 변경에 있습니다',

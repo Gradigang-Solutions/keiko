@@ -1536,8 +1536,6 @@ export const ar: Catalog = {
   'ask.kind.split': 'تقسيم',
   'review.explain': 'شرح',
   'review.explainThisCard': 'شرح هذه البطاقة',
-  'review.explainWithAi': 'الشرح بالذكاء الاصطناعي',
-  'review.topicMaterial': 'مواد الموضوع',
   'review.fixWithAi': 'التصحيح بالذكاء الاصطناعي',
   'review.fixing': 'جارٍ تصحيح البطاقة…',
   'review.fixProposed': 'تصحيح بانتظارك في «التغييرات المعلّقة»',

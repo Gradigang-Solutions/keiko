@@ -1501,8 +1501,6 @@ export const ja: Catalog = {
   'ask.kind.split': '分割',
   'review.explain': '解説',
   'review.explainThisCard': 'このカードを解説',
-  'review.explainWithAi': 'AIで解説',
-  'review.topicMaterial': 'トピックの資料',
   'review.fixWithAi': 'AIで修正',
   'review.fixing': 'カードを修正中…',
   'review.fixProposed': '修正案が保留中の変更で待っています',

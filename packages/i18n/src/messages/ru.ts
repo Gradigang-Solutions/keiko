@@ -1584,8 +1584,6 @@ export const ru: Catalog = {
   'ask.kind.split': 'Разделение',
   'review.explain': 'Объяснить',
   'review.explainThisCard': 'Объяснить эту карточку',
-  'review.explainWithAi': 'Объяснить с ИИ',
-  'review.topicMaterial': 'Материалы темы',
   'review.fixWithAi': 'Исправить с ИИ',
   'review.fixing': 'Исправляем карточку…',
   'review.fixProposed': 'Исправление ждёт в «Ожидающих изменениях»',

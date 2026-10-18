@@ -1548,8 +1548,6 @@ export const it: Catalog = {
   'ask.kind.split': 'Divisione',
   'review.explain': 'Spiega',
   'review.explainThisCard': 'Spiega questa scheda',
-  'review.explainWithAi': 'Spiega con l’IA',
-  'review.topicMaterial': 'Materiale dell’argomento',
   'review.fixWithAi': 'Correggi con l’IA',
   'review.fixing': 'Correzione della scheda…',
   'review.fixProposed': 'Una correzione attende in Modifiche in attesa',
