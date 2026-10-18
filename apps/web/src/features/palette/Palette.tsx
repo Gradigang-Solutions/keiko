@@ -13,12 +13,13 @@ import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { themes, type ThemeId } from '@keiko/tokens'
 import { cn } from 'cn'
-import { Check, ChevronRight, CornerDownLeft } from 'lucide-react'
+import { Check, ChevronRight, CornerDownLeft, Sparkle } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useIntl } from 'react-intl'
 import { useDeckOptions } from '@/components/DeckSelect'
 import { useStartReview } from '@/features/review'
 import { useUiAction } from '@/lib/actions'
+import { useAskAi } from '@/lib/askAi'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
@@ -37,8 +38,10 @@ import { useLongChanges } from '@/components/LongChange'
 const notListed = new Set([
   'ui.palette.open',
   'ui.palette.close',
+  'ui.palette.askAi',
   'ui.search.close',
   'ui.search.result.open',
+  'ui.search.askAi',
   'ui.search.filter.set',
   'ui.settingPreview.clear',
   'onboarding.complete',
@@ -275,6 +278,7 @@ export function Palette() {
   const t = useT()
   const phone = usePhone()
   const { bus } = useDevice()
+  const askAi = useAskAi()
   const long = useLongChanges()
   /** Runs a command picked here; one that recalculates many cards' schedules asks first. */
   const runPicked = (id: string, params: unknown) =>
@@ -481,6 +485,12 @@ export function Palette() {
     setOpen(true)
   })
   useUiAction('palette.close', close)
+  useUiAction('palette.askAi', () => {
+    const asked = text.trim()
+    if (!askAi || !asked || options || picking || typing) return
+    close()
+    askAi.ask(asked)
+  })
   useUiAction('settingPreview.set', ({ key, value }) => setPreview({ key, value }))
   useUiAction('settingPreview.clear', () => setPreview(null))
 
@@ -686,6 +696,9 @@ export function Palette() {
               } else if (event.key === 'ArrowUp') {
                 event.preventDefault()
                 setActive((i) => Math.max(0, i - 1))
+              } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                event.preventDefault()
+                void bus.execute('ui.palette.askAi').catch(console.error)
               } else if (event.key === 'Enter') {
                 event.preventDefault()
                 if (options) apply(shownChoices[active])
@@ -833,6 +846,16 @@ export function Palette() {
           )}
           {count === 0 && !typing && !recording && (
             <p className="px-3 py-10 text-center text-[14px] text-ink-4">{t('palette.nothing')}</p>
+          )}
+          {askAi && text.trim() && !options && !picking && !typing && !recording && (
+            <PaletteRow
+              active={false}
+              onHover={() => {}}
+              onClick={() => void bus.execute('ui.palette.askAi').catch(console.error)}
+              icon={<Sparkle className="size-4 text-brand-text" />}
+              title={t('palette.askAi', { query: text.trim() })}
+              end={<Shortcut keys="Mod+Enter" />}
+            />
           )}
         </div>
         {!phone && (

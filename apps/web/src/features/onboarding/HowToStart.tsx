@@ -1,14 +1,17 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { cn } from 'cn'
-import { Copy, FileArchive, Upload } from 'lucide-react'
+import { Copy, FileArchive, Sparkle, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { ANKI_TYPES, handImportFile } from '@/features/import'
 import { useT } from '@/lib/language'
+import { usePhone } from '@/lib/phone'
 import { useQueries } from '@/lib/read'
 import { type SyncController, useSyncView } from '@/features/sync'
 import { useOpenLibraryFile } from '@/components/OpenLibraryFile'
+import { AiTutor } from './AiTutor'
+import { Frame } from './Frame'
 
 /**
  * Whether the first-run step shows (13 · O2): not done or skipped on this device, and the
@@ -115,21 +118,50 @@ function useAccountHasData(
   return known
 }
 
-type Choice = 'import' | 'library' | 'empty'
+type Choice = 'import' | 'library' | 'ai' | 'empty'
 
 /**
  * How to start (13 · O2, MO2): import from Anki (into the import flow), open a Keiko library file
- * (it becomes this library) or start empty. Building with AI waits for `packages/ai`. Choosing
- * one, or skipping, finishes setup on this device.
+ * (it becomes this library), build a deck with AI, or start empty. On a wide screen, building with
+ * AI and starting empty go on to the AI tutor (O3), which connects a provider; building with AI
+ * then opens a deck chat (with AI already set up, at once). Phones skip the tutor and the AI
+ * option. Choosing, or skipping, finishes setup on this device.
  */
 export function HowToStart() {
   const t = useT()
+  const phone = usePhone()
   const { bus } = useDevice()
   const [choice, setChoice] = useState<Choice>('import')
+  const [tutor, setTutor] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const finish = (id: 'onboarding.complete' | 'onboarding.skip') =>
     bus.execute(id).catch((error: unknown) => reportFailure(t, error))
   const library = useOpenLibraryFile(() => void finish('onboarding.complete'))
+  /** Setup done, into a new chat that builds a deck (`ai.deck.draft`). */
+  const buildDeck = async () => {
+    try {
+      await bus.execute('onboarding.complete')
+      const chatId = crypto.randomUUID()
+      await bus.execute('ai.deck.draft', { chatId })
+      await bus.execute('nav.ai.open', { chatId })
+    } catch (error) {
+      reportFailure(t, error)
+    }
+  }
+  /** Building with AI: at once when AI is on with a provider, else through the tutor. */
+  const startAi = async () => {
+    const on = (await bus.query('settings.get', { section: 'ai' }))['ai.enabled'] === true
+    if (on && (await bus.query('ai.provider.list')).length > 0) await buildDeck()
+    else setTutor(true)
+  }
+  if (tutor)
+    return (
+      <AiTutor
+        onBack={() => setTutor(false)}
+        onSkip={() => void finish(choice === 'ai' ? 'onboarding.complete' : 'onboarding.skip')}
+        onFinish={() => void (choice === 'ai' ? buildDeck() : finish('onboarding.complete'))}
+      />
+    )
   const options: {
     value: Choice
     icon: React.ReactNode
@@ -151,6 +183,16 @@ export function HowToStart() {
       body: t('onboarding.libraryBody'),
       hint: '.keiko',
     },
+    ...(phone
+      ? []
+      : [
+          {
+            value: 'ai' as const,
+            icon: <Sparkle className="size-4" />,
+            title: t('onboarding.ai'),
+            body: t('onboarding.aiOptionBody'),
+          },
+        ]),
     {
       value: 'empty',
       icon: <Copy className="size-4" />,
@@ -159,105 +201,96 @@ export function HowToStart() {
     },
   ]
   return (
-    <div className="flex min-h-dvh flex-col bg-paper bg-[radial-gradient(ellipse_at_top,var(--accent-soft),transparent_60%)] px-4 pt-[max(env(safe-area-inset-top),1.25rem)] pb-8 sm:px-8">
-      <header className="flex items-center gap-3">
-        <span
-          aria-hidden
-          className="flex size-8 items-center justify-center rounded-[8px] bg-brand font-logo text-lg leading-none font-semibold text-[#FAFAF8]"
-        >
-          稽
-        </span>
-        <span className="font-serif text-[20px]">Keiko</span>
-        <span className="ms-auto flex items-center gap-2 text-[12.5px] text-ink-4">
-          <span className="size-1.5 rounded-full bg-brand" />
-          <span className="h-1.5 w-5 rounded-full bg-brand" />
-          {t('onboarding.step', { step: 2, steps: 2 })}
-        </span>
-      </header>
-      <main className="mx-auto flex w-full max-w-[620px] flex-1 flex-col gap-7 pt-12 sm:pt-16">
-        <div className="flex flex-col gap-2">
-          <h1 className="font-serif text-[34px] leading-tight tracking-[-0.015em] sm:text-[42px]">
-            {t('onboarding.title')}
-          </h1>
-          <p className="font-serif text-[17px] text-ink-3">{t('onboarding.body')}</p>
-        </div>
-        <div role="radiogroup" aria-label={t('onboarding.title')} className="flex flex-col gap-3">
-          {options.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={choice === option.value}
-              className={cn(
-                'flex items-start gap-4 rounded-xl border p-4 text-start sm:p-5',
-                choice === option.value
-                  ? 'border-brand/50 bg-brand-soft'
-                  : 'border-line bg-surface hover:bg-pane',
-              )}
-              onClick={() => setChoice(option.value)}
-            >
-              <span
-                className={cn(
-                  'flex size-10 shrink-0 items-center justify-center rounded-lg',
-                  choice === option.value ? 'bg-brand text-on-brand' : 'bg-pane text-ink-3',
-                )}
-              >
-                {option.icon}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="text-[15px] font-semibold">{option.title}</span>
-                <span className="text-[13.5px] text-ink-3">{option.body}</span>
-                {option.hint && (
-                  <span className="font-mono text-[12px] text-ink-4">{option.hint}</span>
-                )}
-              </span>
-              <span
-                className={cn(
-                  'mt-1 size-4 shrink-0 rounded-full border',
-                  choice === option.value ? 'border-[5px] border-brand' : 'border-line',
-                )}
-              />
-            </button>
-          ))}
-        </div>
-        <div className="mt-auto flex flex-wrap items-center gap-3 pt-8">
+    <Frame step={2} steps={phone ? 2 : 3}>
+      <div className="flex flex-col gap-2">
+        <h1 className="font-serif text-[34px] leading-tight tracking-[-0.015em] sm:text-[42px]">
+          {t('onboarding.title')}
+        </h1>
+        <p className="font-serif text-[17px] text-ink-3">{t('onboarding.body')}</p>
+      </div>
+      <div role="radiogroup" aria-label={t('onboarding.title')} className="flex flex-col gap-3">
+        {options.map((option) => (
           <button
+            key={option.value}
             type="button"
-            className="text-[14px] text-ink-3 hover:text-ink-1"
-            onClick={() => void finish('onboarding.skip')}
+            role="radio"
+            aria-checked={choice === option.value}
+            className={cn(
+              'flex items-start gap-4 rounded-xl border p-4 text-start sm:p-5',
+              choice === option.value
+                ? 'border-brand/50 bg-brand-soft'
+                : 'border-line bg-surface hover:bg-pane',
+            )}
+            onClick={() => setChoice(option.value)}
           >
-            {t('onboarding.skip')}
-          </button>
-          {choice !== 'empty' ? (
-            <Button
-              className="ms-auto"
-              onClick={() => (choice === 'import' ? input.current?.click() : library.choose())}
+            <span
+              className={cn(
+                'flex size-10 shrink-0 items-center justify-center rounded-lg',
+                choice === option.value ? 'bg-brand text-on-brand' : 'bg-pane text-ink-3',
+              )}
             >
-              <Upload />
-              {t('onboarding.chooseFile')}
-            </Button>
-          ) : (
-            <Button className="ms-auto" onClick={() => void finish('onboarding.complete')}>
-              {t('onboarding.start')}
-            </Button>
-          )}
-          <input
-            ref={input}
-            type="file"
-            accept={ANKI_TYPES}
-            className="hidden"
-            onChange={(event) => {
-              const file = event.target.files?.[0]
-              event.target.value = ''
-              if (!file) return
-              // The app opens with the import flow on this file (the dialog picks it up).
-              handImportFile(file)
-              void finish('onboarding.complete')
-            }}
-          />
-          {library.dialog}
-        </div>
-      </main>
-    </div>
+              {option.icon}
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="text-[15px] font-semibold">{option.title}</span>
+              <span className="text-[13.5px] text-ink-3">{option.body}</span>
+              {option.hint && (
+                <span className="font-mono text-[12px] text-ink-4">{option.hint}</span>
+              )}
+            </span>
+            <span
+              className={cn(
+                'mt-1 size-4 shrink-0 rounded-full border',
+                choice === option.value ? 'border-[5px] border-brand' : 'border-line',
+              )}
+            />
+          </button>
+        ))}
+      </div>
+      <div className="mt-auto flex flex-wrap items-center gap-3 pt-8">
+        <button
+          type="button"
+          className="text-[14px] text-ink-3 hover:text-ink-1"
+          onClick={() => void finish('onboarding.skip')}
+        >
+          {t('onboarding.skip')}
+        </button>
+        {choice === 'import' || choice === 'library' ? (
+          <Button
+            className="ms-auto"
+            onClick={() => (choice === 'import' ? input.current?.click() : library.choose())}
+          >
+            <Upload />
+            {t('onboarding.chooseFile')}
+          </Button>
+        ) : choice === 'ai' ? (
+          <Button className="ms-auto" onClick={() => void startAi()}>
+            {t('onboarding.continue')}
+          </Button>
+        ) : (
+          <Button
+            className="ms-auto"
+            onClick={() => (phone ? void finish('onboarding.complete') : setTutor(true))}
+          >
+            {phone ? t('onboarding.start') : t('onboarding.continue')}
+          </Button>
+        )}
+        <input
+          ref={input}
+          type="file"
+          accept={ANKI_TYPES}
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (!file) return
+            // The app opens with the import flow on this file (the dialog picks it up).
+            handImportFile(file)
+            void finish('onboarding.complete')
+          }}
+        />
+        {library.dialog}
+      </div>
+    </Frame>
   )
 }

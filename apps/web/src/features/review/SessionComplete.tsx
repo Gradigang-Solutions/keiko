@@ -1,8 +1,9 @@
 import type { ReviewRating, ReviewScope } from '@keiko/core'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { cn } from 'cn'
-import { ArrowLeft, Check, ChevronRight, X } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, Sparkle, X } from 'lucide-react'
 import { type ReactNode, useEffect } from 'react'
+import { useAskAi } from '@/lib/askAi'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
@@ -113,6 +114,7 @@ export function SessionComplete({
   const session = useQuery('review.session.state.get', { sessionId })
   const label = useScopeLabel(session?.scope)
   const forNow = open && nextDueAt !== null
+  const askAi = useAskAi()
 
   useEffect(() => {
     // Everything done: the session ends, so sync can run.
@@ -167,6 +169,18 @@ export function SessionComplete({
               <Slipped slipped={summary.slipped} phone={phone} />
               <ThisWeek />
             </section>
+            {askAi && (
+              <div className="flex justify-center">
+                <Button
+                  variant="secondary"
+                  className="h-10 gap-2 bg-brand-soft px-3.5 text-[14px] text-brand-text hover:bg-brand-soft/80 max-sm:w-full"
+                  onClick={() => askAi.analyzeSession(summary)}
+                >
+                  <Sparkle />
+                  {t('review.analyze')}
+                </Button>
+              </div>
+            )}
             {phone && (
               <Button className="h-11 w-full shrink-0" onClick={() => void home()}>
                 {t('review.done')}

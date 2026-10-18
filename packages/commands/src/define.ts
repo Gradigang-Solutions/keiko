@@ -412,6 +412,8 @@ export type UiAction =
   | { type: 'search.query.set'; query: string }
   | { type: 'search.filter.set'; filter?: SearchFilter | undefined }
   | { type: 'search.result.open' }
+  | { type: 'search.askAi' }
+  | { type: 'palette.askAi' }
   | { type: 'palette.open' }
   | { type: 'palette.close' }
   | { type: 'settingPreview.set'; key: string; value: JsonValue }

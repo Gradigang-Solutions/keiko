@@ -16,6 +16,7 @@ import { cn } from 'cn'
 import { AlignLeft, ChevronRight, Hash, Info, Pencil, Sparkle, Upload } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
+import { useAskAi } from '@/lib/askAi'
 import { useDevice } from '@/lib/deviceContext'
 import { MarkdownField } from '@/features/editor'
 import { reportFailure } from '@/lib/errors'
@@ -87,7 +88,7 @@ export function TopicPage({ topicId }: { topicId: string }) {
             <TopicCards topic={topic} />
           </div>
           <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
-            <WeakSpots topicId={topic.id} />
+            <WeakSpots topic={topic} />
             <InDecks topic={topic} />
             <ReviewBars topicId={topic.id} />
           </div>
@@ -615,11 +616,15 @@ function TopicCards({ topic }: { topic: Topic }) {
   )
 }
 
-/** The cards most often forgotten in the last 30 days (05 §7; the AI's reading comes with it). */
-function WeakSpots({ topicId }: { topicId: string }) {
+/**
+ * The cards most often forgotten in the last 30 days (05 §7), and Ask AI why while AI is on: an
+ * Ask AI chat on why they fail (`ai.topic.analyze`).
+ */
+function WeakSpots({ topic }: { topic: Topic }) {
   const t = useT()
   const { bus } = useDevice()
-  const weak = useQueryOrNull('topic.weakSpots.get', { topicId }, [useMinute()])
+  const askAi = useAskAi()
+  const weak = useQueryOrNull('topic.weakSpots.get', { topicId: topic.id }, [useMinute()])
   if (!weak) return null
   return (
     <RailCard title={t('topic.weakSpots')} hint={t('topic.weakSpotsHint')}>
@@ -648,6 +653,16 @@ function WeakSpots({ topicId }: { topicId: string }) {
             </li>
           ))}
         </ul>
+      )}
+      {askAi && weak.length > 0 && (
+        <button
+          type="button"
+          className="flex items-center gap-1.5 self-start text-[13px] font-medium text-brand-text hover:underline [&_svg]:size-3.5"
+          onClick={() => askAi.analyzeWeakSpots(topic)}
+        >
+          <Sparkle />
+          {t('topic.askWhy')}
+        </button>
       )}
     </RailCard>
   )

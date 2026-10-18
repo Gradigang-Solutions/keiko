@@ -1,6 +1,34 @@
 import { fieldsByName, type ReadTables } from '@keiko/core'
 import { deckPath, liveDecks, noteTypeOf } from '../content/lookup.ts'
+import type { CommandContext } from '../define.ts'
+import { CommandError } from '../errors.ts'
 import type { ContextItem } from './conversation.ts'
+import { readsOf, sessionDigest } from './digests.ts'
+
+/**
+ * What a message's context points at, detailed for the model as the message is sent: the cards'
+ * notes, and each review session's digest (whatever the chat, as Analyze session's has it); then
+ * `more` (a digest a screen asked for). Null when there's nothing to detail.
+ */
+export async function contextDetails(
+  ctx: CommandContext,
+  context: readonly ContextItem[],
+  more?: string,
+): Promise<string | null> {
+  const parts = [await cardDetails(ctx.store, context)]
+  for (const item of context) {
+    if (item.kind !== 'session') continue
+    try {
+      parts.push(await sessionDigest(readsOf(ctx), item.id))
+    } catch (error) {
+      // A session no longer there (its reviews reset) is left out; the model can say so.
+      if (!(error instanceof CommandError && error.code === 'notFound')) throw error
+    }
+  }
+  parts.push(more ?? null)
+  const details = parts.filter((part): part is string => Boolean(part))
+  return details.length > 0 ? details.join('\n\n') : null
+}
 
 /** How many cards a message details at most; past it, the model reads them by their ids. */
 export const DETAILED_CARDS = 100

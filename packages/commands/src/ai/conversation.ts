@@ -1,6 +1,6 @@
 import type { Message, Part, Usage } from '@keiko/ai'
 import { z } from 'zod'
-import type { Services } from '../define.ts'
+import type { Services, StatsRange } from '../define.ts'
 import type { AnswerEnd } from './answers.ts'
 
 const id = z.string().min(1).max(100)
@@ -61,6 +61,24 @@ export type ChatIntent =
   | { kind: 'draftMaterial'; topic: string }
   /** Draft cards from a document's highlights. */
   | { kind: 'draftFromHighlights'; count: number }
+  /** Analyze a review session (the session is the message's context). */
+  | { kind: 'analyzeSession' }
+  /** Why the cards failed most fail: in a topic (its path), or the whole library (null). */
+  | { kind: 'analyzeWeakSpots'; topic: string | null }
+  /**
+   * Explain the Stats page's trend: its range, what it covered (a deck's or a topic's path, null
+   * for everything), and the retention by week (or month) the model was given, for its chart.
+   */
+  | {
+      kind: 'explainStats'
+      range: StatsRange
+      scope: string | null
+      goal: number
+      bucket: 'week' | 'month'
+      chart: { start: string; retention: number | null }[]
+    }
+  /** Clean up the topics. */
+  | { kind: 'cleanUpTags' }
 
 export const fixReasons = ['wrong', 'ambiguous', 'tooLong'] as const
 export type FixReason = (typeof fixReasons)[number]

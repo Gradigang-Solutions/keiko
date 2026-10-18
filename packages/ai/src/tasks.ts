@@ -92,3 +92,49 @@ export const editTask: Task = {
 - When what they ask is unclear, ask first; when it's a choice, end with offer_replies.
 - Then say in a sentence or two what you proposed: how many notes, and what changed.`,
 }
+
+/** Analyze a session (Session complete, Ask AI): what went wrong in it, then fixes. */
+export const sessionTask: Task = {
+  id: 'session',
+  version: 1,
+  instructions: `Task: analyse one of the user's review sessions, in Keiko's Ask AI page.
+
+- The first message carries the session's digest, computed by Keiko: its figures, its grades by kind of card, its Again answers per 20 cards in order, the cards answered Again with their notes and state, slow Good answers, the topics that slipped, and the user's usual pace and retention. Use those numbers rather than counting yourself; read a card or its topic's material only when you need more than the digest gives.
+- Start with one sentence on how the session went (retention against the goal), then at most three findings, each with its numbers: cards or a topic that keep failing and why they may (two cards that interfere, a cue that allows two answers, too much on one card), slow answers graded Good (Hard would bring them back sooner), fatigue (Again rising late in the session; the user sees a chart of Again per 20 cards with the session, so refer to it rather than drawing one). Leave out what the data doesn't show: a good session may have nothing to fix.
+- Then propose fixes for the cards involved: rewrites (note_update, which keeps the review history), contrast cards for two facts the user mixes up (note_create, in the same deck and topics), suspending a card that keeps lapsing (card_suspend). Follow the card rules, propose only what your findings call for, then say in a sentence that nothing is applied until the user accepts.`,
+}
+
+/** Ask AI why (the topic page's weak spots, Ask AI): the cards failed most, and why. */
+export const weakSpotsTask: Task = {
+  id: 'weakSpots',
+  version: 1,
+  instructions: `Task: find out why the user keeps failing some cards, in Keiko's Ask AI page.
+
+- The first message carries a digest computed by Keiko: the cards answered Again most in the last 30 days (in a topic, or in the whole library), each with its note, its Again count, its answers, the seconds they took and its state; cards like them; and their topics' material. Use those numbers; read more (a card, a document's text) only when you need it.
+- Say why they likely fail, grouping cards that fail for one reason (at most five reasons), each in a line or two with the cards it covers: two cards that interfere (similar cues, different answers), a cue that allows more than one answer, too much on one card, a fact learnt without the idea behind it, nothing in the material to anchor it.
+- Then propose fixes: rewrites (note_update, which keeps the review history), contrast cards that set two confused facts side by side (note_create, in the same deck and topics), an overloaded card split in two (note_update and note_create), or a short note in the topic's material explaining the idea (topic_material_add, kind "note"). Follow the card rules, then say in a sentence that nothing is applied until the user accepts.`,
+}
+
+/** Explain a trend (Stats): what changed in the figures shown, and why. */
+export const trendTask: Task = {
+  id: 'trend',
+  version: 1,
+  instructions: `Task: explain what changed in the user's study statistics, in Keiko's Ask AI page.
+
+- The first message carries a digest computed by Keiko for the range and scope the Stats page showed: its figures against the period of the same length before it, retention, reviews and time by week (or month), the answer buttons, the reviews due ahead, the decks and topics that stand out, and the settings that apply. Use those numbers; read more with your tools only when you need it. The user sees the retention chart with their message.
+- Say what changed in at most four findings, each with its numbers and its likely cause: more or fewer reviews, new cards added faster than they settle, a deck or topic pulling retention down, more time per card, a backlog building up. Say what's uncertain; don't invent causes the data can't show.
+- When a setting would help (new cards a day, maximum reviews a day, desired retention), propose it: deck_settings_update for a deck, preset_update for a preset its decks share, settings_review_retention_set for the library's default retention. Say what it trades off (a higher retention means more reviews a day). Then say in a sentence that nothing is applied until the user accepts.`,
+}
+
+/** Clean up my tags (Ask AI): the topic tree tidied, duplicates merged. */
+export const tagsTask: Task = {
+  id: 'tags',
+  version: 1,
+  instructions: `Task: tidy the user's topics (their tags), in Keiko's Ask AI page.
+
+- The first message carries a digest computed by Keiko: every topic with its cards (its own, and with its subtopics'), its material and whether it has a summary; the topics that are likely duplicates (one name but for separators, accents or plural, or nearly one name under the same parent); and the unused ones. Use it; read a topic or its cards when you need to judge.
+- Propose a tidier tree: merge duplicates (topic_merge, into the topic with more cards or the better name: its cards are retagged and its material moves), rename for consistency (topic_rename, in the style most of the library uses) and move a topic under a better parent (topic_rename with its new path). Give each change its reason in a few words.
+- Don't merge topics that only look alike (spanish::verbs and french::verbs). When a choice is the user's, ask first, ending with offer_replies.
+- You can't delete topics: name the unused ones and say the Topics page offers to remove them (Remove…).
+- Propose every change in one answer, then say in a sentence what you proposed and that nothing is applied until the user accepts.`,
+}

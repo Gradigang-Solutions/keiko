@@ -11,6 +11,7 @@ import { Check, ChevronDown, CornerDownLeft, Globe, Sparkle } from 'lucide-react
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useT } from '@/lib/language'
 import type { Segment, ToolView } from './live'
+import { SessionChart, TrendChart } from './Charts'
 import { ContextChip } from './ContextChip'
 import { ProposalCard } from './ProposalCard'
 
@@ -364,11 +365,25 @@ function UserBubble({ entry }: { entry: Extract<ChatEntry, { role: 'user' }> }) 
         return t('ask.intent.draftMaterial', { topic: intent.topic })
       case 'draftFromHighlights':
         return t('ask.intent.draftFromHighlights', { count: intent.count })
+      case 'analyzeSession':
+        return t('ask.intent.analyzeSession')
+      case 'analyzeWeakSpots':
+        return intent.topic
+          ? t('ask.intent.weakSpots', { topic: intent.topic })
+          : t('ask.suggest.lapses')
+      case 'explainStats':
+        return t('ask.intent.explainStats', { range: t(`stats.range.${intent.range}`) })
+      case 'cleanUpTags':
+        return t('ask.suggest.tags')
       default:
         return entry.parts.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n')
     }
   }
   const text = said()
+  // Charts the app draws from the data the model got: a session's, a trend's.
+  const sessions = (entry.context ?? []).flatMap((item) =>
+    item.kind === 'session' ? [item.id] : [],
+  )
   return (
     <div className="flex flex-col items-end gap-1.5">
       {carried.length > 0 && (
@@ -378,6 +393,10 @@ function UserBubble({ entry }: { entry: Extract<ChatEntry, { role: 'user' }> }) 
           ))}
         </div>
       )}
+      {sessions.map((id) => (
+        <SessionChart key={id} sessionId={id} />
+      ))}
+      {intent?.kind === 'explainStats' && <TrendChart intent={intent} />}
       <div
         dir="auto"
         className="max-w-[85%] rounded-xl bg-pane px-3.5 py-2.5 text-[14.5px] whitespace-pre-wrap text-ink-1"

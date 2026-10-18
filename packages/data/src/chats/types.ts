@@ -14,7 +14,8 @@ export interface ChatFields {
   context: unknown[]
   /**
    * What it's for: an Ask AI chat, a card or a passage explained, a card being fixed, a deck
-   * being built, a topic's material drafted, cards drafted from highlights, cards being edited.
+   * being built, a topic's material drafted, cards drafted from highlights, cards being edited,
+   * or an analysis: a review session, the cards failed most, a trend in the stats, the topics.
    */
   task: ChatTask
   /** Whether Ask AI lists it (an explanation isn't, until it's continued there). */
@@ -29,6 +30,10 @@ export const chatTasks = [
   'material',
   'highlights',
   'edit',
+  'session',
+  'weakSpots',
+  'trend',
+  'tags',
 ] as const
 export type ChatTask = (typeof chatTasks)[number]
 

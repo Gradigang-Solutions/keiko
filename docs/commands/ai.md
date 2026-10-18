@@ -54,12 +54,21 @@ Each starts a chat with a task of its own: its instructions, the few tools it ne
 
 Material and summaries written by applying an AI or MCP proposal are marked as drafted with AI until the user edits them.
 
+## Analyses
+
 | Command | Title | Properties | Keys | Screens |
 |---|---|---|---|---|
-| `ai.topic.analyze` | Ask AI why | writes, no undo, long, ai: never | | 04 weak spots |
-| `ai.session.analyze` | Analyze session | writes, no undo, long, ai: never | | 02e, E4, M02e |
-| `ai.stats.explain` | Explain a trend | writes, no undo, long, ai: never | | 07 |
-| `ai.tags.cleanup` | Clean up my tags | writes, no undo, long, ai: never | | E4 |
+| `ai.session.analyze` | Analyze session | long, ai: never | | 02e, E4 |
+| `ai.topic.analyze` | Ask AI why | long, ai: never | | 04 weak spots, E4 |
+| `ai.stats.explain` | Explain a trend | long, ai: never | | 07 |
+| `ai.tags.cleanup` | Clean up my tags | long, ai: never | | E4 |
+
+Each starts an Ask AI chat with a task of its own and sends its first message at once, with a digest Keiko computes from the library, so the model reasons over real numbers instead of counting reviews itself: the few tools it needs are loaded from the start, quick replies may follow, and what it fixes is a proposal. None of them writes in the library. Starting one again in a chat that has messages changes nothing; in an empty Ask AI chat, it keeps the chips added to it. The screens pass the chat's title (and a session's chip) in the user's language.
+
+- `ai.session.analyze` (Session complete, Ask AI's featured tile): a session (or the latest), as its chip. The digest: its figures against the retention goal and the user's last 30 days, grades by kind of card, Again per 20 cards in order, the cards answered Again (their notes, Again count, time, state now), slow Good answers, the topics that slipped. A session chip carries this digest in any chat. The app draws the chat's chart of Again per 20 cards from the session itself.
+- `ai.topic.analyze` (the topic page's weak spots, Ask AI's "Why do I keep failing these?"): the cards answered Again most in the last 30 days, in a topic or the whole library (refused when none was), each with its note, answers, time and state, the cards whose question is like it, and their topics' summaries and material. It proposes rewrites, contrast cards, splits or a note.
+- `ai.stats.explain` (Stats): the range and scope shown, against the period of the same length before (all time has none): reviews, retention, time and new cards, retention, reviews and time by week (by month for all time), the next 14 days' reviews, the decks with the lowest retention and the topics with the most lapses, with their settings. It may propose a settings change. The chart under the message is the retention the model was given.
+- `ai.tags.cleanup` (Ask AI): every topic with its cards, material and summary, likely duplicates found by name (one name but for separators, accents or plural; a letter or two apart under one parent) and the unused topics. It proposes merges and renames, each with its reason.
 
 ## Proposals
 

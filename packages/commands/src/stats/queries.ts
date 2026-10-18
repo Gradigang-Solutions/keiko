@@ -308,6 +308,29 @@ export const statsHeatmapGet = defineQuery({
   },
 })
 
+/** What a period's reviews come to: the Stats page's figures, and the answer buttons pressed. */
+function figuresOf(tallies: readonly Tally[]) {
+  const reviews = sumOf(tallies, (t) => t.reviews)
+  return {
+    reviews,
+    retention: retentionOf(tallies),
+    minutes: minutes(tallies),
+    /** Seconds per review; null without reviews. */
+    seconds: reviews ? Math.round(sumOf(tallies, (t) => t.durationMs) / reviews / 100) / 10 : null,
+    learned: sumOf(tallies, (t) => countOf(t, 'new', null)),
+    grades: gradeCounts(tallies),
+  }
+}
+
+/**
+ * A range's figures for a scope, and the same for the period of the same length just before it
+ * (null for all time): what Explain a trend compares (`ai.stats.explain`).
+ */
+export async function periodFigures(ctx: QueryContext, r: Range, scope: StatsScope) {
+  const { tallies, earlier } = await scoped(ctx, r, scope, false, true)
+  return { current: figuresOf(tallies), previous: earlier === null ? null : figuresOf(earlier) }
+}
+
 const weekStartDay = { sunday: 0, monday: 1, saturday: 6 } as const
 
 export const statsRetentionGet = defineQuery({
@@ -337,6 +360,7 @@ export const statsRetentionGet = defineQuery({
         /** Reviews of mature-state cards, and how many were forgotten: what retention counts. */
         graded: sumOf(list, (t) => countOf(t, 'review', null)),
         forgotten: sumOf(list, (t) => countOf(t, 'review', 'again')),
+        minutes: minutes(list),
       }))
   },
 })

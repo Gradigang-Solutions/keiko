@@ -466,6 +466,12 @@ export const uiSearchResultOpen = uiAction(
   () => ({ type: 'search.result.open' }),
 )
 
+/** Sends what's typed in search to a new Ask AI chat (⌘↵). */
+export const uiSearchAskAi = uiAction(
+  { id: 'ui.search.askAi', title: 'Ask AI about the search' },
+  () => ({ type: 'search.askAi' }),
+)
+
 export const uiPaletteOpen = uiAction(
   { id: 'ui.palette.open', title: 'Command palette', keys: 'Mod+P' },
   () => ({ type: 'palette.open' }),
@@ -474,6 +480,12 @@ export const uiPaletteOpen = uiAction(
 export const uiPaletteClose = uiAction({ id: 'ui.palette.close', title: 'Close palette' }, () => ({
   type: 'palette.close',
 }))
+
+/** Asks Ask AI, in a new chat, for what's typed in the palette (⌘↵). */
+export const uiPaletteAskAi = uiAction(
+  { id: 'ui.palette.askAi', title: 'Ask AI from the palette' },
+  () => ({ type: 'palette.askAi' }),
+)
 
 export const uiSettingPreviewSet = uiAction(
   {
