@@ -198,6 +198,8 @@ export const settingSpecs = {
     title: 'Model for a feature',
     section: 'ai',
     scope: 'device',
+    // The AI doesn't choose its own model, nor its effort.
+    hidden: true,
     schema: z.object({
       explain: z.string().nullable(),
       chat: z.string().nullable(),
@@ -212,6 +214,7 @@ export const settingSpecs = {
     section: 'ai',
     // Per device, as the model: how hard each kind of work thinks, chosen beside the model.
     scope: 'device',
+    hidden: true,
     schema: z.object({
       explain: z.enum(reasoningLevels),
       chat: z.enum(reasoningLevels),

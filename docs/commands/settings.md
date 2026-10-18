@@ -36,8 +36,8 @@ Every setting is one command, `settings.<section>.<key>.set`, which takes the ne
 | Command | Title | Scope | Properties |
 |---|---|---|---|
 | `settings.ai.enabled.set` | AI features | synced | writes, ai: never |
-| `settings.ai.model.set` | Model for a feature | device | writes, ai: propose |
-| `settings.ai.effort.set` | Effort for a feature | device | writes, ai: propose |
+| `settings.ai.model.set` | Model for a feature | device | writes, ai: never |
+| `settings.ai.effort.set` | Effort for a feature | device | writes, ai: never |
 | `settings.ai.stepLimit.set` | Steps before an answer pauses | synced | writes, ai: never |
 
 The AI can't change its own switch; everything else it may propose.
