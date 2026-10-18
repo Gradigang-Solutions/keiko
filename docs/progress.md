@@ -11,7 +11,6 @@ What has been built, at a surface level, and the decisions still in force. Updat
 | 3 · Web app | done (PRs #35–#44) | Every screen of the inventories but Ask AI, each with its phone layout: Home, Review, Decks, Browse and the card editor, the create modals, Topics, the topic page and document viewer, Settings, Stats, the import, ⌘K search, the ⌘P palette, onboarding; ten interface languages, right to left; libraries per account on the device; offline start. |
 | 3b · Fixes and polish | done (PRs #46–#51) | Review and undo fixes, scheduling correctness, export (Anki package, CSV, stats), Review's Material panel, media pasted into fields, small files in batches, per-deck counts and buckets, phone and visual fixes, the web app's folder layout. |
 | 4 · AI assistant (`architecture/ai.md`) | done (PRs #54, #55, #111, #112, #125, branch `a6b-analyses`) | Providers (Anthropic, OpenAI) with keys and a request log on the device; the agent loop on the device, its tools generated from the registry, proposals checked before the user sees them; Ask AI: chats synced through a chat store on the server (on the device without an account), answers streamed piece by piece, tool rows, Thinking, Stop, Continue and Retry, web search per chat, context and attachments, the proposal card and its review modal, each change shown by what it does; Pending changes in the sidebar (on a phone, the Ask AI tab) opening every proposal waiting; in Review, Explain with its follow-ups and Propose a card, and Fix with AI from ⋯; Explain on a document's selection; the generators that write content: Build a deck (questions with quick replies, then the deck a topic at a time as one proposal, shown in the deck proposal panel), Draft material, Draft cards from highlights, Edit with AI, and what the AI wrote marked "Drafted with AI" until edited; the analyses (Analyze session, Ask AI why, Explain a trend, Clean up my tags), each an Ask AI chat starting from a digest computed in code, with charts the app draws; the AI tutor in onboarding; Ask AI from ⌘K search and the ⌘P palette. |
-| 5 · Live sync | planned | See below. |
 | 6 · Performance and UI feedback (`architecture/storage.md`) | done (PR #60) | Long changes ask first and show progress with Cancel; only decks whose scheduler changed are recalculated; SQLite on every platform (the web's device in a worker, on OPFS; a file per user on the server); screens read through queries only; topic stats from buckets; the library file (`.keiko`). |
 | Row sync | done (PR #65) | Sync the Anki way (`architecture/sync.md`): the library is its rows, one database per library; each synced row carries the HLC of its last write and the newest wins everywhere; derived tables (schedules, counts, buckets) computed from the rows; undo writes back before-images; Upload and Download replace the whole event log, rebase and conflict machinery; command properties (`writes`, `undo`, `confirm`, `ai`, `long`) replace the flag letters. |
 | Bounded reads | done (branch `bounded-reads`) | Measured on the owner's real collection (5,972 cards, 28,054 reviews, today's queue 704 cards): Topics 92,000 rows to 13,000 (118 to 20 ms in Node), Home 57,000 to 12,000 (77 to 28 ms), Decks 42,000 to 8,000; a grade on the Review screen reads about 2,200 rows, not 4,200. Topic figures come from the schedules, content queries read no reviews, the forecast reads its window's due dates, a grade no longer builds the next card, the page shares identical queries under way; `pnpm bench` has a Topics screen. Then the store keeps the rows it reads decoded in memory (`storage.md` §2): in Node, Home 28 to 5 ms, Topics 20 to 3 ms, the topic page 93 to 20 ms, a grade with the next card 10 to 2.5 ms. |
@@ -23,14 +22,6 @@ What has been built, at a surface level, and the decisions still in force. Updat
 |---|---|---|
 | A6a | Generators that write content | done (PR #125): Build a deck, Draft material, Draft cards from highlights, Edit with AI; quick replies; the deck proposal panel; "Drafted with AI". |
 | A6b | Analysis and the rest | done (branch `a6b-analyses`): Analyze session (Session complete, Ask AI), Ask AI why (the topic page's weak spots, Ask AI over the whole library), Explain a trend (Stats), Clean up my tags (Ask AI), each starting from a digest computed in code; the app's charts in the chat; the AI tutor (O3) with How to start's Build a deck with AI; Ask AI about … and ⌘↵ in search, Ask AI: … in the palette. |
-
-### Milestone 5 — Live sync
-
-Planned (owner's request, 2026-10-15); steps to plan when it starts.
-
-- A WebSocket connection between each signed-in device and the server, which tells every open device when another device synced, so they stay in step without waiting for a sync trigger.
-- "Sync automatically" (`sync.auto`, on or off) becomes a choice of three: **Off**, **Sync** (automatic sync on its triggers) and **Live** (connected, kept in step as changes land).
-- `architecture/server.md` plans a server-sent "head moved" channel after the first release (§4, D9); the WebSocket design replaces it there and in `sync.md` when the milestone is planned.
 
 ## Decisions
 
@@ -221,6 +212,7 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 | The AI tutor (O3) is the notice turning AI on means; Finish turns it on once a provider is connected. Phones skip it, and How to start's AI option with it. | One screen says what it means and sets it up; Settings stays the way on a phone. |
 | A request a screen writes for the user (its words in English for the model) names the user's interface language, kept with the message, and the preamble says to answer in it (owner's report, 2026-10-18). | The model answered Explain a trend in English for a French interface: "the language the user writes in" was the screen's English. |
 | The AI is told what Anki's status tags mean (`leech`: a card lapsed 8 times, usually suspended then; `marked`) and that a suspended card is never overdue; the digests and a message's card notes list them apart from topics (owner's report, 2026-10-18). | The model read `leech` as just a tag and took leeches' old due dates for a backlog; the digests had listed it among the topics. |
+| Milestone 5 (live sync: a WebSocket keeping open devices in step, and Off / Sync / Live in place of Sync automatically) is dropped (owner's choice, 2026-10-18). | Sync on its triggers is enough for now. |
 
 ## Later (not scheduled)
 
@@ -243,4 +235,4 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 
 ## Next
 
-Milestone 4 is done once A6b is merged. Open question from A5: explanations and fixes send 37–39 read tools (about two thirds of each request); trimming them to the few reads they need would roughly halve their cost. Then Milestone 5 (live sync).
+Milestones 1 to 4 are done. Nothing is planned next: the owner's checks of A6b with a real model, then a choice from Later below (the mobile app, FSRS parameter optimization, re-import updates…).
