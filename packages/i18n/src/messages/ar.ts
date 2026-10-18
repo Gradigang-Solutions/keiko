@@ -1513,4 +1513,7 @@ export const ar: Catalog = {
   'ask.effortTitle': 'الجهد',
   'ask.valueOn': 'مفعّل',
   'ask.valueOff': 'معطّل',
+  'ask.coldTokens': '≈ {count} رمز',
+  'ask.coldHint':
+    'انتهت صلاحية الذاكرة المؤقتة لهذه المحادثة: ترسل رسالتك التالية نحو {count} رمز. المحادثة الجديدة أقل تكلفة.',
 }

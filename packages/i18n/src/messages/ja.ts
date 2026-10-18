@@ -1478,4 +1478,7 @@ export const ja: Catalog = {
   'ask.effortTitle': '思考量',
   'ask.valueOn': 'オン',
   'ask.valueOff': 'オフ',
+  'ask.coldTokens': '≈ {count} トークン',
+  'ask.coldHint':
+    'このチャットのキャッシュは期限切れです。次のメッセージで約 {count} トークンが送られます。新しいチャットの方が安く済みます。',
 }

@@ -21,17 +21,37 @@ import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useQuery, useQueryOrNull, useSettingValue } from '@/lib/read'
+import { useMinute, useQuery, useQueryOrNull, useSettingValue } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { saveView, useView } from '@/lib/views'
 import { ChatList } from './ChatList'
 import { Composer } from './Composer'
 import { useLiveAnswer } from './live'
 import { usePendingCount } from './PendingChanges'
-import { Timeline } from './Messages'
+import { Timeline, type StoredMessage } from './Messages'
 
 /** A new chat's id, chosen here: the chat exists once something is added to it. */
 const newChatId = () => crypto.randomUUID()
+
+/** How long a conversation stays in the provider's cache after its last request. */
+const CACHE_MS = 5 * 60 * 1000
+/** From what size a chat whose cache expired is worth a warning. */
+const COLD_TOKENS = 30_000
+
+/**
+ * What the next message resends when the chat's cache has expired (its last request more than
+ * five minutes ago) and it's long: that request's tokens, in and out; else null.
+ */
+function useColdTokens(messages: readonly StoredMessage[], running: boolean): number | null {
+  const minute = useMinute()
+  const last = messages.findLast(
+    (message) => message.entry.role === 'assistant' && message.entry.usage !== undefined,
+  )
+  const usage = last?.entry.role === 'assistant' ? last.entry.usage : undefined
+  if (!last || !usage || running) return null
+  const tokens = usage.input + usage.output
+  return tokens >= COLD_TOKENS && minute * 60_000 - last.at > CACHE_MS ? tokens : null
+}
 
 /** Keeps a scrolled list at its bottom while it grows, unless the user scrolled up. */
 function useStickToBottom(deps: readonly unknown[]) {
@@ -213,6 +233,7 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
     'ai.chat.stop': () => running && stop(),
   })
 
+  const coldTokens = useColdTokens(messages, running)
   const usable = enabled === true && (providers?.length ?? 0) > 0
   const known = enabled !== undefined && providers !== undefined
   const empty = messages.length === 0 && !running
@@ -258,6 +279,7 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
             onSend={send}
             onStop={stop}
             ensureChat={ensureChat}
+            coldTokens={coldTokens}
           />
         )}
       </div>

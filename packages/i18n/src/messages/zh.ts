@@ -1421,4 +1421,6 @@ export const zh: Catalog = {
   'ask.effortTitle': '思考力度',
   'ask.valueOn': '开',
   'ask.valueOff': '关',
+  'ask.coldTokens': '≈ {count} token',
+  'ask.coldHint': '此对话的缓存已过期：下一条消息将发送约 {count} 个 token。新对话更省。',
 }

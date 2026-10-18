@@ -1530,4 +1530,7 @@ export const de: Catalog = {
   'ask.effortTitle': 'Aufwand',
   'ask.valueOn': 'An',
   'ask.valueOff': 'Aus',
+  'ask.coldTokens': '≈ {count} Tokens',
+  'ask.coldHint':
+    'Der Cache dieses Chats ist abgelaufen: Deine nächste Nachricht sendet etwa {count} Tokens. Ein neuer Chat kostet weniger.',
 }

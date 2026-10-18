@@ -1,6 +1,15 @@
 import { PREAMBLE } from './preamble.ts'
 import type { Ai } from './service.ts'
-import type { Feature, Message, Part, Reasoning, Signal, StreamEvent, Tool } from './types.ts'
+import type {
+  Feature,
+  Message,
+  Part,
+  Reasoning,
+  Signal,
+  StreamEvent,
+  Tool,
+  Usage,
+} from './types.ts'
 
 /** What a task tells the model after the preamble, versioned for the request log (`chat@1`). */
 export interface Task {
@@ -29,7 +38,9 @@ export type AgentEndReason = 'done' | 'stepLimit' | 'maxTokens' | 'refused' | 's
 
 /** What an answer streams: the provider's events, each tool's result, and each message to keep. */
 export type AgentEvent =
-  | Exclude<StreamEvent, { type: 'end' } | { type: 'usage' }>
+  | Exclude<StreamEvent, { type: 'end' } | { type: 'usage' } | { type: 'message' }>
+  /** A message to keep; the model's own carries the usage of the request that wrote it. */
+  | { type: 'message'; message: Message; usage?: Usage }
   | { type: 'toolResult'; id: string; name: string; content: string; error: boolean }
   | { type: 'end'; reason: AgentEndReason }
 
@@ -63,12 +74,13 @@ export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<Ag
   const messages = [...request.messages]
   const { signal } = request
   const maxSteps = request.maxSteps ?? STEP_LIMIT
-  const add = (message: Message): AgentEvent => {
+  const add = (message: Message, usage?: Usage): AgentEvent => {
     messages.push(message)
-    return { type: 'message', message }
+    return { type: 'message', message, ...(usage ? { usage } : {}) }
   }
   for (let step = 0; step < maxSteps; step++) {
     let answer: Message | null = null
+    let usage: Usage | undefined
     let reason: AgentEndReason = 'done'
     let paused = false
     const written: string[] = []
@@ -89,7 +101,10 @@ export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<Ag
         ...(signal ? { signal } : {}),
       },
     )) {
-      if (event.type === 'usage') continue
+      if (event.type === 'usage') {
+        usage = event.usage
+        continue
+      }
       if (event.type === 'end') {
         if (event.reason === 'paused') paused = true
         else reason = event.reason === 'toolCalls' ? 'done' : event.reason
@@ -110,7 +125,7 @@ export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<Ag
       yield { type: 'end', reason: 'stopped' }
       return
     }
-    yield add(answer)
+    yield add(answer, usage)
     // A paused turn (the provider's own long search) goes on when the conversation is sent again.
     if (paused && calls.length === 0) continue
     if (calls.length === 0) {

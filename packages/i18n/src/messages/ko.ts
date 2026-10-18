@@ -1461,4 +1461,7 @@ export const ko: Catalog = {
   'ask.effortTitle': '사고량',
   'ask.valueOn': '켜짐',
   'ask.valueOff': '꺼짐',
+  'ask.coldTokens': '≈ {count} 토큰',
+  'ask.coldHint':
+    '이 채팅의 캐시가 만료되었습니다. 다음 메시지는 약 {count} 토큰을 보냅니다. 새 채팅이 더 저렴합니다.',
 }

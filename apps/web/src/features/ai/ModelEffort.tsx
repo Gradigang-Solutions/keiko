@@ -62,11 +62,10 @@ export function ModelEffort() {
   const levels = current?.efforts ?? []
   const shown: Reasoning = levels.includes(effort) ? effort : 'medium'
   // Nothing to choose from yet: the composer's Send keeps its place at the end.
-  // Nothing to choose from yet: the composer's Send keeps its place at the end.
-  if (models.length === 0) return <span className="ms-auto" />
+  if (models.length === 0) return null
   const level = t(names[shown])
   return (
-    <div className="ms-auto me-1 flex items-center">
+    <div className="flex items-center">
       <DropdownMenu>
         <DropdownMenuTrigger className={trigger} title={t('ask.modelTitle')}>
           <span>
