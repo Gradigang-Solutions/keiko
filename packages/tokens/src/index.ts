@@ -7,6 +7,7 @@ import type { Theme } from './theme.ts'
 
 export * from './theme.ts'
 export * from './themes/index.ts'
+export { themeFromPalette, type Palette } from './palette.ts'
 
 export const fonts = {
   serif: "'Newsreader', Georgia, serif",

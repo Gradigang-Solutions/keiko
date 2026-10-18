@@ -11,11 +11,12 @@ import { kanagawaThemes } from './kanagawa.ts'
 import { everforestThemes } from './everforest.ts'
 import { rosePineThemes } from './rosePine.ts'
 import { keikoThemes } from './keiko.ts'
+import { editorThemes } from './editors.ts'
+import { monkeytypeThemes } from './monkeytype.ts'
 
 /**
- * Every theme, in the order they're offered: Keiko's own, then the others by how widely they're
- * used (GitHub stars, VS Code installs). A family is one file of plain values; adding one is
- * adding it here.
+ * Every theme. A family is one file, of plain values or of palettes (`themeFromPalette`); adding
+ * one is adding it here.
  */
 export const themes = {
   ...keikoThemes,
@@ -30,11 +31,18 @@ export const themes = {
   ...kanagawaThemes,
   ...everforestThemes,
   ...rosePineThemes,
+  ...editorThemes,
+  ...monkeytypeThemes,
 } satisfies Record<string, Theme>
 
 export type ThemeId = keyof typeof themes
 
-export const themeIds = Object.keys(themes) as [ThemeId, ...ThemeId[]]
+/** In the order they're offered: Keiko's own, then the others by name. */
+export const themeIds = (Object.keys(themes) as ThemeId[]).toSorted(
+  (a, b) =>
+    Number(b in keikoThemes) - Number(a in keikoThemes) ||
+    (a in keikoThemes ? 0 : themes[a].name.localeCompare(themes[b].name, 'en')),
+) as [ThemeId, ...ThemeId[]]
 
 const idsOf = (mode: ThemeMode) => themeIds.filter((id) => themes[id].mode === mode)
 
