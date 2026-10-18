@@ -1,4 +1,21 @@
+import { SyncHttpError } from '../sync/http.ts'
+import { ChatRefusal } from './service.ts'
 import type { ChatChange, ChatFields, ChatMessage, ChatServer } from './types.ts'
+
+/**
+ * Whether the server refused a change for what it is (it would refuse it again): its own rules,
+ * or a request it answered 4xx. Not being signed in, being asked to slow down or a timeout are
+ * no refusals: the change waits for the next try, as on a network failure or a 5xx.
+ */
+function refused(error: unknown): boolean {
+  if (error instanceof ChatRefusal) return true
+  return (
+    error instanceof SyncHttpError &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    ![401, 403, 408, 429].includes(error.status)
+  )
+}
 
 /** A chat as a device keeps it. */
 export interface LocalChat extends ChatFields {
@@ -49,6 +66,8 @@ export interface DeviceChatsOptions {
   server: () => ChatServer | null
   /** Uploads the files messages refer to before the messages are sent (the account's files). */
   uploadFiles?: (hashes: readonly string[]) => Promise<void>
+  /** A change the server refused, dropped so the ones after it can go (for the console). */
+  onRefused?: (chatId: string, error: Error) => void
 }
 
 /**
@@ -78,16 +97,23 @@ export function createDeviceChats(options: DeviceChatsOptions) {
     for (const { seq, chatId, op } of await local.outbox()) {
       // Whether the chat turned out deleted on another device.
       let deleted = false
-      if (op.type === 'save') deleted = (await server.save(chatId, op.change)).deleted
-      else if (op.type === 'remove') await server.remove(chatId)
-      else {
-        const wanted = new Set(op.ids)
-        const messages = (await local.messages(chatId))
-          .filter((message) => wanted.has(message.id))
-          .map(({ pos: _pos, ...message }) => message)
-        const files = [...new Set(messages.flatMap((message) => message.files))]
-        if (files.length > 0) await options.uploadFiles?.(files)
-        deleted = messages.length > 0 && (await server.append(chatId, messages)).deleted
+      try {
+        if (op.type === 'save') deleted = (await server.save(chatId, op.change)).deleted
+        else if (op.type === 'remove') await server.remove(chatId)
+        else {
+          const wanted = new Set(op.ids)
+          const messages = (await local.messages(chatId))
+            .filter((message) => wanted.has(message.id))
+            .map(({ pos: _pos, ...message }) => message)
+          const files = [...new Set(messages.flatMap((message) => message.files))]
+          if (files.length > 0) await options.uploadFiles?.(files)
+          deleted = messages.length > 0 && (await server.append(chatId, messages)).deleted
+        }
+      } catch (error) {
+        // Refused, it would be refused again and hold back every change after it: it's dropped
+        // (the chat stays as it is on this device). Anything else waits for the next try.
+        if (!refused(error)) throw error
+        options.onRefused?.(chatId, error as Error)
       }
       await local.dequeue(seq)
       if (deleted) {

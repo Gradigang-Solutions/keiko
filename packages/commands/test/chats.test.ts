@@ -223,4 +223,25 @@ describe('chats', () => {
       deferred: true,
     })
   })
+
+  test('a chat change the server refuses is dropped, and those after it still reach it', async () => {
+    const start = Date.UTC(2026, 0, 5, 9)
+    let serverNow = start
+    const server = createTestServer({ now: () => serverNow })
+    const laptop = createTestApp({ server, deviceId: 'laptop' })
+    const phone = createTestApp({ server, deviceId: 'phone' })
+    await phone.bus.execute('settings.ai.enabled.set', { value: true })
+    await askAi(laptop)
+    // Two days ahead of the server: what the laptop changes now is refused.
+    laptop.clock.advance(2 * 24 * 60 * 60 * 1000)
+    await laptop.bus.execute('ai.chat.send', { chatId: 'chat-a', text: 'Refused' })
+    await laptop.bus.execute('ai.chat.sync')
+
+    serverNow = start + 3 * 24 * 60 * 60 * 1000
+    await laptop.bus.execute('ai.chat.send', { chatId: 'chat-b', text: 'Accepted' })
+    await laptop.bus.execute('ai.chat.sync')
+
+    await phone.bus.execute('ai.chat.sync')
+    expect(await phone.bus.query('ai.chat.list')).toMatchObject([{ id: 'chat-b' }])
+  })
 })
