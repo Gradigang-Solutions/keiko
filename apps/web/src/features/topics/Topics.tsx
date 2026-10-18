@@ -118,9 +118,9 @@ export function Topics({ deckId }: { deckId?: string }) {
           <ViewToggle view={view} />
         </div>
       </div>
-      <div className="flex flex-wrap items-start gap-6">
-        <TopicTree className="w-full min-w-[220px] flex-[0_1_260px]" />
-        <div className="min-w-0 flex-[1_1_600px]">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <TopicTree className="w-full lg:sticky lg:top-6 lg:-m-1 lg:max-h-[calc(100dvh-3rem)] lg:w-[268px] lg:shrink-0 lg:overflow-y-auto lg:p-1" />
+        <div className="min-w-0 flex-1">
           {view === 'grid' ? <TopicGrid topics={shown} /> : <TopicTable topics={shown} />}
         </div>
       </div>

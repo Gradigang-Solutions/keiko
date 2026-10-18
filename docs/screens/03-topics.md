@@ -107,3 +107,4 @@ Large title + "+"; search field; segmented filter; "Continue" (two recent topic 
 - Added (2026-10-17, owner's note): deleting or purging a deck removes the topics its cards leave holding nothing, and the page offers to remove the ones already left (from decks deleted before, or made and never filled), listing them so any can be kept. Topics stayed behind a deleted deck and had to be deleted one by one.
 - Changed (2026-10-17, owner's request): the tree lists each level best known first (subtopics too), topics without cards last; it was by name.
 - Built (A6a, 2026-10-18): ✦ Draft with AI on a topic without material opens Ask AI on a chat drafting it (`ai.topic.material.draft`): its summary when it has none, notes when it needs them, steered there.
+- Changed (2026-10-18, owner's note): on wide screens the tree stays in place as the topics scroll (scrolling on its own when it's taller than the window); below that it stays above the topics.
