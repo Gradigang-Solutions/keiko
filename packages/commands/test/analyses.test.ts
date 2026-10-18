@@ -87,6 +87,7 @@ describe('analyses', () => {
     await app.bus.execute('review.start', { scope: { kind: 'all' } })
     const recent = await studyAll(app)
     const provider = await askAi(app)
+    await app.bus.execute('settings.general.language.set', { value: 'fr' })
     provider.queue(fakeTurn({ text: 'You reviewed less than a month ago.' }))
     const summary = await app.bus.query('stats.summary.get', { range: '1m' })
 
@@ -96,6 +97,8 @@ describe('analyses', () => {
     expect(text).toContain(`- This period: ${recent} reviews`)
     expect(text).toContain(`The 30 days before: ${summary.previousReviews} reviews`)
     expect(summary.previousReviews).toBeGreaterThan(0)
+    // Worded in English for the model, the request names the language to answer in.
+    expect(text).toContain('answer in French')
     // The chart the user sees is the retention the model was given.
     const { messages } = (await app.bus.query('ai.chat.get', { chatId: 'chat-trend' }))!
     expect(messages[0]!.entry).toMatchObject({

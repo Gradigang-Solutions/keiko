@@ -109,6 +109,11 @@ export type ChatEntry =
        * text, the screen shows what was asked in the user's language.
        */
       intent?: ChatIntent
+      /**
+       * The language the user reads Keiko in (its English name), with a screen's request: the
+       * model answers in it, the request's words being English.
+       */
+      language?: string
     }
   | {
       role: 'assistant'
@@ -195,6 +200,9 @@ async function userMessage(
     entry.context?.length ? contextText(entry.context) : '',
     entry.details ?? '',
     files.join('\n'),
+    entry.language
+      ? `Keiko's interface wrote the request below for the user, who reads ${entry.language}: answer in ${entry.language}.`
+      : '',
   ].filter(Boolean)
   const parts: Part[] = head.length > 0 ? [{ type: 'text', text: head.join('\n\n') }] : []
   for (const part of entry.parts) {

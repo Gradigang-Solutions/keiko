@@ -42,6 +42,7 @@ import {
   type ContextItem,
 } from './conversation.ts'
 import { contextDetails } from './details.ts'
+import { userLanguage } from './language.ts'
 
 const id = z.string().min(1).max(100)
 const chatId = id
@@ -512,6 +513,8 @@ export async function post(
   const files = items.filter((item) => item.kind === 'file')
   const pointers = items.filter((item) => item.kind !== 'file')
   const details = await contextDetails(ctx, pointers, message.details)
+  // A screen's request is worded in English for the model: it's told the user's language.
+  const language = message.intent ? await userLanguage(ctx) : null
   const entry: ChatEntry = {
     role: 'user',
     parts: [
@@ -526,6 +529,7 @@ export async function post(
     ...(pointers.length > 0 ? { context: pointers } : {}),
     ...(details ? { details } : {}),
     ...(message.intent ? { intent: message.intent } : {}),
+    ...(language ? { language } : {}),
   }
   await chats.append(chat, [
     { id: message.messageId ?? ctx.ids.next(), at, files: filesOf(entry), body: entry },

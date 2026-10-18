@@ -474,6 +474,11 @@ export interface Services {
   sync?: SyncService
   anki?: AnkiService
   libraryFiles?: LibraryFileService
+  /**
+   * The device's preferred languages, most preferred first (`navigator.languages`): the interface
+   * language when it follows the system, which the AI answers a screen's request in.
+   */
+  languages?: () => readonly string[]
 }
 
 /** Library files (`.keiko`, storage.md §7), on this device. */
