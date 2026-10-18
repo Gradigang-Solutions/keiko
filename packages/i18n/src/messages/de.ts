@@ -899,6 +899,11 @@ export const de: Catalog = {
   'settings.theme.system': 'Wie das System',
   'settings.theme.systemBody':
     'Wechselt mit dem System zwischen einem hellen und einem dunklen Design.',
+  'settings.theme.theme': 'Design',
+  'settings.theme.lightTheme': 'Helles Design',
+  'settings.theme.darkTheme': 'Dunkles Design',
+  'settings.theme.search': 'Designs durchsuchen',
+  'settings.theme.none': 'Kein Design gefunden',
   'settings.group.reading': 'Lesen',
   'settings.group.readingBody': 'Kartenseiten in der Wiederholung',
   'settings.cardTextSize': 'Textgröße der Karten',
