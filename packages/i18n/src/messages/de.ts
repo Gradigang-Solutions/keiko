@@ -1566,4 +1566,5 @@ export const de: Catalog = {
   'command.ai.chat.keep': 'In „KI fragen“ fortsetzen',
   'review.explainHint':
     'Die KI erklärt diese Karte anhand deines Themenmaterials, mit einer Eselsbrücke. Nichts wird gesendet, bevor du fragst.',
+  'ask.recommended': 'Empfohlen',
 }

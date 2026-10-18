@@ -1456,4 +1456,5 @@ export const zh: Catalog = {
   'command.ai.chat.keep': '在「问 AI」中继续',
   'review.explainHint':
     'AI 会根据你的主题资料讲解这张卡片，并附上记忆提示。在你请求之前不会发送任何内容。',
+  'ask.recommended': '推荐',
 }

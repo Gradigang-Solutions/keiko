@@ -1514,4 +1514,5 @@ export const ja: Catalog = {
   'command.ai.chat.keep': '「AI に聞く」で続ける',
   'review.explainHint':
     'AI がトピックの資料をもとにこのカードを解説し、覚え方も添えます。頼むまで何も送信されません。',
+  'ask.recommended': 'おすすめ',
 }

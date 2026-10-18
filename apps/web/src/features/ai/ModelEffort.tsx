@@ -1,4 +1,4 @@
-import type { ProviderId, Reasoning } from '@keiko/ai'
+import { defaultModels, type ProviderId, type Reasoning } from '@keiko/ai'
 import type { MessageKey } from '@keiko/i18n'
 import {
   DropdownMenu,
@@ -45,6 +45,16 @@ const trigger =
  * them: one menu, each model with what it's for, effort a submenu with the provider's own levels.
  * The same settings as Settings → AI (`ai.model`, `ai.effort`), Ask AI's own.
  */
+/** The provider's default model, the default effort: what most work needs. */
+function Recommended() {
+  const t = useT()
+  return (
+    <span className="rounded-full bg-brand-soft px-1.5 py-px text-[10.5px] font-medium text-brand-text">
+      {t('ask.recommended')}
+    </span>
+  )
+}
+
 export function ModelEffort() {
   const t = useT()
   const { bus } = useDevice()
@@ -89,7 +99,10 @@ export function ModelEffort() {
             {models.map((model) => (
               <DropdownMenuRadioItem key={model.id} value={model.id} className="items-start">
                 <span className="flex flex-col gap-0.5">
-                  <span>{model.name}</span>
+                  <span className="flex items-center gap-2">
+                    {model.name}
+                    {defaultModels[model.provider] === model.id && <Recommended />}
+                  </span>
                   <span className="text-[12px] text-ink-4">
                     {t(`ask.modelAbout.${model.id}` as MessageKey)}
                   </span>
@@ -120,6 +133,7 @@ export function ModelEffort() {
                 {levels.map((option) => (
                   <DropdownMenuRadioItem key={option} value={option}>
                     {t(names[option])}
+                    {option === 'medium' && <Recommended />}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>

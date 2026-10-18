@@ -1561,4 +1561,5 @@ export const it: Catalog = {
   'command.ai.chat.keep': 'Continua in Chiedi all’IA',
   'review.explainHint':
     'L’IA spiega questa scheda dal materiale del tuo argomento, con un aiuto mnemonico. Non viene inviato nulla finché non lo chiedi.',
+  'ask.recommended': 'Consigliato',
 }

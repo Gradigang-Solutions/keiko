@@ -1497,4 +1497,5 @@ export const ko: Catalog = {
   'command.ai.chat.keep': 'AI에게 묻기에서 계속',
   'review.explainHint':
     'AI가 주제 자료를 바탕으로 이 카드를 설명하고 기억 요령도 알려 줍니다. 요청하기 전에는 아무것도 보내지 않습니다.',
+  'ask.recommended': '추천',
 }

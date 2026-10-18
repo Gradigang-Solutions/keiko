@@ -1800,4 +1800,5 @@ export const en = {
   'command.ai.chat.keep': 'Continue in Ask AI',
   'review.explainHint':
     'The AI explains this card from your topic material, with a memory hook. Nothing is sent until you ask.',
+  'ask.recommended': 'Recommended',
 } as const

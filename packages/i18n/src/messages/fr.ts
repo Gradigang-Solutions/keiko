@@ -1573,4 +1573,5 @@ export const fr: Catalog = {
   'command.ai.chat.keep': 'Continuer dans Demander à l’IA',
   'review.explainHint':
     'L’IA explique cette carte à partir de vos ressources du sujet, avec un moyen mnémotechnique. Rien n’est envoyé tant que vous ne le demandez pas.',
+  'ask.recommended': 'Recommandé',
 }

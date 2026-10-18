@@ -1557,4 +1557,5 @@ export const es: Catalog = {
   'command.ai.chat.keep': 'Continuar en Preguntar a la IA',
   'review.explainHint':
     'La IA explica esta tarjeta a partir del material de tu tema, con un truco para recordarla. No se envía nada hasta que lo pidas.',
+  'ask.recommended': 'Recomendado',
 }
