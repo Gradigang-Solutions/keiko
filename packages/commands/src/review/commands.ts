@@ -231,6 +231,22 @@ export const reviewReveal = defineCommand({
   },
 })
 
+export const reviewAnswerHide = defineCommand({
+  id: 'review.answer.hide',
+  title: 'Hide answer',
+  schema: cardInSession,
+  writes: true,
+  undo: false,
+  ai: 'never',
+  /** Review's Undo on a revealed card: its question again, as before Show answer. */
+  async execute({ sessionId: id, cardId }, ctx) {
+    const session = await requireSession(ctx, id)
+    if (session.revealed?.cardId !== cardId) return { cardId }
+    await ctx.store.put('sessions', { ...session, revealed: null })
+    return { cardId }
+  },
+})
+
 export const reviewGrade = defineCommand({
   id: 'review.grade',
   title: 'Grade card',

@@ -230,6 +230,7 @@ const definedCommands = [
   topics.topicUnpin,
   review.reviewStart,
   review.reviewReveal,
+  review.reviewAnswerHide,
   review.reviewGrade,
   review.reviewEnd,
   review.reviewEventRecord,

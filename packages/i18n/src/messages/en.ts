@@ -850,6 +850,7 @@ export const en = {
   'command.topic.unpin': 'Unpin topic',
   'command.review.start': 'Start review',
   'command.review.reveal': 'Show answer',
+  'command.review.answer.hide': 'Hide answer',
   'command.review.grade': 'Grade card',
   'command.review.end': 'End session',
   'command.review.event.record': 'Record review interaction',

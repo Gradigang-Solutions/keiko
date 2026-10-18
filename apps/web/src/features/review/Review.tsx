@@ -17,7 +17,7 @@ import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from 'cn'
 import { ArrowLeft, BookOpen, Flag, MoreHorizontal, Sparkle, X } from 'lucide-react'
-import { type ReactNode, useRef, useState } from 'react'
+import { createContext, type ReactNode, useContext, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -120,11 +120,24 @@ function PanelToggle({
   )
 }
 
+/** A session's undo scope: the steps Review's Undo takes back (`app.undo`'s `scope`). */
+const undoScopeOf = (sessionId: string) => `review:${sessionId}`
+
+/** The session's undo scope and Review's Undo, for the card's menus. */
+const ReviewUndo = createContext<{ undoScope: string; undo: () => void } | null>(null)
+
+/** The options a step taken in Review runs with: undone by Review's Undo. */
+function useReviewStep() {
+  const scope = useContext(ReviewUndo)
+  return scope ? { undoScope: scope.undoScope } : {}
+}
+
 /** One card at a time: its question, then its answer and the grades. */
 function Studying({ current }: { current: Current }) {
   const t = useT()
   const { bus } = useDevice()
   const { sessionId, cardId, revealed, done, total } = current
+  const undoScope = undoScopeOf(sessionId)
   const reschedule = current.custom?.reschedule ?? true
   const faces = useCardFaces(cardId, SCOPE)
   const phone = usePhone()
@@ -193,15 +206,19 @@ function Studying({ current }: { current: Current }) {
     if (rating === 'again' && openOnAgain === true) setPanel({ kind: 'material', cardId })
     void run(() => {
       const now = Date.now()
-      return bus.execute('review.grade', {
-        sessionId,
-        cardId,
-        rating,
-        reviewId: shown.reviewId,
-        durationMs: Math.max(0, now - shown.at),
-        revealMs: Math.max(0, (revealedAt.current ?? now) - shown.at),
-        ...(reschedule ? {} : { reschedule: false }),
-      })
+      return bus.execute(
+        'review.grade',
+        {
+          sessionId,
+          cardId,
+          rating,
+          reviewId: shown.reviewId,
+          durationMs: Math.max(0, now - shown.at),
+          revealMs: Math.max(0, (revealedAt.current ?? now) - shown.at),
+          ...(reschedule ? {} : { reschedule: false }),
+        },
+        { undoScope },
+      )
     })
   }
   const end = () =>
@@ -210,12 +227,21 @@ function Studying({ current }: { current: Current }) {
       await bus.execute('nav.home.open')
     })
 
-  const undo = () =>
-    void bus.execute('app.undo', undefined, { actor: 'shortcut' }).catch((error: unknown) => {
-      // Nothing to undo: the key does nothing.
+  /**
+   * Review's own Undo (⌘Z, Backspace, ⋯): a revealed card's answer is hidden; else the session's
+   * last step (a grade, a flag, a bury…) goes back, its card shown again. Never a change made
+   * elsewhere: with nothing of the session left, it does nothing.
+   */
+  const undo = () => {
+    if (revealed) {
+      void run(() => bus.execute('review.answer.hide', { sessionId, cardId }))
+      return
+    }
+    void bus.execute('app.undo', { scope: undoScope }).catch((error: unknown) => {
       if (error instanceof CommandError && error.code === 'unavailable') return
       reportFailure(t, error)
     })
+  }
   useScreenKeys(
     'review',
     {
@@ -227,193 +253,196 @@ function Studying({ current }: { current: Current }) {
       ...(ai ? { 'ai.card.explain': toggleExplain } : {}),
       'ui.cardEditor.open': () =>
         void bus.execute('ui.cardEditor.open', { cardId }).catch(console.error),
+      'app.undo': undo,
     },
     {
       1: () => grade('again'),
       2: () => grade('hard'),
       3: () => grade('good'),
       4: () => grade('easy'),
-      // Undo's other key while studying, as in Anki (⌘Z works everywhere).
+      // Undo's other key while studying, as in Anki.
       Backspace: undo,
     },
   )
 
   return (
-    <div className="relative flex h-dvh px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] flex-col overflow-hidden bg-paper">
-      <SessionBar
-        start={
-          phone ? (
-            <button
-              type="button"
-              aria-label={t('review.end')}
-              onClick={() => void end()}
-              className="-ms-2 flex size-9 items-center justify-center rounded-full text-ink-2 hover:bg-pane"
-            >
-              <X className="size-5" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void end()}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md ps-2 pe-2.5 text-[13px] font-medium text-ink-2 hover:bg-pane"
-            >
-              <ArrowLeft className="size-4 rtl:-scale-x-100" />
-              {t('review.end')}
-              <Kbd>Esc</Kbd>
-            </button>
-          )
-        }
-        center={<Progress cardId={cardId} done={done} total={total} phone={phone} />}
-        end={
-          <>
-            {!reschedule && <PreviewChip />}
-            <PanelToggle
-              pressed={panel?.kind === 'material'}
-              icon={<BookOpen />}
-              label={t('review.material')}
-              keys="R"
-              phone={phone}
-              onClick={() => togglePanel('material')}
-            />
-            {ai && (
-              <PanelToggle
-                pressed={panel?.kind === 'explain'}
-                icon={<Sparkle />}
-                label={t('review.explain')}
-                keys="E"
-                phone={phone}
-                onClick={toggleExplain}
-              />
-            )}
-            <MoreMenu cardId={cardId} ai={ai} />
-          </>
-        }
-      />
-      {current.upcoming?.map((id) => (
-        <CardPreload key={id} cardId={id} scope={SCOPE} />
-      ))}
-      {panel?.kind === 'material' && (
-        <MaterialPanel cardId={panelCardId} phone={phone} onClose={() => setPanel(null)} />
-      )}
-      {panel?.kind === 'explain' && ai && (
-        <ExplainPanel phone={phone} className="top-14" onClose={() => setPanel(null)}>
-          <Explanation
-            key={panelCardId}
-            chatId={explanationOf(panelCardId)}
-            empty={{
-              hint: t('review.explainHint'),
-              action: t('review.explainThisCard'),
-              onAction: explain,
-            }}
-          />
-        </ExplainPanel>
-      )}
-      <div
-        className={cn(
-          'flex-1 overflow-y-auto',
-          phone ? 'px-3 pt-3 pb-[96px]' : 'px-6 pt-10 pb-[132px]',
-        )}
-        // A phone reveals with a tap anywhere (02 §9), but a link or control in the card does its
-        // own thing.
-        onClick={
-          phone && !revealed
-            ? (event) => {
-                const target = event.target as HTMLElement
-                if (target.closest('a, button, input, summary, audio, video, label')) return
-                void reveal()
-              }
-            : undefined
-        }
-      >
-        <article
-          className={cn(
-            'mx-auto flex w-full max-w-[640px] flex-col border border-line bg-review-card shadow-[0_1px_2px_rgba(20,20,30,0.03),0_12px_32px_rgba(20,20,30,0.04)]',
-            phone
-              ? 'min-h-[500px] rounded-[20px] px-6 pt-6 pb-6'
-              : 'min-h-[560px] rounded-2xl px-10 pt-7 pb-8',
-          )}
-        >
-          <Meta cardId={cardId} showing={showing} revealed={revealed} />
-          {faces === null ? (
-            <p className="mt-9 text-[15px] text-ink-3">{t('review.missing')}</p>
-          ) : faces ? (
-            <>
-              <div
-                ref={questionRef}
-                className={cn((!revealed || faces.whole) && 'flex flex-1 flex-col')}
+    <ReviewUndo.Provider value={{ undoScope, undo }}>
+      <div className="relative flex h-dvh px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] flex-col overflow-hidden bg-paper">
+        <SessionBar
+          start={
+            phone ? (
+              <button
+                type="button"
+                aria-label={t('review.end')}
+                onClick={() => void end()}
+                className="-ms-2 flex size-9 items-center justify-center rounded-full text-ink-2 hover:bg-pane"
               >
-                <Face
-                  html={faces.whole && revealed ? faces.back : faces.front}
-                  scope={SCOPE}
-                  css={faces.css}
-                  fill={!revealed || faces.whole}
-                  className={cn(
-                    'card-text leading-[1.28] font-normal tracking-[-0.012em] text-ink-1',
-                    phone ? 'mt-6 [--card-size:25px]' : 'mt-9 [--card-size:30px]',
-                    // The same space below while it fills the card: content a note type centres
-                    // sits in the middle, and plain content keeps its space above.
-                    (!revealed || faces.whole) && (phone ? 'mb-6' : 'mb-9'),
-                  )}
+                <X className="size-5" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void end()}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md ps-2 pe-2.5 text-[13px] font-medium text-ink-2 hover:bg-pane"
+              >
+                <ArrowLeft className="size-4 rtl:-scale-x-100" />
+                {t('review.end')}
+                <Kbd>Esc</Kbd>
+              </button>
+            )
+          }
+          center={<Progress cardId={cardId} done={done} total={total} phone={phone} />}
+          end={
+            <>
+              {!reschedule && <PreviewChip />}
+              <PanelToggle
+                pressed={panel?.kind === 'material'}
+                icon={<BookOpen />}
+                label={t('review.material')}
+                keys="R"
+                phone={phone}
+                onClick={() => togglePanel('material')}
+              />
+              {ai && (
+                <PanelToggle
+                  pressed={panel?.kind === 'explain'}
+                  icon={<Sparkle />}
+                  label={t('review.explain')}
+                  keys="E"
+                  phone={phone}
+                  onClick={toggleExplain}
                 />
-              </div>
-              {revealed && !faces.whole && (
-                <>
-                  <div className="mt-7 mb-[22px] flex items-center gap-3">
-                    <div className="h-px flex-1 bg-line-soft" />
-                    <span className="font-mono text-[11px] tracking-[0.06em] text-ink-4 uppercase">
-                      {t('review.answer')}
-                    </span>
-                    <div className="h-px flex-1 bg-line-soft" />
-                  </div>
-                  <div ref={answerRef} className="flex flex-1 flex-col">
-                    <Face
-                      html={faces.back}
-                      scope={SCOPE}
-                      css={faces.css}
-                      fill
-                      className="card-text leading-[1.5] text-ink-1 [--card-size:20px]"
-                    />
-                  </div>
-                </>
               )}
+              <MoreMenu cardId={cardId} ai={ai} />
             </>
-          ) : null}
-          {revealed ? (
-            <div className="mt-auto flex gap-2 pt-6">
-              <FlagMenu cardId={cardId} />
-            </div>
-          ) : (
-            <p className="mt-auto pt-6 text-center text-[12.5px] text-ink-4">
-              {t(phone ? 'review.tapToReveal' : 'review.hint')}
-            </p>
+          }
+        />
+        {current.upcoming?.map((id) => (
+          <CardPreload key={id} cardId={id} scope={SCOPE} />
+        ))}
+        {panel?.kind === 'material' && (
+          <MaterialPanel cardId={panelCardId} phone={phone} onClose={() => setPanel(null)} />
+        )}
+        {panel?.kind === 'explain' && ai && (
+          <ExplainPanel phone={phone} className="top-14" onClose={() => setPanel(null)}>
+            <Explanation
+              key={panelCardId}
+              chatId={explanationOf(panelCardId)}
+              empty={{
+                hint: t('review.explainHint'),
+                action: t('review.explainThisCard'),
+                onAction: explain,
+              }}
+            />
+          </ExplainPanel>
+        )}
+        <div
+          className={cn(
+            'flex-1 overflow-y-auto',
+            phone ? 'px-3 pt-3 pb-[96px]' : 'px-6 pt-10 pb-[132px]',
           )}
-        </article>
-      </div>
-      <div
-        className={
-          phone
-            ? 'absolute inset-x-0 bottom-0 bg-paper/95 px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)]'
-            : 'absolute inset-x-6 bottom-8'
-        }
-      >
-        <div className="mx-auto max-w-[640px]">
-          {revealed ? (
-            <Grades cardId={cardId} reschedule={reschedule} onGrade={grade} phone={phone} />
-          ) : phone ? null : (
-            <button
-              type="button"
-              onClick={() => void reveal()}
-              className="flex h-[60px] w-full items-center justify-center gap-2.5 rounded-lg bg-brand text-[15px] font-medium text-on-brand shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_2px_6px_rgba(20,30,60,0.18)] hover:brightness-105"
-            >
-              {t('review.showAnswer')}
-              <span className="rounded-[4px] bg-on-brand/20 px-[5px] py-0.5 font-mono text-[11px]">
-                Space
-              </span>
-            </button>
-          )}
+          // A phone reveals with a tap anywhere (02 §9), but a link or control in the card does its
+          // own thing.
+          onClick={
+            phone && !revealed
+              ? (event) => {
+                  const target = event.target as HTMLElement
+                  if (target.closest('a, button, input, summary, audio, video, label')) return
+                  void reveal()
+                }
+              : undefined
+          }
+        >
+          <article
+            className={cn(
+              'mx-auto flex w-full max-w-[640px] flex-col border border-line bg-review-card shadow-[0_1px_2px_rgba(20,20,30,0.03),0_12px_32px_rgba(20,20,30,0.04)]',
+              phone
+                ? 'min-h-[500px] rounded-[20px] px-6 pt-6 pb-6'
+                : 'min-h-[560px] rounded-2xl px-10 pt-7 pb-8',
+            )}
+          >
+            <Meta cardId={cardId} showing={showing} revealed={revealed} />
+            {faces === null ? (
+              <p className="mt-9 text-[15px] text-ink-3">{t('review.missing')}</p>
+            ) : faces ? (
+              <>
+                <div
+                  ref={questionRef}
+                  className={cn((!revealed || faces.whole) && 'flex flex-1 flex-col')}
+                >
+                  <Face
+                    html={faces.whole && revealed ? faces.back : faces.front}
+                    scope={SCOPE}
+                    css={faces.css}
+                    fill={!revealed || faces.whole}
+                    className={cn(
+                      'card-text leading-[1.28] font-normal tracking-[-0.012em] text-ink-1',
+                      phone ? 'mt-6 [--card-size:25px]' : 'mt-9 [--card-size:30px]',
+                      // The same space below while it fills the card: content a note type centres
+                      // sits in the middle, and plain content keeps its space above.
+                      (!revealed || faces.whole) && (phone ? 'mb-6' : 'mb-9'),
+                    )}
+                  />
+                </div>
+                {revealed && !faces.whole && (
+                  <>
+                    <div className="mt-7 mb-[22px] flex items-center gap-3">
+                      <div className="h-px flex-1 bg-line-soft" />
+                      <span className="font-mono text-[11px] tracking-[0.06em] text-ink-4 uppercase">
+                        {t('review.answer')}
+                      </span>
+                      <div className="h-px flex-1 bg-line-soft" />
+                    </div>
+                    <div ref={answerRef} className="flex flex-1 flex-col">
+                      <Face
+                        html={faces.back}
+                        scope={SCOPE}
+                        css={faces.css}
+                        fill
+                        className="card-text leading-[1.5] text-ink-1 [--card-size:20px]"
+                      />
+                    </div>
+                  </>
+                )}
+              </>
+            ) : null}
+            {revealed ? (
+              <div className="mt-auto flex gap-2 pt-6">
+                <FlagMenu cardId={cardId} />
+              </div>
+            ) : (
+              <p className="mt-auto pt-6 text-center text-[12.5px] text-ink-4">
+                {t(phone ? 'review.tapToReveal' : 'review.hint')}
+              </p>
+            )}
+          </article>
+        </div>
+        <div
+          className={
+            phone
+              ? 'absolute inset-x-0 bottom-0 bg-paper/95 px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)]'
+              : 'absolute inset-x-6 bottom-8'
+          }
+        >
+          <div className="mx-auto max-w-[640px]">
+            {revealed ? (
+              <Grades cardId={cardId} reschedule={reschedule} onGrade={grade} phone={phone} />
+            ) : phone ? null : (
+              <button
+                type="button"
+                onClick={() => void reveal()}
+                className="flex h-[60px] w-full items-center justify-center gap-2.5 rounded-lg bg-brand text-[15px] font-medium text-on-brand shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_2px_6px_rgba(20,30,60,0.18)] hover:brightness-105"
+              >
+                {t('review.showAnswer')}
+                <span className="rounded-[4px] bg-on-brand/20 px-[5px] py-0.5 font-mono text-[11px]">
+                  Space
+                </span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </ReviewUndo.Provider>
   )
 }
 
@@ -592,10 +621,11 @@ const keepKeysOnCard = (event: Event) => event.preventDefault()
 function FlagMenu({ cardId }: { cardId: string }) {
   const t = useT()
   const { bus } = useDevice()
+  const step = useReviewStep()
   const flag = useQuery('card.list', { cardIds: [cardId] })?.[0]?.flag ?? null
   const set = (value: FlagColor | null) =>
     bus
-      .execute('card.flag', { cardIds: [cardId], flag: value })
+      .execute('card.flag', { cardIds: [cardId], flag: value }, step)
       .catch((e: unknown) => reportFailure(t, e))
   return (
     <DropdownMenu>
@@ -650,6 +680,8 @@ function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
   const { bus } = useDevice()
   const [dueDate, setDueDate] = useState(false)
   const [info, setInfo] = useState(false)
+  const step = useReviewStep()
+  const undo = useContext(ReviewUndo)?.undo
   const card = useQuery('card.list', { cardIds: [cardId] })?.[0] ?? null
   /** The live cards of the card's note, for burying or suspending the whole note. */
   const noteCardIds = async (noteId: string) =>
@@ -672,7 +704,7 @@ function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
   }
   const forNote = async (id: 'card.bury' | 'card.suspend') => {
     if (!card) return
-    await bus.execute(id, { cardIds: await noteCardIds(card.noteId) }).catch(fail)
+    await bus.execute(id, { cardIds: await noteCardIds(card.noteId) }, step).catch(fail)
   }
   return (
     <>
@@ -693,14 +725,14 @@ function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
               <FlagItems
                 current={card?.flag ?? null}
                 onSet={(flag) =>
-                  void bus.execute('card.flag', { cardIds: [cardId], flag }).catch(fail)
+                  void bus.execute('card.flag', { cardIds: [cardId], flag }, step).catch(fail)
                 }
               />
             </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            onSelect={() => void bus.execute('card.bury', { cardIds: [cardId] }).catch(fail)}
+            onSelect={() => void bus.execute('card.bury', { cardIds: [cardId] }, step).catch(fail)}
           >
             {t('review.buryCard')}
           </DropdownMenuItem>
@@ -708,7 +740,9 @@ function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
             {t('review.buryNote')}
           </DropdownMenuItem>
           <DropdownMenuItem
-            onSelect={() => void bus.execute('card.suspend', { cardIds: [cardId] }).catch(fail)}
+            onSelect={() =>
+              void bus.execute('card.suspend', { cardIds: [cardId] }, step).catch(fail)
+            }
           >
             {t('review.suspendCard')}
           </DropdownMenuItem>
@@ -717,7 +751,9 @@ function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            onSelect={() => void bus.execute('card.forget', { cardIds: [cardId] }).catch(fail)}
+            onSelect={() =>
+              void bus.execute('card.forget', { cardIds: [cardId] }, step).catch(fail)
+            }
           >
             {t('review.forget')}
           </DropdownMenuItem>
@@ -748,12 +784,15 @@ function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
             <Shortcut keys="Mod+E" className="ms-auto" />
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => void bus.execute('app.undo').catch(fail)}>
-            {t('review.undo')}
-          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => undo?.()}>{t('review.undo')}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <DueDateDialog cardIds={[cardId]} open={dueDate} onOpenChange={setDueDate} />
+      <DueDateDialog
+        cardIds={[cardId]}
+        open={dueDate}
+        onOpenChange={setDueDate}
+        {...(step.undoScope ? { undoScope: step.undoScope } : {})}
+      />
       <Dialog open={info} onOpenChange={setInfo}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
