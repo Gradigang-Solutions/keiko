@@ -1397,6 +1397,11 @@ export const fr: Catalog = {
   'ask.attach': 'Joindre un PDF ou une image',
   'ask.fileType': 'Joignez un PDF ou une image (PNG, JPEG, WebP ou GIF).',
   'ask.context': 'Contexte',
+  'ask.contextHint': 'Orienter l’IA vers un paquet, un sujet, un support ou une carte',
+  'ask.addTo': 'Ajouter à la discussion',
+  'ask.addToHint':
+    'Joindre des fichiers, ajouter du contexte, chercher sur le web ou choisir le modèle.',
+  'ask.back': 'Retour',
   'ask.contextSearch': 'Chercher des decks, sujets, documents et cartes…',
   'ask.contextNone': 'Rien trouvé.',
   'ask.latestSession': 'Ma dernière session de révision',
@@ -1545,6 +1550,7 @@ export const fr: Catalog = {
   'ask.valueOn': 'Activé',
   'ask.valueOff': 'Désactivé',
   'ask.coldTokens': '≈ {count} tokens',
+  'ask.coldTokensShort': '≈ {count}',
   'ask.coldHint':
     'Le cache de cette discussion a expiré : votre prochain message envoie environ {count} tokens. Une nouvelle discussion coûte moins.',
   'ask.explain': 'Explication',

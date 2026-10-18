@@ -9,6 +9,8 @@ export interface Model {
   id: string
   provider: ProviderId
   name: string
+  /** Its name without the provider's, where the composer has little room (`Haiku 5.5`). */
+  short?: string
   files: boolean
   /** The reasoning levels it takes (a model that offers fewer lists those). */
   efforts: readonly Reasoning[]
@@ -28,6 +30,7 @@ export const models: readonly Model[] = [
     id: 'claude-haiku-5-5',
     provider: 'anthropic',
     name: 'Claude Haiku 5.5',
+    short: 'Haiku 5.5',
     files: true,
     efforts: all,
   },
@@ -35,6 +38,7 @@ export const models: readonly Model[] = [
     id: 'claude-sonnet-5-5',
     provider: 'anthropic',
     name: 'Claude Sonnet 5.5',
+    short: 'Sonnet 5.5',
     files: true,
     efforts: all,
   },
@@ -42,6 +46,7 @@ export const models: readonly Model[] = [
     id: 'claude-opus-5-5',
     provider: 'anthropic',
     name: 'Claude Opus 5.5',
+    short: 'Opus 5.5',
     files: true,
     efforts: all,
   },
@@ -49,6 +54,7 @@ export const models: readonly Model[] = [
     id: 'claude-fable-5-1',
     provider: 'anthropic',
     name: 'Claude Fable 5.1',
+    short: 'Fable 5.1',
     files: true,
     efforts: all,
   },

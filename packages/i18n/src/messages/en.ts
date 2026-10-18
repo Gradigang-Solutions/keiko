@@ -1623,6 +1623,10 @@ export const en = {
   'ask.attach': 'Attach a PDF or a picture',
   'ask.fileType': 'Attach a PDF or a picture (PNG, JPEG, WebP or GIF).',
   'ask.context': 'Context',
+  'ask.contextHint': 'Point the AI at a deck, topic, material or card',
+  'ask.addTo': 'Add to chat',
+  'ask.addToHint': 'Attach files, add context, search the web or choose the model.',
+  'ask.back': 'Back',
   'ask.contextSearch': 'Search decks, topics, material and cards…',
   'ask.contextNone': 'Nothing found.',
   'ask.latestSession': 'My latest review session',
@@ -1771,6 +1775,7 @@ export const en = {
   'ask.valueOff': 'Off',
   // A long chat whose cache expired.
   'ask.coldTokens': '≈ {count} tokens',
+  'ask.coldTokensShort': '≈ {count}',
   'ask.coldHint':
     'This chat’s cache has expired: your next message sends about {count} tokens. A new chat costs less.',
   // Explanations and fixes (02, 04b).

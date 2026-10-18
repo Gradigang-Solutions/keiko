@@ -1334,6 +1334,10 @@ export const ko: Catalog = {
   'ask.attach': 'PDF 또는 이미지 첨부',
   'ask.fileType': 'PDF 또는 이미지(PNG, JPEG, WebP, GIF)를 첨부하세요.',
   'ask.context': '컨텍스트',
+  'ask.contextHint': 'AI에게 덱, 주제, 자료 또는 카드를 알려 주기',
+  'ask.addTo': '채팅에 추가',
+  'ask.addToHint': '파일 첨부, 컨텍스트 추가, 웹 검색 또는 모델 선택.',
+  'ask.back': '뒤로',
   'ask.contextSearch': '덱, 주제, 자료, 카드 검색…',
   'ask.contextNone': '찾은 항목이 없습니다.',
   'ask.latestSession': '마지막 복습 세션',
@@ -1469,6 +1473,7 @@ export const ko: Catalog = {
   'ask.valueOn': '켜짐',
   'ask.valueOff': '꺼짐',
   'ask.coldTokens': '≈ {count} 토큰',
+  'ask.coldTokensShort': '≈ {count}',
   'ask.coldHint':
     '이 채팅의 캐시가 만료되었습니다. 다음 메시지는 약 {count} 토큰을 보냅니다. 새 채팅이 더 저렴합니다.',
   'ask.explain': '설명',

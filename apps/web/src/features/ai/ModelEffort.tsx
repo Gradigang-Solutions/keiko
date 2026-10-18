@@ -80,7 +80,9 @@ export function ModelEffort() {
       <DropdownMenu>
         <DropdownMenuTrigger className={trigger} title={t('ask.modelTitle')}>
           <span>
-            <span className="text-ink-1">{current?.name ?? t('ask.model')}</span>
+            <span className="text-ink-1">
+              {current ? (current.short ?? current.name) : t('ask.model')}
+            </span>
             {` · ${level}`}
           </span>
           <ChevronDown className="size-3 shrink-0" />
@@ -107,7 +109,7 @@ export function ModelEffort() {
                 <DropdownMenuRadioItem value={model.id} className="items-start">
                   <span className="flex flex-col gap-0.5">
                     <span className="flex items-center gap-2">
-                      {model.name}
+                      {model.short ?? model.name}
                       {defaultModels[model.provider] === model.id && <Recommended />}
                     </span>
                     <span className="text-[12px] text-ink-4">

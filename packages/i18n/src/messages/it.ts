@@ -1389,6 +1389,10 @@ export const it: Catalog = {
   'ask.attach': 'Allega un PDF o un’immagine',
   'ask.fileType': 'Allega un PDF o un’immagine (PNG, JPEG, WebP o GIF).',
   'ask.context': 'Contesto',
+  'ask.contextHint': 'Indica all’IA un mazzo, un argomento, un materiale o una carta',
+  'ask.addTo': 'Aggiungi alla chat',
+  'ask.addToHint': 'Allega file, aggiungi contesto, cerca sul web o scegli il modello.',
+  'ask.back': 'Indietro',
   'ask.contextSearch': 'Cerca mazzi, argomenti, materiale e carte…',
   'ask.contextNone': 'Nessun risultato.',
   'ask.latestSession': 'La mia ultima sessione di ripasso',
@@ -1533,6 +1537,7 @@ export const it: Catalog = {
   'ask.valueOn': 'Attivo',
   'ask.valueOff': 'Disattivo',
   'ask.coldTokens': '≈ {count} token',
+  'ask.coldTokensShort': '≈ {count}',
   'ask.coldHint':
     'La cache di questa chat è scaduta: il prossimo messaggio invia circa {count} token. Una nuova chat costa meno.',
   'ask.explain': 'Spiegazione',
