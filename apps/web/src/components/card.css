@@ -51,6 +51,11 @@
   max-width: 100%;
   height: auto;
 }
+/* A drawing (a pitch accent graph) sits in the text as in Anki, at the size it sets itself. */
+.card-face svg {
+  display: inline-block;
+  max-width: 100%;
+}
 .card-face code {
   font-family: 'Geist Mono Variable', ui-monospace, monospace;
   font-size: 0.85em;
@@ -176,6 +181,8 @@
  * lighter than this. On light paper, text no lighter than a mid tone; on dark, no darker.
  */
 .card-face {
+  /* A drawing's white fill takes the card's paper (`themedPaint`). */
+  --card-paper: var(--surface);
   --card-ink-l-min: 0;
   --card-ink-l-max: 0.55;
   --card-highlight-l-max: 1;

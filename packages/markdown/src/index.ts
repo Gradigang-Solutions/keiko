@@ -10,7 +10,7 @@
  * with `markdownToHtml`, fills its templates, then makes the whole face safe with `renderHtml`.
  */
 import type { Element, ElementContent, Root, Text } from 'hast'
-import { themedStyle } from './colors.ts'
+import { themedPaint, themedStyle } from './colors.ts'
 import { defaultSchema, type Schema } from 'hast-util-sanitize'
 // oxlint-disable-next-line import/no-unassigned-import -- mhchem registers \ce on KaTeX when loaded
 import 'katex/contrib/mhchem'
@@ -94,10 +94,65 @@ export { themeColors, type ColorDeclarations, type ColorFit } from './colors.ts'
 
 const MATH_CLASSES = ['language-math', 'math-inline', 'math-display']
 
+/** A drawing's elements (a pitch accent graph, a diagram): shapes and text, nothing that runs or loads. */
+const svgTags = [
+  'svg',
+  'g',
+  'path',
+  'circle',
+  'ellipse',
+  'line',
+  'rect',
+  'polyline',
+  'polygon',
+  'text',
+  'tspan',
+]
+
+/** Their geometry and paint (as hast names them), with `style` and `class` as everywhere. */
+const svgAttributes = [
+  'viewBox',
+  'preserveAspectRatio',
+  'width',
+  'height',
+  'transform',
+  'd',
+  'cx',
+  'cy',
+  'r',
+  'rx',
+  'ry',
+  'x',
+  'y',
+  'x1',
+  'y1',
+  'x2',
+  'y2',
+  'dx',
+  'dy',
+  'points',
+  'fill',
+  'fillOpacity',
+  'fillRule',
+  'stroke',
+  'strokeWidth',
+  'strokeOpacity',
+  'strokeLinecap',
+  'strokeLinejoin',
+  'strokeDasharray',
+  'opacity',
+  'textAnchor',
+  'dominantBaseline',
+  'fontSize',
+  'fontFamily',
+  'fontWeight',
+]
+
 /**
  * What HTML may hold: GitHub's rules, with what notes are written in (inline styles, classes,
- * `<font>`, ruby, underline) and the elements card templates make. Scripts, styles, frames, forms
- * and event handlers never pass.
+ * `<font>`, ruby, underline), the elements card templates make, and drawings in SVG (shapes and
+ * text only: no scripts, links, embedded pages, images or animations in them). Scripts, styles,
+ * frames, forms and event handlers never pass.
  */
 const schema: Schema = {
   ...defaultSchema,
@@ -117,6 +172,7 @@ const schema: Schema = {
     'keiko-hint',
     'keiko-sound',
     'video',
+    ...svgTags,
   ],
   strip: ['script', 'style'],
   attributes: {
@@ -128,6 +184,7 @@ const schema: Schema = {
     video: ['src', 'controls', 'loop', 'muted', 'playsInline', 'width', 'height'],
     'keiko-hint': ['label'],
     'keiko-sound': ['dataName'],
+    ...Object.fromEntries(svgTags.map((tag) => [tag, svgAttributes])),
   },
 }
 
@@ -245,11 +302,19 @@ function drawn(options: RenderOptions) {
       const style = node.properties['style']
       const fontColor = node.tagName === 'font' ? node.properties['color'] : undefined
       const fit = { paper: options.colors?.paper !== false, text: options.colors?.text !== false }
+      // A drawing's paint too: black lines follow the theme's ink, white fills its paper.
+      const drawing = svgTags.includes(node.tagName)
+      if (drawing && (fit.paper || fit.text))
+        for (const paint of ['fill', 'stroke'] as const) {
+          const value = node.properties[paint]
+          if (typeof value === 'string') node.properties[paint] = themedPaint(value, fit)
+        }
       if ((fit.paper || fit.text) && (typeof style === 'string' || fontColor)) {
         const themed = themedStyle(
           typeof style === 'string' ? style : '',
           fontColor ? String(fontColor) : undefined,
           fit,
+          drawing,
         )
         delete node.properties['color']
         if (themed) node.properties['style'] = themed
