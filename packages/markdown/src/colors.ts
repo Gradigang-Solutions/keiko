@@ -167,11 +167,28 @@ const important = (value: string) => /!\s*important\s*$/i.test(value)
 const bare = (value: string) => value.replace(/!\s*important\s*$/i, '').trim()
 
 /**
- * An inline style with its colours made to fit the theme (`themeColors`, as `fit` chooses); `color`
- * is the colour a `<font color>` gives, folded in. Empty when nothing's left.
+ * A drawing's fill or stroke fit to the theme: black (or nearly) follows the theme's ink and white
+ * its paper (`--card-paper`), with `paper`; another colour stays readable, with `text`.
  */
-export function themedStyle(style: string, color?: string, fit?: ColorFit): string {
-  const entries = declarationsOf(style)
+export function themedPaint(value: string, fit: ColorFit = { paper: true, text: true }): string {
+  const flag = important(value) ? ' !important' : ''
+  const color = bare(value)
+  if (isPlainText(color)) return fit.paper ? `currentColor${flag}` : value
+  if (isPlainBackground(color)) return fit.paper ? `var(--card-paper, #fff)${flag}` : value
+  return fit.text && parseColor(color) !== null ? `${readableText(color)}${flag}` : value
+}
+
+/**
+ * An inline style with its colours made to fit the theme (`themeColors`, as `fit` chooses); `color`
+ * is the colour a `<font color>` gives, folded in; a drawing's (`paints`) fill and stroke too
+ * (`themedPaint`). Empty when nothing's left.
+ */
+export function themedStyle(style: string, color?: string, fit?: ColorFit, paints = false): string {
+  const entries = declarationsOf(style).map(([property, value]): [string, string] =>
+    paints && (property === 'fill' || property === 'stroke')
+      ? [property, themedPaint(value, fit)]
+      : [property, value],
+  )
   if (color && !entries.some(([property]) => property === 'color')) entries.push(['color', color])
   const values = new Map(entries.map(([property, value]) => [property, value]))
   themeColors(
