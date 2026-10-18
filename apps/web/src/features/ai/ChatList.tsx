@@ -14,10 +14,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
-import { Kbd } from '@keiko/ui-web/components/kbd'
 import type { MessageKey } from '@keiko/i18n'
 import { cn } from 'cn'
-import { MoreHorizontal, Pencil, Search, Trash2 } from 'lucide-react'
+import { MoreHorizontal, Pencil, Search, SquarePen, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -25,7 +24,6 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useMinute, useQuery } from '@/lib/read'
-import { useScreenKeys } from '@/lib/shortcuts'
 
 export interface ChatSummary {
   id: string
@@ -172,7 +170,7 @@ function ChatRow({ chat, current }: { chat: ChatSummary; current: boolean }) {
   )
 }
 
-/** The chats (09 §3, M12a): "Filter chats…" (`/`), then Today, This week and Earlier. */
+/** The chats (09 §3, M12a): New chat (beside the title on a phone), "Filter chats…", then Today, This week and Earlier. */
 export function ChatList({
   currentId,
   className,
@@ -181,15 +179,29 @@ export function ChatList({
   className?: string
 }) {
   const t = useT()
+  const { bus } = useDevice()
+  const phone = usePhone()
   const chats = useQuery('ai.chat.list', undefined)
   const now = useMinute() * 60_000
   const [filter, setFilter] = useState('')
   const input = useRef<HTMLInputElement>(null)
-  useScreenKeys('askAi', {}, { '/': () => input.current?.focus() })
   const needle = filter.trim().toLowerCase()
   const shown = (chats ?? []).filter((chat) => chat.title.toLowerCase().includes(needle))
   return (
     <div className={cn('flex flex-col gap-3', className)}>
+      {!phone && (
+        <button
+          type="button"
+          // A chat of its own: Ask AI alone reopens the last one.
+          onClick={() =>
+            void bus.execute('nav.ai.open', { chatId: crypto.randomUUID() }).catch(console.error)
+          }
+          className="-mb-1 flex h-8 shrink-0 items-center gap-2 rounded-md px-2.5 text-[13px] font-medium text-ink-1 hover:bg-pane"
+        >
+          <SquarePen className="size-3.5 text-ink-3" />
+          {t('ask.newChat')}
+        </button>
+      )}
       <label className="flex h-8 shrink-0 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-[13px]">
         <Search className="size-3.5 shrink-0 text-ink-4" />
         <input
@@ -201,7 +213,6 @@ export function ChatList({
           onChange={(event) => setFilter(event.target.value)}
           onKeyDown={(event) => event.key === 'Escape' && input.current?.blur()}
         />
-        <Kbd>/</Kbd>
       </label>
       {chats && shown.length === 0 && (
         <p className="px-2.5 text-[13px] text-ink-4">{t(needle ? 'ask.noMatch' : 'ask.noChats')}</p>

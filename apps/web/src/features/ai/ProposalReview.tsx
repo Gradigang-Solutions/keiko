@@ -12,7 +12,7 @@ import {
 } from '@keiko/ui-web/components/dialog'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { cn } from 'cn'
-import { ArrowUpRight, Check, History, Pencil, X } from 'lucide-react'
+import { ArrowUpRight, Check, CornerDownRight, History, Pencil, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { questionOf } from '@/lib/cards'
 import { useDevice } from '@/lib/deviceContext'
@@ -264,8 +264,29 @@ function NoteTags({ item }: { item: ItemImpact }) {
   )
 }
 
-/** The kind tag: NEW, RESET, MOVE… */
-export function KindTag({ item }: { item: ItemImpact }) {
+/** An item's place in a fix's split: the card rewritten, or one of the cards split off it. */
+type SplitRole = 'split' | 'part'
+
+/** A fix's split (`impact.split`): the rewrite first, the cards split off it under it. */
+export function splitOf(impact: Impact): {
+  role: (itemId: string) => SplitRole | undefined
+  order: <T extends { itemId: string }>(items: readonly T[]) => T[]
+} {
+  const { split } = impact
+  const role = (itemId: string): SplitRole | undefined =>
+    !split
+      ? undefined
+      : itemId === split.rewrite
+        ? 'split'
+        : split.added.includes(itemId)
+          ? 'part'
+          : undefined
+  const rank = (itemId: string) => (role(itemId) === 'split' ? 0 : role(itemId) === 'part' ? 1 : 2)
+  return { role, order: (items) => items.toSorted((a, b) => rank(a.itemId) - rank(b.itemId)) }
+}
+
+/** The kind tag: NEW, RESET, MOVE… (SPLIT for a fix's card split in several). */
+export function KindTag({ item, role }: { item: ItemImpact; role?: SplitRole | undefined }) {
   const t = useT()
   const fresh =
     item.kind === 'create' || item.kind === 'material' || item.commandId === 'note.create'
@@ -280,7 +301,7 @@ export function KindTag({ item }: { item: ItemImpact }) {
             : 'bg-pane text-ink-3',
       )}
     >
-      {t(tagOf(item))}
+      {t(role === 'split' ? 'ask.kind.split' : tagOf(item))}
     </span>
   )
 }
@@ -401,12 +422,14 @@ export function ItemView({
   impact,
   index,
   onBrowse,
+  role,
 }: {
   proposal: ProposalRow
   item: ProposalItem
   impact: ItemImpact
   index: number
   onBrowse: (ids: string[]) => void
+  role?: SplitRole | undefined
 }) {
   const t = useT()
   const toggle = useToggle(proposal.id)
@@ -419,10 +442,19 @@ export function ItemView({
   const editable = pending && (item.commandId === 'note.create' || item.commandId === 'note.update')
   const note = detail(impact)
   return (
-    <li className="shrink-0 overflow-hidden rounded-lg border border-line bg-surface">
+    <li
+      className={cn(
+        'shrink-0 overflow-hidden rounded-lg border border-line bg-surface',
+        role === 'part' && 'ms-6',
+      )}
+    >
       <div className="flex items-center gap-2.5 border-b border-line-soft px-3.5 py-2 text-[12.5px]">
-        <span className="font-mono text-ink-4">{index + 1}</span>
-        <KindTag item={impact} />
+        {role === 'part' ? (
+          <CornerDownRight className="size-3.5 text-ink-4 rtl:-scale-x-100" />
+        ) : (
+          <span className="font-mono text-ink-4">{index + 1}</span>
+        )}
+        <KindTag item={impact} role={role} />
         <span className="flex-1" />
         {editable && !editing && (
           <Button variant="outline" size="xs" onClick={() => setEditing(true)}>
@@ -485,6 +517,33 @@ export function ItemView({
       )}
     </li>
   )
+}
+
+/** A proposal's items as the review shows them: a fix's split as the card and its parts. */
+export function Items({
+  proposal,
+  impact,
+  onBrowse,
+}: {
+  proposal: ProposalRow
+  impact: Impact
+  onBrowse: (ids: string[]) => void
+}) {
+  const split = splitOf(impact)
+  return split.order(proposal.items).map((item, i) => {
+    const effect = impact.items.find((entry) => entry.itemId === item.itemId)
+    return effect ? (
+      <ItemView
+        key={item.itemId}
+        proposal={proposal}
+        item={item}
+        impact={effect}
+        index={i}
+        onBrowse={onBrowse}
+        role={split.role(item.itemId)}
+      />
+    ) : null
+  })
 }
 
 /** The proposal's state: not applied, applied or rejected. */
@@ -603,19 +662,7 @@ export function ProposalReview({
           {chatTitle ? t('ask.fromChat', { title: chatTitle }) : t('ask.proposed')}
         </DialogDescription>
         <ol className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-5 py-3">
-          {data?.proposal.items.map((item, i) => {
-            const impact = data.impact.items.find((entry) => entry.itemId === item.itemId)
-            return impact ? (
-              <ItemView
-                key={item.itemId}
-                proposal={data.proposal}
-                item={item}
-                impact={impact}
-                index={i}
-                onBrowse={browse}
-              />
-            ) : null
-          })}
+          {data && <Items proposal={data.proposal} impact={data.impact} onBrowse={browse} />}
         </ol>
         {data && (
           <div className="flex flex-wrap items-center gap-3 border-t border-line-soft px-5 py-3">

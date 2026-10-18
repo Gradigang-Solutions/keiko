@@ -41,7 +41,7 @@ async function ask(
 }
 
 /** An explanation's chat for a card: one per card, so it's shown again when it's explained again. */
-const explanationOf = (cardId: string) => `explain-${cardId}`
+export const explanationOf = (cardId: string) => `explain-${cardId}`
 
 export const aiCardExplain = defineCommand({
   id: 'ai.card.explain',

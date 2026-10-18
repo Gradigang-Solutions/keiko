@@ -5,6 +5,7 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import {
   KindTag,
+  splitOf,
   Markdown,
   ProposalActions,
   ProposalPill,
@@ -32,6 +33,7 @@ export function ProposalCard({ proposalId }: { proposalId: string }) {
   const [reviewing, setReviewing] = useState(false)
   if (!data) return null
   const { proposal, impact } = data
+  const split = splitOf(impact)
   const pending = proposal.status === 'pending'
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-surface">
@@ -42,30 +44,33 @@ export function ProposalCard({ proposalId }: { proposalId: string }) {
         <ProposalPill proposal={proposal} />
       </div>
       <ul className="flex flex-col">
-        {proposal.items.slice(0, SHOWN).map((item) => {
-          const effect = impact.items.find((entry) => entry.itemId === item.itemId)
-          return (
-            <li
-              key={item.itemId}
-              className={cn(
-                'flex items-center gap-2.5 border-b border-line-soft px-4 py-2.5',
-                item.status === 'rejected' && 'opacity-50',
-              )}
-            >
-              <Checkbox
-                checked={item.status === 'accepted'}
-                disabled={!pending}
-                aria-label={t(item.status === 'accepted' ? 'ask.reject' : 'ask.include')}
-                onCheckedChange={() => toggle(item)}
-              />
-              {effect && <KindTag item={effect} />}
-              <Markdown
-                source={title(item, effect)}
-                className="line-clamp-1 min-w-0 font-serif text-[15px] text-ink-1"
-              />
-            </li>
-          )
-        })}
+        {split
+          .order(proposal.items)
+          .slice(0, SHOWN)
+          .map((item) => {
+            const effect = impact.items.find((entry) => entry.itemId === item.itemId)
+            return (
+              <li
+                key={item.itemId}
+                className={cn(
+                  'flex items-center gap-2.5 border-b border-line-soft px-4 py-2.5',
+                  item.status === 'rejected' && 'opacity-50',
+                )}
+              >
+                <Checkbox
+                  checked={item.status === 'accepted'}
+                  disabled={!pending}
+                  aria-label={t(item.status === 'accepted' ? 'ask.reject' : 'ask.include')}
+                  onCheckedChange={() => toggle(item)}
+                />
+                {effect && <KindTag item={effect} role={split.role(item.itemId)} />}
+                <Markdown
+                  source={title(item, effect)}
+                  className="line-clamp-1 min-w-0 font-serif text-[15px] text-ink-1"
+                />
+              </li>
+            )
+          })}
         {proposal.items.length > SHOWN && (
           <li className="border-b border-line-soft px-4 py-2 text-[12.5px] text-ink-4">
             {t('ask.moreChanges', { count: proposal.items.length - SHOWN })}

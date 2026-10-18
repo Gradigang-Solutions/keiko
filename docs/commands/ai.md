@@ -8,10 +8,14 @@ All `ai.*` commands require `settings.ai.enabled` (via `isEnabled`).
 
 | Command | Title | Properties | Keys | Screens |
 |---|---|---|---|---|
-| `ai.card.explain` | Explain with AI | long, ai: run | E | 02 |
-| `ai.explanation.followUp` | Ask a follow-up | long, ai: run | | 02 |
-| `ai.selection.explain` | Explain selection | long, ai: run | | 04b |
-| `ai.card.propose` | Propose a card | writes, no undo, long, ai: never | | 02 |
+| `ai.card.explain` | Explain with AI | long, ai: never | E (Review) | 02 |
+| `ai.explanation.followUp` | Ask a follow-up | long, ai: never | | 02, 04b |
+| `ai.card.propose` | Propose a card | long, ai: never | | 02, 04b |
+| `ai.selection.explain` | Explain selection | long, ai: never | | 04b |
+| `ai.card.fix` | Fix with AI | long, ai: never | | 02 (⋯) |
+| `ai.chat.keep` | Continue in Ask AI | ai: never | | 02, 04b |
+
+An explanation is a chat of its own, kept in the chat store like Ask AI's but out of its list: one per card, so explaining a card again shows its explanation with no request (one that failed is asked again); one per explained passage. Its answers read (the card, its topics' material), never change anything; `ai.card.propose` asks for one card for the fact the user is missing, a proposal that waits in Pending changes. `ai.card.fix` sends a card marked Wrong, Ambiguous or Too long to the AI in a chat of its own: the same fact, only what fixes it, split into at most three cards, a proposal shown as the card split (Pending changes, 16). `ai.chat.keep` turns an explanation or a fix into an Ask AI chat. None of them writes in the library.
 
 ## Chats
 

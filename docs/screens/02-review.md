@@ -44,7 +44,7 @@ This is the defining rule of the screen:
 | Counter | `38 / 219` | Cards done / cards in session. Learning cards that come back increase the total. |
 | Material toggle | 📖 "Material" + `R` | Opens/closes the side panel on Material. Shows pressed state (accent tint + accent text) when open. |
 | Explain toggle | ✦ "Explain" + `E` | Opens/closes the side panel on Explain. Same pressed state. |
-| More | ⋯ | Card-level actions, as Anki's reviewer More menu: flag, bury card / note, suspend card / note, **Reset to new**, **Set due date…**, card info, edit, undo. |
+| More | ⋯ | Card-level actions, as Anki's reviewer More menu: flag, bury card / note, suspend card / note, **Reset to new**, **Set due date…**, **✦ Fix with AI** (Wrong · Ambiguous · Too long, while AI is on), card info, edit, undo. |
 
 The two toggles are the **only** switch between panel contents; the panel itself has no tabs and no title.
 
@@ -148,7 +148,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 | Question side | Show answer button; card hint visible. |
 | Answer side | Divider, answer, card actions, four grade buttons. |
 | Panel open | Toggle pressed; panel overlays the right side. Card unchanged. |
-| AI off | Explain toggle, "Explain with AI" button and Sources disappear. Material stays. |
+| AI off | Explain toggle, "Explain with AI" button, the Explain panel and Fix with AI disappear; E does nothing. Material stays. |
 | Learning card returns | Counter total increases; meta line shows "LEARNING". It comes back when its step is due, or **early** when nothing else is left and it's due within the learn-ahead limit (Settings → Review, 20 minutes by default, as in Anki), so a 10-minute step doesn't mean waiting 10 minutes. |
 | Session complete / nothing due | See §6. Session complete ends the session, so sync can run; leaving it (Home, Esc) goes back Home. |
 | Done for now | Only learning cards due later today are left, beyond the learn-ahead limit: the session completes as in Anki, with "Finished for now · more cards later today, next in 45 min" on the session-complete screen. Each comes back once it's due: in this session if it's still open, otherwise in the next one. |
@@ -231,3 +231,5 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 - Changed (2026-10-17, owner's note): a card takes Anki's platform classes beside `.card`, so a note type's platform styles apply (`.mac .japanese { … }`): `mobile` on a phone or tablet (and `android` on Android), else `win`, `mac` or `linux` with `isWin`, `isMac`, `isLin`; from the system, not the window's width.
 - Changed (2026-10-17, owner's note): the card's face (`.card`) takes the card's height left between its top line and the hint (the answer's, once revealed), so a note type can centre its content vertically (`display: flex; justify-content: center`), as in Anki; the note type preview does the same. Plain cards still start at the top.
 - A note type can keep its sounds for their button (2026-10-17, owner's request): a card whose note type sets Play audio automatically to Off (Settings → Note types) doesn't play its sounds on its own, whatever the device's setting.
+- Built (A5, 2026-10-18): Explain (E, the session bar's ✦ Explain, or Explain with AI under the answer beside Topic material) opens the panel over the window's end, a sheet on a phone. An explanation is a chat of the card's own, kept but out of Ask AI's list: explaining the card again shows it with no request. The panel follows the card shown: a card not explained yet shows "Explain this card". The explanation ends with its memory hook as a callout; Sources are the material it read, opening the viewer; Simpler, Give an analogy and + Propose a card (a proposal in Pending changes, never a saved card) under it; "Continue in Ask AI" lists it there.
+- Fix with AI (A5, owner's choice, 2026-10-18) is in ⋯ with a reason (Wrong, Ambiguous, Too long): it runs while the session goes on, keeps the same fact and splits the card into at most three; the result waits in Pending changes, shown as the card split (16).

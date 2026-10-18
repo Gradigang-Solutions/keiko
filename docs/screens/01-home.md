@@ -249,3 +249,4 @@ Same content, simplified:
 - Changed (2026-10-17, owner's note): on a phone, a screen's way back and a selection's actions sit in the top bar (its start; in place of search, `+` and the avatar), not in a row of the screen's that pushed its content down.
 - Built (A3, 2026-10-17): Ask AI in the sidebar, after Stats, with its ⌘J hint, and in the phone's tab bar between Topics and More.
 - Built (A4, 2026-10-18): Pending changes above Settings while changes wait, with their count; on a phone the count is on the Ask AI tab (16).
+- Ask AI's sidebar row shows no ⌘J hint (owner's request, 2026-10-18); ⌘J still opens it.

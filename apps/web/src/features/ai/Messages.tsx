@@ -21,17 +21,31 @@ export interface StoredMessage {
   entry: ChatEntry
 }
 
-/** The model's text, in Markdown, in the reading face. */
+/** An explanation's closing "Memory hook:" line (the explain task's), apart from the text above it. */
+const HOOK = /\n\s*\**Memory hook\**\s*[:—–-]\s*\**\s*(.+?)\s*$/i
+
+/** The model's text, in Markdown, in the reading face; an explanation's memory hook as a callout. */
 function AnswerText({ text }: { text: string }) {
-  const html = useMemo(() => renderMarkdown(text), [text])
+  const t = useT()
+  const hook = HOOK.exec(`\n${text}`)
+  const body = hook ? `\n${text}`.slice(0, hook.index) : text
+  const html = useMemo(() => renderMarkdown(body), [body])
   return (
-    <div
-      dir="auto"
-      className="card-face font-serif text-[16.5px] leading-[1.6]"
-      // Card faces are centred (card.css, outside Tailwind's layers): an answer reads from the start.
-      style={{ textAlign: 'start' }}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    <>
+      <div
+        dir="auto"
+        className="card-face font-serif text-[16.5px] leading-[1.6]"
+        // Card faces are centred (card.css, outside Tailwind's layers): an answer reads from the start.
+        style={{ textAlign: 'start' }}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+      {hook && (
+        <div dir="auto" className="rounded-lg bg-brand-soft px-3.5 py-2.5 text-[13px] text-ink-2">
+          <b className="font-semibold text-ink-1">{t('ask.memoryHook')}</b> —{' '}
+          {hook[1]!.replace(/\*+/g, '')}
+        </div>
+      )}
+    </>
   )
 }
 
@@ -318,13 +332,25 @@ function Pieces({ pieces, working }: { pieces: readonly Piece[]; working: boolea
 
 /** What the user wrote, with what it carried above it: its files, and what it pointed the AI at. */
 function UserBubble({ entry }: { entry: Extract<ChatEntry, { role: 'user' }> }) {
+  const t = useT()
   const files = entry.parts.flatMap((part) =>
     part.type === 'file'
       ? [{ kind: 'file' as const, hash: part.hash, name: part.name, mediaType: part.mediaType }]
       : [],
   )
   const carried = [...files, ...(entry.context ?? [])]
-  const text = entry.parts.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n')
+  // A screen's request shows as the user asked it, in their language, not as the model got it.
+  const { intent } = entry
+  const text =
+    intent?.kind === 'explain'
+      ? t('ask.intent.explain')
+      : intent?.kind === 'propose'
+        ? t('ask.proposeCard')
+        : intent?.kind === 'fix'
+          ? t('ask.intent.fix', { reason: t(`ask.fixReason.${intent.reason}`) })
+          : intent?.kind === 'explainSelection'
+            ? `${t('ask.intent.explainSelection')}\n“${intent.text}”`
+            : entry.parts.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n')
   return (
     <div className="flex flex-col items-end gap-1.5">
       {carried.length > 0 && (
@@ -378,7 +404,8 @@ function Status({
 }
 
 /** The AI's side of the conversation: the ✦ mark, then what it said and did. */
-function FromAi({ children }: { children: ReactNode }) {
+function FromAi({ compact, children }: { compact?: boolean | undefined; children: ReactNode }) {
+  if (compact) return <div className="flex min-w-0 flex-col gap-3">{children}</div>
   return (
     <div className="flex gap-3">
       <span
@@ -441,6 +468,8 @@ export function Timeline({
   running,
   lastAt,
   onContinue,
+  compact,
+  afterFirstAnswer,
 }: {
   messages: readonly StoredMessage[]
   live: readonly Segment[]
@@ -448,6 +477,10 @@ export function Timeline({
   /** When the answer's last piece came (ms). */
   lastAt: number
   onContinue: () => void
+  /** A narrow panel's: no ✦ mark beside answers, and a card's explain request unshown. */
+  compact?: boolean
+  /** Shown under the first answer once it's written (an explanation's sources). */
+  afterFirstAnswer?: ReactNode
 }) {
   const quiet = useQuiet(running, lastAt)
   const runs = runsOf(messages)
@@ -478,8 +511,11 @@ export function Timeline({
   return (
     <div className="flex flex-col gap-6">
       {runs.map((run, i) => {
-        if (run.kind === 'user')
-          return <UserBubble key={run.message.id} entry={run.message.entry as never} />
+        if (run.kind === 'user') {
+          const entry = run.message.entry as Extract<ChatEntry, { role: 'user' }>
+          if (compact && entry.intent?.kind === 'explain') return null
+          return <UserBubble key={run.message.id} entry={entry} />
+        }
         const tools = toolsOf(run.messages)
         const withLive = liveJoins && i === runs.length - 1
         // An answer's content between its statuses and proposals, in order.
@@ -526,10 +562,16 @@ export function Timeline({
         }
         if (withLive) chunk.push(...livePieces)
         flush('end', withLive)
-        return <FromAi key={run.messages[0]!.id}>{blocks}</FromAi>
+        const first = runs.findIndex((other) => other.kind === 'answer') === i
+        return (
+          <FromAi key={run.messages[0]!.id} compact={compact}>
+            {blocks}
+            {first && !withLive && afterFirstAnswer}
+          </FromAi>
+        )
       })}
       {(pending.length > 0 || running) && !liveJoins && (
-        <FromAi>
+        <FromAi compact={compact}>
           <Pieces pieces={livePieces} working={working} />
         </FromAi>
       )}

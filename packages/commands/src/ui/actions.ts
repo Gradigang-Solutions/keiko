@@ -318,7 +318,7 @@ export const uiPresetEditorOpen = uiAction(
 )
 
 /** Review's side panels (02 §5): Material for now; Explain comes with the AI. */
-export const reviewPanels = ['material'] as const
+export const reviewPanels = ['material', 'explain'] as const
 
 export const uiReviewPanelSet = uiAction(
   {
