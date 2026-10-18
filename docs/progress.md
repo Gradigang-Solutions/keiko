@@ -39,6 +39,7 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 |---|---|
 | All work lands through PR branches; `main` is never pushed to directly. | Reviewable history, CI on every change. |
 | CI runs `pnpm test` and `pnpm test:server` only; lint, typecheck, the catalog check, the builds and the Docker images aren't checked there (owner's call, 2026-10-16). | The full run was more than the project needs. |
+| CI runs on pull requests only, not on pushes to `main` (owner's call, 2026-10-18). | Everything reaches `main` through a pull request, already checked there. |
 | No backward compatibility before release: data shapes, formats, command ids and store layouts change freely, without migrations or legacy readers. A device or server meeting an older layout starts a new database. | Nothing ships yet; compatibility code would freeze unsettled designs. |
 | The command catalog lists ids, titles, properties, keys and screens only: no param or return shapes, no code examples. | They aren't contractual and misled the implementation; the zod schemas are the contract. |
 | Undo is tested by one property test over the content commands (random sequences, then undo all), not one test per command. | Stronger than many near-identical tests, as CLAUDE.md asks. |

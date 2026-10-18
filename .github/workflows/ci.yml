@@ -1,8 +1,7 @@
 name: CI
 
+# Pull requests only: everything reaches main through one, already checked.
 on:
-  push:
-    branches: [main]
   pull_request:
 
 jobs:
