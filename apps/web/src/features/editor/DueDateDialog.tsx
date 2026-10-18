@@ -28,10 +28,13 @@ export function DueDateDialog({
   cardIds,
   open,
   onOpenChange,
+  undoScope,
 }: {
   cardIds: readonly string[]
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Where its undo step belongs (Review's session), when not everywhere. */
+  undoScope?: string
 }) {
   const t = useT()
   const { bus } = useDevice()
@@ -42,7 +45,7 @@ export function DueDateDialog({
   const submit = () => {
     if (!day) return
     bus
-      .execute('card.dueDate.set', { cardIds: [...cardIds], day })
+      .execute('card.dueDate.set', { cardIds: [...cardIds], day }, undoScope ? { undoScope } : {})
       .then(() => onOpenChange(false))
       .catch((error: unknown) => reportFailure(t, error))
   }

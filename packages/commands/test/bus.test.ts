@@ -98,8 +98,8 @@ describe('bus', () => {
       options: ['system', ...themeIds],
       params: 'required',
     })
-    expect(await bus.query('command.list', { query: 'undo' })).toMatchObject([
-      { id: 'app.undo', keys: 'Mod+Z', params: 'none' },
+    expect(await bus.query('command.list', { query: 'redo' })).toMatchObject([
+      { id: 'app.redo', keys: 'Mod+Shift+Z', params: 'none' },
     ])
 
     const forAi = await bus.query('command.list', { actor: 'ai' })

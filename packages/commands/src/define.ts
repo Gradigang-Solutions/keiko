@@ -54,9 +54,9 @@ export interface UndoHistory {
   /**
    * Undoes the last undoable run. Returns its run id and command, or null when there is nothing
    * to undo. `run`: the calling command's progress and signal, for an undo that recalculates
-   * schedules.
+   * schedules. `scope`: only when that run was made in that interface (`ExecuteOptions.undoScope`).
    */
-  undo(run?: LongRun): Promise<{ runId: string; commandId: string } | null>
+  undo(run?: LongRun, scope?: string): Promise<{ runId: string; commandId: string } | null>
   redo(run?: LongRun): Promise<{ runId: string; commandId: string } | null>
   /**
    * Empties the history. From a command, once its run commits: a run that removed rows for good,

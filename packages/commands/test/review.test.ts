@@ -228,6 +228,38 @@ describe('review', () => {
     })
   })
 
+  test('Review’s undo takes back the session’s steps only, then hides the answer', async () => {
+    const app = await seededApp()
+    // A change made before the session, elsewhere.
+    await app.bus.execute('topic.create', { path: 'physics' })
+    const { sessionId } = (await app.bus.execute('review.start', { scope: { kind: 'all' } })) as {
+      sessionId: string
+    }
+    const card = { sessionId, cardId: app.ids.cards.krebs }
+    const scope = `review:${sessionId}`
+    await app.bus.execute('review.reveal', card)
+    await app.bus.execute(
+      'review.grade',
+      { ...card, rating: 'good', durationMs: 4000, revealMs: 2000, reviewId: nextReviewId() },
+      { undoScope: scope },
+    )
+
+    // The grade goes back, its card shown revealed again; then its answer is hidden.
+    await app.bus.execute('app.undo', { scope })
+    expect(await app.bus.query('review.current.get')).toMatchObject({ done: 0, revealed: true })
+    await app.bus.execute('review.answer.hide', card)
+    expect(await app.bus.query('review.current.get')).toMatchObject({
+      cardId: app.ids.cards.krebs,
+      revealed: false,
+    })
+
+    // Nothing of the session is left to undo: the earlier topic stays.
+    await expect(app.bus.execute('app.undo', { scope })).rejects.toMatchObject({
+      code: 'unavailable',
+    })
+    expect((await app.bus.query('topic.list', {})).map((t) => t.path)).toContain('physics')
+  })
+
   test('review.end ends the session, and ending it again changes nothing', async () => {
     const app = await seededApp()
     const { sessionId } = (await app.bus.execute('review.start', { scope: { kind: 'all' } })) as {

@@ -134,7 +134,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 | `E` | Toggle Explain panel. |
 | `R` | Toggle Material panel. |
 | `⌘E` | Edit current card. |
-| `⌘Z` · `Backspace` | Undo last grade (the undo history outlives a reload). |
+| `⌘Z` · `Backspace` | Undo, within the session: hides a revealed card's answer, else takes back the session's last step (a grade, or a flag, bury, suspend, reset or due date from the card's menus), its card shown again. Never a change made outside the session (the undo history outlives a reload). |
 | `Esc` | Close panel if open, otherwise end session. |
 
 ---
@@ -172,7 +172,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 |---|---|
 | Reveal answer | `review.reveal` |
 | Grade card (again/hard/good/easy) | `review.grade` |
-| Undo last grade | `app.undo` (bus undo history) |
+| Undo within the session | `review.answer.hide`, `app.undo` with the session's scope |
 | End session | `review.end` |
 | Toggle Explain / Material panel | `ui.review.panel.set` |
 | Ask a follow-up | `ai.explanation.followUp` |
@@ -235,3 +235,4 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 - The card itself has no Explain with AI or Topic material buttons (owner's request, 2026-10-18): the session bar's Material and Explain are always in view, with the same keys. Only the flag stays under the answer.
 - "Explain this card" is a card in Ask AI's welcome style, at the panel's foot where the follow-up input then shows (owner's note, 2026-10-18); on a phone the sheet stays as small as the Material sheet until it's pressed, then grows to 80% of the screen.
 - Fixed (2026-10-18, owner's report): a card's SVG drawings show (a pitch accent graph), in the text as in Anki, black lines following the dark theme; the sanitiser dropped them, leaving their letters as loose text.
+- Fixed (2026-10-18, owner's report): Review's Undo stays within the review: it hides a revealed answer, then takes back the session's grades and the card actions taken from its menus, one at a time, and does nothing once none is left. It took back whatever was last undoable anywhere (a Settings change), and never a reveal.

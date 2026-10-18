@@ -6,6 +6,7 @@ The study session. Each grade is **a review row of its own**, never edited: revi
 |---|---|---|---|---|
 | `review.start` | Start review | writes, no undo, ai: never | Space (Home) | 01, 05, 02f |
 | `review.reveal` | Show answer | writes, no undo, ai: never | Space · tap (shown: Space grades Good) | 02 |
+| `review.answer.hide` | Hide answer | writes, no undo, ai: never | | 02 (Review's Undo on a revealed card) |
 | `review.grade` | Grade card | writes, ai: never | 1 · 2 · 3 · 4 | 02 |
 | `review.end` | End session | writes, no undo, ai: never | Esc | 02 |
 | `review.event.record` | Record review interaction | writes, no undo, ai: never | — | 02 (feeds `ai.session.analyze` on this device; a grade carries the panels opened) |

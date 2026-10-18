@@ -118,9 +118,16 @@ const OPEN_OVERLAY = ['dialog', 'alertdialog', 'menu']
   .join(', ')
 
 /**
+ * Global commands a screen on view runs itself, with what a key alone can't give (Review's Undo
+ * takes back only the session's steps): the global keyboard leaves their keys to it.
+ */
+const claimed = new Map<string, number>()
+
+/**
  * A screen's own shortcuts (a scope's bindings, the user's included), run by the screen: their
  * commands take params a key alone can't give (Space on Home starts a review of all decks).
- * `extra` are keys no command binds (the grade keys, 1 to 4).
+ * A handler for a global command claims its key while the screen is on view. `extra` are keys no
+ * command binds (the grade keys, 1 to 4).
  */
 export function useScreenKeys(
   scope: string,
@@ -130,8 +137,22 @@ export function useScreenKeys(
   container?: RefObject<HTMLElement | null>,
 ) {
   const bindings = useShortcuts(scope)
+  const globals = useShortcuts()
   const latest = useRef({ handlers, extra })
   latest.current = { handlers, extra }
+  const ids = Object.keys(handlers).filter((id) => [...globals.values()].includes(id))
+  const claims = ids.join(' ')
+  useEffect(() => {
+    const own = claims ? claims.split(' ') : []
+    for (const id of own) claimed.set(id, (claimed.get(id) ?? 0) + 1)
+    return () => {
+      for (const id of own) {
+        const left = (claimed.get(id) ?? 1) - 1
+        if (left > 0) claimed.set(id, left)
+        else claimed.delete(id)
+      }
+    }
+  }, [claims])
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const keys = pressedKeys(event)
@@ -146,7 +167,7 @@ export function useScreenKeys(
       const target = event.target as HTMLElement | null
       if ((keys === 'Space' || keys === 'Enter') && target?.closest('button, a, [role="menuitem"]'))
         return
-      const id = bindings.get(keys) as CommandId | undefined
+      const id = (bindings.get(keys) ?? globals.get(keys)) as CommandId | undefined
       const run = (id && latest.current.handlers[id]) ?? latest.current.extra[keys]
       if (!run || event.repeat) return
       event.preventDefault()
@@ -154,7 +175,7 @@ export function useScreenKeys(
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [bindings, container])
+  }, [bindings, globals, container])
 }
 
 /** Runs the command bound to each key press, as the `shortcut` actor. */
@@ -172,7 +193,8 @@ export function useKeyboard() {
       const keys = pressedKeys(event)
       if (!keys) return
       const id = bindings.get(keys)
-      if (!id) return
+      // A screen on view runs it itself (`useScreenKeys`).
+      if (!id || claimed.has(id)) return
       event.preventDefault()
       const run = bus.execute as (id: CommandId, params: undefined, o: object) => Promise<unknown>
       run(id as CommandId, undefined, { actor: 'shortcut' }).catch((error: unknown) => {

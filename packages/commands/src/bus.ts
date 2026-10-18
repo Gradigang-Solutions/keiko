@@ -49,6 +49,11 @@ export interface ExecuteOptions {
   actor?: Actor
   /** The user already confirmed this command in the interface (`confirm` commands). */
   confirmed?: boolean
+  /**
+   * The interface whose step this is (`review:<sessionId>`): an undo given that scope takes back
+   * only its steps, so Review's Undo never reaches a change made elsewhere.
+   */
+  undoScope?: string
   signal?: Signal
   onProgress?: (progress: Progress) => void
 }
@@ -186,6 +191,8 @@ interface HistoryEntry {
   runId: string
   commandId: string
   changes: RowChange[]
+  /** The interface it was made in, when it said (`ExecuteOptions.undoScope`). */
+  scope?: string
 }
 
 /**
@@ -478,7 +485,8 @@ export function createBus(options: BusOptions): Bus {
     },
     canUndo: () => undoStack.length > 0,
     canRedo: () => redoStack.length > 0,
-    async undo(long?: LongRun) {
+    async undo(long?: LongRun, scope?: string) {
+      if (scope !== undefined && undoStack.at(-1)?.scope !== scope) return null
       const entry = undoStack.pop()
       if (!entry) return null
       try {
@@ -830,7 +838,12 @@ export function createBus(options: BusOptions): Bus {
       }
       // A run that changed nothing (an idempotent repeat) leaves no undo step.
       if (!mode.preview && def.writes && def.undo !== false && outcome.changes.length > 0) {
-        undoStack.push({ runId: current.runId, commandId: id, changes: outcome.changes })
+        undoStack.push({
+          runId: current.runId,
+          commandId: id,
+          changes: outcome.changes,
+          ...(execute.undoScope ? { scope: execute.undoScope } : {}),
+        })
         if (undoStack.length > undoLimit) undoStack.shift()
         redoStack.length = 0
         await keepHistory()
