@@ -25,19 +25,21 @@ export function useSetting<K extends SettingKey>(
   return [value, set]
 }
 
-/** A settings page: its title (and subtitle), then its groups. */
+/** A settings page: its title (and subtitle), then its groups; `wide` for a table (the AI log). */
 export function SettingsPage({
   title,
   subtitle,
+  wide = false,
   children,
 }: {
   title: string
   subtitle?: string
+  wide?: boolean
   children: ReactNode
 }) {
   const phone = usePhone()
   return (
-    <div className="flex max-w-[760px] flex-col gap-7">
+    <div className={cn('flex flex-col gap-7', !wide && 'max-w-[760px]')}>
       {!phone && (
         <header className="flex flex-col gap-2">
           <h1 className="font-serif text-[34px] leading-tight">{title}</h1>

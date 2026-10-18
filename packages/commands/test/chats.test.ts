@@ -163,4 +163,29 @@ describe('chats', () => {
     expect(await laptop.bus.query('ai.chat.get', { chatId: 'chat-1' })).toBeNull()
     expect(await laptop.bus.query('ai.chat.list')).toEqual([])
   })
+
+  test('the request log groups requests by chat, the latest first, a page at a time', async () => {
+    const app = await seededApp()
+    const provider = await askAi(app)
+    provider.queue(
+      fakeTurn({ toolCalls: [{ id: 'call-1', name: 'deck_list', input: {} }] }),
+      fakeTurn({ text: 'Two decks.' }),
+      fakeTurn({ text: 'Light is fast.' }),
+    )
+    await app.bus.execute('ai.chat.send', { chatId: 'chat-a', text: 'Which decks do I have?' })
+    app.clock.advance(1000)
+    await app.bus.execute('ai.chat.send', { chatId: 'chat-b', text: 'How fast is light?' })
+
+    const log = await app.bus.query('ai.request.group.list', { days: 1 })
+    expect(log).toMatchObject({
+      total: 2,
+      groups: [
+        { chatId: 'chat-b', requests: [{}], opens: true },
+        { chatId: 'chat-a', requests: [{}, {}], usage: { input: 24, output: 2 } },
+      ],
+    })
+    expect(
+      await app.bus.query('ai.request.group.list', { days: 1, offset: 1, limit: 1 }),
+    ).toMatchObject({ total: 2, groups: [{ chatId: 'chat-a' }] })
+  })
 })

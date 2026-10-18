@@ -322,6 +322,7 @@ const definedQueries = [
   ai.aiProviderList,
   ai.aiModelList,
   ai.aiRequestList,
+  ai.aiRequestGroupList,
   ai.aiUsageGet,
   chat.aiChatList,
   chat.aiChatGet,

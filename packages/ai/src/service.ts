@@ -24,6 +24,8 @@ export interface LoggedRequest {
   model: string
   /** What it was about ("Card · Why does…", "Chat · Make these easier"). */
   context: string
+  /** The chat it answered in, when it did. */
+  chatId?: string
   /** The task's instructions and their version (`chat@1`), when a task made it. */
   task?: string
   usage: Usage
@@ -130,7 +132,7 @@ export function createAi(options: AiOptions) {
     async *stream(
       feature: Feature,
       request: Request,
-      call: { context: string; task?: string; signal?: Signal },
+      call: { context: string; task?: string; chatId?: string; signal?: Signal },
     ): AsyncIterable<StreamEvent> {
       const model = modelOf(request.model)
       if (!model) throw new AiError('failed', `Keiko doesn't offer ${request.model}`)
@@ -162,6 +164,7 @@ export function createAi(options: AiOptions) {
           provider: model.provider,
           model: model.id,
           context: call.context,
+          ...(call.chatId ? { chatId: call.chatId } : {}),
           ...(call.task ? { task: call.task } : {}),
           usage,
           durationMs: now() - started,

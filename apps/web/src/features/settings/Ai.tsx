@@ -21,7 +21,7 @@ import { Switch } from '@keiko/ui-web/components/switch'
 import { toast } from '@keiko/ui-web/components/sonner'
 import type { MessageKey } from '@keiko/i18n'
 import { cn } from 'cn'
-import { ArrowLeft, Lock } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, ChevronRight, Lock } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -327,7 +327,13 @@ const featureLabels: Record<LoggedRequest['feature'], MessageKey> = {
   test: 'settings.feature.test',
 }
 
-/** The AI request log (08c): this device's requests, with their tokens, and a CSV export. */
+/** How many chats the request log shows a page. */
+const LOG_PAGE = 20
+
+/**
+ * The AI request log (08c): this device's requests by chat, the latest first and a page at a
+ * time, each chat opening to its requests; their tokens; a CSV export of them all.
+ */
 export function AiLogSettings() {
   const t = useT()
   const format = useFormat()
@@ -335,13 +341,23 @@ export function AiLogSettings() {
   const phone = usePhone()
   const [range, setRange] = useState<string>('30')
   const days = range === 'all' ? null : Number(range)
-  const requests = useAiQuery(() => bus.query('ai.request.list', { days }), days ?? 0)
+  const [page, setPage] = useState(0)
+  useEffect(() => setPage(0), [range])
+  const log = useAiQuery(
+    () => bus.query('ai.request.group.list', { days, offset: page * LOG_PAGE, limit: LOG_PAGE }),
+    `${days ?? 'all'}:${page}`,
+  )
   const usage = useAiQuery(() => bus.query('ai.usage.get', { days }), days ?? 0)
-  const byDay = new Map<string, LoggedRequest[]>()
-  for (const request of requests ?? []) {
-    const day = format.date(request.at, { dateStyle: 'medium' })
-    byDay.set(day, [...(byDay.get(day) ?? []), request])
-  }
+  // The share of input read from the provider's cache (output is never cached).
+  const hit = ({ input, cached }: { input: number; cached: number }) =>
+    input > 0 ? format.percent(cached / input) : '—'
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
+  const toggle = (key: string) =>
+    setOpen((was) => {
+      const next = new Set(was)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
   const exportLog = async () => {
     try {
       await saveFile(exports, await bus.execute('ai.log.export'))
@@ -350,7 +366,7 @@ export function AiLogSettings() {
     }
   }
   return (
-    <SettingsPage title={t('settings.aiLog')} subtitle={t('settings.aiLogSubtitle')}>
+    <SettingsPage title={t('settings.aiLog')} subtitle={t('settings.aiLogSubtitle')} wide>
       <div className="flex flex-wrap items-center gap-3">
         {!phone && (
           <button
@@ -377,17 +393,27 @@ export function AiLogSettings() {
         </div>
       </div>
       {usage && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          <Figure label={t('settings.logRequests')} value={format.number(usage.requests)}>
-            {t('settings.logProblems', { errors: usage.errors, stopped: usage.stopped })}
-          </Figure>
-          <Figure label={t('settings.logInput')} value={format.number(usage.input)} />
-          <Figure label={t('settings.logOutput')} value={format.number(usage.output)} />
-          <Figure label={t('settings.logCached')} value={format.number(usage.cached)} />
-          <Figure label={t('settings.logCacheWrite')} value={format.number(usage.cacheWrite)} />
-        </div>
+        <Totals
+          cells={[
+            {
+              label: t('settings.logRequests'),
+              value: format.number(usage.requests),
+              detail: t('settings.logProblems', { errors: usage.errors, stopped: usage.stopped }),
+            },
+            { label: t('settings.logInput'), value: format.number(usage.input) },
+            { label: t('settings.logOutput'), value: format.number(usage.output) },
+            {
+              label: t('settings.logCacheHitRate'),
+              value: hit(usage),
+              detail: t('settings.logCacheDetail', {
+                read: format.number(usage.cached),
+                written: format.number(usage.cacheWrite),
+              }),
+            },
+          ]}
+        />
       )}
-      {requests && requests.length === 0 ? (
+      {log && log.total === 0 ? (
         <p className="text-[13.5px] text-ink-4">{t('settings.logEmpty')}</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-line bg-surface">
@@ -401,67 +427,191 @@ export function AiLogSettings() {
                 <th className="px-2 py-2 text-end font-medium">{t('settings.logIn')}</th>
                 <th className="px-2 py-2 text-end font-medium">{t('settings.logCacheRead')}</th>
                 <th className="px-2 py-2 text-end font-medium">{t('settings.logCacheWritten')}</th>
+                <th className="px-2 py-2 text-end font-medium">{t('settings.logCacheHit')}</th>
                 <th className="px-4 py-2 text-end font-medium">{t('settings.logOut')}</th>
               </tr>
             </thead>
-            {[...byDay].map(([day, list]) => (
-              <tbody key={day}>
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="bg-pane px-4 py-1.5 text-[12px] font-medium text-ink-3"
-                  >
-                    {day}
-                  </td>
-                </tr>
-                {list.map((request) => (
-                  <tr key={request.id} className="border-b border-line-soft last:border-b-0">
-                    <td className="px-4 py-2 text-ink-3 tabular-nums">
-                      {format.date(request.at, { timeStyle: 'short' })}
+            {log?.groups.map((group) => {
+              const shown = open.has(group.key)
+              return (
+                <tbody key={group.key} className="border-b border-line-soft last:border-b-0">
+                  <tr className="hover:bg-pane/50">
+                    <td className="px-4 py-2 whitespace-nowrap text-ink-3 tabular-nums">
+                      {format.date(group.at, {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })}
                     </td>
-                    <td className="px-2 py-2">{t(featureLabels[request.feature])}</td>
-                    <td className="max-w-[260px] truncate px-2 py-2" dir="auto">
-                      {request.context}
-                      {request.outcome !== 'done' && (
-                        <span className="ms-2 rounded bg-pane px-1.5 py-0.5 text-[11px] text-ink-3 uppercase">
-                          {t(
-                            request.outcome === 'error'
-                              ? 'settings.logError'
-                              : 'settings.logStopped',
-                          )}
-                        </span>
-                      )}
+                    <td className="px-2 py-2 whitespace-nowrap">
+                      {t(featureLabels[group.feature])}
                     </td>
-                    <td className="px-2 py-2 text-ink-3">{request.model}</td>
+                    <td className="max-w-[360px] px-2 py-2">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-expanded={shown}
+                          aria-label={t('settings.logShowRequests')}
+                          className="flex min-w-0 items-center gap-1.5 text-start"
+                          onClick={() => toggle(group.key)}
+                        >
+                          <ChevronRight
+                            className={cn(
+                              'size-3.5 shrink-0 text-ink-4 transition-transform rtl:-scale-x-100',
+                              shown && 'rotate-90 rtl:rotate-90',
+                            )}
+                          />
+                          <span dir="auto" className="truncate">
+                            {group.context}
+                          </span>
+                          <span className="shrink-0 rounded bg-pane px-1.5 text-[11.5px] text-ink-3 tabular-nums">
+                            {format.number(group.requests.length)}
+                          </span>
+                        </button>
+                        {(group.errors > 0 || group.stopped > 0) && (
+                          <span className="shrink-0 text-[11.5px] text-ink-4">
+                            {t('settings.logProblems', {
+                              errors: group.errors,
+                              stopped: group.stopped,
+                            })}
+                          </span>
+                        )}
+                        {group.opens && group.chatId && (
+                          <button
+                            type="button"
+                            aria-label={t('settings.logOpenChat')}
+                            title={t('settings.logOpenChat')}
+                            className="shrink-0 text-brand-text"
+                            onClick={() =>
+                              void bus
+                                .execute('nav.ai.open', { chatId: group.chatId! })
+                                .catch(console.error)
+                            }
+                          >
+                            <ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
+                          </button>
+                        )}
+                      </span>
+                    </td>
+                    <td className="px-2 py-2 whitespace-nowrap text-ink-3">{group.model}</td>
                     <td className="px-2 py-2 text-end tabular-nums">
-                      {format.number(request.usage.input)}
+                      {format.number(group.usage.input)}
                     </td>
                     <td className="px-2 py-2 text-end text-ink-3 tabular-nums">
-                      {format.number(request.usage.cached)}
+                      {format.number(group.usage.cached)}
                     </td>
                     <td className="px-2 py-2 text-end text-ink-3 tabular-nums">
-                      {format.number(request.usage.cacheWrite ?? 0)}
+                      {format.number(group.usage.cacheWrite)}
+                    </td>
+                    <td className="px-2 py-2 text-end text-ink-3 tabular-nums">
+                      {hit(group.usage)}
                     </td>
                     <td className="px-4 py-2 text-end tabular-nums">
-                      {format.number(request.usage.output)}
+                      {format.number(group.usage.output)}
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            ))}
+                  {shown &&
+                    group.requests.map((request) => (
+                      <tr key={request.id} className="bg-pane/40 text-ink-2">
+                        <td className="py-1.5 ps-8 pe-2 whitespace-nowrap text-ink-3 tabular-nums">
+                          {format.date(request.at, { timeStyle: 'medium' })}
+                        </td>
+                        <td className="px-2 py-1.5 whitespace-nowrap">
+                          {t(featureLabels[request.feature])}
+                        </td>
+                        <td className="px-2 py-1.5 text-ink-3">
+                          {request.task && (
+                            <code dir="ltr" className="font-mono text-[11.5px]">
+                              {request.task}
+                            </code>
+                          )}
+                          {request.outcome !== 'done' && (
+                            <span
+                              className="ms-2 rounded bg-pane px-1.5 py-0.5 text-[11px] text-ink-3 uppercase"
+                              title={request.error}
+                            >
+                              {t(
+                                request.outcome === 'error'
+                                  ? 'settings.logError'
+                                  : 'settings.logStopped',
+                              )}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-2 py-1.5 whitespace-nowrap text-ink-3">
+                          {request.model}
+                        </td>
+                        <td className="px-2 py-1.5 text-end tabular-nums">
+                          {format.number(request.usage.input)}
+                        </td>
+                        <td className="px-2 py-1.5 text-end text-ink-3 tabular-nums">
+                          {format.number(request.usage.cached)}
+                        </td>
+                        <td className="px-2 py-1.5 text-end text-ink-3 tabular-nums">
+                          {format.number(request.usage.cacheWrite ?? 0)}
+                        </td>
+                        <td className="px-2 py-1.5 text-end text-ink-3 tabular-nums">
+                          {hit(request.usage)}
+                        </td>
+                        <td className="px-4 py-1.5 text-end tabular-nums">
+                          {format.number(request.usage.output)}
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              )
+            })}
           </table>
+        </div>
+      )}
+      {log && log.total > LOG_PAGE && (
+        <div className="flex items-center justify-end gap-3 text-[13px] text-ink-3">
+          <span className="tabular-nums">
+            {t('settings.logPage', {
+              from: format.number(log.offset + 1),
+              to: format.number(log.offset + log.groups.length),
+              total: format.number(log.total),
+            })}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={page === 0}
+            onClick={() => setPage(page - 1)}
+          >
+            {t('settings.logNewer')}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={log.offset + log.groups.length >= log.total}
+            onClick={() => setPage(page + 1)}
+          >
+            {t('settings.logOlder')}
+          </Button>
         </div>
       )}
     </SettingsPage>
   )
 }
 
-function Figure({ label, value, children }: { label: string; value: string; children?: string }) {
+/** The range's totals as one strip of cells, as a topic's stats are (04 §5). */
+function Totals({ cells }: { cells: { label: string; value: string; detail?: string }[] }) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-xl border border-line bg-surface px-4 py-3">
-      <span className="text-[12px] text-ink-4">{label}</span>
-      <span className="text-[20px] font-semibold tabular-nums">{value}</span>
-      {children && <span className="text-[12px] text-ink-4">{children}</span>}
+    <div className="flex flex-wrap rounded-xl border border-line bg-surface">
+      {cells.map((cell) => (
+        <div
+          key={cell.label}
+          className="flex min-w-[150px] flex-[1_1_150px] flex-col gap-1 border-e border-line-soft px-4 py-3.5 last:border-e-0"
+        >
+          <span className="text-[12.5px] text-ink-3">{cell.label}</span>
+          <span className="text-[22px] font-semibold tracking-[-0.01em] tabular-nums">
+            {cell.value}
+          </span>
+          {cell.detail && <span className="text-[12px] text-ink-4">{cell.detail}</span>}
+        </div>
+      ))}
     </div>
   )
 }

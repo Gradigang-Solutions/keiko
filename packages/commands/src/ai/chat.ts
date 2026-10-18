@@ -266,6 +266,7 @@ async function answer(
       reasoning: effortFor(model, (await ctx.settings.get('ai.effort'))[profile.feature]),
       maxSteps: await ctx.settings.get('ai.stepLimit'),
       context: `${profile.label} · ${info.title}`,
+      chatId: chat,
       signal: run.signal,
     })) {
       if (ctx.signal.aborted) run.stop()

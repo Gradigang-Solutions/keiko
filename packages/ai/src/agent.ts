@@ -59,6 +59,8 @@ export interface AgentRequest {
   webSearch?: boolean
   /** What it's about, for the request log. */
   context: string
+  /** The chat it answers in, for the request log. */
+  chatId?: string
   signal?: Signal
   maxSteps?: number
 }
@@ -101,6 +103,7 @@ export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<Ag
       },
       {
         context: request.context,
+        ...(request.chatId ? { chatId: request.chatId } : {}),
         task: `${request.task.id}@${request.task.version}`,
         ...(signal ? { signal } : {}),
       },
