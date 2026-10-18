@@ -19,6 +19,7 @@ import {
 import { z } from 'zod'
 import { defineQuery, topicOrders, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
+import { firstRows, LIST_TEXT, readable, withoutZeros } from '../ai/views.ts'
 import { studyView } from '../review/queries.ts'
 import { masteryAt, masteryOf } from '../stats/queries.ts'
 import {
@@ -202,6 +203,27 @@ async function summarize(card: CardRow, content: Content): Promise<CardSummary> 
   }
 }
 
+/** A card as the AI reads it: what it acts on and decides by, the screens' presentation aside. */
+function cardForAi(card: CardSummary) {
+  return {
+    id: card.id,
+    noteId: card.noteId,
+    deck: card.deckName,
+    noteType: card.noteTypeName,
+    tags: card.tags,
+    state: card.state,
+    due: card.due,
+    interval: card.interval,
+    lapses: card.lapses,
+    reps: card.reps,
+    difficulty: card.difficulty,
+    stability: card.stability,
+    flag: card.flag,
+    suspended: card.suspended,
+    buried: card.buried,
+  }
+}
+
 const cardsTaggedWithin = (cards: readonly CardRow[], path: string) =>
   cards.filter((card) => card.tags.some((tag) => isWithinTopic(tag, path)))
 
@@ -241,6 +263,14 @@ export const cardGet = defineQuery({
       fields: note && noteType ? fieldsByName(noteType, note.fields) : {},
     }
   },
+  /** The card's ids, deck and state, and its note's fields as plain text. */
+  forAi: (card) => ({
+    ...cardForAi(card),
+    deck: card.deckPath,
+    fields: Object.fromEntries(
+      Object.entries(card.fields).map(([name, value]) => [name, readable(value)]),
+    ),
+  }),
 })
 
 const searchOrders = ['created', 'due', 'front', 'deck', 'interval', 'lapses'] as const
@@ -316,6 +346,15 @@ export const cardSearch = defineQuery({
       nextCursor: offset + limit < matches.length ? String(offset + limit) : null,
     }
   },
+  /** Each card's ids, deck and note type, its faces as plain text (cut), topics and state. */
+  forAi: ({ cards, nextCursor }) => ({
+    cards: cards.map((card) => ({
+      ...cardForAi(card),
+      front: readable(card.front, LIST_TEXT),
+      back: readable(card.back, LIST_TEXT),
+    })),
+    nextCursor,
+  }),
 })
 
 export const cardCount = defineQuery({
@@ -425,6 +464,14 @@ export const deckList = defineQuery({
         .map(node),
     )
   },
+  /** Each deck's id and path, and its counts that aren't zero. */
+  forAi: (decks) =>
+    decks.map(({ id, path, total, new: fresh, learning, due, maturity, topics }) => ({
+      id,
+      path,
+      cards: total,
+      ...withoutZeros({ new: fresh, learning, due, maturity, topics }),
+    })),
 })
 
 export const deckGet = defineQuery({
@@ -591,6 +638,20 @@ export const topicList = defineQuery({
         (b.lastStudied ?? -Infinity) - (a.lastStudied ?? -Infinity) || a.path.localeCompare(b.path),
     }
     return rows.toSorted(order[sort]).map(({ createdAt: _createdAt, ...row }) => row)
+  },
+  /** Each topic's id, path, title and figures; the first rows, and how many more. */
+  forAi(rows) {
+    const { rows: shown, more } = firstRows(rows)
+    return {
+      topics: shown.map(({ id, path, title, cards, due, mastery, materials }) => ({
+        id,
+        path,
+        title,
+        cards,
+        ...withoutZeros({ due, mastery, materials }),
+      })),
+      ...(more ? { more, narrow: 'Pass a query (or a deckId) for the others.' } : {}),
+    }
   },
 })
 

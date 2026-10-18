@@ -639,6 +639,11 @@ export interface QueryDefinition<Id extends string, S extends Schema, R> {
   /** Whether the AI and MCP may read it. */
   readonly ai: 'run' | 'never'
   run(params: ParamsOut<S>, ctx: QueryContext): Promise<R>
+  /**
+   * What the AI reads of its result: only what it acts on, text as plain text (`ai/views.ts`).
+   * The screens keep the whole result; without one, the AI reads it cleaned up (`compactForAi`).
+   */
+  forAi?(result: R): unknown
 }
 
 // oxlint-disable-next-line typescript/no-explicit-any -- erased type for the heterogeneous registry
