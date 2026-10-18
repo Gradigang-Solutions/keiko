@@ -195,8 +195,11 @@ export const reviewSessionGet = defineQuery({
       /** Cards first studied in the session that are still learning. */
       stillLearning: [...firstSeen].filter(learning).length,
       slipped: await slippedTopics(ctx, view, reviews),
+      againPer20: againPer20(reviews),
       events: reviews.map((r) => ({
         cardId: r.cardId,
+        /** The card's state before it (new, learning, review, relearning), or cram. */
+        kind: reviewKind(r),
         rating: r.rating,
         revealMs: r.revealMs,
         durationMs: r.durationMs,
@@ -227,6 +230,25 @@ export const reviewSessionGet = defineQuery({
     }
   },
 })
+
+/** How many cards a block of a session's chart of Again answers holds. */
+export const AGAIN_BLOCK = 20
+
+/**
+ * A session's Again answers per 20 cards, in order (cramming aside): how it held up as it went
+ * on. The last block, when it holds fewer, counts at its rate (rounded to a tenth), or not at all
+ * under half a block, so a short end doesn't look like a recovery.
+ */
+function againPer20(reviews: readonly ReviewRow[]): number[] {
+  const blocks: number[] = []
+  for (let start = 0; start < reviews.length; start += AGAIN_BLOCK) {
+    const block = reviews.slice(start, start + AGAIN_BLOCK)
+    if (start > 0 && block.length < AGAIN_BLOCK / 2) break
+    const again = block.filter((r) => r.rating === 'again' && reviewKind(r) !== 'cram').length
+    blocks.push(Math.round(((again * AGAIN_BLOCK) / block.length) * 10) / 10)
+  }
+  return blocks
+}
 
 /**
  * The topics a session's cards were forgotten in most, most first, at most five: a lapse (Again

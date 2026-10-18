@@ -15,5 +15,9 @@ export {
   fixTask,
   highlightsTask,
   materialTask,
+  sessionTask,
+  tagsTask,
+  trendTask,
+  weakSpotsTask,
 } from './tasks.ts'
 export { fingerprintOf, prefixChange, type Fingerprint } from './fingerprint.ts'

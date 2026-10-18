@@ -52,3 +52,4 @@ Each command defines: `id` · label · location/category · icon · shortcut · 
 - Added (2026-10-17, owner's request): Navigate lists **Open note type**: pick a note type (those that can change; built-in ones have no page) and its page opens.
 - Added (2026-10-17, owner's request): **Export…** (`ui.export.open`, in App) opens the Export dialog: the export of Settings → Import & export, its choices the same.
 - Fixed (2026-10-18, owner's report): a setting made of several fields (the daily and streak reminders: a switch and a time) isn't listed: typing it showed "[object Object]". The palette lists the settings it can set, from options or as one typed value. The reminders come back with notifications.
+- Built (A6b, 2026-10-18): "Ask AI: …" under the matches while something is typed and AI is on, and ⌘↵ (`ui.palette.askAi`): a new Ask AI chat with what's typed sent at once.

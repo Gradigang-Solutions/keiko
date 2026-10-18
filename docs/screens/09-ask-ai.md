@@ -31,8 +31,8 @@ New chat at the top (desktop), then "Filter chats…"; groups Today / This week 
 ## 4. New chat (E4)
 
 Centred: ✦ mark, "What do you want to learn?", note that nothing is saved without acceptance.
-**Featured:** "Analyze my latest session" (accent card with session time, cards, duration, lapses), when there's a session: it adds the session as context and fills the composer.
-**Suggestions:** Build a deck from a PDF · Create a course on a topic · Why do I keep failing these? · Clean up my tags. Each fills the composer with its request, to send as it is or completed. The first two make the chat one that builds a deck (`ai.deck.draft`); the other two get their own flows with A6b.
+**Featured:** "Analyze my latest session" (accent card with session time, cards, duration, lapses), when there's a session: it starts the session's analysis at once (`ai.session.analyze`), the session as its chip.
+**Suggestions:** Build a deck from a PDF · Create a course on a topic · Why do I keep failing these? · Clean up my tags. The first two make the chat one that builds a deck (`ai.deck.draft`), their request in the composer to send as it is or completed; the other two, like the featured session, start their analysis at once (`ai.topic.analyze` over the whole library, `ai.tags.cleanup`).
 
 A chat started for one job shows what it's for until its first message: **Build a deck** ("Tell me what you want to learn…") or **Edit with AI** ("Tell me what to change in these cards…", the cards as a context chip).
 
@@ -48,7 +48,7 @@ A chat started for one job shows what it's for until its first message: **Build 
 | Web searches | Each search the provider ran ("Searched the web: …"), in the activity line or on its own. |
 | Sources | The web pages an answer drew on, listed under it. |
 | Status steps | Checklist rows ("Read 46 pages", "Compared with 90 days of reviews"…). |
-| Inline chart | Small chart inside the message (lapses per 20 cards). |
+| Inline chart | Small chart under a message's chips, drawn by the app from the data the model got, never by the model: a session's Again per 20 cards (the blocks above its average in amber), a trend's retention by week against the goal. |
 | Quick replies | Chips ("Fewer, harder cards", "Add cloze versions"…). |
 | Paused | At the step limit (25 rounds of tool calls unless Settings › AI assistant says otherwise) the answer pauses with what it has: **Continue** · Stop. |
 | Stopped | An answer stopped (Stop, Esc, a dropped connection) keeps what was written, marked stopped, with Retry. A failed one says why, with Retry. |
@@ -124,3 +124,4 @@ Every change the AI proposes is a list of **commands** (`note.update`, `note.cre
 - The phone's tab reads "AI" in each language, not "Ask AI" (owner's request, 2026-10-18): "Demander à l'IA", "Preguntar a la IA" and the like made it wider than the other tabs.
 - The model sheet's effort levels open from an Effort row, in the sheet's place (owner's request, 2026-10-18): listed under the models they took too much height, and more providers would push them off the screen.
 - Built (A6a, 2026-10-18): Build a deck. A deck chat asks a few questions with quick replies (chips under the answer that send the one picked; any chat's answer may offer them), then drafts the deck a topic at a time into one proposal; the proposal card says Proposed deck with its cards, new topics and documents, and Review deck opens the deck proposal panel (09b) beside the chat, which also opens by itself as a deck is proposed (wide screens; on a phone Review deck opens the review modal showing the deck). The panel edits the deck's name and parent, lists its topics (new or existing, what material and summary each gets, how many cards) and its cards (All / Unchecked, include or leave out, edit), and has Discard and Create deck (Open deck once made). A proposal shows as a deck when it creates one. Quick replies are a tool the answer ends on, so they cost no request. The cards a message points at (up to 100) go with it as their notes, so the AI doesn't read each one.
+- Built (A6b, 2026-10-18): the analyses, each an Ask AI chat with a task of its own whose first message carries a digest Keiko computes: Analyze session (the featured tile, Session complete), Ask AI why (the tile over the whole library's last 30 days, the topic page's weak spots), Explain a trend (Stats), Clean up my tags (the tile). The user's message shows what was asked in their language; the charts are the app's, under the message's chips (owner's choice: the numbers are always real). A session chip in any chat carries the session's digest.

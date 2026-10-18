@@ -12,6 +12,7 @@ import {
 import * as ai from './ai/commands.ts'
 import * as chat from './ai/chat.ts'
 import * as explain from './ai/explain.ts'
+import * as analyses from './ai/analyses.ts'
 import * as generators from './ai/generators.ts'
 import { exportRun, statsExport } from './export/commands.ts'
 import {
@@ -73,8 +74,10 @@ import {
   uiSearchQuerySet,
   uiSearchFilterSet,
   uiSearchResultOpen,
+  uiSearchAskAi,
   uiPaletteOpen,
   uiPaletteClose,
+  uiPaletteAskAi,
   uiSettingPreviewSet,
   uiSettingPreviewClear,
 } from './ui/actions.ts'
@@ -173,8 +176,10 @@ const definedCommands = [
   uiSearchQuerySet,
   uiSearchFilterSet,
   uiSearchResultOpen,
+  uiSearchAskAi,
   uiPaletteOpen,
   uiPaletteClose,
+  uiPaletteAskAi,
   uiSettingPreviewSet,
   uiSettingPreviewClear,
   onboardingComplete,
@@ -284,6 +289,10 @@ const definedCommands = [
   generators.aiTopicMaterialDraft,
   generators.aiCardDraftFromHighlights,
   generators.aiCardEdit,
+  analyses.aiSessionAnalyze,
+  analyses.aiTopicAnalyze,
+  analyses.aiStatsExplain,
+  analyses.aiTagsCleanup,
   explain.aiChatKeep,
   exportRun,
   statsExport,

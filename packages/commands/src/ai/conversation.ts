@@ -1,6 +1,6 @@
 import type { Message, Part, Usage } from '@keiko/ai'
 import { z } from 'zod'
-import type { Services } from '../define.ts'
+import type { Services, StatsRange } from '../define.ts'
 import type { AnswerEnd } from './answers.ts'
 
 const id = z.string().min(1).max(100)
@@ -61,6 +61,24 @@ export type ChatIntent =
   | { kind: 'draftMaterial'; topic: string }
   /** Draft cards from a document's highlights. */
   | { kind: 'draftFromHighlights'; count: number }
+  /** Analyze a review session (the session is the message's context). */
+  | { kind: 'analyzeSession' }
+  /** Why the cards failed most fail: in a topic (its path), or the whole library (null). */
+  | { kind: 'analyzeWeakSpots'; topic: string | null }
+  /**
+   * Explain the Stats page's trend: its range, what it covered (a deck's or a topic's path, null
+   * for everything), and the retention by week (or month) the model was given, for its chart.
+   */
+  | {
+      kind: 'explainStats'
+      range: StatsRange
+      scope: string | null
+      goal: number
+      bucket: 'week' | 'month'
+      chart: { start: string; retention: number | null }[]
+    }
+  /** Clean up the topics. */
+  | { kind: 'cleanUpTags' }
 
 export const fixReasons = ['wrong', 'ambiguous', 'tooLong'] as const
 export type FixReason = (typeof fixReasons)[number]
@@ -91,6 +109,11 @@ export type ChatEntry =
        * text, the screen shows what was asked in the user's language.
        */
       intent?: ChatIntent
+      /**
+       * The language the user reads Keiko in (its English name), with a screen's request: the
+       * model answers in it, the request's words being English.
+       */
+      language?: string
     }
   | {
       role: 'assistant'
@@ -177,6 +200,9 @@ async function userMessage(
     entry.context?.length ? contextText(entry.context) : '',
     entry.details ?? '',
     files.join('\n'),
+    entry.language
+      ? `Keiko's interface wrote the request below for the user, who reads ${entry.language}: answer in ${entry.language}.`
+      : '',
   ].filter(Boolean)
   const parts: Part[] = head.length > 0 ? [{ type: 'text', text: head.join('\n\n') }] : []
   for (const part of entry.parts) {

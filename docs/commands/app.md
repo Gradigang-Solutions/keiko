@@ -41,8 +41,10 @@ Notes:
 | `ui.search.query.set` | Set search query | ai: never | | 11 |
 | `ui.search.filter.set` | Filter search results | ai: never | Tab | 11 |
 | `ui.search.result.open` | Open search result | ai: never | ↵ | 11 |
+| `ui.search.askAi` | Ask AI about the search | ai: never | ⌘↵ | 11 (a new Ask AI chat with what's typed as its first message) |
 | `ui.palette.open` | Command palette | ai: never | ⌘P | everywhere |
 | `ui.palette.close` | Close palette | ai: never | Esc | 12 |
+| `ui.palette.askAi` | Ask AI from the palette | ai: never | ⌘↵ | 12 (a new Ask AI chat with what's typed as its first message) |
 | `ui.settingPreview.set` | Preview a setting | ai: never | | 12 (S4) |
 | `ui.settingPreview.clear` | Stop previewing | ai: never | Esc | 12 |
 | `ui.sidePanel.set` | Show or hide side panel | ai: never | ⌘\ | 04, 04b (tree), 09 (chat list) |

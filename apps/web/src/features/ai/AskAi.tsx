@@ -1,4 +1,3 @@
-import type { ContextItem } from '@keiko/commands'
 import { Button } from '@keiko/ui-web/components/button'
 import { cn } from 'cn'
 import {
@@ -99,16 +98,23 @@ function Suggestion({
   )
 }
 
+/** An analysis Ask AI's welcome starts in its chat. */
+type Analysis =
+  | { kind: 'session'; session: { id: string; startedAt: number } }
+  | { kind: 'lapses' }
+  | { kind: 'tags' }
+
 /**
  * A new chat (E4): what it's for, the latest session to analyse, and four ways to start. Building
- * a deck or a course makes the chat a deck's (`onDeck`), its request in the composer.
+ * a deck or a course makes the chat a deck's (`onDeck`), its request in the composer; the session,
+ * the cards failed most and the tags start their analysis at once (`onAnalysis`).
  */
 function Welcome({
-  onStart,
   onDeck,
+  onAnalysis,
 }: {
-  onStart: (text: string, context?: ContextItem) => void
   onDeck: (text: string) => void
+  onAnalysis: (analysis: Analysis) => void
 }) {
   const t = useT()
   const format = useFormat()
@@ -129,15 +135,7 @@ function Welcome({
           <button
             type="button"
             className="flex items-center gap-3.5 rounded-xl border border-brand/30 bg-brand-soft px-4 py-3.5 text-start sm:col-span-2"
-            onClick={() =>
-              onStart(t('ask.prompt.session'), {
-                kind: 'session',
-                id: latest.id,
-                label: t('ask.sessionLabel', {
-                  when: format.date(latest.startedAt, { dateStyle: 'medium', timeStyle: 'short' }),
-                }),
-              })
-            }
+            onClick={() => onAnalysis({ kind: 'session', session: latest })}
           >
             <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand text-on-brand">
               <BarChart3 className="size-4" />
@@ -174,13 +172,13 @@ function Welcome({
           icon={<Flag />}
           title={t('ask.suggest.lapses')}
           body={t('ask.suggest.lapsesBody')}
-          onPick={() => onStart(t('ask.prompt.lapses'))}
+          onPick={() => onAnalysis({ kind: 'lapses' })}
         />
         <Suggestion
           icon={<Tag />}
           title={t('ask.suggest.tags')}
           body={t('ask.suggest.tagsBody')}
-          onPick={() => onStart(t('ask.prompt.tags'))}
+          onPick={() => onAnalysis({ kind: 'tags' })}
         />
       </div>
     </div>
@@ -230,6 +228,7 @@ function Unavailable({ off }: { off: boolean }) {
 /** One chat: its messages and the answer being written, the composer at the foot. */
 function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   const t = useT()
+  const format = useFormat()
   const { bus } = useDevice()
   const phone = usePhone()
   const data = useQueryOrNull('ai.chat.get', { chatId })
@@ -255,6 +254,26 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
     // A new chat's address becomes its own once it has a message.
     if (isNew) void bus.execute('nav.ai.open', { chatId }).catch(console.error)
     void bus.execute('ai.chat.send', { chatId, messageId: crypto.randomUUID(), text }).catch(fail)
+  }
+  /** Starts an analysis in this chat (it keeps the chips added to it), titled in the user's words. */
+  const analyze = (analysis: Analysis) => {
+    if (isNew) void bus.execute('nav.ai.open', { chatId }).catch(console.error)
+    const run =
+      analysis.kind === 'session'
+        ? bus.execute('ai.session.analyze', {
+            chatId,
+            sessionId: analysis.session.id,
+            label: t('ask.sessionLabel', {
+              when: format.date(analysis.session.startedAt, {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              }),
+            }),
+          })
+        : analysis.kind === 'lapses'
+          ? bus.execute('ai.topic.analyze', { chatId, title: t('ask.suggest.lapses') })
+          : bus.execute('ai.tags.cleanup', { chatId, title: t('ask.suggest.tags') })
+    void run.catch(fail)
   }
   const stop = () => void bus.execute('ai.chat.stop', { chatId }).catch(fail)
   const resume = () => void bus.execute('ai.chat.continue', { chatId }).catch(fail)
@@ -296,13 +315,7 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
                 <TaskWelcome task={task} />
               ) : empty ? (
                 <Welcome
-                  onStart={(text, context) => {
-                    setDraft(text)
-                    if (context)
-                      void ensureChat()
-                        .then(() => bus.execute('ai.context.add', { chatId, items: [context] }))
-                        .catch(fail)
-                  }}
+                  onAnalysis={analyze}
                   onDeck={(text) => {
                     setDraft(text)
                     void bus.execute('ai.deck.draft', { chatId }).catch(fail)

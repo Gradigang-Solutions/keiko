@@ -8,6 +8,10 @@ import {
   highlightsTask,
   materialTask,
   runAgent,
+  sessionTask,
+  tagsTask,
+  trendTask,
+  weakSpotsTask,
   type Ai,
   type AgentTools,
   type Feature,
@@ -37,7 +41,8 @@ import {
   type ChatIntent,
   type ContextItem,
 } from './conversation.ts'
-import { cardDetails } from './details.ts'
+import { contextDetails } from './details.ts'
+import { userLanguage } from './language.ts'
 
 const id = z.string().min(1).max(100)
 const chatId = id
@@ -175,6 +180,73 @@ export function profileOf(task: ChatTask | undefined): Profile {
           'card.move',
           'card.suspend',
         ),
+        replies: true,
+      }
+    case 'session':
+      return {
+        task: sessionTask,
+        feature: 'chat',
+        label: 'Analyze session',
+        core: [
+          'card.get',
+          'card.search',
+          'topic.material.get',
+          'note.update',
+          'note.create',
+          'card.suspend',
+        ],
+        include: readsAnd('note.update', 'note.create', 'note.tags.update', 'card.suspend'),
+        replies: true,
+      }
+    case 'weakSpots':
+      return {
+        task: weakSpotsTask,
+        feature: 'chat',
+        label: 'Ask AI why',
+        core: [
+          'card.get',
+          'card.search',
+          'topic.material.get',
+          'note.update',
+          'note.create',
+          'topic.material.add',
+        ],
+        include: readsAnd(
+          'note.update',
+          'note.create',
+          'note.tags.update',
+          'card.suspend',
+          'topic.material.add',
+        ),
+        replies: true,
+      }
+    case 'trend':
+      return {
+        task: trendTask,
+        feature: 'chat',
+        label: 'Explain a trend',
+        core: [
+          'stats.byDeck.get',
+          'stats.byTopic.get',
+          'deck.settings.update',
+          'preset.update',
+          'settings.review.retention.set',
+        ],
+        include: readsAnd(
+          'deck.settings.update',
+          'deck.preset.set',
+          'preset.update',
+          'settings.review.retention.set',
+        ),
+        replies: true,
+      }
+    case 'tags':
+      return {
+        task: tagsTask,
+        feature: 'chat',
+        label: 'Clean up my tags',
+        core: ['topic.list', 'topic.get', 'card.search', 'topic.merge', 'topic.rename'],
+        include: readsAnd('topic.merge', 'topic.rename', 'topic.update', 'note.tags.update'),
         replies: true,
       }
     default:
@@ -425,7 +497,14 @@ export const aiChatSend = defineCommand({
 export async function post(
   ctx: CommandContext,
   chat: string,
-  message: { text: string; intent?: ChatIntent; title?: string; messageId?: string },
+  message: {
+    text: string
+    intent?: ChatIntent
+    title?: string
+    messageId?: string
+    /** A digest computed for the model (an analysis's), sent with the context's details. */
+    details?: string
+  },
 ) {
   const chats = chatsOf(ctx.services)
   const at = ctx.clock.now()
@@ -433,7 +512,9 @@ export async function post(
   const items = info.context as ContextItem[]
   const files = items.filter((item) => item.kind === 'file')
   const pointers = items.filter((item) => item.kind !== 'file')
-  const details = await cardDetails(ctx.store, pointers)
+  const details = await contextDetails(ctx, pointers, message.details)
+  // A screen's request is worded in English for the model: it's told the user's language.
+  const language = message.intent ? await userLanguage(ctx) : null
   const entry: ChatEntry = {
     role: 'user',
     parts: [
@@ -448,6 +529,7 @@ export async function post(
     ...(pointers.length > 0 ? { context: pointers } : {}),
     ...(details ? { details } : {}),
     ...(message.intent ? { intent: message.intent } : {}),
+    ...(language ? { language } : {}),
   }
   await chats.append(chat, [
     { id: message.messageId ?? ctx.ids.next(), at, files: filesOf(entry), body: entry },

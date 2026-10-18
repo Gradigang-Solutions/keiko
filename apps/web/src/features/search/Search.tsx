@@ -16,10 +16,12 @@ import {
   Link2,
   Plus,
   Search as SearchIcon,
+  Sparkle,
   SquarePlay,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
+import { useAskAi } from '@/lib/askAi'
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
@@ -86,6 +88,7 @@ export function SearchDialog() {
   const phone = usePhone()
   const format = useFormat()
   const { bus } = useDevice()
+  const askAi = useAskAi()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<SearchFilter>('all')
@@ -265,9 +268,20 @@ export function SearchDialog() {
         open: () => run(() => bus.execute('ui.newCard.open', { topicIds: [first.id] })),
       })
     }
+    // Ask AI about what's typed (⌘↵), while AI is on.
+    if (askAi && found.filter === 'all') {
+      out.push({
+        key: 'ask-ai',
+        group: 'actions',
+        icon: <Sparkle />,
+        title: t('search.askAi', { query: settled.trim() }),
+        end: <Shortcut keys="Mod+Enter" />,
+        open: () => void bus.execute('ui.search.askAi').catch(console.error),
+      })
+    }
     return out
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `run` and `t` follow the render
-  }, [needle, found, topics, decks, minute, settled])
+  }, [needle, found, topics, decks, minute, settled, askAi === null])
 
   useEffect(() => setActive(0), [rows.length, needle, filter])
   useEffect(() => {
@@ -313,7 +327,14 @@ export function SearchDialog() {
     settleNow()
   })
 
-  const exec = (id: 'ui.search.filter.set' | 'ui.search.result.open') =>
+  useUiAction('search.askAi', () => {
+    const text = query.trim()
+    if (!askAi || !text) return
+    setOpen(false)
+    askAi.ask(text)
+  })
+
+  const exec = (id: 'ui.search.filter.set' | 'ui.search.result.open' | 'ui.search.askAi') =>
     void bus.execute(id).catch(console.error)
   const totals = results?.totals
   const counts: Record<SearchFilter, number | undefined> = totals
@@ -375,6 +396,9 @@ export function SearchDialog() {
               } else if (event.key === 'ArrowUp') {
                 event.preventDefault()
                 setActive((i) => Math.max(0, i - 1))
+              } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                event.preventDefault()
+                exec('ui.search.askAi')
               } else if (event.key === 'Enter') {
                 event.preventDefault()
                 exec('ui.search.result.open')
@@ -507,6 +531,12 @@ export function SearchDialog() {
               </Kbd>
               {t('search.open')}
             </span>
+            {askAi && (
+              <span className="flex items-center gap-1.5">
+                <Shortcut keys="Mod+Enter" />
+                {t('search.askAiHint')}
+              </span>
+            )}
             <span className="ms-auto flex items-center gap-1.5">
               <Kbd>Tab</Kbd>
               {t('search.switchFilter')}

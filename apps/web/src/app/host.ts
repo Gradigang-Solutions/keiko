@@ -218,6 +218,8 @@ async function start() {
       ai: openDeviceAi(aiDatabase),
       chats,
       answers,
+      // The worker sees the browser's preferred languages, as the page does.
+      languages: () => navigator.languages,
     },
     sync: {
       files,

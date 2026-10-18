@@ -8,9 +8,10 @@ import {
 } from '@keiko/ui-web/components/select'
 import { Button } from '@keiko/ui-web/components/button'
 import { cn } from 'cn'
-import { Download } from 'lucide-react'
+import { Download, Sparkle } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
+import { useAskAi } from '@/lib/askAi'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { saveFile } from '@/lib/files'
@@ -19,7 +20,8 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useLastAnswer, useMinute, useQuery, useQueryOrNull } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
-import { addDay, BarSeries, daysBetween, Heatmap, LineSeries, Shares } from './charts'
+import { BarSeries, LineSeries } from '@/components/Series'
+import { addDay, daysBetween, Heatmap, Shares } from './charts'
 import { SortHeader, useSorted } from './sorting'
 import { type DeckNode, flatDecks } from '@/lib/decks'
 import { NONE } from '@/components/DeckSelect'
@@ -96,6 +98,7 @@ type Scope = { deckId?: string; topicId?: string }
 function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phone: boolean }) {
   const t = useT()
   const { bus, exports } = useDevice()
+  const askAi = useAskAi()
   const decks = useQuery('deck.list', undefined) as DeckNode[] | undefined
   const topics = useQuery('topic.list', { sort: 'name' })
   const rangeLabels: Record<StatsRange, string> = {
@@ -199,6 +202,22 @@ function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phon
       <div className={cn('flex flex-wrap items-center gap-2', phone && 'w-full')}>
         {scopeControls}
         {rangeControl}
+        {askAi && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="gap-1.5 bg-brand-soft text-brand-text hover:bg-brand-soft/80 max-sm:w-full"
+            onClick={() =>
+              askAi.explainStats(range, {
+                ...(scope.deckId ? { deckId: scope.deckId } : {}),
+                ...(scope.topicId ? { topicId: scope.topicId } : {}),
+              })
+            }
+          >
+            <Sparkle />
+            {t('stats.explain')}
+          </Button>
+        )}
         {!phone && (
           <Button
             variant="ghost"

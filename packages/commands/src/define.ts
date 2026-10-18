@@ -412,6 +412,8 @@ export type UiAction =
   | { type: 'search.query.set'; query: string }
   | { type: 'search.filter.set'; filter?: SearchFilter | undefined }
   | { type: 'search.result.open' }
+  | { type: 'search.askAi' }
+  | { type: 'palette.askAi' }
   | { type: 'palette.open' }
   | { type: 'palette.close' }
   | { type: 'settingPreview.set'; key: string; value: JsonValue }
@@ -472,6 +474,11 @@ export interface Services {
   sync?: SyncService
   anki?: AnkiService
   libraryFiles?: LibraryFileService
+  /**
+   * The device's preferred languages, most preferred first (`navigator.languages`): the interface
+   * language when it follows the system, which the AI answers a screen's request in.
+   */
+  languages?: () => readonly string[]
 }
 
 /** Library files (`.keiko`, storage.md §7), on this device. */
