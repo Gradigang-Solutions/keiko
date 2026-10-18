@@ -103,6 +103,19 @@ describe('generators', () => {
       topicId,
       chatId: 'chat-material',
     })
+    // The review shows what each writes: the summary and the note, as Markdown.
+    const impact = await app.bus.query('proposal.impact.get', { proposalId: draft.proposalId! })
+    expect(impact.items).toMatchObject([
+      {
+        kind: 'summary',
+        text: {
+          topic: 'biology::krebs-cycle',
+          before: null,
+          after: expect.stringContaining('CO₂'),
+        },
+      },
+      { kind: 'material', text: { title: 'Yields', after: expect.stringContaining('3 NADH') } },
+    ])
     await app.bus.execute('proposal.apply', { proposalId: draft.proposalId! })
 
     expect(await app.bus.query('topic.get', { topicId })).toMatchObject({ summaryDrafted: true })

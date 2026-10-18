@@ -1467,6 +1467,9 @@ export const de: Catalog = {
   'ask.impact.flag': 'Markierung von {count, plural, one {# Karte} other {# Karten}} ändern',
   'ask.impact.retag': 'Tags von {count, plural, one {# Notiz} other {# Notizen}} ändern',
   'ask.impact.rename': '„{before}“ in „{after}“ umbenennen',
+  'ask.kind.summary': 'Zusammenfassung',
+  'ask.impact.summary': 'Zusammenfassung von {topic}',
+  'ask.impact.rewriteNote': '„{title}“ neu schreiben',
   'ask.impact.merge': '„{before}“ mit „{after}“ zusammenführen',
   'ask.impact.resetKeeps':
     'Sie beginnen als neue Karten von vorn. Ihre Wiederholungen bleiben in Verlauf und Statistik.',

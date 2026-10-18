@@ -1495,6 +1495,9 @@ export const ru: Catalog = {
   'ask.impact.flag': 'Изменить флаг у {count, plural, one {# карточки} other {# карточек}}',
   'ask.impact.retag': 'Изменить теги у {count, plural, one {# записи} other {# записей}}',
   'ask.impact.rename': 'Переименовать «{before}» в «{after}»',
+  'ask.kind.summary': 'Краткое содержание',
+  'ask.impact.summary': 'Краткое содержание темы {topic}',
+  'ask.impact.rewriteNote': 'Переписать «{title}»',
   'ask.impact.merge': 'Объединить «{before}» с «{after}»',
   'ask.impact.resetKeeps':
     'Они начинают заново как новые карточки. Их повторения остаются в истории и статистике.',

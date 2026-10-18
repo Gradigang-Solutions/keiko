@@ -1461,6 +1461,9 @@ export const es: Catalog = {
   'ask.impact.flag': 'Cambiar la bandera de {count, plural, one {# tarjeta} other {# tarjetas}}',
   'ask.impact.retag': 'Cambiar las etiquetas de {count, plural, one {# nota} other {# notas}}',
   'ask.impact.rename': 'Renombrar «{before}» a «{after}»',
+  'ask.kind.summary': 'Resumen',
+  'ask.impact.summary': 'Resumen de {topic}',
+  'ask.impact.rewriteNote': 'Reescribir «{title}»',
   'ask.impact.merge': 'Fusionar «{before}» con «{after}»',
   'ask.impact.resetKeeps':
     'Empiezan de nuevo como tarjetas nuevas. Sus repasos se quedan en tu historial y estadísticas.',

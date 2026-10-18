@@ -1697,6 +1697,9 @@ export const en = {
   'ask.impact.flag': 'Change the flag of {count, plural, one {# card} other {# cards}}',
   'ask.impact.retag': 'Retag {count, plural, one {# note} other {# notes}}',
   'ask.impact.rename': 'Rename “{before}” to “{after}”',
+  'ask.kind.summary': 'Summary',
+  'ask.impact.summary': 'Summary of {topic}',
+  'ask.impact.rewriteNote': 'Rewrite “{title}”',
   'ask.impact.merge': 'Merge “{before}” into “{after}”',
   'ask.impact.resetKeeps':
     'They start over as new cards. Their reviews stay in your history and stats.',

@@ -1462,6 +1462,9 @@ export const it: Catalog = {
   'ask.impact.flag': 'Cambia la bandiera di {count, plural, one {# carta} other {# carte}}',
   'ask.impact.retag': 'Cambia i tag di {count, plural, one {# nota} other {# note}}',
   'ask.impact.rename': 'Rinomina «{before}» in «{after}»',
+  'ask.kind.summary': 'Riassunto',
+  'ask.impact.summary': 'Riassunto di {topic}',
+  'ask.impact.rewriteNote': 'Riscrivi «{title}»',
   'ask.impact.merge': 'Unisci «{before}» a «{after}»',
   'ask.impact.resetKeeps':
     'Ripartono come carte nuove. I loro ripassi restano nella cronologia e nelle statistiche.',

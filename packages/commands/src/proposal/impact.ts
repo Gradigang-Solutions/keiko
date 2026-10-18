@@ -38,6 +38,8 @@ export type ImpactKind =
   | 'material'
   | 'rename'
   | 'merge'
+  | 'summary'
+  | 'rewriteNote'
   | 'setting'
   | 'change'
 
@@ -87,6 +89,11 @@ export interface ItemImpact {
   rescheduled: number | null
   /** Material it adds: its kind, its title and the topic it goes to. */
   material: { kind: MaterialRow['kind']; title: string; topic: string } | null
+  /**
+   * The Markdown it writes (a topic's summary, a note), with what it replaces (null: nothing),
+   * the topic it's in and the note's title.
+   */
+  text: { topic: string | null; title: string | null; before: string | null; after: string } | null
   /** What its dry run writes, counted by table: what a change without its own wording says. */
   rows: Record<string, number>
 }
@@ -115,6 +122,8 @@ const kindByCommand: Record<string, ImpactKind> = {
   'card.bury': 'bury',
   'card.flag': 'flag',
   'topic.merge': 'merge',
+  'topic.summary.update': 'summary',
+  'topic.material.update': 'rewriteNote',
 }
 
 /** An item's kind: by its command, else by what it writes (a tag change, a rename, a setting). */
@@ -190,6 +199,50 @@ async function mergedPaths(ctx: QueryContext, item: ProposalItem): Promise<ItemI
   const before = (source?.before as { path: string } | null)?.path
   const target = await ctx.store.get('topics', targetId)
   return { before: before ?? null, after: target?.path ?? null }
+}
+
+const str = (value: unknown) => (typeof value === 'string' ? value : null)
+
+/**
+ * The Markdown an item writes: a summary (`topic.summary.update`, a new topic's), a note added or
+ * rewritten. From its dry run, else (an edit clears it) from its params and the library.
+ */
+async function textOf(ctx: QueryContext, item: ProposalItem, kind: ImpactKind) {
+  const p = item.params as Record<string, unknown>
+  if (kind === 'summary' || item.commandId === 'topic.create') {
+    const change = item.preview.filter((c) => c.table === 'topics').at(-1)
+    const before = change?.before as TopicRow | null | undefined
+    const after = change?.after as TopicRow | null | undefined
+    const stored = str(p['topicId']) ? await ctx.store.get('topics', str(p['topicId'])!) : undefined
+    const written = after?.summary ?? str(p['markdown']) ?? str(p['summary'])
+    if (!written?.trim()) return null
+    return {
+      topic: after?.path ?? stored?.path ?? null,
+      title: null,
+      before: before ? before.summary : (stored?.summary ?? null),
+      after: written,
+    }
+  }
+  if (kind === 'material' || kind === 'rewriteNote') {
+    const change = item.preview.find((c) => c.table === 'materials')
+    const before = change?.before as MaterialRow | null | undefined
+    const after = change?.after as MaterialRow | null | undefined
+    const stored = str(p['materialId'])
+      ? await ctx.store.get('materials', str(p['materialId'])!)
+      : undefined
+    const kindOfNote = after?.kind ?? str(p['kind']) ?? stored?.kind
+    const written = after?.markdown ?? str(p['markdown'])
+    if (kindOfNote !== 'note' || written === null) return null
+    const topicId = after?.topicId ?? str(p['topicId']) ?? stored?.topicId
+    const topic = topicId ? await ctx.store.get('topics', topicId) : undefined
+    return {
+      topic: topic?.path ?? null,
+      title: after?.title ?? str(p['title']) ?? stored?.title ?? null,
+      before: kind === 'rewriteNote' ? (before?.markdown ?? stored?.markdown ?? null) : null,
+      after: written,
+    }
+  }
+  return null
 }
 
 /** Whether a setting change reschedules cards (most settings don't). */
@@ -472,6 +525,7 @@ export const proposalImpactGet = defineQuery({
             : await settledValue(ctx, item, valueOf(kind, valueRow)),
         rescheduled: reschedules(item.commandId) ? await cardsRescheduled(ctx, item, decks) : null,
         material: kind === 'material' ? await materialOf(ctx, item) : null,
+        text: await textOf(ctx, item, kind),
         rows,
       })
     }

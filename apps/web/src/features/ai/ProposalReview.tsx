@@ -34,6 +34,8 @@ const tagOf = (item: ItemImpact): MessageKey => {
       return item.commandId === 'note.create' ? 'ask.kind.new' : 'ask.kind.rewrite'
     case 'material':
       return `ask.kind.material.${item.material?.kind ?? 'note'}` as MessageKey
+    case 'rewriteNote':
+      return 'ask.kind.rewrite'
     case 'create':
       return item.commandId.startsWith('deck.')
         ? 'ask.kind.deck'
@@ -92,6 +94,10 @@ function useHeadline() {
         return shown(item.value?.after ?? null)
       case 'material':
         return item.material?.title ?? ''
+      case 'summary':
+        return t('ask.impact.summary', { topic: item.text?.topic ?? '' })
+      case 'rewriteNote':
+        return t('ask.impact.rewriteNote', { title: item.text?.title ?? '' })
       case 'setting':
         return item.value && typeof item.value.after !== 'object'
           ? `${t(`command.${item.commandId}` as MessageKey)}: ${shown(item.value.before, t)} → ${shown(item.value.after, t)}`
@@ -423,6 +429,21 @@ export function NoteEdit({
   )
 }
 
+/** The Markdown an item writes (a summary, a note), what it replaces struck through above it. */
+function TextChange({ text }: { text: NonNullable<ItemImpact['text']> }) {
+  return (
+    <div className="mt-1 flex max-h-80 flex-col gap-2 overflow-y-auto rounded-md border border-line-soft bg-paper px-3.5 py-2.5">
+      {text.before && (
+        <Markdown
+          source={text.before}
+          className="text-[13.5px] text-ink-4 line-through decoration-ink-4/50"
+        />
+      )}
+      <Markdown source={text.after} className="font-serif text-[15px] leading-[1.55] text-ink-1" />
+    </div>
+  )
+}
+
 /** One item: its kind and headline, what it keeps, and the cards or notes it changes. */
 export function ItemView({
   proposal,
@@ -515,6 +536,7 @@ export function ItemView({
                     {headline(impact, '')}
                   </span>
                   {note && <span className="text-[12.5px] text-ink-3">{note}</span>}
+                  {impact.text && <TextChange text={impact.text} />}
                 </>
               )}
             </div>
