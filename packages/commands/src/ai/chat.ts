@@ -358,7 +358,7 @@ export const aiContextRemove = defineCommand({
 export const aiChatList = defineQuery({
   id: 'ai.chat.list',
   title: 'Chats',
-  ai: 'never',
+  ai: 'run',
   /** The chats on this device that have a message, the most recently active first. */
   run: async (_params, ctx) =>
     (await chatsOf(ctx.services).list())
@@ -375,7 +375,7 @@ export const aiChatGet = defineQuery({
   id: 'ai.chat.get',
   title: 'Chat',
   schema: z.object({ chatId }),
-  ai: 'never',
+  ai: 'run',
   /** A chat and its messages, fetched the first time it's opened on this device; null if none. */
   async run({ chatId: chat }, ctx) {
     const chats = chatsOf(ctx.services)

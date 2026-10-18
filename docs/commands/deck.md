@@ -12,10 +12,10 @@ Decks hold cards and study settings. Course material lives on topics.
 | `deck.purge` | Delete deck and its history | writes, no undo, confirm, long, ai: never | | 05 ⋯ |
 | `deck.settings.update` | Deck study settings | writes, ai: propose | | 05, M07 |
 | `deck.settings.reset` | Reset to defaults | writes, ai: propose | | 05 |
-| `deck.preset.set` | Use preset | writes, ai: never | | 05 |
-| `preset.create` | New preset | writes, ai: never | | 05 |
-| `preset.rename` | Rename preset | writes, ai: never | | 05 |
-| `preset.update` | Edit preset | writes, ai: never | | 05 |
+| `deck.preset.set` | Use preset | writes, ai: propose | | 05 |
+| `preset.create` | New preset | writes, ai: propose | | 05 |
+| `preset.rename` | Rename preset | writes, ai: propose | | 05 |
+| `preset.update` | Edit preset | writes, ai: propose | | 05 |
 | `preset.delete` | Delete preset | writes, confirm, ai: never | | 05 |
 
 Deck colours come from the nine-colour deck palette in the design system.

@@ -901,7 +901,7 @@ export const topicPathsList = defineQuery({
 export const topicUnusedList = defineQuery({
   id: 'topic.unused.list',
   title: 'Unused topics',
-  ai: 'never',
+  ai: 'run',
   async run(_params, ctx) {
     return (await unusedTopics(ctx.store, await liveTopics(ctx.store)))
       .map(({ id, path }) => ({ id, path }))

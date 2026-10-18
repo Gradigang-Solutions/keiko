@@ -28,7 +28,7 @@ export const presetCreate = defineCommand({
     presetId: newId.optional(),
   }),
   writes: true,
-  ai: 'never',
+  ai: 'propose',
   async execute({ name, presetId: requested, ...settings }, ctx) {
     const existing = requested ? await ctx.store.get('presets', requested) : undefined
     // The caller's own id: a retry, whatever was changed since.
@@ -67,7 +67,7 @@ export const presetRename = defineCommand({
   title: 'Rename preset',
   schema: z.object({ presetId: entityId, name: presetName }),
   writes: true,
-  ai: 'never',
+  ai: 'propose',
   async execute({ presetId, name }, ctx) {
     const preset = await requirePreset(ctx, presetId)
     if (preset.name === name) return
@@ -86,7 +86,7 @@ export const presetUpdate = defineCommand({
     .extend({ presetId: entityId })
     .refine((p) => Object.keys(p).length > 1, 'Nothing to update'),
   writes: true,
-  ai: 'never',
+  ai: 'propose',
   async execute({ presetId, ...patch }, ctx) {
     const preset = await requirePreset(ctx, presetId)
     const changes = settingsChanges(preset.settings, patch)

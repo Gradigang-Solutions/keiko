@@ -150,7 +150,7 @@ export const highlightCreate = defineCommand({
     })
     .refine((p) => p.range.end > p.range.start, { message: 'Empty selection', path: ['range'] }),
   writes: true,
-  ai: 'never',
+  ai: 'propose',
   keys: 'H',
   // Only while reading a document: elsewhere H stays free (and typing an H selects nothing).
   keysScope: 'documentViewer',
@@ -181,7 +181,7 @@ export const highlightUpdate = defineCommand({
   title: 'Edit highlight note',
   schema: z.object({ highlightId: entityId, note: z.string() }),
   writes: true,
-  ai: 'never',
+  ai: 'propose',
   async execute({ highlightId, note }, ctx) {
     const highlight = await requireHighlight(ctx, highlightId)
     const next = note.trim() ? note : null
@@ -195,7 +195,7 @@ export const highlightDelete = defineCommand({
   title: 'Remove highlight',
   schema: z.object({ highlightId: entityId }),
   writes: true,
-  ai: 'never',
+  ai: 'propose',
   async execute({ highlightId }, ctx) {
     const highlight = await unlessDeleted(ctx.store, 'highlights', highlightId)
     if (!highlight) return

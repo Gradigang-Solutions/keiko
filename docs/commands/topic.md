@@ -13,8 +13,8 @@ A topic is a tag. Tags nest with `::` (`biology::krebs-cycle::yield`). A topic c
 | `topic.delete` | Delete topic | writes, confirm, ai: never | | 04, 03 |
 | `topic.unused.delete` | Remove unused topics | writes, confirm, ai: never | | 03 |
 | `topic.summary.update` | Edit summary | writes, ai: propose | | 04 |
-| `topic.pin` | Pin topic | writes, ai: never | | sidebar, 04 |
-| `topic.unpin` | Unpin topic | writes, ai: never | | sidebar |
+| `topic.pin` | Pin topic | writes, ai: propose | | sidebar, 04 |
+| `topic.unpin` | Unpin topic | writes, ai: propose | | sidebar |
 | `topic.material.add` | Add material | writes, long, ai: propose | | 04, 10b, M14 |
 | `topic.material.update` | Edit note | writes, ai: propose | | 04 |
 | `topic.material.rename` | Rename material | writes, ai: propose | | 04 |
@@ -25,9 +25,9 @@ A topic is a tag. Tags nest with `::` (`biology::krebs-cycle::yield`). A topic c
 
 | Command | Title | Properties | Keys | Screens |
 |---|---|---|---|---|
-| `doc.highlight.create` | Highlight | writes, ai: never | H | 04b, M05b |
-| `doc.highlight.update` | Edit highlight note | writes, ai: never | | 04b |
-| `doc.highlight.delete` | Remove highlight | writes, ai: never | | 04b |
+| `doc.highlight.create` | Highlight | writes, ai: propose | H | 04b, M05b |
+| `doc.highlight.update` | Edit highlight note | writes, ai: propose | | 04b |
+| `doc.highlight.delete` | Remove highlight | writes, ai: propose | | 04b |
 | `doc.card.create` | Make card from selection | ai: never | | 04b, M05b |
 
 Notes:

@@ -20,9 +20,8 @@ export interface SettingSpec<S extends z.ZodType, I extends z.ZodType> {
   /** `synced` settings are account-wide; `device` ones stay on the device. */
   readonly scope: 'synced' | 'device'
   /**
-   * Never changed by AI/MCP, though account-wide: the AI can't change its own switch, history
-   * access or budget. (A device's own settings are never theirs either; account-wide ones are
-   * proposed to the user.)
+   * Never changed by AI/MCP: the AI can't change its own switch, how this device syncs, or where
+   * onboarding stands. Every other setting they change is proposed to the user.
    */
   readonly hidden?: boolean
   /** Changing it reschedules every card it reaches (what a proposal of it says it does). */

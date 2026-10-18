@@ -51,12 +51,15 @@ describe('proposal', () => {
     expect(app.runs.at(-1)).toMatchObject({ commandId: 'note.create', actor: 'ai', status: 'ok' })
   })
 
-  test('the AI’s flags are proposals too, and it can’t review proposals', async () => {
+  test('the AI’s flags and pins are proposals too, and it can’t review proposals', async () => {
     const { bus, ids, proposalId, itemIds } = await proposedCards()
 
     expect(
       await bus.call('ai', 'card.flag', { cardIds: [ids.cards.krebs], flag: 'red' }),
     ).toMatchObject({
+      status: 'proposed',
+    })
+    expect(await bus.call('ai', 'topic.pin', { topicId: ids.topics.acids })).toMatchObject({
       status: 'proposed',
     })
     await expect(
@@ -65,7 +68,7 @@ describe('proposal', () => {
     expect(await bus.query('card.count', { query: 'is:flagged' })).toBe(0)
   })
 
-  test('an account-wide setting is proposed with the turn’s other changes', async () => {
+  test('a setting is proposed with the turn’s other changes', async () => {
     const { bus, proposalId } = await proposedCards()
 
     expect(
