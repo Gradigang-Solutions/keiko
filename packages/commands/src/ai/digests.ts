@@ -2,6 +2,7 @@ import {
   addDays,
   DAY_MS,
   fieldsByName,
+  isStatusTag,
   isWithinTopic,
   plainText,
   reviewKind,
@@ -79,9 +80,14 @@ function noteTexts(q: QueryContext) {
   }
 }
 
-/** Where a card is and what it is: its ids, deck and topics. */
-const cardWhere = (view: StudyView, card: CardRow) =>
-  `card ${card.id} (note ${card.noteId}; deck ${deckPath(view.decks, card.deckId)}; topics ${card.tags.join(', ') || 'none'})`
+/** A card's topics: its tags but Anki's status tags (`leech`, `marked`), which say how it went. */
+const topicsOf = (card: CardRow) => card.tags.filter((tag) => !isStatusTag(tag))
+
+/** Where a card is and what it is: its ids, deck and topics, and Anki's status tags it has. */
+function cardWhere(view: StudyView, card: CardRow) {
+  const status = card.tags.filter(isStatusTag)
+  return `card ${card.id} (note ${card.noteId}; deck ${deckPath(view.decks, card.deckId)}; topics ${topicsOf(card).join(', ') || 'none'}${status.length > 0 ? `; Anki tags ${status.join(', ')}` : ''})`
+}
 
 /** A card's schedule now, as FSRS (or SM-2) has it. */
 function stateOf(view: StudyView, cardId: string): string {
@@ -248,7 +254,7 @@ export async function weakSpotsDigest(
     return card ? [{ card, ...row }] : []
   })
   // The cards they're compared with: those sharing a topic with one of them.
-  const tags = new Set(weak.flatMap(({ card }) => card.tags))
+  const tags = new Set(weak.flatMap(({ card }) => topicsOf(card)))
   const compared = view.cards
     .filter((card) => card.tags.some((tag) => tags.has(tag)))
     .slice(0, COMPARED)
@@ -274,7 +280,9 @@ export async function weakSpotsDigest(
     if (!cue) continue
     const alike = compared
       .filter(
-        (other) => other.noteId !== card.noteId && other.tags.some((t) => card.tags.includes(t)),
+        (other) =>
+          other.noteId !== card.noteId &&
+          topicsOf(other).some((t) => tags.has(t) && card.tags.includes(t)),
       )
       .map((other) => ({ other, score: likeness(cue, cueOf.get(other.noteId) ?? new Set()) }))
       .filter(({ score }) => score >= ALIKE)

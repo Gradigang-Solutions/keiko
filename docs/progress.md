@@ -220,6 +220,7 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 | The analysis commands take the chat's title (and a session's chip) as the screen words them. | The command doesn't know the user's language; the chat list shows the title. |
 | The AI tutor (O3) is the notice turning AI on means; Finish turns it on once a provider is connected. Phones skip it, and How to start's AI option with it. | One screen says what it means and sets it up; Settings stays the way on a phone. |
 | A request a screen writes for the user (its words in English for the model) names the user's interface language, kept with the message, and the preamble says to answer in it (owner's report, 2026-10-18). | The model answered Explain a trend in English for a French interface: "the language the user writes in" was the screen's English. |
+| The AI is told what Anki's status tags mean (`leech`: a card lapsed 8 times, usually suspended then; `marked`) and that a suspended card is never overdue; the digests and a message's card notes list them apart from topics (owner's report, 2026-10-18). | The model read `leech` as just a tag and took leeches' old due dates for a backlog; the digests had listed it among the topics. |
 
 ## Later (not scheduled)
 

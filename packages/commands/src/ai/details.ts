@@ -1,4 +1,4 @@
-import { fieldsByName, type ReadTables } from '@keiko/core'
+import { fieldsByName, isStatusTag, type ReadTables } from '@keiko/core'
 import { deckPath, liveDecks, noteTypeOf } from '../content/lookup.ts'
 import type { CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
@@ -60,8 +60,9 @@ export async function cardDetails(
     const type = note ? await noteTypeOf(store, note.noteTypeId) : undefined
     if (!note || note.deleted || !type) continue
     const where = [...new Set(noteCards.map((card) => deckPath(decks, card.deckId)))].join(', ')
+    const status = note.tags.filter(isStatusTag)
     lines.push(
-      `- note ${noteId} (${type.name}; deck ${where}; cards ${noteCards.map((card) => card.id).join(', ')}; topics ${note.tags.join(', ') || 'none'})`,
+      `- note ${noteId} (${type.name}; deck ${where}; cards ${noteCards.map((card) => card.id).join(', ')}; topics ${note.tags.filter((tag) => !isStatusTag(tag)).join(', ') || 'none'}${status.length > 0 ? `; Anki tags ${status.join(', ')}` : ''})`,
     )
     for (const [name, value] of Object.entries(fieldsByName(type, note.fields))) {
       const text = value.length > FIELD_CHARS ? `${value.slice(0, FIELD_CHARS)}…` : value
