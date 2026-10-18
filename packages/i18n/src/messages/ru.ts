@@ -1561,4 +1561,7 @@ export const ru: Catalog = {
   'ask.effortTitle': 'Усилие',
   'ask.valueOn': 'Вкл.',
   'ask.valueOff': 'Выкл.',
+  'ask.coldTokens': '≈ {count} токенов',
+  'ask.coldHint':
+    'Кэш этого чата истёк: следующее сообщение отправит около {count} токенов. Новый чат обойдётся дешевле.',
 }

@@ -107,6 +107,7 @@ async function answer(chat: string, model: Model, run: AnswerRun, ctx: CommandCo
                   ...(round.reasoning ? { reasoning: round.reasoning } : {}),
                   ...(round.sources.length > 0 ? { sources: round.sources } : {}),
                   ...(round.searches.length > 0 ? { searches: round.searches } : {}),
+                  ...(event.usage ? { usage: event.usage } : {}),
                 }
               : {
                   role: 'user',

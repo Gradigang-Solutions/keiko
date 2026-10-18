@@ -71,6 +71,8 @@ describe('chats', () => {
       'assistant',
       'proposal',
     ])
+    // Each answer keeps what its request cost: the next message resends about that much.
+    expect(chat!.messages[1]!.entry).toMatchObject({ role: 'assistant', usage: { input: 12 } })
     const proposal = await app.bus.query('proposal.get', { proposalId: result.proposalId! })
     expect(proposal).toMatchObject({
       source: { actor: 'ai', chatId: 'chat-1' },

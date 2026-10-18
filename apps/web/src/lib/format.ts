@@ -99,6 +99,10 @@ export function useFormat() {
     number(value: number): string {
       return intl.formatNumber(value)
     },
+    /** A large count in a few characters: "48K", "1.2M". */
+    compact(value: number): string {
+      return intl.formatNumber(value, { notation: 'compact', maximumFractionDigits: 1 })
+    },
     /** A moment's local date (or date and time) in the given style. */
     date(ms: number, options: Intl.DateTimeFormatOptions): string {
       return intl.formatDate(ms, options)

@@ -1521,4 +1521,7 @@ export const es: Catalog = {
   'ask.effortTitle': 'Esfuerzo',
   'ask.valueOn': 'Activado',
   'ask.valueOff': 'Desactivado',
+  'ask.coldTokens': '≈ {count} tokens',
+  'ask.coldHint':
+    'La caché de este chat ha caducado: tu próximo mensaje envía unos {count} tokens. Un chat nuevo cuesta menos.',
 }

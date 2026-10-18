@@ -1762,4 +1762,8 @@ export const en = {
   // A proposed setting's values.
   'ask.valueOn': 'On',
   'ask.valueOff': 'Off',
+  // A long chat whose cache expired.
+  'ask.coldTokens': '≈ {count} tokens',
+  'ask.coldHint':
+    'This chat’s cache has expired: your next message sends about {count} tokens. A new chat costs less.',
 } as const

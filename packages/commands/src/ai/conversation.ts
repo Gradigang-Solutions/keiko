@@ -1,4 +1,4 @@
-import type { Message, Part } from '@keiko/ai'
+import type { Message, Part, Usage } from '@keiko/ai'
 import { z } from 'zod'
 import type { Services } from '../define.ts'
 import type { AnswerEnd } from './answers.ts'
@@ -75,6 +75,8 @@ export type ChatEntry =
       reasoning?: string
       sources?: { url: string; title: string }[]
       searches?: string[]
+      /** The tokens of the request that wrote it: what the chat's next message resends. */
+      usage?: Usage
     }
   | { role: 'status'; end: Exclude<AnswerEnd, 'done'>; error?: string }
   | { role: 'proposal'; proposalId: string }

@@ -1,15 +1,41 @@
 import { attachmentTypes, type ContextItem } from '@keiko/commands'
 import { toast } from '@keiko/ui-web/components/sonner'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
 import { cn } from 'cn'
 import { ArrowUp, Globe, Paperclip, Square } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
+import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { ContextChip } from './ContextChip'
 import { ContextPicker } from './ContextPicker'
 import { ModelEffort } from './ModelEffort'
+
+/**
+ * A long chat whose cache has expired: its next message resends this many tokens, most at the
+ * full price. A ring the colour of a warning, the count, and why on hover.
+ */
+function ColdChat({ tokens }: { tokens: number }) {
+  const t = useT()
+  const format = useFormat()
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span
+          tabIndex={0}
+          className="flex h-6 items-center rounded-full px-2 text-[12px] whitespace-nowrap text-amber ring-1 ring-amber/60"
+        >
+          {t('ask.coldTokens', { count: format.compact(tokens) })}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-72 text-[12.5px] leading-relaxed">
+        {t('ask.coldHint', { count: format.number(tokens) })}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
 
 /**
  * The composer (09 §7): the chat's context chips, the message, 📎 to attach a PDF or a picture,
@@ -25,6 +51,7 @@ export function Composer({
   onSend,
   onStop,
   ensureChat,
+  coldTokens,
 }: {
   chatId: string
   context: readonly ContextItem[]
@@ -36,6 +63,8 @@ export function Composer({
   onStop: () => void
   /** Starts the chat (a new one exists only once something is added to it). */
   ensureChat: () => Promise<void>
+  /** What the next message resends when the chat's cache has expired and it's long; else null. */
+  coldTokens: number | null
 }) {
   const t = useT()
   const device = useDevice()
@@ -156,7 +185,10 @@ export function Composer({
           <Globe className="size-3.5" />
           {t('ask.search')}
         </button>
-        <ModelEffort />
+        <div className="ms-auto me-1 flex items-center gap-1.5">
+          {coldTokens !== null && <ColdChat tokens={coldTokens} />}
+          <ModelEffort />
+        </div>
         {running ? (
           <button
             type="button"

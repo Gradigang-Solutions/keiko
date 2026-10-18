@@ -1313,10 +1313,10 @@ export const fr: Catalog = {
     'Sur cet appareil, telle que les fournisseurs l’indiquent. Les coûts figurent dans le tableau de bord de votre fournisseur.',
   'settings.usageLast30': '30 derniers jours',
   'settings.usageSummary':
-    '{requests, plural, one {# requête} other {# requêtes}} · {input} jetons en entrée · {output} en sortie',
+    '{requests, plural, one {# requête} other {# requêtes}} · {input} tokens en entrée · {output} en sortie',
   'settings.viewLog': 'Voir le journal des requêtes',
   'settings.aiLog': 'Journal des requêtes',
-  'settings.aiLogSubtitle': 'Chaque requête IA faite sur cet appareil, avec ses jetons.',
+  'settings.aiLogSubtitle': 'Chaque requête IA faite sur cet appareil, avec ses tokens.',
   'settings.logRange.week': '7 jours',
   'settings.logRange.month': '30 jours',
   'settings.logRange.quarter': '3 mois',
@@ -1324,9 +1324,9 @@ export const fr: Catalog = {
   'settings.logExport': 'Exporter en CSV',
   'settings.logRequests': 'Requêtes',
   'settings.logProblems': '{errors} erreurs · {stopped} arrêtées',
-  'settings.logInput': 'Jetons en entrée',
-  'settings.logOutput': 'Jetons en sortie',
-  'settings.logCached': 'Jetons en cache',
+  'settings.logInput': 'Tokens en entrée',
+  'settings.logOutput': 'Tokens en sortie',
+  'settings.logCached': 'Tokens en cache',
   'settings.logEmpty': 'Aucune requête pour l’instant.',
   'settings.logTime': 'Heure',
   'settings.logFeature': 'Fonction',
@@ -1512,7 +1512,7 @@ export const fr: Catalog = {
   'ask.model': 'Modèle',
   'ask.modelTitle': 'Modèle de Demander à l’IA sur cet appareil',
   'ask.effortHint':
-    'Combien le modèle réfléchit avant de répondre : plus, c’est plus lent et plus de jetons.',
+    'Combien le modèle réfléchit avant de répondre : plus, c’est plus lent et plus de tokens.',
   'settings.logCacheWrite': 'Écrits en cache',
   'settings.logCacheRead': 'Lus du cache',
   'settings.logCacheWritten': 'Écrits en cache',
@@ -1537,4 +1537,7 @@ export const fr: Catalog = {
   'ask.effortTitle': 'Effort',
   'ask.valueOn': 'Activé',
   'ask.valueOff': 'Désactivé',
+  'ask.coldTokens': '≈ {count} tokens',
+  'ask.coldHint':
+    'Le cache de cette discussion a expiré : votre prochain message envoie environ {count} tokens. Une nouvelle discussion coûte moins.',
 }
