@@ -12,12 +12,20 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
-import { ChevronDown } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
+import {
+  Dialog,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from '@keiko/ui-web/components/dialog'
 import { Fragment } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
+import { usePhone } from '@/lib/phone'
 import { useQuery, useSettingValue } from '@/lib/read'
+import { PhoneSheet } from './PhoneSheet'
 
 /** Each provider's own names for the levels both take (the API values are the same). */
 const levelNames: Record<ProviderId, Record<Reasoning, MessageKey>> = {
@@ -41,11 +49,6 @@ const levelNames: Record<ProviderId, Record<Reasoning, MessageKey>> = {
 const trigger =
   'flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-[12.5px] whitespace-nowrap text-ink-3 hover:bg-pane hover:text-ink-1 data-[state=open]:bg-pane'
 
-/**
- * The model Ask AI uses on this device and how hard it thinks, in the composer as AI chats have
- * them: one menu, each model with what it's for, effort a submenu with the provider's own levels.
- * The same settings as Settings → AI (`ai.model`, `ai.effort`), Ask AI's own.
- */
 /** The provider's default model: what most work needs. */
 function Recommended() {
   const t = useT()
@@ -56,9 +59,16 @@ function Recommended() {
   )
 }
 
+/**
+ * The model Ask AI uses on this device and how hard it thinks, in the composer as AI chats have
+ * them: one menu, each model with what it's for, effort a submenu with the provider's own levels.
+ * On a phone, a bottom sheet: the models, then the levels (a submenu would leave the screen).
+ * The same settings as Settings → AI (`ai.model`, `ai.effort`), Ask AI's own.
+ */
 export function ModelEffort() {
   const t = useT()
   const { bus } = useDevice()
+  const phone = usePhone()
   const listed = useQuery('ai.model.list', undefined)
   const chosen = useSettingValue('ai.model')
   const effort = useSettingValue('ai.effort')?.chat ?? 'medium'
@@ -75,27 +85,91 @@ export function ModelEffort() {
   // Nothing to choose from yet: the composer's Send keeps its place at the end.
   if (models.length === 0) return null
   const level = t(names[shown])
+  const setModel = (model: string) =>
+    void bus.execute('settings.ai.model.set', { value: { feature: 'chat', model } }).catch(fail)
+  const setEffort = (value: Reasoning) =>
+    void bus
+      .execute('settings.ai.effort.set', { value: { feature: 'chat', effort: value } })
+      .catch(fail)
+  const label = (
+    <span>
+      <span className="text-ink-1">
+        {current ? (current.short ?? current.name) : t('ask.model')}
+      </span>
+      {` · ${level}`}
+    </span>
+  )
+  if (phone) {
+    const row =
+      'flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-start text-[15px] text-ink-1 active:bg-pane'
+    const heading = 'px-3 pt-3 pb-1 text-[11px] font-medium tracking-[0.04em] text-ink-4 uppercase'
+    const tick = <Check className="mt-0.5 size-4 shrink-0 text-brand-text" />
+    return (
+      <Dialog>
+        <DialogTrigger className={trigger} title={t('ask.modelTitle')}>
+          {label}
+          <ChevronDown className="size-3 shrink-0" />
+        </DialogTrigger>
+        <PhoneSheet>
+          <DialogTitle className="sr-only">{t('ask.modelTitle')}</DialogTitle>
+          <DialogDescription className="sr-only">{t('ask.effortHint')}</DialogDescription>
+          <div className="min-h-0 overflow-y-auto">
+            {models.map((model, i) => (
+              <Fragment key={model.id}>
+                {model.provider !== models[i - 1]?.provider && (
+                  <p className={heading}>{providerNames[model.provider]}</p>
+                )}
+                <button
+                  type="button"
+                  aria-pressed={model.id === current?.id}
+                  className={row}
+                  onClick={() => setModel(model.id)}
+                >
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="flex items-center gap-2">
+                      {model.short ?? model.name}
+                      {defaultModels[model.provider] === model.id && <Recommended />}
+                    </span>
+                    <span className="text-[13px] text-ink-4">
+                      {t(`ask.modelAbout.${model.id}` as MessageKey)}
+                    </span>
+                  </span>
+                  {model.id === current?.id && tick}
+                </button>
+              </Fragment>
+            ))}
+            {levels.length > 0 && (
+              <>
+                <p className={heading}>{t('ask.effortTitle')}</p>
+                <p className="px-3 pb-1 text-[13px] text-ink-4">{t('ask.effortHint')}</p>
+                {levels.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={option === shown}
+                    className={row}
+                    onClick={() => setEffort(option)}
+                  >
+                    <span className="flex-1">{t(names[option])}</span>
+                    {option === shown && tick}
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+        </PhoneSheet>
+      </Dialog>
+    )
+  }
   return (
     <div className="flex items-center">
       <DropdownMenu>
         <DropdownMenuTrigger className={trigger} title={t('ask.modelTitle')}>
-          <span>
-            <span className="text-ink-1">
-              {current ? (current.short ?? current.name) : t('ask.model')}
-            </span>
-            {` · ${level}`}
-          </span>
+          {label}
           <ChevronDown className="size-3 shrink-0" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-72">
-          <DropdownMenuRadioGroup
-            value={current?.id ?? ''}
-            onValueChange={(model) =>
-              void bus
-                .execute('settings.ai.model.set', { value: { feature: 'chat', model } })
-                .catch(fail)
-            }
-          >
+          <DropdownMenuRadioGroup value={current?.id ?? ''} onValueChange={setModel}>
             {models.map((model, i) => (
               <Fragment key={model.id}>
                 {model.provider !== models[i - 1]?.provider && (
@@ -132,13 +206,7 @@ export function ModelEffort() {
               </DropdownMenuLabel>
               <DropdownMenuRadioGroup
                 value={shown}
-                onValueChange={(value) =>
-                  void bus
-                    .execute('settings.ai.effort.set', {
-                      value: { feature: 'chat', effort: value as Reasoning },
-                    })
-                    .catch(fail)
-                }
+                onValueChange={(value) => setEffort(value as Reasoning)}
               >
                 {levels.map((option) => (
                   <DropdownMenuRadioItem key={option} value={option}>

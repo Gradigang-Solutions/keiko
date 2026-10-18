@@ -1,15 +1,11 @@
 import type { ContextItem } from '@keiko/commands'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
+import { Dialog, DialogDescription, DialogTitle } from '@keiko/ui-web/components/dialog'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { ChevronLeft, ChevronRight, Globe, Paperclip, Plus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useT } from '@/lib/language'
 import { ContextSearch } from './ContextPicker'
+import { PhoneSheet } from './PhoneSheet'
 
 type Pointer = Exclude<ContextItem, { kind: 'file' }>
 
@@ -44,8 +40,8 @@ function Row({
 
 /**
  * The composer's + on a phone (09 §9), as AI chat apps have it: attach, + Context and the Search
- * toggle in a bottom sheet, so the composer's row keeps to +, the model, the cache warning and
- * Send. Context opens in the sheet itself, with Back.
+ * toggle in a bottom sheet, so the composer's row keeps to +, the model (a sheet of its own), the
+ * cache warning and Send. Context opens in the sheet itself, with Back.
  */
 export function ComposerSheet({
   search,
@@ -78,11 +74,7 @@ export function ComposerSheet({
       >
         <Plus className="size-4" />
       </button>
-      <DialogContent
-        showCloseButton={false}
-        className="inset-x-0 top-auto bottom-0 flex max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none rounded-t-2xl p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
-      >
-        <div className="mx-auto mt-1 mb-2 h-1 w-9 shrink-0 rounded-full bg-line" />
+      <PhoneSheet>
         {view === 'menu' ? (
           <DialogTitle className="sr-only">{t('ask.addTo')}</DialogTitle>
         ) : (
@@ -144,7 +136,7 @@ export function ComposerSheet({
             </div>
           )}
         </div>
-      </DialogContent>
+      </PhoneSheet>
     </Dialog>
   )
 }

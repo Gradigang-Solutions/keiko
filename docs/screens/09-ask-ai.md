@@ -73,7 +73,7 @@ Context chips ("3 selected cards", `biology::krebs-cycle`, a PDF, "Session · to
 
 ## 9. Mobile
 
-Ask AI is a tab (Home, Decks, Topics, Ask AI, More). Chats list (M12a) with filter, New chat and Today / This week / Earlier groups; a chat (M12b, M12d) with "← Chats" in the top bar, compact proposal cards and the composer, whose row keeps to **+**, the model menu, a round Search mark while search is on, the cache warning as a count ("≈ 42.6K") and Send: **+** opens a bottom sheet with Attach, Context (its search opens in the sheet, with Back) and the Search switch; the review modal full screen. The full-screen deck proposal (M12c) comes with Build a deck (A6).
+Ask AI is a tab (Home, Decks, Topics, Ask AI, More). Chats list (M12a) with filter, New chat and Today / This week / Earlier groups; a chat (M12b, M12d) with "← Chats" in the top bar, compact proposal cards and the composer, whose row keeps to **+**, the model menu (a bottom sheet: the models under their provider, then the effort's levels; it stays open as you pick), a round Search mark while search is on, the cache warning as a count ("≈ 42.6K") and Send: **+** opens a bottom sheet with Attach, Context (its search opens in the sheet, with Back) and the Search switch; the review modal full screen. The full-screen deck proposal (M12c) comes with Build a deck (A6).
 
 ## 10. Actions
 
@@ -118,4 +118,4 @@ Every change the AI proposes is a list of **commands** (`note.update`, `note.cre
 - A long chat reopened after its cache expired shows what its next message resends (owner's request, 2026-10-18): each answer keeps its request's tokens.
 - New chat also tops the chat list on wide screens, and `/` no longer focuses "Filter chats…" (owner's request, 2026-10-18).
 - The composer's model menu groups the models under their provider and marks each provider's default (Haiku, Luna) as Recommended (owner's request, 2026-10-18).
-- The phone's composer folds attach, + Context and Search under a + (owner's request, 2026-10-18), as AI chat apps do: its row was wider than the screen and pushed the page sideways. The model menu stays in the row (owner's request), and the menu names Claude's models without "Claude" (Haiku 5.5), under their provider anyway.
+- The phone's composer folds attach, + Context and Search under a + (owner's request, 2026-10-18), as AI chat apps do: its row was wider than the screen and pushed the page sideways. The model menu stays in the row (owner's request) and opens as a bottom sheet, its effort submenu having left the screen (owner's request); the menu names Claude's models without "Claude" (Haiku 5.5), under their provider anyway.
