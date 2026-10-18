@@ -43,7 +43,7 @@ Subtitle: defaults for every deck; decks can override scheduling.
 | Master switch | Accent-tinted panel: **AI features** on/off — turns Explain, Ask AI and drafting on/off everywhere; cards and material unaffected. Turning it on first says what it means (architecture/ai.md §5): the AI can search and read everything in the library, what's sent goes to the connected provider under the user's account, and nothing is sent unless they ask. |
 | Providers | Anthropic · OpenAI: Add key, or the masked key with Edit key / Disconnect. Keys stay on this device (each device connects its own). |
 | Models | Explain during review · Ask AI · Deck & material generation, each a model of a connected provider (ai.md §3); by default the provider's fast model for explanations and its strongest for the others. |
-| Behaviour | Preview every change (locked on) · Explanation depth (Brief/Standard/Deep) · Steps before an answer pauses (5–100, 25 by default) · Generated card style (Atomic Q&A/Cloze/Mixed) |
+| Behaviour | Preview every change (locked on) · Steps before an answer pauses (5–100, 25 by default) |
 | Usage | This month on this device: requests and tokens, as the providers report them · **View request log** → 08c. No prices or limits: the provider's dashboard has the costs. |
 
 ## 5. AI request log (08c)
@@ -209,3 +209,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Changed (2026-10-18, owner's request): the theme tiles become dropdowns (Light theme and Dark theme, or Theme), searchable by name, so the list can grow to Monkeytype's size. Highlighting a theme previews it as the one theme, so a dark theme shows while the system is light.
 - Added (2026-10-18, owner's request): Monkeytype's themes and more editor themes, 187 in all, Keiko's first and the others by name. Monkeytype's keep their colours and contrast as they are; the 32 whose text reads under 4.5:1 on their background are left out for now.
 - Added (2026-10-18, owner's request): Steps before an answer pauses (`ai.stepLimit`, account-wide, 5–100, 25 by default), in AI assistant › Behaviour: how many rounds an answer takes before it pauses with Continue. The AI can't change it.
+- Removed (2026-10-18, owner's choice): Explanation depth and Generated card style. Nothing read them; they come back if the AI's tasks take them into account.

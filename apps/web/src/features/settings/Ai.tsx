@@ -70,8 +70,6 @@ export function AiSettings() {
   const format = useFormat()
   const { bus } = useDevice()
   const [enabled, setEnabled] = useSetting('ai.enabled')
-  const [depth, setDepth] = useSetting('ai.explanationDepth')
-  const [style, setStyle] = useSetting('ai.cardStyle')
   const [steps, setSteps] = useSetting('ai.stepLimit')
   const [chosen] = useSetting('ai.model')
   const [asking, setAsking] = useState(false)
@@ -144,20 +142,6 @@ export function AiSettings() {
             {t('settings.alwaysOn')}
           </span>
         </Row>
-        <Row
-          label={t('settings.explanationDepth')}
-          description={t('settings.explanationDepthBody')}
-        >
-          <Segmented
-            label={t('settings.explanationDepth')}
-            value={depth}
-            onChange={setDepth}
-            options={(['brief', 'standard', 'deep'] as const).map((value) => ({
-              value,
-              label: t(`settings.depth.${value}`),
-            }))}
-          />
-        </Row>
         <Row label={t('settings.stepLimit')} description={t('settings.stepLimitBody')}>
           {steps !== undefined && (
             <Field
@@ -167,17 +151,6 @@ export function AiSettings() {
               suffix={t('settings.steps')}
             />
           )}
-        </Row>
-        <Row label={t('settings.cardStyle')} description={t('settings.cardStyleBody')}>
-          <Segmented
-            label={t('settings.cardStyle')}
-            value={style}
-            onChange={setStyle}
-            options={(['atomic', 'cloze', 'mixed'] as const).map((value) => ({
-              value,
-              label: t(`settings.cardStyle.${value}`),
-            }))}
-          />
         </Row>
       </Group>
 

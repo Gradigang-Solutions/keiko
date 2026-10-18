@@ -1244,20 +1244,10 @@ export const ko: Catalog = {
   'settings.previewChanges': '모든 변경 미리 보기',
   'settings.previewChangesBody':
     'AI는 편집, 새 카드, 태그 변경을 제안으로 작성해요. 수락하기 전에는 아무것도 저장되지 않아요.',
-  'settings.explanationDepth': '설명 길이',
-  'settings.explanationDepthBody': '복습 중 설명의 기본 길이.',
-  'settings.depth.brief': '간단히',
-  'settings.depth.standard': '보통',
-  'settings.depth.deep': '자세히',
-  'settings.cardStyle': '생성 카드 스타일',
-  'settings.cardStyleBody': 'AI가 새 카드를 작성할 때 사용해요.',
   'settings.stepLimit': '답변이 일시 중지되기 전 단계 수',
   'settings.stepLimitBody':
     '답변이 이어서 진행하도록 일시 중지되기 전에 읽기와 제안을 몇 번 반복할지 정합니다. 많을수록 긴 작업(덱 만들기)이 스스로 더 진행되며, 각 단계는 요청 한 번입니다.',
   'settings.steps': '단계',
-  'settings.cardStyle.atomic': '단일 문답',
-  'settings.cardStyle.cloze': '빈칸 채우기',
-  'settings.cardStyle.mixed': '혼합',
   'settings.group.usage': '사용량',
   'settings.usageBody':
     '이 기기에서 제공업체가 보고한 사용량. 비용은 제공업체 대시보드에서 확인하세요.',

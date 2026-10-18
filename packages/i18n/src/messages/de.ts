@@ -1300,20 +1300,10 @@ export const de: Catalog = {
   'settings.previewChanges': 'Jede Änderung vorab zeigen',
   'settings.previewChangesBody':
     'Die KI entwirft Änderungen, neue Karten und neue Tags als Vorschläge. Nichts wird gespeichert, bevor du zustimmst.',
-  'settings.explanationDepth': 'Ausführlichkeit der Erklärungen',
-  'settings.explanationDepthBody': 'Standardlänge der Erklärungen beim Wiederholen.',
-  'settings.depth.brief': 'Kurz',
-  'settings.depth.standard': 'Normal',
-  'settings.depth.deep': 'Ausführlich',
-  'settings.cardStyle': 'Stil erzeugter Karten',
-  'settings.cardStyleBody': 'Wenn die KI neue Karten entwirft.',
   'settings.stepLimit': 'Schritte, bevor eine Antwort pausiert',
   'settings.stepLimitBody':
     'Wie viele Runden aus Lesen und Vorschlagen eine Antwort macht, bevor sie pausiert, damit du sie fortsetzt. Mehr lässt lange Aufgaben (einen Stapel) allein weiterkommen; jeder Schritt ist eine Anfrage.',
   'settings.steps': 'Schritte',
-  'settings.cardStyle.atomic': 'Atomare Fragen',
-  'settings.cardStyle.cloze': 'Lückentext',
-  'settings.cardStyle.mixed': 'Gemischt',
   'settings.group.usage': 'Nutzung',
   'settings.usageBody':
     'Auf diesem Gerät, wie die Anbieter sie melden. Kosten findest du im Dashboard deines Anbieters.',

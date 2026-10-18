@@ -1304,20 +1304,10 @@ export const fr: Catalog = {
   'settings.previewChanges': 'Prévisualiser chaque changement',
   'settings.previewChangesBody':
     'L’IA rédige les modifications, nouvelles cartes et changements de tags comme des propositions. Rien n’est enregistré sans votre accord.',
-  'settings.explanationDepth': 'Longueur des explications',
-  'settings.explanationDepthBody': 'Longueur par défaut des explications pendant la révision.',
-  'settings.depth.brief': 'Brève',
-  'settings.depth.standard': 'Standard',
-  'settings.depth.deep': 'Détaillée',
-  'settings.cardStyle': 'Style des cartes générées',
-  'settings.cardStyleBody': 'Utilisé quand l’IA rédige de nouvelles cartes.',
   'settings.stepLimit': 'Étapes avant qu’une réponse fasse une pause',
   'settings.stepLimitBody':
     'Combien de tours de lecture et de propositions une réponse fait avant de s’arrêter pour que vous la poursuiviez. Plus permet aux longues tâches (un deck) d’aller plus loin seules ; chaque étape est une requête.',
   'settings.steps': 'étapes',
-  'settings.cardStyle.atomic': 'Q&R atomiques',
-  'settings.cardStyle.cloze': 'Texte à trous',
-  'settings.cardStyle.mixed': 'Mixte',
   'settings.group.usage': 'Utilisation',
   'settings.usageBody':
     'Sur cet appareil, telle que les fournisseurs l’indiquent. Les coûts figurent dans le tableau de bord de votre fournisseur.',

@@ -1258,20 +1258,10 @@ export const ja: Catalog = {
   'settings.previewChanges': 'すべての変更をプレビュー',
   'settings.previewChangesBody':
     'AI は編集、新しいカード、タグの変更を提案として下書きします。承認するまで何も保存されません。',
-  'settings.explanationDepth': '説明の詳しさ',
-  'settings.explanationDepthBody': '復習中の説明の既定の長さ。',
-  'settings.depth.brief': '簡潔',
-  'settings.depth.standard': '標準',
-  'settings.depth.deep': '詳細',
-  'settings.cardStyle': '生成するカードのスタイル',
-  'settings.cardStyleBody': 'AI が新しいカードを下書きするときに使います。',
   'settings.stepLimit': '回答が一時停止するまでのステップ数',
   'settings.stepLimitBody':
     '回答が一時停止して続行を待つまでに、読み取りと提案を何回繰り返すか。多くすると長い作業（デッキ作成）が自力で先に進みます。各ステップが1回のリクエストです。',
   'settings.steps': 'ステップ',
-  'settings.cardStyle.atomic': '一問一答',
-  'settings.cardStyle.cloze': '穴埋め',
-  'settings.cardStyle.mixed': '混合',
   'settings.group.usage': '使用量',
   'settings.usageBody':
     'このデバイスでの、プロバイダーが報告した使用量。費用はプロバイダーのダッシュボードで確認できます。',

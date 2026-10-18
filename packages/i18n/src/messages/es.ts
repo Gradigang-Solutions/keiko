@@ -1295,21 +1295,10 @@ export const es: Catalog = {
   'settings.previewChanges': 'Previsualizar cada cambio',
   'settings.previewChangesBody':
     'La IA prepara ediciones, tarjetas nuevas y cambios de etiquetas como propuestas. No se guarda nada hasta que aceptes.',
-  'settings.explanationDepth': 'Extensión de las explicaciones',
-  'settings.explanationDepthBody':
-    'Longitud predeterminada de las explicaciones durante el repaso.',
-  'settings.depth.brief': 'Breve',
-  'settings.depth.standard': 'Normal',
-  'settings.depth.deep': 'Detallada',
-  'settings.cardStyle': 'Estilo de tarjetas generadas',
-  'settings.cardStyleBody': 'Se usa cuando la IA redacta tarjetas nuevas.',
   'settings.stepLimit': 'Pasos antes de que una respuesta se pause',
   'settings.stepLimitBody':
     'Cuántas rondas de lectura y propuestas hace una respuesta antes de pausarse para que la continúes. Más deja que las tareas largas (un mazo) avancen solas; cada paso es una solicitud.',
   'settings.steps': 'pasos',
-  'settings.cardStyle.atomic': 'Preguntas atómicas',
-  'settings.cardStyle.cloze': 'Cloze',
-  'settings.cardStyle.mixed': 'Mixto',
   'settings.group.usage': 'Uso',
   'settings.usageBody':
     'En este dispositivo, según lo indican los proveedores. Los costes están en el panel de tu proveedor.',

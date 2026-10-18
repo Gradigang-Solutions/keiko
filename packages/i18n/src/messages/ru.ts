@@ -1323,20 +1323,10 @@ export const ru: Catalog = {
   'settings.previewChanges': 'Показывать каждое изменение',
   'settings.previewChangesBody':
     'ИИ готовит правки, новые карточки и метки как предложения. Ничего не сохраняется без вашего согласия.',
-  'settings.explanationDepth': 'Подробность объяснений',
-  'settings.explanationDepthBody': 'Длина объяснений во время повторения по умолчанию.',
-  'settings.depth.brief': 'Кратко',
-  'settings.depth.standard': 'Обычно',
-  'settings.depth.deep': 'Подробно',
-  'settings.cardStyle': 'Стиль создаваемых карточек',
-  'settings.cardStyleBody': 'Когда ИИ пишет новые карточки.',
   'settings.stepLimit': 'Шагов до паузы в ответе',
   'settings.stepLimitBody':
     'Сколько кругов чтения и предложений делает ответ, прежде чем остановиться, чтобы вы его продолжили. Больше — длинные задачи (колода) продвигаются дальше сами; каждый шаг — это запрос.',
   'settings.steps': 'шагов',
-  'settings.cardStyle.atomic': 'Атомарные вопросы',
-  'settings.cardStyle.cloze': 'Пропуски',
-  'settings.cardStyle.mixed': 'Смешанный',
   'settings.group.usage': 'Использование',
   'settings.usageBody':
     'На этом устройстве, по данным провайдеров. Расходы — в панели вашего провайдера.',
