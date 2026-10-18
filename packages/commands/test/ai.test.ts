@@ -65,4 +65,28 @@ describe('ai', () => {
       output: 1,
     })
   })
+
+  test('the log estimates what requests cost at list prices', async () => {
+    const app = createTestApp()
+    const { bus } = app
+    await bus.execute('ai.provider.connect', { provider: 'anthropic', key: 'sk-ant-good' })
+    // Claude Haiku 5.5: 12 input tokens at $0.10 a million, 1 output token at $0.50.
+    await bus.execute('ai.provider.test', { provider: 'anthropic' })
+
+    const { cost } = await bus.query('ai.usage.get', { days: 1 })
+
+    expect(cost.input).toBeCloseTo(12 * 0.1e-6, 12)
+    expect(cost.output).toBeCloseTo(0.5e-6, 12)
+    expect(cost.total).toBeCloseTo(1.7e-6, 12)
+    expect(cost.unpriced).toBe(0)
+
+    // A request logged before cache writes were counted (no cacheWrite) still has a price.
+    app.ai.providers.anthropic.queue([
+      { type: 'message', message: { role: 'assistant', parts: [{ type: 'text', text: 'OK' }] } },
+      { type: 'usage', usage: { input: 12, output: 1, cached: 0 } as never },
+      { type: 'end', reason: 'done' },
+    ])
+    await bus.execute('ai.provider.test', { provider: 'anthropic' })
+    expect((await bus.query('ai.usage.get', { days: 1 })).cost.total).toBeCloseTo(3.4e-6, 12)
+  })
 })

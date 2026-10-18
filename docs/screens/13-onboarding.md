@@ -20,7 +20,7 @@ Full-screen, no app shell. Header: Keiko logo left, step indicator right (pills 
 
 ## 3. Empty Home (E1)
 
-"Welcome, Simon." + "You don't have any cards yet." Three action cards (Import from Anki — highlighted, Create a deck, Build with AI) and "How Keiko works" in three numbered steps.
+"Welcome, Simon." + "You don't have any cards yet." Three action cards (Import from Anki — highlighted, Create a deck, Build with AI while AI is on) and "How Keiko works" in three numbered steps.
 
 ## 4. Mobile
 
@@ -51,3 +51,4 @@ MO1: logo, headline, passkey and provider buttons, offline link. MO2: back + ste
 - When How to start shows after signing in (2026-10-16, owner's report: on a new device it showed, then vanished as the first sync brought the account's library): a library that never synced first asks the server whether the account holds anything, the loading screen showing meanwhile. An empty account gets How to start at once; one with data never does: the app waits for the first sync to bring it, or shows (empty, filling in) when that sync can't run. Offline, with no answer, How to start shows. What was decided for the library under the sign-in page is decided again once it's the account's.
 - Changed (2026-10-17, owner's note): How to start offers **Open a Keiko library** (.keiko), between Import from Anki and Start empty: a new browser, a restored export or a shared copy opened it only through Settings' Danger zone, typing `replace` though nothing was there to replace.
 - Changed (2026-10-17, owner's note): starting, and switching libraries, show one splash throughout (a spinner and "Opening Keiko", on the page's colour): the page draws it before the app loads, from the theme and words the app last used; the app draws the same while the library opens and over the first screen until its reads have answered (1.5 s at most); a switch covers the app with it before reloading. The screen flickered between blank frames, the system's theme, the splash and a half-drawn first screen.
+- Built (A6a, 2026-10-18): the empty Home's Build with AI, while AI is on. How to start's Build a deck with AI comes with the AI tutor (O3, A6b), which connects the provider it needs.

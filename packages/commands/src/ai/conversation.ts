@@ -55,6 +55,12 @@ export type ChatIntent =
   | { kind: 'explainSelection'; text: string }
   | { kind: 'propose' }
   | { kind: 'fix'; reason: FixReason }
+  /** Build a deck, named by the user in New deck. */
+  | { kind: 'buildDeck'; name: string }
+  /** Draft material for a topic (its path). */
+  | { kind: 'draftMaterial'; topic: string }
+  /** Draft cards from a document's highlights. */
+  | { kind: 'draftFromHighlights'; count: number }
 
 export const fixReasons = ['wrong', 'ambiguous', 'tooLong'] as const
 export type FixReason = (typeof fixReasons)[number]
@@ -78,6 +84,8 @@ export type ChatEntry =
       role: 'user'
       parts: (Exclude<Part, { type: 'image' } | { type: 'document' }> | FilePart)[]
       context?: Exclude<ContextItem, { kind: 'file' }>[]
+      /** What the context pointed at, as the message was sent (the cards' notes), for the model. */
+      details?: string
       /**
        * A request a screen made for the user (Explain, Propose a card, Fix): the model reads the
        * text, the screen shows what was asked in the user's language.
@@ -157,9 +165,17 @@ async function userMessage(
   entry: Extract<ChatEntry, { role: 'user' }>,
   services: Services,
 ): Promise<Message> {
-  const parts: Part[] = entry.context?.length
-    ? [{ type: 'text', text: contextText(entry.context) }]
-    : []
+  // Ahead of what the user wrote: what they point at, and their files' ids, so a change can
+  // refer to one (a document made material of a topic).
+  const files = entry.parts.flatMap((part) =>
+    part.type === 'file' ? [`Attached file "${part.name}" (blob id ${part.hash}).`] : [],
+  )
+  const head = [
+    entry.context?.length ? contextText(entry.context) : '',
+    entry.details ?? '',
+    files.join('\n'),
+  ].filter(Boolean)
+  const parts: Part[] = head.length > 0 ? [{ type: 'text', text: head.join('\n\n') }] : []
   for (const part of entry.parts) {
     if (part.type !== 'file') {
       parts.push(part)

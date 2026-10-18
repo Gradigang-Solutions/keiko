@@ -41,6 +41,9 @@ function Shell() {
   useKeyboard()
   useStartScreen()
   const phone = usePhone()
+  // On wide screens the page doesn't bounce at its ends: a pane kept in place (a topic's tree)
+  // would bounce with it while the sidebar stays still. A phone keeps its native bounce.
+  const wide = 'min-w-0 overscroll-y-none'
   return (
     <PhoneBarProvider>
       <div
@@ -51,7 +54,7 @@ function Shell() {
       >
         {!phone && <Sidebar />}
         {phone && <PhoneTopBar />}
-        <main className={cn('flex flex-1 flex-col overflow-y-auto', phone ? 'min-h-0' : 'min-w-0')}>
+        <main className={cn('flex flex-1 flex-col overflow-y-auto', phone ? 'min-h-0' : wide)}>
           {!phone && <TopBar />}
           <Outlet />
         </main>

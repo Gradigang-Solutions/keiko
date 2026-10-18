@@ -12,6 +12,7 @@ import {
 import * as ai from './ai/commands.ts'
 import * as chat from './ai/chat.ts'
 import * as explain from './ai/explain.ts'
+import * as generators from './ai/generators.ts'
 import { exportRun, statsExport } from './export/commands.ts'
 import {
   libraryDetach,
@@ -278,6 +279,10 @@ const definedCommands = [
   explain.aiCardPropose,
   explain.aiSelectionExplain,
   explain.aiCardFix,
+  generators.aiDeckDraft,
+  generators.aiTopicMaterialDraft,
+  generators.aiCardDraftFromHighlights,
+  generators.aiCardEdit,
   explain.aiChatKeep,
   exportRun,
   statsExport,
@@ -317,6 +322,7 @@ const definedQueries = [
   ai.aiProviderList,
   ai.aiModelList,
   ai.aiRequestList,
+  ai.aiRequestGroupList,
   ai.aiUsageGet,
   chat.aiChatList,
   chat.aiChatGet,

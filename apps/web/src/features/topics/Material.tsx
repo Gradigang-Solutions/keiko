@@ -22,10 +22,28 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { useQuery, useSettingValue } from '@/lib/read'
 import { useFileUrl } from '@/lib/media'
 
 export type MaterialItem = NonNullable<ReturnType<typeof useMaterial>>[number]
+
+/**
+ * Draft material with AI (03, 04): a chat in Ask AI drafting the topic's summary and notes, opened
+ * at once; null while AI is off.
+ */
+export function useDraftMaterial(): ((topicId: string) => void) | null {
+  const t = useT()
+  const { bus } = useDevice()
+  const on = useSettingValue('ai.enabled') === true
+  if (!on) return null
+  return (topicId) => {
+    const chatId = crypto.randomUUID()
+    void bus
+      .execute('ai.topic.material.draft', { topicId, chatId })
+      .catch((error: unknown) => reportFailure(t, error))
+    void bus.execute('nav.ai.open', { chatId }).catch(console.error)
+  }
+}
 
 export function useMaterial(topicId: string) {
   return useQuery('topic.material.list', { topicId })
@@ -236,7 +254,7 @@ export function DocumentCards({ items }: { items: readonly MaterialItem[] }) {
               </span>
               <span className="text-[12px] text-ink-4">
                 {item.kind === 'note'
-                  ? t('material.note')
+                  ? t(item.drafted ? 'material.drafted' : 'material.note')
                   : t('material.pdfHighlights', { count: item.highlights })}
               </span>
             </span>

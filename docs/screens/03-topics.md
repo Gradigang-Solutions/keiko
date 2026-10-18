@@ -57,7 +57,7 @@ Breadcrumb "Topics", global search `⌘K`, **New topic** (112 px) → New topic 
 | Title | Display title in Newsreader 20 px. |
 | Summary | One line from the topic's summary note (only if it has material). |
 | Material counts | PDF / note / link / image counts with icons. |
-| No-material state | Dashed box "No material yet" + "✦ Draft with AI" (creates a proposal in Ask AI). |
+| No-material state | Dashed box "No material yet" + "✦ Draft with AI" (while AI is on): Ask AI opens on a chat drafting the topic's material, a proposal there. |
 | Mastery | Bar + %; green ≥ 70, grey 50–69, amber < 50. |
 | Meta | "38 cards · 2 decks · 9 due" or "nothing due". |
 | Card click | Opens the topic page. |
@@ -106,3 +106,5 @@ Large title + "+"; search field; segmented filter; "Continue" (two recent topic 
 - Changed (2026-10-17, owner's note): the tree shows mastery on every row, here as on a topic's page, its subtopics' cards included (a dash without cards); the card counts read differently from the topic page's tree and said less.
 - Added (2026-10-17, owner's note): deleting or purging a deck removes the topics its cards leave holding nothing, and the page offers to remove the ones already left (from decks deleted before, or made and never filled), listing them so any can be kept. Topics stayed behind a deleted deck and had to be deleted one by one.
 - Changed (2026-10-17, owner's request): the tree lists each level best known first (subtopics too), topics without cards last; it was by name.
+- Built (A6a, 2026-10-18): ✦ Draft with AI on a topic without material opens Ask AI on a chat drafting it (`ai.topic.material.draft`): its summary when it has none, notes when it needs them, steered there.
+- Changed (2026-10-18, owner's note): on wide screens the tree stays in place as the topics scroll (scrolling on its own when it's taller than the window); below that it stays above the topics.

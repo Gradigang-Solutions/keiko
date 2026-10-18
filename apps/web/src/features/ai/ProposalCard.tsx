@@ -1,8 +1,9 @@
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { cn } from 'cn'
-import { useState } from 'react'
+import { createContext, useContext, useState } from 'react'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
+import { DeckActions } from './DeckProposal'
 import {
   KindTag,
   splitOf,
@@ -19,6 +20,9 @@ import {
 /** How many items the card lists before "Review all changes". */
 const SHOWN = 3
 
+/** Opens a deck's proposal in the panel beside the chat (09b), where there's room for one. */
+export const DeckPanelContext = createContext<((proposalId: string) => void) | null>(null)
+
 /**
  * A proposal in the chat (09 §6, M12b): what it touches and its state, its first items worded by
  * what they do, Review all changes (the review modal), Reject all and Apply.
@@ -31,6 +35,7 @@ export function ProposalCard({ proposalId }: { proposalId: string }) {
   const title = useItemTitle()
   const toggle = useToggle(proposalId)
   const [reviewing, setReviewing] = useState(false)
+  const openPanel = useContext(DeckPanelContext)
   if (!data) return null
   const { proposal, impact } = data
   const split = splitOf(impact)
@@ -38,8 +43,10 @@ export function ProposalCard({ proposalId }: { proposalId: string }) {
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-surface">
       <div className="flex items-center gap-2.5 border-b border-line-soft px-4 py-3">
-        <span className="text-[14px] font-semibold text-ink-1">{t('ask.proposed')}</span>
-        <span className="text-[12.5px] text-ink-4">{count(proposal, impact)}</span>
+        <span className="shrink-0 text-[14px] font-semibold text-ink-1">
+          {t(impact.deck ? 'ask.deck.title' : 'ask.proposed')}
+        </span>
+        <span className="min-w-0 truncate text-[12.5px] text-ink-4">{count(proposal, impact)}</span>
         <span className="flex-1" />
         <ProposalPill proposal={proposal} />
       </div>
@@ -81,12 +88,16 @@ export function ProposalCard({ proposalId }: { proposalId: string }) {
         <button
           type="button"
           className="text-[13px] text-brand-text hover:underline"
-          onClick={() => setReviewing(true)}
+          onClick={() => (impact.deck && openPanel ? openPanel(proposalId) : setReviewing(true))}
         >
-          {t('ask.reviewAll')}
+          {t(impact.deck ? 'ask.deck.review' : 'ask.reviewAll')}
         </button>
         <span className="flex-1" />
-        <ProposalActions proposal={proposal} wide={phone} />
+        {impact.deck ? (
+          <DeckActions proposal={proposal} />
+        ) : (
+          <ProposalActions proposal={proposal} wide={phone} />
+        )}
       </div>
       <ProposalReview proposalId={proposalId} open={reviewing} onOpenChange={setReviewing} />
     </div>

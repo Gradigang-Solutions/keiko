@@ -32,7 +32,9 @@ New chat at the top (desktop), then "Filter chats…"; groups Today / This week 
 
 Centred: ✦ mark, "What do you want to learn?", note that nothing is saved without acceptance.
 **Featured:** "Analyze my latest session" (accent card with session time, cards, duration, lapses), when there's a session: it adds the session as context and fills the composer.
-**Suggestions:** Build a deck from a PDF · Create a course on a topic · Why do I keep failing these? · Clean up my tags. Each fills the composer with its request, to send as it is or completed; their own flows come with A6.
+**Suggestions:** Build a deck from a PDF · Create a course on a topic · Why do I keep failing these? · Clean up my tags. Each fills the composer with its request, to send as it is or completed. The first two make the chat one that builds a deck (`ai.deck.draft`); the other two get their own flows with A6b.
+
+A chat started for one job shows what it's for until its first message: **Build a deck** ("Tell me what you want to learn…") or **Edit with AI** ("Tell me what to change in these cards…", the cards as a context chip).
 
 ## 5. Messages
 
@@ -48,7 +50,7 @@ Centred: ✦ mark, "What do you want to learn?", note that nothing is saved with
 | Status steps | Checklist rows ("Read 46 pages", "Compared with 90 days of reviews"…). |
 | Inline chart | Small chart inside the message (lapses per 20 cards). |
 | Quick replies | Chips ("Fewer, harder cards", "Add cloze versions"…). |
-| Paused | At the step limit (25 rounds of tool calls) the answer pauses with what it has: **Continue** · Stop. |
+| Paused | At the step limit (25 rounds of tool calls unless Settings › AI assistant says otherwise) the answer pauses with what it has: **Continue** · Stop. |
 | Stopped | An answer stopped (Stop, Esc, a dropped connection) keeps what was written, marked stopped, with Retry. A failed one says why, with Retry. |
 | Streaming | Each piece of the answer reaches the screen as the provider sends it, drawn once per frame; a chat opened while its answer is written catches up and follows it. |
 
@@ -121,3 +123,4 @@ Every change the AI proposes is a list of **commands** (`note.update`, `note.cre
 - The phone's composer folds attach, + Context and Search under a + (owner's request, 2026-10-18), as AI chat apps do: its row was wider than the screen and pushed the page sideways. The model menu stays in the row (owner's request) and opens as a bottom sheet, its effort submenu having left the screen (owner's request); the menu names Claude's models without "Claude" (Haiku 5.5), under their provider anyway.
 - The phone's tab reads "AI" in each language, not "Ask AI" (owner's request, 2026-10-18): "Demander à l'IA", "Preguntar a la IA" and the like made it wider than the other tabs.
 - The model sheet's effort levels open from an Effort row, in the sheet's place (owner's request, 2026-10-18): listed under the models they took too much height, and more providers would push them off the screen.
+- Built (A6a, 2026-10-18): Build a deck. A deck chat asks a few questions with quick replies (chips under the answer that send the one picked; any chat's answer may offer them), then drafts the deck a topic at a time into one proposal; the proposal card says Proposed deck with its cards, new topics and documents, and Review deck opens the deck proposal panel (09b) beside the chat, which also opens by itself as a deck is proposed (wide screens; on a phone Review deck opens the review modal showing the deck). The panel edits the deck's name and parent, lists its topics (new or existing, what material and summary each gets, how many cards) and its cards (All / Unchecked, include or leave out, edit), and has Discard and Create deck (Open deck once made). A proposal shows as a deck when it creates one. Quick replies are a tool the answer ends on, so they cost no request. The cards a message points at (up to 100) go with it as their notes, so the AI doesn't read each one.

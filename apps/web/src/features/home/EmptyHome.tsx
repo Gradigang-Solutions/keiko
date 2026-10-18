@@ -1,20 +1,22 @@
 import { cn } from 'cn'
-import { ChevronRight, FileArchive, Plus, Upload } from 'lucide-react'
+import { ChevronRight, FileArchive, Plus, Sparkle, Upload } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
+import { useSettingValue } from '@/lib/read'
 import { useOpenLibraryFile } from '@/components/OpenLibraryFile'
 
 /**
- * Home with no cards yet (01 · E1, ME1): ways to start (import from Anki, a deck of your own, a
- * Keiko library file; building with AI comes with `packages/ai`) and how Keiko works, in three steps.
+ * Home with no cards yet (01 · E1, ME1): ways to start (import from Anki, a deck of your own,
+ * building one with AI while it's on, a Keiko library file) and how Keiko works, in three steps.
  */
 export function EmptyHome() {
   const t = useT()
   const phone = usePhone()
   const { bus } = useDevice()
   const library = useOpenLibraryFile()
+  const ai = useSettingValue('ai.enabled') === true
   const ways: {
     key: string
     icon: ReactNode
@@ -38,6 +40,23 @@ export function EmptyHome() {
       body: t('home.emptyDeckBody'),
       run: () => void bus.execute('ui.newDeck.open').catch(console.error),
     },
+    ...(ai
+      ? [
+          {
+            key: 'ai',
+            icon: <Sparkle className="size-4" />,
+            title: t('home.emptyAi'),
+            body: t('home.emptyAiBody'),
+            run: () => {
+              const chatId = crypto.randomUUID()
+              void bus
+                .execute('ai.deck.draft', { chatId })
+                .then(() => bus.execute('nav.ai.open', { chatId }))
+                .catch(console.error)
+            },
+          },
+        ]
+      : []),
     {
       key: 'library',
       icon: <FileArchive className="size-4" />,

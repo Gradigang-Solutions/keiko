@@ -12,13 +12,24 @@ export interface ChatFields {
   search: boolean
   /** What the chat points the AI at (its context chips), as the device describes them. */
   context: unknown[]
-  /** What it's for: an Ask AI chat, a card or a passage explained, a card being fixed. */
+  /**
+   * What it's for: an Ask AI chat, a card or a passage explained, a card being fixed, a deck
+   * being built, a topic's material drafted, cards drafted from highlights, cards being edited.
+   */
   task: ChatTask
   /** Whether Ask AI lists it (an explanation isn't, until it's continued there). */
   listed: boolean
 }
 
-export const chatTasks = ['chat', 'explain', 'fix'] as const
+export const chatTasks = [
+  'chat',
+  'explain',
+  'fix',
+  'deck',
+  'material',
+  'highlights',
+  'edit',
+] as const
 export type ChatTask = (typeof chatTasks)[number]
 
 export const chatFieldNames = [

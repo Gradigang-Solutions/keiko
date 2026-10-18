@@ -57,7 +57,7 @@ One card, five cells: **Mastery** 48% (−6 this week) with a stacked bar Mature
 
 | Section | Content | Actions |
 |---|---|---|
-| Summary | Note card, "AI draft, edited by you", Newsreader 17 px, max 640 px line length. | Edit |
+| Summary | Note card, "✦ Drafted with AI" while the AI's summary is unedited, Newsreader 17 px, max 640 px line length. | Edit · ✦ Draft with AI (no summary yet, AI on) |
 | Documents | PDF card with page thumbnail, "29 pages · 12 highlights". Dashed drop zone: "Drop PDFs, slides or notes · Shared by every card using this tag". | Upload |
 | Links | 4 rows: icon, title, host, meta (video length, article…), external icon. | Add link |
 | Images | Figure with caption (placeholder). | — |
@@ -81,7 +81,7 @@ Replaces the content area; tree pane stays.
 | Page | Rendered PDF page on a grey reading surface, centred, max 600 px. |
 | Highlights | Yellow highlights on the page. |
 | Selection menu | On text selection: **Highlight**, **Make card** (opens New card prefilled, tagged with the topic), **✦ Explain**. |
-| Highlights panel | 300 px right: list of highlights with page, note, and "card made" marker; footer "✦ Draft cards from highlights" (proposal). |
+| Highlights panel | 300 px right: list of highlights with page, note, and "card made" marker; footer "✦ Draft cards from highlights" while AI is on and a highlight has no card: a proposal in Pending changes, a toast saying so with Review. |
 | Breadcrumb | Topics / biology / krebs-cycle / Lehninger — Ch. 16. |
 
 ## 9. Shortcuts
@@ -135,3 +135,5 @@ Replaces the content area; tree pane stays.
 - Changed (2026-10-17, owner's note): on a phone, the way back (to the parent topic, or Topics) is in the top bar, and the tree and the topic's menu at the end of the header's first row (beside the path, the pin and when it changed), not a row of their own; a material's "← Topic" is in the top bar too.
 - Built (A5, 2026-10-18): ✦ Explain in the document viewer's selection menu (while AI is on) explains the passage in a chat of its own, in the Explain panel over the highlights (a sheet on a phone): the same panel as Review's, with follow-ups, + Propose a card and Continue in Ask AI.
 - The viewer's bar has ‹ › around the page field on wide screens (owner's note, 2026-10-18): only typing a page number, or ←/→ with nothing showing them, moved through a document. A phone has them in its bottom bar already.
+- Built (A6a, 2026-10-18): ✦ Draft with AI beside Write summary when the topic has none; a summary or note the AI wrote reads "Drafted with AI" until the user edits it (owner's choice: the mark goes away with an edit, rather than "edited by you"). ✦ Draft cards from highlights in the highlights panel (and the phone's sheet): cards for the highlights without one, each linked to its highlight once applied, into the deck holding most of the topic's cards.
+- Fixed (2026-10-18, owner's note): the tree pane stays in place as the page scrolls, its background the window's height; the page was held to the window's height, so the pane scrolled away and its background ended there.

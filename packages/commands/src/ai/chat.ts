@@ -1,14 +1,20 @@
 import {
   AiError,
   chatTask,
+  deckTask,
+  editTask,
   explainTask,
   fixTask,
+  highlightsTask,
+  materialTask,
   runAgent,
   type Ai,
+  type AgentTools,
   type Feature,
   type Model,
   type Reasoning,
   type Task,
+  type Tool,
 } from '@keiko/ai'
 import type { ChatTask, DeviceChats } from '@keiko/data'
 import { z } from 'zod'
@@ -28,8 +34,10 @@ import {
   sameItem,
   titleOf,
   type ChatEntry,
+  type ChatIntent,
   type ContextItem,
 } from './conversation.ts'
+import { cardDetails } from './details.ts'
 
 const id = z.string().min(1).max(100)
 const chatId = id
@@ -59,15 +67,27 @@ export async function chatOrFail(chats: DeviceChats, chat: string) {
  * What an answer is, by its chat's task: its instructions, the kind of work it is (its model and
  * effort on this device) and the tools it offers, the same on every request of a chat (a thinking
  * block is bound to them). An explanation reads and may propose a card (its instructions keep it
- * to when it's asked); a fix rewrites and splits notes; Ask AI may call anything.
+ * to when it's asked); a fix rewrites and splits notes; a generator proposes what it makes; Ask AI
+ * may call anything. `replies`: it may end an answer with quick replies. `continues`: its answers
+ * add to the chat's pending proposal (a deck drafted in parts is one proposal).
  */
 interface Profile {
   task: Task
   feature: Exclude<Feature, 'test'>
+  /** What the request log says it is. */
+  label: string
   include?: (id: string, kind: 'query' | 'proposed' | 'direct') => boolean
+  replies?: boolean
+  continues?: boolean
 }
 
 const reads = (_command: string, kind: string) => kind === 'query'
+
+/** Reads, and the commands given (proposed). */
+const readsAnd =
+  (...ids: string[]) =>
+  (command: string, kind: 'query' | 'proposed' | 'direct') =>
+    reads(command, kind) || ids.includes(command)
 
 export function profileOf(task: ChatTask | undefined): Profile {
   switch (task) {
@@ -75,17 +95,103 @@ export function profileOf(task: ChatTask | undefined): Profile {
       return {
         task: explainTask,
         feature: 'explain',
-        include: (command, kind) => reads(command, kind) || command === 'note.create',
+        label: 'Explain',
+        include: readsAnd('note.create'),
       }
     case 'fix':
       return {
         task: fixTask,
         feature: 'generation',
-        include: (command, kind) =>
-          reads(command, kind) || command === 'note.update' || command === 'note.create',
+        label: 'Fix',
+        include: readsAnd('note.update', 'note.create'),
+      }
+    case 'deck':
+      return {
+        task: deckTask,
+        feature: 'generation',
+        label: 'Build a deck',
+        include: readsAnd(
+          'deck.create',
+          'topic.create',
+          'topic.summary.update',
+          'topic.material.add',
+          'note.create',
+        ),
+        replies: true,
+        continues: true,
+      }
+    case 'material':
+      return {
+        task: materialTask,
+        feature: 'generation',
+        label: 'Draft material',
+        include: readsAnd('topic.summary.update', 'topic.material.add', 'topic.material.update'),
+        replies: true,
+      }
+    case 'highlights':
+      return {
+        task: highlightsTask,
+        feature: 'generation',
+        label: 'Draft cards',
+        include: readsAnd('note.create'),
+      }
+    case 'edit':
+      return {
+        task: editTask,
+        feature: 'generation',
+        label: 'Edit with AI',
+        include: readsAnd(
+          'note.update',
+          'note.create',
+          'note.tags.update',
+          'card.move',
+          'card.suspend',
+        ),
+        replies: true,
       }
     default:
-      return { task: chatTask, feature: 'chat' }
+      return { task: chatTask, feature: 'chat', label: 'Chat', replies: true }
+  }
+}
+
+/** The tool that ends an answer with quick replies for the user to pick (09 §5). */
+export const QUICK_REPLIES = 'offer_replies'
+
+const quickReplies: Tool = {
+  name: QUICK_REPLIES,
+  description:
+    'Ends your answer with replies the user can pick with one tap, when your question has a few likely answers. Call it last, after your question; the user’s pick (or their own words) comes as their next message.',
+  parameters: {
+    type: 'object',
+    properties: {
+      replies: {
+        type: 'array',
+        items: { type: 'string', minLength: 1, maxLength: 60 },
+        minItems: 1,
+        maxItems: 4,
+      },
+    },
+    required: ['replies'],
+    additionalProperties: false,
+  },
+}
+
+const repliesInput = z.object({ replies: z.array(z.string().trim().min(1).max(60)).min(1).max(4) })
+
+/** An answer's tools, with quick replies when its task offers them. */
+function withReplies(tools: AgentTools, offered: boolean): AgentTools {
+  if (!offered) return tools
+  return {
+    definitions: [...tools.definitions, quickReplies],
+    run: (call, signal) => {
+      if (call.name !== QUICK_REPLIES) return tools.run(call, signal)
+      const parsed = repliesInput.safeParse(call.input)
+      return Promise.resolve(
+        parsed.success
+          ? { content: 'Shown to the user, whose reply comes next.', end: true }
+          : { content: 'Give 1 to 4 replies, each at most 60 characters.', error: true },
+      )
+    },
   }
 }
 
@@ -121,9 +227,16 @@ async function answer(
   ctx: CommandContext,
 ) {
   const { ai, chats } = needs(ctx.services)
+  const entries = await entriesOf(chats, chat)
+  // A task drafting in parts adds to the proposal its chat has pending.
+  const open = profile.continues
+    ? entries.findLast((entry) => entry.role === 'proposal')?.proposalId
+    : undefined
+  const pending = open && (await ctx.store.get('proposals', open))?.status === 'pending'
   const tools = ctx.services.agentTools!({
     chatId: chat,
     ...(profile.include ? { include: profile.include } : {}),
+    ...(open && pending ? { proposalId: open } : {}),
   })
   const info = await chatOrFail(chats, chat)
   let reason: AnswerEnd = 'done'
@@ -147,11 +260,13 @@ async function answer(
       feature: profile.feature,
       model: model.id,
       task: profile.task,
-      messages: await conversationOf(await entriesOf(chats, chat), ctx.services),
-      tools,
+      messages: await conversationOf(entries, ctx.services),
+      tools: withReplies(tools, profile.replies === true),
       ...(info.search ? { webSearch: true } : {}),
       reasoning: effortFor(model, (await ctx.settings.get('ai.effort'))[profile.feature]),
-      context: `${profile.task.id === 'chat' ? 'Chat' : profile.task.id === 'explain' ? 'Explain' : 'Fix'} · ${info.title}`,
+      maxSteps: await ctx.settings.get('ai.stepLimit'),
+      context: `${profile.label} · ${info.title}`,
+      chatId: chat,
       signal: run.signal,
     })) {
       if (ctx.signal.aborted) run.stop()
@@ -262,36 +377,56 @@ export const aiChatSend = defineCommand({
       return { end: null, proposalId: null }
     // Refused before the message is kept, when no provider is connected.
     await modelOf(ai, profileOf(info.task).feature, ctx)
-    const items = info.context as ContextItem[]
-    const files = items.filter((item) => item.kind === 'file')
-    const pointers = items.filter((item) => item.kind !== 'file')
-    const entry: ChatEntry = {
-      role: 'user',
-      parts: [
-        { type: 'text', text },
-        ...files.map((file) => ({
-          type: 'file' as const,
-          hash: file.hash,
-          name: file.name,
-          mediaType: file.mediaType,
-        })),
-      ],
-      ...(pointers.length > 0 ? { context: pointers } : {}),
-    }
-    await chats.append(chat, [
-      { id: messageId ?? ctx.ids.next(), at, files: filesOf(entry), body: entry },
-    ])
-    await chats.update(
-      chat,
-      {
-        ...(info.title === '' ? { title: titleOf(text) } : {}),
-        ...(items.length > 0 ? { context: [] } : {}),
-      },
-      at,
-    )
-    return answering(chat, ctx)
+    return post(ctx, chat, { text, ...(messageId ? { messageId } : {}) })
   },
 })
+
+/**
+ * Sends a message in a chat and answers it: the user's words (or a screen's request for them,
+ * `intent`) with the chat's context, its attachments and what it points at (the cards' notes
+ * detailed), which then leave the composer, as an attachment does: they're in the message, shown
+ * above it. Titles a new chat after it (or `title`).
+ */
+export async function post(
+  ctx: CommandContext,
+  chat: string,
+  message: { text: string; intent?: ChatIntent; title?: string; messageId?: string },
+) {
+  const chats = chatsOf(ctx.services)
+  const at = ctx.clock.now()
+  const info = await chatOrFail(chats, chat)
+  const items = info.context as ContextItem[]
+  const files = items.filter((item) => item.kind === 'file')
+  const pointers = items.filter((item) => item.kind !== 'file')
+  const details = await cardDetails(ctx.store, pointers)
+  const entry: ChatEntry = {
+    role: 'user',
+    parts: [
+      { type: 'text', text: message.text },
+      ...files.map((file) => ({
+        type: 'file' as const,
+        hash: file.hash,
+        name: file.name,
+        mediaType: file.mediaType,
+      })),
+    ],
+    ...(pointers.length > 0 ? { context: pointers } : {}),
+    ...(details ? { details } : {}),
+    ...(message.intent ? { intent: message.intent } : {}),
+  }
+  await chats.append(chat, [
+    { id: message.messageId ?? ctx.ids.next(), at, files: filesOf(entry), body: entry },
+  ])
+  await chats.update(
+    chat,
+    {
+      ...(info.title === '' ? { title: message.title ?? titleOf(message.text) } : {}),
+      ...(items.length > 0 ? { context: [] } : {}),
+    },
+    at,
+  )
+  return answering(chat, ctx)
+}
 
 export const aiChatContinue = defineCommand({
   id: 'ai.chat.continue',

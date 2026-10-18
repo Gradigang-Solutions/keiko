@@ -13,7 +13,7 @@ import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
 import { cn } from 'cn'
-import { AlignLeft, ChevronRight, Hash, Info, Pencil, Upload } from 'lucide-react'
+import { AlignLeft, ChevronRight, Hash, Info, Pencil, Sparkle, Upload } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
@@ -35,6 +35,7 @@ import {
   Section,
   useAddMaterial,
   useMaterial,
+  useDraftMaterial,
 } from './Material'
 import { PinToggle, TopicMenu } from './TopicMenu'
 import { TopicTree } from './TopicTree'
@@ -70,9 +71,9 @@ export function TopicPage({ topicId }: { topicId: string }) {
   if (topic === null) return <Placeholder title="screen.notFound" />
   if (phone) return <PhoneTopic topic={topic} />
   return (
-    <div className="flex min-h-full">
+    <div className="flex min-h-full shrink-0">
       {panel && (
-        <aside className="w-[264px] shrink-0 border-e border-line-soft bg-pane/60 p-3 max-lg:hidden">
+        <aside className="sticky top-0 h-dvh w-[264px] shrink-0 self-start overflow-y-auto border-e border-line-soft bg-pane/60 p-3 max-lg:hidden">
           <TopicTree currentId={topic.id} />
         </aside>
       )}
@@ -371,6 +372,7 @@ function Summary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
   const { bus } = useDevice()
   const [draft, setDraft] = useState<string | null>(null)
   const [full, setFull] = useState(false)
+  const drafting = useDraftMaterial()
   const html = useMemo(() => (topic.summary ? renderMarkdown(topic.summary) : ''), [topic.summary])
   const save = () => {
     if (draft === null) return
@@ -384,10 +386,18 @@ function Summary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
       title={t('topic.summary')}
       action={
         draft === null && (
-          <Button variant="outline" size="sm" onClick={() => setDraft(topic.summary ?? '')}>
-            <Pencil />
-            {topic.summary ? t('topic.edit') : t('topic.writeSummary')}
-          </Button>
+          <div className="flex gap-2">
+            {!topic.summary && drafting && (
+              <Button variant="outline" size="sm" onClick={() => drafting(topic.id)}>
+                <Sparkle />
+                {t('topic.draftWithAi')}
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={() => setDraft(topic.summary ?? '')}>
+              <Pencil />
+              {topic.summary ? t('topic.edit') : t('topic.writeSummary')}
+            </Button>
+          </div>
         )
       }
     >
@@ -410,8 +420,17 @@ function Summary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
       ) : topic.summary ? (
         <div className="rounded-xl border border-line bg-surface px-6 py-5">
           <div className="mb-3 flex items-center gap-1.5 text-[12px] text-ink-4">
-            <AlignLeft className="size-3" />
-            {t('material.note')}
+            {topic.summaryDrafted ? (
+              <>
+                <Sparkle className="size-3 text-brand-text" />
+                {t('material.drafted')}
+              </>
+            ) : (
+              <>
+                <AlignLeft className="size-3" />
+                {t('material.note')}
+              </>
+            )}
           </div>
           <div
             dir="auto"

@@ -72,9 +72,9 @@ function cut(content: string): string {
 
 /**
  * The library as an answer's tools, called through the bus as `actor`: queries read, `propose` commands
- * become items of one proposal per answer (`proposalId` once one is made), the others run.
- * `include` narrows the tools a task offers. A refusal goes back to the model as a tool error,
- * with its reason, for it to fix the call.
+ * become items of one proposal per answer (`proposalId` once one is made, or the pending one given,
+ * which the answer adds to), the others run. `include` narrows the tools a task offers. A refusal
+ * goes back to the model as a tool error, with its reason, for it to fix the call.
  */
 export function agentTools(
   bus: Bus,
@@ -83,15 +83,19 @@ export function agentTools(
     chatId?: string
     /** Which tools a task offers: by id, and whether each reads, is proposed or applies. */
     include?: (id: string, kind: Entry['kind']) => boolean
+    /** A pending proposal to add this answer's changes to. */
+    proposalId?: string
   } = {},
 ): AgentTools & { proposalId(): string | null } {
   const actor = options.actor ?? 'ai'
   const offered = registryTools().filter((entry) => options.include?.(entry.id, entry.kind) ?? true)
   const byName = new Map(offered.map((entry) => [entry.tool.name, entry]))
-  let proposalId: string | null = null
+  let proposalId: string | null = options.proposalId ?? null
+  // Whether this answer proposed anything (to a proposal given, or one it made).
+  let proposed = false
   return {
     definitions: offered.map((entry) => entry.tool),
-    proposalId: () => proposalId,
+    proposalId: () => (proposed ? proposalId : null),
     async run(call): Promise<ToolOutcome> {
       const entry = byName.get(call.name)
       if (!entry) return { content: `There's no tool ${call.name}.`, error: true }
@@ -111,6 +115,7 @@ export function agentTools(
         if (outcome.status === 'done')
           return { content: cut(JSON.stringify(outcome.result ?? null)) }
         proposalId = outcome.proposalId
+        proposed = true
         return {
           content: `Proposed to the user for review (proposal ${outcome.proposalId}, item ${outcome.itemId}); not applied yet. Later changes in this answer can build on it, and go into the same proposal.`,
         }

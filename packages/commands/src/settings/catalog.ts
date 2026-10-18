@@ -221,19 +221,14 @@ export const settingSpecs = {
     input: z.object({ feature: aiFeature, effort: z.enum(reasoningLevels) }),
     apply: (previous, { feature, effort }) => ({ ...previous, [feature]: effort }),
   }),
-  'ai.explanationDepth': setting({
-    title: 'Explanation depth',
+  'ai.stepLimit': setting({
+    title: 'Steps before an answer pauses',
     section: 'ai',
     scope: 'synced',
-    schema: z.enum(['brief', 'standard', 'deep']),
-    default: 'standard',
-  }),
-  'ai.cardStyle': setting({
-    title: 'Generated card style',
-    section: 'ai',
-    scope: 'synced',
-    schema: z.enum(['atomic', 'cloze', 'mixed']),
-    default: 'atomic',
+    // The AI can't raise its own limit.
+    hidden: true,
+    schema: z.number().int().min(5).max(100),
+    default: 25,
   }),
 
   'appearance.theme': setting({

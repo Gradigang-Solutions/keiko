@@ -561,6 +561,7 @@ export function createBus(options: BusOptions): Bus {
       clock: { now: () => run.at, hlc: run.hlc, timeZone: run.timeZone, order: () => run.order++ },
       ids: options.ids,
       actor: run.actor,
+      drafting: proposalId !== undefined || isExternal(run.actor),
       execute: (id, params, nested) => runNested(run, id, params, nested?.proposalId ?? proposalId),
       progress: run.onProgress,
       signal: run.signal,

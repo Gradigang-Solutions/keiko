@@ -1,0 +1,44 @@
+import { fieldsByName, type ReadTables } from '@keiko/core'
+import { deckPath, liveDecks, noteTypeOf } from '../content/lookup.ts'
+import type { ContextItem } from './conversation.ts'
+
+/** How many cards a message details at most; past it, the model reads them by their ids. */
+export const DETAILED_CARDS = 100
+
+/** The most of a field the model reads in a note's details. */
+const FIELD_CHARS = 1500
+
+/**
+ * The notes of the cards a message points at (at most `DETAILED_CARDS` cards), as the model reads
+ * them with the message: each note's id, type, deck, cards and topics, then its fields by name. So
+ * it works from them at once rather than reading each card (Edit with AI sends the selection so).
+ * Null when nothing is pointed at, or too much.
+ */
+export async function cardDetails(
+  store: ReadTables,
+  context: readonly ContextItem[],
+): Promise<string | null> {
+  const ids = [...new Set(context.flatMap((item) => (item.kind === 'cards' ? item.ids : [])))]
+  if (ids.length === 0 || ids.length > DETAILED_CARDS) return null
+  const cards = (await store.getMany('cards', ids)).flatMap((card) =>
+    card && !card.deleted ? [card] : [],
+  )
+  const byNote = new Map<string, typeof cards>()
+  for (const card of cards) byNote.set(card.noteId, [...(byNote.get(card.noteId) ?? []), card])
+  const decks = new Map((await liveDecks(store)).map((deck) => [deck.id, deck]))
+  const lines: string[] = ['The notes of these cards:']
+  for (const [noteId, noteCards] of byNote) {
+    const note = await store.get('notes', noteId)
+    const type = note ? await noteTypeOf(store, note.noteTypeId) : undefined
+    if (!note || note.deleted || !type) continue
+    const where = [...new Set(noteCards.map((card) => deckPath(decks, card.deckId)))].join(', ')
+    lines.push(
+      `- note ${noteId} (${type.name}; deck ${where}; cards ${noteCards.map((card) => card.id).join(', ')}; topics ${note.tags.join(', ') || 'none'})`,
+    )
+    for (const [name, value] of Object.entries(fieldsByName(type, note.fields))) {
+      const text = value.length > FIELD_CHARS ? `${value.slice(0, FIELD_CHARS)}…` : value
+      lines.push(`  ${name}: ${text.replace(/\n/g, '\n    ')}`)
+    }
+  }
+  return lines.length > 1 ? lines.join('\n') : null
+}

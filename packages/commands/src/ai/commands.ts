@@ -1,4 +1,4 @@
-import { AiError, providerIds, type Ai } from '@keiko/ai'
+import { AiError, costOf, PRICES_AS_OF, providerIds, type Ai, type LoggedRequest } from '@keiko/ai'
 import { z } from 'zod'
 import { defineCommand, defineQuery, type Services } from '../define.ts'
 import { CommandError } from '../errors.ts'
@@ -107,6 +107,33 @@ export const aiModelList = defineQuery({
 
 const since = z.object({ days: z.number().int().min(1).max(366).nullable() })
 
+/**
+ * What requests cost at list prices (`PRICES_AS_OF`), in USD, by what they were charged for, and
+ * how many were on a model Keiko no longer prices (left out).
+ */
+function costs(requests: readonly LoggedRequest[]) {
+  const cost = { input: 0, write: 0, read: 0, output: 0, total: 0, unpriced: 0 }
+  for (const request of requests) {
+    const one = costOf(request.model, request.usage)
+    if (!one) {
+      cost.unpriced++
+      continue
+    }
+    cost.input += one.input
+    cost.write += one.write
+    cost.read += one.read
+    cost.output += one.output
+    cost.total += one.input + one.write + one.read + one.output
+  }
+  return cost
+}
+
+/** A request with what it cost (null on a model Keiko no longer prices). */
+const priced = (request: LoggedRequest) => {
+  const one = costOf(request.model, request.usage)
+  return { ...request, cost: one ? one.input + one.write + one.read + one.output : null }
+}
+
 export const aiRequestList = defineQuery({
   id: 'ai.request.list',
   title: 'Request log',
@@ -115,6 +142,69 @@ export const aiRequestList = defineQuery({
   /** This device's requests in the last `days` (null: all it keeps), newest first. */
   run: ({ days }, ctx) =>
     calling(ctx.services, (ai) => ai.requests(days === null ? 0 : ctx.now - days * DAY_MS)),
+})
+
+export const aiRequestGroupList = defineQuery({
+  id: 'ai.request.group.list',
+  title: 'Request log by chat',
+  schema: since.extend({
+    offset: z.number().int().min(0).optional(),
+    limit: z.number().int().min(1).max(100).optional(),
+  }),
+  ai: 'never',
+  /**
+   * This device's requests in the last `days` (null: all it keeps) by chat, the chat with the most
+   * recent request first, `limit` of them from `offset`: each with its requests (newest first) and
+   * their totals. A request outside a chat (Test connection), or logged before requests named
+   * their chat, goes with those of the same context.
+   */
+  run: ({ days, offset = 0, limit = 20 }, ctx) =>
+    calling(ctx.services, async (ai) => {
+      const requests = await ai.requests(days === null ? 0 : ctx.now - days * DAY_MS)
+      const groups = new Map<string, typeof requests>()
+      for (const request of requests) {
+        const key = request.chatId ? `chat:${request.chatId}` : `context:${request.context}`
+        groups.set(key, [...(groups.get(key) ?? []), request])
+      }
+      const listed = [...groups].map(([key, list]) => {
+        const latest = list[0]!
+        const sum = (pick: (r: (typeof list)[number]) => number) =>
+          list.reduce((total, r) => total + pick(r), 0)
+        return {
+          key,
+          chatId: latest.chatId ?? null,
+          /** What its latest request was about (a chat's title as it was then). */
+          context: latest.context,
+          at: latest.at,
+          feature: latest.feature,
+          model: latest.model,
+          requests: list.map(priced),
+          cost: costs(list).total,
+          errors: list.filter((r) => r.outcome === 'error').length,
+          stopped: list.filter((r) => r.outcome === 'stopped').length,
+          usage: {
+            input: sum((r) => r.usage.input),
+            output: sum((r) => r.usage.output),
+            cached: sum((r) => r.usage.cached),
+            cacheWrite: sum((r) => r.usage.cacheWrite ?? 0),
+          },
+        }
+      })
+      // Requests come newest first, so groups are in order of their latest one already.
+      const page = listed.slice(offset, offset + limit)
+      // Whether Ask AI can open its chat: one in its list, still on this device.
+      const opens = async (chatId: string | null) => {
+        const chat = chatId ? await ctx.services.chats?.chat(chatId) : undefined
+        return Boolean(chat && chat.listed !== false && chat.title !== '')
+      }
+      return {
+        total: listed.length,
+        offset,
+        groups: await Promise.all(
+          page.map(async (group) => ({ ...group, opens: await opens(group.chatId) })),
+        ),
+      }
+    }),
 })
 
 export const aiUsageGet = defineQuery({
@@ -137,6 +227,9 @@ export const aiUsageGet = defineQuery({
         cached: sum((r) => r.usage.cached),
         // Requests logged before cache writes were recorded have none.
         cacheWrite: sum((r) => r.usage.cacheWrite ?? 0),
+        /** An estimate at list prices, by what was charged for: the providers bill the real one. */
+        cost: costs(requests),
+        pricesAsOf: PRICES_AS_OF,
       }
     }),
 })
@@ -171,6 +264,7 @@ export const aiLogExport = defineCommand({
           r.usage.cached,
           r.usage.cacheWrite ?? 0,
           r.durationMs,
+          priced(r).cost?.toFixed(6) ?? '',
           r.outcome,
           r.error ?? '',
         ]
@@ -178,7 +272,7 @@ export const aiLogExport = defineCommand({
           .join(','),
       )
       const header =
-        'time,feature,provider,model,context,task,input_tokens,output_tokens,cached_tokens,cache_write_tokens,duration_ms,outcome,error'
+        'time,feature,provider,model,context,task,input_tokens,output_tokens,cached_tokens,cache_write_tokens,duration_ms,estimated_cost_usd,outcome,error'
       return ctx.services.exports.text(
         csvText([header, ...rows].join('\n')),
         'keiko-ai-requests.csv',

@@ -22,6 +22,8 @@ export const materialList = defineQuery({
         url: m.url,
         highlights: highlights.filter((h) => h.materialId === m.id).length,
         excerpt: m.markdown === null ? null : m.markdown.slice(0, EXCERPT),
+        /** A note the AI wrote, until the user edits it. */
+        drafted: m.drafted === true,
         createdAt: m.createdAt,
       }))
   },
@@ -43,7 +45,12 @@ export const materialGet = defineQuery({
       throw new CommandError('notFound', `No material ${materialId}`)
     const base = { id: material.id, title: material.title, topicId: material.topicId }
     if (material.kind === 'note') {
-      return { ...base, kind: 'note' as const, markdown: material.markdown ?? '' }
+      return {
+        ...base,
+        kind: 'note' as const,
+        markdown: material.markdown ?? '',
+        drafted: material.drafted === true,
+      }
     }
     if (material.kind === 'link') return { ...base, kind: 'link' as const, url: material.url }
     const kind = material.kind

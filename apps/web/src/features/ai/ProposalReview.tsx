@@ -10,9 +10,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
-import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { cn } from 'cn'
-import { ArrowUpRight, Check, CornerDownRight, History, Pencil, X } from 'lucide-react'
+import { ArrowUpRight, Check, CornerDownRight, Pencil, Terminal, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { questionOf } from '@/lib/cards'
 import { useDevice } from '@/lib/deviceContext'
@@ -20,8 +19,9 @@ import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQueries } from '@/lib/read'
+import { DeckActions, DeckProposal, useDeckSummary } from './DeckProposal'
 
-type Impact = QueryMap['proposal.impact.get']['result']
+export type Impact = QueryMap['proposal.impact.get']['result']
 type ItemImpact = Impact['items'][number]
 type CardLine = ItemImpact['cards']['lines'][number]
 type Facts = NonNullable<CardLine['now']>
@@ -33,6 +33,8 @@ const tagOf = (item: ItemImpact): MessageKey => {
       return item.commandId === 'note.create' ? 'ask.kind.new' : 'ask.kind.rewrite'
     case 'material':
       return `ask.kind.material.${item.material?.kind ?? 'note'}` as MessageKey
+    case 'rewriteNote':
+      return 'ask.kind.rewrite'
     case 'create':
       return item.commandId.startsWith('deck.')
         ? 'ask.kind.deck'
@@ -91,6 +93,10 @@ function useHeadline() {
         return shown(item.value?.after ?? null)
       case 'material':
         return item.material?.title ?? ''
+      case 'summary':
+        return t('ask.impact.summary', { topic: item.text?.topic ?? '' })
+      case 'rewriteNote':
+        return t('ask.impact.rewriteNote', { title: item.text?.title ?? '' })
       case 'setting':
         return item.value && typeof item.value.after !== 'object'
           ? `${t(`command.${item.commandId}` as MessageKey)}: ${shown(item.value.before, t)} → ${shown(item.value.after, t)}`
@@ -318,7 +324,9 @@ const fieldValues = (row: unknown) =>
   Object.values((row as { fields?: Record<string, string> } | null)?.fields ?? {})
 
 /** A note's fields as an item has them: the dry run's note before and after, else its params. */
-function noteFields(item: ProposalItem): { before: string[] | null; after: string[] } | null {
+export function noteFields(
+  item: ProposalItem,
+): { before: string[] | null; after: string[] } | null {
   if (!item.commandId.startsWith('note.')) return null
   const change = item.preview.find((row) => row.table === 'notes')
   if (change?.after)
@@ -369,7 +377,7 @@ export function useToggle(proposalId: string) {
 }
 
 /** Edits a proposed note's fields in place (`proposal.item.update`). */
-function NoteEdit({
+export function NoteEdit({
   proposal,
   item,
   onDone,
@@ -416,6 +424,98 @@ function NoteEdit({
           {t('editor.save')}
         </Button>
       </div>
+    </div>
+  )
+}
+
+/** A command and its params, as a proposal item runs it: what a change says when nothing else does. */
+function CommandCall({ item, titled = true }: { item: ProposalItem; titled?: boolean }) {
+  const t = useT()
+  const key = `command.${item.commandId}` as MessageKey
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
+        {titled && <span className="text-ink-2">{t(key) === key ? item.commandId : t(key)}</span>}
+        <code dir="ltr" className="font-mono text-[12px] text-ink-4">
+          {item.commandId}
+        </code>
+      </span>
+      <pre
+        dir="ltr"
+        className="max-h-48 overflow-auto rounded-md bg-pane px-2.5 py-2 font-mono text-[11.5px] break-words whitespace-pre-wrap text-ink-3"
+      >
+        {JSON.stringify(item.params, null, 2)}
+      </pre>
+    </div>
+  )
+}
+
+/**
+ * Every command a proposal runs, in order, with its params: what applying it does, change by
+ * change; those left out marked so.
+ */
+export function CommandLog({ proposal }: { proposal: ProposalRow }) {
+  const t = useT()
+  return (
+    <ol className="flex flex-col gap-2">
+      {proposal.items.map((item, i) => (
+        <li
+          key={item.itemId}
+          className={cn(
+            'flex gap-3 rounded-lg border border-line bg-surface px-3.5 py-2.5',
+            item.status === 'rejected' && 'opacity-50',
+          )}
+        >
+          <span className="pt-px font-mono text-[12px] text-ink-4">{i + 1}</span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            {item.status === 'rejected' && (
+              <span className="text-[11.5px] text-ink-4 uppercase">{t('ask.leftOut')}</span>
+            )}
+            <CommandCall item={item} />
+          </div>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** The Commands toggle (bottom of a review): the changes as they read, or the commands they run. */
+export function CommandLogToggle({
+  on,
+  onChange,
+}: {
+  on: boolean
+  onChange: (on: boolean) => void
+}) {
+  const t = useT()
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      title={t('ask.commandLogHint')}
+      className={cn(
+        'flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px]',
+        on ? 'bg-ink-1 text-surface' : 'text-ink-3 hover:bg-pane hover:text-ink-1',
+      )}
+      onClick={() => onChange(!on)}
+    >
+      <Terminal className="size-3.5" />
+      {t('ask.commandLog')}
+    </button>
+  )
+}
+
+/** The Markdown an item writes (a summary, a note), what it replaces struck through above it. */
+function TextChange({ text }: { text: NonNullable<ItemImpact['text']> }) {
+  return (
+    <div className="mt-1 flex max-h-80 flex-col gap-2 overflow-y-auto rounded-md border border-line-soft bg-paper px-3.5 py-2.5">
+      {text.before && (
+        <Markdown
+          source={text.before}
+          className="text-[13.5px] text-ink-4 line-through decoration-ink-4/50"
+        />
+      )}
+      <Markdown source={text.after} className="font-serif text-[15px] leading-[1.55] text-ink-1" />
     </div>
   )
 }
@@ -512,6 +612,8 @@ export function ItemView({
                     {headline(impact, '')}
                   </span>
                   {note && <span className="text-[12.5px] text-ink-3">{note}</span>}
+                  {impact.text && <TextChange text={impact.text} />}
+                  {impact.kind === 'change' && <CommandCall item={item} titled={false} />}
                 </>
               )}
             </div>
@@ -574,13 +676,19 @@ export function ProposalPill({ proposal }: { proposal: ProposalRow }) {
   )
 }
 
-/** What a proposal touches, counted: its cards when it changes cards, else its changes. */
+/**
+ * What a proposal touches, counted: a deck's cards, topics and documents; its cards when it
+ * changes cards; else its changes.
+ */
 export function useProposalCount() {
   const t = useT()
+  const deck = useDeckSummary()
   return (proposal: ProposalRow, impact: Impact | null | undefined): string =>
-    impact && impact.cards > 0
-      ? t('ask.contextCards', { count: impact.cards })
-      : t('ask.changes', { count: proposal.items.length })
+    impact?.deck
+      ? deck(proposal, impact.deck)
+      : impact && impact.cards > 0
+        ? t('ask.contextCards', { count: impact.cards })
+        : t('ask.changes', { count: proposal.items.length })
 }
 
 /** Reject all and Apply (`proposal.discard`, `proposal.apply`: one undo step). */
@@ -646,6 +754,7 @@ export function ProposalReview({
   const { bus } = useDevice()
   const count = useProposalCount()
   const data = useProposal(open ? proposalId : null)
+  const [log, setLog] = useState(false)
   const browse = (ids: string[]) => {
     onOpenChange(false)
     void bus.execute('nav.browse.open', { query: `cid:${ids.join(',')}` }).catch(console.error)
@@ -654,9 +763,13 @@ export function ProposalReview({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[min(860px,90dvh)] flex-col gap-0 p-0 sm:max-w-[760px]">
         <div className="flex items-center gap-2.5 border-b border-line-soft py-4 ps-5 pe-12">
-          <DialogTitle className="text-[15px] font-semibold">{t('ask.proposed')}</DialogTitle>
+          <DialogTitle className="shrink-0 text-[15px] font-semibold">
+            {t(data?.impact.deck ? 'ask.deck.title' : 'ask.proposed')}
+          </DialogTitle>
           {data && (
-            <span className="text-[13px] text-ink-4">{count(data.proposal, data.impact)}</span>
+            <span className="min-w-0 truncate text-[13px] text-ink-4">
+              {count(data.proposal, data.impact)}
+            </span>
           )}
           <span className="flex-1" />
           {data && <ProposalPill proposal={data.proposal} />}
@@ -666,17 +779,28 @@ export function ProposalReview({
         >
           {chatTitle ? t('ask.fromChat', { title: chatTitle }) : t('ask.proposed')}
         </DialogDescription>
-        <ol className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-5 py-3">
-          {data && <Items proposal={data.proposal} impact={data.impact} onBrowse={browse} />}
-        </ol>
+        {data && log ? (
+          <div className="flex-1 overflow-y-auto px-5 py-3">
+            <CommandLog proposal={data.proposal} />
+          </div>
+        ) : data?.impact.deck ? (
+          <div className="flex-1 overflow-y-auto px-5 py-3">
+            <DeckProposal proposal={data.proposal} impact={data.impact} onBrowse={browse} />
+          </div>
+        ) : (
+          <ol className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-5 py-3">
+            {data && <Items proposal={data.proposal} impact={data.impact} onBrowse={browse} />}
+          </ol>
+        )}
         {data && (
           <div className="flex flex-wrap items-center gap-3 border-t border-line-soft px-5 py-3">
-            <span className="flex flex-1 items-center gap-1.5 text-[12.5px] text-ink-4">
-              <History className="size-3.5" />
-              {t('ask.oneStep')}
-              <Shortcut keys="Mod+Z" />
-            </span>
-            <ProposalActions proposal={data.proposal} />
+            <CommandLogToggle on={log} onChange={setLog} />
+            <span className="flex-1" />
+            {data.impact.deck ? (
+              <DeckActions proposal={data.proposal} />
+            ) : (
+              <ProposalActions proposal={data.proposal} />
+            )}
           </div>
         )}
       </DialogContent>

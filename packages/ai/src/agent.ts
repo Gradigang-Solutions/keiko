@@ -18,10 +18,14 @@ export interface Task {
   instructions: string
 }
 
-/** What a tool answered: the text the model reads, and whether the call failed. */
+/**
+ * What a tool answered: the text the model reads, whether the call failed, and whether it ends
+ * the answer (quick replies: the user answers next).
+ */
 export interface ToolOutcome {
   content: string
   error?: boolean
+  end?: boolean
 }
 
 /** The tools an answer may use, and how to run a call. */
@@ -55,6 +59,8 @@ export interface AgentRequest {
   webSearch?: boolean
   /** What it's about, for the request log. */
   context: string
+  /** The chat it answers in, for the request log. */
+  chatId?: string
   signal?: Signal
   maxSteps?: number
 }
@@ -97,6 +103,7 @@ export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<Ag
       },
       {
         context: request.context,
+        ...(request.chatId ? { chatId: request.chatId } : {}),
         task: `${request.task.id}@${request.task.version}`,
         ...(signal ? { signal } : {}),
       },
@@ -133,6 +140,7 @@ export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<Ag
       return
     }
     const results: Part[] = []
+    let ended = false
     // A tool that throws (a storage error, a bug) answers with the error: the call still gets
     // its result, so the conversation stays one the providers take.
     const run = async (call: (typeof calls)[number]): Promise<ToolOutcome> => {
@@ -145,7 +153,10 @@ export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<Ag
     }
     for (const call of calls) {
       const skipped = signal?.aborted === true
-      const outcome = skipped ? { content: stoppedResult, error: true } : await run(call)
+      const outcome: ToolOutcome = skipped
+        ? { content: stoppedResult, error: true }
+        : await run(call)
+      if (outcome.end && !outcome.error) ended = true
       results.push({
         type: 'toolResult',
         id: call.id,
@@ -165,6 +176,11 @@ export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<Ag
     yield add({ role: 'user', parts: results })
     if (signal?.aborted) {
       yield { type: 'end', reason: 'stopped' }
+      return
+    }
+    // The answer waits for the user (quick replies): their next message carries on from here.
+    if (ended) {
+      yield { type: 'end', reason: 'done' }
       return
     }
   }

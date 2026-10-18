@@ -6,15 +6,20 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
-import { Shortcut } from '@keiko/ui-web/components/shortcut'
-import { History } from 'lucide-react'
 import { useState } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQueries, useQuery } from '@/lib/read'
-import { Items, ProposalActions, useProposalCount } from './ProposalReview'
+import { DeckActions, DeckProposal } from './DeckProposal'
+import {
+  CommandLog,
+  CommandLogToggle,
+  Items,
+  ProposalActions,
+  useProposalCount,
+} from './ProposalReview'
 
 type Impact = QueryMap['proposal.impact.get']['result']
 
@@ -29,12 +34,15 @@ function Section({
   proposal,
   impact,
   chatTitle,
+  log,
   onBrowse,
   onOpenChat,
 }: {
   proposal: ProposalRow
   impact: Impact
   chatTitle: string | null
+  /** The commands it runs, in place of the changes as they read. */
+  log: boolean
   onBrowse: (ids: string[]) => void
   onOpenChat: (chatId: string) => void
 }) {
@@ -64,11 +72,21 @@ function Section({
         <span>·</span>
         <span>{count(proposal, impact)}</span>
       </div>
-      <ol className="flex flex-col gap-2.5">
-        <Items proposal={proposal} impact={impact} onBrowse={onBrowse} />
-      </ol>
+      {log ? (
+        <CommandLog proposal={proposal} />
+      ) : impact.deck ? (
+        <DeckProposal proposal={proposal} impact={impact} onBrowse={onBrowse} />
+      ) : (
+        <ol className="flex flex-col gap-2.5">
+          <Items proposal={proposal} impact={impact} onBrowse={onBrowse} />
+        </ol>
+      )}
       <div className="flex justify-end">
-        <ProposalActions proposal={proposal} />
+        {impact.deck ? (
+          <DeckActions proposal={proposal} />
+        ) : (
+          <ProposalActions proposal={proposal} />
+        )}
       </div>
     </section>
   )
@@ -83,6 +101,7 @@ export function PendingChanges() {
   const t = useT()
   const { bus } = useDevice()
   const [open, setOpen] = useState(false)
+  const [log, setLog] = useState(false)
   useUiAction('pendingChanges.open', () => setOpen(true))
   const data = useQueries(
     async (ask) => {
@@ -133,6 +152,7 @@ export function PendingChanges() {
               proposal={proposal}
               impact={impact}
               chatTitle={chatTitle}
+              log={log}
               onBrowse={(ids) =>
                 go(() => bus.execute('nav.browse.open', { query: `cid:${ids.join(',')}` }))
               }
@@ -140,10 +160,8 @@ export function PendingChanges() {
             />
           ))}
         </div>
-        <div className="flex items-center gap-1.5 border-t border-line-soft px-5 py-3 text-[12.5px] text-ink-4">
-          <History className="size-3.5" />
-          {t('ask.eachOneStep')}
-          <Shortcut keys="Mod+Z" />
+        <div className="flex items-center border-t border-line-soft px-5 py-3">
+          <CommandLogToggle on={log} onChange={setLog} />
         </div>
       </DialogContent>
     </Dialog>

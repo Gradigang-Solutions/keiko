@@ -7,4 +7,12 @@ export { createAnthropic, anthropicBody, anthropicEvents } from './anthropic.ts'
 export { createOpenai, openaiBody, openaiEvents } from './openai.ts'
 export { serverEvents } from './sse.ts'
 export { createFakeProvider, fakeTurn } from './fake.ts'
-export { chatTask, explainTask, fixTask } from './tasks.ts'
+export {
+  chatTask,
+  deckTask,
+  editTask,
+  explainTask,
+  fixTask,
+  highlightsTask,
+  materialTask,
+} from './tasks.ts'

@@ -72,8 +72,17 @@ export function Settings({ section }: { section: SettingsSection | null }) {
   }
   const current = section ?? 'general'
   return (
-    <div className="mx-auto flex w-full max-w-content gap-8 px-7 pt-7 pb-7">
-      <nav aria-label={t('screen.settings')} className="flex w-[200px] shrink-0 flex-col gap-0.5">
+    <div
+      className={cn(
+        'mx-auto flex w-full gap-8 px-7 pt-7 pb-7',
+        // The AI log's table takes the screen's width.
+        current !== 'aiLog' && 'max-w-content',
+      )}
+    >
+      <nav
+        aria-label={t('screen.settings')}
+        className="sticky top-7 flex w-[200px] shrink-0 flex-col gap-0.5 self-start"
+      >
         {sections.map(({ section: s, title }) => (
           <a
             key={s}

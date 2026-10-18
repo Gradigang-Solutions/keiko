@@ -13,6 +13,8 @@ export const materialSnapshot = z.object({
   url: z.string().nullable(),
   /** Note body. */
   markdown: z.string().nullable(),
+  /** A note the AI wrote (a proposal of its, applied), until the user edits it. */
+  drafted: z.literal(true).optional(),
   createdAt: z.number(),
 })
 export type MaterialSnapshot = z.infer<typeof materialSnapshot>

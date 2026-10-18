@@ -1,13 +1,16 @@
-import type {
-  CardRow,
-  DeckRow,
-  JsonValue,
-  MaterialRow,
-  NoteRow,
-  PreviewChange,
-  ProposalItem,
-  ProposalRow,
-  ScheduleChangeRow,
+import {
+  isStatusTag,
+  normalizeTopicPath,
+  type CardRow,
+  type DeckRow,
+  type JsonValue,
+  type MaterialRow,
+  type NoteRow,
+  type PreviewChange,
+  type ProposalItem,
+  type ProposalRow,
+  type ScheduleChangeRow,
+  type TopicRow,
 } from '@keiko/core'
 import { z } from 'zod'
 import { deckPath, entityId, liveDecks } from '../content/lookup.ts'
@@ -35,6 +38,8 @@ export type ImpactKind =
   | 'material'
   | 'rename'
   | 'merge'
+  | 'summary'
+  | 'rewriteNote'
   | 'setting'
   | 'change'
 
@@ -84,6 +89,11 @@ export interface ItemImpact {
   rescheduled: number | null
   /** Material it adds: its kind, its title and the topic it goes to. */
   material: { kind: MaterialRow['kind']; title: string; topic: string } | null
+  /**
+   * The Markdown it writes (a topic's summary, a note), with what it replaces (null: nothing),
+   * the topic it's in and the note's title.
+   */
+  text: { topic: string | null; title: string | null; before: string | null; after: string } | null
   /** What its dry run writes, counted by table: what a change without its own wording says. */
   rows: Record<string, number>
 }
@@ -112,6 +122,8 @@ const kindByCommand: Record<string, ImpactKind> = {
   'card.bury': 'bury',
   'card.flag': 'flag',
   'topic.merge': 'merge',
+  'topic.summary.update': 'summary',
+  'topic.material.update': 'rewriteNote',
 }
 
 /** An item's kind: by its command, else by what it writes (a tag change, a rename, a setting). */
@@ -189,6 +201,50 @@ async function mergedPaths(ctx: QueryContext, item: ProposalItem): Promise<ItemI
   return { before: before ?? null, after: target?.path ?? null }
 }
 
+const str = (value: unknown) => (typeof value === 'string' ? value : null)
+
+/**
+ * The Markdown an item writes: a summary (`topic.summary.update`, a new topic's), a note added or
+ * rewritten. From its dry run, else (an edit clears it) from its params and the library.
+ */
+async function textOf(ctx: QueryContext, item: ProposalItem, kind: ImpactKind) {
+  const p = item.params as Record<string, unknown>
+  if (kind === 'summary' || item.commandId === 'topic.create') {
+    const change = item.preview.filter((c) => c.table === 'topics').at(-1)
+    const before = change?.before as TopicRow | null | undefined
+    const after = change?.after as TopicRow | null | undefined
+    const stored = str(p['topicId']) ? await ctx.store.get('topics', str(p['topicId'])!) : undefined
+    const written = after?.summary ?? str(p['markdown']) ?? str(p['summary'])
+    if (!written?.trim()) return null
+    return {
+      topic: after?.path ?? stored?.path ?? null,
+      title: null,
+      before: before ? before.summary : (stored?.summary ?? null),
+      after: written,
+    }
+  }
+  if (kind === 'material' || kind === 'rewriteNote') {
+    const change = item.preview.find((c) => c.table === 'materials')
+    const before = change?.before as MaterialRow | null | undefined
+    const after = change?.after as MaterialRow | null | undefined
+    const stored = str(p['materialId'])
+      ? await ctx.store.get('materials', str(p['materialId'])!)
+      : undefined
+    const kindOfNote = after?.kind ?? str(p['kind']) ?? stored?.kind
+    const written = after?.markdown ?? str(p['markdown'])
+    if (kindOfNote !== 'note' || written === null) return null
+    const topicId = after?.topicId ?? str(p['topicId']) ?? stored?.topicId
+    const topic = topicId ? await ctx.store.get('topics', topicId) : undefined
+    return {
+      topic: topic?.path ?? null,
+      title: after?.title ?? str(p['title']) ?? stored?.title ?? null,
+      before: kind === 'rewriteNote' ? (before?.markdown ?? stored?.markdown ?? null) : null,
+      after: written,
+    }
+  }
+  return null
+}
+
 /** Whether a setting change reschedules cards (most settings don't). */
 const reschedules = (commandId: string) =>
   reschedulingSettings.has(commandId) ||
@@ -229,6 +285,105 @@ async function materialOf(ctx: QueryContext, item: ProposalItem): Promise<ItemIm
   const topic =
     (await ctx.store.get('topics', row.topicId)) ?? (made?.after as { path: string } | undefined)
   return { kind: row.kind, title: row.title, topic: topic?.path ?? '' }
+}
+
+/** A topic a deck's proposal fills: new or already there, the material it gets, its cards. */
+export interface DeckTopic {
+  path: string
+  new: boolean
+  /** The material the proposal adds to it. */
+  material: { kind: MaterialRow['kind']; title: string }[]
+  /** Whether the proposal writes its summary. */
+  summary: boolean
+  /** How many of the proposal's notes (included or not) it's a topic of. */
+  notes: number
+}
+
+/**
+ * A proposal that creates a deck, as the deck proposal panel shows it (09b): the deck's name, its
+ * parent and colour (from the item's params, which an edit changes), and the topics it fills,
+ * new ones first. Null for a proposal that creates no deck.
+ */
+async function deckOf(ctx: QueryContext, proposal: ProposalRow, decks: readonly DeckRow[]) {
+  const item = proposal.items.find((i) => i.commandId === 'deck.create')
+  if (!item) return null
+  const params = item.params as { name?: string; parentId?: string; color?: string }
+  const byId = new Map(decks.map((deck) => [deck.id, deck]))
+  // Topics by id: the library's, and those the proposal makes (in its dry runs).
+  const live = (await ctx.store.all('topics')).filter((topic) => !topic.deleted)
+  const known = new Set(live.map((topic) => topic.path))
+  const pathOf = new Map(live.map((topic) => [topic.id, topic.path]))
+  // New: one the proposal's dry runs make (still so once it's applied), or not in the library.
+  const made = new Set<string>()
+  for (const change of proposal.items.flatMap((i) => i.preview)) {
+    if (change.table !== 'topics' || !change.after) continue
+    const { path } = change.after as TopicRow
+    pathOf.set(change.id, path)
+    if (change.before === null) made.add(path)
+  }
+  const topics = new Map<string, DeckTopic>()
+  const topic = (path: string) => {
+    const found = topics.get(path)
+    if (found) return found
+    const entry: DeckTopic = {
+      path,
+      new: made.has(path) || !known.has(path),
+      material: [],
+      summary: false,
+      notes: 0,
+    }
+    topics.set(path, entry)
+    return entry
+  }
+  for (const i of proposal.items) {
+    const p = i.params as Record<string, unknown>
+    switch (i.commandId) {
+      case 'topic.create': {
+        const path = typeof p['path'] === 'string' ? normalizeTopicPath(p['path']) : null
+        if (!path) break
+        const entry = topic(path)
+        if (typeof p['summary'] === 'string' && p['summary'].trim()) entry.summary = true
+        break
+      }
+      case 'topic.summary.update': {
+        const path = pathOf.get(String(p['topicId']))
+        if (path) topic(path).summary = true
+        break
+      }
+      case 'topic.material.add': {
+        const path = pathOf.get(String(p['topicId']))
+        const row = i.preview.find((change) => change.table === 'materials')?.after as
+          MaterialRow | undefined
+        const kind = (p['kind'] as MaterialRow['kind'] | undefined) ?? row?.kind
+        if (path && kind)
+          topic(path).material.push({
+            kind,
+            title: (typeof p['title'] === 'string' ? p['title'] : null) ?? row?.title ?? '',
+          })
+        break
+      }
+      case 'note.create': {
+        // The note as its dry run wrote it (tags normalised), else as proposed (an edit clears it).
+        const row = i.preview.find((change) => change.table === 'notes')?.after as
+          NoteRow | undefined
+        const tags = row?.tags ?? (Array.isArray(p['tags']) ? (p['tags'] as string[]) : [])
+        for (const tag of tags) {
+          const path = normalizeTopicPath(tag)
+          if (path && !isStatusTag(path)) topic(path).notes++
+        }
+        break
+      }
+    }
+  }
+  return {
+    itemId: item.itemId,
+    name: params.name ?? '',
+    parent: params.parentId ? deckPath(byId, params.parentId) || null : null,
+    color: params.color ?? null,
+    topics: [...topics.values()].toSorted(
+      (a, b) => Number(b.new) - Number(a.new) || a.path.localeCompare(b.path),
+    ),
+  }
 }
 
 /**
@@ -350,9 +505,12 @@ export const proposalImpactGet = defineQuery({
       const valueRow =
         kind === 'setting'
           ? item.preview.find((change) => ['settings', 'decks', 'presets'].includes(change.table))
-          : kind === 'rename' || kind === 'create'
+          : kind === 'rename'
             ? item.preview[0]
-            : undefined
+            : // A topic made with its parents writes them first: it's the last.
+              kind === 'create'
+              ? item.preview.at(-1)
+              : undefined
       items.push({
         itemId: item.itemId,
         commandId: item.commandId,
@@ -367,6 +525,7 @@ export const proposalImpactGet = defineQuery({
             : await settledValue(ctx, item, valueOf(kind, valueRow)),
         rescheduled: reschedules(item.commandId) ? await cardsRescheduled(ctx, item, decks) : null,
         material: kind === 'material' ? await materialOf(ctx, item) : null,
+        text: await textOf(ctx, item, kind),
         rows,
       })
     }
@@ -374,6 +533,8 @@ export const proposalImpactGet = defineQuery({
     return {
       status: proposal.status,
       split: await splitOf(ctx, proposal),
+      /** A proposal that creates a deck, shown as one (09b); null otherwise. */
+      deck: await deckOf(ctx, proposal, decks),
       /** The cards the proposal changes, each once (its notes' new cards aside). */
       cards: Math.max(cards.size, ...items.map((item) => item.cards.total)),
       items,

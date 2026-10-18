@@ -17,6 +17,7 @@ export { reviewInProgress } from './review/load.ts'
 export { runImport, abortImport, type ImportOptions } from './import/driver.ts'
 export { agentTools, toolName } from './ai/tools.ts'
 export { explanationOf } from './ai/explain.ts'
+export { QUICK_REPLIES } from './ai/chat.ts'
 export { createAnswers, type AnswerEnd, type AnswerEvent, type LiveAnswer } from './ai/answers.ts'
 export {
   attachmentTypes,

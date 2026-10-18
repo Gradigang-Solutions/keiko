@@ -91,6 +91,7 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 | `ai.model.list` | AI models | ai: never |
 | `ai.usage.get` | AI usage | ai: never |
 | `ai.request.list` | Request log | ai: never |
+| `ai.request.group.list` | Request log by chat | ai: never |
 
 ## Proposals
 

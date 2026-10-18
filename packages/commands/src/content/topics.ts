@@ -114,6 +114,7 @@ async function keepDetails(ctx: CommandContext, from: TopicRow, into: TopicRow) 
   for (const field of ['title', 'description', 'summary'] as const) {
     if (into[field] === null && from[field] !== null) changes[field] = from[field]
   }
+  if (changes.summary && from.summaryDrafted) changes.summaryDrafted = true
   if (Object.keys(changes).length > 0) changes.updatedAt = runTime(ctx)
   if (from.pinned && !into.pinned) changes.pinned = true
   if (Object.keys(changes).length > 0) await ctx.store.put('topics', { ...into, ...changes })
@@ -142,9 +143,12 @@ export const topicCreate = defineCommand({
     const found = await topicAt(ctx.store, path)
     if (found) {
       // Fills a title or summary the topic doesn't have yet; never overwrites one.
-      const changes: { title?: string | null; summary?: string | null } = {}
+      const changes: { title?: string | null; summary?: string | null; summaryDrafted?: true } = {}
       if (title && found.title === null) changes.title = title
-      if (summary?.trim() && found.summary === null) changes.summary = summary
+      if (summary?.trim() && found.summary === null) {
+        changes.summary = summary
+        if (ctx.drafting) changes.summaryDrafted = true
+      }
       if (Object.keys(changes).length > 0) {
         await ctx.store.put('topics', { ...found, ...changes, updatedAt: runTime(ctx) })
       }
@@ -168,6 +172,7 @@ export const topicCreate = defineCommand({
         title: isLeaf ? (title ?? null) : null,
         description: null,
         summary: isLeaf && summary?.trim() ? summary : null,
+        ...(isLeaf && summary?.trim() && ctx.drafting ? { summaryDrafted: true as const } : {}),
         pinned: false,
         createdAt: ctx.clock.now(),
       })
@@ -207,7 +212,14 @@ export const topicSummaryUpdate = defineCommand({
     const topic = await requireTopic(ctx.store, topicId)
     const summary = markdown.trim() ? markdown : null
     if (summary === topic.summary) return
-    await ctx.store.put('topics', { ...topic, summary, updatedAt: runTime(ctx) })
+    // The AI's summary stays its draft; the user's edit makes it theirs.
+    const { summaryDrafted: _drafted, ...mine } = topic
+    await ctx.store.put('topics', {
+      ...mine,
+      summary,
+      ...(summary !== null && ctx.drafting ? { summaryDrafted: true as const } : {}),
+      updatedAt: runTime(ctx),
+    })
   },
 })
 
