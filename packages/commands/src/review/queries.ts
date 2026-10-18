@@ -15,7 +15,7 @@ import {
   type StudyView,
 } from '@keiko/core'
 import { z } from 'zod'
-import { deckSubtree, entityId } from '../content/lookup.ts'
+import { deckSubtree, entityId, noCard } from '../content/lookup.ts'
 import { defineQuery, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { validateParams } from '../validate.ts'
@@ -114,7 +114,7 @@ export const reviewIntervalsGet = defineQuery({
     // Shown for every card: the card and its schedule are all it needs.
     const view = await studyView(ctx, { cardIds: [cardId] })
     const card = view.cards.find((c) => c.id === cardId)
-    if (!card) throw new CommandError('notFound', `No card ${cardId}`)
+    if (!card) throw await noCard(ctx.store, cardId)
     const scheduler = view.schedulerOf(card.deckId)
     const state = view.states.get(cardId) ?? null
     const offset = utcOffsetAt(view.now, view.defaults.timeZone)

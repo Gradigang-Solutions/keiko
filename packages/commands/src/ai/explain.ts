@@ -1,6 +1,6 @@
 import { stripHtml } from '@keiko/core'
 import { z } from 'zod'
-import { liveDecks } from '../content/lookup.ts'
+import { liveDecks, noCard } from '../content/lookup.ts'
 import { cardContents } from '../content/render.ts'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
@@ -15,7 +15,7 @@ const plain = (html: string) => stripHtml(html).replace(/\s+/g, ' ').trim()
 /** A card's question and answer as plain text, for the model and for titles. */
 async function cardText(ctx: CommandContext, cardId: string) {
   const card = await ctx.store.get('cards', cardId)
-  if (!card || card.deleted) throw new CommandError('notFound', `No card ${cardId}`)
+  if (!card || card.deleted) throw await noCard(ctx.store, cardId)
   const decks = new Map((await liveDecks(ctx.store)).map((deck) => [deck.id, deck]))
   const { front, back } = await cardContents(ctx.store, decks)(card)
   return { card, front: plain(front), back: plain(back) }

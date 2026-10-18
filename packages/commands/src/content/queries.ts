@@ -21,7 +21,15 @@ import { defineQuery, topicOrders, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { studyView } from '../review/queries.ts'
 import { masteryAt, masteryOf } from '../stats/queries.ts'
-import { deckPath, entityId, liveDecks, liveTopics, noteTypeOf, unusedTopics } from './lookup.ts'
+import {
+  deckPath,
+  entityId,
+  liveDecks,
+  liveTopics,
+  noCard,
+  noteTypeOf,
+  unusedTopics,
+} from './lookup.ts'
 import { cardContents } from './render.ts'
 import { searchCards } from './search.ts'
 
@@ -224,7 +232,7 @@ export const cardGet = defineQuery({
       contentOf: cardContents(ctx.store, view.decks),
     }
     const card = content.cards.find((c) => c.id === cardId)
-    if (!card) throw new CommandError('notFound', `No card ${cardId}`)
+    if (!card) throw await noCard(ctx.store, cardId)
     const { note, noteType } = await content.contentOf(card)
     return {
       ...(await summarize(card, content)),

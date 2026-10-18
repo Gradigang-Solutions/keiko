@@ -188,6 +188,7 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 | Fix with AI keeps the same fact and splits the card into at most three; the result waits in Pending changes as SPLIT (the old card, its rewrite, the new cards under it), recognised by its chat's task. | Owner's choice (A5, 2026-10-18). |
 | A chat offers the same tools on every request (an explanation may always propose a card, its instructions keeping it to when it's asked), and Anthropic requests drop a thinking block written before the instructions or tools changed (`drop_block`) rather than fail. | A thinking block is bound to the tools it was written with: Propose a card adding `note_create` failed the next request ("bound to a different conversation"), and Retry then ran without it. Continue in Ask AI, another model or an update's tool definitions change them too. |
 | Retry and Continue are one command: the chat goes back to the model as it is, which carries on from where the answer ended. A message's context is written with it (attachments too), so the conversation stays append-only. | Messages are written once; a model reads its own stopped answer and goes on. |
+| A card lookup given a note's id fails naming that note's cards (a card's id is `<noteId>.t0`). | The model took the slot off ids it had been given, read the bare "No card" as a dead end and guessed; the error now tells it the ids to use. |
 
 ## Later (not scheduled)
 
