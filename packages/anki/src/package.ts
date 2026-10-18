@@ -74,6 +74,17 @@ async function generationOf(
 }
 
 /**
+ * A media file's bytes, its size as the media list gives it. Anki's frames don't say how large
+ * a file is: told nothing, the decoder takes a window of 2 MB for each file and moves all of it
+ * after each block, which costs a phone a few milliseconds a file. Into a buffer of the listed
+ * size, it decodes straight away. The decoder fills the buffer it's given whatever the frame
+ * holds, so the listed size is trusted (Anki's own, the file's length).
+ */
+function decompressMedia(bytes: Uint8Array, size: number): Uint8Array {
+  return size > 0 ? decompress(bytes, new Uint8Array(size)) : decompress(bytes)
+}
+
+/**
  * The media list: a JSON map of zip entry to name (legacy), or a zstd-compressed `MediaEntries`
  * protobuf whose n-th entry is zip entry `n` (latest), its file zstd-compressed too.
  */
@@ -108,7 +119,7 @@ async function mediaOf(
         size: size ?? found.size,
         read: async () => {
           const bytes = await readZipEntry(source, found)
-          return compressed ? decompress(bytes) : bytes
+          return compressed ? decompressMedia(bytes, size ?? 0) : bytes
         },
       },
     ]
