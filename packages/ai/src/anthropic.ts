@@ -142,6 +142,7 @@ const usageOf = (counts: Record<string, number>) => ({
   output: counts.output_tokens ?? 0,
   cached: counts.cache_read_input_tokens ?? 0,
   cacheWrite: counts.cache_creation_input_tokens ?? 0,
+  ...(counts.cache_write_hour ? { cacheWriteHour: counts.cache_write_hour } : {}),
 })
 
 /** The stream of a Messages response, as our events (`events` are its server-sent events, parsed). */
@@ -157,6 +158,10 @@ export async function* anthropicEvents(
   const count = (next: Record<string, unknown> | undefined) => {
     for (const [name, value] of Object.entries(next ?? {}))
       if (typeof value === 'number') counts[name] = value
+    // The writes kept an hour (the instructions), priced above those kept 5 minutes.
+    const hour = (next?.['cache_creation'] as { ephemeral_1h_input_tokens?: unknown } | undefined)
+      ?.ephemeral_1h_input_tokens
+    if (typeof hour === 'number') counts['cache_write_hour'] = hour
     usage = usageOf(counts)
   }
   let usage = usageOf(counts)

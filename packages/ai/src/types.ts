@@ -62,6 +62,8 @@ export interface Usage {
   cached: number
   /** Input written to the provider's cache (part of `input`): billed above the base price. */
   cacheWrite: number
+  /** Of `cacheWrite`, what's kept an hour (Anthropic's instructions): billed higher still. */
+  cacheWriteHour?: number
 }
 
 /**

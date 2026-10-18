@@ -1274,6 +1274,16 @@ export const ko: Catalog = {
   'settings.logCacheHit': '캐시 적중',
   'settings.logCacheHitRate': '캐시 적중률',
   'settings.logCacheDetail': '읽기 {read} · 쓰기 {written}',
+  'settings.logCost': '비용',
+  'settings.costTotal': '예상 비용',
+  'settings.costBody':
+    '{date} 기준 제공업체 정가로 계산. 청구액은 제공업체 대시보드에서 확인하세요.',
+  'settings.costUnpriced':
+    '가격이 없는 모델의 요청 {count, plural, other {#건}}은 포함하지 않습니다.',
+  'settings.costInput': '입력',
+  'settings.costWrite': '캐시 쓰기',
+  'settings.costRead': '캐시 읽기',
+  'settings.costOutput': '출력',
   'settings.logTime': '시간',
   'settings.logFeature': '기능',
   'settings.logContext': '맥락',

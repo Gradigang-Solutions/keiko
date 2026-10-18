@@ -1326,6 +1326,16 @@ export const es: Catalog = {
   'settings.logCacheHit': 'Caché',
   'settings.logCacheHitRate': 'Tasa de caché',
   'settings.logCacheDetail': '{read} leídos · {written} escritos',
+  'settings.logCost': 'Coste',
+  'settings.costTotal': 'Coste estimado',
+  'settings.costBody':
+    'A los precios de lista de los proveedores del {date}. La factura está en el panel de tu proveedor.',
+  'settings.costUnpriced':
+    '{count, plural, one {# solicitud} other {# solicitudes}} en un modelo sin precio no contada(s).',
+  'settings.costInput': 'Entrada',
+  'settings.costWrite': 'Escrituras en caché',
+  'settings.costRead': 'Lecturas de caché',
+  'settings.costOutput': 'Salida',
   'settings.logTime': 'Hora',
   'settings.logFeature': 'Función',
   'settings.logContext': 'Contexto',

@@ -99,6 +99,15 @@ export function useFormat() {
     number(value: number): string {
       return intl.formatNumber(value)
     },
+    /** An amount in US dollars: in cents from a dollar, to a hundredth of a cent below it. */
+    usd(value: number): string {
+      return intl.formatNumber(value, {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: value < 1 ? 4 : 2,
+      })
+    },
     /** A large count in a few characters: "48K", "1.2M". */
     compact(value: number): string {
       return intl.formatNumber(value, { notation: 'compact', maximumFractionDigits: 1 })

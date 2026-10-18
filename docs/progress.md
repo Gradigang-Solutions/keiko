@@ -204,6 +204,7 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 | A message's attached files are named to the model with their ids. | So a deck's proposal can make an attached PDF its topic's material. |
 | The step limit an answer pauses at is a setting, Steps before an answer pauses (`ai.stepLimit`, account-wide, 5–100, 25 by default), which the AI can't change (owner's request, 2026-10-18). | Long jobs (a deck in parts) can go further on their own for those who want it; each step is a request, so it stays the user's choice. |
 | Explanation depth and Generated card style are removed (owner's choice, 2026-10-18). | Nothing read them: Explain always aimed at 150 words and the card rules chose note types. They come back if the tasks take them into account. |
+| The request log estimates spend from list prices kept with each model and dated (`PRICES_AS_OF`), updated by hand when a provider changes them (owner's request, 2026-10-18). | The device knows every request's tokens but not the bill; an estimate with its date says what a chat cost without an account with the provider. |
 
 ## Later (not scheduled)
 

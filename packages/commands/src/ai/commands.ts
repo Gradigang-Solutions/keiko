@@ -1,4 +1,4 @@
-import { AiError, providerIds, type Ai } from '@keiko/ai'
+import { AiError, costOf, PRICES_AS_OF, providerIds, type Ai, type LoggedRequest } from '@keiko/ai'
 import { z } from 'zod'
 import { defineCommand, defineQuery, type Services } from '../define.ts'
 import { CommandError } from '../errors.ts'
@@ -107,6 +107,33 @@ export const aiModelList = defineQuery({
 
 const since = z.object({ days: z.number().int().min(1).max(366).nullable() })
 
+/**
+ * What requests cost at list prices (`PRICES_AS_OF`), in USD, by what they were charged for, and
+ * how many were on a model Keiko no longer prices (left out).
+ */
+function costs(requests: readonly LoggedRequest[]) {
+  const cost = { input: 0, write: 0, read: 0, output: 0, total: 0, unpriced: 0 }
+  for (const request of requests) {
+    const one = costOf(request.model, request.usage)
+    if (!one) {
+      cost.unpriced++
+      continue
+    }
+    cost.input += one.input
+    cost.write += one.write
+    cost.read += one.read
+    cost.output += one.output
+    cost.total += one.input + one.write + one.read + one.output
+  }
+  return cost
+}
+
+/** A request with what it cost (null on a model Keiko no longer prices). */
+const priced = (request: LoggedRequest) => {
+  const one = costOf(request.model, request.usage)
+  return { ...request, cost: one ? one.input + one.write + one.read + one.output : null }
+}
+
 export const aiRequestList = defineQuery({
   id: 'ai.request.list',
   title: 'Request log',
@@ -151,7 +178,8 @@ export const aiRequestGroupList = defineQuery({
           at: latest.at,
           feature: latest.feature,
           model: latest.model,
-          requests: list,
+          requests: list.map(priced),
+          cost: costs(list).total,
           errors: list.filter((r) => r.outcome === 'error').length,
           stopped: list.filter((r) => r.outcome === 'stopped').length,
           usage: {
@@ -199,6 +227,9 @@ export const aiUsageGet = defineQuery({
         cached: sum((r) => r.usage.cached),
         // Requests logged before cache writes were recorded have none.
         cacheWrite: sum((r) => r.usage.cacheWrite ?? 0),
+        /** An estimate at list prices, by what was charged for: the providers bill the real one. */
+        cost: costs(requests),
+        pricesAsOf: PRICES_AS_OF,
       }
     }),
 })
@@ -233,6 +264,7 @@ export const aiLogExport = defineCommand({
           r.usage.cached,
           r.usage.cacheWrite ?? 0,
           r.durationMs,
+          priced(r).cost?.toFixed(6) ?? '',
           r.outcome,
           r.error ?? '',
         ]
@@ -240,7 +272,7 @@ export const aiLogExport = defineCommand({
           .join(','),
       )
       const header =
-        'time,feature,provider,model,context,task,input_tokens,output_tokens,cached_tokens,cache_write_tokens,duration_ms,outcome,error'
+        'time,feature,provider,model,context,task,input_tokens,output_tokens,cached_tokens,cache_write_tokens,duration_ms,estimated_cost_usd,outcome,error'
       return ctx.services.exports.text(
         csvText([header, ...rows].join('\n')),
         'keiko-ai-requests.csv',

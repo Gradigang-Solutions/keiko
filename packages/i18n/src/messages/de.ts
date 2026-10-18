@@ -1331,6 +1331,16 @@ export const de: Catalog = {
   'settings.logCacheHit': 'Cache-Treffer',
   'settings.logCacheHitRate': 'Cache-Trefferquote',
   'settings.logCacheDetail': '{read} gelesen · {written} geschrieben',
+  'settings.logCost': 'Kosten',
+  'settings.costTotal': 'Geschätzte Kosten',
+  'settings.costBody':
+    'Zu den Listenpreisen der Anbieter vom {date}. Die Rechnung steht im Dashboard deines Anbieters.',
+  'settings.costUnpriced':
+    '{count, plural, one {# Anfrage} other {# Anfragen}} auf einem Modell ohne Preis nicht gezählt.',
+  'settings.costInput': 'Eingabe',
+  'settings.costWrite': 'Cache-Schreibvorgänge',
+  'settings.costRead': 'Cache-Lesevorgänge',
+  'settings.costOutput': 'Ausgabe',
   'settings.logTime': 'Zeit',
   'settings.logFeature': 'Funktion',
   'settings.logContext': 'Kontext',

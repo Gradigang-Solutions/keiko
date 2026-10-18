@@ -1560,6 +1560,16 @@ export const en = {
   'settings.logCacheHit': 'Cache hit',
   'settings.logCacheHitRate': 'Cache hit rate',
   'settings.logCacheDetail': '{read} read · {written} written',
+  'settings.logCost': 'Cost',
+  'settings.costTotal': 'Estimated cost',
+  'settings.costBody':
+    'At the providers’ list prices of {date}. Your provider’s dashboard has the bill.',
+  'settings.costUnpriced':
+    '{count, plural, one {# request} other {# requests}} on a model no longer priced not counted.',
+  'settings.costInput': 'Input',
+  'settings.costWrite': 'Cache writes',
+  'settings.costRead': 'Cache reads',
+  'settings.costOutput': 'Output',
   'settings.logTime': 'Time',
   'settings.logFeature': 'Feature',
   'settings.logContext': 'Context',

@@ -33,6 +33,7 @@ import { Choice } from './Preferences'
 import { Group, SettingsPage, useSetting } from './rows'
 import { Row, Segmented } from '@/components/SettingRow'
 import { Field, number } from '@/components/StudyField'
+import { Spend } from './Spend'
 
 const kinds = [
   { feature: 'explain', label: 'settings.modelExplain', body: 'settings.modelExplainBody' },
@@ -413,6 +414,7 @@ export function AiLogSettings() {
           ]}
         />
       )}
+      {usage && usage.requests > 0 && <Spend cost={usage.cost} asOf={usage.pricesAsOf} />}
       {log && log.total === 0 ? (
         <p className="text-[13.5px] text-ink-4">{t('settings.logEmpty')}</p>
       ) : (
@@ -421,14 +423,17 @@ export function AiLogSettings() {
             <thead className="text-[11.5px] text-ink-4 uppercase">
               <tr className="border-b border-line">
                 <th className="px-4 py-2 text-start font-medium">{t('settings.logTime')}</th>
-                <th className="px-2 py-2 text-start font-medium">{t('settings.logFeature')}</th>
+                <th className="px-2 py-2 text-start font-medium max-2xl:hidden">
+                  {t('settings.logFeature')}
+                </th>
                 <th className="px-2 py-2 text-start font-medium">{t('settings.logContext')}</th>
                 <th className="px-2 py-2 text-start font-medium">{t('settings.logModel')}</th>
                 <th className="px-2 py-2 text-end font-medium">{t('settings.logIn')}</th>
                 <th className="px-2 py-2 text-end font-medium">{t('settings.logCacheRead')}</th>
                 <th className="px-2 py-2 text-end font-medium">{t('settings.logCacheWritten')}</th>
                 <th className="px-2 py-2 text-end font-medium">{t('settings.logCacheHit')}</th>
-                <th className="px-4 py-2 text-end font-medium">{t('settings.logOut')}</th>
+                <th className="px-2 py-2 text-end font-medium">{t('settings.logOut')}</th>
+                <th className="px-4 py-2 text-end font-medium">{t('settings.logCost')}</th>
               </tr>
             </thead>
             {log?.groups.map((group) => {
@@ -444,7 +449,7 @@ export function AiLogSettings() {
                         minute: '2-digit',
                       })}
                     </td>
-                    <td className="px-2 py-2 whitespace-nowrap">
+                    <td className="px-2 py-2 whitespace-nowrap max-2xl:hidden">
                       {t(featureLabels[group.feature])}
                     </td>
                     <td className="max-w-[360px] px-2 py-2">
@@ -507,9 +512,10 @@ export function AiLogSettings() {
                     <td className="px-2 py-2 text-end text-ink-3 tabular-nums">
                       {hit(group.usage)}
                     </td>
-                    <td className="px-4 py-2 text-end tabular-nums">
+                    <td className="px-2 py-2 text-end tabular-nums">
                       {format.number(group.usage.output)}
                     </td>
+                    <td className="px-4 py-2 text-end tabular-nums">{format.usd(group.cost)}</td>
                   </tr>
                   {shown &&
                     group.requests.map((request) => (
@@ -517,7 +523,7 @@ export function AiLogSettings() {
                         <td className="py-1.5 ps-8 pe-2 whitespace-nowrap text-ink-3 tabular-nums">
                           {format.date(request.at, { timeStyle: 'medium' })}
                         </td>
-                        <td className="px-2 py-1.5 whitespace-nowrap">
+                        <td className="px-2 py-1.5 whitespace-nowrap max-2xl:hidden">
                           {t(featureLabels[request.feature])}
                         </td>
                         <td className="px-2 py-1.5 text-ink-3">
@@ -554,8 +560,11 @@ export function AiLogSettings() {
                         <td className="px-2 py-1.5 text-end text-ink-3 tabular-nums">
                           {hit(request.usage)}
                         </td>
-                        <td className="px-4 py-1.5 text-end tabular-nums">
+                        <td className="px-2 py-1.5 text-end tabular-nums">
                           {format.number(request.usage.output)}
+                        </td>
+                        <td className="px-4 py-1.5 text-end text-ink-3 tabular-nums">
+                          {request.cost === null ? '—' : format.usd(request.cost)}
                         </td>
                       </tr>
                     ))}

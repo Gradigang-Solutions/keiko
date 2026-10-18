@@ -1288,6 +1288,16 @@ export const ja: Catalog = {
   'settings.logCacheHit': 'キャッシュ率',
   'settings.logCacheHitRate': 'キャッシュヒット率',
   'settings.logCacheDetail': '読み込み {read} · 書き込み {written}',
+  'settings.logCost': '費用',
+  'settings.costTotal': '推定費用',
+  'settings.costBody':
+    '{date} 時点の各社の定価で計算。請求額はプロバイダのダッシュボードで確認できます。',
+  'settings.costUnpriced':
+    '価格のないモデルへのリクエスト {count, plural, other {#件}} は含みません。',
+  'settings.costInput': '入力',
+  'settings.costWrite': 'キャッシュ書き込み',
+  'settings.costRead': 'キャッシュ読み込み',
+  'settings.costOutput': '出力',
   'settings.logTime': '時刻',
   'settings.logFeature': '機能',
   'settings.logContext': 'コンテキスト',
