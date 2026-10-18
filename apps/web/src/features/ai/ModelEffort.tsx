@@ -86,9 +86,6 @@ export function ModelEffort() {
           <ChevronDown className="size-3 shrink-0" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-72">
-          <DropdownMenuLabel className="text-[12px] font-normal text-ink-4">
-            {t('ask.modelTitle')}
-          </DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={current?.id ?? ''}
             onValueChange={(model) =>
