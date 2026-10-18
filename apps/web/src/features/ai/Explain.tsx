@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { ArrowUp, ArrowUpRight, Plus, Sparkle, Square, X } from 'lucide-react'
+import { ArrowUp, ArrowUpRight, ChevronRight, Plus, Sparkle, Square, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -36,9 +36,16 @@ function sourcesOf(messages: readonly StoredMessage[]): { id: string; title: str
 /**
  * An explanation (02 §5.1, 04b): what it's grounded in, the explanation with its memory hook,
  * the sources it read, the follow-ups, Simpler · Give an analogy · + Propose a card, and a
- * question of the user's own. `empty` shows while it has nothing yet (a card not explained).
+ * question of the user's own. `empty` is what it offers while it has nothing yet (a card not
+ * explained): the button that asks, saying what the AI will do, where the input then shows.
  */
-export function Explanation({ chatId, empty }: { chatId: string; empty?: ReactNode }) {
+export function Explanation({
+  chatId,
+  empty,
+}: {
+  chatId: string
+  empty?: { hint: string; action: string; onAction: () => void }
+}) {
   const t = useT()
   const { bus } = useDevice()
   const data = useQueryOrNull('ai.chat.get', { chatId })
@@ -78,15 +85,17 @@ export function Explanation({ chatId, empty }: { chatId: string; empty?: ReactNo
     </div>
   )
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div
+      className="flex min-h-0 flex-1 flex-col"
+      // Asked, it takes a phone's sheet to its full height; until then the sheet fits the offer.
+      data-expanded={messages.length > 0 || running ? '' : undefined}
+    >
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pt-5 pb-4">
         <div className="flex items-center gap-1.5 pe-8 text-[12.5px] text-ink-4">
           <Sparkle className="size-3.5 text-brand-text" />
           {t('ask.explainProvenance')}
         </div>
-        {messages.length === 0 && !running ? (
-          empty
-        ) : (
+        {(messages.length > 0 || running) && (
           <Timeline
             messages={messages}
             live={live?.segments ?? []}
@@ -123,6 +132,24 @@ export function Explanation({ chatId, empty }: { chatId: string; empty?: ReactNo
           </button>
         )}
       </div>
+      {messages.length === 0 && !running && empty && (
+        <div className="p-3">
+          <button
+            type="button"
+            className="flex w-full items-center gap-3.5 rounded-xl border border-brand/30 bg-brand-soft px-4 py-3.5 text-start hover:border-brand/50"
+            onClick={empty.onAction}
+          >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand text-on-brand">
+              <Sparkle className="size-4" />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-[14.5px] font-semibold text-ink-1">{empty.action}</span>
+              <span className="text-[13px] text-ink-3">{empty.hint}</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-brand-text rtl:-scale-x-100" />
+          </button>
+        </div>
+      )}
       {(answered || running) && (
         <div className="border-t border-line-soft p-3">
           <div className="flex items-end gap-2 rounded-lg border border-line bg-surface p-1.5 focus-within:border-ink-4/50">
@@ -183,7 +210,8 @@ function Chip({ onClick, children }: { onClick: () => void; children: ReactNode 
 
 /**
  * The panel an explanation shows in: over the screen's end on wide screens, never moving what's
- * under it; a sheet over the dimmed screen on a phone.
+ * under it; a sheet over the dimmed screen on a phone, as small as the Material sheet until an
+ * explanation is asked for, then 80% of the screen.
  */
 export function ExplainPanel({
   phone,
@@ -213,7 +241,7 @@ export function ExplainPanel({
       <div className="fixed inset-0 z-40 flex flex-col justify-end bg-black/30" onClick={onClose}>
         <section
           aria-label={t('ask.explain')}
-          className="relative flex h-[80dvh] flex-col rounded-t-2xl bg-surface pt-3 pb-[env(safe-area-inset-bottom)]"
+          className="relative flex max-h-[80dvh] flex-col rounded-t-2xl has-[[data-expanded]]:h-[80dvh] bg-surface pt-3 pb-[env(safe-area-inset-bottom)]"
           onClick={(event) => event.stopPropagation()}
         >
           <span className="mx-auto h-1 w-9 shrink-0 rounded-full bg-line" />

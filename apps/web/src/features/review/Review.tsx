@@ -1,7 +1,6 @@
 import { type FlagColor, flagColors, PREVIEW_DELAYS, type ReviewRating } from '@keiko/core'
 import { createUuidV7Ids } from '@keiko/core'
 import { CommandError, explanationOf, fixReasons } from '@keiko/commands'
-import { Button } from '@keiko/ui-web/components/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@keiko/ui-web/components/dialog'
 import {
   DropdownMenu,
@@ -301,15 +300,11 @@ function Studying({ current }: { current: Current }) {
           <Explanation
             key={panelCardId}
             chatId={explanationOf(panelCardId)}
-            empty={
-              <div className="flex flex-col items-start gap-3">
-                <p className="text-[13.5px] leading-[1.5] text-ink-3">{t('review.explainHint')}</p>
-                <Button size="sm" onClick={explain}>
-                  <Sparkle />
-                  {t('review.explainThisCard')}
-                </Button>
-              </div>
-            }
+            empty={{
+              hint: t('review.explainHint'),
+              action: t('review.explainThisCard'),
+              onAction: explain,
+            }}
           />
         </ExplainPanel>
       )}
