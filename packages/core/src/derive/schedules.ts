@@ -80,7 +80,7 @@ const READ_AHEAD = 500
 /**
  * Recomputes these cards' schedules from their reviews and schedule changes, in replay order, with
  * their decks' settings. `preloaded`: every card's changes, read once by a caller recomputing
- * every card. `arrived`: the review that changed the card; when it comes after everything the
+ * every card; `reviews`, every card's reviews (a rebuild has them in hand). `arrived`: the review that changed the card; when it comes after everything the
  * card has (the usual case: a grade), the state takes one step from it instead of replaying the
  * card's whole history.
  * `run`: a recalculation of many cards reports its progress to it, and stops when it's cancelled.
@@ -90,19 +90,20 @@ async function reschedule(
   cardIds: readonly string[],
   options: {
     preloaded?: ReadonlyMap<string, readonly ScheduleChangeRow[]> | undefined
+    reviews?: ReadonlyMap<string, readonly Row<'reviews'>[]>
     arrived?: Arrived
     run?: WriteRun | undefined
     /** Reviews not counted in any deck's buckets yet (an import batch's): a move leaves them. */
     uncounted?: ReadonlySet<string>
   } = {},
 ) {
-  const { preloaded, arrived, run, uncounted } = options
+  const { preloaded, reviews: reviewsHeld, arrived, run, uncounted } = options
   // Each card once: what's read ahead for a chunk is never one of its own writes.
   const ids = [...new Set(cardIds)]
   const long = run && ids.length > PROGRESS_EVERY
   // A chunk's cards, schedules, reviews and changes in a few reads, not a few per card. A
   // review taking one step (`arrived`) reads no history: it's read when needed.
-  let reviewsAhead: Row<'reviews'>[][] | undefined
+  let reviewsAhead: (readonly Row<'reviews'>[])[] | undefined
   let changesAhead: ScheduleChangeRow[][] | undefined
   let cards: (CardRow | undefined)[] = []
   let schedules: (ScheduleRow | undefined)[] = []
@@ -133,7 +134,9 @@ async function reschedule(
       cards = await tables.getMany('cards', chunk)
       schedules = await tables.getMany('schedules', chunk)
       if (!arrived) {
-        reviewsAhead = await tables.whereMany('reviews', 'cardId', chunk)
+        reviewsAhead = reviewsHeld
+          ? chunk.map((id) => reviewsHeld.get(id) ?? [])
+          : await tables.whereMany('reviews', 'cardId', chunk)
         if (!preloaded) changesAhead = await tables.whereMany('scheduleChanges', 'cardId', chunk)
       }
     }
@@ -766,8 +769,15 @@ export async function rebuildSchedules(
   )
   const ids = cards.map((card) => card.id)
   const changes = await allChanges(tables)
+  // Each card's reviews from those in hand: read again a card's at a time, through the index,
+  // they cost a phone most of a rebuild (17 s of a large download's, 8.5 of them reading).
+  const reviewsOf = new Map<string, Row<'reviews'>[]>()
+  for (const review of reviews) push(reviewsOf, review.cardId, review)
   for (let done = 0; done < ids.length; done += REBUILD_BATCH) {
-    await reschedule(tables, ids.slice(done, done + REBUILD_BATCH), { preloaded: changes })
+    await reschedule(tables, ids.slice(done, done + REBUILD_BATCH), {
+      preloaded: changes,
+      reviews: reviewsOf,
+    })
     progress({ done: Math.min(done + REBUILD_BATCH, ids.length), total: ids.length })
   }
   await recordSchedulers(tables, await readSchedulingInputs(tables))

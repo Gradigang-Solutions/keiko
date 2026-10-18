@@ -66,7 +66,10 @@ function SyncingDialog({
 }) {
   const t = useT()
   const format = useFormat()
-  const big = progress?.step === 'download' && (progress.total ?? 0) >= OVERLAY_ROWS
+  // A large download, and the cards prepared after it (only a large download has that step).
+  const big =
+    (progress?.step === 'download' && (progress.total ?? 0) >= OVERLAY_ROWS) ||
+    progress?.step === 'prepare'
   const wanted = watching || big
   const [shown, setShown] = useState(false)
   useEffect(() => {

@@ -425,6 +425,28 @@ export function syncSuite(backend: SyncSuiteBackend) {
       expect(await phone.bus.query('sync.status.get')).toMatchObject({ progress: null })
     })
 
+    test('a large download reports preparing the cards once its rows are in', async () => {
+      const seen: { step: string; done: number; total: number | null }[] = []
+      const server = await backend.create()
+      const { mac } = await twoDevices(server)
+      const phone = createTestApp({
+        server,
+        deviceId: 'phone',
+        sync: { largeDownload: 2, onProgress: (progress) => progress && seen.push(progress) },
+      })
+
+      await phone.bus.execute('sync.run')
+
+      const steps = seen.map((progress) => progress.step)
+      expect(steps.lastIndexOf('download')).toBeLessThan(steps.indexOf('prepare'))
+      const cards = (await mac.bus.query('card.count', { query: '' })) as number
+      expect(seen.findLast((progress) => progress.step === 'prepare')).toEqual({
+        step: 'prepare',
+        done: cards,
+        total: cards,
+      })
+    })
+
     test('a push of several requests counts each one sent', async () => {
       const seen: { step: string; done: number; total: number | null }[] = []
       const server = await backend.create()

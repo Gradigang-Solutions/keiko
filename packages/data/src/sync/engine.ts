@@ -69,11 +69,13 @@ export interface SyncEngineOptions {
 }
 
 /**
- * Rows coming down from the server (counted as they're merged), then the files this device's rows
- * refer to (`media`, counted in files) and the rows going up; `total` null when unknown.
+ * Rows coming down from the server (counted as they're merged); after a large download, the
+ * schedules, counts and history computed from them (`prepare`, counted in cards); then the files
+ * this device's rows refer to (`media`, counted in files) and the rows going up; `total` null
+ * when unknown.
  */
 export interface SyncProgress {
-  step: 'download' | 'media' | 'upload'
+  step: 'download' | 'prepare' | 'media' | 'upload'
   done: number
   total: number | null
 }
@@ -264,7 +266,13 @@ export function createSyncEngine(options: SyncEngineOptions) {
     } finally {
       // Also when the download stops midway: what came is counted. A device closed before this
       // computes them as it starts (`derivedVersion`).
-      if (stale) await store.rebuildDerived()
+      if (stale) {
+        // Seconds on a phone for a whole library: a step of its own, not the download at 100%.
+        report({ step: 'prepare', done: 0, total: null })
+        await store.rebuildDerived({
+          onProgress: (prepared) => report({ step: 'prepare', ...prepared }),
+        })
+      }
     }
   }
 

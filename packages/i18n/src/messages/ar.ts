@@ -114,6 +114,7 @@ export const ar: Catalog = {
   'sync.now': 'المزامنة الآن',
   'syncing.title': 'جارٍ المزامنة…',
   'syncing.download': 'تنزيل التغييرات',
+  'syncing.prepare': 'تجهيز البطاقات',
   'syncing.upload': 'الرفع',
   'syncing.media': 'رفع الوسائط',
   'syncing.count': '{done} / {total}',
