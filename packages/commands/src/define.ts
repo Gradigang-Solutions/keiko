@@ -460,6 +460,8 @@ export interface Services {
     include?: (id: string, kind: 'query' | 'proposed' | 'direct') => boolean
     /** A pending proposal the answer's changes go into (a deck drafted over several answers). */
     proposalId?: string
+    /** The tools loaded from the start; the others are found when needed. */
+    core?: readonly string[]
   }) => AgentTools & { proposalId(): string | null }
   ui?: UiService
   auth?: AuthService

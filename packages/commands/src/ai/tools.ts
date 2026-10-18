@@ -85,6 +85,8 @@ export function agentTools(
     include?: (id: string, kind: Entry['kind']) => boolean
     /** A pending proposal to add this answer's changes to. */
     proposalId?: string
+    /** The tools loaded from the start; the others are deferred, found when needed (`Tool`). */
+    core?: readonly string[]
   } = {},
 ): AgentTools & { proposalId(): string | null } {
   const actor = options.actor ?? 'ai'
@@ -94,7 +96,11 @@ export function agentTools(
   // Whether this answer proposed anything (to a proposal given, or one it made).
   let proposed = false
   return {
-    definitions: offered.map((entry) => entry.tool),
+    definitions: offered.map((entry) =>
+      options.core && !options.core.includes(entry.id)
+        ? { ...entry.tool, deferred: true }
+        : entry.tool,
+    ),
     proposalId: () => (proposed ? proposalId : null),
     async run(call): Promise<ToolOutcome> {
       const entry = byName.get(call.name)

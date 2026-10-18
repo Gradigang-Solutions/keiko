@@ -76,6 +76,11 @@ interface Profile {
   feature: Exclude<Feature, 'test'>
   /** What the request log says it is. */
   label: string
+  /**
+   * The tools loaded from the start (what the task uses most); the others it offers are deferred,
+   * found with tool search when needed, so they cost nothing until then.
+   */
+  core: readonly string[]
   include?: (id: string, kind: 'query' | 'proposed' | 'direct') => boolean
   replies?: boolean
   continues?: boolean
@@ -96,6 +101,7 @@ export function profileOf(task: ChatTask | undefined): Profile {
         task: explainTask,
         feature: 'explain',
         label: 'Explain',
+        core: ['card.get', 'topic.material.list', 'topic.material.get', 'note.create'],
         include: readsAnd('note.create'),
       }
     case 'fix':
@@ -103,6 +109,7 @@ export function profileOf(task: ChatTask | undefined): Profile {
         task: fixTask,
         feature: 'generation',
         label: 'Fix',
+        core: ['card.get', 'topic.material.get', 'note.update', 'note.create'],
         include: readsAnd('note.update', 'note.create'),
       }
     case 'deck':
@@ -110,6 +117,16 @@ export function profileOf(task: ChatTask | undefined): Profile {
         task: deckTask,
         feature: 'generation',
         label: 'Build a deck',
+        core: [
+          'deck.list',
+          'topic.list',
+          'card.search',
+          'deck.create',
+          'topic.create',
+          'topic.summary.update',
+          'topic.material.add',
+          'note.create',
+        ],
         include: readsAnd(
           'deck.create',
           'topic.create',
@@ -125,6 +142,15 @@ export function profileOf(task: ChatTask | undefined): Profile {
         task: materialTask,
         feature: 'generation',
         label: 'Draft material',
+        core: [
+          'topic.get',
+          'topic.material.list',
+          'topic.material.get',
+          'card.search',
+          'topic.summary.update',
+          'topic.material.add',
+          'topic.material.update',
+        ],
         include: readsAnd('topic.summary.update', 'topic.material.add', 'topic.material.update'),
         replies: true,
       }
@@ -133,6 +159,7 @@ export function profileOf(task: ChatTask | undefined): Profile {
         task: highlightsTask,
         feature: 'generation',
         label: 'Draft cards',
+        core: ['topic.material.get', 'card.search', 'note.create'],
         include: readsAnd('note.create'),
       }
     case 'edit':
@@ -140,6 +167,7 @@ export function profileOf(task: ChatTask | undefined): Profile {
         task: editTask,
         feature: 'generation',
         label: 'Edit with AI',
+        core: ['card.get', 'card.search', 'note.update', 'note.create', 'note.tags.update'],
         include: readsAnd(
           'note.update',
           'note.create',
@@ -150,7 +178,13 @@ export function profileOf(task: ChatTask | undefined): Profile {
         replies: true,
       }
     default:
-      return { task: chatTask, feature: 'chat', label: 'Chat', replies: true }
+      return {
+        task: chatTask,
+        feature: 'chat',
+        label: 'Chat',
+        core: ['deck.list', 'topic.list', 'card.search', 'card.get', 'note.create', 'note.update'],
+        replies: true,
+      }
   }
 }
 
@@ -237,6 +271,7 @@ async function answer(
     chatId: chat,
     ...(profile.include ? { include: profile.include } : {}),
     ...(open && pending ? { proposalId: open } : {}),
+    core: profile.core,
   })
   const info = await chatOrFail(chats, chat)
   let reason: AnswerEnd = 'done'

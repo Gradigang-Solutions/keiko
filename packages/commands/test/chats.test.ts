@@ -207,4 +207,20 @@ describe('chats', () => {
       null,
     ])
   })
+
+  test('a chat loads the tools it uses most, and the model finds the others when it needs them', async () => {
+    const app = await seededApp()
+    const provider = await askAi(app)
+
+    await app.bus.execute('ai.chat.send', { chatId: 'chat-a', text: 'Hello' })
+
+    const tools = provider.requests[0]!.tools ?? []
+    const loaded = tools.filter((tool) => !tool.deferred).map((tool) => tool.name)
+    expect(loaded).toEqual(expect.arrayContaining(['card_search', 'note_create', 'offer_replies']))
+    expect(loaded.length).toBeLessThan(10)
+    // Every tool is still there to find, and to call once found.
+    expect(tools.find((tool) => tool.name === 'stats_summary_get')).toMatchObject({
+      deferred: true,
+    })
+  })
 })

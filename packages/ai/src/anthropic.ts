@@ -80,7 +80,12 @@ export function anthropicBody(request: Request): Record<string, unknown> {
     name: tool.name,
     description: tool.description,
     input_schema: tool.parameters,
+    ...(tool.deferred ? { defer_loading: true } : {}),
   }))
+  // Deferred tools stay out of the prompt until the model finds them with tool search, which
+  // adds them to the conversation: the cached prefix stays as it was.
+  if (tools.some((tool) => tool.defer_loading))
+    tools.unshift({ type: 'tool_search_tool_bm25_20251119', name: 'tool_search_tool_bm25' })
   if (request.webSearch)
     tools.push({ type: 'web_search_20250305', name: 'web_search', max_uses: 5 })
   return {
