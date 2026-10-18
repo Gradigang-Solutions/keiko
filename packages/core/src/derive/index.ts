@@ -15,7 +15,7 @@ export { BUCKET_MS } from './buckets.ts'
  * scheduler's code, ts-fsrs included): devices then compute the derived tables again
  * (`Store.rebuildDerived`).
  */
-export const DERIVED_VERSION = 3
+export const DERIVED_VERSION = 4
 
 const sameTags = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((tag, i) => tag === b[i])
@@ -23,7 +23,9 @@ const sameTags = (a: readonly string[], b: readonly string[]) =>
 /**
  * A card keeps a copy of its note's tags (topic reads and stats read cards alone): a live card
  * written, or whose note's tags changed, takes them. A deleted card keeps the tags it had, so its
- * reviews still count where they did. Returns the cards whose tags it changed.
+ * reviews still count where they did. Returns the cards whose tags changed: copied here, or
+ * written with other tags (a synced card can arrive with its note's new tags already, the note
+ * having come first), so their counts and topics follow whichever came first.
  */
 async function copyNoteTags(changes: readonly RowChange[], tables: WriteTables) {
   const retagged = new Set<string>()
@@ -34,7 +36,12 @@ async function copyNoteTags(changes: readonly RowChange[], tables: WriteTables) 
       const note = change.after as NoteRow | null
       const before = change.before as NoteRow | null
       if (note && !(before && sameTags(before.tags, note.tags))) notes.set(note.id, note)
-    } else if (change.table === 'cards' && change.after) cardIds.add(change.id)
+    } else if (change.table === 'cards' && change.after) {
+      cardIds.add(change.id)
+      const before = change.before as CardRow | null
+      const after = change.after as CardRow
+      if (before && !sameTags(before.tags, after.tags)) retagged.add(change.id)
+    }
   }
   const noteIds = [...notes.keys()]
   const cards = new Map<string, CardRow>()
