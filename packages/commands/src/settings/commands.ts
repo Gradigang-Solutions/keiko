@@ -32,7 +32,8 @@ function settingCommand(key: SettingKey): AnyCommand {
     title: spec.title,
     schema: z.object({ value: spec.input ?? spec.schema }),
     writes: true,
-    ai: spec.hidden ? 'never' : spec.proposed ? 'propose' : 'run',
+    // Proposed when the AI or MCP changes it, as every change of theirs is.
+    ai: spec.hidden ? 'never' : 'propose',
     location: `Settings › ${sectionTitles[spec.section]}`,
     ...(options ? { options } : {}),
     ...(rangeOf(spec.input ?? spec.schema) ? { range: rangeOf(spec.input ?? spec.schema)! } : {}),

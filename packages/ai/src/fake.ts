@@ -21,7 +21,7 @@ export function fakeTurn(answer: {
     ...(answer.text ? [{ type: 'text' as const, text: answer.text }] : []),
     ...calls.map((call) => ({ type: 'toolCall' as const, ...call })),
     { type: 'message', message: { role: 'assistant', parts } },
-    { type: 'usage', usage: { input: 12, output: 1, cached: 0 } },
+    { type: 'usage', usage: { input: 12, output: 1, cached: 0, cacheWrite: 0 } },
     { type: 'end', reason: calls.length > 0 ? 'toolCalls' : 'done' },
   ]
 }

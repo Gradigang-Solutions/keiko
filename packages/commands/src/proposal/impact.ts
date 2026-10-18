@@ -14,6 +14,7 @@ import { cardContents } from '../content/render.ts'
 import { defineQuery, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { studyView } from '../review/queries.ts'
+import { reschedulingSettings, settingKeys, type SettingKey } from '../settings/catalog.ts'
 
 /** How many cards or notes an item lists; past it, a count (and Browse) says the rest. */
 const LISTED = 200
@@ -162,6 +163,24 @@ function loss(kind: ImpactKind, line: CardLine): number {
   return 0
 }
 
+/** A setting never changed yet has no row before: its value then is its default, as it shows. */
+async function settledValue(
+  ctx: QueryContext,
+  item: ProposalItem,
+  value: ItemImpact['value'],
+): Promise<ItemImpact['value']> {
+  const key = /^settings\.(.+)\.set$/.exec(item.commandId)?.[1]
+  if (!value || value.before !== null || !key || !(settingKeys as readonly string[]).includes(key))
+    return value
+  return { ...value, before: (await ctx.settings.get(key as SettingKey)) as JsonValue }
+}
+
+/** Whether a setting change reschedules cards (most settings don't). */
+const reschedules = (commandId: string) =>
+  reschedulingSettings.has(commandId) ||
+  commandId === 'deck.settings.update' ||
+  commandId === 'deck.settings.reset'
+
 /** The cards in a deck and the decks under it, or using a preset, or everywhere: a setting's reach. */
 async function cardsRescheduled(ctx: QueryContext, item: ProposalItem, decks: DeckRow[]) {
   const params = (item.params ?? {}) as Record<string, unknown>
@@ -308,8 +327,8 @@ export const proposalImpactGet = defineQuery({
         cards: { total: lines.length, lines: lines.slice(0, LISTED) },
         unchanged: Array.isArray(named) ? Math.max(0, named.length - lines.length) : 0,
         notes: { total: retagged, lines: notes },
-        value: valueOf(kind, valueRow),
-        rescheduled: kind === 'setting' ? await cardsRescheduled(ctx, item, decks) : null,
+        value: await settledValue(ctx, item, valueOf(kind, valueRow)),
+        rescheduled: reschedules(item.commandId) ? await cardsRescheduled(ctx, item, decks) : null,
         material: kind === 'material' ? await materialOf(ctx, item) : null,
         rows,
       })

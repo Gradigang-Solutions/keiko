@@ -49,17 +49,19 @@ describe('chats', () => {
     })
 
     expect(result).toMatchObject({ end: 'done', proposalId: expect.any(String) })
-    // The attachment went with the message, as a document; the chip pointing at the deck stays.
+    // The attachment went with the message, as a document, and the deck it points at as context.
     expect(provider.requests[0]!.messages[0]!.parts).toMatchObject([
       { type: 'text', text: expect.stringContaining('deck "Physics"') },
       { type: 'text', text: 'Start a physics deck from this chapter' },
       { type: 'document', title: 'Optics.pdf', data: 'JVBERg==', text: 'Light is fast.' },
     ])
     const chat = await app.bus.query('ai.chat.get', { chatId: 'chat-1' })
+    // Both left the composer for the message.
     expect(chat!.chat).toMatchObject({
       title: 'Start a physics deck from this chapter',
-      context: [{ kind: 'deck', id: physicsId }],
+      context: [],
     })
+    expect(chat!.messages[0]!.entry).toMatchObject({ context: [{ kind: 'deck', id: physicsId }] })
     expect(chat!.messages.map((message) => message.entry.role)).toEqual([
       'user',
       'assistant',

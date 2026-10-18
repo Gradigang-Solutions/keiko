@@ -105,7 +105,7 @@ export async function* openaiEvents(
   events: AsyncIterable<{ data: string }>,
 ): AsyncIterable<StreamEvent> {
   const items: Item[] = []
-  let usage = { input: 0, output: 0, cached: 0 }
+  let usage = { input: 0, output: 0, cached: 0, cacheWrite: 0 }
   let reason: EndReason = 'done'
   for await (const { data } of events) {
     if (data === '[DONE]') break
@@ -155,6 +155,8 @@ export async function* openaiEvents(
           input: response.usage?.input_tokens ?? 0,
           output: response.usage?.output_tokens ?? 0,
           cached: response.usage?.input_tokens_details?.cached_tokens ?? 0,
+          // OpenAI caches on its own, with no writes to bill.
+          cacheWrite: 0,
         }
         if (event.type === 'response.incomplete') {
           reason =

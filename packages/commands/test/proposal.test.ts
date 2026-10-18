@@ -68,14 +68,14 @@ describe('proposal', () => {
     expect(await bus.query('card.count', { query: 'is:flagged' })).toBe(0)
   })
 
-  test('bus.call groups a turn’s changes and runs commands that don’t need review directly', async () => {
+  test('a setting is proposed with the turn’s other changes', async () => {
     const { bus, proposalId } = await proposedCards()
 
-    expect(await bus.call('ai', 'settings.appearance.theme.set', { value: 'keikoDark' })).toEqual({
-      status: 'done',
-      result: undefined,
-    })
-    expect((await bus.query('proposal.get', { proposalId })).items).toHaveLength(2)
+    expect(
+      await bus.call('ai', 'settings.review.showIntervals.set', { value: false }, { proposalId }),
+    ).toMatchObject({ status: 'proposed', proposalId })
+    expect((await bus.query('proposal.get', { proposalId })).items).toHaveLength(3)
+    expect((await bus.query('settings.get', {}))['review.showIntervals']).toBe(true)
   })
 
   test('bus.call refuses hidden commands and changes that would fail, without proposing them', async () => {

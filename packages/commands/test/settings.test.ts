@@ -40,6 +40,10 @@ const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
     feature: fc.constantFrom('explain', 'chat', 'generation'),
     model: fc.string({ minLength: 1, maxLength: 20 }),
   }),
+  'ai.effort': fc.record({
+    feature: fc.constantFrom('explain', 'chat', 'generation'),
+    effort: fc.constantFrom('low', 'medium', 'high', 'xhigh', 'max'),
+  }),
   'ai.explanationDepth': fc.constantFrom('brief', 'standard', 'deep'),
   'ai.cardStyle': fc.constantFrom('atomic', 'cloze', 'mixed'),
   'appearance.theme': fc.constantFrom('system', ...themeIds),
@@ -59,6 +63,10 @@ const change = fc
 
 /** What `settings.get` should show after setting `value` on `key`. */
 function expected(state: Record<string, JsonValue>, key: SettingKey, value: JsonValue) {
+  if (key === 'ai.effort') {
+    const { feature, effort } = value as { feature: string; effort: string }
+    return { ...state, [key]: { ...(state[key] as Record<string, JsonValue>), [feature]: effort } }
+  }
   if (key !== 'ai.model') return { ...state, [key]: value }
   const { feature, model } = value as { feature: string; model: string }
   return { ...state, [key]: { ...(state[key] as Record<string, JsonValue>), [feature]: model } }

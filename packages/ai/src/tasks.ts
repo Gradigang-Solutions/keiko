@@ -3,7 +3,7 @@ import type { Task } from './agent.ts'
 /** Ask AI: a conversation about the user's library and what they learn (architecture/ai.md §10). */
 export const chatTask: Task = {
   id: 'chat',
-  version: 2,
+  version: 3,
   instructions: `Task: a conversation in Keiko's Ask AI page.
 
 - The user asks questions, wants things explained, or asks you to build or change cards, decks, topics and material. Use your tools to read what you need from their library before you answer about it.

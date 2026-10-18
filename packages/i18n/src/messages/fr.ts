@@ -1389,7 +1389,6 @@ export const fr: Catalog = {
     'Pourquoi est-ce que j’échoue toujours aux cartes que j’ai oubliées récemment ?',
   'ask.prompt.tags': 'Range mes tags : fusionne les doublons et imbrique les sujets proches.',
   'ask.placeholder': 'Posez une question, ou dites-moi quoi changer…',
-  'ask.previewed': 'Les changements sont toujours prévisualisés',
   'ask.attach': 'Joindre un PDF ou une image',
   'ask.fileType': 'Joignez un PDF ou une image (PNG, JPEG, WebP ou GIF).',
   'ask.context': 'Contexte',
@@ -1509,4 +1508,33 @@ export const fr: Catalog = {
   'ask.fromAi': 'De l’IA',
   'ask.pendingCount':
     '{count, plural, one {# changement en attente} other {# changements en attente}}',
+  'command.settings.ai.effort.set': 'Effort pour une fonction',
+  'ask.model': 'Modèle',
+  'ask.modelTitle': 'Modèle de Demander à l’IA sur cet appareil',
+  'ask.effortHint':
+    'Combien le modèle réfléchit avant de répondre : plus, c’est plus lent et plus de jetons.',
+  'settings.logCacheWrite': 'Écrits en cache',
+  'settings.logCacheRead': 'Lus du cache',
+  'settings.logCacheWritten': 'Écrits en cache',
+  'ask.level.low': 'Faible',
+  'ask.level.light': 'Léger',
+  'ask.level.medium': 'Moyen',
+  'ask.level.high': 'Élevé',
+  'ask.level.extra': 'Extra',
+  'ask.level.extraHigh': 'Très élevé',
+  'ask.level.max': 'Max',
+  'ask.effortLevel': 'Effort {level}',
+  'ask.modelAbout.claude-haiku-5-5': 'Le plus rapide et le moins cher, pour des réponses rapides',
+  'ask.modelAbout.claude-sonnet-5-5':
+    'Équilibré : rapide, et assez approfondi pour la plupart des tâches',
+  'ask.modelAbout.claude-opus-5-5': 'Raisonnement poussé pour les tâches plus dures',
+  'ask.modelAbout.claude-fable-5-1':
+    'Le plus capable, pour les tâches les plus dures ; le plus cher',
+  'ask.modelAbout.gpt-6-luna': 'Le plus rapide et le moins cher, pour des réponses rapides',
+  'ask.modelAbout.gpt-6.1-sol':
+    'Équilibré : rapide, et assez approfondi pour la plupart des tâches',
+  'ask.modelAbout.gpt-6-astra': 'Le plus capable, pour les tâches plus dures ; le plus cher',
+  'ask.effortTitle': 'Effort',
+  'ask.valueOn': 'Activé',
+  'ask.valueOff': 'Désactivé',
 }

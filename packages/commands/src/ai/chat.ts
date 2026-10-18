@@ -1,4 +1,4 @@
-import { AiError, chatTask, runAgent, type Ai, type Model } from '@keiko/ai'
+import { AiError, chatTask, runAgent, type Ai, type Model, type Reasoning } from '@keiko/ai'
 import type { DeviceChats } from '@keiko/data'
 import { z } from 'zod'
 import {
@@ -50,6 +50,10 @@ async function chatModel(ai: Ai, ctx: CommandContext): Promise<Model> {
   return model
 }
 
+/** The effort chosen, when the model takes it (models may offer fewer levels); else medium. */
+const effortFor = (model: Model, chosen: Reasoning): Reasoning =>
+  model.efforts.includes(chosen) ? chosen : 'medium'
+
 const entriesOf = async (chats: DeviceChats, chat: string) =>
   (await chats.messages(chat)).map((message) => message.body as ChatEntry)
 
@@ -87,6 +91,7 @@ async function answer(chat: string, model: Model, run: AnswerRun, ctx: CommandCo
       messages: await conversationOf(await entriesOf(chats, chat), ctx.services),
       tools,
       ...(info.search ? { webSearch: true } : {}),
+      reasoning: effortFor(model, (await ctx.settings.get('ai.effort')).chat),
       context: `Chat · ${info.title}`,
       signal: run.signal,
     })) {
@@ -182,8 +187,9 @@ export const aiChatSend = defineCommand({
   keysScope: 'askAi',
   isEnabled: aiOn,
   /**
-   * Adds the user's message (with the chat's attachments, which leave its context, and the rest of
-   * its context), titles a new chat after it, and runs the answer.
+   * Adds the user's message with the chat's context (its attachments and what it points at),
+   * which then leaves the composer, as an attachment does: it's in the message, shown above it.
+   * Titles a new chat after it, and runs the answer.
    */
   async execute({ chatId: chat, messageId, text }, ctx) {
     const { ai, chats } = needs(ctx.services)
@@ -215,7 +221,7 @@ export const aiChatSend = defineCommand({
       chat,
       {
         ...(info.title === '' ? { title: titleOf(text) } : {}),
-        ...(files.length > 0 ? { context: pointers } : {}),
+        ...(items.length > 0 ? { context: [] } : {}),
       },
       at,
     )

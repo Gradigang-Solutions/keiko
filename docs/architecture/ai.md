@@ -43,7 +43,7 @@ The loop runs on the device, in `packages/ai` (on the web, in the worker with th
 
 - **Tools are the command registry.** Every query and command not flagged **H** is offered as a tool, its parameters from its zod schema (as JSON Schema), its title and catalog notes as the description. The AI uses the same bus as every other interface, with `ctx.actor` set to `ai`.
 - **Reads run directly:** queries (search, cards, decks, topics, material, review history, stats) answer from the store.
-- **Changes become proposals:** a **P** command called by the AI is stored as a proposal item (`commands/proposal.md`) instead of running. The few commands the AI may run directly (none that changes the user's learning content) are listed in the catalog.
+- **Changes become proposals:** a **P** command called by the AI is stored as a proposal item (`commands/proposal.md`) instead of running. No command the AI may call applies at once, settings included: the AI can ask for anything a person can do, and the user accepts or rejects it.
 - **Documents** in the library are sent as documents (PDFs) or text when a tool reads them; web search is the provider's own tool, its sources shown with the answer. It's **off by default** and turned on per chat (a Search toggle in the composer, as in other AI chats); work outside a chat (Explain, drafting from a screen) doesn't search.
 - **Every tool call is shown** in the conversation (09 §5), so the user sees what was read.
 - **Step limit.** An answer takes at most 25 rounds of tool calls (a starting value, tuned with use). Each round is a request billed to the user's own account, and a model can loop (searching again and again for something that isn't there); at the limit the answer pauses with what it has and asks **Continue** or **Stop**, so a long job (building a whole deck) goes on only when the user says so.
@@ -75,7 +75,7 @@ Chats sync, but outside the library: they're conversations, not learning data.
 
 ## 8. Usage
 
-- Neither provider's API says what a request cost, so Keiko shows **no prices, estimates or spending limits**. What the APIs do report is shown as reported: tokens in, out and from cache, per request.
+- Neither provider's API says what a request cost, so Keiko shows **no prices, estimates or spending limits**. What the APIs do report is shown as reported: tokens in, out, read from cache and written to it, per request.
 - The **request log** (08c) is the device's own: time, feature, provider, model, tokens, duration and outcome of each request. The user sees costs in their provider's dashboard.
 
 ## 9. Proposals and pending changes

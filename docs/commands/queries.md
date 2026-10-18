@@ -8,12 +8,12 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 |---|---|---|
 | `review.queue.get` | Due today | ai: run |
 | `review.forecast.get` | Upcoming reviews | ai: run |
-| `review.intervals.get` | Next intervals for a card | ai: run |
+| `review.intervals.get` | Next intervals for a card | ai: never |
 | `review.session.get` | Review session | ai: run |
 | `review.session.list` | Recent sessions | ai: run |
 | `review.streak.get` | Streak | ai: run |
 | `review.current.get` | Current review | ai: never |
-| `review.reschedule.count` | Cards a change recalculates (the cards of the decks whose scheduler a command would change; the dialog before a long change reads it) | ai: run |
+| `review.reschedule.count` | Cards a change recalculates (the cards of the decks whose scheduler a command would change; the dialog before a long change reads it) | ai: never |
 
 ## Presets
 
@@ -105,8 +105,8 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 | Query | Title | Properties |
 |---|---|---|
 | `import.inspect` | What an Anki package holds | ai: never |
-| `import.get` | Import | ai: run |
-| `import.list` | Imports | ai: run |
+| `import.get` | Import | ai: never |
+| `import.list` | Imports | ai: never |
 
 Notes:
 - `import.inspect` reads an uploaded package before the user chooses: its decks (with their cards), note types, totals, media size, scheduler, the notes already here, and what Keiko doesn't keep.

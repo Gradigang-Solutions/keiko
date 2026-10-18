@@ -1,4 +1,4 @@
-import type { Feature, ProviderId } from './types.ts'
+import { reasoningLevels, type Feature, type ProviderId, type Reasoning } from './types.ts'
 
 /**
  * A model Keiko offers: only those known to stream, reason, call tools and search the web
@@ -10,17 +10,45 @@ export interface Model {
   provider: ProviderId
   name: string
   files: boolean
+  /** The reasoning levels it takes (a model that offers fewer lists those). */
+  efforts: readonly Reasoning[]
 }
 
 /** The curated list, updated as providers release models; cheapest first within a provider. */
+const all = reasoningLevels
+
 export const models: readonly Model[] = [
-  { id: 'claude-haiku-5-5', provider: 'anthropic', name: 'Claude Haiku 5.5', files: true },
-  { id: 'claude-sonnet-5-5', provider: 'anthropic', name: 'Claude Sonnet 5.5', files: true },
-  { id: 'claude-opus-5-5', provider: 'anthropic', name: 'Claude Opus 5.5', files: true },
-  { id: 'claude-fable-5-1', provider: 'anthropic', name: 'Claude Fable 5.1', files: true },
-  { id: 'gpt-6-luna', provider: 'openai', name: 'GPT-6 Luna', files: true },
-  { id: 'gpt-6.1-sol', provider: 'openai', name: 'GPT-6.1 Sol', files: true },
-  { id: 'gpt-6-astra', provider: 'openai', name: 'GPT-6 Astra', files: true },
+  {
+    id: 'claude-haiku-5-5',
+    provider: 'anthropic',
+    name: 'Claude Haiku 5.5',
+    files: true,
+    efforts: all,
+  },
+  {
+    id: 'claude-sonnet-5-5',
+    provider: 'anthropic',
+    name: 'Claude Sonnet 5.5',
+    files: true,
+    efforts: all,
+  },
+  {
+    id: 'claude-opus-5-5',
+    provider: 'anthropic',
+    name: 'Claude Opus 5.5',
+    files: true,
+    efforts: all,
+  },
+  {
+    id: 'claude-fable-5-1',
+    provider: 'anthropic',
+    name: 'Claude Fable 5.1',
+    files: true,
+    efforts: all,
+  },
+  { id: 'gpt-6-luna', provider: 'openai', name: 'GPT-6 Luna', files: true, efforts: all },
+  { id: 'gpt-6.1-sol', provider: 'openai', name: 'GPT-6.1 Sol', files: true, efforts: all },
+  { id: 'gpt-6-astra', provider: 'openai', name: 'GPT-6 Astra', files: true, efforts: all },
 ]
 
 /** Each provider's default for every kind of work: its cheapest (owner's choice, 2026-10-14). */

@@ -51,7 +51,8 @@ function registryTools(): Entry[] {
     takesParams: schema !== undefined,
     tool: {
       name: toolName(id),
-      description: `${title} (${id}). ${descriptions[kind]}`,
+      // The id is the tool's name already (`note_create`).
+      description: `${title}. ${descriptions[kind]}`,
       parameters: parametersOf(schema),
     },
   }))

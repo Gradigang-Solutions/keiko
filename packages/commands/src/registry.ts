@@ -282,16 +282,16 @@ const definedCommands = [
 ] as const
 
 /**
- * AI changes to data are always proposals: a writing command open to the AI and MCP is `propose`
- * (settings, which apply instantly, are the documented exception), and one that needs the user's
- * confirmation is `never`.
+ * AI changes to data are always proposals: a writing command open to the AI and MCP is `propose`,
+ * settings included (nothing they change applies before the user accepts it), and one that needs
+ * the user's confirmation is `never`.
  */
 function assertAiAccess(command: AnyCommand): AnyCommand {
   const { id } = command
   if (command.confirm && command.ai !== 'never') {
     throw new Error(`${id} needs the user's confirmation, so the AI may never call it`)
   }
-  if (command.writes && command.ai === 'run' && !id.startsWith('settings.')) {
+  if (command.writes && command.ai === 'run') {
     throw new Error(`${id} changes data, so the AI may only propose it`)
   }
   return command

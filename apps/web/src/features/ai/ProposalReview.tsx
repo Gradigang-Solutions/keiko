@@ -44,9 +44,10 @@ const tagOf = (item: ItemImpact): MessageKey => {
   }
 }
 
-/** A value as the user reads it: a number, a word, a list. */
-function shown(value: JsonValue | null): string {
+/** A value as the user reads it: a number, a word, a list, On or Off. */
+function shown(value: JsonValue | null, t?: (key: MessageKey) => string): string {
   if (value === null) return '—'
+  if (typeof value === 'boolean' && t) return t(value ? 'ask.valueOn' : 'ask.valueOff')
   if (Array.isArray(value)) return value.map((v) => shown(v)).join(', ')
   if (typeof value === 'object') return '…'
   return String(value)
@@ -87,7 +88,7 @@ function useHeadline() {
         return item.material?.title ?? ''
       case 'setting':
         return item.value && typeof item.value.after !== 'object'
-          ? `${t(`command.${item.commandId}` as MessageKey)}: ${shown(item.value.before)} → ${shown(item.value.after)}`
+          ? `${t(`command.${item.commandId}` as MessageKey)}: ${shown(item.value.before, t)} → ${shown(item.value.after, t)}`
           : t(`command.${item.commandId}` as MessageKey)
       case 'change':
         return t(`command.${item.commandId}` as MessageKey)

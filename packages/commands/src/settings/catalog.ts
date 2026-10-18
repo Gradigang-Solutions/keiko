@@ -1,4 +1,5 @@
 import { interfaceLanguages, SCHEDULER_DEFAULTS } from '@keiko/core'
+import { reasoningLevels } from '@keiko/ai'
 import { darkThemeIds, lightThemeIds, themeIds } from '@keiko/tokens'
 import { z } from 'zod'
 
@@ -18,10 +19,13 @@ export interface SettingSpec<S extends z.ZodType, I extends z.ZodType> {
   readonly section: SettingSection
   /** `synced` settings are account-wide; `device` ones stay on the device. */
   readonly scope: 'synced' | 'device'
-  /** Never changed by AI/MCP: the AI can't change its own switch, history access or budget. */
+  /**
+   * Never changed by AI/MCP: the AI can't change its own switch, how this device syncs, or where
+   * onboarding stands. Every other setting they change is proposed to the user.
+   */
   readonly hidden?: boolean
-  /** Proposed to the user when AI/MCP change it: it reschedules every card at once. */
-  readonly proposed?: boolean
+  /** Changing it reschedules every card it reaches (what a proposal of it says it does). */
+  readonly reschedules?: boolean
   /** Shape of the stored value. */
   readonly schema: S
   readonly default: z.output<S>
@@ -62,7 +66,7 @@ export const settingSpecs = {
     default: 'monday',
   }),
   'general.dayStart': setting({
-    proposed: true,
+    reschedules: true,
     title: 'Next day starts at',
     section: 'general',
     scope: 'synced',
@@ -108,7 +112,7 @@ export const settingSpecs = {
   }),
 
   'review.scheduler': setting({
-    proposed: true,
+    reschedules: true,
     title: 'Scheduler',
     section: 'review',
     scope: 'synced',
@@ -116,7 +120,7 @@ export const settingSpecs = {
     default: SCHEDULER_DEFAULTS.scheduler,
   }),
   'review.retention': setting({
-    proposed: true,
+    reschedules: true,
     title: 'Desired retention',
     section: 'review',
     scope: 'synced',
@@ -124,7 +128,7 @@ export const settingSpecs = {
     default: SCHEDULER_DEFAULTS.desiredRetention,
   }),
   'review.learningSteps': setting({
-    proposed: true,
+    reschedules: true,
     title: 'Learning steps',
     section: 'review',
     scope: 'synced',
@@ -134,7 +138,7 @@ export const settingSpecs = {
     default: [...SCHEDULER_DEFAULTS.learningSteps],
   }),
   'review.maxInterval': setting({
-    proposed: true,
+    reschedules: true,
     title: 'Maximum interval',
     section: 'review',
     scope: 'synced',
@@ -202,6 +206,20 @@ export const settingSpecs = {
     default: { explain: null, chat: null, generation: null },
     input: z.object({ feature: aiFeature, model: z.string().min(1) }),
     apply: (previous, { feature, model }) => ({ ...previous, [feature]: model }),
+  }),
+  'ai.effort': setting({
+    title: 'Effort for a feature',
+    section: 'ai',
+    // Per device, as the model: how hard each kind of work thinks, chosen beside the model.
+    scope: 'device',
+    schema: z.object({
+      explain: z.enum(reasoningLevels),
+      chat: z.enum(reasoningLevels),
+      generation: z.enum(reasoningLevels),
+    }),
+    default: { explain: 'medium', chat: 'medium', generation: 'medium' },
+    input: z.object({ feature: aiFeature, effort: z.enum(reasoningLevels) }),
+    apply: (previous, { feature, effort }) => ({ ...previous, [feature]: effort }),
   }),
   'ai.explanationDepth': setting({
     title: 'Explanation depth',
@@ -295,6 +313,13 @@ export type SettingInput<K extends SettingKey> = z.input<NonNullable<Specs[K]['i
 export const settingKeys = Object.keys(settingSpecs) as SettingKey[]
 
 /** Loosely typed view of a spec, for code that handles every setting the same way. */
+/** The `settings.*.set` commands that reschedule every card they reach. */
+export const reschedulingSettings: ReadonlySet<string> = new Set(
+  settingKeys
+    .filter((key) => (settingSpecs[key] as { reschedules?: boolean }).reschedules)
+    .map((key) => `settings.${key}.set`),
+)
+
 export function specOf(key: SettingKey): SettingSpec<z.ZodType, z.ZodType> {
   return settingSpecs[key] as unknown as SettingSpec<z.ZodType, z.ZodType>
 }

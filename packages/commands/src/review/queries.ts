@@ -108,6 +108,7 @@ export const reviewForecastGet = defineQuery({
 export const reviewIntervalsGet = defineQuery({
   id: 'review.intervals.get',
   title: 'Next intervals for a card',
+  ai: 'never',
   schema: z.object({ cardId: entityId }),
   async run({ cardId }, ctx) {
     // Shown for every card: the card and its schedule are all it needs.
@@ -335,6 +336,7 @@ export const reviewCurrentGet = defineQuery({
 export const reviewRescheduleCount = defineQuery({
   id: 'review.reschedule.count',
   title: 'Cards a change recalculates',
+  ai: 'never',
   schema: z.object({ commandId: z.string(), params: z.unknown() }),
   async run({ commandId, params }, ctx) {
     const def = ctx.commands.find((command) => command.id === commandId)

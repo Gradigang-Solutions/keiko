@@ -54,6 +54,7 @@ export const importInspect = defineQuery({
 export const importGet = defineQuery({
   id: 'import.get',
   title: 'Import',
+  ai: 'never',
   schema: z.object({ importId: entityId }),
   async run({ importId }, ctx) {
     const row = await ctx.store.get('imports', importId)
@@ -65,6 +66,7 @@ export const importGet = defineQuery({
 export const importList = defineQuery({
   id: 'import.list',
   title: 'Imports',
+  ai: 'never',
   // Newest first; one running is offered to resume, one aborted with notes left to finish removing.
   async run(_params, ctx) {
     return (await ctx.store.all('imports')).toSorted((a, b) => b.startedAt - a.startedAt)
