@@ -202,6 +202,7 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 | "Drafted with AI": a note or summary written by applying an AI or MCP proposal is marked (optional synced fields; the bus tells the command it's applying a proposal), and the mark goes away when the user edits it (owner's choice). | The AI can't set the mark itself, and an edit makes the text the user's. |
 | The card rules (architecture/ai.md §10) are in the preamble every request starts with. | The tasks said "follow the card rules" without the model ever being told them. |
 | A message's attached files are named to the model with their ids. | So a deck's proposal can make an attached PDF its topic's material. |
+| The step limit an answer pauses at is a setting, Steps before an answer pauses (`ai.stepLimit`, account-wide, 5–100, 25 by default), which the AI can't change (owner's request, 2026-10-18). | Long jobs (a deck in parts) can go further on their own for those who want it; each step is a request, so it stays the user's choice. |
 
 ## Later (not scheduled)
 

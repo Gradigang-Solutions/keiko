@@ -1265,6 +1265,10 @@ export const ja: Catalog = {
   'settings.depth.deep': '詳細',
   'settings.cardStyle': '生成するカードのスタイル',
   'settings.cardStyleBody': 'AI が新しいカードを下書きするときに使います。',
+  'settings.stepLimit': '回答が一時停止するまでのステップ数',
+  'settings.stepLimitBody':
+    '回答が一時停止して続行を待つまでに、読み取りと提案を何回繰り返すか。多くすると長い作業（デッキ作成）が自力で先に進みます。各ステップが1回のリクエストです。',
+  'settings.steps': 'ステップ',
   'settings.cardStyle.atomic': '一問一答',
   'settings.cardStyle.cloze': '穴埋め',
   'settings.cardStyle.mixed': '混合',

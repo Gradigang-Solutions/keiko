@@ -32,6 +32,7 @@ import { usePhone } from '@/lib/phone'
 import { Choice } from './Preferences'
 import { Group, SettingsPage, useSetting } from './rows'
 import { Row, Segmented } from '@/components/SettingRow'
+import { Field, number } from '@/components/StudyField'
 
 const kinds = [
   { feature: 'explain', label: 'settings.modelExplain', body: 'settings.modelExplainBody' },
@@ -71,6 +72,7 @@ export function AiSettings() {
   const [enabled, setEnabled] = useSetting('ai.enabled')
   const [depth, setDepth] = useSetting('ai.explanationDepth')
   const [style, setStyle] = useSetting('ai.cardStyle')
+  const [steps, setSteps] = useSetting('ai.stepLimit')
   const [chosen] = useSetting('ai.model')
   const [asking, setAsking] = useState(false)
   const [version, setVersion] = useState(0)
@@ -155,6 +157,16 @@ export function AiSettings() {
               label: t(`settings.depth.${value}`),
             }))}
           />
+        </Row>
+        <Row label={t('settings.stepLimit')} description={t('settings.stepLimitBody')}>
+          {steps !== undefined && (
+            <Field
+              value={String(steps)}
+              parse={number(5, 100)}
+              onCommit={(value) => setSteps(value as number)}
+              suffix={t('settings.steps')}
+            />
+          )}
         </Row>
         <Row label={t('settings.cardStyle')} description={t('settings.cardStyleBody')}>
           <Segmented

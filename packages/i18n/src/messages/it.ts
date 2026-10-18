@@ -1304,6 +1304,10 @@ export const it: Catalog = {
   'settings.depth.deep': 'Approfondita',
   'settings.cardStyle': 'Stile delle carte generate',
   'settings.cardStyleBody': 'Usato quando l’IA scrive nuove carte.',
+  'settings.stepLimit': 'Passi prima che una risposta si fermi',
+  'settings.stepLimitBody':
+    'Quanti giri di lettura e proposte fa una risposta prima di fermarsi perché tu la continui. Di più lascia andare avanti da sole le attività lunghe (un mazzo); ogni passo è una richiesta.',
+  'settings.steps': 'passi',
   'settings.cardStyle.atomic': 'Domande atomiche',
   'settings.cardStyle.cloze': 'Cloze',
   'settings.cardStyle.mixed': 'Misto',

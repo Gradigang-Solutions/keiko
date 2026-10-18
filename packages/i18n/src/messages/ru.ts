@@ -1330,6 +1330,10 @@ export const ru: Catalog = {
   'settings.depth.deep': 'Подробно',
   'settings.cardStyle': 'Стиль создаваемых карточек',
   'settings.cardStyleBody': 'Когда ИИ пишет новые карточки.',
+  'settings.stepLimit': 'Шагов до паузы в ответе',
+  'settings.stepLimitBody':
+    'Сколько кругов чтения и предложений делает ответ, прежде чем остановиться, чтобы вы его продолжили. Больше — длинные задачи (колода) продвигаются дальше сами; каждый шаг — это запрос.',
+  'settings.steps': 'шагов',
   'settings.cardStyle.atomic': 'Атомарные вопросы',
   'settings.cardStyle.cloze': 'Пропуски',
   'settings.cardStyle.mixed': 'Смешанный',

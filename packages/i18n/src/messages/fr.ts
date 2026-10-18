@@ -1311,6 +1311,10 @@ export const fr: Catalog = {
   'settings.depth.deep': 'Détaillée',
   'settings.cardStyle': 'Style des cartes générées',
   'settings.cardStyleBody': 'Utilisé quand l’IA rédige de nouvelles cartes.',
+  'settings.stepLimit': 'Étapes avant qu’une réponse fasse une pause',
+  'settings.stepLimitBody':
+    'Combien de tours de lecture et de propositions une réponse fait avant de s’arrêter pour que vous la poursuiviez. Plus permet aux longues tâches (un deck) d’aller plus loin seules ; chaque étape est une requête.',
+  'settings.steps': 'étapes',
   'settings.cardStyle.atomic': 'Q&R atomiques',
   'settings.cardStyle.cloze': 'Texte à trous',
   'settings.cardStyle.mixed': 'Mixte',

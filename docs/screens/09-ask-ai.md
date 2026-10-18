@@ -50,7 +50,7 @@ A chat started for one job shows what it's for until its first message: **Build 
 | Status steps | Checklist rows ("Read 46 pages", "Compared with 90 days of reviews"…). |
 | Inline chart | Small chart inside the message (lapses per 20 cards). |
 | Quick replies | Chips ("Fewer, harder cards", "Add cloze versions"…). |
-| Paused | At the step limit (25 rounds of tool calls) the answer pauses with what it has: **Continue** · Stop. |
+| Paused | At the step limit (25 rounds of tool calls unless Settings › AI assistant says otherwise) the answer pauses with what it has: **Continue** · Stop. |
 | Stopped | An answer stopped (Stop, Esc, a dropped connection) keeps what was written, marked stopped, with Retry. A failed one says why, with Retry. |
 | Streaming | Each piece of the answer reaches the screen as the provider sends it, drawn once per frame; a chat opened while its answer is written catches up and follows it. |
 

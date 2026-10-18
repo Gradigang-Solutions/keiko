@@ -1251,6 +1251,10 @@ export const ko: Catalog = {
   'settings.depth.deep': '자세히',
   'settings.cardStyle': '생성 카드 스타일',
   'settings.cardStyleBody': 'AI가 새 카드를 작성할 때 사용해요.',
+  'settings.stepLimit': '답변이 일시 중지되기 전 단계 수',
+  'settings.stepLimitBody':
+    '답변이 이어서 진행하도록 일시 중지되기 전에 읽기와 제안을 몇 번 반복할지 정합니다. 많을수록 긴 작업(덱 만들기)이 스스로 더 진행되며, 각 단계는 요청 한 번입니다.',
+  'settings.steps': '단계',
   'settings.cardStyle.atomic': '단일 문답',
   'settings.cardStyle.cloze': '빈칸 채우기',
   'settings.cardStyle.mixed': '혼합',

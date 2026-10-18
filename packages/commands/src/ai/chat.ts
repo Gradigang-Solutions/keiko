@@ -264,6 +264,7 @@ async function answer(
       tools: withReplies(tools, profile.replies === true),
       ...(info.search ? { webSearch: true } : {}),
       reasoning: effortFor(model, (await ctx.settings.get('ai.effort'))[profile.feature]),
+      maxSteps: await ctx.settings.get('ai.stepLimit'),
       context: `${profile.label} · ${info.title}`,
       signal: run.signal,
     })) {

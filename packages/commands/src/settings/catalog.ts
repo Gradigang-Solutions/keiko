@@ -228,6 +228,15 @@ export const settingSpecs = {
     schema: z.enum(['brief', 'standard', 'deep']),
     default: 'standard',
   }),
+  'ai.stepLimit': setting({
+    title: 'Steps before an answer pauses',
+    section: 'ai',
+    scope: 'synced',
+    // The AI can't raise its own limit.
+    hidden: true,
+    schema: z.number().int().min(5).max(100),
+    default: 25,
+  }),
   'ai.cardStyle': setting({
     title: 'Generated card style',
     section: 'ai',

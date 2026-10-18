@@ -46,6 +46,7 @@ const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
   }),
   'ai.explanationDepth': fc.constantFrom('brief', 'standard', 'deep'),
   'ai.cardStyle': fc.constantFrom('atomic', 'cloze', 'mixed'),
+  'ai.stepLimit': fc.integer({ min: 5, max: 100 }),
   'appearance.theme': fc.constantFrom('system', ...themeIds),
   'appearance.lightTheme': fc.constantFrom(...lightThemeIds),
   'appearance.darkTheme': fc.constantFrom(...darkThemeIds),

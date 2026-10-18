@@ -1307,6 +1307,10 @@ export const de: Catalog = {
   'settings.depth.deep': 'Ausführlich',
   'settings.cardStyle': 'Stil erzeugter Karten',
   'settings.cardStyleBody': 'Wenn die KI neue Karten entwirft.',
+  'settings.stepLimit': 'Schritte, bevor eine Antwort pausiert',
+  'settings.stepLimitBody':
+    'Wie viele Runden aus Lesen und Vorschlagen eine Antwort macht, bevor sie pausiert, damit du sie fortsetzt. Mehr lässt lange Aufgaben (einen Stapel) allein weiterkommen; jeder Schritt ist eine Anfrage.',
+  'settings.steps': 'Schritte',
   'settings.cardStyle.atomic': 'Atomare Fragen',
   'settings.cardStyle.cloze': 'Lückentext',
   'settings.cardStyle.mixed': 'Gemischt',

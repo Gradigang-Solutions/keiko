@@ -1288,6 +1288,10 @@ export const ar: Catalog = {
   'settings.depth.deep': 'مفصّل',
   'settings.cardStyle': 'نمط البطاقات المُنشأة',
   'settings.cardStyleBody': 'يُستخدم عندما يكتب الذكاء الاصطناعي بطاقات جديدة.',
+  'settings.stepLimit': 'الخطوات قبل أن يتوقف الرد مؤقتًا',
+  'settings.stepLimitBody':
+    'عدد جولات القراءة والاقتراح التي يجريها الرد قبل أن يتوقف لتتابعه. القيمة الأكبر تتيح للمهام الطويلة (رزمة) أن تتقدّم وحدها أكثر؛ وكل خطوة طلب.',
+  'settings.steps': 'خطوة',
   'settings.cardStyle.atomic': 'سؤال وجواب مفرد',
   'settings.cardStyle.cloze': 'ملء الفراغ',
   'settings.cardStyle.mixed': 'مختلط',

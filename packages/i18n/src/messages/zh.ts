@@ -1214,6 +1214,10 @@ export const zh: Catalog = {
   'settings.depth.deep': '详细',
   'settings.cardStyle': '生成卡片的风格',
   'settings.cardStyleBody': 'AI 起草新卡片时使用。',
+  'settings.stepLimit': '回答暂停前的步数',
+  'settings.stepLimitBody':
+    '回答在暂停等你继续之前，读取和提议的轮数。数值越大，长任务（创建卡组）能自行走得越远；每一步都是一次请求。',
+  'settings.steps': '步',
   'settings.cardStyle.atomic': '原子问答',
   'settings.cardStyle.cloze': '填空',
   'settings.cardStyle.mixed': '混合',
