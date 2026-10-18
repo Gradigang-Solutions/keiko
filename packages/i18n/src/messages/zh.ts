@@ -664,6 +664,7 @@ export const zh: Catalog = {
 
   // Phone layouts (W5b).
   'shell.more': '更多',
+  'shell.tabAi': 'AI',
   'shell.review': '复习',
   'more.browse': '浏览卡片',
   'home.recentTopicsShort': '最近的主题',
@@ -1295,6 +1296,10 @@ export const zh: Catalog = {
   'ask.attach': '附加 PDF 或图片',
   'ask.fileType': '请附加 PDF 或图片（PNG、JPEG、WebP 或 GIF）。',
   'ask.context': '上下文',
+  'ask.contextHint': '让 AI 关注某个牌组、主题、资料或卡片',
+  'ask.addTo': '添加到聊天',
+  'ask.addToHint': '附加文件、添加上下文、搜索网络或选择模型。',
+  'ask.back': '返回',
   'ask.contextSearch': '搜索卡组、主题、资料和卡片…',
   'ask.contextNone': '没有找到。',
   'ask.latestSession': '我最近一次复习',
@@ -1429,6 +1434,7 @@ export const zh: Catalog = {
   'ask.valueOn': '开',
   'ask.valueOff': '关',
   'ask.coldTokens': '≈ {count} token',
+  'ask.coldTokensShort': '≈ {count}',
   'ask.coldHint': '此对话的缓存已过期：下一条消息将发送约 {count} 个 token。新对话更省。',
   'ask.explain': '讲解',
   'ask.closeExplain': '关闭讲解',

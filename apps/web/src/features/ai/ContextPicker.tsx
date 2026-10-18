@@ -33,27 +33,109 @@ function Option({
 }
 
 /**
- * + Context (09 §7): a search over decks, topics, material and cards, and the latest review
- * session, each picked as a chip that points the AI at it.
+ * The search behind + Context (09 §7): decks, topics, material and cards, and the latest review
+ * session, each picked as a chip that points the AI at it. In a popover on a desktop, in the
+ * composer's sheet on a phone.
  */
-export function ContextPicker({ onPick }: { onPick: (item: Pointer) => void }) {
+export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
   const t = useT()
   const format = useFormat()
-  const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [settled, setSettled] = useState('')
   useEffect(() => {
     const timer = setTimeout(() => setSettled(text.trim()), 150)
     return () => clearTimeout(timer)
   }, [text])
-  const results = useQuery('search.results.get', open && settled ? { query: settled } : null)
-  const sessions = useQuery('review.session.list', open && !settled ? { limit: 1 } : null)
+  const results = useQuery('search.results.get', settled ? { query: settled } : null)
+  const sessions = useQuery('review.session.list', !settled ? { limit: 1 } : null)
   const pick = (item: Pointer) => {
     onPick(item)
-    setOpen(false)
     setText('')
   }
   const latest = sessions?.[0]
+  return (
+    <>
+      <input
+        autoFocus
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        placeholder={t('ask.contextSearch')}
+        className="mb-1 h-8 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-brand max-sm:h-10 max-sm:text-[15px]"
+      />
+      <div className="flex max-h-72 flex-col overflow-y-auto max-sm:max-h-[50dvh]">
+        {!settled && latest && (
+          <Option
+            icon={<Play />}
+            onPick={() =>
+              pick({
+                kind: 'session',
+                id: latest.id,
+                label: t('ask.sessionLabel', {
+                  when: format.date(latest.startedAt, {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  }),
+                }),
+              })
+            }
+          >
+            {t('ask.latestSession')}
+          </Option>
+        )}
+        {results?.decks.map((deck) => (
+          <Option
+            key={deck.id}
+            icon={<Layers />}
+            onPick={() => pick({ kind: 'deck', id: deck.id, label: deck.name })}
+          >
+            {deck.path}
+          </Option>
+        ))}
+        {results?.topics.map((topic) => (
+          <Option
+            key={topic.id}
+            icon={<Tag />}
+            onPick={() => pick({ kind: 'topic', id: topic.id, label: topic.path })}
+          >
+            <span className="font-mono text-[12.5px]">{topic.path}</span>
+          </Option>
+        ))}
+        {results?.material.map((material) => (
+          <Option
+            key={material.id}
+            icon={<FileText />}
+            onPick={() => pick({ kind: 'material', id: material.id, label: material.title })}
+          >
+            {material.title}
+          </Option>
+        ))}
+        {results?.cards.map((card) => (
+          <Option
+            key={card.id}
+            icon={<Rows3 />}
+            onPick={() =>
+              pick({ kind: 'cards', ids: [card.id], label: card.front.slice(0, 80) || card.id })
+            }
+          >
+            {card.front}
+          </Option>
+        ))}
+        {settled &&
+          results &&
+          results.decks.length +
+            results.topics.length +
+            results.material.length +
+            results.cards.length ===
+            0 && <p className="px-2.5 py-2 text-[13px] text-ink-4">{t('ask.contextNone')}</p>}
+      </div>
+    </>
+  )
+}
+
+/** + Context (09 §7) on a desktop: the search in a popover. */
+export function ContextPicker({ onPick }: { onPick: (item: Pointer) => void }) {
+  const t = useT()
+  const [open, setOpen] = useState(false)
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className="flex h-7 items-center gap-1 rounded-md px-1.5 text-[13px] text-ink-3 hover:bg-pane hover:text-ink-1">
@@ -61,79 +143,14 @@ export function ContextPicker({ onPick }: { onPick: (item: Pointer) => void }) {
         {t('ask.context')}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 p-1.5">
-        <input
-          autoFocus
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          placeholder={t('ask.contextSearch')}
-          className="mb-1 h-8 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-brand"
-        />
-        <div className="flex max-h-72 flex-col overflow-y-auto">
-          {!settled && latest && (
-            <Option
-              icon={<Play />}
-              onPick={() =>
-                pick({
-                  kind: 'session',
-                  id: latest.id,
-                  label: t('ask.sessionLabel', {
-                    when: format.date(latest.startedAt, {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    }),
-                  }),
-                })
-              }
-            >
-              {t('ask.latestSession')}
-            </Option>
-          )}
-          {results?.decks.map((deck) => (
-            <Option
-              key={deck.id}
-              icon={<Layers />}
-              onPick={() => pick({ kind: 'deck', id: deck.id, label: deck.name })}
-            >
-              {deck.path}
-            </Option>
-          ))}
-          {results?.topics.map((topic) => (
-            <Option
-              key={topic.id}
-              icon={<Tag />}
-              onPick={() => pick({ kind: 'topic', id: topic.id, label: topic.path })}
-            >
-              <span className="font-mono text-[12.5px]">{topic.path}</span>
-            </Option>
-          ))}
-          {results?.material.map((material) => (
-            <Option
-              key={material.id}
-              icon={<FileText />}
-              onPick={() => pick({ kind: 'material', id: material.id, label: material.title })}
-            >
-              {material.title}
-            </Option>
-          ))}
-          {results?.cards.map((card) => (
-            <Option
-              key={card.id}
-              icon={<Rows3 />}
-              onPick={() =>
-                pick({ kind: 'cards', ids: [card.id], label: card.front.slice(0, 80) || card.id })
-              }
-            >
-              {card.front}
-            </Option>
-          ))}
-          {settled &&
-            results &&
-            results.decks.length +
-              results.topics.length +
-              results.material.length +
-              results.cards.length ===
-              0 && <p className="px-2.5 py-2 text-[13px] text-ink-4">{t('ask.contextNone')}</p>}
-        </div>
+        {open && (
+          <ContextSearch
+            onPick={(item) => {
+              onPick(item)
+              setOpen(false)
+            }}
+          />
+        )}
       </PopoverContent>
     </Popover>
   )

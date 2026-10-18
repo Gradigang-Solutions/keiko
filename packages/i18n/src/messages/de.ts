@@ -709,6 +709,7 @@ export const de: Catalog = {
 
   // Phone layouts (W5b).
   'shell.more': 'Mehr',
+  'shell.tabAi': 'KI',
   'shell.review': 'Lernen',
   'more.browse': 'Karten durchsuchen',
   'home.recentTopicsShort': 'Zuletzt gelernte Themen',
@@ -1394,6 +1395,10 @@ export const de: Catalog = {
   'ask.attach': 'PDF oder Bild anhängen',
   'ask.fileType': 'Hänge ein PDF oder ein Bild an (PNG, JPEG, WebP oder GIF).',
   'ask.context': 'Kontext',
+  'ask.contextHint': 'Die KI auf einen Stapel, ein Thema, Material oder eine Karte hinweisen',
+  'ask.addTo': 'Zum Chat hinzufügen',
+  'ask.addToHint': 'Dateien anhängen, Kontext hinzufügen, im Web suchen oder das Modell wählen.',
+  'ask.back': 'Zurück',
   'ask.contextSearch': 'Stapel, Themen, Material und Karten suchen…',
   'ask.contextNone': 'Nichts gefunden.',
   'ask.latestSession': 'Meine letzte Wiederholungssitzung',
@@ -1538,6 +1543,7 @@ export const de: Catalog = {
   'ask.valueOn': 'An',
   'ask.valueOff': 'Aus',
   'ask.coldTokens': '≈ {count} Tokens',
+  'ask.coldTokensShort': '≈ {count}',
   'ask.coldHint':
     'Der Cache dieses Chats ist abgelaufen: Deine nächste Nachricht sendet etwa {count} Tokens. Ein neuer Chat kostet weniger.',
   'ask.explain': 'Erklärung',

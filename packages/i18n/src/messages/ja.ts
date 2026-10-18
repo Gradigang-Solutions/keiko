@@ -678,6 +678,7 @@ export const ja: Catalog = {
 
   // Phone layouts (W5b).
   'shell.more': 'その他',
+  'shell.tabAi': 'AI',
   'shell.review': '復習',
   'more.browse': 'カードを表示',
   'home.recentTopicsShort': '最近のトピック',
@@ -1348,6 +1349,10 @@ export const ja: Catalog = {
   'ask.attach': 'PDF または画像を添付',
   'ask.fileType': 'PDF または画像（PNG、JPEG、WebP、GIF）を添付してください。',
   'ask.context': 'コンテキスト',
+  'ask.contextHint': 'AIにデッキ、トピック、資料、カードを示す',
+  'ask.addTo': 'チャットに追加',
+  'ask.addToHint': 'ファイルの添付、コンテキストの追加、ウェブ検索、モデルの選択。',
+  'ask.back': '戻る',
   'ask.contextSearch': 'デッキ、トピック、資料、カードを検索…',
   'ask.contextNone': '見つかりません。',
   'ask.latestSession': '最後の復習セッション',
@@ -1486,6 +1491,7 @@ export const ja: Catalog = {
   'ask.valueOn': 'オン',
   'ask.valueOff': 'オフ',
   'ask.coldTokens': '≈ {count} トークン',
+  'ask.coldTokensShort': '≈ {count}',
   'ask.coldHint':
     'このチャットのキャッシュは期限切れです。次のメッセージで約 {count} トークンが送られます。新しいチャットの方が安く済みます。',
   'ask.explain': '解説',

@@ -709,6 +709,7 @@ export const ar: Catalog = {
 
   // Phone layouts (W5b).
   'shell.more': 'المزيد',
+  'shell.tabAi': 'الذكاء',
   'shell.review': 'المراجعة',
   'more.browse': 'تصفح البطاقات',
   'home.recentTopicsShort': 'المواضيع الأخيرة',
@@ -1370,6 +1371,10 @@ export const ar: Catalog = {
   'ask.attach': 'أرفق ملف PDF أو صورة',
   'ask.fileType': 'أرفق ملف PDF أو صورة (PNG أو JPEG أو WebP أو GIF).',
   'ask.context': 'السياق',
+  'ask.contextHint': 'وجّه الذكاء الاصطناعي إلى رزمة أو موضوع أو مادة أو بطاقة',
+  'ask.addTo': 'إضافة إلى المحادثة',
+  'ask.addToHint': 'أرفق ملفات، أو أضف سياقًا، أو ابحث في الويب، أو اختر النموذج.',
+  'ask.back': 'رجوع',
   'ask.contextSearch': 'ابحث في الرزم والمواضيع والمواد والبطاقات…',
   'ask.contextNone': 'لم يُعثر على شيء.',
   'ask.latestSession': 'جلسة المراجعة الأخيرة',
@@ -1521,6 +1526,7 @@ export const ar: Catalog = {
   'ask.valueOn': 'مفعّل',
   'ask.valueOff': 'معطّل',
   'ask.coldTokens': '≈ {count} رمز',
+  'ask.coldTokensShort': '≈ {count}',
   'ask.coldHint':
     'انتهت صلاحية الذاكرة المؤقتة لهذه المحادثة: ترسل رسالتك التالية نحو {count} رمز. المحادثة الجديدة أقل تكلفة.',
   'ask.explain': 'شرح',

@@ -704,6 +704,7 @@ export const es: Catalog = {
 
   // Phone layouts (W5b).
   'shell.more': 'Más',
+  'shell.tabAi': 'IA',
   'shell.review': 'Repasar',
   'more.browse': 'Ver tarjetas',
   'home.recentTopicsShort': 'Temas recientes',
@@ -1388,6 +1389,10 @@ export const es: Catalog = {
   'ask.attach': 'Adjuntar un PDF o una imagen',
   'ask.fileType': 'Adjunta un PDF o una imagen (PNG, JPEG, WebP o GIF).',
   'ask.context': 'Contexto',
+  'ask.contextHint': 'Señala a la IA un mazo, tema, material o tarjeta',
+  'ask.addTo': 'Añadir al chat',
+  'ask.addToHint': 'Adjunta archivos, añade contexto, busca en la web o elige el modelo.',
+  'ask.back': 'Atrás',
   'ask.contextSearch': 'Buscar mazos, temas, material y tarjetas…',
   'ask.contextNone': 'No se encontró nada.',
   'ask.latestSession': 'Mi última sesión de repaso',
@@ -1529,6 +1534,7 @@ export const es: Catalog = {
   'ask.valueOn': 'Activado',
   'ask.valueOff': 'Desactivado',
   'ask.coldTokens': '≈ {count} tokens',
+  'ask.coldTokensShort': '≈ {count}',
   'ask.coldHint':
     'La caché de este chat ha caducado: tu próximo mensaje envía unos {count} tokens. Un chat nuevo cuesta menos.',
   'ask.explain': 'Explicación',

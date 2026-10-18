@@ -722,6 +722,7 @@ export const ru: Catalog = {
 
   // Phone layouts (W5b).
   'shell.more': 'Ещё',
+  'shell.tabAi': 'ИИ',
   'shell.review': 'Повторить',
   'more.browse': 'Смотреть карточки',
   'home.recentTopicsShort': 'Недавние темы',
@@ -1415,6 +1416,10 @@ export const ru: Catalog = {
   'ask.attach': 'Прикрепить PDF или изображение',
   'ask.fileType': 'Прикрепите PDF или изображение (PNG, JPEG, WebP или GIF).',
   'ask.context': 'Контекст',
+  'ask.contextHint': 'Указать ИИ на колоду, тему, материал или карточку',
+  'ask.addTo': 'Добавить в чат',
+  'ask.addToHint': 'Прикрепить файлы, добавить контекст, искать в интернете или выбрать модель.',
+  'ask.back': 'Назад',
   'ask.contextSearch': 'Искать колоды, темы, материалы и карточки…',
   'ask.contextNone': 'Ничего не найдено.',
   'ask.latestSession': 'Моя последняя сессия повторения',
@@ -1569,6 +1574,7 @@ export const ru: Catalog = {
   'ask.valueOn': 'Вкл.',
   'ask.valueOff': 'Выкл.',
   'ask.coldTokens': '≈ {count} токенов',
+  'ask.coldTokensShort': '≈ {count}',
   'ask.coldHint':
     'Кэш этого чата истёк: следующее сообщение отправит около {count} токенов. Новый чат обойдётся дешевле.',
   'ask.explain': 'Объяснение',

@@ -105,7 +105,8 @@ export function TabBar() {
       ...(aiOn
         ? [
             {
-              label: t('screen.ai'),
+              // Short, as the other tabs are: "Ask AI" runs long in most languages.
+              label: t('shell.tabAi'),
               icon: <Sparkles />,
               path: '/ai',
               run: () => void bus.execute('nav.ai.open').catch(console.error),
