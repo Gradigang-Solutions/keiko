@@ -1560,6 +1560,11 @@ export const en = {
   'settings.logCacheHit': 'Cache hit',
   'settings.logCacheHitRate': 'Cache hit rate',
   'settings.logCacheDetail': '{read} read · {written} written',
+  'settings.logCacheTools': 'Tools changed: the cache was rewritten',
+  'settings.logCacheInstructions': 'Instructions changed: the cache was rewritten',
+  'settings.logCacheSettings': 'Model, effort or web search changed: the cache was rewritten',
+  'settings.logCacheMessage': 'Message {n} changed: the cache was rewritten from it',
+  'settings.logCacheExpired': 'Cache expired ({minutes} min since the last request)',
   'settings.logCost': 'Cost',
   'settings.costTotal': 'Estimated cost',
   'settings.costBody':

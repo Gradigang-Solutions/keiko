@@ -27,7 +27,7 @@ export function openDeviceAi(db: SqliteDriver): Ai {
     },
     async requests(since) {
       return db
-        .prepare('SELECT body FROM requests WHERE at >= ? ORDER BY at DESC')
+        .prepare('SELECT body FROM requests WHERE at >= ? ORDER BY at DESC, rowid DESC')
         .all(since)
         .map((row) => JSON.parse(row['body'] as string) as LoggedRequest)
     },

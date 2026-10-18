@@ -1328,6 +1328,12 @@ export const it: Catalog = {
   'settings.logCacheHit': 'Cache',
   'settings.logCacheHitRate': 'Tasso di cache',
   'settings.logCacheDetail': '{read} letti · {written} scritti',
+  'settings.logCacheTools': 'Strumenti cambiati: la cache è stata riscritta',
+  'settings.logCacheInstructions': 'Istruzioni cambiate: la cache è stata riscritta',
+  'settings.logCacheSettings':
+    'Modello, impegno o ricerca web cambiati: la cache è stata riscritta',
+  'settings.logCacheMessage': 'Messaggio {n} cambiato: la cache è stata riscritta da lì',
+  'settings.logCacheExpired': 'Cache scaduta ({minutes} min dall’ultima richiesta)',
   'settings.logCost': 'Costo',
   'settings.costTotal': 'Costo stimato',
   'settings.costBody':

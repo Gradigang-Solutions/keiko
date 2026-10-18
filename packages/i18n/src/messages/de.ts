@@ -1331,6 +1331,12 @@ export const de: Catalog = {
   'settings.logCacheHit': 'Cache-Treffer',
   'settings.logCacheHitRate': 'Cache-Trefferquote',
   'settings.logCacheDetail': '{read} gelesen · {written} geschrieben',
+  'settings.logCacheTools': 'Werkzeuge geändert: der Cache wurde neu geschrieben',
+  'settings.logCacheInstructions': 'Anweisungen geändert: der Cache wurde neu geschrieben',
+  'settings.logCacheSettings':
+    'Modell, Aufwand oder Websuche geändert: der Cache wurde neu geschrieben',
+  'settings.logCacheMessage': 'Nachricht {n} geändert: der Cache wurde ab ihr neu geschrieben',
+  'settings.logCacheExpired': 'Cache abgelaufen ({minutes} Min. seit der letzten Anfrage)',
   'settings.logCost': 'Kosten',
   'settings.costTotal': 'Geschätzte Kosten',
   'settings.costBody':

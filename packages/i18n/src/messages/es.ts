@@ -1326,6 +1326,11 @@ export const es: Catalog = {
   'settings.logCacheHit': 'Caché',
   'settings.logCacheHitRate': 'Tasa de caché',
   'settings.logCacheDetail': '{read} leídos · {written} escritos',
+  'settings.logCacheTools': 'Herramientas cambiadas: se reescribió la caché',
+  'settings.logCacheInstructions': 'Instrucciones cambiadas: se reescribió la caché',
+  'settings.logCacheSettings': 'Modelo, esfuerzo o búsqueda web cambiados: se reescribió la caché',
+  'settings.logCacheMessage': 'Mensaje {n} cambiado: la caché se reescribió desde él',
+  'settings.logCacheExpired': 'Caché caducada ({minutes} min desde la última solicitud)',
   'settings.logCost': 'Coste',
   'settings.costTotal': 'Coste estimado',
   'settings.costBody':

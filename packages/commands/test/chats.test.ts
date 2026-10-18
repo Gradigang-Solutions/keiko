@@ -188,4 +188,23 @@ describe('chats', () => {
       await app.bus.query('ai.request.group.list', { days: 1, offset: 1, limit: 1 }),
     ).toMatchObject({ total: 2, groups: [{ chatId: 'chat-a' }] })
   })
+
+  test('the request log says what changed when a request couldn’t read the cache', async () => {
+    const app = await seededApp()
+    await askAi(app)
+    await app.bus.execute('ai.chat.send', { chatId: 'chat-a', text: 'Hello' })
+    await app.bus.execute('ai.chat.send', { chatId: 'chat-a', text: 'And then?' })
+    // Web search changes what's sent before the conversation: nothing of it can be read again.
+    await app.bus.execute('ai.chat.search.set', { chatId: 'chat-a', on: true })
+    await app.bus.execute('ai.chat.send', { chatId: 'chat-a', text: 'Search it' })
+
+    const { groups } = await app.bus.query('ai.request.group.list', { days: 1 })
+
+    // Newest first: the search turned on, then a request that only added to the one before.
+    expect(groups[0]!.requests.map((request) => request.cacheNote)).toEqual([
+      { part: 'settings' },
+      null,
+      null,
+    ])
+  })
 })

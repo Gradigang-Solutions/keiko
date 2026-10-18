@@ -1,4 +1,12 @@
-import { AiError, costOf, PRICES_AS_OF, providerIds, type Ai, type LoggedRequest } from '@keiko/ai'
+import {
+  AiError,
+  costOf,
+  prefixChange,
+  PRICES_AS_OF,
+  providerIds,
+  type Ai,
+  type LoggedRequest,
+} from '@keiko/ai'
 import { z } from 'zod'
 import { defineCommand, defineQuery, type Services } from '../define.ts'
 import { CommandError } from '../errors.ts'
@@ -128,6 +136,22 @@ function costs(requests: readonly LoggedRequest[]) {
   return cost
 }
 
+/** How long a conversation stays in the provider's cache after its last request. */
+const CACHE_MS = 5 * 60 * 1000
+
+/**
+ * Why a request read less from the cache than the one before it in its chat could have left
+ * there: what it sent differently (tools, instructions, model settings, a message of the history,
+ * from 0), or the cache expired between them; null when it only added to what was sent before.
+ */
+function cacheNoteOf(request: LoggedRequest, before: LoggedRequest | undefined) {
+  if (!before?.fingerprint || !request.fingerprint) return null
+  const change = prefixChange(before.fingerprint, request.fingerprint)
+  if (change) return change
+  const gap = request.at - before.at
+  return gap > CACHE_MS ? { part: 'expired' as const, minutes: Math.round(gap / 60_000) } : null
+}
+
 /** A request with what it cost (null on a model Keiko no longer prices). */
 const priced = (request: LoggedRequest) => {
   const one = costOf(request.model, request.usage)
@@ -178,7 +202,11 @@ export const aiRequestGroupList = defineQuery({
           at: latest.at,
           feature: latest.feature,
           model: latest.model,
-          requests: list.map(priced),
+          // Each compared with the one before it (they come newest first).
+          requests: list.map((request, i) => ({
+            ...priced(request),
+            cacheNote: cacheNoteOf(request, list[i + 1]),
+          })),
           cost: costs(list).total,
           errors: list.filter((r) => r.outcome === 'error').length,
           stopped: list.filter((r) => r.outcome === 'stopped').length,
