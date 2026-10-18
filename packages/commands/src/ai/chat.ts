@@ -57,8 +57,9 @@ export async function chatOrFail(chats: DeviceChats, chat: string) {
 
 /**
  * What an answer is, by its chat's task: its instructions, the kind of work it is (its model and
- * effort on this device) and the tools it offers. An explanation reads (and proposes a card when
- * asked); a fix rewrites and splits notes; Ask AI may call anything.
+ * effort on this device) and the tools it offers, the same on every request of a chat (a thinking
+ * block is bound to them). An explanation reads and may propose a card (its instructions keep it
+ * to when it's asked); a fix rewrites and splits notes; Ask AI may call anything.
  */
 interface Profile {
   task: Task
@@ -68,13 +69,13 @@ interface Profile {
 
 const reads = (_command: string, kind: string) => kind === 'query'
 
-export function profileOf(task: ChatTask | undefined, cards = false): Profile {
+export function profileOf(task: ChatTask | undefined): Profile {
   switch (task) {
     case 'explain':
       return {
         task: explainTask,
         feature: 'explain',
-        include: (command, kind) => reads(command, kind) || (cards && command === 'note.create'),
+        include: (command, kind) => reads(command, kind) || command === 'note.create',
       }
     case 'fix':
       return {
@@ -199,17 +200,10 @@ async function answer(
   return { end: reason, ...(error ? { error } : {}), proposalId }
 }
 
-/**
- * Runs an answer in a chat, one at a time per chat, as its task has it (`cards`: an explanation
- * may propose a card); it always ends, whatever happens.
- */
-export async function answering(
-  chat: string,
-  ctx: CommandContext,
-  options: { cards?: boolean } = {},
-) {
+/** Runs an answer in a chat, one at a time per chat, as its task has it; it always ends, whatever happens. */
+export async function answering(chat: string, ctx: CommandContext) {
   const { ai, chats, answers } = needs(ctx.services)
-  const profile = profileOf((await chatOrFail(chats, chat)).task, options.cards)
+  const profile = profileOf((await chatOrFail(chats, chat)).task)
   const model = await modelOf(ai, profile.feature, ctx)
   const run = answers.start(chat)
   if (!run) throw new CommandError('failed', 'An answer is being written in this chat')

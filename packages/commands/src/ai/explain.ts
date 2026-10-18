@@ -26,7 +26,7 @@ async function ask(
   ctx: CommandContext,
   chat: string,
   entry: Extract<ChatEntry, { role: 'user' }>,
-  options: { cards?: boolean; messageId?: string } = {},
+  options: { messageId?: string } = {},
 ) {
   const { chats } = needs(ctx.services)
   await chats.append(chat, [
@@ -37,7 +37,7 @@ async function ask(
       body: entry,
     },
   ])
-  return answering(chat, ctx, options.cards ? { cards: true } : {})
+  return answering(chat, ctx)
 }
 
 /** An explanation's chat for a card: one per card, so it's shown again when it's explained again. */
@@ -129,16 +129,11 @@ export const aiCardPropose = defineCommand({
    */
   async execute({ chatId: chat }, ctx) {
     await chatOrFail(chatsOf(ctx.services), chat)
-    return ask(
-      ctx,
-      chat,
-      {
-        role: 'user',
-        parts: [{ type: 'text', text: 'Propose one card for the fact I’m missing here.' }],
-        intent: { kind: 'propose' },
-      },
-      { cards: true },
-    )
+    return ask(ctx, chat, {
+      role: 'user',
+      parts: [{ type: 'text', text: 'Propose one card for the fact I’m missing here.' }],
+      intent: { kind: 'propose' },
+    })
   },
 })
 

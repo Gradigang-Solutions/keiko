@@ -39,11 +39,11 @@ describe('explain and fix', () => {
 
     const first = await app.bus.execute('ai.card.explain', { cardId })
     expect(first).toMatchObject({ cached: false, end: 'done' })
-    // The card itself went with the request; an explanation only reads.
+    // The card itself went with the request; an explanation reads, and may propose a card.
     const request = provider.requests[0]!
     expect(JSON.stringify(request.messages[0])).toContain('What does one turn of the Krebs cycle')
-    expect(toolNames(request)).toContain('card_get')
-    expect(toolNames(request)).not.toContain('note_create')
+    expect(toolNames(request)).toEqual(expect.arrayContaining(['card_get', 'note_create']))
+    expect(toolNames(request)).not.toContain('deck_create')
 
     // Explained again: the same chat, shown as it is, with no request.
     expect(await app.bus.execute('ai.card.explain', { cardId })).toMatchObject({
@@ -54,7 +54,8 @@ describe('explain and fix', () => {
 
     await app.bus.execute('ai.explanation.followUp', { chatId: first.chatId, text: 'An analogy?' })
     const proposed = await app.bus.execute('ai.card.propose', { chatId: first.chatId })
-    expect(toolNames(provider.requests.at(-1)!)).toContain('note_create')
+    // Every request of the chat offers the same tools: its thinking stays valid (it's bound to them).
+    for (const later of provider.requests) expect(toolNames(later)).toEqual(toolNames(request))
     const proposal = await app.bus.query('proposal.get', { proposalId: proposed.proposalId! })
     expect(proposal).toMatchObject({
       source: { chatId: first.chatId },
