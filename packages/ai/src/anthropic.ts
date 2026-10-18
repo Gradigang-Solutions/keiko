@@ -73,6 +73,28 @@ function blocksOf(message: Message): Block[] {
   })
 }
 
+/**
+ * The conversation without the results of server tools (a tool search, a web search) whose call
+ * isn't in it: a long chat's earlier messages are cut (`conversationOf`), and a result can come in
+ * the message after its call's. The API refuses a result without its call; the model has used it.
+ */
+function withoutOrphanResults(messages: { role: string; content: Block[] }[]) {
+  const calls = new Set<string>()
+  return (
+    messages
+      .map((message) => ({
+        ...message,
+        content: message.content.filter((block) => {
+          if (block.type === 'server_tool_use') calls.add(block.id as string)
+          const result = block.type !== 'tool_result' && block.type.endsWith('_tool_result')
+          return !result || calls.has(block.tool_use_id as string)
+        }),
+      }))
+      // A message that held nothing else is left out: the API refuses an empty one.
+      .filter((message) => message.content.length > 0)
+  )
+}
+
 /** The request body (Messages API, streamed). */
 export function anthropicBody(request: Request): Record<string, unknown> {
   const tools: Block[] = (request.tools ?? []).map((tool) => ({
@@ -103,15 +125,17 @@ export function anthropicBody(request: Request): Record<string, unknown> {
         cache_control: { type: 'ephemeral', ttl: '1h' },
       },
     ],
-    messages: request.messages.map((message, i) => {
-      const content = blocksOf(message)
-      // The conversation is cached up to its last message: each round of an answer, and each
-      // message after it, reads what came before from the cache.
-      const last = content.at(-1)
-      if (i === request.messages.length - 1 && message.role === 'user' && last)
-        content[content.length - 1] = { ...last, cache_control: { type: 'ephemeral' } }
-      return { role: message.role, content }
-    }),
+    messages: withoutOrphanResults(
+      request.messages.map((message, i) => {
+        const content = blocksOf(message)
+        // The conversation is cached up to its last message: each round of an answer, and each
+        // message after it, reads what came before from the cache.
+        const last = content.at(-1)
+        if (i === request.messages.length - 1 && message.role === 'user' && last)
+          content[content.length - 1] = { ...last, cache_control: { type: 'ephemeral' } }
+        return { role: message.role, content }
+      }),
+    ),
     // Thinking is on by default on current models; its summary is shown (collapsed). A thinking
     // block is bound to the instructions, tools and messages it was written after: one written
     // before they changed (another model, the chat continued with other tools, an update's tool
