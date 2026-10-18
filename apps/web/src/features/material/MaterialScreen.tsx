@@ -1,6 +1,6 @@
 import { renderMarkdown } from '@keiko/markdown'
 import { Button } from '@keiko/ui-web/components/button'
-import { ArrowLeft, ExternalLink, Pencil } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Pencil, Sparkle } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { MarkdownField } from '@/features/editor'
@@ -34,7 +34,7 @@ export function MaterialScreen({ materialId }: { materialId: string }) {
   return (
     <Frame topicId={material.topicId} title={material.title}>
       {material.kind === 'note' ? (
-        <NoteView id={material.id} markdown={material.markdown ?? ''} />
+        <NoteView id={material.id} markdown={material.markdown ?? ''} drafted={material.drafted} />
       ) : material.kind === 'image' ? (
         <ImageView blobId={material.blobId} title={material.title} />
       ) : (
@@ -90,8 +90,11 @@ function Frame({
   )
 }
 
-/** A note: rendered, and edited in place (`topic.material.update`). */
-function NoteView({ id, markdown }: { id: string; markdown: string }) {
+/**
+ * A note: rendered, and edited in place (`topic.material.update`); one the AI wrote says so until
+ * it's edited.
+ */
+function NoteView({ id, markdown, drafted }: { id: string; markdown: string; drafted: boolean }) {
   const t = useT()
   const { bus } = useDevice()
   const [draft, setDraft] = useState<string | null>(null)
@@ -120,10 +123,18 @@ function NoteView({ id, markdown }: { id: string; markdown: string }) {
   }
   return (
     <div className="flex flex-col gap-3">
-      <Button variant="outline" size="sm" className="self-end" onClick={() => setDraft(markdown)}>
-        <Pencil />
-        {t('topic.edit')}
-      </Button>
+      <div className="flex items-center gap-3">
+        {drafted && (
+          <span className="flex items-center gap-1.5 text-[12.5px] text-ink-4">
+            <Sparkle className="size-3 text-brand-text" />
+            {t('material.drafted')}
+          </span>
+        )}
+        <Button variant="outline" size="sm" className="ms-auto" onClick={() => setDraft(markdown)}>
+          <Pencil />
+          {t('topic.edit')}
+        </Button>
+      </div>
       <div
         dir="auto"
         className="card-face font-serif text-[17px] leading-[1.6]"

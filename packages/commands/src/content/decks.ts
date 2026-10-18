@@ -117,13 +117,14 @@ export const deckCreate = defineCommand({
       name: deckName,
       /** A subdeck takes its parent's colour when none is given. */
       color: deckColor.optional(),
-      parentId: entityId.optional(),
+      /** Null or left out: a top-level deck (null lets a proposed deck's edit move it there). */
+      parentId: entityId.nullable().optional(),
       /** Chosen by the caller to make retries safe (and to refer to it in a proposal). */
       deckId: newId.optional(),
       /** Where the interface goes next (`import.run` / `ai.deck.draft`); the deck starts empty. */
       start: z.enum(['empty', 'import', 'ai']).optional(),
     })
-    .refine((p) => p.color !== undefined || p.parentId !== undefined, {
+    .refine((p) => p.color !== undefined || (p.parentId ?? null) !== null, {
       message: 'A top-level deck needs a colour',
       path: ['color'],
     }),

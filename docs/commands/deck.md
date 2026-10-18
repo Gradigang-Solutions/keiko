@@ -21,7 +21,7 @@ Decks hold cards and study settings. Course material lives on topics.
 Deck colours come from the nine-colour deck palette in the design system.
 
 Notes:
-- Creating a deck to import into or to draft with AI creates it empty; the interface then continues with `import.run` or `ai.deck.draft` scoped to it.
+- Creating a deck to import into creates it empty; the interface then continues with `import.run` scoped to it. Building one with AI creates nothing: `ai.deck.draft` takes the name, parent and colour, and the AI proposes the deck with its cards, so discarding the proposal leaves nothing behind. `parentId: null` is a top-level deck, as leaving it out is (an edit to a proposed deck moves it there).
 - A new subdeck inherits its parent's study settings, and its colour unless one is given; a top-level deck needs a colour.
 - A deck is identified by its name within its parent (case-insensitive): creating one that exists returns it, and renaming or moving onto an existing name is refused. A deck can't move inside itself.
 - `deck.delete` also deletes its subdecks; their cards are deleted or moved to `targetDeckId` along with the deck's own, and a note whose last card goes is deleted with it. Deleted cards keep their review history: stats count it, and an import of the same cards brings them back with it. The topics their tags reached that nothing holds any more go too (`topic.md`). Undo brings the deck back.

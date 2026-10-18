@@ -145,6 +145,8 @@ export const topicSnapshot = z.object({
   description: z.string().nullable(),
   /** Markdown summary note. */
   summary: z.string().nullable(),
+  /** The summary was written by the AI (a proposal of its, applied), until the user edits it. */
+  summaryDrafted: z.literal(true).optional(),
   pinned: z.boolean(),
   createdAt: z.number(),
 })

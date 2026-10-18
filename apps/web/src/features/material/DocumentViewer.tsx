@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Kbd } from '@keiko/ui-web/components/kbd'
+import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from 'cn'
 import {
   ArrowLeft,
@@ -303,6 +304,8 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
 
   const toggleHighlights = () => void bus.execute('ui.doc.highlights.set').catch(console.error)
   const madeCards = (highlights ?? []).filter((h) => h.cardIds.length > 0).length
+  // Highlights without a card yet, which Draft cards from highlights takes (while AI is on).
+  const draftable = ai && (highlights ?? []).some((h) => h.cardIds.length === 0)
   const openOriginal = () =>
     void files.get(doc.blobId).then((blob) => {
       if (!blob) return
@@ -501,6 +504,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
                 </span>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto">{list}</div>
+              {draftable && <DraftCards materialId={doc.id} />}
             </aside>
           )}
           {explaining && ai && (
@@ -537,9 +541,50 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
               <DialogDescription>{t('doc.madeIntoCards', { count: madeCards })}</DialogDescription>
             </DialogHeader>
             {list}
+            {draftable && <DraftCards materialId={doc.id} />}
           </DialogContent>
         </Dialog>
       )}
+    </div>
+  )
+}
+
+/**
+ * ✦ Draft cards from highlights (04b): cards for the highlights without one, a proposal that
+ * waits in Pending changes; a toast says when it's there.
+ */
+function DraftCards({ materialId }: { materialId: string }) {
+  const t = useT()
+  const { bus } = useDevice()
+  const [busy, setBusy] = useState(false)
+  const draft = () => {
+    setBusy(true)
+    const note = toast.loading(t('doc.drafting'))
+    bus
+      .execute('ai.card.draftFromHighlights', { materialId })
+      .then((result) =>
+        result.proposalId
+          ? toast.success(t('doc.draftedCards'), {
+              id: note,
+              action: {
+                label: t('doc.reviewDrafted'),
+                onClick: () => void bus.execute('ui.pendingChanges.open').catch(console.error),
+              },
+            })
+          : toast(t('doc.draftedNone'), { id: note }),
+      )
+      .catch((error: unknown) => {
+        toast.dismiss(note)
+        reportFailure(t, error)
+      })
+      .finally(() => setBusy(false))
+  }
+  return (
+    <div className="border-t border-line-soft px-4 py-3">
+      <Button variant="outline" size="sm" className="w-full" disabled={busy} onClick={draft}>
+        <Sparkle className="text-brand-text" />
+        <span className={cn(busy && 'ai-shimmer')}>{t('doc.draftCards')}</span>
+      </Button>
     </div>
   )
 }

@@ -70,6 +70,7 @@ export const materialAdd = defineCommand({
       blobId: blobId ?? null,
       url: url ?? null,
       markdown: kind === 'note' ? (markdown ?? '') : null,
+      ...(kind === 'note' && ctx.drafting ? { drafted: true as const } : {}),
       createdAt: ctx.clock.now(),
     })
     return { materialId }
@@ -86,7 +87,13 @@ export const materialUpdate = defineCommand({
     const material = await requireMaterial(ctx, materialId)
     if (material.kind !== 'note') throw new CommandError('failed', 'Only notes can be edited')
     if (material.markdown === markdown) return
-    await ctx.store.put('materials', { ...material, markdown })
+    // The AI's rewrite stays its draft; the user's edit makes it theirs.
+    const { drafted: _drafted, ...mine } = material
+    await ctx.store.put('materials', {
+      ...mine,
+      markdown,
+      ...(ctx.drafting ? { drafted: true as const } : {}),
+    })
   },
 })
 

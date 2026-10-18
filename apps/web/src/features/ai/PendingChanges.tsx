@@ -14,6 +14,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQueries, useQuery } from '@/lib/read'
+import { DeckActions, DeckProposal } from './DeckProposal'
 import { Items, ProposalActions, useProposalCount } from './ProposalReview'
 
 type Impact = QueryMap['proposal.impact.get']['result']
@@ -64,11 +65,19 @@ function Section({
         <span>·</span>
         <span>{count(proposal, impact)}</span>
       </div>
-      <ol className="flex flex-col gap-2.5">
-        <Items proposal={proposal} impact={impact} onBrowse={onBrowse} />
-      </ol>
+      {impact.deck ? (
+        <DeckProposal proposal={proposal} impact={impact} onBrowse={onBrowse} />
+      ) : (
+        <ol className="flex flex-col gap-2.5">
+          <Items proposal={proposal} impact={impact} onBrowse={onBrowse} />
+        </ol>
+      )}
       <div className="flex justify-end">
-        <ProposalActions proposal={proposal} />
+        {impact.deck ? (
+          <DeckActions proposal={proposal} />
+        ) : (
+          <ProposalActions proposal={proposal} />
+        )}
       </div>
     </section>
   )

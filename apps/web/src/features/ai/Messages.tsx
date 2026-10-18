@@ -1,4 +1,4 @@
-import type { AnswerEnd, ChatEntry } from '@keiko/commands'
+import { QUICK_REPLIES, type AnswerEnd, type ChatEntry } from '@keiko/commands'
 import { renderMarkdown } from '@keiko/markdown'
 import { Button } from '@keiko/ui-web/components/button'
 import {
@@ -182,24 +182,28 @@ type Piece =
   | { kind: 'search'; query: string }
   | { kind: 'sources'; sources: { url: string; title: string }[] }
 
-/** A stretch of an answer as its pieces: thinking, web searches, text, tool calls, sources. */
+/**
+ * A stretch of an answer as its pieces: thinking, web searches, text, tool calls, sources. Quick
+ * replies aren't a call the user needs to see: they show as chips once the answer is done.
+ */
 function piecesOf(
   part: Pick<Segment, 'text' | 'reasoning' | 'tools' | 'sources' | 'searches'>,
   live: boolean,
 ): Piece[] {
+  const tools = part.tools.filter((tool) => tool.name !== QUICK_REPLIES)
   return [
     ...(part.reasoning
       ? [
           {
             kind: 'thinking' as const,
             text: part.reasoning,
-            live: live && !part.text && part.tools.length === 0,
+            live: live && !part.text && tools.length === 0,
           },
         ]
       : []),
     ...part.searches.map((query) => ({ kind: 'search' as const, query })),
     ...(part.text ? [{ kind: 'text' as const, text: part.text }] : []),
-    ...part.tools.map((tool) => ({ kind: 'tool' as const, tool })),
+    ...tools.map((tool) => ({ kind: 'tool' as const, tool })),
     ...(part.sources.length > 0 ? [{ kind: 'sources' as const, sources: part.sources }] : []),
   ]
 }
@@ -344,16 +348,27 @@ function UserBubble({ entry }: { entry: Extract<ChatEntry, { role: 'user' }> }) 
   const carried = [...files, ...(entry.context ?? [])]
   // A screen's request shows as the user asked it, in their language, not as the model got it.
   const { intent } = entry
-  const text =
-    intent?.kind === 'explain'
-      ? t('ask.intent.explain')
-      : intent?.kind === 'propose'
-        ? t('ask.proposeCard')
-        : intent?.kind === 'fix'
-          ? t('ask.intent.fix', { reason: t(`ask.fixReason.${intent.reason}`) })
-          : intent?.kind === 'explainSelection'
-            ? `${t('ask.intent.explainSelection')}\n“${intent.text}”`
-            : entry.parts.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n')
+  const said = () => {
+    switch (intent?.kind) {
+      case 'explain':
+        return t('ask.intent.explain')
+      case 'propose':
+        return t('ask.proposeCard')
+      case 'fix':
+        return t('ask.intent.fix', { reason: t(`ask.fixReason.${intent.reason}`) })
+      case 'explainSelection':
+        return `${t('ask.intent.explainSelection')}\n“${intent.text}”`
+      case 'buildDeck':
+        return t('ask.intent.buildDeck', { name: intent.name })
+      case 'draftMaterial':
+        return t('ask.intent.draftMaterial', { topic: intent.topic })
+      case 'draftFromHighlights':
+        return t('ask.intent.draftFromHighlights', { count: intent.count })
+      default:
+        return entry.parts.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n')
+    }
+  }
+  const text = said()
   return (
     <div className="flex flex-col items-end gap-1.5">
       {carried.length > 0 && (
@@ -404,6 +419,43 @@ function Status({
       )}
     </div>
   )
+}
+
+/** The replies an answer offered (09 §5), as chips that send the one picked. */
+function QuickReplies({
+  replies,
+  onPick,
+}: {
+  replies: readonly string[]
+  onPick: (reply: string) => void
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {replies.map((reply) => (
+        <button
+          key={reply}
+          type="button"
+          dir="auto"
+          className="rounded-full border border-brand/30 bg-brand-soft px-3 py-1.5 text-[13.5px] text-brand-text hover:border-brand/60"
+          onClick={() => onPick(reply)}
+        >
+          {reply}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** The quick replies an answer's messages end with, if it offered some. */
+function repliesOf(messages: readonly StoredMessage[]): string[] | null {
+  for (const { entry } of messages.toReversed()) {
+    if (entry.role !== 'assistant') continue
+    const call = entry.parts.find((part) => part.type === 'toolCall' && part.name === QUICK_REPLIES)
+    const replies =
+      call?.type === 'toolCall' ? (call.input as { replies?: unknown } | null)?.replies : null
+    return Array.isArray(replies) ? replies.filter((r): r is string => typeof r === 'string') : null
+  }
+  return null
 }
 
 /** The AI's side of the conversation: the ✦ mark, then what it said and did. */
@@ -471,6 +523,7 @@ export function Timeline({
   running,
   lastAt,
   onContinue,
+  onReply,
   compact,
   afterFirstAnswer,
 }: {
@@ -480,6 +533,8 @@ export function Timeline({
   /** When the answer's last piece came (ms). */
   lastAt: number
   onContinue: () => void
+  /** Sends a quick reply the last answer offered; none shown without it. */
+  onReply?: (reply: string) => void
   /** A narrow panel's: no ✦ mark beside answers, and a card's explain request unshown. */
   compact?: boolean
   /** Shown under the first answer once it's written (an explanation's sources). */
@@ -495,6 +550,10 @@ export function Timeline({
       ? messages[lastStatus]!.id
       : null
   const stored = new Set(messages.map((message) => message.id))
+  // A proposal an answer added to again shows once, where it was last added to.
+  const proposalAt = new Map<string, string>()
+  for (const { id, entry } of messages)
+    if (entry.role === 'proposal') proposalAt.set(entry.proposalId, id)
   // What's written but not stored yet (an empty stretch, as an answer's end opens, shows nothing).
   const pending = live.filter(
     (segment) =>
@@ -558,7 +617,7 @@ export function Timeline({
                 onContinue={onContinue}
               />,
             )
-          } else if (entry.role === 'proposal') {
+          } else if (entry.role === 'proposal' && proposalAt.get(entry.proposalId) === id) {
             flush(`before-${id}`)
             blocks.push(<ProposalCard key={id} proposalId={entry.proposalId} />)
           }
@@ -566,10 +625,13 @@ export function Timeline({
         if (withLive) chunk.push(...livePieces)
         flush('end', withLive)
         const first = runs.findIndex((other) => other.kind === 'answer') === i
+        const replies =
+          onReply && !running && i === runs.length - 1 ? repliesOf(run.messages) : null
         return (
           <FromAi key={run.messages[0]!.id} compact={compact}>
             {blocks}
             {first && !withLive && afterFirstAnswer}
+            {replies && replies.length > 0 && <QuickReplies replies={replies} onPick={onReply!} />}
           </FromAi>
         )
       })}

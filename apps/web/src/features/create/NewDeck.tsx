@@ -3,7 +3,8 @@ import { Button } from '@keiko/ui-web/components/button'
 import { Dialog, DialogFooter } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
-import { Check, ChevronDown } from 'lucide-react'
+import { cn } from 'cn'
+import { Check, ChevronDown, Sparkle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -73,6 +74,7 @@ export function NewDeckDialog({
 }) {
   const t = useT()
   const [canSubmit, setCanSubmit] = useState(false)
+  const [building, setBuilding] = useState(false)
   return (
     <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
       <ModalFrame
@@ -81,7 +83,7 @@ export function NewDeckDialog({
         width="sm:max-w-[560px]"
         phoneLayout="sheet"
         form="new-deck"
-        action={t('newDeck.createShort')}
+        action={t(building ? 'newDeck.build' : 'newDeck.createShort')}
         canSubmit={canSubmit}
         onCancel={onClose}
       >
@@ -90,6 +92,7 @@ export function NewDeckDialog({
             parentId={request.parentId ?? null}
             onClose={onClose}
             onReady={setCanSubmit}
+            onBuilding={setBuilding}
           />
         )}
       </ModalFrame>
@@ -101,11 +104,14 @@ function NewDeckForm({
   parentId: initial,
   onClose,
   onReady,
+  onBuilding,
 }: {
   parentId: string | null
   onClose: () => void
   /** Whether the form can be submitted, for a submit button outside it (on a phone). */
   onReady: (ready: boolean) => void
+  /** Whether it builds the deck with AI, for that button's label. */
+  onBuilding: (building: boolean) => void
 }) {
   const t = useT()
   const format = useFormat()
@@ -119,6 +125,10 @@ function NewDeckForm({
   const presets = useQuery('preset.list', undefined)
   const retention = useSettingValue('review.retention')
   const [busy, setBusy] = useState(false)
+  // Build with AI (while AI is on): the AI proposes the deck, so nothing is made until it's accepted.
+  const ai = useSettingValue('ai.enabled') === true
+  const [start, setStart] = useState<'empty' | 'ai'>('empty')
+  const building = ai && start === 'ai'
 
   // What the new deck starts with: its parent's settings, else the Review settings.
   const inherited =
@@ -134,9 +144,22 @@ function NewDeckForm({
 
   const ready = Boolean(name.trim()) && !busy
   useEffect(() => onReady(ready), [ready, onReady])
+  useEffect(() => onBuilding(building), [building, onBuilding])
 
   const submit = async () => {
     if (!name.trim() || busy) return
+    if (building) {
+      const chatId = crypto.randomUUID()
+      onClose()
+      void bus
+        .execute('ai.deck.draft', {
+          chatId,
+          deck: { name: name.trim(), color, ...(parentId ? { parentId } : {}) },
+        })
+        .catch((error: unknown) => reportFailure(t, error))
+      void bus.execute('nav.ai.open', { chatId }).catch(console.error)
+      return
+    }
     setBusy(true)
     try {
       const { deckId } = await bus.execute('deck.create', {
@@ -186,6 +209,31 @@ function NewDeckForm({
           none={t('newDeck.topLevel')}
         />
       </div>
+      {ai && (
+        <div className="flex flex-col gap-1.5">
+          <FieldLabel>{t('newDeck.startWith')}</FieldLabel>
+          <div role="radiogroup" className="grid grid-cols-2 gap-2">
+            {(['empty', 'ai'] as const).map((way) => (
+              <button
+                key={way}
+                type="button"
+                role="radio"
+                aria-checked={start === way}
+                className={cn(
+                  'flex items-center gap-2 rounded-lg border px-3 py-2.5 text-start text-[13.5px]',
+                  start === way
+                    ? 'border-brand bg-brand-soft text-ink-1'
+                    : 'border-line text-ink-2 hover:bg-pane',
+                )}
+                onClick={() => setStart(way)}
+              >
+                {way === 'ai' && <Sparkle className="size-3.5 text-brand-text" />}
+                {t(way === 'empty' ? 'newDeck.startEmpty' : 'newDeck.startAi')}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {inherited && (
         <div className="flex flex-col gap-1.5">
           <FieldLabel>{t('newDeck.settings')}</FieldLabel>
@@ -204,7 +252,7 @@ function NewDeckForm({
           {t('dialog.cancel')}
         </Button>
         <Button type="submit" disabled={!name.trim() || busy}>
-          {t('newDeck.create')}
+          {t(building ? 'newDeck.build' : 'newDeck.create')}
         </Button>
       </DialogFooter>
     </form>

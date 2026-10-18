@@ -24,6 +24,7 @@ import {
   List,
   Plus,
   Search,
+  Sparkle,
   Table2,
   X,
 } from 'lucide-react'
@@ -35,6 +36,7 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useLastAnswer, useMinute, useQuery } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
+import { useDraftMaterial } from './Material'
 import { TopicTree, type TreeNode } from './TopicTree'
 import { UnusedTopics } from './UnusedTopics'
 import { MasteryBar, TopicDot } from '@/components/Topic'
@@ -329,20 +331,25 @@ function TopicGrid({ topics }: { topics: readonly TopicRow[] }) {
   const t = useT()
   const { bus } = useDevice()
   const meta = useMeta()
+  const draft = useDraftMaterial()
   if (topics.length === 0) {
     return <p className="py-10 text-center text-[13.5px] text-ink-4">{t('topics.noMatch')}</p>
   }
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3">
       {topics.map((topic) => (
-        <button
+        <div
           key={topic.id}
-          type="button"
-          className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 text-start hover:border-ink-4/40"
-          onClick={() =>
-            void bus.execute('nav.topic.open', { topicId: topic.id }).catch(console.error)
-          }
+          className="relative flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 text-start hover:border-ink-4/40"
         >
+          <button
+            type="button"
+            aria-label={topic.title ?? topicName(topic.path)}
+            className="absolute inset-0 rounded-xl"
+            onClick={() =>
+              void bus.execute('nav.topic.open', { topicId: topic.id }).catch(console.error)
+            }
+          />
           <span className="flex min-w-0 items-center gap-2">
             <TopicDot path={topic.path} />
             <span dir="auto" className="truncate font-mono text-[12px] text-ink-3">
@@ -364,12 +371,22 @@ function TopicGrid({ topics }: { topics: readonly TopicRow[] }) {
           ) : (
             <span className="flex items-center gap-2 rounded-lg border border-dashed border-line px-3 py-2.5 text-[12.5px] text-ink-3">
               <FileText className="size-3.5" />
-              {t('topics.noMaterialYet')}
+              <span className="flex-1">{t('topics.noMaterialYet')}</span>
+              {draft && (
+                <button
+                  type="button"
+                  className="relative z-10 flex items-center gap-1 font-medium text-brand-text hover:underline"
+                  onClick={() => draft(topic.id)}
+                >
+                  <Sparkle className="size-3" />
+                  {t('topic.draftWithAi')}
+                </button>
+              )}
             </span>
           )}
           <MasteryBar mastery={topic.mastery} className="mt-auto pt-1" />
           <span className="text-[12px] text-ink-4">{meta(topic)}</span>
-        </button>
+        </div>
       ))}
     </div>
   )

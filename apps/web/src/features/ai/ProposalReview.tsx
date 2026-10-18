@@ -20,8 +20,9 @@ import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQueries } from '@/lib/read'
+import { DeckActions, DeckProposal, useDeckSummary } from './DeckProposal'
 
-type Impact = QueryMap['proposal.impact.get']['result']
+export type Impact = QueryMap['proposal.impact.get']['result']
 type ItemImpact = Impact['items'][number]
 type CardLine = ItemImpact['cards']['lines'][number]
 type Facts = NonNullable<CardLine['now']>
@@ -318,7 +319,9 @@ const fieldValues = (row: unknown) =>
   Object.values((row as { fields?: Record<string, string> } | null)?.fields ?? {})
 
 /** A note's fields as an item has them: the dry run's note before and after, else its params. */
-function noteFields(item: ProposalItem): { before: string[] | null; after: string[] } | null {
+export function noteFields(
+  item: ProposalItem,
+): { before: string[] | null; after: string[] } | null {
   if (!item.commandId.startsWith('note.')) return null
   const change = item.preview.find((row) => row.table === 'notes')
   if (change?.after)
@@ -369,7 +372,7 @@ export function useToggle(proposalId: string) {
 }
 
 /** Edits a proposed note's fields in place (`proposal.item.update`). */
-function NoteEdit({
+export function NoteEdit({
   proposal,
   item,
   onDone,
@@ -574,13 +577,19 @@ export function ProposalPill({ proposal }: { proposal: ProposalRow }) {
   )
 }
 
-/** What a proposal touches, counted: its cards when it changes cards, else its changes. */
+/**
+ * What a proposal touches, counted: a deck's cards, topics and documents; its cards when it
+ * changes cards; else its changes.
+ */
 export function useProposalCount() {
   const t = useT()
+  const deck = useDeckSummary()
   return (proposal: ProposalRow, impact: Impact | null | undefined): string =>
-    impact && impact.cards > 0
-      ? t('ask.contextCards', { count: impact.cards })
-      : t('ask.changes', { count: proposal.items.length })
+    impact?.deck
+      ? deck(proposal, impact.deck)
+      : impact && impact.cards > 0
+        ? t('ask.contextCards', { count: impact.cards })
+        : t('ask.changes', { count: proposal.items.length })
 }
 
 /** Reject all and Apply (`proposal.discard`, `proposal.apply`: one undo step). */
@@ -654,9 +663,13 @@ export function ProposalReview({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[min(860px,90dvh)] flex-col gap-0 p-0 sm:max-w-[760px]">
         <div className="flex items-center gap-2.5 border-b border-line-soft py-4 ps-5 pe-12">
-          <DialogTitle className="text-[15px] font-semibold">{t('ask.proposed')}</DialogTitle>
+          <DialogTitle className="shrink-0 text-[15px] font-semibold">
+            {t(data?.impact.deck ? 'ask.deck.title' : 'ask.proposed')}
+          </DialogTitle>
           {data && (
-            <span className="text-[13px] text-ink-4">{count(data.proposal, data.impact)}</span>
+            <span className="min-w-0 truncate text-[13px] text-ink-4">
+              {count(data.proposal, data.impact)}
+            </span>
           )}
           <span className="flex-1" />
           {data && <ProposalPill proposal={data.proposal} />}
@@ -666,9 +679,15 @@ export function ProposalReview({
         >
           {chatTitle ? t('ask.fromChat', { title: chatTitle }) : t('ask.proposed')}
         </DialogDescription>
-        <ol className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-5 py-3">
-          {data && <Items proposal={data.proposal} impact={data.impact} onBrowse={browse} />}
-        </ol>
+        {data?.impact.deck ? (
+          <div className="flex-1 overflow-y-auto px-5 py-3">
+            <DeckProposal proposal={data.proposal} impact={data.impact} onBrowse={browse} />
+          </div>
+        ) : (
+          <ol className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-5 py-3">
+            {data && <Items proposal={data.proposal} impact={data.impact} onBrowse={browse} />}
+          </ol>
+        )}
         {data && (
           <div className="flex flex-wrap items-center gap-3 border-t border-line-soft px-5 py-3">
             <span className="flex flex-1 items-center gap-1.5 text-[12.5px] text-ink-4">
@@ -676,7 +695,11 @@ export function ProposalReview({
               {t('ask.oneStep')}
               <Shortcut keys="Mod+Z" />
             </span>
-            <ProposalActions proposal={data.proposal} />
+            {data.impact.deck ? (
+              <DeckActions proposal={data.proposal} />
+            ) : (
+              <ProposalActions proposal={data.proposal} />
+            )}
           </div>
         )}
       </DialogContent>

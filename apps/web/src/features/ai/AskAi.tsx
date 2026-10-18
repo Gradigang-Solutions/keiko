@@ -26,8 +26,11 @@ import { useScreenKeys } from '@/lib/shortcuts'
 import { saveView, useView } from '@/lib/views'
 import { ChatList } from './ChatList'
 import { Composer } from './Composer'
+import { DeckPanel } from './DeckProposal'
 import { useLiveAnswer } from './live'
 import { usePendingCount } from './PendingChanges'
+import { DeckPanelContext } from './ProposalCard'
+import { useProposal } from './ProposalReview'
 import { Timeline, type StoredMessage } from './Messages'
 
 /** A new chat's id, chosen here: the chat exists once something is added to it. */
@@ -96,8 +99,17 @@ function Suggestion({
   )
 }
 
-/** A new chat (E4): what it's for, the latest session to analyse, and four ways to start. */
-function Welcome({ onStart }: { onStart: (text: string, context?: ContextItem) => void }) {
+/**
+ * A new chat (E4): what it's for, the latest session to analyse, and four ways to start. Building
+ * a deck or a course makes the chat a deck's (`onDeck`), its request in the composer.
+ */
+function Welcome({
+  onStart,
+  onDeck,
+}: {
+  onStart: (text: string, context?: ContextItem) => void
+  onDeck: (text: string) => void
+}) {
   const t = useT()
   const format = useFormat()
   const latest = useQuery('review.session.list', { limit: 1 })?.[0]
@@ -150,13 +162,13 @@ function Welcome({ onStart }: { onStart: (text: string, context?: ContextItem) =
           icon={<FileText />}
           title={t('ask.suggest.deck')}
           body={t('ask.suggest.deckBody')}
-          onPick={() => onStart(t('ask.prompt.deck'))}
+          onPick={() => onDeck(t('ask.prompt.deck'))}
         />
         <Suggestion
           icon={<Hash />}
           title={t('ask.suggest.course')}
           body={t('ask.suggest.courseBody')}
-          onPick={() => onStart(t('ask.prompt.course'))}
+          onPick={() => onDeck(t('ask.prompt.course'))}
         />
         <Suggestion
           icon={<Flag />}
@@ -171,6 +183,24 @@ function Welcome({ onStart }: { onStart: (text: string, context?: ContextItem) =
           onPick={() => onStart(t('ask.prompt.tags'))}
         />
       </div>
+    </div>
+  )
+}
+
+/** A chat started for one job before its first message: building a deck, editing cards. */
+function TaskWelcome({ task }: { task: 'deck' | 'edit' }) {
+  const t = useT()
+  return (
+    <div className="flex flex-col items-center gap-3 py-10 text-center">
+      <span className="flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand-text">
+        <Sparkle className="size-4" />
+      </span>
+      <h1 className="font-serif text-[28px] leading-tight font-medium max-sm:text-[24px]">
+        {t(task === 'deck' ? 'ask.deckWelcome' : 'ask.editWelcome')}
+      </h1>
+      <p className="max-w-[460px] text-[14.5px] text-ink-3">
+        {t(task === 'deck' ? 'ask.deckWelcomeBody' : 'ask.editWelcomeBody')}
+      </p>
     </div>
   )
 }
@@ -237,53 +267,88 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   const usable = enabled === true && (providers?.length ?? 0) > 0
   const known = enabled !== undefined && providers !== undefined
   const empty = messages.length === 0 && !running
+  const task = data?.chat.task
+  // A deck's proposal opens in the panel beside the chat as it comes (09b), where there's room.
+  const lastProposal =
+    messages.findLast((message) => message.entry.role === 'proposal')?.entry ?? null
+  const latest = useProposal(lastProposal?.role === 'proposal' ? lastProposal.proposalId : null)
+  const freshDeck =
+    latest?.impact.deck && latest.proposal.status === 'pending' ? latest.proposal.id : null
+  const [panelId, setPanelId] = useState<string | null>(null)
+  useEffect(() => {
+    if (freshDeck && !phone) setPanelId(freshDeck)
+  }, [freshDeck, phone])
+  const panel = useProposal(phone ? null : panelId)
+  const browse = (ids: string[]) =>
+    void bus.execute('nav.browse.open', { query: `cid:${ids.join(',')}` }).catch(console.error)
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      {phone && data?.chat.title && (
-        <PhoneBar back={{ label: t('ask.chats'), onBack: () => void bus.execute('nav.ai.open') }} />
-      )}
-      <div ref={ref} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-end px-5 py-6 max-sm:px-4">
-          {empty ? (
-            <Welcome
-              onStart={(text, context) => {
-                setDraft(text)
-                if (context)
-                  void ensureChat()
-                    .then(() => bus.execute('ai.context.add', { chatId, items: [context] }))
-                    .catch(fail)
-              }}
-            />
-          ) : (
-            <Timeline
-              messages={messages}
-              live={live?.segments ?? []}
-              running={running}
-              lastAt={live?.lastAt ?? 0}
-              onContinue={resume}
+    <DeckPanelContext.Provider value={phone ? null : setPanelId}>
+      <div className="flex min-h-0 min-w-0 flex-1">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {phone && data?.chat.title && (
+            <PhoneBar
+              back={{ label: t('ask.chats'), onBack: () => void bus.execute('nav.ai.open') }}
             />
           )}
+          <div ref={ref} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
+            <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-end px-5 py-6 max-sm:px-4">
+              {empty && (task === 'deck' || task === 'edit') ? (
+                <TaskWelcome task={task} />
+              ) : empty ? (
+                <Welcome
+                  onStart={(text, context) => {
+                    setDraft(text)
+                    if (context)
+                      void ensureChat()
+                        .then(() => bus.execute('ai.context.add', { chatId, items: [context] }))
+                        .catch(fail)
+                  }}
+                  onDeck={(text) => {
+                    setDraft(text)
+                    void bus.execute('ai.deck.draft', { chatId }).catch(fail)
+                  }}
+                />
+              ) : (
+                <Timeline
+                  messages={messages}
+                  live={live?.segments ?? []}
+                  running={running}
+                  lastAt={live?.lastAt ?? 0}
+                  onContinue={resume}
+                  onReply={send}
+                />
+              )}
+            </div>
+          </div>
+          <div className="mx-auto w-full max-w-[760px] px-5 pb-5 max-sm:px-3 max-sm:pb-3">
+            {known && !usable ? (
+              <Unavailable off={enabled !== true} />
+            ) : (
+              <Composer
+                chatId={chatId}
+                context={data?.chat.context ?? []}
+                search={data?.chat.search ?? false}
+                running={running}
+                draft={draft}
+                onDraft={setDraft}
+                onSend={send}
+                onStop={stop}
+                ensureChat={ensureChat}
+                coldTokens={coldTokens}
+              />
+            )}
+          </div>
         </div>
-      </div>
-      <div className="mx-auto w-full max-w-[760px] px-5 pb-5 max-sm:px-3 max-sm:pb-3">
-        {known && !usable ? (
-          <Unavailable off={enabled !== true} />
-        ) : (
-          <Composer
-            chatId={chatId}
-            context={data?.chat.context ?? []}
-            search={data?.chat.search ?? false}
-            running={running}
-            draft={draft}
-            onDraft={setDraft}
-            onSend={send}
-            onStop={stop}
-            ensureChat={ensureChat}
-            coldTokens={coldTokens}
+        {panel?.impact.deck && (
+          <DeckPanel
+            proposal={panel.proposal}
+            impact={panel.impact}
+            onBrowse={browse}
+            onClose={() => setPanelId(null)}
           />
         )}
       </div>
-    </div>
+    </DeckPanelContext.Provider>
   )
 }
 

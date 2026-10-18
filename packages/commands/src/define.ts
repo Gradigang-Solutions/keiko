@@ -104,6 +104,11 @@ export interface CommandContext {
   /** Ids for what the command creates. */
   readonly ids: IdGenerator
   readonly actor: Actor
+  /**
+   * Whether what this run writes was drafted by the AI or MCP: it applies one of their proposals,
+   * or previews a change they propose. Material and summaries they wrote are marked so.
+   */
+  readonly drafting: boolean
   /** Runs another command in the same transaction and undo step. */
   execute(id: string, params?: unknown, options?: { proposalId?: string }): Promise<unknown>
   progress(progress: Progress): void
@@ -453,6 +458,8 @@ export interface Services {
   agentTools?: (options: {
     chatId?: string
     include?: (id: string, kind: 'query' | 'proposed' | 'direct') => boolean
+    /** A pending proposal the answer's changes go into (a deck drafted over several answers). */
+    proposalId?: string
   }) => AgentTools & { proposalId(): string | null }
   ui?: UiService
   auth?: AuthService

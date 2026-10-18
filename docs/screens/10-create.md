@@ -45,7 +45,7 @@ Opens from **every** screen (top bar on most, `⌘N`).
 |---|---|
 | Name | Text input with a **colour dropdown at the end of the row** (closed: soft swatch with a darker dot + chevron). Opens a small grid of 9 deck colours; defaults to the parent deck's colour. |
 | Inside | Optional parent deck. |
-| Start with | Empty deck · Import (.apkg, CSV, Markdown) · Build with AI (opens Ask AI with the deck as context). |
+| Start with | Shown while AI is on: An empty deck · Build with AI. Build with AI creates nothing: Ask AI opens on a chat building the deck, whose first question comes at once; the AI proposes the deck as named, with its cards. Import has its own flow (15). |
 | Study settings | Inherited from the parent: preset, new cards/day, desired retention. |
 | Footer | "Settings can be changed later" · Cancel · **Create deck**. |
 
@@ -77,3 +77,4 @@ Opens from **every** screen (top bar on most, `⌘N`).
 - "Card type" became "Note type", with a field per note-type field (import.md §2).
 - Built (W5, 2026-10-13): New card remembers the last deck and note type on the device, its fields are Markdown or HTML by the note type (Split for all but the first), topics typed but not known are dashed until saved; ⌘↵ adds. New deck shows what the deck will inherit (its parent's settings, else the Review settings); "Start with" (import, AI) waits for the import (W7) and `packages/ai`. New topic's Material came with W6: files and links are listed as they're added, and added to the topic once it's made. On a phone: New card full screen, New deck and New topic as bottom sheets, each with Cancel and its action across the top; the note type stays a list (user note types don't fit buttons).
 - Built (M3b · F5, 2026-10-14): a picture, sound or video pasted or dropped into a field is stored on the device, kept as the library's media (`media.add`) and named where the cursor is, or where it was dropped (`![](name)`, `[sound:name]`, a video element; a picture in an HTML field as an `img`); a pasted picture's generic name (`image.png`) gets a name of its own when another file has it. With an account, a file larger than the server takes, or than the storage left, is refused with a message: it would hold up every sync.
+- Built (A6a, 2026-10-18): Start with (An empty deck · Build with AI) while AI is on; the button reads Build with AI then. Building with AI doesn't create the deck first (owner's choice in the A6a plan): the AI proposes it, so discarding the proposal leaves nothing.

@@ -40,10 +40,22 @@ Chats live in the chat store, outside the library (architecture/ai.md §7): `ai.
 
 | Command | Title | Properties | Keys | Screens |
 |---|---|---|---|---|
-| `ai.card.edit` | Edit with AI | writes, no undo, long, ai: never | | 06 bulk, M08 |
-| `ai.card.draftFromHighlights` | Draft cards from highlights | writes, no undo, long, ai: never | | 04b |
-| `ai.deck.draft` | Build a deck with AI | writes, no undo, long, ai: never | | 09b, 10c, E1, O2 |
-| `ai.topic.material.draft` | Draft material with AI | writes, no undo, long, ai: never | | 03 |
+| `ai.deck.draft` | Build a deck with AI | long, ai: never | | 09, 09b, 10c, E1 |
+| `ai.topic.material.draft` | Draft material with AI | long, ai: never | | 03, 04 |
+| `ai.card.draftFromHighlights` | Draft cards from highlights | long, ai: never | | 04b |
+| `ai.card.edit` | Edit with AI | ai: never | | 06 bulk, M08 |
+
+Each starts a chat with a task of its own: its instructions, the few tools it needs and the model for generation. What it makes is a proposal, so none of them writes in the library.
+
+- `ai.deck.draft` makes a chat one that builds a deck: a few questions (with quick replies), then the deck a topic at a time, about 15 cards an answer. Its answers add to the chat's pending proposal, so a deck drafted in parts is one proposal, shown as a deck (09b). Given the deck New deck named (its name, parent and colour), it asks its first question at once and the AI proposes that deck; else the user's first message starts it (Ask AI's Build a deck and Create a course, the empty Home).
+- `ai.topic.material.draft` drafts a topic's material in an Ask AI chat: its summary when it has none, notes when it needs them, which the user steers there.
+- `ai.card.draftFromHighlights` drafts cards from a document's highlights (those without a card, unless named) into a deck (the one holding most of the topic's cards, unless named): each card linked to its highlight, a proposal waiting in Pending changes, its chat out of Ask AI's list.
+- `ai.card.edit` starts an Ask AI chat about the cards selected; the user says what to change. The notes of the cards a message points at (100 at most) go with it, for every chat.
+
+Material and summaries written by applying an AI or MCP proposal are marked as drafted with AI until the user edits them.
+
+| Command | Title | Properties | Keys | Screens |
+|---|---|---|---|---|
 | `ai.topic.analyze` | Ask AI why | writes, no undo, long, ai: never | | 04 weak spots |
 | `ai.session.analyze` | Analyze session | writes, no undo, long, ai: never | | 02e, E4, M02e |
 | `ai.stats.explain` | Explain a trend | writes, no undo, long, ai: never | | 07 |

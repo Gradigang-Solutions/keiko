@@ -23,6 +23,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
+import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from 'cn'
 import { ChevronDown, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -32,15 +33,18 @@ import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useQueries, useQuery } from '@/lib/read'
+import { useQueries, useQuery, useSettingValue } from '@/lib/read'
 import { DeckSelect } from '@/components/DeckSelect'
 import type { CardSummary } from '@/lib/cards'
 
 type Open = 'retag' | 'move' | 'dueDate' | 'noteType' | 'delete' | null
 
+/** The most cards Edit with AI takes (a chat's context holds 500). */
+const EDIT_LIMIT = 500
+
 /**
  * What can be done to the selected cards (06 §5): retag their notes, move them, suspend or
- * unsuspend, delete; under More, reset to new, set a due date, change their notes' type (all of
+ * unsuspend, edit them with AI (while it's on), delete; under More, reset to new, set a due date, change their notes' type (all of
  * one type). Floating at the bottom of the table; on a
  * phone, the bar across the bottom (M08).
  */
@@ -71,6 +75,19 @@ export function BulkBar({
       [cardIds.join(' ')],
     ) ?? false
   const fail = (error: unknown) => reportFailure(t, error)
+  const ai = useSettingValue('ai.enabled') === true
+  // Edit with AI (06): an Ask AI chat about these cards, which says what to change.
+  const editWithAi = () => {
+    if (cardIds.length > EDIT_LIMIT) {
+      toast(t('browse.editWithAiLimit', { count: EDIT_LIMIT }))
+      return
+    }
+    const chatId = crypto.randomUUID()
+    void bus
+      .execute('ai.card.edit', { chatId, cardIds })
+      .then(() => bus.execute('nav.ai.open', { chatId }))
+      .catch(fail)
+  }
   // Their notes' type, when they share one: the change maps its fields and cards.
   const typeIds = [...new Set(cards.map((card) => card.noteTypeId))]
   const oneType = typeIds.length === 1 ? typeIds[0]! : null
@@ -113,6 +130,17 @@ export function BulkBar({
       more: true,
       ...(oneType ? {} : { off: t('browse.noteTypeMixed') }),
     },
+    ...(ai
+      ? [
+          {
+            key: 'ai',
+            label: t('browse.editWithAi'),
+            run: editWithAi,
+            tone: 'bg-brand-soft text-brand-text',
+            phone: true,
+          },
+        ]
+      : []),
     {
       key: 'delete',
       label: t('browse.delete'),

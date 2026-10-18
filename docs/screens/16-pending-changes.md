@@ -44,3 +44,4 @@ A proposal's card in a chat (09 §6) opens the same view for that one proposal.
 - Built (A4, 2026-10-18): the sidebar row, the phone's tab badge and row, the modal of every pending proposal, `ui.pendingChanges.open`. Items keep their full height in the modal (they were cropped to fit it).
 - Built (A5, 2026-10-18): SPLIT, for a fix (a chat whose task is to fix a card) that rewrites a note and adds cards: the rewrite is tagged SPLIT, the new cards follow under it, in the modal, Pending changes and a chat's proposal card.
 - MERGE (2026-10-18): the AI may propose merging topics (Clean up my tags merges duplicates); the item names both topics and lists the notes it retags, as RETAG does.
+- Built (A6a, 2026-10-18): a proposal that creates a deck shows as the deck (09b's content: name and parent, topics, cards), with Discard and Create deck.

@@ -620,6 +620,8 @@ export const topicGet = defineQuery({
       title: topic.title,
       description: topic.description,
       summary: topic.summary,
+      /** The summary was written by the AI, until the user edits it. */
+      summaryDrafted: topic.summaryDrafted === true,
       pinned: topic.pinned,
       cards: cards.length,
       due: dueToday(content.view, cards),
