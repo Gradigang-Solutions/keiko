@@ -1,4 +1,4 @@
-import { defaultModels, type ProviderId, type Reasoning } from '@keiko/ai'
+import { defaultModels, providerNames, type ProviderId, type Reasoning } from '@keiko/ai'
 import type { MessageKey } from '@keiko/i18n'
 import {
   DropdownMenu,
@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
 import { ChevronDown } from 'lucide-react'
+import { Fragment } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
@@ -45,7 +46,7 @@ const trigger =
  * them: one menu, each model with what it's for, effort a submenu with the provider's own levels.
  * The same settings as Settings → AI (`ai.model`, `ai.effort`), Ask AI's own.
  */
-/** The provider's default model, the default effort: what most work needs. */
+/** The provider's default model: what most work needs. */
 function Recommended() {
   const t = useT()
   return (
@@ -96,18 +97,28 @@ export function ModelEffort() {
                 .catch(fail)
             }
           >
-            {models.map((model) => (
-              <DropdownMenuRadioItem key={model.id} value={model.id} className="items-start">
-                <span className="flex flex-col gap-0.5">
-                  <span className="flex items-center gap-2">
-                    {model.name}
-                    {defaultModels[model.provider] === model.id && <Recommended />}
+            {models.map((model, i) => (
+              <Fragment key={model.id}>
+                {model.provider !== models[i - 1]?.provider && (
+                  <>
+                    {i > 0 && <DropdownMenuSeparator />}
+                    <DropdownMenuLabel className="pt-2 pb-1 text-[11px] font-medium tracking-[0.04em] text-ink-4 uppercase">
+                      {providerNames[model.provider]}
+                    </DropdownMenuLabel>
+                  </>
+                )}
+                <DropdownMenuRadioItem value={model.id} className="items-start">
+                  <span className="flex flex-col gap-0.5">
+                    <span className="flex items-center gap-2">
+                      {model.name}
+                      {defaultModels[model.provider] === model.id && <Recommended />}
+                    </span>
+                    <span className="text-[12px] text-ink-4">
+                      {t(`ask.modelAbout.${model.id}` as MessageKey)}
+                    </span>
                   </span>
-                  <span className="text-[12px] text-ink-4">
-                    {t(`ask.modelAbout.${model.id}` as MessageKey)}
-                  </span>
-                </span>
-              </DropdownMenuRadioItem>
+                </DropdownMenuRadioItem>
+              </Fragment>
             ))}
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
@@ -133,7 +144,6 @@ export function ModelEffort() {
                 {levels.map((option) => (
                   <DropdownMenuRadioItem key={option} value={option}>
                     {t(names[option])}
-                    {option === 'medium' && <Recommended />}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>

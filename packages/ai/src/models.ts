@@ -14,6 +14,12 @@ export interface Model {
   efforts: readonly Reasoning[]
 }
 
+/** Providers by their own names (brands: never translated). */
+export const providerNames: Record<ProviderId, string> = {
+  anthropic: 'Anthropic',
+  openai: 'OpenAI',
+}
+
 /** The curated list, updated as providers release models; cheapest first within a provider. */
 const all = reasoningLevels
 

@@ -117,4 +117,4 @@ Every change the AI proposes is a list of **commands** (`note.update`, `note.cre
 - Context chips go with the next message only, then show above it and leave the composer, as attachments do (owner's request, 2026-10-18): they were staying in the composer, looking unsent; the AI keeps them in the conversation anyway.
 - A long chat reopened after its cache expired shows what its next message resends (owner's request, 2026-10-18): each answer keeps its request's tokens.
 - New chat also tops the chat list on wide screens, and `/` no longer focuses "Filter chats…" (owner's request, 2026-10-18).
-- The composer's model menu marks each provider's default (Haiku, Luna) and the effort submenu marks Medium as Recommended (owner's request, 2026-10-18).
+- The composer's model menu groups the models under their provider and marks each provider's default (Haiku, Luna) as Recommended (owner's request, 2026-10-18).
