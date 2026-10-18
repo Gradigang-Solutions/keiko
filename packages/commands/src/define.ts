@@ -557,7 +557,7 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
    * sync, bookkeeping a person never means to undo.
    */
   readonly undo?: false
-  /** Needs the user's explicit confirmation, from any caller; the AI may never call it. */
+  /** Needs the user's explicit confirmation, from any caller; the AI may at most propose it. */
   readonly confirm?: true
   readonly ai: AiAccess
   /** Long-running: reports progress (`ctx.progress`), can be cancelled (`ctx.signal`). */

@@ -47,7 +47,7 @@ Each command row lists its properties: named fields on the command definition, r
 | `long` | Long-running: reports progress via `ctx.progress`, cancellable via `ctx.signal`. | — |
 | `ai: run` / `ai: propose` / `ai: never` | How the AI and MCP may call it: directly, as a proposal the user accepts (see [proposal.md](proposal.md)), or not at all (it isn't offered as a tool). Queries are `ai: run` or `ai: never`. | actor check |
 
-The registry refuses a command that breaks these rules: a `confirm` command is `ai: never`, and a writing command open to the AI is `ai: propose`, settings included. Nothing the AI or MCP changes applies before the user accepts it; `ai: never` marks what only a person does (grading, reviewing a proposal). Every `ui.*` and `nav.*` command writes nothing and is `ai: never`.
+The registry refuses a command that breaks these rules: a `confirm` command is never `ai: run` (applying its proposal is the user's confirmation), and a writing command open to the AI is `ai: propose`, settings included. Nothing the AI or MCP changes applies before the user accepts it; `ai: never` marks what only a person does (grading, reviewing a proposal). Every `ui.*` and `nav.*` command writes nothing and is `ai: never`.
 
 Whether a write syncs follows from the table it touches, never from the command (data.md): the user's data syncs; what only concerns one device stays on it: its sessions and their interactions, its account, its keyboard shortcuts, the settings of `device` scope (how the device looks, its interface language, the AI model chosen for its providers). A command may write both in one run.
 

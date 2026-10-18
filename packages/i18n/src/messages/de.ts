@@ -1451,6 +1451,7 @@ export const de: Catalog = {
   'ask.kind.bury': 'Zurückstellen',
   'ask.kind.flag': 'Markierung',
   'ask.kind.rename': 'Umbenennen',
+  'ask.kind.merge': 'Zusammenführen',
   'ask.kind.setting': 'Einstellung',
   'ask.impact.reset': '{count, plural, one {# Karte} other {# Karten}} auf Neu zurücksetzen',
   'ask.impact.dueDate': 'Neue Fälligkeit für {count, plural, one {# Karte} other {# Karten}}',
@@ -1461,6 +1462,7 @@ export const de: Catalog = {
   'ask.impact.flag': 'Markierung von {count, plural, one {# Karte} other {# Karten}} ändern',
   'ask.impact.retag': 'Tags von {count, plural, one {# Notiz} other {# Notizen}} ändern',
   'ask.impact.rename': '„{before}“ in „{after}“ umbenennen',
+  'ask.impact.merge': '„{before}“ mit „{after}“ zusammenführen',
   'ask.impact.resetKeeps':
     'Sie beginnen als neue Karten von vorn. Ihre Wiederholungen bleiben in Verlauf und Statistik.',
   'ask.impact.moveKeeps':

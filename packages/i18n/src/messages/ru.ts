@@ -1474,6 +1474,7 @@ export const ru: Catalog = {
   'ask.kind.bury': 'Отложить',
   'ask.kind.flag': 'Флаг',
   'ask.kind.rename': 'Переименовать',
+  'ask.kind.merge': 'Объединить',
   'ask.kind.setting': 'Настройка',
   'ask.impact.reset':
     'Сбросить {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}} в новые',
@@ -1489,6 +1490,7 @@ export const ru: Catalog = {
   'ask.impact.flag': 'Изменить флаг у {count, plural, one {# карточки} other {# карточек}}',
   'ask.impact.retag': 'Изменить теги у {count, plural, one {# записи} other {# записей}}',
   'ask.impact.rename': 'Переименовать «{before}» в «{after}»',
+  'ask.impact.merge': 'Объединить «{before}» с «{after}»',
   'ask.impact.resetKeeps':
     'Они начинают заново как новые карточки. Их повторения остаются в истории и статистике.',
   'ask.impact.moveKeeps': 'Их следующие повторения следуют настройкам колоды, куда они переходят.',

@@ -1428,6 +1428,7 @@ export const ar: Catalog = {
   'ask.kind.bury': 'تأجيل',
   'ask.kind.flag': 'علامة',
   'ask.kind.rename': 'إعادة تسمية',
+  'ask.kind.merge': 'دمج',
   'ask.kind.setting': 'إعداد',
   'ask.impact.reset':
     'أعد {count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}} إلى جديدة',
@@ -1446,6 +1447,7 @@ export const ar: Catalog = {
   'ask.impact.retag':
     'غيّر وسوم {count, plural, zero {لا ملاحظات} one {ملاحظة واحدة} two {ملاحظتين} few {# ملاحظات} many {# ملاحظة} other {# ملاحظة}}',
   'ask.impact.rename': 'أعد تسمية «{before}» إلى «{after}»',
+  'ask.impact.merge': 'ادمج «{before}» في «{after}»',
   'ask.impact.resetKeeps': 'تبدأ من جديد كبطاقات جديدة. تبقى مراجعاتها في سجلك وإحصاءاتك.',
   'ask.impact.moveKeeps': 'تتبع مراجعاتها القادمة إعدادات الرزمة التي تنتقل إليها.',
   'ask.impact.rescheduled':

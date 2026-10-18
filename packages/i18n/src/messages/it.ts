@@ -1446,6 +1446,7 @@ export const it: Catalog = {
   'ask.kind.bury': 'Rimanda',
   'ask.kind.flag': 'Bandiera',
   'ask.kind.rename': 'Rinomina',
+  'ask.kind.merge': 'Unisci',
   'ask.kind.setting': 'Impostazione',
   'ask.impact.reset': 'Riporta {count, plural, one {# carta} other {# carte}} a Nuova',
   'ask.impact.dueDate': 'Nuova scadenza per {count, plural, one {# carta} other {# carte}}',
@@ -1456,6 +1457,7 @@ export const it: Catalog = {
   'ask.impact.flag': 'Cambia la bandiera di {count, plural, one {# carta} other {# carte}}',
   'ask.impact.retag': 'Cambia i tag di {count, plural, one {# nota} other {# note}}',
   'ask.impact.rename': 'Rinomina «{before}» in «{after}»',
+  'ask.impact.merge': 'Unisci «{before}» a «{after}»',
   'ask.impact.resetKeeps':
     'Ripartono come carte nuove. I loro ripassi restano nella cronologia e nelle statistiche.',
   'ask.impact.moveKeeps': 'I loro prossimi ripassi seguono le impostazioni del mazzo in cui vanno.',
