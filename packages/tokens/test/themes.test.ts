@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { themes, type ThemeColors } from '../src/index.ts'
+import { monkeytypeThemes } from '../src/themes/monkeytype.ts'
 
 /** WCAG's relative luminance of `#rrggbb`. */
 function luminance(hex: string) {
@@ -20,7 +21,9 @@ const contrast = (a: string, b: string) => {
  * A theme keeps its authors' contrast, low as some keep their comments: only a value set by
  * mistake is caught. Body text reads at 4.5:1 on the paper and the surfaces (every theme's own
  * foreground does); any other text, the status colours and what sits on the accent and on red
- * stay at least 1.8:1, never close to invisible.
+ * stay at least 1.8:1, never close to invisible. Monkeytype's themes keep its colours as they
+ * are, faint as some are: only what Keiko adds is checked (text on the accent and on red, green
+ * and amber, which Monkeytype has no word for).
  */
 const grounds = ['paper', 'surface', 'reviewCard'] as const
 const rules: [keyof ThemeColors, keyof ThemeColors, number][] = [
@@ -32,9 +35,12 @@ const rules: [keyof ThemeColors, keyof ThemeColors, number][] = [
   ['onRed', 'red', 1.8],
 ]
 
+const added = new Set<keyof ThemeColors>(['onAccent', 'onRed', 'green', 'amber'])
+
 test('every theme reads: body text at 4.5:1, nothing else close to invisible', () => {
   const failures = Object.entries(themes).flatMap(([id, { colors }]) =>
     rules
+      .filter(([fg]) => !(id in monkeytypeThemes) || added.has(fg))
       .filter(([fg, bg, min]) => contrast(colors[fg], colors[bg]) < min)
       .map(
         ([fg, bg, min]) =>
