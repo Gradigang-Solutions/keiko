@@ -30,6 +30,9 @@ function AnswerText({ text }: { text: string }) {
   const hook = HOOK.exec(`\n${text}`)
   const body = hook ? `\n${text}`.slice(0, hook.index) : text
   const html = useMemo(() => renderMarkdown(body), [body])
+  // Written in Markdown as the rest of the answer is (its math included), on one line.
+  const hookSource = hook?.[1] ?? ''
+  const hookHtml = useMemo(() => renderMarkdown(hookSource), [hookSource])
   return (
     <>
       <div
@@ -42,7 +45,7 @@ function AnswerText({ text }: { text: string }) {
       {hook && (
         <div dir="auto" className="rounded-lg bg-brand-soft px-3.5 py-2.5 text-[13px] text-ink-2">
           <b className="font-semibold text-ink-1">{t('ask.memoryHook')}</b> —{' '}
-          {hook[1]!.replace(/\*+/g, '')}
+          <span className="[&_p]:inline" dangerouslySetInnerHTML={{ __html: hookHtml }} />
         </div>
       )}
     </>
