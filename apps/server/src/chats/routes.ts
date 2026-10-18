@@ -4,6 +4,7 @@ import {
   createChatService,
   MAX_CONTEXT,
   MAX_TITLE,
+  chatTasks,
   type ChatServiceOptions,
   type ChatStorage,
 } from '@keiko/data'
@@ -28,6 +29,8 @@ const save = z.object({
   title: z.string().max(MAX_TITLE).optional(),
   search: z.boolean().optional(),
   context: z.array(z.json()).max(MAX_CONTEXT).optional(),
+  task: z.enum(chatTasks).optional(),
+  listed: z.boolean().optional(),
 })
 const append = z.object({
   messages: z

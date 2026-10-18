@@ -67,11 +67,13 @@ const blank = (id: string, at: number): Omit<StoredChat, 'seq'> => ({
   title: '',
   search: false,
   context: [],
+  task: 'chat',
+  listed: true,
   createdAt: at,
   updatedAt: at,
   messages: 0,
   deleted: false,
-  stamps: { title: 0, search: 0, context: 0 },
+  stamps: { title: 0, search: 0, context: 0, task: 0, listed: 0 },
 })
 
 const infoOf = ({ stamps: _stamps, ...chat }: StoredChat): ChatInfo => chat
@@ -149,7 +151,8 @@ export function createChatService(storage: ChatStorage, options: ChatServiceOpti
           let changed = false
           for (const field of chatFieldNames) {
             const value = change[field]
-            if (value === undefined || change.at < chat.stamps[field]) continue
+            // A chat kept before a field existed has no stamp for it.
+            if (value === undefined || change.at < (chat.stamps[field] ?? 0)) continue
             ;(chat as ChatFields)[field] = value as never
             chat.stamps[field] = change.at
             changed = true

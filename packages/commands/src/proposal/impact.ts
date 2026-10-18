@@ -6,6 +6,7 @@ import type {
   NoteRow,
   PreviewChange,
   ProposalItem,
+  ProposalRow,
   ScheduleChangeRow,
 } from '@keiko/core'
 import { z } from 'zod'
@@ -217,6 +218,24 @@ async function materialOf(ctx: QueryContext, item: ProposalItem): Promise<ItemIm
   return { kind: row.kind, title: row.title, topic: topic?.path ?? '' }
 }
 
+/**
+ * A fix that splits a card (`ai.card.fix`): its note rewritten and new notes beside it, the one
+ * card they replace. Recognised by the chat the proposal came from; null for any other proposal.
+ */
+async function splitOf(
+  ctx: QueryContext,
+  proposal: ProposalRow,
+): Promise<{ noteId: string; rewrite: string; added: string[] } | null> {
+  const chatId = proposal.source.chatId
+  const chat = chatId ? await ctx.services.chats?.chat(chatId) : null
+  if (chat?.task !== 'fix') return null
+  const rewrite = proposal.items.find((item) => item.commandId === 'note.update')
+  const added = proposal.items.filter((item) => item.commandId === 'note.create')
+  const noteId = (rewrite?.params as { noteId?: unknown } | undefined)?.noteId
+  if (!rewrite || added.length === 0 || typeof noteId !== 'string') return null
+  return { noteId, rewrite: rewrite.itemId, added: added.map((item) => item.itemId) }
+}
+
 export const proposalImpactGet = defineQuery({
   id: 'proposal.impact.get',
   title: 'What a proposal changes',
@@ -336,6 +355,7 @@ export const proposalImpactGet = defineQuery({
     const cards = new Set(items.flatMap((item) => item.cards.lines.map((line) => line.cardId)))
     return {
       status: proposal.status,
+      split: await splitOf(ctx, proposal),
       /** The cards the proposal changes, each once (its notes' new cards aside). */
       cards: Math.max(cards.size, ...items.map((item) => item.cards.total)),
       items,

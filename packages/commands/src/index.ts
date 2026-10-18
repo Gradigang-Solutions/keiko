@@ -19,6 +19,9 @@ export { agentTools, toolName } from './ai/tools.ts'
 export { createAnswers, type AnswerEnd, type AnswerEvent, type LiveAnswer } from './ai/answers.ts'
 export {
   attachmentTypes,
+  fixReasons,
+  type ChatIntent,
+  type FixReason,
   type ChatEntry,
   type ContextItem,
   type FilePart,

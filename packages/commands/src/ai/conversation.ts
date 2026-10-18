@@ -49,6 +49,16 @@ function keyOf(item: ContextItem): string {
   }
 }
 
+/** What a screen asked the AI for, on the user's behalf. */
+export type ChatIntent =
+  | { kind: 'explain' }
+  | { kind: 'explainSelection'; text: string }
+  | { kind: 'propose' }
+  | { kind: 'fix'; reason: FixReason }
+
+export const fixReasons = ['wrong', 'ambiguous', 'tooLong'] as const
+export type FixReason = (typeof fixReasons)[number]
+
 /** A file attached to a user's message, by its hash: its bytes go to the model with each request. */
 export interface FilePart {
   type: 'file'
@@ -68,6 +78,11 @@ export type ChatEntry =
       role: 'user'
       parts: (Exclude<Part, { type: 'image' } | { type: 'document' }> | FilePart)[]
       context?: Exclude<ContextItem, { kind: 'file' }>[]
+      /**
+       * A request a screen made for the user (Explain, Propose a card, Fix): the model reads the
+       * text, the screen shows what was asked in the user's language.
+       */
+      intent?: ChatIntent
     }
   | {
       role: 'assistant'

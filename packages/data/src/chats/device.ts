@@ -135,6 +135,9 @@ export function createDeviceChats(options: DeviceChatsOptions) {
         title: fields.title,
         search: fields.search,
         context: fields.context,
+        // Chats kept before these fields existed are Ask AI's own.
+        task: fields.task ?? 'chat',
+        listed: fields.listed ?? true,
         createdAt: info.createdAt,
         updatedAt: Math.max(info.updatedAt, here?.updatedAt ?? 0),
         fetched: here?.fetched ?? null,
@@ -177,8 +180,8 @@ export function createDeviceChats(options: DeviceChatsOptions) {
       notify([chatId])
     },
 
-    /** Starts a chat, unless there's one with that id. */
-    async create(chatId: string, at: number): Promise<LocalChat> {
+    /** Starts a chat, unless there's one with that id; `fields` set what it's for. */
+    async create(chatId: string, at: number, fields: Partial<ChatFields> = {}): Promise<LocalChat> {
       const here = await local.chat(chatId)
       if (here) return here
       const chat: LocalChat = {
@@ -186,12 +189,15 @@ export function createDeviceChats(options: DeviceChatsOptions) {
         title: '',
         search: false,
         context: [],
+        task: 'chat',
+        listed: true,
+        ...fields,
         createdAt: at,
         updatedAt: at,
         fetched: 0,
       }
       await local.putChat(chat)
-      await change(chatId, { type: 'save', change: { at, createdAt: at } })
+      await change(chatId, { type: 'save', change: { at, createdAt: at, ...fields } })
       return chat
     },
 

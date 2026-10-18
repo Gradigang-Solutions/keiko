@@ -450,7 +450,10 @@ export interface Services {
   /** The answers being written here (set by `createDevice`). */
   answers?: Answers
   /** The library as an answer's tools, through this device's bus (set by `createDevice`). */
-  agentTools?: (options: { chatId?: string }) => AgentTools & { proposalId(): string | null }
+  agentTools?: (options: {
+    chatId?: string
+    include?: (id: string, kind: 'query' | 'proposed' | 'direct') => boolean
+  }) => AgentTools & { proposalId(): string | null }
   ui?: UiService
   auth?: AuthService
   account?: AccountService
