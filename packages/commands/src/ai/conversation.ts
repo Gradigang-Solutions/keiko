@@ -104,7 +104,10 @@ export type ChatEntry =
   | { role: 'status'; end: Exclude<AnswerEnd, 'done'>; error?: string }
   | { role: 'proposal'; proposalId: string }
 
-/** How many messages a request sends whole; earlier ones are cut to their first sentence (§10). */
+/**
+ * How many messages a request sends whole at least; earlier ones are cut to their first sentence
+ * (§10), the cut moving by as many at a time.
+ */
 export const WHOLE_MESSAGES = 20
 
 /** What the model is told between two answers of its own: the first was stopped, then resumed. */
@@ -218,9 +221,11 @@ const onlyResults = (message: ChatEntry) =>
   message.role === 'user' && message.parts.every((part) => part.type === 'toolResult')
 
 /**
- * A chat's messages as a request sends them (architecture/ai.md §10): the last 20 whole (never
- * starting on tool results, whose calls come before them), earlier ones cut to their first
- * sentence, statuses and proposals left out. Two user messages in a row become one; two answers
+ * A chat's messages as a request sends them (architecture/ai.md §10): at least the last 20 whole
+ * (never starting on tool results, whose calls come before them), earlier ones cut to their first
+ * sentence, statuses and proposals left out. The cut moves 20 messages at a time, not with each
+ * message: between moves, what a request sends begins as the last one did, so the provider reads
+ * it from its cache rather than writing it all again. Two user messages in a row become one; two answers
  * in a row (a stopped one, then the one that carried on) get `CARRY_ON` between them, and a
  * conversation ending on an answer gets it last, so the model carries on.
  */
@@ -229,7 +234,8 @@ export async function conversationOf(
   services: Services,
 ): Promise<Message[]> {
   const spoken = entries.filter((entry) => entry.role === 'user' || entry.role === 'assistant')
-  let start = Math.max(0, spoken.length - WHOLE_MESSAGES)
+  let start =
+    Math.floor(Math.max(0, spoken.length - WHOLE_MESSAGES) / WHOLE_MESSAGES) * WHOLE_MESSAGES
   while (start > 0 && onlyResults(spoken[start]!)) start--
   const messages: Message[] = []
   for (const [i, entry] of spoken.entries()) {

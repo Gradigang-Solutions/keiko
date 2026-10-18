@@ -3,9 +3,10 @@ import { z } from 'zod'
 import type { Bus } from '../bus.ts'
 import { CommandError } from '../errors.ts'
 import { commands, queries } from '../registry.ts'
+import { compactForAi } from './views.ts'
 
 /** The most of a tool's result the model reads; past it, it's told to narrow its call. */
-const MAX_RESULT = 20_000
+const MAX_RESULT = 8000
 
 /** Providers allow letters, digits, `_` and `-` in tool names: `note.create` is `note_create`. */
 export const toolName = (id: string) => id.replaceAll('.', '_')
@@ -25,6 +26,11 @@ const descriptions = {
 }
 
 let entries: Entry[] | undefined
+
+/** The queries' AI views (`forAi`), by id. */
+const views = new Map(
+  queries.flatMap((query) => (query.forAi ? [[query.id, query.forAi] as const] : [])),
+)
 
 /** Every query and command an AI or MCP may call, as tools (architecture/ai.md §4); built once. */
 function registryTools(): Entry[] {
@@ -109,9 +115,11 @@ export function agentTools(
       try {
         if (entry.kind === 'query') {
           const query = bus.query as (id: string, params: unknown, o: object) => Promise<unknown>
-          return {
-            content: cut(JSON.stringify((await query(entry.id, input, { actor })) ?? null)),
-          }
+          const result = await query(entry.id, input, { actor })
+          // What the AI reads of it: its view, then cleaned up (ai/views.ts).
+          const view = views.get(entry.id)
+          const shown = compactForAi(view ? view(result) : result) ?? null
+          return { content: cut(JSON.stringify(shown)) }
         }
         const outcome = await bus.call(actor, entry.id, input, {
           ...(proposalId ? { proposalId } : {}),

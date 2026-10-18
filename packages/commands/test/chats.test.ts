@@ -244,4 +244,45 @@ describe('chats', () => {
     await phone.bus.execute('ai.chat.sync')
     expect(await phone.bus.query('ai.chat.list')).toMatchObject([{ id: 'chat-b' }])
   })
+
+  test('a long chat is cut 20 messages at a time, so a request begins as the one before it', async () => {
+    const app = await seededApp()
+    const provider = await askAi(app)
+    await app.bus.execute('ai.chat.send', {
+      chatId: 'chat-a',
+      text: 'First. With a second sentence.',
+    })
+    for (let i = 2; i <= 13; i++)
+      await app.bus.execute('ai.chat.send', { chatId: 'chat-a', text: `Message ${i}` })
+
+    // 25 messages sent with the last: none cut yet, so the first is still whole, as before.
+    const first = (n: number) => JSON.stringify(provider.requests[n - 1]!.messages[0])
+    expect(first(13)).toContain('With a second sentence')
+    expect(first(13)).toBe(first(12))
+  })
+
+  test('the AI reads cards as plain text, without what only the screens use', async () => {
+    const app = await seededApp()
+    const provider = await askAi(app)
+    await app.bus.execute('note.create', {
+      deckId: app.ids.decks.chemistry,
+      noteTypeId: 'basic',
+      fields: {
+        Front: '<div class="q">What is <ruby>水<rt>みず</rt></ruby>?</div><script>track()</script>',
+        Back: 'Water',
+      },
+      tags: [],
+    })
+    provider.queue(
+      fakeTurn({ toolCalls: [{ id: 'call-1', name: 'card_search', input: { query: '水' } }] }),
+      fakeTurn({ text: 'It is water.' }),
+    )
+
+    await app.bus.execute('ai.chat.send', { chatId: 'chat-a', text: 'Find 水' })
+
+    const result = JSON.stringify(provider.requests[1]!.messages.at(-1))
+    expect(result).toContain('What is 水(みず)?')
+    expect(result).not.toContain('<ruby>')
+    expect(result).not.toContain('track()')
+  })
 })

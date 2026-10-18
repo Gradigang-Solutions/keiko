@@ -205,6 +205,27 @@ export const reviewSessionGet = defineQuery({
       })),
     }
   },
+  /**
+   * The session's figures, and its answers by card (each card once, in the order first shown:
+   * its grades in order and the seconds spent), not one row an answer.
+   */
+  forAi({ events, ...session }) {
+    const byCard = new Map<string, { cardId: string; grades: string[]; seconds: number }>()
+    for (const event of events) {
+      const card = byCard.get(event.cardId) ?? { cardId: event.cardId, grades: [], seconds: 0 }
+      card.grades.push(event.rating)
+      card.seconds += event.durationMs / 1000
+      byCard.set(event.cardId, card)
+    }
+    return {
+      ...session,
+      answers: events.length,
+      cards: [...byCard.values()].map((card) => ({
+        ...card,
+        seconds: Math.round(card.seconds),
+      })),
+    }
+  },
 })
 
 /**
