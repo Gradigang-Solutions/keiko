@@ -32,7 +32,9 @@ function settingCommand(key: SettingKey): AnyCommand {
     title: spec.title,
     schema: z.object({ value: spec.input ?? spec.schema }),
     writes: true,
-    ai: spec.hidden ? 'never' : spec.proposed ? 'propose' : 'run',
+    // What follows the person is proposed when the AI or MCP changes it; how this device looks and
+    // behaves is never theirs to change.
+    ai: spec.hidden || spec.scope === 'device' ? 'never' : 'propose',
     location: `Settings › ${sectionTitles[spec.section]}`,
     ...(options ? { options } : {}),
     ...(rangeOf(spec.input ?? spec.schema) ? { range: rangeOf(spec.input ?? spec.schema)! } : {}),

@@ -1528,4 +1528,6 @@ export const de: Catalog = {
   'ask.modelAbout.gpt-6.1-sol': 'Ausgewogen: schnell und gründlich genug für das meiste',
   'ask.modelAbout.gpt-6-astra': 'Das fähigste, für schwierigere Aufgaben; am teuersten',
   'ask.effortTitle': 'Aufwand',
+  'ask.valueOn': 'An',
+  'ask.valueOff': 'Aus',
 }

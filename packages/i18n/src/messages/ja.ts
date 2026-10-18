@@ -1476,4 +1476,6 @@ export const ja: Catalog = {
   'ask.modelAbout.gpt-6.1-sol': 'バランス型：速く、たいていの作業に十分',
   'ask.modelAbout.gpt-6-astra': '最も高性能、難しい作業に。最も高価',
   'ask.effortTitle': '思考量',
+  'ask.valueOn': 'オン',
+  'ask.valueOff': 'オフ',
 }

@@ -1535,4 +1535,6 @@ export const fr: Catalog = {
     'Équilibré : rapide, et assez approfondi pour la plupart des tâches',
   'ask.modelAbout.gpt-6-astra': 'Le plus capable, pour les tâches plus dures ; le plus cher',
   'ask.effortTitle': 'Effort',
+  'ask.valueOn': 'Activé',
+  'ask.valueOff': 'Désactivé',
 }

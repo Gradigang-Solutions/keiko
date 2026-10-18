@@ -1759,4 +1759,7 @@ export const en = {
   'ask.modelAbout.gpt-6.1-sol': 'Balanced: quick, and thorough enough for most work',
   'ask.modelAbout.gpt-6-astra': 'The most capable, for harder work; costs the most',
   'ask.effortTitle': 'Effort',
+  // A proposed setting's values.
+  'ask.valueOn': 'On',
+  'ask.valueOff': 'Off',
 } as const

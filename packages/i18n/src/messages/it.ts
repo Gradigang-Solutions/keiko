@@ -1523,4 +1523,6 @@ export const it: Catalog = {
   'ask.modelAbout.gpt-6.1-sol': 'Equilibrato: veloce e abbastanza approfondito per quasi tutto',
   'ask.modelAbout.gpt-6-astra': 'Il più capace, per compiti più difficili; il più costoso',
   'ask.effortTitle': 'Impegno',
+  'ask.valueOn': 'Attivo',
+  'ask.valueOff': 'Disattivo',
 }

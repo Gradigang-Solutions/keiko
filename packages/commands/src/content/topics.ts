@@ -322,7 +322,7 @@ export const topicPin = defineCommand({
   title: 'Pin topic',
   schema: z.object({ topicId: entityId }),
   writes: true,
-  ai: 'propose',
+  ai: 'never',
   execute: ({ topicId }, ctx) => setPinned(ctx, topicId, true),
 })
 
@@ -331,6 +331,6 @@ export const topicUnpin = defineCommand({
   title: 'Unpin topic',
   schema: z.object({ topicId: entityId }),
   writes: true,
-  ai: 'propose',
+  ai: 'never',
   execute: ({ topicId }, ctx) => setPinned(ctx, topicId, false),
 })

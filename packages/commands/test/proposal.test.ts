@@ -51,15 +51,12 @@ describe('proposal', () => {
     expect(app.runs.at(-1)).toMatchObject({ commandId: 'note.create', actor: 'ai', status: 'ok' })
   })
 
-  test('the AI’s flags and pins are proposals too, and it can’t review proposals', async () => {
+  test('the AI’s flags are proposals too, and it can’t review proposals', async () => {
     const { bus, ids, proposalId, itemIds } = await proposedCards()
 
     expect(
       await bus.call('ai', 'card.flag', { cardIds: [ids.cards.krebs], flag: 'red' }),
     ).toMatchObject({
-      status: 'proposed',
-    })
-    expect(await bus.call('ai', 'topic.pin', { topicId: ids.topics.acids })).toMatchObject({
       status: 'proposed',
     })
     await expect(
@@ -68,14 +65,14 @@ describe('proposal', () => {
     expect(await bus.query('card.count', { query: 'is:flagged' })).toBe(0)
   })
 
-  test('bus.call groups a turn’s changes and runs commands that don’t need review directly', async () => {
+  test('an account-wide setting is proposed with the turn’s other changes', async () => {
     const { bus, proposalId } = await proposedCards()
 
-    expect(await bus.call('ai', 'settings.appearance.theme.set', { value: 'keikoDark' })).toEqual({
-      status: 'done',
-      result: undefined,
-    })
-    expect((await bus.query('proposal.get', { proposalId })).items).toHaveLength(2)
+    expect(
+      await bus.call('ai', 'settings.review.showIntervals.set', { value: false }, { proposalId }),
+    ).toMatchObject({ status: 'proposed', proposalId })
+    expect((await bus.query('proposal.get', { proposalId })).items).toHaveLength(3)
+    expect((await bus.query('settings.get', {}))['review.showIntervals']).toBe(true)
   })
 
   test('bus.call refuses hidden commands and changes that would fail, without proposing them', async () => {

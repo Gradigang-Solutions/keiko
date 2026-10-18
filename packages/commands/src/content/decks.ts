@@ -342,7 +342,7 @@ export const deckPresetSet = defineCommand({
   /** null: no preset (the parent's settings when inheriting, else the global ones). */
   schema: z.object({ deckId: entityId, presetId: entityId.nullable() }),
   writes: true,
-  ai: 'propose',
+  ai: 'never',
   async execute({ deckId, presetId }, ctx) {
     const deck = await requireDeck(ctx.store, deckId)
     if (presetId !== null) {

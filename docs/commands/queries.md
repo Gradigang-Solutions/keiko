@@ -8,12 +8,12 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 |---|---|---|
 | `review.queue.get` | Due today | ai: run |
 | `review.forecast.get` | Upcoming reviews | ai: run |
-| `review.intervals.get` | Next intervals for a card | ai: run |
+| `review.intervals.get` | Next intervals for a card | ai: never |
 | `review.session.get` | Review session | ai: run |
 | `review.session.list` | Recent sessions | ai: run |
 | `review.streak.get` | Streak | ai: run |
 | `review.current.get` | Current review | ai: never |
-| `review.reschedule.count` | Cards a change recalculates (the cards of the decks whose scheduler a command would change; the dialog before a long change reads it) | ai: run |
+| `review.reschedule.count` | Cards a change recalculates (the cards of the decks whose scheduler a command would change; the dialog before a long change reads it) | ai: never |
 
 ## Presets
 
@@ -59,7 +59,7 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 |---|---|---|
 | `topic.tree.get` | Topic tree | ai: run |
 | `topic.paths.list` | Every topic's id, path, title and pin, without counts | ai: never |
-| `topic.unused.list` | Unused topics | ai: run |
+| `topic.unused.list` | Unused topics | ai: never |
 | `topic.list` | Topics | ai: run |
 | `topic.get` | Topic | ai: run |
 | `topic.weakSpots.get` | Weak spots | ai: run |
@@ -84,8 +84,8 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 
 | Query | Title | Properties |
 |---|---|---|
-| `ai.chat.list` | Chats | ai: run |
-| `ai.chat.get` | Chat | ai: run |
+| `ai.chat.list` | Chats | ai: never |
+| `ai.chat.get` | Chat | ai: never |
 | `ai.chat.answer.get` | Answer being written | ai: never |
 | `ai.provider.list` | AI providers | ai: never |
 | `ai.model.list` | AI models | ai: never |
@@ -105,8 +105,8 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 | Query | Title | Properties |
 |---|---|---|
 | `import.inspect` | What an Anki package holds | ai: never |
-| `import.get` | Import | ai: run |
-| `import.list` | Imports | ai: run |
+| `import.get` | Import | ai: never |
+| `import.list` | Imports | ai: never |
 
 Notes:
 - `import.inspect` reads an uploaded package before the user chooses: its decks (with their cards), note types, totals, media size, scheduler, the notes already here, and what Keiko doesn't keep.
@@ -117,7 +117,7 @@ Notes:
 | Query | Title | Properties |
 |---|---|---|
 | `search.results.get` | Global search | ai: run |
-| `command.list` | Commands | ai: run |
+| `command.list` | Commands | ai: never |
 | `settings.get` | Settings | ai: run |
 | `device.list` | Devices | ai: never |
 | `library.version.list` | Earlier versions on this device | ai: never |

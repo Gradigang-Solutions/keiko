@@ -1459,4 +1459,6 @@ export const ko: Catalog = {
   'ask.modelAbout.gpt-6.1-sol': '균형형: 빠르고 대부분의 작업에 충분히 깊음',
   'ask.modelAbout.gpt-6-astra': '가장 뛰어남, 어려운 작업용; 가장 비쌈',
   'ask.effortTitle': '사고량',
+  'ask.valueOn': '켜짐',
+  'ask.valueOff': '꺼짐',
 }

@@ -1419,4 +1419,6 @@ export const zh: Catalog = {
   'ask.modelAbout.gpt-6.1-sol': '均衡：快速，且足以应对大多数任务',
   'ask.modelAbout.gpt-6-astra': '能力最强，适合更难的任务；最贵',
   'ask.effortTitle': '思考力度',
+  'ask.valueOn': '开',
+  'ask.valueOff': '关',
 }

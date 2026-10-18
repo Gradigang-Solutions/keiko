@@ -1511,4 +1511,6 @@ export const ar: Catalog = {
   'ask.modelAbout.gpt-6.1-sol': 'متوازن: سريع وعميق بما يكفي لمعظم المهام',
   'ask.modelAbout.gpt-6-astra': 'الأقدر، للمهام الأصعب؛ الأعلى تكلفة',
   'ask.effortTitle': 'الجهد',
+  'ask.valueOn': 'مفعّل',
+  'ask.valueOff': 'معطّل',
 }

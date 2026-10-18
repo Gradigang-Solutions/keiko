@@ -7,16 +7,18 @@ import { createBus } from '../src/bus.ts'
 import { defineCommand } from '../src/define.ts'
 
 describe('bus', () => {
-  test('the AI changes settings directly but cannot call hidden commands', async () => {
+  test('the AI can’t change this device’s settings or its own switch', async () => {
     const { bus } = createTestApp()
 
-    await bus.execute('settings.appearance.theme.set', { value: 'keikoDark' }, { actor: 'ai' })
+    await expect(
+      bus.execute('settings.appearance.theme.set', { value: 'keikoDark' }, { actor: 'ai' }),
+    ).rejects.toMatchObject({ code: 'forbidden' })
     await expect(
       bus.execute('settings.ai.enabled.set', { value: true }, { actor: 'ai' }),
     ).rejects.toMatchObject({ code: 'forbidden' })
 
     expect(await bus.query('settings.get', {})).toMatchObject({
-      'appearance.theme': 'keikoDark',
+      'appearance.theme': 'system',
       'ai.enabled': false,
     })
   })
@@ -90,7 +92,7 @@ describe('bus', () => {
       id: 'settings.appearance.theme.set',
       title: 'Theme',
       writes: true,
-      ai: 'run',
+      ai: 'never',
       location: 'Settings › Appearance',
       value: 'keikoDark',
       options: ['system', ...themeIds],
@@ -101,7 +103,8 @@ describe('bus', () => {
     ])
 
     const forAi = await bus.query('command.list', { actor: 'ai' })
-    expect(forAi.some((item) => item.id === 'settings.appearance.theme.set')).toBe(true)
+    expect(forAi.some((item) => item.id === 'settings.review.showIntervals.set')).toBe(true)
+    expect(forAi.some((item) => item.id === 'settings.appearance.theme.set')).toBe(false)
     expect(forAi.some((item) => item.ai === 'never')).toBe(false)
   })
 })

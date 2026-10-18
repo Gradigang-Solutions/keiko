@@ -30,6 +30,7 @@ export interface CommandListItem {
 export const commandList = defineQuery({
   id: 'command.list',
   title: 'Commands',
+  ai: 'never',
   schema: z.object({
     query: z.string().optional(),
     actor: z.enum(['user', 'shortcut', 'palette', 'ai', 'mcp']).optional(),
