@@ -361,7 +361,25 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
           <div className="ms-auto flex items-center gap-1">
             {!phone && (
               <>
+                <IconButton
+                  label={t('doc.previousPage')}
+                  disabled={page <= 1}
+                  onClick={() =>
+                    void bus.execute('ui.doc.page.set', { step: -1 }).catch(console.error)
+                  }
+                >
+                  <ChevronLeft className="rtl:-scale-x-100" />
+                </IconButton>
                 <PageField page={page} pages={pages} onGo={go} />
+                <IconButton
+                  label={t('doc.nextPage')}
+                  disabled={pages === 0 || page >= pages}
+                  onClick={() =>
+                    void bus.execute('ui.doc.page.set', { step: 1 }).catch(console.error)
+                  }
+                >
+                  <ChevronRight className="rtl:-scale-x-100" />
+                </IconButton>
                 <span className="mx-1 h-5 border-s border-line-soft" />
                 <IconButton label={t('doc.zoomOut')} onClick={() => zoomBy(-1)}>
                   <Minus />
@@ -529,10 +547,12 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
 function IconButton({
   label,
   onClick,
+  disabled,
   children,
 }: {
   label: string
   onClick: () => void
+  disabled?: boolean
   children: React.ReactNode
 }) {
   return (
@@ -540,7 +560,8 @@ function IconButton({
       type="button"
       aria-label={label}
       title={label}
-      className="flex size-8 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1 [&_svg]:size-4"
+      disabled={disabled}
+      className="flex size-8 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1 disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-4"
       onClick={onClick}
     >
       {children}
