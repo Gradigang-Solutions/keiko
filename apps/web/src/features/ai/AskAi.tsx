@@ -390,8 +390,12 @@ export function AskAi({ chatId }: { chatId?: string }) {
   // Opened without a chat (the sidebar, ⌘J): the last one shown here, if it's still there.
   const lastChat = useView('ai.lastChat')
   // A new chat's message left unsent: that's where the user left off.
+  // Seen as Ask AI opens (on a chat or none), not as it's typed: emptying the message mustn't
+  // switch to the last chat, unmounting the composer.
   const newDraft = Boolean(useView('ai.drafts')[NEW_CHAT_DRAFT])
-  const reopen = !chatId && !phone && lastChat !== null && !newDraft
+  const [opened, setOpened] = useState({ chatId, newDraft })
+  if (opened.chatId !== chatId) setOpened({ chatId, newDraft })
+  const reopen = !chatId && !phone && lastChat !== null && !opened.newDraft
   const chats = useQuery('ai.chat.list', reopen ? undefined : null)
   const navigate = useNavigate()
   const reopening = reopen && chats?.some((chat) => chat.id === lastChat) === true
