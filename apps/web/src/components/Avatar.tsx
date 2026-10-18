@@ -1,6 +1,9 @@
 import { useState } from 'react'
 
-/** An account's picture, or its initial (also when the picture can't be loaded: offline). */
+/**
+ * An account's picture, or its initial (also when the picture can't be loaded: offline, before
+ * this device ever showed it; the service worker keeps those it has shown).
+ */
 export function Avatar({ name, image }: { name: string; image: string | null | undefined }) {
   const [failed, setFailed] = useState<string | null>(null)
   return image && failed !== image ? (

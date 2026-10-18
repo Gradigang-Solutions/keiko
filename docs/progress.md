@@ -170,6 +170,7 @@ Planned (owner's request, 2026-10-15); steps to plan when it starts.
 | The card editor saves a card's changes when another card is shown or it closes, as Anki does; Browse's filters are views of the query. The Markdown field is CodeMirror 6. | One source of truth for the query; no lost edits. |
 | Charts are shadcn Chart (Recharts), themed with the design tokens; the heatmap stays our own grid with its own instant tooltip. | Hand-drawn SVG charts kept needing fixes (axes, tooltips, outliers) that a library handles. |
 | Toasts show at the bottom right on a wide window, at the top on a phone. | On a phone the bars along the bottom (review's grades, Browse's selection bar) covered them. |
+| Account pictures are kept by the service worker once shown (Keiko's by their address, which names the file's hash; a provider's refreshed when online); the rest of the API is never cached (owner's report, 2026-10-18). | Offline, the account's picture was lost and its initial showed in its place. |
 
 ### AI
 

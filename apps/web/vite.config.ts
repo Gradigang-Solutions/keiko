@@ -63,6 +63,32 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: { cacheName: 'language-fonts' },
           },
+          // Account pictures, for offline: Keiko's own are named by their file's hash, so one
+          // address never changes (the server redirects it to the stored file: an opaque
+          // response, kept as it is); a provider's are kept and refreshed when online.
+          {
+            urlPattern: ({ url }) => /\/api\/pictures\/[^/]+\/[^/]+$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'account-pictures',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 40 },
+            },
+          },
+          {
+            urlPattern: ({ url }) =>
+              [
+                'lh3.googleusercontent.com',
+                'avatars.githubusercontent.com',
+                'cdn.discordapp.com',
+              ].includes(url.hostname),
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'provider-pictures',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 40 },
+            },
+          },
         ],
         // The API is never cached: it's the server's answer or nothing.
         navigateFallbackDenylist: [/^\/api\//],
