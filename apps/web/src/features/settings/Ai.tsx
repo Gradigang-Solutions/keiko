@@ -1,4 +1,5 @@
 import {
+  modelOf,
   providerNames,
   type Connection,
   type LoggedRequest,
@@ -328,6 +329,9 @@ const featureLabels: Record<LoggedRequest['feature'], MessageKey> = {
   test: 'settings.feature.test',
 }
 
+/** A model as the log names it: its short name (`Haiku 5.5`), its id when Keiko no longer offers it. */
+const modelName = (id: string) => modelOf(id)?.short ?? modelOf(id)?.name ?? id
+
 /** How many chats the request log shows a page. */
 const LOG_PAGE = 20
 
@@ -422,18 +426,36 @@ export function AiLogSettings() {
           <table className="w-full text-[13px]">
             <thead className="text-[11.5px] text-ink-4 uppercase">
               <tr className="border-b border-line">
-                <th className="px-4 py-2 text-start font-medium">{t('settings.logTime')}</th>
-                <th className="px-2 py-2 text-start font-medium max-2xl:hidden">
+                <th className="whitespace-nowrap px-4 py-2 text-start font-medium">
+                  {t('settings.logTime')}
+                </th>
+                <th className="whitespace-nowrap px-2 py-2 text-start font-medium max-2xl:hidden">
                   {t('settings.logFeature')}
                 </th>
-                <th className="px-2 py-2 text-start font-medium">{t('settings.logContext')}</th>
-                <th className="px-2 py-2 text-start font-medium">{t('settings.logModel')}</th>
-                <th className="px-2 py-2 text-end font-medium">{t('settings.logIn')}</th>
-                <th className="px-2 py-2 text-end font-medium">{t('settings.logCacheRead')}</th>
-                <th className="px-2 py-2 text-end font-medium">{t('settings.logCacheWritten')}</th>
-                <th className="px-2 py-2 text-end font-medium">{t('settings.logCacheHit')}</th>
-                <th className="px-2 py-2 text-end font-medium">{t('settings.logOut')}</th>
-                <th className="px-4 py-2 text-end font-medium">{t('settings.logCost')}</th>
+                <th className="whitespace-nowrap px-2 py-2 text-start font-medium">
+                  {t('settings.logContext')}
+                </th>
+                <th className="whitespace-nowrap px-2 py-2 text-start font-medium">
+                  {t('settings.logModel')}
+                </th>
+                <th className="whitespace-nowrap px-2 py-2 text-end font-medium">
+                  {t('settings.logIn')}
+                </th>
+                <th className="whitespace-nowrap px-2 py-2 text-end font-medium">
+                  {t('settings.logCacheRead')}
+                </th>
+                <th className="whitespace-nowrap px-2 py-2 text-end font-medium">
+                  {t('settings.logCacheWritten')}
+                </th>
+                <th className="whitespace-nowrap px-2 py-2 text-end font-medium">
+                  {t('settings.logCacheHit')}
+                </th>
+                <th className="whitespace-nowrap px-2 py-2 text-end font-medium">
+                  {t('settings.logOut')}
+                </th>
+                <th className="whitespace-nowrap px-4 py-2 text-end font-medium">
+                  {t('settings.logCost')}
+                </th>
               </tr>
             </thead>
             {log?.groups.map((group) => {
@@ -443,7 +465,7 @@ export function AiLogSettings() {
                   <tr className="hover:bg-pane/50">
                     <td className="px-4 py-2 whitespace-nowrap text-ink-3 tabular-nums">
                       {format.date(group.at, {
-                        month: 'short',
+                        month: 'numeric',
                         day: 'numeric',
                         hour: 'numeric',
                         minute: '2-digit',
@@ -499,7 +521,9 @@ export function AiLogSettings() {
                         )}
                       </span>
                     </td>
-                    <td className="px-2 py-2 whitespace-nowrap text-ink-3">{group.model}</td>
+                    <td className="px-2 py-2 whitespace-nowrap text-ink-3" title={group.model}>
+                      {modelName(group.model)}
+                    </td>
                     <td className="px-2 py-2 text-end tabular-nums">
                       {format.number(group.usage.input)}
                     </td>
@@ -545,8 +569,11 @@ export function AiLogSettings() {
                             </span>
                           )}
                         </td>
-                        <td className="px-2 py-1.5 whitespace-nowrap text-ink-3">
-                          {request.model}
+                        <td
+                          className="px-2 py-1.5 whitespace-nowrap text-ink-3"
+                          title={request.model}
+                        >
+                          {modelName(request.model)}
                         </td>
                         <td className="px-2 py-1.5 text-end tabular-nums">
                           {format.number(request.usage.input)}
