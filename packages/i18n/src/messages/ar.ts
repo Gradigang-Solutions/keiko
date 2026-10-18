@@ -1452,6 +1452,9 @@ export const ar: Catalog = {
   'ask.impact.retag':
     'غيّر وسوم {count, plural, zero {لا ملاحظات} one {ملاحظة واحدة} two {ملاحظتين} few {# ملاحظات} many {# ملاحظة} other {# ملاحظة}}',
   'ask.impact.rename': 'أعد تسمية «{before}» إلى «{after}»',
+  'ask.commandLog': 'الأوامر',
+  'ask.commandLogHint': 'اعرض الأوامر التي تنفّذها هذه التغييرات مع معاملاتها',
+  'ask.leftOut': 'مستبعد',
   'ask.kind.summary': 'ملخص',
   'ask.impact.summary': 'ملخص {topic}',
   'ask.impact.rewriteNote': 'أعد كتابة «{title}»',
@@ -1474,7 +1477,6 @@ export const ar: Catalog = {
   'ask.impact.showAll': 'اعرض الكل ({count})',
   'ask.impact.browse': 'افتح في التصفح',
   'ask.impact.listed': 'معروضة أول {count} من {total}.',
-  'ask.oneStep': 'تُطبَّق في خطوة واحدة، وتُلغى بـ',
   'ask.applyNow': 'طبّق',
   'ask.moreChanges':
     '{count, plural, zero {لا تغييرات أخرى} one {تغيير آخر} two {تغييران آخران} few {# تغييرات أخرى} many {# تغييرًا آخر} other {# تغيير آخر}}',
@@ -1497,7 +1499,6 @@ export const ar: Catalog = {
     '{count, plural, zero {لا اقتراحات} one {اقتراح واحد} two {اقتراحان} few {# اقتراحات} many {# اقتراحًا} other {# اقتراح}}',
   'ask.pendingHint': 'تغييرات اقترحها الذكاء الاصطناعي بانتظار أن تطبّقها أو ترفضها.',
   'ask.pendingNone': 'لا شيء معلّق.',
-  'ask.eachOneStep': 'يُطبَّق كل اقتراح في خطوة واحدة، ويُلغى بـ',
   'ask.aChat': 'محادثة',
   'ask.fromMcp': 'من عميل MCP',
   'ask.fromAi': 'من الذكاء الاصطناعي',
