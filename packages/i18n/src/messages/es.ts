@@ -116,6 +116,7 @@ export const es: Catalog = {
   'sync.now': 'Sincronizar ahora',
   'syncing.title': 'Sincronizando…',
   'syncing.download': 'Descargando cambios',
+  'syncing.prepare': 'Preparando las tarjetas',
   'syncing.upload': 'Subiendo',
   'syncing.media': 'Subiendo multimedia',
   'syncing.count': '{done} / {total}',

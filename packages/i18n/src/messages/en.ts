@@ -127,6 +127,7 @@ export const en = {
   // Y1 · Syncing.
   'syncing.title': 'Syncing…',
   'syncing.download': 'Downloading changes',
+  'syncing.prepare': 'Preparing your cards',
   'syncing.upload': 'Uploading',
   'syncing.media': 'Uploading media',
   'syncing.count': '{done} / {total}',

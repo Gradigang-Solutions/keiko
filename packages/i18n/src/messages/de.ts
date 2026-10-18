@@ -117,6 +117,7 @@ export const de: Catalog = {
   'sync.now': 'Jetzt synchronisieren',
   'syncing.title': 'Synchronisiere…',
   'syncing.download': 'Änderungen werden geladen',
+  'syncing.prepare': 'Karten werden vorbereitet',
   'syncing.upload': 'Hochladen',
   'syncing.media': 'Medien werden hochgeladen',
   'syncing.count': '{done} / {total}',

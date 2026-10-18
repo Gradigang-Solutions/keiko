@@ -217,7 +217,7 @@ export interface SyncService {
   }>
 }
 
-type SyncStepName = 'download' | 'media' | 'upload'
+type SyncStepName = 'download' | 'prepare' | 'media' | 'upload'
 
 /**
  * Anki packages for the import (`packages/anki` on the platform's zip and SQLite). An import's

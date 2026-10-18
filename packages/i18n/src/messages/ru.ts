@@ -118,6 +118,7 @@ export const ru: Catalog = {
   'sync.now': 'Синхронизировать',
   'syncing.title': 'Синхронизация…',
   'syncing.download': 'Загрузка изменений',
+  'syncing.prepare': 'Подготовка карточек',
   'syncing.upload': 'Отправка',
   'syncing.media': 'Отправка медиафайлов',
   'syncing.count': '{done} / {total}',
