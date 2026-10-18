@@ -25,6 +25,7 @@ import { useScreenKeys } from '@/lib/shortcuts'
 import { saveView, useView } from '@/lib/views'
 import { ChatList } from './ChatList'
 import { Composer } from './Composer'
+import { NEW_CHAT_DRAFT, useChatDraft } from './draft'
 import { DeckPanel } from './DeckProposal'
 import { useLiveAnswer } from './live'
 import { usePendingCount } from './PendingChanges'
@@ -235,7 +236,7 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   const live = useLiveAnswer(chatId)
   const enabled = useSettingValue('ai.enabled')
   const providers = useQuery('ai.provider.list', undefined)
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useChatDraft(isNew ? NEW_CHAT_DRAFT : chatId)
   const running = live?.running ?? false
   const messages = data?.messages ?? []
   const fail = (error: unknown) => reportFailure(t, error)
@@ -388,8 +389,10 @@ export function AskAi({ chatId }: { chatId?: string }) {
   const current = chatId ?? draftId
   // Opened without a chat (the sidebar, ⌘J): the last one shown here, if it's still there.
   const lastChat = useView('ai.lastChat')
-  const chats = useQuery('ai.chat.list', !chatId && !phone && lastChat ? undefined : null)
-  const reopen = !chatId && !phone && lastChat !== null
+  // A new chat's message left unsent: that's where the user left off.
+  const newDraft = Boolean(useView('ai.drafts')[NEW_CHAT_DRAFT])
+  const reopen = !chatId && !phone && lastChat !== null && !newDraft
+  const chats = useQuery('ai.chat.list', reopen ? undefined : null)
   const navigate = useNavigate()
   const reopening = reopen && chats?.some((chat) => chat.id === lastChat) === true
   useEffect(() => {

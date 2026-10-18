@@ -24,7 +24,6 @@ import {
   List,
   Plus,
   Search,
-  Sparkle,
   Table2,
   X,
 } from 'lucide-react'
@@ -36,7 +35,6 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useLastAnswer, useMinute, useQuery } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
-import { useDraftMaterial } from './Material'
 import { TopicTree, type TreeNode } from './TopicTree'
 import { UnusedTopics } from './UnusedTopics'
 import { MasteryBar, TopicDot } from '@/components/Topic'
@@ -331,7 +329,6 @@ function TopicGrid({ topics }: { topics: readonly TopicRow[] }) {
   const t = useT()
   const { bus } = useDevice()
   const meta = useMeta()
-  const draft = useDraftMaterial()
   if (topics.length === 0) {
     return <p className="py-10 text-center text-[13.5px] text-ink-4">{t('topics.noMatch')}</p>
   }
@@ -372,16 +369,6 @@ function TopicGrid({ topics }: { topics: readonly TopicRow[] }) {
             <span className="flex items-center gap-2 rounded-lg border border-dashed border-line px-3 py-2.5 text-[12.5px] text-ink-3">
               <FileText className="size-3.5" />
               <span className="flex-1">{t('topics.noMaterialYet')}</span>
-              {draft && (
-                <button
-                  type="button"
-                  className="relative z-10 flex items-center gap-1 font-medium text-brand-text hover:underline"
-                  onClick={() => draft(topic.id)}
-                >
-                  <Sparkle className="size-3" />
-                  {t('topic.draftWithAi')}
-                </button>
-              )}
             </span>
           )}
           <MasteryBar mastery={topic.mastery} className="mt-auto pt-1" />

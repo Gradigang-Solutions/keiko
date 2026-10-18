@@ -120,6 +120,7 @@ Notes:
 | `search.results.get` | Global search | ai: run |
 | `command.list` | Commands | ai: run |
 | `settings.get` | Settings | ai: run |
+| `app.history.list` | Undo history: the steps Undo and Redo reach, with when each was made and what it changed | ai: never |
 | `device.list` | Devices | ai: never |
 | `library.version.list` | Earlier versions on this device | ai: never |
 | `sync.status.get` | Sync status | ai: never |

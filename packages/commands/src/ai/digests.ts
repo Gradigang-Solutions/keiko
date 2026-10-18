@@ -40,6 +40,7 @@ export function readsOf(ctx: CommandContext): QueryContext {
     commands: [],
     now: ctx.clock.now(),
     timeZone: ctx.clock.timeZone,
+    history: ctx.history,
   }
 }
 

@@ -21,6 +21,7 @@ const sectionTitles: Record<SettingsSection, MessageKey> = {
   shortcuts: 'settings.shortcuts',
   sync: 'settings.sync',
   data: 'settings.data',
+  history: 'settings.history',
 }
 
 const run = (execute: () => Promise<unknown>) => () => void execute().catch(console.error)

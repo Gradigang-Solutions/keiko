@@ -304,6 +304,25 @@ describe('undo', () => {
     expect((await bus.query('deck.get', { deckId: ids.decks.chemistry })).name).toBe('Chemistry')
   })
 
+  test('a step older than 10 minutes is left until it’s named, as the history lists it', async () => {
+    const app = await seededApp()
+    const { bus, ids } = app
+    await bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Chem' })
+    app.clock.advance(11 * 60_000)
+
+    const left = await bus.execute('app.undo')
+    expect(left).toMatchObject({ status: 'old', commandId: 'deck.rename' })
+    expect((await bus.query('deck.get', { deckId: ids.decks.chemistry })).name).toBe('Chem')
+
+    const { undo } = await bus.query('app.history.list')
+    expect(undo[0]).toMatchObject({ runId: left.runId, commandId: 'deck.rename', subject: 'Chem' })
+    expect(undo[0]!.rows).toContainEqual({ table: 'decks', count: 1 })
+    expect(await bus.execute('app.undo', { runId: left.runId })).toMatchObject({
+      status: 'undone',
+    })
+    expect((await bus.query('deck.get', { deckId: ids.decks.chemistry })).name).toBe('Chemistry')
+  })
+
   test('the undo history outlives a restart', async () => {
     const app = await seededApp()
     const { ids } = app

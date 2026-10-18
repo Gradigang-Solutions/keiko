@@ -223,8 +223,17 @@ export async function startDevice(options: {
       const result = await call(['bus', 'execute'], [id, params, plain], long as never)
       // An undo or redo, from anywhere on the page (a shortcut, the palette, a menu): said so.
       if (id === 'app.undo' || id === 'app.redo') {
-        const { commandId } = result as { commandId: string }
-        noticeUndo({ kind: id === 'app.undo' ? 'undo' : 'redo', commandId })
+        const { status, commandId, at } = result as {
+          status: string
+          commandId: string
+          at?: number
+        }
+        noticeUndo({
+          kind: id === 'app.undo' ? 'undo' : 'redo',
+          status: status === 'old' || status === 'changed' ? status : 'done',
+          commandId,
+          ...(at === undefined ? {} : { at }),
+        })
       }
       return result
     },

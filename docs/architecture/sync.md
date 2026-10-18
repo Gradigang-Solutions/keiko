@@ -63,7 +63,7 @@ The merge is order-independent: any devices, syncing in any order, end with the 
 | Grade card C | Grade card C | Both reviews count: each is a row of its own; the schedule replays them in time order |
 | Create deck "French" | Create deck "French" | One deck: decks, topics, presets and note types take ids from their names |
 | Set a setting | Set it too | The later change |
-| Undo a change | Edited the same row since | The undo writes the row as it was before the change, over the edit (data.md §5) |
+| Undo a change | Edited the same row since | Once the edit arrives, the change can't be undone: the step leaves the history and the edit stays (data.md §5). Before it arrives, the undo wins as the later write |
 | Tag a note | Tag the same note | The later tag set: tags are a field of the note |
 
 ---

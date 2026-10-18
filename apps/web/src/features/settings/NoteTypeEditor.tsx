@@ -326,14 +326,17 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
                 onClick={() =>
                   void formatCode(value, side === 'styling' ? 'css' : 'html')
                     .then((formatted) => code.current?.replace(formatted))
-                    .catch((error: unknown) =>
-                      // What Prettier found wrong, and where (its first line, not the code frame).
-                      toast.error(t('noteTypes.formatFailed'), {
+                    .catch((error: unknown) => {
+                      // Code Prettier can't parse (common in Anki's templates) is still indented by
+                      // its structure; the toast says what Prettier found wrong, and where (its
+                      // first line, not the code frame).
+                      code.current?.reindent()
+                      toast(t('noteTypes.formatFailed'), {
                         description: String(error instanceof Error ? error.message : error).split(
                           '\n',
                         )[0],
-                      }),
-                    )
+                      })
+                    })
                 }
               >
                 <Braces />

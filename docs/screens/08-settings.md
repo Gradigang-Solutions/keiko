@@ -11,7 +11,7 @@ Mockups — desktop: [General](../design/mockups/08-settings/desktop/08d-general
 | Region | Size | Behaviour |
 |---|---|---|
 | App shell | Sidebar + top bar | Standard; breadcrumb "Settings / Section". |
-| Section list | 180–220 px | General · Review · AI assistant · Appearance · Note types · Keyboard shortcuts · Sync & account · Import & export. Current section is a white pill. |
+| Section list | 180–220 px | General · Review · AI assistant · Appearance · Note types · Keyboard shortcuts · Sync & account · Import & export · History. Current section is a white pill. |
 | Content | Max 760 px (request log: wider) | Title (Newsreader 34 px), optional subtitle, then **groups**. |
 | Group | Title + optional caption, then a card of rows | Row = label + description on the left, control on the right; hairline between rows. |
 
@@ -113,11 +113,22 @@ A note type is a note's fields and the cards it makes from them: one card per ca
 
 **The preview** shows a card of the template being edited, drawn from the templates and styling as edited (saved or not) and the colour choices. A picker searches the type's cards by their fields (`noteType.card.list`), with previous, next and another at random; **Front · Back** (it follows the side being edited); **Light · Dark**, the preview's own theme, whatever the app's: the light theme and the dark one Match system switches between (a theme chosen outright stands for its own side). A note type with no notes yet shows a SAMPLE note: sample words in its fields, a picture in a field named like one (picture, image, diagram…), a sound in one named like a sound.
 
-## 11. Mobile
+## 11. History
 
-Settings index (M11): Scheduling and Review groups inline, an **AI assistant** row (On · Anthropic), an **App** group linking General, Appearance, Note types, Sync & account, Import & export. Sub-pages use grouped lists with switches and value rows. No shortcuts page (More → Keyboard & shortcuts covers iPad).
+This device's undo history (`app.history.list`), as `nav.settings.open` with `history` opens it; the toast of an undo that left an old step has **History** to come here.
 
-## 12. Actions
+| Group | Contents |
+|---|---|
+| Undone | Shown once something was undone: the steps Redo does again, the next one first, the first with **Redo** (`app.redo`). |
+| Can be undone | The steps Undo takes back, the latest first: the command's title, what it changed when it's one deck, note type, preset, topic, material or note (its name, a note's first field), and how long ago ("3 hours ago"). The latest has **Undo** (`app.undo` naming it), however old. "Nothing to undo." when empty. |
+
+The subtitle says ⌘Z only undoes the changes of the last 10 minutes, older ones here.
+
+## 12. Mobile
+
+Settings index (M11): Scheduling and Review groups inline, an **AI assistant** row (On · Anthropic), an **App** group linking General, Appearance, Note types, Sync & account, Import & export, History. Sub-pages use grouped lists with switches and value rows. No shortcuts page (More → Keyboard & shortcuts covers iPad).
+
+## 13. Actions
 
 Every row is a setting, so every row is a command of the form `settings.<section>.<key>.set`, e.g.:
 
@@ -125,26 +136,27 @@ Every row is a setting, so every row is a command of the form `settings.<section
 |---|---|
 | Change language / week start / day start | `settings.general.language.set`, `…weekStart.set`, `…dayStart.set` |
 | Reminders | `settings.general.dailyReminder.set`, `settings.general.streakReminder.set` |
-| Scheduler / retention / steps / max interval / bury | `settings.review.*.set` (one reaching 500 cards or more asks first, then shows its progress: §14) |
+| Scheduler / retention / steps / max interval / bury | `settings.review.*.set` (one reaching 500 cards or more asks first, then shows its progress: §15) |
 | AI master switch | `settings.ai.enabled.set` |
 | Connect / disconnect provider | `ai.provider.connect`, `ai.provider.disconnect` |
 | Model per feature | `settings.ai.model.set` |
 | Open / filter / export request log | `nav.aiLog.open`, `ui.aiLog.filter.set`, `ai.log.export` |
 | Theme / accent / text size / font / density / motion | `settings.appearance.*.set` |
 | Rebind shortcut | `shortcut.update`, `shortcut.reset` |
+| Undo / redo a change (History) | `app.undo`, `app.redo` |
 | Sync now / toggles / remove device / sign out / delete account | `sync.run`, `settings.sync.*.set`, `device.remove`, `account.signOut`, `account.delete` |
 | Download from server / Upload this device | `sync.local.discard`, `sync.remote.overwrite` |
 | Import / export / earlier versions | `import.inspect`, `import.run`, `import.abort`, `export.run`, `library.export`, `library.import`, `library.version.list`, `library.version.restore` |
 | Library file | `library.export`, `library.import` |
 | Note types | `noteType.create`, `noteType.rename`, `noteType.update`, `noteType.delete`, `noteType.field.add` / `.rename` / `.remove`, `noteType.template.add` / `.remove` |
 
-## 13. Open questions
+## 14. Open questions
 
 1. Request detail view (prompt, sources, response, timing).
 2. Interface language vs AI response language (decided: AI language belongs in AI assistant; not yet added).
 3. ~~Delete account confirmation flow~~: type `delete`, then a fresh sign-in (a passkey, or the account's provider) if the session is older than ten minutes.
 
-## 14. Decisions log
+## 15. Decisions log
 
 - Settings split into seven sections; AI moved out of Review into its own section with a master switch, providers, models, behaviour and usage.
 - Keyboard shortcuts moved out of Review into its own section; ⌘P added.
@@ -215,3 +227,5 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Changed (2026-10-18, owner's request): the settings menu stays in place as a section scrolls, as a topic's tree does.
 - Added (2026-10-18, owner's request): in a chat's requests, why one couldn't read the cache the one before left: its tools, instructions or model settings changed, a message of the history changed (which), or the cache expired; the request's fingerprint shows on hovering it.
 - Changed (2026-10-18, owner's request): the request log's cache notes say only what changed ("Tools changed", "Message 4 changed"), without ": the cache was rewritten", so they fit on one line.
+- Added (2026-10-18, owner's request): **History**, the undo history with each change's age, Undo on the latest and Redo on the next undone. ⌘Z (and the palette, a toast) leave a change made more than 10 minutes ago: hit once too often, it took back something done hours before, unnoticed. Its toast names the change and how long ago, and opens History.
+- Changed (2026-10-18, owner's request): Format indents code Prettier can't parse (common in Anki templates) by its structure, as typing would, and the toast says it was only indented and Prettier's first error; typing `}` in styling (or a closing tag in a template) takes the line back one level.

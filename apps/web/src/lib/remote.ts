@@ -65,7 +65,7 @@ export interface CallProgress {
  * What a read depends on: the library's tables, and the device's chats (kept outside the library:
  * architecture/ai.md §7).
  */
-export type ReadSource = TableName | 'chats'
+export type ReadSource = TableName | 'chats' | 'history'
 
 /** What a commit changed in the library (or all of it: `reset`), or the chats changing. */
 export interface Changed {

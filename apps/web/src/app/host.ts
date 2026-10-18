@@ -262,6 +262,16 @@ async function start() {
       .dropPackages(store)
       .catch((error: unknown) => console.error('Letting go of an import’s package failed', error))
   })
+  // The undo history changes with each change made, undone or done again (Settings → History).
+  bus.onRun((record) => {
+    if (record.status !== 'ok') return
+    if (
+      record.tables.length > 0 ||
+      record.commandId === 'app.undo' ||
+      record.commandId === 'app.redo'
+    )
+      post({ type: 'changed', tables: ['history'], reset: false })
+  })
   bus.onActivity((activity) => post({ type: 'event', topic: 'activity', payload: activity }))
   // Chats change outside the library: their screens read again. An answer's pieces go as they come.
   chats.subscribe(() => post({ type: 'changed', tables: ['chats'], reset: false }))
@@ -277,10 +287,11 @@ async function start() {
         const read = new Set<TableName>()
         const reads = tracking(store, read)
         const query = bus.query as (id: string, p: unknown, o: QueryOptions) => Promise<unknown>
-        // Chat queries read the chats, kept outside the library.
+        // Chat queries read the chats, kept outside the library; the history, the undo history.
         const tables = (): ReadSource[] => [
           ...read,
           ...(id.startsWith('ai.chat.') ? ['chats' as const] : []),
+          ...(id === 'app.history.list' ? ['history' as const] : []),
         ]
         try {
           return { value: await query(id, params, { reads }), tables: tables() }

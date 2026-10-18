@@ -381,6 +381,23 @@ export function syncSuite(backend: SyncSuiteBackend) {
       expect(await flagged(phone)).toBe(0)
     })
 
+    test('an undo never overwrites what another device changed since: the step is dropped', async () => {
+      const { mac, phone, ids } = await twoDevices()
+      await mac.bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Chem' })
+      await mac.bus.execute('sync.run')
+      await phone.bus.execute('sync.run')
+      await phone.bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Chimie' })
+      await phone.bus.execute('sync.run')
+      await mac.bus.execute('sync.run')
+
+      expect(await mac.bus.execute('app.undo')).toMatchObject({
+        status: 'changed',
+        commandId: 'deck.rename',
+      })
+      expect(await deckName(mac, ids.decks.chemistry)).toBe('Chimie')
+      expect((await mac.bus.query('app.history.list')).undo[0]?.commandId).not.toBe('deck.rename')
+    })
+
     test('a sync reports what it downloads, then uploads', async () => {
       const seen: unknown[] = []
       const server = await backend.create()

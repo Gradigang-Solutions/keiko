@@ -1,7 +1,9 @@
 import {
+  isSynced,
   redirectIds,
   returnedIdRedirects,
   reportError,
+  sameJson,
   type Actor,
   type HlcClock,
   type IdGenerator,
@@ -23,6 +25,7 @@ import type {
   CommandContext,
   CommandInfo,
   CommandStore,
+  HistoryStep,
   LongRun,
   PrepareContext,
   Progress,
@@ -31,6 +34,7 @@ import type {
   Signal,
   UndoHistory,
 } from './define.ts'
+import { subjectOf } from './app/steps.ts'
 import { CommandError } from './errors.ts'
 import {
   commands as registeredCommands,
@@ -193,7 +197,15 @@ interface HistoryEntry {
   changes: RowChange[]
   /** The interface it was made in, when it said (`ExecuteOptions.undoScope`). */
   scope?: string
+  /** This device's wall-clock time when the run was made. */
+  at: number
 }
+
+/**
+ * How long a step stays within an undo's reach as it's asked for (⌘Z, the palette): an older one
+ * is out of mind, undone only when named (`app.undo`'s `runId`, from Settings → History).
+ */
+export const RECENT_STEP_MS = 10 * 60_000
 
 /**
  * Where a device keeps its undo history: the library's meta, which never syncs. The index (both
@@ -201,7 +213,7 @@ interface HistoryEntry {
  */
 export const UNDO_HISTORY = 'undoHistory'
 const entryKey = (runId: string) => `${UNDO_HISTORY}:${runId}`
-const HISTORY_FORMAT = 5
+const HISTORY_FORMAT = 6
 
 /** The undo history a device kept, read back (`loadUndoHistory`). */
 export interface KeptHistory {
@@ -223,6 +235,28 @@ export async function loadUndoHistory(store: Store): Promise<KeptHistory> {
     return entries
   }
   return { undo: await read(index.undo), redo: await read(index.redo) }
+}
+
+/**
+ * Whether the synced rows of a step's changes hold what `side` says (the device's own tables
+ * aside: only this device writes them, some in runs that leave no step, a reveal in Review).
+ */
+async function holds(tx: Transaction, changes: readonly RowChange[], side: 'before' | 'after') {
+  const byTable = new Map<TableName, RowChange[]>()
+  for (const change of changes) {
+    if (!isSynced(change.table)) continue
+    const list = byTable.get(change.table) ?? []
+    list.push(change)
+    byTable.set(change.table, list)
+  }
+  for (const [table, list] of byTable) {
+    const rows = await tx.getMany(
+      table,
+      list.map((change) => change.id),
+    )
+    if (list.some((change, i) => !sameJson(rows[i] ?? null, change[side]))) return false
+  }
+  return true
 }
 
 interface Run {
@@ -448,7 +482,10 @@ export function createBus(options: BusOptions): Bus {
 
   /**
    * Writes back what an entry's run changed (`side`: before for an undo, after for a redo), as a
-   * run of its own: a new HLC, so it syncs and wins like any change.
+   * run of its own: a new HLC, so it syncs and wins like any change. Unless its rows no longer
+   * hold what it left them as: something changed them since (another device's edit a sync
+   * brought, a run that leaves no step), which writing them back would overwrite. Then it writes
+   * nothing and returns false.
    */
   async function restore(entry: HistoryEntry, side: 'before' | 'after', long?: LongRun) {
     const run = newRun(
@@ -456,14 +493,17 @@ export function createBus(options: BusOptions): Bus {
       long ? { signal: long.signal, onProgress: (progress) => long.progress(progress) } : {},
     )
     const startedAt = now()
-    const { changes } = await transact(run, async (tx) => {
+    const { result: restored, changes } = await transact(run, async (tx) => {
+      if (!(await holds(tx, entry.changes, side === 'before' ? 'after' : 'before'))) return false
       for (const change of side === 'before' ? entry.changes.toReversed() : entry.changes) {
         const row = change[side]
         const table = change.table as WritableTable
         if (row) await tx.put(table, row as Row<WritableTable>)
         else await tx.delete(table, change.id)
       }
+      return true
     })
+    if (!restored) return false
     emitRecord({
       runId: run.runId,
       commandId: side === 'before' ? 'app.undo' : 'app.redo',
@@ -475,6 +515,24 @@ export function createBus(options: BusOptions): Bus {
       tables: tablesOf(changes),
       durationMs: now() - startedAt,
     })
+    return true
+  }
+
+  /** A step as `app.history.list` shows it: what it changed, named, and its rows by table. */
+  function stepOf(entry: HistoryEntry): HistoryStep {
+    const counts = new Map<TableName, number>()
+    for (const change of entry.changes) {
+      counts.set(change.table, (counts.get(change.table) ?? 0) + 1)
+    }
+    const subject = subjectOf(entry.changes)
+    return {
+      runId: entry.runId,
+      commandId: entry.commandId,
+      at: entry.at,
+      ...(entry.scope ? { scope: entry.scope } : {}),
+      ...(subject ? { subject } : {}),
+      rows: [...counts].map(([table, count]) => ({ table, count })),
+    }
   }
 
   const history: UndoHistory = {
@@ -485,33 +543,52 @@ export function createBus(options: BusOptions): Bus {
     },
     canUndo: () => undoStack.length > 0,
     canRedo: () => redoStack.length > 0,
-    async undo(long?: LongRun, scope?: string) {
-      if (scope !== undefined && undoStack.at(-1)?.scope !== scope) return null
-      const entry = undoStack.pop()
+    async undo(long, { scope, runId } = {}) {
+      const entry = undoStack.at(-1)
       if (!entry) return null
+      if (scope !== undefined && entry.scope !== scope) return null
+      if (runId !== undefined && entry.runId !== runId) return null
+      const step = { runId: entry.runId, commandId: entry.commandId }
+      // A step out of mind isn't taken back as an undo is asked for, only when it's named. A
+      // screen's own Undo (scoped) reaches only the steps made on it, which it shows.
+      if (runId === undefined && scope === undefined && now() - entry.at > RECENT_STEP_MS) {
+        return { status: 'old', ...step, at: entry.at }
+      }
+      undoStack.pop()
+      let restored: boolean
       try {
-        await restore(entry, 'before', long)
+        restored = await restore(entry, 'before', long)
       } catch (error) {
         undoStack.push(entry)
         throw error
       }
-      redoStack.push(entry)
+      // Changed since, it can't be undone: it leaves the history.
+      if (restored) redoStack.push(entry)
       await keepHistory()
-      return { runId: entry.runId, commandId: entry.commandId }
+      return { status: restored ? 'undone' : 'changed', ...step }
     },
-    async redo(long?: LongRun) {
+    async redo(long) {
       const entry = redoStack.pop()
       if (!entry) return null
+      let restored: boolean
       try {
-        await restore(entry, 'after', long)
+        restored = await restore(entry, 'after', long)
       } catch (error) {
         redoStack.push(entry)
         throw error
       }
-      undoStack.push(entry)
+      if (restored) undoStack.push(entry)
       await keepHistory()
-      return { runId: entry.runId, commandId: entry.commandId }
+      return {
+        status: restored ? 'redone' : 'changed',
+        runId: entry.runId,
+        commandId: entry.commandId,
+      }
     },
+    steps: () => ({
+      undo: undoStack.toReversed().map(stepOf),
+      redo: redoStack.toReversed().map(stepOf),
+    }),
   }
 
   function availability(actor: Actor): AvailabilityContext {
@@ -843,6 +920,7 @@ export function createBus(options: BusOptions): Bus {
           commandId: id,
           changes: outcome.changes,
           ...(execute.undoScope ? { scope: execute.undoScope } : {}),
+          at: current.at,
         })
         if (undoStack.length > undoLimit) undoStack.shift()
         redoStack.length = 0
@@ -900,6 +978,7 @@ export function createBus(options: BusOptions): Bus {
         commands: commandList,
         now: now(),
         timeZone: timeZone(),
+        history: { steps: history.steps },
       }
       return def.run(validateParams(def, params), ctx) as never
     },

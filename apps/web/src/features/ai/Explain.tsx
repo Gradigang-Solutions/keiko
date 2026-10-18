@@ -1,10 +1,11 @@
 import { cn } from 'cn'
 import { ArrowUp, ArrowUpRight, ChevronRight, Plus, Sparkle, Square, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQueryOrNull } from '@/lib/read'
+import { useChatDraft } from './draft'
 import { useLiveAnswer } from './live'
 import { Timeline, type StoredMessage } from './Messages'
 
@@ -50,7 +51,7 @@ export function Explanation({
   const { bus } = useDevice()
   const data = useQueryOrNull('ai.chat.get', { chatId })
   const live = useLiveAnswer(chatId)
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useChatDraft(chatId)
   const running = live?.running ?? false
   const messages = data?.messages ?? []
   const fail = (error: unknown) => reportFailure(t, error)

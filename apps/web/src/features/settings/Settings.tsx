@@ -13,6 +13,7 @@ import { pathOf } from '@/lib/routes'
 import { AiLogSettings, AiSettings } from './Ai'
 import { ImportExportSettings } from './ImportExport'
 import { NoteTypeSettings } from './NoteTypes'
+import { HistorySettings } from './History'
 import { AppearanceSettings, GeneralSettings, ReviewSettings } from './Preferences'
 import { useSetting } from './rows'
 import { ShortcutSettings } from './Shortcuts'
@@ -28,6 +29,7 @@ const sections: { section: Exclude<SettingsSection, 'aiLog'>; title: MessageKey 
   { section: 'shortcuts', title: 'settings.shortcuts' },
   { section: 'sync', title: 'settings.sync' },
   { section: 'data', title: 'settings.data' },
+  { section: 'history', title: 'settings.history' },
 ]
 
 const pages: Record<SettingsSection, () => ReactNode> = {
@@ -40,6 +42,7 @@ const pages: Record<SettingsSection, () => ReactNode> = {
   shortcuts: () => <ShortcutSettings />,
   sync: () => <SyncAccountSettings />,
   data: () => <ImportExportSettings />,
+  history: () => <HistorySettings />,
 }
 
 const open = (bus: ReturnType<typeof useDevice>['bus'], section?: SettingsSection) =>

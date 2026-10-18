@@ -1,7 +1,13 @@
-/** An undo or a redo done from this page, and the command it took back or did again. */
+/**
+ * An undo or a redo asked for on this page, and the command it took back or did again; or, not
+ * done, why: the step was made too long ago to undo unseen (`old`, made `at`), or its rows were
+ * changed since and it left the history (`changed`).
+ */
 export interface UndoNotice {
   kind: 'undo' | 'redo'
+  status: 'done' | 'old' | 'changed'
   commandId: string
+  at?: number
 }
 
 const listeners = new Set<(notice: UndoNotice) => void>()
