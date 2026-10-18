@@ -49,6 +49,15 @@ describe('card', () => {
     })
   })
 
+  test("card.get given a note's id names the note's cards", async () => {
+    const { bus, ids } = await seededApp()
+
+    await expect(bus.query('card.get', { cardId: ids.notes.acid })).rejects.toMatchObject({
+      code: 'notFound',
+      message: expect.stringContaining(ids.cards.acid.join(', ')),
+    })
+  })
+
   test('card.suspend suspends cards', async () => {
     const { bus, ids } = await seededApp()
 

@@ -98,9 +98,22 @@ export async function unusedTopics(
   return unused
 }
 
+/**
+ * The error for a card id that names no card. A card's id is its note's id and a slot
+ * (`<noteId>.t0`): given a note's id instead, it names that note's cards, so a caller that took
+ * the slot off (the AI does) can ask again.
+ */
+export async function noCard(store: ReadTables, id: string): Promise<CommandError> {
+  const cards = (await store.where('cards', 'noteId', id)).filter((card) => !card.deleted)
+  const hint = cards.length
+    ? `: ${id} is a note, its cards are ${cards.map((card) => card.id).join(', ')}`
+    : ''
+  return new CommandError('notFound', `No card ${id}${hint}`)
+}
+
 export async function requireCard(store: ReadTables, id: string): Promise<CardRow> {
   const card = await store.get('cards', id)
-  if (!card || card.deleted) throw new CommandError('notFound', `No card ${id}`)
+  if (!card || card.deleted) throw await noCard(store, id)
   return card
 }
 
@@ -127,7 +140,7 @@ export async function requireCards(store: ReadTables, ids: readonly string[]): P
  */
 export async function requireKnownCard(store: ReadTables, cardId: string): Promise<CardRow> {
   const card = await store.get('cards', cardId)
-  if (!card) throw new CommandError('notFound', `No card ${cardId}`)
+  if (!card) throw await noCard(store, cardId)
   return card
 }
 
