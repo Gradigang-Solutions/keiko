@@ -664,6 +664,7 @@ export const zh: Catalog = {
 
   // Phone layouts (W5b).
   'shell.more': '更多',
+  'shell.tabAi': 'AI',
   'shell.review': '复习',
   'more.browse': '浏览卡片',
   'home.recentTopicsShort': '最近的主题',

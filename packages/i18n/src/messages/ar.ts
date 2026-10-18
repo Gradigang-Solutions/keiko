@@ -709,6 +709,7 @@ export const ar: Catalog = {
 
   // Phone layouts (W5b).
   'shell.more': 'المزيد',
+  'shell.tabAi': 'الذكاء',
   'shell.review': 'المراجعة',
   'more.browse': 'تصفح البطاقات',
   'home.recentTopicsShort': 'المواضيع الأخيرة',

@@ -678,6 +678,7 @@ export const ja: Catalog = {
 
   // Phone layouts (W5b).
   'shell.more': 'その他',
+  'shell.tabAi': 'AI',
   'shell.review': '復習',
   'more.browse': 'カードを表示',
   'home.recentTopicsShort': '最近のトピック',

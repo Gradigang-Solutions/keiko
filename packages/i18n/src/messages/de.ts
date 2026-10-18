@@ -709,6 +709,7 @@ export const de: Catalog = {
 
   // Phone layouts (W5b).
   'shell.more': 'Mehr',
+  'shell.tabAi': 'KI',
   'shell.review': 'Lernen',
   'more.browse': 'Karten durchsuchen',
   'home.recentTopicsShort': 'Zuletzt gelernte Themen',

@@ -712,6 +712,7 @@ export const fr: Catalog = {
 
   // Phone layouts (W5b).
   'shell.more': 'Plus',
+  'shell.tabAi': 'IA',
   'shell.review': 'Réviser',
   'more.browse': 'Parcourir les cartes',
   'home.recentTopicsShort': 'Sujets récents',

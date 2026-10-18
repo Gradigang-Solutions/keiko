@@ -722,6 +722,7 @@ export const ru: Catalog = {
 
   // Phone layouts (W5b).
   'shell.more': 'Ещё',
+  'shell.tabAi': 'ИИ',
   'shell.review': 'Повторить',
   'more.browse': 'Смотреть карточки',
   'home.recentTopicsShort': 'Недавние темы',

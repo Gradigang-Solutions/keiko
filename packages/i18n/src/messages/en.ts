@@ -23,6 +23,7 @@ export const en = {
   'shell.searchPlaceholder': 'Search cards, decks, topics…',
   'shell.newCard': 'New card',
   'shell.more': 'More',
+  'shell.tabAi': 'AI',
   'shell.review': 'Review',
   'more.browse': 'Browse cards',
   'startup.opening': 'Opening Keiko',

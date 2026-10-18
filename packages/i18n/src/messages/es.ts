@@ -704,6 +704,7 @@ export const es: Catalog = {
 
   // Phone layouts (W5b).
   'shell.more': 'Más',
+  'shell.tabAi': 'IA',
   'shell.review': 'Repasar',
   'more.browse': 'Ver tarjetas',
   'home.recentTopicsShort': 'Temas recientes',

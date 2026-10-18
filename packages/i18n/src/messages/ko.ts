@@ -678,6 +678,7 @@ export const ko: Catalog = {
 
   // Phone layouts (W5b).
   'shell.more': '더 보기',
+  'shell.tabAi': 'AI',
   'shell.review': '복습',
   'more.browse': '카드 둘러보기',
   'home.recentTopicsShort': '최근 주제',
