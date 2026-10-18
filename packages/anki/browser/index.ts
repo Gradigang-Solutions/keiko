@@ -1,16 +1,43 @@
 import type sqlite3InitModule from '@sqlite.org/sqlite-wasm'
 import type { ByteSource, CreateSqlite, OpenSqlite, Row, SqlValue } from '../src/index.ts'
 
+/** How much a small read takes in at once: the reads after it are served from memory. */
+const READ_AHEAD = 4 << 20
+
 /**
  * The reader's platform pieces in a browser (and anywhere WebAssembly runs): a file as a byte
  * source, read a slice at a time, and collections opened with SQLite's WebAssembly build in
  * memory.
+ *
+ * Reading a slice of a file costs a few milliseconds however small it is (on a phone, about as
+ * much for 30 bytes as for 4 MB), and a package's media are read in order, two small reads each
+ * (an entry's header, then its bytes): a small read takes in `READ_AHEAD` bytes from there, and
+ * the next ones within them cost nothing. A large read (the collection) is read as asked and
+ * not kept.
  */
 export function blobSource(blob: Blob): ByteSource {
+  let ahead: { start: number; bytes: Uint8Array } | null = null
+  const slice = async (start: number, end: number) =>
+    new Uint8Array(await blob.slice(start, end).arrayBuffer())
   return {
     size: blob.size,
     async read(offset, length) {
-      const bytes = new Uint8Array(await blob.slice(offset, offset + length).arrayBuffer())
+      let bytes: Uint8Array
+      if (length >= READ_AHEAD) bytes = await slice(offset, offset + length)
+      else {
+        // Its own window, kept in hand: another read may take `ahead` over meanwhile.
+        let window = ahead
+        if (
+          !window ||
+          offset < window.start ||
+          offset + length > window.start + window.bytes.length
+        ) {
+          window = { start: offset, bytes: await slice(offset, offset + READ_AHEAD) }
+          ahead = window
+        }
+        const at = offset - window.start
+        bytes = window.bytes.slice(at, at + length)
+      }
       if (bytes.length !== length) throw new Error('Unexpected end of the file')
       return bytes
     },
