@@ -1,3 +1,4 @@
+import { fingerprintOf, type Fingerprint } from './fingerprint.ts'
 import { createAnthropic } from './anthropic.ts'
 import { defaultModels, modelFor, modelOf, models, type Model } from './models.ts'
 import { createOpenai } from './openai.ts'
@@ -26,6 +27,8 @@ export interface LoggedRequest {
   context: string
   /** The chat it answered in, when it did. */
   chatId?: string
+  /** What it sent, in short hashes: what changed when it missed the cache (`prefixChange`). */
+  fingerprint?: Fingerprint
   /** The task's instructions and their version (`chat@1`), when a task made it. */
   task?: string
   usage: Usage
@@ -39,7 +42,7 @@ export interface AiStorage {
   keys(): Promise<Partial<Record<ProviderId, string>>>
   /** Stores a provider's key, or removes it (null). */
   setKey(provider: ProviderId, key: string | null): Promise<void>
-  /** Requests from `since` (ms) on, newest first. */
+  /** Requests from `since` (ms) on, newest first (the last added first among those at one time). */
   requests(since: number): Promise<LoggedRequest[]>
   addRequest(request: LoggedRequest): Promise<void>
   /** Drops requests made before `before` (ms). */
@@ -165,6 +168,7 @@ export function createAi(options: AiOptions) {
           model: model.id,
           context: call.context,
           ...(call.chatId ? { chatId: call.chatId } : {}),
+          fingerprint: fingerprintOf(request),
           ...(call.task ? { task: call.task } : {}),
           usage,
           durationMs: now() - started,
@@ -195,7 +199,11 @@ export function memoryAiStorage(): AiStorage {
       else keys[provider] = key
     },
     requests: async (since) =>
-      log.filter((entry) => entry.at >= since).toSorted((a, b) => b.at - a.at),
+      // Newest first, those started the same millisecond too (the last added first).
+      log
+        .toReversed()
+        .filter((entry) => entry.at >= since)
+        .toSorted((a, b) => b.at - a.at),
     async addRequest(request) {
       log.push(JSON.parse(JSON.stringify(request)) as typeof request)
     },

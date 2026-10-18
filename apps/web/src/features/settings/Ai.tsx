@@ -1,3 +1,4 @@
+import type { QueryMap } from '@keiko/commands'
 import {
   modelOf,
   providerNames,
@@ -332,6 +333,9 @@ const featureLabels: Record<LoggedRequest['feature'], MessageKey> = {
 /** A model as the log names it: its short name (`Haiku 5.5`), its id when Keiko no longer offers it. */
 const modelName = (id: string) => modelOf(id)?.short ?? modelOf(id)?.name ?? id
 
+/** A request as the log lists it, with why it missed the cache. */
+type RequestRow = QueryMap['ai.request.group.list']['result']['groups'][number]['requests'][number]
+
 /** How many chats the request log shows a page. */
 const LOG_PAGE = 20
 
@@ -356,6 +360,21 @@ export function AiLogSettings() {
   // The share of input read from the provider's cache (output is never cached).
   const hit = ({ input, cached }: { input: number; cached: number }) =>
     input > 0 ? format.percent(cached / input) : '—'
+  // Why a request couldn't read what the one before it in its chat left in the cache.
+  const cacheNote = (note: NonNullable<RequestRow['cacheNote']>) => {
+    switch (note.part) {
+      case 'tools':
+        return t('settings.logCacheTools')
+      case 'instructions':
+        return t('settings.logCacheInstructions')
+      case 'settings':
+        return t('settings.logCacheSettings')
+      case 'message':
+        return t('settings.logCacheMessage', { n: note.index + 1 })
+      case 'expired':
+        return t('settings.logCacheExpired', { minutes: note.minutes })
+    }
+  }
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const toggle = (key: string) =>
     setOpen((was) => {
@@ -566,6 +585,14 @@ export function AiLogSettings() {
                                   ? 'settings.logError'
                                   : 'settings.logStopped',
                               )}
+                            </span>
+                          )}
+                          {request.cacheNote && (
+                            <span
+                              className="ms-2 text-[12px] text-amber"
+                              title={JSON.stringify(request.fingerprint)}
+                            >
+                              {cacheNote(request.cacheNote)}
                             </span>
                           )}
                         </td>

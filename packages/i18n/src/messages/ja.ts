@@ -1288,6 +1288,11 @@ export const ja: Catalog = {
   'settings.logCacheHit': 'キャッシュ率',
   'settings.logCacheHitRate': 'キャッシュヒット率',
   'settings.logCacheDetail': '読み込み {read} · 書き込み {written}',
+  'settings.logCacheTools': 'ツールが変更され、キャッシュが書き直されました',
+  'settings.logCacheInstructions': '指示が変更され、キャッシュが書き直されました',
+  'settings.logCacheSettings': 'モデル・推論量・ウェブ検索が変わり、キャッシュが書き直されました',
+  'settings.logCacheMessage': 'メッセージ {n} が変わり、そこからキャッシュが書き直されました',
+  'settings.logCacheExpired': 'キャッシュ期限切れ（前回のリクエストから {minutes} 分）',
   'settings.logCost': '費用',
   'settings.costTotal': '推定費用',
   'settings.costBody':

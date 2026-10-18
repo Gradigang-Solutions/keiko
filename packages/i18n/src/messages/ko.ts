@@ -1274,6 +1274,11 @@ export const ko: Catalog = {
   'settings.logCacheHit': '캐시 적중',
   'settings.logCacheHitRate': '캐시 적중률',
   'settings.logCacheDetail': '읽기 {read} · 쓰기 {written}',
+  'settings.logCacheTools': '도구가 바뀌어 캐시를 다시 썼습니다',
+  'settings.logCacheInstructions': '지시가 바뀌어 캐시를 다시 썼습니다',
+  'settings.logCacheSettings': '모델·추론 강도·웹 검색이 바뀌어 캐시를 다시 썼습니다',
+  'settings.logCacheMessage': '메시지 {n}이(가) 바뀌어 그 뒤로 캐시를 다시 썼습니다',
+  'settings.logCacheExpired': '캐시 만료(마지막 요청 후 {minutes}분)',
   'settings.logCost': '비용',
   'settings.costTotal': '예상 비용',
   'settings.costBody':

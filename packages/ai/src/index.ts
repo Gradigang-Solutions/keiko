@@ -16,3 +16,4 @@ export {
   highlightsTask,
   materialTask,
 } from './tasks.ts'
+export { fingerprintOf, prefixChange, type Fingerprint } from './fingerprint.ts'

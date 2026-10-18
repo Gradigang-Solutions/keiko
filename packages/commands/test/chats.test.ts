@@ -188,4 +188,39 @@ describe('chats', () => {
       await app.bus.query('ai.request.group.list', { days: 1, offset: 1, limit: 1 }),
     ).toMatchObject({ total: 2, groups: [{ chatId: 'chat-a' }] })
   })
+
+  test('the request log says what changed when a request couldn’t read the cache', async () => {
+    const app = await seededApp()
+    await askAi(app)
+    await app.bus.execute('ai.chat.send', { chatId: 'chat-a', text: 'Hello' })
+    await app.bus.execute('ai.chat.send', { chatId: 'chat-a', text: 'And then?' })
+    // Web search changes what's sent before the conversation: nothing of it can be read again.
+    await app.bus.execute('ai.chat.search.set', { chatId: 'chat-a', on: true })
+    await app.bus.execute('ai.chat.send', { chatId: 'chat-a', text: 'Search it' })
+
+    const { groups } = await app.bus.query('ai.request.group.list', { days: 1 })
+
+    // Newest first: the search turned on, then a request that only added to the one before.
+    expect(groups[0]!.requests.map((request) => request.cacheNote)).toEqual([
+      { part: 'settings' },
+      null,
+      null,
+    ])
+  })
+
+  test('a chat loads the tools it uses most, and the model finds the others when it needs them', async () => {
+    const app = await seededApp()
+    const provider = await askAi(app)
+
+    await app.bus.execute('ai.chat.send', { chatId: 'chat-a', text: 'Hello' })
+
+    const tools = provider.requests[0]!.tools ?? []
+    const loaded = tools.filter((tool) => !tool.deferred).map((tool) => tool.name)
+    expect(loaded).toEqual(expect.arrayContaining(['card_search', 'note_create', 'offer_replies']))
+    expect(loaded.length).toBeLessThan(10)
+    // Every tool is still there to find, and to call once found.
+    expect(tools.find((tool) => tool.name === 'stats_summary_get')).toMatchObject({
+      deferred: true,
+    })
+  })
 })

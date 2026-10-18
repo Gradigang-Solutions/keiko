@@ -34,11 +34,16 @@ export interface Message {
   parts: Part[]
 }
 
-/** A tool the model may call: its parameters as JSON Schema. */
+/**
+ * A tool the model may call: its parameters as JSON Schema. `deferred`: loaded only when the model
+ * looks for it (Anthropic's tool search), so it costs nothing until then; a provider that can't
+ * defer sends it loaded.
+ */
 export interface Tool {
   name: string
   description: string
   parameters: Record<string, unknown>
+  deferred?: boolean
 }
 
 export interface Request {
