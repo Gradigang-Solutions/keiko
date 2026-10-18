@@ -71,9 +71,9 @@ export function TopicPage({ topicId }: { topicId: string }) {
   if (topic === null) return <Placeholder title="screen.notFound" />
   if (phone) return <PhoneTopic topic={topic} />
   return (
-    <div className="flex min-h-full">
+    <div className="flex min-h-full shrink-0">
       {panel && (
-        <aside className="w-[264px] shrink-0 border-e border-line-soft bg-pane/60 p-3 max-lg:hidden">
+        <aside className="sticky top-0 h-dvh w-[264px] shrink-0 self-start overflow-y-auto border-e border-line-soft bg-pane/60 p-3 max-lg:hidden">
           <TopicTree currentId={topic.id} />
         </aside>
       )}
