@@ -1557,6 +1557,7 @@ export const ar: Catalog = {
   'ask.kind.material.image': 'صورة جديدة',
   'command.ui.pendingChanges.open': 'راجع التغييرات المعلّقة',
   'ask.pending': 'التغييرات المعلّقة',
+  'shell.pending': 'التغييرات المعلّقة',
   'ask.proposals':
     '{count, plural, zero {لا اقتراحات} one {اقتراح واحد} two {اقتراحان} few {# اقتراحات} many {# اقتراحًا} other {# اقتراح}}',
   'ask.pendingHint': 'تغييرات اقترحها الذكاء الاصطناعي بانتظار أن تطبّقها أو ترفضها.',

@@ -1605,6 +1605,7 @@ export const ru: Catalog = {
   'ask.kind.material.image': 'Новое изображение',
   'command.ui.pendingChanges.open': 'Просмотреть ожидающие изменения',
   'ask.pending': 'Ожидающие изменения',
+  'shell.pending': 'Ожидают',
   'ask.proposals':
     '{count, plural, one {# предложение} few {# предложения} many {# предложений} other {# предложения}}',
   'ask.pendingHint': 'Изменения, предложенные ИИ, ждут вашего решения.',

@@ -1465,6 +1465,7 @@ export const zh: Catalog = {
   'ask.kind.material.image': '新图片',
   'command.ui.pendingChanges.open': '查看待处理的更改',
   'ask.pending': '待处理的更改',
+  'shell.pending': '待处理的更改',
   'ask.proposals': '{count, plural, other {# 个提议}}',
   'ask.pendingHint': 'AI 提议的更改，等待你应用或拒绝。',
   'ask.pendingNone': '没有待处理的内容。',

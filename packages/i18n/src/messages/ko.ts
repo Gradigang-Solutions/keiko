@@ -1509,6 +1509,7 @@ export const ko: Catalog = {
   'ask.kind.material.image': '새 이미지',
   'command.ui.pendingChanges.open': '대기 중인 변경 검토',
   'ask.pending': '대기 중인 변경',
+  'shell.pending': '대기 중인 변경',
   'ask.proposals': '{count, plural, other {제안 #개}}',
   'ask.pendingHint': 'AI가 제안한 변경이 적용 또는 거부를 기다립니다.',
   'ask.pendingNone': '대기 중인 항목이 없습니다.',

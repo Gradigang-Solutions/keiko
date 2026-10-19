@@ -1854,6 +1854,7 @@ export const en = {
   // Pending changes (16).
   'command.ui.pendingChanges.open': 'Review pending changes',
   'ask.pending': 'Pending changes',
+  'shell.pending': 'Pending changes',
   'ask.proposals': '{count, plural, one {# proposal} other {# proposals}}',
   'ask.pendingHint': 'Changes the AI proposed, waiting for you to apply or reject them.',
   'ask.pendingNone': 'Nothing waiting.',

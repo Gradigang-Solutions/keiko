@@ -10,7 +10,7 @@ Mockups: the items reuse 09's proposal views and [09d](../design/mockups/09-ask-
 
 | Where | Behaviour |
 |---|---|
-| Desktop | A **Pending changes** row in the sidebar, above Settings, with the count of changes waiting (accent badge, as Review's). Shown only while something waits. |
+| Desktop | A **Pending changes** row in the sidebar, above Settings, with the count of changes waiting (accent badge, as Review's). Shown only while something waits. One line in every language: a shorter label where the full one can't fit ("En attente", "Ausstehend"), cut if still too long, the full one in its tooltip. |
 | Phone | The same count on the Ask AI tab, and a "N pending changes" row at the top of its chat list; with AI off (no Ask AI tab), a Pending changes row in More. |
 | Review | Nothing (focus mode): what arrives meanwhile waits. |
 | ⌘P | **Review pending changes**, while something waits. |
@@ -50,3 +50,4 @@ A proposal's card in a chat (09 §6) opens the same view for that one proposal.
 - A change with no wording of its own (CHANGE) shows the command it runs and its params, and a Commands toggle at the bottom left (here and in the review modal, in place of "Applied as one step…") lists every command a proposal runs, in order, with its params, those left out marked (owner's request, 2026-10-18): applying a change is never blind.
 - An MCP client's proposals name it ("From Claude", 2026-10-19): the name it registered with when the user connected it (17).
 - The AI and MCP clients can withdraw their own proposals (2026-10-19, owner's request): asked again after a misunderstanding, the AI took back nothing and the user had to reject the first proposal themselves. A withdrawn proposal leaves Pending changes, and its chat card reads "Withdrawn".
+- The sidebar row keeps to one line (2026-10-19, owner's report): in French and German the full label wrapped onto two centred lines; those languages get a short one there, the dialog keeping the full title.

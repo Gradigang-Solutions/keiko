@@ -1577,6 +1577,7 @@ export const de: Catalog = {
   'ask.kind.material.image': 'Neues Bild',
   'command.ui.pendingChanges.open': 'Ausstehende Änderungen prüfen',
   'ask.pending': 'Ausstehende Änderungen',
+  'shell.pending': 'Ausstehend',
   'ask.proposals': '{count, plural, one {# Vorschlag} other {# Vorschläge}}',
   'ask.pendingHint': 'Von der KI vorgeschlagene Änderungen, die auf deine Entscheidung warten.',
   'ask.pendingNone': 'Nichts ausstehend.',

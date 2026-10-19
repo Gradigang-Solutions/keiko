@@ -1572,6 +1572,7 @@ export const it: Catalog = {
   'ask.kind.material.image': 'Nuova immagine',
   'command.ui.pendingChanges.open': 'Rivedi le modifiche in attesa',
   'ask.pending': 'Modifiche in attesa',
+  'shell.pending': 'Modifiche in attesa',
   'ask.proposals': '{count, plural, one {# proposta} other {# proposte}}',
   'ask.pendingHint': 'Modifiche proposte dall’IA, in attesa che tu le applichi o le rifiuti.',
   'ask.pendingNone': 'Niente in attesa.',

@@ -1568,6 +1568,7 @@ export const es: Catalog = {
   'ask.kind.material.image': 'Nueva imagen',
   'command.ui.pendingChanges.open': 'Revisar cambios pendientes',
   'ask.pending': 'Cambios pendientes',
+  'shell.pending': 'Cambios pendientes',
   'ask.proposals': '{count, plural, one {# propuesta} other {# propuestas}}',
   'ask.pendingHint': 'Cambios que propuso la IA, a la espera de que los apliques o rechaces.',
   'ask.pendingNone': 'Nada pendiente.',

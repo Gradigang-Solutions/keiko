@@ -1526,6 +1526,7 @@ export const ja: Catalog = {
   'ask.kind.material.image': '新しい画像',
   'command.ui.pendingChanges.open': '保留中の変更を確認',
   'ask.pending': '保留中の変更',
+  'shell.pending': '保留中の変更',
   'ask.proposals': '{count, plural, other {#件の提案}}',
   'ask.pendingHint': 'AI が提案した変更が、適用か却下を待っています。',
   'ask.pendingNone': '保留中のものはありません。',

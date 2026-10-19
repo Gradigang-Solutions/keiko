@@ -1582,6 +1582,7 @@ export const fr: Catalog = {
   'ask.kind.material.image': 'Nouvelle image',
   'command.ui.pendingChanges.open': 'Examiner les changements en attente',
   'ask.pending': 'Changements en attente',
+  'shell.pending': 'En attente',
   'ask.proposals': '{count, plural, one {# proposition} other {# propositions}}',
   'ask.pendingHint': 'Les changements proposés par l’IA, en attente de votre décision.',
   'ask.pendingNone': 'Rien en attente.',
