@@ -15,6 +15,7 @@ import {
 import { z } from 'zod'
 import { deckPath, entityId, liveDecks } from '../content/lookup.ts'
 import { cardContents } from '../content/render.ts'
+import { queueKey } from '../content/search.ts'
 import { defineQuery, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { studyView } from '../review/queries.ts'
@@ -33,6 +34,7 @@ export type ImpactKind =
   | 'unsuspend'
   | 'bury'
   | 'flag'
+  | 'reposition'
   | 'retag'
   | 'create'
   | 'material'
@@ -53,6 +55,8 @@ export interface CardFacts {
   suspended: boolean
   buried: boolean
   flag: CardRow['flag']
+  /** For a reposition: its place among its deck's new cards (1: the next one); null if studied. */
+  position?: number | null
 }
 
 /** One card an item changes: its question, as it is now, and what the item changes of it. */
@@ -81,6 +85,11 @@ export interface ItemImpact {
   cards: { total: number; lines: CardLine[] }
   /** Cards the call names that it leaves as they are (a reset of cards already new). */
   unchanged: number
+  /**
+   * For a reposition: the cards it names (a query's, as it found them) and those of them already
+   * studied, which keep their place. Its lines are its cards in their new order.
+   */
+  reposition: { matched: number; skipped: number } | null
   /** The notes it retags (at most 200 listed). */
   notes: { total: number; lines: NoteLine[] }
   /** A value it changes (a name, a setting): before (null: made by it) and after. */
@@ -121,6 +130,7 @@ const kindByCommand: Record<string, ImpactKind> = {
   'card.unsuspend': 'unsuspend',
   'card.bury': 'bury',
   'card.flag': 'flag',
+  'card.reposition': 'reposition',
   'topic.merge': 'merge',
   'topic.summary.update': 'summary',
   'topic.material.update': 'rewriteNote',
@@ -176,6 +186,44 @@ function loss(kind: ImpactKind, line: CardLine): number {
   if (kind === 'dueDate' && now.due !== null && line.after.due != null)
     return Math.abs(line.after.due - now.due)
   return 0
+}
+
+/** Cards' places in queue order (1: the next one), by id. */
+const queueRanks = (cards: readonly CardRow[]) =>
+  new Map(
+    cards
+      .toSorted((a, b) => (queueKey(a) < queueKey(b) ? -1 : 1))
+      .map((card, i) => [card.id, i + 1]),
+  )
+
+/**
+ * A reposition's cards' places among their decks' new cards (1: the next one), now and as its dry
+ * run leaves them: each deck's new cards in queue order, as written before and after.
+ */
+async function queuePlaces(
+  ctx: QueryContext,
+  item: ProposalItem,
+): Promise<Map<string, { now: number | null; after: number }>> {
+  const written = new Map<string, CardRow>()
+  for (const change of item.preview) {
+    if (change.table === 'cards' && change.after) written.set(change.id, change.after as CardRow)
+  }
+  const places = new Map<string, { now: number | null; after: number }>()
+  const deckIds = new Set([...written.values()].map((card) => card.deckId))
+  for (const deckId of deckIds) {
+    const cards = (await ctx.store.where('cards', 'deckId', deckId)).filter((c) => !c.deleted)
+    const schedules = await ctx.store.getMany(
+      'schedules',
+      cards.map((card) => card.id),
+    )
+    const fresh = cards.filter((_, i) => (schedules[i]?.state?.state ?? 'new') === 'new')
+    const now = queueRanks(fresh)
+    const after = queueRanks(fresh.map((card) => written.get(card.id) ?? card))
+    for (const [id, place] of after) {
+      if (written.has(id)) places.set(id, { now: now.get(id) ?? null, after: place })
+    }
+  }
+  return places
 }
 
 /** A setting never changed yet has no row before: its value then is its default, as it shows. */
@@ -462,27 +510,38 @@ export const proposalImpactGet = defineQuery({
           if (was.buriedUntil !== is.buriedUntil)
             set(is.id, { buried: is.buriedUntil !== null && is.buriedUntil > view.now })
           if (was.flag !== is.flag) set(is.id, { flag: is.flag })
+          if (JSON.stringify(was.order) !== JSON.stringify(is.order)) set(is.id, {})
         }
       }
+      const named = (item.params as { cardIds?: unknown } | null)?.cardIds
+      const order = new Map(Array.isArray(named) ? named.map((id, i) => [id as string, i]) : [])
+      const positions = kind === 'reposition' ? await queuePlaces(ctx, item) : null
       const lines: CardLine[] = []
       for (const [cardId, change] of after) {
         const card = cardsById.get(cardId)
+        const now = card && !card.deleted ? facts(card, view) : null
+        const place = positions?.get(cardId)
         lines.push({
           cardId,
-          front: card ? (await contentOf(card)).front : '',
-          now: card && !card.deleted ? facts(card, view) : null,
-          after: change,
+          front: '',
+          now: now && place ? { ...now, position: place.now } : now,
+          after: place ? { ...change, position: place.after } : change,
         })
       }
-      // The AI's order, then those that lose the most first.
-      const named = (item.params as { cardIds?: unknown } | null)?.cardIds
-      const order = new Map(Array.isArray(named) ? named.map((id, i) => [id as string, i]) : [])
-      lines.sort(
-        (a, b) =>
-          loss(kind, b) - loss(kind, a) ||
-          (a.now?.deck ?? '').localeCompare(b.now?.deck ?? '') ||
-          (order.get(a.cardId) ?? 0) - (order.get(b.cardId) ?? 0),
+      // A reposition's cards in their new order; others those that lose the most first, by deck,
+      // then in the AI's order.
+      lines.sort((a, b) =>
+        kind === 'reposition'
+          ? (order.get(a.cardId) ?? 0) - (order.get(b.cardId) ?? 0)
+          : loss(kind, b) - loss(kind, a) ||
+            (a.now?.deck ?? '').localeCompare(b.now?.deck ?? '') ||
+            (order.get(a.cardId) ?? 0) - (order.get(b.cardId) ?? 0),
       )
+      // Only the cards listed are rendered: a bulk change's thousands aren't.
+      for (const line of lines.slice(0, LISTED)) {
+        const card = cardsById.get(line.cardId)
+        if (card) line.front = (await contentOf(card)).front
+      }
       // A merge retags the source's notes: listed as a retag's are.
       const retags = kind === 'retag' || kind === 'merge'
       const notes: NoteLine[] = []
@@ -518,6 +577,15 @@ export const proposalImpactGet = defineQuery({
         kind,
         cards: { total: lines.length, lines: lines.slice(0, LISTED) },
         unchanged: Array.isArray(named) ? Math.max(0, named.length - lines.length) : 0,
+        reposition:
+          kind === 'reposition' && Array.isArray(named)
+            ? {
+                matched: named.length,
+                skipped: named.filter(
+                  (id) => (view.states.get(id as string)?.state ?? 'new') !== 'new',
+                ).length,
+              }
+            : null,
         notes: { total: retagged, lines: notes },
         value:
           kind === 'merge'

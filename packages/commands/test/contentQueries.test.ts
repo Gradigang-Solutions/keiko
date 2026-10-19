@@ -251,6 +251,33 @@ describe('content queries', () => {
       (await bus.query('search.results.get', { query: 'krebs', filter: 'cards' })).topics,
     ).toEqual([])
   })
+
+  test('card.search sorts by a note field, numbers by value, and can give ids alone', async () => {
+    const { bus, ids } = await seededApp()
+    const lessons = new Map<string, string>()
+    for (const lesson of ['L10', 'L2', 'L1']) {
+      const { cardIds } = await bus.execute('note.create', {
+        deckId: ids.decks.chemistry,
+        noteTypeId: 'basic',
+        fields: { Front: `Lesson ${lesson}`, Back: lesson },
+        tags: ['lessons'],
+      })
+      lessons.set(lesson, cardIds[0]!)
+    }
+
+    const found = await bus.query('card.search', {
+      query: 'tag:lessons',
+      sort: [{ by: 'field:Back' }],
+      idsOnly: true,
+      limit: 5000,
+    })
+
+    expect(found).toMatchObject({
+      cards: [],
+      cardIds: ['L1', 'L2', 'L10'].map((lesson) => lessons.get(lesson)),
+      total: 3,
+    })
+  })
 })
 
 describe('screen queries', () => {

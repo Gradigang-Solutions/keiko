@@ -487,6 +487,12 @@ export const fr: Catalog = {
   'browse.clearFilters': 'Effacer les filtres',
   'browse.retag': 'Réétiqueter',
   'browse.noteType': 'Changer le type de note',
+  'browse.reposition': 'Étudier ensuite',
+  'browse.repositionTitle': 'Étudier ensuite {count, plural, one {# carte} other {# cartes}}',
+  'browse.repositionBody':
+    'Elles passent en tête des nouvelles cartes, avant les autres. Les cartes déjà étudiées gardent leur place.',
+  'browse.repositionShown': 'Dans l’ordre affiché',
+  'browse.repositionShuffle': 'Mélangées',
   'browse.noteTypeMixed':
     'Les cartes sélectionnées ont des types de note différents : sélectionnez des cartes d’un seul type.',
   'browse.retagTitle': 'Réétiqueter',
@@ -1523,6 +1529,7 @@ export const fr: Catalog = {
   'ask.kind.suspend': 'Suspendre',
   'ask.kind.unsuspend': 'Réactiver',
   'ask.kind.bury': 'Enfouir',
+  'ask.kind.reposition': 'Ordre',
   'ask.kind.flag': 'Drapeau',
   'ask.kind.rename': 'Renommer',
   'ask.kind.merge': 'Fusionner',
@@ -1533,6 +1540,13 @@ export const fr: Catalog = {
   'ask.impact.suspend': 'Suspendre {count, plural, one {# carte} other {# cartes}}',
   'ask.impact.unsuspend': 'Réactiver {count, plural, one {# carte} other {# cartes}}',
   'ask.impact.bury': 'Enfouir {count, plural, one {# carte} other {# cartes}} jusqu’à demain',
+  'ask.impact.reposition':
+    'Étudier d’abord {count, plural, one {# nouvelle carte} other {# nouvelles cartes}}',
+  'ask.impact.repositionMatched':
+    '{count, plural, one {# carte trouvée.} other {# cartes trouvées.}}',
+  'ask.impact.repositionSkipped':
+    '{count, plural, one {# carte déjà étudiée garde sa place.} other {# cartes déjà étudiées gardent leur place.}}',
+  'ask.impact.position': 'N° {position, number} de la file',
   'ask.impact.flag': 'Changer le drapeau de {count, plural, one {# carte} other {# cartes}}',
   'ask.impact.retag': 'Changer les tags de {count, plural, one {# note} other {# notes}}',
   'ask.impact.rename': 'Renommer « {before} » en « {after} »',
@@ -1736,6 +1750,7 @@ export const fr: Catalog = {
   'command.card.bury': 'Enfouir jusqu’à demain',
   'command.card.flag': 'Changer le drapeau des cartes',
   'command.card.forget': 'Remettre les cartes à Nouvelle',
+  'command.card.reposition': 'Repositionner les nouvelles cartes',
   'command.card.dueDate.set': 'Définir l’échéance',
   'command.card.deck.set': 'Changer le deck de la carte',
   'command.deck.create': 'Nouveau deck',

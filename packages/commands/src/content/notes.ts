@@ -14,6 +14,8 @@ import {
   unlessDeleted,
 } from './lookup.ts'
 import { noteProblems } from './checks.ts'
+import { searchQuery } from './search.ts'
+import { countOf, proposable, selectedCards } from './selection.ts'
 import { ensureTopics } from './topics.ts'
 import { createCard, markDeleted } from './writes.ts'
 
@@ -208,7 +210,12 @@ export const noteTagsUpdate = defineCommand({
   title: 'Retag notes',
   schema: z
     .object({
-      noteIds: noteIdList,
+      noteIds: noteIdList.optional(),
+      query: searchQuery
+        .optional()
+        .describe(
+          "Instead of noteIds: the notes of the cards this search finds (Browse's syntax, as card_search takes it). Proposed, it's resolved at once to the notes it finds then: the user accepts exactly those.",
+        ),
       add: tagList.optional(),
       remove: tagList.optional(),
       set: tagList.optional(),
@@ -219,11 +226,28 @@ export const noteTagsUpdate = defineCommand({
     .refine(
       (p) => p.set !== undefined || p.add !== undefined || p.remove !== undefined,
       'Nothing to update',
-    ),
+    )
+    .refine((p) => (p.noteIds === undefined) !== (p.query === undefined), {
+      message: 'Name the notes (noteIds) or search for their cards (query): one of the two',
+    }),
   writes: true,
   ai: 'propose',
-  async execute({ noteIds, add = [], remove = [], set }, ctx) {
-    const notes = await requireNotes(ctx.store, noteIds)
+  // A query becomes the notes of the cards it finds now.
+  async freeze({ query, ...params }, ctx) {
+    if (query === undefined) return { params }
+    const cards = await selectedCards(ctx, { query })
+    proposable(cards, query)
+    const noteIds = [...new Set(cards.map((card) => card.noteId))]
+    return {
+      params: { ...params, noteIds },
+      summary: `The query matched ${countOf(cards.length, 'card')}, of ${countOf(noteIds.length, 'note')}.`,
+    }
+  },
+  async execute({ noteIds, query, add = [], remove = [], set }, ctx) {
+    const ids = noteIds ?? [
+      ...new Set((await selectedCards(ctx, { query })).map((card) => card.noteId)),
+    ]
+    const notes = await requireNotes(ctx.store, ids)
     const changes = notes.map((note) => {
       const target = set
         ? unique(set)

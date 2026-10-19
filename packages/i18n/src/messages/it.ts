@@ -483,6 +483,12 @@ export const it: Catalog = {
   'browse.clearFilters': 'Cancella filtri',
   'browse.retag': 'Ritagga',
   'browse.noteType': 'Cambia tipo di nota',
+  'browse.reposition': 'Studia come prossime',
+  'browse.repositionTitle': 'Studia come prossime {count, plural, one {# carta} other {# carte}}',
+  'browse.repositionBody':
+    'Passano in cima alle carte nuove, prima delle altre. Le carte già studiate mantengono il loro posto.',
+  'browse.repositionShown': 'Nell’ordine mostrato',
+  'browse.repositionShuffle': 'Mescolate',
   'browse.noteTypeMixed':
     'Le schede selezionate hanno tipi di nota diversi: seleziona schede di un solo tipo.',
   'browse.retagTitle': 'Ritagga',
@@ -1515,6 +1521,7 @@ export const it: Catalog = {
   'ask.kind.suspend': 'Sospendi',
   'ask.kind.unsuspend': 'Riattiva',
   'ask.kind.bury': 'Rimanda',
+  'ask.kind.reposition': 'Ordine',
   'ask.kind.flag': 'Bandiera',
   'ask.kind.rename': 'Rinomina',
   'ask.kind.merge': 'Unisci',
@@ -1525,6 +1532,13 @@ export const it: Catalog = {
   'ask.impact.suspend': 'Sospendi {count, plural, one {# carta} other {# carte}}',
   'ask.impact.unsuspend': 'Riattiva {count, plural, one {# carta} other {# carte}}',
   'ask.impact.bury': 'Rimanda {count, plural, one {# carta} other {# carte}} a domani',
+  'ask.impact.reposition':
+    'Studia prima {count, plural, one {# carta nuova} other {# carte nuove}}',
+  'ask.impact.repositionMatched':
+    '{count, plural, one {# carta trovata.} other {# carte trovate.}}',
+  'ask.impact.repositionSkipped':
+    '{count, plural, one {# carta già studiata mantiene il suo posto.} other {# carte già studiate mantengono il loro posto.}}',
+  'ask.impact.position': 'N. {position, number} in coda',
   'ask.impact.flag': 'Cambia la bandiera di {count, plural, one {# carta} other {# carte}}',
   'ask.impact.retag': 'Cambia i tag di {count, plural, one {# nota} other {# note}}',
   'ask.impact.rename': 'Rinomina «{before}» in «{after}»',
@@ -1723,6 +1737,7 @@ export const it: Catalog = {
   'command.card.bury': 'Accantona fino a domani',
   'command.card.flag': 'Contrassegna le schede',
   'command.card.forget': 'Reimposta le schede come nuove',
+  'command.card.reposition': 'Riposiziona le carte nuove',
   'command.card.dueDate.set': 'Imposta scadenza',
   'command.card.deck.set': 'Cambia il mazzo della scheda',
   'command.deck.create': 'Nuovo mazzo',

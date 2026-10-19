@@ -23,6 +23,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
+import { RadioGroup, RadioGroupItem } from '@keiko/ui-web/components/radio-group'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from 'cn'
 import { ChevronDown, X } from 'lucide-react'
@@ -34,18 +35,19 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useQueries, useQuery, useSettingValue } from '@/lib/read'
+import { useView } from '@/lib/views'
 import { DeckSelect } from '@/components/DeckSelect'
 import type { CardSummary } from '@/lib/cards'
 
-type Open = 'retag' | 'move' | 'dueDate' | 'noteType' | 'delete' | null
+type Open = 'retag' | 'move' | 'dueDate' | 'reposition' | 'noteType' | 'delete' | null
 
 /** The most cards Edit with AI takes (a chat's context holds 500). */
 const EDIT_LIMIT = 500
 
 /**
  * What can be done to the selected cards (06 §5): retag their notes, move them, suspend or
- * unsuspend, edit them with AI (while it's on), delete; under More, reset to new, set a due date, change their notes' type (all of
- * one type). Floating at the bottom of the table; on a
+ * unsuspend, edit them with AI (while it's on), delete; under More, reset to new, set a due date,
+ * study them next, change their notes' type (all of one type). Floating at the bottom of the table; on a
  * phone, the bar across the bottom (M08).
  */
 export function BulkBar({
@@ -123,6 +125,12 @@ export function BulkBar({
       more: true,
     },
     { key: 'dueDate', label: t('review.dueDate'), run: () => setOpen('dueDate'), more: true },
+    {
+      key: 'reposition',
+      label: t('browse.reposition'),
+      run: () => setOpen('reposition'),
+      more: true,
+    },
     {
       key: 'noteType',
       label: t('browse.noteType'),
@@ -248,6 +256,11 @@ export function BulkBar({
         open={open === 'dueDate'}
         onOpenChange={(on) => setOpen(on ? 'dueDate' : null)}
       />
+      <RepositionDialog
+        cardIds={cardIds}
+        open={open === 'reposition'}
+        onClose={() => setOpen(null)}
+      />
       <AlertDialog open={open === 'delete'} onOpenChange={(on) => setOpen(on ? 'delete' : null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -358,6 +371,59 @@ function MoveDialog({
           >
             {t('browse.move')}
           </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/**
+ * Study next: the selected new cards to the front of the new-card queue, in the order Browse shows
+ * them (its sort, then their place in the queue) or shuffled (`card.reposition`).
+ */
+function RepositionDialog({
+  cardIds,
+  open,
+  onClose,
+}: {
+  cardIds: string[]
+  open: boolean
+  onClose: () => void
+}) {
+  const t = useT()
+  const { bus } = useDevice()
+  const shown = useView('browse.sort')
+  const [order, setOrder] = useState<'shown' | 'shuffle'>('shown')
+  const submit = () =>
+    bus
+      .execute('card.reposition', {
+        cardIds,
+        sort: order === 'shuffle' ? [{ by: 'random' }] : [shown],
+      })
+      .then(onClose)
+      .catch((error: unknown) => reportFailure(t, error))
+  return (
+    <Dialog open={open} onOpenChange={(on) => !on && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t('browse.repositionTitle', { count: cardIds.length })}</DialogTitle>
+          <DialogDescription>{t('browse.repositionBody')}</DialogDescription>
+        </DialogHeader>
+        <RadioGroup value={order} onValueChange={(v) => setOrder(v as 'shown' | 'shuffle')}>
+          <label className="flex items-center gap-2.5 text-[13.5px]">
+            <RadioGroupItem value="shown" />
+            {t('browse.repositionShown')}
+          </label>
+          <label className="flex items-center gap-2.5 text-[13.5px]">
+            <RadioGroupItem value="shuffle" />
+            {t('browse.repositionShuffle')}
+          </label>
+        </RadioGroup>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            {t('dialog.cancel')}
+          </Button>
+          <Button onClick={() => void submit()}>{t('browse.reposition')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

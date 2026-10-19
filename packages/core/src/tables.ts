@@ -10,6 +10,7 @@ import type { HighlightSnapshot, MaterialSnapshot } from './schemas/material.ts'
 import type { ProposalItem } from './schemas/proposal.ts'
 import type { ImportCreated, ImportTotals, MediaFile } from './schemas/import.ts'
 import type { CustomStudy, ReviewData, ReviewScope } from './schemas/review.ts'
+import { formatHlc, parseHlc } from './hlc.ts'
 import type { JsonValue } from './json.ts'
 import type { ScheduledChange, SchedulingState } from './scheduling/types.ts'
 
@@ -40,8 +41,9 @@ export type CardRow = {
   /** Its note's tags. */
   tags: string[]
   /**
-   * An imported card's place among new cards, kept from its source: the import's start, then its
-   * position there, so cards imported over many runs keep the source's order. Absent otherwise.
+   * Its place among new cards when it isn't its creation's: an imported card's, kept from its
+   * source (the import's start, then its position there, so cards imported over many runs keep
+   * the source's order), or where `card.reposition` put it (`frontOrderHlc`). Absent otherwise.
    */
   order?: { hlc: string; position: number }
 } & CardSnapshot
@@ -88,7 +90,8 @@ export interface ScheduleRow {
   learningDue: number | null
   /**
    * Creation order of a new card: its creating run's HLC, then its position in that run
-   * (`newOrderKey`). Null otherwise, or while suspended or deleted. The same on every device.
+   * (`newOrderKey`), or the place its `order` gives it. Null otherwise, or while suspended or
+   * deleted. The same on every device.
    */
   newOrder: string | null
   /**
@@ -475,6 +478,27 @@ export function inRange(value: unknown, from?: RangeValue, to?: RangeValue): boo
  */
 export function newOrderKey(createdHlc: string, position: number): string {
   return `${createdHlc}#${String(position).padStart(12, '0')}`
+}
+
+/** A number's digits complemented (0 ↔ 9), padded: a later value sorts first. */
+const flipped = (value: number, digits: number) =>
+  String(value)
+    .padStart(digits, '0')
+    .replace(/\d/g, (digit) => String(9 - Number(digit)))
+
+/**
+ * The `order.hlc` of cards `card.reposition` puts at the front of the new cards: shaped as an
+ * HLC at time 0, so it comes before every run's, holding the run's own HLC with its digits
+ * complemented, so a later repositioning comes before an earlier one. A valid HLC wherever one is
+ * checked: the row syncs to devices that predate it, and they order it the same way.
+ */
+export function frontOrderHlc(runHlc: string): string {
+  const { ms, counter, node } = parseHlc(runHlc)
+  return formatHlc({
+    ms: 0,
+    counter: 0,
+    node: `front.${flipped(ms, 15)}${flipped(counter, 5)}.${node}`,
+  })
 }
 
 /** Read access to tables. Shared by every storage backend. */

@@ -213,6 +213,7 @@ const definedCommands = [
   cards.cardFlag,
   cards.cardForget,
   cards.cardDueDateSet,
+  cards.cardReposition,
   cards.cardDeckSet,
   decks.deckCreate,
   decks.deckRename,

@@ -50,7 +50,7 @@ Floating light bar centred at the bottom of the table area, shown when ≥ 1 car
 |---|---|
 | Count | Accent badge "3" + "selected". |
 | Retag · Move · Suspend | Quiet buttons. |
-| More ▾ | A menu of the rest: **Reset to new**, **Set due date…**, **Change note type** (when the selected cards' notes share a note type: the new type, then which old field fills each new one and which old card each new one keeps, with its history; `note.type.set`, as the editor's; off for a mix of note types, the reason under it). On a phone too, after Delete. |
+| More ▾ | A menu of the rest: **Reset to new**, **Set due date…**, **Study next…** (the new cards among them to the front of the new-card queue, in the order shown or shuffled; studied ones keep their place; `card.reposition`), **Change note type** (when the selected cards' notes share a note type: the new type, then which old field fills each new one and which old card each new one keeps, with its history; `note.type.set`, as the editor's; off for a mix of note types, the reason under it). On a phone too, after Delete. |
 | Delete | Red. Asks for confirmation. |
 | ✦ Edit with AI | Accent tint. Opens Ask AI with the selection as context. |
 | × | Clear selection (`Esc`). |
@@ -129,3 +129,4 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 - Added (A3, 2026-10-17): `cid:` terms (Anki's) find cards by their ids, `cid:a,b,c`: what a proposal's Open in Browse opens; the pill reads "Cards 44 chosen".
 - Built (A6a, 2026-10-18): ✦ Edit with AI in the bulk bar (accent tint, while AI is on; 500 cards at most) opens Ask AI on a chat about the selection: the user says what to change, the notes go with the message, the changes are a proposal.
 - Field search (2026-10-20): `name:value` searches the note field of that name, as in Anki, when a note type of the library has one; a client reading through MCP found `Level:N5` returned nothing (it was searched as text).
+- Added (2026-10-20, owner's request): **Study next…** under More, as Anki's Reposition at the start: the selected new cards go to the front of the new-card queue, in the order the table shows (its sort, then their current order) or shuffled.

@@ -32,7 +32,7 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 
 ## Cards
 
-`card.get` and `card.search` return each card's question and answer rendered from its note type's templates, and `card.get` its note's fields by name (for the editor).
+`card.get` and `card.search` return each card's question and answer rendered from its note type's templates, and `card.get` its note's fields by name (for the editor). `card.search` sorts by one key or several, each breaking the ties of the one before: Browse's orders or a note field (`field:Level`, as `card.reposition` sorts, card.md); with `idsOnly` it gives the cards' ids alone, up to 5,000 a page. `review.session.get` gives the AI a long session's cards 50 at a time, the most telling first, with a cursor to the next.
 
 | Query | Title | Properties |
 |---|---|---|

@@ -1,29 +1,47 @@
-import { daysBetween, flagColors, nextStudyDayStart, studyDay, studyDayStart } from '@keiko/core'
+import {
+  type CardRow,
+  daysBetween,
+  flagColors,
+  frontOrderHlc,
+  nextStudyDayStart,
+  studyDay,
+  studyDayStart,
+  type StudyView,
+} from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
+import { cardsOfNote, entityId, newId, requireDeck, unlessDeleted } from './lookup.ts'
+import { cardContents } from './render.ts'
+import { queueKey, repositionSort, sortCards, type SortKey } from './search.ts'
 import {
-  cardsOfNote,
-  entityId,
-  newId,
-  requireCards,
-  requireKnownCards,
-  requireDeck,
-  unlessDeleted,
-} from './lookup.ts'
+  cardSelection,
+  countOf,
+  freezeCards,
+  oneSelection,
+  proposable,
+  selectedCards,
+  selectionView,
+  type Selection,
+} from './selection.ts'
 import { markDeleted, recordScheduleChange } from './writes.ts'
 
 const cardIdList = z.array(entityId).min(1)
 
+/** A bulk command's params: its cards (by id, or a search), and its own. */
+const selecting = <T extends z.ZodRawShape>(shape: T) =>
+  z.object({ ...cardSelection, ...shape }).refine(...oneSelection)
+
 export const cardMove = defineCommand({
   id: 'card.move',
   title: 'Move cards to deck',
-  schema: z.object({ cardIds: cardIdList, deckId: entityId }),
+  schema: selecting({ deckId: entityId }),
   writes: true,
   ai: 'propose',
-  async execute({ cardIds, deckId }, ctx) {
+  freeze: freezeCards,
+  async execute({ deckId, ...selection }, ctx) {
     await requireDeck(ctx.store, deckId)
-    for (const card of await requireCards(ctx.store, cardIds)) {
+    for (const card of await selectedCards(ctx, selection)) {
       if (card.deckId !== deckId) await ctx.store.put('cards', { ...card, deckId })
     }
   },
@@ -67,8 +85,8 @@ export const cardDelete = defineCommand({
   },
 })
 
-async function setSuspended(ctx: CommandContext, ids: readonly string[], suspended: boolean) {
-  for (const card of await requireCards(ctx.store, ids)) {
+async function setSuspended(ctx: CommandContext, selection: Selection, suspended: boolean) {
+  for (const card of await selectedCards(ctx, selection)) {
     if (card.suspended !== suspended) await ctx.store.put('cards', { ...card, suspended })
   }
 }
@@ -76,31 +94,34 @@ async function setSuspended(ctx: CommandContext, ids: readonly string[], suspend
 export const cardSuspend = defineCommand({
   id: 'card.suspend',
   title: 'Suspend cards',
-  schema: z.object({ cardIds: cardIdList }),
+  schema: selecting({}),
   writes: true,
   ai: 'propose',
-  execute: ({ cardIds }, ctx) => setSuspended(ctx, cardIds, true),
+  freeze: freezeCards,
+  execute: (selection, ctx) => setSuspended(ctx, selection, true),
 })
 
 export const cardUnsuspend = defineCommand({
   id: 'card.unsuspend',
   title: 'Unsuspend cards',
-  schema: z.object({ cardIds: cardIdList }),
+  schema: selecting({}),
   writes: true,
   ai: 'propose',
-  execute: ({ cardIds }, ctx) => setSuspended(ctx, cardIds, false),
+  freeze: freezeCards,
+  execute: (selection, ctx) => setSuspended(ctx, selection, false),
 })
 
 export const cardBury = defineCommand({
   id: 'card.bury',
   title: 'Bury until tomorrow',
-  schema: z.object({ cardIds: cardIdList }),
+  schema: selecting({}),
   writes: true,
   ai: 'propose',
-  async execute({ cardIds }, ctx) {
+  freeze: freezeCards,
+  async execute(selection, ctx) {
     const dayStart = await ctx.settings.get('general.dayStart')
     const buriedUntil = nextStudyDayStart(ctx.clock.now(), ctx.clock.timeZone, dayStart)
-    for (const card of await requireCards(ctx.store, cardIds)) {
+    for (const card of await selectedCards(ctx, selection)) {
       if (card.buriedUntil !== buriedUntil) await ctx.store.put('cards', { ...card, buriedUntil })
     }
   },
@@ -110,11 +131,12 @@ export const cardFlag = defineCommand({
   id: 'card.flag',
   title: 'Flag cards',
   /** One of seven colours, as in Anki; null clears the flag. */
-  schema: z.object({ cardIds: cardIdList, flag: z.enum(flagColors).nullable() }),
+  schema: selecting({ flag: z.enum(flagColors).nullable() }),
   writes: true,
   ai: 'propose',
-  async execute({ cardIds, flag }, ctx) {
-    for (const card of await requireCards(ctx.store, cardIds)) {
+  freeze: freezeCards,
+  async execute({ flag, ...selection }, ctx) {
+    for (const card of await selectedCards(ctx, selection)) {
       if (card.flag !== flag) await ctx.store.put('cards', { ...card, flag })
     }
   },
@@ -155,14 +177,15 @@ const changeIdParam = newId.optional()
 export const cardForget = defineCommand({
   id: 'card.forget',
   title: 'Reset cards to new',
-  schema: z.object({ cardIds: cardIdList, changeId: changeIdParam }),
+  schema: selecting({ changeId: changeIdParam }),
   writes: true,
   ai: 'propose',
+  freeze: freezeCards,
   // Back to new, at their place in creation order. Their reviews stay (stats, history) but no
   // longer schedule them; review and lapse counts start over. A card already new (as this device
   // sees it) is left alone: nothing to reset, and nothing for other devices to hear about.
-  async execute({ cardIds, changeId }, ctx) {
-    for (const card of await requireKnownCards(ctx.store, cardIds)) {
+  async execute({ changeId, ...selection }, ctx) {
+    for (const card of await selectedCards(ctx, selection, { known: true })) {
       const state = (await ctx.store.get('schedules', card.id))?.state?.state ?? 'new'
       if (state === 'new') continue
       const id = await changeIdFor(ctx, { kind: 'forget' }, changeId, card.id)
@@ -179,8 +202,7 @@ export const cardForget = defineCommand({
 export const cardDueDateSet = defineCommand({
   id: 'card.dueDate.set',
   title: 'Set due date',
-  schema: z.object({
-    cardIds: cardIdList,
+  schema: selecting({
     /**
      * The study day it becomes due (`YYYY-MM-DD`), today or later: a date, not a count of days, so
      * a proposal accepted or a call retried another day still means the same day.
@@ -195,9 +217,10 @@ export const cardDueDateSet = defineCommand({
   }),
   writes: true,
   ai: 'propose',
+  freeze: freezeCards,
   // Makes the cards review cards due that day, as Anki does: new and learning ones too. Their
   // memory state stays (a new card's comes from the interval).
-  async execute({ cardIds, day, interval = null, changeId }, ctx) {
+  async execute({ day, interval = null, changeId, ...selection }, ctx) {
     const dayStart = await ctx.settings.get('general.dayStart')
     const now = ctx.clock.now()
     const { timeZone } = ctx.clock
@@ -206,7 +229,7 @@ export const cardDueDateSet = defineCommand({
     // Retries first: a call repeated once its day has passed is the same change, and changes
     // nothing. Only a change still to make needs a day ahead.
     const toChange: { cardId: string; id: string }[] = []
-    for (const card of await requireKnownCards(ctx.store, cardIds)) {
+    for (const card of await selectedCards(ctx, selection, { known: true })) {
       const id = await changeIdFor(ctx, { kind: 'due', due, day, interval }, changeId, card.id)
       if (id !== null) toChange.push({ cardId: card.id, id })
     }
@@ -224,5 +247,89 @@ export const cardDueDateSet = defineCommand({
         interval,
       })
     }
+  },
+})
+
+/** The positions a run's repositioned cards count down from: room for a library's cards many times. */
+const FRONT_POSITIONS = 100_000_000_000
+
+/** Whether a card is new as this device sees it: never studied, or reset. */
+const isNew = (view: StudyView, card: CardRow) =>
+  (view.states.get(card.id)?.state ?? 'new') === 'new'
+
+/** Cards by their place in the new-card queue now (`queueKey`). */
+const byQueue = (a: CardRow, b: CardRow) => (queueKey(a) < queueKey(b) ? -1 : 1)
+
+/**
+ * A reposition's cards in the order they take: by its sort keys, each breaking the ties of the
+ * one before, then their place in the queue now; without keys, named cards as listed and found
+ * ones in their queue order. `random` shuffles by the run's HLC.
+ */
+async function repositionOrder(
+  ctx: CommandContext,
+  view: StudyView,
+  selection: Selection,
+  sort: readonly SortKey[] | undefined,
+): Promise<CardRow[]> {
+  const cards = await selectedCards(ctx, selection, { view })
+  if (sort) {
+    return sortCards(view, cardContents(ctx.store, view.decks), cards, sort, {
+      seed: ctx.clock.hlc,
+      tieBreak: byQueue,
+    })
+  }
+  return selection.cardIds ? cards : cards.toSorted(byQueue)
+}
+
+export const cardReposition = defineCommand({
+  id: 'card.reposition',
+  title: 'Reposition new cards',
+  schema: selecting({
+    sort: repositionSort
+      .optional()
+      .describe(
+        "The order the cards take: each key breaks the ties of the one before, then their current place in the queue (a note's cards stay together). Without it, cardIds keep the order listed and a query's cards their current order.",
+      ),
+  }).describe(
+    "Puts new cards at the front of the new-card queue (they're studied next, within each deck's daily limit), in the order sort gives them. Cards already studied keep their place. Each call puts its cards before those of every earlier call: calls stack in reverse, so give a whole order in one call's sort (field:Level with order ['N5','N4','N3'], then random to spread a grammar point's sentences), not one call per level.",
+  ),
+  writes: true,
+  ai: 'propose',
+  // Made exact: the cards in the order they take, with what the sort read then.
+  async freeze({ sort, ...selection }, ctx) {
+    const view = await selectionView(ctx)
+    const cards = await repositionOrder(ctx, view, selection, sort)
+    if (selection.query !== undefined) proposable(cards, selection.query)
+    const fresh = cards.filter((card) => isNew(view, card)).length
+    const studied = cards.length - fresh
+    const matched =
+      selection.query !== undefined ? `The query matched ${countOf(cards.length, 'card')}: ` : ''
+    return {
+      params: { cardIds: cards.map((card) => card.id) },
+      summary: `${matched}${countOf(fresh, 'new card')} ${fresh === 1 ? 'goes' : 'go'} to the front of the new cards, in the order given${studied > 0 ? `; ${countOf(studied, 'card')} already studied ${studied === 1 ? 'keeps its' : 'keep their'} place` : ''}.`,
+    }
+  },
+  // Their `order` puts them before every new card (`frontOrderHlc`), in order. Cards already
+  // first, in this order, are left as they are: a repeat changes nothing.
+  async execute({ sort, ...selection }, ctx) {
+    const view = await selectionView(ctx)
+    const cards = await repositionOrder(ctx, view, selection, sort)
+    const fresh = cards.filter((card) => isNew(view, card))
+    const result = { repositioned: fresh.length, skipped: cards.length - fresh.length }
+    const queue = view.cards.filter((card) => isNew(view, card)).toSorted(byQueue)
+    if (fresh.every((card, i) => queue[i]?.id === card.id)) return result
+    // Before the cards an earlier call of the same run put first (a proposal applies its items
+    // in one run): positions count down from theirs, so calls stack the same way in one run.
+    const hlc = frontOrderHlc(ctx.clock.hlc)
+    let first = FRONT_POSITIONS
+    for (const card of view.cards) {
+      if (card.order?.hlc === hlc) first = Math.min(first, card.order.position)
+    }
+    const start = first - fresh.length
+    if (start < 0) throw new CommandError('failed', 'Too many cards repositioned in one change')
+    for (const [i, card] of fresh.entries()) {
+      await ctx.store.put('cards', { ...card, order: { hlc, position: start + i } })
+    }
+    return result
   },
 })

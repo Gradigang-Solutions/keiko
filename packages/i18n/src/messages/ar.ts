@@ -482,6 +482,12 @@ export const ar: Catalog = {
   'browse.clearFilters': 'امسح عوامل التصفية',
   'browse.retag': 'أعد الوسم',
   'browse.noteType': 'غيّر نوع الملاحظة',
+  'browse.reposition': 'ادرسها تاليًا',
+  'browse.repositionTitle': 'ادرس البطاقات ({count}) تاليًا',
+  'browse.repositionBody':
+    'تنتقل إلى أول البطاقات الجديدة، قبل غيرها. تبقى البطاقات المدروسة في مكانها.',
+  'browse.repositionShown': 'بالترتيب المعروض',
+  'browse.repositionShuffle': 'بترتيب عشوائي',
   'browse.noteTypeMixed': 'للبطاقات المحددة أنواع ملاحظات مختلفة: حدّد بطاقات من نوع واحد.',
   'browse.retagTitle': 'أعد الوسم',
   'browse.retagBody': 'مواضيع تُضاف إلى الملاحظات المحددة ({count}) وتُزال منها.',
@@ -1494,6 +1500,7 @@ export const ar: Catalog = {
   'ask.kind.suspend': 'تعليق',
   'ask.kind.unsuspend': 'إلغاء التعليق',
   'ask.kind.bury': 'تأجيل',
+  'ask.kind.reposition': 'ترتيب',
   'ask.kind.flag': 'علامة',
   'ask.kind.rename': 'إعادة تسمية',
   'ask.kind.merge': 'دمج',
@@ -1510,6 +1517,13 @@ export const ar: Catalog = {
     'ألغِ تعليق {count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}}',
   'ask.impact.bury':
     'أجّل {count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}} إلى الغد',
+  'ask.impact.reposition':
+    'ادرس أولًا {count, plural, zero {لا بطاقات جديدة} one {بطاقة جديدة واحدة} two {بطاقتين جديدتين} few {# بطاقات جديدة} many {# بطاقة جديدة} other {# بطاقة جديدة}}',
+  'ask.impact.repositionMatched':
+    '{count, plural, zero {لم تُطابَق أي بطاقة.} one {طابقت بطاقة واحدة.} two {طابقت بطاقتان.} few {طابقت # بطاقات.} many {طابقت # بطاقة.} other {طابقت # بطاقة.}}',
+  'ask.impact.repositionSkipped':
+    '{count, plural, zero {لا بطاقات مدروسة.} one {بطاقة واحدة مدروسة تبقى في مكانها.} two {بطاقتان مدروستان تبقيان في مكانهما.} few {# بطاقات مدروسة تبقى في مكانها.} many {# بطاقة مدروسة تبقى في مكانها.} other {# بطاقة مدروسة تبقى في مكانها.}}',
+  'ask.impact.position': 'رقم {position, number} في الطابور',
   'ask.impact.flag':
     'غيّر علامة {count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}}',
   'ask.impact.retag':
@@ -1708,6 +1722,7 @@ export const ar: Catalog = {
   'command.card.bury': 'تأجيل حتى الغد',
   'command.card.flag': 'تعليم البطاقات',
   'command.card.forget': 'إعادة البطاقات إلى جديدة',
+  'command.card.reposition': 'أعد ترتيب البطاقات الجديدة',
   'command.card.dueDate.set': 'تحديد تاريخ الاستحقاق',
   'command.card.deck.set': 'تغيير رزمة البطاقة',
   'command.deck.create': 'رزمة جديدة',

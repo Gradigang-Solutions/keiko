@@ -23,6 +23,7 @@ A **note** holds the content: field values and tags (topics). Its **note type** 
 | `noteType.template.remove` | Remove card template | writes, confirm, ai: never | | 08i |
 
 Notes:
+- `note.tags.update` names its notes, or takes a card search query and retags the notes of the cards it finds; proposed, the query becomes those notes at once, as for the bulk card commands (card.md).
 - Fields are named in params as the note type names them (case-insensitive); a name the note type doesn't have is refused. Field values are Markdown (with KaTeX and HTML), or HTML for fields an import created.
 - A note's cards follow its values: a new cloze number or a newly filled field adds a card, a removed one deletes it. A change that would leave a note without cards is refused.
 - A note's cards get `<noteId>.<slot>` ids, the slot being the template id or the cloze number (`c1`, `c2`…). A card made again on a slot a card already had is a new card with a new id: the old one keeps its history, and undo brings it back. A deleted note created again under its id (a redo, or a caller reusing the id: an import run again, a retried AI call) gets its cards' old ids back, and they start over; undoing past that re-creation shows the old cards without their earlier history (the reviews stay stored and count in stats).
