@@ -56,6 +56,7 @@ export const ru: Catalog = {
   'switcher.accounts': 'На этом устройстве',
   'library.unnamed': 'Моя библиотека',
   'library.numbered': 'Библиотека {n}',
+  'switcher.manage': 'Управление аккаунтом',
   'switcher.addAccount': 'Добавить аккаунт',
   'switcher.addTitle': 'Добавить аккаунт',
   'switcher.addBody':

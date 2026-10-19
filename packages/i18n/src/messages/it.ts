@@ -56,6 +56,7 @@ export const it: Catalog = {
   'switcher.accounts': 'Su questo dispositivo',
   'library.unnamed': 'La mia libreria',
   'library.numbered': 'Libreria {n}',
+  'switcher.manage': 'Gestisci account',
   'switcher.addAccount': 'Aggiungi un account',
   'switcher.addTitle': 'Aggiungi un account',
   'switcher.addBody':

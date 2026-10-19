@@ -56,6 +56,7 @@ export const ko: Catalog = {
   'switcher.accounts': '이 기기에서',
   'library.unnamed': '내 라이브러리',
   'library.numbered': '라이브러리 {n}',
+  'switcher.manage': '계정 관리',
   'switcher.addAccount': '계정 추가',
   'switcher.addTitle': '계정 추가',
   'switcher.addBody':

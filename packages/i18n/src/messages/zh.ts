@@ -54,6 +54,7 @@ export const zh: Catalog = {
   'switcher.accounts': '在本设备上',
   'library.unnamed': '我的资料库',
   'library.numbered': '资料库 {n}',
+  'switcher.manage': '管理账户',
   'switcher.addAccount': '添加账户',
   'switcher.addTitle': '添加账户',
   'switcher.addBody':

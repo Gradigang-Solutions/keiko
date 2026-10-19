@@ -56,6 +56,7 @@ export const ja: Catalog = {
   'switcher.accounts': 'このデバイス',
   'library.unnamed': 'マイライブラリ',
   'library.numbered': 'ライブラリ {n}',
+  'switcher.manage': 'アカウントを管理',
   'switcher.addAccount': 'アカウントを追加',
   'switcher.addTitle': 'アカウントを追加',
   'switcher.addBody':

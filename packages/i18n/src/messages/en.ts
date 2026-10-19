@@ -74,6 +74,7 @@ export const en = {
   'switcher.accounts': 'On this device',
   'library.unnamed': 'My library',
   'library.numbered': 'Library {n}',
+  'switcher.manage': 'Manage account',
   'switcher.addAccount': 'Add an account',
   'switcher.addTitle': 'Add an account',
   'switcher.addBody':

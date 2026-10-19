@@ -56,6 +56,7 @@ export const ar: Catalog = {
   'switcher.accounts': 'على هذا الجهاز',
   'library.unnamed': 'مكتبتي',
   'library.numbered': 'المكتبة {n}',
+  'switcher.manage': 'إدارة الحساب',
   'switcher.addAccount': 'إضافة حساب',
   'switcher.addTitle': 'إضافة حساب',
   'switcher.addBody':
