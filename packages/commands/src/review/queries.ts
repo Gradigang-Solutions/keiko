@@ -127,8 +127,13 @@ export const reviewIntervalsGet = defineQuery({
 export interface SessionSummary {
   id: string
   date: string
+  /** When its first card was shown: its first answer, less the time that card took. */
   startedAt: number
+  /** Its last answer. */
   endedAt: number
+  /** Answers given (a card answered three times counts three), as "28 cards in 22 minutes". */
+  answers: number
+  /** Cards answered, each once. */
   cards: number
   durationMs: number
   lapses: number
@@ -145,12 +150,16 @@ function sessions(view: StudyView): Map<string, ReviewRow[]> {
 }
 
 function summarize(view: StudyView, id: string, reviews: readonly ReviewRow[]): SessionSummary {
+  // A review is timed at its answer: the session began as its first card was shown.
+  const first = reviews[0]!
+  const startedAt = first.at - first.durationMs
   return {
     id,
-    date: view.dayOf(reviews[0]!.at),
-    startedAt: reviews[0]!.at,
+    date: view.dayOf(startedAt),
+    startedAt,
     endedAt: reviews.at(-1)!.at,
-    cards: reviews.length,
+    answers: reviews.length,
+    cards: new Set(reviews.map((r) => r.cardId)).size,
     durationMs: reviews.reduce((sum, r) => sum + r.durationMs, 0),
     lapses: reviews.filter((r) => r.rating === 'again' && reviewKind(r) === 'review').length,
   }
@@ -212,7 +221,7 @@ export const reviewSessionGet = defineQuery({
    * The session's figures, and its answers by card (each card once, in the order first shown:
    * its grades in order and the seconds spent), not one row an answer.
    */
-  forAi({ events, ...session }) {
+  forAi({ events, againPer20: _rates, ...session }) {
     const byCard = new Map<string, { cardId: string; grades: string[]; seconds: number }>()
     for (const event of events) {
       const card = byCard.get(event.cardId) ?? { cardId: event.cardId, grades: [], seconds: 0 }
@@ -222,7 +231,8 @@ export const reviewSessionGet = defineQuery({
     }
     return {
       ...session,
-      answers: events.length,
+      // Counts, not the chart's rates: a short last block isn't scaled to 20.
+      againByBlock: againBlocks(events),
       cards: [...byCard.values()].map((card) => ({
         ...card,
         seconds: Math.round(card.seconds),
@@ -235,19 +245,30 @@ export const reviewSessionGet = defineQuery({
 export const AGAIN_BLOCK = 20
 
 /**
- * A session's Again answers per 20 cards, in order (cramming aside): how it held up as it went
- * on. The last block, when it holds fewer, counts at its rate (rounded to a tenth), or not at all
- * under half a block, so a short end doesn't look like a recovery.
+ * A session's answers in blocks of 20, in order, each with its Again answers (cramming aside):
+ * how it held up as it went on. The last block holds what's left.
  */
-function againPer20(reviews: readonly ReviewRow[]): number[] {
-  const blocks: number[] = []
-  for (let start = 0; start < reviews.length; start += AGAIN_BLOCK) {
-    const block = reviews.slice(start, start + AGAIN_BLOCK)
-    if (start > 0 && block.length < AGAIN_BLOCK / 2) break
-    const again = block.filter((r) => r.rating === 'again' && reviewKind(r) !== 'cram').length
-    blocks.push(Math.round(((again * AGAIN_BLOCK) / block.length) * 10) / 10)
+export function againBlocks(
+  answers: readonly { rating: ReviewRating; kind: string }[],
+): { answers: number; again: number }[] {
+  const blocks: { answers: number; again: number }[] = []
+  for (let start = 0; start < answers.length; start += AGAIN_BLOCK) {
+    const block = answers.slice(start, start + AGAIN_BLOCK)
+    const again = block.filter((a) => a.rating === 'again' && a.kind !== 'cram').length
+    blocks.push({ answers: block.length, again })
   }
   return blocks
+}
+
+/**
+ * The chart's Again per 20 cards, block by block (`againBlocks`). The last block, when it holds
+ * fewer, counts at its rate (rounded to a tenth), or not at all under half a block, so a short end
+ * doesn't look like a recovery.
+ */
+function againPer20(reviews: readonly ReviewRow[]): number[] {
+  return againBlocks(reviews.map((r) => ({ rating: r.rating, kind: reviewKind(r) })))
+    .filter((block, i) => i === 0 || block.answers >= AGAIN_BLOCK / 2)
+    .map((block) => Math.round(((block.again * AGAIN_BLOCK) / block.answers) * 10) / 10)
 }
 
 /**

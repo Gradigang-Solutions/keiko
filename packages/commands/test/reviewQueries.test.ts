@@ -125,10 +125,16 @@ describe('review and stats queries', () => {
     const session = await app.bus.query('review.session.get', { sessionId: 'latest' })
 
     expect(session).toMatchObject({
-      cards: reviewed,
+      answers: reviewed,
+      // Each card once: a learning card answered again counts as one.
+      cards: new Set(session.events.map((event) => event.cardId)).size,
       date: '2026-01-05',
       durationMs: reviewed * 8000,
     })
+    // It began as its first card was shown: that card's time before its first answer.
+    const [first] = session.events
+    const [answered] = await app.bus.query('card.history.get', { cardId: first!.cardId })
+    expect(session.startedAt).toBe(answered!.at - first!.durationMs)
     expect(session.grades).toMatchObject({ easy: 1, again: 1, good: reviewed - 2 })
     expect(session.events.map((event) => event.position)).toEqual(
       Array.from({ length: reviewed }, (_, i) => i + 1),

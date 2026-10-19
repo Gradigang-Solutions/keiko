@@ -148,7 +148,7 @@ function Welcome({
               <span className="text-[13px] text-ink-3">
                 {t('ask.sessionSummary', {
                   when: format.date(latest.startedAt, { dateStyle: 'medium', timeStyle: 'short' }),
-                  cards: latest.cards,
+                  cards: latest.answers,
                   minutes: Math.max(1, Math.round(latest.durationMs / 60_000)),
                   lapses: latest.lapses,
                 })}
