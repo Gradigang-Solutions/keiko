@@ -20,11 +20,10 @@ import { Avatar } from '@/components/Avatar'
 
 /**
  * The sidebar's footer: who is signed in, and how sync stands (14). It opens the account menu:
- * the action sync calls for (sync now, sign in, what's waiting), Manage account (Settings › Sync
- * & account), the other accounts with a
+ * the action sync calls for (sync now, sign in, what's waiting), the other accounts with a
  * library on this device to switch to, and the libraries without an account (by their name, on
- * this device only), and adding an account or a library without one. Signing out is in Settings, where
- * it says what it does.
+ * this device only), adding an account or a library without one, and last Manage account
+ * (Settings › Sync & account). Signing out is in Settings, where it says what it does.
  */
 export function AccountStatus({
   variant = 'sidebar',
@@ -141,15 +140,6 @@ export function AccountStatus({
           className="w-64"
         >
           <DropdownMenuItem onSelect={primary.run}>{primary.label}</DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() =>
-              void device.bus
-                .execute('nav.settings.open', { section: 'sync' })
-                .catch((error: unknown) => console.error(error))
-            }
-          >
-            {t('switcher.manage')}
-          </DropdownMenuItem>
           {others.length > 0 && (
             <>
               <DropdownMenuSeparator />
@@ -192,6 +182,15 @@ export function AccountStatus({
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => setDialog('add')}>
             {t('switcher.addAccount')}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() =>
+              void device.bus
+                .execute('nav.settings.open', { section: 'sync' })
+                .catch((error: unknown) => console.error(error))
+            }
+          >
+            {t('switcher.manage')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
