@@ -278,6 +278,46 @@ describe('content queries', () => {
       total: 3,
     })
   })
+
+  test('card.search reads the fields asked for alone', async () => {
+    const { bus, ids } = await seededApp()
+
+    const found = await bus.query('card.search', {
+      query: 'tag:chemistry::acids',
+      fields: ['back', 'Nope'],
+      sort: { by: 'created', descending: false },
+    })
+
+    expect(found).toMatchObject({
+      shape: 'fields',
+      cards: [],
+      values: ids.cards.acid.map((cardId) => ({ cardId, fields: { back: '7' } })),
+    })
+  })
+
+  test('card.groups.count counts the found cards by a field’s value', async () => {
+    const { bus, ids } = await seededApp()
+    for (const [i, level] of ['N5', 'N5', 'N4', ''].entries()) {
+      await bus.execute('note.create', {
+        deckId: ids.decks.chemistry,
+        noteTypeId: 'basic',
+        fields: { Front: `Grammar sentence ${i + 1}`, Back: level },
+        tags: ['grammar'],
+      })
+    }
+
+    expect(
+      await bus.query('card.groups.count', { query: 'tag:grammar', groupBy: 'field:Back' }),
+    ).toEqual({
+      total: 4,
+      groups: [
+        { value: 'N5', cards: 2 },
+        { value: 'N4', cards: 1 },
+        { value: null, cards: 1 },
+      ],
+      others: null,
+    })
+  })
 })
 
 describe('screen queries', () => {
