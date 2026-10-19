@@ -1,4 +1,4 @@
-import type { SignedInAccount } from '@keiko/commands'
+import { isUnnamed, type SignedInAccount } from '@keiko/commands'
 import { Button } from '@keiko/ui-web/components/button'
 import { BookOpen, Inbox, KeyRound } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -229,7 +229,7 @@ function AccountRow({
         <Avatar name={account.name} image={account.image} />
         <span className="flex min-w-0 flex-col">
           <span dir="auto" className="truncate text-[14px] font-medium">
-            {account.name}
+            {isUnnamed(account) ? t('connect.yourAccount') : account.name}
           </span>
           {account.email && (
             <span dir="ltr" className="truncate text-start text-[12.5px] text-ink-3">
@@ -248,7 +248,9 @@ function AccountRow({
         >
           <Avatar name={session.account.name} image={session.account.image} />
           <span dir="auto" className="truncate">
-            {t('connect.useInstead', { name: session.account.name })}
+            {isUnnamed(session.account)
+              ? t('connect.useAnother')
+              : t('connect.useInstead', { name: session.account.name })}
           </span>
         </button>
       ))}
@@ -311,6 +313,14 @@ function SignInStep({
         )
       })}
       <p className="mt-1.5 text-[13px] text-ink-3">{t('connect.noAccount')}</p>
+      {hasPasskeys() && (
+        <p className="text-[13px] text-ink-3">
+          {t('connect.lostPasskey')}{' '}
+          <a href="/" className="text-brand-text underline-offset-4 hover:underline">
+            {t('connect.openKeiko')}
+          </a>
+        </p>
+      )}
     </div>
   )
 }

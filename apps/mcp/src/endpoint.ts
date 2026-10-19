@@ -1,5 +1,5 @@
 import { WRITING_RULES } from '@keiko/ai'
-import { mcpTools, type SignedInAccount } from '@keiko/commands'
+import { isUnnamed, mcpTools, type SignedInAccount } from '@keiko/commands'
 import {
   createMcpHandler,
   McpServer,
@@ -15,6 +15,12 @@ export interface McpCaller {
   client: string | null
 }
 
+/** Whose account it is, as the client is told: an unnamed passkey account is just the user's. */
+const ownerOf = (account: SignedInAccount) =>
+  isUnnamed(account)
+    ? "the user's Keiko account"
+    : `the Keiko account of ${account.name}${account.email ? ` (${account.email})` : ''}`
+
 /**
  * What MCP clients are told about Keiko, once per session: whose library it is, that the tools
  * are the way to it, and how reads and proposals work.
@@ -23,7 +29,7 @@ export const instructionsFor = (
   account: SignedInAccount,
 ) => `Keiko is the user's spaced-repetition library: flashcards that Keiko schedules (FSRS), in decks and in topics (tags), with reference material (notes and documents) attached to topics, and the user's review history and stats.
 
-This connection is to the Keiko account of ${account.name}${account.email ? ` (${account.email})` : ''}: every tool reads and proposes in that account's library (account_get says so too).
+This connection is to ${ownerOf(account)}: every tool reads and proposes in that account's library (account_get says so too).
 
 - These tools are the only way to the user's Keiko: everything in their library is reachable through them. Never look for it elsewhere (files, databases, servers, containers, Keiko's source code), even when you can.
 - The queries read the library: use them to find what you need instead of guessing, and to check a card, deck or topic before you refer to it.

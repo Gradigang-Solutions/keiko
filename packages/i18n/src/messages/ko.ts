@@ -1816,6 +1816,11 @@ export const ko: Catalog = {
   'connect.noAccount': '아직 계정이 없나요? Keiko를 열어 계정을 만든 뒤 앱을 다시 연결하세요.',
   'connect.account': '계정',
   'connect.useInstead': '대신 {name} 사용',
+  'connect.yourAccount': '내 Keiko 계정',
+  'connect.useAnother': '다른 Keiko 계정 사용',
+  'connect.lostPasskey':
+    '패스키를 잃어버렸나요? Keiko에서 복구 키로 복구한 뒤 앱을 다시 연결하세요.',
+  'connect.openKeiko': 'Keiko 열기',
   'connect.read': '라이브러리 읽기: 덱, 카드와 노트, 주제와 자료, 복습 기록과 통계.',
   'connect.propose':
     '변경 제안. 제안은 적용할 때까지 대기 중인 변경에 남아 있습니다. {app}은(는) 스스로 아무것도 바꿀 수 없습니다.',

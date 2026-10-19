@@ -1867,6 +1867,11 @@ export const ar: Catalog = {
   'connect.noAccount': 'ليس لديك حساب بعد؟ افتح Keiko لإنشاء حساب، ثم اربط التطبيق من جديد.',
   'connect.account': 'الحساب',
   'connect.useInstead': 'استخدام {name} بدلًا من ذلك',
+  'connect.yourAccount': 'حسابك في Keiko',
+  'connect.useAnother': 'استخدام حساب آخر في Keiko',
+  'connect.lostPasskey':
+    'فقدت مفتاح المرور؟ استعِده بمفتاح الاستعادة في Keiko، ثم اربط التطبيق من جديد.',
+  'connect.openKeiko': 'فتح Keiko',
   'connect.read':
     'قراءة مكتبتك: الرزم، والبطاقات والملاحظات، والمواضيع وموادها، ومراجعاتك وإحصاءاتك.',
   'connect.propose':

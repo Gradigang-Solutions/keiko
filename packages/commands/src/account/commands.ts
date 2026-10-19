@@ -61,6 +61,16 @@ const signedIn = z.object({
   image: z.string().max(2000).nullable(),
 })
 
+/**
+ * The name a passkey-only account starts with, until the user gives one (onboarding asks, and may
+ * be skipped): such an account, with no email either, has nothing of the person to show.
+ */
+export const UNNAMED_ACCOUNT = 'Keiko'
+
+/** Whether an account has neither a name of its own nor an email to call it by. */
+export const isUnnamed = (account: { name: string; email: string | null }) =>
+  account.email === null && account.name === UNNAMED_ACCOUNT
+
 const anotherLibrary = () =>
   new CommandError('failed', 'This is another account’s library.', [], {
     reason: 'anotherLibrary',

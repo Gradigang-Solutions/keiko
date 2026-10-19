@@ -1882,6 +1882,11 @@ export const it: Catalog = {
     'Non hai ancora un account? Apri Keiko per crearne uno, poi collega di nuovo l’app.',
   'connect.account': 'Account',
   'connect.useInstead': 'Usa {name}',
+  'connect.yourAccount': 'Il tuo account Keiko',
+  'connect.useAnother': 'Usa un altro account Keiko',
+  'connect.lostPasskey':
+    'Hai perso la passkey? Recuperala con la chiave di recupero in Keiko, poi collega di nuovo l’app.',
+  'connect.openKeiko': 'Apri Keiko',
   'connect.read':
     'Leggere la tua libreria: mazzi, carte e note, argomenti e il loro materiale, i tuoi ripassi e le statistiche.',
   'connect.propose':

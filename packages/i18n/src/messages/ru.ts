@@ -1919,6 +1919,11 @@ export const ru: Catalog = {
     'Ещё нет аккаунта? Откройте Keiko, создайте его и подключите приложение снова.',
   'connect.account': 'Аккаунт',
   'connect.useInstead': 'Использовать {name}',
+  'connect.yourAccount': 'Ваш аккаунт Keiko',
+  'connect.useAnother': 'Использовать другой аккаунт Keiko',
+  'connect.lostPasskey':
+    'Потеряли ключ доступа? Восстановите его в Keiko с помощью ключа восстановления, затем подключите приложение снова.',
+  'connect.openKeiko': 'Открыть Keiko',
   'connect.read':
     'Читать вашу библиотеку: колоды, карточки и заметки, темы и их материалы, ваши повторения и статистику.',
   'connect.propose':

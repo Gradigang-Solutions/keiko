@@ -9,6 +9,7 @@ import { getCurrentAdapter, type BetterAuthPlugin } from 'better-auth'
 import { parseCookies } from 'better-auth/cookies'
 import { bearer, jwt, multiSession } from 'better-auth/plugins'
 import type { Pool } from 'pg'
+import { UNNAMED_ACCOUNT } from '@keiko/commands'
 import { deleteServerData } from '../schema.ts'
 import type { Tokens } from './tokens.ts'
 
@@ -295,7 +296,7 @@ export function createAuth(config: AuthConfig): Auth {
             const session = await getSessionFromCtx(ctx)
             if (session) return { id: session.user.id, name: session.user.name }
             const grant = grantOf(context)
-            if (grant.purpose === 'signup') return { id: grant.userId, name: 'Keiko' }
+            if (grant.purpose === 'signup') return { id: grant.userId, name: UNNAMED_ACCOUNT }
             const user = await ctx.context.internalAdapter.findUserById(grant.userId)
             if (!user) throw new APIError('UNAUTHORIZED', { message: 'This account is gone' })
             return { id: user.id, name: user.name }

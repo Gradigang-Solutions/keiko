@@ -1770,6 +1770,10 @@ export const zh: Catalog = {
   'connect.noAccount': '还没有账户？打开 Keiko 创建一个，然后重新连接应用。',
   'connect.account': '账户',
   'connect.useInstead': '改用 {name}',
+  'connect.yourAccount': '你的 Keiko 账户',
+  'connect.useAnother': '改用另一个 Keiko 账户',
+  'connect.lostPasskey': '通行密钥丢失了？请在 Keiko 中用恢复密钥找回，然后重新连接应用。',
+  'connect.openKeiko': '打开 Keiko',
   'connect.read': '读取你的资料库：卡组、卡片和笔记、主题及其资料、你的复习记录和统计。',
   'connect.propose':
     '提出更改。更改会留在“待处理的更改”中，直到你应用它们：{app} 自己无法更改任何内容。',

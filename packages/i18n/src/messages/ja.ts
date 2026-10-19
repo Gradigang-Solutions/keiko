@@ -1835,6 +1835,11 @@ export const ja: Catalog = {
     'アカウントがまだない場合は、Keiko を開いて作成してから、もう一度アプリを接続してください。',
   'connect.account': 'アカウント',
   'connect.useInstead': '代わりに {name} を使う',
+  'connect.yourAccount': 'あなたの Keiko アカウント',
+  'connect.useAnother': '別の Keiko アカウントを使う',
+  'connect.lostPasskey':
+    'パスキーをなくした場合は、Keiko で復旧キーを使って復旧してから、もう一度アプリを接続してください。',
+  'connect.openKeiko': 'Keiko を開く',
   'connect.read':
     'ライブラリを読む：デッキ、カードとノート、トピックとその資料、復習の記録と統計。',
   'connect.propose':

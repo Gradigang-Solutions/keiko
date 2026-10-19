@@ -40,6 +40,11 @@ export const en = {
   'connect.noAccount': 'No account yet? Open Keiko to make one, then connect the app again.',
   'connect.account': 'Account',
   'connect.useInstead': 'Use {name} instead',
+  'connect.yourAccount': 'Your Keiko account',
+  'connect.useAnother': 'Use another Keiko account',
+  'connect.lostPasskey':
+    'Lost your passkey? Recover it with your recovery key in Keiko, then connect the app again.',
+  'connect.openKeiko': 'Open Keiko',
   'connect.read':
     'Read your library: decks, cards and notes, topics and their material, your reviews and stats.',
   'connect.propose':

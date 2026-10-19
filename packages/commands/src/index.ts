@@ -28,3 +28,4 @@ export {
   type ContextItem,
   type FilePart,
 } from './ai/conversation.ts'
+export { isUnnamed, UNNAMED_ACCOUNT } from './account/commands.ts'
