@@ -1309,9 +1309,9 @@ export const de: Catalog = {
   'command.ai.log.export': 'Anfrageprotokoll exportieren',
   'settings.ai': 'KI-Assistent',
   'settings.aiSubtitle': 'Anbieter, Modelle und wie die KI in Keiko arbeitet.',
-  'settings.mcpInstead': 'Nutze stattdessen dein Claude-Abo',
+  'settings.mcpInstead': 'Nutze stattdessen dein KI-Abo',
   'settings.mcpInsteadBody':
-    'Kein API-Schlüssel nötig: Lass den Assistenten hier aus und verbinde Claude oder eine andere App mit MCP-Unterstützung mit Keiko. Es liest deine Bibliothek und schlägt Änderungen vor, die unter Ausstehende Änderungen warten, bis du sie übernimmst.',
+    'Kein API-Schlüssel nötig: Lass den Assistenten hier aus und verbinde die KI-App, die du schon nutzt, mit Keiko, wenn sie MCP unterstützt. Sie liest deine Bibliothek und schlägt Änderungen vor, die unter Ausstehende Änderungen warten, bis du sie übernimmst.',
   'settings.aiFeatures': 'KI-Funktionen',
   'settings.aiFeaturesBody':
     'Schaltet Erklären, KI fragen und KI-Entwürfe überall ein oder aus. Deine Karten und Materialien bleiben unberührt.',
@@ -1906,13 +1906,13 @@ export const de: Catalog = {
   'connect.later': 'Du kannst sie jederzeit unter Einstellungen › Verbundene Apps trennen.',
   'settings.connectedApps': 'Verbundene Apps',
   'settings.connectedAppsBody':
-    'Apps wie Claude können deine Bibliothek lesen und über MCP Änderungen vorschlagen. Nichts davon wird übernommen, bevor du es unter Ausstehende Änderungen annimmst.',
+    'KI-Apps mit MCP-Unterstützung können deine Bibliothek lesen und Änderungen vorschlagen. Nichts davon wird übernommen, bevor du es unter Ausstehende Änderungen annimmst.',
   'settings.group.connect': 'Eine App verbinden',
   'settings.connectSignedOut':
     'Melde dich an, um eine App zu verbinden: Sie erreicht deine Bibliothek über dein Konto.',
   'settings.mcpAddress': 'Adresse des MCP-Servers',
   'settings.mcpAddressBody':
-    'Füge sie in einer App hinzu, die MCP unterstützt (in Claude als benutzerdefinierten Connector). Die App öffnet dann Keiko, damit du sie erlaubst.',
+    'Füge sie in einer App hinzu, die MCP unterstützt (oft als benutzerdefinierten Connector oder MCP-Server). Die App öffnet dann Keiko, damit du sie erlaubst.',
   'settings.connectionsOffline': 'Verbundene Apps lassen sich offline nicht auflisten.',
   'settings.copy': 'Kopieren',
   'settings.copied': 'Kopiert',

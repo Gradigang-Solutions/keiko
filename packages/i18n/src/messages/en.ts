@@ -1226,13 +1226,13 @@ export const en = {
   'settings.removeDeviceTitle': 'Remove {device}?',
   'settings.removeDeviceBody': 'It’s signed out for good; signing in there again adds it back.',
   'settings.connectedAppsBody':
-    'Apps like Claude can read your library and propose changes through MCP. Nothing they propose applies until you accept it in Pending changes.',
+    'AI apps that support MCP can read your library and propose changes. Nothing they propose applies until you accept it in Pending changes.',
   'settings.group.connect': 'Connect an app',
   'settings.connectSignedOut':
     'Sign in to connect an app: it reaches your library through your account.',
   'settings.mcpAddress': 'MCP server address',
   'settings.mcpAddressBody':
-    'Add it to an app that supports MCP (in Claude, as a custom connector). The app then opens Keiko for you to allow it.',
+    'Add it to an app that supports MCP (often as a custom connector or MCP server). The app then opens Keiko for you to allow it.',
   'settings.connectionsOffline': 'Connected apps can’t be listed offline.',
   'settings.copy': 'Copy',
   'settings.copied': 'Copied',
@@ -1587,9 +1587,9 @@ export const en = {
   'command.ai.log.export': 'Export request log',
   'settings.ai': 'AI assistant',
   'settings.aiSubtitle': 'Providers, models and how AI works across Keiko.',
-  'settings.mcpInstead': 'Use your Claude subscription instead',
+  'settings.mcpInstead': 'Use your AI subscription instead',
   'settings.mcpInsteadBody':
-    'No API key needed: keep the assistant here off and connect Claude, or another app that supports MCP, to Keiko. It reads your library and proposes changes, which wait in Pending changes until you apply them.',
+    'No API key needed: keep the assistant here off and connect the AI app you already use to Keiko, if it supports MCP. It reads your library and proposes changes, which wait in Pending changes until you apply them.',
   'settings.aiFeatures': 'AI features',
   'settings.aiFeaturesBody':
     'Turns Explain, Ask AI and AI drafting on or off everywhere. Your cards and material are never affected.',

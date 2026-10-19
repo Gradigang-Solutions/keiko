@@ -1304,9 +1304,9 @@ export const it: Catalog = {
   'command.ai.log.export': 'Esporta il registro delle richieste',
   'settings.ai': 'Assistente IA',
   'settings.aiSubtitle': 'Fornitori, modelli e come funziona l’IA in Keiko.',
-  'settings.mcpInstead': 'Usa invece il tuo abbonamento Claude',
+  'settings.mcpInstead': 'Usa invece il tuo abbonamento IA',
   'settings.mcpInsteadBody':
-    'Nessuna chiave API necessaria: lascia spento l’assistente qui e collega Claude, o un’altra app che supporta MCP, a Keiko. Legge la tua libreria e propone modifiche, che restano in Modifiche in attesa finché non le applichi.',
+    'Nessuna chiave API necessaria: lascia spento l’assistente qui e collega a Keiko l’app di IA che usi già, se supporta MCP. Legge la tua libreria e propone modifiche, che restano in Modifiche in attesa finché non le applichi.',
   'settings.aiFeatures': 'Funzioni IA',
   'settings.aiFeaturesBody':
     'Attiva o disattiva ovunque Spiega, Chiedi all’IA e le bozze IA. Le tue carte e il tuo materiale non vengono mai toccati.',
@@ -1900,13 +1900,13 @@ export const it: Catalog = {
   'connect.later': 'Puoi scollegarla quando vuoi in Impostazioni › App collegate.',
   'settings.connectedApps': 'App collegate',
   'settings.connectedAppsBody':
-    'App come Claude possono leggere la tua libreria e proporre modifiche tramite MCP. Nulla di ciò che propongono si applica finché non lo accetti in Modifiche in attesa.',
+    'Le app di IA che supportano MCP possono leggere la tua libreria e proporre modifiche. Nulla di ciò che propongono si applica finché non lo accetti in Modifiche in attesa.',
   'settings.group.connect': 'Collega un’app',
   'settings.connectSignedOut':
     'Accedi per collegare un’app: raggiunge la tua libreria tramite il tuo account.',
   'settings.mcpAddress': 'Indirizzo del server MCP',
   'settings.mcpAddressBody':
-    'Aggiungilo a un’app che supporta MCP (in Claude, come connettore personalizzato). L’app aprirà Keiko perché tu la consenta.',
+    'Aggiungilo a un’app che supporta MCP (spesso come connettore personalizzato o server MCP). L’app aprirà Keiko perché tu la consenta.',
   'settings.connectionsOffline': 'Le app collegate non si possono elencare offline.',
   'settings.copy': 'Copia',
   'settings.copied': 'Copiato',
