@@ -5,13 +5,25 @@ import {
   type IdGenerator,
   type JsonValue,
   type PreviewChange,
+  type ProposalItem,
   type ProposalRow,
 } from '@keiko/core'
 import { z } from 'zod'
-import { entityId } from '../content/lookup.ts'
+import { isExternal } from '../actors.ts'
+import { LIST_TEXT, readable } from '../ai/views.ts'
+import { entityId, liveDecks } from '../content/lookup.ts'
+import { cardContents } from '../content/render.ts'
 import { defineCommand, defineQuery, type CommandContext, type CommandStore } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { validateParams } from '../validate.ts'
+
+/** Cards a proposal's item names, as the AI reads them: a few, or a page. */
+export interface ItemCards {
+  itemId: string
+  total: number
+  cards: { cardId: string; front: string }[]
+  nextCursor: string | null
+}
 
 async function requireProposal(
   ctx: CommandContext,
@@ -292,15 +304,116 @@ export const proposalWithdraw = defineCommand({
   },
 })
 
+/** How many of an item's cards the AI reads with the proposal; a page of one item's holds more. */
+const ITEM_CARDS = { first: 5, page: 50 }
+
+/** The cards (or notes) an item names: by id, in its order (a reposition's is its new order). */
+function namedIds(item: ProposalItem): { key: 'cardIds' | 'noteIds'; ids: string[] } | null {
+  const params = item.params as Record<string, unknown> | null
+  for (const key of ['cardIds', 'noteIds'] as const) {
+    const ids = params?.[key]
+    if (Array.isArray(ids)) return { key, ids: ids.filter((id) => typeof id === 'string') }
+  }
+  return null
+}
+
+/** An item's long lists (a bulk change's thousands of ids) as how many and the first few. */
+function shortParams(params: JsonValue): JsonValue {
+  if (params === null || typeof params !== 'object' || Array.isArray(params)) return params
+  return Object.fromEntries(
+    Object.entries(params).map(([key, value]) =>
+      Array.isArray(value) && value.length > ITEM_CARDS.first * 2
+        ? [key, { count: value.length, first: value.slice(0, ITEM_CARDS.first) }]
+        : [key, value],
+    ),
+  )
+}
+
 export const proposalGet = defineQuery({
   id: 'proposal.get',
   title: 'Proposal',
-  schema: z.object({ proposalId: entityId }),
-  async run({ proposalId }, ctx) {
+  schema: z.object({
+    proposalId: entityId,
+    itemId: entityId
+      .optional()
+      .describe(
+        `One item of the proposal: the cards it names, ${ITEM_CARDS.page} at a time, in its order (a reposition's new order).`,
+      ),
+    cursor: z
+      .string()
+      .regex(/^\d+$/)
+      .optional()
+      .describe("With itemId: the item's nextCursor, for its next cards."),
+  }),
+  async run({ proposalId, itemId, cursor }, ctx) {
     const proposal = await ctx.store.get('proposals', proposalId)
     if (!proposal) throw new CommandError('notFound', `No proposal ${proposalId}`)
-    return proposal
+    if (itemId && !proposal.items.some((item) => item.itemId === itemId)) {
+      throw new CommandError('notFound', `No item ${itemId} in proposal ${proposalId}`)
+    }
+    // The interfaces read the row; the AI reads the cards each item names, a few of each (or a
+    // page of one), with their questions.
+    if (!isExternal(ctx.actor)) return { ...proposal, cards: [], only: null }
+    const decks = new Map((await liveDecks(ctx.store)).map((deck) => [deck.id, deck]))
+    const contentOf = cardContents(ctx.store, decks)
+    const offset = cursor ? Number(cursor) : 0
+    const cards: ItemCards[] = []
+    for (const item of proposal.items) {
+      if (itemId && item.itemId !== itemId) continue
+      const named = namedIds(item)
+      if (named?.key !== 'cardIds') continue
+      const size = itemId ? ITEM_CARDS.page : ITEM_CARDS.first
+      const from = itemId ? offset : 0
+      const page = named.ids.slice(from, from + size)
+      const rows = await ctx.store.getMany('cards', page)
+      cards.push({
+        itemId: item.itemId,
+        total: named.ids.length,
+        cards: await Promise.all(
+          page.map(async (cardId, i) => {
+            const card = rows[i]
+            return {
+              cardId,
+              front:
+                card && !card.deleted ? readable((await contentOf(card)).front, LIST_TEXT) : '',
+            }
+          }),
+        ),
+        nextCursor: from + size < named.ids.length ? String(from + size) : null,
+      })
+    }
+    return { ...proposal, cards, only: itemId ?? null }
   },
+  /**
+   * Each item's command, status and params (a long list as its count and first ids), what its dry
+   * run writes counted by table, and the first cards it names with their questions, in its order:
+   * never the rows it writes, which hold every card twice. With `itemId`, that item and a page of
+   * its cards.
+   */
+  forAi: ({ items, cards, only, ...proposal }) => ({
+    id: proposal.id,
+    status: proposal.status,
+    source: proposal.source,
+    createdAt: proposal.createdAt,
+    closedAt: proposal.closedAt,
+    withdrawn: proposal.withdrawn,
+    items: items
+      .filter((item) => only === null || item.itemId === only)
+      .map((item) => {
+        const rows: Record<string, number> = {}
+        for (const change of item.preview) rows[change.table] = (rows[change.table] ?? 0) + 1
+        const listed = cards.find((c) => c.itemId === item.itemId)
+        return {
+          itemId: item.itemId,
+          commandId: item.commandId,
+          status: item.status,
+          // Its cards are listed, with how many it names: not again in its params.
+          params: shortParams(listed ? { ...(item.params as object), cardIds: [] } : item.params),
+          writes: rows,
+          ...(listed ? { cards: listed } : {}),
+        }
+      }),
+  }),
 })
 
 export const proposalList = defineQuery({
