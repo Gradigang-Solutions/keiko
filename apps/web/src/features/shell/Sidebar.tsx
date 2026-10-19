@@ -42,6 +42,8 @@ export function Sidebar() {
   const { pathname } = useLocation()
   const format = useFormat()
   const due = useDueToday()
+  // Its row stays one line in every language: a short label (`shell.pending`), cut if still
+  // too long, the full one in its tooltip.
   const pendingChanges = usePendingCount()
   // With AI off, nothing of it shows.
   const aiOn = useSettingValue('ai.enabled') === true
@@ -144,11 +146,12 @@ export function Sidebar() {
         {pendingChanges > 0 && (
           <button
             type="button"
+            title={t('ask.pending')}
             className="flex h-8 items-center gap-2.5 rounded-nav px-2.5 text-ink-2 transition-colors hover:bg-pane [&_svg]:size-4 [&_svg]:shrink-0"
             onClick={() => void bus.execute('ui.pendingChanges.open').catch(console.error)}
           >
             <Inbox />
-            {t('ask.pending')}
+            <span className="min-w-0 truncate text-start">{t('shell.pending')}</span>
             <span className="ms-auto rounded-full bg-brand px-1.5 font-mono text-[11px] leading-[18px] text-on-brand">
               {format.number(pendingChanges)}
             </span>

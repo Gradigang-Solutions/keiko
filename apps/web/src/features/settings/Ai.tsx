@@ -23,7 +23,7 @@ import { Switch } from '@keiko/ui-web/components/switch'
 import { toast } from '@keiko/ui-web/components/sonner'
 import type { MessageKey } from '@keiko/i18n'
 import { cn } from 'cn'
-import { ArrowLeft, ArrowUpRight, ChevronRight, Lock } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, ChevronRight, Lock, Plug } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -31,6 +31,7 @@ import { saveFile } from '@/lib/files'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
+import { useQuery } from '@/lib/read'
 import { Choice } from './Preferences'
 import { Group, SettingsPage, useSetting } from './rows'
 import { Row, Segmented } from '@/components/SettingRow'
@@ -68,6 +69,57 @@ function useAiQuery<T>(run: () => Promise<T>, version: number | string): T | nul
  * AI assistant (08b): the master switch (with what turning it on means), the providers connected
  * on this device, the model for each kind of work, behaviour, and usage in tokens.
  */
+/**
+ * Above the assistant's settings: an app connected through MCP (Claude) works with the user's own
+ * subscription, no API key, so the assistant here can stay off. Its address when it can be read
+ * (signed in, online), and the way to Connected apps.
+ */
+function McpInstead() {
+  const t = useT()
+  const { bus } = useDevice()
+  const account = useQuery('account.get', undefined)
+  const signedIn = Boolean(account?.userId)
+  const [endpoint, setEndpoint] = useState<string | null>(null)
+  useEffect(() => {
+    if (!signedIn) return
+    bus
+      .query('connection.list')
+      .then((listed) => setEndpoint(listed.endpoint))
+      .catch(() => {})
+  }, [bus, signedIn])
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border border-brand/30 bg-brand-soft px-5 py-4">
+      <div className="flex gap-3">
+        <Plug aria-hidden className="mt-0.5 size-4 shrink-0 text-brand-text" />
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="text-[14px] font-semibold text-ink-1">{t('settings.mcpInstead')}</h2>
+          <p className="text-[13px] text-ink-2">{t('settings.mcpInsteadBody')}</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 ps-7">
+        {endpoint && (
+          <code
+            dir="ltr"
+            className="min-w-0 truncate rounded-lg border border-line-soft bg-surface px-2.5 py-1.5 font-mono text-[12.5px] select-all"
+          >
+            {endpoint}
+          </code>
+        )}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            void bus.execute('nav.settings.open', { section: 'connectedApps' }).catch(console.error)
+          }
+        >
+          {t('settings.connectedApps')}
+          <ChevronRight className="rtl:-scale-x-100" />
+        </Button>
+      </div>
+    </section>
+  )
+}
+
 export function AiSettings() {
   const t = useT()
   const format = useFormat()
@@ -93,6 +145,7 @@ export function AiSettings() {
 
   return (
     <SettingsPage title={t('settings.ai')} subtitle={t('settings.aiSubtitle')}>
+      <McpInstead />
       <Group title={t('settings.aiFeatures')}>
         <Row
           label={t('settings.aiFeatures')}

@@ -56,6 +56,7 @@ export const ja: Catalog = {
   'switcher.accounts': 'このデバイス',
   'library.unnamed': 'マイライブラリ',
   'library.numbered': 'ライブラリ {n}',
+  'switcher.manage': 'アカウントを管理',
   'switcher.addAccount': 'アカウントを追加',
   'switcher.addTitle': 'アカウントを追加',
   'switcher.addBody':
@@ -1264,6 +1265,9 @@ export const ja: Catalog = {
   'command.ai.log.export': 'リクエストログを書き出す',
   'settings.ai': 'AI アシスタント',
   'settings.aiSubtitle': 'プロバイダー、モデル、Keiko での AI の動作。',
+  'settings.mcpInstead': '代わりに AI のサブスクリプションを使う',
+  'settings.mcpInsteadBody':
+    'API キーは不要です。ここのアシスタントはオフのままにして、普段使っている AI アプリが MCP に対応していれば Keiko に接続してください。ライブラリを読み、変更を提案します。提案はあなたが適用するまで「保留中の変更」で待ちます。',
   'settings.aiFeatures': 'AI 機能',
   'settings.aiFeaturesBody':
     '「説明」「AI に聞く」AI の下書きをすべての場所でオン・オフします。カードと資料が変更されることはありません。',
@@ -1523,6 +1527,7 @@ export const ja: Catalog = {
   'ask.kind.material.image': '新しい画像',
   'command.ui.pendingChanges.open': '保留中の変更を確認',
   'ask.pending': '保留中の変更',
+  'shell.pending': '保留中の変更',
   'ask.proposals': '{count, plural, other {#件の提案}}',
   'ask.pendingHint': 'AI が提案した変更が、適用か却下を待っています。',
   'ask.pendingNone': '保留中のものはありません。',
@@ -1850,13 +1855,13 @@ export const ja: Catalog = {
   'connect.later': '「設定 › 接続済みのアプリ」でいつでも接続を解除できます。',
   'settings.connectedApps': '接続済みのアプリ',
   'settings.connectedAppsBody':
-    'Claude などのアプリは、MCP を通じてライブラリを読み、変更を提案できます。提案は「保留中の変更」で承認するまで適用されません。',
+    'MCP に対応した AI アプリは、ライブラリを読み、変更を提案できます。提案は「保留中の変更」で承認するまで適用されません。',
   'settings.group.connect': 'アプリを接続',
   'settings.connectSignedOut':
     'アプリを接続するにはサインインしてください。アプリはあなたのアカウントを通じてライブラリにアクセスします。',
   'settings.mcpAddress': 'MCP サーバーのアドレス',
   'settings.mcpAddressBody':
-    'MCP に対応したアプリに追加してください（Claude ではカスタムコネクタとして）。アプリが Keiko を開くので、そこで許可します。',
+    'MCP に対応したアプリに追加してください（多くはカスタムコネクタや MCP サーバーとして）。アプリが Keiko を開くので、そこで許可します。',
   'settings.connectionsOffline': 'オフラインでは接続済みのアプリを一覧表示できません。',
   'settings.copy': 'コピー',
   'settings.copied': 'コピーしました',

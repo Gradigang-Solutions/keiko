@@ -6,6 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
+import { LogIn, RefreshCw, TriangleAlert, UserCog, UserPlus, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { SignInDialog, switchAccount } from '@/features/account'
 import { useDevice } from '@/lib/deviceContext'
@@ -18,12 +19,21 @@ import { useFormat } from '@/lib/format'
 import { useSync } from '@/lib/syncContext'
 import { Avatar } from '@/components/Avatar'
 
+/** An action's icon in the account menu, as wide as the accounts' pictures: the labels line up. */
+function MenuIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <span aria-hidden className="flex w-[26px] shrink-0 justify-center">
+      <Icon />
+    </span>
+  )
+}
+
 /**
  * The sidebar's footer: who is signed in, and how sync stands (14). It opens the account menu:
  * the action sync calls for (sync now, sign in, what's waiting), the other accounts with a
  * library on this device to switch to, and the libraries without an account (by their name, on
- * this device only), and adding an account or a library without one. Signing out is in Settings, where
- * it says what it does.
+ * this device only), adding an account or a library without one, and last Manage account
+ * (Settings › Sync & account). Signing out is in Settings, where it says what it does.
  */
 export function AccountStatus({
   variant = 'sidebar',
@@ -67,18 +77,20 @@ export function AccountStatus({
   }
 
   /** What sync calls for now: signing in, what's waiting, or syncing. */
-  const primary: { label: string; run: () => void } =
+  const primary: { label: string; icon: LucideIcon; run: () => void } =
     !signedIn || view.expired
       ? {
           label: t(view.expired ? 'sync.signInAgain' : 'sync.signedOut'),
+          icon: LogIn,
           run: () => setDialog('signIn'),
         }
       : view.phase === 'replaced'
         ? {
             label: t('sync.replaced'),
+            icon: TriangleAlert,
             run: () => sync.show({ kind: 'replaced', count: view.pending }),
           }
-        : { label: t('sync.now'), run: () => void sync.syncNow({ asked: true }) }
+        : { label: t('sync.now'), icon: RefreshCw, run: () => void sync.syncNow({ asked: true }) }
 
   return (
     <>
@@ -139,7 +151,10 @@ export function AccountStatus({
           align={variant === 'avatar' ? 'end' : 'start'}
           className="w-64"
         >
-          <DropdownMenuItem onSelect={primary.run}>{primary.label}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={primary.run}>
+            <MenuIcon icon={primary.icon} />
+            {primary.label}
+          </DropdownMenuItem>
           {others.length > 0 && (
             <>
               <DropdownMenuSeparator />
@@ -181,7 +196,18 @@ export function AccountStatus({
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => setDialog('add')}>
+            <MenuIcon icon={UserPlus} />
             {t('switcher.addAccount')}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() =>
+              void device.bus
+                .execute('nav.settings.open', { section: 'sync' })
+                .catch((error: unknown) => console.error(error))
+            }
+          >
+            <MenuIcon icon={UserCog} />
+            {t('switcher.manage')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -14,7 +14,13 @@ import {
 import { deckPath, liveCards, liveTopics, noteTypeOf, requireTopic } from '../content/lookup.ts'
 import { topicUnusedList } from '../content/queries.ts'
 import type { CommandContext, QueryContext, StatsRange } from '../define.ts'
-import { reviewForecastGet, reviewSessionGet, studyView } from '../review/queries.ts'
+import {
+  AGAIN_BLOCK,
+  againBlocks,
+  reviewForecastGet,
+  reviewSessionGet,
+  studyView,
+} from '../review/queries.ts'
 import {
   periodFigures,
   statsByDeckGet,
@@ -135,7 +141,10 @@ export async function sessionDigest(q: QueryContext, sessionId: string): Promise
   }
   lines.push(
     `- Grades by the card's state before the answer: ${[...byKind].map(([kind, grades]) => `${kind}: ${gradeLine(grades)}`).join('; ')}.`,
-    `- Again per 20 cards, in order: ${session.againPer20.join(', ')}.`,
+    // Counts, the last block holding what's left ("1 of 18"): not the chart's rates.
+    `- Again per ${AGAIN_BLOCK} cards, in order: ${againBlocks(session.events)
+      .map((block) => `${block.again} of ${block.answers}`)
+      .join(', ')}.`,
   )
   if (session.slipped.length > 0)
     lines.push(

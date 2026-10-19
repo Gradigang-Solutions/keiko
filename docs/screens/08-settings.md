@@ -40,6 +40,7 @@ Subtitle: defaults for every deck; decks can override scheduling.
 
 | Group | Rows |
 |---|---|
+| Above it | An accent-tinted notice: **Use your AI subscription instead**: no API key needed, the assistant here can stay off, and the AI app the user already uses connects to Keiko if it supports MCP, reading the library and proposing changes that wait in Pending changes. It names no app. The MCP server address when it can be read (signed in, online), and **Connected apps** (8b). |
 | Master switch | Accent-tinted panel: **AI features** on/off — turns Explain, Ask AI and drafting on/off everywhere; cards and material unaffected. Turning it on first says what it means (architecture/ai.md §5): the AI can search and read everything in the library, what's sent goes to the connected provider under the user's account, and nothing is sent unless they ask. |
 | Providers | Anthropic · OpenAI: Add key, or the masked key with Edit key / Disconnect. Keys stay on this device (each device connects its own). |
 | Models | Explain during review · Ask AI · Deck & material generation, each a model of a connected provider (ai.md §3); by default the provider's fast model for explanations and its strongest for the others. |
@@ -79,7 +80,7 @@ Each row has a pencil to rebind.
 
 | Group | Rows |
 |---|---|
-| Account | Avatar, name, email · Edit profile (the name and the picture: chosen, cropped to a square, or removed) · Recovery key (passkey accounts): make a new one, shown once, replacing the old (needs a fresh sign-in) · Sign out, its own row saying what it does: the library stays on this device and stops syncing (this account only: the browser's other accounts stay signed in) |
+| Account | Avatar, name, email, and under them the account's ID (monospace, selectable: two accounts can have the same name) · Edit profile (the name and the picture: chosen, cropped to a square, or removed) · Recovery key (passkey accounts): make a new one, shown once, replacing the old (needs a fresh sign-in) · Sign out, its own row saying what it does: the library stays on this device and stops syncing (this account only: the browser's other accounts stay signed in) |
 | Sync | Status "Up to date" + Sync now · Sync automatically · Sync media |
 | Troubleshooting | **Download from server** (this device's library becomes the account's; a copy is kept on the device as an earlier version) · **Upload this device** (the account's library becomes this device's, as a new generation). Both need typed confirmation. See `docs/architecture/sync.md` §4. |
 | Devices | MacBook Pro (this device) · iPhone 16 · iPad Air, each with Remove |
@@ -87,11 +88,11 @@ Each row has a pencil to rebind.
 
 ## 8b. Connected apps
 
-Apps that read the library and propose changes through MCP (server.md §3.3), such as Claude. No mockup: built from Sync & account's groups and rows. The subtitle says what they can do: read, and propose changes that wait in Pending changes until accepted.
+Apps that read the library and propose changes through MCP (server.md §3.3). No mockup: built from Sync & account's groups and rows. The subtitle says what they can do: read, and propose changes that wait in Pending changes until accepted.
 
 | Group | Rows |
 |---|---|
-| Connect an app | **MCP server address**: the address to add to an app (in Claude, a custom connector), with Copy; the app then opens the connect page (17) for the user to allow it. Signed out: Sign in to connect an app. Offline, the address and the apps can't be listed, and it says so. |
+| Connect an app | **MCP server address**: the address to add to an app (often as a custom connector or MCP server), with Copy; the app then opens the connect page (17) for the user to allow it. Signed out: Sign in to connect an app. Offline, the address and the apps can't be listed, and it says so. |
 | Connected apps | Each app the user allowed, by the name it registered with, "Connected 3 days ago", **Disconnect** (asks first: it can't read or propose any more, what it proposed stays pending, connecting it again asks again; `connection.remove`). "No app is connected yet." when none. Shown signed in. |
 | Time zone | **Time zone for connected apps**: the zone their "today" and study days follow, found by name in a searchable list, this device's first; "UTC (not set)" until chosen (`settings.connectedApps.timeZone.set`). Synced. |
 
@@ -241,3 +242,5 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Added (2026-10-18, owner's request): **History**, the undo history with each change's age, Undo on the latest and Redo on the next undone. ⌘Z (and the palette, a toast) leave a change made more than 10 minutes ago: hit once too often, it took back something done hours before, unnoticed. Its toast names the change and how long ago, and opens History.
 - Changed (2026-10-18, owner's request): Format indents code Prettier can't parse (common in Anki templates) by its structure, as typing would, and the toast says it was only indented and Prettier's first error; typing `}` in styling (or a closing tag in a template) takes the line back one level.
 - Added (2026-10-19, owner's choices): **Connected apps**, for the MCP server: the address to add to an app, the apps allowed with Disconnect, and the time zone they follow (UTC until set; synced, used by connected apps only, the devices keeping their own clock's zone). Every app is allowed both reading and proposing, in one approval.
+- Added (2026-10-19, owner's request): the account's ID under its name in Sync & account, to tell accounts of the same name apart; no copy button (rarely needed).
+- Added (2026-10-19, owner's request): the AI assistant page opens with the MCP alternative, for users who'd rather use an AI subscription they have than set up an API key. Keiko's own text names no AI app (owner's choice): any app that supports MCP connects.

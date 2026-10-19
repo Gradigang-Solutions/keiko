@@ -228,6 +228,7 @@ What has been built, at a surface level, and the decisions still in force. Updat
 | A request a screen writes for the user (its words in English for the model) names the user's interface language, kept with the message, and the preamble says to answer in it (owner's report, 2026-10-18). | The model answered Explain a trend in English for a French interface: "the language the user writes in" was the screen's English. |
 | The AI is told what Anki's status tags mean (`leech`: a card lapsed 8 times, usually suspended then; `marked`) and that a suspended card is never overdue; the digests and a message's card notes list them apart from topics (owner's report, 2026-10-18). | The model read `leech` as just a tag and took leeches' old due dates for a backlog; the digests had listed it among the topics. |
 | Milestone 5 (live sync: a WebSocket keeping open devices in step, and Off / Sync / Live in place of Sync automatically) is dropped (owner's choice, 2026-10-18). | Sync on its triggers is enough for now. |
+| A review session's figures say what they count: it starts as its first card was shown (its first answer less that card's time), `answers` and `cards` (each once) are apart, and the AI and MCP read Again per block of 20 as counts ("1 of 18"), the chart keeping its rates. | Claude, through MCP, read a session's time as longer than the session itself, 28 answers as 28 cards, and the last block's rate as a count (2026-10-19). |
 
 ## Later (not scheduled)
 

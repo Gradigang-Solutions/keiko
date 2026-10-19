@@ -56,6 +56,7 @@ export const ko: Catalog = {
   'switcher.accounts': '이 기기에서',
   'library.unnamed': '내 라이브러리',
   'library.numbered': '라이브러리 {n}',
+  'switcher.manage': '계정 관리',
   'switcher.addAccount': '계정 추가',
   'switcher.addTitle': '계정 추가',
   'switcher.addBody':
@@ -1251,6 +1252,9 @@ export const ko: Catalog = {
   'command.ai.log.export': '요청 기록 내보내기',
   'settings.ai': 'AI 도우미',
   'settings.aiSubtitle': '제공업체, 모델, 그리고 Keiko에서 AI가 일하는 방식.',
+  'settings.mcpInstead': '대신 AI 구독 사용하기',
+  'settings.mcpInsteadBody':
+    'API 키가 필요 없습니다. 여기의 어시스턴트는 끈 채로 두고, 이미 쓰는 AI 앱이 MCP를 지원한다면 Keiko에 연결하세요. 라이브러리를 읽고 변경을 제안하며, 제안은 적용할 때까지 대기 중인 변경에 남아 있습니다.',
   'settings.aiFeatures': 'AI 기능',
   'settings.aiFeaturesBody':
     '설명, AI에게 묻기, AI 초안을 모든 곳에서 켜거나 끕니다. 카드와 자료는 바뀌지 않아요.',
@@ -1506,6 +1510,7 @@ export const ko: Catalog = {
   'ask.kind.material.image': '새 이미지',
   'command.ui.pendingChanges.open': '대기 중인 변경 검토',
   'ask.pending': '대기 중인 변경',
+  'shell.pending': '대기 중인 변경',
   'ask.proposals': '{count, plural, other {제안 #개}}',
   'ask.pendingHint': 'AI가 제안한 변경이 적용 또는 거부를 기다립니다.',
   'ask.pendingNone': '대기 중인 항목이 없습니다.',
@@ -1830,13 +1835,13 @@ export const ko: Catalog = {
   'connect.later': '설정 › 연결된 앱에서 언제든 연결을 해제할 수 있습니다.',
   'settings.connectedApps': '연결된 앱',
   'settings.connectedAppsBody':
-    'Claude 같은 앱은 MCP를 통해 라이브러리를 읽고 변경을 제안할 수 있습니다. 제안은 대기 중인 변경에서 수락하기 전까지 적용되지 않습니다.',
+    'MCP를 지원하는 AI 앱은 라이브러리를 읽고 변경을 제안할 수 있습니다. 제안은 대기 중인 변경에서 수락하기 전까지 적용되지 않습니다.',
   'settings.group.connect': '앱 연결',
   'settings.connectSignedOut':
     '앱을 연결하려면 로그인하세요. 앱은 계정을 통해 라이브러리에 접근합니다.',
   'settings.mcpAddress': 'MCP 서버 주소',
   'settings.mcpAddressBody':
-    'MCP를 지원하는 앱에 추가하세요(Claude에서는 사용자 지정 커넥터로). 그러면 앱이 Keiko를 열어 허용을 요청합니다.',
+    'MCP를 지원하는 앱에 추가하세요(보통 사용자 지정 커넥터나 MCP 서버로). 그러면 앱이 Keiko를 열어 허용을 요청합니다.',
   'settings.connectionsOffline': '오프라인에서는 연결된 앱 목록을 볼 수 없습니다.',
   'settings.copy': '복사',
   'settings.copied': '복사됨',

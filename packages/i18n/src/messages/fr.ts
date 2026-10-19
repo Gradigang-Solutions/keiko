@@ -56,6 +56,7 @@ export const fr: Catalog = {
   'switcher.accounts': 'Sur cet appareil',
   'library.unnamed': 'Ma bibliothèque',
   'library.numbered': 'Bibliothèque {n}',
+  'switcher.manage': 'Gérer le compte',
   'switcher.addAccount': 'Ajouter un compte',
   'switcher.addTitle': 'Ajouter un compte',
   'switcher.addBody':
@@ -1311,6 +1312,9 @@ export const fr: Catalog = {
   'command.ai.log.export': 'Exporter le journal des requêtes',
   'settings.ai': 'Assistant IA',
   'settings.aiSubtitle': 'Fournisseurs, modèles et fonctionnement de l’IA dans Keiko.',
+  'settings.mcpInstead': 'Utilisez plutôt votre abonnement IA',
+  'settings.mcpInsteadBody':
+    'Aucune clé API nécessaire : laissez l’assistant désactivé ici et connectez à Keiko l’app d’IA que vous utilisez déjà, si elle prend en charge MCP. Elle lit votre bibliothèque et propose des changements, qui attendent dans Changements en attente jusqu’à ce que vous les appliquiez.',
   'settings.aiFeatures': 'Fonctions IA',
   'settings.aiFeaturesBody':
     'Active ou désactive partout Expliquer, Demander à l’IA et les brouillons IA. Vos cartes et votre matériel ne sont jamais modifiés.',
@@ -1579,6 +1583,7 @@ export const fr: Catalog = {
   'ask.kind.material.image': 'Nouvelle image',
   'command.ui.pendingChanges.open': 'Examiner les changements en attente',
   'ask.pending': 'Changements en attente',
+  'shell.pending': 'En attente',
   'ask.proposals': '{count, plural, one {# proposition} other {# propositions}}',
   'ask.pendingHint': 'Les changements proposés par l’IA, en attente de votre décision.',
   'ask.pendingNone': 'Rien en attente.',
@@ -1911,13 +1916,13 @@ export const fr: Catalog = {
   'connect.later': 'Vous pouvez la déconnecter à tout moment dans Réglages › Apps connectées.',
   'settings.connectedApps': 'Apps connectées',
   'settings.connectedAppsBody':
-    'Des apps comme Claude peuvent lire votre bibliothèque et proposer des changements via MCP. Rien de ce qu’elles proposent ne s’applique tant que vous ne l’acceptez pas dans Changements en attente.',
+    'Les apps d’IA compatibles MCP peuvent lire votre bibliothèque et proposer des changements. Rien de ce qu’elles proposent ne s’applique tant que vous ne l’acceptez pas dans Changements en attente.',
   'settings.group.connect': 'Connecter une app',
   'settings.connectSignedOut':
     'Connectez-vous pour connecter une app : elle accède à votre bibliothèque par votre compte.',
   'settings.mcpAddress': 'Adresse du serveur MCP',
   'settings.mcpAddressBody':
-    'Ajoutez-la à une app qui prend en charge MCP (dans Claude, comme connecteur personnalisé). L’app ouvre ensuite Keiko pour que vous l’autorisiez.',
+    'Ajoutez-la à une app qui prend en charge MCP (souvent comme connecteur personnalisé ou serveur MCP). L’app ouvre ensuite Keiko pour que vous l’autorisiez.',
   'settings.connectionsOffline': 'Les apps connectées ne peuvent pas être listées hors ligne.',
   'settings.copy': 'Copier',
   'settings.copied': 'Copié',

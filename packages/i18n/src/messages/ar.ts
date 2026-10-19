@@ -56,6 +56,7 @@ export const ar: Catalog = {
   'switcher.accounts': 'على هذا الجهاز',
   'library.unnamed': 'مكتبتي',
   'library.numbered': 'المكتبة {n}',
+  'switcher.manage': 'إدارة الحساب',
   'switcher.addAccount': 'إضافة حساب',
   'switcher.addTitle': 'إضافة حساب',
   'switcher.addBody':
@@ -1287,6 +1288,9 @@ export const ar: Catalog = {
   'command.ai.log.export': 'تصدير سجل الطلبات',
   'settings.ai': 'مساعد الذكاء الاصطناعي',
   'settings.aiSubtitle': 'المزوّدون والنماذج وطريقة عمل الذكاء الاصطناعي في Keiko.',
+  'settings.mcpInstead': 'استخدم اشتراكك في الذكاء الاصطناعي بدلًا من ذلك',
+  'settings.mcpInsteadBody':
+    'لا حاجة إلى مفتاح API: اترك المساعد هنا متوقفًا واربط بـ Keiko تطبيق الذكاء الاصطناعي الذي تستخدمه، إن كان يدعم MCP. يقرأ مكتبتك ويقترح تغييرات تبقى في التغييرات المعلّقة حتى تطبّقها.',
   'settings.aiFeatures': 'ميزات الذكاء الاصطناعي',
   'settings.aiFeaturesBody':
     'يشغّل «اشرح» و«اسأل الذكاء الاصطناعي» ومسودات الذكاء الاصطناعي أو يوقفها في كل مكان. لا تتغير بطاقاتك وموادك أبدًا.',
@@ -1554,6 +1558,7 @@ export const ar: Catalog = {
   'ask.kind.material.image': 'صورة جديدة',
   'command.ui.pendingChanges.open': 'راجع التغييرات المعلّقة',
   'ask.pending': 'التغييرات المعلّقة',
+  'shell.pending': 'التغييرات المعلّقة',
   'ask.proposals':
     '{count, plural, zero {لا اقتراحات} one {اقتراح واحد} two {اقتراحان} few {# اقتراحات} many {# اقتراحًا} other {# اقتراح}}',
   'ask.pendingHint': 'تغييرات اقترحها الذكاء الاصطناعي بانتظار أن تطبّقها أو ترفضها.',
@@ -1882,12 +1887,12 @@ export const ar: Catalog = {
   'connect.later': 'يمكنك فصله في أي وقت من الإعدادات › التطبيقات المرتبطة.',
   'settings.connectedApps': 'التطبيقات المرتبطة',
   'settings.connectedAppsBody':
-    'يمكن لتطبيقات مثل Claude قراءة مكتبتك واقتراح تغييرات عبر MCP. لا يُطبَّق شيء مما تقترحه حتى تقبله في التغييرات المعلّقة.',
+    'يمكن لتطبيقات الذكاء الاصطناعي التي تدعم MCP قراءة مكتبتك واقتراح تغييرات. لا يُطبَّق شيء مما تقترحه حتى تقبله في التغييرات المعلّقة.',
   'settings.group.connect': 'ربط تطبيق',
   'settings.connectSignedOut': 'سجّل الدخول لربط تطبيق: يصل التطبيق إلى مكتبتك عبر حسابك.',
   'settings.mcpAddress': 'عنوان خادم MCP',
   'settings.mcpAddressBody':
-    'أضِفه إلى تطبيق يدعم MCP (في Claude، كموصّل مخصّص). سيفتح التطبيق بعدها Keiko لتسمح له.',
+    'أضِفه إلى تطبيق يدعم MCP (غالبًا كموصّل مخصّص أو خادم MCP). سيفتح التطبيق بعدها Keiko لتسمح له.',
   'settings.connectionsOffline': 'لا يمكن عرض التطبيقات المرتبطة دون اتصال.',
   'settings.copy': 'نسخ',
   'settings.copied': 'تم النسخ',

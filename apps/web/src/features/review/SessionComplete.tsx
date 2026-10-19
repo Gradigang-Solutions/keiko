@@ -156,7 +156,7 @@ export function SessionComplete({
               </h1>
               <p className="text-[15px] text-ink-3">
                 {t('review.completeBody', {
-                  cards: summary.cards,
+                  cards: summary.answers,
                   minutes: Math.max(1, Math.round(summary.durationMs / 60_000)),
                 })}{' '}
                 {forNow
