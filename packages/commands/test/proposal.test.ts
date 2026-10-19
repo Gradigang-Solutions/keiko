@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { mcpTools } from '../src/index.ts'
 import { seededApp } from './fixture.ts'
 
 async function proposedCards() {
@@ -473,5 +474,42 @@ describe('proposal', () => {
     await app.bus.execute('proposal.apply', { proposalId })
     expect(await app.bus.query('card.count', { query: 'deck:Cells is:suspended' })).toBe(2)
     expect(await app.bus.query('card.count', { query: 'tag:biology::cell -deck:Cells' })).toBe(1)
+  })
+
+  test('the AI reads a bulk proposal as counts and its first cards, and pages through an item', async () => {
+    const app = await seededApp()
+    const tools = mcpTools()
+    const read = async (input: Record<string, unknown>) =>
+      JSON.parse((await tools.run(app.bus, 'proposal_get', input)).content) as {
+        items: {
+          params: Record<string, unknown>
+          writes: Record<string, number>
+          cards?: unknown
+        }[]
+      }
+    const moved = await app.bus.call('mcp', 'card.move', {
+      query: 'deck:Biology',
+      deckId: app.ids.decks.chemistry,
+    })
+    if (moved.status !== 'proposed') throw new Error('expected a proposal')
+    const { proposalId, itemId } = moved
+    const { cardIds } = (await app.bus.query('proposal.get', { proposalId })).items[0]!.params as {
+      cardIds: string[]
+    }
+
+    const [item] = (await read({ proposalId })).items
+    expect(item).toMatchObject({
+      commandId: 'card.move',
+      params: { deckId: app.ids.decks.chemistry },
+      writes: { cards: 3 },
+      cards: { total: 3 },
+    })
+    // Never the rows its dry run writes, nor its ids twice.
+    expect(item!.params).not.toHaveProperty('cardIds')
+    expect(item).not.toHaveProperty('preview')
+    const [page] = (await read({ proposalId, itemId, cursor: '1' })).items
+    expect(page!.cards).toMatchObject({
+      cards: cardIds.slice(1).map((cardId) => ({ cardId, front: expect.any(String) })),
+    })
   })
 })

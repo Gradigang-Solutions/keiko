@@ -361,6 +361,7 @@ const definedQueries = [
   contentQueries.cardGet,
   contentQueries.cardSearch,
   contentQueries.cardCount,
+  contentQueries.cardGroupsCount,
   contentQueries.deckList,
   contentQueries.deckGet,
   contentQueries.topicTreeGet,

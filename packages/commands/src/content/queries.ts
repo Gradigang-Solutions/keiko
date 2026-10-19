@@ -19,7 +19,7 @@ import {
 import { z } from 'zod'
 import { defineQuery, topicOrders, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { firstRows, LIST_TEXT, readable, withoutZeros } from '../ai/views.ts'
+import { clip, firstRows, LIST_TEXT, readable, withoutZeros } from '../ai/views.ts'
 import { studyView } from '../review/queries.ts'
 import { masteryAt, masteryOf } from '../stats/queries.ts'
 import {
@@ -273,8 +273,11 @@ export const cardGet = defineQuery({
   }),
 })
 
-/** The most cards a page of `card.search` holds: summaries, or ids alone. */
+/** The most cards a page of `card.search` holds: summaries, or ids (and fields) alone. */
 const SEARCH_PAGE = { cards: 500, ids: 5000 }
+
+/** How much of a field's value a field read gives (`card.search`'s `fields`, a group's value). */
+const FIELD_TEXT = 200
 
 export const cardSearch = defineQuery({
   id: 'card.search',
@@ -293,11 +296,25 @@ export const cardSearch = defineQuery({
         .describe(
           `The cards' ids alone, up to ${SEARCH_PAGE.ids} a page (else ${SEARCH_PAGE.cards}).`,
         ),
+      fields: z
+        .array(z.string().min(1))
+        .min(1)
+        .max(10)
+        .optional()
+        .describe(
+          `Each card's id and these note fields alone, by name as its note type has them (noteType_get lists them), as plain text cut at ${FIELD_TEXT} characters: up to ${SEARCH_PAGE.ids} a page. To count cards by a field's value, card_groups_count is cheaper.`,
+        ),
     })
-    .refine((p) => p.idsOnly === true || (p.limit ?? 0) <= SEARCH_PAGE.cards, {
-      message: `limit is at most ${SEARCH_PAGE.cards}, or ${SEARCH_PAGE.ids} with idsOnly`,
-    }),
-  async run({ query, limit = 50, cursor, sort, idsOnly = false }, ctx) {
+    .refine((p) => p.idsOnly === undefined || p.fields === undefined, {
+      message: 'Use either idsOnly or fields',
+    })
+    .refine(
+      (p) => p.idsOnly === true || p.fields !== undefined || (p.limit ?? 0) <= SEARCH_PAGE.cards,
+      {
+        message: `limit is at most ${SEARCH_PAGE.cards}, or ${SEARCH_PAGE.ids} with idsOnly or fields`,
+      },
+    ),
+  async run({ query, limit = 50, cursor, sort, idsOnly = false, fields }, ctx) {
     const content = await load(ctx)
     const found = await search(ctx, content, query)
     const matches = sort
@@ -307,29 +324,48 @@ export const cardSearch = defineQuery({
       : found
     const offset = cursor ? Number(cursor) : 0
     const page = matches.slice(offset, offset + limit)
+    const shape: 'cards' | 'ids' | 'fields' = fields ? 'fields' : idsOnly ? 'ids' : 'cards'
     return {
-      /** Empty with `idsOnly`. */
-      cards: idsOnly ? [] : await Promise.all(page.map((card) => summarize(card, content))),
+      shape,
+      /** Empty with `idsOnly` or `fields`. */
+      cards:
+        shape === 'cards' ? await Promise.all(page.map((card) => summarize(card, content))) : [],
       cardIds: page.map((card) => card.id),
+      /** With `fields`: each card's values of them, by the names asked (a field it lacks left out). */
+      values: fields
+        ? await Promise.all(
+            page.map(async (card) => {
+              const own = await content.contentOf.fieldsOf(card)
+              const picked: Record<string, string> = {}
+              for (const name of fields) {
+                const value = own.get(name.toLowerCase())
+                if (value !== undefined) picked[name] = clip(value.trim(), FIELD_TEXT)
+              }
+              return { cardId: card.id, fields: picked }
+            }),
+          )
+        : [],
       total: matches.length,
       nextCursor: offset + limit < matches.length ? String(offset + limit) : null,
     }
   },
   /**
    * Each card's ids, deck and note type, its faces as plain text (cut), topics and state; with
-   * `idsOnly` (no summaries), the ids alone.
+   * `idsOnly` the ids alone, with `fields` each card's id and those fields.
    */
-  forAi: ({ cards, cardIds, total, nextCursor }) =>
-    cards.length === 0 && cardIds.length > 0
+  forAi: ({ shape, cards, cardIds, values, total, nextCursor }) =>
+    shape === 'ids'
       ? { cardIds, total, nextCursor }
-      : {
-          cards: cards.map((card) => ({
-            ...cardForAi(card),
-            front: readable(card.front, LIST_TEXT),
-            back: readable(card.back, LIST_TEXT),
-          })),
-          nextCursor,
-        },
+      : shape === 'fields'
+        ? { cards: values, total, nextCursor }
+        : {
+            cards: cards.map((card) => ({
+              ...cardForAi(card),
+              front: readable(card.front, LIST_TEXT),
+              back: readable(card.back, LIST_TEXT),
+            })),
+            nextCursor,
+          },
 })
 
 export const cardCount = defineQuery({
@@ -339,6 +375,63 @@ export const cardCount = defineQuery({
   async run({ query }, ctx) {
     return (await search(ctx, await load(ctx), query)).length
   },
+})
+
+/** The most groups `card.groups.count` lists; the rest are counted together. */
+const GROUPS_LISTED = 100
+
+export const cardGroupsCount = defineQuery({
+  id: 'card.groups.count',
+  title: 'Count cards by group',
+  schema: z.object({
+    query: searchQuery,
+    groupBy: z
+      .union([
+        z.enum(['deck', 'state', 'flag', 'tag']),
+        z.templateLiteral(['field:', z.string().min(1)]),
+      ])
+      .describe(
+        `What the found cards are counted by: their deck (its path), state (new, learning, review; suspended cards by their state), flag, tag (a card counts under each of its tags; none: null), or a note field's value (field:Level; empty or missing: null). The ${GROUPS_LISTED} largest groups are listed, the others counted together.`,
+      ),
+  }),
+  async run({ query, groupBy }, ctx) {
+    const content = await load(ctx)
+    const found = await search(ctx, content, query)
+    const field = groupBy.startsWith('field:') ? groupBy.slice(6).toLowerCase() : null
+    const counts = new Map<string | null, number>()
+    const add = (value: string | null) => counts.set(value, (counts.get(value) ?? 0) + 1)
+    for (const card of found) {
+      if (field !== null) {
+        const value = (await content.contentOf.fieldsOf(card)).get(field)?.trim()
+        add(value ? clip(value, FIELD_TEXT) : null)
+      } else if (groupBy === 'deck') add(deckPath(content.decks, card.deckId))
+      else if (groupBy === 'state') {
+        const state = content.view.states.get(card.id)?.state ?? 'new'
+        add(state === 'relearning' ? 'learning' : state)
+      } else if (groupBy === 'flag') add(card.flag)
+      else if (card.tags.length === 0) add(null)
+      else for (const tag of card.tags) add(tag)
+    }
+    const groups = [...counts]
+      .map(([value, cards]) => ({ value, cards }))
+      .toSorted((a, b) => b.cards - a.cards || String(a.value).localeCompare(String(b.value)))
+    const rest = groups.slice(GROUPS_LISTED)
+    return {
+      /** The cards the query found. */
+      total: found.length,
+      groups: groups.slice(0, GROUPS_LISTED),
+      /** The groups past the largest listed, and their cards. */
+      others:
+        rest.length > 0
+          ? { groups: rest.length, cards: rest.reduce((n, g) => n + g.cards, 0) }
+          : null,
+    }
+  },
+  /** A group without a value (no tag, an empty field) says so: the AI's reads leave nulls out. */
+  forAi: ({ groups, ...counts }) => ({
+    ...counts,
+    groups: groups.map((g) => (g.value === null ? { none: true, cards: g.cards } : g)),
+  }),
 })
 
 export interface DeckNode {

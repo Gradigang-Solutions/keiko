@@ -32,13 +32,14 @@ Read-only, registered like commands (id, title, zod schema, serializable result)
 
 ## Cards
 
-`card.get` and `card.search` return each card's question and answer rendered from its note type's templates, and `card.get` its note's fields by name (for the editor). `card.search` sorts by one key or several, each breaking the ties of the one before: Browse's orders or a note field (`field:Level`, as `card.reposition` sorts, card.md); with `idsOnly` it gives the cards' ids alone, up to 5,000 a page. `review.session.get` gives the AI a long session's cards 50 at a time, the most telling first, with a cursor to the next.
+`card.get` and `card.search` return each card's question and answer rendered from its note type's templates, and `card.get` its note's fields by name (for the editor). `card.search` sorts by one key or several, each breaking the ties of the one before: Browse's orders or a note field (`field:Level`, as `card.reposition` sorts, card.md); with `idsOnly` it gives the cards' ids alone, and with `fields` each card's id and those note fields (plain text, cut at 200 characters), up to 5,000 a page. `card.groups.count` counts the cards a query finds by deck, state, flag, tag or a note field's value, the 100 largest groups listed and the rest counted together: what the AI reads instead of paging through cards to count them. `review.session.get` gives the AI a long session's cards 50 at a time, the most telling first, with a cursor to the next.
 
 | Query | Title | Properties |
 |---|---|---|
 | `card.get` | Card | ai: run |
 | `card.search` | Search cards | ai: run |
 | `card.count` | Count cards | ai: run |
+| `card.groups.count` | Count cards by group | ai: run |
 | `card.history.get` | Card review history | ai: run |
 | `card.timeline.get` | Card history (reviews and schedule changes, in replay order: the editor) | ai: never |
 | `card.face.get` | What a card's faces are rendered from: the card, its note, its note type, its deck's path | ai: never |
