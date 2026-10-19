@@ -86,3 +86,4 @@ Y3 as a full-screen sheet with the two choices.
 - Changed (2026-10-17, owner's request): every sync that works toasts "Synced", automatic ones too (on start, when the tab comes back, every 10 minutes, after reviews), and the synced toasts show for 1.2 seconds, not 4. Offline and failures are unchanged.
 - Changed (2026-10-17, owner's request): coming back to the tab syncs only when the last sync is 10 minutes old or more (as the timer would); switching away and back (Alt-Tab) no longer syncs each time.
 - Added (2026-10-19, owner's request): **Manage account** at the bottom of the account menu, below Add an account, opening Settings › Sync & account.
+- The account menu's actions have icons (2026-10-19, owner's request): its first item's (sign in, what's waiting, sync now), Add an account and Manage account, each as wide as the accounts' pictures so every label lines up.

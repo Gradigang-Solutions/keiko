@@ -6,7 +6,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
@@ -128,6 +128,14 @@ export function PendingChanges() {
     },
     [open],
   )
+  // Once the last change waiting is applied or rejected, there's nothing left to do here: it
+  // closes. Opened with nothing waiting, it stays and says so.
+  const hadChanges = useRef(false)
+  useEffect(() => {
+    if (!open) hadChanges.current = false
+    else if (data && data.length > 0) hadChanges.current = true
+    else if (data?.length === 0 && hadChanges.current) setOpen(false)
+  }, [open, data])
   const go = (run: () => Promise<unknown>) => {
     setOpen(false)
     void run().catch(console.error)
