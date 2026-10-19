@@ -72,6 +72,7 @@ What has been built, at a surface level, and the decisions still in force. Updat
 | `nav.*` and `ui.*` are commands like any other, handing their action to a `ui` service the app supplies; they write nothing and are `ai: never`. Sign-in ceremonies run in the interface, the commands recording their outcome. | Shortcuts and the palette reach everything through the bus; a passkey dialog can wait on the user for minutes. |
 | A change that recalculates the schedules of 500 cards or more asks first (`review.reschedule.count`), then shows progress with Cancel, which rolls it back whole; any run past 300 ms shows a thin activity cue. | The owner's thresholds; a long change is never a silent freeze. |
 | `review.grade` returns the card's new interval only; the next card, the session's progress and when it's done for now are `review.current.get`'s (owner's decision, 2026-10-17). | No interface read the grade's next card, and building it built today's queue a second time per grade, inside the transaction. |
+| The AI and MCP clients withdraw their own proposals at once (`proposal.withdraw`, the one writing command they run), closing one the user no longer wants as rejected, marked withdrawn; never another kind of caller's, nor an applied one. | After a misunderstanding the AI could only propose again, leaving the user to reject its first proposal; it touches no data, only what the AI itself proposed (owner's request, 2026-10-19). |
 
 ### Data and sync
 

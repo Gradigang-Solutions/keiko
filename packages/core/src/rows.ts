@@ -67,6 +67,8 @@ export const rowSchemas = {
     items: z.array(proposalItem),
     createdAt: z.number(),
     closedAt: z.number().nullable(),
+    /** Closed by the AI or MCP client that made it (`proposal.withdraw`), not by the user. */
+    withdrawn: z.boolean().optional(),
   }),
   imports: z.object({
     id,

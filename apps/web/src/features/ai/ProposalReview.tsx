@@ -653,7 +653,7 @@ export function Items({
   })
 }
 
-/** The proposal's state: not applied, applied or rejected. */
+/** The proposal's state: not applied, applied, rejected, or withdrawn by the AI that made it. */
 export function ProposalPill({ proposal }: { proposal: ProposalRow }) {
   const t = useT()
   return (
@@ -670,7 +670,9 @@ export function ProposalPill({ proposal }: { proposal: ProposalRow }) {
           ? 'ask.notApplied'
           : proposal.status === 'applied'
             ? 'ask.applied'
-            : 'ask.discarded',
+            : proposal.withdrawn
+              ? 'ask.withdrawn'
+              : 'ask.discarded',
       )}
     </span>
   )

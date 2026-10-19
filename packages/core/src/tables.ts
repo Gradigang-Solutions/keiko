@@ -205,6 +205,8 @@ export interface ProposalRow {
   createdAt: number
   /** When it was applied or discarded. */
   closedAt: number | null
+  /** Closed by the AI or MCP client that made it (`proposal.withdraw`), not by the user. */
+  withdrawn?: boolean
 }
 
 /** An import (import.md §6): what it holds, how far it got, what it created. `id` is the import id. */

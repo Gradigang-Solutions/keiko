@@ -257,6 +257,7 @@ const definedCommands = [
   proposals.proposalItemUpdate,
   proposals.proposalApply,
   proposals.proposalDiscard,
+  proposals.proposalWithdraw,
   sync.syncRun,
   sync.syncLocalDiscard,
   sync.syncRemoteOverwrite,
@@ -308,16 +309,23 @@ const definedCommands = [
 ] as const
 
 /**
+ * The writing commands the AI and MCP run at once: they act on the caller's own proposals, never
+ * on the library (withdrawing one the user no longer wants, rather than leaving it to be rejected).
+ */
+const AI_OWN_PROPOSALS: ReadonlySet<string> = new Set(['proposal.withdraw'])
+
+/**
  * AI changes to data are always proposals: a writing command open to the AI and MCP is `propose`,
- * settings included (nothing they change applies before the user accepts it). One that needs the
- * user's confirmation is never `run`: applying its proposal is the confirmation.
+ * settings included (nothing they change applies before the user accepts it), but for those on
+ * their own proposals. One that needs the user's confirmation is never `run`: applying its
+ * proposal is the confirmation.
  */
 function assertAiAccess(command: AnyCommand): AnyCommand {
   const { id } = command
   if (command.confirm && command.ai === 'run') {
     throw new Error(`${id} needs the user's confirmation, so the AI may only propose it`)
   }
-  if (command.writes && command.ai === 'run') {
+  if (command.writes && command.ai === 'run' && !AI_OWN_PROPOSALS.has(id)) {
     throw new Error(`${id} changes data, so the AI may only propose it`)
   }
   return command

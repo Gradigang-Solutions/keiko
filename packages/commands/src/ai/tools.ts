@@ -114,15 +114,17 @@ export function agentTools(
   const offered = registryTools().filter((entry) => options.include?.(entry.id, entry.kind) ?? true)
   const byName = new Map(offered.map((entry) => [entry.tool.name, entry]))
   let proposalId: string | null = options.proposalId ?? null
-  // Whether this answer proposed anything (to a proposal given, or one it made).
+  // Whether this answer proposed anything (to a proposal given, or one it made), and the last.
   let proposed = false
+  let last: string | null = null
   return {
     definitions: offered.map((entry) =>
       options.core && !options.core.includes(entry.id)
         ? { ...entry.tool, deferred: true }
         : entry.tool,
     ),
-    proposalId: () => (proposed ? proposalId : null),
+    // The proposal the chat shows for this answer: the last it made, withdrawn or not.
+    proposalId: () => (proposed ? (proposalId ?? last) : null),
     async run(call): Promise<ToolOutcome> {
       const entry = byName.get(call.name)
       if (!entry) return { content: `There's no tool ${call.name}.`, error: true }
@@ -134,9 +136,14 @@ export function agentTools(
           ...(options.chatId ? { chatId: options.chatId } : {}),
           requestId: call.id,
         })
-        if (outcome.status === 'done')
+        if (outcome.status === 'done') {
+          // Its own proposal withdrawn, the answer's next change starts another.
+          const withdrawn = (input as { proposalId?: unknown } | undefined)?.proposalId
+          if (entry.id === 'proposal.withdraw' && withdrawn === proposalId) proposalId = null
           return { content: cut(JSON.stringify(outcome.result ?? null)) }
+        }
         proposalId = outcome.proposalId
+        last = outcome.proposalId
         proposed = true
         return {
           content: `Proposed to the user for review (proposal ${outcome.proposalId}, item ${outcome.itemId}); not applied yet. Later changes in this answer can build on it, and go into the same proposal.`,
@@ -205,6 +212,11 @@ export function mcpTools(
       if (!entry) return { content: `There's no tool ${name}.`, error: true }
       try {
         if (entry.kind === 'query') return { content: await readQuery(bus, entry, input, 'mcp') }
+        if (entry.kind === 'direct') {
+          const outcome = await bus.call('mcp', entry.id, entry.takesParams ? input : undefined)
+          return { content: cut(JSON.stringify(outcome.status === 'done' ? outcome.result : null)) }
+        }
+        // The proposal it joins is the tool's own param (`withProposalParam`), not the command's.
         const { [PROPOSAL_PARAM]: proposalId, ...params } = (input ?? {}) as Record<string, unknown>
         if (proposalId !== undefined && typeof proposalId !== 'string') {
           return { content: `${PROPOSAL_PARAM} is a proposal's id, a string.`, error: true }

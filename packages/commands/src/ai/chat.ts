@@ -93,11 +93,11 @@ interface Profile {
 
 const reads = (_command: string, kind: string) => kind === 'query'
 
-/** Reads, and the commands given (proposed). */
+/** Reads, the commands given (proposed), and withdrawing what it proposed. */
 const readsAnd =
   (...ids: string[]) =>
   (command: string, kind: 'query' | 'proposed' | 'direct') =>
-    reads(command, kind) || ids.includes(command)
+    reads(command, kind) || ids.includes(command) || command === 'proposal.withdraw'
 
 export function profileOf(task: ChatTask | undefined): Profile {
   switch (task) {
