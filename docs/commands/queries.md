@@ -122,6 +122,7 @@ Notes:
 | `settings.get` | Settings | ai: run |
 | `app.history.list` | Undo history: the steps Undo and Redo reach, with when each was made and what it changed | ai: never |
 | `device.list` | Devices | ai: never |
+| `connection.list` | Connected apps, and the address an app connects to | ai: never |
 | `library.version.list` | Earlier versions on this device | ai: never |
 | `sync.status.get` | Sync status | ai: never |
 | `account.get` | This device's account | ai: never |

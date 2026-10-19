@@ -73,8 +73,13 @@ async function post<R>(path: string, body: unknown = {}): Promise<R> {
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(LIMIT_MS),
   })
-  const answer = (await response.json().catch(() => null)) as (R & { error?: string }) | null
-  if (!response.ok) throw new SignInError(answer?.error ?? `The server answered ${response.status}`)
+  const answer = (await response.json().catch(() => null)) as
+    (R & { error?: string; error_description?: string; message?: string }) | null
+  if (!response.ok) {
+    // Ours (`error`), Better Auth's (`message`) or an OAuth refusal (`error_description`).
+    const reason = answer?.error_description ?? answer?.message ?? answer?.error
+    throw new SignInError(reason ?? `The server answered ${response.status}`)
+  }
   return answer as R
 }
 
@@ -203,12 +208,53 @@ export async function sessionMade(sessions: DeviceSession[]): Promise<DeviceSess
  * Leaves for the provider's page; the app comes back signed in (`sessionMade`). The sessions
  * already in the browser stay: the provider's becomes the active one.
  */
-export async function signInWithProvider(provider: Provider): Promise<void> {
+export async function signInWithProvider(
+  provider: Provider,
+  { returnTo }: { returnTo?: string } = {},
+): Promise<void> {
   await beginSignIn()
-  await noteSignIn()
-  const result = await client.signIn.social({ provider, callbackURL: location.origin })
-  if (result.error) signInSettled()
+  // Back on a page of its own (connecting an app), the sign-in isn't the app's to route.
+  if (!returnTo) await noteSignIn()
+  const result = await client.signIn.social({ provider, callbackURL: returnTo ?? location.origin })
+  if (result.error && !returnTo) signInSettled()
   unwrap(result)
+}
+
+/** An app asking to connect (`/connect`), as it registered: its name, and its site if it gave one. */
+export interface ConnectingApp {
+  name: string
+  site: string | null
+}
+
+/**
+ * The app the connect page's signed query is for; null when the link isn't valid any more (it
+ * expired, or it was changed).
+ */
+export async function connectingApp(query: string): Promise<ConnectingApp | null> {
+  const clientId = new URLSearchParams(query).get('client_id')
+  if (!clientId) return null
+  const response = await fetch(`${api}/auth/oauth2/public-client-prelogin`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ client_id: clientId, oauth_query: query }),
+    signal: AbortSignal.timeout(LIMIT_MS),
+  })
+  if (response.status >= 400 && response.status < 500) return null
+  if (!response.ok) throw new SignInError(`The server answered ${response.status}`)
+  const app = (await response.json()) as { client_name?: string; client_uri?: string }
+  return { name: app.client_name ?? clientId, site: app.client_uri ?? null }
+}
+
+/**
+ * The user's answer to an app asking to connect, as the active account: where the browser goes
+ * next (back to the app, with its sign-in, or told it was refused).
+ */
+export async function answerApp(query: string, accept: boolean): Promise<string> {
+  const { url } = await post<{ url: string }>('/auth/oauth2/consent', {
+    accept,
+    oauth_query: query,
+  })
+  return url
 }
 
 /**

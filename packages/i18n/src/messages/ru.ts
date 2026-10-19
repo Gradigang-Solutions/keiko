@@ -1845,6 +1845,7 @@ export const ru: Catalog = {
   'command.settings.ai.enabled.set': 'Функции ИИ',
   'command.settings.ai.model.set': 'Модель для функции',
   'command.settings.ai.stepLimit.set': 'Шагов до паузы в ответе',
+  'command.settings.connectedApps.timeZone.set': 'Часовой пояс подключённых приложений',
   'command.settings.appearance.theme.set': 'Тема',
   'command.settings.appearance.lightTheme.set': 'Светлая тема',
   'command.settings.appearance.darkTheme.set': 'Тёмная тема',
@@ -1907,4 +1908,52 @@ export const ru: Catalog = {
   'review.explainHint':
     'ИИ объяснит эту карточку по материалам темы и даст подсказку для памяти. Ничего не отправляется, пока вы не попросите.',
   'ask.recommended': 'Рекомендуется',
+  'connect.title': 'Подключить приложение к Keiko',
+  'connect.titleApp': 'Подключить {app} к Keiko',
+  'connect.loading': 'Минутку…',
+  'connect.invalid': 'Срок действия ссылки истёк. Вернитесь в приложение и подключите его снова.',
+  'connect.signIn': 'Войдите в Keiko, чтобы {app} мог пользоваться вашей библиотекой.',
+  'connect.noAccount':
+    'Ещё нет аккаунта? Откройте Keiko, создайте его и подключите приложение снова.',
+  'connect.account': 'Аккаунт',
+  'connect.useInstead': 'Использовать {name}',
+  'connect.read':
+    'Читать вашу библиотеку: колоды, карточки и заметки, темы и их материалы, ваши повторения и статистику.',
+  'connect.propose':
+    'Предлагать изменения. Они ждут в разделе «Ожидающие изменения», пока вы их не примените: {app} ничего не может изменить сам.',
+  'connect.allow': 'Разрешить',
+  'connect.allowed': 'Подключено. Возвращаемся в {app}…',
+  'connect.refused': 'Не подключено. Возвращаемся в {app}…',
+  'connect.later':
+    'Отключить его можно в любой момент в разделе «Настройки › Подключённые приложения».',
+  'settings.connectedApps': 'Подключённые приложения',
+  'settings.connectedAppsBody':
+    'Приложения вроде Claude могут читать вашу библиотеку и предлагать изменения через MCP. Ничто из предложенного не применяется, пока вы не примете это в «Ожидающих изменениях».',
+  'settings.group.connect': 'Подключить приложение',
+  'settings.connectSignedOut':
+    'Войдите, чтобы подключить приложение: оно получает доступ к библиотеке через ваш аккаунт.',
+  'settings.mcpAddress': 'Адрес MCP-сервера',
+  'settings.mcpAddressBody':
+    'Добавьте его в приложение с поддержкой MCP (в Claude — как пользовательский коннектор). Затем приложение откроет Keiko, чтобы вы его разрешили.',
+  'settings.connectionsOffline': 'Без сети список подключённых приложений недоступен.',
+  'settings.copy': 'Копировать',
+  'settings.copied': 'Скопировано',
+  'settings.group.connected': 'Подключённые приложения',
+  'settings.connectedCount':
+    '{count, plural, one {# приложение} few {# приложения} many {# приложений} other {# приложения}}',
+  'settings.noConnections': 'Пока ни одно приложение не подключено.',
+  'settings.connectedAgo': 'Подключено {ago}',
+  'settings.disconnectAppTitle': 'Отключить {app}?',
+  'settings.disconnectAppBody':
+    'Оно больше не сможет читать вашу библиотеку и предлагать изменения; уже предложенное останется в «Ожидающих изменениях». При повторном подключении вас снова попросят его разрешить.',
+  'settings.group.connectedTime': 'Часовой пояс',
+  'settings.connectedTimeBody':
+    'Подключённые приложения работают на сервере: их «сегодня» и ваши учебные дни считаются по этому поясу. UTC, пока вы не выберете другой.',
+  'settings.timeZoneUnset': 'UTC (не задан)',
+  'settings.timeZoneSearch': 'Поиск часового пояса',
+  'settings.timeZoneNone': 'Часовой пояс не найден.',
+  'settings.timeZoneHere': 'Это устройство',
+  'setting.connectedApps.timeZone': 'Часовой пояс подключённых приложений',
+  'command.connection.remove': 'Отключить приложение',
+  'ask.fromClient': 'От {client}',
 }

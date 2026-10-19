@@ -158,8 +158,8 @@ export function createHttpAccountService(options: HttpSyncServerOptions) {
     async removeDevice(deviceId: string): Promise<void> {
       await request('DELETE', `/devices/${encodeURIComponent(deviceId)}`)
     },
-    async listConnections(): Promise<ConnectionInfo[]> {
-      return (await request<{ connections: ConnectionInfo[] }>('GET', '/connections')).connections
+    listConnections(): Promise<{ endpoint: string; connections: ConnectionInfo[] }> {
+      return request('GET', '/connections')
     },
     async removeConnection(clientId: string): Promise<void> {
       await request('DELETE', `/connections/${encodeURIComponent(clientId)}`)

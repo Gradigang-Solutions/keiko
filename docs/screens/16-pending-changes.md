@@ -20,7 +20,7 @@ Mockups: the items reuse 09's proposal views and [09d](../design/mockups/09-ask-
 | Element | Behaviour |
 |---|---|
 | Header | "Pending changes" + how many proposals. |
-| A proposal | Where it came from ("From the chat “…”", opening that chat; "From an MCP client"), when, what it touches ("44 cards", else its changes); its items; **Reject all** · **Apply** (one undo step). Newest first. Applied or rejected, it leaves the list. |
+| A proposal | Where it came from ("From the chat “…”", opening that chat; "From Claude": an MCP client by the name it registered with, "From an MCP client" when it gave none), when, what it touches ("44 cards", else its changes); its items; **Reject all** · **Apply** (one undo step). Newest first. Applied or rejected, it leaves the list. |
 | Items | Each with its kind (NEW, REWRITE, SPLIT, RESET, MOVE, RETAG, RENAME, MERGE, SUMMARY, SETTING, NEW NOTE…) and what it does in the user's terms; a note's old version struck through above the new (a new item shows only the new one); the cards it changes as they are now → after, five then Show all, and Open in Browse (09d); **Include** or **Reject**, Edit for a note. A fix that splits a card (02, Fix with AI) shows as SPLIT: the old card struck through, its rewrite, then the cards split off it indented under it. A whole deck will use the deck proposal view (09b). |
 | Footer | "Each proposal is applied as one step, undone with ⌘Z". |
 | Empty | "Nothing waiting." |
@@ -47,3 +47,4 @@ A proposal's card in a chat (09 §6) opens the same view for that one proposal.
 - Built (A6a, 2026-10-18): a proposal that creates a deck shows as the deck (09b's content: name and parent, topics, cards), with Discard and Create deck.
 - A summary, a note added and a note rewritten show what they write (owner's note, 2026-10-18: a drafted summary read only "Change · Edit summary · 1 change to your library"): the Markdown rendered, what it replaces struck through above it; tagged SUMMARY, NEW NOTE and REWRITE.
 - A change with no wording of its own (CHANGE) shows the command it runs and its params, and a Commands toggle at the bottom left (here and in the review modal, in place of "Applied as one step…") lists every command a proposal runs, in order, with its params, those left out marked (owner's request, 2026-10-18): applying a change is never blind.
+- An MCP client's proposals name it ("From Claude", 2026-10-19): the name it registered with when the user connected it (17).

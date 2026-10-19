@@ -127,6 +127,7 @@ export function mcpRoutes(options: McpRoutesOptions) {
       [session.user.id],
     )
     return c.json({
+      endpoint: resource,
       connections: rows.rows.map((row) => ({
         clientId: row.client_id,
         name: row.name ?? row.client_id,

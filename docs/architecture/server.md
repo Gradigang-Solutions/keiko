@@ -11,7 +11,7 @@ It implements what `data.md` and `sync.md` describe on the server side (the user
 - **Don't build identity.** Sign-in, sessions, OAuth flows, passkeys and token handling come from a maintained auth system, not our code.
 - **Self-hosted, on Coolify.** Everything runs as containers on our own [Coolify](https://coolify.io) instance: the server, Postgres and object storage, deployed from Docker Compose (§11). No hosted service holds user data.
 - **Open source, so anyone can run it.** Keiko is meant to be open source: the same stack must run for anyone, on Coolify or plain Docker Compose, with nothing specific to our instance (domains, keys and providers come from configuration). AI features stay optional and switch off globally (`ai.enabled`), so a Keiko without any AI provider is complete.
-- **The server runs Keiko's own code.** Row shapes and the HLC come from `packages/core`, the sync rules from `packages/data`, as on devices: one implementation of the rules. It keeps rows; it computes nothing from them.
+- **The server runs Keiko's own code.** Row shapes and the HLC come from `packages/core`, the sync rules from `packages/data`, as on devices: one implementation of the rules. The sync server keeps rows; it computes nothing from them. The MCP endpoint (§3.3) is apart: a device of each user's, held by the server.
 - **The same tests as devices.** The HTTP sync server passes the same sync tests devices run against the service directly.
 - **Every request is one user's.** The user comes from the session, never from the request body; every query is scoped to that user.
 
@@ -26,6 +26,7 @@ It implements what `data.md` and `sync.md` describe on the server side (the user
 | Files | Media, documents, profile pictures | [Garage](https://garagehq.deuxfleurs.fr) (S3-compatible, single node to start), a container |
 | Hosting | Containers, domains, TLS, deploys | Our Coolify instance: its proxy serves the server's and the files' domains with TLS |
 | Store | The users' files | `packages/store-sqlite` (`/node`: the users' rows) |
+| MCP | The endpoint MCP clients call, and a library per user they read and propose in | `apps/mcp` (the official MCP SDK), mounted by the server at `/mcp` |
 
 MinIO, the usual self-hosted S3, is out: its open-source edition stopped publishing images in October 2025 and was archived in 2026. Garage is built for small self-hosted deployments and grows to several nodes later.
 
@@ -51,7 +52,13 @@ Self-hosting rules out hosted identity services (Auth0, WorkOS, Clerk). Better A
 - **Mobile and desktop**: a session token kept in the platform's secure storage (Better Auth's Expo plugin), sent as a bearer token.
 - **Devices**: each device registers once signed in (`device.register`, `POST /devices`; its id is the device id in its HLCs); a device row holds its name, platform, last sync (moved on by each sync request from its session) and session. `device.remove` (`DELETE /devices/:id`) revokes its session; its next request is refused and it signs in again (its pending changes stay, and push then).
 - **Adding a passkey** to a signed-in account needs a fresh sign-in, as deleting the account does (a session under 10 minutes old).
-- **MCP and other AI clients**: OAuth 2.1 with the server as authorization server (Better Auth's MCP plugin): the user approves a client once, and it gets a scoped, revocable token. Scopes: `read` (queries) and `propose` (commands become proposals the user accepts, as today; `data.md`).
+- **MCP clients** (Claude and other apps that speak MCP): a remote MCP server at `<PUBLIC_URL>/mcp` (Streamable HTTP, stateless), so any client can use it, on the web, desktop or a phone.
+  - **Sign-in**: OAuth 2.1 with the server as authorization server (Better Auth's MCP plugin, with the JWT plugin and Client ID Metadata Documents; clients may also register themselves). The client sends the user to the app's connect page (`/connect`, screen 17), which signs them in if needed and asks them to allow it. Scopes: `read` (queries) and `propose` (commands become proposals the user accepts), always both, in one approval (owner's choice). Access tokens are JWTs for the MCP endpoint, an hour each, refreshed by the client.
+  - **Disconnecting** (Settings › Connected apps, `connection.remove`): the consent and the client's tokens go. Each request checks the consent is still there, so a disconnected client is refused at once, its token valid or not.
+  - **Discovery**: the 401 points to the resource's metadata (RFC 9728), which names Better Auth as its server (RFC 8414). Clients look for both at the domain's root (`/.well-known/oauth-protected-resource/api/mcp`, `/.well-known/oauth-authorization-server/api/auth`): the web app's container forwards `/.well-known/oauth-*` to the server, which answers them.
+  - **The library it works on**: a device of the user's, held by the server (`DATA_DIR/mcp/<userId>.sqlite`): the same store, bus and derived tables as every device, synced with the user's library in process, through the sync service, before every tool call, and after a proposal so it reaches the user's devices at once. It's never the only copy of anything: a file of an older layout, or a library replaced by Upload, is made again from the server. Its device id is its own, kept in it. Its time zone is the user's setting for connected apps (`connectedApps.timeZone`, synced; UTC while unset): the server has none of its own.
+  - **Tools**: the registry's queries and `propose` commands (`mcpTools`, beside the AI's), described by their titles and schemas, with the AI's views of query results. Changes become proposals (`data.md`), as the AI's; the client groups them (each proposing tool takes the pending proposal to add to) and its proposals carry its name. Chats stay the in-app assistant's; a document's text isn't read on the server (no PDF reader there).
+  - **Cost**: a user's first call downloads their library into it (seconds for a large one, the process busy meanwhile); the most recently used libraries stay open (8). Few users (the server's scale), so this is accepted.
 
 ### 3.4 Offline-first accounts
 
@@ -118,6 +125,7 @@ What is one user's is in their SQLite file (`DATA_DIR/libraries/<userId>.sqlite`
 - **The user's file** holds `library` (the generation and the head), `rows` (table, id, HLC, the row as JSON or null for a removal, and the `seq` it was stored with), and `upload_parts` (an upload's parts, held aside until the last one). Beside the library, outside it, the user's chats (ai.md §7): `chats` (each chat's title, Search, context and the time of each one's last change, with a `seq` of its own) and `chat_messages` (each message in order, with the files it refers to). An upload replaces `rows` only: chats stay; deleting the account deletes the file, chats included.
 - **One server process** serves the files: a user's writes (pushes, uploads) take turns in a queue, each one SQLite transaction; reads open the file again, read-only, in a snapshot. The most recently used files stay open (64 by default); opening one takes about a millisecond.
 - **Isolation** comes from the file: a request's user comes from its session, and only that user's file is opened for it. Jobs across users (snapshots, file clean-up) go through the files one by one.
+- **MCP libraries** (§3.3) are files of their own beside the users' (`DATA_DIR/mcp/`), copies a user's devices never see: deleting the account deletes them, and nothing backs them up (they're made again from the server).
 - **Scaling**: one host serves every user. More than one machine later means routing each user to the machine holding their file (storage.md §3).
 
 ## 7. Backups
@@ -177,7 +185,7 @@ Two independent Compose files describe the same stack, kept in step:
 
 | Service | Image | Exposed (Coolify) | Data |
 |---|---|---|---|
-| `web` | Built from `apps/web/Dockerfile`: the app's static files served by Caddy | The app's domain (`APP_URL`) | None |
+| `web` | Built from `apps/web/Dockerfile`: the app's static files served by Caddy, which forwards `/.well-known/oauth-*` to the server (§3.3) | The app's domain (`APP_URL`) | None |
 | `server` | Built from `apps/server/Dockerfile`: the workspace installed as is, `apps/server`'s TypeScript run by Node (type stripping), as in tests | `/api` on the app's domain, stripped (Coolify's proxy, TLS) | None: stateless |
 | `postgres` | `postgres:18` | Internal only | `postgres-data` volume |
 | `garage` | `dxflrs/garage:v2.4.1` | `/files` on the app's domain, stripped, for pre-signed URLs (S3 API, path-style) | `garage-meta`, `garage-data` volumes |

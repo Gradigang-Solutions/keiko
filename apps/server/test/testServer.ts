@@ -41,7 +41,9 @@ export function testServer({ files = false }: { files?: boolean } = {}) {
   const server = createServer({
     pool,
     dataDir,
-    secret: 'a-test-secret-that-is-long-enough-for-better-auth',
+    // The local stack's own (docker-compose.yml): the database is shared with its server, and
+    // the keys MCP tokens are signed with are kept in it, encrypted with the secret.
+    secret: 'local-development-secret-not-for-production',
     publicUrl: URL,
     appUrl: 'http://app.keiko.test',
     trustedOrigins: [],

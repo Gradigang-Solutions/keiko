@@ -16,7 +16,7 @@ On the device, straight to the provider, with the key stored on that device.
 - **Keys** are kept in the device's local store, per account (like the rest of a library's device-only data), never synced and never sent to Keiko's server. Each device is connected on its own (`ai.provider.connect`, a long command). Signing out leaves them; deleting the library on the device deletes them.
 - **Browsers** call the providers' APIs directly: OpenAI's allows it, and Anthropic's needs the `anthropic-dangerous-direct-browser-access` header. The key is visible to code running in the page, which is why it never leaves the device and the app loads no third-party scripts.
 - **What this costs.** AI needs a connection, the one part of Keiko that doesn't work offline: AI commands refuse with a clear message when the provider can't be reached. There's no server-side limit, cache or log: the request log is the device's own (§8).
-- **MCP is different:** an MCP client brings its own model and calls Keiko's commands as tools (`apps/mcp`); no key is involved there.
+- **MCP is different:** an MCP client brings its own model and calls Keiko's commands as tools, on the server (`apps/mcp`, server.md §3.3); no key is involved there. It reads and proposes as the AI does (§4, §9), through a library of the user's the server holds, and groups its changes into proposals itself.
 
 ## 3. Providers and models
 

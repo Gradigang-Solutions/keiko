@@ -20,6 +20,7 @@ const sectionTitles: Record<SettingsSection, MessageKey> = {
   noteTypes: 'settings.noteTypes',
   shortcuts: 'settings.shortcuts',
   sync: 'settings.sync',
+  connectedApps: 'settings.connectedApps',
   data: 'settings.data',
   history: 'settings.history',
 }

@@ -265,7 +265,9 @@ export function createAuth(config: AuthConfig): Auth {
       // §3.3): the app's connect page signs the user in and asks them to allow the client
       // (`/connect`, both scopes at once); access tokens are JWTs for the MCP endpoint, an hour
       // each. Clients identify by a metadata document (CIMD) or register themselves.
-      jwt(),
+      // Signs MCP access tokens only: no JWT on every session read, which would also make the
+      // app's sign-in depend on the signing keys.
+      jwt({ disableSettingJwtHeader: true }),
       mcp({
         resource: config.mcpResource,
         loginPage: `${config.appUrl}/connect`,
@@ -275,6 +277,8 @@ export function createAuth(config: AuthConfig): Auth {
         allowDynamicClientRegistration: true,
         allowUnauthenticatedClientRegistration: true,
         clientRegistrationDefaultApplicationType: 'infer',
+        // The connect page names the client before the user signs in.
+        allowPublicClientPrelogin: true,
       }),
       cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
       // Several accounts signed in at once in one browser, one active (server.md §3.4).

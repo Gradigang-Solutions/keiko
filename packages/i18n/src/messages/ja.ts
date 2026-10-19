@@ -1762,6 +1762,7 @@ export const ja: Catalog = {
   'command.settings.ai.enabled.set': 'AI 機能',
   'command.settings.ai.model.set': '機能ごとのモデル',
   'command.settings.ai.stepLimit.set': '回答が一時停止するまでのステップ数',
+  'command.settings.connectedApps.timeZone.set': '接続済みのアプリのタイムゾーン',
   'command.settings.appearance.theme.set': 'テーマ',
   'command.settings.appearance.lightTheme.set': 'ライトテーマ',
   'command.settings.appearance.darkTheme.set': 'ダークテーマ',
@@ -1823,4 +1824,50 @@ export const ja: Catalog = {
   'review.explainHint':
     'AI がトピックの資料をもとにこのカードを解説し、覚え方も添えます。頼むまで何も送信されません。',
   'ask.recommended': 'おすすめ',
+  'connect.title': 'アプリを Keiko に接続',
+  'connect.titleApp': '{app} を Keiko に接続',
+  'connect.loading': '少々お待ちください…',
+  'connect.invalid': 'このリンクは期限切れです。アプリに戻って、もう一度接続してください。',
+  'connect.signIn': '{app} があなたのライブラリを使えるように、Keiko にサインインしてください。',
+  'connect.noAccount':
+    'アカウントがまだない場合は、Keiko を開いて作成してから、もう一度アプリを接続してください。',
+  'connect.account': 'アカウント',
+  'connect.useInstead': '代わりに {name} を使う',
+  'connect.read':
+    'ライブラリを読む：デッキ、カードとノート、トピックとその資料、復習の記録と統計。',
+  'connect.propose':
+    '変更を提案する。提案は、あなたが適用するまで「保留中の変更」で待ちます。{app} が自分で変更することはできません。',
+  'connect.allow': '許可',
+  'connect.allowed': '接続しました。{app} に戻ります…',
+  'connect.refused': '接続しませんでした。{app} に戻ります…',
+  'connect.later': '「設定 › 接続済みのアプリ」でいつでも接続を解除できます。',
+  'settings.connectedApps': '接続済みのアプリ',
+  'settings.connectedAppsBody':
+    'Claude などのアプリは、MCP を通じてライブラリを読み、変更を提案できます。提案は「保留中の変更」で承認するまで適用されません。',
+  'settings.group.connect': 'アプリを接続',
+  'settings.connectSignedOut':
+    'アプリを接続するにはサインインしてください。アプリはあなたのアカウントを通じてライブラリにアクセスします。',
+  'settings.mcpAddress': 'MCP サーバーのアドレス',
+  'settings.mcpAddressBody':
+    'MCP に対応したアプリに追加してください（Claude ではカスタムコネクタとして）。アプリが Keiko を開くので、そこで許可します。',
+  'settings.connectionsOffline': 'オフラインでは接続済みのアプリを一覧表示できません。',
+  'settings.copy': 'コピー',
+  'settings.copied': 'コピーしました',
+  'settings.group.connected': '接続済みのアプリ',
+  'settings.connectedCount': '{count, plural, other {# 個のアプリ}}',
+  'settings.noConnections': '接続済みのアプリはまだありません。',
+  'settings.connectedAgo': '{ago}に接続',
+  'settings.disconnectAppTitle': '{app} の接続を解除しますか？',
+  'settings.disconnectAppBody':
+    'ライブラリの読み取りや変更の提案ができなくなります。提案済みの変更は「保留中の変更」に残ります。再接続するときは、もう一度許可を求められます。',
+  'settings.group.connectedTime': 'タイムゾーン',
+  'settings.connectedTimeBody':
+    '接続済みのアプリはサーバー上で動きます。アプリにとっての「今日」と学習日はこのタイムゾーンに従います。選ぶまでは UTC です。',
+  'settings.timeZoneUnset': 'UTC（未設定）',
+  'settings.timeZoneSearch': 'タイムゾーンを検索',
+  'settings.timeZoneNone': 'タイムゾーンが見つかりません。',
+  'settings.timeZoneHere': 'このデバイス',
+  'setting.connectedApps.timeZone': '接続済みのアプリのタイムゾーン',
+  'command.connection.remove': 'アプリの接続を解除',
+  'ask.fromClient': '{client} から',
 }

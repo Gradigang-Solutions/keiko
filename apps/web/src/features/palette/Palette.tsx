@@ -96,6 +96,7 @@ const sectionOf: Record<string, SettingsSection> = {
   ai: 'ai',
   appearance: 'appearance',
   sync: 'sync',
+  connectedApps: 'connectedApps',
 }
 
 function groupOf(item: CommandListItem): Group {
@@ -103,7 +104,7 @@ function groupOf(item: CommandListItem): Group {
   if (namespace === 'nav' || item.id === 'ui.search.open') return 'navigate'
   if (namespace === 'settings') return 'settings'
   if (namespace === 'review') return 'review'
-  if (['sync', 'account', 'device'].includes(namespace!)) return 'sync'
+  if (['sync', 'account', 'device', 'connection'].includes(namespace!)) return 'sync'
   if (item.id === 'ui.profileEditor.open' || item.id === 'ui.recoveryKey.replace') return 'sync'
   if (item.id === 'ui.presetEditor.open') return 'settings'
   if (item.id.startsWith('ui.new') || item.id === 'ui.import.open') return 'create'

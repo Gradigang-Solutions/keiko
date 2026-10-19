@@ -14,6 +14,12 @@
 		file_server
 	}
 
+	# MCP clients look for the OAuth discovery documents at the domain's root (RFC 8414,
+	# RFC 9728): they're the server's (architecture/server.md §3.3), reached inside the stack.
+	handle /.well-known/oauth-* {
+		reverse_proxy {$KEIKO_SERVER:server:3000}
+	}
+
 	# Everything else is checked on every load (the app's entry, the service worker), so an
 	# update reaches everyone. Screens are client routes (/decks/…): unknown paths get the app.
 	handle {

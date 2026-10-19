@@ -63,8 +63,10 @@ function Section({
             {t('ask.fromChat', { title: chatTitle ?? t('ask.aChat') })}
           </button>
         ) : (
-          <span className="font-medium text-ink-2">
-            {t(proposal.source.actor === 'mcp' ? 'ask.fromMcp' : 'ask.fromAi')}
+          <span dir="auto" className="font-medium text-ink-2">
+            {proposal.source.client
+              ? t('ask.fromClient', { client: proposal.source.client })
+              : t(proposal.source.actor === 'mcp' ? 'ask.fromMcp' : 'ask.fromAi')}
           </span>
         )}
         <span>·</span>

@@ -11,7 +11,7 @@ Mockups — desktop: [General](../design/mockups/08-settings/desktop/08d-general
 | Region | Size | Behaviour |
 |---|---|---|
 | App shell | Sidebar + top bar | Standard; breadcrumb "Settings / Section". |
-| Section list | 180–220 px | General · Review · AI assistant · Appearance · Note types · Keyboard shortcuts · Sync & account · Import & export · History. Current section is a white pill. |
+| Section list | 180–220 px | General · Review · AI assistant · Appearance · Note types · Keyboard shortcuts · Sync & account · Connected apps · Import & export · History. Current section is a white pill. |
 | Content | Max 760 px (request log: wider) | Title (Newsreader 34 px), optional subtitle, then **groups**. |
 | Group | Title + optional caption, then a card of rows | Row = label + description on the left, control on the right; hairline between rows. |
 
@@ -85,6 +85,16 @@ Each row has a pencil to rebind.
 | Devices | MacBook Pro (this device) · iPhone 16 · iPad Air, each with Remove |
 | Danger zone | Delete account (red outline) |
 
+## 8b. Connected apps
+
+Apps that read the library and propose changes through MCP (server.md §3.3), such as Claude. No mockup: built from Sync & account's groups and rows. The subtitle says what they can do: read, and propose changes that wait in Pending changes until accepted.
+
+| Group | Rows |
+|---|---|
+| Connect an app | **MCP server address**: the address to add to an app (in Claude, a custom connector), with Copy; the app then opens the connect page (17) for the user to allow it. Signed out: Sign in to connect an app. Offline, the address and the apps can't be listed, and it says so. |
+| Connected apps | Each app the user allowed, by the name it registered with, "Connected 3 days ago", **Disconnect** (asks first: it can't read or propose any more, what it proposed stays pending, connecting it again asks again; `connection.remove`). "No app is connected yet." when none. Shown signed in. |
+| Time zone | **Time zone for connected apps**: the zone their "today" and study days follow, found by name in a searchable list, this device's first; "UTC (not set)" until chosen (`settings.connectedApps.timeZone.set`). Synced. |
+
 ## 9. Import & export (08h)
 
 | Group | Rows |
@@ -126,7 +136,7 @@ The subtitle says ⌘Z only undoes the changes of the last 10 minutes, older one
 
 ## 12. Mobile
 
-Settings index (M11): Scheduling and Review groups inline, an **AI assistant** row (On · Anthropic), an **App** group linking General, Appearance, Note types, Sync & account, Import & export, History. Sub-pages use grouped lists with switches and value rows. No shortcuts page (More → Keyboard & shortcuts covers iPad).
+Settings index (M11): Scheduling and Review groups inline, an **AI assistant** row (On · Anthropic), an **App** group linking General, Appearance, Note types, Sync & account, Connected apps, Import & export, History. Sub-pages use grouped lists with switches and value rows. No shortcuts page (More → Keyboard & shortcuts covers iPad).
 
 ## 13. Actions
 
@@ -145,6 +155,7 @@ Every row is a setting, so every row is a command of the form `settings.<section
 | Rebind shortcut | `shortcut.update`, `shortcut.reset` |
 | Undo / redo a change (History) | `app.undo`, `app.redo` |
 | Sync now / toggles / remove device / sign out / delete account | `sync.run`, `settings.sync.*.set`, `device.remove`, `account.signOut`, `account.delete` |
+| Connected apps: list, disconnect, time zone | `connection.list`, `connection.remove`, `settings.connectedApps.timeZone.set` |
 | Download from server / Upload this device | `sync.local.discard`, `sync.remote.overwrite` |
 | Import / export / earlier versions | `import.inspect`, `import.run`, `import.abort`, `export.run`, `library.export`, `library.import`, `library.version.list`, `library.version.restore` |
 | Library file | `library.export`, `library.import` |
@@ -229,3 +240,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Changed (2026-10-18, owner's request): the request log's cache notes say only what changed ("Tools changed", "Message 4 changed"), without ": the cache was rewritten", so they fit on one line.
 - Added (2026-10-18, owner's request): **History**, the undo history with each change's age, Undo on the latest and Redo on the next undone. ⌘Z (and the palette, a toast) leave a change made more than 10 minutes ago: hit once too often, it took back something done hours before, unnoticed. Its toast names the change and how long ago, and opens History.
 - Changed (2026-10-18, owner's request): Format indents code Prettier can't parse (common in Anki templates) by its structure, as typing would, and the toast says it was only indented and Prettier's first error; typing `}` in styling (or a closing tag in a template) takes the line back one level.
+- Added (2026-10-19, owner's choices): **Connected apps**, for the MCP server: the address to add to an app, the apps allowed with Disconnect, and the time zone they follow (UTC until set; synced, used by connected apps only, the devices keeping their own clock's zone). Every app is allowed both reading and proposing, in one approval.

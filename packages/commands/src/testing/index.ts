@@ -110,7 +110,13 @@ export function createFakeAccount(
         }))
       },
       async listConnections() {
-        return [...state.connections].map(([clientId, connection]) => ({ clientId, ...connection }))
+        return {
+          endpoint: 'https://keiko.test/api/mcp',
+          connections: [...state.connections].map(([clientId, connection]) => ({
+            clientId,
+            ...connection,
+          })),
+        }
       },
       async removeConnection(clientId: string) {
         if (state.deleted) throw refuse('Sign in first')

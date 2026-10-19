@@ -1805,6 +1805,7 @@ export const es: Catalog = {
   'command.settings.ai.enabled.set': 'Funciones de IA',
   'command.settings.ai.model.set': 'Modelo para una función',
   'command.settings.ai.stepLimit.set': 'Pasos antes de que una respuesta se pause',
+  'command.settings.connectedApps.timeZone.set': 'Zona horaria de las apps conectadas',
   'command.settings.appearance.theme.set': 'Tema',
   'command.settings.appearance.lightTheme.set': 'Tema claro',
   'command.settings.appearance.darkTheme.set': 'Tema oscuro',
@@ -1865,4 +1866,50 @@ export const es: Catalog = {
   'review.explainHint':
     'La IA explica esta tarjeta a partir del material de tu tema, con un truco para recordarla. No se envía nada hasta que lo pidas.',
   'ask.recommended': 'Recomendado',
+  'connect.title': 'Conectar una app a Keiko',
+  'connect.titleApp': 'Conectar {app} a Keiko',
+  'connect.loading': 'Un momento…',
+  'connect.invalid': 'Este enlace ha caducado. Vuelve a la app y conéctala de nuevo.',
+  'connect.signIn': 'Inicia sesión en Keiko para que {app} pueda usar tu biblioteca.',
+  'connect.noAccount':
+    '¿Aún no tienes cuenta? Abre Keiko para crear una y vuelve a conectar la app.',
+  'connect.account': 'Cuenta',
+  'connect.useInstead': 'Usar {name} en su lugar',
+  'connect.read':
+    'Leer tu biblioteca: mazos, tarjetas y notas, temas y su material, tus repasos y estadísticas.',
+  'connect.propose':
+    'Proponer cambios. Esperan en Cambios pendientes hasta que los apliques: {app} no puede cambiar nada por sí misma.',
+  'connect.allow': 'Permitir',
+  'connect.allowed': 'Conectada. Volviendo a {app}…',
+  'connect.refused': 'No conectada. Volviendo a {app}…',
+  'connect.later': 'Puedes desconectarla cuando quieras en Ajustes › Apps conectadas.',
+  'settings.connectedApps': 'Apps conectadas',
+  'settings.connectedAppsBody':
+    'Apps como Claude pueden leer tu biblioteca y proponer cambios mediante MCP. Nada de lo que propongan se aplica hasta que lo aceptes en Cambios pendientes.',
+  'settings.group.connect': 'Conectar una app',
+  'settings.connectSignedOut':
+    'Inicia sesión para conectar una app: llega a tu biblioteca a través de tu cuenta.',
+  'settings.mcpAddress': 'Dirección del servidor MCP',
+  'settings.mcpAddressBody':
+    'Añádela a una app compatible con MCP (en Claude, como conector personalizado). La app abrirá Keiko para que la permitas.',
+  'settings.connectionsOffline': 'Las apps conectadas no se pueden listar sin conexión.',
+  'settings.copy': 'Copiar',
+  'settings.copied': 'Copiado',
+  'settings.group.connected': 'Apps conectadas',
+  'settings.connectedCount': '{count, plural, one {# app} other {# apps}}',
+  'settings.noConnections': 'Aún no hay ninguna app conectada.',
+  'settings.connectedAgo': 'Conectada {ago}',
+  'settings.disconnectAppTitle': '¿Desconectar {app}?',
+  'settings.disconnectAppBody':
+    'Ya no podrá leer tu biblioteca ni proponer cambios; lo que propuso se queda en Cambios pendientes. Si la vuelves a conectar, se te pedirá que la permitas.',
+  'settings.group.connectedTime': 'Zona horaria',
+  'settings.connectedTimeBody':
+    'Las apps conectadas funcionan en el servidor: su «hoy» y tus días de estudio siguen esta zona. UTC hasta que elijas una.',
+  'settings.timeZoneUnset': 'UTC (sin definir)',
+  'settings.timeZoneSearch': 'Buscar zonas horarias',
+  'settings.timeZoneNone': 'No se encontró ninguna zona horaria.',
+  'settings.timeZoneHere': 'Este dispositivo',
+  'setting.connectedApps.timeZone': 'Zona horaria de las apps conectadas',
+  'command.connection.remove': 'Desconectar app',
+  'ask.fromClient': 'De {client}',
 }

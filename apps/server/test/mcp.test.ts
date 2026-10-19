@@ -10,6 +10,8 @@ import { testServer, URL as API } from './testServer.ts'
 
 const server = testServer()
 const callback = 'http://localhost:9999/callback'
+const fetch = (input: string | URL | Request, init?: RequestInit) =>
+  Promise.resolve(server.app.fetch(new Request(input, init)))
 
 /** An MCP client as Claude is one: it finds Keiko's sign-in itself, and keeps what it's given. */
 function claude() {
@@ -38,8 +40,6 @@ function claude() {
     saveCodeVerifier: (saved) => void (verifier = saved),
     codeVerifier: () => verifier,
   }
-  const fetch = (input: string | URL | Request, init?: RequestInit) =>
-    Promise.resolve(server.app.fetch(new Request(input, init)))
   const transport = () =>
     new StreamableHTTPClientTransport(new URL(`${API}/mcp`), { authProvider: provider, fetch })
   return { sent, transport, clientId: () => information?.client_id }
@@ -52,7 +52,9 @@ test('an MCP client signs in with OAuth, proposes into the library, and is refus
 
   // Unknown to Keiko, the client discovers its sign-in, registers, and sends the user to it.
   const first = app.transport()
-  await expect(new Client({ name: 'claude', version: '1' }).connect(first)).rejects.toThrow()
+  await expect(new Client({ name: 'claude', version: '1' }).connect(first)).rejects.toThrow(
+    'Unauthorized',
+  )
   expect(app.sent.to).not.toBeNull()
   // Signed in, the user lands on the app's connect page, and allows the client there.
   const authorize = await server.app.fetch(
@@ -94,5 +96,8 @@ test('an MCP client signs in with OAuth, proposes into the library, and is refus
       headers: { authorization },
     }),
   )
-  await expect(client.callTool({ name: 'deck_list', arguments: {} })).rejects.toThrow()
+  // Its tokens are gone: it can't refresh them, and must be allowed again.
+  await expect(client.callTool({ name: 'deck_list', arguments: {} })).rejects.toThrow(
+    'session not found',
+  )
 })

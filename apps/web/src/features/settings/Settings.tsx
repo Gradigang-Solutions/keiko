@@ -17,6 +17,7 @@ import { HistorySettings } from './History'
 import { AppearanceSettings, GeneralSettings, ReviewSettings } from './Preferences'
 import { useSetting } from './rows'
 import { ShortcutSettings } from './Shortcuts'
+import { ConnectedAppsSettings } from './ConnectedApps'
 import { SyncAccountSettings } from './SyncAccount'
 
 /** The sections, in the order the list shows them; the request log is a page of AI assistant. */
@@ -28,6 +29,7 @@ const sections: { section: Exclude<SettingsSection, 'aiLog'>; title: MessageKey 
   { section: 'noteTypes', title: 'settings.noteTypes' },
   { section: 'shortcuts', title: 'settings.shortcuts' },
   { section: 'sync', title: 'settings.sync' },
+  { section: 'connectedApps', title: 'settings.connectedApps' },
   { section: 'data', title: 'settings.data' },
   { section: 'history', title: 'settings.history' },
 ]
@@ -41,6 +43,7 @@ const pages: Record<SettingsSection, () => ReactNode> = {
   noteTypes: () => <NoteTypeSettings />,
   shortcuts: () => <ShortcutSettings />,
   sync: () => <SyncAccountSettings />,
+  connectedApps: () => <ConnectedAppsSettings />,
   data: () => <ImportExportSettings />,
   history: () => <HistorySettings />,
 }

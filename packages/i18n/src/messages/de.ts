@@ -1815,6 +1815,7 @@ export const de: Catalog = {
   'command.settings.ai.enabled.set': 'KI-Funktionen',
   'command.settings.ai.model.set': 'Modell für eine Funktion',
   'command.settings.ai.stepLimit.set': 'Schritte, bevor eine Antwort pausiert',
+  'command.settings.connectedApps.timeZone.set': 'Zeitzone für verbundene Apps',
   'command.settings.appearance.theme.set': 'Design',
   'command.settings.appearance.lightTheme.set': 'Helles Design',
   'command.settings.appearance.darkTheme.set': 'Dunkles Design',
@@ -1876,4 +1877,50 @@ export const de: Catalog = {
   'review.explainHint':
     'Die KI erklärt diese Karte anhand deines Themenmaterials, mit einer Eselsbrücke. Nichts wird gesendet, bevor du fragst.',
   'ask.recommended': 'Empfohlen',
+  'connect.title': 'Eine App mit Keiko verbinden',
+  'connect.titleApp': '{app} mit Keiko verbinden',
+  'connect.loading': 'Einen Moment…',
+  'connect.invalid': 'Dieser Link ist abgelaufen. Geh zurück zur App und verbinde sie erneut.',
+  'connect.signIn': 'Melde dich bei Keiko an, damit {app} deine Bibliothek nutzen kann.',
+  'connect.noAccount':
+    'Noch kein Konto? Öffne Keiko, um eines anzulegen, und verbinde die App dann erneut.',
+  'connect.account': 'Konto',
+  'connect.useInstead': 'Stattdessen {name} verwenden',
+  'connect.read':
+    'Deine Bibliothek lesen: Stapel, Karten und Notizen, Themen und ihr Material, deine Wiederholungen und Statistiken.',
+  'connect.propose':
+    'Änderungen vorschlagen. Sie warten unter Ausstehende Änderungen, bis du sie übernimmst: {app} kann selbst nichts ändern.',
+  'connect.allow': 'Erlauben',
+  'connect.allowed': 'Verbunden. Zurück zu {app}…',
+  'connect.refused': 'Nicht verbunden. Zurück zu {app}…',
+  'connect.later': 'Du kannst sie jederzeit unter Einstellungen › Verbundene Apps trennen.',
+  'settings.connectedApps': 'Verbundene Apps',
+  'settings.connectedAppsBody':
+    'Apps wie Claude können deine Bibliothek lesen und über MCP Änderungen vorschlagen. Nichts davon wird übernommen, bevor du es unter Ausstehende Änderungen annimmst.',
+  'settings.group.connect': 'Eine App verbinden',
+  'settings.connectSignedOut':
+    'Melde dich an, um eine App zu verbinden: Sie erreicht deine Bibliothek über dein Konto.',
+  'settings.mcpAddress': 'Adresse des MCP-Servers',
+  'settings.mcpAddressBody':
+    'Füge sie in einer App hinzu, die MCP unterstützt (in Claude als benutzerdefinierten Connector). Die App öffnet dann Keiko, damit du sie erlaubst.',
+  'settings.connectionsOffline': 'Verbundene Apps lassen sich offline nicht auflisten.',
+  'settings.copy': 'Kopieren',
+  'settings.copied': 'Kopiert',
+  'settings.group.connected': 'Verbundene Apps',
+  'settings.connectedCount': '{count, plural, one {# App} other {# Apps}}',
+  'settings.noConnections': 'Noch keine App verbunden.',
+  'settings.connectedAgo': 'Verbunden {ago}',
+  'settings.disconnectAppTitle': '{app} trennen?',
+  'settings.disconnectAppBody':
+    'Sie kann deine Bibliothek nicht mehr lesen und keine Änderungen mehr vorschlagen; was sie vorgeschlagen hat, bleibt unter Ausstehende Änderungen. Verbindest du sie erneut, wirst du gefragt, ob du sie erlaubst.',
+  'settings.group.connectedTime': 'Zeitzone',
+  'settings.connectedTimeBody':
+    'Verbundene Apps laufen auf dem Server: Ihr „heute“ und deine Lerntage folgen dieser Zone. UTC, bis du eine wählst.',
+  'settings.timeZoneUnset': 'UTC (nicht festgelegt)',
+  'settings.timeZoneSearch': 'Zeitzonen suchen',
+  'settings.timeZoneNone': 'Keine Zeitzone gefunden.',
+  'settings.timeZoneHere': 'Dieses Gerät',
+  'setting.connectedApps.timeZone': 'Zeitzone für verbundene Apps',
+  'command.connection.remove': 'App trennen',
+  'ask.fromClient': 'Von {client}',
 }
