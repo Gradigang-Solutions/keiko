@@ -5,8 +5,13 @@ import { CommandError } from '../errors.ts'
 import { commands, queries } from '../registry.ts'
 import { compactForAi } from './views.ts'
 
-/** The most of a tool's result the model reads; past it, it's told to narrow its call. */
-const MAX_RESULT = 8000
+/**
+ * The most of a tool's result the model reads; past it, it's told to narrow its call. The in-app
+ * assistant runs on the user's API key, every result sent again with each later request of the
+ * chat: it reads less. An MCP client brings its own model and subscription, and a cut costs it
+ * data it can't always get by narrowing (owner's choice, 2026-10-20).
+ */
+const MAX_RESULT = { ai: 20_000, mcp: 100_000 } as const
 
 /** Providers allow letters, digits, `_` and `-` in tool names: `note.create` is `note_create`. */
 export const toolName = (id: string) => id.replaceAll('.', '_')
@@ -71,9 +76,10 @@ function parametersOf(schema: z.ZodType | undefined): Record<string, unknown> {
   return json
 }
 
-function cut(content: string): string {
-  if (content.length <= MAX_RESULT) return content
-  return `${content.slice(0, MAX_RESULT)}\n[Cut at ${MAX_RESULT} of ${content.length} characters: narrow the call (a filter, a limit) to read the rest.]`
+function cut(content: string, actor: 'ai' | 'mcp'): string {
+  const max = MAX_RESULT[actor]
+  if (content.length <= max) return content
+  return `${content.slice(0, max)}\n[Cut at ${max} of ${content.length} characters: narrow the call (a filter, a limit) to read the rest.]`
 }
 
 /** A query's result as the AI or an MCP client reads it: its view, then cleaned up (ai/views.ts). */
@@ -81,7 +87,7 @@ async function readQuery(bus: Bus, entry: Entry, input: unknown, actor: 'ai' | '
   const query = bus.query as (id: string, params: unknown, o: object) => Promise<unknown>
   const result = await query(entry.id, entry.takesParams ? input : undefined, { actor })
   const view = views.get(entry.id)
-  return cut(JSON.stringify(compactForAi(view ? view(result) : result) ?? null))
+  return cut(JSON.stringify(compactForAi(view ? view(result) : result) ?? null), actor)
 }
 
 /** A refused call as a tool error, with its reason, for the model to fix the call. */
@@ -140,7 +146,7 @@ export function agentTools(
           // Its own proposal withdrawn, the answer's next change starts another.
           const withdrawn = (input as { proposalId?: unknown } | undefined)?.proposalId
           if (entry.id === 'proposal.withdraw' && withdrawn === proposalId) proposalId = null
-          return { content: cut(JSON.stringify(outcome.result ?? null)) }
+          return { content: cut(JSON.stringify(outcome.result ?? null), actor) }
         }
         proposalId = outcome.proposalId
         last = outcome.proposalId
@@ -214,7 +220,9 @@ export function mcpTools(
         if (entry.kind === 'query') return { content: await readQuery(bus, entry, input, 'mcp') }
         if (entry.kind === 'direct') {
           const outcome = await bus.call('mcp', entry.id, entry.takesParams ? input : undefined)
-          return { content: cut(JSON.stringify(outcome.status === 'done' ? outcome.result : null)) }
+          return {
+            content: cut(JSON.stringify(outcome.status === 'done' ? outcome.result : null), 'mcp'),
+          }
         }
         // The proposal it joins is the tool's own param (`withProposalParam`), not the command's.
         const { [PROPOSAL_PARAM]: proposalId, ...params } = (input ?? {}) as Record<string, unknown>
@@ -226,7 +234,7 @@ export function mcpTools(
           ...(client ? { client } : {}),
         })
         if (outcome.status === 'done')
-          return { content: cut(JSON.stringify(outcome.result ?? null)) }
+          return { content: cut(JSON.stringify(outcome.result ?? null), 'mcp') }
         return {
           content: `Proposed to the user for review (proposal ${outcome.proposalId}, item ${outcome.itemId}); not applied until they accept it. Pass ${PROPOSAL_PARAM} ${outcome.proposalId} with later changes that belong with it or build on it.`,
         }

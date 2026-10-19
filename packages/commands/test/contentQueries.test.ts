@@ -39,6 +39,21 @@ describe('content queries', () => {
     expect(new Set([...first.cards, ...second.cards].map((card) => card.id)).size).toBe(5)
   })
 
+  test('card.count searches a note field by its name, as Anki does', async () => {
+    const { bus } = await seededApp()
+    const count = (query: string) => bus.query('card.count', { query })
+
+    // The whole field, case-insensitive: the acid note's two cards (Basic and reversed).
+    expect(await count('Back:7')).toBe(2)
+    expect(await count('front:"pH of a neutral solution"')).toBe(2)
+    expect(await count('Front:neutral')).toBe(0)
+    expect(await count('Front:*neutral*')).toBe(2)
+    expect(await count('-back:7')).toBe((await count('')) - 2)
+    // A note without the field doesn't match; a name no note type has stays text.
+    expect(await count('Text:*mitochondrion*')).toBe(2)
+    expect(await count('Level:N5')).toBe(0)
+  })
+
   test('card.search orders cards by when they’re due or by their question', async () => {
     const app = await seededApp()
     await app.bus.execute('review.start', { scope: { kind: 'all' } })

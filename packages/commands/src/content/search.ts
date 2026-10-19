@@ -23,9 +23,9 @@ function statusesOf(view: StudyView, card: CardRow): Set<CardStatus> {
   return statuses
 }
 
-function parse(query: string): SearchTerm[] {
+function parse(query: string, fields: ReadonlySet<string>): SearchTerm[] {
   try {
-    return parseSearch(query)
+    return parseSearch(query, { fields })
   } catch (error) {
     if (error instanceof SearchSyntaxError) throw new CommandError('invalidParams', error.message)
     throw error
@@ -42,27 +42,46 @@ async function noteTypeNames(store: ReadTables): Promise<Map<string, string>> {
   return byNote
 }
 
+/** The field names of the library's note types, lowercased: what `name:value` can search. */
+async function fieldNames(store: ReadTables): Promise<Set<string>> {
+  const names = new Set<string>()
+  for (const type of await allNoteTypes(store)) {
+    for (const field of type.fields) names.add(field.name.toLowerCase())
+  }
+  return names
+}
+
+const noFields: ReadonlyMap<string, string> = new Map()
+
 /**
- * The view's cards that a Browse query finds, newest first. `textOf` gives a card's note text,
- * read only when the query searches text; notes' types are read only for a `note:` term.
+ * The view's cards that a Browse query finds, newest first. `contents` gives a card's note text,
+ * read only when the query searches text, and its fields, only for a field term; notes' types
+ * are read only for a `note:` term.
  */
 export async function searchCards(
   store: ReadTables,
   view: StudyView,
-  textOf: (card: CardRow) => Promise<string>,
+  contents: {
+    textOf: (card: CardRow) => Promise<string>
+    fieldsOf: (card: CardRow) => Promise<ReadonlyMap<string, string>>
+  },
   query: string,
 ): Promise<CardRow[]> {
-  const terms = parse(query)
+  // Only a `name:` that isn't a known key can be a field: the note types are read for those.
+  const named = /(?:^|\s)-?[\p{L}\p{N}_-]+:/u.test(query)
+  const terms = parse(query, named ? await fieldNames(store) : new Set())
   const needsText = terms.some((term) => term.field === 'text')
+  const needsFields = terms.some((term) => term.field === 'field')
   const noteTypes = terms.some((term) => term.field === 'note') ? await noteTypeNames(store) : null
   const matches: CardRow[] = []
   for (const card of view.cards) {
     const searchable = {
       id: card.id,
-      text: needsText ? await textOf(card) : '',
+      text: needsText ? await contents.textOf(card) : '',
       tags: card.tags,
       deckPath: deckPath(view.decks, card.deckId),
       noteType: noteTypes?.get(card.noteId) ?? '',
+      fields: needsFields ? await contents.fieldsOf(card) : noFields,
       statuses: statusesOf(view, card),
     }
     if (matchesSearch(searchable, terms)) matches.push(card)
