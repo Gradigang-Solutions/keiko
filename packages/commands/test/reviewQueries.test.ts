@@ -152,7 +152,7 @@ describe('review and stats queries', () => {
     })
     const session = JSON.parse(content) as Record<string, unknown>
 
-    // A tool's result is cut past 8,000 characters: the card list, the longest part, is last.
+    // A long tool result is cut at its end: the card list, the longest part, is last.
     const keys = Object.keys(session)
     expect(keys.at(-1)).toBe('byCard')
     expect(keys.indexOf('grades')).toBeLessThan(keys.indexOf('byCard'))
