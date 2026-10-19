@@ -185,6 +185,7 @@ What has been built, at a surface level, and the decisions still in force. Updat
 | Charts are shadcn Chart (Recharts), themed with the design tokens; the heatmap stays our own grid with its own instant tooltip. | Hand-drawn SVG charts kept needing fixes (axes, tooltips, outliers) that a library handles. |
 | Toasts show at the bottom right on a wide window, at the top on a phone. | On a phone the bars along the bottom (review's grades, Browse's selection bar) covered them. |
 | Account pictures are kept by the service worker once shown (Keiko's by their address, which names the file's hash; a provider's refreshed when online); the rest of the API is never cached (owner's report, 2026-10-18). | Offline, the account's picture was lost and its initial showed in its place. |
+| With automatic sync on, applying a proposal or rejecting it whole syncs at once, after a sync under way (2026-10-20, owner's report). | An MCP client reads the server: a proposal applied on a device that hadn't synced still looked pending to it, so it withdrew it and proposed again without it. |
 
 ### AI
 

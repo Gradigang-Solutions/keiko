@@ -57,6 +57,9 @@ export interface SyncView {
 
 const TEN_MINUTES = 10 * 60 * 1000
 
+/** What the user does with a proposal that its maker must learn of: applied, or rejected whole. */
+const AFTER_PROPOSAL: ReadonlySet<string> = new Set(['proposal.apply', 'proposal.discard'])
+
 /** The device's meta: the user chose to merge its library into the account's (server.md §3.4). */
 const MERGE_CHOSEN = 'attachMerge'
 
@@ -83,8 +86,9 @@ function failure(error: unknown): Partial<SyncView> {
 
 /**
  * Runs sync for the app: on its own (at start, when the tab comes back, on reconnect, after a
- * review session, every 10 minutes; while `sync.auto` is on and an account is signed in), and
- * when asked. One run at a time; every run goes through the bus (`sync.run`).
+ * review session, after a proposal is applied or rejected, every 10 minutes; while `sync.auto` is
+ * on and an account is signed in), and when asked. One run at a time; every run goes through the
+ * bus (`sync.run`).
  */
 export function createSyncController(device: WebDevice, signedIn: () => Promise<boolean>) {
   const { bus } = device
@@ -295,9 +299,15 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
     const timer = setInterval(() => void auto(), TEN_MINUTES)
-    // After a review session: the sync it held back.
     const stopRuns = bus.onRun((record) => {
+      // After a review session: the sync it held back.
       if (record.commandId === 'review.end') void auto()
+      // A proposal applied or rejected reaches the AI or MCP client that made it at once, so it
+      // never builds on (or withdraws) one the user has already dealt with. After the run under
+      // way, if any: it may have pushed before the change was made.
+      if (record.status === 'ok' && AFTER_PROPOSAL.has(record.commandId)) {
+        void (running ?? Promise.resolve()).then(auto)
+      }
     })
     void auto()
     return () => {
