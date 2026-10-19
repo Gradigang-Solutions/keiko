@@ -24,7 +24,7 @@ Breadcrumb "Browse", global search `⌘K`, **New card** (112 px).
 
 | Element | Behaviour |
 |---|---|
-| Query field | Mono, full width: `tag:biology::krebs-cycle* deck:"Molecular Biology"`; `/` to focus. Filters the table (unlike `⌘K`, which navigates). |
+| Query field | Mono, full width: `tag:biology::krebs-cycle* deck:"Molecular Biology"`; `/` to focus. Filters the table (unlike `⌘K`, which navigates). A note field by its name, as Anki's field search: `Level:N5` (the whole field, case-insensitive), `Level:*N5*` (holding it); a name no note type has is text. |
 | Filter pills | Deck · Tag · Status · Due; × to remove, ▾ to change. |
 | Add filter | Dashed button. |
 | Count | "38 cards". |
@@ -128,3 +128,4 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 - Fixed (2026-10-17, owner's note): the table keeps Front at least 200 px wide: when it's too narrow for every column shown (the editor open, a small window), columns go in this order until Front fits: Interval, Deck, Lapses, Tags, Due (Status stays), and come back when there's room. Front was squeezed to nothing beside the editor on a 1280 px window.
 - Added (A3, 2026-10-17): `cid:` terms (Anki's) find cards by their ids, `cid:a,b,c`: what a proposal's Open in Browse opens; the pill reads "Cards 44 chosen".
 - Built (A6a, 2026-10-18): ✦ Edit with AI in the bulk bar (accent tint, while AI is on; 500 cards at most) opens Ask AI on a chat about the selection: the user says what to change, the notes go with the message, the changes are a proposal.
+- Field search (2026-10-20): `name:value` searches the note field of that name, as in Anki, when a note type of the library has one; a client reading through MCP found `Level:N5` returned nothing (it was searched as text).

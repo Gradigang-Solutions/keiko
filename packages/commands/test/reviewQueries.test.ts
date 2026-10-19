@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { studyDay } from '@keiko/core'
+import { mcpTools } from '../src/index.ts'
 import { createTestApp } from '../src/testing/index.ts'
 import { seed, seededApp } from './fixture.ts'
 import { DAY, nextReviewId, studyAll } from './study.ts'
@@ -141,6 +142,23 @@ describe('review and stats queries', () => {
     )
   })
 
+  test('the AI reads a session’s figures before its cards, so a long one keeps them', async () => {
+    const app = await seededApp()
+    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    await studyAll(app, ['easy', 'again'])
+
+    const { content } = await mcpTools().run(app.bus, 'review_session_get', {
+      sessionId: 'latest',
+    })
+    const session = JSON.parse(content) as Record<string, unknown>
+
+    // A tool's result is cut past 8,000 characters: the card list, the longest part, is last.
+    const keys = Object.keys(session)
+    expect(keys.at(-1)).toBe('byCard')
+    expect(keys.indexOf('grades')).toBeLessThan(keys.indexOf('byCard'))
+    expect(session['cards']).toBe(3)
+  })
+
   test('review.session.list lists sessions, newest first', async () => {
     const { bus } = await twoDays()
 
@@ -250,6 +268,9 @@ describe('review and stats queries', () => {
     expect(rows[1]!.reviews).toBeGreaterThan(0)
     expect(rows[1]!.minutes).toBe(Math.round((rows[1]!.reviews * 8) / 60))
     expect(rows[1]!.mature).toBe(0)
+    // Retention says how many answers it rests on.
+    expect(rows[1]!.graded).toBeLessThanOrEqual(rows[1]!.reviews)
+    expect(rows[1]!.retention === null).toBe(rows[1]!.graded === 0)
 
     // A deleted card's reviews still count, in the deck it was in.
     await bus.execute('card.delete', { cardIds: ids.cards.acid }, { confirmed: true })

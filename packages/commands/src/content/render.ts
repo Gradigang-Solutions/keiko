@@ -50,6 +50,18 @@ export function cardContents(store: ReadTables, decks: ReadonlyMap<string, DeckR
     }
     return texts.get(card.noteId)!
   }
+  /** A card's note fields as plain text, by name lowercased: what a field search reads. */
+  const fieldsOf = async (card: CardRow): Promise<ReadonlyMap<string, string>> => {
+    const note = await noteOf(card.noteId)
+    const noteType = note ? await typeOf(note.noteTypeId) : undefined
+    if (!note || !noteType) return new Map()
+    return new Map(
+      noteType.fields.map((field) => [
+        field.name.toLowerCase(),
+        stripHtml(note.fields[field.id] ?? ''),
+      ]),
+    )
+  }
   const contentOf = async (card: CardRow): Promise<CardContent> => {
     const note = await noteOf(card.noteId)
     const noteType = note ? await typeOf(note.noteTypeId) : undefined
@@ -64,5 +76,5 @@ export function cardContents(store: ReadTables, decks: ReadonlyMap<string, DeckR
     })
     return { note, noteType, ...faces, text: await textOf(card) }
   }
-  return Object.assign(contentOf, { textOf })
+  return Object.assign(contentOf, { textOf, fieldsOf })
 }

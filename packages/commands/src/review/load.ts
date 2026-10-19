@@ -320,8 +320,7 @@ export async function customCards(
     return view.cards.filter((card) => card.tags.some((tag) => isWithinTopic(tag, topic.path)))
   }
   if (scope.kind === 'search') {
-    const { textOf } = cardContents(synced, view.decks)
-    return searchCards(synced, view, textOf, scope.query)
+    return searchCards(synced, view, cardContents(synced, view.decks), scope.query)
   }
   return cardsInScope(view, scope)
 }

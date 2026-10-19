@@ -69,8 +69,16 @@ const countOf = (tally: Tally, previous: string | null, rating: string | null) =
 }
 
 /** Share of reviews of mature-state cards that weren't forgotten; null without such reviews. */
+/**
+ * How many answers on cards in review (mature-state) there are: what retention is the share of.
+ * Every figure of retention comes with it, so a small sample doesn't read as meaningful.
+ */
+function gradedOf(tallies: readonly Tally[]): number {
+  return sumOf(tallies, (t) => countOf(t, 'review', null))
+}
+
 function retentionOf(tallies: readonly Tally[]): number | null {
-  const graded = sumOf(tallies, (t) => countOf(t, 'review', null))
+  const graded = gradedOf(tallies)
   return graded ? 1 - sumOf(tallies, (t) => countOf(t, 'review', 'again')) / graded : null
 }
 
@@ -278,6 +286,8 @@ export const statsSummaryGet = defineQuery({
       /** Reviews in the period of the same length just before (null for all time). */
       previousReviews: earlier === null ? null : sumOf(earlier, (t) => t.reviews),
       retention: retentionOf(tallies),
+      /** The answers retention rests on (see `gradedOf`). */
+      graded: gradedOf(tallies),
       minutes: minutes(tallies),
       learned: sumOf(tallies, (t) => countOf(t, 'new', null)),
       mature: byTopic
@@ -314,6 +324,8 @@ function figuresOf(tallies: readonly Tally[]) {
   return {
     reviews,
     retention: retentionOf(tallies),
+    /** The answers retention rests on (see `gradedOf`). */
+    graded: gradedOf(tallies),
     minutes: minutes(tallies),
     /** Seconds per review; null without reviews. */
     seconds: reviews ? Math.round(sumOf(tallies, (t) => t.durationMs) / reviews / 100) / 10 : null,
@@ -358,7 +370,7 @@ export const statsRetentionGet = defineQuery({
         retention: retentionOf(list),
         reviews: sumOf(list, (t) => t.reviews),
         /** Reviews of mature-state cards, and how many were forgotten: what retention counts. */
-        graded: sumOf(list, (t) => countOf(t, 'review', null)),
+        graded: gradedOf(list),
         forgotten: sumOf(list, (t) => countOf(t, 'review', 'again')),
         minutes: minutes(list),
       }))
@@ -434,6 +446,8 @@ export const statsByDeckGet = defineQuery({
             cards: cards.length,
             reviews: sumOf(tallies, (t) => t.reviews),
             retention: retentionOf(tallies),
+            /** The answers retention rests on (see `gradedOf`). */
+            graded: gradedOf(tallies),
             minutes: minutes(tallies),
             /** Share of its cards that are mature (0–1; 0 without cards). */
             mature: cards.length
@@ -469,6 +483,8 @@ export const statsByTopicGet = defineQuery({
           cards: cards.length,
           reviews: sumOf(tallies, (t) => t.reviews),
           retention: retentionOf(tallies),
+          /** The answers retention rests on (see `gradedOf`). */
+          graded: gradedOf(tallies),
           /** Forgotten answers, learning steps included, crammed ones not. */
           lapses: sumOf(tallies, (t) => countOf(t, null, 'again') - countOf(t, 'cram', 'again')),
           mastery: masteryOf(view, cards),

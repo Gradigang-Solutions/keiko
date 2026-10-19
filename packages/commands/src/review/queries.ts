@@ -218,8 +218,10 @@ export const reviewSessionGet = defineQuery({
     }
   },
   /**
-   * The session's figures, and its answers by card (each card once, in the order first shown:
-   * its grades in order and the seconds spent), not one row an answer.
+   * The session's figures first, then its answers by card, last (each card once: its grades in
+   * order and the seconds spent), not one row an answer. A long session's cards are the most
+   * telling ones: most Again, then longest, at most `AI_SESSION_CARDS`, with how many more.
+   * Before, the cards came first and a long session's figures were cut off.
    */
   forAi({ events, againPer20: _rates, ...session }) {
     const byCard = new Map<string, { cardId: string; grades: string[]; seconds: number }>()
@@ -229,17 +231,27 @@ export const reviewSessionGet = defineQuery({
       card.seconds += event.durationMs / 1000
       byCard.set(event.cardId, card)
     }
+    const agains = (card: { grades: string[] }) => card.grades.filter((g) => g === 'again').length
+    const telling = [...byCard.values()].toSorted(
+      (a, b) => agains(b) - agains(a) || b.seconds - a.seconds,
+    )
     return {
       ...session,
       // Counts, not the chart's rates: a short last block isn't scaled to 20.
       againByBlock: againBlocks(events),
-      cards: [...byCard.values()].map((card) => ({
+      byCard: telling.slice(0, AI_SESSION_CARDS).map((card) => ({
         ...card,
         seconds: Math.round(card.seconds),
       })),
+      ...(telling.length > AI_SESSION_CARDS
+        ? { moreCards: telling.length - AI_SESSION_CARDS }
+        : {}),
     }
   },
 })
+
+/** The most cards of a session the AI reads, the most telling first (`review.session.get`). */
+const AI_SESSION_CARDS = 50
 
 /** How many cards a block of a session's chart of Again answers holds. */
 export const AGAIN_BLOCK = 20

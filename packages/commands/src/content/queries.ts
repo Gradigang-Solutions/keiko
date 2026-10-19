@@ -140,7 +140,7 @@ async function topicFigures(ctx: QueryContext) {
 
 /** The cards of `content` that `query` finds, newest first. */
 function search(ctx: QueryContext, content: Content, query: string): Promise<CardRow[]> {
-  return searchCards(ctx.store, content.view, content.contentOf.textOf, query)
+  return searchCards(ctx.store, content.view, content.contentOf, query)
 }
 
 export interface CardSummary {
@@ -323,11 +323,18 @@ async function sortCards(
     .map(({ card }) => card)
 }
 
+/** The Browse query language (`@keiko/core` search), as the AI and MCP clients are told it. */
+const searchQuery = z
+  .string()
+  .describe(
+    'Terms are ANDed; - negates one; quote values with spaces; * matches any characters; case-insensitive. tag:name (and its nested tags), deck:name (and its subdecks), note:"note type", is:new|learning|review|due|suspended|buried|flagged, cid:id,id, a note field by its name as Anki does (Level:N5 matches the whole field, Level:*N5* one holding it), and plain words search the notes\' text. An empty query is every card.',
+  )
+
 export const cardSearch = defineQuery({
   id: 'card.search',
   title: 'Search cards',
   schema: z.object({
-    query: z.string(),
+    query: searchQuery,
     limit: z.number().int().min(1).max(500).optional(),
     /** Opaque; pass back `nextCursor`. */
     cursor: z.string().regex(/^\d+$/).optional(),
@@ -360,7 +367,7 @@ export const cardSearch = defineQuery({
 export const cardCount = defineQuery({
   id: 'card.count',
   title: 'Count cards',
-  schema: z.object({ query: z.string() }),
+  schema: z.object({ query: searchQuery }),
   async run({ query }, ctx) {
     return (await search(ctx, await load(ctx), query)).length
   },
