@@ -1264,6 +1264,9 @@ export const ja: Catalog = {
   'command.ai.log.export': 'リクエストログを書き出す',
   'settings.ai': 'AI アシスタント',
   'settings.aiSubtitle': 'プロバイダー、モデル、Keiko での AI の動作。',
+  'settings.mcpInstead': '代わりに Claude のサブスクリプションを使う',
+  'settings.mcpInsteadBody':
+    'API キーは不要です。ここのアシスタントはオフのままにして、Claude（または MCP に対応した別のアプリ）を Keiko に接続してください。ライブラリを読み、変更を提案します。提案はあなたが適用するまで「保留中の変更」で待ちます。',
   'settings.aiFeatures': 'AI 機能',
   'settings.aiFeaturesBody':
     '「説明」「AI に聞く」AI の下書きをすべての場所でオン・オフします。カードと資料が変更されることはありません。',

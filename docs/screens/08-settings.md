@@ -40,6 +40,7 @@ Subtitle: defaults for every deck; decks can override scheduling.
 
 | Group | Rows |
 |---|---|
+| Above it | An accent-tinted notice: **Use your Claude subscription instead**: no API key needed, the assistant here can stay off, and Claude (or another MCP app) connects to Keiko, reading the library and proposing changes that wait in Pending changes. The MCP server address when it can be read (signed in, online), and **Connected apps** (8b). |
 | Master switch | Accent-tinted panel: **AI features** on/off — turns Explain, Ask AI and drafting on/off everywhere; cards and material unaffected. Turning it on first says what it means (architecture/ai.md §5): the AI can search and read everything in the library, what's sent goes to the connected provider under the user's account, and nothing is sent unless they ask. |
 | Providers | Anthropic · OpenAI: Add key, or the masked key with Edit key / Disconnect. Keys stay on this device (each device connects its own). |
 | Models | Explain during review · Ask AI · Deck & material generation, each a model of a connected provider (ai.md §3); by default the provider's fast model for explanations and its strongest for the others. |
@@ -242,3 +243,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Changed (2026-10-18, owner's request): Format indents code Prettier can't parse (common in Anki templates) by its structure, as typing would, and the toast says it was only indented and Prettier's first error; typing `}` in styling (or a closing tag in a template) takes the line back one level.
 - Added (2026-10-19, owner's choices): **Connected apps**, for the MCP server: the address to add to an app, the apps allowed with Disconnect, and the time zone they follow (UTC until set; synced, used by connected apps only, the devices keeping their own clock's zone). Every app is allowed both reading and proposing, in one approval.
 - Added (2026-10-19, owner's request): the account's ID under its name in Sync & account, to tell accounts of the same name apart; no copy button (rarely needed).
+- Added (2026-10-19, owner's request): the AI assistant page opens with the MCP alternative, for users who'd rather use their Claude subscription than set up an API key.

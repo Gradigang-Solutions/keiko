@@ -1304,6 +1304,9 @@ export const it: Catalog = {
   'command.ai.log.export': 'Esporta il registro delle richieste',
   'settings.ai': 'Assistente IA',
   'settings.aiSubtitle': 'Fornitori, modelli e come funziona l’IA in Keiko.',
+  'settings.mcpInstead': 'Usa invece il tuo abbonamento Claude',
+  'settings.mcpInsteadBody':
+    'Nessuna chiave API necessaria: lascia spento l’assistente qui e collega Claude, o un’altra app che supporta MCP, a Keiko. Legge la tua libreria e propone modifiche, che restano in Modifiche in attesa finché non le applichi.',
   'settings.aiFeatures': 'Funzioni IA',
   'settings.aiFeaturesBody':
     'Attiva o disattiva ovunque Spiega, Chiedi all’IA e le bozze IA. Le tue carte e il tuo materiale non vengono mai toccati.',

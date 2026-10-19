@@ -1587,6 +1587,9 @@ export const en = {
   'command.ai.log.export': 'Export request log',
   'settings.ai': 'AI assistant',
   'settings.aiSubtitle': 'Providers, models and how AI works across Keiko.',
+  'settings.mcpInstead': 'Use your Claude subscription instead',
+  'settings.mcpInsteadBody':
+    'No API key needed: keep the assistant here off and connect Claude, or another app that supports MCP, to Keiko. It reads your library and proposes changes, which wait in Pending changes until you apply them.',
   'settings.aiFeatures': 'AI features',
   'settings.aiFeaturesBody':
     'Turns Explain, Ask AI and AI drafting on or off everywhere. Your cards and material are never affected.',

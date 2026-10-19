@@ -1309,6 +1309,9 @@ export const de: Catalog = {
   'command.ai.log.export': 'Anfrageprotokoll exportieren',
   'settings.ai': 'KI-Assistent',
   'settings.aiSubtitle': 'Anbieter, Modelle und wie die KI in Keiko arbeitet.',
+  'settings.mcpInstead': 'Nutze stattdessen dein Claude-Abo',
+  'settings.mcpInsteadBody':
+    'Kein API-Schlüssel nötig: Lass den Assistenten hier aus und verbinde Claude oder eine andere App mit MCP-Unterstützung mit Keiko. Es liest deine Bibliothek und schlägt Änderungen vor, die unter Ausstehende Änderungen warten, bis du sie übernimmst.',
   'settings.aiFeatures': 'KI-Funktionen',
   'settings.aiFeaturesBody':
     'Schaltet Erklären, KI fragen und KI-Entwürfe überall ein oder aus. Deine Karten und Materialien bleiben unberührt.',

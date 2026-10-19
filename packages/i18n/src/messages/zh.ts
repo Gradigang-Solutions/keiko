@@ -1213,6 +1213,9 @@ export const zh: Catalog = {
   'command.ai.log.export': '导出请求日志',
   'settings.ai': 'AI 助手',
   'settings.aiSubtitle': '服务商、模型以及 AI 在 Keiko 中的工作方式。',
+  'settings.mcpInstead': '改用你的 Claude 订阅',
+  'settings.mcpInsteadBody':
+    '无需 API 密钥：这里的助手保持关闭，将 Claude（或其他支持 MCP 的应用）连接到 Keiko。它会读取你的资料库并提出更改，更改会留在“待处理的更改”中，直到你应用它们。',
   'settings.aiFeatures': 'AI 功能',
   'settings.aiFeaturesBody':
     '在所有地方开启或关闭“讲解”“问 AI”和 AI 起草。你的卡片和资料永远不会被改动。',

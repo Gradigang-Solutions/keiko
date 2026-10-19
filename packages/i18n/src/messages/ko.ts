@@ -1251,6 +1251,9 @@ export const ko: Catalog = {
   'command.ai.log.export': '요청 기록 내보내기',
   'settings.ai': 'AI 도우미',
   'settings.aiSubtitle': '제공업체, 모델, 그리고 Keiko에서 AI가 일하는 방식.',
+  'settings.mcpInstead': '대신 Claude 구독 사용하기',
+  'settings.mcpInsteadBody':
+    'API 키가 필요 없습니다. 여기의 어시스턴트는 끈 채로 두고 Claude(또는 MCP를 지원하는 다른 앱)를 Keiko에 연결하세요. 라이브러리를 읽고 변경을 제안하며, 제안은 적용할 때까지 대기 중인 변경에 남아 있습니다.',
   'settings.aiFeatures': 'AI 기능',
   'settings.aiFeaturesBody':
     '설명, AI에게 묻기, AI 초안을 모든 곳에서 켜거나 끕니다. 카드와 자료는 바뀌지 않아요.',
