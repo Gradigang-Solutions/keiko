@@ -45,6 +45,7 @@ const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
     effort: fc.constantFrom('low', 'medium', 'high', 'xhigh', 'max'),
   }),
   'ai.stepLimit': fc.integer({ min: 5, max: 100 }),
+  'connectedApps.timeZone': fc.constantFrom(null, 'UTC', 'Europe/Paris', 'America/New_York'),
   'appearance.theme': fc.constantFrom('system', ...themeIds),
   'appearance.lightTheme': fc.constantFrom(...lightThemeIds),
   'appearance.darkTheme': fc.constantFrom(...darkThemeIds),

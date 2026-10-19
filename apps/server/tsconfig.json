@@ -10,6 +10,7 @@
     { "path": "../../packages/store-sqlite/tsconfig.node.json" },
     { "path": "../../packages/core" },
     { "path": "../../packages/data" },
-    { "path": "../../packages/commands" }
+    { "path": "../../packages/commands" },
+    { "path": "../mcp" }
   ]
 }

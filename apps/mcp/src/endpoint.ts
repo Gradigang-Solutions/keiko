@@ -1,0 +1,114 @@
+import { WRITING_RULES } from '@keiko/ai'
+import { mcpTools } from '@keiko/commands'
+import {
+  createMcpHandler,
+  McpServer,
+  type StandardSchemaWithJSON,
+} from '@modelcontextprotocol/server'
+import type { McpLibraries } from './libraries.ts'
+
+/** Who an MCP request is from, as its access token says (`identify`). */
+export interface McpCaller {
+  userId: string
+  /** The client's name, as it registered ("Claude"): its proposals say where they came from. */
+  client: string | null
+}
+
+/** What MCP clients are told about Keiko, once per session: how reads and proposals work. */
+export const INSTRUCTIONS = `Keiko is the user's spaced-repetition library: flashcards that Keiko schedules (FSRS), in decks and in topics (tags), with reference material (notes and documents) attached to topics, and the user's review history and stats.
+
+- The queries read the library: use them to find what you need instead of guessing, and to check a card, deck or topic before you refer to it.
+- Every command that changes something (cards, notes, decks, topics, material, settings) is not applied: each call becomes a proposed change the user reviews in Keiko and accepts or rejects. Tell the user what you proposed; don't present it as done.
+- Changes that belong together go into one proposal: pass the proposalId your first proposed change returned to the next ones. They build on each other: to propose a deck and cards in it, choose the deck's id when you propose it, use that id for the cards, and propose them into the same proposal. A proposal the user has applied or rejected takes no more changes: start a new one.
+- When a tool refuses a call, read the reason, fix the call and try again.
+- Dates and study days follow the time zone the user set for connected apps (UTC when unset).
+
+${WRITING_RULES}`
+
+/**
+ * A tool's input schema for the SDK: the command's JSON Schema as it is, with no check of its own.
+ * The bus validates the call against the command's schema, and its refusal goes back to the model.
+ */
+function asIs(json: Record<string, unknown>): StandardSchemaWithJSON<Record<string, unknown>> {
+  return {
+    '~standard': {
+      version: 1,
+      vendor: 'keiko',
+      validate: (value) => ({ value: (value ?? {}) as Record<string, unknown> }),
+      jsonSchema: { input: () => json, output: () => json },
+    },
+  }
+}
+
+/** Queries left out: chats are the in-app assistant's, kept outside the library. */
+const leftOut = new Set(['ai.chat.list', 'ai.chat.get'])
+const include = (id: string) => !leftOut.has(id)
+
+/**
+ * The MCP endpoint (Streamable HTTP, stateless): `identify` reads the request's access token, or
+ * answers it (a challenge to sign in); each tool call syncs the caller's library, runs, and pushes
+ * what it proposed.
+ */
+export function createMcpEndpoint(options: {
+  libraries: McpLibraries
+  identify(request: Request): Promise<McpCaller | Response>
+  version?: string
+}) {
+  const { libraries } = options
+  // The same tools for everyone; a call runs on the caller's library.
+  const tools = mcpTools({ include })
+
+  function serverFor(caller: McpCaller) {
+    const server = new McpServer(
+      { name: 'keiko', title: 'Keiko', version: options.version ?? '1.0.0' },
+      { instructions: INSTRUCTIONS },
+    )
+    for (const tool of tools.definitions) {
+      server.registerTool(
+        tool.name,
+        {
+          description: tool.description,
+          inputSchema: asIs(tool.inputSchema),
+          annotations: {
+            readOnlyHint: tool.readOnly,
+            destructiveHint: false,
+            idempotentHint: tool.readOnly,
+            openWorldHint: false,
+          },
+        },
+        async (input) => {
+          const outcome = await libraries.use(caller.userId, async (library) => {
+            await library.sync()
+            const bus = library.device.bus
+            const result = await tools.run(bus, tool.name, input, caller.client ?? undefined)
+            // What it proposed reaches the user's devices now.
+            if (!tool.readOnly && !result.error) await library.sync()
+            return result
+          })
+          return {
+            content: [{ type: 'text' as const, text: outcome.content }],
+            ...(outcome.error ? { isError: true } : {}),
+          }
+        },
+      )
+    }
+    return server
+  }
+
+  const handler = createMcpHandler(
+    (context) => {
+      const caller = context.authInfo?.extra?.['caller'] as McpCaller | undefined
+      if (!caller) throw new Error('An MCP request reached the server without its caller')
+      return serverFor(caller)
+    },
+    { legacy: 'stateless' },
+  )
+
+  return async (request: Request): Promise<Response> => {
+    const caller = await options.identify(request)
+    if (caller instanceof Response) return caller
+    return handler.fetch(request, {
+      authInfo: { token: '', clientId: caller.client ?? '', scopes: [], extra: { caller } },
+    })
+  }
+}

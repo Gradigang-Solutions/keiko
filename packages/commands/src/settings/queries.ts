@@ -7,7 +7,9 @@ export const settingsGet = defineQuery({
   id: 'settings.get',
   title: 'Settings',
   schema: z.object({
-    section: z.enum(['general', 'review', 'ai', 'appearance', 'sync', 'backup']).optional(),
+    section: z
+      .enum(['general', 'review', 'ai', 'connectedApps', 'appearance', 'sync', 'backup'])
+      .optional(),
   }),
   async run({ section }, ctx) {
     const values: Record<string, JsonValue> = {}

@@ -155,6 +155,8 @@ export interface CallOptions {
   /** Add to this pending proposal instead of starting a new one (one proposal per AI turn). */
   proposalId?: string
   chatId?: string
+  /** The MCP client calling, by the name it registered with: its proposals say where they came from. */
+  client?: string
   /** The caller's id for this call: a retry with the same one doesn't propose the change twice. */
   requestId?: string
 }
@@ -760,7 +762,11 @@ export function createBus(options: BusOptions): Bus {
       writeProposal(tx, options.ids, current.at, {
         proposalId: call.proposalId,
         requestId: call.requestId,
-        source: { actor, chatId: call.chatId ?? null },
+        source: {
+          actor,
+          chatId: call.chatId ?? null,
+          ...(call.client ? { client: call.client } : {}),
+        },
         commandId: def.id,
         params: params as JsonValue,
         preview: previewOf(preview),

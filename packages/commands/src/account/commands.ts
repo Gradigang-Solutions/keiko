@@ -43,6 +43,17 @@ export const deviceRemove = defineCommand({
   execute: ({ deviceId }, ctx) => account(ctx.services, (a) => a.removeDevice(deviceId)),
 })
 
+export const connectionRemove = defineCommand({
+  id: 'connection.remove',
+  title: 'Disconnect app',
+  schema: z.object({ clientId: z.string().min(1).max(2000) }),
+  // The server drops the app's consent and tokens; nothing is written here (server.md §3.3).
+  writes: false,
+  confirm: true,
+  ai: 'never',
+  execute: ({ clientId }, ctx) => account(ctx.services, (a) => a.removeConnection(clientId)),
+})
+
 const signedIn = z.object({
   userId: z.string().min(1).max(200),
   name: z.string().max(200),
@@ -215,6 +226,13 @@ export const accountGet = defineQuery({
   title: 'This device’s account',
   ai: 'never',
   run: async (_params, ctx) => (await ctx.store.get('account', 'device')) ?? null,
+})
+
+export const connectionList = defineQuery({
+  id: 'connection.list',
+  title: 'Connected apps',
+  ai: 'never',
+  run: (_params, ctx) => account(ctx.services, (a) => a.listConnections()),
 })
 
 export const deviceList = defineQuery({

@@ -34,7 +34,7 @@ function requireItem(proposal: ProposalRow, itemId: string) {
 
 export interface ProposedChange {
   proposalId?: string | undefined
-  source: { actor: 'ai' | 'mcp'; chatId: string | null }
+  source: ProposalRow['source']
   commandId: string
   params: JsonValue
   /** The rows the change would write, as a dry run of it found them. */

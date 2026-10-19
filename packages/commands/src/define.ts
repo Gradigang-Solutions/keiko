@@ -247,6 +247,10 @@ export interface AccountService {
   listDevices(): Promise<
     { deviceId: string; name: string; platform: string; lastSyncAt: number | null }[]
   >
+  /** The apps connected to the account (MCP clients the user allowed), newest first. */
+  listConnections(): Promise<{ clientId: string; name: string; connectedAt: number }[]>
+  /** Disconnects an app: it must be allowed again; disconnecting it again changes nothing. */
+  removeConnection(clientId: string): Promise<void>
   /** Makes the signed-in session this device (or renames it); registering again changes nothing. */
   registerDevice(device: { deviceId: string; name: string; platform: string }): Promise<void>
   /** Renames the account or changes its picture (a URL; null removes it). */

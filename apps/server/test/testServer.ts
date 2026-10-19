@@ -14,7 +14,8 @@ import { deleteServerData } from '../src/schema.ts'
 import { createServer, migrateAll } from '../src/server.ts'
 import { pool } from './syncBackend.ts'
 
-export const URL = 'http://keiko.test'
+// On loopback: an MCP resource is HTTPS, or HTTP on loopback only (`@better-auth/mcp`).
+export const URL = 'http://localhost:4100'
 
 /**
  * The local stack's Garage (`docker compose up`), or KEIKO_TEST_S3_ENDPOINT: the same
@@ -66,6 +67,7 @@ export function testServer({ files = false }: { files?: boolean } = {}) {
     }
     await pool.end()
     await server.libraries.close()
+    await server.mcpLibraries.close()
     rmSync(dataDir, { recursive: true, force: true })
   })
 

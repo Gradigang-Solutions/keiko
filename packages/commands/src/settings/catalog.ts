@@ -1,14 +1,16 @@
-import { interfaceLanguages, SCHEDULER_DEFAULTS } from '@keiko/core'
+import { interfaceLanguages, knownTimeZone, SCHEDULER_DEFAULTS } from '@keiko/core'
 import { reasoningLevels } from '@keiko/ai'
 import { darkThemeIds, lightThemeIds, themeIds } from '@keiko/tokens'
 import { z } from 'zod'
 
-export type SettingSection = 'general' | 'review' | 'ai' | 'appearance' | 'sync' | 'backup'
+export type SettingSection =
+  'general' | 'review' | 'ai' | 'connectedApps' | 'appearance' | 'sync' | 'backup'
 
 export const sectionTitles: Record<SettingSection, string> = {
   general: 'General',
   review: 'Review',
   ai: 'AI assistant',
+  connectedApps: 'Connected apps',
   appearance: 'Appearance',
   sync: 'Sync & account',
   backup: 'Import & export',
@@ -232,6 +234,25 @@ export const settingSpecs = {
     hidden: true,
     schema: z.number().int().min(5).max(100),
     default: 25,
+  }),
+
+  /**
+   * The time zone connected apps (MCP clients) read and propose in: they run on the server, which
+   * has no zone of its own, so their study days follow this one (UTC while unset). The devices
+   * keep their own clock's zone.
+   */
+  'connectedApps.timeZone': setting({
+    title: 'Time zone for connected apps',
+    section: 'connectedApps',
+    scope: 'synced',
+    schema: z
+      .string()
+      .refine(
+        (zone) => knownTimeZone(zone) === zone,
+        'Expected an IANA time zone, such as Europe/Paris',
+      )
+      .nullable(),
+    default: null,
   }),
 
   'appearance.theme': setting({

@@ -4,9 +4,11 @@ import {
   accountSignIn,
   accountSignOut,
   accountUseOffline,
+  connectionList,
   deviceList,
   accountGet,
   deviceRegister,
+  connectionRemove,
   deviceRemove,
 } from './account/commands.ts'
 import * as ai from './ai/commands.ts'
@@ -267,6 +269,7 @@ const definedCommands = [
   accountDelete,
   deviceRegister,
   deviceRemove,
+  connectionRemove,
   ai.aiProviderConnect,
   ai.aiProviderDisconnect,
   ai.aiProviderTest,
@@ -330,6 +333,7 @@ const definedQueries = [
   appHistoryList,
   commandList,
   deviceList,
+  connectionList,
   accountGet,
   ai.aiProviderList,
   ai.aiModelList,

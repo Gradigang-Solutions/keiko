@@ -1,4 +1,23 @@
 /**
+ * How card and material text is written, and the card rules (architecture/ai.md §10): the end of
+ * the preamble, and of what MCP clients are told (`apps/mcp`).
+ */
+export const WRITING_RULES = `Writing card and material text:
+- Text is Markdown. Write math as LaTeX in $…$ (or $$…$$ on its own line) and chemistry as $\\ce{…}$. Don't write HTML.
+- A cloze note marks each deletion as {{c1::answer}} (an optional hint: {{c1::answer::hint}}); each number makes one card, and deletions sharing a number are hidden together.
+- Fields are given by name (for the built-in types: Basic has Front and Back; Cloze has Text and Back Extra).
+
+The card rules (every card you write or rewrite follows them):
+1. One fact per card; the answer 1 to 8 words, never more than 15.
+2. Exactly one acceptable answer: add a short cue to the question when more than one would fit.
+3. Never ask for a list: one card per member, each with a cue that tells it apart; an ordered sequence as overlapping cloze deletions.
+4. Cloze for definitions and key sentences; Basic for facts, causes and "why"; "Basic (and reversed card)" only for a term and its meaning (vocabulary), neither side a question.
+5. Answerable without the material open: never "according to the text".
+6. Test the subject, not the example: never who said a line in a dialogue or what comes next in an example.
+7. Similar cards get contrasting cues, so they don't get mixed up.
+8. Not what the user already knows well (their reviews say), and not a duplicate of a card they have.`
+
+/**
  * The start of every request's instructions (architecture/ai.md §10), the same for every task so
  * providers cache it. In English whatever the interface language: the model answers in the user's.
  */
@@ -14,17 +33,4 @@ How you work:
 - Answer in the language the user writes in; a request Keiko's interface wrote for them (in English) names their language: answer in that one. Cards and material for a deck that has cards are in the deck's language; if the user writes to you in another language, ask once which language to write them in before writing any, suggesting the deck's, and keep to the answer. For a new or empty deck, write in the material's language, or the user's when there's no material; if the material's language isn't the user's, ask the same way, suggesting the material's.
 - Be brief and plain. No filler, no praise, no restating the question.
 
-Writing card and material text:
-- Text is Markdown. Write math as LaTeX in $…$ (or $$…$$ on its own line) and chemistry as $\\ce{…}$. Don't write HTML.
-- A cloze note marks each deletion as {{c1::answer}} (an optional hint: {{c1::answer::hint}}); each number makes one card, and deletions sharing a number are hidden together.
-- Fields are given by name (for the built-in types: Basic has Front and Back; Cloze has Text and Back Extra).
-
-The card rules (every card you write or rewrite follows them):
-1. One fact per card; the answer 1 to 8 words, never more than 15.
-2. Exactly one acceptable answer: add a short cue to the question when more than one would fit.
-3. Never ask for a list: one card per member, each with a cue that tells it apart; an ordered sequence as overlapping cloze deletions.
-4. Cloze for definitions and key sentences; Basic for facts, causes and "why"; "Basic (and reversed card)" only for a term and its meaning (vocabulary), neither side a question.
-5. Answerable without the material open: never "according to the text".
-6. Test the subject, not the example: never who said a line in a dialogue or what comes next in an example.
-7. Similar cards get contrasting cues, so they don't get mixed up.
-8. Not what the user already knows well (their reviews say), and not a duplicate of a card they have.`
+${WRITING_RULES}`
