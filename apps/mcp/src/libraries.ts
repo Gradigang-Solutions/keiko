@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { createSettingsReader } from '@keiko/commands'
+import { createSettingsReader, type SignedInAccount } from '@keiko/commands'
 import { createDevice, prepareStore, type Device } from '@keiko/commands/device'
 import { createUuidV7Ids, knownTimeZone } from '@keiko/core'
 import type { SyncServerHost } from '@keiko/data'
@@ -26,6 +26,8 @@ export interface McpLibrary {
    * user replaced (Upload, a library file) comes down again: nothing here is the user's only copy.
    */
   sync(): Promise<void>
+  /** Records whose library it is, as a device does once signed in (`account.signIn`). */
+  recordAccount(account: SignedInAccount): Promise<void>
 }
 
 interface Open {
@@ -106,6 +108,10 @@ export function createMcpLibraries(options: McpLibrariesOptions) {
           const result = await device.sync.run()
           if (result.status === 'replaced') await device.sync.download()
           zone = knownTimeZone((await settings.get('connectedApps.timeZone')) ?? 'UTC')
+        },
+        async recordAccount(account) {
+          // Recorded again only when the server's name, email or picture changed.
+          await device.bus.execute('account.signIn', { account })
         },
       }
       return { library, driver, busy: 0, usedAt: now() }

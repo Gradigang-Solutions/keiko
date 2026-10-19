@@ -1,5 +1,5 @@
 import { WRITING_RULES } from '@keiko/ai'
-import { mcpTools } from '@keiko/commands'
+import { mcpTools, type SignedInAccount } from '@keiko/commands'
 import {
   createMcpHandler,
   McpServer,
@@ -9,14 +9,23 @@ import type { McpLibraries } from './libraries.ts'
 
 /** Who an MCP request is from, as its access token says (`identify`). */
 export interface McpCaller {
-  userId: string
+  /** The account it's allowed into, as the server knows it (a passkey-only one has no email). */
+  account: SignedInAccount
   /** The client's name, as it registered ("Claude"): its proposals say where they came from. */
   client: string | null
 }
 
-/** What MCP clients are told about Keiko, once per session: how reads and proposals work. */
-export const INSTRUCTIONS = `Keiko is the user's spaced-repetition library: flashcards that Keiko schedules (FSRS), in decks and in topics (tags), with reference material (notes and documents) attached to topics, and the user's review history and stats.
+/**
+ * What MCP clients are told about Keiko, once per session: whose library it is, that the tools
+ * are the way to it, and how reads and proposals work.
+ */
+export const instructionsFor = (
+  account: SignedInAccount,
+) => `Keiko is the user's spaced-repetition library: flashcards that Keiko schedules (FSRS), in decks and in topics (tags), with reference material (notes and documents) attached to topics, and the user's review history and stats.
 
+This connection is to the Keiko account of ${account.name}${account.email ? ` (${account.email})` : ''}: every tool reads and proposes in that account's library (account_get says so too).
+
+- These tools are the only way to the user's Keiko: everything in their library is reachable through them. Never look for it elsewhere (files, databases, servers, containers, Keiko's source code), even when you can.
 - The queries read the library: use them to find what you need instead of guessing, and to check a card, deck or topic before you refer to it.
 - Every command that changes something (cards, notes, decks, topics, material, settings) is not applied: each call becomes a proposed change the user reviews in Keiko and accepts or rejects. Tell the user what you proposed; don't present it as done.
 - Changes that belong together go into one proposal: pass the proposalId your first proposed change returned to the next ones. They build on each other: to propose a deck and cards in it, choose the deck's id when you propose it, use that id for the cards, and propose them into the same proposal. A proposal the user has applied or rejected takes no more changes: start a new one. When the user no longer wants a change you proposed, withdraw its proposal (proposal_withdraw) rather than leaving it for them to reject.
@@ -61,7 +70,7 @@ export function createMcpEndpoint(options: {
   function serverFor(caller: McpCaller) {
     const server = new McpServer(
       { name: 'keiko', title: 'Keiko', version: options.version ?? '1.0.0' },
-      { instructions: INSTRUCTIONS },
+      { instructions: instructionsFor(caller.account) },
     )
     for (const tool of tools.definitions) {
       server.registerTool(
@@ -77,7 +86,8 @@ export function createMcpEndpoint(options: {
           },
         },
         async (input) => {
-          const outcome = await libraries.use(caller.userId, async (library) => {
+          const outcome = await libraries.use(caller.account.userId, async (library) => {
+            await library.recordAccount(caller.account)
             await library.sync()
             const bus = library.device.bus
             const result = await tools.run(bus, tool.name, input, caller.client ?? undefined)

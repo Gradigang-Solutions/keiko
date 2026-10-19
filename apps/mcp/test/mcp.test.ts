@@ -27,7 +27,10 @@ describe('mcp', () => {
     await phone.bus.execute('sync.run')
     const endpoint = createMcpEndpoint({
       libraries: createMcpLibraries({ dir: null, server, now: phone.clock.now }),
-      identify: async () => ({ userId: 'user-test', client: 'Claude' }),
+      identify: async () => ({
+        account: { userId: 'user-test', name: 'Ada', email: 'ada@example.com', image: null },
+        client: 'Claude',
+      }),
     })
     const client = await connect(endpoint)
 
@@ -35,7 +38,11 @@ describe('mcp', () => {
     const noteCreate = tools.find((tool) => tool.name === 'note_create')
     expect(noteCreate?.inputSchema.properties).toHaveProperty('proposalId')
     expect(tools.some((tool) => tool.name === 'ai_chat_list')).toBe(false)
+    expect(client.getInstructions()).toContain('Ada (ada@example.com)')
     expect(textOf(await client.callTool({ name: 'deck_list', arguments: {} }))).toContain('Spanish')
+    expect(textOf(await client.callTool({ name: 'account_get', arguments: {} }))).toContain(
+      'ada@example.com',
+    )
 
     // A deck and a card in it, as one proposal: the card builds on the proposed deck.
     const deck = textOf(

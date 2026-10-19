@@ -84,15 +84,26 @@ export function mcpRoutes(options: McpRoutesOptions) {
       return challenge(403, 'This client wasn’t allowed to read and propose', 'insufficient_scope')
     }
     // A JWT stays valid until it expires: the consent is what disconnecting removes.
-    const allowed = await pool.query<{ name: string | null }>(
-      `SELECT c.name FROM "oauthConsent" k JOIN "oauthClient" c ON c."clientId" = k."clientId"
+    // And whose account it is: the client is told (`instructionsFor`), and its library records it.
+    const allowed = await pool.query<{
+      client: string | null
+      name: string
+      email: string
+      image: string | null
+    }>(
+      `SELECT c.name AS client, u.name, u.email, u.image
+       FROM "oauthConsent" k
+       JOIN "oauthClient" c ON c."clientId" = k."clientId"
+       JOIN "user" u ON u.id = k."userId"
        WHERE k."userId" = $1 AND k."clientId" = $2 LIMIT 1`,
       [userId, clientId],
     )
     const row = allowed.rows[0]
     if (!row) return challenge(401, 'This client was disconnected', 'invalid_token')
     if (!limit.take(userId)) return challenge(429, 'Too many requests: try again soon')
-    return { userId, client: row.name }
+    // A passkey-only account's email is a placeholder (server.md §3.1): it has none.
+    const email = row.email.endsWith('@passkey.invalid') ? null : row.email
+    return { account: { userId, name: row.name, email, image: row.image }, client: row.client }
   }
 
   const endpoint = createMcpEndpoint({ libraries: options.libraries, identify })

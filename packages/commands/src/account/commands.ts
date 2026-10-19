@@ -220,11 +220,12 @@ export const deviceRegister = defineCommand({
   execute: (device, ctx) => account(ctx.services, (a) => a.registerDevice(device)),
 })
 
-/** Who uses this device, as recorded; null before anyone signed in or chose to go offline. */
+/** Whose library this is, as recorded; null before anyone signed in or chose to go offline. */
 export const accountGet = defineQuery({
   id: 'account.get',
-  title: 'This device’s account',
-  ai: 'never',
+  // The AI and MCP clients read whose library this is ("which account am I connected to?").
+  title: 'This library’s account',
+  ai: 'run',
   run: async (_params, ctx) => (await ctx.store.get('account', 'device')) ?? null,
 })
 

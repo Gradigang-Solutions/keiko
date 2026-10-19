@@ -125,7 +125,7 @@ Notes:
 | `connection.list` | Connected apps, and the address an app connects to | ai: never |
 | `library.version.list` | Earlier versions on this device | ai: never |
 | `sync.status.get` | Sync status | ai: never |
-| `account.get` | This device's account | ai: never |
+| `account.get` | This library's account: who it belongs to (the AI and MCP clients read it to say which account they're connected to) | ai: run |
 | `review.session.state.get` | A review session's record on this device, or the active one | ai: never |
 | `entity.names.get` | What cards, notes, decks, topics and material are called on screen | ai: never |
 
