@@ -7,12 +7,13 @@ import { useEffect, useState } from 'react'
 import {
   finishUnderway,
   isAnotherLibrary,
+  ConnectPage,
   NameDialog,
   RecoveryKeyDialog,
   resumeSession,
   SignInPage,
 } from '@/features/account'
-import { onStartProgress, OpenElsewhere, router, starting, takeOver } from './boot'
+import { connecting, onStartProgress, OpenElsewhere, router, starting, takeOver } from './boot'
 import type { WebDevice } from './device'
 import { DeviceContext } from '@/lib/deviceContext'
 import { LanguageFromSettings, LanguageProvider, useT } from '@/lib/language'
@@ -53,7 +54,15 @@ export function App() {
     if (device && import.meta.env.DEV) Object.assign(globalThis, { keiko: device })
   }, [device])
 
-  // Until the library opens, its language setting can't be read: the browser's languages.
+  // Connecting an app opens no library (`ConnectPage`). Until the library opens, its language
+  // setting can't be read: the browser's languages.
+  if (connecting) {
+    return (
+      <LanguageProvider setting="system">
+        <ConnectPage />
+      </LanguageProvider>
+    )
+  }
   if (failure) {
     return (
       <LanguageProvider setting="system">

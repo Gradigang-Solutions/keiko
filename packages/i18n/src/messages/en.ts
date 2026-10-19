@@ -32,6 +32,27 @@ export const en = {
   'startup.elsewhere': 'Keiko is open in another tab',
   'startup.elsewhereBody':
     'Keiko runs in one tab at a time, so your changes are never split between two.',
+  'connect.title': 'Connect an app to Keiko',
+  'connect.titleApp': 'Connect {app} to Keiko',
+  'connect.loading': 'One moment…',
+  'connect.invalid': 'This link has expired. Go back to the app and connect it again.',
+  'connect.signIn': 'Sign in to Keiko to let {app} use your library.',
+  'connect.noAccount': 'No account yet? Open Keiko to make one, then connect the app again.',
+  'connect.account': 'Account',
+  'connect.useInstead': 'Use {name} instead',
+  'connect.yourAccount': 'Your Keiko account',
+  'connect.useAnother': 'Use another Keiko account',
+  'connect.lostPasskey':
+    'Lost your passkey? Recover it with your recovery key in Keiko, then connect the app again.',
+  'connect.openKeiko': 'Open Keiko',
+  'connect.read':
+    'Read your library: decks, cards and notes, topics and their material, your reviews and stats.',
+  'connect.propose':
+    'Propose changes. They wait in Pending changes until you apply them: {app} can’t change anything itself.',
+  'connect.allow': 'Allow',
+  'connect.allowed': 'Connected. Going back to {app}…',
+  'connect.refused': 'Not connected. Going back to {app}…',
+  'connect.later': 'You can disconnect it at any time in Settings › Connected apps.',
   'startup.useHere': 'Use here',
 
   // Signing in (13 · O1) and recovery (server.md §3.1).
@@ -878,6 +899,7 @@ export const en = {
   'command.proposal.item.update': 'Edit proposed change',
   'command.proposal.apply': 'Apply changes',
   'command.proposal.discard': 'Reject all',
+  'command.proposal.withdraw': 'Withdraw proposal',
   'command.sync.run': 'Sync now',
   'command.sync.local.discard': 'Download from server',
   'command.sync.remote.overwrite': 'Upload this device',
@@ -890,6 +912,7 @@ export const en = {
   'command.account.delete': 'Delete account',
   'command.device.register': 'Register this device',
   'command.device.remove': 'Remove device',
+  'command.connection.remove': 'Disconnect app',
   'command.export.run': 'Export',
   'command.library.export': 'Export library file',
   'command.library.import': 'Import library file',
@@ -929,6 +952,7 @@ export const en = {
   'command.settings.ai.enabled.set': 'AI features',
   'command.settings.ai.model.set': 'Model for a feature',
   'command.settings.ai.stepLimit.set': 'Steps before an answer pauses',
+  'command.settings.connectedApps.timeZone.set': 'Time zone for connected apps',
   'command.settings.appearance.theme.set': 'Theme',
   'command.settings.appearance.lightTheme.set': 'Light theme',
   'command.settings.appearance.darkTheme.set': 'Dark theme',
@@ -940,6 +964,7 @@ export const en = {
   'command.settings.sync.media.set': 'Sync media',
   'setting.general.language': 'Interface language',
   'setting.general.weekStart': 'Week starts on',
+  'setting.connectedApps.timeZone': 'Time zone for connected apps',
   'setting.general.dayStart': 'Next day starts at',
   'setting.general.startScreen': 'Open on',
   'setting.general.resumeSession': 'Resume unfinished session',
@@ -1100,6 +1125,7 @@ export const en = {
   'noteTypes.edit': 'Edit',
   'settings.shortcuts': 'Keyboard shortcuts',
   'settings.sync': 'Sync & account',
+  'settings.connectedApps': 'Connected apps',
   'settings.data': 'Import & export',
   'settings.history': 'History',
   'history.subtitle':
@@ -1199,6 +1225,31 @@ export const en = {
   'settings.remove': 'Remove',
   'settings.removeDeviceTitle': 'Remove {device}?',
   'settings.removeDeviceBody': 'It’s signed out for good; signing in there again adds it back.',
+  'settings.connectedAppsBody':
+    'Apps like Claude can read your library and propose changes through MCP. Nothing they propose applies until you accept it in Pending changes.',
+  'settings.group.connect': 'Connect an app',
+  'settings.connectSignedOut':
+    'Sign in to connect an app: it reaches your library through your account.',
+  'settings.mcpAddress': 'MCP server address',
+  'settings.mcpAddressBody':
+    'Add it to an app that supports MCP (in Claude, as a custom connector). The app then opens Keiko for you to allow it.',
+  'settings.connectionsOffline': 'Connected apps can’t be listed offline.',
+  'settings.copy': 'Copy',
+  'settings.copied': 'Copied',
+  'settings.group.connected': 'Connected apps',
+  'settings.connectedCount': '{count, plural, one {# app} other {# apps}}',
+  'settings.noConnections': 'No app is connected yet.',
+  'settings.connectedAgo': 'Connected {ago}',
+  'settings.disconnectAppTitle': 'Disconnect {app}?',
+  'settings.disconnectAppBody':
+    'It can’t read your library or propose changes any more; what it proposed stays in Pending changes. Connecting it again asks you to allow it.',
+  'settings.group.connectedTime': 'Time zone',
+  'settings.connectedTimeBody':
+    'Connected apps run on the server: their “today” and your study days follow this zone. UTC until you choose one.',
+  'settings.timeZoneUnset': 'UTC (not set)',
+  'settings.timeZoneSearch': 'Search time zones',
+  'settings.timeZoneNone': 'No time zone found.',
+  'settings.timeZoneHere': 'This device',
   'settings.group.troubleshooting': 'Troubleshooting',
   'settings.troubleshootingBody': 'For when sync gets stuck.',
   'settings.discardBody':
@@ -1720,6 +1771,7 @@ export const en = {
   'ask.notApplied': 'Not applied',
   'ask.applied': 'Applied',
   'ask.discarded': 'Rejected',
+  'ask.withdrawn': 'Withdrawn',
   'ask.reviewAll': 'Review all changes',
   'ask.rejectAll': 'Reject all',
   'ask.edit': 'Edit',
@@ -1804,6 +1856,7 @@ export const en = {
   'ask.pendingNone': 'Nothing waiting.',
   'ask.aChat': 'a chat',
   'ask.fromMcp': 'From an MCP client',
+  'ask.fromClient': 'From {client}',
   'ask.fromAi': 'From the AI',
   'ask.pendingCount': '{count, plural, one {# pending change} other {# pending changes}}',
   // Model and effort in the composer; the request log's cache columns.

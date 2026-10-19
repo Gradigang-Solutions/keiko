@@ -199,11 +199,14 @@ export type HighlightRow = { id: string; deleted: boolean; cardIds: string[] } &
 export interface ProposalRow {
   id: string
   status: 'pending' | 'applied' | 'discarded'
-  source: { actor: 'ai' | 'mcp'; chatId: string | null }
+  /** Who proposed it: the AI (from a chat), or an MCP client, by the name it registered with. */
+  source: { actor: 'ai' | 'mcp'; chatId: string | null; client?: string }
   items: ProposalItem[]
   createdAt: number
   /** When it was applied or discarded. */
   closedAt: number | null
+  /** Closed by the AI or MCP client that made it (`proposal.withdraw`), not by the user. */
+  withdrawn?: boolean
 }
 
 /** An import (import.md §6): what it holds, how far it got, what it created. `id` is the import id. */

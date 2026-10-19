@@ -1,3 +1,6 @@
+import { join } from 'node:path'
+import { createSyncService } from '@keiko/data'
+import { createMcpLibraries } from '@keiko/mcp'
 import { createSqliteLibraries } from '@keiko/store-sqlite/server'
 import { getMigrations } from 'better-auth/db/migration'
 import { Hono } from 'hono'
@@ -10,12 +13,16 @@ import { sameAccount, sessionOf } from './auth/signedIn.ts'
 import { createFiles, type FilesConfig } from './files/files.ts'
 import { collectFiles } from './files/collect.ts'
 import { deviceRoutes } from './devices/routes.ts'
+import { mcpRoutes } from './mcp/routes.ts'
 import { fileRoutes } from './files/routes.ts'
 import { createRateLimit } from './rateLimit.ts'
 import { migrateServer } from './schema.ts'
 import { createTokens } from './auth/tokens.ts'
 
-export interface ServerConfig extends Omit<AuthConfig, 'tokens' | 'deleteFiles' | 'deleteLibrary'> {
+export interface ServerConfig extends Omit<
+  AuthConfig,
+  'tokens' | 'deleteFiles' | 'deleteLibrary' | 'mcpResource'
+> {
   /** Where each user's library file is (`<dataDir>/users/<userId>.sqlite`: storage.md §3). */
   dataDir: string
   /** Where the files' copies for the host's backups go (`SNAPSHOT_DIR`), if anywhere. */
@@ -45,10 +52,21 @@ export function createServer(config: ServerConfig) {
     userExists: async (userId) =>
       (await pool.query('SELECT 1 FROM "user" WHERE id = $1', [userId])).rowCount !== 0,
   })
+  // Each user's library MCP clients read and propose in: a device of theirs, held here, syncing
+  // with their library in process (server.md §3.3).
+  const mcpLibraries = createMcpLibraries({
+    dir: join(config.dataDir, 'mcp'),
+    server: createSyncService(libraries.storage),
+  })
+  const apiUrl = config.publicUrl.replace(/\/$/, '')
   const auth = createAuth({
     ...config,
     tokens,
-    deleteLibrary: (userId) => libraries.deleteUser(userId),
+    mcpResource: `${apiUrl}/mcp`,
+    deleteLibrary: async (userId) => {
+      await libraries.deleteUser(userId)
+      await mcpLibraries.deleteUser(userId)
+    },
     ...(files ? { deleteFiles: (userId: string) => files.deleteUser(userId) } : {}),
   })
   const app = new Hono()
@@ -88,6 +106,16 @@ export function createServer(config: ServerConfig) {
   )
   const { storage } = libraries
   app.route('/', deviceRoutes(pool, auth))
+  app.route(
+    '/',
+    mcpRoutes({
+      auth,
+      pool,
+      libraries: mcpLibraries,
+      resource: `${apiUrl}/mcp`,
+      issuer: `${apiUrl}/auth`,
+    }),
+  )
   app.route('/', chatRoutes(auth, { storage: libraries.chats }))
   if (files) app.route('/', fileRoutes(auth, files, pool))
   app.route(
@@ -115,7 +143,7 @@ export function createServer(config: ServerConfig) {
           referencedFiles: (userId) => libraries.referencedFiles(userId),
         })
     : null
-  return { app, auth, files, libraries, collectFiles: collect }
+  return { app, auth, files, libraries, mcpLibraries, collectFiles: collect }
 }
 
 /**

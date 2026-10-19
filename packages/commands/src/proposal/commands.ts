@@ -34,7 +34,7 @@ function requireItem(proposal: ProposalRow, itemId: string) {
 
 export interface ProposedChange {
   proposalId?: string | undefined
-  source: { actor: 'ai' | 'mcp'; chatId: string | null }
+  source: ProposalRow['source']
   commandId: string
   params: JsonValue
   /** The rows the change would write, as a dry run of it found them. */
@@ -259,6 +259,35 @@ export const proposalDiscard = defineCommand({
       ...proposal,
       status: 'discarded',
       closedAt: ctx.clock.now(),
+    })
+  },
+})
+
+export const proposalWithdraw = defineCommand({
+  id: 'proposal.withdraw',
+  title: 'Withdraw proposal',
+  schema: z.object({ proposalId: entityId }),
+  writes: true,
+  undo: false,
+  // The AI or MCP client takes back its own proposal at once (the user asked for something else):
+  // it closes a proposal, never touches the library (registry: `AI_OWN_PROPOSALS`).
+  ai: 'run',
+  async execute({ proposalId }, ctx) {
+    const proposal = await requireProposal(ctx, proposalId, false)
+    if (ctx.actor === 'ai' || ctx.actor === 'mcp') {
+      if (proposal.source.actor !== ctx.actor) {
+        throw new CommandError('forbidden', `Proposal ${proposalId} isn't yours to withdraw`)
+      }
+    }
+    if (proposal.status === 'discarded') return
+    if (proposal.status === 'applied') {
+      throw new CommandError('failed', `Proposal ${proposalId} was already applied`)
+    }
+    await ctx.store.put('proposals', {
+      ...proposal,
+      status: 'discarded',
+      closedAt: ctx.clock.now(),
+      withdrawn: true,
     })
   },
 })

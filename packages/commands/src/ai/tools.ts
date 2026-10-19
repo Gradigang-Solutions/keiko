@@ -76,6 +76,21 @@ function cut(content: string): string {
   return `${content.slice(0, MAX_RESULT)}\n[Cut at ${MAX_RESULT} of ${content.length} characters: narrow the call (a filter, a limit) to read the rest.]`
 }
 
+/** A query's result as the AI or an MCP client reads it: its view, then cleaned up (ai/views.ts). */
+async function readQuery(bus: Bus, entry: Entry, input: unknown, actor: 'ai' | 'mcp') {
+  const query = bus.query as (id: string, params: unknown, o: object) => Promise<unknown>
+  const result = await query(entry.id, entry.takesParams ? input : undefined, { actor })
+  const view = views.get(entry.id)
+  return cut(JSON.stringify(compactForAi(view ? view(result) : result) ?? null))
+}
+
+/** A refused call as a tool error, with its reason, for the model to fix the call. */
+function refused(error: unknown): ToolOutcome {
+  if (!(error instanceof CommandError)) throw error
+  const issues = error.issues.length > 0 ? `\n${error.issues.join('\n')}` : ''
+  return { content: `Refused (${error.code}): ${error.message}${issues}`, error: true }
+}
+
 /**
  * The library as an answer's tools, called through the bus as `actor`: queries read, `propose` commands
  * become items of one proposal per answer (`proposalId` once one is made, or the pending one given,
@@ -99,44 +114,124 @@ export function agentTools(
   const offered = registryTools().filter((entry) => options.include?.(entry.id, entry.kind) ?? true)
   const byName = new Map(offered.map((entry) => [entry.tool.name, entry]))
   let proposalId: string | null = options.proposalId ?? null
-  // Whether this answer proposed anything (to a proposal given, or one it made).
+  // Whether this answer proposed anything (to a proposal given, or one it made), and the last.
   let proposed = false
+  let last: string | null = null
   return {
     definitions: offered.map((entry) =>
       options.core && !options.core.includes(entry.id)
         ? { ...entry.tool, deferred: true }
         : entry.tool,
     ),
-    proposalId: () => (proposed ? proposalId : null),
+    // The proposal the chat shows for this answer: the last it made, withdrawn or not.
+    proposalId: () => (proposed ? (proposalId ?? last) : null),
     async run(call): Promise<ToolOutcome> {
       const entry = byName.get(call.name)
       if (!entry) return { content: `There's no tool ${call.name}.`, error: true }
       const input = entry.takesParams ? call.input : undefined
       try {
-        if (entry.kind === 'query') {
-          const query = bus.query as (id: string, params: unknown, o: object) => Promise<unknown>
-          const result = await query(entry.id, input, { actor })
-          // What the AI reads of it: its view, then cleaned up (ai/views.ts).
-          const view = views.get(entry.id)
-          const shown = compactForAi(view ? view(result) : result) ?? null
-          return { content: cut(JSON.stringify(shown)) }
-        }
+        if (entry.kind === 'query') return { content: await readQuery(bus, entry, input, actor) }
         const outcome = await bus.call(actor, entry.id, input, {
           ...(proposalId ? { proposalId } : {}),
           ...(options.chatId ? { chatId: options.chatId } : {}),
           requestId: call.id,
         })
-        if (outcome.status === 'done')
+        if (outcome.status === 'done') {
+          // Its own proposal withdrawn, the answer's next change starts another.
+          const withdrawn = (input as { proposalId?: unknown } | undefined)?.proposalId
+          if (entry.id === 'proposal.withdraw' && withdrawn === proposalId) proposalId = null
           return { content: cut(JSON.stringify(outcome.result ?? null)) }
+        }
         proposalId = outcome.proposalId
+        last = outcome.proposalId
         proposed = true
         return {
           content: `Proposed to the user for review (proposal ${outcome.proposalId}, item ${outcome.itemId}); not applied yet. Later changes in this answer can build on it, and go into the same proposal.`,
         }
       } catch (error) {
-        if (!(error instanceof CommandError)) throw error
-        const issues = error.issues.length > 0 ? `\n${error.issues.join('\n')}` : ''
-        return { content: `Refused (${error.code}): ${error.message}${issues}`, error: true }
+        return refused(error)
+      }
+    },
+  }
+}
+
+/** A tool as an MCP client sees it (`tools/list`). */
+export interface McpTool {
+  name: string
+  description: string
+  inputSchema: Record<string, unknown>
+  /** Queries only read; a proposed change writes nothing until the user applies it. */
+  readOnly: boolean
+}
+
+const PROPOSAL_PARAM = 'proposalId'
+
+const proposalParam = {
+  type: 'string',
+  description:
+    'A pending proposal you made earlier in this work (its id from that reply): this change joins it and builds on its changes (a card in a deck it creates). Leave it out to start a new proposal.',
+}
+
+/** A proposed command's parameters, with the proposal to add the change to. */
+function withProposalParam(parameters: Record<string, unknown>): Record<string, unknown> {
+  const properties = (parameters['properties'] ?? {}) as Record<string, unknown>
+  if (PROPOSAL_PARAM in properties) throw new Error(`A command param is named ${PROPOSAL_PARAM}`)
+  return { ...parameters, properties: { ...properties, [PROPOSAL_PARAM]: proposalParam } }
+}
+
+/**
+ * The library as an MCP client's tools, called through the bus as `mcp`: queries read, `propose`
+ * commands become proposal items. The client groups its changes: a change names the pending
+ * proposal it joins (`proposalId`, from an earlier reply), or starts one. A refusal goes back as a
+ * tool error, with its reason, for the client's model to fix the call.
+ */
+export function mcpTools(
+  options: {
+    /** Which tools it offers: by id, and whether each reads, is proposed or applies. */
+    include?: (id: string, kind: Entry['kind']) => boolean
+  } = {},
+): {
+  definitions: McpTool[]
+  /** Runs a tool on `bus` for `client` (the name it registered with: its proposals name it). */
+  run(bus: Bus, name: string, input: unknown, client?: string): Promise<ToolOutcome>
+} {
+  const offered = registryTools().filter((entry) => options.include?.(entry.id, entry.kind) ?? true)
+  const byName = new Map(offered.map((entry) => [entry.tool.name, entry]))
+  return {
+    definitions: offered.map((entry) => ({
+      name: entry.tool.name,
+      description: entry.tool.description,
+      inputSchema:
+        entry.kind === 'proposed'
+          ? withProposalParam(entry.tool.parameters)
+          : entry.tool.parameters,
+      readOnly: entry.kind === 'query',
+    })),
+    async run(bus, name, input, client) {
+      const entry = byName.get(name)
+      if (!entry) return { content: `There's no tool ${name}.`, error: true }
+      try {
+        if (entry.kind === 'query') return { content: await readQuery(bus, entry, input, 'mcp') }
+        if (entry.kind === 'direct') {
+          const outcome = await bus.call('mcp', entry.id, entry.takesParams ? input : undefined)
+          return { content: cut(JSON.stringify(outcome.status === 'done' ? outcome.result : null)) }
+        }
+        // The proposal it joins is the tool's own param (`withProposalParam`), not the command's.
+        const { [PROPOSAL_PARAM]: proposalId, ...params } = (input ?? {}) as Record<string, unknown>
+        if (proposalId !== undefined && typeof proposalId !== 'string') {
+          return { content: `${PROPOSAL_PARAM} is a proposal's id, a string.`, error: true }
+        }
+        const outcome = await bus.call('mcp', entry.id, entry.takesParams ? params : undefined, {
+          ...(proposalId ? { proposalId } : {}),
+          ...(client ? { client } : {}),
+        })
+        if (outcome.status === 'done')
+          return { content: cut(JSON.stringify(outcome.result ?? null)) }
+        return {
+          content: `Proposed to the user for review (proposal ${outcome.proposalId}, item ${outcome.itemId}); not applied until they accept it. Pass ${PROPOSAL_PARAM} ${outcome.proposalId} with later changes that belong with it or build on it.`,
+        }
+      } catch (error) {
+        return refused(error)
       }
     },
   }

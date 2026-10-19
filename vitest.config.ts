@@ -7,7 +7,11 @@ export default defineConfig({
   resolve: { conditions },
   ssr: { resolve: { conditions, externalConditions: ['@keiko/source'] } },
   test: {
-    include: ['packages/*/src/**/*.test.ts', 'packages/*/test/**/*.test.ts'],
+    include: [
+      'packages/*/src/**/*.test.ts',
+      'packages/*/test/**/*.test.ts',
+      'apps/mcp/test/**/*.test.ts',
+    ],
     // Tests against Postgres and Garage: `pnpm test:server` (vitest.server.config.ts).
     exclude: ['**/node_modules/**', 'apps/server/**'],
     passWithNoTests: true,

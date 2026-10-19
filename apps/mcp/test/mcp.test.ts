@@ -1,0 +1,85 @@
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
+import { createTestApp, createTestServer } from '@keiko/commands/testing'
+import { describe, expect, test } from 'vitest'
+import { createMcpEndpoint, createMcpLibraries } from '../src/index.ts'
+
+const frenchId = '0199f1a2-3b4c-7d5e-8f60-718293a4b5c6'
+
+/** An MCP client of the user's, as Claude connects it, reaching the endpoint in process. */
+async function connect(endpoint: (request: Request) => Promise<Response>) {
+  const client = new Client({ name: 'test', version: '1.0.0' })
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL('http://localhost/mcp'), {
+      fetch: (input, init) => endpoint(new Request(input, init)),
+    }),
+  )
+  return client
+}
+
+const textOf = (result: Awaited<ReturnType<Client['callTool']>>) =>
+  (result.content as { type: string; text: string }[]).map((part) => part.text).join('')
+
+describe('mcp', () => {
+  test('a client reads the library and proposes changes the user applies on a device', async () => {
+    const server = createTestServer()
+    const phone = createTestApp({ server, deviceId: 'phone' })
+    await phone.bus.execute('deck.create', { name: 'Spanish', color: 'blue' })
+    await phone.bus.execute('sync.run')
+    const endpoint = createMcpEndpoint({
+      libraries: createMcpLibraries({ dir: null, server, now: phone.clock.now }),
+      identify: async () => ({
+        account: { userId: 'user-test', name: 'Ada', email: 'ada@example.com', image: null },
+        client: 'Claude',
+      }),
+    })
+    const client = await connect(endpoint)
+
+    const { tools } = await client.listTools()
+    const noteCreate = tools.find((tool) => tool.name === 'note_create')
+    expect(noteCreate?.inputSchema.properties).toHaveProperty('proposalId')
+    expect(tools.some((tool) => tool.name === 'ai_chat_list')).toBe(false)
+    expect(client.getInstructions()).toContain('Ada (ada@example.com)')
+    expect(textOf(await client.callTool({ name: 'deck_list', arguments: {} }))).toContain('Spanish')
+    expect(textOf(await client.callTool({ name: 'account_get', arguments: {} }))).toContain(
+      'ada@example.com',
+    )
+
+    // A deck and a card in it, as one proposal: the card builds on the proposed deck.
+    const deck = textOf(
+      await client.callTool({
+        name: 'deck_create',
+        arguments: { name: 'French', color: 'rose', deckId: frenchId },
+      }),
+    )
+    const proposalId = /proposal (\S+),/.exec(deck)?.[1]
+    expect(proposalId).toBeDefined()
+    const card = await client.callTool({
+      name: 'note_create',
+      arguments: {
+        proposalId,
+        deckId: frenchId,
+        noteTypeId: 'basic',
+        fields: { Front: 'Le chat?', Back: 'The cat' },
+        tags: [],
+      },
+    })
+    expect(card.isError).toBeFalsy()
+
+    await phone.bus.execute('sync.run')
+    const pending = await phone.bus.query('proposal.list', {})
+    expect(pending).toMatchObject([
+      { id: proposalId, source: { actor: 'mcp', client: 'Claude' }, items: 2 },
+    ])
+    await phone.bus.execute('proposal.apply', { proposalId: proposalId! })
+    expect(await phone.store.get('decks', frenchId)).toMatchObject({ name: 'French' })
+    await phone.bus.execute('sync.run')
+
+    // Applied, the proposal takes no more changes: the client is told to start another.
+    const late = await client.callTool({
+      name: 'deck_rename',
+      arguments: { proposalId, deckId: frenchId, name: 'Français' },
+    })
+    expect(late.isError).toBe(true)
+    expect(textOf(late)).toContain('No pending proposal')
+  })
+})

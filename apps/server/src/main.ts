@@ -44,7 +44,7 @@ const trustedOrigins = (process.env['TRUSTED_ORIGINS'] ?? '')
 const google = provider('GOOGLE')
 const github = provider('GITHUB')
 const discord = provider('DISCORD')
-const { app, auth, files, libraries, collectFiles } = createServer({
+const { app, auth, files, libraries, mcpLibraries, collectFiles } = createServer({
   pool,
   dataDir: process.env['DATA_DIR'] ?? '/data',
   ...(process.env['SNAPSHOT_DIR'] ? { snapshotDir: process.env['SNAPSHOT_DIR'] } : {}),
@@ -125,8 +125,7 @@ stop = () =>
   server.close(() => {
     clearInterval(snapshotting)
     clearInterval(collecting)
-    void libraries
-      .close()
+    void Promise.all([libraries.close(), mcpLibraries.close()])
       .then(() => pool.end())
       .then(() => process.exit(0))
   })

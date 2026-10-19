@@ -125,6 +125,15 @@ export interface DeviceInfo {
   lastSyncAt: number | null
 }
 
+/** An app connected to the account: an MCP client the user allowed (server.md §3.3). */
+export interface ConnectionInfo {
+  clientId: string
+  /** The name it registered with ("Claude"). */
+  name: string
+  /** When the user allowed it, ms. */
+  connectedAt: number
+}
+
 /** The signed-in account on the server (server.md §3), as the account commands use it. */
 export function createHttpAccountService(options: HttpSyncServerOptions) {
   const request = createApiClient(options, (status, message) =>
@@ -148,6 +157,12 @@ export function createHttpAccountService(options: HttpSyncServerOptions) {
     },
     async removeDevice(deviceId: string): Promise<void> {
       await request('DELETE', `/devices/${encodeURIComponent(deviceId)}`)
+    },
+    listConnections(): Promise<{ endpoint: string; connections: ConnectionInfo[] }> {
+      return request('GET', '/connections')
+    },
+    async removeConnection(clientId: string): Promise<void> {
+      await request('DELETE', `/connections/${encodeURIComponent(clientId)}`)
     },
   }
 }

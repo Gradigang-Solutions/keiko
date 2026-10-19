@@ -8,6 +8,7 @@ export {
   settleOfflineSwitch,
   switchAccount,
 } from './flow'
+export { CONNECT_PATH, ConnectPage } from './Connect'
 export { useFreshSignIn } from './fresh'
 export { NameDialog } from './nameStep'
 export { RecoveryKeyDialog, showRecoveryKey } from './recoveryKey'

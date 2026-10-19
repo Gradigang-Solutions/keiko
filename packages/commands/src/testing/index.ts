@@ -72,6 +72,8 @@ export function createFakeAccount(
     freshSignIn: true,
     devices: new Set(devices),
     names: new Map<string, string>(),
+    /** The apps connected to the account, by client id. */
+    connections: new Map<string, { name: string; connectedAt: number }>(),
     /** The account's name on the server. */
     name: null as string | null,
     /** Server sign-outs. */
@@ -106,6 +108,19 @@ export function createFakeAccount(
           platform: 'web',
           lastSyncAt: null,
         }))
+      },
+      async listConnections() {
+        return {
+          endpoint: 'https://keiko.test/api/mcp',
+          connections: [...state.connections].map(([clientId, connection]) => ({
+            clientId,
+            ...connection,
+          })),
+        }
+      },
+      async removeConnection(clientId: string) {
+        if (state.deleted) throw refuse('Sign in first')
+        state.connections.delete(clientId)
       },
       async registerDevice(device: { deviceId: string; name: string; platform: string }) {
         if (state.deleted) throw refuse('Sign in first')

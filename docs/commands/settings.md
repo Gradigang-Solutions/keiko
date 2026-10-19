@@ -42,6 +42,14 @@ Every setting is one command, `settings.<section>.<key>.set`, which takes the ne
 
 The AI can't change its own switch; everything else it may propose.
 
+## Connected apps (08)
+
+| Command | Title | Scope | Properties |
+|---|---|---|---|
+| `settings.connectedApps.timeZone.set` | Time zone for connected apps | synced | writes, ai: propose |
+
+MCP clients run on the server (server.md §3.3), which has no time zone of its own: their "today", due counts and study days follow this zone, an IANA name, or UTC while it's unset (null). The devices keep following their own clock's zone.
+
 ## Appearance (08e)
 
 | Command | Title | Scope | Properties |

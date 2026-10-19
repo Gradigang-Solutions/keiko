@@ -30,6 +30,7 @@ Keiko is an offline-first spaced repetition app with a course layer built on tag
 | 14 | Sync | [14-sync.md](screens/14-sync.md) | [14-sync/](design/mockups/14-sync/) |
 | 15 | Import (Anki) | [15-import.md](screens/15-import.md) | none yet |
 | 16 | Pending changes | [16-pending-changes.md](screens/16-pending-changes.md) | 09's proposal views, 09d |
+| 17 | Connect an app | [17-connect.md](screens/17-connect.md) | none (13 · O1's card) |
 
 ## Keeping docs honest
 

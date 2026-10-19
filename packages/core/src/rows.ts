@@ -59,10 +59,16 @@ export const rowSchemas = {
   proposals: z.object({
     id,
     status: z.enum(proposalStatuses),
-    source: z.object({ actor: z.enum(['ai', 'mcp']), chatId: z.string().nullable() }),
+    source: z.object({
+      actor: z.enum(['ai', 'mcp']),
+      chatId: z.string().nullable(),
+      client: z.string().max(200).optional(),
+    }),
     items: z.array(proposalItem),
     createdAt: z.number(),
     closedAt: z.number().nullable(),
+    /** Closed by the AI or MCP client that made it (`proposal.withdraw`), not by the user. */
+    withdrawn: z.boolean().optional(),
   }),
   imports: z.object({
     id,

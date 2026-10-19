@@ -293,6 +293,23 @@ describe('proposal', () => {
     ).rejects.toMatchObject({ code: 'failed' })
   })
 
+  test('the AI withdraws its own proposal at once, but not another caller’s', async () => {
+    const { bus, proposalId } = await proposedCards()
+
+    await expect(bus.call('mcp', 'proposal.withdraw', { proposalId })).rejects.toMatchObject({
+      code: 'forbidden',
+    })
+    expect(await bus.call('ai', 'proposal.withdraw', { proposalId })).toMatchObject({
+      status: 'done',
+    })
+
+    expect(await bus.query('proposal.get', { proposalId })).toMatchObject({
+      status: 'discarded',
+      withdrawn: true,
+    })
+    expect(await bus.query('proposal.list', {})).toEqual([])
+  })
+
   test('proposal.list lists proposals by status for the cross-device inbox', async () => {
     const { bus, proposalId } = await proposedCards()
 

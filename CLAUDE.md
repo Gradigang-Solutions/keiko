@@ -12,7 +12,7 @@ Work on a branch per task; changes reach `main` through a pull request (`gh pr c
 apps/
   server/         the server (Hono; a SQLite file per user, Postgres for accounts and devices, Garage): sync API, accounts (Better Auth), devices, files, backups
   web/            web app (current focus)
-  mcp/            later: MCP server exposing commands and queries as tools
+  mcp/            the MCP server: queries and commands as tools on a library per user, mounted by the server at `/mcp`
   mobile/         later: React Native (Expo)
 packages/
   core/           domain model, tables and row shapes, derived data, FSRS scheduling — no framework code

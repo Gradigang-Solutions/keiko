@@ -1,6 +1,7 @@
 import { act } from '@/lib/actions'
 import { setView } from '@/lib/views'
 import type { RebuildProgress } from '@keiko/core'
+import { CONNECT_PATH } from '@/features/account'
 import { startDevice, type WebDevice } from './device'
 import { createAppRouter, routerUi, type AppRouter } from './router'
 
@@ -60,24 +61,32 @@ export function takeOver() {
   location.reload()
 }
 
+/**
+ * The page where the user connects an app (`/connect`) opens no library: it needs only the
+ * browser's sessions, and Keiko may be open in another tab.
+ */
+export const connecting = location.pathname === CONNECT_PATH
+
 function boot(): Boot {
   const router = createAppRouter()
   const progress: Boot['progress'] = { now: null, listeners: new Set() }
-  const starting = holdTab().then((mine) => {
-    if (!mine) throw new OpenElsewhere()
-    return startDevice({
-      ui: {
-        ...routerUi(router),
-        setView,
-        act,
-      },
-      onHistory: (listener) => void router.history.subscribe(listener),
-      onProgress(step) {
-        progress.now = step
-        for (const listener of progress.listeners) listener(step)
-      },
-    })
-  })
+  const starting = connecting
+    ? new Promise<WebDevice>(() => {})
+    : holdTab().then((mine) => {
+        if (!mine) throw new OpenElsewhere()
+        return startDevice({
+          ui: {
+            ...routerUi(router),
+            setView,
+            act,
+          },
+          onHistory: (listener) => void router.history.subscribe(listener),
+          onProgress(step) {
+            progress.now = step
+            for (const listener of progress.listeners) listener(step)
+          },
+        })
+      })
   return { router, starting, progress }
 }
 

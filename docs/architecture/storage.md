@@ -28,7 +28,7 @@ On a mid-range Android phone (the owner's), production build:
 |---|---|---|
 | Web | `@sqlite.org/sqlite-wasm`, on OPFS through `opfs-sahpool` | a dedicated worker (§4) |
 | Mobile | `expo-sqlite` (`withTransactionSync`), not built yet | the app's JavaScript thread |
-| Server, MCP | Node's `node:sqlite` (`DatabaseSync`) | the server process; `apps/mcp`'s, later |
+| Server, MCP | Node's `node:sqlite` (`DatabaseSync`) | the server process: the users' files, and each user's MCP library (`apps/mcp`, server.md §3.3) |
 | Tests | `node:sqlite`, in memory | Vitest |
 
 - **Web**: `opfs-sahpool` works only in a worker, needs no COOP/COEP headers, and runs on every major browser since Safari 16.4. Its `oo1` API is synchronous once the pool is installed. Vite leaves the package out of dependency optimisation (`optimizeDeps.exclude`).
@@ -56,7 +56,9 @@ On a mid-range Android phone (the owner's), production build:
 
 **A library file per user** (`libraries/<userId>.sqlite` on the server's volume) holds what is that user's: the newest version of each synced row with the `seq` it was stored with (sync.md §1), the generation, an upload's parts while it arrives, and, outside the library, the user's chats (ai.md §7). It's not a device's schema: the server keeps rows as JSON by table and id, and computes nothing from them (server.md §6).
 
-**Postgres** keeps what spans users: Better Auth's tables (users, sessions, accounts, passkeys, verification), devices (`keiko_devices`), MCP clients and their grants.
+**Postgres** keeps what spans users: Better Auth's tables (users, sessions, accounts, passkeys, verification, and for MCP clients their registrations, consents, tokens and signing keys), devices (`keiko_devices`).
+
+**MCP libraries** (server.md §3.3): a device library per user, a SQLite file of the device's layout beside the users' files (`mcp/<userId>.sqlite`), synced with the user's file in process. A copy: made again from the server whenever it can't be used.
 
 **Files without bookkeeping.** There's no storage quota and no record of a user's files: a device uploads by a URL the server signs with the file's size and SHA-256 (devices hold no store credentials, and the signature keeps a file's name its hash), and a file is at most 200 MB (`FILES_MAX_SIZE`), a request limit, not an account total. A push doesn't check that the files its rows name are uploaded: a device uploads before it pushes, and one that fetches a file not there yet shows it missing until it arrives, as Anki does. Small-file batch downloads take their sizes from the device's `media` rows.
 
@@ -103,7 +105,7 @@ Some changes stay long however fast the store is: switching the scheduler, or ch
 | `ai.model`, provider keys | Providers are connected per device; a synced model could name one the other device's provider doesn't have. |
 | Review sessions and their interactions | They feed `ai.session.analyze` on the device that held the session; a grade carries what other devices need (the panels opened). |
 
-**Synced**: content (notes, cards, decks, presets, note types, topics, material, highlights, media), reviews and schedule changes, imports, AI proposals (one made on a laptop can be reviewed on a phone), and the settings that follow the person: the week start, the day start, the review settings and the AI preferences, and a topic's pin. Set on two devices, the later change wins, as for every synced row.
+**Synced**: content (notes, cards, decks, presets, note types, topics, material, highlights, media), reviews and schedule changes, imports, AI proposals (one made on a laptop can be reviewed on a phone), and the settings that follow the person: the week start, the day start, the review settings and the AI preferences, the time zone connected apps follow, and a topic's pin. Set on two devices, the later change wins, as for every synced row.
 
 **Neither**: commands that act on the server (`account.delete`, `device.remove`) write nothing on the device. AI chats sync through the chat store on the server, outside the library (ai.md §7).
 

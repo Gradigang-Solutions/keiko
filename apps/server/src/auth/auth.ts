@@ -1,11 +1,15 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { cimd } from '@better-auth/cimd'
+import { fetchClientMetadataResource } from '@better-auth/cimd/node'
+import { mcp } from '@better-auth/mcp'
 import { passkey } from '@better-auth/passkey'
 import { betterAuth, type BetterAuthOptions, type Session, type User } from 'better-auth'
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
 import { getCurrentAdapter, type BetterAuthPlugin } from 'better-auth'
 import { parseCookies } from 'better-auth/cookies'
-import { bearer, multiSession } from 'better-auth/plugins'
+import { bearer, jwt, multiSession } from 'better-auth/plugins'
 import type { Pool } from 'pg'
+import { UNNAMED_ACCOUNT } from '@keiko/commands'
 import { deleteServerData } from '../schema.ts'
 import type { Tokens } from './tokens.ts'
 
@@ -21,6 +25,8 @@ export interface AuthConfig {
   tokens: Tokens
   /** The API's own URL (`PUBLIC_URL`). */
   publicUrl: string
+  /** The MCP endpoint's URL: the resource its access tokens are for (server.md §3.3). */
+  mcpResource: string
   /** The web app's origin (`APP_URL`): the passkeys' relying party (server.md §8). */
   appUrl: string
   /** More origins the app runs on (`TRUSTED_ORIGINS`). */
@@ -95,6 +101,9 @@ export interface Auth {
 /** Whether a session counts as a fresh sign-in: younger than `freshAge` seconds. */
 export const isFresh = (session: Pick<Session, 'createdAt'>, freshAge: number) =>
   Date.now() - new Date(session.createdAt).getTime() < freshAge * 1000
+
+/** What an MCP client is allowed: reading the library, and proposing changes (server.md §3.3). */
+export const MCP_SCOPES = ['read', 'propose'] as const
 
 /** The accounts one browser can hold signed in at once (server.md §3.4). */
 export const MAXIMUM_SESSIONS = 20
@@ -253,6 +262,26 @@ export function createAuth(config: AuthConfig): Auth {
     },
     plugins: [
       bearer(),
+      // MCP clients sign in with OAuth 2.1, the server their authorization server (server.md
+      // §3.3): the app's connect page signs the user in and asks them to allow the client
+      // (`/connect`, both scopes at once); access tokens are JWTs for the MCP endpoint, an hour
+      // each. Clients identify by a metadata document (CIMD) or register themselves.
+      // Signs MCP access tokens only: no JWT on every session read, which would also make the
+      // app's sign-in depend on the signing keys.
+      jwt({ disableSettingJwtHeader: true }),
+      mcp({
+        resource: config.mcpResource,
+        loginPage: `${config.appUrl}/connect`,
+        consentPage: `${config.appUrl}/connect`,
+        scopes: [...MCP_SCOPES, 'offline_access'],
+        clientRegistrationDefaultScopes: [...MCP_SCOPES, 'offline_access'],
+        allowDynamicClientRegistration: true,
+        allowUnauthenticatedClientRegistration: true,
+        clientRegistrationDefaultApplicationType: 'infer',
+        // The connect page names the client before the user signs in.
+        allowPublicClientPrelogin: true,
+      }),
+      cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
       // Several accounts signed in at once in one browser, one active (server.md §3.4).
       multiSession({ maximumSessions: MAXIMUM_SESSIONS }),
       multiSessionCookies(),
@@ -267,7 +296,7 @@ export function createAuth(config: AuthConfig): Auth {
             const session = await getSessionFromCtx(ctx)
             if (session) return { id: session.user.id, name: session.user.name }
             const grant = grantOf(context)
-            if (grant.purpose === 'signup') return { id: grant.userId, name: 'Keiko' }
+            if (grant.purpose === 'signup') return { id: grant.userId, name: UNNAMED_ACCOUNT }
             const user = await ctx.context.internalAdapter.findUserById(grant.userId)
             if (!user) throw new APIError('UNAUTHORIZED', { message: 'This account is gone' })
             return { id: user.id, name: user.name }
