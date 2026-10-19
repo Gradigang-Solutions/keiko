@@ -481,6 +481,13 @@ export const es: Catalog = {
   'browse.clearFilters': 'Quitar filtros',
   'browse.retag': 'Reetiquetar',
   'browse.noteType': 'Cambiar tipo de nota',
+  'browse.reposition': 'Estudiar a continuación',
+  'browse.repositionTitle':
+    'Estudiar a continuación {count, plural, one {# tarjeta} other {# tarjetas}}',
+  'browse.repositionBody':
+    'Pasan al principio de las tarjetas nuevas, antes que las demás. Las tarjetas ya estudiadas mantienen su lugar.',
+  'browse.repositionShown': 'En el orden mostrado',
+  'browse.repositionShuffle': 'Mezcladas',
   'browse.noteTypeMixed':
     'Las tarjetas seleccionadas tienen tipos de nota distintos: selecciona tarjetas de un solo tipo.',
   'browse.retagTitle': 'Reetiquetar',
@@ -1512,6 +1519,7 @@ export const es: Catalog = {
   'ask.kind.suspend': 'Suspender',
   'ask.kind.unsuspend': 'Reactivar',
   'ask.kind.bury': 'Enterrar',
+  'ask.kind.reposition': 'Orden',
   'ask.kind.flag': 'Bandera',
   'ask.kind.rename': 'Renombrar',
   'ask.kind.merge': 'Fusionar',
@@ -1523,6 +1531,13 @@ export const es: Catalog = {
   'ask.impact.suspend': 'Suspender {count, plural, one {# tarjeta} other {# tarjetas}}',
   'ask.impact.unsuspend': 'Reactivar {count, plural, one {# tarjeta} other {# tarjetas}}',
   'ask.impact.bury': 'Enterrar {count, plural, one {# tarjeta} other {# tarjetas}} hasta mañana',
+  'ask.impact.reposition':
+    'Estudiar primero {count, plural, one {# tarjeta nueva} other {# tarjetas nuevas}}',
+  'ask.impact.repositionMatched':
+    '{count, plural, one {# tarjeta encontrada.} other {# tarjetas encontradas.}}',
+  'ask.impact.repositionSkipped':
+    '{count, plural, one {# tarjeta ya estudiada mantiene su lugar.} other {# tarjetas ya estudiadas mantienen su lugar.}}',
+  'ask.impact.position': 'N.º {position, number} en la cola',
   'ask.impact.flag': 'Cambiar la bandera de {count, plural, one {# tarjeta} other {# tarjetas}}',
   'ask.impact.retag': 'Cambiar las etiquetas de {count, plural, one {# nota} other {# notas}}',
   'ask.impact.rename': 'Renombrar «{before}» a «{after}»',
@@ -1718,6 +1733,7 @@ export const es: Catalog = {
   'command.card.bury': 'Enterrar hasta mañana',
   'command.card.flag': 'Marcar tarjetas',
   'command.card.forget': 'Restablecer tarjetas como nuevas',
+  'command.card.reposition': 'Reposicionar tarjetas nuevas',
   'command.card.dueDate.set': 'Fijar fecha de vencimiento',
   'command.card.deck.set': 'Cambiar el mazo de la tarjeta',
   'command.deck.create': 'Nuevo mazo',

@@ -3,7 +3,7 @@ import { studyDay } from '@keiko/core'
 import { mcpTools } from '../src/index.ts'
 import { createTestApp } from '../src/testing/index.ts'
 import { seed, seededApp } from './fixture.ts'
-import { DAY, nextReviewId, studyAll } from './study.ts'
+import { DAY, endSession, grade as answer, nextReviewId, studyAll } from './study.ts'
 
 /** Day 1 (Mon 5 Jan): Krebs card Easy, first acid card Again, the rest Good. Day 2: everything Good. */
 async function twoDays() {
@@ -157,6 +157,38 @@ describe('review and stats queries', () => {
     expect(keys.at(-1)).toBe('byCard')
     expect(keys.indexOf('grades')).toBeLessThan(keys.indexOf('byCard'))
     expect(session['cards']).toBe(3)
+  })
+
+  test('the AI reads a long session’s cards a page at a time', async () => {
+    const app = createTestApp()
+    const { deckId } = await app.bus.execute('deck.create', { name: 'Long', color: 'blue' })
+    await app.bus.execute('deck.settings.update', { deckId, newPerDay: 60 })
+    for (let i = 1; i <= 55; i++) {
+      await app.bus.execute('note.create', {
+        deckId,
+        noteTypeId: 'basic',
+        fields: { Front: `Question ${i}`, Back: `Answer ${i}` },
+        tags: [],
+      })
+    }
+    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    while ((await app.bus.query('review.current.get'))?.cardId) await answer(app, 'easy')
+    await endSession(app)
+
+    const page = async (cursor?: string) =>
+      JSON.parse(
+        (
+          await mcpTools().run(app.bus, 'review_session_get', {
+            sessionId: 'latest',
+            ...(cursor ? { cursor } : {}),
+          })
+        ).content,
+      ) as { byCard: unknown[]; moreCards?: number; nextCursor?: string }
+
+    const first = await page()
+    expect([first.byCard.length, first.moreCards, first.nextCursor]).toEqual([50, 5, '50'])
+    const second = await page(first.nextCursor)
+    expect([second.byCard.length, second.nextCursor]).toEqual([5, undefined])
   })
 
   test('review.session.list lists sessions, newest first', async () => {

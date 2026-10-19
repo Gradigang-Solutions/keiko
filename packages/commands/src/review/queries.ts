@@ -180,8 +180,12 @@ export function gradeCounts(reviews: readonly ReviewRow[]): Record<ReviewRating,
 export const reviewSessionGet = defineQuery({
   id: 'review.session.get',
   title: 'Review session',
-  schema: z.object({ sessionId: z.union([z.literal('latest'), entityId]) }),
-  async run({ sessionId }, ctx) {
+  schema: z.object({
+    sessionId: z.union([z.literal('latest'), entityId]),
+    /** Opaque; pass back `nextCursor`: the next of the session's cards. */
+    cursor: z.string().regex(/^\d+$/).optional(),
+  }),
+  async run({ sessionId, cursor }, ctx) {
     // A named session needs its own reviews and cards; the latest needs every review.
     const view = await studyView(ctx, sessionId === 'latest' ? 'all' : { sessionId })
     const all = sessions(view)
@@ -215,15 +219,17 @@ export const reviewSessionGet = defineQuery({
         position: r.position,
         panelsOpened: r.panelsOpened,
       })),
+      /** Where the AI's view of its cards starts (`cursor`). */
+      cardsFrom: cursor ? Number(cursor) : 0,
     }
   },
   /**
    * The session's figures first, then its answers by card, last (each card once: its grades in
    * order and the seconds spent), not one row an answer. A long session's cards are the most
-   * telling ones: most Again, then longest, at most `AI_SESSION_CARDS`, with how many more.
-   * Before, the cards came first and a long session's figures were cut off.
+   * telling ones: most Again, then longest, `AI_SESSION_CARDS` a page from `cardsFrom`, with a
+   * cursor to the next. Before, the cards came first and a long session's figures were cut off.
    */
-  forAi({ events, againPer20: _rates, ...session }) {
+  forAi({ events, againPer20: _rates, cardsFrom, ...session }) {
     const byCard = new Map<string, { cardId: string; grades: string[]; seconds: number }>()
     for (const event of events) {
       const card = byCard.get(event.cardId) ?? { cardId: event.cardId, grades: [], seconds: 0 }
@@ -239,12 +245,15 @@ export const reviewSessionGet = defineQuery({
       ...session,
       // Counts, not the chart's rates: a short last block isn't scaled to 20.
       againByBlock: againBlocks(events),
-      byCard: telling.slice(0, AI_SESSION_CARDS).map((card) => ({
+      byCard: telling.slice(cardsFrom, cardsFrom + AI_SESSION_CARDS).map((card) => ({
         ...card,
         seconds: Math.round(card.seconds),
       })),
-      ...(telling.length > AI_SESSION_CARDS
-        ? { moreCards: telling.length - AI_SESSION_CARDS }
+      ...(telling.length > cardsFrom + AI_SESSION_CARDS
+        ? {
+            moreCards: telling.length - cardsFrom - AI_SESSION_CARDS,
+            nextCursor: String(cardsFrom + AI_SESSION_CARDS),
+          }
         : {}),
     }
   },

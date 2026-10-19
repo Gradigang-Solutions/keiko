@@ -485,6 +485,12 @@ export const de: Catalog = {
   'browse.clearFilters': 'Filter löschen',
   'browse.retag': 'Neu taggen',
   'browse.noteType': 'Notiztyp ändern',
+  'browse.reposition': 'Als Nächstes lernen',
+  'browse.repositionTitle': '{count, plural, one {# Karte} other {# Karten}} als Nächstes lernen',
+  'browse.repositionBody':
+    'Sie kommen an den Anfang der neuen Karten, vor die anderen. Bereits gelernte Karten behalten ihren Platz.',
+  'browse.repositionShown': 'In der angezeigten Reihenfolge',
+  'browse.repositionShuffle': 'Gemischt',
   'browse.noteTypeMixed':
     'Die ausgewählten Karten haben verschiedene Notiztypen: Wähle Karten eines einzigen Notiztyps aus.',
   'browse.retagTitle': 'Neu taggen',
@@ -1520,6 +1526,7 @@ export const de: Catalog = {
   'ask.kind.suspend': 'Aussetzen',
   'ask.kind.unsuspend': 'Fortsetzen',
   'ask.kind.bury': 'Zurückstellen',
+  'ask.kind.reposition': 'Reihenfolge',
   'ask.kind.flag': 'Markierung',
   'ask.kind.rename': 'Umbenennen',
   'ask.kind.merge': 'Zusammenführen',
@@ -1530,6 +1537,13 @@ export const de: Catalog = {
   'ask.impact.suspend': '{count, plural, one {# Karte} other {# Karten}} aussetzen',
   'ask.impact.unsuspend': '{count, plural, one {# Karte} other {# Karten}} fortsetzen',
   'ask.impact.bury': '{count, plural, one {# Karte} other {# Karten}} bis morgen zurückstellen',
+  'ask.impact.reposition':
+    '{count, plural, one {# neue Karte} other {# neue Karten}} zuerst lernen',
+  'ask.impact.repositionMatched':
+    '{count, plural, one {# Karte gefunden.} other {# Karten gefunden.}}',
+  'ask.impact.repositionSkipped':
+    '{count, plural, one {# bereits gelernte Karte behält ihren Platz.} other {# bereits gelernte Karten behalten ihren Platz.}}',
+  'ask.impact.position': 'Nr. {position, number} in der Warteschlange',
   'ask.impact.flag': 'Markierung von {count, plural, one {# Karte} other {# Karten}} ändern',
   'ask.impact.retag': 'Tags von {count, plural, one {# Notiz} other {# Notizen}} ändern',
   'ask.impact.rename': '„{before}“ in „{after}“ umbenennen',
@@ -1728,6 +1742,7 @@ export const de: Catalog = {
   'command.card.bury': 'Bis morgen zurückstellen',
   'command.card.flag': 'Karten markieren',
   'command.card.forget': 'Karten auf neu zurücksetzen',
+  'command.card.reposition': 'Neue Karten umsortieren',
   'command.card.dueDate.set': 'Fälligkeit festlegen',
   'command.card.deck.set': 'Stapel der Karte ändern',
   'command.deck.create': 'Neuer Stapel',

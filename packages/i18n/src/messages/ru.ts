@@ -493,6 +493,13 @@ export const ru: Catalog = {
   'browse.clearFilters': 'Сбросить фильтры',
   'browse.retag': 'Изменить теги',
   'browse.noteType': 'Изменить тип записи',
+  'browse.reposition': 'Изучить следующими',
+  'browse.repositionTitle':
+    'Изучить следующими {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}}',
+  'browse.repositionBody':
+    'Они встанут в начало новых карточек, перед остальными. Уже изученные карточки остаются на месте.',
+  'browse.repositionShown': 'В показанном порядке',
+  'browse.repositionShuffle': 'Вперемешку',
   'browse.noteTypeMixed':
     'У выбранных карточек разные типы записей: выберите карточки одного типа.',
   'browse.retagTitle': 'Изменить теги',
@@ -1542,6 +1549,7 @@ export const ru: Catalog = {
   'ask.kind.suspend': 'Пауза',
   'ask.kind.unsuspend': 'Возобновить',
   'ask.kind.bury': 'Отложить',
+  'ask.kind.reposition': 'Порядок',
   'ask.kind.flag': 'Флаг',
   'ask.kind.rename': 'Переименовать',
   'ask.kind.merge': 'Объединить',
@@ -1557,6 +1565,13 @@ export const ru: Catalog = {
     'Возобновить {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}}',
   'ask.impact.bury':
     'Отложить {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}} до завтра',
+  'ask.impact.reposition':
+    'Сначала изучить {count, plural, one {# новую карточку} few {# новые карточки} many {# новых карточек} other {# новой карточки}}',
+  'ask.impact.repositionMatched':
+    '{count, plural, one {Найдена # карточка.} few {Найдено # карточки.} many {Найдено # карточек.} other {Найдено # карточки.}}',
+  'ask.impact.repositionSkipped':
+    '{count, plural, one {# уже изученная карточка остаётся на месте.} few {# уже изученные карточки остаются на месте.} many {# уже изученных карточек остаются на месте.} other {# уже изученной карточки остаются на месте.}}',
+  'ask.impact.position': '№ {position, number} в очереди',
   'ask.impact.flag': 'Изменить флаг у {count, plural, one {# карточки} other {# карточек}}',
   'ask.impact.retag': 'Изменить теги у {count, plural, one {# записи} other {# записей}}',
   'ask.impact.rename': 'Переименовать «{before}» в «{after}»',
@@ -1758,6 +1773,7 @@ export const ru: Catalog = {
   'command.card.bury': 'Отложить до завтра',
   'command.card.flag': 'Пометить карточки флагом',
   'command.card.forget': 'Сбросить карточки в новые',
+  'command.card.reposition': 'Переставить новые карточки',
   'command.card.dueDate.set': 'Назначить дату',
   'command.card.deck.set': 'Изменить колоду карточки',
   'command.deck.create': 'Новая колода',

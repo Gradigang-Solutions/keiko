@@ -77,6 +77,8 @@ function useHeadline() {
         return t('ask.impact.bury', { count })
       case 'flag':
         return t('ask.impact.flag', { count })
+      case 'reposition':
+        return t('ask.impact.reposition', { count })
       case 'retag':
         return t('ask.impact.retag', { count: item.notes.total })
       case 'rename':
@@ -118,7 +120,11 @@ function useDetail() {
     if (item.kind === 'move') parts.push(t('ask.impact.moveKeeps'))
     if (item.kind === 'setting' && item.rescheduled !== null)
       parts.push(t('ask.impact.rescheduled', { count: item.rescheduled }))
-    if (item.unchanged > 0) parts.push(t('ask.impact.unchanged', { count: item.unchanged }))
+    if (item.reposition) {
+      parts.push(t('ask.impact.repositionMatched', { count: item.reposition.matched }))
+      if (item.reposition.skipped > 0)
+        parts.push(t('ask.impact.repositionSkipped', { count: item.reposition.skipped }))
+    } else if (item.unchanged > 0) parts.push(t('ask.impact.unchanged', { count: item.unchanged }))
     if (item.kind === 'change') {
       const total = Object.values(item.rows).reduce((sum, n) => sum + n, 0)
       if (total > 0) parts.push(t('ask.impact.rows', { count: total }))
@@ -148,6 +154,8 @@ function useFacts() {
         words.push(t(facts.buried ? 'browse.status.buried' : 'ask.impact.active'))
       if (key === 'flag' && facts.flag !== undefined)
         words.push(t(facts.flag ? 'browse.status.flagged' : 'ask.impact.noFlag'))
+      if (key === 'position' && facts.position != null)
+        words.push(t('ask.impact.position', { position: facts.position }))
     }
     return words.join(' · ')
   }

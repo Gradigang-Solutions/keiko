@@ -433,4 +433,45 @@ describe('proposal', () => {
 
     expect(app.ui.actions).toEqual([{ type: 'pendingChanges.open' }])
   })
+
+  test('a query picks the cards when proposed, on top of the proposal’s earlier changes', async () => {
+    const app = await seededApp()
+    const deckId = '0193a4b0-0000-7000-8000-000000000001'
+    const made = await app.bus.call('mcp', 'deck.create', { name: 'Cells', color: 'green', deckId })
+    if (made.status !== 'proposed') throw new Error('expected a proposal')
+    const { proposalId } = made
+
+    const moved = await app.bus.call(
+      'mcp',
+      'card.move',
+      { query: 'tag:biology::cell', deckId },
+      { proposalId },
+    )
+    // Only in the proposal so far, the deck already holds the cards the move puts there.
+    const suspended = await app.bus.call(
+      'mcp',
+      'card.suspend',
+      { query: 'deck:Cells' },
+      { proposalId },
+    )
+
+    expect(moved).toMatchObject({ summary: 'The query matched 2 cards.' })
+    expect(suspended).toMatchObject({ summary: 'The query matched 2 cards.' })
+    const cloze = [...app.ids.cards.cloze].toSorted()
+    const { items } = await app.bus.query('proposal.get', { proposalId })
+    expect(items.slice(1).map((item) => item.params)).toEqual([
+      { deckId, cardIds: expect.toBeOneOf([cloze, cloze.toReversed()]) },
+      { cardIds: expect.toBeOneOf([cloze, cloze.toReversed()]) },
+    ])
+    // A card that matches once proposed isn't in it: the user accepts the cards they saw.
+    await app.bus.execute('note.create', {
+      deckId: app.ids.decks.molecular,
+      noteTypeId: 'basic',
+      fields: { Front: 'What does a ribosome make?', Back: 'Proteins' },
+      tags: ['biology::cell'],
+    })
+    await app.bus.execute('proposal.apply', { proposalId })
+    expect(await app.bus.query('card.count', { query: 'deck:Cells is:suspended' })).toBe(2)
+    expect(await app.bus.query('card.count', { query: 'tag:biology::cell -deck:Cells' })).toBe(1)
+  })
 })

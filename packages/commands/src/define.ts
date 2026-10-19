@@ -661,6 +661,16 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
     read: ReadTables,
   ): Promise<readonly { code: string; message: string }[]>
   /**
+   * A proposed call made exact in its dry run (the proposal's earlier items applied): the params
+   * the proposal stores and runs in place of the call's, so the user accepts exactly what applying
+   * does (a search query becomes the cards it finds now). `summary` tells the caller what it
+   * found. Never changes the library.
+   */
+  freeze?(
+    params: ParamsOut<S>,
+    ctx: CommandContext,
+  ): Promise<{ params: ParamsIn<S>; summary?: string }>
+  /**
    * For a change that can recalculate schedules: the decks, presets and global settings it
    * would leave, read from committed data before it runs. `review.reschedule.count` counts the
    * cards whose decks' schedulers that changes, so an interface can say what a change costs.

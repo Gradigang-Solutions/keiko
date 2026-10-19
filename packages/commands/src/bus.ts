@@ -149,7 +149,13 @@ type QueryArgs<P> = undefined extends P
 export type CallOutcome =
   | { status: 'done'; result: unknown }
   /** A `propose` command from AI/MCP: stored as a proposal item for the user to accept. */
-  | { status: 'proposed'; proposalId: string; itemId: string }
+  | {
+      status: 'proposed'
+      proposalId: string
+      itemId: string
+      /** What the change found as it was made exact (`freeze`): "The query matched 674 cards." */
+      summary?: string
+    }
 
 export interface CallOptions {
   /** Add to this pending proposal instead of starting a new one (one proposal per AI turn). */
@@ -715,6 +721,8 @@ export function createBus(options: BusOptions): Bus {
       throw new CommandError('failed', `${def.id} can't be proposed`)
     }
     const current = newRun(actor, execute)
+    let stored = params as JsonValue
+    let summary: string | undefined
     // The new item is previewed on top of the proposal's earlier included items, in order, so
     // it can build on them (a card in a deck the same proposal creates).
     const { result: preview } = await transact(
@@ -742,9 +750,12 @@ export function createBus(options: BusOptions): Bus {
           }
         }
         const before = tx.changes()
-        const redirected = redirects.size
-          ? validateParams(def, redirectIds(params, redirects))
-          : parsed
+        // Made exact on the library as the earlier items leave it: what's stored is what applies.
+        const frozen = def.freeze ? await def.freeze(parsed, contextFor(current, def.id)) : null
+        stored = (frozen?.params ?? params) as JsonValue
+        summary = frozen?.summary
+        const redirected =
+          redirects.size || frozen ? validateParams(def, redirectIds(stored, redirects)) : parsed
         // What an AI or MCP writes is checked before the user sees it (a card's quality): a
         // problem the change brings refuses the call, so the caller can fix it; one that was
         // there before (an edit to a note that already broke a rule) doesn't.
@@ -768,15 +779,15 @@ export function createBus(options: BusOptions): Bus {
           ...(call.client ? { client: call.client } : {}),
         },
         commandId: def.id,
-        params: params as JsonValue,
+        params: stored,
         preview: previewOf(preview),
       }),
     )
     emitRecord({
-      ...recordOf(current, def.id, params, startedAt, changes),
+      ...recordOf(current, def.id, stored, startedAt, changes),
       proposal: call,
     })
-    return { result, changes, runId: current.runId }
+    return { result: { ...result, ...(summary ? { summary } : {}) }, changes, runId: current.runId }
   }
 
   function recordOf(
@@ -996,8 +1007,12 @@ export function createBus(options: BusOptions): Bus {
         { preview: false, propose: callOptions },
       )
       if (!proposed) return { status: 'done', result }
-      const { proposalId, itemId } = result as { proposalId: string; itemId: string }
-      return { status: 'proposed', proposalId, itemId }
+      const { proposalId, itemId, summary } = result as {
+        proposalId: string
+        itemId: string
+        summary?: string
+      }
+      return { status: 'proposed', proposalId, itemId, ...(summary ? { summary } : {}) }
     },
     clearHistory() {
       undoStack.length = 0

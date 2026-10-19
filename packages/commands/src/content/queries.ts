@@ -32,7 +32,7 @@ import {
   unusedTopics,
 } from './lookup.ts'
 import { cardContents } from './render.ts'
-import { searchCards } from './search.ts'
+import { searchCards, searchQuery, searchSort, sortCards } from './search.ts'
 
 type MaterialCounts = Record<MaterialKind, number>
 
@@ -273,95 +273,63 @@ export const cardGet = defineQuery({
   }),
 })
 
-const searchOrders = ['created', 'due', 'front', 'deck', 'interval', 'lapses'] as const
-
-/**
- * Orders search results: by creation (newest first unless `descending` is false), when due (new
- * cards last), the question's text, deck, interval or lapses (ascending unless `descending`).
- * Ties go by id.
- */
-async function sortCards(
-  content: Content,
-  cards: readonly CardRow[],
-  sort: { by: (typeof searchOrders)[number]; descending?: boolean | undefined },
-): Promise<CardRow[]> {
-  const { view } = content
-  const state = (card: CardRow) => view.states.get(card.id) ?? null
-  const keyOf = async (card: CardRow): Promise<number | string> => {
-    switch (sort.by) {
-      case 'created':
-        return card.createdAt
-      case 'due': {
-        const s = state(card)
-        return !s || s.state === 'new' ? Number.POSITIVE_INFINITY : view.dueOf(card.id)
-      }
-      case 'front':
-        return (await content.contentOf.textOf(card)).toLocaleLowerCase()
-      case 'deck':
-        return deckPath(content.decks, card.deckId).toLocaleLowerCase()
-      case 'interval':
-        return state(card)?.interval ?? 0
-      case 'lapses':
-        return state(card)?.lapses ?? 0
-    }
-  }
-  const keyed = await Promise.all(cards.map(async (card) => ({ card, key: await keyOf(card) })))
-  const descending = sort.descending ?? sort.by === 'created'
-  const direction = descending ? -1 : 1
-  return keyed
-    .toSorted((a, b) => {
-      const order =
-        typeof a.key === 'string' && typeof b.key === 'string'
-          ? a.key.localeCompare(b.key)
-          : a.key < b.key
-            ? -1
-            : a.key > b.key
-              ? 1
-              : 0
-      return order * direction || (a.card.id < b.card.id ? -1 : 1)
-    })
-    .map(({ card }) => card)
-}
-
-/** The Browse query language (`@keiko/core` search), as the AI and MCP clients are told it. */
-const searchQuery = z
-  .string()
-  .describe(
-    'Terms are ANDed; - negates one; quote values with spaces; * matches any characters; case-insensitive. tag:name (and its nested tags), deck:name (and its subdecks), note:"note type", is:new|learning|review|due|suspended|buried|flagged, cid:id,id, a note field by its name as Anki does (Level:N5 matches the whole field, Level:*N5* one holding it), and plain words search the notes\' text. An empty query is every card.',
-  )
+/** The most cards a page of `card.search` holds: summaries, or ids alone. */
+const SEARCH_PAGE = { cards: 500, ids: 5000 }
 
 export const cardSearch = defineQuery({
   id: 'card.search',
   title: 'Search cards',
-  schema: z.object({
-    query: searchQuery,
-    limit: z.number().int().min(1).max(500).optional(),
-    /** Opaque; pass back `nextCursor`. */
-    cursor: z.string().regex(/^\d+$/).optional(),
-    /** How the matches are ordered; newest first by default. */
-    sort: z.object({ by: z.enum(searchOrders), descending: z.boolean().optional() }).optional(),
-  }),
-  async run({ query, limit = 50, cursor, sort }, ctx) {
+  schema: z
+    .object({
+      query: searchQuery,
+      limit: z.number().int().min(1).max(SEARCH_PAGE.ids).optional(),
+      /** Opaque; pass back `nextCursor`. */
+      cursor: z.string().regex(/^\d+$/).optional(),
+      /** How the matches are ordered; newest first by default. */
+      sort: searchSort.optional(),
+      idsOnly: z
+        .boolean()
+        .optional()
+        .describe(
+          `The cards' ids alone, up to ${SEARCH_PAGE.ids} a page (else ${SEARCH_PAGE.cards}).`,
+        ),
+    })
+    .refine((p) => p.idsOnly === true || (p.limit ?? 0) <= SEARCH_PAGE.cards, {
+      message: `limit is at most ${SEARCH_PAGE.cards}, or ${SEARCH_PAGE.ids} with idsOnly`,
+    }),
+  async run({ query, limit = 50, cursor, sort, idsOnly = false }, ctx) {
     const content = await load(ctx)
     const found = await search(ctx, content, query)
-    const matches = sort ? await sortCards(content, found, sort) : found
+    const matches = sort
+      ? await sortCards(content.view, content.contentOf, found, [sort].flat(), {
+          tieBreak: (a, b) => (a.id < b.id ? -1 : 1),
+        })
+      : found
     const offset = cursor ? Number(cursor) : 0
     const page = matches.slice(offset, offset + limit)
     return {
-      cards: await Promise.all(page.map((card) => summarize(card, content))),
+      /** Empty with `idsOnly`. */
+      cards: idsOnly ? [] : await Promise.all(page.map((card) => summarize(card, content))),
+      cardIds: page.map((card) => card.id),
       total: matches.length,
       nextCursor: offset + limit < matches.length ? String(offset + limit) : null,
     }
   },
-  /** Each card's ids, deck and note type, its faces as plain text (cut), topics and state. */
-  forAi: ({ cards, nextCursor }) => ({
-    cards: cards.map((card) => ({
-      ...cardForAi(card),
-      front: readable(card.front, LIST_TEXT),
-      back: readable(card.back, LIST_TEXT),
-    })),
-    nextCursor,
-  }),
+  /**
+   * Each card's ids, deck and note type, its faces as plain text (cut), topics and state; with
+   * `idsOnly` (no summaries), the ids alone.
+   */
+  forAi: ({ cards, cardIds, total, nextCursor }) =>
+    cards.length === 0 && cardIds.length > 0
+      ? { cardIds, total, nextCursor }
+      : {
+          cards: cards.map((card) => ({
+            ...cardForAi(card),
+            front: readable(card.front, LIST_TEXT),
+            back: readable(card.back, LIST_TEXT),
+          })),
+          nextCursor,
+        },
 })
 
 export const cardCount = defineQuery({

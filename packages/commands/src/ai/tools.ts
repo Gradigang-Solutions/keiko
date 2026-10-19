@@ -62,8 +62,9 @@ function registryTools(): Entry[] {
     takesParams: schema !== undefined,
     tool: {
       name: toolName(id),
-      // The id is the tool's name already (`note_create`).
-      description: `${title}. ${descriptions[kind]}`,
+      // The id is the tool's name already (`note_create`); a schema's own description says how
+      // the command is meant to be used (`card.reposition`'s calls stack).
+      description: [`${title}.`, schema?.description, descriptions[kind]].filter(Boolean).join(' '),
       parameters: parametersOf(schema),
     },
   }))
@@ -72,7 +73,12 @@ function registryTools(): Entry[] {
 
 function parametersOf(schema: z.ZodType | undefined): Record<string, unknown> {
   if (!schema) return { type: 'object', properties: {}, additionalProperties: false }
-  const { $schema: _, ...json } = z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' })
+  // Its description is the tool's (`registryTools`).
+  const {
+    $schema: _,
+    description: _description,
+    ...json
+  } = z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' })
   return json
 }
 
@@ -89,6 +95,9 @@ async function readQuery(bus: Bus, entry: Entry, input: unknown, actor: 'ai' | '
   const view = views.get(entry.id)
   return cut(JSON.stringify(compactForAi(view ? view(result) : result) ?? null), actor)
 }
+
+/** What a proposed change found as it was made exact (a query's cards), as a sentence to add. */
+const found = (outcome: { summary?: string }) => (outcome.summary ? ` ${outcome.summary}` : '')
 
 /** A refused call as a tool error, with its reason, for the model to fix the call. */
 function refused(error: unknown): ToolOutcome {
@@ -152,7 +161,7 @@ export function agentTools(
         last = outcome.proposalId
         proposed = true
         return {
-          content: `Proposed to the user for review (proposal ${outcome.proposalId}, item ${outcome.itemId}); not applied yet. Later changes in this answer can build on it, and go into the same proposal.`,
+          content: `Proposed to the user for review (proposal ${outcome.proposalId}, item ${outcome.itemId}); not applied yet.${found(outcome)} Later changes in this answer can build on it, and go into the same proposal.`,
         }
       } catch (error) {
         return refused(error)
@@ -236,7 +245,7 @@ export function mcpTools(
         if (outcome.status === 'done')
           return { content: cut(JSON.stringify(outcome.result ?? null), 'mcp') }
         return {
-          content: `Proposed to the user for review (proposal ${outcome.proposalId}, item ${outcome.itemId}); not applied until they accept it. Pass ${PROPOSAL_PARAM} ${outcome.proposalId} with later changes that belong with it or build on it.`,
+          content: `Proposed to the user for review (proposal ${outcome.proposalId}, item ${outcome.itemId}); not applied until they accept it.${found(outcome)} Pass ${PROPOSAL_PARAM} ${outcome.proposalId} with later changes that belong with it or build on it.`,
         }
       } catch (error) {
         return refused(error)
