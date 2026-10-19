@@ -147,6 +147,12 @@ function AccountGroup() {
               {account.email}
             </span>
           )}
+          <code
+            dir="ltr"
+            className="truncate text-start font-mono text-[12px] text-ink-4 select-all"
+          >
+            {account.userId}
+          </code>
         </span>
         <Button variant="outline" size="sm" onClick={editProfile}>
           {t('settings.editProfile')}

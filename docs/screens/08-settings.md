@@ -79,7 +79,7 @@ Each row has a pencil to rebind.
 
 | Group | Rows |
 |---|---|
-| Account | Avatar, name, email · Edit profile (the name and the picture: chosen, cropped to a square, or removed) · Recovery key (passkey accounts): make a new one, shown once, replacing the old (needs a fresh sign-in) · Sign out, its own row saying what it does: the library stays on this device and stops syncing (this account only: the browser's other accounts stay signed in) |
+| Account | Avatar, name, email, and under them the account's ID (monospace, selectable: two accounts can have the same name) · Edit profile (the name and the picture: chosen, cropped to a square, or removed) · Recovery key (passkey accounts): make a new one, shown once, replacing the old (needs a fresh sign-in) · Sign out, its own row saying what it does: the library stays on this device and stops syncing (this account only: the browser's other accounts stay signed in) |
 | Sync | Status "Up to date" + Sync now · Sync automatically · Sync media |
 | Troubleshooting | **Download from server** (this device's library becomes the account's; a copy is kept on the device as an earlier version) · **Upload this device** (the account's library becomes this device's, as a new generation). Both need typed confirmation. See `docs/architecture/sync.md` §4. |
 | Devices | MacBook Pro (this device) · iPhone 16 · iPad Air, each with Remove |
@@ -241,3 +241,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Added (2026-10-18, owner's request): **History**, the undo history with each change's age, Undo on the latest and Redo on the next undone. ⌘Z (and the palette, a toast) leave a change made more than 10 minutes ago: hit once too often, it took back something done hours before, unnoticed. Its toast names the change and how long ago, and opens History.
 - Changed (2026-10-18, owner's request): Format indents code Prettier can't parse (common in Anki templates) by its structure, as typing would, and the toast says it was only indented and Prettier's first error; typing `}` in styling (or a closing tag in a template) takes the line back one level.
 - Added (2026-10-19, owner's choices): **Connected apps**, for the MCP server: the address to add to an app, the apps allowed with Disconnect, and the time zone they follow (UTC until set; synced, used by connected apps only, the devices keeping their own clock's zone). Every app is allowed both reading and proposing, in one approval.
+- Added (2026-10-19, owner's request): the account's ID under its name in Sync & account, to tell accounts of the same name apart; no copy button (rarely needed).
