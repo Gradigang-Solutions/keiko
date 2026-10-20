@@ -22,6 +22,7 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useMinute, useQuery, useQueryOrNull, useSettingValue } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
+import { useOwnSidePanel } from '@/lib/sidePanel'
 import { saveView, useView } from '@/lib/views'
 import { ChatList } from './ChatList'
 import { Composer } from './Composer'
@@ -407,6 +408,7 @@ export function AskAi({ chatId }: { chatId?: string }) {
   }, [reopening, lastChat, navigate])
   // With AI off, nothing of it shows: reached by its address, the page says so.
   const enabled = useSettingValue('ai.enabled')
+  useOwnSidePanel(enabled === false || phone ? null : { open: listOpen, label: 'ask.showChats' })
   // Nothing drawn while it looks for the last chat, so a new one doesn't flash first.
   if (enabled !== false && reopen && (chats === undefined || reopening)) return null
   if (enabled === false)

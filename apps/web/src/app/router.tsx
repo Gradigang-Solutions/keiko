@@ -22,7 +22,7 @@ import { cn } from 'cn'
 import { Surfaces } from './surfaces'
 import { CaughtUp, ReviewScreen } from '@/features/review'
 import { Placeholder } from '@/components/Placeholder'
-import { NoteTypeEditor, Settings } from '@/features/settings'
+import { Settings } from '@/features/settings'
 import { Stats } from '@/features/stats'
 import { PhoneBarProvider } from '@/components/PhoneBar'
 import { TopicPage, Topics } from '@/features/topics'
@@ -189,7 +189,7 @@ const tree = root.addChildren([
       path: '/settings/noteTypes/$noteTypeId',
       component: function NoteTypeRoute() {
         const { noteTypeId } = useParams({ strict: false }) as { noteTypeId: string }
-        return <NoteTypeEditor key={noteTypeId} noteTypeId={noteTypeId} />
+        return <Settings section="noteTypes" noteTypeId={noteTypeId} />
       },
     }),
   ]),

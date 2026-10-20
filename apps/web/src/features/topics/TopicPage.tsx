@@ -26,6 +26,7 @@ import { usePhone } from '@/lib/phone'
 import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
 import { Placeholder } from '@/components/Placeholder'
 import { ResizablePanel } from '@/components/ResizablePanel'
+import { useOwnSidePanel } from '@/lib/sidePanel'
 import { saveView, useView } from '@/lib/views'
 import {
   AddLinkForm,
@@ -61,6 +62,7 @@ export function useSidePanel(): { open: boolean; width: number } {
   const width = useView('topic.sidePanelWidth')
   useUiAction('sidePanel.set', ({ open: wanted }) => saveView('topic.sidePanel', wanted ?? !open))
   useUiAction('sidePanel.resize', ({ width: next }) => saveView('topic.sidePanelWidth', next))
+  useOwnSidePanel({ open, label: 'topic.showTree' })
   return { open, width }
 }
 

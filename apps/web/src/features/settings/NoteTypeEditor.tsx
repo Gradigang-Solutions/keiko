@@ -587,7 +587,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
   )
 
   return (
-    <div className="mx-auto flex w-full max-w-content flex-col gap-6 px-4 pt-4 pb-24 sm:px-7 sm:pt-6">
+    <div className={cn('flex w-full flex-col gap-6 pb-24', phone && 'px-4 pt-4')}>
       {header}
       {phone && (
         <Segmented

@@ -9,7 +9,7 @@ import type { MessageKey } from '@keiko/i18n'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
 import { useQueries, useSettingValue } from '@/lib/read'
-import { useView } from '@/lib/views'
+import { useSidePanelShown } from '@/lib/sidePanel'
 
 const sectionTitles: Record<SettingsSection, MessageKey> = {
   general: 'settings.general',
@@ -40,7 +40,7 @@ interface Crumb {
  * in its own direction). A topic, or a document of one, shows each level of its tag, each
  * opening its topic.
  */
-function useBreadcrumb(): { crumbs: Crumb[]; topicId: string | null; panel: boolean } {
+function useBreadcrumb(): { crumbs: Crumb[]; topicId: string | null } {
   const t = useT()
   const { bus } = useDevice()
   const { pathname } = useLocation()
@@ -55,12 +55,12 @@ function useBreadcrumb(): { crumbs: Crumb[]; topicId: string | null; panel: bool
     async (ask) => {
       if (noteTypeId) {
         const type = await ask('noteType.get', { noteTypeId }).catch(() => null)
-        return type ? { name: type.name, levels: null, topicId: null, panel: false } : null
+        return type ? { name: type.name, levels: null, topicId: null } : null
       }
       if (section === 'ai') {
         // A chat's title; a new chat (or one not here yet) is a new chat.
         const chat = itemId ? await ask('ai.chat.get', { chatId: itemId }).catch(() => null) : null
-        return { name: chat?.chat.title || null, levels: null, topicId: null, panel: true }
+        return { name: chat?.chat.title || null, levels: null, topicId: null }
       }
       if (!itemId) return null
       if (section === 'topics' || section === 'materials') {
@@ -83,12 +83,11 @@ function useBreadcrumb(): { crumbs: Crumb[]; topicId: string | null; panel: bool
           name: material?.title ?? null,
           levels,
           topicId,
-          panel: !material || material.kind === 'document',
         }
       }
       if (section !== 'decks') return null
       const deck = await ask('deck.get', { deckId: itemId }).catch(() => null)
-      return deck ? { name: deck.name, levels: null, topicId: null, panel: false } : null
+      return deck ? { name: deck.name, levels: null, topicId: null } : null
     },
     [section, itemId, noteTypeId],
   )
@@ -154,7 +153,6 @@ function useBreadcrumb(): { crumbs: Crumb[]; topicId: string | null; panel: bool
   return {
     crumbs,
     topicId: item ? item.topicId : null,
-    panel: Boolean(item?.panel),
   }
 }
 
@@ -163,32 +161,25 @@ export function TopBar() {
   const t = useT()
   const { bus } = useDevice()
   const { pathname } = useLocation()
-  const { crumbs, topicId, panel } = useBreadcrumb()
-  // Ask AI's own bar (New chat, the chat list's toggle), unless AI is off.
+  const { crumbs, topicId } = useBreadcrumb()
+  // Ask AI's own bar (New chat), unless AI is off.
   const aiOn = useSettingValue('ai.enabled') === true
   const onAi = pathname === '/ai' || pathname.startsWith('/ai/')
   const asking = onAi && aiOn
-  const topicPanel = useView('topic.sidePanel')
-  const chatList = useView('ai.chatList')
-  const settingsMenu = useView('settings.menu')
-  // Settings' sections, not a note type's page (which has no section list).
-  const [, screen, , sub] = pathname.split('/')
-  const onSettings = screen === 'settings' && !sub
-  const panelOpen = asking ? chatList : onSettings ? settingsMenu : topicPanel
-  const panelLabel = asking ? 'ask.showChats' : onSettings ? 'settings.showMenu' : 'topic.showTree'
+  // The screen's side panel, as the screen declares it.
+  const panel = useSidePanelShown()
   const topical = pathname.startsWith('/topics') || pathname.startsWith('/materials')
   return (
     <header className="flex min-h-topbar flex-wrap items-center gap-3 border-b border-line-soft px-7">
-      {(panel || onSettings) && (aiOn || !onAi) && (
+      {panel && (
         <button
           type="button"
-          aria-label={t(panelLabel)}
-          aria-pressed={panelOpen}
-          title={t(panelLabel)}
+          aria-label={t(panel.label)}
+          aria-pressed={panel.open}
+          title={t(panel.label)}
           className={cn(
             '-ms-2 flex size-8 items-center justify-center border-e border-line-soft pe-1 text-ink-3 hover:text-ink-1',
-            // Settings' sections show at every width; the tree and the chats from lg.
-            !onSettings && 'max-lg:hidden',
+            !panel.narrow && 'max-lg:hidden',
           )}
           onClick={() => void bus.execute('ui.sidePanel.set').catch(console.error)}
         >
