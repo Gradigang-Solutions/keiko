@@ -32,6 +32,7 @@ import {
   unusedTopics,
 } from './lookup.ts'
 import { cardContents } from './render.ts'
+import { answeredToday, buriedBySibling } from '../review/siblings.ts'
 import { newPositions, searchCards, searchQuery, searchSort, sortCards } from './search.ts'
 
 type MaterialCounts = Record<MaterialKind, number>
@@ -535,11 +536,12 @@ export const deckList = defineQuery({
     const decks = await liveDecks(ctx.store)
     const byId = new Map(decks.map((deck) => [deck.id, deck]))
     const live = await livePresetIds(ctx)
-    const dayEnd = nextStudyDayStart(
-      ctx.now,
-      ctx.timeZone,
-      await ctx.settings.get('general.dayStart'),
-    )
+    const dayStart = await ctx.settings.get('general.dayStart')
+    const dayEnd = nextStudyDayStart(ctx.now, ctx.timeZone, dayStart)
+    // A card whose sibling was answered today waits for tomorrow, as the queue has it.
+    const answered = (await ctx.settings.get('review.buryRelated'))
+      ? await answeredToday(ctx.store, ctx.now, ctx.timeZone, dayStart)
+      : null
     /** Cards due by the end of the study day in an index, buried ones left out. */
     const dueIn = async (deckId: string, index: 'deckReview' | 'deckLearning') => {
       const due = await ctx.store.range('schedules', index, { prefix: deckId, to: dayEnd })
@@ -548,7 +550,10 @@ export const deckList = defineQuery({
         due.map((row) => row.id),
       )
       return cards.filter(
-        (card) => card && (card.buriedUntil === null || card.buriedUntil <= ctx.now),
+        (card) =>
+          card &&
+          (card.buriedUntil === null || card.buriedUntil <= ctx.now) &&
+          !(answered && buriedBySibling(answered, card)),
       ).length
     }
     /** Each deck's mature cards and tags, subdecks included: what a parent sums up. */

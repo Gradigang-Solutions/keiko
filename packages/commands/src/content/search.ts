@@ -26,18 +26,28 @@ import {
 } from '@keiko/core'
 import { z } from 'zod'
 import { browseOrders } from '../define.ts'
+import { answeredToday, buriedBySibling } from '../review/siblings.ts'
 import { CommandError } from '../errors.ts'
 import { allNoteTypes, deckPath } from './lookup.ts'
 import type { cardContents } from './render.ts'
 
-/** What `is:` asks of a card. Relearning is learning and review both, as Anki's. */
-function statusesOf(view: StudyView, card: CardRow): Set<CardStatus> {
+/**
+ * What `is:` asks of a card. Relearning is learning and review both, as Anki's; a card whose
+ * sibling was answered today is buried, not due, while bury related is on (`answered`).
+ */
+function statusesOf(
+  view: StudyView,
+  card: CardRow,
+  answered: ReadonlyMap<string, ReadonlySet<string>> | null,
+): Set<CardStatus> {
   const state = view.states.get(card.id)?.state ?? 'new'
   const statuses = new Set<CardStatus>(state === 'relearning' ? ['learning', 'review'] : [state])
   const kind = dueKind(view, card)
   if (kind === 'review' || kind === 'learning') statuses.add('due')
   if (card.suspended) statuses.add('suspended')
   if (card.buriedUntil !== null && card.buriedUntil > view.now) statuses.add('buried')
+  if (answered && buriedBySibling(answered, card)) statuses.add('buried')
+  if (statuses.has('buried')) statuses.delete('due')
   if (card.flag !== null) statuses.add('flagged')
   return statuses
 }
@@ -117,6 +127,9 @@ export async function searchCards(
   const presetOf = kinds.has('preset') ? await presetNames(store, view) : null
   const property = kinds.has('prop') ? properties(view) : null
   const recent = recentKinds.size > 0 ? await activity(store, view, recentKinds) : null
+  const { buryRelated, timeZone, dayStart } = view.defaults
+  const answered =
+    kinds.has('is') && buryRelated ? await answeredToday(store, view.now, timeZone, dayStart) : null
   const matches: CardRow[] = []
   for (const card of view.cards) {
     const type = types?.get(card.noteId)
@@ -130,7 +143,7 @@ export async function searchCards(
       noteType: type?.name ?? '',
       noteTypeId: type?.id ?? '',
       fields: kinds.has('field') ? await contents.fieldsOf(card) : noFields,
-      statuses: statusesOf(view, card),
+      statuses: statusesOf(view, card, answered),
       flag: card.flag === null ? 0 : flagColors.indexOf(card.flag) + 1,
       ...(presetOf ? { preset: presetOf(card.deckId) } : {}),
       ...(type && kinds.has('card') ? { template: templateFor(type, card.slot) } : {}),

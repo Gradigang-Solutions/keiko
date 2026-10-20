@@ -118,6 +118,27 @@ describe('content queries', () => {
     expect(await count('flag:0')).toBe(5)
   })
 
+  test('a card whose sibling was answered today is buried, not due, as the queue has it', async () => {
+    const app = await seededApp()
+    const { bus, ids } = app
+    const count = (query: string) => bus.query('card.count', { query })
+    await bus.execute('card.dueDate.set', { cardIds: ids.cards.acid, day: '2026-01-05' })
+    expect(await count('deck:Chemistry is:due')).toBe(2)
+
+    await bus.execute('review.start', { scope: { kind: 'deck', deckId: ids.decks.chemistry } })
+    await grade(app, 'good')
+    await endSession(app)
+
+    // Its sibling answered, the other card waits for tomorrow (bury related is on by default).
+    expect(await count('deck:Chemistry is:due')).toBe(0)
+    expect(await count('deck:Chemistry is:buried')).toBe(1)
+    const chemistry = (await bus.query('deck.list')).find((deck) => deck.name === 'Chemistry')
+    expect(chemistry?.due).toBe(0)
+    expect(
+      await bus.query('review.queue.get', { scope: { deckId: ids.decks.chemistry } }),
+    ).toMatchObject({ review: 0 })
+  })
+
   test("card.count refuses Anki terms it can't read", async () => {
     const { bus } = await seededApp()
     for (const query of [
