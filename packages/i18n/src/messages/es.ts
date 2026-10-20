@@ -1754,6 +1754,7 @@ export const es: Catalog = {
   'command.proposal.apply': 'Aplicar cambios',
   'command.proposal.discard': 'Rechazar todo',
   'command.proposal.withdraw': 'Retirar propuesta',
+  'command.proposal.item.withdraw': 'Retirar el cambio propuesto',
   'command.sync.run': 'Sincronizar ahora',
   'command.sync.local.discard': 'Descargar del servidor',
   'command.sync.remote.overwrite': 'Subir este dispositivo',

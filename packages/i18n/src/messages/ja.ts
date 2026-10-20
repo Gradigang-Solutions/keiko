@@ -1709,6 +1709,7 @@ export const ja: Catalog = {
   'command.proposal.apply': '変更を適用',
   'command.proposal.discard': 'すべて却下',
   'command.proposal.withdraw': '提案を取り下げる',
+  'command.proposal.item.withdraw': '提案した変更を取り下げる',
   'command.sync.run': '今すぐ同期',
   'command.sync.local.discard': 'サーバーからダウンロード',
   'command.sync.remote.overwrite': 'この端末をアップロード',

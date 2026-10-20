@@ -1,30 +1,32 @@
 /**
- * The Browse query language, shared by Browse, `card.search` and `card.count`.
+ * The search language, as Anki's (its manual's "Searching"): what Browse, `card.search`,
+ * `card.count` and a bulk command's `query` read. The AI and MCP clients know Anki's, so this is it.
  *
- *   tag:biology::krebs*   deck:"Molecular Biology"   note:Basic   is:suspended   -is:new   mitochondria
- *   cid:<id>,<id>
+ *   dog cat            both (and binds tighter than or)      dog or cat   either
+ *   -cat               not                                   (dog or cat) -mouse
+ *   "a dog"            a phrase   d_g one character   d*g any characters   \* \_ \" \: \( \) literal
+ *   w:dog              a whole word   re:d.g a regular expression   nc:uber without accents (über)
+ *   front:dog          the field named front is exactly dog (any case); front:*dog* holds it,
+ *                      front: is empty, front:_* isn't, fr*:dog any field whose name starts fr,
+ *                      front:re:… front:nc:…; a name no note type has finds nothing
+ *   tag:animal         the tag and its children (animal::mammal); tag:none no tags
+ *   deck:french        the deck and its subdecks   preset:"Default"   note:Basic   card:1 / card:Forward
+ *   is:new learn review due suspended buried       flag:0 (none) … flag:7
+ *   prop:ivl>=10 due=1 reps<10 lapses>3 ease!=2.5 pos<=100 s>21 d>0.3 r<0.9   (< <= > >= = !=)
+ *   added:1 (today) rated:7 rated:7:1 (Again; 2 Hard, 3 Good, 4 Easy) introduced:7 resched:7
+ *   nid:… cid:… mid:… did:…   (ids, comma-separated)
  *
- * Terms are ANDed (there is no `OR`: it's searched as text). `-` negates a term. Values may be
- * quoted; `*` matches any characters. `tag:x` also matches tags nested under x, `deck:x` also
- * matches its subdecks, `note:x` matches cards whose note is of the note type named x (Anki's
- * `note:`), `cid:` the cards of those ids (Anki's: what a proposal's "Open in Browse" opens),
- * `nid:` the cards of those notes. `Level:N5` matches cards whose note has a field named Level holding exactly N5 (Anki's field
- * search: the whole field, `*` for any characters, `Level:*N5*` for one holding it), when a note
- * type of the library has a field of that name. Any other `key:` is text (`3:1`, a URL, `c1::`).
- * Matching is case-insensitive.
- *
- * Anki's numbers and dates: `prop:pos<=2000` (a new card's place in the new-card order, 1 the
- * first: Anki's position), `prop:ivl>=30` (days), `prop:due<=0` (days from today: 0 today, negative
- * overdue; studied cards), `prop:reps=0`, `prop:lapses>3`, with `<`, `<=`, `>`, `>=`, `=` or `!=`;
- * `added:7` (cards added in the last 7 study days, 1 today), `rated:7` (answered in the last 7),
- * `rated:7:1` (graded Again; 2 Hard, 3 Good, 4 Easy).
+ * What Keiko can't answer is refused with why, never quietly empty: `edited:` (notes don't keep
+ * when they were edited), `dupe:`, `deck:filtered` and `deck:current`, `is:buried-manually` and
+ * `is:buried-sibling` (a burial doesn't say which). Keiko's own: `is:learning` (as `is:learn`),
+ * `is:flagged` (any flag).
  */
-export type SearchField =
-  'tag' | 'deck' | 'note' | 'is' | 'cid' | 'nid' | 'prop' | 'added' | 'rated' | 'field' | 'text'
 
-export const searchProperties = ['pos', 'ivl', 'due', 'reps', 'lapses'] as const
-export type SearchProperty = (typeof searchProperties)[number]
-type Comparison = '<' | '<=' | '>' | '>=' | '=' | '!='
+export class SearchSyntaxError extends Error {
+  override name = 'SearchSyntaxError'
+}
+
+/** The statuses a card has, as the commands work them out: what `is:` terms ask. */
 export const cardStatuses = [
   'new',
   'learning',
@@ -36,97 +38,391 @@ export const cardStatuses = [
 ] as const
 export type CardStatus = (typeof cardStatuses)[number]
 
-export interface SearchTerm {
-  field: SearchField
-  /** A `field` term's field name, lowercased. */
-  name?: string
-  value: string
-  negate: boolean
-  /** A `prop:` term's comparison: the property, how, and the number. */
-  compare?: { property: SearchProperty; op: Comparison; number: number }
-  /** An `added:` or `rated:` term's days (1 is today); a `rated:` term's grade, 1–4. */
-  days?: number
-  grade?: 1 | 2 | 3 | 4
+/** `is:` values: Anki's, and Keiko's own names for the same. */
+const isValues: Record<string, CardStatus> = {
+  new: 'new',
+  learn: 'learning',
+  learning: 'learning',
+  review: 'review',
+  due: 'due',
+  suspended: 'suspended',
+  buried: 'buried',
+  flagged: 'flagged',
 }
 
-export class SearchSyntaxError extends Error {
-  override name = 'SearchSyntaxError'
+export const searchProperties = [
+  'pos',
+  'ivl',
+  'due',
+  'reps',
+  'lapses',
+  'ease',
+  's',
+  'd',
+  'r',
+] as const
+export type SearchProperty = (typeof searchProperties)[number]
+type Comparison = '<' | '<=' | '>' | '>=' | '=' | '!='
+
+/** Recent activity, by study days back (1 is today). */
+export type RecentKind = 'added' | 'rated' | 'introduced' | 'resched'
+
+/** How a text or field term matches. */
+interface TextMatch {
+  pattern: RegExp
+  /** `nc:`: compare without combining marks (accents). */
+  plain?: boolean
 }
 
-// A key is letters, digits, `_` or `-`, in any script: field names aren't only English.
-const TOKEN = /(-?)(?:([\p{L}\p{N}_-]+):)?(?:"([^"]*)"|(\S+))/gu
+export type SearchTerm =
+  | { kind: 'text'; match: TextMatch }
+  | { kind: 'field'; name: RegExp; match: TextMatch }
+  | { kind: 'tag'; pattern: RegExp | null }
+  | { kind: 'deck'; pattern: RegExp }
+  | { kind: 'preset'; pattern: RegExp }
+  | { kind: 'note'; pattern: RegExp }
+  | { kind: 'card'; ordinal: number | null; pattern: RegExp | null }
+  | { kind: 'is'; status: CardStatus }
+  | { kind: 'flag'; flag: number }
+  | { kind: 'prop'; property: SearchProperty; op: Comparison; number: number }
+  | { kind: 'recent'; recent: RecentKind; days: number; grade?: 1 | 2 | 3 | 4 }
+  | { kind: 'ids'; of: 'cid' | 'nid' | 'mid' | 'did'; ids: readonly string[] }
+
+/** A parsed query: terms joined by and, or, not. */
+export type SearchNode =
+  | { op: 'and' | 'or'; nodes: SearchNode[] }
+  | { op: 'not'; node: SearchNode }
+  | { op: 'term'; term: SearchTerm }
+
+type Token =
+  | { type: 'open' | 'close' | 'and' | 'or' | 'not' }
+  | { type: 'word'; text: string; quoted: boolean; negated: boolean }
+
+/** The query's tokens: words (escapes kept, to read later), parentheses, -, and, or. */
+function tokenize(query: string): Token[] {
+  const tokens: Token[] = []
+  let i = 0
+  while (i < query.length) {
+    const char = query[i]!
+    if (/\s/.test(char)) {
+      i++
+      continue
+    }
+    if (char === '(' || char === ')') {
+      tokens.push({ type: char === '(' ? 'open' : 'close' })
+      i++
+      continue
+    }
+    if (char === '-' && query[i + 1] === '(') {
+      tokens.push({ type: 'not' })
+      i++
+      continue
+    }
+    // A word: up to a space or a parenthesis outside quotes; quotes may open it or follow `key:`.
+    let text = ''
+    let quoted = false
+    let inQuotes = false
+    while (i < query.length) {
+      const c = query[i]!
+      if (c === '\\' && i + 1 < query.length) {
+        text += c + query[i + 1]
+        i += 2
+        continue
+      }
+      if (c === '"') {
+        inQuotes = !inQuotes
+        quoted = true
+        i++
+        continue
+      }
+      if (!inQuotes && (/\s/.test(c) || c === '(' || c === ')')) break
+      text += c
+      i++
+    }
+    if (inQuotes) throw new SearchSyntaxError('Unclosed quote in the search')
+    const lower = text.toLowerCase()
+    if (!quoted && (lower === 'or' || lower === 'and')) {
+      tokens.push({ type: lower })
+      continue
+    }
+    const negated = text.startsWith('-') && text.length > 1
+    if (text || quoted) {
+      tokens.push({ type: 'word', text: negated ? text.slice(1) : text, quoted, negated })
+    }
+  }
+  return tokens
+}
 
 /**
- * The terms of `query`. `fields`: the library's field names, lowercased, which a `name:value`
- * searches (`Level:N5`); without it, or for another name, `name:value` is text.
+ * `query` as a tree of terms. Terms side by side are all required, `or` between two takes either
+ * (and binds tighter), `-` negates a term or a group, parentheses group. An empty query is every
+ * card.
  */
-export function parseSearch(
-  query: string,
-  options: { fields?: ReadonlySet<string> } = {},
-): SearchTerm[] {
-  const terms: SearchTerm[] = []
-  for (const match of query.matchAll(TOKEN)) {
-    const [, minus, key, quoted, bare] = match
-    // A value that opens a quote it never closes (`deck:"Molecular Bio`).
-    if (bare?.startsWith('"')) {
-      throw new SearchSyntaxError(`Unclosed quote in ${match[0]}`)
+export function parseSearch(query: string): SearchNode {
+  const tokens = tokenize(query)
+  let at = 0
+  const peek = () => tokens[at]
+
+  function parseOr(): SearchNode {
+    const nodes = [parseAnd()]
+    while (peek()?.type === 'or') {
+      at++
+      nodes.push(parseAnd())
     }
-    const name = key?.toLowerCase()
-    const known =
-      name !== undefined &&
-      ['tag', 'deck', 'note', 'is', 'cid', 'nid', 'prop', 'added', 'rated'].includes(name)
-    const field: SearchField = known
-      ? (name as SearchField)
-      : name !== undefined && options.fields?.has(name)
-        ? 'field'
-        : 'text'
-    const raw = (quoted ?? bare ?? '').trim()
-    const value = field === 'text' && key !== undefined ? `${key}:${raw}` : raw
-    if (!value) continue
-    if (field === 'is' && !(cardStatuses as readonly string[]).includes(value.toLowerCase())) {
-      throw new SearchSyntaxError(`Unknown status "is:${value}"`)
-    }
-    terms.push({
-      field,
-      ...(field === 'field' ? { name: name! } : {}),
-      value: value.toLowerCase(),
-      negate: minus === '-',
-      ...numbersOf(field, value.toLowerCase()),
-    })
+    return nodes.length === 1 ? nodes[0]! : { op: 'or', nodes }
   }
-  return terms
+  function parseAnd(): SearchNode {
+    const nodes: SearchNode[] = []
+    for (;;) {
+      const token = peek()
+      if (!token || token.type === 'close' || token.type === 'or') break
+      if (token.type === 'and') {
+        at++
+        continue
+      }
+      nodes.push(parseUnary())
+    }
+    if (nodes.length === 0) {
+      throw new SearchSyntaxError('A term is missing in the search (an empty "()", or "or" alone)')
+    }
+    return nodes.length === 1 ? nodes[0]! : { op: 'and', nodes }
+  }
+  function parseUnary(): SearchNode {
+    const token = tokens[at++]!
+    if (token.type === 'not') return { op: 'not', node: parseUnary() }
+    if (token.type === 'open') {
+      const node = parseOr()
+      if (tokens[at++]?.type !== 'close') throw new SearchSyntaxError('Unclosed "(" in the search')
+      return node
+    }
+    if (token.type === 'word') {
+      const node: SearchNode = { op: 'term', term: parseTerm(token.text) }
+      return token.negated ? { op: 'not', node } : node
+    }
+    throw new SearchSyntaxError(`Unexpected "${token.type === 'close' ? ')' : token.type}"`)
+  }
+
+  if (tokens.length === 0) return { op: 'and', nodes: [] }
+  const tree = parseOr()
+  if (at < tokens.length) throw new SearchSyntaxError('Unmatched ")" in the search')
+  return tree
 }
 
-/** A `prop:`, `added:` or `rated:` term's numbers, checked as Anki writes them. */
-function numbersOf(field: SearchField, value: string): Partial<SearchTerm> {
-  if (field === 'prop') {
-    const found = /^([a-z]+)(<=|>=|!=|<|>|=)(-?\d+)$/.exec(value)
-    if (!found || !(searchProperties as readonly string[]).includes(found[1]!)) {
-      throw new SearchSyntaxError(
-        `Unknown property "prop:${value}": prop:pos, ivl, due, reps or lapses, then <, <=, >, >=, = or != and a whole number (prop:ivl>=30)`,
-      )
+/** The index of `text`'s first `:` that isn't escaped, or -1. */
+function keyEnd(text: string): number {
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '\\') i++
+    else if (text[i] === ':') return i
+  }
+  return -1
+}
+
+/** `text` with its escapes read (`\:` is `:`). */
+const unescaped = (text: string) => text.replace(/\\(.)/g, '$1')
+
+const escapeRegExp = (text: string) => text.replace(/[.+?^${}()|[\]\\*]/g, '\\$&')
+
+/** Anki's wildcards as a regular expression: `*` any characters, `_` one; `\*` `\_` literal. */
+function globSource(text: string): string {
+  let source = ''
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!
+    if (c === '\\' && i + 1 < text.length) source += escapeRegExp(text[++i]!)
+    else if (c === '*') source += '.*'
+    else if (c === '_') source += '.'
+    else source += escapeRegExp(c)
+  }
+  return source
+}
+
+/** The whole of a value, wildcards allowed, any case. */
+const glob = (text: string) => new RegExp(`^${globSource(text)}$`, 'isu')
+
+/** A name and the names nested under it (`a` and `a::b`), wildcards allowed, any case. */
+const nested = (text: string) => new RegExp(`^${globSource(text)}(?:::.*)?$`, 'isu')
+
+function regExp(source: string): RegExp {
+  try {
+    return new RegExp(source, 'iu')
+  } catch {
+    throw new SearchSyntaxError(`"re:${source}" isn't a valid regular expression`)
+  }
+}
+
+/** Without combining marks: what `nc:` compares (über and uber alike). */
+export const withoutMarks = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '')
+
+/** A text term's match: `re:`, `w:`, `nc:`, or the text anywhere (wildcards allowed). */
+function textMatch(value: string, whole: boolean): TextMatch {
+  const lower = value.toLowerCase()
+  if (lower.startsWith('re:')) return { pattern: regExp(unescaped(value.slice(3))) }
+  if (lower.startsWith('nc:'))
+    return { ...textMatch(withoutMarks(value.slice(3)), whole), plain: true }
+  if (!whole && lower.startsWith('w:')) {
+    const word = '[\\p{L}\\p{N}_]'
+    return { pattern: new RegExp(`(?<!${word})${globSource(value.slice(2))}(?!${word})`, 'isu') }
+  }
+  return { pattern: whole ? glob(value) : new RegExp(globSource(value), 'isu') }
+}
+
+const KEYS = new Set([
+  'tag',
+  'deck',
+  'preset',
+  'note',
+  'card',
+  'is',
+  'flag',
+  'prop',
+  'added',
+  'rated',
+  'introduced',
+  'resched',
+  'edited',
+  'nid',
+  'cid',
+  'mid',
+  'did',
+  'dupe',
+  're',
+  'w',
+  'nc',
+])
+
+/** One word of the query as a term. */
+function parseTerm(text: string): SearchTerm {
+  const end = keyEnd(text)
+  const key = end > 0 ? unescaped(text.slice(0, end)).toLowerCase() : null
+  if (key === null || key === 're' || key === 'w' || key === 'nc') {
+    return { kind: 'text', match: textMatch(text, false) }
+  }
+  const raw = text.slice(end + 1)
+  const value = unescaped(raw)
+  const lower = value.toLowerCase()
+  if (!KEYS.has(key)) {
+    // A field, by its name (wildcards allowed): the whole field, as Anki matches it.
+    return { kind: 'field', name: glob(text.slice(0, end)), match: textMatch(raw, true) }
+  }
+  switch (key) {
+    case 'tag':
+      return { kind: 'tag', pattern: lower === 'none' ? null : nested(raw) }
+    case 'deck':
+      if (lower === 'filtered' || lower === 'current') {
+        throw new SearchSyntaxError(
+          `"deck:${value}": Keiko has no ${lower === 'filtered' ? 'filtered decks' : 'current deck'}; name the deck`,
+        )
+      }
+      return { kind: 'deck', pattern: nested(raw) }
+    case 'preset':
+      return { kind: 'preset', pattern: glob(raw) }
+    case 'note':
+      return { kind: 'note', pattern: glob(raw) }
+    case 'card':
+      return /^\d+$/.test(value)
+        ? { kind: 'card', ordinal: Number(value), pattern: null }
+        : { kind: 'card', ordinal: null, pattern: glob(raw) }
+    case 'is': {
+      if (lower === 'buried-manually' || lower === 'buried-sibling') {
+        throw new SearchSyntaxError(
+          `"is:${value}": Keiko doesn't keep why a card was buried; use is:buried`,
+        )
+      }
+      const status = isValues[lower]
+      if (!status) {
+        throw new SearchSyntaxError(
+          `Unknown status "is:${value}": is:new, learn, review, due, suspended, buried or flagged`,
+        )
+      }
+      return { kind: 'is', status }
     }
-    return {
-      compare: {
+    case 'flag':
+      if (!/^[0-7]$/.test(value)) {
+        throw new SearchSyntaxError(`"flag:${value}" takes 0 (no flag) to 7`)
+      }
+      return { kind: 'flag', flag: Number(value) }
+    case 'prop': {
+      const found = /^([a-z]+)(<=|>=|!=|<|>|=)(-?\d+(?:\.\d+)?)$/.exec(lower)
+      if (!found || !(searchProperties as readonly string[]).includes(found[1]!)) {
+        throw new SearchSyntaxError(
+          `Unknown property "prop:${value}": prop:ivl, due, reps, lapses, ease, pos, s, d or r, then <, <=, >, >=, = or != and a number (prop:ivl>=30)`,
+        )
+      }
+      return {
+        kind: 'prop',
         property: found[1] as SearchProperty,
         op: found[2] as Comparison,
         number: Number(found[3]),
-      },
+      }
     }
-  }
-  if (field === 'added' || field === 'rated') {
-    const found = (field === 'added' ? /^(\d+)$/ : /^(\d+)(?::([1-4]))?$/).exec(value)
-    const days = found ? Number(found[1]) : 0
-    if (!found || days < 1) {
-      throw new SearchSyntaxError(
-        field === 'added'
-          ? `"added:${value}" takes a number of days, 1 or more (added:7)`
-          : `"rated:${value}" takes a number of days, 1 or more, and maybe a grade 1–4 (rated:7, rated:7:1)`,
-      )
+    case 'added':
+    case 'rated':
+    case 'introduced':
+    case 'resched': {
+      const found = (key === 'rated' ? /^(\d+)(?::([1-4]))?$/ : /^(\d+)$/).exec(value)
+      const days = found ? Number(found[1]) : 0
+      if (!found || days < 1) {
+        throw new SearchSyntaxError(
+          key === 'rated'
+            ? `"rated:${value}" takes a number of days, 1 or more, and maybe a grade 1–4 (rated:7, rated:7:1)`
+            : `"${key}:${value}" takes a number of days, 1 or more (${key}:7)`,
+        )
+      }
+      return {
+        kind: 'recent',
+        recent: key,
+        days,
+        ...(found[2] ? { grade: Number(found[2]) as 1 | 2 | 3 | 4 } : {}),
+      }
     }
-    return { days, ...(found[2] ? { grade: Number(found[2]) as 1 | 2 | 3 | 4 } : {}) }
+    case 'edited':
+      throw new SearchSyntaxError(`"edited:${value}": Keiko doesn't keep when a note was edited`)
+    case 'dupe':
+      throw new SearchSyntaxError(`"dupe:" isn't supported: search the field instead (Front:"…")`)
+    default:
+      return {
+        kind: 'ids',
+        of: key as 'cid' | 'nid' | 'mid' | 'did',
+        ids: value
+          .split(',')
+          .map((id) => id.trim().toLowerCase())
+          .filter(Boolean),
+      }
   }
-  return {}
+}
+
+/** The terms of a tree, for a caller to read only what they need. */
+export function searchTerms(node: SearchNode): SearchTerm[] {
+  if (node.op === 'term') return [node.term]
+  if (node.op === 'not') return searchTerms(node.node)
+  return node.nodes.flatMap(searchTerms)
+}
+
+/** What the matcher needs to know about one card; what a query doesn't ask can be left out. */
+export interface SearchableCard {
+  id: string
+  noteId: string
+  /** Its note's field values, as plain text (read only for a text term). */
+  text: string
+  tags: readonly string[]
+  /** Full deck path, e.g. `Biology::Molecular Biology`. */
+  deckPath: string
+  deckId: string
+  /** Its note type's name (read only for a `note:` term) and id. */
+  noteType: string
+  noteTypeId: string
+  /** Its deck's preset's name, if it has one (read only for a `preset:` term). */
+  preset?: string | null
+  /** Its template's name and number, 1 the first; a cloze card's cloze number (for `card:`). */
+  template?: { name: string; ordinal: number } | null
+  /** Its note's fields as plain text, by name lowercased (read only for a field term). */
+  fields: ReadonlyMap<string, string>
+  statuses: ReadonlySet<CardStatus>
+  /** Its flag: 1 red … 7 purple, 0 none. */
+  flag: number
+  /** A `prop:` property's value; null when the card has none (`pos` once studied, `ivl` new). */
+  property?: (property: SearchProperty) => number | null
+  /** Whether it had that activity within `days` study days (1 today), with that grade if given. */
+  recent?: (kind: RecentKind, days: number, grade?: 1 | 2 | 3 | 4) => boolean
 }
 
 function compare(actual: number, op: Comparison, wanted: number): boolean {
@@ -140,82 +436,65 @@ function compare(actual: number, op: Comparison, wanted: number): boolean {
     case '>=':
       return actual >= wanted
     case '=':
-      return actual === wanted
+      return Math.abs(actual - wanted) < 1e-9
     case '!=':
-      return actual !== wanted
+      return Math.abs(actual - wanted) >= 1e-9
   }
 }
 
-/** What the matcher needs to know about one card. */
-export interface SearchableCard {
-  id: string
-  /** Its note's field values, as plain text. */
-  text: string
-  tags: readonly string[]
-  /** Full deck path, e.g. `Biology::Molecular Biology`. */
-  deckPath: string
-  /** Its note type's name (read only when the query has a `note:` term). */
-  noteType: string
-  /** Its note's fields as plain text, by name lowercased (read only for a field term). */
-  fields: ReadonlyMap<string, string>
-  statuses: ReadonlySet<CardStatus>
-  /** Its note's id. */
-  noteId: string
-  /** A `prop:` property's value; null when the card has none (`pos` once studied, `ivl` new). */
-  property?: (property: SearchProperty) => number | null
-  /** Study days since it was added: 0 today (read only for an `added:` term). */
-  addedDaysAgo?: number
-  /** Whether it was answered within `days` study days (1 today), with that grade if given. */
-  ratedWithin?: (days: number, grade?: 1 | 2 | 3 | 4) => boolean
-}
-
-function pattern(value: string): RegExp {
-  const escaped = value.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')
-  return new RegExp(`^${escaped}$`, 'i')
-}
-
-function matchesNested(candidate: string, value: string): boolean {
-  const exact = pattern(value)
-  const nested = pattern(`${value}::*`)
-  return exact.test(candidate) || nested.test(candidate)
-}
+const textMatches = (match: TextMatch, text: string) =>
+  match.pattern.test(match.plain ? withoutMarks(text) : text)
 
 function matchesTerm(card: SearchableCard, term: SearchTerm): boolean {
-  switch (term.field) {
-    case 'tag':
-      return card.tags.some((tag) => matchesNested(tag, term.value))
-    case 'deck':
-      return matchesNested(card.deckPath, term.value)
-    case 'note':
-      return pattern(term.value).test(card.noteType)
-    case 'is':
-      return card.statuses.has(term.value as CardStatus)
-    case 'cid':
-      return term.value.split(',').includes(card.id.toLowerCase())
-    case 'nid':
-      return term.value.split(',').includes(card.noteId.toLowerCase())
-    case 'prop': {
-      const { property, op, number } = term.compare!
-      const actual = card.property?.(property) ?? null
-      return actual !== null && compare(actual, op, number)
-    }
-    case 'added':
-      return card.addedDaysAgo !== undefined && card.addedDaysAgo < term.days!
-    case 'rated':
-      return card.ratedWithin?.(term.days!, term.grade) ?? false
-    case 'field': {
-      // Its whole value, as Anki's field search: a note without the field doesn't match.
-      const value = card.fields.get(term.name!)
-      return value !== undefined && pattern(term.value).test(value.trim())
-    }
+  switch (term.kind) {
     case 'text':
-      if (term.value.includes('*')) {
-        return new RegExp(pattern(term.value).source.slice(1, -1), 'i').test(card.text)
+      return textMatches(term.match, card.text)
+    case 'field':
+      for (const [name, value] of card.fields) {
+        if (term.name.test(name) && textMatches(term.match, value.trim())) return true
       }
-      return card.text.toLowerCase().includes(term.value)
+      return false
+    case 'tag':
+      return term.pattern === null
+        ? card.tags.length === 0
+        : card.tags.some((tag) => term.pattern!.test(tag))
+    case 'deck':
+      return term.pattern.test(card.deckPath)
+    case 'preset':
+      return card.preset != null && term.pattern.test(card.preset)
+    case 'note':
+      return term.pattern.test(card.noteType)
+    case 'card':
+      if (!card.template) return false
+      return term.ordinal !== null
+        ? card.template.ordinal === term.ordinal
+        : term.pattern!.test(card.template.name)
+    case 'is':
+      return card.statuses.has(term.status)
+    case 'flag':
+      return card.flag === term.flag
+    case 'prop': {
+      const actual = card.property?.(term.property) ?? null
+      return actual !== null && compare(actual, term.op, term.number)
+    }
+    case 'recent':
+      return card.recent?.(term.recent, term.days, term.grade) ?? false
+    case 'ids': {
+      const id = { cid: card.id, nid: card.noteId, mid: card.noteTypeId, did: card.deckId }[term.of]
+      return term.ids.includes(id.toLowerCase())
+    }
   }
 }
 
-export function matchesSearch(card: SearchableCard, terms: readonly SearchTerm[]): boolean {
-  return terms.every((term) => matchesTerm(card, term) !== term.negate)
+export function matchesSearch(card: SearchableCard, node: SearchNode): boolean {
+  switch (node.op) {
+    case 'term':
+      return matchesTerm(card, node.term)
+    case 'not':
+      return !matchesSearch(card, node.node)
+    case 'and':
+      return node.nodes.every((child) => matchesSearch(card, child))
+    case 'or':
+      return node.nodes.some((child) => matchesSearch(card, child))
+  }
 }

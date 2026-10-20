@@ -155,6 +155,11 @@ export type CallOutcome =
       itemId: string
       /** What the change found as it was made exact (`freeze`): "The query matched 674 cards." */
       summary?: string
+      /**
+       * What the command returned in its preview, as it will on applying: the ids a create makes
+       * (`topicId`), for later changes in the proposal to name.
+       */
+      result?: unknown
     }
 
 export interface CallOptions {
@@ -723,6 +728,7 @@ export function createBus(options: BusOptions): Bus {
     const current = newRun(actor, execute)
     let stored = params as JsonValue
     let summary: string | undefined
+    let made: unknown
     // The new item is previewed on top of the proposal's earlier included items, in order, so
     // it can build on them (a card in a deck the same proposal creates).
     const { result: preview } = await transact(
@@ -762,6 +768,7 @@ export function createBus(options: BusOptions): Bus {
         const check = def.checkProposal
         const prior = check ? await check(redirected, undefined, tx) : []
         const result = await invoke(current, def, redirected)
+        made = result
         const after = check ? await check(redirected, result, tx) : []
         const brought = after.find((problem) => !prior.some((p) => p.code === problem.code))
         if (brought) throw new CommandError('failed', brought.message)
@@ -787,7 +794,15 @@ export function createBus(options: BusOptions): Bus {
       ...recordOf(current, def.id, stored, startedAt, changes),
       proposal: call,
     })
-    return { result: { ...result, ...(summary ? { summary } : {}) }, changes, runId: current.runId }
+    return {
+      result: {
+        ...result,
+        ...(summary ? { summary } : {}),
+        ...(made !== undefined ? { made } : {}),
+      },
+      changes,
+      runId: current.runId,
+    }
   }
 
   function recordOf(
@@ -1007,12 +1022,19 @@ export function createBus(options: BusOptions): Bus {
         { preview: false, propose: callOptions },
       )
       if (!proposed) return { status: 'done', result }
-      const { proposalId, itemId, summary } = result as {
+      const { proposalId, itemId, summary, made } = result as {
         proposalId: string
         itemId: string
         summary?: string
+        made?: unknown
       }
-      return { status: 'proposed', proposalId, itemId, ...(summary ? { summary } : {}) }
+      return {
+        status: 'proposed',
+        proposalId,
+        itemId,
+        ...(summary ? { summary } : {}),
+        ...(made !== undefined ? { result: made } : {}),
+      }
     },
     clearHistory() {
       undoStack.length = 0

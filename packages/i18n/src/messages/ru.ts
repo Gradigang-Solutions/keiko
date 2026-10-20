@@ -1793,6 +1793,7 @@ export const ru: Catalog = {
   'command.proposal.apply': 'Применить изменения',
   'command.proposal.discard': 'Отклонить все',
   'command.proposal.withdraw': 'Отозвать предложение',
+  'command.proposal.item.withdraw': 'Отозвать предложенное изменение',
   'command.sync.run': 'Синхронизировать',
   'command.sync.local.discard': 'Загрузить с сервера',
   'command.sync.remote.overwrite': 'Выгрузить это устройство',

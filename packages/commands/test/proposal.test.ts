@@ -512,4 +512,32 @@ describe('proposal', () => {
       cards: cardIds.slice(1).map((cardId) => ({ cardId, front: expect.any(String) })),
     })
   })
+
+  test('the AI withdraws one change of its proposal, but not one a later change builds on', async () => {
+    const { bus } = await seededApp()
+    const topic = await bus.call('ai', 'topic.create', { path: 'core::2k', title: 'Core 2k' })
+    if (topic.status !== 'proposed') throw new Error('expected a proposal')
+    // The create says the id it makes, for the next change to name.
+    const { topicId } = topic.result as { topicId: string }
+    const summary = await bus.call(
+      'ai',
+      'topic.summary.update',
+      { topicId, markdown: 'The first 2,000 words.' },
+      { proposalId: topic.proposalId },
+    )
+    if (summary.status !== 'proposed') throw new Error('expected a proposal')
+    const withdraw = (itemId: string) =>
+      bus.call('ai', 'proposal.item.withdraw', { proposalId: topic.proposalId, itemId })
+
+    await expect(withdraw(topic.itemId)).rejects.toMatchObject({ code: 'failed' })
+    await withdraw(summary.itemId)
+    expect((await bus.query('proposal.get', { proposalId: topic.proposalId })).items).toHaveLength(
+      1,
+    )
+    await withdraw(topic.itemId)
+    expect(await bus.query('proposal.get', { proposalId: topic.proposalId })).toMatchObject({
+      status: 'discarded',
+      withdrawn: true,
+    })
+  })
 })

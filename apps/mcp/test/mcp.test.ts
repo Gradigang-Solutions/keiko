@@ -82,4 +82,36 @@ describe('mcp', () => {
     expect(late.isError).toBe(true)
     expect(textOf(late)).toContain('No pending proposal')
   })
+
+  test('a retried change is proposed once, and the client withdraws its proposal', async () => {
+    const server = createTestServer()
+    const phone = createTestApp({ server, deviceId: 'phone' })
+    await phone.bus.execute('sync.run')
+    const endpoint = createMcpEndpoint({
+      libraries: createMcpLibraries({ dir: null, server, now: phone.clock.now }),
+      identify: async () => ({
+        account: { userId: 'user-test', name: 'Ada', email: 'ada@example.com', image: null },
+        client: 'Claude',
+      }),
+    })
+    const client = await connect(endpoint)
+    const create = () =>
+      client.callTool({
+        name: 'deck_create',
+        arguments: { name: 'French', color: 'rose', deckId: frenchId, retryId: 'french-deck' },
+      })
+
+    const first = textOf(await create())
+    // A retry after a timeout returns the same proposed change, and says the id it makes.
+    expect(textOf(await create())).toBe(first)
+    expect(first).toContain(frenchId)
+    const proposalId = /proposal (\S+),/.exec(first)![1]!
+    const withdrawn = await client.callTool({
+      name: 'proposal_withdraw',
+      arguments: { proposalId },
+    })
+    expect(withdrawn.isError).toBeFalsy()
+    await phone.bus.execute('sync.run')
+    expect(await phone.bus.query('proposal.list', {})).toEqual([])
+  })
 })

@@ -97,7 +97,16 @@ async function readQuery(bus: Bus, entry: Entry, input: unknown, actor: 'ai' | '
 }
 
 /** What a proposed change found as it was made exact (a query's cards), as a sentence to add. */
-const found = (outcome: { summary?: string }) => (outcome.summary ? ` ${outcome.summary}` : '')
+/**
+ * What a proposed change found as it was made exact, and what it returns as it will on applying
+ * (a create's new id), for later changes in the proposal to name.
+ */
+const found = (outcome: { summary?: string; result?: unknown }) =>
+  `${outcome.summary ? ` ${outcome.summary}` : ''}${
+    outcome.result !== undefined && outcome.result !== null
+      ? ` It returns ${JSON.stringify(outcome.result)}.`
+      : ''
+  }`
 
 /** A refused call as a tool error, with its reason, for the model to fix the call. */
 function refused(error: unknown): ToolOutcome {
@@ -187,11 +196,24 @@ const proposalParam = {
     'A pending proposal you made earlier in this work (its id from that reply): this change joins it and builds on its changes (a card in a deck it creates). Leave it out to start a new proposal.',
 }
 
-/** A proposed command's parameters, with the proposal to add the change to. */
+const RETRY_PARAM = 'retryId'
+
+const retryParam = {
+  type: 'string',
+  description:
+    "Your own id for this change, any string unique to it: calling again with the same one (after a call that failed or timed out) returns the change it already proposed, never a second one. Leave it out if you won't retry.",
+}
+
+/** A proposed command's parameters, with the proposal to add the change to and a retry id. */
 function withProposalParam(parameters: Record<string, unknown>): Record<string, unknown> {
   const properties = (parameters['properties'] ?? {}) as Record<string, unknown>
-  if (PROPOSAL_PARAM in properties) throw new Error(`A command param is named ${PROPOSAL_PARAM}`)
-  return { ...parameters, properties: { ...properties, [PROPOSAL_PARAM]: proposalParam } }
+  for (const name of [PROPOSAL_PARAM, RETRY_PARAM]) {
+    if (name in properties) throw new Error(`A command param is named ${name}`)
+  }
+  return {
+    ...parameters,
+    properties: { ...properties, [PROPOSAL_PARAM]: proposalParam, [RETRY_PARAM]: retryParam },
+  }
 }
 
 /**
@@ -230,17 +252,29 @@ export function mcpTools(
         if (entry.kind === 'direct') {
           const outcome = await bus.call('mcp', entry.id, entry.takesParams ? input : undefined)
           return {
-            content: cut(JSON.stringify(outcome.status === 'done' ? outcome.result : null), 'mcp'),
+            content: cut(
+              JSON.stringify(outcome.status === 'done' ? (outcome.result ?? null) : null),
+              'mcp',
+            ),
           }
         }
         // The proposal it joins is the tool's own param (`withProposalParam`), not the command's.
-        const { [PROPOSAL_PARAM]: proposalId, ...params } = (input ?? {}) as Record<string, unknown>
+        const {
+          [PROPOSAL_PARAM]: proposalId,
+          [RETRY_PARAM]: retryId,
+          ...params
+        } = (input ?? {}) as Record<string, unknown>
         if (proposalId !== undefined && typeof proposalId !== 'string') {
           return { content: `${PROPOSAL_PARAM} is a proposal's id, a string.`, error: true }
+        }
+        if (retryId !== undefined && (typeof retryId !== 'string' || retryId === '')) {
+          return { content: `${RETRY_PARAM} is your id for the change, a string.`, error: true }
         }
         const outcome = await bus.call('mcp', entry.id, entry.takesParams ? params : undefined, {
           ...(proposalId ? { proposalId } : {}),
           ...(client ? { client } : {}),
+          // Kept apart from the AI's tool-call ids and other clients' ids.
+          ...(retryId ? { requestId: `mcp:${client ?? ''}:${retryId}` } : {}),
         })
         if (outcome.status === 'done')
           return { content: cut(JSON.stringify(outcome.result ?? null), 'mcp') }

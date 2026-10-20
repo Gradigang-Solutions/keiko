@@ -1691,6 +1691,7 @@ export const ko: Catalog = {
   'command.proposal.apply': '변경 사항 적용',
   'command.proposal.discard': '모두 거부',
   'command.proposal.withdraw': '제안 철회',
+  'command.proposal.item.withdraw': '제안한 변경 철회',
   'command.sync.run': '지금 동기화',
   'command.sync.local.discard': '서버에서 내려받기',
   'command.sync.remote.overwrite': '이 기기 올리기',

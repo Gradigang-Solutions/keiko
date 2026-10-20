@@ -7,6 +7,20 @@ import {
 } from '@modelcontextprotocol/server'
 import type { McpLibraries } from './libraries.ts'
 
+/** A tool call slower than this is logged, with where its time went. */
+const SLOW_MS = 5_000
+
+/** One line for a slow tool call: waiting for the library, sync, the tool, sync after. */
+function logSlow(tool: string, started: number, marks: readonly number[]) {
+  const total = Date.now() - started
+  if (total < SLOW_MS) return
+  const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`
+  const [open = started, synced = open, ran = synced, after = ran] = marks
+  console.log(
+    `MCP ${tool} took ${seconds(total)}: library ${seconds(open - started)}, sync ${seconds(synced - open)}, tool ${seconds(ran - synced)}, sync after ${seconds(after - ran)}`,
+  )
+}
+
 /** Who an MCP request is from, as its access token says (`identify`). */
 export interface McpCaller {
   /** The account it's allowed into, as the server knows it (a passkey-only one has no email). */
@@ -92,15 +106,28 @@ export function createMcpEndpoint(options: {
           },
         },
         async (input) => {
-          const outcome = await libraries.use(caller.account.userId, async (library) => {
-            await library.recordAccount(caller.account)
-            await library.sync()
-            const bus = library.device.bus
-            const result = await tools.run(bus, tool.name, input, caller.client ?? undefined)
-            // What it proposed reaches the user's devices now.
-            if (!tool.readOnly && !result.error) await library.sync()
-            return result
-          })
+          const started = Date.now()
+          // When each step ended: the library open (and its turn), sync, the tool, sync again.
+          const marks: number[] = []
+          const outcome = await libraries
+            .use(caller.account.userId, async (library) => {
+              marks.push(Date.now())
+              await library.recordAccount(caller.account)
+              await library.sync()
+              marks.push(Date.now())
+              const bus = library.device.bus
+              const result = await tools.run(bus, tool.name, input, caller.client ?? undefined)
+              marks.push(Date.now())
+              // What it proposed reaches the user's devices now.
+              if (!tool.readOnly && !result.error) await library.sync()
+              marks.push(Date.now())
+              return result
+            })
+            .catch((error: unknown) => {
+              console.error(`MCP ${tool.name} failed`, error)
+              throw error
+            })
+          logSlow(tool.name, started, marks)
           return {
             content: [{ type: 'text' as const, text: outcome.content }],
             ...(outcome.error ? { isError: true } : {}),

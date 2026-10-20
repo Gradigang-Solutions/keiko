@@ -25,8 +25,10 @@ describe('content queries', () => {
     expect(await count('deck:"Biology::Molecular" -tag:biology::cell')).toBe(1)
     expect(await count('mitochondrion is:new')).toBe(2)
     await expect(count('is:nonsense')).rejects.toMatchObject({ code: 'invalidParams' })
-    // A key that isn't a field is text; an unclosed quote is an error, not two terms.
-    expect(await count('c1::mitochondrion')).toBe(2)
+    // As Anki: a name that isn't a search key is a field (none is named c1); a colon in text is
+    // escaped. An unclosed quote is an error, not two terms.
+    expect(await count('c1::mitochondrion')).toBe(0)
+    expect(await count('c1\\:\\:mitochondrion')).toBe(2)
     await expect(count('deck:"Molecular Bio')).rejects.toMatchObject({ code: 'invalidParams' })
 
     const first = await bus.query('card.search', { query: '', limit: 3 })
@@ -60,13 +62,18 @@ describe('content queries', () => {
     const ids = async (query: string) =>
       (await app.bus.query('card.search', { query, limit: 100 })).cards.map((card) => card.id)
     const all = await count('')
-    const positions = await Promise.all(
-      Array.from({ length: all }, (_, i) => ids(`prop:pos=${i + 1}`)),
-    )
+    const positions = await Promise.all([1, 2, 3].map((n) => ids(`prop:pos=${n}`)))
 
-    // Every card new: one per position, from 1, none answered, all added today.
-    expect(positions.map((found) => found.length)).toEqual(Array.from({ length: all }, () => 1))
-    expect(await count('prop:pos<=2')).toBe(2)
+    // Every card new, numbered from 1 as Anki does: a note's cards share its position (the
+    // Krebs note's one card, then the acid and cloze notes' two each). Shown, and sorted by.
+    expect(positions.map((found) => found.length)).toEqual([1, 2, 2])
+    expect(await count('prop:pos<=2')).toBe(3)
+    const byPosition = await app.bus.query('card.search', {
+      query: '',
+      sort: [{ by: 'position' }],
+      limit: 100,
+    })
+    expect(byPosition.cards.map((card) => card.position)).toEqual([1, 2, 2, 3, 3])
     expect(await count('prop:reps=0 added:1')).toBe(all)
     expect(await count('rated:7')).toBe(0)
     expect(await count(`nid:${app.ids.notes.acid}`)).toBe(2)
@@ -92,9 +99,38 @@ describe('content queries', () => {
     expect(await count('rated:3')).toBe(2)
   })
 
+  test("card.count reads Anki's grammar: or, groups, wildcards, words, templates and flags", async () => {
+    const { bus } = await seededApp()
+    const count = (query: string) => bus.query('card.count', { query })
+
+    expect(await count('tag:biology or tag:chemistry')).toBe(5)
+    expect(await count('(tag:biology OR tag:chemistry) -note:cloze')).toBe(3)
+    expect(await count('-(tag:biology or deck:chemistry)')).toBe(0)
+    expect(await count('note:basic*')).toBe(3)
+    expect(await count('card:2')).toBe(2)
+    expect(await count('card:"Card 1"')).toBe(2)
+    expect(await count('w:cycle')).toBe(1)
+    expect(await count('w:cyc')).toBe(0)
+    expect(await count('re:N[A-Z]DH')).toBe(1)
+    expect(await count('m_tochondrion')).toBe(2)
+    expect(await count('Back:_* tag:none')).toBe(0)
+    expect(await count('Back:_*')).toBe(3)
+    expect(await count('flag:0')).toBe(5)
+  })
+
   test("card.count refuses Anki terms it can't read", async () => {
     const { bus } = await seededApp()
-    for (const query of ['prop:pos', 'prop:ease>2', 'prop:ivl>=x', 'added:0', 'rated:7:5']) {
+    for (const query of [
+      'prop:pos',
+      'prop:size>2',
+      'prop:ivl>=x',
+      'added:0',
+      'rated:7:5',
+      'flag:9',
+      'edited:3',
+      'is:buried-sibling',
+      '(tag:biology',
+    ]) {
       await expect(bus.query('card.count', { query })).rejects.toMatchObject({
         code: 'invalidParams',
       })

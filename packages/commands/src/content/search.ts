@@ -1,18 +1,25 @@
 import {
+  builtInNoteTypes,
   daysBetween,
   dueKind,
+  flagColors,
   hex,
   matchesSearch,
   newOrderKey,
   parseSearch,
+  ratings as ratingOrder,
+  searchTerms,
   SearchSyntaxError,
+  templateOf,
   type CardRow,
   type CardStatus,
-  type ReviewRow,
-  ratings as ratingOrder,
-  type SearchProperty,
-  type SearchTerm,
+  type NoteTypeRow,
   type ReadTables,
+  type RecentKind,
+  type ReviewRow,
+  type SearchableCard,
+  type SearchNode,
+  type SearchProperty,
   type StudyView,
   sha256,
   utf8,
@@ -23,9 +30,10 @@ import { CommandError } from '../errors.ts'
 import { allNoteTypes, deckPath } from './lookup.ts'
 import type { cardContents } from './render.ts'
 
+/** What `is:` asks of a card. Relearning is learning and review both, as Anki's. */
 function statusesOf(view: StudyView, card: CardRow): Set<CardStatus> {
   const state = view.states.get(card.id)?.state ?? 'new'
-  const statuses = new Set<CardStatus>([state === 'relearning' ? 'learning' : state])
+  const statuses = new Set<CardStatus>(state === 'relearning' ? ['learning', 'review'] : [state])
   const kind = dueKind(view, card)
   if (kind === 'review' || kind === 'learning') statuses.add('due')
   if (card.suspended) statuses.add('suspended')
@@ -34,47 +42,61 @@ function statusesOf(view: StudyView, card: CardRow): Set<CardStatus> {
   return statuses
 }
 
-function parse(query: string, fields: ReadonlySet<string>): SearchTerm[] {
+function parse(query: string): SearchNode {
   try {
-    return parseSearch(query, { fields })
+    return parseSearch(query)
   } catch (error) {
     if (error instanceof SearchSyntaxError) throw new CommandError('invalidParams', error.message)
     throw error
   }
 }
 
-/** The Browse query language (`@keiko/core` search), as the AI and MCP clients are told it. */
+/** The search language (`@keiko/core` search: Anki's), as the AI and MCP clients are told it. */
 export const searchQuery = z
   .string()
   .describe(
-    "Terms are ANDed; - negates one; quote values with spaces; * matches any characters; case-insensitive. tag:name (and its nested tags), deck:name (and its subdecks), note:\"note type\", is:new|learning|review|due|suspended|buried|flagged, cid:id,id and nid:id,id (cards, notes), a note field by its name as Anki does (Level:N5 matches the whole field, Level:*N5* one holding it), Anki's numbers: prop:pos<=2000 (a new card's place in the new-card order, 1 first: the order cards were imported or repositioned in), prop:ivl>=30, prop:due<=0 (days from today, negative overdue), prop:reps=0, prop:lapses>3 (with < <= > >= = !=), added:7 (added in the last 7 days), rated:7 or rated:7:1 (answered in the last 7 days, graded Again; 2 Hard, 3 Good, 4 Easy). Plain words search the notes' text. An empty query is every card.",
+    'Anki\'s search syntax. Terms side by side are all required; or between two takes either (and binds tighter); - negates a term or a (group); "a phrase"; * any characters, _ one; case-insensitive. Plain words search the notes\' text (w:word a whole word, re:regex, nc:text ignoring accents). Front:dog a field\'s whole value (Front:*dog* holding it, Front: empty, Front:_* not). tag:name (and its children; tag:none), deck:name (and its subdecks), preset:name, note:"note type", card:1 or card:Template, is:new|learn|review|due|suspended|buried|flagged, flag:0-7, prop:ivl|due|reps|lapses|ease|pos|s|d|r with < <= > >= = != (prop:due<=0 due or overdue; prop:pos<=2000 a new card\'s position), added:7, rated:7 or rated:7:1 (1 Again … 4 Easy), introduced:7, resched:7, nid:, cid:, mid:, did: (ids, comma-separated). An empty query is every card.',
   )
 
-/** Each note's note type name, by note id: what `note:` terms match. */
-async function noteTypeNames(store: ReadTables): Promise<Map<string, string>> {
-  const names = new Map((await allNoteTypes(store)).map((type) => [type.id, type.name]))
-  const byNote = new Map<string, string>()
+/** Each note's type, by note id: what `note:`, `card:` and `mid:` terms read. */
+async function noteTypesByNote(store: ReadTables) {
+  const types = new Map((await allNoteTypes(store)).map((type) => [type.id, type]))
+  const byNote = new Map<string, NoteTypeRow | (typeof builtInNoteTypes)[number]>()
   for (const note of await store.all('notes')) {
-    byNote.set(note.id, names.get(note.noteTypeId) ?? '')
+    const type = types.get(note.noteTypeId)
+    if (type) byNote.set(note.id, type)
   }
   return byNote
 }
 
-/** The field names of the library's note types, lowercased: what `name:value` can search. */
-async function fieldNames(store: ReadTables): Promise<Set<string>> {
-  const names = new Set<string>()
-  for (const type of await allNoteTypes(store)) {
-    for (const field of type.fields) names.add(field.name.toLowerCase())
+/** A card's template, as `card:` reads it: its name and number (a cloze card's cloze number). */
+function templateFor(type: Pick<NoteTypeRow, 'kind' | 'templates'>, slot: string) {
+  const found = templateOf(type, slot)
+  if (!found) return null
+  return {
+    name: found.template.name,
+    ordinal: found.cloze ?? type.templates.indexOf(found.template) + 1,
   }
-  return names
+}
+
+/** Each deck's preset's name, its own or the nearest parent's: what `preset:` reads. */
+async function presetNames(store: ReadTables, view: StudyView) {
+  const names = new Map(
+    (await store.all('presets')).filter((p) => !p.deleted).map((p) => [p.id, p.name]),
+  )
+  return (deckId: string): string | null => {
+    for (let deck = view.decks.get(deckId); deck; deck = view.decks.get(deck.parentId ?? '')) {
+      if (deck.presetId) return names.get(deck.presetId) ?? null
+    }
+    return null
+  }
 }
 
 const noFields: ReadonlyMap<string, string> = new Map()
 
 /**
- * The view's cards that a Browse query finds, newest first. `contents` gives a card's note text,
- * read only when the query searches text, and its fields, only for a field term; notes' types
- * are read only for a `note:` term.
+ * The view's cards that a query finds, newest first. What a card's matching needs is read only
+ * when the query asks it: its note's text and fields, note types, presets, reviews, changes.
  */
 export async function searchCards(
   store: ReadTables,
@@ -85,31 +107,37 @@ export async function searchCards(
   },
   query: string,
 ): Promise<CardRow[]> {
-  // Only a `name:` that isn't a known key can be a field: the note types are read for those.
-  const named = /(?:^|\s)-?[\p{L}\p{N}_-]+:/u.test(query)
-  const terms = parse(query, named ? await fieldNames(store) : new Set())
-  const needsText = terms.some((term) => term.field === 'text')
-  const needsFields = terms.some((term) => term.field === 'field')
-  const noteTypes = terms.some((term) => term.field === 'note') ? await noteTypeNames(store) : null
-  const property = terms.some((term) => term.field === 'prop') ? properties(view) : null
-  const needsAdded = terms.some((term) => term.field === 'added')
-  const rated = terms.some((term) => term.field === 'rated') ? await ratings(store, view) : null
+  const tree = parse(query)
+  const kinds = new Set(searchTerms(tree).map((term) => term.kind))
+  const recentKinds = new Set(
+    searchTerms(tree).flatMap((term) => (term.kind === 'recent' ? [term.recent] : [])),
+  )
+  const types =
+    kinds.has('note') || kinds.has('card') || kinds.has('ids') ? await noteTypesByNote(store) : null
+  const presetOf = kinds.has('preset') ? await presetNames(store, view) : null
+  const property = kinds.has('prop') ? properties(view) : null
+  const recent = recentKinds.size > 0 ? await activity(store, view, recentKinds) : null
   const matches: CardRow[] = []
   for (const card of view.cards) {
-    const searchable = {
+    const type = types?.get(card.noteId)
+    const searchable: SearchableCard = {
       id: card.id,
       noteId: card.noteId,
-      text: needsText ? await contents.textOf(card) : '',
+      text: kinds.has('text') ? await contents.textOf(card) : '',
       tags: card.tags,
       deckPath: deckPath(view.decks, card.deckId),
-      noteType: noteTypes?.get(card.noteId) ?? '',
-      fields: needsFields ? await contents.fieldsOf(card) : noFields,
+      deckId: card.deckId,
+      noteType: type?.name ?? '',
+      noteTypeId: type?.id ?? '',
+      fields: kinds.has('field') ? await contents.fieldsOf(card) : noFields,
       statuses: statusesOf(view, card),
+      flag: card.flag === null ? 0 : flagColors.indexOf(card.flag) + 1,
+      ...(presetOf ? { preset: presetOf(card.deckId) } : {}),
+      ...(type && kinds.has('card') ? { template: templateFor(type, card.slot) } : {}),
       ...(property ? { property: (name: SearchProperty) => property(card, name) } : {}),
-      ...(needsAdded ? { addedDaysAgo: daysBetween(view.dayOf(card.createdAt), view.today) } : {}),
-      ...(rated ? { ratedWithin: rated(card) } : {}),
+      ...(recent ? { recent: recent(card) } : {}),
     }
-    if (matchesSearch(searchable, terms)) matches.push(card)
+    if (matchesSearch(searchable, tree)) matches.push(card)
   }
   return matches.toSorted((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1))
 }
@@ -117,21 +145,13 @@ export async function searchCards(
 /**
  * A card's `prop:` numbers. `pos`: a new card's place in the new-card order, 1 the first, counted
  * over every card so studying one doesn't move the others (Anki's position); none once studied.
- * `ivl` and `due` (days from today) are a studied card's; `reps` and `lapses` every card's.
+ * `ivl`, `due` (days from today), `ease`, `s`, `d` and `r` are a studied card's (the last three
+ * FSRS's); `reps` and `lapses` every card's.
  */
 function properties(view: StudyView) {
-  let positions: Map<string, number> | null = null
-  const positionOf = (cardId: string) => {
-    // Each card's place as it was new (`queueKey`, for every card, studied or suspended too),
-    // so positions don't move as cards are studied.
-    positions ??= new Map(
-      view.cards
-        .map((card) => ({ id: card.id, key: queueKey(card) }))
-        .toSorted((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
-        .map((card, i) => [card.id, i + 1]),
-    )
-    return positions.get(cardId) ?? null
-  }
+  let positions: ReadonlyMap<string, number> | null = null
+  const positionOf = (cardId: string) =>
+    (positions ??= newPositions(view.cards)).get(cardId) ?? null
   return (card: CardRow, name: SearchProperty): number | null => {
     const state = view.states.get(card.id) ?? null
     const studied = state !== null && state.state !== 'new'
@@ -146,29 +166,92 @@ function properties(view: StudyView) {
         return state?.reps ?? 0
       case 'lapses':
         return state?.lapses ?? 0
+      // SM-2's ease (2.5); FSRS's stability (days), difficulty from 0 to 1 as Anki shows it (its
+      // 1–10 scaled), and the chance of recall now.
+      case 'ease':
+        return studied ? state.ease : null
+      case 's':
+        return studied ? state.stability : null
+      case 'd':
+        return studied && state.difficulty !== null ? (state.difficulty - 1) / 9 : null
+      case 'r':
+        return studied && state.stability !== null
+          ? view.schedulerOf(card.deckId).retrievability(state, view.now)
+          : null
     }
   }
 }
 
-/** For `rated:` terms: each card's answers, by how many study days ago and with which grade. */
-async function ratings(store: ReadTables, view: StudyView) {
-  const byCard = new Map<string, { daysAgo: number; grade: number }[]>()
-  for (const review of (await store.all('reviews')) as ReviewRow[]) {
-    const answers = byCard.get(review.cardId) ?? []
-    answers.push({
-      daysAgo: daysBetween(view.dayOf(review.at), view.today),
-      grade: ratingOrder.indexOf(review.rating) + 1,
-    })
-    byCard.set(review.cardId, answers)
+/**
+ * For `added:`, `rated:`, `introduced:` and `resched:` terms: whether a card had that activity
+ * within so many study days (1 today). Answers are read for rated and introduced, changes for
+ * resched (a due date set by hand, as Anki's "Set due date").
+ */
+async function activity(store: ReadTables, view: StudyView, kinds: ReadonlySet<RecentKind>) {
+  const daysAgo = (at: number) => daysBetween(view.dayOf(at), view.today)
+  const answers = new Map<string, { daysAgo: number; grade: number }[]>()
+  if (kinds.has('rated') || kinds.has('introduced')) {
+    for (const review of (await store.all('reviews')) as ReviewRow[]) {
+      const list = answers.get(review.cardId) ?? []
+      list.push({ daysAgo: daysAgo(review.at), grade: ratingOrder.indexOf(review.rating) + 1 })
+      answers.set(review.cardId, list)
+    }
   }
-  return (card: CardRow) => (days: number, grade?: number) =>
-    (byCard.get(card.id) ?? []).some(
-      (answer) => answer.daysAgo < days && (grade === undefined || answer.grade === grade),
-    )
+  const rescheduled = new Map<string, number>()
+  if (kinds.has('resched')) {
+    for (const change of await store.all('scheduleChanges')) {
+      if (change.kind !== 'due') continue
+      const ago = daysAgo(change.at)
+      rescheduled.set(change.cardId, Math.min(ago, rescheduled.get(change.cardId) ?? ago))
+    }
+  }
+  return (card: CardRow) =>
+    (kind: RecentKind, days: number, grade?: 1 | 2 | 3 | 4): boolean => {
+      switch (kind) {
+        case 'added':
+          return daysAgo(card.createdAt) < days
+        case 'rated':
+          return (answers.get(card.id) ?? []).some(
+            (answer) => answer.daysAgo < days && (grade === undefined || answer.grade === grade),
+          )
+        case 'introduced': {
+          const first = answers.get(card.id)?.reduce((most, a) => Math.max(most, a.daysAgo), -1)
+          return first !== undefined && first >= 0 && first < days
+        }
+        case 'resched': {
+          const ago = rescheduled.get(card.id)
+          return ago !== undefined && ago < days
+        }
+      }
+    }
+}
+
+/**
+ * Each card's position, as Anki numbers new cards: 1, 2, 3… in the new-card order, a note's cards
+ * made together sharing theirs (an imported card keeps its Anki position's order). Counted over
+ * every card, studied or suspended too, so studying one doesn't renumber the rest; it's a new
+ * card's to show (`prop:pos`, a card's `position`).
+ */
+export function newPositions(cards: readonly CardRow[]): Map<string, number> {
+  // A note's cards made in one run share its first card's place in that run.
+  const runs = new Map<string, number>()
+  const runOf = (card: CardRow) => `${card.createdHlc}|${card.noteId}`
+  for (const card of cards) {
+    if (card.order) continue
+    const run = runOf(card)
+    runs.set(run, Math.min(card.createdPosition, runs.get(run) ?? card.createdPosition))
+  }
+  const keyOf = (card: CardRow) =>
+    card.order
+      ? newOrderKey(card.order.hlc, card.order.position)
+      : newOrderKey(card.createdHlc, runs.get(runOf(card))!)
+  const keys = [...new Set(cards.map(keyOf))].toSorted()
+  const rank = new Map(keys.map((key, i) => [key, i + 1]))
+  return new Map(cards.map((card) => [card.id, rank.get(keyOf(card))!]))
 }
 
 /** Browse's orders, which a search sorts by too. */
-const searchOrders = browseOrders
+const searchOrders = [...browseOrders, 'position'] as const
 
 /** What cards can be sorted by: a search order, a note field (`field:Level`), or chance. */
 type SortBy = (typeof searchOrders)[number] | `field:${string}` | 'random'
@@ -190,7 +273,7 @@ function sortKey(random: boolean) {
   return z
     .object({
       by: by.describe(
-        `created (newest first by default), due (new cards last), front (the note's text), deck, interval, lapses, field:<name> (a note field, e.g. field:Level; numbers inside the text compare by value, so L2 comes before L10; cards without it come last either way)${random ? ', or random (a shuffle)' : ''}.`,
+        `created (newest first by default), due (new cards last, by position), position (a new card's, Anki's; studied cards last), front (the note's text), deck, interval, lapses, field:<name> (a note field, e.g. field:Level; numbers inside the text compare by value, so L2 comes before L10; cards without it come last either way)${random ? ', or random (a shuffle)' : ''}.`,
       ),
       descending: z.boolean().optional(),
       order: z
@@ -238,6 +321,8 @@ export async function sortCards(
   options: { seed?: string; tieBreak: (a: CardRow, b: CardRow) => number },
 ): Promise<CardRow[]> {
   const state = (card: CardRow) => view.states.get(card.id) ?? null
+  let positions: ReadonlyMap<string, number> | null = null
+  const positionOf = (cardId: string) => (positions ??= newPositions(view.cards)).get(cardId)
   type Value = number | string | null
   const valueOf = async (card: CardRow, key: SortKey): Promise<Value> => {
     if (key.by.startsWith('field:')) {
@@ -254,8 +339,14 @@ export async function sortCards(
       case 'created':
         return card.createdAt
       case 'due': {
+        // New cards after studied ones, in their position's order, as Anki's due order.
         const s = state(card)
-        return !s || s.state === 'new' ? Number.POSITIVE_INFINITY : view.dueOf(card.id)
+        if (s && s.state !== 'new') return view.dueOf(card.id)
+        return 1e15 + (positionOf(card.id) ?? 0)
+      }
+      case 'position': {
+        const s = state(card)
+        return s && s.state !== 'new' ? null : (positionOf(card.id) ?? null)
       }
       case 'front':
         return (await contents.textOf(card)).toLocaleLowerCase()
