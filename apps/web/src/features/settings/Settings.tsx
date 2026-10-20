@@ -16,7 +16,7 @@ import { NoteTypeEditor } from './NoteTypeEditor'
 import { NoteTypeSettings } from './NoteTypes'
 import { HistorySettings } from './History'
 import { AppearanceSettings, GeneralSettings, ReviewSettings } from './Preferences'
-import { useSetting } from './rows'
+import { SettingsMenu, useSetting } from './rows'
 import { ShortcutSettings } from './Shortcuts'
 import { ConnectedAppsSettings } from './ConnectedApps'
 import { SyncAccountSettings } from './SyncAccount'
@@ -90,35 +90,32 @@ export function Settings({
   // The AI log's table and a note type's page take the screen's width, without the section list
   // (each has its way back).
   const fullWidth = current === 'aiLog' || noteType !== null
-  return (
-    <div className={cn('mx-auto flex w-full gap-8 px-7 pt-7 pb-7', !fullWidth && 'max-w-content')}>
-      {!fullWidth && (
-        <nav
-          aria-label={t('screen.settings')}
-          className="sticky top-7 flex w-[200px] shrink-0 flex-col gap-0.5 self-start"
+  const menu = fullWidth ? null : (
+    <nav aria-label={t('screen.settings')} className="flex flex-col gap-0.5">
+      {sections.map(({ section: s, title }) => (
+        <a
+          key={s}
+          href={pathOf({ screen: 'settings', section: s })}
+          aria-current={s === current ? 'page' : undefined}
+          className={cn(
+            'flex h-9 items-center rounded-nav px-3 text-[13.5px] text-ink-2 hover:bg-pane',
+            s === current &&
+              'bg-surface font-medium text-ink-1 shadow-[0_0_0_1px_var(--line)] hover:bg-surface',
+          )}
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+            event.preventDefault()
+            open(bus, s)
+          }}
         >
-          {sections.map(({ section: s, title }) => (
-            <a
-              key={s}
-              href={pathOf({ screen: 'settings', section: s })}
-              aria-current={s === current ? 'page' : undefined}
-              className={cn(
-                'flex h-9 items-center rounded-nav px-3 text-[13.5px] text-ink-2 hover:bg-pane',
-                s === current &&
-                  'bg-surface font-medium text-ink-1 shadow-[0_0_0_1px_var(--line)] hover:bg-surface',
-              )}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
-                event.preventDefault()
-                open(bus, s)
-              }}
-            >
-              {t(title)}
-            </a>
-          ))}
-        </nav>
-      )}
-      <div className="min-w-0 flex-1">{noteType ?? pages[current]()}</div>
+          {t(title)}
+        </a>
+      ))}
+    </nav>
+  )
+  return (
+    <div className={cn('mx-auto w-full px-7 pt-7 pb-7', !fullWidth && 'max-w-content')}>
+      <SettingsMenu.Provider value={menu}>{noteType ?? pages[current]()}</SettingsMenu.Provider>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import type { SettingKey, SettingValue } from '@keiko/commands'
 import { cn } from 'cn'
-import type { ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -26,6 +26,12 @@ export function useSetting<K extends SettingKey>(
 }
 
 /** A settings page: its title (and subtitle), then its groups; `wide` for a table (the AI log). */
+/**
+ * The section list Settings shows beside a section's page (none on a phone or a full-width page):
+ * the page puts it beside its content, under its title.
+ */
+export const SettingsMenu = createContext<ReactNode>(null)
+
 export function SettingsPage({
   title,
   subtitle,
@@ -38,14 +44,30 @@ export function SettingsPage({
   children: ReactNode
 }) {
   const phone = usePhone()
+  const menu = useContext(SettingsMenu)
+  const header = (
+    <header className="flex flex-col gap-2">
+      <h1 className="font-serif text-[34px] leading-tight">{title}</h1>
+      {subtitle && <p className="text-[14.5px] text-ink-3">{subtitle}</p>}
+    </header>
+  )
+  // With the section list, the title over the content and the list beside the content: it starts
+  // level with the first group and stays in view as the page scrolls.
+  if (menu && !phone)
+    return (
+      <div className="flex flex-col gap-7">
+        <div className={cn('ps-[232px]', !wide && 'max-w-[992px]')}>{header}</div>
+        <div className="flex items-start gap-8">
+          <div className="sticky top-7 w-[200px] shrink-0">{menu}</div>
+          <div className={cn('flex min-w-0 flex-1 flex-col gap-7', !wide && 'max-w-[760px]')}>
+            {children}
+          </div>
+        </div>
+      </div>
+    )
   return (
     <div className={cn('flex flex-col gap-7', !wide && 'max-w-[760px]')}>
-      {!phone && (
-        <header className="flex flex-col gap-2">
-          <h1 className="font-serif text-[34px] leading-tight">{title}</h1>
-          {subtitle && <p className="text-[14.5px] text-ink-3">{subtitle}</p>}
-        </header>
-      )}
+      {!phone && header}
       {phone && subtitle && <p className="px-1 text-[13px] text-ink-3">{subtitle}</p>}
       {children}
     </div>
