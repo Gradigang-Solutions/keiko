@@ -1284,25 +1284,6 @@ export const ru: Catalog = {
   'palette.openOptions': 'Открыть варианты',
   'palette.count':
     '{count, plural, one {# команда} few {# команды} many {# команд} other {# команды}}',
-  'onboarding.ai': 'Создать колоду с ИИ',
-  'onboarding.aiOptionBody':
-    'Скажите ИИ, что хотите выучить, или дайте ему PDF. Нужен поставщик ИИ.',
-  'onboarding.continue': 'Продолжить',
-  'onboarding.back': 'Назад',
-  'onboarding.finish': 'Готово',
-  'onboarding.aiTitle': 'Добавить ИИ-наставника?',
-  'onboarding.aiBody':
-    'Необязательно. Keiko полностью работает и без него, а ИИ можно выключить в любой момент.',
-  'onboarding.aiExplain': 'Объяснять',
-  'onboarding.aiExplainBody': 'карточку во время повторения, опираясь на материалы темы.',
-  'onboarding.aiDecks': 'Создавать колоды',
-  'onboarding.aiDecksBody':
-    'из PDF и заметок — как предпросмотр, который вы принимаете или отклоняете.',
-  'onboarding.aiPatterns': 'Замечать закономерности',
-  'onboarding.aiPatternsBody': 'например тему, в которой вы постоянно ошибаетесь.',
-  'onboarding.aiClaude': 'Модели Claude · вставьте API-ключ',
-  'onboarding.aiGpt': 'Модели GPT · вставьте API-ключ',
-  'onboarding.aiConnected': 'Подключено',
   'onboarding.step': 'Шаг {step} из {steps}',
   'onboarding.title': 'С чего хотите начать?',
   'onboarding.body': 'Остальное всегда можно сделать позже.',

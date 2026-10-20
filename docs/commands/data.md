@@ -61,8 +61,8 @@ Notes:
 
 | Command | Title | Properties | Screens |
 |---|---|---|---|
-| `onboarding.complete` | Finish setup | writes, no undo, ai: never | O2, O3 |
-| `onboarding.skip` | Skip for now | writes, no undo, ai: never | O3 |
+| `onboarding.complete` | Finish setup | writes, no undo, ai: never | O2 |
+| `onboarding.skip` | Skip for now | writes, no undo, ai: never | O2 |
 
 Sync notes:
 - `sync.local.discard` (Download from server) replaces this device's library with the account's: its changes not yet synced are lost. `sync.remote.overwrite` (Upload this device) replaces the account's library with this device's, as a new generation every other device downloads at its next sync. Both take a typed confirmation (the words `discard` and `overwrite`). A download backs up the library it replaces on the device and clears the undo history; an upload leaves this device's library as it is.

@@ -78,7 +78,7 @@ Reviewing and applying proposals are user commands in [proposal.md](proposal.md)
 
 | Command | Title | Properties | Keys | Screens |
 |---|---|---|---|---|
-| `ai.provider.connect` | Connect provider | long, ai: never | | 08b, O3 |
+| `ai.provider.connect` | Connect provider | long, ai: never | | 08b |
 | `ai.provider.disconnect` | Disconnect provider | confirm, ai: never | | 08b |
 | `ai.provider.test` | Test connection | long, ai: never | | 08b |
 | `ai.log.export` | Export request log | long, ai: never | | 08c |
