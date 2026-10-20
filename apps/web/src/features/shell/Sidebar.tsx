@@ -118,17 +118,15 @@ export function Sidebar() {
           </button>
         </div>
       ) : (
-        <RailTip rail label={toggleLabel}>
-          <button
-            type="button"
-            aria-label={toggleLabel}
-            className="group relative flex size-[26px] items-center justify-center rounded-nav hover:bg-pane focus-visible:bg-pane"
-            onClick={toggleSidebar}
-          >
-            <span className="flex group-hover:invisible group-focus-visible:invisible">{logo}</span>
-            <PanelLeftOpen className="invisible absolute size-5 text-ink-2 group-hover:visible group-focus-visible:visible rtl:-scale-x-100" />
-          </button>
-        </RailTip>
+        <button
+          type="button"
+          aria-label={toggleLabel}
+          className="group relative flex size-[26px] items-center justify-center rounded-nav hover:bg-pane focus-visible:bg-pane"
+          onClick={toggleSidebar}
+        >
+          <span className="flex group-hover:invisible group-focus-visible:invisible">{logo}</span>
+          <PanelLeftOpen className="invisible absolute size-5 text-ink-2 group-hover:visible group-focus-visible:visible rtl:-scale-x-100" />
+        </button>
       )}
 
       <div className={cn('flex flex-col gap-px', rail && 'items-center')}>
