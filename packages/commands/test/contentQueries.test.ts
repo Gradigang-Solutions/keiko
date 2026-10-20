@@ -84,12 +84,12 @@ describe('content queries', () => {
     await endSession(app)
     const answered = await ids('rated:1')
 
-    // Answered cards lose their position; the others keep theirs (Anki's: no renumbering).
+    // Answered cards keep the place they had while new, and nothing is renumbered.
     expect(answered).toHaveLength(2)
     expect(await count('rated:1:1')).toBe(1)
     expect(await count('prop:reps>=1 prop:due<=0')).toBe(2)
     for (const [i, found] of positions.entries()) {
-      expect(await ids(`prop:pos=${i + 1}`)).toEqual(found.filter((id) => !answered.includes(id)))
+      expect(await ids(`prop:pos=${i + 1}`)).toEqual(found)
     }
 
     app.clock.advance(2 * DAY)

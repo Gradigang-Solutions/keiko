@@ -55,7 +55,7 @@ function parse(query: string): SearchNode {
 export const searchQuery = z
   .string()
   .describe(
-    'Anki\'s search syntax. Terms side by side are all required; or between two takes either (and binds tighter); - negates a term or a (group); "a phrase"; * any characters, _ one; case-insensitive. Plain words search the notes\' text (w:word a whole word, re:regex, nc:text ignoring accents). Front:dog a field\'s whole value (Front:*dog* holding it, Front: empty, Front:_* not). tag:name (and its children; tag:none), deck:name (and its subdecks), preset:name, note:"note type", card:1 or card:Template, is:new|learn|review|due|suspended|buried|flagged, flag:0-7, prop:ivl|due|reps|lapses|ease|pos|s|d|r with < <= > >= = != (prop:due<=0 due or overdue; prop:pos<=2000 a new card\'s position), added:7, rated:7 or rated:7:1 (1 Again … 4 Easy), introduced:7, resched:7, nid:, cid:, mid:, did: (ids, comma-separated). An empty query is every card.',
+    'Anki\'s search syntax. Terms side by side are all required; or between two takes either (and binds tighter); - negates a term or a (group); "a phrase"; * any characters, _ one; case-insensitive. Plain words search the notes\' text (w:word a whole word, re:regex, nc:text ignoring accents). Front:dog a field\'s whole value (Front:*dog* holding it, Front: empty, Front:_* not). tag:name (and its children; tag:none), deck:name (and its subdecks), preset:name, note:"note type", card:1 or card:Template, is:new|learn|review|due|suspended|buried|flagged, flag:0-7, prop:ivl|due|reps|lapses|ease|pos|s|d|r with < <= > >= = != (prop:due<=0 due or overdue; prop:pos<=2000 a card\'s position in the new-card order, studied cards by the place they had while new), added:7, rated:7 or rated:7:1 (1 Again … 4 Easy), introduced:7, resched:7, nid:, cid:, mid:, did: (ids, comma-separated). An empty query is every card.',
   )
 
 /** Each note's type, by note id: what `note:`, `card:` and `mid:` terms read. */
@@ -143,8 +143,8 @@ export async function searchCards(
 }
 
 /**
- * A card's `prop:` numbers. `pos`: a new card's place in the new-card order, 1 the first, counted
- * over every card so studying one doesn't move the others (Anki's position); none once studied.
+ * A card's `prop:` numbers. `pos`: its place in the new-card order, 1 the first (`newPositions`),
+ * studied cards included.
  * `ivl`, `due` (days from today), `ease`, `s`, `d` and `r` are a studied card's (the last three
  * FSRS's); `reps` and `lapses` every card's.
  */
@@ -157,7 +157,7 @@ function properties(view: StudyView) {
     const studied = state !== null && state.state !== 'new'
     switch (name) {
       case 'pos':
-        return studied ? null : positionOf(card.id)
+        return positionOf(card.id)
       case 'ivl':
         return studied ? state.interval : null
       case 'due':
@@ -228,9 +228,9 @@ async function activity(store: ReadTables, view: StudyView, kinds: ReadonlySet<R
 
 /**
  * Each card's position, as Anki numbers new cards: 1, 2, 3… in the new-card order, a note's cards
- * made together sharing theirs (an imported card keeps its Anki position's order). Counted over
- * every card, studied or suspended too, so studying one doesn't renumber the rest; it's a new
- * card's to show (`prop:pos`, a card's `position`).
+ * made together sharing theirs (an imported card keeps its Anki position's order). Every card has
+ * one, a studied card the place it had while new (Anki keeps it as the original position), so
+ * studying doesn't renumber the rest and `prop:pos` finds studied cards too.
  */
 export function newPositions(cards: readonly CardRow[]): Map<string, number> {
   // A note's cards made in one run share its first card's place in that run.
@@ -273,7 +273,7 @@ function sortKey(random: boolean) {
   return z
     .object({
       by: by.describe(
-        `created (newest first by default), due (new cards last, by position), position (a new card's, Anki's; studied cards last), front (the note's text), deck, interval, lapses, field:<name> (a note field, e.g. field:Level; numbers inside the text compare by value, so L2 comes before L10; cards without it come last either way)${random ? ', or random (a shuffle)' : ''}.`,
+        `created (newest first by default), due (new cards last, by position), position (the new-card order, studied cards in the place they had while new), front (the note's text), deck, interval, lapses, field:<name> (a note field, e.g. field:Level; numbers inside the text compare by value, so L2 comes before L10; cards without it come last either way)${random ? ', or random (a shuffle)' : ''}.`,
       ),
       descending: z.boolean().optional(),
       order: z
@@ -344,10 +344,8 @@ export async function sortCards(
         if (s && s.state !== 'new') return view.dueOf(card.id)
         return 1e15 + (positionOf(card.id) ?? 0)
       }
-      case 'position': {
-        const s = state(card)
-        return s && s.state !== 'new' ? null : (positionOf(card.id) ?? null)
-      }
+      case 'position':
+        return positionOf(card.id) ?? null
       case 'front':
         return (await contents.textOf(card)).toLocaleLowerCase()
       case 'deck':

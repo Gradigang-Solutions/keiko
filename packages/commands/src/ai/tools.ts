@@ -206,6 +206,27 @@ const retryParam = {
     "Your own id for this change, any string unique to it: calling again with the same one (after a call that failed or timed out) returns the change it already proposed, never a second one. Leave it out if you won't retry.",
 }
 
+/** What a dry run would write, as words: "1,996 notes and 1 topic" (the user's data, not counts). */
+function changeCount(changes: Record<string, number>): string {
+  const names: Record<string, [string, string]> = {
+    notes: ['note', 'notes'],
+    cards: ['card', 'cards'],
+    decks: ['deck', 'decks'],
+    topics: ['topic', 'topics'],
+    noteTypes: ['note type', 'note types'],
+    presets: ['preset', 'presets'],
+    materials: ['material', 'materials'],
+    highlights: ['highlight', 'highlights'],
+    scheduleChanges: ['schedule change', 'schedule changes'],
+    settings: ['setting', 'settings'],
+  }
+  const parts = Object.entries(changes)
+    .filter(([table]) => table in names)
+    .map(([table, n]) => `${n.toLocaleString('en')} ${names[table]![n === 1 ? 0 : 1]}`)
+  if (parts.length === 0) return 'nothing'
+  return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
+}
+
 const DRY_RUN_PARAM = 'dryRun'
 
 const dryRunParam = {
@@ -295,7 +316,7 @@ export function mcpTools(
         })
         if (outcome.status === 'checked')
           return {
-            content: `Checked, not proposed: it would write ${outcome.changes} rows.${found(outcome)}`,
+            content: `Checked, not proposed: it would change ${changeCount(outcome.changes)}.${found(outcome)}`,
           }
         if (outcome.status === 'done')
           return { content: cut(JSON.stringify(outcome.result ?? null), 'mcp') }
