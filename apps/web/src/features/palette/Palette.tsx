@@ -60,6 +60,7 @@ const anywhere = new Set([
   'ui.import.open',
   'ui.export.open',
   'ui.search.open',
+  'ui.sidebar.set',
 ])
 
 type Group = 'recent' | 'navigate' | 'create' | 'review' | 'app' | 'sync' | 'settings' | 'shortcuts'

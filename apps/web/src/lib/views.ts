@@ -16,6 +16,8 @@ import { useSyncExternalStore } from 'react'
  * window, cleared data).
  */
 export interface Views {
+  /** Whether the app's sidebar shows its labels, or icons only. */
+  'sidebar.expanded': boolean
   'home.deckSort': DeckSort
   'browse.sort': { by: BrowseOrder; descending?: boolean }
   'browse.columns': BrowseColumn[]
@@ -58,6 +60,7 @@ export interface Views {
 }
 
 const defaults: Views = {
+  'sidebar.expanded': true,
   'home.deckSort': 'due',
   'browse.sort': { by: 'created' },
   'browse.columns': ['front', 'tags', 'status', 'due', 'lapses', 'deck', 'interval'],

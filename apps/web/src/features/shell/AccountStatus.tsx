@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,8 +39,11 @@ function MenuIcon({ icon: Icon }: { icon: LucideIcon }) {
 export function AccountStatus({
   variant = 'sidebar',
 }: {
-  /** Where it shows: the sidebar's footer, the phone's top bar (the avatar), More's account row. */
-  variant?: 'sidebar' | 'avatar' | 'row'
+  /**
+   * Where it shows: the sidebar's footer, the collapsed sidebar's (`rail`, the avatar), the
+   * phone's top bar (the avatar), More's account row.
+   */
+  variant?: 'sidebar' | 'rail' | 'avatar' | 'row'
 }) {
   const t = useT()
   const format = useFormat()
@@ -96,12 +100,14 @@ export function AccountStatus({
     <>
       <DropdownMenu onOpenChange={(open) => open && loadOthers()}>
         <DropdownMenuTrigger asChild>
-          {variant === 'avatar' ? (
+          {variant === 'avatar' || variant === 'rail' ? (
             <button
               type="button"
               aria-label={`${name} · ${line}`}
-              title={view.reason ?? undefined}
-              className="relative rounded-full"
+              title={
+                variant === 'rail' ? `${name} · ${view.reason ?? line}` : (view.reason ?? undefined)
+              }
+              className={cn('relative rounded-full', variant === 'rail' && 'mt-2')}
             >
               <Avatar name={name} image={account?.image ?? library.profile?.image} />
               {warn ? (
@@ -147,7 +153,7 @@ export function AccountStatus({
           )}
         </DropdownMenuTrigger>
         <DropdownMenuContent
-          side={variant === 'sidebar' ? 'top' : 'bottom'}
+          side={variant === 'sidebar' || variant === 'rail' ? 'top' : 'bottom'}
           align={variant === 'avatar' ? 'end' : 'start'}
           className="w-64"
         >
