@@ -1,4 +1,5 @@
 import { CheckCheck } from 'lucide-react'
+import { BarSeries } from '@/components/Series'
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
@@ -20,7 +21,6 @@ export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
   const phone = usePhone()
   const forecast = useQuery('review.forecast.get', { days: 8 })
   const days = forecast?.slice(1)
-  const busiest = Math.max(1, ...(days ?? []).map((day) => day.count))
   const wait = nextDueAt === null ? null : nextDueAt - Date.now()
   return (
     <div className="flex h-dvh px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] flex-col overflow-hidden bg-paper">
@@ -54,24 +54,23 @@ export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
           {days && (
             <section className="rounded-xl border border-line bg-surface px-[18px] py-4">
               <div className="mb-3 text-[13px] font-semibold">{t('review.comingUp')}</div>
-              <div className="flex h-[104px] items-end gap-2">
-                {days.map((day, i) => (
-                  <div key={day.date} className="flex flex-1 flex-col items-center gap-1.5">
-                    <span className="font-mono text-[10.5px] text-ink-4">
-                      {format.number(day.count)}
-                    </span>
-                    <div
-                      className={i === 0 ? 'w-full rounded bg-brand' : 'w-full rounded bg-line'}
-                      style={{ height: `${Math.max(2, (52 * day.count) / busiest)}px` }}
-                    />
-                    <span className={i === 0 ? 'text-[11px] text-ink-1' : 'text-[11px] text-ink-4'}>
-                      {i === 0
-                        ? t('review.tomorrowShort')
-                        : format.day(day.date, { weekday: 'short' })}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <BarSeries
+                height={104}
+                ticks="all"
+                values
+                minHeight={2}
+                color="var(--muted)"
+                colors={days.map((_day, i) => (i === 0 ? 'var(--color-brand)' : 'var(--muted)'))}
+                points={days.map((day, i) => {
+                  const label =
+                    i === 0 ? t('review.tomorrowShort') : format.day(day.date, { weekday: 'short' })
+                  return {
+                    label,
+                    value: day.count,
+                    tooltip: `${label}: ${t('stats.reviewsCount', { count: day.count })}`,
+                  }
+                })}
+              />
             </section>
           )}
         </div>

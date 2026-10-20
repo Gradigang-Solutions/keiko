@@ -83,10 +83,8 @@ export function Stats() {
             <TimeCard scope={shown} />
             <AnswersCard range={range} scope={shown} />
           </div>
-          <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-            <ByDeck range={range} goal={goal} />
-            <ByTopic range={range} goal={goal} />
-          </div>
+          <ByDeck range={range} goal={goal} />
+          <ByTopic range={range} goal={goal} />
         </>
       )}
     </div>
@@ -282,15 +280,12 @@ function Kpis({
   const kept = useLastAnswer(read === undefined ? undefined : { summary: read, range })
   const summary = kept?.summary
   const streak = useQuery('review.streak.get', undefined, [minute], true)
-  const today = useQuery('review.forecast.get', { days: 1 }, [minute], true)?.[0]?.date
-  if (!summary || !today || !kept) return <div className="h-[112px]" />
+  if (!summary || !kept) return <div className="h-[112px]" />
   range = kept.range
   const change =
     summary.previousReviews === null || summary.previousReviews === 0
       ? null
       : summary.reviews / summary.previousReviews - 1
-  const days = statsRangeDays(range, today)
-  const perDay = days ? Math.round(summary.minutes / days) : null
   const cells: { label: string; value: ReactNode; detail: string; tone?: string }[] = [
     {
       label: t('stats.reviews'),
@@ -313,7 +308,7 @@ function Kpis({
     {
       label: t('stats.time'),
       value: format.duration(summary.minutes * 60_000),
-      detail: perDay === null ? t('stats.allTime') : t('stats.perDay', { minutes: perDay }),
+      detail: t('stats.perDay', { minutes: summary.minutesPerDay }),
     },
     {
       label: t('stats.learned'),
@@ -497,7 +492,7 @@ function Forecast({ scope, days }: { scope: Scope; days: number }) {
             }`}
       </p>
       <BarSeries
-        color="var(--color-ink-4)"
+        color="var(--muted)"
         points={forecast.ahead.map((day) => {
           const date = format.day(day.date, { day: 'numeric', month: 'short' })
           return {
@@ -517,7 +512,12 @@ function TimeCard({ scope }: { scope: Scope }) {
   const time = useLastAnswer(
     useQueryOrNull('stats.time.get', { days: 14, scope }, [useMinute()], true),
   )
-  const average = time ? Math.round(time.reduce((sum, day) => sum + day.minutes, 0) / 14) : 0
+  // Averaged from the first day with time on: days before studying started don't count.
+  const first = time?.findIndex((day) => day.minutes > 0) ?? -1
+  const average =
+    time && first >= 0
+      ? Math.round(time.reduce((sum, day) => sum + day.minutes, 0) / (time.length - first))
+      : 0
   return (
     <Card title={t('stats.time14')} detail={t('stats.average', { minutes: average })}>
       {time ? (
@@ -567,6 +567,10 @@ function AnswersCard({ range, scope }: { range: StatsRange; scope: Scope }) {
   )
 }
 
+/** By deck's and By topic's tables: the same height at most, scrolling under a sticky header. */
+const tableScroll = '-mx-5 max-h-[480px] overflow-auto'
+const tableHead = 'sticky top-0 border-b border-line-soft bg-surface text-[11.5px] text-ink-4'
+
 function ByDeck({ range, goal }: { range: StatsRange; goal: number }) {
   const t = useT()
   const format = useFormat()
@@ -588,9 +592,9 @@ function ByDeck({ range, goal }: { range: StatsRange; goal: number }) {
   )
   return (
     <Card title={t('stats.byDeck')}>
-      <div className="-mx-5 overflow-x-auto">
+      <div className={tableScroll}>
         <table className="w-full min-w-[460px] text-[13px]">
-          <thead className="border-b border-line-soft text-[11.5px] text-ink-4">
+          <thead className={tableHead}>
             <tr>
               {header('deck', t('stats.col.deck'), 'px-5 text-start')}
               {header('reviews', t('stats.col.reviews'), 'px-3 text-end')}
@@ -711,9 +715,9 @@ function ByTopic({
         </button>
       }
     >
-      <div className="-mx-5 max-h-[360px] overflow-auto">
+      <div className={tableScroll}>
         <table className="w-full min-w-[380px] text-[13px]">
-          <thead className="sticky top-0 border-b border-line-soft bg-surface text-[11.5px] text-ink-4">
+          <thead className={tableHead}>
             <tr>
               {header('topic', t('stats.col.topic'), 'px-5 text-start')}
               {header('retention', t('stats.col.retention'), 'px-3 text-end')}

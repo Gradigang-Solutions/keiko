@@ -120,7 +120,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 | Element | Behaviour |
 |---|---|
 | Header | Soft accent check, "You're all caught up", time until the next card is due. |
-| Coming up | 7-day forecast, tomorrow highlighted, "~17 min tomorrow". |
+| Coming up | 7-day forecast, tomorrow highlighted, "~17 min tomorrow"; the same chart library as Stats, a day's reviews on hover. |
 | Suggestions | "Read: Yield bookkeeping" (note in the weakest topic) and "Add new cards" (with a note that today's new-card limit is used). |
 
 ---
@@ -237,3 +237,4 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 - Fixed (2026-10-18, owner's report): a card's SVG drawings show (a pitch accent graph), in the text as in Anki, black lines following the dark theme; the sanitiser dropped them, leaving their letters as loose text.
 - Fixed (2026-10-18, owner's report): Review's Undo stays within the review: it hides a revealed answer, then takes back the session's grades and the card actions taken from its menus, one at a time, and does nothing once none is left. It took back whatever was last undoable anywhere (a Settings change), and never a reveal.
 - Built (A6b, 2026-10-18): Session complete's ✦ Analyze with AI (while AI is on), centred under the cards, full width on a phone: an Ask AI chat on the session (`ai.session.analyze`), its chip carrying the session's digest and, under it, the app's chart of Again per 20 cards.
+- Changed (2026-10-20, owner's choice): Caught up's Coming up is drawn with the chart library Stats uses (Recharts), like Home's next 7 days, in place of bars of its own.

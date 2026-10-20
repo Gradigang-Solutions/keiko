@@ -85,6 +85,7 @@ Other scripts (Japanese, Chinese, Korean, Arabic) take their own fonts beside th
 - Spacing: 4 px base — 4, 8, 12, 16, 20, 24, 28, 32, 40.
 - Radius: 5 kbd · 7 nav, chips · 8 controls · 11 grade buttons · 14 cards · 16 dialogs, review card · 20 mobile card.
 - Elevation: hairline borders first; shadows only for floating layers (popovers, toasts, dialogs).
+- Scrollbars: thin, a rounded thumb in the theme's faintest ink (`--ink-4` at 45%) on a clear track, everywhere in the app.
 
 ## Layout
 

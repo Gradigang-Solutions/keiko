@@ -26,7 +26,7 @@ export interface ThemeColors {
   ink3: string
   /** Meta and labels. */
   ink4: string
-  /** Zero values only. */
+  /** Zero values, and the forecasts' bars. */
   muted: string
   /** Primary actions, new, links, selection, the logo: the fill. */
   accent: string

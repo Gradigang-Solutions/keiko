@@ -69,7 +69,7 @@ One card, five cells: **Mastery** 48% (−6 this week) with a stacked bar Mature
 |---|---|
 | Weak spots | AI/stats insight in serif ("6 of your 9 lapses this week are yield questions…"), an info mark beside the title explaining it (a tooltip; a popover a tap opens on a phone), top 3 lapsing items with counts read as "2× Again" (Again answers in the last 30 days, learning steps included; answers in a preview don't count), "✦ Ask AI why ⌘J". Hidden when AI is off (falls back to the lapse list). |
 | In decks | Decks containing cards with this tag, with card counts. Opens Decks. |
-| Reviews | 30-day bar chart of reviews on this topic; last week in accent. |
+| Reviews | 30-day bar chart of reviews on this topic (the same chart library as Stats); last week in accent; hovering a day gives its reviews. |
 
 ## 8. Document viewer (04b)
 
@@ -138,3 +138,4 @@ Replaces the content area; tree pane stays.
 - Built (A6a, 2026-10-18): ✦ Draft with AI beside Write summary when the topic has none; a summary or note the AI wrote reads "Drafted with AI" until the user edits it (owner's choice: the mark goes away with an edit, rather than "edited by you"). ✦ Draft cards from highlights in the highlights panel (and the phone's sheet): cards for the highlights without one, each linked to its highlight once applied, into the deck holding most of the topic's cards.
 - Fixed (2026-10-18, owner's note): the tree pane stays in place as the page scrolls, its background the window's height; the page was held to the window's height, so the pane scrolled away and its background ended there.
 - Built (A6b, 2026-10-18): Weak spots' ✦ Ask AI why (while AI is on, when some card lapsed): an Ask AI chat on why the topic's cards answered Again most fail (`ai.topic.analyze`), with the topic as its chip. Not ⌘J, which opens Ask AI everywhere. The serif reading above the list isn't written: it would cost a request each time the page opens.
+- Changed (2026-10-20, owner's choice): Reviews is drawn with the chart library Stats uses (Recharts), in place of bars of its own.

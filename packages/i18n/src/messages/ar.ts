@@ -143,7 +143,6 @@ export const ar: Catalog = {
   'home.customSession': 'جلسة مخصصة',
   'home.next7Days': 'الأيام السبعة القادمة',
   'home.forecast': 'التوقعات',
-  'home.today': 'اليوم',
   'home.streak': 'سلسلة الأيام',
   'home.streakBest': 'الأفضل {best}',
   'home.streakDays':
@@ -1143,7 +1142,6 @@ export const ar: Catalog = {
   'stats.goal': 'الهدف {goal}',
   'stats.time': 'وقت الدراسة',
   'stats.perDay': '{minutes} دقيقة يوميًا في المتوسط',
-  'stats.allTime': 'منذ البداية',
   'stats.learned': 'البطاقات المتعلَّمة',
   'stats.mature': 'الناضجة: {count}',
   'stats.streak': 'سلسلة الأيام',

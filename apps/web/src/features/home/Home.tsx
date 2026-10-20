@@ -26,6 +26,7 @@ import { EmptyHome } from './EmptyHome'
 import { ResumeImport } from '@/features/import'
 import { TopicDot } from '@/components/Topic'
 import { DeckTile, initials } from '@/components/DeckTile'
+import { BarSeries } from '@/components/Series'
 import { Sparkline } from '@/components/Sparkline'
 import { WeekStrip } from '@/components/WeekStrip'
 
@@ -202,13 +203,13 @@ function DueToday({
   const { bus } = useDevice()
   const startReview = useStartReview()
   const queue = useQuery('review.queue.get', {}, [minute], true)
-  const forecast = useQuery('review.forecast.get', { days: 7 }, [minute], true)
+  // The 7 days from tomorrow: today's cards are the count beside it.
+  const forecast = useQuery('review.forecast.get', { days: 8 }, [minute], true)?.slice(1)
   const kinds = [
     { kind: 'review', count: queue?.review ?? 0, color: 'bg-ink-1' },
     { kind: 'learning', count: queue?.learning ?? 0, color: 'bg-amber' },
     { kind: 'new', count: queue?.new ?? 0, color: 'bg-brand' },
   ] as const
-  const busiest = Math.max(1, ...(forecast ?? []).map((day) => day.count))
   return (
     <div
       className={cn(
@@ -277,30 +278,21 @@ function DueToday({
               {t('home.forecast')}
             </button>
           </div>
-          <div className="flex h-24 items-end gap-2 pt-2">
-            {(forecast ?? []).map((day, i) => (
-              <div key={day.date} className="flex flex-1 flex-col items-center gap-1.5">
-                <div className="font-mono text-[10.5px] text-ink-4">{format.number(day.count)}</div>
-                <div
-                  className={cn('w-full rounded', i === 0 ? 'bg-brand' : 'bg-line')}
-                  style={{ height: `${Math.max(2, (64 * day.count) / busiest)}px` }}
-                />
-              </div>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            {(forecast ?? []).map((day, i) => (
-              <div
-                key={day.date}
-                className={cn(
-                  'flex-1 text-center text-[11px]',
-                  i === 0 ? 'text-ink-1' : 'text-ink-4',
-                )}
-              >
-                {i === 0 ? t('home.today') : format.day(day.date, { weekday: 'short' })}
-              </div>
-            ))}
-          </div>
+          <BarSeries
+            height={120}
+            ticks="all"
+            values
+            minHeight={2}
+            color="var(--muted)"
+            points={(forecast ?? []).map((day) => {
+              const label = format.day(day.date, { weekday: 'short' })
+              return {
+                label,
+                value: day.count,
+                tooltip: `${label}: ${t('stats.reviewsCount', { count: day.count })}`,
+              }
+            })}
+          />
         </div>
       )}
     </div>
