@@ -39,7 +39,7 @@ export function SettingsPage({
 }) {
   const phone = usePhone()
   return (
-    <div className={cn('mx-auto flex w-full flex-col gap-7', !wide && 'max-w-[760px]')}>
+    <div className={cn('flex flex-col gap-7', !wide && 'max-w-[760px]')}>
       {!phone && (
         <header className="flex flex-col gap-2">
           <h1 className="font-serif text-[34px] leading-tight">{title}</h1>

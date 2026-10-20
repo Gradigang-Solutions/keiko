@@ -11,7 +11,7 @@ Mockups — desktop: [General](../design/mockups/08-settings/desktop/08d-general
 | Region | Size | Behaviour |
 |---|---|---|
 | App shell | Sidebar | Standard. |
-| Section list | 180–220 px | General · Review · AI assistant · Appearance · Note types · Keyboard shortcuts · Sync & account · Connected apps · Import & export · History. Current section is a white pill. A side panel at the screen's edge like the topic tree and Ask AI's chats: its header (Settings, its toggle at the end), toggled with ⌘\ (`ui.sidePanel.set`), resizable by its end edge; closed, the toggle floats at the top-start corner. |
+| Section list | 200 px, beside the section's page in the centred content column, sticky | General · Review · AI assistant · Appearance · Note types · Keyboard shortcuts · Sync & account · Connected apps · Import & export · History. Current section is a white pill. Always shown. The AI request log and a note type's page take the screen's width without it, each with its way back (← AI assistant, ← Note types). |
 | Content | Max 760 px (request log: wider) | Title (Newsreader 34 px), optional subtitle, then **groups**. |
 | Group | Title + optional caption, then a card of rows | Row = label + description on the left, control on the right; hairline between rows. |
 
@@ -250,3 +250,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Changed (2026-10-20, owner's request): a note type's page shows inside Settings as the AI log does: the section list beside it (Note types current), the page taking the screen's width; the list's toggle works there too.
 - Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.
 - Changed (2026-10-20, owner's request): on a note type's page, the Cards heading sits above the editor and the preview, so the preview starts level with the template editor's box.
+- Changed (2026-10-20, owner's request): the section list is back as it was, beside the page in the content column and always shown (with the sidebar collapsing to icons, hiding it gained little). The AI request log and a note type's page take the screen's width without the list, each with its way back, so the list never moves.

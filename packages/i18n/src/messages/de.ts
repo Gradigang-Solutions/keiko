@@ -872,8 +872,6 @@ export const de: Catalog = {
   'noteTypes.pane': 'Bearbeiten oder Vorschau',
   'noteTypes.edit': 'Bearbeiten',
   'settings.shortcuts': 'Tastenkürzel',
-  'settings.showMenu': 'Bereiche anzeigen',
-  'settings.resizeMenu': 'Größe der Bereichsliste ändern',
   'settings.sync': 'Sync & Konto',
   'settings.data': 'Import & Export',
   'settings.history': 'Verlauf',

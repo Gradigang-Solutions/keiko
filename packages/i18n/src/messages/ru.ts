@@ -888,8 +888,6 @@ export const ru: Catalog = {
   'noteTypes.pane': 'Правка или просмотр',
   'noteTypes.edit': 'Изменить',
   'settings.shortcuts': 'Сочетания клавиш',
-  'settings.showMenu': 'Показать разделы',
-  'settings.resizeMenu': 'Изменить размер списка разделов',
   'settings.sync': 'Синхронизация и аккаунт',
   'settings.data': 'Импорт и экспорт',
   'settings.history': 'История',

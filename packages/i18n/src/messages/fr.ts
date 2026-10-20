@@ -874,8 +874,6 @@ export const fr: Catalog = {
   'noteTypes.pane': 'Modifier ou prévisualiser',
   'noteTypes.edit': 'Modifier',
   'settings.shortcuts': 'Raccourcis clavier',
-  'settings.showMenu': 'Afficher les sections',
-  'settings.resizeMenu': 'Redimensionner les sections',
   'settings.sync': 'Synchronisation et compte',
   'settings.data': 'Import et export',
   'settings.history': 'Historique',

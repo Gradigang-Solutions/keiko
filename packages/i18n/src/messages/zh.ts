@@ -808,8 +808,6 @@ export const zh: Catalog = {
   'noteTypes.pane': '编辑或预览',
   'noteTypes.edit': '编辑',
   'settings.shortcuts': '键盘快捷键',
-  'settings.showMenu': '显示分区',
-  'settings.resizeMenu': '调整分区列表大小',
   'settings.sync': '同步与账户',
   'settings.data': '导入与导出',
   'settings.history': '历史记录',

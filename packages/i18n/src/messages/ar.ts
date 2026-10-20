@@ -869,8 +869,6 @@ export const ar: Catalog = {
   'noteTypes.pane': 'تحرير أو معاينة',
   'noteTypes.edit': 'تحرير',
   'settings.shortcuts': 'اختصارات لوحة المفاتيح',
-  'settings.showMenu': 'أظهر الأقسام',
-  'settings.resizeMenu': 'غيّر حجم قائمة الأقسام',
   'settings.sync': 'المزامنة والحساب',
   'settings.data': 'الاستيراد والتصدير',
   'settings.history': 'السجل',

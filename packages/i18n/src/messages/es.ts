@@ -867,8 +867,6 @@ export const es: Catalog = {
   'noteTypes.pane': 'Editar o previsualizar',
   'noteTypes.edit': 'Editar',
   'settings.shortcuts': 'Atajos de teclado',
-  'settings.showMenu': 'Mostrar las secciones',
-  'settings.resizeMenu': 'Cambiar el tamaño de las secciones',
   'settings.sync': 'Sincronización y cuenta',
   'settings.data': 'Importar y exportar',
   'settings.history': 'Historial',

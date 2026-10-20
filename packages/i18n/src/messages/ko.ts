@@ -833,8 +833,6 @@ export const ko: Catalog = {
   'noteTypes.pane': '편집 또는 미리 보기',
   'noteTypes.edit': '편집',
   'settings.shortcuts': '키보드 단축키',
-  'settings.showMenu': '섹션 보기',
-  'settings.resizeMenu': '섹션 목록 크기 조절',
   'settings.sync': '동기화 및 계정',
   'settings.data': '가져오기 및 내보내기',
   'settings.history': '기록',

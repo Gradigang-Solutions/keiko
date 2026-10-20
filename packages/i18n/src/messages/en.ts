@@ -1137,8 +1137,6 @@ export const en = {
   'noteTypes.pane': 'Edit or preview',
   'noteTypes.edit': 'Edit',
   'settings.shortcuts': 'Keyboard shortcuts',
-  'settings.showMenu': 'Show the sections',
-  'settings.resizeMenu': 'Resize the sections',
   'settings.sync': 'Sync & account',
   'settings.connectedApps': 'Connected apps',
   'settings.data': 'Import & export',
