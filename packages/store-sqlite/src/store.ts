@@ -327,7 +327,9 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         removedInBulk = true
         return ids.length
       },
-      changes: () => real(changes.values()),
+      // Copies: a change is updated in place as its row is written again, and a caller keeps
+      // what it read (a proposal compares the rows before and after one of its changes).
+      changes: () => real(changes.values()).map((change) => ({ ...change })),
     }
     const result = await inTransaction(async () => {
       const value = await fn(tx)

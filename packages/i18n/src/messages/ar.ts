@@ -466,6 +466,7 @@ export const ar: Catalog = {
   'browse.column.tags': 'الوسوم',
   'browse.column.status': 'الحالة',
   'browse.column.due': 'الاستحقاق',
+  'browse.column.position': 'الموضع',
   'browse.column.lapses': 'مرات النسيان',
   'browse.column.deck': 'الرزمة',
   'browse.column.interval': 'الفاصل',

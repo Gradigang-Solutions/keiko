@@ -5,7 +5,14 @@ import { CommandError } from '../errors.ts'
 import { loadStudyView } from '../review/load.ts'
 import { entityId, requireCards, requireKnownCards } from './lookup.ts'
 import { cardContents } from './render.ts'
-import { searchCards, searchQuery, searchSort, sortCards, type SortKey } from './search.ts'
+import {
+  newPositions,
+  searchCards,
+  searchQuery,
+  searchSort,
+  sortCards,
+  type SortKey,
+} from './search.ts'
 
 /**
  * What a bulk command acts on: cards named by id, or those a search finds. One or the other.
@@ -51,6 +58,34 @@ export interface Selection {
   first?: { count: number; sort?: SortKey | readonly SortKey[] | undefined } | undefined
 }
 
+/**
+ * Where a `first` selection starts and ends, for its reply: its first and last (its first field,
+ * cut, and position) and the one just past the cut, so the boundary is checked without a search.
+ * `ordered`: the matches in its order, one per unit (a note's first card, for notes).
+ */
+export async function firstSpan(
+  ctx: CommandContext,
+  view: StudyView,
+  ordered: readonly CardRow[],
+  count: number,
+): Promise<string> {
+  const contents = cardContents(ctx.store, view.decks)
+  const positions = newPositions(view.cards)
+  const label = async (card: CardRow | undefined) => {
+    if (!card) return null
+    const first = [...(await contents.fieldsOf(card)).values()][0]?.trim() ?? ''
+    return `"${first.length > 40 ? `${first.slice(0, 40)}…` : first}" (position ${positions.get(card.id) ?? '?'})`
+  }
+  const taken = ordered.slice(0, count)
+  const [from, to, next] = await Promise.all([
+    label(taken[0]),
+    label(taken.at(-1)),
+    label(ordered[count]),
+  ])
+  if (!from) return ''
+  return ` From ${from} to ${to}${next ? `; the next is ${next}` : ''}.`
+}
+
 /** Matches in `first`'s order (position by default), for its first count to be taken. */
 export async function inFirstOrder(
   ctx: CommandContext,
@@ -94,6 +129,17 @@ export async function selectedCards(
   return (await inFirstOrder(ctx, view, found, first.sort)).slice(0, first.count)
 }
 
+/** A `first` selection's span, for a card command's reply (`firstSpan`). */
+async function cardsSpan(
+  ctx: CommandContext,
+  query: string,
+  first: NonNullable<Selection['first']>,
+) {
+  const view = await selectionView(ctx)
+  const found = await searchCards(ctx.store, view, cardContents(ctx.store, view.decks), query)
+  return firstSpan(ctx, view, await inFirstOrder(ctx, view, found, first.sort), first.count)
+}
+
 /**
  * A query's cards for a proposal: at least one. How many it can take is the proposal's size
  * (`MAX_PROPOSAL_BYTES`), not a count.
@@ -120,6 +166,6 @@ export async function freezeCards<P extends Selection>(
   proposable(cards, query)
   return {
     params: { ...rest, cardIds: cards.map((card) => card.id) },
-    summary: `The query matched ${countOf(cards.length, 'card')}${first ? ` (its first ${countOf(first.count, 'card')})` : ''}.`,
+    summary: `The query matched ${countOf(cards.length, 'card')}${first ? ` (its first ${countOf(first.count, 'card')})` : ''}.${first ? await cardsSpan(ctx, query, first) : ''}`,
   }
 }

@@ -464,6 +464,7 @@ export const es: Catalog = {
   'browse.column.tags': 'Etiquetas',
   'browse.column.status': 'Estado',
   'browse.column.due': 'Vence',
+  'browse.column.position': 'Posición',
   'browse.column.lapses': 'Fallos',
   'browse.column.deck': 'Mazo',
   'browse.column.interval': 'Intervalo',

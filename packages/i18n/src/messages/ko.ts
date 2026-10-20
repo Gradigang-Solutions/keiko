@@ -448,6 +448,7 @@ export const ko: Catalog = {
   'browse.column.tags': '태그',
   'browse.column.status': '상태',
   'browse.column.due': '예정일',
+  'browse.column.position': '위치',
   'browse.column.lapses': '잊음',
   'browse.column.deck': '덱',
   'browse.column.interval': '간격',

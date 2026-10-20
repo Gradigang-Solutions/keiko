@@ -467,6 +467,7 @@ export const de: Catalog = {
   'browse.column.tags': 'Tags',
   'browse.column.status': 'Status',
   'browse.column.due': 'Fällig',
+  'browse.column.position': 'Position',
   'browse.column.lapses': 'Fehler',
   'browse.column.deck': 'Stapel',
   'browse.column.interval': 'Intervall',

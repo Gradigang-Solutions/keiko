@@ -62,6 +62,7 @@ const widths: Record<Exclude<BrowseColumn, 'front'>, number> = {
   tags: 160,
   status: 96,
   due: 96,
+  position: 72,
   lapses: 64,
   deck: 150,
   interval: 80,
@@ -74,7 +75,7 @@ const ROW_CHROME = 32 + 40
 /** The gap between two cells (gap-3). */
 const GAP = 12
 /** Which columns go first when the table is too narrow for them all; Status always stays. */
-const dropOrder: readonly BrowseColumn[] = ['interval', 'deck', 'lapses', 'tags', 'due']
+const dropOrder: readonly BrowseColumn[] = ['position', 'interval', 'deck', 'lapses', 'tags', 'due']
 
 /** The columns that fit in `width` with Front at least `FRONT_MIN` wide, in their order. */
 function fitting(columns: readonly BrowseColumn[], width: number): BrowseColumn[] {
@@ -94,6 +95,7 @@ function fitting(columns: readonly BrowseColumn[], width: number): BrowseColumn[
 const orderOf: Partial<Record<BrowseColumn, BrowseOrder>> = {
   front: 'front',
   due: 'due',
+  position: 'position',
   lapses: 'lapses',
   deck: 'deck',
   interval: 'interval',
@@ -618,6 +620,13 @@ function CardTable({
         return (
           <span className="text-[12.5px] text-ink-3">
             {card.due === null || card.state === 'new' ? '' : format.daysAgo(card.due, now)}
+          </span>
+        )
+      // Its place in the new-card order (an import's order), studied cards keeping theirs.
+      case 'position':
+        return (
+          <span className="font-mono text-[12.5px] text-ink-3">
+            {card.position === null ? '' : format.number(card.position)}
           </span>
         )
       case 'lapses':

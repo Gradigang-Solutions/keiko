@@ -448,6 +448,7 @@ export const ja: Catalog = {
   'browse.column.tags': 'タグ',
   'browse.column.status': '状態',
   'browse.column.due': '期限',
+  'browse.column.position': '位置',
   'browse.column.lapses': '忘却',
   'browse.column.deck': 'デッキ',
   'browse.column.interval': '間隔',

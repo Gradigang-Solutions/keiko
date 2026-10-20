@@ -251,7 +251,7 @@ export function newPositions(cards: readonly CardRow[]): Map<string, number> {
 }
 
 /** Browse's orders, which a search sorts by too. */
-const searchOrders = [...browseOrders, 'position'] as const
+const searchOrders = browseOrders
 
 /** What cards can be sorted by: a search order, a note field (`field:Level`), or chance. */
 type SortBy = (typeof searchOrders)[number] | `field:${string}` | 'random'

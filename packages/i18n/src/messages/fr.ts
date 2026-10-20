@@ -470,6 +470,7 @@ export const fr: Catalog = {
   'browse.column.tags': 'Étiquettes',
   'browse.column.status': 'Statut',
   'browse.column.due': 'Échéance',
+  'browse.column.position': 'Position',
   'browse.column.lapses': 'Oublis',
   'browse.column.deck': 'Deck',
   'browse.column.interval': 'Intervalle',

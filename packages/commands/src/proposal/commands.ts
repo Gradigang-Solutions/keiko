@@ -2,6 +2,7 @@ import {
   sameJson,
   redirectIds,
   returnedIdRedirects,
+  type CardRow,
   type IdGenerator,
   type JsonValue,
   type PreviewChange,
@@ -22,7 +23,8 @@ import { validateParams } from '../validate.ts'
 export interface ItemCards {
   itemId: string
   total: number
-  cards: { cardId: string; front: string }[]
+  /** A card the item names, or a note (a retag's): its first card's question. */
+  cards: (({ cardId: string } | { noteId: string }) & { front: string })[]
   nextCursor: string | null
 }
 
@@ -365,6 +367,11 @@ export const proposalItemWithdraw = defineCommand({
         ? { status: 'discarded' as const, closedAt: ctx.clock.now(), withdrawn: true }
         : {}),
     })
+    return {
+      withdrawn: itemId,
+      remaining: items.map((other) => ({ itemId: other.itemId, commandId: other.commandId })),
+      ...(items.length === 0 ? { proposalWithdrawn: true } : {}),
+    }
   },
 })
 
@@ -401,7 +408,7 @@ export const proposalGet = defineQuery({
     itemId: entityId
       .optional()
       .describe(
-        `One item of the proposal: the cards it names, ${ITEM_CARDS.page} at a time, in its order (a reposition's new order).`,
+        `One item of the proposal: the cards (or a retag's notes) it names, ${ITEM_CARDS.page} at a time, in its order (a reposition's new order).`,
       ),
     cursor: z
       .string()
@@ -425,24 +432,35 @@ export const proposalGet = defineQuery({
     for (const item of proposal.items) {
       if (itemId && item.itemId !== itemId) continue
       const named = namedIds(item)
-      if (named?.key !== 'cardIds') continue
+      if (!named) continue
       const size = itemId ? ITEM_CARDS.page : ITEM_CARDS.first
       const from = itemId ? offset : 0
       const page = named.ids.slice(from, from + size)
-      const rows = await ctx.store.getMany('cards', page)
+      const frontOf = async (card: CardRow | null | undefined) =>
+        card && !card.deleted ? readable((await contentOf(card)).front, LIST_TEXT) : ''
+      // A retag names notes: each shows its first card's question.
+      const listed =
+        named.key === 'cardIds'
+          ? await Promise.all(
+              (await ctx.store.getMany('cards', page)).map(async (card, i) => ({
+                cardId: page[i]!,
+                front: await frontOf(card),
+              })),
+            )
+          : await Promise.all(
+              (await ctx.store.whereMany('cards', 'noteId', page)).map(async (noteCards, i) => ({
+                noteId: page[i]!,
+                front: await frontOf(
+                  noteCards
+                    .filter((card) => !card.deleted)
+                    .toSorted((a, b) => a.createdPosition - b.createdPosition)[0],
+                ),
+              })),
+            )
       cards.push({
         itemId: item.itemId,
         total: named.ids.length,
-        cards: await Promise.all(
-          page.map(async (cardId, i) => {
-            const card = rows[i]
-            return {
-              cardId,
-              front:
-                card && !card.deleted ? readable((await contentOf(card)).front, LIST_TEXT) : '',
-            }
-          }),
-        ),
+        cards: listed,
         nextCursor: from + size < named.ids.length ? String(from + size) : null,
       })
     }
@@ -470,9 +488,14 @@ export const proposalGet = defineQuery({
         return {
           itemId: item.itemId,
           commandId: item.commandId,
-          status: item.status,
-          // Its cards are listed, with how many it names: not again in its params.
-          params: shortParams(listed ? { ...(item.params as object), cardIds: [] } : item.params),
+          // Included in the proposal (or excluded by the user): the proposal applies or not as one.
+          status: item.status === 'accepted' ? 'included' : 'excluded',
+          // Its cards (or notes) are listed, with how many it names: not again in its params.
+          params: shortParams(
+            listed
+              ? { ...(item.params as object), [namedIds(item)?.key ?? 'cardIds']: [] }
+              : item.params,
+          ),
           writes: rows,
           ...(listed ? { cards: listed } : {}),
         }

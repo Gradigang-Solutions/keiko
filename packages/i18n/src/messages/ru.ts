@@ -475,6 +475,7 @@ export const ru: Catalog = {
   'browse.column.tags': 'Теги',
   'browse.column.status': 'Статус',
   'browse.column.due': 'Срок',
+  'browse.column.position': 'Позиция',
   'browse.column.lapses': 'Ошибки',
   'browse.column.deck': 'Колода',
   'browse.column.interval': 'Интервал',
