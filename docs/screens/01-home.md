@@ -103,7 +103,7 @@ Gap between search and button: 12 px. Right edge aligns with the 28 px content p
 | Legend | Review 142 · Learning 27 · New 50 | Colour squares matching the bar. |
 | Start review | Primary button, ▶ icon, `Space` hint | Starts a session over all due cards in all decks. `Space` works anywhere on Home. |
 | Custom session | Secondary button | Keiko's Custom Study, as a session rather than Anki's temporary filtered deck. A scope (deck, topic or search), a preset (forgotten today, review ahead, preview new cards, by flag) and a **Count toward my schedule** switch, on by default. Off, it's a preview: answers count in stats and history but don't reschedule. |
-| Next 7 days | Mini bar chart, 7 bars with counts | Today's bar in the accent, the rest grey; bar heights relative to the busiest day. |
+| Next 7 days | Mini bar chart, 7 bars with counts, from tomorrow (today's cards are the count beside it), each under its weekday | Grey bars; bar heights relative to the busiest day (the same chart library as Stats); hovering a day gives its reviews. |
 | Forecast link | "Forecast" | Opens 07 Stats scrolled to the forecast. |
 
 ### 4.3 Streak
@@ -251,3 +251,5 @@ Same content, simplified:
 - Built (A4, 2026-10-18): Pending changes above Settings while changes wait, with their count; on a phone the count is on the Ask AI tab (16).
 - Ask AI's sidebar row shows no ⌘J hint (owner's request, 2026-10-18); ⌘J still opens it.
 - Built (A6a, 2026-10-18): the empty Home's Build with AI (while AI is on) opens Ask AI on a chat building a deck.
+- Changed (2026-10-20, owner's choice): Next 7 days is drawn with the chart library Stats uses (Recharts), its counts above the bars and a day's reviews on hover, in place of bars of its own.
+- Fixed (2026-10-20, owner's report): Next 7 days starts tomorrow; it started with today, already the due count beside it.

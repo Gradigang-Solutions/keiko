@@ -226,6 +226,8 @@ describe('review and stats queries', () => {
     expect(await bus.query('stats.summary.get', { range: '1m' })).toMatchObject({
       reviews: day1 + day2,
       minutes: Math.round(((day1 + day2) * 8) / 60),
+      // Over the two days studied, not the month.
+      minutesPerDay: Math.round(((day1 + day2) * 8) / 60 / 2),
       learned: 5 - stillNew,
       streak: 2,
       previousReviews: 0,

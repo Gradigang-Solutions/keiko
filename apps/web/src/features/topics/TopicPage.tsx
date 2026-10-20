@@ -46,6 +46,7 @@ import { PhoneBar } from '@/components/PhoneBar'
 import { questionOf } from '@/lib/cards'
 import { useStatus } from '@/components/cardStatus'
 import { DeckTile } from '@/components/DeckTile'
+import { BarSeries } from '@/components/Series'
 
 type Topic = NonNullable<ReturnType<typeof useTopic>>
 
@@ -723,19 +724,23 @@ function ReviewBars({ topicId }: { topicId: string }) {
     const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
     return { key, count: counts.get(key) ?? 0 }
   })
-  const max = Math.max(1, ...days.map((day) => day.count))
   return (
     <RailCard title={t('topic.reviews')} count={t('topic.last30')}>
-      <div className="flex h-[64px] items-end gap-[3px]" role="img" aria-label={t('topic.reviews')}>
-        {days.map((day, i) => (
-          <span
-            key={day.key}
-            title={`${format.day(day.key, { day: 'numeric', month: 'short' })}: ${format.number(day.count)}`}
-            className={cn('flex-1 rounded-[2px]', i >= 23 ? 'bg-brand' : 'bg-line')}
-            style={{ height: `${Math.max(4, (day.count / max) * 100)}%` }}
-          />
-        ))}
-      </div>
+      <BarSeries
+        height={64}
+        ticks="none"
+        minHeight={2}
+        color="var(--color-line)"
+        colors={days.map((_day, i) => (i >= 23 ? 'var(--color-brand)' : 'var(--color-line)'))}
+        points={days.map((day) => {
+          const label = format.day(day.key, { day: 'numeric', month: 'short' })
+          return {
+            label,
+            value: day.count,
+            tooltip: `${label}: ${t('stats.reviewsCount', { count: day.count })}`,
+          }
+        })}
+      />
     </RailCard>
   )
 }

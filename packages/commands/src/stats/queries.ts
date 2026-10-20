@@ -1,5 +1,6 @@
 import {
   addDays,
+  daysBetween,
   MATURE_DAYS,
   DAY_MS,
   isWithinTopic,
@@ -267,6 +268,20 @@ const reviewsIn = (buckets: readonly { reviews: number }[]) =>
 const minutes = (tallies: readonly Tally[]) =>
   Math.round(sumOf(tallies, (t) => t.durationMs) / 60_000)
 
+/**
+ * Minutes a day on average, from the first study day the tallies hold to today: a range longer
+ * than the time studied isn't averaged over days before studying started. 0 without tallies.
+ */
+function minutesPerDay(view: StudyView, tallies: readonly Tally[]): number {
+  if (tallies.length === 0) return 0
+  const first = tallies.reduce((day, t) => {
+    const d = view.dayOf(t.at)
+    return d < day ? d : day
+  }, view.today)
+  const days = daysBetween(first, view.today) + 1
+  return Math.round(sumOf(tallies, (t) => t.durationMs) / 60_000 / days)
+}
+
 export const statsSummaryGet = defineQuery({
   id: 'stats.summary.get',
   title: 'Stats summary',
@@ -289,6 +304,8 @@ export const statsSummaryGet = defineQuery({
       /** The answers retention rests on (see `gradedOf`). */
       graded: gradedOf(tallies),
       minutes: minutes(tallies),
+      /** See `minutesPerDay`. */
+      minutesPerDay: minutesPerDay(view, tallies),
       learned: sumOf(tallies, (t) => countOf(t, 'new', null)),
       mature: byTopic
         ? cards.filter((card) => {

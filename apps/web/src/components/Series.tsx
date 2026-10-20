@@ -1,5 +1,15 @@
 import { ChartContainer, ChartTooltip } from '@keiko/ui-web/components/chart'
-import { Bar, BarChart, Cell, Line, LineChart, ReferenceLine, XAxis, YAxis } from 'recharts'
+import {
+  Bar,
+  BarChart,
+  Cell,
+  LabelList,
+  Line,
+  LineChart,
+  ReferenceLine,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import { useFormat } from '@/lib/format'
 import { Hovered, type ChartPoint } from './ChartTooltip'
 
@@ -12,13 +22,23 @@ export function BarSeries({
   color,
   colors,
   height = 140,
+  ticks = 'some',
+  values = false,
+  minHeight = 0,
 }: {
   points: readonly ChartPoint[]
   color: string
   /** A colour for each bar, in place of `color` (to make some stand out). */
   colors?: readonly string[]
   height?: number
+  /** The points' labels under the bars: as many as fit, every one, or none. */
+  ticks?: 'some' | 'all' | 'none'
+  /** Each bar's value above it. */
+  values?: boolean
+  /** The least height of a bar in pixels, an empty one included, so every day shows. */
+  minHeight?: number
 }) {
+  const format = useFormat()
   const data = points.map((point) => ({ ...point, value: point.value ?? 0 }))
   return (
     <ChartContainer
@@ -27,21 +47,39 @@ export function BarSeries({
       style={{ height }}
       dir="ltr"
     >
-      <BarChart data={data} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+      <BarChart data={data} margin={{ top: values ? 18 : 4, right: 0, bottom: 0, left: 0 }}>
         <XAxis
           dataKey="label"
+          hide={ticks === 'none'}
           tickLine={false}
           axisLine={false}
-          interval="preserveStartEnd"
-          minTickGap={28}
+          interval={ticks === 'all' ? 0 : 'preserveStartEnd'}
+          minTickGap={ticks === 'all' ? 0 : 28}
           tick={axisTick}
         />
         <YAxis hide domain={[0, 'dataMax']} />
         <ChartTooltip cursor={false} isAnimationActive={false} content={<Hovered />} />
-        <Bar dataKey="value" fill={color} radius={[2, 2, 0, 0]} isAnimationActive={false}>
+        <Bar
+          dataKey="value"
+          fill={color}
+          radius={[2, 2, 0, 0]}
+          minPointSize={minHeight}
+          isAnimationActive={false}
+        >
           {colors?.map((fill, i) => (
             <Cell key={i} fill={fill} />
           ))}
+          {values && (
+            <LabelList
+              dataKey="value"
+              position="top"
+              offset={6}
+              formatter={(value: unknown) => format.number(Number(value))}
+              className="font-mono"
+              fontSize={10.5}
+              fill="var(--color-ink-4)"
+            />
+          )}
         </Bar>
       </BarChart>
     </ChartContainer>

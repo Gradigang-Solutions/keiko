@@ -131,6 +131,25 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    /* Scrollbars in the theme: thin, a soft ink thumb on a clear track (design-system.md). */
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--ink-4) 45%, transparent) transparent;
+  }
+  /* Browsers without `scrollbar-color` (Safari): the same look through WebKit's own parts. */
+  @supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 9999px;
+      background: color-mix(in oklab, var(--ink-4) 45%, transparent) padding-box;
+    }
   }
   /* Behind the app, where the phone's bottom bar shows through: the tab bar's colour. */
   html {

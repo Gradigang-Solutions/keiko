@@ -1,5 +1,6 @@
 import { cn } from 'cn'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useFormat } from '@/lib/format'
 
 /** A study day (`YYYY-MM-DD`) plus `days`. */
@@ -39,8 +40,8 @@ export function Heatmap({
 }) {
   const format = useFormat()
   const scroller = useRef<HTMLDivElement>(null)
-  // The day under the pointer, and where its square is: one box says it, at once.
-  const [hovered, setHovered] = useState<{ day: string; left: number; top: number } | null>(null)
+  // The day under the pointer, and where its square is on the screen: one box says it, at once.
+  const [hovered, setHovered] = useState<{ day: string; square: DOMRect } | null>(null)
   const weekday = new Date(`${start}T00:00:00Z`).getUTCDay()
   const first = addDay(start, -((weekday - weekStart + 7) % 7))
   const weeks = Math.floor(daysBetween(first, today) / 7) + 1
@@ -59,9 +60,6 @@ export function Heatmap({
     const month = columns[w]![0]!.slice(0, 7)
     labels.set(w, { month, year: labels.size === 0 || month.endsWith('-01') })
   })
-  // The box goes under the square in the upper rows, over it in the lower ones: the scroller
-  // clips what's outside it.
-  const below = hovered !== null && hovered.top <= 60
   useLayoutEffect(() => {
     const element = scroller.current
     if (element) element.scrollLeft = element.scrollWidth
@@ -104,11 +102,14 @@ export function Heatmap({
               return (
                 <span
                   key={day}
-                  onPointerEnter={(event) => {
-                    if (!shown) return
-                    const square = event.currentTarget
-                    setHovered({ day, left: square.offsetLeft, top: square.offsetTop })
-                  }}
+                  onPointerEnter={(event) =>
+                    // A day without reviews has nothing to say: no box.
+                    setHovered(
+                      shown && count > 0
+                        ? { day, square: event.currentTarget.getBoundingClientRect() }
+                        : null,
+                    )
+                  }
                   className={cn(
                     'size-[13px] rounded-[3px]',
                     shown ? shades[level(count)] : 'bg-transparent',
@@ -120,17 +121,50 @@ export function Heatmap({
         ))}
       </div>
       {hovered && (
-        <div
-          className={cn(
-            'pointer-events-none absolute z-10 -translate-x-1/2 rounded-md border border-line bg-surface px-2.5 py-1.5 text-[12px] whitespace-nowrap text-ink-1 shadow-sm',
-            !below && '-translate-y-full',
-          )}
-          style={{ left: hovered.left + 6, top: below ? hovered.top + 17 : hovered.top - 4 }}
-        >
+        <DayBox square={hovered.square} onGone={() => setHovered(null)}>
           {label(hovered.day, counts.get(hovered.day) ?? 0)}
-        </div>
+        </DayBox>
       )}
     </div>
+  )
+}
+
+/**
+ * A heatmap day's box, over the page (the scroller would clip it): centred over its square, or
+ * under it without room above, and kept within the window. Scrolling closes it, as its square moves.
+ */
+function DayBox({
+  square,
+  onGone,
+  children,
+}: {
+  square: DOMRect
+  onGone: () => void
+  children: string
+}) {
+  const box = useRef<HTMLDivElement>(null)
+  const [place, setPlace] = useState<{ left: number; top: number } | null>(null)
+  useLayoutEffect(() => {
+    const { width, height } = box.current!.getBoundingClientRect()
+    const margin = 8
+    const room = document.documentElement.clientWidth - width - margin
+    const left = Math.max(margin, Math.min(square.left + square.width / 2 - width / 2, room))
+    const above = square.top - 4 - height
+    setPlace({ left, top: above >= margin ? above : square.bottom + 4 })
+  }, [square, children])
+  useEffect(() => {
+    window.addEventListener('scroll', onGone, { capture: true, passive: true })
+    return () => window.removeEventListener('scroll', onGone, { capture: true })
+  }, [onGone])
+  return createPortal(
+    <div
+      ref={box}
+      className="pointer-events-none fixed z-50 rounded-md border border-line bg-surface px-2.5 py-1.5 text-[12px] whitespace-nowrap text-ink-1 shadow-sm"
+      style={place ?? { left: 0, top: 0, visibility: 'hidden' }}
+    >
+      {children}
+    </div>,
+    document.body,
   )
 }
 
