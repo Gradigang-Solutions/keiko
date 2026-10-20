@@ -322,25 +322,35 @@ function Kpis({
     },
   ]
   const shown = phone ? [cells[0]!, cells[1]!, cells[2]!, cells[4]!] : cells
+  // The five never leave one alone on a row: one row of five where they fit, else three and two,
+  // else two, two and the last across (a grid of six, by the space the row has).
+  const span = (i: number) =>
+    i < 3
+      ? 'col-span-3 @min-[600px]:col-span-2 @min-[960px]:col-span-1'
+      : i === 3
+        ? 'col-span-3 @min-[960px]:col-span-1'
+        : 'col-span-6 @min-[600px]:col-span-3 @min-[960px]:col-span-1'
   return (
-    <div
-      className={cn(
-        'grid gap-3',
-        phone ? 'grid-cols-2' : 'grid-cols-[repeat(auto-fit,minmax(180px,1fr))]',
-      )}
-    >
-      {shown.map((cell) => (
-        <div
-          key={cell.label}
-          className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-4"
-        >
-          <span className="text-[12.5px] text-ink-3">{cell.label}</span>
-          <span className={cn('text-[26px] font-semibold tracking-[-0.01em]', cell.tone)}>
-            {cell.value}
-          </span>
-          <span className="text-[12px] text-ink-4">{cell.detail}</span>
-        </div>
-      ))}
+    <div className={cn(!phone && '@container')}>
+      <div
+        className={cn('grid gap-3', phone ? 'grid-cols-2' : 'grid-cols-6 @min-[960px]:grid-cols-5')}
+      >
+        {shown.map((cell, i) => (
+          <div
+            key={cell.label}
+            className={cn(
+              'flex min-w-0 flex-col gap-1.5 rounded-xl border border-line bg-surface p-4',
+              !phone && span(i),
+            )}
+          >
+            <span className="text-[12.5px] text-ink-3">{cell.label}</span>
+            <span className={cn('text-[26px] font-semibold tracking-[-0.01em]', cell.tone)}>
+              {cell.value}
+            </span>
+            <span className="text-[12px] text-ink-4">{cell.detail}</span>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

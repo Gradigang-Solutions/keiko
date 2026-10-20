@@ -26,7 +26,7 @@ Title "Stats" + summary sentence ("Last 12 months, all decks. Retention is above
 
 | Section | Content |
 |---|---|
-| KPIs | Reviews 48,210 (+8%) · Retention 91.4% (goal 90%) · Time studied 231h (38 min/day) · Cards learned 3,912 (4,108 mature) · Streak 37 days (best 61). |
+| KPIs | Reviews 48,210 (+8%) · Retention 91.4% (goal 90%) · Time studied 231h (38 min/day) · Cards learned 3,912 (4,108 mature) · Streak 37 days (best 61). One row of five where they fit (960 px of room), else three and two, else two, two and the last across: never one alone on a row. |
 | Review history | Heatmap over the range (1M, 3M, YTD, 1Y; All from the first review, at least a year), scrolled to today when wider than its card; Mon/Wed/Fri labels, month labels with the year above them (at the first and each January); 5 shades by count (none, 1–49, 50–99, 100–199, 200 and more); tooltip "date: N reviews · time studied" (at least 1 min on a day with reviews), shown at once on hover. |
 | Retention by week | Line chart with the review settings' goal dashed, the axis from the lowest to the highest value (at least 5 points either side of the goal), ticks at the goal and the bounds that don't crowd it. |
 | Forecast · next 30 days | Grey bars (the grey of Home's next 7 days) from tomorrow, on a true scale; "133 reviews · 4 / day" over those days. Above them, today: "Today: 1,075 due · 703 in today's queue" (every card due by now, a backlog included, and what the day's limits leave of them; a topic scope has no queue, so due only), or "Nothing left today". |
@@ -78,3 +78,4 @@ Back to More; range segmented control; KPI 2×2; heatmap over the range (scrolls
 - Changed (2026-10-20, owner's report): the forecast's bars take the grey of Home's next 7 days and Caught up's Coming up; they were darker.
 - Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.
 - Added (2026-10-20, owner's request): the heatmap's tooltip gives each day's time studied beside its reviews.
+- Fixed (2026-10-20, owner's report): the KPIs wrapped four and one, Streak alone on its row; they now come in one row of five, three and two, or two, two and one across.
