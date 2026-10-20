@@ -76,7 +76,7 @@ Nine names (terracotta, amber, green, teal, blue, violet, purple, rose, grey), e
 | UI body | Geist 400 | 14 / 1.45 |
 | Meta | Geist 400 | 12 |
 | Tags, numbers, keys, Markdown source | Geist Mono 400–500 | 11–13 |
-| Logo | 稽 in Noto Serif JP 600 on accent + "Keiko" in Newsreader 500 | — |
+| Logo | 稽 in Noto Serif JP 600, in the theme's on-accent colour on accent, + "Keiko" in Newsreader 500 | — |
 
 Other scripts (Japanese, Chinese, Korean, Arabic) take their own fonts beside these, chosen by the interface language: [`architecture/i18n.md`](../architecture/i18n.md) §6.
 

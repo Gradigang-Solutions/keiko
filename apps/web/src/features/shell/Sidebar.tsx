@@ -65,7 +65,7 @@ export function Sidebar() {
       <div className="flex items-center gap-2.5 px-2 py-1">
         <div
           aria-hidden
-          className="flex size-[26px] items-center justify-center rounded-nav bg-brand font-logo text-base leading-none font-semibold text-[#FAFAF8]"
+          className="flex size-[26px] items-center justify-center rounded-nav bg-brand font-logo text-base leading-none font-semibold text-on-brand"
         >
           稽
         </div>

@@ -105,7 +105,7 @@ export function ConnectPage() {
         <div className="flex flex-col items-center gap-4 text-center">
           <div
             aria-hidden
-            className="flex size-11 items-center justify-center rounded-[11px] bg-brand font-logo text-2xl leading-none font-semibold text-[#FAFAF8]"
+            className="flex size-11 items-center justify-center rounded-[11px] bg-brand font-logo text-2xl leading-none font-semibold text-on-brand"
           >
             稽
           </div>

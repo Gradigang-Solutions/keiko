@@ -21,7 +21,7 @@ export function Frame({
       <header className="flex items-center gap-3">
         <span
           aria-hidden
-          className="flex size-8 items-center justify-center rounded-[8px] bg-brand font-logo text-lg leading-none font-semibold text-[#FAFAF8]"
+          className="flex size-8 items-center justify-center rounded-[8px] bg-brand font-logo text-lg leading-none font-semibold text-on-brand"
         >
           稽
         </span>
