@@ -12,7 +12,7 @@ Mockups — desktop: [Home](../design/mockups/01-home/desktop/01-home.html) · [
 
 | Region | Size | Behaviour |
 |---|---|---|
-| Sidebar | 232 px wide, full height; collapsed, a 56 px rail of icons | Expanded or collapsed with ⌘B or its toggle beside the logo (`ui.sidebar.set`), kept on this device. Shared with every app screen except Review, which is a full-screen focus mode. |
+| Sidebar | 232 px wide, full height; collapsed, a 56 px rail of icons | Expanded or collapsed with ⌘B or its toggle (`ui.sidebar.set`): beside the logo, and collapsed the logo itself, showing the expand icon on hover so the rail's rows stay where they are;, kept on this device. Shared with every app screen except Review, which is a full-screen focus mode. |
 | Main column | Fills the rest | A scrolling content area. |
 | Content | Max 1240 px wide, centred, 28 px side padding, 32 px top padding | Stacks vertically with 28 px between sections. |
 

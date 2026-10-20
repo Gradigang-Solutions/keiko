@@ -64,20 +64,16 @@ export function Sidebar() {
   )
   const rail = !expanded
   const toggleLabel = t(expanded ? 'shell.collapseSidebar' : 'shell.expandSidebar')
-  // Its button the logo's size beside it.
-  const ToggleIcon = expanded ? PanelLeftClose : PanelLeftOpen
-  const toggle = (
-    <RailTip rail={rail} label={toggleLabel}>
-      <button
-        type="button"
-        aria-label={toggleLabel}
-        title={rail ? undefined : toggleLabel}
-        className="flex size-[26px] shrink-0 items-center justify-center rounded-nav text-ink-3 hover:bg-pane hover:text-ink-1"
-        onClick={() => void bus.execute('ui.sidebar.set').catch(console.error)}
-      >
-        <ToggleIcon className="size-5 rtl:-scale-x-100" />
-      </button>
-    </RailTip>
+  const toggleSidebar = () => void bus.execute('ui.sidebar.set').catch(console.error)
+  // Collapsed, the logo is the toggle: the expand icon in its place on hover or focus, so the
+  // header keeps its one row and nothing under it moves.
+  const logo = (
+    <span
+      aria-hidden
+      className="flex size-[26px] shrink-0 items-center justify-center rounded-nav bg-brand font-logo text-base leading-none font-semibold text-on-brand"
+    >
+      稽
+    </span>
   )
   const { pathname } = useLocation()
   const format = useFormat()
@@ -105,20 +101,35 @@ export function Sidebar() {
         expanded ? 'w-sidebar px-2.5' : 'w-14 items-center px-2',
       )}
     >
-      <div className={cn('flex items-center gap-2.5', expanded ? 'ps-2 py-0' : 'flex-col')}>
-        <div
-          aria-hidden
-          className="flex size-[26px] shrink-0 items-center justify-center rounded-nav bg-brand font-logo text-base leading-none font-semibold text-on-brand"
-        >
-          稽
-        </div>
-        {expanded && (
+      {expanded ? (
+        <div className="flex items-center gap-2.5 ps-2">
+          {logo}
           <div className="flex-1 font-serif text-lg leading-none font-medium tracking-[-0.01em]">
             Keiko
           </div>
-        )}
-        {toggle}
-      </div>
+          <button
+            type="button"
+            aria-label={toggleLabel}
+            title={toggleLabel}
+            className="flex size-[26px] shrink-0 items-center justify-center rounded-nav text-ink-3 hover:bg-pane hover:text-ink-1"
+            onClick={toggleSidebar}
+          >
+            <PanelLeftClose className="size-5 rtl:-scale-x-100" />
+          </button>
+        </div>
+      ) : (
+        <RailTip rail label={toggleLabel}>
+          <button
+            type="button"
+            aria-label={toggleLabel}
+            className="group relative flex size-[26px] items-center justify-center rounded-nav hover:bg-pane focus-visible:bg-pane"
+            onClick={toggleSidebar}
+          >
+            <span className="flex group-hover:invisible group-focus-visible:invisible">{logo}</span>
+            <PanelLeftOpen className="invisible absolute size-5 text-ink-2 group-hover:visible group-focus-visible:visible rtl:-scale-x-100" />
+          </button>
+        </RailTip>
+      )}
 
       <div className={cn('flex flex-col gap-px', rail && 'items-center')}>
         {items.slice(0, 1).map((item) => (
