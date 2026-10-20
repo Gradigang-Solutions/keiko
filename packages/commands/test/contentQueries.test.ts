@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { seededApp } from './fixture.ts'
-import { endSession, grade } from './study.ts'
+import { DAY, endSession, grade } from './study.ts'
 
 describe('content queries', () => {
   test('card.get returns a card with its deck', async () => {
@@ -52,6 +52,53 @@ describe('content queries', () => {
     // A note without the field doesn't match; a name no note type has stays text.
     expect(await count('Text:*mitochondrion*')).toBe(2)
     expect(await count('Level:N5')).toBe(0)
+  })
+
+  test("card.count takes Anki's numbers and dates: prop:, added:, rated: and nid:", async () => {
+    const app = await seededApp()
+    const count = (query: string) => app.bus.query('card.count', { query })
+    const ids = async (query: string) =>
+      (await app.bus.query('card.search', { query, limit: 100 })).cards.map((card) => card.id)
+    const all = await count('')
+    const positions = await Promise.all(
+      Array.from({ length: all }, (_, i) => ids(`prop:pos=${i + 1}`)),
+    )
+
+    // Every card new: one per position, from 1, none answered, all added today.
+    expect(positions.map((found) => found.length)).toEqual(Array.from({ length: all }, () => 1))
+    expect(await count('prop:pos<=2')).toBe(2)
+    expect(await count('prop:reps=0 added:1')).toBe(all)
+    expect(await count('rated:7')).toBe(0)
+    expect(await count(`nid:${app.ids.notes.acid}`)).toBe(2)
+
+    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    await grade(app, 'again')
+    await grade(app, 'good')
+    await endSession(app)
+    const answered = await ids('rated:1')
+
+    // Answered cards lose their position; the others keep theirs (Anki's: no renumbering).
+    expect(answered).toHaveLength(2)
+    expect(await count('rated:1:1')).toBe(1)
+    expect(await count('prop:reps>=1 prop:due<=0')).toBe(2)
+    for (const [i, found] of positions.entries()) {
+      expect(await ids(`prop:pos=${i + 1}`)).toEqual(found.filter((id) => !answered.includes(id)))
+    }
+
+    app.clock.advance(2 * DAY)
+    expect(await count('added:2')).toBe(0)
+    expect(await count('added:3')).toBe(all)
+    expect(await count('rated:2')).toBe(0)
+    expect(await count('rated:3')).toBe(2)
+  })
+
+  test("card.count refuses Anki terms it can't read", async () => {
+    const { bus } = await seededApp()
+    for (const query of ['prop:pos', 'prop:ease>2', 'prop:ivl>=x', 'added:0', 'rated:7:5']) {
+      await expect(bus.query('card.count', { query })).rejects.toMatchObject({
+        code: 'invalidParams',
+      })
+    }
   })
 
   test('card.search orders cards by when they’re due or by their question', async () => {
