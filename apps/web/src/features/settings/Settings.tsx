@@ -117,16 +117,7 @@ export function Settings({ section }: { section: SettingsSection | null }) {
           ))}
         </nav>
       )}
-      <div
-        className={cn(
-          'min-w-0 flex-1',
-          // Without the menu, a section keeps the width it has beside it (the page's 1240 less
-          // its padding, the menu and the gap), centred.
-          !menu && current !== 'aiLog' && 'mx-auto max-w-[952px]',
-        )}
-      >
-        {pages[current]()}
-      </div>
+      <div className="min-w-0 flex-1">{pages[current]()}</div>
     </div>
   )
 }

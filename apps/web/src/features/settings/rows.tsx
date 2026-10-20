@@ -6,6 +6,7 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useSettingValue } from '@/lib/read'
 import { useLongChanges } from '@/components/LongChange'
+import { useView } from '@/lib/views'
 
 /**
  * A setting's value (its default until set) and the way to change it: through its command,
@@ -38,8 +39,10 @@ export function SettingsPage({
   children: ReactNode
 }) {
   const phone = usePhone()
+  // Without the section list beside it, the page is centred.
+  const menu = useView('settings.menu')
   return (
-    <div className={cn('flex flex-col gap-7', !wide && 'max-w-[760px]')}>
+    <div className={cn('flex flex-col gap-7', !wide && 'max-w-[760px]', !menu && 'mx-auto w-full')}>
       {!phone && (
         <header className="flex flex-col gap-2">
           <h1 className="font-serif text-[34px] leading-tight">{title}</h1>
