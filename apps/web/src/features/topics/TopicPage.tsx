@@ -442,7 +442,7 @@ function Summary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
           <div
             dir="auto"
             className={cn(
-              'card-face max-w-[640px] font-serif text-[17px] leading-[1.6]',
+              'card-face max-w-[640px] text-start font-serif text-[17px] leading-[1.6]',
               phone && !full && 'line-clamp-5',
             )}
             dangerouslySetInnerHTML={{ __html: html }}

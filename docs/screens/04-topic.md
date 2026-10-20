@@ -139,3 +139,4 @@ Replaces the content area; tree pane stays.
 - Fixed (2026-10-18, owner's note): the tree pane stays in place as the page scrolls, its background the window's height; the page was held to the window's height, so the pane scrolled away and its background ended there.
 - Built (A6b, 2026-10-18): Weak spots' ✦ Ask AI why (while AI is on, when some card lapsed): an Ask AI chat on why the topic's cards answered Again most fail (`ai.topic.analyze`), with the topic as its chip. Not ⌘J, which opens Ask AI everywhere. The serif reading above the list isn't written: it would cost a request each time the page opens.
 - Changed (2026-10-20, owner's choice): Reviews is drawn with the chart library Stats uses (Recharts), in place of bars of its own.
+- Changed (2026-10-20, owner's request): the summary reads from the start of the line (left in left-to-right languages), not centred as a card's face is.
