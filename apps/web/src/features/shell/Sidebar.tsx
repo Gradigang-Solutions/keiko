@@ -44,7 +44,7 @@ const within = (pathname: string, path: string) =>
 /** A count on the rail: a small badge over its icon's top end corner. */
 function RailCount({ count }: { count: string }) {
   return (
-    <span className="absolute -end-1 -top-1 min-w-4 rounded-full bg-brand px-1 text-center font-mono text-[10px] leading-4 text-on-brand">
+    <span className="absolute -end-2 -top-1 min-w-4 rounded-full bg-brand px-1 text-center font-mono text-[10px] leading-4 text-on-brand">
       {count}
     </span>
   )
