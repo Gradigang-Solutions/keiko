@@ -64,20 +64,18 @@ export function Sidebar() {
   )
   const rail = !expanded
   const toggleLabel = t(expanded ? 'shell.collapseSidebar' : 'shell.expandSidebar')
+  // As big as the logo beside it: the icon's frame is three quarters of its size (34 → 25.5 px).
+  const ToggleIcon = expanded ? PanelLeftClose : PanelLeftOpen
   const toggle = (
     <RailTip rail={rail} label={toggleLabel}>
       <button
         type="button"
         aria-label={toggleLabel}
         title={rail ? undefined : toggleLabel}
-        className="flex size-8 shrink-0 items-center justify-center rounded-nav text-ink-3 hover:bg-pane hover:text-ink-1 [&_svg]:size-4"
+        className="flex size-[34px] shrink-0 items-center justify-center rounded-nav text-ink-3 hover:bg-pane hover:text-ink-1"
         onClick={() => void bus.execute('ui.sidebar.set').catch(console.error)}
       >
-        {expanded ? (
-          <PanelLeftClose className="rtl:-scale-x-100" />
-        ) : (
-          <PanelLeftOpen className="rtl:-scale-x-100" />
-        )}
+        <ToggleIcon className="size-[34px] rtl:-scale-x-100" strokeWidth={1.5} />
       </button>
     </RailTip>
   )
