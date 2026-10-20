@@ -1744,6 +1744,7 @@ export const ar: Catalog = {
   'command.proposal.apply': 'تطبيق التغييرات',
   'command.proposal.discard': 'ارفض الكل',
   'command.proposal.withdraw': 'سحب الاقتراح',
+  'command.proposal.item.withdraw': 'سحب التغيير المقترح',
   'command.sync.run': 'المزامنة الآن',
   'command.sync.local.discard': 'تنزيل من الخادم',
   'command.sync.remote.overwrite': 'رفع هذا الجهاز',

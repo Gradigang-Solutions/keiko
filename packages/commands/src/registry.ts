@@ -263,6 +263,7 @@ const definedCommands = [
   proposals.proposalApply,
   proposals.proposalDiscard,
   proposals.proposalWithdraw,
+  proposals.proposalItemWithdraw,
   sync.syncRun,
   sync.syncLocalDiscard,
   sync.syncRemoteOverwrite,
@@ -317,7 +318,10 @@ const definedCommands = [
  * The writing commands the AI and MCP run at once: they act on the caller's own proposals, never
  * on the library (withdrawing one the user no longer wants, rather than leaving it to be rejected).
  */
-const AI_OWN_PROPOSALS: ReadonlySet<string> = new Set(['proposal.withdraw'])
+const AI_OWN_PROPOSALS: ReadonlySet<string> = new Set([
+  'proposal.withdraw',
+  'proposal.item.withdraw',
+])
 
 /**
  * AI changes to data are always proposals: a writing command open to the AI and MCP is `propose`,

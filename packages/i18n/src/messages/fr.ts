@@ -1771,6 +1771,7 @@ export const fr: Catalog = {
   'command.proposal.apply': 'Appliquer les changements',
   'command.proposal.discard': 'Tout rejeter',
   'command.proposal.withdraw': 'Retirer la proposition',
+  'command.proposal.item.withdraw': 'Retirer la modification proposée',
   'command.sync.run': 'Synchroniser maintenant',
   'command.sync.local.discard': 'Télécharger depuis le serveur',
   'command.sync.remote.overwrite': 'Envoyer cet appareil',

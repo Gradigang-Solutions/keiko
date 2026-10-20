@@ -321,6 +321,53 @@ export const proposalWithdraw = defineCommand({
   },
 })
 
+export const proposalItemWithdraw = defineCommand({
+  id: 'proposal.item.withdraw',
+  title: 'Withdraw proposed change',
+  schema: itemRef,
+  writes: true,
+  undo: false,
+  // The AI or MCP client takes back one change of its own pending proposal (to redo it, propose
+  // it again): it edits a proposal, never the library (registry: `AI_OWN_PROPOSALS`).
+  ai: 'run',
+  async execute({ proposalId, itemId }, ctx) {
+    const proposal = await requireProposal(ctx, proposalId, false)
+    if ((ctx.actor === 'ai' || ctx.actor === 'mcp') && proposal.source.actor !== ctx.actor) {
+      throw new CommandError('forbidden', `Proposal ${proposalId} isn't yours to change`)
+    }
+    // Already gone, or the proposal closed by withdrawing its last change: nothing to do.
+    if (!proposal.items.some((item) => item.itemId === itemId)) {
+      if (proposal.status === 'discarded') return
+      requireItem(proposal, itemId)
+    }
+    if (proposal.status !== 'pending') {
+      throw new CommandError('failed', `Proposal ${proposalId} is already ${proposal.status}`)
+    }
+    const at = proposal.items.findIndex((item) => item.itemId === itemId)
+    const item = proposal.items[at]!
+    // A later change naming what this one creates (a topic, a deck, a note) would no longer apply.
+    const made = item.preview.filter((change) => change.before === null).map((change) => change.id)
+    const builds = proposal.items
+      .slice(at + 1)
+      .find((later) => made.some((id) => JSON.stringify(later.params).includes(JSON.stringify(id))))
+    if (builds) {
+      throw new CommandError(
+        'failed',
+        `Item ${builds.itemId} (${builds.commandId}) builds on it: withdraw that one first, or the whole proposal`,
+      )
+    }
+    const items = proposal.items.filter((other) => other.itemId !== itemId)
+    await ctx.store.put('proposals', {
+      ...proposal,
+      items,
+      // Its last change withdrawn, the proposal is withdrawn with it.
+      ...(items.length === 0
+        ? { status: 'discarded' as const, closedAt: ctx.clock.now(), withdrawn: true }
+        : {}),
+    })
+  },
+})
+
 /** How many of an item's cards the AI reads with the proposal; a page of one item's holds more. */
 const ITEM_CARDS = { first: 5, page: 50 }
 

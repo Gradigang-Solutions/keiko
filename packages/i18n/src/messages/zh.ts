@@ -1647,6 +1647,7 @@ export const zh: Catalog = {
   'command.proposal.apply': '应用更改',
   'command.proposal.discard': '全部拒绝',
   'command.proposal.withdraw': '撤回提议',
+  'command.proposal.item.withdraw': '撤回提议的更改',
   'command.sync.run': '立即同步',
   'command.sync.local.discard': '从服务器下载',
   'command.sync.remote.overwrite': '上传此设备',

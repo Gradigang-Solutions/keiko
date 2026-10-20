@@ -214,7 +214,7 @@ export const noteTagsUpdate = defineCommand({
       query: searchQuery
         .optional()
         .describe(
-          "Instead of noteIds: the notes of the cards this search finds (Browse's syntax, as card_search takes it). Proposed, it's resolved at once to the notes it finds then: the user accepts exactly those.",
+          `Instead of noteIds: the notes of the cards this search finds. Proposed, it's resolved at once to the notes it finds then: the user accepts exactly those. ${searchQuery.description}`,
         ),
       add: tagList.optional(),
       remove: tagList.optional(),

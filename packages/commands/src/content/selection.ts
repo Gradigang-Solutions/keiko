@@ -16,7 +16,7 @@ export const cardSelection = {
   query: searchQuery
     .optional()
     .describe(
-      "Instead of cardIds: the cards this search finds (Browse's syntax, as card_search takes it). Proposed, it's resolved at once to the cards it finds then: the user accepts exactly those.",
+      `Instead of cardIds: the cards this search finds. Proposed, it's resolved at once to the cards it finds then: the user accepts exactly those. ${searchQuery.description}`,
     ),
 }
 

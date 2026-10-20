@@ -910,6 +910,7 @@ export const en = {
   'command.proposal.apply': 'Apply changes',
   'command.proposal.discard': 'Reject all',
   'command.proposal.withdraw': 'Withdraw proposal',
+  'command.proposal.item.withdraw': 'Withdraw proposed change',
   'command.sync.run': 'Sync now',
   'command.sync.local.discard': 'Download from server',
   'command.sync.remote.overwrite': 'Upload this device',

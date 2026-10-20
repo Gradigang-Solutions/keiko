@@ -10,6 +10,7 @@ Changes the AI or MCP want to make to user data. They never call proposal comman
 | `proposal.apply` | Apply changes | writes, ai: never | | 09, M12 |
 | `proposal.discard` | Reject all | writes, no undo, ai: never | | 09 |
 | `proposal.withdraw` | Withdraw proposal | writes, no undo, ai: run | | 09, 16 |
+| `proposal.item.withdraw` | Withdraw proposed change | writes, no undo, ai: run | | 09, 16 |
 
 Notes:
 - **How a proposal is made.** AI and MCP adapters call commands through `bus.call`. For an `ai: propose` command the bus validates the params, dry-runs the command as the user would (an invalid or failing change is refused right away), then writes the proposal row (a new one, or the item added to it) in that command's own run — same command id, actor `ai` or `mcp`. Changes from one AI turn can be grouped into one proposal. No command the AI or MCP may call applies at once: every one that writes is `ai: propose`.
@@ -19,6 +20,9 @@ Notes:
 - Items are included by default; `proposal.item.reject` excludes one.
 - Items build on each other: a new item is previewed on top of the proposal's earlier included items, in order. To propose a deck and cards in it, the AI chooses the deck's id when proposing `deck.create` and uses it in the `note.create` items. If a deck with that name already exists, `deck.create` returns it, and later items (in the preview and when applied) follow the id it returned.
 - **The AI or an MCP client withdraws its own proposal** (`proposal.withdraw`, `ai: run`, the one writing command it runs at once) when the user no longer wants it: they clarified what they meant, and the right change is proposed instead. It closes the proposal as Reject all does (`discarded`), marked as withdrawn so it shows "Withdrawn", not "Rejected". Refused for a proposal another kind of caller made (the AI can't withdraw an MCP client's, nor either of them the user's), or one already applied; withdrawing it again changes nothing. A change proposed later in the same answer starts a new proposal. Every task that proposes offers it.
+- **It can withdraw one change of it** (`proposal.item.withdraw`, `ai: run`) to fix it without rebuilding the rest: the item goes, and proposing the change again adds the corrected one. Refused when a later item builds on it (names a topic, deck or note it creates): that one goes first, or the whole proposal. Withdrawing its last change withdraws the proposal; withdrawing it again changes nothing.
+- **A retried call doesn't propose twice.** An MCP client may give a change its own id (`retryId`): calling again with it, after a call that failed or timed out, returns the change already proposed. The AI's are its tool calls' ids.
+- **A proposed create says what it makes**: the reply carries what the command returns as it will on applying (`topicId`, `deckId`, a note's ids), so later changes in the proposal name it.
 - `proposal.apply` is `ai: never`: only a person applies a proposal. Applying an applied proposal or discarding a discarded one changes nothing. It runs every included item through `ctx.execute` as a single undo step. All or nothing: if an item fails, nothing is applied.
 - After `proposal.item.update` the stored preview is cleared; interfaces render it again with `bus.preview`.
 - A retried call that carries the same request id returns the item it proposed the first time, instead of proposing the change twice.
