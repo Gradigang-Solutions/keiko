@@ -199,15 +199,18 @@ export function MaterialMenu({ item, className }: { item: MaterialItem; classNam
   )
 }
 
-/** A section of the topic page: its heading, count, action, then its content. */
+/** A section of the topic page: its heading, count, a note beside them, action, then its content. */
 export function Section({
   title,
   count,
+  note,
   action,
   children,
 }: {
   title: string
   count?: number
+  /** Beside the heading: where its content comes from. */
+  note?: ReactNode
   action?: ReactNode
   children: ReactNode
 }) {
@@ -216,6 +219,7 @@ export function Section({
       <div className="flex items-center gap-2">
         <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
         {count !== undefined && <span className="text-[12.5px] text-ink-4">{count}</span>}
+        {note}
         {action && <div className="ms-auto">{action}</div>}
       </div>
       {children}

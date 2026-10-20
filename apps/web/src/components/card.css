@@ -100,6 +100,13 @@
   font-weight: 600;
   color: var(--accent-text);
 }
+/*
+ * KaTeX draws math at 1.21em, sized for body fonts with a large x-height; beside Newsreader's
+ * smaller one that reads oversized and spreads the lines it's on.
+ */
+.card-face .katex {
+  font-size: 1.1em;
+}
 .card-face .katex-display {
   overflow-x: auto;
   overflow-y: hidden;
