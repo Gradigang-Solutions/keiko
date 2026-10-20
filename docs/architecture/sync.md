@@ -45,7 +45,7 @@ Only synced tables sync. Derived tables (schedules, counts, stats) are computed 
 
 ### 2.1 Triggers
 
-After a review session ends · on app start and resume · on reconnect · every 10 minutes while active · after a proposal is applied or rejected · `sync.run` (Sync now). Only when `settings.sync.auto` is on, except `sync.run`. With live sync on as well (§2.2): when the server says the library changed, and 1.5 s after the last write.
+After a review session ends · on app start and resume · on reconnect · every 10 minutes while active (not while live sync's channel is open, §2.2) · after a proposal is applied or rejected · `sync.run` (Sync now). Only when `settings.sync.auto` is on, except `sync.run`. With live sync on as well (§2.2): when the server says the library changed, and 1.5 s after the last write.
 
 ### 2.2 Live sync
 
