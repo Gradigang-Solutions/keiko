@@ -8,12 +8,6 @@ import { cardContents } from './render.ts'
 import { searchCards, searchQuery } from './search.ts'
 
 /**
- * The most cards one proposed change takes by query: each is stored in the proposal, with the
- * rows its dry run writes, and the proposal syncs whole.
- */
-export const MAX_PROPOSED_CARDS = 10_000
-
-/**
  * What a bulk command acts on: cards named by id, or those a search finds. One or the other.
  * Proposed by the AI or an MCP client, a query becomes the cards it finds then (`freezeCards`).
  */
@@ -62,15 +56,12 @@ export async function selectedCards(
   return found.toReversed()
 }
 
-/** A query's cards for a proposal: at least one, at most `MAX_PROPOSED_CARDS`. */
+/**
+ * A query's cards for a proposal: at least one. How many it can take is the proposal's size
+ * (`MAX_PROPOSAL_BYTES`), not a count.
+ */
 export function proposable(cards: readonly CardRow[], query: string): void {
   if (cards.length === 0) throw new CommandError('failed', `No cards match ${query}`)
-  if (cards.length > MAX_PROPOSED_CARDS) {
-    throw new CommandError(
-      'failed',
-      `${cards.length} cards match ${query}: a change takes at most ${MAX_PROPOSED_CARDS}. Narrow the query, or split the change.`,
-    )
-  }
 }
 
 /** "1 card", "6,623 cards": a count as replies to the AI say it. */
