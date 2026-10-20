@@ -129,7 +129,8 @@ describe('content queries', () => {
     await grade(app, 'good')
     await endSession(app)
 
-    // Its sibling answered, the other card waits for tomorrow (bury related is on by default).
+    // Its sibling answered, the other card is buried until tomorrow (bury related is on by
+    // default), as Anki buries it: everywhere sees it so.
     expect(await count('deck:Chemistry is:due')).toBe(0)
     expect(await count('deck:Chemistry is:buried')).toBe(1)
     const chemistry = (await bus.query('deck.list')).find((deck) => deck.name === 'Chemistry')
@@ -137,6 +138,10 @@ describe('content queries', () => {
     expect(
       await bus.query('review.queue.get', { scope: { deckId: ids.decks.chemistry } }),
     ).toMatchObject({ review: 0 })
+
+    // Undoing the answer unburies it.
+    await bus.execute('app.undo')
+    expect(await count('deck:Chemistry is:buried')).toBe(0)
   })
 
   test("card.count refuses Anki terms it can't read", async () => {

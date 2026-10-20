@@ -360,7 +360,7 @@ export function buildDailyQueue(
   order: StudyOrder,
 ): DailyQueue {
   const cardById = new Map(view.cards.map((card) => [card.id, card]))
-  const { studied, notes: notesToday } = studiedToday(
+  const { studied } = studiedToday(
     view.reviews.flatMap((review) => {
       const card = cardById.get(review.cardId)
       return card && view.dayOf(review.at) === view.today ? [{ review, card }] : []
@@ -382,7 +382,9 @@ export function buildDailyQueue(
   const creation = (card: CardRow) => `${view.newOrderOf(card.id)}|${card.id}`
   const byCreation = fresh.toSorted((a, b) => (creation(a) < creation(b) ? -1 : 1))
 
-  const usedNotes = new Set(view.defaults.buryRelated ? notesToday : [])
+  // One card per note in a day's queue; the siblings of a card answered today are buried as it's
+  // graded (`review.grade`), so they're out already, and one unburied by hand comes back.
+  const usedNotes = new Set<string>()
   const taken = { new: new Map<string, number>(), review: new Map<string, number>() }
   const pick = (list: CardRow[], kind: 'new' | 'review') =>
     list.filter((card) => {
