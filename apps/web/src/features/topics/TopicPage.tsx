@@ -386,6 +386,24 @@ function Summary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
   return (
     <Section
       title={t('topic.summary')}
+      note={
+        draft === null &&
+        topic.summary && (
+          <span className="flex items-center gap-1.5 text-[12px] text-ink-4">
+            {topic.summaryDrafted ? (
+              <>
+                <Sparkle className="size-3 text-brand-text" />
+                {t('material.drafted')}
+              </>
+            ) : (
+              <>
+                <AlignLeft className="size-3" />
+                {t('material.note')}
+              </>
+            )}
+          </span>
+        )
+      }
       action={
         draft === null && (
           <div className="flex gap-2">
@@ -427,19 +445,6 @@ function Summary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
       ) : topic.summary ? (
         <div className="rounded-xl border border-line bg-surface px-6 py-5">
           <div className="mx-auto max-w-[640px]">
-            <div className="mb-3 flex items-center gap-1.5 text-[12px] text-ink-4">
-              {topic.summaryDrafted ? (
-                <>
-                  <Sparkle className="size-3 text-brand-text" />
-                  {t('material.drafted')}
-                </>
-              ) : (
-                <>
-                  <AlignLeft className="size-3" />
-                  {t('material.note')}
-                </>
-              )}
-            </div>
             <div
               dir="auto"
               className={cn(
