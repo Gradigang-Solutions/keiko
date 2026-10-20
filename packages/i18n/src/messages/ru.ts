@@ -737,7 +737,6 @@ export const ru: Catalog = {
   'doc.loading': 'Документ открывается…',
   'doc.unavailable':
     'Этого документа ещё нет на устройстве, и сейчас его не получить. Он загрузится, когда вы будете в сети и войдёте в аккаунт.',
-  'shell.breadcrumb': 'Где вы',
   'newTopic.browseFiles': 'или выберите файлы',
   'review.edit': 'Изменить',
 
@@ -888,6 +887,7 @@ export const ru: Catalog = {
   'noteTypes.edit': 'Изменить',
   'settings.shortcuts': 'Сочетания клавиш',
   'settings.showMenu': 'Показать разделы',
+  'settings.resizeMenu': 'Изменить размер списка разделов',
   'settings.sync': 'Синхронизация и аккаунт',
   'settings.data': 'Импорт и экспорт',
   'settings.history': 'История',

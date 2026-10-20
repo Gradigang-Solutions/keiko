@@ -10,7 +10,7 @@ Mockups — desktop: [Card browser](../design/mockups/06-browse/desktop/06-brows
 
 | Region | Size | Behaviour |
 |---|---|---|
-| App shell | Sidebar 232 px + top bar 52 px | Standard. |
+| App shell | Sidebar 232 px | Standard. |
 | Table area | Fills remaining width | Query field, filter row, table card. 88 px bottom padding for the bulk bar. |
 | Card editor | 440 px default, white, hairline left border | Docked (this is a management screen, so it may take width). **Resizable** via the left-edge grip (suggested min 360 px, max ~60% of window), **closable** (`Esc`), can open **full screen**. Closed → table uses full width. |
 
@@ -18,7 +18,7 @@ While the editor is open the table drops the Deck and Interval columns; they ret
 
 ## 2. Top bar
 
-Breadcrumb "Browse", global search `⌘K`, **New card** (112 px).
+None since 2026-10-20: search is `⌘K` and New card `⌘N`, both also in the `⌘P` palette; the screen's content starts at the top.
 
 ## 3. Query & filters
 
@@ -130,3 +130,4 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 - Built (A6a, 2026-10-18): ✦ Edit with AI in the bulk bar (accent tint, while AI is on; 500 cards at most) opens Ask AI on a chat about the selection: the user says what to change, the notes go with the message, the changes are a proposal.
 - Field search (2026-10-20): `name:value` searches the note field of that name, as in Anki, when a note type of the library has one; a client reading through MCP found `Level:N5` returned nothing (it was searched as text).
 - Added (2026-10-20, owner's request): **Study next…** under More, as Anki's Reposition at the start: the selected new cards go to the front of the new-card queue, in the order the table shows (its sort, then their current order) or shuffled.
+- Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.

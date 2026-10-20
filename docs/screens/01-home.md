@@ -13,8 +13,7 @@ Mockups — desktop: [Home](../design/mockups/01-home/desktop/01-home.html) · [
 | Region | Size | Behaviour |
 |---|---|---|
 | Sidebar | 232 px wide, full height | Fixed width. Shared with every app screen except Review, which is a full-screen focus mode. |
-| Main column | Fills the rest | Top bar, then a scrolling content area. |
-| Top bar | 52 px tall, full width of the main column | Hairline bottom border. Never scrolls away. |
+| Main column | Fills the rest | A scrolling content area. |
 | Content | Max 1240 px wide, centred, 28 px side padding, 32 px top padding | Stacks vertically with 28 px between sections. |
 
 ### 1.2 Content grid
@@ -73,13 +72,7 @@ Rules:
 
 ## 3. Top bar
 
-| Element | Content | Behaviour |
-|---|---|---|
-| Breadcrumb | "Home" | Single level on this screen. |
-| Global search | 320 px field, placeholder "Search cards, decks, topics…", `⌘K` hint | Opens the ⌘K search modal (S1). Same position on every app screen. |
-| New card | 112 px fixed-width button, "+ New card" | Opens the New card modal (10a). Fixed width keeps the search field in exactly the same spot on every screen. |
-
-Gap between search and button: 12 px. Right edge aligns with the 28 px content padding.
+None since 2026-10-20: search is `⌘K` and New card `⌘N`, both also in the `⌘P` palette; the screen's content starts at the top.
 
 ---
 
@@ -253,3 +246,4 @@ Same content, simplified:
 - Built (A6a, 2026-10-18): the empty Home's Build with AI (while AI is on) opens Ask AI on a chat building a deck.
 - Changed (2026-10-20, owner's choice): Next 7 days is drawn with the chart library Stats uses (Recharts), its counts above the bars and a day's reviews on hover, in place of bars of its own.
 - Fixed (2026-10-20, owner's report): Next 7 days starts tomorrow; it started with today, already the due count beside it.
+- Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.

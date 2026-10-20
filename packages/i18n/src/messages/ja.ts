@@ -692,7 +692,6 @@ export const ja: Catalog = {
   'doc.loading': '文書を開いています…',
   'doc.unavailable':
     'この文書はまだこのデバイスになく、今は取得できません。オンラインでサインインすると自動でダウンロードされます。',
-  'shell.breadcrumb': '現在の場所',
   'newTopic.browseFiles': 'またはファイルを選ぶ',
   'review.edit': '編集',
 
@@ -837,6 +836,7 @@ export const ja: Catalog = {
   'noteTypes.edit': '編集',
   'settings.shortcuts': 'キーボードショートカット',
   'settings.showMenu': 'セクションを表示',
+  'settings.resizeMenu': 'セクション一覧のサイズを変更',
   'settings.sync': '同期とアカウント',
   'settings.data': 'インポートとエクスポート',
   'settings.history': '履歴',

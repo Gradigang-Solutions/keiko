@@ -1,6 +1,6 @@
 export { AddLinkForm, MATERIAL_TYPES, useAddMaterial, useMaterial } from './Material'
 export type { MaterialItem } from './Material'
 export { TopicContextMenu } from './TopicMenu'
-export { TopicPage, useSidePanel } from './TopicPage'
+export { TopicPage, TopicTreePanel, useSidePanel } from './TopicPage'
 export { Topics } from './Topics'
 export { TopicTree } from './TopicTree'

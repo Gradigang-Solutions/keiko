@@ -89,10 +89,10 @@ Other scripts (Japanese, Chinese, Korean, Arabic) take their own fonts beside th
 
 ## Layout
 
-- Sidebar 232 px. Top bar 52 px: breadcrumb left; ⌘K search (320 px) + one 112 px "New …" button right, identical on every screen.
+- Sidebar 232 px. No top bar: a screen's content starts at the top; search is ⌘K, New card ⌘N, everything in the ⌘P palette.
 - Content max 1240 px, 28 px padding.
 - Review column 640 px centred on the window; side panel 392 px overlay.
-- Secondary panes (topic tree, chat list) 248–264 px, toggled by the panel icon at the start of the top bar.
+- Side panels (topic tree, chat list, Settings' sections) at the screen's start, 200–480 px, resizable by their end edge: a 48 px header with the page's title and, at its end, the panel's actions and its toggle (panel icon). Closed, the toggle floats at the page's top-start corner (bordered, on the surface) and scrolls with it.
 - Mobile: 390 × 844 frames, tab bar (Home, Decks, Topics, Ask AI, More), sheets instead of side panels, 44 px minimum touch targets.
 
 ## Components

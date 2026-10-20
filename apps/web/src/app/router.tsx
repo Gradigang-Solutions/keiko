@@ -17,7 +17,7 @@ import { Home } from '@/features/home'
 import { Palette } from '@/features/palette'
 import { usePhone } from '@/lib/phone'
 import { usePersistentStorage } from './persist'
-import { More, PhoneTopBar, Sidebar, TabBar, TopBar } from '@/features/shell'
+import { More, PhoneTopBar, Sidebar, TabBar } from '@/features/shell'
 import { cn } from 'cn'
 import { Surfaces } from './surfaces'
 import { CaughtUp, ReviewScreen } from '@/features/review'
@@ -55,7 +55,6 @@ function Shell() {
         {!phone && <Sidebar />}
         {phone && <PhoneTopBar />}
         <main className={cn('flex flex-1 flex-col overflow-y-auto', phone ? 'min-h-0' : wide)}>
-          {!phone && <TopBar />}
           <Outlet />
         </main>
         {phone && <TabBar />}

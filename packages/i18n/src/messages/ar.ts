@@ -722,7 +722,6 @@ export const ar: Catalog = {
   'doc.loading': 'يُفتح المستند…',
   'doc.unavailable':
     'هذا المستند ليس على هذا الجهاز بعد، ولا يمكن جلبه الآن. سيُنزَّل حين تكون متصلًا ومسجّل الدخول.',
-  'shell.breadcrumb': 'أين أنت',
   'newTopic.browseFiles': 'أو تصفح الملفات',
   'review.edit': 'عدّل',
 
@@ -869,6 +868,7 @@ export const ar: Catalog = {
   'noteTypes.edit': 'تحرير',
   'settings.shortcuts': 'اختصارات لوحة المفاتيح',
   'settings.showMenu': 'أظهر الأقسام',
+  'settings.resizeMenu': 'غيّر حجم قائمة الأقسام',
   'settings.sync': 'المزامنة والحساب',
   'settings.data': 'الاستيراد والتصدير',
   'settings.history': 'السجل',

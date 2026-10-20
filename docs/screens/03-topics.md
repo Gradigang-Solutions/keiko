@@ -10,7 +10,7 @@ Mockups — desktop: [Topics library](../design/mockups/03-topics/desktop/03-top
 
 | Region | Size | Behaviour |
 |---|---|---|
-| App shell | Sidebar 232 px + top bar 52 px | Same as every app screen. |
+| App shell | Sidebar 232 px | Same as every app screen. |
 | Content | Max 1240 px, 28 px padding | Header, filter row, then two columns. |
 | Tree column | 220–260 px | Library tree with its filter. |
 | Grid | Fills the rest | Cards in an auto-fill grid, min 280 px per card; 3 columns at 1440 px. |
@@ -21,7 +21,7 @@ The tree and grid wrap when the window can't fit both (tree on top).
 
 ## 2. Top bar
 
-Breadcrumb "Topics", global search `⌘K`, **New topic** (112 px) → New topic modal (10b).
+None since 2026-10-20: search is `⌘K` and New card `⌘N`, both also in the `⌘P` palette; the screen's content starts at the top. New topic is in the `⌘P` palette, the empty state, and the tree's header beside a topic (04).
 
 ## 3. Header
 
@@ -109,3 +109,4 @@ Large title + "+"; search field; segmented filter; "Continue" (two recent topic 
 - Built (A6a, 2026-10-18): ✦ Draft with AI on a topic without material opens Ask AI on a chat drafting it (`ai.topic.material.draft`): its summary when it has none, notes when it needs them, steered there.
 - Changed (2026-10-18, owner's note): on wide screens the tree stays in place as the topics scroll (scrolling on its own when it's taller than the window); below that it stays above the topics.
 - Changed (2026-10-18, owner's request): ✦ Draft with AI left the topic cards: the topic's page has it, a click away, and every card without material repeated it.
+- Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.

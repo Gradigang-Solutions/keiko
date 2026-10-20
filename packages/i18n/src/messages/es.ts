@@ -719,7 +719,6 @@ export const es: Catalog = {
   'doc.loading': 'Abriendo el documento…',
   'doc.unavailable':
     'Este documento aún no está en este dispositivo y no se puede descargar ahora. Se descargará cuando estés en línea y con la sesión iniciada.',
-  'shell.breadcrumb': 'Dónde estás',
   'newTopic.browseFiles': 'o busca archivos',
   'review.edit': 'Editar',
 
@@ -867,6 +866,7 @@ export const es: Catalog = {
   'noteTypes.edit': 'Editar',
   'settings.shortcuts': 'Atajos de teclado',
   'settings.showMenu': 'Mostrar las secciones',
+  'settings.resizeMenu': 'Cambiar el tamaño de las secciones',
   'settings.sync': 'Sincronización y cuenta',
   'settings.data': 'Importar y exportar',
   'settings.history': 'Historial',

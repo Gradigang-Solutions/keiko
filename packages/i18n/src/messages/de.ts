@@ -724,7 +724,6 @@ export const de: Catalog = {
   'doc.loading': 'Dokument wird geöffnet…',
   'doc.unavailable':
     'Dieses Dokument ist noch nicht auf diesem Gerät und gerade nicht abrufbar. Es wird geladen, sobald du online und angemeldet bist.',
-  'shell.breadcrumb': 'Wo du bist',
   'newTopic.browseFiles': 'oder Dateien auswählen',
   'review.edit': 'Bearbeiten',
 
@@ -872,6 +871,7 @@ export const de: Catalog = {
   'noteTypes.edit': 'Bearbeiten',
   'settings.shortcuts': 'Tastenkürzel',
   'settings.showMenu': 'Bereiche anzeigen',
+  'settings.resizeMenu': 'Größe der Bereichsliste ändern',
   'settings.sync': 'Sync & Konto',
   'settings.data': 'Import & Export',
   'settings.history': 'Verlauf',

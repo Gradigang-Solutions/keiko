@@ -721,7 +721,6 @@ export const it: Catalog = {
   'doc.loading': 'Apertura del documento…',
   'doc.unavailable':
     'Questo documento non è ancora su questo dispositivo e ora non si può scaricare. Verrà scaricato appena sarai online e con l’accesso effettuato.',
-  'shell.breadcrumb': 'Dove sei',
   'newTopic.browseFiles': 'o sfoglia i file',
   'review.edit': 'Modifica',
 
@@ -869,6 +868,7 @@ export const it: Catalog = {
   'noteTypes.edit': 'Modifica',
   'settings.shortcuts': 'Scorciatoie da tastiera',
   'settings.showMenu': 'Mostra le sezioni',
+  'settings.resizeMenu': 'Ridimensiona le sezioni',
   'settings.sync': 'Sincronizzazione e account',
   'settings.data': 'Importa ed esporta',
   'settings.history': 'Cronologia',

@@ -10,8 +10,8 @@ Mockups — desktop: [Topic page](../design/mockups/04-topic/desktop/04-topic.ht
 
 | Region | Size | Behaviour |
 |---|---|---|
-| App shell | Sidebar 232 px + top bar 52 px | Standard. |
-| Topic tree pane | 264 px, full height, `#F7F7F4`, hairline right border | Structural navigation, not a card. Toggleable from the top bar. |
+| App shell | Sidebar 232 px | Standard. |
+| Topic tree pane | 264 px, full height, `#F7F7F4`, hairline right border | Structural navigation, not a card. Its header: Topics, New topic (under this topic), and its toggle at the end; closed, the toggle floats at the page's top-start corner and scrolls with it. Resizable by its end edge. |
 | Content | Max 1240 px, 28 px padding | Header, stats strip, then main column + right rail. |
 | Main column | Grows 2×, min 560 px | Summary, Documents, Links, Images, Cards. |
 | Right rail | Grows 1×, min 300 px | Weak spots, In decks, Reviews. |
@@ -22,14 +22,7 @@ When the tree is hidden, the content takes the full width; the reading column st
 
 ## 2. Top bar
 
-| Element | Behaviour |
-|---|---|
-| Tree toggle | Panel icon, no background, left of the breadcrumb, separated by a hairline. Shows/hides the tree pane. |
-| Breadcrumb | Topics / biology / krebs-cycle. Each level is a link. |
-| Global search | `⌘K`. |
-| New topic | 112 px → 10b. |
-
-No topic-level actions in the top bar; each section carries its own.
+None since 2026-10-20: search is `⌘K` and New card `⌘N`, both also in the `⌘P` palette; the screen's content starts at the top. The tree's toggle is in its own header (§1).
 
 ## 3. Topic tree pane
 
@@ -82,7 +75,6 @@ Replaces the content area; tree pane stays.
 | Highlights | Yellow highlights on the page. |
 | Selection menu | On text selection: **Highlight**, **Make card** (opens New card prefilled, tagged with the topic), **✦ Explain**. |
 | Highlights panel | 300 px right: list of highlights with page, note, and "card made" marker; footer "✦ Draft cards from highlights" while AI is on and a highlight has no card: a proposal in Pending changes, a toast saying so with Review. |
-| Breadcrumb | Topics / biology / krebs-cycle / Lehninger — Ch. 16. |
 
 ## 9. Shortcuts
 
@@ -141,3 +133,4 @@ Replaces the content area; tree pane stays.
 - Changed (2026-10-20, owner's choice): Reviews is drawn with the chart library Stats uses (Recharts), in place of bars of its own.
 - Changed (2026-10-20, owner's request): the summary reads from the start of the line (left in left-to-right languages), not centred as a card's face is, in a column of reading width centred in its box (the same margin on both sides). Drafted with AI (or Note) sits beside the Summary heading, not in the box.
 - Added (2026-10-20, owner's request): the tree beside a topic and its document is resized by dragging its end edge (200–480 px, at most 40% of the window), remembered on this device, as Browse's editor is.
+- Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.

@@ -726,7 +726,6 @@ export const fr: Catalog = {
   'doc.loading': 'Ouverture du document…',
   'doc.unavailable':
     'Ce document n’est pas encore sur cet appareil et ne peut pas être récupéré pour l’instant. Il se télécharge dès que vous êtes en ligne et connecté.',
-  'shell.breadcrumb': 'Où vous êtes',
   'newTopic.browseFiles': 'ou parcourez vos fichiers',
   'review.edit': 'Modifier',
 
@@ -874,6 +873,7 @@ export const fr: Catalog = {
   'noteTypes.edit': 'Modifier',
   'settings.shortcuts': 'Raccourcis clavier',
   'settings.showMenu': 'Afficher les sections',
+  'settings.resizeMenu': 'Redimensionner les sections',
   'settings.sync': 'Synchronisation et compte',
   'settings.data': 'Import et export',
   'settings.history': 'Historique',

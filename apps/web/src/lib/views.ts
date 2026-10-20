@@ -40,6 +40,8 @@ export interface Views {
   'ai.chatListWidth': number
   /** Whether Settings shows its list of sections beside the section. */
   'settings.menu': boolean
+  /** The list of sections' width, in pixels. */
+  'settings.menuWidth': number
   /** The chat Ask AI showed last on this device: opening Ask AI opens it again. */
   'ai.lastChat': string | null
   /** What's typed in each chat and not sent yet, by chat id (`new`: a new chat's). */
@@ -73,6 +75,7 @@ const defaults: Views = {
   'ai.chatList': true,
   'ai.chatListWidth': 248,
   'settings.menu': true,
+  'settings.menuWidth': 232,
   'ai.lastChat': null,
   'ai.drafts': {},
   'doc.zoom': 1,

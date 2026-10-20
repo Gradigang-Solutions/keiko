@@ -10,13 +10,13 @@ Mockups — desktop: [Stats](../design/mockups/07-stats/desktop/07-stats.html). 
 
 | Region | Size | Behaviour |
 |---|---|---|
-| App shell | Sidebar + top bar | Standard. |
+| App shell | Sidebar | Standard. |
 | Content | Max 1240 px, 28 px padding, 16 px between sections | Header, KPI row, heatmap, then three rows of paired cards. |
 | Paired rows | Two cards, each min 420 px | Wrap to one column on narrow widths. |
 
 ## 2. Top bar
 
-Breadcrumb "Stats", global search `⌘K`, New card.
+None since 2026-10-20: search is `⌘K` and New card `⌘N`, both also in the `⌘P` palette; the screen's content starts at the top.
 
 ## 3. Header
 
@@ -76,3 +76,4 @@ Back to More; range segmented control; KPI 2×2; heatmap over the range (scrolls
 - Changed (2026-10-20, owner's report): the heatmap's day box is drawn over the page, centred on its square and kept within the window (under the square without room above), so the heatmap's scroller no longer cuts it off at the edges; a day without reviews shows no box.
 - Changed (2026-10-20, owner's report): By deck and By topic each take a full row, By topic under By deck: side by side, topic paths left By topic too narrow, so it scrolled sideways and cut off Mastery. Both tables then scroll under a sticky header at the same height (By deck grew to every deck while By topic stopped at about eight rows).
 - Changed (2026-10-20, owner's report): the forecast's bars take the grey of Home's next 7 days and Caught up's Coming up; they were darker.
+- Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.

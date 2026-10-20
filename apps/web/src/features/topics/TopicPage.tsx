@@ -13,7 +13,7 @@ import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
 import { cn } from 'cn'
-import { AlignLeft, ChevronRight, Hash, Info, Pencil, Sparkle, Upload } from 'lucide-react'
+import { AlignLeft, ChevronRight, Hash, Info, Pencil, Plus, Sparkle, Upload } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useAskAi } from '@/lib/askAi'
@@ -25,8 +25,7 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
 import { Placeholder } from '@/components/Placeholder'
-import { ResizablePanel } from '@/components/ResizablePanel'
-import { useOwnSidePanel } from '@/lib/sidePanel'
+import { SidePanel } from '@/components/SidePanel'
 import { saveView, useView } from '@/lib/views'
 import {
   AddLinkForm,
@@ -62,8 +61,47 @@ export function useSidePanel(): { open: boolean; width: number } {
   const width = useView('topic.sidePanelWidth')
   useUiAction('sidePanel.set', ({ open: wanted }) => saveView('topic.sidePanel', wanted ?? !open))
   useUiAction('sidePanel.resize', ({ width: next }) => saveView('topic.sidePanelWidth', next))
-  useOwnSidePanel({ open, label: 'topic.showTree' })
   return { open, width }
+}
+
+/** The library's tree beside a topic or its document, with New topic (under the one shown). */
+export function TopicTreePanel({
+  currentId,
+  panel,
+  className,
+}: {
+  currentId: string
+  panel: { open: boolean; width: number }
+  className?: string
+}) {
+  const t = useT()
+  const { bus } = useDevice()
+  return (
+    <SidePanel
+      open={panel.open}
+      width={panel.width}
+      title={t('screen.topics')}
+      toggleLabel={t('topic.showTree')}
+      resizeLabel={t('topic.resizeTree')}
+      wideOnly
+      {...(className ? { className } : {})}
+      actions={
+        <button
+          type="button"
+          aria-label={t('newTopic.title')}
+          title={t('newTopic.title')}
+          className="flex size-8 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1"
+          onClick={() =>
+            void bus.execute('ui.newTopic.open', { parentId: currentId }).catch(console.error)
+          }
+        >
+          <Plus className="size-4" />
+        </button>
+      }
+    >
+      <TopicTree currentId={currentId} />
+    </SidePanel>
+  )
 }
 
 /**
@@ -71,7 +109,6 @@ export function useSidePanel(): { open: boolean; width: number } {
  * well it's known, beside the library's tree; on a phone (M05), one column, the tree a sheet.
  */
 export function TopicPage({ topicId }: { topicId: string }) {
-  const t = useT()
   const phone = usePhone()
   const topic = useTopic(topicId)
   const panel = useSidePanel()
@@ -80,18 +117,18 @@ export function TopicPage({ topicId }: { topicId: string }) {
   if (phone) return <PhoneTopic topic={topic} />
   return (
     <div className="flex min-h-full shrink-0">
-      {panel.open && (
-        <ResizablePanel
-          width={panel.width}
-          label={t('topic.resizeTree')}
-          className="sticky top-0 h-dvh self-start max-lg:hidden"
-        >
-          <aside className="h-full overflow-y-auto border-e border-line-soft bg-pane/60 p-3">
-            <TopicTree currentId={topic.id} />
-          </aside>
-        </ResizablePanel>
-      )}
-      <div className="mx-auto flex w-full max-w-content min-w-0 flex-col gap-6 px-7 pt-7 pb-7">
+      <TopicTreePanel
+        currentId={topic.id}
+        panel={panel}
+        className="sticky top-0 h-dvh self-start"
+      />
+      <div
+        className={cn(
+          'mx-auto flex w-full max-w-content min-w-0 flex-col gap-6 px-7 pt-7 pb-7',
+          // Room under the tree's toggle, floating at the top-start corner.
+          !panel.open && 'lg:pt-16',
+        )}
+      >
         <TopicHeader topic={topic} />
         <StatsStrip topic={topic} />
         <div className="flex flex-wrap items-start gap-6">

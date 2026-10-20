@@ -18,7 +18,7 @@ Mockups — desktop: [New card](../design/mockups/10-create/desktop/10a-new-card
 
 ## 2. New card (10a)
 
-Opens from **every** screen (top bar on most, `⌘N`).
+Opens from **every** screen (`⌘N`, the `⌘P` palette).
 
 | Field | Behaviour |
 |---|---|

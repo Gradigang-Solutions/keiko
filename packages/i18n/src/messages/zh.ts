@@ -676,7 +676,6 @@ export const zh: Catalog = {
   'doc.nextPage': '下一页',
   'doc.loading': '正在打开文档…',
   'doc.unavailable': '此文档尚未在此设备上，目前也无法获取。联网并登录后会自动下载。',
-  'shell.breadcrumb': '当前位置',
   'newTopic.browseFiles': '或浏览文件',
   'review.edit': '编辑',
 
@@ -808,6 +807,7 @@ export const zh: Catalog = {
   'noteTypes.edit': '编辑',
   'settings.shortcuts': '键盘快捷键',
   'settings.showMenu': '显示分区',
+  'settings.resizeMenu': '调整分区列表大小',
   'settings.sync': '同步与账户',
   'settings.data': '导入与导出',
   'settings.history': '历史记录',

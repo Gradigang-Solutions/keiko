@@ -691,7 +691,6 @@ export const ko: Catalog = {
   'doc.loading': '문서를 여는 중…',
   'doc.unavailable':
     '이 문서는 아직 이 기기에 없고, 지금은 가져올 수 없어요. 온라인에서 로그인하면 내려받아요.',
-  'shell.breadcrumb': '현재 위치',
   'newTopic.browseFiles': '또는 파일 찾아보기',
   'review.edit': '편집',
 
@@ -833,6 +832,7 @@ export const ko: Catalog = {
   'noteTypes.edit': '편집',
   'settings.shortcuts': '키보드 단축키',
   'settings.showMenu': '섹션 보기',
+  'settings.resizeMenu': '섹션 목록 크기 조절',
   'settings.sync': '동기화 및 계정',
   'settings.data': '가져오기 및 내보내기',
   'settings.history': '기록',
