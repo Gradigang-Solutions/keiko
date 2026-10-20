@@ -181,6 +181,7 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
   const cards = useQuery('card.count', { query: '' })
   const topics = useQuery('topic.paths.list', undefined)
   const [auto, setAuto] = useSetting('sync.auto')
+  const [live, setLive] = useSetting('sync.live')
   const [media, setMedia] = useSetting('sync.media')
   const ok = view.state === 'idle' && view.phase === 'idle' && view.pending === 0
   const warn = view.state === 'blocked' || view.state === 'failed' || view.phase === 'replaced'
@@ -234,6 +235,20 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
           onCheckedChange={setAuto}
         />
       </Row>
+      {(auto ?? true) && (
+        <Row
+          label={t('setting.sync.live')}
+          description={t('settings.liveBody')}
+          htmlFor="sync-live"
+        >
+          <Switch
+            id="sync-live"
+            disabled={!signedIn}
+            checked={live ?? false}
+            onCheckedChange={setLive}
+          />
+        </Row>
+      )}
       <Row
         label={t('setting.sync.media')}
         description={t('settings.mediaBody')}

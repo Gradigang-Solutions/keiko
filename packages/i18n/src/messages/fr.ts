@@ -33,6 +33,7 @@ export const fr: Catalog = {
   'command.nav.back': 'Revenir en arrière',
   'setting.general.language': 'Langue de l’interface',
   'setting.sync.auto': 'Synchroniser automatiquement',
+  'setting.sync.live': 'Synchronisation en direct',
   'setting.sync.media': 'Synchroniser les médias',
   'startup.elsewhere': 'Keiko est ouvert dans un autre onglet',
   'startup.elsewhereBody':
@@ -966,6 +967,8 @@ export const fr: Catalog = {
   'settings.newRecoveryKey': 'Nouvelle clé de récupération…',
   'settings.group.sync': 'Synchronisation',
   'settings.autoBody': 'Après chaque séance de révision, et toutes les 10 minutes.',
+  'settings.liveBody':
+    'Garde une connexion ouverte avec le serveur : les changements de vos autres appareils et des apps connectées arrivent aussitôt, et les vôtres partent dès que vous les faites.',
   'settings.syncNeedsAccount':
     'Ces réglages s’appliquent une fois cette bibliothèque connectée à un compte.',
   'settings.mediaBody':
@@ -1854,6 +1857,7 @@ export const fr: Catalog = {
   'command.settings.appearance.density.set': 'Densité',
   'command.settings.appearance.reduceMotion.set': 'Réduire les animations',
   'command.settings.sync.auto.set': 'Synchroniser automatiquement',
+  'command.settings.sync.live.set': 'Synchronisation en direct',
   'command.settings.sync.media.set': 'Synchroniser les médias',
   'ask.intent.buildDeck': 'Crée le deck « {name} » avec moi',
   'ask.intent.draftMaterial': 'Rédige du contenu pour {topic}',

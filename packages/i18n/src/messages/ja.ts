@@ -33,6 +33,7 @@ export const ja: Catalog = {
   'command.nav.back': '戻る',
   'setting.general.language': '表示言語',
   'setting.sync.auto': '自動的に同期',
+  'setting.sync.live': 'ライブ同期',
   'setting.sync.media': 'メディアを同期',
   'startup.elsewhere': 'Keiko は別のタブで開いています',
   'startup.elsewhereBody':
@@ -924,6 +925,8 @@ export const ja: Catalog = {
   'settings.newRecoveryKey': '新しいリカバリーキー…',
   'settings.group.sync': '同期',
   'settings.autoBody': '復習セッションのたびと、10分ごと。',
+  'settings.liveBody':
+    'サーバーとの接続を保ちます。ほかのデバイスや接続済みのアプリからの変更はすぐに届き、あなたの変更もその場で送信されます。',
   'settings.syncNeedsAccount':
     'これらの設定は、このライブラリをアカウントにサインインすると有効になります。',
   'settings.mediaBody': 'トピックのPDFと画像、カードのメディアをすべてのデバイスに。',
@@ -1790,6 +1793,7 @@ export const ja: Catalog = {
   'command.settings.appearance.density.set': '密度',
   'command.settings.appearance.reduceMotion.set': '動きを減らす',
   'command.settings.sync.auto.set': '自動的に同期',
+  'command.settings.sync.live.set': 'ライブ同期',
   'command.settings.sync.media.set': 'メディアを同期',
   'ask.intent.buildDeck': 'デッキ「{name}」を一緒に作って',
   'ask.intent.draftMaterial': '{topic} の資料を下書きして',

@@ -31,7 +31,7 @@ Small centred dialog over the dimmed screen.
 
 ## 3. Y2a · Synced toast
 
-Bottom-right (top on a phone), light, after every sync that works (automatic ones too), gone after 1.2 seconds.
+Bottom-right (top on a phone), light, after every sync that works (automatic ones too; a live sync only when changes came in), gone after 1.2 seconds.
 
 | Element | Behaviour |
 |---|---|
@@ -88,3 +88,4 @@ Y3 as a full-screen sheet with the two choices.
 - Added (2026-10-19, owner's request): **Manage account** at the bottom of the account menu, below Add an account, opening Settings › Sync & account.
 - The account menu's actions have icons (2026-10-19, owner's request): its first item's (sign in, what's waiting, sync now), Add an account and Manage account, each as wide as the accounts' pictures so every label lines up.
 - Changed (2026-10-20, owner's report): with automatic sync on, applying a proposal or rejecting it whole syncs at once (after a sync under way, which may have pushed before it). The owner applied a proposal and asked the AI for a change before the next sync: the AI still saw the proposal pending, withdrew it and proposed again without it.
+- Added (2026-10-20, owner's choices): **Live sync** (`sync.live`, off by default, under Sync automatically while that's on): the app keeps the server's event stream open, so a change from another device or a connected app (an MCP proposal) arrives within about a second, and this device's writes go 1.5 s after the last one (`architecture/sync.md` §2.2). Server-sent events, not a WebSocket: the server only tells. A live sync toasts only when changes came in ("Synced" for nothing would show after every edit); Sync now and failures toast as before.

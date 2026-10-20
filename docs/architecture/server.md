@@ -92,7 +92,17 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 - **A push is one SQLite transaction on the user's file**: it waits its turn behind the user's other writes (one server process: §6), checks the generation and every row (its table's shape, its id, an HLC not more than a day ahead), keeps the newer ones, commits, and returns the head. Two devices pushing at once take turns, and both are kept. A pull reads the file on a connection of its own (WAL), in a snapshot, never waiting on a push.
 - **A lost reply** changes nothing: the rows push again, and the server keeps only versions newer than its own.
 - **Limits**: request size (devices send about 8 MB at most, the server takes 32 MB), sync requests per minute per user. Over a limit, a clear refusal the device shows; nothing is half-stored.
-- **Realtime (later)**: a server-sent-events channel that says "head moved" so other open devices sync soon after; until then, the triggers of `sync.md` §2.1.
+- **Live sync**: `GET /sync/events` tells a user's open devices when their library changed (§4.1).
+
+### 4.1 Live channel
+
+`GET /sync/events`: server-sent events, an HTTP response that stays open (`text/event-stream`), for live sync (`sync.md` §2.2). Not a WebSocket: the server only ever tells, and an open response goes through proxies and HTTP/2 like any other request.
+
+- **Same sign-in as the other sync routes**, counting once against the rate limit, whatever time it stays open.
+- **What it sends.** `data: { "head": n }` after a push that stored rows (`ok`, the head moved) and after the last part of an upload (the library replaced); `: ping` every 25 s so proxies keep it open; `: open` at once, so a proxy passes the response on.
+- **Never back to the session that pushed.** Each stream is tagged with its session; a push from that session isn't sent to it, its device knowing already. MCP clients' pushes (their library syncs in process, §3.3) come from no session: every device hears of them.
+- **In memory.** The server is one process with a file per user (§6), so every write passes through it: a channel per user, in memory, told by the sync rules once a write is stored. Nothing is kept for a device that isn't listening; it catches up by syncing when it reconnects.
+- **Ending.** A stream ends when the device closes it, and its subscription goes. A stopping server ends every stream first (they would otherwise hold the stop), and devices reconnect to the next one. The answer carries `Connection: close`, so its connection isn't kept for other requests, and `X-Accel-Buffering: no`, so no proxy buffers it; no compression runs on the API.
 
 ### Chats (ai.md §7)
 

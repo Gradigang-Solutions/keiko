@@ -81,7 +81,7 @@ Each row has a pencil to rebind.
 | Group | Rows |
 |---|---|
 | Account | Avatar, name, email, and under them the account's ID (monospace, selectable: two accounts can have the same name) · Edit profile (the name and the picture: chosen, cropped to a square, or removed) · Recovery key (passkey accounts): make a new one, shown once, replacing the old (needs a fresh sign-in) · Sign out, its own row saying what it does: the library stays on this device and stops syncing (this account only: the browser's other accounts stay signed in) |
-| Sync | Status "Up to date" + Sync now · Sync automatically · Sync media |
+| Sync | Status "Up to date" + Sync now · Sync automatically · Live sync (shown while Sync automatically is on: "Keeps a live connection to the server: changes from your other devices and connected apps arrive at once, and yours are sent as you make them.") · Sync media |
 | Troubleshooting | **Download from server** (this device's library becomes the account's; a copy is kept on the device as an earlier version) · **Upload this device** (the account's library becomes this device's, as a new generation). Both need typed confirmation. See `docs/architecture/sync.md` §4. |
 | Devices | MacBook Pro (this device) · iPhone 16 · iPad Air, each with Remove |
 | Danger zone | Delete account (red outline) |
@@ -244,3 +244,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Added (2026-10-19, owner's choices): **Connected apps**, for the MCP server: the address to add to an app, the apps allowed with Disconnect, and the time zone they follow (UTC until set; synced, used by connected apps only, the devices keeping their own clock's zone). Every app is allowed both reading and proposing, in one approval.
 - Added (2026-10-19, owner's request): the account's ID under its name in Sync & account, to tell accounts of the same name apart; no copy button (rarely needed).
 - Added (2026-10-19, owner's request): the AI assistant page opens with the MCP alternative, for users who'd rather use an AI subscription they have than set up an API key. Keiko's own text names no AI app (owner's choice): any app that supports MCP connects.
+- Added (2026-10-20, owner's choices): **Live sync** in Sync & account, under Sync automatically and shown only while that's on, off by default; kept on this device, and not the AI's to change (`architecture/sync.md` §2.2).

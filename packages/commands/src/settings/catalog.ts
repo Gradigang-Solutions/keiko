@@ -314,6 +314,15 @@ export const settingSpecs = {
     schema: z.boolean(),
     default: true,
   }),
+  /** The live channel (sync.md §2.2): changes arrive and leave as they're made. */
+  'sync.live': setting({
+    title: 'Live sync',
+    section: 'sync',
+    scope: 'device',
+    hidden: true,
+    schema: z.boolean(),
+    default: false,
+  }),
   'sync.media': setting({
     title: 'Sync media',
     section: 'sync',

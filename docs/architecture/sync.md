@@ -45,7 +45,17 @@ Only synced tables sync. Derived tables (schedules, counts, stats) are computed 
 
 ### 2.1 Triggers
 
-After a review session ends · on app start and resume · on reconnect · every 10 minutes while active · `sync.run` (Sync now). Only when `settings.sync.auto` is on, except `sync.run`.
+After a review session ends · on app start and resume · on reconnect · every 10 minutes while active · after a proposal is applied or rejected · `sync.run` (Sync now). Only when `settings.sync.auto` is on, except `sync.run`. With live sync on as well (§2.2): when the server says the library changed, and 1.5 s after the last write.
+
+### 2.2 Live sync
+
+`settings.sync.live` (off by default, kept on the device, never the AI's to change; shown under "Sync automatically" while that's on) keeps the devices in step as changes are made: a proposal from an MCP client shows within about a second, and edits leave as they're made. It only says *when* to sync: what a sync does is the cycle above, unchanged.
+
+- **The channel.** While signed in with `sync.auto` and `sync.live` on, the app keeps the server's event stream open (`GET /sync/events`, server.md §4.1), read with `fetch` so a bearer token works as well as the cookie. Each event (`{ head }`) is a change stored by another session, or by an MCP client: the app syncs. A sync under way when it comes may have pulled already, so another follows it.
+- **Writes leave soon after.** A command run that changed synced rows (not a sync's own) starts a sync 1.5 s later, each new write restarting the wait. While a review session is open on this device, they wait for its end, which syncs anyway.
+- **Reconnecting.** Each connection first syncs, to catch up on what came while it was down. A dropped one reconnects after 1 s, twice as long each time up to 30 s, back to 1 s after a connection that held. Coming back online reconnects at once. The channel closes when either setting turns off or the account signs out.
+- **Quiet.** A live sync shows no toast unless changes came in ("Synced · 3 changes"); one the user asks for, and failures, show as always.
+- **Later**: the event's `head` lets a device skip the pull when its cursor is already there; the mobile app uses the same stream with its bearer token.
 
 ---
 
@@ -118,3 +128,4 @@ The first account that signs in attaches the library made without an account (se
 | Push accepted but the reply lost | The rows push again and change nothing; the next pull brings back the server's versions, the same as this device's. |
 | Pull interrupted (app closed, offline) | The pages already merged stay; the next pull continues after them. |
 | The generation changes while pulling | The pull starts over from 0 in the new generation (or stops to ask, with pending changes). |
+| Live channel down (offline, server restarting) | The app reconnects with growing waits (§2.2) and syncs once connected; the other triggers carry on meanwhile. |

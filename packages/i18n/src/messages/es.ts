@@ -33,6 +33,7 @@ export const es: Catalog = {
   'command.nav.back': 'Volver',
   'setting.general.language': 'Idioma de la interfaz',
   'setting.sync.auto': 'Sincronizar automáticamente',
+  'setting.sync.live': 'Sincronización en directo',
   'setting.sync.media': 'Sincronizar medios',
   'startup.elsewhere': 'Keiko está abierto en otra pestaña',
   'startup.elsewhereBody':
@@ -956,6 +957,8 @@ export const es: Catalog = {
   'settings.newRecoveryKey': 'Nueva clave de recuperación…',
   'settings.group.sync': 'Sincronización',
   'settings.autoBody': 'Tras cada sesión de repaso y cada 10 minutos.',
+  'settings.liveBody':
+    'Mantiene una conexión abierta con el servidor: los cambios de tus otros dispositivos y de las apps conectadas llegan al instante, y los tuyos se envían en cuanto los haces.',
   'settings.syncNeedsAccount':
     'Estas opciones se aplican cuando esta biblioteca inicia sesión en una cuenta.',
   'settings.mediaBody':
@@ -1837,6 +1840,7 @@ export const es: Catalog = {
   'command.settings.appearance.density.set': 'Densidad',
   'command.settings.appearance.reduceMotion.set': 'Reducir movimiento',
   'command.settings.sync.auto.set': 'Sincronizar automáticamente',
+  'command.settings.sync.live.set': 'Sincronización en directo',
   'command.settings.sync.media.set': 'Sincronizar medios',
   'ask.intent.buildDeck': 'Crea conmigo el mazo «{name}»',
   'ask.intent.draftMaterial': 'Redacta material para {topic}',

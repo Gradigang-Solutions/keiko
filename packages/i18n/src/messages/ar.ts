@@ -33,6 +33,7 @@ export const ar: Catalog = {
   'command.nav.back': 'رجوع',
   'setting.general.language': 'لغة الواجهة',
   'setting.sync.auto': 'مزامنة تلقائية',
+  'setting.sync.live': 'المزامنة الفورية',
   'setting.sync.media': 'مزامنة الوسائط',
   'startup.elsewhere': 'Keiko مفتوح في علامة تبويب أخرى',
   'startup.elsewhereBody':
@@ -955,6 +956,8 @@ export const ar: Catalog = {
   'settings.newRecoveryKey': 'مفتاح استرداد جديد…',
   'settings.group.sync': 'المزامنة',
   'settings.autoBody': 'بعد كل جلسة مراجعة، وكل 10 دقائق.',
+  'settings.liveBody':
+    'يُبقي اتصالًا مباشرًا بالخادم: تصل التغييرات من أجهزتك الأخرى والتطبيقات المرتبطة فورًا، وتُرسَل تغييراتك فور إجرائها.',
   'settings.syncNeedsAccount': 'تسري هذه الخيارات بعد تسجيل دخول هذه المكتبة إلى حساب.',
   'settings.mediaBody': 'ملفات PDF والصور في المواضيع، ووسائط البطاقات، على كل جهاز.',
   'settings.group.devices': 'الأجهزة',
@@ -1826,6 +1829,7 @@ export const ar: Catalog = {
   'command.settings.appearance.density.set': 'الكثافة',
   'command.settings.appearance.reduceMotion.set': 'تقليل الحركة',
   'command.settings.sync.auto.set': 'مزامنة تلقائية',
+  'command.settings.sync.live.set': 'المزامنة الفورية',
   'command.settings.sync.media.set': 'مزامنة الوسائط',
   'ask.intent.buildDeck': 'أنشئ معي رزمة «{name}»',
   'ask.intent.draftMaterial': 'صُغ مادة للموضوع {topic}',

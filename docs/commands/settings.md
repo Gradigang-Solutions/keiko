@@ -67,6 +67,7 @@ MCP clients run on the server (server.md §3.3), which has no time zone of its o
 | Command | Title | Scope | Properties |
 |---|---|---|---|
 | `settings.sync.auto.set` | Sync automatically | device | writes, ai: never |
+| `settings.sync.live.set` | Live sync | device | writes, ai: never |
 | `settings.sync.media.set` | Sync media | device | writes, ai: never |
 
 ## shortcut (08f)

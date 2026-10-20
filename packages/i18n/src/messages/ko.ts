@@ -33,6 +33,7 @@ export const ko: Catalog = {
   'command.nav.back': '뒤로 가기',
   'setting.general.language': '인터페이스 언어',
   'setting.sync.auto': '자동 동기화',
+  'setting.sync.live': '실시간 동기화',
   'setting.sync.media': '미디어 동기화',
   'startup.elsewhere': 'Keiko가 다른 탭에서 열려 있습니다',
   'startup.elsewhereBody':
@@ -917,6 +918,8 @@ export const ko: Catalog = {
   'settings.newRecoveryKey': '새 복구 키…',
   'settings.group.sync': '동기화',
   'settings.autoBody': '복습 세션이 끝날 때마다, 그리고 10분마다.',
+  'settings.liveBody':
+    '서버와의 연결을 유지합니다. 다른 기기와 연결된 앱의 변경 사항이 바로 도착하고, 내 변경 사항도 바로 전송됩니다.',
   'settings.syncNeedsAccount': '이 라이브러리가 계정에 로그인하면 이 설정이 적용돼요.',
   'settings.mediaBody': '주제의 PDF와 이미지, 카드 미디어를 모든 기기에.',
   'settings.group.devices': '기기',
@@ -1773,6 +1776,7 @@ export const ko: Catalog = {
   'command.settings.appearance.density.set': '밀도',
   'command.settings.appearance.reduceMotion.set': '움직임 줄이기',
   'command.settings.sync.auto.set': '자동 동기화',
+  'command.settings.sync.live.set': '실시간 동기화',
   'command.settings.sync.media.set': '미디어 동기화',
   'ask.intent.buildDeck': '“{name}” 덱을 같이 만들어 줘',
   'ask.intent.draftMaterial': '{topic} 자료 초안을 써 줘',

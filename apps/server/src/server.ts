@@ -8,6 +8,7 @@ import type { Pool } from 'pg'
 import { accountRoutes } from './auth/routes.ts'
 import { chatRoutes } from './chats/routes.ts'
 import { syncRoutes } from './sync/routes.ts'
+import { createLiveChannel } from './sync/live.ts'
 import { createAuth, type AuthConfig } from './auth/auth.ts'
 import { sameAccount, sessionOf } from './auth/signedIn.ts'
 import { createFiles, type FilesConfig } from './files/files.ts'
@@ -52,11 +53,14 @@ export function createServer(config: ServerConfig) {
     userExists: async (userId) =>
       (await pool.query('SELECT 1 FROM "user" WHERE id = $1', [userId])).rowCount !== 0,
   })
+  // Who hears of each user's library changes, the devices' and MCP clients' (server.md §4.1).
+  const live = createLiveChannel()
   // Each user's library MCP clients read and propose in: a device of theirs, held here, syncing
-  // with their library in process (server.md §3.3).
+  // with their library in process (server.md §3.3). Its pushes come from no session: every
+  // device hears of them.
   const mcpLibraries = createMcpLibraries({
     dir: join(config.dataDir, 'mcp'),
-    server: createSyncService(libraries.storage),
+    server: createSyncService(libraries.storage, { onChanged: live.changed }),
   })
   const apiUrl = config.publicUrl.replace(/\/$/, '')
   const auth = createAuth({
@@ -122,6 +126,7 @@ export function createServer(config: ServerConfig) {
     '/',
     syncRoutes({
       storage,
+      live,
       ...(config.syncPerMinute ? { syncPerMinute: config.syncPerMinute } : {}),
       // The session's user (cookie, or a bearer token); its device's last sync moves on.
       async userOf(request) {
@@ -130,7 +135,7 @@ export function createServer(config: ServerConfig) {
         await pool.query('UPDATE keiko_devices SET last_sync_at = now() WHERE session_id = $1', [
           session.session.id,
         ])
-        return session.user.id
+        return { userId: session.user.id, sessionId: session.session.id }
       },
     }),
   )
@@ -143,7 +148,7 @@ export function createServer(config: ServerConfig) {
           referencedFiles: (userId) => libraries.referencedFiles(userId),
         })
     : null
-  return { app, auth, files, libraries, mcpLibraries, collectFiles: collect }
+  return { app, auth, files, libraries, mcpLibraries, live, collectFiles: collect }
 }
 
 /**

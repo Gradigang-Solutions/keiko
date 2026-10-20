@@ -33,6 +33,7 @@ export const ru: Catalog = {
   'command.nav.back': 'Назад',
   'setting.general.language': 'Язык интерфейса',
   'setting.sync.auto': 'Синхронизировать автоматически',
+  'setting.sync.live': 'Синхронизация в реальном времени',
   'setting.sync.media': 'Синхронизировать медиа',
   'startup.elsewhere': 'Keiko открыт в другой вкладке',
   'startup.elsewhereBody':
@@ -978,6 +979,8 @@ export const ru: Catalog = {
   'settings.newRecoveryKey': 'Новый ключ восстановления…',
   'settings.group.sync': 'Синхронизация',
   'settings.autoBody': 'После каждой сессии повторения и каждые 10 минут.',
+  'settings.liveBody':
+    'Поддерживает постоянное соединение с сервером: изменения с других ваших устройств и подключённых приложений приходят сразу, а ваши отправляются по мере внесения.',
   'settings.syncNeedsAccount':
     'Эти переключатели начнут действовать, когда библиотека войдёт в аккаунт.',
   'settings.mediaBody': 'PDF и изображения тем, медиа карточек — на каждом устройстве.',
@@ -1877,6 +1880,7 @@ export const ru: Catalog = {
   'command.settings.appearance.density.set': 'Плотность',
   'command.settings.appearance.reduceMotion.set': 'Меньше движения',
   'command.settings.sync.auto.set': 'Синхронизировать автоматически',
+  'command.settings.sync.live.set': 'Синхронизация в реальном времени',
   'command.settings.sync.media.set': 'Синхронизировать медиа',
   'ask.intent.buildDeck': 'Собери со мной колоду «{name}»',
   'ask.intent.draftMaterial': 'Напиши материал для {topic}',
