@@ -89,6 +89,8 @@ export function Sidebar() {
     async (ask) => (await ask('topic.paths.list')).filter((topic) => topic.pinned),
     [],
   )
+  // On the rail, the pinned topics' label is a line of the label's height, and the account keeps
+  // its block's height (`AccountStatus`): no row moves as the sidebar collapses.
   const run = (command: (typeof items)[number]['command'] | 'nav.settings.open') => () => {
     bus.execute(command).catch((error: unknown) => console.error(error))
   }
@@ -184,7 +186,10 @@ export function Sidebar() {
       {pinned && pinned.length > 0 && (
         <div className={cn('flex flex-col gap-px', rail && 'items-center')}>
           {rail ? (
-            <div aria-hidden className="mb-1.5 h-px w-6 bg-line" />
+            <div aria-hidden className="flex w-6 items-center pb-1.5 text-[11.5px]">
+              <span className="invisible">·</span>
+              <span className="h-px flex-1 bg-line" />
+            </div>
           ) : (
             <div className="px-2.5 pb-1.5 text-[11.5px] font-medium tracking-[0.02em] text-ink-4">
               {t('shell.pinnedTopics')}
