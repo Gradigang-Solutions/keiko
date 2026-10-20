@@ -7,6 +7,7 @@ import {
   type PreviewChange,
   type ProposalItem,
   type ProposalRow,
+  utf8Length,
 } from '@keiko/core'
 import { z } from 'zod'
 import { isExternal } from '../actors.ts'
@@ -55,6 +56,13 @@ export interface ProposedChange {
 }
 
 /**
+ * The most a proposal holds, as the JSON its row syncs as: one row can't be split, and a sync
+ * request takes 32 MB, so this leaves room. About 37,000 cards of a bulk change (each card's row
+ * before and after), as many changes as fit.
+ */
+export const MAX_PROPOSAL_BYTES = 24 * 1024 * 1024
+
+/**
  * Stores a change the AI or MCP asked for, as an item of a pending proposal (a new one unless
  * `proposalId` names one). The bus calls it in place of the command's `execute`, inside that
  * command's own run: the AI only ever calls regular commands.
@@ -90,7 +98,7 @@ export async function writeProposal(
     }
   }
   const itemId = ids.next()
-  await store.put('proposals', {
+  const row: ProposalRow = {
     ...proposal,
     items: [
       ...proposal.items,
@@ -103,7 +111,16 @@ export async function writeProposal(
         preview: change.preview,
       },
     ],
-  })
+  }
+  const bytes = utf8Length(JSON.stringify(row))
+  if (bytes > MAX_PROPOSAL_BYTES) {
+    const mb = (n: number) => `${Math.ceil(n / (1024 * 1024))} MB`
+    throw new CommandError(
+      'failed',
+      `This change would make the proposal ${mb(bytes)}, past the ${mb(MAX_PROPOSAL_BYTES)} one can hold (it syncs as one row). Narrow the query, or split the change${change.proposalId ? ' and start a new proposal' : ''}.`,
+    )
+  }
+  await store.put('proposals', row)
   return { proposalId: proposal.id, itemId }
 }
 

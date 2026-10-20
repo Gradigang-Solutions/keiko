@@ -37,6 +37,16 @@ export function utf8(text: string): Uint8Array {
   return new Uint8Array(bytes)
 }
 
+/** How many bytes `text` takes in UTF-8, counted without encoding it. */
+export function utf8Length(text: string): number {
+  let length = 0
+  for (const char of text) {
+    const code = char.codePointAt(0)!
+    length += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4
+  }
+  return length
+}
+
 export function sha256(data: Uint8Array): Uint8Array {
   const length = data.length
   const padded = new Uint8Array(Math.ceil((length + 9) / 64) * 64)
