@@ -249,3 +249,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Added (2026-10-20, owner's request): the section list can be hidden and shown again (⌘\, or its toggle), as the topic tree and Ask AI's chat list are; hidden, the section's page keeps its width, centred (the AI log still takes the screen's width). Remembered on this device.
 - Changed (2026-10-20, owner's request): a note type's page shows inside Settings as the AI log does: the section list beside it (Note types current), the page taking the screen's width; the list's toggle works there too.
 - Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.
+- Changed (2026-10-20, owner's request): on a note type's page, the Cards heading sits above the editor and the preview, so the preview starts level with the template editor's box.
