@@ -697,8 +697,6 @@ export const zh: Catalog = {
   'settings.noteTypes': '笔记类型',
   'settings.builtIn': '内置',
   'settings.notesCount': '{count} 条笔记',
-  'noteTypes.intro':
-    '笔记类型就是笔记的字段，以及由这些字段生成的卡片：每个卡片模板生成一张卡片，按其样式排版。内置类型不能更改：复制一个来创建你自己的类型。',
   'noteTypes.filter': '筛选笔记类型…',
   'noteTypes.filterCaption': '按名称和字段名查找。',
   'noteTypes.noMatch': '没有匹配的笔记类型。',
@@ -811,8 +809,6 @@ export const zh: Catalog = {
   'settings.sync': '同步与账户',
   'settings.data': '导入与导出',
   'settings.history': '历史记录',
-  'history.subtitle':
-    '在此设备上做的、可以撤销的更改，最新的在前。⌘Z 只撤销最近 10 分钟内的更改；更早的请在这里撤销。',
   'history.canUndo': '可撤销',
   'history.undone': '已撤销',
   'history.empty': '没有可撤销的更改。',
@@ -831,7 +827,6 @@ export const zh: Catalog = {
   'settings.lastScreen': '上次的界面',
   'settings.resumeSession': '继续未完成的学习',
   'settings.resumeSessionBody': '提示继续今天中途离开的复习。',
-  'settings.reviewBody': '每个卡组的默认设置。各卡组可在自己的设置中修改排程。',
   'settings.group.scheduling': '排程',
   'settings.group.schedulingBody': '间隔如何计算',
   'settings.schedulerBody': 'FSRS 会适应你的记忆。SM-2 与经典 Anki 一致。',
@@ -998,7 +993,6 @@ export const zh: Catalog = {
   'fresh.title': '确认是你本人',
   'fresh.body': '请重新登录以继续：需要最近几分钟内的登录。使用第三方登录时，回到这里再试一次。',
   'fresh.otherAccount': '这个通行密钥属于另一个账户。',
-  'shortcuts.body': '点击铅笔以录制新的组合键。',
   'shortcuts.filter': '筛选快捷键…',
   'shortcuts.global': '所有地方',
   'shortcuts.review': '复习',
@@ -1206,7 +1200,6 @@ export const zh: Catalog = {
   'command.ai.provider.test': '测试连接',
   'command.ai.log.export': '导出请求日志',
   'settings.ai': 'AI 助手',
-  'settings.aiSubtitle': '服务商、模型以及 AI 在 Keiko 中的工作方式。',
   'settings.mcpInstead': '改用你的 AI 订阅',
   'settings.mcpInsteadBody':
     '无需 API 密钥：这里的助手保持关闭，如果你已在用的 AI 应用支持 MCP，就把它连接到 Keiko。它会读取你的资料库并提出更改，更改会留在“待处理的更改”中，直到你应用它们。',
@@ -1251,7 +1244,6 @@ export const zh: Catalog = {
   'settings.usageSummary': '{requests} 次请求 · 输入 {input} 个 token · 输出 {output} 个',
   'settings.viewLog': '查看请求日志',
   'settings.aiLog': '请求日志',
-  'settings.aiLogSubtitle': '此设备上的每次 AI 请求及其 token。',
   'settings.logRange.week': '7 天',
   'settings.logRange.month': '30 天',
   'settings.logRange.quarter': '3 个月',
@@ -1790,8 +1782,6 @@ export const zh: Catalog = {
   'connect.refused': '未连接。正在返回 {app}…',
   'connect.later': '你可以随时在“设置 › 已连接的应用”中断开连接。',
   'settings.connectedApps': '已连接的应用',
-  'settings.connectedAppsBody':
-    '支持 MCP 的 AI 应用可以读取你的资料库并提出更改。在你于“待处理的更改”中接受之前，它们提出的任何内容都不会生效。',
   'settings.group.connect': '连接应用',
   'settings.connectSignedOut': '登录后才能连接应用：应用通过你的账户访问资料库。',
   'settings.mcpAddress': 'MCP 服务器地址',

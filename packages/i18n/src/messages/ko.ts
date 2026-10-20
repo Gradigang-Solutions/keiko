@@ -712,8 +712,6 @@ export const ko: Catalog = {
   'settings.noteTypes': '노트 유형',
   'settings.builtIn': '기본 제공',
   'settings.notesCount': '노트 {count}개',
-  'noteTypes.intro':
-    '노트 유형은 노트의 필드와 그 필드로 만드는 카드예요. 카드 템플릿마다 카드가 한 장씩 생기고, 스타일에 따라 배치돼요. 기본 제공 유형은 바꿀 수 없어요. 복제해서 나만의 유형을 만드세요.',
   'noteTypes.filter': '노트 유형 필터…',
   'noteTypes.filterCaption': '이름과 필드 이름으로 찾아요.',
   'noteTypes.noMatch': '일치하는 노트 유형이 없어요.',
@@ -836,8 +834,6 @@ export const ko: Catalog = {
   'settings.sync': '동기화 및 계정',
   'settings.data': '가져오기 및 내보내기',
   'settings.history': '기록',
-  'history.subtitle':
-    '이 기기에서 한 변경 중 실행 취소할 수 있는 것, 최신순이에요. ⌘Z는 최근 10분 동안의 변경만 실행 취소해요. 그보다 오래된 변경은 여기서 실행 취소하세요.',
   'history.canUndo': '실행 취소 가능',
   'history.undone': '실행 취소됨',
   'history.empty': '실행 취소할 것이 없어요.',
@@ -856,7 +852,6 @@ export const ko: Catalog = {
   'settings.lastScreen': '마지막 화면',
   'settings.resumeSession': '마치지 않은 세션 이어 하기',
   'settings.resumeSessionBody': '오늘 중간에 멈춘 복습 세션을 이어 하도록 제안해요.',
-  'settings.reviewBody': '모든 덱의 기본값이에요. 덱마다 자체 설정에서 일정을 바꿀 수 있어요.',
   'settings.group.scheduling': '일정',
   'settings.group.schedulingBody': '간격 계산 방식',
   'settings.schedulerBody': 'FSRS는 기억에 맞춰 조정돼요. SM-2는 기존 Anki와 같아요.',
@@ -1031,7 +1026,6 @@ export const ko: Catalog = {
   'fresh.body':
     '계속하려면 다시 로그인하세요. 최근 몇 분 안의 로그인이 필요해요. 외부 서비스로 로그인하면 여기로 돌아와 다시 시도하세요.',
   'fresh.otherAccount': '그 패스키는 다른 계정의 것이에요.',
-  'shortcuts.body': '연필을 눌러 새 조합을 기록하세요.',
   'shortcuts.filter': '단축키 필터…',
   'shortcuts.global': '어디서나',
   'shortcuts.review': '복습',
@@ -1243,7 +1237,6 @@ export const ko: Catalog = {
   'command.ai.provider.test': '연결 테스트',
   'command.ai.log.export': '요청 기록 내보내기',
   'settings.ai': 'AI 도우미',
-  'settings.aiSubtitle': '제공업체, 모델, 그리고 Keiko에서 AI가 일하는 방식.',
   'settings.mcpInstead': '대신 AI 구독 사용하기',
   'settings.mcpInsteadBody':
     'API 키가 필요 없습니다. 여기의 어시스턴트는 끈 채로 두고, 이미 쓰는 AI 앱이 MCP를 지원한다면 Keiko에 연결하세요. 라이브러리를 읽고 변경을 제안하며, 제안은 적용할 때까지 대기 중인 변경에 남아 있습니다.',
@@ -1290,7 +1283,6 @@ export const ko: Catalog = {
   'settings.usageSummary': '요청 {requests}개 · 입력 토큰 {input} · 출력 {output}',
   'settings.viewLog': '요청 기록 보기',
   'settings.aiLog': '요청 기록',
-  'settings.aiLogSubtitle': '이 기기에서 보낸 모든 AI 요청과 토큰.',
   'settings.logRange.week': '7일',
   'settings.logRange.month': '30일',
   'settings.logRange.quarter': '3개월',
@@ -1836,8 +1828,6 @@ export const ko: Catalog = {
   'connect.refused': '연결하지 않았습니다. {app}(으)로 돌아가는 중…',
   'connect.later': '설정 › 연결된 앱에서 언제든 연결을 해제할 수 있습니다.',
   'settings.connectedApps': '연결된 앱',
-  'settings.connectedAppsBody':
-    'MCP를 지원하는 AI 앱은 라이브러리를 읽고 변경을 제안할 수 있습니다. 제안은 대기 중인 변경에서 수락하기 전까지 적용되지 않습니다.',
   'settings.group.connect': '앱 연결',
   'settings.connectSignedOut':
     '앱을 연결하려면 로그인하세요. 앱은 계정을 통해 라이브러리에 접근합니다.',

@@ -144,7 +144,7 @@ export function AiSettings() {
       .catch((error: unknown) => reportFailure(t, error))
 
   return (
-    <SettingsPage title={t('settings.ai')} subtitle={t('settings.aiSubtitle')}>
+    <SettingsPage title={t('settings.ai')}>
       <McpInstead />
       <Group title={t('settings.aiFeatures')}>
         <Row
@@ -443,7 +443,7 @@ export function AiLogSettings() {
     }
   }
   return (
-    <SettingsPage title={t('settings.aiLog')} subtitle={t('settings.aiLogSubtitle')} wide>
+    <SettingsPage title={t('settings.aiLog')} wide>
       <div className="flex flex-wrap items-center gap-3">
         {!phone && (
           <button

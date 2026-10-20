@@ -742,8 +742,6 @@ export const it: Catalog = {
   'settings.noteTypes': 'Tipi di nota',
   'settings.builtIn': 'Integrato',
   'settings.notesCount': '{count, plural, one {# nota} other {# note}}',
-  'noteTypes.intro':
-    'Un tipo di nota è l’insieme dei campi di una nota e delle schede che ne ricava: una scheda per modello di scheda, impaginata secondo il suo stile. Quelli integrati non si possono cambiare: duplicane uno per crearne uno tuo.',
   'noteTypes.filter': 'Filtra tipi di nota…',
   'noteTypes.filterCaption': 'Cerca per nome e per nome del campo.',
   'noteTypes.noMatch': 'Nessun tipo di nota corrisponde.',
@@ -872,8 +870,6 @@ export const it: Catalog = {
   'settings.sync': 'Sincronizzazione e account',
   'settings.data': 'Importa ed esporta',
   'settings.history': 'Cronologia',
-  'history.subtitle':
-    'Le modifiche fatte su questo dispositivo che Annulla può ripristinare, dalle più recenti. ⌘Z annulla solo quelle degli ultimi 10 minuti; annulla le più vecchie qui.',
   'history.canUndo': 'Annullabili',
   'history.undone': 'Annullate',
   'history.empty': 'Niente da annullare.',
@@ -894,8 +890,6 @@ export const it: Catalog = {
   'settings.resumeSession': 'Riprendi la sessione incompiuta',
   'settings.resumeSessionBody':
     'Proponi di continuare una sessione di ripasso lasciata a metà oggi.',
-  'settings.reviewBody':
-    'Valori predefiniti di ogni mazzo. Ogni mazzo può cambiare la pianificazione nelle proprie impostazioni.',
   'settings.group.scheduling': 'Pianificazione',
   'settings.group.schedulingBody': 'Come si calcolano gli intervalli',
   'settings.schedulerBody': 'FSRS si adatta alla tua memoria. SM-2 corrisponde all’Anki classico.',
@@ -1082,7 +1076,6 @@ export const it: Catalog = {
   'fresh.body':
     'Accedi di nuovo per continuare: serve un accesso degli ultimi minuti. Con un provider torni qui e riprovi.',
   'fresh.otherAccount': 'Questa passkey appartiene a un altro account.',
-  'shortcuts.body': 'Fai clic sulla matita per registrare una nuova combinazione.',
   'shortcuts.filter': 'Filtra le scorciatoie…',
   'shortcuts.global': 'Ovunque',
   'shortcuts.review': 'Ripasso',
@@ -1296,7 +1289,6 @@ export const it: Catalog = {
   'command.ai.provider.test': 'Prova la connessione',
   'command.ai.log.export': 'Esporta il registro delle richieste',
   'settings.ai': 'Assistente IA',
-  'settings.aiSubtitle': 'Fornitori, modelli e come funziona l’IA in Keiko.',
   'settings.mcpInstead': 'Usa invece il tuo abbonamento IA',
   'settings.mcpInsteadBody':
     'Nessuna chiave API necessaria: lascia spento l’assistente qui e collega a Keiko l’app di IA che usi già, se supporta MCP. Legge la tua libreria e propone modifiche, che restano in Modifiche in attesa finché non le applichi.',
@@ -1345,7 +1337,6 @@ export const it: Catalog = {
     '{requests, plural, one {# richiesta} other {# richieste}} · {input} token in ingresso · {output} in uscita',
   'settings.viewLog': 'Vedi il registro delle richieste',
   'settings.aiLog': 'Registro delle richieste',
-  'settings.aiLogSubtitle': 'Ogni richiesta IA fatta su questo dispositivo, con i suoi token.',
   'settings.logRange.week': '7 giorni',
   'settings.logRange.month': '30 giorni',
   'settings.logRange.quarter': '3 mesi',
@@ -1906,8 +1897,6 @@ export const it: Catalog = {
   'connect.refused': 'Non collegata. Torno a {app}…',
   'connect.later': 'Puoi scollegarla quando vuoi in Impostazioni › App collegate.',
   'settings.connectedApps': 'App collegate',
-  'settings.connectedAppsBody':
-    'Le app di IA che supportano MCP possono leggere la tua libreria e proporre modifiche. Nulla di ciò che propongono si applica finché non lo accetti in Modifiche in attesa.',
   'settings.group.connect': 'Collega un’app',
   'settings.connectSignedOut':
     'Accedi per collegare un’app: raggiunge la tua libreria tramite il tuo account.',

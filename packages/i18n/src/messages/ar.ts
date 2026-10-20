@@ -744,8 +744,6 @@ export const ar: Catalog = {
   'settings.builtIn': 'مدمج',
   'settings.notesCount':
     '{count, plural, zero {لا ملاحظات} one {ملاحظة واحدة} two {ملاحظتان} few {# ملاحظات} many {# ملاحظة} other {# ملاحظة}}',
-  'noteTypes.intro':
-    'نوع الملاحظة هو حقول الملاحظة والبطاقات التي تُنشأ منها: بطاقة لكل قالب بطاقة، يرتّبها تنسيقه. لا يمكن تغيير الأنواع المدمجة: انسخ أحدها لتصنع نوعك الخاص.',
   'noteTypes.filter': 'صفِّ أنواع الملاحظات…',
   'noteTypes.filterCaption': 'البحث بالاسم وباسم الحقل.',
   'noteTypes.noMatch': 'لا نوع ملاحظة مطابق.',
@@ -872,8 +870,6 @@ export const ar: Catalog = {
   'settings.sync': 'المزامنة والحساب',
   'settings.data': 'الاستيراد والتصدير',
   'settings.history': 'السجل',
-  'history.subtitle':
-    'التغييرات التي أُجريت على هذا الجهاز ويمكن التراجع عنها، الأحدث أولًا. ⌘Z يتراجع فقط عن تغييرات آخر 10 دقائق؛ تراجع عن الأقدم هنا.',
   'history.canUndo': 'يمكن التراجع عنه',
   'history.undone': 'تم التراجع عنه',
   'history.empty': 'لا شيء للتراجع عنه.',
@@ -892,7 +888,6 @@ export const ar: Catalog = {
   'settings.lastScreen': 'آخر شاشة',
   'settings.resumeSession': 'استئناف الجلسة غير المكتملة',
   'settings.resumeSessionBody': 'اقتراح متابعة جلسة مراجعة تركتها في منتصفها اليوم.',
-  'settings.reviewBody': 'الإعدادات الافتراضية لكل رزمة. يمكن لكل رزمة تغيير الجدولة في إعداداتها.',
   'settings.group.scheduling': 'الجدولة',
   'settings.group.schedulingBody': 'كيف تُحسب الفواصل',
   'settings.schedulerBody': 'يتكيّف FSRS مع ذاكرتك. أما SM-2 فهو مثل Anki الكلاسيكي.',
@@ -1066,7 +1061,6 @@ export const ar: Catalog = {
   'fresh.body':
     'سجّل الدخول مجددًا للمتابعة: يلزم تسجيل دخول من الدقائق الأخيرة. مع مزوّد خارجي، تعود إلى هنا وتحاول مجددًا.',
   'fresh.otherAccount': 'مفتاح المرور هذا لحساب آخر.',
-  'shortcuts.body': 'انقر القلم لتسجيل تركيبة جديدة.',
   'shortcuts.filter': 'صفِّ الاختصارات…',
   'shortcuts.global': 'في كل مكان',
   'shortcuts.review': 'المراجعة',
@@ -1279,7 +1273,6 @@ export const ar: Catalog = {
   'command.ai.provider.test': 'اختبار الاتصال',
   'command.ai.log.export': 'تصدير سجل الطلبات',
   'settings.ai': 'مساعد الذكاء الاصطناعي',
-  'settings.aiSubtitle': 'المزوّدون والنماذج وطريقة عمل الذكاء الاصطناعي في Keiko.',
   'settings.mcpInstead': 'استخدم اشتراكك في الذكاء الاصطناعي بدلًا من ذلك',
   'settings.mcpInsteadBody':
     'لا حاجة إلى مفتاح API: اترك المساعد هنا متوقفًا واربط بـ Keiko تطبيق الذكاء الاصطناعي الذي تستخدمه، إن كان يدعم MCP. يقرأ مكتبتك ويقترح تغييرات تبقى في التغييرات المعلّقة حتى تطبّقها.',
@@ -1327,7 +1320,6 @@ export const ar: Catalog = {
     '{requests, plural, zero {لا طلبات} one {طلب واحد} two {طلبان} few {# طلبات} many {# طلبًا} other {# طلب}} · {input} رمزًا للإدخال · {output} للإخراج',
   'settings.viewLog': 'عرض سجل الطلبات',
   'settings.aiLog': 'سجل الطلبات',
-  'settings.aiLogSubtitle': 'كل طلب ذكاء اصطناعي من هذا الجهاز مع رموزه.',
   'settings.logRange.week': '7 أيام',
   'settings.logRange.month': '30 يومًا',
   'settings.logRange.quarter': '3 أشهر',
@@ -1891,8 +1883,6 @@ export const ar: Catalog = {
   'connect.refused': 'لم يتم الربط. جارٍ الرجوع إلى {app}…',
   'connect.later': 'يمكنك فصله في أي وقت من الإعدادات › التطبيقات المرتبطة.',
   'settings.connectedApps': 'التطبيقات المرتبطة',
-  'settings.connectedAppsBody':
-    'يمكن لتطبيقات الذكاء الاصطناعي التي تدعم MCP قراءة مكتبتك واقتراح تغييرات. لا يُطبَّق شيء مما تقترحه حتى تقبله في التغييرات المعلّقة.',
   'settings.group.connect': 'ربط تطبيق',
   'settings.connectSignedOut': 'سجّل الدخول لربط تطبيق: يصل التطبيق إلى مكتبتك عبر حسابك.',
   'settings.mcpAddress': 'عنوان خادم MCP',

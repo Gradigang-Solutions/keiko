@@ -713,8 +713,6 @@ export const ja: Catalog = {
   'settings.noteTypes': 'ノートタイプ',
   'settings.builtIn': '組み込み',
   'settings.notesCount': '{count} 件のノート',
-  'noteTypes.intro':
-    'ノートタイプは、ノートのフィールドと、そこから作られるカードの組み合わせです。カードテンプレートごとに1枚のカードができ、スタイルに沿ってレイアウトされます。組み込みのタイプは変更できません。複製して自分用のタイプを作りましょう。',
   'noteTypes.filter': 'ノートタイプを絞り込む…',
   'noteTypes.filterCaption': '名前とフィールド名で検索します。',
   'noteTypes.noMatch': '一致するノートタイプはありません。',
@@ -840,8 +838,6 @@ export const ja: Catalog = {
   'settings.sync': '同期とアカウント',
   'settings.data': 'インポートとエクスポート',
   'settings.history': '履歴',
-  'history.subtitle':
-    'このデバイスで行った、取り消せる変更（新しい順）。⌘Zで取り消せるのは直近10分の変更だけです。それより前の変更はここで取り消せます。',
   'history.canUndo': '取り消せる変更',
   'history.undone': '取り消した変更',
   'history.empty': '取り消せる変更はありません。',
@@ -860,7 +856,6 @@ export const ja: Catalog = {
   'settings.lastScreen': '最後の画面',
   'settings.resumeSession': '未完了のセッションを再開',
   'settings.resumeSessionBody': '今日途中でやめた復習セッションの再開を提案します。',
-  'settings.reviewBody': 'すべてのデッキの既定値です。スケジュールは各デッキの設定で変更できます。',
   'settings.group.scheduling': 'スケジュール',
   'settings.group.schedulingBody': '間隔の計算方法',
   'settings.schedulerBody': 'FSRSはあなたの記憶に合わせます。SM-2は従来のAnkiと同じです。',
@@ -1043,7 +1038,6 @@ export const ja: Catalog = {
   'fresh.body':
     '続けるにはもう一度サインインしてください。直近数分以内のサインインが必要です。外部サービスの場合は、ここに戻ってもう一度お試しください。',
   'fresh.otherAccount': 'そのパスキーは別のアカウントのものです。',
-  'shortcuts.body': '鉛筆をクリックして新しい組み合わせを記録します。',
   'shortcuts.filter': 'ショートカットを絞り込む…',
   'shortcuts.global': 'どこでも',
   'shortcuts.review': '復習',
@@ -1257,7 +1251,6 @@ export const ja: Catalog = {
   'command.ai.provider.test': '接続をテスト',
   'command.ai.log.export': 'リクエストログを書き出す',
   'settings.ai': 'AI アシスタント',
-  'settings.aiSubtitle': 'プロバイダー、モデル、Keiko での AI の動作。',
   'settings.mcpInstead': '代わりに AI のサブスクリプションを使う',
   'settings.mcpInsteadBody':
     'API キーは不要です。ここのアシスタントはオフのままにして、普段使っている AI アプリが MCP に対応していれば Keiko に接続してください。ライブラリを読み、変更を提案します。提案はあなたが適用するまで「保留中の変更」で待ちます。',
@@ -1305,7 +1298,6 @@ export const ja: Catalog = {
   'settings.usageSummary': '{requests} 件のリクエスト · 入力 {input} トークン · 出力 {output}',
   'settings.viewLog': 'リクエストログを見る',
   'settings.aiLog': 'リクエストログ',
-  'settings.aiLogSubtitle': 'このデバイスで行った AI リクエストとそのトークン。',
   'settings.logRange.week': '7 日',
   'settings.logRange.month': '30 日',
   'settings.logRange.quarter': '3 か月',
@@ -1857,8 +1849,6 @@ export const ja: Catalog = {
   'connect.refused': '接続しませんでした。{app} に戻ります…',
   'connect.later': '「設定 › 接続済みのアプリ」でいつでも接続を解除できます。',
   'settings.connectedApps': '接続済みのアプリ',
-  'settings.connectedAppsBody':
-    'MCP に対応した AI アプリは、ライブラリを読み、変更を提案できます。提案は「保留中の変更」で承認するまで適用されません。',
   'settings.group.connect': 'アプリを接続',
   'settings.connectSignedOut':
     'アプリを接続するにはサインインしてください。アプリはあなたのアカウントを通じてライブラリにアクセスします。',

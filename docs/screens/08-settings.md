@@ -252,3 +252,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Changed (2026-10-20, owner's request): on a note type's page, the Cards heading sits above the editor and the preview, so the preview starts level with the template editor's box.
 - Changed (2026-10-20, owner's request): the section list is back as it was, beside the page in the content column and always shown (with the sidebar collapsing to icons, hiding it gained little). The AI request log and a note type's page take the screen's width without the list, each with its way back, so the list never moves.
 - Changed (2026-10-20, owner's request): the section list starts level with the section's content, under its title and subtitle, and sticks at the top as the page scrolls.
+- Removed (2026-10-20, owner's request): the pages' subtitles: with them the section list started at a different height on each page.

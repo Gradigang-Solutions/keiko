@@ -48,7 +48,7 @@ export function HistorySettings() {
   }
 
   return (
-    <SettingsPage title={t('settings.history')} subtitle={t('history.subtitle')}>
+    <SettingsPage title={t('settings.history')}>
       {steps && steps.redo.length > 0 && (
         <Group title={t('history.undone')}>
           {steps.redo.map((step, i) =>

@@ -42,7 +42,7 @@ export function ConnectedAppsSettings() {
   const account = useQuery('account.get', undefined)
   const signedIn = Boolean(account?.userId)
   return (
-    <SettingsPage title={t('settings.connectedApps')} subtitle={t('settings.connectedAppsBody')}>
+    <SettingsPage title={t('settings.connectedApps')}>
       {account !== undefined &&
         (signedIn ? (
           <ConnectionsGroups />
