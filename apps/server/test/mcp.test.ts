@@ -2,6 +2,7 @@ import {
   Client,
   StreamableHTTPClientTransport,
   type OAuthClientProvider,
+  type OAuthDiscoveryState,
   type StoredOAuthClientInformation,
   type StoredOAuthTokens,
 } from '@modelcontextprotocol/client'
@@ -18,6 +19,7 @@ function claude() {
   let information: StoredOAuthClientInformation | undefined
   let tokens: StoredOAuthTokens | undefined
   let verifier = ''
+  let discovery: OAuthDiscoveryState | undefined
   const sent: { to: URL | null } = { to: null }
   const provider: OAuthClientProvider = {
     get redirectUrl() {
@@ -39,6 +41,15 @@ function claude() {
     redirectToAuthorization: (url) => void (sent.to = url),
     saveCodeVerifier: (saved) => void (verifier = saved),
     codeVerifier: () => verifier,
+    saveDiscoveryState: (saved) => void (discovery = saved),
+    discoveryState: () => discovery,
+    // What the server refuses is forgotten, and the client signs in again.
+    invalidateCredentials(scope) {
+      if (scope === 'all' || scope === 'client') information = undefined
+      if (scope === 'all' || scope === 'tokens') tokens = undefined
+      if (scope === 'all' || scope === 'verifier') verifier = ''
+      if (scope === 'all' || scope === 'discovery') discovery = undefined
+    },
   }
   const transport = () =>
     new StreamableHTTPClientTransport(new URL(`${API}/mcp`), { authProvider: provider, fetch })
@@ -96,8 +107,10 @@ test('an MCP client signs in with OAuth, proposes into the library, and is refus
       headers: { authorization },
     }),
   )
-  // Its tokens are gone: it can't refresh them, and must be allowed again.
+  // Its tokens are gone: it can't refresh them, forgets them, and sends the user to allow it again.
+  app.sent.to = null
   await expect(client.callTool({ name: 'deck_list', arguments: {} })).rejects.toThrow(
-    'session not found',
+    'Unauthorized',
   )
+  expect(app.sent.to).not.toBeNull()
 })
