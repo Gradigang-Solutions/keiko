@@ -27,11 +27,6 @@ export function UndoToasts() {
           toast(t('undo.old', { what, when: format.ago(at ?? 0, Date.now()) }), {
             id: 'undo',
             description: t('undo.oldBody'),
-            action: {
-              label: t('undo.history'),
-              onClick: () =>
-                void bus.execute('nav.settings.open', { section: 'history' }).catch(console.error),
-            },
           })
           return
         }

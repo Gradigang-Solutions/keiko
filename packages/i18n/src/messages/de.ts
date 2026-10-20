@@ -288,9 +288,7 @@ export const de: Catalog = {
   'undo.undo': 'Rückgängig',
   'undo.redo': 'Wiederholen',
   'undo.old': 'Nicht rückgängig gemacht: {what}, {when}',
-  'undo.oldBody':
-    'Änderungen, die älter als 10 Minuten sind, werden im Verlauf rückgängig gemacht.',
-  'undo.history': 'Verlauf',
+  'undo.oldBody': 'Änderungen, die älter als 10 Minuten sind, lassen sich nicht rückgängig machen.',
   'undo.changed': '{what} kann nicht rückgängig gemacht werden: seitdem geändert',
   'undo.redoChanged': '{what} kann nicht wiederholt werden: seitdem geändert',
   'undo.changedBody':
@@ -872,10 +870,6 @@ export const de: Catalog = {
   'settings.shortcuts': 'Tastenkürzel',
   'settings.sync': 'Sync & Konto',
   'settings.data': 'Import & Export',
-  'settings.history': 'Verlauf',
-  'history.canUndo': 'Rückgängig machbar',
-  'history.undone': 'Rückgängig gemacht',
-  'history.empty': 'Nichts rückgängig zu machen.',
   'settings.group.language': 'Sprache & Region',
   'settings.group.startup': 'Start',
   'settings.group.app': 'App',

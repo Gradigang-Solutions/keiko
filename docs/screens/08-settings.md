@@ -126,14 +126,7 @@ A note type is a note's fields and the cards it makes from them: one card per ca
 
 ## 11. History
 
-This device's undo history (`app.history.list`), as `nav.settings.open` with `history` opens it; the toast of an undo that left an old step has **History** to come here.
-
-| Group | Contents |
-|---|---|
-| Undone | Shown once something was undone: the steps Redo does again, the next one first, the first with **Redo** (`app.redo`). |
-| Can be undone | The steps Undo takes back, the latest first: the command's title, what it changed when it's one deck, note type, preset, topic, material or note (its name, a note's first field), and how long ago ("3 hours ago"). The latest has **Undo** (`app.undo` naming it), however old. "Nothing to undo." when empty. |
-
-The subtitle says ⌘Z only undoes the changes of the last 10 minutes, older ones here.
+Removed for now (2026-10-20, owner's call): the page needs rework. The undo history itself (`app.history.list`, `app.undo`, `app.redo`) is unchanged.
 
 ## 12. Mobile
 
@@ -154,7 +147,7 @@ Every row is a setting, so every row is a command of the form `settings.<section
 | Open / filter / export request log | `nav.aiLog.open`, `ui.aiLog.filter.set`, `ai.log.export` |
 | Theme / accent / text size / font / density / motion | `settings.appearance.*.set` |
 | Rebind shortcut | `shortcut.update`, `shortcut.reset` |
-| Undo / redo a change (History) | `app.undo`, `app.redo` |
+| Undo / redo a change | `app.undo`, `app.redo` |
 | Sync now / toggles / remove device / sign out / delete account | `sync.run`, `settings.sync.*.set`, `device.remove`, `account.signOut`, `account.delete` |
 | Connected apps: list, disconnect, time zone | `connection.list`, `connection.remove`, `settings.connectedApps.timeZone.set` |
 | Download from server / Upload this device | `sync.local.discard`, `sync.remote.overwrite` |
@@ -253,3 +246,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Changed (2026-10-20, owner's request): the section list is back as it was, beside the page in the content column and always shown (with the sidebar collapsing to icons, hiding it gained little). The AI request log and a note type's page take the screen's width without the list, each with its way back, so the list never moves.
 - Changed (2026-10-20, owner's request): the section list starts level with the section's content, under its title and subtitle, and sticks at the top as the page scrolls.
 - Removed (2026-10-20, owner's request): the pages' subtitles: with them the section list started at a different height on each page.
+- Removed (2026-10-20, owner's request): History, until it's reworked. An undo that would reach a step older than 10 minutes says it can't, without a way to History.

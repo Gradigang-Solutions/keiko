@@ -333,7 +333,6 @@ export const settingsSections = [
   'sync',
   'connectedApps',
   'data',
-  'history',
 ] as const
 export type SettingsSection = (typeof settingsSections)[number]
 

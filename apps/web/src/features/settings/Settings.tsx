@@ -14,7 +14,6 @@ import { AiLogSettings, AiSettings } from './Ai'
 import { ImportExportSettings } from './ImportExport'
 import { NoteTypeEditor } from './NoteTypeEditor'
 import { NoteTypeSettings } from './NoteTypes'
-import { HistorySettings } from './History'
 import { AppearanceSettings, GeneralSettings, ReviewSettings } from './Preferences'
 import { SettingsMenu, useSetting } from './rows'
 import { ShortcutSettings } from './Shortcuts'
@@ -32,7 +31,6 @@ const sections: { section: Exclude<SettingsSection, 'aiLog'>; title: MessageKey 
   { section: 'sync', title: 'settings.sync' },
   { section: 'connectedApps', title: 'settings.connectedApps' },
   { section: 'data', title: 'settings.data' },
-  { section: 'history', title: 'settings.history' },
 ]
 
 const pages: Record<SettingsSection, () => ReactNode> = {
@@ -46,7 +44,6 @@ const pages: Record<SettingsSection, () => ReactNode> = {
   sync: () => <SyncAccountSettings />,
   connectedApps: () => <ConnectedAppsSettings />,
   data: () => <ImportExportSettings />,
-  history: () => <HistorySettings />,
 }
 
 const open = (bus: ReturnType<typeof useDevice>['bus'], section?: SettingsSection) =>
