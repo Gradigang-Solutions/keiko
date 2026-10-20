@@ -32,8 +32,14 @@ export interface Views {
   'topicTree.open': string[]
   /** Whether the topic page shows the tree beside it. */
   'topic.sidePanel': boolean
+  /** The tree's width beside a topic or its document, in pixels. */
+  'topic.sidePanelWidth': number
   /** Whether Ask AI shows its list of chats beside the chat. */
   'ai.chatList': boolean
+  /** The chat list's width, in pixels. */
+  'ai.chatListWidth': number
+  /** Whether Settings shows its list of sections beside the section. */
+  'settings.menu': boolean
   /** The chat Ask AI showed last on this device: opening Ask AI opens it again. */
   'ai.lastChat': string | null
   /** What's typed in each chat and not sent yet, by chat id (`new`: a new chat's). */
@@ -63,7 +69,10 @@ const defaults: Views = {
   'topics.view': 'grid',
   'topicTree.open': [],
   'topic.sidePanel': true,
+  'topic.sidePanelWidth': 264,
   'ai.chatList': true,
+  'ai.chatListWidth': 248,
+  'settings.menu': true,
   'ai.lastChat': null,
   'ai.drafts': {},
   'doc.zoom': 1,

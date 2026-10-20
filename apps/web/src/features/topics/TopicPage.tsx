@@ -25,6 +25,7 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
 import { Placeholder } from '@/components/Placeholder'
+import { ResizablePanel } from '@/components/ResizablePanel'
 import { saveView, useView } from '@/lib/views'
 import {
   AddLinkForm,
@@ -54,11 +55,13 @@ function useTopic(topicId: string) {
   return useQueryOrNull('topic.get', { topicId }, [useMinute()])
 }
 
-/** The side panel (the tree) beside a topic or its document: shown, hidden or toggled. */
-export function useSidePanel(): boolean {
+/** The side panel (the tree) beside a topic or its document: shown, hidden or toggled, resized. */
+export function useSidePanel(): { open: boolean; width: number } {
   const open = useView('topic.sidePanel')
+  const width = useView('topic.sidePanelWidth')
   useUiAction('sidePanel.set', ({ open: wanted }) => saveView('topic.sidePanel', wanted ?? !open))
-  return open
+  useUiAction('sidePanel.resize', ({ width: next }) => saveView('topic.sidePanelWidth', next))
+  return { open, width }
 }
 
 /**
@@ -66,6 +69,7 @@ export function useSidePanel(): boolean {
  * well it's known, beside the library's tree; on a phone (M05), one column, the tree a sheet.
  */
 export function TopicPage({ topicId }: { topicId: string }) {
+  const t = useT()
   const phone = usePhone()
   const topic = useTopic(topicId)
   const panel = useSidePanel()
@@ -74,10 +78,16 @@ export function TopicPage({ topicId }: { topicId: string }) {
   if (phone) return <PhoneTopic topic={topic} />
   return (
     <div className="flex min-h-full shrink-0">
-      {panel && (
-        <aside className="sticky top-0 h-dvh w-[264px] shrink-0 self-start overflow-y-auto border-e border-line-soft bg-pane/60 p-3 max-lg:hidden">
-          <TopicTree currentId={topic.id} />
-        </aside>
+      {panel.open && (
+        <ResizablePanel
+          width={panel.width}
+          label={t('topic.resizeTree')}
+          className="sticky top-0 h-dvh self-start max-lg:hidden"
+        >
+          <aside className="h-full overflow-y-auto border-e border-line-soft bg-pane/60 p-3">
+            <TopicTree currentId={topic.id} />
+          </aside>
+        </ResizablePanel>
       )}
       <div className="mx-auto flex w-full max-w-content min-w-0 flex-col gap-6 px-7 pt-7 pb-7">
         <TopicHeader topic={topic} />

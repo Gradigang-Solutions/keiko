@@ -170,17 +170,24 @@ export function TopBar() {
   const asking = onAi && aiOn
   const topicPanel = useView('topic.sidePanel')
   const chatList = useView('ai.chatList')
-  const panelOpen = asking ? chatList : topicPanel
+  const settingsMenu = useView('settings.menu')
+  const onSettings = pathname === '/settings' || pathname.startsWith('/settings/')
+  const panelOpen = asking ? chatList : onSettings ? settingsMenu : topicPanel
+  const panelLabel = asking ? 'ask.showChats' : onSettings ? 'settings.showMenu' : 'topic.showTree'
   const topical = pathname.startsWith('/topics') || pathname.startsWith('/materials')
   return (
     <header className="flex min-h-topbar flex-wrap items-center gap-3 border-b border-line-soft px-7">
-      {panel && (aiOn || !onAi) && (
+      {(panel || onSettings) && (aiOn || !onAi) && (
         <button
           type="button"
-          aria-label={t(asking ? 'ask.showChats' : 'topic.showTree')}
+          aria-label={t(panelLabel)}
           aria-pressed={panelOpen}
-          title={t(asking ? 'ask.showChats' : 'topic.showTree')}
-          className="-ms-2 flex size-8 items-center justify-center border-e border-line-soft pe-1 text-ink-3 hover:text-ink-1 max-lg:hidden"
+          title={t(panelLabel)}
+          className={cn(
+            '-ms-2 flex size-8 items-center justify-center border-e border-line-soft pe-1 text-ink-3 hover:text-ink-1',
+            // Settings' sections show at every width; the tree and the chats from lg.
+            !onSettings && 'max-lg:hidden',
+          )}
           onClick={() => void bus.execute('ui.sidePanel.set').catch(console.error)}
         >
           <PanelLeft className="size-4 rtl:-scale-x-100" />

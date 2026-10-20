@@ -49,7 +49,8 @@ Notes:
 | `ui.palette.askAi` | Ask AI from the palette | ai: never | ⌘↵ | 12 (a new Ask AI chat with what's typed as its first message) |
 | `ui.settingPreview.set` | Preview a setting | ai: never | | 12 (S4) |
 | `ui.settingPreview.clear` | Stop previewing | ai: never | Esc | 12 |
-| `ui.sidePanel.set` | Show or hide side panel | ai: never | ⌘\ | 04, 04b (tree), 09 (chat list) |
+| `ui.sidePanel.set` | Show or hide side panel | ai: never | ⌘\ | 04, 04b (tree), 08 (sections), 09 (chat list) |
+| `ui.sidePanel.resize` | Resize side panel | ai: never | | 04, 04b (tree), 09 (chat list) |
 | `ui.pageFilter.focus` | Focus page filter | ai: never | / | 03, 04, 05, 06, 08c, 09 |
 | `ui.cardEditor.open` | Edit card | ai: never | ⌘E | 02, 06 |
 | `ui.cardEditor.close` | Close card editor | ai: never | Esc | 06 |

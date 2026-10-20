@@ -1,5 +1,4 @@
 import { Button } from '@keiko/ui-web/components/button'
-import { cn } from 'cn'
 import {
   BarChart3,
   ChevronRight,
@@ -14,6 +13,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { PhoneBar } from '@/components/PhoneBar'
+import { ResizablePanel } from '@/components/ResizablePanel'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -377,6 +377,8 @@ export function AskAi({ chatId }: { chatId?: string }) {
   const listOpen = useView('ai.chatList')
   const pendingChanges = usePendingCount()
   useUiAction('sidePanel.set', ({ open }) => saveView('ai.chatList', open ?? !listOpen))
+  const listWidth = useView('ai.chatListWidth')
+  useUiAction('sidePanel.resize', ({ width }) => saveView('ai.chatListWidth', width))
   // A new chat each time the page opens without one.
   const [draftId, setDraftId] = useState(newChatId)
   useEffect(() => {
@@ -448,12 +450,12 @@ export function AskAi({ chatId }: { chatId?: string }) {
   return (
     <div className="flex min-h-0 flex-1">
       {!phone && listOpen && (
-        <ChatList
-          currentId={chatId ?? null}
-          className={cn(
-            'w-[248px] shrink-0 overflow-y-auto border-e border-line-soft bg-pane/60 p-3',
-          )}
-        />
+        <ResizablePanel width={listWidth} label={t('ask.resizeChats')} className="flex">
+          <ChatList
+            currentId={chatId ?? null}
+            className="min-w-0 flex-1 overflow-y-auto border-e border-line-soft bg-pane/60 p-3"
+          />
+        </ResizablePanel>
       )}
       <Conversation key={current} chatId={current} isNew={!chatId} />
     </div>

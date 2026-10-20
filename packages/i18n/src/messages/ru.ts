@@ -690,6 +690,7 @@ export const ru: Catalog = {
   'topic.last30': 'последние 30 дней',
   'topic.subtopics': 'Подтемы',
   'topic.showTree': 'Показать дерево тем',
+  'topic.resizeTree': 'Изменить размер дерева тем',
   'material.note': 'Заметка',
   'material.pdfHighlights':
     'PDF · {count, plural, =0 {нет выделений} one {# выделение} few {# выделения} many {# выделений} other {# выделения}}',
@@ -886,6 +887,7 @@ export const ru: Catalog = {
   'noteTypes.pane': 'Правка или просмотр',
   'noteTypes.edit': 'Изменить',
   'settings.shortcuts': 'Сочетания клавиш',
+  'settings.showMenu': 'Показать разделы',
   'settings.sync': 'Синхронизация и аккаунт',
   'settings.data': 'Импорт и экспорт',
   'settings.history': 'История',
@@ -1441,6 +1443,7 @@ export const ru: Catalog = {
   'ask.deleteBody':
     'Он удаляется на всех устройствах. Предложенные в нём изменения остаются на месте.',
   'ask.showChats': 'Показать чаты',
+  'ask.resizeChats': 'Изменить размер списка чатов',
   'ask.intent.analyzeSession': 'Проанализируй эту сессию',
   'ask.intent.weakSpots': 'Почему я всё время ошибаюсь в этих карточках в {topic}?',
   'ask.intent.explainStats': 'Объясни тенденцию в моей статистике ({range})',
@@ -1717,6 +1720,7 @@ export const ru: Catalog = {
   'command.ui.topics.view.set': 'Вид тем',
   'command.ui.topicTree.node.set': 'Развернуть / свернуть тему',
   'command.ui.sidePanel.set': 'Показать или скрыть боковую панель',
+  'command.ui.sidePanel.resize': 'Изменить размер боковой панели',
   'command.ui.profileEditor.open': 'Изменить профиль',
   'command.ui.recoveryKey.replace': 'Новый ключ восстановления',
   'command.ui.presetEditor.open': 'Изменить пресет',

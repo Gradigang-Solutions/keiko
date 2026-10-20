@@ -680,6 +680,7 @@ export const fr: Catalog = {
   'topic.last30': '30 derniers jours',
   'topic.subtopics': 'Sous-sujets',
   'topic.showTree': 'Afficher l’arbre des sujets',
+  'topic.resizeTree': 'Redimensionner l’arbre des sujets',
   'material.note': 'Note',
   'material.pdfHighlights':
     'PDF · {count, plural, =0 {aucun surlignage} one {# surlignage} other {# surlignages}}',
@@ -872,6 +873,7 @@ export const fr: Catalog = {
   'noteTypes.pane': 'Modifier ou prévisualiser',
   'noteTypes.edit': 'Modifier',
   'settings.shortcuts': 'Raccourcis clavier',
+  'settings.showMenu': 'Afficher les sections',
   'settings.sync': 'Synchronisation et compte',
   'settings.data': 'Import et export',
   'settings.history': 'Historique',
@@ -1423,6 +1425,7 @@ export const fr: Catalog = {
   'ask.deleteBody':
     'Elle est supprimée sur tous les appareils. Les changements qu’elle a proposés restent où ils sont.',
   'ask.showChats': 'Afficher les discussions',
+  'ask.resizeChats': 'Redimensionner la liste des discussions',
   'ask.intent.analyzeSession': 'Analyse cette session',
   'ask.intent.weakSpots': 'Pourquoi est-ce que j’échoue toujours à ces cartes de {topic} ?',
   'ask.intent.explainStats': 'Explique la tendance de mes statistiques ({range})',
@@ -1695,6 +1698,7 @@ export const fr: Catalog = {
   'command.ui.topics.view.set': 'Vue des sujets',
   'command.ui.topicTree.node.set': 'Développer ou réduire le sujet',
   'command.ui.sidePanel.set': 'Afficher ou masquer le panneau latéral',
+  'command.ui.sidePanel.resize': 'Redimensionner le panneau latéral',
   'command.ui.profileEditor.open': 'Modifier le profil',
   'command.ui.recoveryKey.replace': 'Nouvelle clé de récupération',
   'command.ui.presetEditor.open': 'Modifier le préréglage',

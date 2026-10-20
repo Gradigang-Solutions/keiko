@@ -42,6 +42,7 @@ import { usePhone } from '@/lib/phone'
 import { useQuery, useSettingValue } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { ExplainPanel, Explanation } from '@/features/ai'
+import { ResizablePanel } from '@/components/ResizablePanel'
 import { TopicTree, useSidePanel } from '@/features/topics'
 import { saveView, useView } from '@/lib/views'
 import { openPdf, pageText, textItems } from './pdf'
@@ -329,10 +330,12 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
 
   return (
     <div className="flex min-h-0 flex-1">
-      {panel && !phone && (
-        <aside className="w-[264px] shrink-0 overflow-y-auto border-e border-line-soft bg-pane/60 p-3 max-lg:hidden">
-          <TopicTree currentId={doc.topicId} />
-        </aside>
+      {panel.open && !phone && (
+        <ResizablePanel width={panel.width} label={t('topic.resizeTree')} className="max-lg:hidden">
+          <aside className="h-full overflow-y-auto border-e border-line-soft bg-pane/60 p-3">
+            <TopicTree currentId={doc.topicId} />
+          </aside>
+        </ResizablePanel>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line-soft px-3 sm:px-4">

@@ -98,7 +98,7 @@ Replaces the content area; tree pane stays.
 
 | Action | Candidate command |
 |---|---|
-| Toggle tree | `ui.sidePanel.set` |
+| Toggle / resize tree | `ui.sidePanel.set`, `ui.sidePanel.resize` |
 | Edit summary | `topic.summary.update` |
 | Upload document / add link / add image | `topic.material.add` |
 | Remove / rename material | `topic.material.remove`, `topic.material.rename` |
@@ -140,3 +140,4 @@ Replaces the content area; tree pane stays.
 - Built (A6b, 2026-10-18): Weak spots' ✦ Ask AI why (while AI is on, when some card lapsed): an Ask AI chat on why the topic's cards answered Again most fail (`ai.topic.analyze`), with the topic as its chip. Not ⌘J, which opens Ask AI everywhere. The serif reading above the list isn't written: it would cost a request each time the page opens.
 - Changed (2026-10-20, owner's choice): Reviews is drawn with the chart library Stats uses (Recharts), in place of bars of its own.
 - Changed (2026-10-20, owner's request): the summary reads from the start of the line (left in left-to-right languages), not centred as a card's face is, in a column of reading width centred in its box (the same margin on both sides). Drafted with AI (or Note) sits beside the Summary heading, not in the box.
+- Added (2026-10-20, owner's request): the tree beside a topic and its document is resized by dragging its end edge (200–480 px, at most 40% of the window), remembered on this device, as Browse's editor is.

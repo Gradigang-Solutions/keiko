@@ -675,6 +675,7 @@ export const it: Catalog = {
   'topic.last30': 'ultimi 30 giorni',
   'topic.subtopics': 'Sottoargomenti',
   'topic.showTree': 'Mostra l’albero degli argomenti',
+  'topic.resizeTree': 'Ridimensiona l’albero degli argomenti',
   'material.note': 'Nota',
   'material.pdfHighlights':
     'PDF · {count, plural, =0 {nessuna evidenziazione} one {# evidenziazione} other {# evidenziazioni}}',
@@ -867,6 +868,7 @@ export const it: Catalog = {
   'noteTypes.pane': 'Modifica o anteprima',
   'noteTypes.edit': 'Modifica',
   'settings.shortcuts': 'Scorciatoie da tastiera',
+  'settings.showMenu': 'Mostra le sezioni',
   'settings.sync': 'Sincronizzazione e account',
   'settings.data': 'Importa ed esporta',
   'settings.history': 'Cronologia',
@@ -1416,6 +1418,7 @@ export const it: Catalog = {
   'ask.deleteBody':
     'Viene eliminata su tutti i dispositivi. Le modifiche proposte restano dove sono.',
   'ask.showChats': 'Mostra le chat',
+  'ask.resizeChats': 'Ridimensiona l’elenco delle chat',
   'ask.intent.analyzeSession': 'Analizza questa sessione',
   'ask.intent.weakSpots': 'Perché continuo a sbagliare queste carte di {topic}?',
   'ask.intent.explainStats': 'Spiega l’andamento delle mie statistiche ({range})',
@@ -1682,6 +1685,7 @@ export const it: Catalog = {
   'command.ui.topics.view.set': 'Visualizzazione degli argomenti',
   'command.ui.topicTree.node.set': 'Espandi/comprimi argomento',
   'command.ui.sidePanel.set': 'Mostra o nascondi il pannello laterale',
+  'command.ui.sidePanel.resize': 'Ridimensiona il pannello laterale',
   'command.ui.profileEditor.open': 'Modifica profilo',
   'command.ui.recoveryKey.replace': 'Nuova chiave di recupero',
   'command.ui.presetEditor.open': 'Modifica preset',

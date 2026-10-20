@@ -673,6 +673,7 @@ export const es: Catalog = {
   'topic.last30': 'últimos 30 días',
   'topic.subtopics': 'Subtemas',
   'topic.showTree': 'Mostrar el árbol de temas',
+  'topic.resizeTree': 'Cambiar el tamaño del árbol de temas',
   'material.note': 'Nota',
   'material.pdfHighlights':
     'PDF · {count, plural, =0 {sin resaltados} one {# resaltado} other {# resaltados}}',
@@ -865,6 +866,7 @@ export const es: Catalog = {
   'noteTypes.pane': 'Editar o previsualizar',
   'noteTypes.edit': 'Editar',
   'settings.shortcuts': 'Atajos de teclado',
+  'settings.showMenu': 'Mostrar las secciones',
   'settings.sync': 'Sincronización y cuenta',
   'settings.data': 'Importar y exportar',
   'settings.history': 'Historial',
@@ -1415,6 +1417,7 @@ export const es: Catalog = {
   'ask.deleteBody':
     'Se elimina en todos los dispositivos. Los cambios que propuso se quedan donde están.',
   'ask.showChats': 'Mostrar chats',
+  'ask.resizeChats': 'Cambiar el tamaño de la lista de chats',
   'ask.intent.analyzeSession': 'Analiza esta sesión',
   'ask.intent.weakSpots': '¿Por qué sigo fallando estas tarjetas de {topic}?',
   'ask.intent.explainStats': 'Explica la tendencia de mis estadísticas ({range})',
@@ -1678,6 +1681,7 @@ export const es: Catalog = {
   'command.ui.topics.view.set': 'Vista de temas',
   'command.ui.topicTree.node.set': 'Mostrar u ocultar subtemas',
   'command.ui.sidePanel.set': 'Mostrar u ocultar el panel lateral',
+  'command.ui.sidePanel.resize': 'Cambiar el tamaño del panel lateral',
   'command.ui.profileEditor.open': 'Editar perfil',
   'command.ui.recoveryKey.replace': 'Nueva clave de recuperación',
   'command.ui.presetEditor.open': 'Editar preajuste',

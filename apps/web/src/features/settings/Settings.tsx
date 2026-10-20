@@ -5,11 +5,13 @@ import { cn } from 'cn'
 import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { PhoneBar } from '@/components/PhoneBar'
+import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { pathOf } from '@/lib/routes'
+import { saveView, useView } from '@/lib/views'
 import { AiLogSettings, AiSettings } from './Ai'
 import { ImportExportSettings } from './ImportExport'
 import { NoteTypeSettings } from './NoteTypes'
@@ -59,6 +61,8 @@ export function Settings({ section }: { section: SettingsSection | null }) {
   const t = useT()
   const phone = usePhone()
   const { bus } = useDevice()
+  const menu = useView('settings.menu')
+  useUiAction('sidePanel.set', ({ open: wanted }) => saveView('settings.menu', wanted ?? !menu))
   if (phone) {
     if (!section) return <PhoneIndex />
     const title =
@@ -85,30 +89,34 @@ export function Settings({ section }: { section: SettingsSection | null }) {
         current !== 'aiLog' && 'max-w-content',
       )}
     >
-      <nav
-        aria-label={t('screen.settings')}
-        className="sticky top-7 flex w-[200px] shrink-0 flex-col gap-0.5 self-start"
-      >
-        {sections.map(({ section: s, title }) => (
-          <a
-            key={s}
-            href={pathOf({ screen: 'settings', section: s })}
-            aria-current={s === current || (s === 'ai' && current === 'aiLog') ? 'page' : undefined}
-            className={cn(
-              'flex h-9 items-center rounded-nav px-3 text-[13.5px] text-ink-2 hover:bg-pane',
-              (s === current || (s === 'ai' && current === 'aiLog')) &&
-                'bg-surface font-medium text-ink-1 shadow-[0_0_0_1px_var(--line)] hover:bg-surface',
-            )}
-            onClick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
-              event.preventDefault()
-              open(bus, s)
-            }}
-          >
-            {t(title)}
-          </a>
-        ))}
-      </nav>
+      {menu && (
+        <nav
+          aria-label={t('screen.settings')}
+          className="sticky top-7 flex w-[200px] shrink-0 flex-col gap-0.5 self-start"
+        >
+          {sections.map(({ section: s, title }) => (
+            <a
+              key={s}
+              href={pathOf({ screen: 'settings', section: s })}
+              aria-current={
+                s === current || (s === 'ai' && current === 'aiLog') ? 'page' : undefined
+              }
+              className={cn(
+                'flex h-9 items-center rounded-nav px-3 text-[13.5px] text-ink-2 hover:bg-pane',
+                (s === current || (s === 'ai' && current === 'aiLog')) &&
+                  'bg-surface font-medium text-ink-1 shadow-[0_0_0_1px_var(--line)] hover:bg-surface',
+              )}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+                event.preventDefault()
+                open(bus, s)
+              }}
+            >
+              {t(title)}
+            </a>
+          ))}
+        </nav>
+      )}
       <div className="min-w-0 flex-1">{pages[current]()}</div>
     </div>
   )

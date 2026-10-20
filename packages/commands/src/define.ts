@@ -438,6 +438,7 @@ export type UiAction =
   | { type: 'topics.view.set'; view?: TopicView | undefined }
   | { type: 'topicTree.node.set'; topicId: string; open?: boolean | undefined }
   | { type: 'sidePanel.set'; open?: boolean | undefined }
+  | { type: 'sidePanel.resize'; width: number }
   | { type: 'review.panel.set'; panel: 'material' | 'explain' }
   | { type: 'review.panel.close' }
   | { type: 'profileEditor.open' }

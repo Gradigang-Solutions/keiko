@@ -349,6 +349,15 @@ export const uiSidePanelSet = uiAction(
   (params) => ({ type: 'sidePanel.set', ...given(params ?? {}) }),
 )
 
+export const uiSidePanelResize = uiAction(
+  {
+    id: 'ui.sidePanel.resize',
+    title: 'Resize side panel',
+    schema: z.object({ width: z.number().int().min(160).max(4000) }),
+  },
+  ({ width }) => ({ type: 'sidePanel.resize', width }),
+)
+
 const step = z.union([z.literal(1), z.literal(-1)])
 
 export const uiDocPageSet = uiAction(

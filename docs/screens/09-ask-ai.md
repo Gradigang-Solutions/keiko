@@ -92,7 +92,7 @@ Ask AI is a tab (Home, Decks, Topics, AI, More), labelled with the short word fo
 | Apply all / reject all | `proposal.apply`, `proposal.discard` |
 | The AI takes back its proposal (the user clarified) | `proposal.withdraw` |
 | Analyze session | `ai.session.analyze` |
-| Toggle chat list | `ui.sidePanel.set` |
+| Toggle / resize chat list | `ui.sidePanel.set`, `ui.sidePanel.resize` |
 
 Every change the AI proposes is a list of **commands** (`note.update`, `note.create`, `note.tags.update`, `topic.create`, `deck.create`…) shown for confirmation; applying runs them.
 
@@ -128,3 +128,4 @@ Every change the AI proposes is a list of **commands** (`note.update`, `note.cre
 - Built (A6b, 2026-10-18): the analyses, each an Ask AI chat with a task of its own whose first message carries a digest Keiko computes: Analyze session (the featured tile, Session complete), Ask AI why (the tile over the whole library's last 30 days, the topic page's weak spots), Explain a trend (Stats), Clean up my tags (the tile). The user's message shows what was asked in their language; the charts are the app's, under the message's chips (owner's choice: the numbers are always real). A session chip in any chat carries the session's digest.
 - Added (2026-10-18, owner's request): the message being written is kept on the device as it's typed, per chat, so a closed tab, a quit browser or a crash doesn't lose it; opened without a chat, Ask AI shows the new chat holding one rather than the last chat.
 - The AI and MCP clients can withdraw their own proposals (2026-10-19, owner's request): asked again after a misunderstanding, the AI took back nothing and the user had to reject the first proposal themselves. A withdrawn proposal leaves Pending changes, and its chat card reads "Withdrawn".
+- Added (2026-10-20, owner's request): the chat list is resized by dragging its end edge (200–480 px, at most 40% of the window), remembered on this device, as Browse's editor is.
