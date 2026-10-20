@@ -368,15 +368,22 @@ function History({
   // The range's days; all of them from the first review, at least a year's.
   const days =
     statsRangeDays(range, today) ?? Math.max(365, daysBetween(heat[0]?.date ?? today, today) + 1)
+  const durations = new Map(heat.map((day) => [day.date, day.durationMs]))
   return (
     <Heatmap
       counts={new Map(heat.map((day) => [day.date, day.count]))}
       start={addDay(today, -(days - 1))}
       today={today}
       weekStart={weekStart}
-      label={(day, count) =>
-        `${format.day(day, { day: 'numeric', month: 'short', year: 'numeric' })}: ${t('stats.reviewsCount', { count })}`
-      }
+      label={(day, count) => {
+        const date = format.day(day, { day: 'numeric', month: 'short', year: 'numeric' })
+        const reviews = t('stats.reviewsCount', { count })
+        // A day's time with its reviews, at least a minute (a few quick answers don't read as none).
+        const ms = durations.get(day) ?? 0
+        return count
+          ? `${date}: ${reviews} · ${format.duration(Math.max(ms, 60_000))}`
+          : `${date}: ${reviews}`
+      }}
     />
   )
 }

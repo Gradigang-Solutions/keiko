@@ -234,12 +234,12 @@ describe('review and stats queries', () => {
     })
   })
 
-  test('stats.heatmap.get counts reviews per study day', async () => {
+  test('stats.heatmap.get counts reviews and their time per study day', async () => {
     const { bus, day1, day2 } = await twoDays()
 
     expect(await bus.query('stats.heatmap.get', { range: '1m' })).toEqual([
-      { date: '2026-01-05', count: day1 },
-      { date: '2026-01-06', count: day2 },
+      { date: '2026-01-05', count: day1, durationMs: day1 * 8000 },
+      { date: '2026-01-06', count: day2, durationMs: day2 * 8000 },
     ])
   })
 
@@ -449,7 +449,7 @@ describe('review and stats queries', () => {
       byDay.set(day, (byDay.get(day) ?? 0) + 1)
     }
     const expected = [...byDay]
-      .map(([date, count]) => ({ date, count }))
+      .map(([date, count]) => ({ date, count, durationMs: count * 1000 }))
       .toSorted((a, b) => (a.date < b.date ? -1 : 1))
     expect(expected.length).toBeGreaterThan(1)
     expect(await app.bus.query('stats.heatmap.get', { range: 'all' })).toEqual(expected)

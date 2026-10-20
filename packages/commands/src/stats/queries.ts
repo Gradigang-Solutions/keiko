@@ -324,13 +324,18 @@ export const statsHeatmapGet = defineQuery({
   schema: z.object({ range, scope: statsScope }),
   async run({ range: r, scope }, ctx) {
     const { view, tallies } = await scoped(ctx, r, scope)
-    const counts = new Map<string, number>()
+    // Each study day's reviews, and the time they took.
+    const days = new Map<string, { count: number; durationMs: number }>()
     for (const tally of tallies) {
       const day = view.dayOf(tally.at)
-      counts.set(day, (counts.get(day) ?? 0) + tally.reviews)
+      const sum = days.get(day) ?? { count: 0, durationMs: 0 }
+      days.set(day, {
+        count: sum.count + tally.reviews,
+        durationMs: sum.durationMs + tally.durationMs,
+      })
     }
-    return [...counts]
-      .map(([date, count]) => ({ date, count }))
+    return [...days]
+      .map(([date, sum]) => ({ date, ...sum }))
       .toSorted((a, b) => (a.date < b.date ? -1 : 1))
   },
 })
