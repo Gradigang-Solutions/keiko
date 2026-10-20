@@ -6,8 +6,9 @@ import { deckColorsFrom, type Theme } from '../theme.ts'
  * From its authors' palette (draculatheme.com/spec): the background is the paper, the theme's
  * raised tones the surfaces, its foreground and comment tones the inks, its accent the accent,
  * its orange, green, red and yellow the status colours, its palette the deck colours. Its
- * colours are kept as they are, its contrast with them: tones between two of its own are
- * mixed from them.
+ * colours are kept as they are, but a text colour reading under 3:1 on the paper or the
+ * surfaces, moved toward white or black until it does; tones between two of its own are mixed
+ * from them.
  */
 export const draculaThemes = {
   dracula: {
@@ -24,7 +25,7 @@ export const draculaThemes = {
       ink1: '#F8F8F2',
       ink2: '#CECFCC',
       ink3: '#AFB0B0',
-      ink4: '#6272A4',
+      ink4: '#7280AD',
       muted: '#6272A4',
       accent: '#BD93F9',
       accentText: '#BD93F9',

@@ -1250,6 +1250,7 @@ export const es: Catalog = {
   'palette.apply': 'Aplicar',
   'palette.preview': 'Vista previa',
   'palette.back': 'Atrás',
+  'palette.peek': 'Mantén pulsado para ver la app',
   'palette.openOptions': 'Abrir opciones',
   'palette.count': '{count, plural, one {# comando} other {# comandos}}',
   'onboarding.step': 'Paso {step} de {steps}',

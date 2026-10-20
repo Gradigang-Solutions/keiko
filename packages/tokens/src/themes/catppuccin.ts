@@ -6,8 +6,9 @@ import { deckColorsFrom, type Theme } from '../theme.ts'
  * From its authors' palette (github.com/catppuccin/palette): the background is the paper, the theme's
  * raised tones the surfaces, its foreground and comment tones the inks, its accent the accent,
  * its orange, green, red and yellow the status colours, its palette the deck colours. Its
- * colours are kept as they are, its contrast with them: tones between two of its own are
- * mixed from them.
+ * colours are kept as they are, but a text colour reading under 3:1 on the paper or the
+ * surfaces, moved toward white or black until it does; tones between two of its own are mixed
+ * from them.
  */
 export const catppuccinThemes = {
   catppuccinLatte: {
@@ -29,11 +30,11 @@ export const catppuccinThemes = {
       accent: '#8839EF',
       accentText: '#8839EF',
       onAccent: '#FFFFFF',
-      amber: '#FE640B',
-      green: '#40A02B',
+      amber: '#EA5C0A',
+      green: '#3F9D2A',
       red: '#D20F39',
       onRed: '#FFFFFF',
-      brown: '#DF8E1D',
+      brown: '#C07A19',
       warnTint: '#FAE4D9',
       okTint: '#DFEDDE',
     },

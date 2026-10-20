@@ -1237,6 +1237,7 @@ export const ar: Catalog = {
   'palette.apply': 'طبّق',
   'palette.preview': 'عاين',
   'palette.back': 'رجوع',
+  'palette.peek': 'اضغط مطولًا لرؤية التطبيق',
   'palette.openOptions': 'افتح الخيارات',
   'palette.count': '{count, plural, one {أمر واحد} two {أمران} few {# أوامر} other {# أمر}}',
   'onboarding.step': 'الخطوة {step} من {steps}',

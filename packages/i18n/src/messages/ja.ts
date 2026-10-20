@@ -1213,6 +1213,7 @@ export const ja: Catalog = {
   'palette.apply': '適用',
   'palette.preview': 'プレビュー',
   'palette.back': '戻る',
+  'palette.peek': '押したままでアプリを表示',
   'palette.openOptions': '選択肢を開く',
   'palette.count': '{count, plural, other {# 件のコマンド}}',
   'onboarding.step': 'ステップ {step}/{steps}',

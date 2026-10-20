@@ -476,6 +476,31 @@ export function Palette() {
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the option highlighted
   }, [options, active, text])
 
+  // In Appearance's options, holding Shift hides the palette and its dim, to see the option
+  // highlighted on the whole app; ↑ and ↓ still move. Any other key, or letting go, brings it back.
+  const previewing = !!options && !!settingKey(options.id)?.startsWith('appearance.')
+  const [peeking, setPeeking] = useState(false)
+  useEffect(() => {
+    setPeeking(false)
+    if (!open || !previewing) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Shift') setPeeking(true)
+      else if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') setPeeking(false)
+    }
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key === 'Shift') setPeeking(false)
+    }
+    const stop = () => setPeeking(false)
+    window.addEventListener('keydown', onKeyDown, { capture: true })
+    window.addEventListener('keyup', onKeyUp, { capture: true })
+    window.addEventListener('blur', stop)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, { capture: true })
+      window.removeEventListener('keyup', onKeyUp, { capture: true })
+      window.removeEventListener('blur', stop)
+    }
+  }, [open, previewing])
+
   useUiAction('palette.open', () => {
     setText('')
     setActive(0)
@@ -644,8 +669,10 @@ export function Palette() {
     <Dialog open={open} onOpenChange={(on) => !on && close()}>
       <DialogContent
         showCloseButton={false}
+        overlayClassName={cn('transition-opacity', peeking && 'opacity-0')}
         className={cn(
-          'flex flex-col gap-0 overflow-hidden p-0',
+          'flex flex-col gap-0 overflow-hidden p-0 transition-opacity',
+          peeking && 'pointer-events-none opacity-0',
           phone
             ? 'inset-0 h-dvh max-w-none translate-0 rounded-none border-0 pt-[env(safe-area-inset-top)]'
             : 'top-24 max-h-[min(720px,calc(100dvh-8rem))] translate-y-0 sm:max-w-[640px]',
@@ -876,6 +903,12 @@ export function Palette() {
               <Kbd>{(options || typing || picking ? !rtl : rtl) ? '←' : '→'}</Kbd>
               {options || typing || picking ? t('palette.back') : t('palette.openOptions')}
             </span>
+            {previewing && (
+              <span className="flex items-center gap-1.5">
+                <Shortcut keys="Shift" />
+                {t('palette.peek')}
+              </span>
+            )}
             <span className="ms-auto">{t('palette.count', { count: rows.length })}</span>
           </div>
         )}

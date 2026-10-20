@@ -1542,6 +1542,7 @@ export const en = {
   'palette.apply': 'Apply',
   'palette.preview': 'Preview',
   'palette.back': 'Back',
+  'palette.peek': 'Hold to see the app',
   'palette.openOptions': 'Open options',
   'palette.count': '{count, plural, one {# command} other {# commands}}',
   'onboarding.step': 'Step {step} of {steps}',

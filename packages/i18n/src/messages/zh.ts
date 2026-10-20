@@ -1165,6 +1165,7 @@ export const zh: Catalog = {
   'palette.apply': '应用',
   'palette.preview': '预览',
   'palette.back': '返回',
+  'palette.peek': '按住以查看应用',
   'palette.openOptions': '打开选项',
   'palette.count': '{count, plural, other {# 个命令}}',
   'onboarding.step': '第 {step} 步，共 {steps} 步',

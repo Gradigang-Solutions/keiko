@@ -1279,6 +1279,7 @@ export const ru: Catalog = {
   'palette.apply': 'Применить',
   'palette.preview': 'Предпросмотр',
   'palette.back': 'Назад',
+  'palette.peek': 'Удерживайте, чтобы увидеть приложение',
   'palette.openOptions': 'Открыть варианты',
   'palette.count':
     '{count, plural, one {# команда} few {# команды} many {# команд} other {# команды}}',

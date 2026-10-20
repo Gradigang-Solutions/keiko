@@ -18,29 +18,25 @@ const contrast = (a: string, b: string) => {
 }
 
 /**
- * A theme keeps its authors' contrast, low as some keep their comments: only a value set by
- * mistake is caught. Body text reads at 4.5:1 on the paper and the surfaces (every theme's own
- * foreground does); any other text, the status colours and what sits on the accent and on red
- * stay at least 1.8:1, never close to invisible. Monkeytype's themes keep its colours as they
- * are, faint as some are: only what Keiko adds is checked (text on the accent and on red, green
- * and amber, which Monkeytype has no word for).
+ * A theme keeps its authors' colours, but every text reads at 3:1 at least on the paper and the
+ * surfaces, and so does what sits on the accent and on red. Body text reads at 4.5:1 (every
+ * editor theme's own foreground does), but on Monkeytype's themes, which keep its text at 3:1
+ * where its authors' is fainter.
  */
 const grounds = ['paper', 'surface', 'reviewCard'] as const
-const rules: [keyof ThemeColors, keyof ThemeColors, number][] = [
-  ...grounds.map((on) => ['ink1', on, 4.5] as [keyof ThemeColors, keyof ThemeColors, number]),
+type Rule = [keyof ThemeColors, keyof ThemeColors, number]
+const rules = (id: string): Rule[] => [
+  ...grounds.map((on): Rule => ['ink1', on, id in monkeytypeThemes ? 3 : 4.5]),
   ...(['ink2', 'ink3', 'ink4', 'accentText', 'amber', 'green', 'red', 'brown'] as const).flatMap(
-    (ink) => grounds.map((on) => [ink, on, 1.8] as [keyof ThemeColors, keyof ThemeColors, number]),
+    (ink) => grounds.map((on): Rule => [ink, on, 3]),
   ),
-  ['onAccent', 'accent', 1.8],
-  ['onRed', 'red', 1.8],
+  ['onAccent', 'accent', 3],
+  ['onRed', 'red', 3],
 ]
 
-const added = new Set<keyof ThemeColors>(['onAccent', 'onRed', 'green', 'amber'])
-
-test('every theme reads: body text at 4.5:1, nothing else close to invisible', () => {
+test("every theme reads: every text at 3:1, body text at 4.5:1 but on Monkeytype's", () => {
   const failures = Object.entries(themes).flatMap(([id, { colors }]) =>
-    rules
-      .filter(([fg]) => !(id in monkeytypeThemes) || added.has(fg))
+    rules(id)
       .filter(([fg, bg, min]) => contrast(colors[fg], colors[bg]) < min)
       .map(
         ([fg, bg, min]) =>

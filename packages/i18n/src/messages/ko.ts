@@ -1200,6 +1200,7 @@ export const ko: Catalog = {
   'palette.apply': '적용',
   'palette.preview': '미리 보기',
   'palette.back': '뒤로',
+  'palette.peek': '누르고 있으면 앱이 보입니다',
   'palette.openOptions': '옵션 열기',
   'palette.count': '{count, plural, other {명령 #개}}',
   'onboarding.step': '{steps}단계 중 {step}단계',

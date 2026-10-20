@@ -6,8 +6,9 @@ import { deckColorsFrom, type Theme } from '../theme.ts'
  * From its authors' palette (nordtheme.com): the background is the paper, the theme's
  * raised tones the surfaces, its foreground and comment tones the inks, its accent the accent,
  * its orange, green, red and yellow the status colours, its palette the deck colours. Its
- * colours are kept as they are, its contrast with them: tones between two of its own are
- * mixed from them.
+ * colours are kept as they are, but a text colour reading under 3:1 on the paper or the
+ * surfaces, moved toward white or black until it does; tones between two of its own are mixed
+ * from them.
  */
 export const nordThemes = {
   nord: {
@@ -24,14 +25,14 @@ export const nordThemes = {
       ink1: '#ECEFF4',
       ink2: '#D8DEE9',
       ink3: '#AEB5C3',
-      ink4: '#616E88',
+      ink4: '#848EA2',
       muted: '#4C566A',
       accent: '#88C0D0',
       accentText: '#88C0D0',
       onAccent: '#2E3440',
       amber: '#D08770',
       green: '#A3BE8C',
-      red: '#BF616A',
+      red: '#C8777F',
       onRed: '#FFFFFF',
       brown: '#EBCB8B',
       warnTint: '#534D57',
