@@ -317,7 +317,7 @@ export const cardSearch = defineQuery({
         .max(10)
         .optional()
         .describe(
-          `Each card's id and these note fields alone, by name as its note type has them (noteType_get lists them), as plain text cut at ${FIELD_TEXT} characters: up to ${SEARCH_PAGE.ids} a page. To count cards by a field's value, card_groups_count is cheaper.`,
+          `Each card's id, note id, state and position (a new card's) and these note fields alone, by name as its note type has them (noteType_get lists them), as plain text cut at ${FIELD_TEXT} characters: up to ${SEARCH_PAGE.ids} a page. To count cards by a field's value, card_groups_count is cheaper.`,
         ),
     })
     .refine((p) => p.idsOnly === undefined || p.fields === undefined, {
@@ -356,7 +356,15 @@ export const cardSearch = defineQuery({
                 const value = own.get(name.toLowerCase())
                 if (value !== undefined) picked[name] = clip(value.trim(), FIELD_TEXT)
               }
-              return { cardId: card.id, fields: picked }
+              const state = content.view.states.get(card.id)?.state ?? 'new'
+              return {
+                cardId: card.id,
+                noteId: card.noteId,
+                state,
+                // A new card's position, as Anki's (studied cards have none).
+                position: state === 'new' ? content.positionOf(card.id) : null,
+                fields: picked,
+              }
             }),
           )
         : [],
@@ -547,14 +555,20 @@ export const deckList = defineQuery({
         .map(node),
     )
   },
-  /** Each deck's id and path, and its counts that aren't zero. */
-  forAi: (decks) =>
-    decks.map(({ id, path, total, new: fresh, learning, due, maturity, topics }) => ({
+  /**
+   * Every deck, subdecks included (each after its parent), with its id and path and its counts
+   * that aren't zero (a parent's take in its subdecks').
+   */
+  forAi: (decks) => {
+    const flat = (nodes: readonly DeckNode[]): DeckNode[] =>
+      nodes.flatMap((deck) => [deck, ...flat(deck.children)])
+    return flat(decks).map(({ id, path, total, new: fresh, learning, due, maturity, topics }) => ({
       id,
       path,
       cards: total,
       ...withoutZeros({ new: fresh, learning, due, maturity, topics }),
-    })),
+    }))
+  },
 })
 
 export const deckGet = defineQuery({

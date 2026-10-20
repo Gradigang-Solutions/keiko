@@ -540,4 +540,30 @@ describe('proposal', () => {
       withdrawn: true,
     })
   })
+
+  test("an MCP client sees every deck, and a card's position beside its fields", async () => {
+    const app = await seededApp()
+    const mcp = mcpTools()
+    const read = async (name: string, input: unknown) =>
+      JSON.parse((await mcp.run(app.bus, name, input, 'Claude')).content)
+
+    expect((await read('deck_list', {})).map((deck: { path: string }) => deck.path)).toEqual([
+      'Biology',
+      'Biology::Molecular',
+      'Chemistry',
+    ])
+    const { cards } = await read('card_search', {
+      query: 'note:Basic',
+      fields: ['Front'],
+      sort: { by: 'position' },
+    })
+    expect(cards).toMatchObject([
+      {
+        noteId: app.ids.notes.krebs,
+        state: 'new',
+        position: 1,
+        fields: { Front: expect.any(String) },
+      },
+    ])
+  })
 })

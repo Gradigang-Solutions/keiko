@@ -161,6 +161,14 @@ export type CallOutcome =
        */
       result?: unknown
     }
+  /** A `dryRun` call: what the change would be, proposed nowhere. */
+  | {
+      status: 'checked'
+      summary?: string
+      result?: unknown
+      /** How many rows it would write. */
+      changes: number
+    }
 
 export interface CallOptions {
   /** Add to this pending proposal instead of starting a new one (one proposal per AI turn). */
@@ -170,6 +178,8 @@ export interface CallOptions {
   client?: string
   /** The caller's id for this call: a retry with the same one doesn't propose the change twice. */
   requestId?: string
+  /** Check the change as a proposal would make it (its query resolved), and store nothing. */
+  dryRun?: boolean
 }
 
 export interface Bus {
@@ -776,6 +786,18 @@ export function createBus(options: BusOptions): Bus {
       },
       { dryRun: true },
     )
+    if (call.dryRun) {
+      return {
+        result: {
+          checked: true,
+          ...(summary ? { summary } : {}),
+          ...(made !== undefined ? { made } : {}),
+          changes: preview.length,
+        },
+        changes: [],
+        runId: current.runId,
+      }
+    }
     const { result, changes } = await transact(current, async (tx) =>
       writeProposal(tx, options.ids, current.at, {
         proposalId: call.proposalId,
@@ -1022,6 +1044,19 @@ export function createBus(options: BusOptions): Bus {
         { preview: false, propose: callOptions },
       )
       if (!proposed) return { status: 'done', result }
+      if ((result as { checked?: boolean }).checked) {
+        const { summary, made, changes } = result as {
+          summary?: string
+          made?: unknown
+          changes: number
+        }
+        return {
+          status: 'checked',
+          changes,
+          ...(summary ? { summary } : {}),
+          ...(made !== undefined ? { result: made } : {}),
+        }
+      }
       const { proposalId, itemId, summary, made } = result as {
         proposalId: string
         itemId: string

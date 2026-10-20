@@ -166,6 +166,8 @@ export function agentTools(
           if (entry.id === 'proposal.withdraw' && withdrawn === proposalId) proposalId = null
           return { content: cut(JSON.stringify(outcome.result ?? null), actor) }
         }
+        // The answer's calls never ask for a dry run.
+        if (outcome.status === 'checked') return { content: 'Checked, not proposed.' }
         proposalId = outcome.proposalId
         last = outcome.proposalId
         proposed = true
@@ -204,15 +206,28 @@ const retryParam = {
     "Your own id for this change, any string unique to it: calling again with the same one (after a call that failed or timed out) returns the change it already proposed, never a second one. Leave it out if you won't retry.",
 }
 
+const DRY_RUN_PARAM = 'dryRun'
+
+const dryRunParam = {
+  type: 'boolean',
+  description:
+    "True to check the change without proposing it: the reply says what it would find (a query's cards and notes) and touch, and nothing is stored.",
+}
+
 /** A proposed command's parameters, with the proposal to add the change to and a retry id. */
 function withProposalParam(parameters: Record<string, unknown>): Record<string, unknown> {
   const properties = (parameters['properties'] ?? {}) as Record<string, unknown>
-  for (const name of [PROPOSAL_PARAM, RETRY_PARAM]) {
+  for (const name of [PROPOSAL_PARAM, RETRY_PARAM, DRY_RUN_PARAM]) {
     if (name in properties) throw new Error(`A command param is named ${name}`)
   }
   return {
     ...parameters,
-    properties: { ...properties, [PROPOSAL_PARAM]: proposalParam, [RETRY_PARAM]: retryParam },
+    properties: {
+      ...properties,
+      [PROPOSAL_PARAM]: proposalParam,
+      [RETRY_PARAM]: retryParam,
+      [DRY_RUN_PARAM]: dryRunParam,
+    },
   }
 }
 
@@ -262,6 +277,7 @@ export function mcpTools(
         const {
           [PROPOSAL_PARAM]: proposalId,
           [RETRY_PARAM]: retryId,
+          [DRY_RUN_PARAM]: dryRun,
           ...params
         } = (input ?? {}) as Record<string, unknown>
         if (proposalId !== undefined && typeof proposalId !== 'string') {
@@ -275,7 +291,12 @@ export function mcpTools(
           ...(client ? { client } : {}),
           // Kept apart from the AI's tool-call ids and other clients' ids.
           ...(retryId ? { requestId: `mcp:${client ?? ''}:${retryId}` } : {}),
+          ...(dryRun === true ? { dryRun: true } : {}),
         })
+        if (outcome.status === 'checked')
+          return {
+            content: `Checked, not proposed: it would write ${outcome.changes} rows.${found(outcome)}`,
+          }
         if (outcome.status === 'done')
           return { content: cut(JSON.stringify(outcome.result ?? null), 'mcp') }
         return {
