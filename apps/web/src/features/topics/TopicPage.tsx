@@ -123,11 +123,7 @@ export function TopicPage({ topicId }: { topicId: string }) {
         className="sticky top-0 h-dvh self-start"
       />
       <div
-        className={cn(
-          'mx-auto flex w-full max-w-content min-w-0 flex-col gap-6 px-7 pt-7 pb-7',
-          // Room under the tree's toggle, floating at the top-start corner.
-          !panel.open && 'lg:pt-16',
-        )}
+        className={cn('mx-auto flex w-full max-w-content min-w-0 flex-col gap-6 px-7 pt-7 pb-7')}
       >
         <TopicHeader topic={topic} />
         <StatsStrip topic={topic} />

@@ -334,8 +334,6 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
         <div
           className={cn(
             'flex h-12 shrink-0 items-center gap-2 border-b border-line-soft px-3 sm:px-4',
-            // Room for the tree's toggle, floating at the top-start corner.
-            !phone && !panel.open && 'lg:ps-14',
           )}
         >
           <button
