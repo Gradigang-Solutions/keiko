@@ -150,7 +150,7 @@ export function NoteTypeSettings() {
   )
 
   return (
-    <SettingsPage title={t('settings.noteTypes')} subtitle={t('noteTypes.intro')}>
+    <SettingsPage title={t('settings.noteTypes')}>
       {notice}
       {phone ? (
         <>

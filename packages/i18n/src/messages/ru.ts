@@ -14,6 +14,8 @@ export const ru: Catalog = {
   'screen.notFound': 'Не найдено',
   'screen.comingWith': 'Этот экран появится в {step}.',
   'shell.primaryNav': 'Основная навигация',
+  'shell.collapseSidebar': 'Свернуть боковую панель',
+  'shell.expandSidebar': 'Развернуть боковую панель',
   'shell.pinnedTopics': 'Закреплённые темы',
   'shell.device': 'Это устройство',
   'shell.searchPlaceholder': 'Поиск карточек, колод, тем…',
@@ -293,8 +295,7 @@ export const ru: Catalog = {
   'undo.undo': 'Отменить',
   'undo.redo': 'Повторить',
   'undo.old': 'Не отменено: {what}, {when}',
-  'undo.oldBody': 'Изменения старше 10 минут отменяются в истории.',
-  'undo.history': 'История',
+  'undo.oldBody': 'Изменения старше 10 минут отменить нельзя.',
   'undo.changed': 'Нельзя отменить «{what}»: с тех пор изменено',
   'undo.redoChanged': 'Нельзя повторить «{what}»: с тех пор изменено',
   'undo.changedBody':
@@ -757,8 +758,6 @@ export const ru: Catalog = {
   'settings.builtIn': 'Встроенный',
   'settings.notesCount':
     '{count, plural, one {# запись} few {# записи} many {# записей} other {# записи}}',
-  'noteTypes.intro':
-    'Тип записи — это поля записи и карточки, которые из них получаются: по одной карточке на каждый шаблон карточки, с раскладкой по его оформлению. Встроенные типы изменить нельзя: создайте копию, чтобы сделать свой.',
   'noteTypes.filter': 'Фильтр типов записей…',
   'noteTypes.filterCaption': 'Поиск по названию и по названию поля.',
   'noteTypes.noMatch': 'Подходящих типов записей нет.',
@@ -886,16 +885,8 @@ export const ru: Catalog = {
   'noteTypes.pane': 'Правка или просмотр',
   'noteTypes.edit': 'Изменить',
   'settings.shortcuts': 'Сочетания клавиш',
-  'settings.showMenu': 'Показать разделы',
-  'settings.resizeMenu': 'Изменить размер списка разделов',
   'settings.sync': 'Синхронизация и аккаунт',
   'settings.data': 'Импорт и экспорт',
-  'settings.history': 'История',
-  'history.subtitle':
-    'Изменения на этом устройстве, которые можно отменить, сначала новые. ⌘Z отменяет только сделанные за последние 10 минут; более старые отменяйте здесь.',
-  'history.canUndo': 'Можно отменить',
-  'history.undone': 'Отменено',
-  'history.empty': 'Нечего отменять.',
   'settings.group.language': 'Язык и регион',
   'settings.group.startup': 'Запуск',
   'settings.group.app': 'Приложение',
@@ -912,8 +903,6 @@ export const ru: Catalog = {
   'settings.lastScreen': 'Последний экран',
   'settings.resumeSession': 'Продолжать незаконченную сессию',
   'settings.resumeSessionBody': 'Предлагать продолжить сессию повторения, прерванную сегодня.',
-  'settings.reviewBody':
-    'Значения по умолчанию для каждой колоды. Каждая колода может менять планирование в своих настройках.',
   'settings.group.scheduling': 'Планирование',
   'settings.group.schedulingBody': 'Как считаются интервалы',
   'settings.schedulerBody': 'FSRS подстраивается под вашу память. SM-2 — как в классическом Anki.',
@@ -1099,7 +1088,6 @@ export const ru: Catalog = {
   'fresh.body':
     'Войдите снова, чтобы продолжить: нужен вход за последние минуты. С внешним сервисом вы вернётесь сюда и попробуете ещё раз.',
   'fresh.otherAccount': 'Этот ключ доступа принадлежит другому аккаунту.',
-  'shortcuts.body': 'Нажмите на карандаш, чтобы записать новое сочетание.',
   'shortcuts.filter': 'Фильтр сочетаний…',
   'shortcuts.global': 'Везде',
   'shortcuts.review': 'Повторение',
@@ -1323,7 +1311,6 @@ export const ru: Catalog = {
   'command.ai.provider.test': 'Проверить подключение',
   'command.ai.log.export': 'Экспортировать журнал запросов',
   'settings.ai': 'ИИ-помощник',
-  'settings.aiSubtitle': 'Провайдеры, модели и то, как ИИ работает в Keiko.',
   'settings.mcpInstead': 'Используйте свою подписку на ИИ',
   'settings.mcpInsteadBody':
     'API-ключ не нужен: оставьте ассистента здесь выключенным и подключите к Keiko ИИ-приложение, которым уже пользуетесь, если оно поддерживает MCP. Оно читает вашу библиотеку и предлагает изменения, которые ждут в «Ожидающих изменениях», пока вы их не примените.',
@@ -1372,7 +1359,6 @@ export const ru: Catalog = {
     '{requests, plural, one {# запрос} few {# запроса} other {# запросов}} · {input} токенов на входе · {output} на выходе',
   'settings.viewLog': 'Открыть журнал запросов',
   'settings.aiLog': 'Журнал запросов',
-  'settings.aiLogSubtitle': 'Все запросы к ИИ с этого устройства и их токены.',
   'settings.logRange.week': '7 дней',
   'settings.logRange.month': '30 дней',
   'settings.logRange.quarter': '3 месяца',
@@ -1720,6 +1706,7 @@ export const ru: Catalog = {
   'command.ui.topics.view.set': 'Вид тем',
   'command.ui.topicTree.node.set': 'Развернуть / свернуть тему',
   'command.ui.sidePanel.set': 'Показать или скрыть боковую панель',
+  'command.ui.sidebar.set': 'Развернуть или свернуть боковую панель навигации',
   'command.ui.sidePanel.resize': 'Изменить размер боковой панели',
   'command.ui.profileEditor.open': 'Изменить профиль',
   'command.ui.recoveryKey.replace': 'Новый ключ восстановления',
@@ -1943,8 +1930,6 @@ export const ru: Catalog = {
   'connect.later':
     'Отключить его можно в любой момент в разделе «Настройки › Подключённые приложения».',
   'settings.connectedApps': 'Подключённые приложения',
-  'settings.connectedAppsBody':
-    'ИИ-приложения с поддержкой MCP могут читать вашу библиотеку и предлагать изменения. Ничто из предложенного не применяется, пока вы не примете это в «Ожидающих изменениях».',
   'settings.group.connect': 'Подключить приложение',
   'settings.connectSignedOut':
     'Войдите, чтобы подключить приложение: оно получает доступ к библиотеке через ваш аккаунт.',

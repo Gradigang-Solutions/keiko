@@ -16,6 +16,8 @@ import { useSyncExternalStore } from 'react'
  * window, cleared data).
  */
 export interface Views {
+  /** Whether the app's sidebar shows its labels, or icons only. */
+  'sidebar.expanded': boolean
   'home.deckSort': DeckSort
   'browse.sort': { by: BrowseOrder; descending?: boolean }
   'browse.columns': BrowseColumn[]
@@ -38,10 +40,6 @@ export interface Views {
   'ai.chatList': boolean
   /** The chat list's width, in pixels. */
   'ai.chatListWidth': number
-  /** Whether Settings shows its list of sections beside the section. */
-  'settings.menu': boolean
-  /** The list of sections' width, in pixels. */
-  'settings.menuWidth': number
   /** The chat Ask AI showed last on this device: opening Ask AI opens it again. */
   'ai.lastChat': string | null
   /** What's typed in each chat and not sent yet, by chat id (`new`: a new chat's). */
@@ -58,6 +56,7 @@ export interface Views {
 }
 
 const defaults: Views = {
+  'sidebar.expanded': true,
   'home.deckSort': 'due',
   'browse.sort': { by: 'created' },
   'browse.columns': ['front', 'tags', 'status', 'due', 'lapses', 'deck', 'interval'],
@@ -74,8 +73,6 @@ const defaults: Views = {
   'topic.sidePanelWidth': 264,
   'ai.chatList': true,
   'ai.chatListWidth': 248,
-  'settings.menu': true,
-  'settings.menuWidth': 232,
   'ai.lastChat': null,
   'ai.drafts': {},
   'doc.zoom': 1,

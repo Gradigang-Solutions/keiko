@@ -5,21 +5,17 @@ import { cn } from 'cn'
 import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { PhoneBar } from '@/components/PhoneBar'
-import { SidePanel } from '@/components/SidePanel'
-import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { pathOf } from '@/lib/routes'
-import { saveView, useView } from '@/lib/views'
 import { AiLogSettings, AiSettings } from './Ai'
 import { ImportExportSettings } from './ImportExport'
 import { NoteTypeEditor } from './NoteTypeEditor'
 import { NoteTypeSettings } from './NoteTypes'
-import { HistorySettings } from './History'
 import { AppearanceSettings, GeneralSettings, ReviewSettings } from './Preferences'
-import { useSetting } from './rows'
+import { SettingsMenu, useSetting } from './rows'
 import { ShortcutSettings } from './Shortcuts'
 import { ConnectedAppsSettings } from './ConnectedApps'
 import { SyncAccountSettings } from './SyncAccount'
@@ -35,7 +31,6 @@ const sections: { section: Exclude<SettingsSection, 'aiLog'>; title: MessageKey 
   { section: 'sync', title: 'settings.sync' },
   { section: 'connectedApps', title: 'settings.connectedApps' },
   { section: 'data', title: 'settings.data' },
-  { section: 'history', title: 'settings.history' },
 ]
 
 const pages: Record<SettingsSection, () => ReactNode> = {
@@ -49,7 +44,6 @@ const pages: Record<SettingsSection, () => ReactNode> = {
   sync: () => <SyncAccountSettings />,
   connectedApps: () => <ConnectedAppsSettings />,
   data: () => <ImportExportSettings />,
-  history: () => <HistorySettings />,
 }
 
 const open = (bus: ReturnType<typeof useDevice>['bus'], section?: SettingsSection) =>
@@ -70,10 +64,6 @@ export function Settings({
   const t = useT()
   const phone = usePhone()
   const { bus } = useDevice()
-  const menu = useView('settings.menu')
-  useUiAction('sidePanel.set', ({ open: wanted }) => saveView('settings.menu', wanted ?? !menu))
-  const menuWidth = useView('settings.menuWidth')
-  useUiAction('sidePanel.resize', ({ width }) => saveView('settings.menuWidth', width))
   const noteType = noteTypeId ? <NoteTypeEditor key={noteTypeId} noteTypeId={noteTypeId} /> : null
   if (phone) {
     if (noteType) return noteType
@@ -94,51 +84,35 @@ export function Settings({
     )
   }
   const current = noteType ? 'noteTypes' : (section ?? 'general')
+  // The AI log's table and a note type's page take the screen's width, without the section list
+  // (each has its way back).
+  const fullWidth = current === 'aiLog' || noteType !== null
+  const menu = fullWidth ? null : (
+    <nav aria-label={t('screen.settings')} className="flex flex-col gap-0.5">
+      {sections.map(({ section: s, title }) => (
+        <a
+          key={s}
+          href={pathOf({ screen: 'settings', section: s })}
+          aria-current={s === current ? 'page' : undefined}
+          className={cn(
+            'flex h-9 items-center rounded-nav px-3 text-[13.5px] text-ink-2 hover:bg-pane',
+            s === current &&
+              'bg-surface font-medium text-ink-1 shadow-[0_0_0_1px_var(--line)] hover:bg-surface',
+          )}
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+            event.preventDefault()
+            open(bus, s)
+          }}
+        >
+          {t(title)}
+        </a>
+      ))}
+    </nav>
+  )
   return (
-    <div className="flex min-h-full shrink-0">
-      <SidePanel
-        open={menu}
-        width={menuWidth}
-        title={t('screen.settings')}
-        toggleLabel={t('settings.showMenu')}
-        resizeLabel={t('settings.resizeMenu')}
-        className="sticky top-0 h-dvh self-start"
-      >
-        <nav aria-label={t('screen.settings')} className="flex flex-col gap-0.5">
-          {sections.map(({ section: s, title }) => (
-            <a
-              key={s}
-              href={pathOf({ screen: 'settings', section: s })}
-              aria-current={
-                s === current || (s === 'ai' && current === 'aiLog') ? 'page' : undefined
-              }
-              className={cn(
-                'flex h-9 items-center rounded-nav px-3 text-[13.5px] text-ink-2 hover:bg-pane',
-                (s === current || (s === 'ai' && current === 'aiLog')) &&
-                  'bg-surface font-medium text-ink-1 shadow-[0_0_0_1px_var(--line)] hover:bg-surface',
-              )}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
-                event.preventDefault()
-                open(bus, s)
-              }}
-            >
-              {t(title)}
-            </a>
-          ))}
-        </nav>
-      </SidePanel>
-      <div
-        className={cn(
-          'mx-auto w-full min-w-0 px-7 pt-7 pb-7',
-          // The AI log's table and a note type's page take the screen's width.
-          current !== 'aiLog' && !noteType && 'max-w-content',
-          // Room under the list's toggle, floating at the top-start corner.
-          !menu && 'pt-16',
-        )}
-      >
-        {noteType ?? pages[current]()}
-      </div>
+    <div className={cn('mx-auto w-full px-7 pt-7 pb-7', !fullWidth && 'max-w-content')}>
+      <SettingsMenu.Provider value={menu}>{noteType ?? pages[current]()}</SettingsMenu.Provider>
     </div>
   )
 }

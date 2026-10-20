@@ -349,6 +349,17 @@ export const uiSidePanelSet = uiAction(
   (params) => ({ type: 'sidePanel.set', ...given(params ?? {}) }),
 )
 
+export const uiSidebarSet = uiAction(
+  {
+    id: 'ui.sidebar.set',
+    title: 'Expand or collapse sidebar',
+    /** Expanded, or icons only; without a value, it toggles. */
+    schema: z.object({ expanded: z.boolean().optional() }).optional(),
+    keys: 'Mod+B',
+  },
+  (params) => ({ type: 'sidebar.set', ...given(params ?? {}) }),
+)
+
 export const uiSidePanelResize = uiAction(
   {
     id: 'ui.sidePanel.resize',

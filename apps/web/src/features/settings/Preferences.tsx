@@ -201,7 +201,7 @@ export function ReviewSettings() {
   const [showIntervals, setShowIntervals] = useSetting('review.showIntervals')
   const [autoplay, setAutoplay] = useSetting('review.autoplayAudio')
   return (
-    <SettingsPage title={t('settings.review')} subtitle={t('settings.reviewBody')}>
+    <SettingsPage title={t('settings.review')}>
       <Group title={t('settings.group.scheduling')} caption={t('settings.group.schedulingBody')}>
         <Row label={t('settings.scheduler')} description={t('settings.schedulerBody')}>
           <Segmented

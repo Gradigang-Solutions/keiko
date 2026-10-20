@@ -14,6 +14,8 @@ export const fr: Catalog = {
   'screen.notFound': 'Introuvable',
   'screen.comingWith': 'Cet écran arrive avec {step}.',
   'shell.primaryNav': 'Principale',
+  'shell.collapseSidebar': 'Replier la barre latérale',
+  'shell.expandSidebar': 'Déplier la barre latérale',
   'shell.pinnedTopics': 'Sujets épinglés',
   'shell.device': 'Cet appareil',
   'shell.searchPlaceholder': 'Rechercher cartes, decks, sujets…',
@@ -290,8 +292,7 @@ export const fr: Catalog = {
   'undo.undo': 'Annuler',
   'undo.redo': 'Rétablir',
   'undo.old': 'Non annulé : {what}, {when}',
-  'undo.oldBody': 'Les modifications de plus de 10 minutes s’annulent depuis l’historique.',
-  'undo.history': 'Historique',
+  'undo.oldBody': 'Les modifications de plus de 10 minutes ne peuvent pas être annulées.',
   'undo.changed': 'Impossible d’annuler {what} : modifié depuis',
   'undo.redoChanged': 'Impossible de rétablir {what} : modifié depuis',
   'undo.changedBody':
@@ -745,8 +746,6 @@ export const fr: Catalog = {
   'settings.noteTypes': 'Types de note',
   'settings.builtIn': 'Intégré',
   'settings.notesCount': '{count, plural, one {# note} other {# notes}}',
-  'noteTypes.intro':
-    'Un type de note, ce sont les champs d’une note et les cartes qu’elle en tire : une carte par modèle de carte, mise en page par son style. Les types intégrés ne peuvent pas changer : dupliquez-en un pour créer le vôtre.',
   'noteTypes.filter': 'Filtrer les types de note…',
   'noteTypes.filterCaption': 'Recherche par nom et par nom de champ.',
   'noteTypes.noMatch': 'Aucun type de note ne correspond.',
@@ -872,16 +871,8 @@ export const fr: Catalog = {
   'noteTypes.pane': 'Modifier ou prévisualiser',
   'noteTypes.edit': 'Modifier',
   'settings.shortcuts': 'Raccourcis clavier',
-  'settings.showMenu': 'Afficher les sections',
-  'settings.resizeMenu': 'Redimensionner les sections',
   'settings.sync': 'Synchronisation et compte',
   'settings.data': 'Import et export',
-  'settings.history': 'Historique',
-  'history.subtitle':
-    'Les modifications faites sur cet appareil qu’Annuler peut défaire, les plus récentes d’abord. ⌘Z n’annule que celles des 10 dernières minutes ; annulez les plus anciennes ici.',
-  'history.canUndo': 'Peut être annulé',
-  'history.undone': 'Annulé',
-  'history.empty': 'Rien à annuler.',
   'settings.group.language': 'Langue et région',
   'settings.group.startup': 'Démarrage',
   'settings.group.app': 'Application',
@@ -899,8 +890,6 @@ export const fr: Catalog = {
   'settings.resumeSession': 'Reprendre la séance inachevée',
   'settings.resumeSessionBody':
     'Proposer de reprendre une séance de révision laissée en cours aujourd’hui.',
-  'settings.reviewBody':
-    'Réglages par défaut de chaque deck. Chaque deck peut modifier la planification dans ses propres réglages.',
   'settings.group.scheduling': 'Planification',
   'settings.group.schedulingBody': 'Comment les intervalles sont calculés',
   'settings.schedulerBody': 'FSRS s’adapte à votre mémoire. SM-2 reprend l’Anki classique.',
@@ -1088,7 +1077,6 @@ export const fr: Catalog = {
   'fresh.body':
     'Reconnectez-vous pour continuer : il faut une connexion de ces dernières minutes. Avec un fournisseur, vous revenez ici et réessayez.',
   'fresh.otherAccount': 'Cette clé d’accès appartient à un autre compte.',
-  'shortcuts.body': 'Cliquez sur le crayon pour enregistrer une nouvelle combinaison.',
   'shortcuts.filter': 'Filtrer les raccourcis…',
   'shortcuts.global': 'Partout',
   'shortcuts.review': 'Révision',
@@ -1303,7 +1291,6 @@ export const fr: Catalog = {
   'command.ai.provider.test': 'Tester la connexion',
   'command.ai.log.export': 'Exporter le journal des requêtes',
   'settings.ai': 'Assistant IA',
-  'settings.aiSubtitle': 'Fournisseurs, modèles et fonctionnement de l’IA dans Keiko.',
   'settings.mcpInstead': 'Utilisez plutôt votre abonnement IA',
   'settings.mcpInsteadBody':
     'Aucune clé API nécessaire : laissez l’assistant désactivé ici et connectez à Keiko l’app d’IA que vous utilisez déjà, si elle prend en charge MCP. Elle lit votre bibliothèque et propose des changements, qui attendent dans Changements en attente jusqu’à ce que vous les appliquiez.',
@@ -1352,7 +1339,6 @@ export const fr: Catalog = {
     '{requests, plural, one {# requête} other {# requêtes}} · {input} tokens en entrée · {output} en sortie',
   'settings.viewLog': 'Voir le journal des requêtes',
   'settings.aiLog': 'Journal des requêtes',
-  'settings.aiLogSubtitle': 'Chaque requête IA faite sur cet appareil, avec ses tokens.',
   'settings.logRange.week': '7 jours',
   'settings.logRange.month': '30 jours',
   'settings.logRange.quarter': '3 mois',
@@ -1698,6 +1684,7 @@ export const fr: Catalog = {
   'command.ui.topics.view.set': 'Vue des sujets',
   'command.ui.topicTree.node.set': 'Développer ou réduire le sujet',
   'command.ui.sidePanel.set': 'Afficher ou masquer le panneau latéral',
+  'command.ui.sidebar.set': 'Déplier ou replier la barre latérale',
   'command.ui.sidePanel.resize': 'Redimensionner le panneau latéral',
   'command.ui.profileEditor.open': 'Modifier le profil',
   'command.ui.recoveryKey.replace': 'Nouvelle clé de récupération',
@@ -1919,8 +1906,6 @@ export const fr: Catalog = {
   'connect.refused': 'Non connecté. Retour à {app}…',
   'connect.later': 'Vous pouvez la déconnecter à tout moment dans Réglages › Apps connectées.',
   'settings.connectedApps': 'Apps connectées',
-  'settings.connectedAppsBody':
-    'Les apps d’IA compatibles MCP peuvent lire votre bibliothèque et proposer des changements. Rien de ce qu’elles proposent ne s’applique tant que vous ne l’acceptez pas dans Changements en attente.',
   'settings.group.connect': 'Connecter une app',
   'settings.connectSignedOut':
     'Connectez-vous pour connecter une app : elle accède à votre bibliothèque par votre compte.',

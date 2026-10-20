@@ -12,7 +12,7 @@ Mockups — desktop: [Home](../design/mockups/01-home/desktop/01-home.html) · [
 
 | Region | Size | Behaviour |
 |---|---|---|
-| Sidebar | 232 px wide, full height | Fixed width. Shared with every app screen except Review, which is a full-screen focus mode. |
+| Sidebar | 232 px wide, full height; collapsed, a 56 px rail of icons | Expanded or collapsed with ⌘B or its toggle (`ui.sidebar.set`): beside the logo, and collapsed the logo itself, showing the expand icon on hover so the rail's rows stay where they are;, kept on this device. Shared with every app screen except Review, which is a full-screen focus mode. |
 | Main column | Fills the rest | A scrolling content area. |
 | Content | Max 1240 px wide, centred, 28 px side padding, 32 px top padding | Stacks vertically with 28 px between sections. |
 
@@ -247,3 +247,4 @@ Same content, simplified:
 - Changed (2026-10-20, owner's choice): Next 7 days is drawn with the chart library Stats uses (Recharts), its counts above the bars and a day's reviews on hover, in place of bars of its own.
 - Fixed (2026-10-20, owner's report): Next 7 days starts tomorrow; it started with today, already the due count beside it.
 - Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.
+- Added (2026-10-20, owner's request): the sidebar collapses to a rail of its icons (⌘B, or the toggle beside the logo): each named in a tooltip, Review's due count and pending changes as badges on their icons, pinned topics as their dots, the account as its avatar.

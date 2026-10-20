@@ -97,7 +97,7 @@ export function ShortcutSettings() {
       (command.keysScope ?? 'global') === 'global' && /^Mod\+\d$/.test(command.keys ?? ''),
   )
   return (
-    <SettingsPage title={t('settings.shortcuts')} subtitle={t('shortcuts.body')}>
+    <SettingsPage title={t('settings.shortcuts')}>
       {inTab && tabKeys && (
         <p className="flex items-start gap-2.5 rounded-lg border border-line bg-pane px-3.5 py-2.5 text-[13px] text-ink-2">
           <Info className="mt-0.5 size-4 shrink-0 text-ink-4" />

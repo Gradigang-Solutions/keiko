@@ -14,6 +14,8 @@ export const de: Catalog = {
   'screen.notFound': 'Nicht gefunden',
   'screen.comingWith': 'Dieser Bildschirm kommt mit {step}.',
   'shell.primaryNav': 'Hauptnavigation',
+  'shell.collapseSidebar': 'Seitenleiste einklappen',
+  'shell.expandSidebar': 'Seitenleiste ausklappen',
   'shell.pinnedTopics': 'Angeheftete Themen',
   'shell.device': 'Dieses Gerät',
   'shell.searchPlaceholder': 'Karten, Stapel, Themen suchen…',
@@ -286,9 +288,7 @@ export const de: Catalog = {
   'undo.undo': 'Rückgängig',
   'undo.redo': 'Wiederholen',
   'undo.old': 'Nicht rückgängig gemacht: {what}, {when}',
-  'undo.oldBody':
-    'Änderungen, die älter als 10 Minuten sind, werden im Verlauf rückgängig gemacht.',
-  'undo.history': 'Verlauf',
+  'undo.oldBody': 'Änderungen, die älter als 10 Minuten sind, lassen sich nicht rückgängig machen.',
   'undo.changed': '{what} kann nicht rückgängig gemacht werden: seitdem geändert',
   'undo.redoChanged': '{what} kann nicht wiederholt werden: seitdem geändert',
   'undo.changedBody':
@@ -743,8 +743,6 @@ export const de: Catalog = {
   'settings.noteTypes': 'Notiztypen',
   'settings.builtIn': 'Integriert',
   'settings.notesCount': '{count, plural, one {# Notiz} other {# Notizen}}',
-  'noteTypes.intro':
-    'Ein Notiztyp sind die Felder einer Notiz und die Karten, die sie daraus macht: eine Karte pro Kartenvorlage, angeordnet nach ihrer Gestaltung. Integrierte Notiztypen lassen sich nicht ändern: Dupliziere einen, um deinen eigenen zu erstellen.',
   'noteTypes.filter': 'Notiztypen filtern…',
   'noteTypes.filterCaption': 'Sucht nach Name und Feldname.',
   'noteTypes.noMatch': 'Kein Notiztyp passt.',
@@ -870,16 +868,8 @@ export const de: Catalog = {
   'noteTypes.pane': 'Bearbeiten oder Vorschau',
   'noteTypes.edit': 'Bearbeiten',
   'settings.shortcuts': 'Tastenkürzel',
-  'settings.showMenu': 'Bereiche anzeigen',
-  'settings.resizeMenu': 'Größe der Bereichsliste ändern',
   'settings.sync': 'Sync & Konto',
   'settings.data': 'Import & Export',
-  'settings.history': 'Verlauf',
-  'history.subtitle':
-    'Änderungen auf diesem Gerät, die Rückgängig zurücknehmen kann, die neuesten zuerst. ⌘Z macht nur die der letzten 10 Minuten rückgängig; ältere hier.',
-  'history.canUndo': 'Rückgängig machbar',
-  'history.undone': 'Rückgängig gemacht',
-  'history.empty': 'Nichts rückgängig zu machen.',
   'settings.group.language': 'Sprache & Region',
   'settings.group.startup': 'Start',
   'settings.group.app': 'App',
@@ -896,8 +886,6 @@ export const de: Catalog = {
   'settings.lastScreen': 'Letzter Bildschirm',
   'settings.resumeSession': 'Unterbrochene Sitzung fortsetzen',
   'settings.resumeSessionBody': 'Anbieten, eine heute begonnene Sitzung fortzusetzen.',
-  'settings.reviewBody':
-    'Standard für jeden Stapel. Jeder Stapel kann die Planung in seinen Einstellungen ändern.',
   'settings.group.scheduling': 'Planung',
   'settings.group.schedulingBody': 'Wie Intervalle berechnet werden',
   'settings.schedulerBody':
@@ -1086,7 +1074,6 @@ export const de: Catalog = {
   'fresh.body':
     'Melde dich erneut an: dafür braucht es eine Anmeldung aus den letzten Minuten. Mit einem Anbieter kommst du hierher zurück und versuchst es erneut.',
   'fresh.otherAccount': 'Dieser Passkey gehört zu einem anderen Konto.',
-  'shortcuts.body': 'Klicke auf den Stift, um eine neue Kombination aufzunehmen.',
   'shortcuts.filter': 'Tastenkürzel filtern…',
   'shortcuts.global': 'Überall',
   'shortcuts.review': 'Wiederholung',
@@ -1300,7 +1287,6 @@ export const de: Catalog = {
   'command.ai.provider.test': 'Verbindung testen',
   'command.ai.log.export': 'Anfrageprotokoll exportieren',
   'settings.ai': 'KI-Assistent',
-  'settings.aiSubtitle': 'Anbieter, Modelle und wie die KI in Keiko arbeitet.',
   'settings.mcpInstead': 'Nutze stattdessen dein KI-Abo',
   'settings.mcpInsteadBody':
     'Kein API-Schlüssel nötig: Lass den Assistenten hier aus und verbinde die KI-App, die du schon nutzt, mit Keiko, wenn sie MCP unterstützt. Sie liest deine Bibliothek und schlägt Änderungen vor, die unter Ausstehende Änderungen warten, bis du sie übernimmst.',
@@ -1349,7 +1335,6 @@ export const de: Catalog = {
     '{requests, plural, one {# Anfrage} other {# Anfragen}} · {input} Tokens rein · {output} raus',
   'settings.viewLog': 'Anfrageprotokoll ansehen',
   'settings.aiLog': 'Anfrageprotokoll',
-  'settings.aiLogSubtitle': 'Jede KI-Anfrage dieses Geräts, mit ihren Tokens.',
   'settings.logRange.week': '7 Tage',
   'settings.logRange.month': '30 Tage',
   'settings.logRange.quarter': '3 Monate',
@@ -1689,6 +1674,7 @@ export const de: Catalog = {
   'command.ui.topics.view.set': 'Themenansicht',
   'command.ui.topicTree.node.set': 'Thema auf- oder zuklappen',
   'command.ui.sidePanel.set': 'Seitenleiste ein- oder ausblenden',
+  'command.ui.sidebar.set': 'Seitenleiste ein- oder ausklappen',
   'command.ui.sidePanel.resize': 'Seitenleiste in der Größe ändern',
   'command.ui.profileEditor.open': 'Profil bearbeiten',
   'command.ui.recoveryKey.replace': 'Neuer Wiederherstellungsschlüssel',
@@ -1910,8 +1896,6 @@ export const de: Catalog = {
   'connect.refused': 'Nicht verbunden. Zurück zu {app}…',
   'connect.later': 'Du kannst sie jederzeit unter Einstellungen › Verbundene Apps trennen.',
   'settings.connectedApps': 'Verbundene Apps',
-  'settings.connectedAppsBody':
-    'KI-Apps mit MCP-Unterstützung können deine Bibliothek lesen und Änderungen vorschlagen. Nichts davon wird übernommen, bevor du es unter Ausstehende Änderungen annimmst.',
   'settings.group.connect': 'Eine App verbinden',
   'settings.connectSignedOut':
     'Melde dich an, um eine App zu verbinden: Sie erreicht deine Bibliothek über dein Konto.',

@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,8 +39,12 @@ function MenuIcon({ icon: Icon }: { icon: LucideIcon }) {
 export function AccountStatus({
   variant = 'sidebar',
 }: {
-  /** Where it shows: the sidebar's footer, the phone's top bar (the avatar), More's account row. */
-  variant?: 'sidebar' | 'avatar' | 'row'
+  /**
+   * Where it shows: the sidebar's footer, the collapsed sidebar's (`rail`: the footer's block with
+   * its text invisible and no wider than nothing, so it keeps its height and the rows above stay
+   * put), the phone's top bar (the avatar), More's account row.
+   */
+  variant?: 'sidebar' | 'rail' | 'avatar' | 'row'
 }) {
   const t = useT()
   const format = useFormat()
@@ -115,15 +120,36 @@ export function AccountStatus({
           ) : (
             <button
               type="button"
-              title={view.reason ?? undefined}
+              aria-label={variant === 'rail' ? `${name} · ${line}` : undefined}
+              title={
+                variant === 'rail' ? `${name} · ${view.reason ?? line}` : (view.reason ?? undefined)
+              }
               className={
                 variant === 'row'
                   ? 'flex w-full items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-start'
-                  : 'mt-2 flex items-center gap-2.5 rounded-nav border-t border-line px-2.5 pt-2.5 pb-1 text-start hover:bg-pane'
+                  : cn(
+                      'mt-2 flex items-center gap-2.5 rounded-nav border-t border-line px-2.5 pt-2.5 pb-1 text-start hover:bg-pane',
+                      variant === 'rail' && 'w-full justify-center gap-0 px-0',
+                    )
               }
             >
-              <Avatar name={name} image={account?.image ?? library.profile?.image} />
-              <span className="flex min-w-0 flex-1 flex-col leading-tight">
+              <span className="relative flex">
+                <Avatar name={name} image={account?.image ?? library.profile?.image} />
+                {variant === 'rail' &&
+                  (warn ? (
+                    <span className="absolute -end-0.5 -top-0.5 size-2 rounded-full border border-surface bg-amber" />
+                  ) : (
+                    busy && (
+                      <span className="absolute -end-0.5 -top-0.5 size-2 animate-pulse rounded-full border border-surface bg-brand" />
+                    )
+                  ))}
+              </span>
+              <span
+                className={cn(
+                  'flex min-w-0 flex-1 flex-col leading-tight',
+                  variant === 'rail' && 'invisible w-0 flex-none overflow-hidden',
+                )}
+              >
                 <span dir="auto" className="truncate text-[13px] font-medium">
                   {name}
                 </span>
@@ -147,7 +173,7 @@ export function AccountStatus({
           )}
         </DropdownMenuTrigger>
         <DropdownMenuContent
-          side={variant === 'sidebar' ? 'top' : 'bottom'}
+          side={variant === 'sidebar' || variant === 'rail' ? 'top' : 'bottom'}
           align={variant === 'avatar' ? 'end' : 'start'}
           className="w-64"
         >

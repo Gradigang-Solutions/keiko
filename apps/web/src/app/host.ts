@@ -262,7 +262,7 @@ async function start() {
       .dropPackages(store)
       .catch((error: unknown) => console.error('Letting go of an import’s package failed', error))
   })
-  // The undo history changes with each change made, undone or done again (Settings → History).
+  // The undo history changes with each change made, undone or done again (`app.history.list`).
   bus.onRun((record) => {
     if (record.status !== 'ok') return
     if (

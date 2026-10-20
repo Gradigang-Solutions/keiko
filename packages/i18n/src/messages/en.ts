@@ -17,6 +17,8 @@ export const en = {
   'screen.notFound': 'Not found',
   'screen.comingWith': 'This screen comes with {step}.',
   'shell.primaryNav': 'Primary',
+  'shell.collapseSidebar': 'Collapse the sidebar',
+  'shell.expandSidebar': 'Expand the sidebar',
   'shell.pinnedTopics': 'Pinned topics',
   'shell.device': 'This device',
   'shell.searchPlaceholder': 'Search cards, decks, topics…',
@@ -273,8 +275,7 @@ export const en = {
   'undo.undo': 'Undo',
   'undo.redo': 'Redo',
   'undo.old': 'Not undone: {what}, {when}',
-  'undo.oldBody': 'Changes older than 10 minutes are undone from History.',
-  'undo.history': 'History',
+  'undo.oldBody': 'Changes older than 10 minutes can’t be undone.',
   'undo.changed': 'Can’t undo {what}: it was changed since',
   'undo.redoChanged': 'Can’t redo {what}: it was changed since',
   'undo.changedBody':
@@ -822,6 +823,7 @@ export const en = {
   'command.ui.topics.view.set': 'Topics view',
   'command.ui.topicTree.node.set': 'Expand/collapse topic',
   'command.ui.sidePanel.set': 'Show or hide side panel',
+  'command.ui.sidebar.set': 'Expand or collapse sidebar',
   'command.ui.sidePanel.resize': 'Resize side panel',
   'command.ui.profileEditor.open': 'Edit profile',
   'command.ui.recoveryKey.replace': 'New recovery key',
@@ -1010,8 +1012,6 @@ export const en = {
   'settings.noteTypes': 'Note types',
   'settings.builtIn': 'Built in',
   'settings.notesCount': '{count, plural, one {# note} other {# notes}}',
-  'noteTypes.intro':
-    'A note type is a note’s fields and the cards it makes from them: one card per card template, laid out by its styling. Built-in ones can’t change: duplicate one to make your own.',
   'noteTypes.filter': 'Filter note types…',
   'noteTypes.filterCaption': 'Found by name and by field name.',
   'noteTypes.noMatch': 'No note type matches.',
@@ -1134,17 +1134,9 @@ export const en = {
   'noteTypes.pane': 'Edit or preview',
   'noteTypes.edit': 'Edit',
   'settings.shortcuts': 'Keyboard shortcuts',
-  'settings.showMenu': 'Show the sections',
-  'settings.resizeMenu': 'Resize the sections',
   'settings.sync': 'Sync & account',
   'settings.connectedApps': 'Connected apps',
   'settings.data': 'Import & export',
-  'settings.history': 'History',
-  'history.subtitle':
-    'Changes made on this device that Undo can take back, the latest first. ⌘Z only undoes those from the last 10 minutes; undo older ones here.',
-  'history.canUndo': 'Can be undone',
-  'history.undone': 'Undone',
-  'history.empty': 'Nothing to undo.',
   'settings.group.language': 'Language & region',
   'settings.group.startup': 'Startup',
   'settings.group.app': 'App',
@@ -1161,8 +1153,6 @@ export const en = {
   'settings.lastScreen': 'Last screen',
   'settings.resumeSession': 'Resume unfinished session',
   'settings.resumeSessionBody': 'Offer to continue a review session you left part-way today.',
-  'settings.reviewBody':
-    'Defaults for every deck. Each deck can override scheduling in its own settings.',
   'settings.group.scheduling': 'Scheduling',
   'settings.group.schedulingBody': 'How intervals are calculated',
   'settings.schedulerBody': 'FSRS adapts to your memory. SM-2 matches classic Anki.',
@@ -1239,8 +1229,6 @@ export const en = {
   'settings.remove': 'Remove',
   'settings.removeDeviceTitle': 'Remove {device}?',
   'settings.removeDeviceBody': 'It’s signed out for good; signing in there again adds it back.',
-  'settings.connectedAppsBody':
-    'AI apps that support MCP can read your library and propose changes. Nothing they propose applies until you accept it in Pending changes.',
   'settings.group.connect': 'Connect an app',
   'settings.connectSignedOut':
     'Sign in to connect an app: it reaches your library through your account.',
@@ -1370,7 +1358,6 @@ export const en = {
   'fresh.body':
     'Sign in again to continue: this needs a sign-in from the last few minutes. With a provider, you come back here and try again.',
   'fresh.otherAccount': 'That passkey belongs to another account.',
-  'shortcuts.body': 'Click the pencil to record a new combination.',
   'shortcuts.inTab':
     'In a browser tab, the browser takes {first} to {last} to switch tabs before Keiko sees them. Install Keiko as an app to use them, or record other keys here.',
   'shortcuts.filter': 'Filter shortcuts…',
@@ -1582,7 +1569,6 @@ export const en = {
   'command.ai.provider.test': 'Test connection',
   'command.ai.log.export': 'Export request log',
   'settings.ai': 'AI assistant',
-  'settings.aiSubtitle': 'Providers, models and how AI works across Keiko.',
   'settings.mcpInstead': 'Use your AI subscription instead',
   'settings.mcpInsteadBody':
     'No API key needed: keep the assistant here off and connect the AI app you already use to Keiko, if it supports MCP. It reads your library and proposes changes, which wait in Pending changes until you apply them.',
@@ -1630,7 +1616,6 @@ export const en = {
     '{requests, plural, one {# request} other {# requests}} · {input} tokens in · {output} out',
   'settings.viewLog': 'View request log',
   'settings.aiLog': 'Request log',
-  'settings.aiLogSubtitle': 'Every AI request made on this device, with its tokens.',
   'settings.logRange.week': '7 days',
   'settings.logRange.month': '30 days',
   'settings.logRange.quarter': '3 months',
