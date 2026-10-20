@@ -6,8 +6,9 @@ import { deckColorsFrom, type Theme } from '../theme.ts'
  * From its authors' palette (github.com/sainnhe/everforest): the background is the paper, the theme's
  * raised tones the surfaces, its foreground and comment tones the inks, its accent the accent,
  * its orange, green, red and yellow the status colours, its palette the deck colours. Its
- * colours are kept as they are, its contrast with them: tones between two of its own are
- * mixed from them.
+ * colours are kept as they are, but a text colour reading under 3:1 on the paper or the
+ * surfaces, moved toward white or black until it does; tones between two of its own are mixed
+ * from them.
  */
 export const everforestThemes = {
   everforestDark: {
@@ -68,16 +69,16 @@ export const everforestThemes = {
       ink1: '#5C6A72',
       ink2: '#667279',
       ink3: '#829181',
-      ink4: '#939F91',
+      ink4: '#879285',
       muted: '#A6B0A0',
       accent: '#3A94C5',
       accentText: '#3A94C5',
       onAccent: '#FFFFFF',
-      amber: '#F57D26',
-      green: '#8DA101',
+      amber: '#DD7122',
+      green: '#859701',
       red: '#F85552',
       onRed: '#FFFFFF',
-      brown: '#DFA000',
+      brown: '#B78300',
       warnTint: '#FDE9D7',
       okTint: '#EEEED2',
     },

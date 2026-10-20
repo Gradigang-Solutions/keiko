@@ -6,8 +6,9 @@ import { deckColorsFrom, type Theme } from '../theme.ts'
  * From its authors' palette (github.com/Binaryify/OneDark-Pro, github.com/akamud/vscode-theme-onelight): the background is the paper, the theme's
  * raised tones the surfaces, its foreground and comment tones the inks, its accent the accent,
  * its orange, green, red and yellow the status colours, its palette the deck colours. Its
- * colours are kept as they are, its contrast with them: tones between two of its own are
- * mixed from them.
+ * colours are kept as they are, but a text colour reading under 3:1 on the paper or the
+ * surfaces, moved toward white or black until it does; tones between two of its own are mixed
+ * from them.
  */
 export const oneDarkThemes = {
   oneDark: {
@@ -68,7 +69,7 @@ export const oneDarkThemes = {
       ink1: '#383A42',
       ink2: '#5F6067',
       ink3: '#696C77',
-      ink4: '#A0A1A7',
+      ink4: '#909196',
       muted: '#9D9D9F',
       accent: '#4078F2',
       accentText: '#4078F2',

@@ -2,7 +2,8 @@ import { deckColorsFrom, type DeckColorName, type Theme, type ThemeMode } from '
 
 /**
  * A theme from the few colours a palette names (Monkeytype's, an editor theme's): its own colours
- * are kept as they are, contrast included; the tones it has no word for are mixed from them.
+ * are kept as they are, but text reading under 3:1, moved until it does; the tones it has no word
+ * for are mixed from them.
  */
 export interface Palette {
   name: string
@@ -71,17 +72,20 @@ function readable(ground: string, options: string[]) {
   )
 }
 
+/** Text reads at 3:1 at least on the paper and the surfaces, whatever the palette's contrast. */
+const textContrast = 3
+
+const worstOn = (color: string, grounds: string[]) =>
+  Math.min(...grounds.map((ground) => contrast(color, ground)))
+
 /**
- * `color` moved toward white or black, whichever reads better on every one of `grounds`, until it
- * reads at `min` on all of them (as it is if it does): a status colour reads even where the
- * palette's own text is faint.
+ * `color` moved toward `toward` (white or black) until it reads at 3:1 on every one of `grounds`
+ * (as it is if it does), or `toward` itself.
  */
-function legible(color: string, grounds: string[], min: number) {
-  const worst = (c: string) => Math.min(...grounds.map((ground) => contrast(c, ground)))
-  const toward = worst('#ffffff') > worst('#000000') ? '#ffffff' : '#000000'
-  for (let step = 0; step <= 10; step++) {
-    const next = mixHex(toward, color, step / 10)
-    if (worst(next) >= min) return next
+function legible(color: string, grounds: string[], toward: string) {
+  for (let step = 0; step <= 50; step++) {
+    const next = mixHex(toward, color, step / 50)
+    if (worstOn(next, grounds) >= textContrast) return next
   }
   return toward
 }
@@ -111,31 +115,41 @@ const plainHues: Record<ThemeMode, Record<DeckColorName, string>> = {
   },
 }
 
+/**
+ * `color` as text, reading at 3:1 on `grounds` (the paper first): moved away from the paper, on
+ * its own side of it (lighter if it's lighter), until it does. Where even white or black wouldn't
+ * (Darling's white on pale pink), it turns to the other side: `fallback` moved that way, so the
+ * background stays as it is.
+ */
+function readableOn(grounds: string[], color: string, fallback = color) {
+  const [bg] = grounds as [string]
+  const own = luminance(bg) < luminance(color) ? '#ffffff' : '#000000'
+  return worstOn(own, grounds) >= textContrast
+    ? legible(color, grounds, own)
+    : legible(fallback, grounds, own === '#ffffff' ? '#000000' : '#ffffff')
+}
+
 export function themeFromPalette(palette: Palette): Theme {
   const bg = solid(palette.bg)
-  const [text, sub, subAlt, main, error] = [
-    palette.text,
-    palette.sub,
-    palette.subAlt,
-    palette.main,
-    palette.error,
-  ].map((color) => solid(color, bg)) as [string, string, string, string, string]
-  // Dark when its text is lighter than its background, however light that is (Darling, pink).
-  const mode: ThemeMode = luminance(bg) < luminance(text) ? 'dark' : 'light'
-  const dark = mode === 'dark'
+  const [sub, subAlt, main, error] = [palette.sub, palette.subAlt, palette.main, palette.error].map(
+    (color) => solid(color, bg),
+  ) as [string, string, string, string]
   // Panels lean toward the palette's second background, which its text is made
   // to read on (Monkeytype's keys and fields).
   const surface = mixHex(subAlt, bg, 0.55)
-  const green = legible(
-    solid(palette.green ?? (dark ? '#4fbf67' : '#2e8540'), bg),
-    [bg, surface],
-    2.2,
-  )
-  const amber = legible(
-    solid(palette.amber ?? (dark ? '#e5a53a' : '#a8650f'), bg),
-    [bg, surface],
-    2.2,
-  )
+  const grounds = [bg, surface]
+  // Text that can't read on its side of the background turns to the background deepened (or
+  // lightened) until it reads: a tone of the theme's own, not a grey.
+  const text = readableOn(grounds, solid(palette.text, bg), bg)
+  // Dark when its text is lighter than its background, however light that is.
+  const mode: ThemeMode = luminance(bg) < luminance(text) ? 'dark' : 'light'
+  const dark = mode === 'dark'
+  /** One of the palette's colours as text; the palette's text colour (an accent) stays its text. */
+  const asText = (color: string) =>
+    solid(color, bg) === solid(palette.text, bg) ? text : readableOn(grounds, solid(color, bg))
+  const green = asText(palette.green ?? (dark ? '#4fbf67' : '#2e8540'))
+  const amber = asText(palette.amber ?? (dark ? '#e5a53a' : '#a8650f'))
+  const red = asText(error)
   const [r, g, b] = channels(bg)
   return {
     name: palette.name,
@@ -149,18 +163,18 @@ export function themeFromPalette(palette: Palette): Theme {
       line: mixHex(text, bg, dark ? 0.16 : 0.14),
       lineSoft: mixHex(text, bg, dark ? 0.09 : 0.08),
       ink1: text,
-      ink2: mixHex(text, bg, 0.85),
-      ink3: mixHex(text, bg, 0.7),
-      ink4: sub,
+      ink2: asText(mixHex(text, bg, 0.85)),
+      ink3: asText(mixHex(text, bg, 0.7)),
+      ink4: asText(sub),
       muted: mixHex(sub, bg, 0.6),
       accent: main,
-      accentText: palette.mainText ? solid(palette.mainText, bg) : main,
+      accentText: asText(palette.mainText ?? main),
       onAccent: readable(main, [bg, text, '#ffffff', '#000000']),
       amber,
       green,
-      red: error,
-      onRed: readable(error, [bg, text, '#ffffff', '#000000']),
-      brown: mixHex(amber, sub, 0.6),
+      red,
+      onRed: readable(red, [bg, text, '#ffffff', '#000000']),
+      brown: asText(mixHex(amber, sub, 0.6)),
       warnTint: mixHex(amber, surface, 0.16),
       okTint: mixHex(green, surface, 0.16),
     },

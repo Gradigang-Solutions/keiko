@@ -6,8 +6,9 @@ import { deckColorsFrom, type Theme } from '../theme.ts'
  * From its authors' palette (github.com/folke/tokyonight.nvim): the background is the paper, the theme's
  * raised tones the surfaces, its foreground and comment tones the inks, its accent the accent,
  * its orange, green, red and yellow the status colours, its palette the deck colours. Its
- * colours are kept as they are, its contrast with them: tones between two of its own are
- * mixed from them.
+ * colours are kept as they are, but a text colour reading under 3:1 on the paper or the
+ * surfaces, moved toward white or black until it does; tones between two of its own are mixed
+ * from them.
  */
 export const tokyoNightThemes = {
   tokyoNight: {
@@ -24,7 +25,7 @@ export const tokyoNightThemes = {
       ink1: '#C0CAF5',
       ink2: '#A9B1D6',
       ink3: '#737AA2',
-      ink4: '#565F89',
+      ink4: '#646C92',
       muted: '#414868',
       accent: '#7AA2F7',
       accentText: '#7AA2F7',
@@ -68,7 +69,7 @@ export const tokyoNightThemes = {
       ink1: '#C0CAF5',
       ink2: '#A9B1D6',
       ink3: '#737AA2',
-      ink4: '#565F89',
+      ink4: '#6A7297',
       muted: '#414868',
       accent: '#7AA2F7',
       accentText: '#7AA2F7',
@@ -112,7 +113,7 @@ export const tokyoNightThemes = {
       ink1: '#3760BF',
       ink2: '#6172B0',
       ink3: '#68709A',
-      ink4: '#848CB5',
+      ink4: '#777EA3',
       muted: '#A8AECB',
       accent: '#2E7DE9',
       accentText: '#2E7DE9',

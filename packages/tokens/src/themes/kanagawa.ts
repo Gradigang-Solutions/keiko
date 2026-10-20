@@ -6,8 +6,9 @@ import { deckColorsFrom, type Theme } from '../theme.ts'
  * From its authors' palette (github.com/rebelot/kanagawa.nvim): the background is the paper, the theme's
  * raised tones the surfaces, its foreground and comment tones the inks, its accent the accent,
  * its orange, green, red and yellow the status colours, its palette the deck colours. Its
- * colours are kept as they are, its contrast with them: tones between two of its own are
- * mixed from them.
+ * colours are kept as they are, but a text colour reading under 3:1 on the paper or the
+ * surfaces, moved toward white or black until it does; tones between two of its own are mixed
+ * from them.
  */
 export const kanagawaThemes = {
   kanagawaWave: {
@@ -24,7 +25,7 @@ export const kanagawaThemes = {
       ink1: '#DCD7BA',
       ink2: '#C8C093',
       ink3: '#9A9787',
-      ink4: '#727169',
+      ink4: '#75746C',
       muted: '#54546D',
       accent: '#7E9CD8',
       accentText: '#7E9CD8',
@@ -112,7 +113,7 @@ export const kanagawaThemes = {
       ink1: '#43436C',
       ink2: '#545464',
       ink3: '#6A696F',
-      ink4: '#8A8980',
+      ink4: '#87867D',
       muted: '#A09CAC',
       accent: '#4D699B',
       accentText: '#4D699B',

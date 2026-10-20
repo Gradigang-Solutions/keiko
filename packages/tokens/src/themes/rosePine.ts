@@ -6,8 +6,9 @@ import { deckColorsFrom, type Theme } from '../theme.ts'
  * From its authors' palette (rosepinetheme.com): the background is the paper, the theme's
  * raised tones the surfaces, its foreground and comment tones the inks, its accent the accent,
  * its orange, green, red and yellow the status colours, its palette the deck colours. Its
- * colours are kept as they are, its contrast with them: tones between two of its own are
- * mixed from them.
+ * colours are kept as they are, but a text colour reading under 3:1 on the paper or the
+ * surfaces, moved toward white or black until it does; tones between two of its own are mixed
+ * from them.
  */
 export const rosePineThemes = {
   rosePine: {
@@ -68,7 +69,7 @@ export const rosePineThemes = {
       ink1: '#E0DEF4',
       ink2: '#BAB8CE',
       ink3: '#908CAA',
-      ink4: '#6E6A86',
+      ink4: '#74708B',
       muted: '#56526E',
       accent: '#C4A7E7',
       accentText: '#C4A7E7',
@@ -112,16 +113,16 @@ export const rosePineThemes = {
       ink1: '#464261',
       ink2: '#6A667D',
       ink3: '#797593',
-      ink4: '#9893A5',
+      ink4: '#8F8A9B',
       muted: '#CECACD',
       accent: '#907AA9',
       accentText: '#907AA9',
       onAccent: '#FFFFFF',
-      amber: '#EA9D34',
+      amber: '#BB7E2A',
       green: '#56949F',
       red: '#B4637A',
       onRed: '#FFFFFF',
-      brown: '#D7827E',
+      brown: '#C67874',
       warnTint: '#FCEDD8',
       okTint: '#E7ECE7',
     },
