@@ -1,4 +1,5 @@
-import { CommandError } from '@keiko/commands'
+import { CommandError, type RunRecord } from '@keiko/commands'
+import { isSynced } from '@keiko/core'
 import { SyncHttpError, type SyncProgress } from '@keiko/data'
 import { useSyncExternalStore } from 'react'
 import { leavingLibrary, settleOfflineSwitch } from '@/features/account'
@@ -56,12 +57,43 @@ export interface SyncView {
 }
 
 const TEN_MINUTES = 10 * 60 * 1000
+/** Live sync: how long after the last write its changes are sent. */
+const AFTER_WRITE_MS = 1500
+/** Live sync: the first wait before reconnecting the channel, doubled up to the longest. */
+const FIRST_RETRY_MS = 1000
+const LONGEST_RETRY_MS = 30_000
 
 /** What the user does with a proposal that its maker must learn of: applied, or rejected whole. */
 const AFTER_PROPOSAL: ReadonlySet<string> = new Set(['proposal.apply', 'proposal.discard'])
 
+/** The settings live sync depends on: changing one opens or closes the channel. */
+const LIVE_SETTINGS: ReadonlySet<string> = new Set([
+  'settings.sync.auto.set',
+  'settings.sync.live.set',
+])
+
 /** The device's meta: the user chose to merge its library into the account's (server.md §3.4). */
 const MERGE_CHOSEN = 'attachMerge'
+
+/** A run that changed the library's synced rows, other than a sync's own. */
+const wroteSynced = (record: RunRecord) =>
+  record.status === 'ok' &&
+  !record.commandId.startsWith('sync.') &&
+  record.tables.some((table) => isSynced(table))
+
+/** Waits `ms`, or until `signal` aborts. */
+const pause = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, ms)
+    signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer)
+        resolve()
+      },
+      { once: true },
+    )
+  })
 
 /** The server refused the browser's active session: another account's than the library's. */
 const refusedAccount = (error: unknown) =>
@@ -87,8 +119,9 @@ function failure(error: unknown): Partial<SyncView> {
 /**
  * Runs sync for the app: on its own (at start, when the tab comes back, on reconnect, after a
  * review session, after a proposal is applied or rejected, every 10 minutes; while `sync.auto` is
- * on and an account is signed in), and when asked. One run at a time; every run goes through the
- * bus (`sync.run`).
+ * on and an account is signed in), and when asked. With `sync.live` on too, live sync (sync.md
+ * §2.2): the server's event stream says when the library changed elsewhere, and writes are sent
+ * soon after they're made. One run at a time; every run goes through the bus (`sync.run`).
  */
 export function createSyncController(device: WebDevice, signedIn: () => Promise<boolean>) {
   const { bus } = device
@@ -124,6 +157,8 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
   let failing = false
   /** The run under way pulled and pushed: `synced`, with what came in; else null. */
   let finished: { incoming: number } | null = null
+  /** The run under way was started by live sync: no "Synced" toast unless changes came in. */
+  let quiet = false
 
   /** The engine's own status: pending changes, last sync, blocked. */
   async function refresh() {
@@ -238,13 +273,14 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
    * Syncs now, unless a sync is already running (then its result is the answer). `merge`: the
    * user chose to merge a library made without an account into the account's.
    */
-  function syncNow({ merge = false, asked: byUser = false } = {}): Promise<void> {
+  function syncNow({ merge = false, asked: byUser = false, live = false } = {}): Promise<void> {
     // Asked for while one runs: that run's outcome is the answer, and says how it went; its
     // dialog shows at once, whatever the run is waiting on.
     if (byUser) {
       asked = true
       set({ watching: true })
     }
+    if (!running) quiet = live
     running ??= run(merge).finally(() => {
       running = null
       set({ watching: false, ...(view.tried ? {} : { tried: true }) })
@@ -262,7 +298,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     const at = Date.now()
     if (done) {
       failing = false
-      if (done.incoming === 0) set({ notice: { at, kind: 'synced' } })
+      if (done.incoming === 0 && (byUser || !quiet)) set({ notice: { at, kind: 'synced' } })
     } else if (view.state === 'failed') {
       if (byUser || !failing) {
         set({ notice: { at, kind: 'failed', ...(view.reason ? { reason: view.reason } : {}) } })
@@ -273,15 +309,114 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     }
   }
 
-  /** Syncs on its own, when `sync.auto` is on. */
-  async function auto() {
+  /** Syncs on its own, when `sync.auto` is on; `live`: for live sync. */
+  async function auto(live = false) {
     const settings = await bus.query('settings.get', { section: 'sync' })
-    if (settings['sync.auto'] !== false) await syncNow()
+    if (settings['sync.auto'] !== false) await syncNow({ live })
+  }
+
+  /**
+   * Syncs after the run under way, if any: it may have pulled or pushed before what calls for
+   * this sync happened.
+   */
+  function autoAfter(live = false) {
+    void (running ?? Promise.resolve()).then(() => auto(live))
+  }
+
+  /** The live channel while it's open: aborting it closes it. */
+  let channel: AbortController | null = null
+  /** Live sync is set up (`start`): the channel may open. */
+  let started = false
+  /** Each `updateChannel` call's turn: only the latest one acts. */
+  let turns = 0
+
+  /** Opens or closes the live channel: open while signed in with `sync.auto` and `sync.live`. */
+  async function updateChannel() {
+    const turn = ++turns
+    const settings = await bus.query('settings.get', { section: 'sync' })
+    const wanted =
+      started &&
+      settings['sync.auto'] !== false &&
+      settings['sync.live'] === true &&
+      (await signedIn())
+    if (turn !== turns) return
+    if (wanted && !channel) channel = openChannel()
+    else if (!wanted && channel) closeChannel()
+  }
+
+  function closeChannel() {
+    channel?.abort()
+    channel = null
+  }
+
+  /**
+   * The server's event stream (`/api/sync/events`), read with `fetch` (a bearer token works for
+   * it too): each event is a change made elsewhere, synced at once. Each connection first syncs to
+   * catch up; a dropped one reconnects, waiting 1 s, then twice as long each time up to 30 s.
+   */
+  function openChannel(): AbortController {
+    const controller = new AbortController()
+    const { signal } = controller
+    void (async () => {
+      let wait = FIRST_RETRY_MS
+      while (!signal.aborted) {
+        const opened = Date.now()
+        try {
+          const accountId = device.library.accountId
+          const response = await fetch('/api/sync/events', {
+            headers: accountId ? { 'x-keiko-account': accountId } : {},
+            signal,
+          })
+          if (!response.ok || !response.body) throw new Error(`Events: ${response.status}`)
+          autoAfter(true)
+          const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+          let buffer = ''
+          for (;;) {
+            const { value, done } = await reader.read()
+            if (done) break
+            buffer += value
+            const messages = buffer.split('\n\n')
+            buffer = messages.pop() ?? ''
+            // A message with data is a change; comments (`: ping`) only keep the stream open.
+            if (messages.some((message) => /^data:/m.test(message))) autoAfter(true)
+          }
+        } catch {
+          // Offline, signed out, or the server away: tried again after the wait.
+        }
+        if (signal.aborted) break
+        // A connection that held as long as the longest wait was a good one: start over.
+        if (Date.now() - opened >= LONGEST_RETRY_MS) wait = FIRST_RETRY_MS
+        await pause(wait, signal)
+        wait = Math.min(wait * 2, LONGEST_RETRY_MS)
+      }
+    })()
+    return controller
+  }
+
+  /** The timer sending the latest writes (live sync). */
+  let writes: ReturnType<typeof setTimeout> | undefined
+
+  /**
+   * After a write, while live sync is on: a sync once no other write came for 1.5 s. Not while a
+   * review session is open on this device: its end syncs (a sync never runs during one).
+   */
+  function afterWrite() {
+    if (!channel) return
+    clearTimeout(writes)
+    writes = setTimeout(() => {
+      void bus
+        .query('review.session.state.get', {})
+        .then((session) => {
+          if (!session) autoAfter(true)
+        })
+        .catch(() => {})
+    }, AFTER_WRITE_MS)
   }
 
   /** After the account changed (signed in or out): the sidebar follows at once. */
   async function accountChanged() {
     set({ expired: false, state: (await signedIn()) ? 'idle' : 'signedOut' })
+    await updateChannel()
   }
 
   const onOffline = () => set({ state: 'offline' })
@@ -294,7 +429,14 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
       const last = view.lastSyncedAt
       if (last === null || Date.now() - last >= TEN_MINUTES) void auto()
     }
-    const onOnline = () => void auto()
+    const onOnline = () => {
+      void auto()
+      // Back online: the channel connects now, not after its wait.
+      if (channel) {
+        closeChannel()
+        void updateChannel()
+      }
+    }
     document.addEventListener('visibilitychange', onVisible)
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
@@ -305,12 +447,20 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
       // A proposal applied or rejected reaches the AI or MCP client that made it at once, so it
       // never builds on (or withdraws) one the user has already dealt with. After the run under
       // way, if any: it may have pushed before the change was made.
-      if (record.status === 'ok' && AFTER_PROPOSAL.has(record.commandId)) {
-        void (running ?? Promise.resolve()).then(auto)
-      }
+      if (record.status === 'ok' && AFTER_PROPOSAL.has(record.commandId)) autoAfter()
+      // While live sync is on, a write leaves soon after (a session's end syncs already).
+      else if (record.commandId !== 'review.end' && wroteSynced(record)) afterWrite()
+      if (record.status === 'ok' && LIVE_SETTINGS.has(record.commandId)) void updateChannel()
     })
     void auto()
+    started = true
+    void updateChannel()
     return () => {
+      started = false
+      // An update under way doesn't open the channel after this.
+      turns++
+      closeChannel()
+      clearTimeout(writes)
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('online', onOnline)
       window.removeEventListener('offline', onOffline)

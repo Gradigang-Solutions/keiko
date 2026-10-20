@@ -54,6 +54,7 @@ const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
   'appearance.density': fc.constantFrom('comfortable', 'compact'),
   'appearance.reduceMotion': fc.boolean(),
   'sync.auto': fc.boolean(),
+  'sync.live': fc.boolean(),
   'sync.media': fc.boolean(),
 }
 

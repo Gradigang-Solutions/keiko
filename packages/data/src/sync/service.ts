@@ -55,6 +55,11 @@ export interface SyncServiceOptions {
   now?: () => number
   /** About how many bytes of rows a pull answers with. Defaults to 4 MB. */
   pullBytes?: number
+  /**
+   * A user's library changed: a push kept rows, or an upload replaced it. `from`: the session
+   * that made the change, as given to `forUser`. Called once the change is stored.
+   */
+  onChanged?: (userId: string, head: number, from?: string) => void
 }
 
 /** How far ahead of the server's clock a row's time may be (device clocks drift). */
@@ -102,8 +107,8 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
     return null
   }
 
-  /** The sync API for one user. */
-  function forUser(userId: string): SyncServer {
+  /** The sync API for one user; `session`, the session calling it (for `onChanged`). */
+  function forUser(userId: string, session?: string): SyncServer {
     return {
       pull(after, generation, asked = {}): Promise<PullResult> {
         const graves = asked.graves ?? true
@@ -142,12 +147,14 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
       async push({ generation, after, rows }): Promise<PushResult> {
         const refused = refusal(rows)
         if (refused) return { ok: false, reason: 'invalid', message: refused }
-        return storage.write(userId, async (library) => {
+        let kept = false
+        const result = await storage.write(userId, async (library): Promise<PushResult> => {
           if (generation !== null && generation !== library.generation) {
             return { ok: false, reason: 'replaced', generation: library.generation }
           }
           const before = library.head
           await keepNewer(library, rows)
+          kept = library.head !== before
           return {
             ok: true,
             generation: library.generation,
@@ -155,11 +162,13 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
             cursor: after === before ? library.head : null,
           }
         })
+        if (result.ok && kept) options.onChanged?.(userId, result.head, session)
+        return result
       },
       async upload({ uploadId, part, last, rows }): Promise<UploadResult> {
         const refused = refusal(rows)
         if (refused) return { ok: false, reason: 'invalid', message: refused }
-        return storage.write(userId, async (library) => {
+        const result = await storage.write(userId, async (library): Promise<UploadResult> => {
           const held = part === 0 ? { uploadId, next: 0 } : await library.upload()
           if (!held || held.uploadId !== uploadId || held.next !== part) {
             return {
@@ -175,6 +184,8 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
           await keepNewer(library, all)
           return { ok: true, done: true, generation, head: library.head }
         })
+        if (result.ok && result.done) options.onChanged?.(userId, result.head, session)
+        return result
       },
       status: () => status(userId),
     }

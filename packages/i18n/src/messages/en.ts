@@ -969,6 +969,7 @@ export const en = {
   'command.settings.appearance.density.set': 'Density',
   'command.settings.appearance.reduceMotion.set': 'Reduce motion',
   'command.settings.sync.auto.set': 'Sync automatically',
+  'command.settings.sync.live.set': 'Live sync',
   'command.settings.sync.media.set': 'Sync media',
   'setting.general.language': 'Interface language',
   'setting.general.weekStart': 'Week starts on',
@@ -1000,6 +1001,7 @@ export const en = {
   'setting.appearance.density': 'Density',
   'setting.appearance.reduceMotion': 'Reduce motion',
   'setting.sync.auto': 'Sync automatically',
+  'setting.sync.live': 'Live sync',
   'setting.sync.media': 'Sync media',
   // Settings (08), Stats (07) and the Anki import (15).
   'settings.general': 'General',
@@ -1222,6 +1224,8 @@ export const en = {
   'settings.newRecoveryKey': 'New recovery key…',
   'settings.group.sync': 'Sync',
   'settings.autoBody': 'After each review session, and every 10 minutes.',
+  'settings.liveBody':
+    'Keeps a live connection to the server: changes from your other devices and connected apps arrive at once, and yours are sent as you make them.',
   'settings.syncNeedsAccount': 'These apply once this library is signed in to an account.',
   'settings.mediaBody': 'Topic PDFs and images, and card media, on every device.',
   'settings.group.devices': 'Devices',

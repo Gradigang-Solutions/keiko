@@ -23,9 +23,14 @@ export const pool = new Pool({
     process.env['KEIKO_TEST_DATABASE_URL'] ?? 'postgres://keiko:keiko@localhost:5432/keiko',
 })
 
-/** Tests sign in with a bearer token that is the user id (sessions come with accounts, S3). */
-const bearerUser = (request: Request) =>
-  request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1] ?? null
+/**
+ * Tests sign in with a bearer token that is the user id, as its own session (sessions come with
+ * accounts, S3).
+ */
+function bearerUser(request: Request) {
+  const userId = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
+  return userId ? { userId, sessionId: userId } : null
+}
 
 /** Every user a test made, to delete afterwards. */
 const users = new Set<string>()
