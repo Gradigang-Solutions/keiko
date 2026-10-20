@@ -1,16 +1,14 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { cn } from 'cn'
-import { Copy, FileArchive, Sparkle, Upload } from 'lucide-react'
+import { Copy, FileArchive, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { ANKI_TYPES, handImportFile } from '@/features/import'
 import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
 import { useQueries } from '@/lib/read'
 import { type SyncController, useSyncView } from '@/features/sync'
 import { useOpenLibraryFile } from '@/components/OpenLibraryFile'
-import { AiTutor } from './AiTutor'
 import { Frame } from './Frame'
 
 /**
@@ -118,50 +116,20 @@ function useAccountHasData(
   return known
 }
 
-type Choice = 'import' | 'library' | 'ai' | 'empty'
+type Choice = 'import' | 'library' | 'empty'
 
 /**
  * How to start (13 · O2, MO2): import from Anki (into the import flow), open a Keiko library file
- * (it becomes this library), build a deck with AI, or start empty. On a wide screen, building with
- * AI and starting empty go on to the AI tutor (O3), which connects a provider; building with AI
- * then opens a deck chat (with AI already set up, at once). Phones skip the tutor and the AI
- * option. Choosing, or skipping, finishes setup on this device.
+ * (it becomes this library), or start empty. Choosing, or skipping, finishes setup on this device.
  */
 export function HowToStart() {
   const t = useT()
-  const phone = usePhone()
   const { bus } = useDevice()
   const [choice, setChoice] = useState<Choice>('import')
-  const [tutor, setTutor] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const finish = (id: 'onboarding.complete' | 'onboarding.skip') =>
     bus.execute(id).catch((error: unknown) => reportFailure(t, error))
   const library = useOpenLibraryFile(() => void finish('onboarding.complete'))
-  /** Setup done, into a new chat that builds a deck (`ai.deck.draft`). */
-  const buildDeck = async () => {
-    try {
-      await bus.execute('onboarding.complete')
-      const chatId = crypto.randomUUID()
-      await bus.execute('ai.deck.draft', { chatId })
-      await bus.execute('nav.ai.open', { chatId })
-    } catch (error) {
-      reportFailure(t, error)
-    }
-  }
-  /** Building with AI: at once when AI is on with a provider, else through the tutor. */
-  const startAi = async () => {
-    const on = (await bus.query('settings.get', { section: 'ai' }))['ai.enabled'] === true
-    if (on && (await bus.query('ai.provider.list')).length > 0) await buildDeck()
-    else setTutor(true)
-  }
-  if (tutor)
-    return (
-      <AiTutor
-        onBack={() => setTutor(false)}
-        onSkip={() => void finish(choice === 'ai' ? 'onboarding.complete' : 'onboarding.skip')}
-        onFinish={() => void (choice === 'ai' ? buildDeck() : finish('onboarding.complete'))}
-      />
-    )
   const options: {
     value: Choice
     icon: React.ReactNode
@@ -183,16 +151,6 @@ export function HowToStart() {
       body: t('onboarding.libraryBody'),
       hint: '.keiko',
     },
-    ...(phone
-      ? []
-      : [
-          {
-            value: 'ai' as const,
-            icon: <Sparkle className="size-4" />,
-            title: t('onboarding.ai'),
-            body: t('onboarding.aiOptionBody'),
-          },
-        ]),
     {
       value: 'empty',
       icon: <Copy className="size-4" />,
@@ -201,7 +159,7 @@ export function HowToStart() {
     },
   ]
   return (
-    <Frame step={2} steps={phone ? 2 : 3}>
+    <Frame step={2} steps={2}>
       <div className="flex flex-col gap-2">
         <h1 className="font-serif text-[34px] leading-tight tracking-[-0.015em] sm:text-[42px]">
           {t('onboarding.title')}
@@ -263,16 +221,9 @@ export function HowToStart() {
             <Upload />
             {t('onboarding.chooseFile')}
           </Button>
-        ) : choice === 'ai' ? (
-          <Button className="ms-auto" onClick={() => void startAi()}>
-            {t('onboarding.continue')}
-          </Button>
         ) : (
-          <Button
-            className="ms-auto"
-            onClick={() => (phone ? void finish('onboarding.complete') : setTutor(true))}
-          >
-            {phone ? t('onboarding.start') : t('onboarding.continue')}
+          <Button className="ms-auto" onClick={() => void finish('onboarding.complete')}>
+            {t('onboarding.start')}
           </Button>
         )}
         <input

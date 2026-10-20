@@ -2,21 +2,20 @@
 
 First-run flow and what screens show before there's any data.
 
-Mockups — desktop: [Welcome](../design/mockups/13-onboarding/desktop/O1-welcome.html) · [How to start](../design/mockups/13-onboarding/desktop/O2-how-to-start.html) · [AI tutor](../design/mockups/13-onboarding/desktop/O3-ai-tutor.html). Mobile: [Welcome](../design/mockups/13-onboarding/mobile/MO1-welcome.html) · [How to start](../design/mockups/13-onboarding/mobile/MO2-how-to-start.html).
+Mockups — desktop: [Welcome](../design/mockups/13-onboarding/desktop/O1-welcome.html) · [How to start](../design/mockups/13-onboarding/desktop/O2-how-to-start.html). Mobile: [Welcome](../design/mockups/13-onboarding/mobile/MO1-welcome.html) · [How to start](../design/mockups/13-onboarding/mobile/MO2-how-to-start.html).
 
 ---
 
 ## 1. Layout
 
-Full-screen, no app shell. Header: Keiko logo left, step indicator right (pills + "Step N of 3"). Centred column, max 620 px. Footer row: secondary link left, actions right. Background: paper with a soft accent glow at the top.
+Full-screen, no app shell. Header: Keiko logo left, step indicator right (pills + "Step N of 2"). Centred column, max 620 px. Footer row: secondary link left, actions right. Background: paper with a soft accent glow at the top.
 
 ## 2. Steps
 
 | Step | Content | Actions |
 |---|---|---|
 | O1 Welcome | "Learn anything, and keep it." + one-line promise. Card with **Sign in with a passkey** (the browser's passkey dialog), then Continue with Google / GitHub / Discord (those set up on the server). Below: "New to Keiko? Create an account with a passkey" (an account with a passkey alone, signed in to at once; then its recovery key, shown once over the app: Copy, Download, and "I've saved my recovery key" before Continue, the only way to close it; then "What should we call you?": a name, Continue or Not now) · "Lost your passkey?" (the recovery key, then a new passkey, signed in to at once, and a new key shown the same way). No email or password sign-in (server.md §3.1). | "Use offline, without an account" · Terms · Privacy (when those pages exist) |
-| O2 How to start | Three options (radio cards): **Import from Anki** (default; tags become topics; continues into the import flow, 15, which warns that due dates can move a little) · **Open a Keiko library** (a .keiko file: the library becomes it, an account's on the server too, its progress in a dialog; no word to type, as nothing is replaced) · **Build a deck with AI** (needs a provider) · **Start empty**. | Back · Choose a file… |
-| O3 AI tutor | Optional. What AI does (Explain, Build decks, Spot patterns); providers (Anthropic key field, OpenAI, On this device); keys stay on device; changes are previews. | Back · Skip for now · Finish |
+| O2 How to start | Three options (radio cards): **Import from Anki** (default; tags become topics; continues into the import flow, 15, which warns that due dates can move a little) · **Open a Keiko library** (a .keiko file: the library becomes it, an account's on the server too, its progress in a dialog; no word to type, as nothing is replaced) · **Start empty**. | Skip for now · Choose a file… (Start for Start empty) |
 
 ## 3. Empty Home (E1)
 
@@ -24,11 +23,11 @@ Full-screen, no app shell. Header: Keiko logo left, step indicator right (pills 
 
 ## 4. Mobile
 
-MO1: logo, headline, passkey and provider buttons, offline link. MO2: back + step pills, three options, "Choose a file…". ME1: large greeting, three action rows, "How Keiko works". (AI setup is skipped on mobile; available in Settings.)
+MO1: logo, headline, passkey and provider buttons, offline link. MO2: back + step pills, three options, "Choose a file…". ME1: large greeting, three action rows, "How Keiko works". AI is set up in Settings.
 
 ## 5. Actions
 
-`account.signIn`, `account.useOffline`, `import.run`, `ai.deck.draft`, `deck.create`, `ai.provider.connect`, `onboarding.skip`.
+`account.signIn`, `account.useOffline`, `import.run`, `deck.create`, `onboarding.complete`, `onboarding.skip`.
 
 ## 6. Open questions
 
@@ -53,3 +52,4 @@ MO1: logo, headline, passkey and provider buttons, offline link. MO2: back + ste
 - Changed (2026-10-17, owner's note): starting, and switching libraries, show one splash throughout (a spinner and "Opening Keiko", on the page's colour): the page draws it before the app loads, from the theme and words the app last used; the app draws the same while the library opens and over the first screen until its reads have answered (1.5 s at most); a switch covers the app with it before reloading. The screen flickered between blank frames, the system's theme, the splash and a half-drawn first screen.
 - Built (A6a, 2026-10-18): the empty Home's Build with AI, while AI is on. How to start's Build a deck with AI comes with the AI tutor (O3, A6b), which connects the provider it needs.
 - Built (A6b, 2026-10-18): the AI tutor (O3), step 3 of 3 on a wide screen (phones keep 2 steps and have no AI option): what AI does, Anthropic and OpenAI each connected with a key, and the notice turning AI on means (the same as Settings'), so Finish turns AI on once a provider is connected; Back, Skip for now. No "On this device" option: local models don't meet the bar (architecture/ai.md §3). How to start's **Build a deck with AI** goes on to the tutor, then into a new deck chat (at once when AI is on with a provider); Start empty goes on to the tutor too. Importing or opening a library finishes setup there, the tutor left to Settings.
+- Changed (2026-10-20, owner's note): How to start keeps three ways in, Import from Anki, Open a Keiko library and Start empty, on every screen size; Build a deck with AI and the AI tutor (O3) are gone, so onboarding is two steps everywhere and AI is set up in Settings. Start empty finishes setup at once.
