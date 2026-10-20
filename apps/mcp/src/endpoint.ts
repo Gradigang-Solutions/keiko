@@ -47,6 +47,7 @@ This connection is to ${ownerOf(account)}: every tool reads and proposes in that
 
 - These tools are the only way to the user's Keiko: everything in their library is reachable through them. Never look for it elsewhere (files, databases, servers, containers, Keiko's source code), even when you can.
 - The queries read the library: use them to find what you need instead of guessing, and to check a card, deck or topic before you refer to it.
+- Counts are of cards unless said (deck_list's too): a note can make several. A deck's notes come from deck_get (notes) or card_count with notes: true; card_search with notes: true lists one card per note.
 - Every command that changes something (cards, notes, decks, topics, material, settings) is not applied: each call becomes a proposed change the user reviews in Keiko and accepts or rejects. Tell the user what you proposed; don't present it as done.
 - Changes that belong together go into one proposal: pass the proposalId your first proposed change returned to the next ones. They build on each other: to propose a deck and cards in it, choose the deck's id when you propose it, use that id for the cards, and propose them into the same proposal. A proposal the user has applied or rejected takes no more changes: start a new one. When the user no longer wants a change you proposed, withdraw its proposal (proposal_withdraw) rather than leaving it for them to reject.
 - When a tool refuses a call, read the reason, fix the call and try again.
