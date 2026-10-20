@@ -466,6 +466,7 @@ export const it: Catalog = {
   'browse.column.tags': 'Tag',
   'browse.column.status': 'Stato',
   'browse.column.due': 'Scadenza',
+  'browse.column.position': 'Posizione',
   'browse.column.lapses': 'Errori',
   'browse.column.deck': 'Mazzo',
   'browse.column.interval': 'Intervallo',

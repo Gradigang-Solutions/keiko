@@ -457,6 +457,7 @@ export const en = {
   'browse.column.tags': 'Tags',
   'browse.column.status': 'Status',
   'browse.column.due': 'Due',
+  'browse.column.position': 'Position',
   'browse.column.lapses': 'Lapses',
   'browse.column.deck': 'Deck',
   'browse.column.interval': 'Interval',

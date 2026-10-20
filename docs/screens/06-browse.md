@@ -32,7 +32,7 @@ None since 2026-10-20: search is `⌘K` and New card `⌘N`, both also in the `�
 
 ## 4. Table
 
-Columns (editor open): ☐ · Front · Tags · Status · Due ▾ · Lapses. Editor closed adds Deck and Interval.
+Columns (editor open): ☐ · Front · Tags · Status · Due ▾ · Lapses. Editor closed adds Deck and Interval. Position (a card's place in the new-card order, an import's order; studied cards keep theirs) is one of the columns to show, off by default, and sorts like the others; it's the first to go when the table is too narrow.
 
 | Element | Behaviour |
 |---|---|
@@ -135,3 +135,4 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 - Changed (2026-10-20, owner's request): the query is Anki's search language, all of it Keiko can answer: `or` and parentheses, `-` before a group, `_` and `*`, `\` escapes, `w:`, `re:`, `nc:`, any `name:` a field by its name (none of that name finds nothing, as in Anki: a colon in text is escaped, `3\:1`), `tag:none`, `preset:`, `card:`, `flag:`, `is:learn` (relearning cards are learn and review both), `prop:ease`, `s`, `d`, `r`, `introduced:`, `resched:`, `mid:`, `did:`. What it can't is refused with why, never an empty result: `edited:`, `dupe:`, `deck:filtered`, `deck:current`, `is:buried-manually`, `is:buried-sibling`.
 - Changed (2026-10-20, owner's request): positions are Anki's: 1, 2, 3… over the library in the new-card order, a note's cards made together sharing theirs (an imported card keeps its Anki position's order), only a new card having one. `card.search` shows each card's and sorts by it (`position`); sorting by due puts new cards after studied ones in that order.
 - Changed (2026-10-21, owner's request): a studied card keeps its position, the place it had while new: it shows, sorts and matches `prop:pos` there, unlike Anki's, where only new cards have one.
+- Added (2026-10-21, owner's request): a Position column, shown from Columns and sorted by its header, as `card.search`'s `position`.

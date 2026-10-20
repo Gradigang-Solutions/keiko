@@ -361,6 +361,7 @@ export const browseColumns = [
   'tags',
   'status',
   'due',
+  'position',
   'lapses',
   'deck',
   'interval',
@@ -368,7 +369,15 @@ export const browseColumns = [
 export type BrowseColumn = (typeof browseColumns)[number]
 
 /** How Browse orders cards (`card.search`'s orders). */
-export const browseOrders = ['created', 'due', 'front', 'deck', 'interval', 'lapses'] as const
+export const browseOrders = [
+  'created',
+  'due',
+  'position',
+  'front',
+  'deck',
+  'interval',
+  'lapses',
+] as const
 export type BrowseOrder = (typeof browseOrders)[number]
 
 /** Which topics Topics shows: all, those with material, those without. */

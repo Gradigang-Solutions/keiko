@@ -439,6 +439,7 @@ export const zh: Catalog = {
   'browse.column.tags': '标签',
   'browse.column.status': '状态',
   'browse.column.due': '到期',
+  'browse.column.position': '位置',
   'browse.column.lapses': '遗忘',
   'browse.column.deck': '卡组',
   'browse.column.interval': '间隔',
