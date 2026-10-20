@@ -321,26 +321,46 @@ function Kpis({
       detail: t('stats.best', { count: streak?.best ?? summary.streak }),
     },
   ]
-  const shown = phone ? [cells[0]!, cells[1]!, cells[2]!, cells[4]!] : cells
+  if (phone)
+    return (
+      <div className="grid grid-cols-2 gap-3">
+        {[cells[0]!, cells[1]!, cells[2]!, cells[4]!].map((cell) => (
+          <div
+            key={cell.label}
+            className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-4"
+          >
+            <span className="text-[12.5px] text-ink-3">{cell.label}</span>
+            <span className={cn('text-[26px] font-semibold tracking-[-0.01em]', cell.tone)}>
+              {cell.value}
+            </span>
+            <span className="text-[12px] text-ink-4">{cell.detail}</span>
+          </div>
+        ))}
+      </div>
+    )
+  // One strip, as a topic's: the five side by side between hairlines, their figures and padding
+  // shrinking with the strip's width (`cqi`) rather than wrapping.
   return (
-    <div
-      className={cn(
-        'grid gap-3',
-        phone ? 'grid-cols-2' : 'grid-cols-[repeat(auto-fit,minmax(180px,1fr))]',
-      )}
-    >
-      {shown.map((cell) => (
-        <div
-          key={cell.label}
-          className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-4"
-        >
-          <span className="text-[12.5px] text-ink-3">{cell.label}</span>
-          <span className={cn('text-[26px] font-semibold tracking-[-0.01em]', cell.tone)}>
-            {cell.value}
-          </span>
-          <span className="text-[12px] text-ink-4">{cell.detail}</span>
-        </div>
-      ))}
+    <div className="@container">
+      <div className="grid grid-cols-5 rounded-xl border border-line bg-surface">
+        {cells.map((cell) => (
+          <div
+            key={cell.label}
+            className="flex min-w-0 flex-col gap-1 border-e border-line-soft px-[clamp(12px,2cqi,16px)] py-4 last:border-e-0"
+          >
+            <span className="truncate text-[12.5px] text-ink-3">{cell.label}</span>
+            <span
+              className={cn(
+                'text-[clamp(17px,2.9cqi,26px)] leading-tight font-semibold tracking-[-0.01em]',
+                cell.tone,
+              )}
+            >
+              {cell.value}
+            </span>
+            <span className="text-[12px] text-ink-4">{cell.detail}</span>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
