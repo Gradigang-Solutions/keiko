@@ -8,10 +8,10 @@ const MIN_WIDTH = 200
 const MAX_WIDTH = 480
 
 /**
- * A side panel at a screen's start (the topic tree, Ask AI's chats, Settings' sections): the
- * page's title and the panel's toggle on top, its content scrolling below, its end edge dragged
- * to resize it. Closed, only the toggle shows, floating at the page's top-start corner and
- * scrolling with it. The screen keeps whether it's open and how wide (`ui.sidePanel.set`,
+ * A side panel at a screen's start (the topic tree, Ask AI's chats): the page's title and the
+ * panel's toggle on top, its content scrolling below, its end edge dragged to resize it. Closed,
+ * only the toggle shows, floating over the page's top-start corner and scrolling with it; the page
+ * keeps its place. The screen keeps whether it's open and how wide (`ui.sidePanel.set`,
  * `ui.sidePanel.resize`).
  */
 export function SidePanel({

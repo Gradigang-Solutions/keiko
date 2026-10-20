@@ -233,7 +233,6 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   const format = useFormat()
   const { bus } = useDevice()
   const phone = usePhone()
-  const listOpen = useView('ai.chatList')
   const data = useQueryOrNull('ai.chat.get', { chatId })
   const live = useLiveAnswer(chatId)
   const enabled = useSettingValue('ai.enabled')
@@ -316,8 +315,6 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
             <div
               className={cn(
                 'mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-end px-5 py-6 max-sm:px-4',
-                // Room under the chat list's toggle, floating at the top-start corner.
-                !phone && !listOpen && 'pt-16',
               )}
             >
               {empty && (task === 'deck' || task === 'edit') ? (
