@@ -426,39 +426,41 @@ function Summary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
         </div>
       ) : topic.summary ? (
         <div className="rounded-xl border border-line bg-surface px-6 py-5">
-          <div className="mb-3 flex items-center gap-1.5 text-[12px] text-ink-4">
-            {topic.summaryDrafted ? (
-              <>
-                <Sparkle className="size-3 text-brand-text" />
-                {t('material.drafted')}
-              </>
-            ) : (
-              <>
-                <AlignLeft className="size-3" />
-                {t('material.note')}
-              </>
+          <div className="mx-auto max-w-[640px]">
+            <div className="mb-3 flex items-center gap-1.5 text-[12px] text-ink-4">
+              {topic.summaryDrafted ? (
+                <>
+                  <Sparkle className="size-3 text-brand-text" />
+                  {t('material.drafted')}
+                </>
+              ) : (
+                <>
+                  <AlignLeft className="size-3" />
+                  {t('material.note')}
+                </>
+              )}
+            </div>
+            <div
+              dir="auto"
+              className={cn(
+                'card-face font-serif text-[17px] leading-[1.6]',
+                phone && !full && 'line-clamp-5',
+              )}
+              // Card faces are centred (card.css, outside Tailwind's layers): a summary reads from
+              // the start.
+              style={{ textAlign: 'start' }}
+              dangerouslySetInnerHTML={{ __html: html }}
+            />
+            {phone && !full && (
+              <button
+                type="button"
+                className="mt-2 text-[14px] text-brand-text"
+                onClick={() => setFull(true)}
+              >
+                {t('topic.readFull')}
+              </button>
             )}
           </div>
-          <div
-            dir="auto"
-            className={cn(
-              'card-face max-w-[640px] font-serif text-[17px] leading-[1.6]',
-              phone && !full && 'line-clamp-5',
-            )}
-            // Card faces are centred (card.css, outside Tailwind's layers): a summary reads from
-            // the start.
-            style={{ textAlign: 'start' }}
-            dangerouslySetInnerHTML={{ __html: html }}
-          />
-          {phone && !full && (
-            <button
-              type="button"
-              className="mt-2 text-[14px] text-brand-text"
-              onClick={() => setFull(true)}
-            >
-              {t('topic.readFull')}
-            </button>
-          )}
         </div>
       ) : (
         <p className="text-[13.5px] text-ink-4">{t('topic.noSummary')}</p>
