@@ -589,5 +589,49 @@ describe('proposal', () => {
     expect(items[0]!.params).toMatchObject({
       noteIds: [app.ids.notes.krebs, app.ids.notes.acid],
     })
+    // The reply says where the first ends, and what comes next.
+    expect(tagged.content).toMatch(
+      /From "What does one turn.*\(position 1\) to .*\(position 2\); the next is .*\(position 3\)/,
+    )
+
+    // Cards say their deck's whole path and their tags, or that they have none.
+    const { cards: tagged2 } = await read('card_search', { query: 'note:Basic', fields: ['tags'] })
+    expect(tagged2[0].fields).toEqual({ tags: 'biology::krebs-cycle' })
+    expect(await read('card_get', { cardId: app.ids.cards.krebs })).toMatchObject({
+      deck: 'Biology::Molecular',
+      tags: ['biology::krebs-cycle'],
+    })
+
+    // Its items read as included, a retag's notes page with their questions, and a withdrawal
+    // says what's left.
+    const proposalView = await read('proposal_get', {
+      proposalId: proposal!.id,
+      itemId: items[0]!.itemId,
+    })
+    expect(proposalView.items[0]).toMatchObject({
+      status: 'included',
+      cards: { total: 2, cards: [{ noteId: app.ids.notes.krebs, front: expect.any(String) }, {}] },
+    })
+    expect(
+      await read('proposal_item_withdraw', { proposalId: proposal!.id, itemId: items[0]!.itemId }),
+    ).toMatchObject({ withdrawn: items[0]!.itemId, proposalWithdrawn: true })
+  })
+
+  test('a change previews the rows it writes, though an earlier one in its proposal wrote them too', async () => {
+    const { bus } = await seededApp()
+    const first = await bus.call('ai', 'note.tags.update', { query: '', add: ['a'] })
+    if (first.status !== 'proposed') throw new Error('expected a proposal')
+    const second = await bus.call(
+      'ai',
+      'note.tags.update',
+      { query: 'tag:biology', add: ['b'] },
+      { proposalId: first.proposalId },
+    )
+    if (second.status !== 'proposed') throw new Error('expected a proposal')
+    const { items } = await bus.query('proposal.get', { proposalId: first.proposalId })
+    const notes = (itemId: string) =>
+      items.find((item) => item.itemId === itemId)!.preview.filter((c) => c.table === 'notes')
+    expect(notes(first.itemId)).toHaveLength(3)
+    expect(notes(second.itemId)).toHaveLength(2)
   })
 })

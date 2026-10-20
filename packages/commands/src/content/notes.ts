@@ -18,6 +18,7 @@ import { searchQuery } from './search.ts'
 import {
   countOf,
   firstOf,
+  firstSpan,
   inFirstOrder,
   proposable,
   selectedCards,
@@ -220,12 +221,21 @@ export const noteUpdate = defineCommand({
 async function queriedNotes(ctx: CommandContext, query: string, first: Selection['first']) {
   const view = await selectionView(ctx)
   const found = await selectedCards(ctx, { query }, { view })
-  if (!first) return { cards: found, noteIds: [...new Set(found.map((card) => card.noteId))] }
-  const noteIds = [
-    ...new Set((await inFirstOrder(ctx, view, found, first.sort)).map((card) => card.noteId)),
-  ].slice(0, first.count)
+  if (!first) {
+    return { cards: found, noteIds: [...new Set(found.map((card) => card.noteId))], span: '' }
+  }
+  // Each note at its first card's place, in the order asked.
+  const seen = new Set<string>()
+  const ordered = (await inFirstOrder(ctx, view, found, first.sort)).filter(
+    (card) => !seen.has(card.noteId) && seen.add(card.noteId),
+  )
+  const noteIds = ordered.slice(0, first.count).map((card) => card.noteId)
   const kept = new Set(noteIds)
-  return { cards: found.filter((card) => kept.has(card.noteId)), noteIds }
+  return {
+    cards: found.filter((card) => kept.has(card.noteId)),
+    noteIds,
+    span: await firstSpan(ctx, view, ordered, first.count),
+  }
 }
 
 export const noteTagsUpdate = defineCommand({
@@ -265,11 +275,11 @@ export const noteTagsUpdate = defineCommand({
   // A query becomes the notes of the cards it finds now.
   async freeze({ query, first, ...params }, ctx) {
     if (query === undefined) return { params }
-    const { cards, noteIds } = await queriedNotes(ctx, query, first)
+    const { cards, noteIds, span } = await queriedNotes(ctx, query, first)
     proposable(cards, query)
     return {
       params: { ...params, noteIds },
-      summary: `The query matched ${countOf(cards.length, 'card')}, of ${countOf(noteIds.length, 'note')}${first ? ` (its first ${countOf(first.count, 'note')})` : ''}.`,
+      summary: `The query matched ${countOf(cards.length, 'card')}, of ${countOf(noteIds.length, 'note')}${first ? ` (its first ${countOf(first.count, 'note')})` : ''}.${span}`,
     }
   },
   async execute({ noteIds, query, first, add = [], remove = [], set }, ctx) {

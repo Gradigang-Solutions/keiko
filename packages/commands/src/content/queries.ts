@@ -161,6 +161,8 @@ export interface CardSummary {
   slot: string
   deckId: string
   deckName: string
+  /** Its deck's full path (`Japanese::Core 2k/6k`), as `deck:` takes it. */
+  deckPath: string
   /** Question and answer, as HTML (Markdown fields not rendered yet). */
   front: string
   back: string
@@ -196,6 +198,7 @@ async function summarize(card: CardRow, content: Content): Promise<CardSummary> 
     slot: card.slot,
     deckId: card.deckId,
     deckName: content.decks.get(card.deckId)?.name ?? '',
+    deckPath: deckPath(content.decks, card.deckId),
     front,
     back,
     tags: card.tags,
@@ -233,10 +236,12 @@ function cardForAi(card: CardSummary) {
   return {
     id: card.id,
     noteId: card.noteId,
-    deck: card.deckName,
+    deck: card.deckPath,
     noteType: card.noteTypeName,
     noteTypeId: card.noteTypeId,
     tags: card.tags,
+    // Said, as an empty list would be left out of the reply.
+    ...(card.tags.length === 0 ? { untagged: true } : {}),
     state: card.state,
     due: card.due,
     interval: card.interval,
@@ -337,7 +342,7 @@ export const cardSearch = defineQuery({
         .max(10)
         .optional()
         .describe(
-          `Each card's id, note id, note type id, state and position and these note fields alone, by name as its note type has them (noteType_get lists them), as plain text cut at ${FIELD_TEXT} characters: up to ${SEARCH_PAGE.ids} a page. To count cards by a field's value, card_groups_count is cheaper.`,
+          `Each card's id, note id, note type id, state and position and these note fields alone (tags too, as "tags": its tags, or none), by name as its note type has them (noteType_get lists them), as plain text cut at ${FIELD_TEXT} characters: up to ${SEARCH_PAGE.ids} a page. To count cards by a field's value, card_groups_count is cheaper.`,
         ),
     })
     .refine((p) => p.idsOnly === undefined || p.fields === undefined, {
@@ -379,6 +384,8 @@ export const cardSearch = defineQuery({
               for (const name of fields) {
                 const value = own.get(name.toLowerCase())
                 if (value !== undefined) picked[name] = clip(value.trim(), FIELD_TEXT)
+                // Tags as Anki's browser shows them, unless a note type has a field of that name.
+                else if (name.toLowerCase() === 'tags') picked[name] = card.tags.join(' ') || 'none'
               }
               const state = content.view.states.get(card.id)?.state ?? 'new'
               return {
