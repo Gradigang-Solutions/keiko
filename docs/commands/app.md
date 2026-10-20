@@ -38,7 +38,7 @@ Notes:
 
 | Command | Title | Properties | Keys | Screens |
 |---|---|---|---|---|
-| `ui.search.open` | Search | ai: never | ⌘K | top bar |
+| `ui.search.open` | Search | ai: never | ⌘K | palette |
 | `ui.search.close` | Close search | ai: never | Esc | 11 |
 | `ui.search.query.set` | Set search query | ai: never | | 11 |
 | `ui.search.filter.set` | Filter search results | ai: never | Tab | 11 |
@@ -49,14 +49,15 @@ Notes:
 | `ui.palette.askAi` | Ask AI from the palette | ai: never | ⌘↵ | 12 (a new Ask AI chat with what's typed as its first message) |
 | `ui.settingPreview.set` | Preview a setting | ai: never | | 12 (S4) |
 | `ui.settingPreview.clear` | Stop previewing | ai: never | Esc | 12 |
-| `ui.sidePanel.set` | Show or hide side panel | ai: never | ⌘\ | 04, 04b (tree), 09 (chat list) |
+| `ui.sidePanel.set` | Show or hide side panel | ai: never | ⌘\ | 04, 04b (tree), 08 (sections), 09 (chat list) |
+| `ui.sidePanel.resize` | Resize side panel | ai: never | | 04, 04b (tree), 08 (sections), 09 (chat list) |
 | `ui.pageFilter.focus` | Focus page filter | ai: never | / | 03, 04, 05, 06, 08c, 09 |
 | `ui.cardEditor.open` | Edit card | ai: never | ⌘E | 02, 06 |
 | `ui.cardEditor.close` | Close card editor | ai: never | Esc | 06 |
-| `ui.newCard.open` | New card… | ai: never | ⌘N | top bar, 04b |
-| `ui.newTopic.open` | New topic… | ai: never | | top bar |
+| `ui.newCard.open` | New card… | ai: never | ⌘N | 04b |
+| `ui.newTopic.open` | New topic… | ai: never | | 03, 04 (tree) |
 | `ui.pendingChanges.open` | Review pending changes | ai: never | | sidebar, Ask AI (phone), 16 |
-| `ui.newDeck.open` | New deck… | ai: never | | top bar |
+| `ui.newDeck.open` | New deck… | ai: never | | 01 |
 | `ui.import.open` | Import… | ai: never | | 08h, 05, 01, More |
 | `ui.export.open` | Export… | ai: never | | ⌘P |
 | `ui.editor.preview.set` | Set field preview | ai: never | ⌘⇧P | 06, 10a, 04 |

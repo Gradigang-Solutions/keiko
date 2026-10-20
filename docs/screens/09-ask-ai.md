@@ -10,19 +10,14 @@ Mockups — desktop: [New chat](../design/mockups/09-ask-ai/desktop/E4-new-chat.
 
 | Region | Size | Behaviour |
 |---|---|---|
-| App shell | Sidebar (Ask AI active) + top bar | Standard. |
-| Chat list | 248 px, `#F7F7F4`, hairline border | Toggleable from the top bar. |
+| App shell | Sidebar (Ask AI active) | Standard. |
+| Chat list | 248 px, `#F7F7F4`, hairline border | Its header: Ask AI and its toggle at the end; closed, the toggle floats at the top-start corner. Resizable by its end edge. New chat at the top of the list. |
 | Chat | Fills the rest; messages max 760 px centred | Messages anchored to the bottom; composer pinned at the bottom. |
 | Proposal panel (09b) | 500 px, white, right | Appears for proposals large enough to need their own surface (a whole deck). |
 
 ## 2. Top bar
 
-| Element | Behaviour |
-|---|---|
-| Chat list toggle | Panel icon, no background, hairline after it. |
-| Breadcrumb | Ask AI / *chat title*. |
-| Global search | `⌘K`. |
-| New chat | 112 px. |
+None since 2026-10-20: search is `⌘K` and New card `⌘N`, both also in the `⌘P` palette; the screen's content starts at the top. New chat is at the top of the chat list.
 
 ## 3. Chat list
 
@@ -92,7 +87,7 @@ Ask AI is a tab (Home, Decks, Topics, AI, More), labelled with the short word fo
 | Apply all / reject all | `proposal.apply`, `proposal.discard` |
 | The AI takes back its proposal (the user clarified) | `proposal.withdraw` |
 | Analyze session | `ai.session.analyze` |
-| Toggle chat list | `ui.sidePanel.set` |
+| Toggle / resize chat list | `ui.sidePanel.set`, `ui.sidePanel.resize` |
 
 Every change the AI proposes is a list of **commands** (`note.update`, `note.create`, `note.tags.update`, `topic.create`, `deck.create`…) shown for confirmation; applying runs them.
 
@@ -128,3 +123,5 @@ Every change the AI proposes is a list of **commands** (`note.update`, `note.cre
 - Built (A6b, 2026-10-18): the analyses, each an Ask AI chat with a task of its own whose first message carries a digest Keiko computes: Analyze session (the featured tile, Session complete), Ask AI why (the tile over the whole library's last 30 days, the topic page's weak spots), Explain a trend (Stats), Clean up my tags (the tile). The user's message shows what was asked in their language; the charts are the app's, under the message's chips (owner's choice: the numbers are always real). A session chip in any chat carries the session's digest.
 - Added (2026-10-18, owner's request): the message being written is kept on the device as it's typed, per chat, so a closed tab, a quit browser or a crash doesn't lose it; opened without a chat, Ask AI shows the new chat holding one rather than the last chat.
 - The AI and MCP clients can withdraw their own proposals (2026-10-19, owner's request): asked again after a misunderstanding, the AI took back nothing and the user had to reject the first proposal themselves. A withdrawn proposal leaves Pending changes, and its chat card reads "Withdrawn".
+- Added (2026-10-20, owner's request): the chat list is resized by dragging its end edge (200–480 px, at most 40% of the window), remembered on this device, as Browse's editor is.
+- Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.

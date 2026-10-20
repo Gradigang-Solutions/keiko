@@ -10,8 +10,8 @@ Mockups — desktop: [General](../design/mockups/08-settings/desktop/08d-general
 
 | Region | Size | Behaviour |
 |---|---|---|
-| App shell | Sidebar + top bar | Standard; breadcrumb "Settings / Section". |
-| Section list | 180–220 px | General · Review · AI assistant · Appearance · Note types · Keyboard shortcuts · Sync & account · Connected apps · Import & export · History. Current section is a white pill. |
+| App shell | Sidebar | Standard. |
+| Section list | 180–220 px | General · Review · AI assistant · Appearance · Note types · Keyboard shortcuts · Sync & account · Connected apps · Import & export · History. Current section is a white pill. A side panel at the screen's edge like the topic tree and Ask AI's chats: its header (Settings, its toggle at the end), toggled with ⌘\ (`ui.sidePanel.set`), resizable by its end edge; closed, the toggle floats at the top-start corner. |
 | Content | Max 760 px (request log: wider) | Title (Newsreader 34 px), optional subtitle, then **groups**. |
 | Group | Title + optional caption, then a card of rows | Row = label + description on the left, control on the right; hairline between rows. |
 
@@ -246,3 +246,7 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Added (2026-10-19, owner's request): the AI assistant page opens with the MCP alternative, for users who'd rather use an AI subscription they have than set up an API key. Keiko's own text names no AI app (owner's choice): any app that supports MCP connects.
 - Added (2026-10-20, owner's choices): **Live sync** in Sync & account, under Sync automatically and shown only while that's on, off by default; kept on this device, and not the AI's to change (`architecture/sync.md` §2.2).
 - Changed (2026-10-20, owner's request): all of Monkeytype's themes, the 32 left out included (219 themes in all), and every text in every theme reads at 3:1 at least on its background and panels: the body text, faint text, links and status colours of Monkeytype's themes and of the editor themes that were fainter move toward white or black until they do; backgrounds and accents stay. A Monkeytype theme whose light text can't read on its bright background (Darling, Frozen Llama, Menthol, Honey…) gets dark text in its background's tone and becomes a light theme.
+- Added (2026-10-20, owner's request): the section list can be hidden and shown again (⌘\, or its toggle), as the topic tree and Ask AI's chat list are; hidden, the section's page keeps its width, centred (the AI log still takes the screen's width). Remembered on this device.
+- Changed (2026-10-20, owner's request): a note type's page shows inside Settings as the AI log does: the section list beside it (Note types current), the page taking the screen's width; the list's toggle works there too.
+- Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.
+- Changed (2026-10-20, owner's request): on a note type's page, the Cards heading sits above the editor and the preview, so the preview starts level with the template editor's box.

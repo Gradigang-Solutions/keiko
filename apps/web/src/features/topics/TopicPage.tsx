@@ -13,7 +13,7 @@ import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
 import { cn } from 'cn'
-import { AlignLeft, ChevronRight, Hash, Info, Pencil, Sparkle, Upload } from 'lucide-react'
+import { AlignLeft, ChevronRight, Hash, Info, Pencil, Plus, Sparkle, Upload } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useAskAi } from '@/lib/askAi'
@@ -25,6 +25,7 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
 import { Placeholder } from '@/components/Placeholder'
+import { SidePanel } from '@/components/SidePanel'
 import { saveView, useView } from '@/lib/views'
 import {
   AddLinkForm,
@@ -54,11 +55,53 @@ function useTopic(topicId: string) {
   return useQueryOrNull('topic.get', { topicId }, [useMinute()])
 }
 
-/** The side panel (the tree) beside a topic or its document: shown, hidden or toggled. */
-export function useSidePanel(): boolean {
+/** The side panel (the tree) beside a topic or its document: shown, hidden or toggled, resized. */
+export function useSidePanel(): { open: boolean; width: number } {
   const open = useView('topic.sidePanel')
+  const width = useView('topic.sidePanelWidth')
   useUiAction('sidePanel.set', ({ open: wanted }) => saveView('topic.sidePanel', wanted ?? !open))
-  return open
+  useUiAction('sidePanel.resize', ({ width: next }) => saveView('topic.sidePanelWidth', next))
+  return { open, width }
+}
+
+/** The library's tree beside a topic or its document, with New topic (under the one shown). */
+export function TopicTreePanel({
+  currentId,
+  panel,
+  className,
+}: {
+  currentId: string
+  panel: { open: boolean; width: number }
+  className?: string
+}) {
+  const t = useT()
+  const { bus } = useDevice()
+  return (
+    <SidePanel
+      open={panel.open}
+      width={panel.width}
+      title={t('screen.topics')}
+      toggleLabel={t('topic.showTree')}
+      resizeLabel={t('topic.resizeTree')}
+      wideOnly
+      {...(className ? { className } : {})}
+      actions={
+        <button
+          type="button"
+          aria-label={t('newTopic.title')}
+          title={t('newTopic.title')}
+          className="flex size-8 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1"
+          onClick={() =>
+            void bus.execute('ui.newTopic.open', { parentId: currentId }).catch(console.error)
+          }
+        >
+          <Plus className="size-4" />
+        </button>
+      }
+    >
+      <TopicTree currentId={currentId} />
+    </SidePanel>
+  )
 }
 
 /**
@@ -74,12 +117,18 @@ export function TopicPage({ topicId }: { topicId: string }) {
   if (phone) return <PhoneTopic topic={topic} />
   return (
     <div className="flex min-h-full shrink-0">
-      {panel && (
-        <aside className="sticky top-0 h-dvh w-[264px] shrink-0 self-start overflow-y-auto border-e border-line-soft bg-pane/60 p-3 max-lg:hidden">
-          <TopicTree currentId={topic.id} />
-        </aside>
-      )}
-      <div className="mx-auto flex w-full max-w-content min-w-0 flex-col gap-6 px-7 pt-7 pb-7">
+      <TopicTreePanel
+        currentId={topic.id}
+        panel={panel}
+        className="sticky top-0 h-dvh self-start"
+      />
+      <div
+        className={cn(
+          'mx-auto flex w-full max-w-content min-w-0 flex-col gap-6 px-7 pt-7 pb-7',
+          // Room under the tree's toggle, floating at the top-start corner.
+          !panel.open && 'lg:pt-16',
+        )}
+      >
         <TopicHeader topic={topic} />
         <StatsStrip topic={topic} />
         <div className="flex flex-wrap items-start gap-6">

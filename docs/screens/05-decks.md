@@ -10,7 +10,7 @@ Mockups — desktop: [Decks](../design/mockups/05-decks/desktop/05-decks.html). 
 
 | Region | Size | Behaviour |
 |---|---|---|
-| App shell | Sidebar 232 px + top bar 52 px | Standard. |
+| App shell | Sidebar 232 px | Standard. |
 | Content | Max 1240 px, 28 px padding | Title, then list + detail side by side. |
 | Deck list | Grows 2×, min 560 px | Card with toolbar, header row and deck rows. Scrolls horizontally inside below 600 px. |
 | Detail panel | Grows 1×, min 340 px | Always present. **Never appears or disappears**, so the list never changes width. |
@@ -19,7 +19,7 @@ On arrival a deck is preselected (last studied, or the one with most due; then t
 
 ## 2. Top bar
 
-Breadcrumb "Decks", global search `⌘K`, **New deck** (112 px) → 10c.
+None since 2026-10-20: search is `⌘K` and New card `⌘N`, both also in the `⌘P` palette; the screen's content starts at the top.
 
 ## 3. Deck list
 
@@ -101,3 +101,4 @@ Columns: Name · New · Learn · Due · Maturity · ▶.
 - Changed (2026-10-16, owner's notes): study settings save with a Save button (with Cancel), shown once something changed, as the preset dialog does; each field used to save on its own when left, and a value that didn't parse silently went back. "All" topics opens Topics limited to the deck. The preset's links (Edit preset, Rename, Delete, New preset) are centred.
 - Changed (2026-10-17, owner's note): on a phone, "← Decks" is in the top bar and the deck's menu at the top end of its header, not a row of their own.
 - Added (2026-10-17, owner's request): the deck's panel lists **Note types in this deck**, below its topics, each opening its page in Settings → Note types to edit it.
+- Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.

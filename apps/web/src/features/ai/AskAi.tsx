@@ -1,5 +1,5 @@
-import { Button } from '@keiko/ui-web/components/button'
 import { cn } from 'cn'
+import { Button } from '@keiko/ui-web/components/button'
 import {
   BarChart3,
   ChevronRight,
@@ -14,6 +14,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { PhoneBar } from '@/components/PhoneBar'
+import { SidePanel } from '@/components/SidePanel'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -232,6 +233,7 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   const format = useFormat()
   const { bus } = useDevice()
   const phone = usePhone()
+  const listOpen = useView('ai.chatList')
   const data = useQueryOrNull('ai.chat.get', { chatId })
   const live = useLiveAnswer(chatId)
   const enabled = useSettingValue('ai.enabled')
@@ -311,7 +313,13 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
             />
           )}
           <div ref={ref} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
-            <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-end px-5 py-6 max-sm:px-4">
+            <div
+              className={cn(
+                'mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-end px-5 py-6 max-sm:px-4',
+                // Room under the chat list's toggle, floating at the top-start corner.
+                !phone && !listOpen && 'pt-16',
+              )}
+            >
               {empty && (task === 'deck' || task === 'edit') ? (
                 <TaskWelcome task={task} />
               ) : empty ? (
@@ -377,6 +385,8 @@ export function AskAi({ chatId }: { chatId?: string }) {
   const listOpen = useView('ai.chatList')
   const pendingChanges = usePendingCount()
   useUiAction('sidePanel.set', ({ open }) => saveView('ai.chatList', open ?? !listOpen))
+  const listWidth = useView('ai.chatListWidth')
+  useUiAction('sidePanel.resize', ({ width }) => saveView('ai.chatListWidth', width))
   // A new chat each time the page opens without one.
   const [draftId, setDraftId] = useState(newChatId)
   useEffect(() => {
@@ -447,13 +457,16 @@ export function AskAi({ chatId }: { chatId?: string }) {
   }
   return (
     <div className="flex min-h-0 flex-1">
-      {!phone && listOpen && (
-        <ChatList
-          currentId={chatId ?? null}
-          className={cn(
-            'w-[248px] shrink-0 overflow-y-auto border-e border-line-soft bg-pane/60 p-3',
-          )}
-        />
+      {!phone && (
+        <SidePanel
+          open={listOpen}
+          width={listWidth}
+          title={t('screen.ai')}
+          toggleLabel={t('ask.showChats')}
+          resizeLabel={t('ask.resizeChats')}
+        >
+          <ChatList currentId={chatId ?? null} />
+        </SidePanel>
       )}
       <Conversation key={current} chatId={current} isNew={!chatId} />
     </div>

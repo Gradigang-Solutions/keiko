@@ -17,12 +17,12 @@ import { Home } from '@/features/home'
 import { Palette } from '@/features/palette'
 import { usePhone } from '@/lib/phone'
 import { usePersistentStorage } from './persist'
-import { More, PhoneTopBar, Sidebar, TabBar, TopBar } from '@/features/shell'
+import { More, PhoneTopBar, Sidebar, TabBar } from '@/features/shell'
 import { cn } from 'cn'
 import { Surfaces } from './surfaces'
 import { CaughtUp, ReviewScreen } from '@/features/review'
 import { Placeholder } from '@/components/Placeholder'
-import { NoteTypeEditor, Settings } from '@/features/settings'
+import { Settings } from '@/features/settings'
 import { Stats } from '@/features/stats'
 import { PhoneBarProvider } from '@/components/PhoneBar'
 import { TopicPage, Topics } from '@/features/topics'
@@ -55,7 +55,6 @@ function Shell() {
         {!phone && <Sidebar />}
         {phone && <PhoneTopBar />}
         <main className={cn('flex flex-1 flex-col overflow-y-auto', phone ? 'min-h-0' : wide)}>
-          {!phone && <TopBar />}
           <Outlet />
         </main>
         {phone && <TabBar />}
@@ -189,7 +188,7 @@ const tree = root.addChildren([
       path: '/settings/noteTypes/$noteTypeId',
       component: function NoteTypeRoute() {
         const { noteTypeId } = useParams({ strict: false }) as { noteTypeId: string }
-        return <NoteTypeEditor key={noteTypeId} noteTypeId={noteTypeId} />
+        return <Settings section="noteTypes" noteTypeId={noteTypeId} />
       },
     }),
   ]),

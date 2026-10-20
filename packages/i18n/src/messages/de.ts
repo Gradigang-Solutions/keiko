@@ -677,6 +677,7 @@ export const de: Catalog = {
   'topic.last30': 'letzte 30 Tage',
   'topic.subtopics': 'Unterthemen',
   'topic.showTree': 'Themenbaum zeigen',
+  'topic.resizeTree': 'Größe des Themenbaums ändern',
   'material.note': 'Notiz',
   'material.pdfHighlights':
     'PDF · {count, plural, =0 {keine Markierungen} one {# Markierung} other {# Markierungen}}',
@@ -723,7 +724,6 @@ export const de: Catalog = {
   'doc.loading': 'Dokument wird geöffnet…',
   'doc.unavailable':
     'Dieses Dokument ist noch nicht auf diesem Gerät und gerade nicht abrufbar. Es wird geladen, sobald du online und angemeldet bist.',
-  'shell.breadcrumb': 'Wo du bist',
   'newTopic.browseFiles': 'oder Dateien auswählen',
   'review.edit': 'Bearbeiten',
 
@@ -870,6 +870,8 @@ export const de: Catalog = {
   'noteTypes.pane': 'Bearbeiten oder Vorschau',
   'noteTypes.edit': 'Bearbeiten',
   'settings.shortcuts': 'Tastenkürzel',
+  'settings.showMenu': 'Bereiche anzeigen',
+  'settings.resizeMenu': 'Größe der Bereichsliste ändern',
   'settings.sync': 'Sync & Konto',
   'settings.data': 'Import & Export',
   'settings.history': 'Verlauf',
@@ -1420,6 +1422,7 @@ export const de: Catalog = {
   'ask.deleteBody':
     'Er wird auf allen Geräten gelöscht. Vorgeschlagene Änderungen bleiben, wo sie sind.',
   'ask.showChats': 'Chats anzeigen',
+  'ask.resizeChats': 'Größe der Chatliste ändern',
   'ask.intent.analyzeSession': 'Analysiere diese Sitzung',
   'ask.intent.weakSpots': 'Warum scheitere ich immer wieder an diesen Karten in {topic}?',
   'ask.intent.explainStats': 'Erkläre den Trend in meiner Statistik ({range})',
@@ -1686,6 +1689,7 @@ export const de: Catalog = {
   'command.ui.topics.view.set': 'Themenansicht',
   'command.ui.topicTree.node.set': 'Thema auf- oder zuklappen',
   'command.ui.sidePanel.set': 'Seitenleiste ein- oder ausblenden',
+  'command.ui.sidePanel.resize': 'Seitenleiste in der Größe ändern',
   'command.ui.profileEditor.open': 'Profil bearbeiten',
   'command.ui.recoveryKey.replace': 'Neuer Wiederherstellungsschlüssel',
   'command.ui.presetEditor.open': 'Vorlage bearbeiten',

@@ -50,7 +50,7 @@ import { PhoneBar } from '@/components/PhoneBar'
 import { useQuery } from '@/lib/read'
 import { NoteTypePreview } from './NoteTypePreview'
 import { NewNoteTypeDialog } from './NoteTypes'
-import { Group } from './rows'
+import { Group, GroupBox, GroupHeading } from './rows'
 import { Row, Segmented } from '@/components/SettingRow'
 import { formatCode } from './formatCode'
 import { TemplateCode, type TemplateCodeHandle } from './TemplateCode'
@@ -244,8 +244,12 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
     'Tags',
   ]
 
-  const cards = (
-    <Group title={t('noteTypes.cards')} caption={t('noteTypes.cardsCaption')}>
+  // Its heading sits apart on a wide screen, above the box and the preview, so both start level.
+  const cardsHeading = (
+    <GroupHeading title={t('noteTypes.cards')} caption={t('noteTypes.cardsCaption')} />
+  )
+  const cardsBox = (
+    <GroupBox>
       <div className="flex items-center gap-4 overflow-x-auto border-b border-line-soft px-4 sm:px-5">
         {type.templates.map((template, i) => (
           <button
@@ -408,7 +412,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
           </>
         )}
       </div>
-    </Group>
+    </GroupBox>
   )
 
   const fields = (
@@ -587,7 +591,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
   )
 
   return (
-    <div className="mx-auto flex w-full max-w-content flex-col gap-6 px-4 pt-4 pb-24 sm:px-7 sm:pt-6">
+    <div className={cn('flex w-full flex-col gap-6 pb-24', phone && 'px-4 pt-4')}>
       {header}
       {phone && (
         <Segmented
@@ -601,18 +605,30 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
           onChange={setPane}
         />
       )}
-      <div className="flex flex-wrap items-start gap-6">
-        {(!phone || pane === 'edit') && (
-          <div className="flex min-w-0 flex-[1_1_520px] flex-col gap-7">
-            {cards}
-            {fields}
-            {colours}
-            {review}
-            {danger}
-          </div>
-        )}
-        {!phone && <div className="sticky top-4 w-[440px] max-w-full shrink-0">{previewPanel}</div>}
-        {phone && pane === 'preview' && <div className="w-full">{previewPanel}</div>}
+      <div className="flex flex-col gap-2.5">
+        {!phone && cardsHeading}
+        <div className="flex flex-wrap items-start gap-6">
+          {(!phone || pane === 'edit') && (
+            <div className="flex min-w-0 flex-[1_1_520px] flex-col gap-7">
+              {phone ? (
+                <section className="flex flex-col gap-2.5">
+                  {cardsHeading}
+                  {cardsBox}
+                </section>
+              ) : (
+                cardsBox
+              )}
+              {fields}
+              {colours}
+              {review}
+              {danger}
+            </div>
+          )}
+          {!phone && (
+            <div className="sticky top-4 w-[440px] max-w-full shrink-0">{previewPanel}</div>
+          )}
+          {phone && pane === 'preview' && <div className="w-full">{previewPanel}</div>}
+        </div>
       </div>
       <Dialogs
         dialog={dialog}

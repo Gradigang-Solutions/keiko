@@ -121,6 +121,7 @@ test('ui.* commands hand what was asked to the screen', async () => {
       { type: 'topicTree.node.set', topicId: card, open: true },
     ],
     ['ui.sidePanel.set', { open: false }, { type: 'sidePanel.set', open: false }],
+    ['ui.sidePanel.resize', { width: 320 }, { type: 'sidePanel.resize', width: 320 }],
     ['ui.doc.page.set', { page: 16 }, { type: 'doc.page.set', page: 16 }],
     ['ui.doc.zoom.set', { step: -1 }, { type: 'doc.zoom.set', step: -1 }],
     ['ui.doc.search.set', { open: false }, { type: 'doc.search.set', open: false }],
