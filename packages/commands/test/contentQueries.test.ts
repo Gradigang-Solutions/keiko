@@ -62,13 +62,18 @@ describe('content queries', () => {
     const ids = async (query: string) =>
       (await app.bus.query('card.search', { query, limit: 100 })).cards.map((card) => card.id)
     const all = await count('')
-    const positions = await Promise.all(
-      Array.from({ length: all }, (_, i) => ids(`prop:pos=${i + 1}`)),
-    )
+    const positions = await Promise.all([1, 2, 3].map((n) => ids(`prop:pos=${n}`)))
 
-    // Every card new: one per position, from 1, none answered, all added today.
-    expect(positions.map((found) => found.length)).toEqual(Array.from({ length: all }, () => 1))
-    expect(await count('prop:pos<=2')).toBe(2)
+    // Every card new, numbered from 1 as Anki does: a note's cards share its position (the
+    // Krebs note's one card, then the acid and cloze notes' two each). Shown, and sorted by.
+    expect(positions.map((found) => found.length)).toEqual([1, 2, 2])
+    expect(await count('prop:pos<=2')).toBe(3)
+    const byPosition = await app.bus.query('card.search', {
+      query: '',
+      sort: [{ by: 'position' }],
+      limit: 100,
+    })
+    expect(byPosition.cards.map((card) => card.position)).toEqual([1, 2, 2, 3, 3])
     expect(await count('prop:reps=0 added:1')).toBe(all)
     expect(await count('rated:7')).toBe(0)
     expect(await count(`nid:${app.ids.notes.acid}`)).toBe(2)

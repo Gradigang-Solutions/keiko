@@ -32,7 +32,7 @@ import {
   unusedTopics,
 } from './lookup.ts'
 import { cardContents } from './render.ts'
-import { searchCards, searchQuery, searchSort, sortCards } from './search.ts'
+import { newPositions, searchCards, searchQuery, searchSort, sortCards } from './search.ts'
 
 type MaterialCounts = Record<MaterialKind, number>
 
@@ -45,6 +45,8 @@ interface Content {
   materials: ReadonlyMap<string, MaterialCounts>
   /** A card's note, note type and faces; `textOf` its note's text alone. */
   contentOf: ReturnType<typeof cardContents>
+  /** Each card's position (`newPositions`), worked out once it's asked. */
+  positionOf: (cardId: string) => number | null
 }
 
 /** Every card and what's shown of them, with their schedules: no reviews. */
@@ -57,7 +59,14 @@ async function load(ctx: QueryContext): Promise<Content> {
     view,
     materials: await materialCounts(ctx),
     contentOf: cardContents(ctx.store, view.decks),
+    positionOf: lazyPositions(view.cards),
   }
+}
+
+/** Cards' positions, worked out the first time one is asked. */
+function lazyPositions(cards: readonly CardRow[]) {
+  let positions: ReadonlyMap<string, number> | null = null
+  return (cardId: string) => (positions ??= newPositions(cards)).get(cardId) ?? null
 }
 
 /** Live material per topic id, by kind. */
@@ -171,6 +180,8 @@ export interface CardSummary {
   /** FSRS memory state (null under SM-2 or before the first review). */
   stability: number | null
   difficulty: number | null
+  /** A new card's position, as Anki's (`prop:pos`); null once studied, and from `card.get`. */
+  position: number | null
 }
 
 async function summarize(card: CardRow, content: Content): Promise<CardSummary> {
@@ -200,6 +211,7 @@ async function summarize(card: CardRow, content: Content): Promise<CardSummary> 
     lapses: state?.lapses ?? 0,
     stability: state?.stability ?? null,
     difficulty: state?.difficulty ?? null,
+    position: state && state.state !== 'new' ? null : content.positionOf(card.id),
   }
 }
 
@@ -218,6 +230,7 @@ function cardForAi(card: CardSummary) {
     reps: card.reps,
     difficulty: card.difficulty,
     stability: card.stability,
+    position: card.position,
     flag: card.flag,
     suspended: card.suspended,
     buried: card.buried,
@@ -252,6 +265,8 @@ export const cardGet = defineQuery({
       view,
       materials: new Map(),
       contentOf: cardContents(ctx.store, view.decks),
+      // A position is counted over every card, which this read keeps away from: card.search says it.
+      positionOf: () => null,
     }
     const card = content.cards.find((c) => c.id === cardId)
     if (!card) throw await noCard(ctx.store, cardId)

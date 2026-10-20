@@ -149,18 +149,9 @@ export async function searchCards(
  * FSRS's); `reps` and `lapses` every card's.
  */
 function properties(view: StudyView) {
-  let positions: Map<string, number> | null = null
-  const positionOf = (cardId: string) => {
-    // Each card's place as it was new (`queueKey`, for every card, studied or suspended too),
-    // so positions don't move as cards are studied.
-    positions ??= new Map(
-      view.cards
-        .map((card) => ({ id: card.id, key: queueKey(card) }))
-        .toSorted((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
-        .map((card, i) => [card.id, i + 1]),
-    )
-    return positions.get(cardId) ?? null
-  }
+  let positions: ReadonlyMap<string, number> | null = null
+  const positionOf = (cardId: string) =>
+    (positions ??= newPositions(view.cards)).get(cardId) ?? null
   return (card: CardRow, name: SearchProperty): number | null => {
     const state = view.states.get(card.id) ?? null
     const studied = state !== null && state.state !== 'new'
@@ -235,8 +226,32 @@ async function activity(store: ReadTables, view: StudyView, kinds: ReadonlySet<R
     }
 }
 
+/**
+ * Each card's position, as Anki numbers new cards: 1, 2, 3… in the new-card order, a note's cards
+ * made together sharing theirs (an imported card keeps its Anki position's order). Counted over
+ * every card, studied or suspended too, so studying one doesn't renumber the rest; it's a new
+ * card's to show (`prop:pos`, a card's `position`).
+ */
+export function newPositions(cards: readonly CardRow[]): Map<string, number> {
+  // A note's cards made in one run share its first card's place in that run.
+  const runs = new Map<string, number>()
+  const runOf = (card: CardRow) => `${card.createdHlc}|${card.noteId}`
+  for (const card of cards) {
+    if (card.order) continue
+    const run = runOf(card)
+    runs.set(run, Math.min(card.createdPosition, runs.get(run) ?? card.createdPosition))
+  }
+  const keyOf = (card: CardRow) =>
+    card.order
+      ? newOrderKey(card.order.hlc, card.order.position)
+      : newOrderKey(card.createdHlc, runs.get(runOf(card))!)
+  const keys = [...new Set(cards.map(keyOf))].toSorted()
+  const rank = new Map(keys.map((key, i) => [key, i + 1]))
+  return new Map(cards.map((card) => [card.id, rank.get(keyOf(card))!]))
+}
+
 /** Browse's orders, which a search sorts by too. */
-const searchOrders = browseOrders
+const searchOrders = [...browseOrders, 'position'] as const
 
 /** What cards can be sorted by: a search order, a note field (`field:Level`), or chance. */
 type SortBy = (typeof searchOrders)[number] | `field:${string}` | 'random'
@@ -258,7 +273,7 @@ function sortKey(random: boolean) {
   return z
     .object({
       by: by.describe(
-        `created (newest first by default), due (new cards last), front (the note's text), deck, interval, lapses, field:<name> (a note field, e.g. field:Level; numbers inside the text compare by value, so L2 comes before L10; cards without it come last either way)${random ? ', or random (a shuffle)' : ''}.`,
+        `created (newest first by default), due (new cards last, by position), position (a new card's, Anki's; studied cards last), front (the note's text), deck, interval, lapses, field:<name> (a note field, e.g. field:Level; numbers inside the text compare by value, so L2 comes before L10; cards without it come last either way)${random ? ', or random (a shuffle)' : ''}.`,
       ),
       descending: z.boolean().optional(),
       order: z
@@ -306,6 +321,8 @@ export async function sortCards(
   options: { seed?: string; tieBreak: (a: CardRow, b: CardRow) => number },
 ): Promise<CardRow[]> {
   const state = (card: CardRow) => view.states.get(card.id) ?? null
+  let positions: ReadonlyMap<string, number> | null = null
+  const positionOf = (cardId: string) => (positions ??= newPositions(view.cards)).get(cardId)
   type Value = number | string | null
   const valueOf = async (card: CardRow, key: SortKey): Promise<Value> => {
     if (key.by.startsWith('field:')) {
@@ -322,8 +339,14 @@ export async function sortCards(
       case 'created':
         return card.createdAt
       case 'due': {
+        // New cards after studied ones, in their position's order, as Anki's due order.
         const s = state(card)
-        return !s || s.state === 'new' ? Number.POSITIVE_INFINITY : view.dueOf(card.id)
+        if (s && s.state !== 'new') return view.dueOf(card.id)
+        return 1e15 + (positionOf(card.id) ?? 0)
+      }
+      case 'position': {
+        const s = state(card)
+        return s && s.state !== 'new' ? null : (positionOf(card.id) ?? null)
       }
       case 'front':
         return (await contents.textOf(card)).toLocaleLowerCase()
