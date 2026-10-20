@@ -106,7 +106,7 @@ describe('mcp', () => {
       name: 'deck_create',
       arguments: { name: 'French', color: 'rose', deckId: frenchId, dryRun: true },
     })
-    expect(textOf(checked)).toMatch(/^Checked, not proposed/)
+    expect(textOf(checked)).toMatch(/^Checked, not proposed: it would change 1 deck/)
     await phone.bus.execute('sync.run')
     expect(await phone.bus.query('proposal.list', {})).toEqual([])
 

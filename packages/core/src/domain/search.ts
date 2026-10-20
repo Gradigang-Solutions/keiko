@@ -13,6 +13,7 @@
  *   deck:french        the deck and its subdecks   preset:"Default"   note:Basic   card:1 / card:Forward
  *   is:new learn review due suspended buried       flag:0 (none) … flag:7
  *   prop:ivl>=10 due=1 reps<10 lapses>3 ease!=2.5 pos<=100 s>21 d>0.3 r<0.9   (< <= > >= = !=)
+ *                      (pos: the new-card order; unlike Anki's, a studied card keeps its place)
  *   added:1 (today) rated:7 rated:7:1 (Again; 2 Hard, 3 Good, 4 Easy) introduced:7 resched:7
  *   nid:… cid:… mid:… did:…   (ids, comma-separated)
  *

@@ -180,7 +180,7 @@ export interface CardSummary {
   /** FSRS memory state (null under SM-2 or before the first review). */
   stability: number | null
   difficulty: number | null
-  /** A new card's position, as Anki's (`prop:pos`); null once studied, and from `card.get`. */
+  /** Its place in the new-card order (`prop:pos`), studied cards included; null from `card.get`. */
   position: number | null
 }
 
@@ -211,7 +211,7 @@ async function summarize(card: CardRow, content: Content): Promise<CardSummary> 
     lapses: state?.lapses ?? 0,
     stability: state?.stability ?? null,
     difficulty: state?.difficulty ?? null,
-    position: state && state.state !== 'new' ? null : content.positionOf(card.id),
+    position: content.positionOf(card.id),
   }
 }
 
@@ -222,6 +222,7 @@ function cardForAi(card: CardSummary) {
     noteId: card.noteId,
     deck: card.deckName,
     noteType: card.noteTypeName,
+    noteTypeId: card.noteTypeId,
     tags: card.tags,
     state: card.state,
     due: card.due,
@@ -317,7 +318,7 @@ export const cardSearch = defineQuery({
         .max(10)
         .optional()
         .describe(
-          `Each card's id, note id, state and position (a new card's) and these note fields alone, by name as its note type has them (noteType_get lists them), as plain text cut at ${FIELD_TEXT} characters: up to ${SEARCH_PAGE.ids} a page. To count cards by a field's value, card_groups_count is cheaper.`,
+          `Each card's id, note id, note type id, state and position and these note fields alone, by name as its note type has them (noteType_get lists them), as plain text cut at ${FIELD_TEXT} characters: up to ${SEARCH_PAGE.ids} a page. To count cards by a field's value, card_groups_count is cheaper.`,
         ),
     })
     .refine((p) => p.idsOnly === undefined || p.fields === undefined, {
@@ -361,8 +362,9 @@ export const cardSearch = defineQuery({
                 cardId: card.id,
                 noteId: card.noteId,
                 state,
-                // A new card's position, as Anki's (studied cards have none).
-                position: state === 'new' ? content.positionOf(card.id) : null,
+                noteTypeId: (await content.contentOf(card)).noteType?.id ?? null,
+                // Its place in the new-card order, studied cards included.
+                position: content.positionOf(card.id),
                 fields: picked,
               }
             }),

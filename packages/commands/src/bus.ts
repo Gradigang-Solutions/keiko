@@ -166,8 +166,8 @@ export type CallOutcome =
       status: 'checked'
       summary?: string
       result?: unknown
-      /** How many rows it would write. */
-      changes: number
+      /** How many rows it would write, by table (`notes`, `topics`). */
+      changes: Record<string, number>
     }
 
 export interface CallOptions {
@@ -792,7 +792,10 @@ export function createBus(options: BusOptions): Bus {
           checked: true,
           ...(summary ? { summary } : {}),
           ...(made !== undefined ? { made } : {}),
-          changes: preview.length,
+          changes: preview.reduce<Record<string, number>>((counts, change) => {
+            counts[change.table] = (counts[change.table] ?? 0) + 1
+            return counts
+          }, {}),
         },
         changes: [],
         runId: current.runId,
@@ -1048,7 +1051,7 @@ export function createBus(options: BusOptions): Bus {
         const { summary, made, changes } = result as {
           summary?: string
           made?: unknown
-          changes: number
+          changes: Record<string, number>
         }
         return {
           status: 'checked',
