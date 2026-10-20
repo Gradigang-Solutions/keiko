@@ -442,9 +442,12 @@ function Summary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
           <div
             dir="auto"
             className={cn(
-              'card-face max-w-[640px] text-start font-serif text-[17px] leading-[1.6]',
+              'card-face max-w-[640px] font-serif text-[17px] leading-[1.6]',
               phone && !full && 'line-clamp-5',
             )}
+            // Card faces are centred (card.css, outside Tailwind's layers): a summary reads from
+            // the start.
+            style={{ textAlign: 'start' }}
             dangerouslySetInnerHTML={{ __html: html }}
           />
           {phone && !full && (
