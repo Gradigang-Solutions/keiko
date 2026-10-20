@@ -172,7 +172,8 @@ export function TopBar() {
   const chatList = useView('ai.chatList')
   const settingsMenu = useView('settings.menu')
   // Settings' sections, not a note type's page (which has no section list).
-  const onSettings = /^\/settings(\/[^/]+)?\/?$/.test(pathname)
+  const [, screen, , sub] = pathname.split('/')
+  const onSettings = screen === 'settings' && !sub
   const panelOpen = asking ? chatList : onSettings ? settingsMenu : topicPanel
   const panelLabel = asking ? 'ask.showChats' : onSettings ? 'settings.showMenu' : 'topic.showTree'
   const topical = pathname.startsWith('/topics') || pathname.startsWith('/materials')
