@@ -229,7 +229,10 @@ export const noteTagsUpdate = defineCommand({
     )
     .refine((p) => (p.noteIds === undefined) !== (p.query === undefined), {
       message: 'Name the notes (noteIds) or search for their cards (query): one of the two',
-    }),
+    })
+    .describe(
+      "Tags are topics (a::b nests b under a): adding a tag no note has yet creates its topic, which the reply names (createdTopicIds); removing a topic's last use leaves the topic, without cards.",
+    ),
   writes: true,
   ai: 'propose',
   // A query becomes the notes of the cards it finds now.

@@ -101,6 +101,15 @@ describe('mcp', () => {
         arguments: { name: 'French', color: 'rose', deckId: frenchId, retryId: 'french-deck' },
       })
 
+    // A dry run says what it would do and proposes nothing.
+    const checked = await client.callTool({
+      name: 'deck_create',
+      arguments: { name: 'French', color: 'rose', deckId: frenchId, dryRun: true },
+    })
+    expect(textOf(checked)).toMatch(/^Checked, not proposed/)
+    await phone.bus.execute('sync.run')
+    expect(await phone.bus.query('proposal.list', {})).toEqual([])
+
     const first = textOf(await create())
     // A retry after a timeout returns the same proposed change, and says the id it makes.
     expect(textOf(await create())).toBe(first)
