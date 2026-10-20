@@ -19,7 +19,7 @@ import {
 import { z } from 'zod'
 import { defineQuery, topicOrders, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { clip, firstRows, LIST_TEXT, readable, withoutZeros } from '../ai/views.ts'
+import { clip, firstRows, readable, withoutZeros } from '../ai/views.ts'
 import { studyView } from '../review/queries.ts'
 import { masteryAt, masteryOf } from '../stats/queries.ts'
 import {
@@ -215,6 +215,19 @@ async function summarize(card: CardRow, content: Content): Promise<CardSummary> 
   }
 }
 
+/** How much of a card's question or answer a list gives the AI. */
+const FACE_TEXT = 150
+
+/** A face as plain text for a list, its sound tags left out, cut short. */
+const faceText = (html: string) =>
+  readable(html.replace(/\[sound:[^\]]*\]/gi, ''), FACE_TEXT).trim()
+
+/** A back's answer: what comes after its question (`<hr id=answer>`), or all of it. */
+function answerOf(back: string): string {
+  const at = back.search(/<hr id=["']?answer["']?\s*\/?>/i)
+  return at < 0 ? back : back.slice(at).replace(/^<hr[^>]*>/i, '')
+}
+
 /** A card as the AI reads it: what it acts on and decides by, the screens' presentation aside. */
 function cardForAi(card: CardSummary) {
   return {
@@ -312,6 +325,12 @@ export const cardSearch = defineQuery({
         .describe(
           `The cards' ids alone, up to ${SEARCH_PAGE.ids} a page (else ${SEARCH_PAGE.cards}).`,
         ),
+      notes: z
+        .boolean()
+        .optional()
+        .describe(
+          "One card per note: each note's first card in the order, and total counts notes.",
+        ),
       fields: z
         .array(z.string().min(1))
         .min(1)
@@ -330,14 +349,18 @@ export const cardSearch = defineQuery({
         message: `limit is at most ${SEARCH_PAGE.cards}, or ${SEARCH_PAGE.ids} with idsOnly or fields`,
       },
     ),
-  async run({ query, limit = 50, cursor, sort, idsOnly = false, fields }, ctx) {
+  async run({ query, limit = 50, cursor, sort, idsOnly = false, fields, notes = false }, ctx) {
     const content = await load(ctx)
     const found = await search(ctx, content, query)
-    const matches = sort
+    const sorted = sort
       ? await sortCards(content.view, content.contentOf, found, [sort].flat(), {
           tieBreak: (a, b) => (a.id < b.id ? -1 : 1),
         })
       : found
+    const seen = new Set<string>()
+    const matches = notes
+      ? sorted.filter((card) => !seen.has(card.noteId) && seen.add(card.noteId))
+      : sorted
     const offset = cursor ? Number(cursor) : 0
     const page = matches.slice(offset, offset + limit)
     const shape: 'cards' | 'ids' | 'fields' = fields ? 'fields' : idsOnly ? 'ids' : 'cards'
@@ -382,13 +405,19 @@ export const cardSearch = defineQuery({
     shape === 'ids'
       ? { cardIds, total, nextCursor }
       : shape === 'fields'
-        ? { cards: values, total, nextCursor }
+        ? // Each card's id as `id`, as the other shapes give it.
+          {
+            cards: values.map(({ cardId, ...rest }) => ({ id: cardId, ...rest })),
+            total,
+            nextCursor,
+          }
         : {
             cards: cards.map((card) => ({
               ...cardForAi(card),
-              front: readable(card.front, LIST_TEXT),
-              back: readable(card.back, LIST_TEXT),
+              front: faceText(card.front),
+              answer: faceText(answerOf(card.back)),
             })),
+            total,
             nextCursor,
           },
 })
@@ -396,9 +425,13 @@ export const cardSearch = defineQuery({
 export const cardCount = defineQuery({
   id: 'card.count',
   title: 'Count cards',
-  schema: z.object({ query: searchQuery }),
-  async run({ query }, ctx) {
-    return (await search(ctx, await load(ctx), query)).length
+  schema: z.object({
+    query: searchQuery,
+    notes: z.boolean().optional().describe('Count the notes the cards belong to instead.'),
+  }),
+  async run({ query, notes = false }, ctx) {
+    const found = await search(ctx, await load(ctx), query)
+    return notes ? new Set(found.map((card) => card.noteId)).size : found.length
   },
 })
 
@@ -615,6 +648,7 @@ export const deckGet = defineQuery({
       effective: content.view.settingsOf(deck.id),
       createdAt: deck.createdAt,
       total: cards.length,
+      notes: noteTypes.reduce((n, type) => n + (type?.notes ?? 0), 0),
       /** Topics (tags) its cards have. */
       topics: byTopic.size,
       topTopics: [...byTopic]

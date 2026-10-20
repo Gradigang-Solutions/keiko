@@ -15,7 +15,15 @@ import {
 } from './lookup.ts'
 import { noteProblems } from './checks.ts'
 import { searchQuery } from './search.ts'
-import { countOf, proposable, selectedCards } from './selection.ts'
+import {
+  countOf,
+  firstOf,
+  inFirstOrder,
+  proposable,
+  selectedCards,
+  selectionView,
+  type Selection,
+} from './selection.ts'
 import { ensureTopics } from './topics.ts'
 import { createCard, markDeleted } from './writes.ts'
 
@@ -205,6 +213,21 @@ export const noteUpdate = defineCommand({
   checkProposal: ({ noteId }, _result, read) => noteProblems(read, noteId),
 })
 
+/**
+ * The notes a query's cards belong to, and those cards: with `first`, the first count notes in its
+ * order (position by default), each note at its first card's place.
+ */
+async function queriedNotes(ctx: CommandContext, query: string, first: Selection['first']) {
+  const view = await selectionView(ctx)
+  const found = await selectedCards(ctx, { query }, { view })
+  if (!first) return { cards: found, noteIds: [...new Set(found.map((card) => card.noteId))] }
+  const noteIds = [
+    ...new Set((await inFirstOrder(ctx, view, found, first.sort)).map((card) => card.noteId)),
+  ].slice(0, first.count)
+  const kept = new Set(noteIds)
+  return { cards: found.filter((card) => kept.has(card.noteId)), noteIds }
+}
+
 export const noteTagsUpdate = defineCommand({
   id: 'note.tags.update',
   title: 'Retag notes',
@@ -216,6 +239,7 @@ export const noteTagsUpdate = defineCommand({
         .describe(
           `Instead of noteIds: the notes of the cards this search finds. Proposed, it's resolved at once to the notes it finds then: the user accepts exactly those. ${searchQuery.description}`,
         ),
+      first: firstOf('notes'),
       add: tagList.optional(),
       remove: tagList.optional(),
       set: tagList.optional(),
@@ -230,26 +254,26 @@ export const noteTagsUpdate = defineCommand({
     .refine((p) => (p.noteIds === undefined) !== (p.query === undefined), {
       message: 'Name the notes (noteIds) or search for their cards (query): one of the two',
     })
+    .refine((p) => p.first === undefined || p.query !== undefined, {
+      message: 'first goes with query',
+    })
     .describe(
       "Tags are topics (a::b nests b under a): adding a tag no note has yet creates its topic, which the reply names (createdTopicIds); removing a topic's last use leaves the topic, without cards.",
     ),
   writes: true,
   ai: 'propose',
   // A query becomes the notes of the cards it finds now.
-  async freeze({ query, ...params }, ctx) {
+  async freeze({ query, first, ...params }, ctx) {
     if (query === undefined) return { params }
-    const cards = await selectedCards(ctx, { query })
+    const { cards, noteIds } = await queriedNotes(ctx, query, first)
     proposable(cards, query)
-    const noteIds = [...new Set(cards.map((card) => card.noteId))]
     return {
       params: { ...params, noteIds },
-      summary: `The query matched ${countOf(cards.length, 'card')}, of ${countOf(noteIds.length, 'note')}.`,
+      summary: `The query matched ${countOf(cards.length, 'card')}, of ${countOf(noteIds.length, 'note')}${first ? ` (its first ${countOf(first.count, 'note')})` : ''}.`,
     }
   },
-  async execute({ noteIds, query, add = [], remove = [], set }, ctx) {
-    const ids = noteIds ?? [
-      ...new Set((await selectedCards(ctx, { query })).map((card) => card.noteId)),
-    ]
+  async execute({ noteIds, query, first, add = [], remove = [], set }, ctx) {
+    const ids = noteIds ?? (await queriedNotes(ctx, query ?? '', first)).noteIds
     const notes = await requireNotes(ctx.store, ids)
     const changes = notes.map((note) => {
       const target = set

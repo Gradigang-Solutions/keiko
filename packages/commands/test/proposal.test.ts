@@ -565,5 +565,29 @@ describe('proposal', () => {
         fields: { Front: expect.any(String) },
       },
     ])
+    expect(cards[0].id).toBe(app.ids.cards.krebs)
+
+    // Every shape says how many matched; a note-level search counts notes.
+    const all = await read('card_search', { query: '', limit: 1 })
+    expect(all).toMatchObject({ total: 5, cards: [{ id: expect.any(String) }] })
+    expect(all.cards[0].answer).toBeDefined()
+    expect(await read('card_search', { query: '', notes: true, limit: 1 })).toMatchObject({
+      total: 3,
+    })
+    expect(await read('card_count', { query: '', notes: true })).toBe(3)
+
+    // A query's first notes, by position: the Krebs note, then the acid note.
+    const tagged = await mcp.run(
+      app.bus,
+      'note_tags_update',
+      { query: '', first: { count: 2 }, add: ['first-two'] },
+      'Claude',
+    )
+    expect(tagged.content).toContain('of 2 notes (its first 2 notes)')
+    const [proposal] = await app.bus.query('proposal.list', {})
+    const { items } = await app.bus.query('proposal.get', { proposalId: proposal!.id })
+    expect(items[0]!.params).toMatchObject({
+      noteIds: [app.ids.notes.krebs, app.ids.notes.acid],
+    })
   })
 })
