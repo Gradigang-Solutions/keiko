@@ -33,7 +33,7 @@ See `docs/architecture/sync.md`. A sync pulls the rows changed on the server, ke
 | `sync.local.discard` | Download from server | confirm, long, ai: never | Y3, 08g Troubleshooting |
 | `sync.remote.overwrite` | Upload this device | confirm, long, ai: never | Y3, 08g Troubleshooting |
 
-Sync otherwise runs on its own (after sessions, on start and resume, on reconnect, every 10 minutes, after a proposal is applied or rejected) when `settings.sync.auto` is on; with `settings.sync.live` on too, also when the server says the library changed and soon after each write (`architecture/sync.md` §2.2).
+Sync otherwise runs on its own (after sessions, on start and resume, on reconnect, every 10 minutes, after a proposal is applied or rejected) when `settings.sync.auto` is on; with `settings.sync.live` on too, also when the server says the library changed and soon after each write, and no longer every 10 minutes (`architecture/sync.md` §2.2).
 
 ## import · export · library
 

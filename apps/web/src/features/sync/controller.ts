@@ -121,7 +121,8 @@ function failure(error: unknown): Partial<SyncView> {
  * review session, after a proposal is applied or rejected, every 10 minutes; while `sync.auto` is
  * on and an account is signed in), and when asked. With `sync.live` on too, live sync (sync.md
  * §2.2): the server's event stream says when the library changed elsewhere, and writes are sent
- * soon after they're made. One run at a time; every run goes through the bus (`sync.run`).
+ * soon after they're made, in place of the 10-minute timer. One run at a time; every run goes
+ * through the bus (`sync.run`).
  */
 export function createSyncController(device: WebDevice, signedIn: () => Promise<boolean>) {
   const { bus } = device
@@ -440,7 +441,10 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     document.addEventListener('visibilitychange', onVisible)
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
-    const timer = setInterval(() => void auto(), TEN_MINUTES)
+    // While the live channel is open, the server's events keep the device up to date: no timer.
+    const timer = setInterval(() => {
+      if (!channel) void auto()
+    }, TEN_MINUTES)
     const stopRuns = bus.onRun((record) => {
       // After a review session: the sync it held back.
       if (record.commandId === 'review.end') void auto()
