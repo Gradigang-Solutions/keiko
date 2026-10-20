@@ -1253,6 +1253,7 @@ export const it: Catalog = {
   'palette.apply': 'Applica',
   'palette.preview': 'Anteprima',
   'palette.back': 'Indietro',
+  'palette.peek': 'Tieni premuto per vedere l’app',
   'palette.openOptions': 'Apri opzioni',
   'palette.count': '{count, plural, one {# comando} other {# comandi}}',
   'onboarding.step': 'Passo {step} di {steps}',
