@@ -5,10 +5,12 @@ import {
   buildDailyQueue,
   customStudy,
   interactionTypes,
+  nextStudyDayStart,
   ratings,
   reviewScope,
   sessionProgress,
   utcOffsetAt,
+  type CardRow,
   type ReviewScope,
   type SessionRow,
   type StudyView,
@@ -247,6 +249,26 @@ export const reviewAnswerHide = defineCommand({
   },
 })
 
+/**
+ * Bury related cards, as Anki does: an answered card's siblings (its note's other new and review
+ * cards; learning ones go on) are buried until the next study day, so every screen and device sees
+ * them buried, and undoing the answer unburies them.
+ */
+async function burySiblings(ctx: CommandContext, card: CardRow) {
+  const until = nextStudyDayStart(
+    ctx.clock.now(),
+    ctx.clock.timeZone,
+    await ctx.settings.get('general.dayStart'),
+  )
+  for (const sibling of await ctx.store.where('cards', 'noteId', card.noteId)) {
+    if (sibling.id === card.id || sibling.deleted || sibling.suspended) continue
+    if (sibling.buriedUntil !== null && sibling.buriedUntil >= until) continue
+    const state = (await ctx.store.get('schedules', sibling.id))?.state?.state ?? 'new'
+    if (state !== 'new' && state !== 'review') continue
+    await ctx.store.put('cards', { ...sibling, buriedUntil: until })
+  }
+}
+
 export const reviewGrade = defineCommand({
   id: 'review.grade',
   title: 'Grade card',
@@ -287,7 +309,7 @@ export const reviewGrade = defineCommand({
     },
     ctx,
   ) {
-    await requireKnownCard(ctx.store, cardId)
+    const card = await requireKnownCard(ctx.store, cardId)
     const recorded = await ctx.store.get('reviews', reviewId)
     if (recorded && recorded.cardId !== cardId) {
       throw new CommandError('failed', `Review ${reviewId} is already a review of another card`)
@@ -310,6 +332,9 @@ export const reviewGrade = defineCommand({
         utcOffset: utcOffsetAt(ctx.clock.now(), ctx.clock.timeZone),
         scheduled: reschedule,
       })
+      // A preview's answers (no rescheduling) bury nothing, as Anki's.
+      if (reschedule && (await ctx.settings.get('review.buryRelated')))
+        await burySiblings(ctx, card)
     }
     const state = (await ctx.store.get('schedules', cardId))?.state ?? null
     // The next card is `review.current.get`'s, read once the grade is in: building today's queue

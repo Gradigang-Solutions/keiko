@@ -102,3 +102,4 @@ Columns: Name · New · Learn · Due · Maturity · ▶.
 - Changed (2026-10-17, owner's note): on a phone, "← Decks" is in the top bar and the deck's menu at the top end of its header, not a row of their own.
 - Added (2026-10-17, owner's request): the deck's panel lists **Note types in this deck**, below its topics, each opening its page in Settings → Note types to edit it.
 - Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.
+- Fixed (2026-10-21, owner's report): a deck's due count left in the cards whose sibling was answered today, which the queue held back for tomorrow under bury related; answering now buries them, so the count leaves them out as the queue does.

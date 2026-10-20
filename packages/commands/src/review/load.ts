@@ -135,7 +135,9 @@ export async function loadStudyView(
       const card = read.get(review.cardId)
       if (card) reviewed.push({ review, card })
     }
-    const { studied, notes } = studiedToday(reviewed)
+    const { studied } = studiedToday(reviewed)
+    // One card per note; the siblings of today's answers are buried rows already (`review.grade`).
+    const notes = new Set<string>()
     const usable = (card: CardRow) => {
       if (card.buriedUntil !== null && card.buriedUntil > now) return false
       if (!defaults.buryRelated) return true
