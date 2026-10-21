@@ -61,7 +61,7 @@ export function Sidebar() {
     <button
       type="button"
       aria-label={toggleLabel}
-      className="group relative flex size-[26px] shrink-0 items-center justify-center rounded-nav hover:bg-pane focus-visible:bg-pane"
+      className="group relative flex size-[26px] shrink-0 cursor-pointer items-center justify-center rounded-nav hover:bg-pane focus-visible:bg-pane"
       onClick={toggleSidebar}
     >
       <span
