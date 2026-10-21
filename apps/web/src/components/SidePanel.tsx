@@ -6,8 +6,8 @@ import { useDevice } from '@/lib/deviceContext'
 const MIN_WIDTH = 200
 const MAX_WIDTH = 480
 const PEEK_DELAY = 250
-const UNPEEK_DELAY = 200
-const FADE = 150
+const UNPEEK_DELAY = 50
+const FADE = 120
 
 export interface Peek {
   shown: boolean
@@ -152,7 +152,7 @@ export function SidePanel({
     <aside
       className={cn(
         'flex h-full flex-col border-e border-line-soft',
-        peeking ? 'absolute inset-y-0 start-0 bg-surface shadow-lg duration-150' : 'bg-pane/60',
+        peeking ? 'absolute inset-y-0 start-0 bg-surface shadow-lg duration-120' : 'bg-pane/60',
         peeking &&
           (peek?.leaving ? 'animate-out fade-out fill-mode-forwards' : 'animate-in fade-in'),
       )}
