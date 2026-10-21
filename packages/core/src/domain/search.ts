@@ -16,11 +16,12 @@
  *                      (pos: the new-card order; unlike Anki's, a studied card keeps its place)
  *   added:1 (today) rated:7 rated:7:1 (Again; 2 Hard, 3 Good, 4 Easy) introduced:7 resched:7
  *   nid:… cid:… mid:… did:…   (ids, comma-separated)
+ *   proposal:<id> the cards a proposal changes   proposal:<id>/<itemId> those one of its items does
  *
  * What Keiko can't answer is refused with why, never quietly empty: `edited:` (notes don't keep
  * when they were edited), `dupe:`, `deck:filtered` and `deck:current`, `is:buried-manually` and
  * `is:buried-sibling` (a burial doesn't say which). Keiko's own: `is:learning` (as `is:learn`),
- * `is:flagged` (any flag).
+ * `is:flagged` (any flag), `proposal:` (what "Browse these cards" opens on).
  */
 
 export class SearchSyntaxError extends Error {
@@ -88,6 +89,7 @@ export type SearchTerm =
   | { kind: 'prop'; property: SearchProperty; op: Comparison; number: number }
   | { kind: 'recent'; recent: RecentKind; days: number; grade?: 1 | 2 | 3 | 4 }
   | { kind: 'ids'; of: 'cid' | 'nid' | 'mid' | 'did'; ids: readonly string[] }
+  | { kind: 'proposal'; proposalId: string; itemId: string | null }
 
 /** A parsed query: terms joined by and, or, not. */
 export type SearchNode =
@@ -292,6 +294,7 @@ const KEYS = new Set([
   'mid',
   'did',
   'dupe',
+  'proposal',
   're',
   'w',
   'nc',
@@ -386,6 +389,15 @@ function parseTerm(text: string): SearchTerm {
       throw new SearchSyntaxError(`"edited:${value}": Keiko doesn't keep when a note was edited`)
     case 'dupe':
       throw new SearchSyntaxError(`"dupe:" isn't supported: search the field instead (Front:"…")`)
+    case 'proposal': {
+      const [proposalId = '', itemId, ...rest] = value.split('/').map((part) => part.trim())
+      if (!proposalId || itemId === '' || rest.length > 0) {
+        throw new SearchSyntaxError(
+          `"proposal:${value}" takes a proposal's id, and maybe one of its items' (proposal:<id>/<itemId>)`,
+        )
+      }
+      return { kind: 'proposal', proposalId, itemId: itemId ?? null }
+    }
     default:
       return {
         kind: 'ids',
@@ -522,6 +534,8 @@ export interface SearchableCard {
   property?: (property: SearchProperty) => number | null
   /** Whether it had that activity within `days` study days (1 today), with that grade if given. */
   recent?: (kind: RecentKind, days: number, grade?: 1 | 2 | 3 | 4) => boolean
+  /** Whether a proposal (one of its items, if given) changes it (read only for `proposal:`). */
+  proposed?: (proposalId: string, itemId: string | null) => boolean
 }
 
 function compare(actual: number, op: Comparison, wanted: number): boolean {
@@ -582,6 +596,8 @@ function matchesTerm(card: SearchableCard, term: SearchTerm): boolean {
       const id = { cid: card.id, nid: card.noteId, mid: card.noteTypeId, did: card.deckId }[term.of]
       return term.ids.includes(id.toLowerCase())
     }
+    case 'proposal':
+      return card.proposed?.(term.proposalId, term.itemId) ?? false
   }
 }
 

@@ -1,3 +1,4 @@
+import { RECALCULATE_ASK } from '@keiko/commands'
 import { effectivePresetSettings, sameJson } from '@keiko/core'
 import {
   AlertDialog,
@@ -25,7 +26,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
-import { RECALCULATE_ASK, useLongChanges } from '@/components/LongChange'
+import { useLongChanges } from '@/components/LongChange'
 import { type Own, type StudyKey, StudySettings } from './StudySettings'
 
 /**

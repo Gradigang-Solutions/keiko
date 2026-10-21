@@ -10,11 +10,12 @@ export {
   type SettingInput,
 } from './settings/catalog.ts'
 export { createSettingsReader, type SettingsReader } from './settings/read.ts'
-export type { SettingsCommandMap } from './settings/commands.ts'
+export { settingCommandId, type SettingsCommandMap } from './settings/commands.ts'
 export type { CommandListItem } from './command/queries.ts'
 export type { DeckNode, TopicNode } from './content/queries.ts'
 export { normalizeKeys } from './shortcut/keys.ts'
 export { reviewInProgress } from './review/load.ts'
+export { RECALCULATE_ASK } from './review/queries.ts'
 export { runImport, abortImport, type ImportOptions } from './import/driver.ts'
 export { importedDeckName } from './import/commands.ts'
 export { agentTools, mcpTools, toolName, type McpTool } from './ai/tools.ts'

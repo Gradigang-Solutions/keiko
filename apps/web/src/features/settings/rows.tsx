@@ -1,4 +1,9 @@
-import type { SettingKey, SettingValue } from '@keiko/commands'
+import {
+  type CommandMap,
+  settingCommandId,
+  type SettingKey,
+  type SettingValue,
+} from '@keiko/commands'
 import { cn } from 'cn'
 import { createContext, useContext, type ReactNode } from 'react'
 import { reportFailure } from '@/lib/errors'
@@ -7,20 +12,24 @@ import { usePhone } from '@/lib/phone'
 import { useSettingValue } from '@/lib/read'
 import { useLongChanges } from '@/components/LongChange'
 
+/** What a setting's command takes. */
+type SettingParams<K extends SettingKey> = CommandMap[`settings.${K}.set`]['params']
+
 /**
  * A setting's value (its default until set) and the way to change it: through its command,
  * `settings.<key>.set`, so it's undoable and synced as the catalog says.
  */
 export function useSetting<K extends SettingKey>(
   key: K,
-): [SettingValue<K> | undefined, (value: SettingValue<K>) => void] {
+): [SettingValue<K> | undefined, (value: SettingParams<K>['value']) => void] {
   const t = useT()
   const long = useLongChanges()
   const value = useSettingValue(key)
-  const set = (next: SettingValue<K>) => {
+  const set = (next: SettingParams<K>['value']) => {
     // One that recalculates many cards' schedules asks first (`useLongChanges`).
-    const run = long.run as (id: string, params: unknown) => Promise<boolean>
-    run(`settings.${key}.set`, { value: next }).catch((error: unknown) => reportFailure(t, error))
+    long
+      .run(settingCommandId(key), { value: next })
+      .catch((error: unknown) => reportFailure(t, error))
   }
   return [value, set]
 }

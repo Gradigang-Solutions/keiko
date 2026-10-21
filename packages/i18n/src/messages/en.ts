@@ -1776,9 +1776,12 @@ export const en = {
   'ask.kind.topic': 'New topic',
   'ask.kind.change': 'Change',
   'ask.fromChat': 'From the chat “{title}”',
-  // Browse's cid: terms (a proposal's Open in Browse).
+  // Browse's cid: terms, and proposal: terms (a proposal's Browse these cards).
   'browse.field.cid': 'Cards',
   'browse.cidCount': '{count, plural, one {# chosen} other {# chosen}}',
+  'browse.field.proposal': 'Proposal',
+  'browse.proposalWhole': 'all its changes',
+  'browse.proposalItem': 'one change',
   // What a proposal changes (09d).
   'ask.kind.reset': 'Reset',
   'ask.kind.dueDate': 'Due date',
@@ -1899,7 +1902,6 @@ export const en = {
   'ask.explain': 'Explanation',
   'ask.closeExplain': 'Close explanation',
   'ask.explainProvenance': 'Explanation · grounded in your topic material',
-  'ask.memoryHook': 'Memory hook',
   'ask.simpler': 'Simpler',
   'ask.simplerPrompt': 'Explain it more simply.',
   'ask.analogy': 'Give an analogy',

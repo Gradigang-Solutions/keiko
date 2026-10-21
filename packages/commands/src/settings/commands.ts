@@ -24,11 +24,15 @@ function rangeOf(schema: z.ZodType): { min: number; max: number } | undefined {
     : undefined
 }
 
+/** The command that sets a setting: every interface that changes one runs it. */
+export const settingCommandId = <K extends SettingKey>(key: K): `settings.${K}.set` =>
+  `settings.${key}.set`
+
 function settingCommand(key: SettingKey): AnyCommand {
   const spec = specOf(key)
   const options = spec.input ? undefined : optionsOf(spec.schema)
   return defineCommand({
-    id: `settings.${key}.set`,
+    id: settingCommandId(key),
     title: spec.title,
     schema: z.object({ value: spec.input ?? spec.schema }),
     writes: true,

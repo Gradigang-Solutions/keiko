@@ -85,7 +85,7 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 |---|---|
 | Provenance line | "Explanation · grounded in your topic material". |
 | Explanation | Newsreader 16 px, 1.6 line height. Generated for the current card. |
-| Memory hook | Accent-tinted callout. |
+| Memory hook | The explanation's last line, plain Markdown like the rest. |
 | Sources | Links to the topic documents/notes used. Open the doc viewer (04b). |
 | Follow-up thread | User bubble (right, grey) + AI answer (serif). |
 | Quick follow-ups | "Simpler", "Give an analogy", "+ Propose a card". Proposing a card produces a proposal, never a saved card. |
@@ -243,3 +243,4 @@ Overlay, 392 px, white, close button floating top-right (`×`). No header, no ta
 - Fixed (2026-10-21, logic audit F16): the answer is what the back shows below Anki's answer line wherever the template puts it, inside a `<div>` too (kept in that `<div>`, so its styling still applies); before, only a line at the top level split the back, and the AI read the part below it while Review showed the whole back. The renderer gives the parts; Review, the AI and the card checks read the same ones.
 - Changed (2026-10-21, logic-quirks audit F23): the key hints (End, Material, Explain, Edit) show the keys the commands are bound to, a rebound one included. A preview session's grade buttons read their delays, and which answers end the card, from `review.intervals.get` with the session.
 - Fixed (2026-10-21, logic-quirks audit F24r): the state line under a card no longer says "New" when its card can't be read (deleted meanwhile): it then shows only when the card was last seen, and other read failures are reported, not shown as "New".
+- Changed (2026-10-21, owner's call after the logic-quirks audit F22): the memory hook is no longer pulled out into a callout by matching the English "Memory hook:" label; the explanation renders whole as Markdown, and the explain prompt asks for a way to remember it without a fixed label.
