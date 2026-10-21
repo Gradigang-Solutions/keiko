@@ -73,7 +73,7 @@ A deck's figures include its subdecks, as in Anki: in `deck.list`, `deck.get`, `
 |---|---|---|
 | `topic.tree.get` | Topic tree | ai: run |
 | `topic.paths.list` | Every topic's id, path, title and pin, without counts | ai: never |
-| `topic.unused.list` | Unused topics | ai: run |
+| `topic.unused.list` | Unused topics: the topic rows that make no topic | ai: run |
 | `topic.list` | Topics | ai: run |
 | `topic.count` | Count topics: how many each material filter shows | ai: never |
 | `topic.get` | Topic | ai: run |

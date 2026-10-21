@@ -9,6 +9,7 @@ import {
   type UiService,
 } from '../define.ts'
 import { CommandError } from '../errors.ts'
+import { requireTopic } from '../content/lookup.ts'
 
 /** The interface to navigate in; an adapter without one (MCP, tests that don't need it) can't. */
 function ui(services: Services): UiService {
@@ -140,9 +141,8 @@ export const navTopicOpen = defineCommand({
   writes: false,
   ai: 'never',
   async execute({ topicId }, ctx) {
-    const topic = await ctx.store.get('topics', topicId)
-    if (!topic || topic.deleted) throw new CommandError('notFound', `No topic ${topicId}`)
-    ui(ctx.services).navigate({ screen: 'topic', topicId })
+    const topic = await requireTopic(ctx.store, topicId)
+    ui(ctx.services).navigate({ screen: 'topic', topicId: topic.id })
   },
 })
 

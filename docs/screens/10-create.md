@@ -37,7 +37,7 @@ Opens from **every** screen (`⌘N`, the `⌘P` palette).
 | Title | Display title (serif) shown on the topic page. |
 | Summary | Optional Markdown field. |
 | Material | Optional: drop zone (PDFs, images, notes) + "Paste a link…" + Add link. "Shared by every deck using this tag". |
-| Footer | "Topics can also be created by tagging a card" · Cancel · **Create topic**. |
+| Footer | "Topics can also be created by tagging a card" · Cancel · **Create topic**. A topic is its cards' tag: one made with only a name opens its page but is listed once a card carries it or it holds a title, summary or material. |
 
 ## 4. New deck (10c)
 

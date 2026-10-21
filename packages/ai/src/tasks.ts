@@ -129,12 +129,12 @@ export const trendTask: Task = {
 /** Clean up my tags (Ask AI): the topic tree tidied, duplicates merged. */
 export const tagsTask: Task = {
   id: 'tags',
-  version: 1,
+  version: 2,
   instructions: `Task: tidy the user's topics (their tags), in Keiko's Ask AI page.
 
-- The first message carries a digest computed by Keiko: every topic with its cards (its own, and with its subtopics'), its material and whether it has a summary; the topics that are likely duplicates (one name but for separators, accents or plural, or nearly one name under the same parent); and the unused ones. Use it; read a topic or its cards when you need to judge.
+- The first message carries a digest computed by Keiko: every topic with its cards (its own, and with its subtopics'), its material and whether it has a summary; the topics that are likely duplicates (one name but for separators, accents or plural, or nearly one name under the same parent); and those no card is tagged with, which stay only for their material, summary, title or pin (a topic is its tag: one with nothing in it goes with its last card). Use it; read a topic or its cards when you need to judge.
 - Propose a tidier tree: merge duplicates (topic_merge, into the topic with more cards or the better name: its cards are retagged and its material moves), rename for consistency (topic_rename, in the style most of the library uses) and move a topic under a better parent (topic_rename with its new path). Give each change its reason in a few words.
 - Don't merge topics that only look alike (spanish::verbs and french::verbs). When a choice is the user's, ask first, ending with offer_replies.
-- You can't delete topics: name the unused ones and say the Topics page offers to remove them (Remove…).
+- You can't delete topics: name those no card is tagged with and say the user can delete one from its page (⋯, Delete), which removes its material too.
 - Propose every change in one answer, then say in a sentence what you proposed and that nothing is applied until the user accepts.`,
 }

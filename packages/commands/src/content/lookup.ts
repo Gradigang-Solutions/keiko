@@ -2,7 +2,6 @@ import {
   builtInNoteTypes,
   isStatusTag,
   normalizeTopicPath,
-  topicLineage,
   withoutDeckCycles,
   type NoteRow,
   type NoteSnapshot,
@@ -16,6 +15,9 @@ import {
   type HighlightRow,
   type ReadTables,
   type Row,
+  topicIndex,
+  type Topic,
+  type TopicIndex,
   type TopicRow,
   type TopicSnapshot,
 } from '@keiko/core'
@@ -58,47 +60,39 @@ export async function liveDecks(store: ReadTables): Promise<DeckRow[]> {
   return withoutDeckCycles((await store.all('decks')).filter((deck) => !deck.deleted))
 }
 
-/** The topics, without one an earlier version made from an Anki status tag (`isStatusTag`). */
-export async function liveTopics(store: ReadTables): Promise<TopicRow[]> {
-  return (await store.all('topics')).filter((topic) => !topic.deleted && !isStatusTag(topic.path))
+/**
+ * The topics, derived from the current rows (`topicIndex`): the tags of live notes (as their live
+ * cards' counts hold them, `deckCounts`), the topic rows and the live material. Every reader of
+ * topics goes through it.
+ */
+export async function topicsIndex(store: ReadTables): Promise<TopicIndex> {
+  const tags = new Set<string>()
+  for (const counts of await store.all('deckCounts')) for (const tag in counts.tags) tags.add(tag)
+  const materials = (await store.all('materials')).flatMap((m) => (m.deleted ? [] : [m.topicId]))
+  return topicIndex(tags, await store.all('topics'), materials)
+}
+
+/** Every topic, by path (`topicsIndex`). */
+export async function liveTopics(store: ReadTables): Promise<Topic[]> {
+  return (await topicsIndex(store)).topics
 }
 
 /**
- * Those of `candidates` nothing holds any more, deepest first: no note is tagged at or under one,
- * no subtopic stays, no material is in it, and it has nothing of the user's (a title, a
- * description, a summary, a pin).
+ * The live rows of `candidates` that make no topic (`Topic.exists`): made with nothing in them, or
+ * left so by the notes untagged since. Nothing shows them; removing them tidies the rows.
  */
 export async function unusedTopics(
   store: ReadTables,
   candidates: readonly TopicRow[],
 ): Promise<TopicRow[]> {
-  const tagged = new Set(
-    (await liveNotes(store)).flatMap((note) => note.tags.flatMap(topicLineage)),
-  )
-  const held = new Set(
-    (await store.all('materials')).flatMap((material) =>
-      material.deleted ? [] : material.topicId,
-    ),
-  )
-  // How many topics stay under each path; a topic is removed only once none does.
-  const under = new Map<string, number>()
-  const count = (path: string, by: number) => {
-    for (const above of topicLineage(path).slice(0, -1))
-      under.set(above, (under.get(above) ?? 0) + by)
-  }
-  for (const topic of await liveTopics(store)) count(topic.path, 1)
-  const unused: TopicRow[] = []
+  const { byId } = await topicsIndex(store)
   const seen = new Set<string>()
-  const live = candidates.filter((topic) => !topic.deleted && !isStatusTag(topic.path))
-  for (const topic of live.toSorted((a, b) => b.path.length - a.path.length)) {
-    if (seen.has(topic.id)) continue
-    seen.add(topic.id)
-    if (tagged.has(topic.path) || held.has(topic.id) || (under.get(topic.path) ?? 0) > 0) continue
-    if (topic.title || topic.description || topic.summary || topic.pinned) continue
-    count(topic.path, -1)
-    unused.push(topic)
-  }
-  return unused
+  return candidates.filter((row) => {
+    if (row.deleted || seen.has(row.id)) return false
+    seen.add(row.id)
+    const topic = byId.get(row.id)
+    return topic !== undefined && !topic.exists
+  })
 }
 
 /**
@@ -202,15 +196,27 @@ export async function requireDeck(store: ReadTables, id: string): Promise<DeckRo
   return deck
 }
 
-export async function requireTopic(store: ReadTables, id: string): Promise<TopicRow> {
-  const topic = await store.get('topics', id)
-  if (!topic || topic.deleted) throw new CommandError('notFound', `No topic ${id}`)
+/** Whether a topic can be named by id: one that exists, or one made with nothing in it yet. */
+const named = (topic: Topic | undefined): topic is Topic =>
+  topic !== undefined && (topic.exists || topic.live)
+
+/**
+ * The topic an id names (any of its rows' ids): one that exists, or one made with nothing in it
+ * yet (`topic.create` with a path alone), so its page opens and its details and material can be
+ * added. Not a deleted one no note carries.
+ */
+export async function requireTopic(store: ReadTables, id: string): Promise<Topic> {
+  const topic = (await topicsIndex(store)).byId.get(id)
+  if (!named(topic)) throw new CommandError('notFound', `No topic ${id}`)
   return topic
 }
 
-export async function topicAt(store: ReadTables, path: string): Promise<TopicRow | undefined> {
-  if (isStatusTag(path)) return undefined
-  return (await store.where('topics', 'path', path)).find((topic) => !topic.deleted)
+/** The topic at a path, as `requireTopic` names one. */
+export async function topicAt(store: ReadTables, path: string): Promise<Topic | undefined> {
+  const index = await topicsIndex(store)
+  const [row] = await store.where('topics', 'path', path)
+  const topic = index.byPath.get(path) ?? (row ? index.byId.get(row.id) : undefined)
+  return named(topic) ? topic : undefined
 }
 
 export function cardSnapshotOf({

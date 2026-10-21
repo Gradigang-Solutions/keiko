@@ -17,7 +17,7 @@ import {
   type TopicRow,
 } from '@keiko/core'
 import { z } from 'zod'
-import { deckPath, entityId, liveDecks } from '../content/lookup.ts'
+import { deckPath, entityId, liveDecks, liveTopics } from '../content/lookup.ts'
 import { dueInDays } from '../content/queries.ts'
 import { cardContents } from '../content/render.ts'
 import {
@@ -328,9 +328,7 @@ async function deckOf(
   const params = row.params as { name?: string; parentId?: string; color?: string; deckId?: string }
   const byId = new Map(decks.map((d) => [d.id, d]))
   // New: one the proposal's dry runs make (still so once it's applied), or not in the library.
-  const known = new Set(
-    (await ctx.store.all('topics')).filter((topic) => !topic.deleted).map((topic) => topic.path),
-  )
+  const known = new Set((await liveTopics(ctx.store)).map((topic) => topic.path))
   const made = new Set(
     proposal.items
       .flatMap((item) => item.preview)

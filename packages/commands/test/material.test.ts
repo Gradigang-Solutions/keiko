@@ -266,9 +266,9 @@ describe('material', () => {
 
   test('material follows its topic through a merge and goes with it on delete', async () => {
     const { bus, ids, materialId } = await withDocument()
-    await bus.execute('topic.create', { path: 'chemistry::krebs-cycle' })
-    const moved = (await bus.query('topic.list', { query: 'chemistry::krebs' }))[0]!
-    await bus.execute('topic.material.move', { materialId, topicId: moved.id })
+    // A topic with nothing in it and no card isn't listed: it's named by the id it was made with.
+    const moved = await bus.execute('topic.create', { path: 'chemistry::krebs-cycle' })
+    await bus.execute('topic.material.move', { materialId, topicId: moved.topicId })
 
     await bus.execute(
       'topic.merge',

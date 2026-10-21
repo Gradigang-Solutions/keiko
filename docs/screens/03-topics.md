@@ -30,7 +30,6 @@ None since 2026-10-20: search is `⌘K` and New card `⌘N`, both also in the `�
 | Title | "Topics" (Newsreader 34 px) |
 | Subtitle | "Every tag is a topic. Reference material lives here, so any deck using the tag shares it." |
 | Counts | 142 topics · 61 with material |
-| Unused topics | While some topics hold nothing (no card tagged with them, no material, no title, description, summary or pin of the user's): "4 topics have no cards and no material" with Remove…, which lists them, each ticked, to remove the ticked ones (undoable). Also on a phone, under the filter. |
 
 ## 4. Filter row
 
@@ -84,7 +83,6 @@ Large title + "+"; search field; segmented filter; "Continue" (two recent topic 
 | Switch grid/list | `ui.topics.view.set` |
 | Draft material with AI | `ai.topic.material.draft` |
 | Expand/collapse tree node | `ui.topicTree.node.set` |
-| Remove unused topics | `topic.unused.delete` |
 
 ## 11. Open questions
 
@@ -111,5 +109,6 @@ Large title + "+"; search field; segmented filter; "Continue" (two recent topic 
 - Changed (2026-10-18, owner's request): ✦ Draft with AI left the topic cards: the topic's page has it, a click away, and every card without material repeated it.
 - Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.
 - Fixed (2026-10-21, logic audit F07): Due today counts by the same rule as the topic page and the queue (one burial test), so the grid and the page agree after a day-start or time-zone change.
+- Changed (2026-10-21, owner's decision, audit F24t): topics are derived from tags. A topic is listed while a live card's note carries its tag (or one under it), or while it holds something of the user's: material, a summary, a title, a description or a pin (a topic made with material before its cards stays). One with nothing in it goes with its last card, by itself, so the "unused topics" notice and its Remove… are gone. A topic deleted on one device while another tagged a card with it is listed again, and tagging any card with a path brings its topic back, with its id. Before, a topic was its row: a deleted one stayed hidden behind tags its cards kept, and tagging again didn't bring it back.
 - Changed (2026-10-21, logic-quirks audit F24g): the list, its order (reversed included), the material filter and the phone search come from `topic.list`, and the header and tab counts from `topic.count`, instead of being worked out again on the screen. Tabs count a topic by its own material; the phone's drill-down keeps a topic under "With material" when a subtopic has some, so it still leads there.
 - Changed (2026-10-21, paged queries, owner's decision): the grid and the list read `topic.list` a page at a time, 50 topics, with "Showing 50 of 1,284" and Show more under them; the order and filters are the query's, so a page never reorders what's shown. A change re-reads the pages shown, from the first, so the list stays whole and in order. The tree still reads every topic (`topic.tree.get` whole): its filter, sibling order and the open path to the topic shown need all of them.

@@ -583,13 +583,7 @@ export const de: Catalog = {
   'topics.filter': 'Themen filtern…',
   'topics.none': 'Noch keine Themen',
   'topics.noMatch': 'Keine passenden Themen',
-  'topics.unused':
-    '{count, plural, one {# Thema hat} other {# Themen haben}} keine Karten und kein Material',
   'unused.open': 'Entfernen…',
-  'topics.unusedTitle': 'Ungenutzte Themen entfernen?',
-  'topics.unusedBody':
-    'Sie haben keine Karten, kein Material und keinen Titel, keine Beschreibung, Zusammenfassung oder Anheftung von dir. Entferne den Haken bei denen, die du behalten willst. Rückgängig holt sie zurück.',
-  'topics.unusedRemove': '{count, plural, one {# Thema entfernen} other {# Themen entfernen}}',
   'topics.expand': 'Unterthemen zeigen',
   'topics.collapse': 'Unterthemen ausblenden',
   'topics.hasMaterial': 'mit Material',
@@ -633,8 +627,8 @@ export const de: Catalog = {
   'topic.deleteTitle': '{topic} löschen?',
   'topic.deleteBody':
     'Seine Unterthemen und ihr Material werden mitgelöscht. Rückgängig stellt sie wieder her.',
-  'topic.deleteUntag':
-    'Den Tag auch von {count, plural, one {seiner Karte} other {seinen # Karten}} entfernen',
+  'topic.deleteCards':
+    '{count, plural, one {Seine Karte verliert den Tag.} other {Seine # Karten verlieren den Tag.}}',
   'topic.subtopicCount': '{count, plural, one {# Unterthema} other {# Unterthemen}}',
   'topic.updated': 'aktualisiert {when}',
   'topic.masteryWeek': '{change} diese Woche',

@@ -23,7 +23,7 @@ import {
   type StudyView,
 } from '@keiko/core'
 import { z } from 'zod'
-import { deckPath, deckSubtree, entityId, liveTopics } from '../content/lookup.ts'
+import { deckPath, deckSubtree, entityId, liveTopics, requireTopic } from '../content/lookup.ts'
 import { defineQuery, statsRangeDays, statsRanges, type StatsRange } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { faceText, LIST_TEXT } from '../ai/views.ts'
@@ -203,9 +203,7 @@ async function scopeOf(ctx: QueryContext, view: StudyView, scope: StatsScope) {
     deckIds = deckSubtree([...view.decks.values()], scope.deckId).map((d) => d.id)
   }
   if (scope?.topicId) {
-    const topic = await ctx.store.get('topics', scope.topicId)
-    if (!topic || topic.deleted) throw new CommandError('notFound', `No topic ${scope.topicId}`)
-    topicPath = topic.path
+    topicPath = (await requireTopic(ctx.store, scope.topicId)).path
   }
   return { deckIds, topicPath }
 }
@@ -687,8 +685,7 @@ export const topicWeakSpotsGet = defineQuery({
   schema: z.object({ topicId: entityId, days: z.number().int().min(1).max(365).optional() }),
   async run({ topicId, days = WEAK_SPOT_DAYS }, ctx) {
     const view = await studyView(ctx, { allCards: true })
-    const topic = (await liveTopics(ctx.store)).find((t) => t.id === topicId)
-    if (!topic) throw new CommandError('notFound', `No topic ${topicId}`)
+    const topic = await requireTopic(ctx.store, topicId)
     const first = addDays(view.today, -(days - 1))
     const inTopic = view.cards.filter((card) =>
       card.tags.some((tag) => isWithinTopic(tag, topic.path)),

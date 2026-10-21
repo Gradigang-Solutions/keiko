@@ -587,13 +587,7 @@ export const fr: Catalog = {
   'topics.filter': 'Filtrer les sujets…',
   'topics.none': 'Aucun sujet pour l’instant',
   'topics.noMatch': 'Aucun sujet ne correspond',
-  'topics.unused':
-    '{count, plural, one {# sujet n’a} other {# sujets n’ont}} ni cartes ni ressources',
   'unused.open': 'Supprimer…',
-  'topics.unusedTitle': 'Supprimer les sujets inutilisés ?',
-  'topics.unusedBody':
-    'Ils n’ont ni cartes, ni ressources, ni titre, description, résumé ou épingle de votre part. Décochez ceux que vous voulez garder. Annuler les rétablit.',
-  'topics.unusedRemove': '{count, plural, one {Supprimer # sujet} other {Supprimer # sujets}}',
   'topics.expand': 'Afficher les sous-sujets',
   'topics.collapse': 'Masquer les sous-sujets',
   'topics.hasMaterial': 'a des ressources',
@@ -637,8 +631,8 @@ export const fr: Catalog = {
   'topic.deleteTitle': 'Supprimer {topic} ?',
   'topic.deleteBody':
     'Ses sous-sujets et leurs ressources sont supprimés aussi. Annuler les rétablit.',
-  'topic.deleteUntag':
-    'Retirer aussi l’étiquette de {count, plural, one {sa carte} other {ses # cartes}}',
+  'topic.deleteCards':
+    '{count, plural, one {Sa carte perd l’étiquette.} other {Ses # cartes perdent l’étiquette.}}',
   'topic.subtopicCount': '{count, plural, one {# sous-sujet} other {# sous-sujets}}',
   'topic.updated': 'mis à jour {when}',
   'topic.masteryWeek': '{change} cette semaine',

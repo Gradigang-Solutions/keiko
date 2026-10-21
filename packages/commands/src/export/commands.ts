@@ -29,7 +29,7 @@ import {
   type Services,
 } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { deckPath, deckSubtree, entityId, liveTopics, noteTypeOf } from '../content/lookup.ts'
+import { deckPath, deckSubtree, entityId, noteTypeOf, requireTopic } from '../content/lookup.ts'
 import { loadStudyView } from '../review/load.ts'
 import { csvText } from './csv.ts'
 
@@ -55,8 +55,7 @@ async function scoped(store: ReadTables, view: StudyView, scope: ExportScope) {
     const ids = new Set(deckSubtree([...view.decks.values()], scope.deckId).map((d) => d.id))
     return { cards: cards.filter((card) => ids.has(card.deckId)), label: deck.name }
   }
-  const topic = (await liveTopics(store)).find((t) => t.id === scope.topicId)
-  if (!topic) throw new CommandError('notFound', `No topic ${scope.topicId}`)
+  const topic = await requireTopic(store, scope.topicId)
   return {
     cards: cards.filter((card) => card.tags.some((tag) => isWithinTopic(tag, topic.path))),
     label: topic.title ?? topic.path,
@@ -445,8 +444,7 @@ export const statsExport = defineCommand({
       cards = cards.filter((card) => ids.has(card.deckId))
     }
     if (scope?.topicId) {
-      const topic = (await liveTopics(ctx.store)).find((t) => t.id === scope.topicId)
-      if (!topic) throw new CommandError('notFound', `No topic ${scope.topicId}`)
+      const topic = await requireTopic(ctx.store, scope.topicId)
       cards = cards.filter((card) => card.tags.some((tag) => isWithinTopic(tag, topic.path)))
     }
     const byId = new Map(cards.map((card) => [card.id, card]))
