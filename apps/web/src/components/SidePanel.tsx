@@ -144,7 +144,7 @@ export function SidePanel({
       <div className="relative z-20 w-0 shrink-0">
         <SidePanelToggle
           label={toggleLabel}
-          className="absolute start-3 top-3 border border-line bg-surface shadow-sm"
+          className="absolute start-2 top-2 border border-line bg-surface shadow-sm"
         />
       </div>
     )
@@ -163,10 +163,12 @@ export function SidePanel({
           onPointerLeave: peek.release,
         })}
     >
-      <div className="flex h-12 shrink-0 items-center gap-1 ps-4 pe-2">
-        <h2 className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink-1">{title}</h2>
-        {actions}
+      <div className="flex h-12 shrink-0 items-center gap-1 px-2">
         <SidePanelToggle label={toggleLabel} open={open} />
+        <h2 className="ms-1 min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink-1">
+          {title}
+        </h2>
+        {actions}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">{children}</div>
     </aside>

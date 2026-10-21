@@ -128,28 +128,30 @@ export function TopicPage({ topicId }: { topicId: string }) {
         panel={panel}
         className="sticky top-0 h-dvh self-start"
       />
-      <div
-        className={cn('mx-auto flex w-full max-w-content min-w-0 flex-col gap-6 px-7 pt-7 pb-7')}
-      >
-        <TopicHeader
-          topic={topic}
-          {...(!panel.open && {
-            toggle: (
-              <SidePanelToggle label={t('topic.showTree')} peek={panel.peek} className="size-7" />
-            ),
-          })}
-        />
-        <StatsStrip topic={topic} />
-        <div className="flex flex-wrap items-start gap-6">
-          <div className="flex min-w-0 flex-[2_1_560px] flex-col gap-8">
-            <Summary topic={topic} />
-            <MaterialSections topicId={topic.id} />
-            <TopicCards topic={topic} />
-          </div>
-          <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
-            <WeakSpots topic={topic} />
-            <InDecks topic={topic} />
-            <ReviewBars topicId={topic.id} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div
+          className={cn(
+            'flex h-12 shrink-0 items-center gap-2 border-b border-line-soft pe-4',
+            panel.open ? 'ps-4' : 'ps-2',
+          )}
+        >
+          {!panel.open && <SidePanelToggle label={t('topic.showTree')} peek={panel.peek} />}
+          <TopicMeta topic={topic} />
+        </div>
+        <div className="mx-auto flex w-full max-w-content min-w-0 flex-col gap-6 px-7 pt-7 pb-7">
+          <TopicHeader topic={topic} meta={false} />
+          <StatsStrip topic={topic} />
+          <div className="flex flex-wrap items-start gap-6">
+            <div className="flex min-w-0 flex-[2_1_560px] flex-col gap-8">
+              <Summary topic={topic} />
+              <MaterialSections topicId={topic.id} />
+              <TopicCards topic={topic} />
+            </div>
+            <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
+              <WeakSpots topic={topic} />
+              <InDecks topic={topic} />
+              <ReviewBars topicId={topic.id} />
+            </div>
           </div>
         </div>
       </div>
@@ -157,42 +159,52 @@ export function TopicPage({ topicId }: { topicId: string }) {
   )
 }
 
+function TopicMeta({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
+  const t = useT()
+  const format = useFormat()
+  return (
+    <>
+      <span className="flex min-w-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-0.5">
+        <TopicDot path={topic.path} />
+        <span dir="auto" className="truncate font-mono text-[12px]">
+          {topic.path}
+        </span>
+      </span>
+      <PinToggle topic={topic} className="size-7 [&_svg]:size-3.5" />
+      {!phone && <TopicMenu topic={topic} />}
+      <span className="min-w-0 truncate text-[12.5px] text-ink-4">
+        {[
+          ...(topic.subtopics.length > 0
+            ? [t('topic.subtopicCount', { count: topic.subtopics.length })]
+            : []),
+          t('topic.updated', { when: format.daysAgo(topic.updatedAt, Date.now()) }),
+        ].join(' · ')}
+      </span>
+    </>
+  )
+}
+
 function TopicHeader({
   topic,
   phone = false,
-  toggle,
+  meta = true,
   actions,
 }: {
   topic: Topic
   phone?: boolean
-  toggle?: ReactNode
+  meta?: boolean
   actions?: ReactNode
 }) {
   const t = useT()
-  const format = useFormat()
   const [editing, setEditing] = useState(false)
   return (
     <header className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        {toggle}
-        <span className="flex items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-0.5">
-          <TopicDot path={topic.path} />
-          <span dir="auto" className="font-mono text-[12px]">
-            {topic.path}
-          </span>
-        </span>
-        <PinToggle topic={topic} className="size-7 [&_svg]:size-3.5" />
-        {!phone && <TopicMenu topic={topic} />}
-        <span className="text-[12.5px] text-ink-4">
-          {[
-            ...(topic.subtopics.length > 0
-              ? [t('topic.subtopicCount', { count: topic.subtopics.length })]
-              : []),
-            t('topic.updated', { when: format.daysAgo(topic.updatedAt, Date.now()) }),
-          ].join(' · ')}
-        </span>
-        {actions && <div className="ms-auto flex items-center">{actions}</div>}
-      </div>
+      {meta && (
+        <div className="flex flex-wrap items-center gap-2">
+          <TopicMeta topic={topic} phone={phone} />
+          {actions && <div className="ms-auto flex items-center">{actions}</div>}
+        </div>
+      )}
       <div className="group flex items-start gap-2">
         <h1
           dir="auto"
