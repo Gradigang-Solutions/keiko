@@ -152,7 +152,9 @@ export function SidePanel({
     <aside
       className={cn(
         'flex h-full flex-col border-e border-line-soft',
-        peeking ? 'absolute inset-y-0 start-0 bg-surface shadow-lg duration-120' : 'bg-pane/60',
+        peeking
+          ? 'absolute inset-y-0 start-0 bg-[color-mix(in_srgb,var(--color-pane)_60%,var(--color-paper))] shadow-lg duration-120'
+          : 'bg-pane/60',
         peeking &&
           (peek?.leaving ? 'animate-out fade-out fill-mode-forwards' : 'animate-in fade-in'),
       )}
