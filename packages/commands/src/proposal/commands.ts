@@ -27,7 +27,7 @@ import {
   type QueryContext,
 } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { asksPage, asPage, compareIds, pageOf, pageParams, type PageOrder } from '../paging.ts'
+import { asksPage, asPage, compareIds, pageOf, pageParams } from '../paging.ts'
 import { validateParams } from '../validate.ts'
 
 /** A proposal's item as it reads now: its rows those its dry run writes, and whether it applies. */
@@ -699,13 +699,9 @@ export const proposalList = defineQuery({
         items: items.length,
         accepted: items.filter((item) => item.status === 'accepted').length,
       }))
-    const order: PageOrder<(typeof rows)[number]> = {
-      compare: (a, b) => b.createdAt - a.createdAt || compareIds(a.id, b.id),
-      key: ({ id, createdAt }) => ({ id, createdAt }),
-      scope: `proposal.list:${status}`,
-    }
-    if (!asksPage(params)) return rows.toSorted(order.compare)
-    const { rows: page, paging } = pageOf(rows, order, params)
+    const sorted = rows.toSorted((a, b) => b.createdAt - a.createdAt || compareIds(a.id, b.id))
+    if (!asksPage(params)) return sorted
+    const { rows: page, paging } = pageOf(sorted, params)
     return asPage('proposals', page, paging)
   },
 })

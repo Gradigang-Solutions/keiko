@@ -1,13 +1,10 @@
 import { z } from 'zod'
-import { CommandError } from './errors.ts'
 
 /**
  * Paging (commands/queries.md, Paging): a list that grows with the library reads a page at a
  * time when the call names a `limit` or a `cursor`, and whole without either (what the screens and
  * a short list's reader want). A page holds its rows under the list's own name, with `total` (every
- * row) and `nextCursor` (null on the last page). The cursor names the last row's place in the
- * order (its sort values and id), not a count of rows: rows added or removed before it don't shift
- * the next page.
+ * row) and `nextCursor` (null on the last page). The cursor is the next page's offset, as `card.search`'s.
  */
 
 /** Rows a page holds when the call names no limit: as many as the AI reads of a list. */
@@ -49,7 +46,7 @@ export function pageParams(rows: string) {
       ),
     cursor: z
       .string()
-      .min(1)
+      .regex(/^\d+$/)
       .optional()
       .describe(
         `The page after the one that gave this nextCursor: pass the other params as they were (limit may change; ${PAGE_ROWS} rows without it).`,
@@ -65,57 +62,17 @@ export const asksPage = (params: { limit?: number | undefined; cursor?: string |
 export const isPage = (value: unknown): value is Paging =>
   typeof value === 'object' && value !== null && !Array.isArray(value) && 'nextCursor' in value
 
-/** How a list is ordered, for paging it. */
-export interface PageOrder<Row> {
-  /** A total order: it ends on what tells any two rows apart (an id, a unique path). */
-  compare(a: Row, b: Row): number
-  /** The values `compare` reads of a row: what the cursor keeps of the last row of a page. */
-  key(row: Row): Partial<Row>
-  /** The call it's an order of (its sort, its filters): a cursor from another isn't taken. */
-  scope: string
-}
-
-/** A cursor as text: opaque to callers, URL-safe, the same in every runtime. */
-const encodeCursor = (value: unknown) => encodeURIComponent(JSON.stringify(value))
-const decodeCursor = (text: string): unknown => JSON.parse(decodeURIComponent(text))
-
-/** The last row of a page a cursor names, as far as `compare` reads it. */
-function after<Row>(cursor: string, order: PageOrder<Row>): Row {
-  let decoded: unknown
-  try {
-    decoded = decodeCursor(cursor)
-  } catch {
-    decoded = null
-  }
-  const { s, k } = (decoded ?? {}) as { s?: unknown; k?: unknown }
-  if (s !== order.scope || typeof k !== 'object' || k === null) {
-    throw new CommandError('invalidParams', 'Invalid cursor', [
-      'cursor: not a nextCursor this call gave; pass it back with the same other params',
-    ])
-  }
-  return k as Row
-}
-
-/** `rows` in `order`, the page the params ask for, and what it says besides them. */
+/** The page of `rows` (already in order) the params ask for, and what it says besides them. */
 export function pageOf<Row>(
   rows: readonly Row[],
-  order: PageOrder<Row>,
   { limit = PAGE_ROWS, cursor }: { limit?: number | undefined; cursor?: string | undefined },
 ): { rows: Row[]; paging: Paging } {
-  const sorted = rows.toSorted((a, b) => order.compare(a, b))
-  let start = 0
-  if (cursor !== undefined) {
-    const last = after(cursor, order)
-    start = sorted.findIndex((row) => order.compare(row, last) > 0)
-    if (start === -1) start = sorted.length
-  }
-  const page = sorted.slice(start, start + limit)
-  const more = start + limit < sorted.length
+  const start = cursor === undefined ? 0 : Number(cursor)
   return {
-    rows: page,
+    rows: rows.slice(start, start + limit),
     paging: {
-      total: sorted.length,
-      nextCursor: more ? encodeCursor({ s: order.scope, k: order.key(page.at(-1)!) }) : null,
+      total: rows.length,
+      nextCursor: start + limit < rows.length ? String(start + limit) : null,
     },
   }
 }

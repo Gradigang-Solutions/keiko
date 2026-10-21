@@ -31,7 +31,7 @@ import {
   type Services,
 } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { asksPage, asPage, compareIds, pageOf, pageParams, type PageOrder } from '../paging.ts'
+import { asksPage, asPage, pageOf, pageParams } from '../paging.ts'
 import type { AnswerEnd, AnswerRun, Answers } from './answers.ts'
 import {
   contextItem,
@@ -697,13 +697,7 @@ export const aiChatList = defineQuery({
         updatedAt: chat.updatedAt,
       }))
     if (!asksPage(params)) return rows
-    // The order the chats come in, by activity; a cursor keeps the last one's place in it.
-    const order: PageOrder<(typeof rows)[number]> = {
-      compare: (a, b) => b.updatedAt - a.updatedAt || compareIds(a.id, b.id),
-      key: (chat) => ({ id: chat.id, updatedAt: chat.updatedAt }),
-      scope: 'ai.chat.list',
-    }
-    const { rows: page, paging } = pageOf(rows, order, params)
+    const { rows: page, paging } = pageOf(rows, params)
     return asPage('chats', page, paging)
   },
 })

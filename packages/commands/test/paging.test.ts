@@ -48,7 +48,7 @@ const lists: [string, Record<string, unknown>, string][] = [
 ]
 
 describe('paging', () => {
-  test('pages read in turn give the whole list, in its order, and a cursor keeps its place as rows are added', async () => {
+  test('pages read in turn give the whole list, in its order', async () => {
     const app = await pagedApp()
     const query = app.bus.query as AnyQuery
     await fc.assert(
@@ -70,28 +70,6 @@ describe('paging', () => {
         },
       ),
       { numRuns: 40 },
-    )
-
-    // A topic added before the cursor's place doesn't shift the next page.
-    const first = (await query('topic.list', { sort: 'name', limit: 3 })) as PageRead
-    const before = (await query('topic.list', { sort: 'name' })) as { path: string }[]
-    await app.bus.execute('note.create', {
-      deckId: app.ids.decks.chemistry,
-      noteTypeId: 'basic',
-      fields: { Front: 'First', Back: 'topic' },
-      tags: ['aaa'],
-    })
-    const next = (await query('topic.list', {
-      sort: 'name',
-      cursor: first.nextCursor,
-    })) as PageRead & { topics: { path: string }[] }
-    expect(next.total).toBe(before.length + 1)
-    expect(next.topics.map((topic) => topic.path)).toEqual(
-      before.slice(3, 3 + next.topics.length).map((topic) => topic.path),
-    )
-    // A cursor goes back to the call that gave it.
-    await expect(query('topic.list', { sort: 'cards', cursor: first.nextCursor })).rejects.toThrow(
-      'Invalid cursor',
     )
   })
 

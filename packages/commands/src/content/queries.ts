@@ -36,7 +36,6 @@ import {
   pageOf,
   pageParams,
   type Page,
-  type PageOrder,
 } from '../paging.ts'
 import { studyView } from '../review/queries.ts'
 import { masteryAt, masteryOf } from '../stats/queries.ts'
@@ -575,11 +574,7 @@ async function livePresetIds(ctx: QueryContext): Promise<Set<string>> {
 }
 
 /** Decks by name, then id. */
-const deckOrder = (rootId: string | undefined): PageOrder<DeckRow> => ({
-  compare: (a, b) => compareText(a.name, b.name) || compareIds(a.id, b.id),
-  key: ({ id, name }) => ({ id, name }),
-  scope: `deck.list:${rootId ?? ''}`,
-})
+const byDeckName = (a: DeckRow, b: DeckRow) => compareText(a.name, b.name) || compareIds(a.id, b.id)
 
 export const deckList = defineQuery({
   id: 'deck.list',
@@ -656,9 +651,9 @@ export const deckList = defineQuery({
     const root = rootId === undefined ? undefined : byId.get(rootId)
     if (rootId !== undefined && !root) throw new CommandError('notFound', `No deck ${rootId}`)
     const top = root ? [root] : decks.filter((deck) => deck.parentId === null)
-    const order = deckOrder(rootId)
-    if (!asksPage(params)) return Promise.all(top.toSorted(order.compare).map(node))
-    const { rows, paging } = pageOf(top, order, params)
+    const sorted = top.toSorted(byDeckName)
+    if (!asksPage(params)) return Promise.all(sorted.map(node))
+    const { rows, paging } = pageOf(sorted, params)
     return asPage('decks', await Promise.all(rows.map(node)), paging)
   },
   /**
@@ -810,16 +805,9 @@ export const topicTreeGet = defineQuery({
       top = [root]
     }
     if (!asksPage(params)) return top.map(node)
-    const { rows, paging } = pageOf(top, topicOrder(`topic.tree.get:${rootId ?? ''}`), params)
+    const { rows, paging } = pageOf(top, params)
     return asPage('topics', rows.map(node), paging)
   },
-})
-
-/** Topics by path (unique), as the tree lists them. */
-const topicOrder = (scope: string): PageOrder<Topic> => ({
-  compare: (a, b) => compareText(a.path, b.path) || compareIds(a.id, b.id),
-  key: ({ id, path }) => ({ id, path }),
-  scope,
 })
 
 /** The live topics (a deck's only, with `deckId`), their material by kind and their figures. */
@@ -914,25 +902,13 @@ export const topicList = defineQuery({
       studied: (a, b) =>
         (b.lastStudied ?? -Infinity) - (a.lastStudied ?? -Infinity) || a.path.localeCompare(b.path),
     }
-    // A total order (paths are unique), reversed whole when descending.
-    const listed: PageOrder<(typeof rows)[number]> = {
-      compare: (a, b) => (descending ? -1 : 1) * (order[sort](a, b) || compareIds(a.id, b.id)),
-      key: (row) => ({
-        id: row.id,
-        path: row.path,
-        mastery: row.mastery,
-        cards: row.cards,
-        due: row.due,
-        materials: row.materials,
-        createdAt: row.createdAt,
-        lastStudied: row.lastStudied,
-      }),
-      scope: `topic.list:${JSON.stringify([filter, sort, descending, needle ?? '', deckId ?? ''])}`,
-    }
-    const shown = ({ createdAt: _createdAt, ...row }: (typeof rows)[number]) => row
-    if (!asksPage(params)) return rows.toSorted(listed.compare).map(shown)
-    const page = pageOf(rows, listed, params)
-    return asPage('topics', page.rows.map(shown), page.paging)
+    // Reversed whole when descending.
+    const sorted = rows
+      .toSorted((a, b) => (descending ? -1 : 1) * (order[sort](a, b) || compareIds(a.id, b.id)))
+      .map(({ createdAt: _createdAt, ...row }) => row)
+    if (!asksPage(params)) return sorted
+    const { rows: page, paging } = pageOf(sorted, params)
+    return asPage('topics', page, paging)
   },
   /**
    * Each topic's id, path, title and figures. A whole list gives its first rows and how many
@@ -1315,17 +1291,11 @@ export const topicUnusedList = defineQuery({
   ai: 'run',
   schema: z.object(pageParams('topics')).optional(),
   async run(params = {}, ctx) {
-    const rows = (await unusedTopics(ctx.store, await ctx.store.all('topics'))).map(
-      ({ id, path }) => ({ id, path }),
-    )
-    // By path as code units, as before paging.
-    const order: PageOrder<(typeof rows)[number]> = {
-      compare: (a, b) => compareIds(a.path, b.path) || compareIds(a.id, b.id),
-      key: ({ id, path }) => ({ id, path }),
-      scope: 'topic.unused.list',
-    }
-    if (!asksPage(params)) return rows.toSorted(order.compare)
-    const { rows: page, paging } = pageOf(rows, order, params)
+    const rows = (await unusedTopics(ctx.store, await ctx.store.all('topics')))
+      .map(({ id, path }) => ({ id, path }))
+      .toSorted((a, b) => compareIds(a.path, b.path) || compareIds(a.id, b.id))
+    if (!asksPage(params)) return rows
+    const { rows: page, paging } = pageOf(rows, params)
     return asPage('topics', page, paging)
   },
 })

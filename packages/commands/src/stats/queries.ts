@@ -35,7 +35,6 @@ import {
   pageOf,
   pageParams,
   type Page,
-  type PageOrder,
 } from '../paging.ts'
 import { cardContents } from '../content/render.ts'
 import type { QueryContext } from '../define.ts'
@@ -522,23 +521,17 @@ function statsOrder<Row extends { path: string }>(
   value: (row: Row) => number | string | null,
   descending: boolean,
   idOf: (row: Row) => string,
-  scope: string,
-): PageOrder<Row> {
-  return {
-    compare(a, b) {
-      const [x, y] = [value(a), value(b)]
-      let order = 0
-      if (x === null || y === null) order = x === y ? 0 : x === null ? 1 : -1
-      else {
-        order =
-          typeof x === 'string' || typeof y === 'string' ? compareText(String(x), String(y)) : x - y
-        if (descending) order = -order
-      }
-      return order || compareText(a.path, b.path) || compareIds(idOf(a), idOf(b))
-    },
-    // Rows are a few figures each: the cursor keeps the last one whole.
-    key: (row) => row,
-    scope,
+) {
+  return (a: Row, b: Row) => {
+    const [x, y] = [value(a), value(b)]
+    let order = 0
+    if (x === null || y === null) order = x === y ? 0 : x === null ? 1 : -1
+    else {
+      order =
+        typeof x === 'string' || typeof y === 'string' ? compareText(String(x), String(y)) : x - y
+      if (descending) order = -order
+    }
+    return order || compareText(a.path, b.path) || compareIds(idOf(a), idOf(b))
   }
 }
 
@@ -597,14 +590,9 @@ export const statsByDeckGet = defineQuery({
       minutes: (row) => row.minutes,
       mature: (row) => row.matureShare,
     }
-    const order = statsOrder(
-      values[sort],
-      descending,
-      (row) => row.deckId,
-      `stats.byDeck.get:${JSON.stringify([r, sort, descending])}`,
-    )
-    if (!asksPage(params)) return rows.toSorted(order.compare)
-    const { rows: page, paging } = pageOf(rows, order, params)
+    const sorted = rows.toSorted(statsOrder(values[sort], descending, (row) => row.deckId))
+    if (!asksPage(params)) return sorted
+    const { rows: page, paging } = pageOf(sorted, params)
     return asPage('decks', page, paging) satisfies Page<'decks', Row>
   },
 })
@@ -664,14 +652,9 @@ export const statsByTopicGet = defineQuery({
       retention: (row) => row.retention,
       again: (row) => row.again,
     }
-    const order = statsOrder(
-      values[sort],
-      descending,
-      (row) => row.topicId,
-      `stats.byTopic.get:${JSON.stringify([r, sort, descending, withCards])}`,
-    )
-    if (!asksPage(params)) return rows.toSorted(order.compare)
-    const { rows: page, paging } = pageOf(rows, order, params)
+    const sorted = rows.toSorted(statsOrder(values[sort], descending, (row) => row.topicId))
+    if (!asksPage(params)) return sorted
+    const { rows: page, paging } = pageOf(sorted, params)
     return asPage('topics', page, paging) satisfies Page<'topics', Row>
   },
 })

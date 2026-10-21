@@ -29,7 +29,7 @@ import {
   type RescheduleReach,
 } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { asksPage, asPage, compareIds, pageOf, pageParams, type PageOrder } from '../paging.ts'
+import { asksPage, asPage, compareIds, pageOf, pageParams } from '../paging.ts'
 import { weekStartDay } from '../settings/catalog.ts'
 import { validateParams } from '../validate.ts'
 import {
@@ -371,14 +371,10 @@ export const reviewSessionList = defineQuery({
   async run(params, ctx) {
     const view = await studyView(ctx)
     const rows = [...sessions(view)].map(([id, reviews]) => summarize(view, id, reviews))
-    const order: PageOrder<SessionSummary> = {
-      compare: (a, b) => b.startedAt - a.startedAt || compareIds(a.id, b.id),
-      key: ({ id, startedAt }) => ({ id, startedAt }),
-      scope: 'review.session.list',
-    }
+    const sorted = rows.toSorted((a, b) => b.startedAt - a.startedAt || compareIds(a.id, b.id))
     // Without paging params, the most recent sessions alone, as before paging.
-    if (!asksPage(params)) return rows.toSorted(order.compare).slice(0, RECENT_SESSIONS)
-    const { rows: page, paging } = pageOf(rows, order, params)
+    if (!asksPage(params)) return sorted.slice(0, RECENT_SESSIONS)
+    const { rows: page, paging } = pageOf(sorted, params)
     return asPage('sessions', page, paging)
   },
 })
