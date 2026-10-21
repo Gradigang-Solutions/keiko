@@ -24,7 +24,8 @@ import {
 } from '@keiko/core'
 import { z } from 'zod'
 import { deckPath, deckSubtree, entityId, liveTopics, requireTopic } from '../content/lookup.ts'
-import { defineQuery, statsRangeDays, statsRanges, type StatsRange } from '../define.ts'
+import { defineQuery } from '../define.ts'
+import { statsRangeDays, statsRanges, type StatsRange } from '../ui/types.ts'
 import { CommandError } from '../errors.ts'
 import { faceText, LIST_TEXT } from '../ai/views.ts'
 import {

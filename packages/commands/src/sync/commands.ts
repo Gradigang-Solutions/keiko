@@ -1,11 +1,6 @@
 import { z } from 'zod'
-import {
-  defineCommand,
-  defineQuery,
-  type AvailabilityContext,
-  type Services,
-  type SyncService,
-} from '../define.ts'
+import { defineCommand, defineQuery, type AvailabilityContext } from '../define.ts'
+import type { Services, SyncService } from '../services.ts'
 import { CommandError } from '../errors.ts'
 import { reviewInProgress } from '../review/load.ts'
 

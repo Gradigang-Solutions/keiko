@@ -1,22 +1,17 @@
-import type { AgentTools, Ai } from '@keiko/ai'
-import type { AnkiExport, AnkiPackage } from '@keiko/anki'
 import type {
   Actor,
-  Chats,
   IdGenerator,
   JsonValue,
   PreviewChange,
   ProposalRow,
   ReadTables,
   SchedulingChange,
-  SyncRow,
   TableName,
   Transaction,
 } from '@keiko/core'
 import type { z } from 'zod'
 import type { SettingsReader } from './settings/read.ts'
-import type { Answers } from './ai/answers.ts'
-import type { UiAction } from './ui/actions.ts'
+import type { Services } from './services.ts'
 
 /** `propose`: the call becomes a proposal item; `never`: only a person may call it. */
 export type AiAccess = 'run' | 'propose' | 'never'
@@ -112,24 +107,21 @@ export interface SettingInfo {
   readonly unit?: 'percent'
 }
 
-export interface CommandInfo {
-  readonly id: string
-  readonly title: string
-  readonly writes: boolean
-  readonly undo?: false
-  readonly confirm?: true
-  readonly ai: AiAccess
-  readonly long?: true
-  readonly keys?: string
-  readonly keysScope?: KeysScope
-  readonly schema?: z.ZodType | undefined
-  blobs?(params: unknown, read: BlobContext): readonly string[] | Promise<readonly string[]>
-  reschedules?(
-    params: unknown,
-    read: ReadTables,
-    commands: ReadonlyMap<string, CommandInfo>,
-  ): Promise<SchedulingChange>
-}
+export type CommandInfo = Pick<
+  AnyCommand,
+  | 'id'
+  | 'title'
+  | 'writes'
+  | 'undo'
+  | 'confirm'
+  | 'ai'
+  | 'long'
+  | 'keys'
+  | 'keysScope'
+  | 'schema'
+  | 'blobs'
+  | 'reschedules'
+>
 
 /** Everything a command may use: no wall clock, no randomness, no UI. */
 export interface CommandContext {
@@ -153,248 +145,6 @@ export interface CommandContext {
   readonly history: UndoHistory
   readonly commands: ReadonlyMap<string, CommandInfo>
   readonly services: Services
-}
-
-export interface BlobService {
-  has(blobId: string): Promise<boolean>
-  /** Fetched from the account's files when this device has none; null when it can't be had. */
-  bytes?(blobId: string): Promise<Uint8Array | null>
-}
-
-export interface DocumentService {
-  pages(blobId: string): Promise<string[]>
-}
-
-export interface SyncService {
-  /** `replaced`: the server's library was replaced while this device has changes. */
-  run(): Promise<{ status: 'synced' | 'replaced'; incoming: number; pushed: number }>
-  /** The replaced library is kept on this device as an earlier version. */
-  download(): Promise<{ backupId: string }>
-  /** A new generation, which other devices download; the server keeps the old one as a backup. */
-  upload(): Promise<{ generation: string }>
-  /** Every row becomes this device's again, to push wherever it syncs next. */
-  leaveAccount(): Promise<void>
-  /**
-   * Backs up the current library on this device; `remote` then uploads it. A library that has
-   * synced with an account can only be replaced with `remote`.
-   */
-  replaceLibrary(
-    rows: readonly SyncRow[],
-    options: {
-      remote: boolean
-      reason?: ReplaceReason
-      progress?: (progress: Progress) => void
-      signal?: Signal
-      /** Called once the checks that need no files have passed. */
-      keepFiles?: () => Promise<void>
-    },
-  ): Promise<{ replaced: boolean; rows: number; backupId?: string }>
-  status(): Promise<{
-    /** `blocked`: the server holds a library this app can't read (update Keiko). */
-    state: 'idle' | 'syncing' | 'replaced' | 'blocked'
-    reason?: string
-    generation: string | null
-    pending: number
-    lastSyncedAt: number | null
-    progress?: { step: SyncStepName; done: number; total: number | null } | null
-  }>
-}
-
-type SyncStepName = 'download' | 'prepare' | 'media' | 'upload'
-
-/** Each import step opens the uploaded package; the service keeps it open between steps. */
-export interface AnkiService {
-  open(blobId: string): Promise<AnkiPackage>
-  /** One write per batch where the platform can. Content-addressed; ids in order. */
-  storeMedia(files: readonly Uint8Array[]): Promise<string[]>
-  release(blobId: string): Promise<void>
-}
-
-/** Refusals are `AccountError`s, `reason` `freshSignIn` when the action needs a recent sign-in. */
-export interface AccountService {
-  /** Needs a fresh sign-in. */
-  deleteAccount(): Promise<void>
-  removeDevice(deviceId: string): Promise<void>
-  listDevices(): Promise<
-    { deviceId: string; name: string; platform: string; lastSyncAt: number | null }[]
-  >
-  listConnections(): Promise<{
-    endpoint: string
-    connections: { clientId: string; name: string; connectedAt: number }[]
-  }>
-  removeConnection(clientId: string): Promise<void>
-  registerDevice(device: { deviceId: string; name: string; platform: string }): Promise<void>
-  updateProfile(profile: { name?: string; image?: string | null }): Promise<void>
-  /** A public, absolute URL: other devices and apps show it without a session. */
-  pictureUrl(userId: string, hash: string): Promise<string>
-}
-
-export interface SignedInAccount {
-  userId: string
-  name: string
-  email: string | null
-  image: string | null
-}
-
-/** Signing in is the interface's ceremony, not a command: it can wait on the user for minutes. */
-export interface AuthService {
-  /** The browser may hold several accounts' sessions; the others stay. */
-  signOut(userId: string): Promise<void>
-}
-
-export type Route =
-  | { screen: 'home' }
-  | { screen: 'decks' }
-  | { screen: 'deck'; deckId: string }
-  | { screen: 'topics'; deckId?: string }
-  | { screen: 'topic'; topicId: string }
-  | { screen: 'material'; materialId: string }
-  | { screen: 'browse'; query?: string }
-  | { screen: 'stats' }
-  | { screen: 'settings'; section?: SettingsSection }
-  | { screen: 'noteType'; noteTypeId: string }
-  | { screen: 'more' }
-  | { screen: 'ai'; chatId?: string }
-
-export interface UiService {
-  navigate(route: Route): void
-  canGoBack(): boolean
-  back(): void
-  act(action: UiAction): void
-}
-
-export const settingsSections = [
-  'general',
-  'review',
-  'ai',
-  'aiLog',
-  'appearance',
-  'noteTypes',
-  'shortcuts',
-  'sync',
-  'connectedApps',
-  'data',
-] as const
-export type SettingsSection = (typeof settingsSections)[number]
-
-export type { UiAction }
-
-export const searchFilters = ['all', 'cards', 'topics', 'decks'] as const
-export type SearchFilter = (typeof searchFilters)[number]
-
-export const statsRanges = ['1m', '3m', 'ytd', '1y', 'all'] as const
-export type StatsRange = (typeof statsRanges)[number]
-
-export function statsRangeDays(range: StatsRange, today: string): number | null {
-  if (range === 'all') return null
-  if (range !== 'ytd') return { '1m': 30, '3m': 90, '1y': 365 }[range]
-  const start = Date.parse(`${today.slice(0, 4)}-01-01T00:00:00Z`)
-  return Math.round((Date.parse(`${today}T00:00:00Z`) - start) / 86_400_000) + 1
-}
-
-export const browseColumns = [
-  'front',
-  'tags',
-  'status',
-  'due',
-  'position',
-  'lapses',
-  'deck',
-  'interval',
-] as const
-export type BrowseColumn = (typeof browseColumns)[number]
-
-export const browseOrders = [
-  'created',
-  'due',
-  'position',
-  'front',
-  'deck',
-  'interval',
-  'lapses',
-] as const
-export type BrowseOrder = (typeof browseOrders)[number]
-
-export const topicFilters = ['all', 'with', 'without'] as const
-export type TopicFilter = (typeof topicFilters)[number]
-
-export const topicOrders = [
-  'mastery',
-  'name',
-  'cards',
-  'due',
-  'materials',
-  'recent',
-  'studied',
-] as const
-export type TopicOrder = (typeof topicOrders)[number]
-
-export const topicViews = ['grid', 'list'] as const
-export type TopicView = (typeof topicViews)[number]
-
-export const editorModes = ['write', 'split', 'preview'] as const
-export type EditorMode = (typeof editorModes)[number]
-
-export const deckSorts = ['due', 'name', 'studied', 'maturity'] as const
-export type DeckSort = (typeof deckSorts)[number]
-
-export interface ExportedFile {
-  blobId: string
-  name: string
-  type: string
-  size: number
-}
-
-export interface ExportService {
-  ankiPackage(
-    data: Omit<AnkiExport, 'media'>,
-    media: readonly { name: string; blobId: string }[],
-    name: string,
-  ): Promise<ExportedFile>
-  text(content: string, name: string, type: string): Promise<ExportedFile>
-}
-
-export interface Services {
-  ai?: Ai
-  chats?: Chats
-  answers?: Answers
-  agentTools?: (options: {
-    chatId?: string
-    include?: (id: string, kind: 'query' | 'proposed' | 'direct') => boolean
-    proposalId?: string
-    task?: string
-    core?: readonly string[]
-  }) => AgentTools & { proposalId(): string | null }
-  ui?: UiService
-  auth?: AuthService
-  account?: AccountService
-  exports?: ExportService
-  blobs?: BlobService
-  documents?: DocumentService
-  sync?: SyncService
-  anki?: AnkiService
-  libraryFiles?: LibraryFileService
-  languages?: () => readonly string[]
-}
-
-export interface LibraryFileService {
-  write(options: { media: boolean; name: string }): Promise<ExportedFile>
-  /**
-   * The file is untrusted: `keepFiles` stores its files (each must hash to its name) once the
-   * caller has checked the rows.
-   */
-  open(blobId: string): Promise<{ rows: SyncRow[]; keepFiles(): Promise<void> }>
-  versions(): Promise<LibraryVersion[]>
-  openVersion(versionId: string): Promise<{ rows: SyncRow[] }>
-}
-
-export type ReplaceReason = 'download' | 'file' | 'version'
-
-export interface LibraryVersion {
-  id: string
-  at: number
-  /** Null on copies kept before reasons were recorded. */
-  reason: ReplaceReason | null
 }
 
 export interface BlobContext {

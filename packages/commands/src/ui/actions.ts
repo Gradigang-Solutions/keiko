@@ -3,12 +3,12 @@ import { z } from 'zod'
 import { entityId } from '../content/lookup.ts'
 import {
   defineCommand,
-  editorModes,
   type AvailabilityContext,
   type KeysScope,
   type PaletteInfo,
   type Schema,
 } from '../define.ts'
+import { editorModes } from './types.ts'
 import { CommandError } from '../errors.ts'
 
 /** Writes nothing: hands `{ type: <id without "ui.">, ...params }` to the interface, which holds the state it acts on. */

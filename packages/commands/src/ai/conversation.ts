@@ -1,6 +1,7 @@
 import type { Message, Part, Usage } from '@keiko/ai'
 import { z } from 'zod'
-import type { Services, StatsRange } from '../define.ts'
+import type { Services } from '../services.ts'
+import type { StatsRange } from '../ui/types.ts'
 import type { AnswerEnd } from './answers.ts'
 
 const id = z.string().min(1).max(100)

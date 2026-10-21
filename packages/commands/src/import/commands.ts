@@ -19,7 +19,8 @@ import {
   type ScheduleChange,
 } from '@keiko/core'
 import { z } from 'zod'
-import { defineCommand, type AnkiService, type CommandContext } from '../define.ts'
+import { defineCommand, type CommandContext } from '../define.ts'
+import type { AnkiService } from '../services.ts'
 import { CommandError } from '../errors.ts'
 import {
   allNoteTypes,

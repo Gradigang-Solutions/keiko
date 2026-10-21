@@ -22,7 +22,8 @@ import {
   noteTypeOf,
   requireTopic,
 } from '../content/lookup.ts'
-import type { CommandContext, QueryContext, StatsRange } from '../define.ts'
+import type { CommandContext, QueryContext } from '../define.ts'
+import type { StatsRange } from '../ui/types.ts'
 import {
   AGAIN_BLOCK,
   againBlocks,

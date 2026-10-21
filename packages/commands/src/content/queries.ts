@@ -25,7 +25,8 @@ import {
   templateOf,
 } from '@keiko/core'
 import { z } from 'zod'
-import { defineQuery, topicOrders, type QueryContext } from '../define.ts'
+import { defineQuery, type QueryContext } from '../define.ts'
+import { topicOrders } from '../ui/types.ts'
 import { CommandError } from '../errors.ts'
 import { FACE_TEXT, clip, faceText, firstRows, LIST_TEXT } from '../ai/views.ts'
 import {

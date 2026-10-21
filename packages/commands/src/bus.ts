@@ -1,23 +1,15 @@
 import {
-  isSynced,
-  ownFields,
-  redirectIds,
-  returnedIdRedirects,
   reportError,
-  sameJson,
   type Actor,
   type HlcClock,
   type IdGenerator,
   type JsonValue,
-  type PreviewChange,
   type ProposalRow,
   type ReadTables,
-  type Row,
   type RowChange,
   type Store,
   type TableName,
   type Transaction,
-  type WritableTable,
 } from '@keiko/core'
 import { isExternal } from './actors.ts'
 import type {
@@ -27,18 +19,15 @@ import type {
   CommandContext,
   CommandInfo,
   CommandStore,
-  DraftItem,
-  HistoryStep,
   LongRun,
   PrepareContext,
   Progress,
   QueryContext,
   RunEffect,
-  Services,
   Signal,
-  UndoHistory,
 } from './define.ts'
-import { subjectOf } from './app/steps.ts'
+import { createUndoHistory, writeBack, type KeptHistory } from './history.ts'
+import type { Services } from './services.ts'
 import { CommandError } from './errors.ts'
 import {
   commands as registeredCommands,
@@ -50,7 +39,7 @@ import {
   type QueryMap,
 } from './registry.ts'
 import { writeProposal } from './proposal/commands.ts'
-import { rescheduleReach } from './review/queries.ts'
+import { draftCall, draftProposal, previewOf, type DryRun } from './proposal/dryRun.ts'
 import { createSettingsReader } from './settings/read.ts'
 import { validateParams } from './validate.ts'
 
@@ -188,70 +177,6 @@ export interface Bus {
   clearHistory(): Promise<void>
 }
 
-interface HistoryEntry {
-  runId: string
-  commandId: string
-  changes: RowChange[]
-  scope?: string
-  at: number
-}
-
-/** An older step is out of mind: undone only when named (`app.undo`'s `runId`). */
-export const RECENT_STEP_MS = 10 * 60_000
-
-/**
- * In the library's meta, which never syncs: the index (both stacks' run ids) here, each entry
- * under its own key, written once.
- */
-export const UNDO_HISTORY = 'undoHistory'
-const entryKey = (runId: string) => `${UNDO_HISTORY}:${runId}`
-const HISTORY_FORMAT = 6
-
-export interface KeptHistory {
-  undo: HistoryEntry[]
-  redo: HistoryEntry[]
-}
-
-/** An index of another format is dropped. */
-export async function loadUndoHistory(store: Store): Promise<KeptHistory> {
-  const index = (await store.meta(UNDO_HISTORY)) as
-    { v: number; undo: string[]; redo: string[] } | undefined
-  if (index?.v !== HISTORY_FORMAT) return { undo: [], redo: [] }
-  const read = async (runIds: string[]) => {
-    const entries: HistoryEntry[] = []
-    for (const runId of runIds) {
-      const entry = await store.meta(entryKey(runId))
-      if (entry !== undefined) entries.push(entry as unknown as HistoryEntry)
-    }
-    return entries
-  }
-  return { undo: await read(index.undo), redo: await read(index.redo) }
-}
-
-/**
- * The device's own tables are left out: only this device writes them, some in runs that leave no
- * step. So are derived fields (a card's copy of its note's tags): `derive` puts them right after.
- */
-async function holds(tx: Transaction, changes: readonly RowChange[], side: 'before' | 'after') {
-  const byTable = new Map<TableName, RowChange[]>()
-  for (const change of changes) {
-    if (!isSynced(change.table)) continue
-    const list = byTable.get(change.table) ?? []
-    list.push(change)
-    byTable.set(change.table, list)
-  }
-  for (const [table, list] of byTable) {
-    const rows = await tx.getMany(
-      table,
-      list.map((change) => change.id),
-    )
-    const differs = (change: RowChange, row: object | null) =>
-      !sameJson(ownFields(table, row), ownFields(table, change[side]))
-    if (list.some((change, i) => differs(change, rows[i] ?? null))) return false
-  }
-  return true
-}
-
 interface Run {
   runId: string
   order: number
@@ -268,7 +193,7 @@ interface Run {
   effects: Set<RunEffect>
 }
 
-export function effectsOf(def: AnyCommand, params: unknown): readonly RunEffect[] {
+function effectsOf(def: AnyCommand, params: unknown): readonly RunEffect[] {
   const { effects } = def
   return typeof effects === 'function' ? effects(params) : (effects ?? [])
 }
@@ -332,45 +257,6 @@ const tablesOf = (changes: readonly RowChange[]) => [
   ...new Set(changes.map((change) => change.table)),
 ]
 
-const previewOf = (changes: readonly RowChange[]): PreviewChange[] =>
-  JSON.parse(
-    JSON.stringify(changes.map(({ table, id, before, after }) => ({ table, id, before, after }))),
-  ) as PreviewChange[]
-
-/** `params` with the ids a create made and wasn't given, under the keys it returned them as. */
-function pinnedIds(
-  def: AnyCommand,
-  params: JsonValue,
-  result: unknown,
-  created: ReadonlySet<string>,
-): JsonValue {
-  if (!params || typeof params !== 'object' || Array.isArray(params)) return params
-  if (!result || typeof result !== 'object') return params
-  let pinned = params
-  for (const [key, value] of Object.entries(result)) {
-    if (!key.endsWith('Id') || typeof value !== 'string' || !created.has(value)) continue
-    if (key in pinned) continue
-    const next = { ...pinned, [key]: value }
-    try {
-      validateParams(def, next)
-      pinned = next
-    } catch (error) {
-      // Not a param it takes: left as it was.
-      if (!(error instanceof CommandError)) throw error
-    }
-  }
-  return pinned
-}
-
-function changedSince(earlier: readonly RowChange[], latest: readonly RowChange[]): RowChange[] {
-  const then = new Map(earlier.map((change) => [`${change.table}\0${change.id}`, change.after]))
-  return latest.flatMap((change) => {
-    const key = `${change.table}\0${change.id}`
-    const before = then.has(key) ? then.get(key)! : change.before
-    return sameJson(before, change.after) ? [] : [{ ...change, before }]
-  })
-}
-
 export function createBus(options: BusOptions): Bus {
   const commandList = options.commands ?? registeredCommands
   const queryList = options.queries ?? registeredQueries
@@ -380,45 +266,10 @@ export function createBus(options: BusOptions): Bus {
   const now = options.now ?? (() => Date.now())
   const timeZone = options.timeZone ?? (() => Intl.DateTimeFormat().resolvedOptions().timeZone)
   const services = options.services ?? {}
-  const undoLimit = options.undoLimit ?? 100
   const listeners = new Set<(record: RunRecord) => void>()
   const activityListeners = new Set<(activity: Activity) => void>()
   let activityKeys = 0
   const onListenerError = options.onListenerError ?? reportError
-  const keeps = options.undoHistory !== undefined
-  const undoStack: HistoryEntry[] = [...(options.undoHistory?.undo ?? [])]
-  const redoStack: HistoryEntry[] = [...(options.undoHistory?.redo ?? [])]
-  const written = new Set([...undoStack, ...redoStack].map((entry) => entry.runId))
-
-  /** One save after another: new entries first, then the index, then the orphaned entries go. */
-  let saving = Promise.resolve()
-  function keepHistory(): Promise<void> {
-    if (!keeps) return saving
-    const entries = [...undoStack, ...redoStack]
-    const index = {
-      v: HISTORY_FORMAT,
-      undo: undoStack.map((entry) => entry.runId),
-      redo: redoStack.map((entry) => entry.runId),
-    }
-    const { store } = options
-    saving = saving
-      .then(async () => {
-        for (const entry of entries) {
-          if (written.has(entry.runId)) continue
-          await store.setMeta(entryKey(entry.runId), entry as unknown as JsonValue)
-          written.add(entry.runId)
-        }
-        await store.setMeta(UNDO_HISTORY, index)
-        const live = new Set(entries.map((entry) => entry.runId))
-        for (const runId of [...written].filter((id) => !live.has(id))) {
-          await store.setMeta(entryKey(runId), undefined)
-          written.delete(runId)
-        }
-      })
-      .catch((error: unknown) => onListenerError(error))
-    return saving
-  }
-
   const committedSettings = createSettingsReader(options.store)
 
   /**
@@ -477,26 +328,16 @@ export function createBus(options: BusOptions): Bus {
     }
   }
 
-  /**
-   * A run of its own with a new HLC, so it syncs and wins like any change. Writes nothing and
-   * returns false when its rows changed since (a synced edit), which writing back would overwrite.
-   */
-  async function restore(entry: HistoryEntry, side: 'before' | 'after', long?: LongRun) {
+  /** A run of its own with a new HLC, so it syncs and wins like any change. */
+  async function restore(changes: readonly RowChange[], side: 'before' | 'after', long?: LongRun) {
     const run = newRun(
       'user',
       long ? { signal: long.signal, onProgress: (progress) => long.progress(progress) } : {},
     )
     const startedAt = now()
-    const { result: restored, changes } = await transact(run, async (tx) => {
-      if (!(await holds(tx, entry.changes, side === 'before' ? 'after' : 'before'))) return false
-      for (const change of side === 'before' ? entry.changes.toReversed() : entry.changes) {
-        const row = change[side]
-        const table = change.table as WritableTable
-        if (row) await tx.put(table, row as Row<WritableTable>)
-        else await tx.delete(table, change.id)
-      }
-      return true
-    })
+    const { result: restored, changes: written } = await transact(run, (tx) =>
+      writeBack(tx, changes, side),
+    )
     if (!restored) return false
     emitRecord({
       runId: run.runId,
@@ -508,83 +349,21 @@ export function createBus(options: BusOptions): Bus {
       effects: [],
       hlc: run.hlc,
       timeZone: run.timeZone,
-      tables: tablesOf(changes),
+      tables: tablesOf(written),
       durationMs: now() - startedAt,
     })
     return true
   }
 
-  function stepOf(entry: HistoryEntry): HistoryStep {
-    const counts = new Map<TableName, number>()
-    for (const change of entry.changes) {
-      counts.set(change.table, (counts.get(change.table) ?? 0) + 1)
-    }
-    const subject = subjectOf(entry.changes)
-    return {
-      runId: entry.runId,
-      commandId: entry.commandId,
-      at: entry.at,
-      ...(entry.scope ? { scope: entry.scope } : {}),
-      ...(subject ? { subject } : {}),
-      rows: [...counts].map(([table, count]) => ({ table, count })),
-    }
-  }
-
-  const history: UndoHistory = {
-    clear() {
-      undoStack.length = 0
-      redoStack.length = 0
-      void keepHistory()
-    },
-    canUndo: () => undoStack.length > 0,
-    canRedo: () => redoStack.length > 0,
-    async undo(long, { scope, runId } = {}) {
-      const entry = undoStack.at(-1)
-      if (!entry) return null
-      if (scope !== undefined && entry.scope !== scope) return null
-      if (runId !== undefined && entry.runId !== runId) return null
-      const step = { runId: entry.runId, commandId: entry.commandId }
-      // A step out of mind is only taken back when named. A screen's own Undo (scoped) reaches only
-      // the steps made on it.
-      if (runId === undefined && scope === undefined && now() - entry.at > RECENT_STEP_MS) {
-        return { status: 'old', ...step, at: entry.at }
-      }
-      undoStack.pop()
-      let restored: boolean
-      try {
-        restored = await restore(entry, 'before', long)
-      } catch (error) {
-        undoStack.push(entry)
-        throw error
-      }
-      // Changed since, it can't be undone: it leaves the history.
-      if (restored) redoStack.push(entry)
-      await keepHistory()
-      return { status: restored ? 'undone' : 'changed', ...step }
-    },
-    async redo(long) {
-      const entry = redoStack.pop()
-      if (!entry) return null
-      let restored: boolean
-      try {
-        restored = await restore(entry, 'after', long)
-      } catch (error) {
-        redoStack.push(entry)
-        throw error
-      }
-      if (restored) undoStack.push(entry)
-      await keepHistory()
-      return {
-        status: restored ? 'redone' : 'changed',
-        runId: entry.runId,
-        commandId: entry.commandId,
-      }
-    },
-    steps: () => ({
-      undo: undoStack.toReversed().map(stepOf),
-      redo: redoStack.toReversed().map(stepOf),
-    }),
-  }
+  const undo = createUndoHistory({
+    store: options.store,
+    ...(options.undoHistory ? { kept: options.undoHistory } : {}),
+    limit: options.undoLimit ?? 100,
+    now,
+    onError: onListenerError,
+    restore,
+  })
+  const { history } = undo
 
   function availability(actor: Actor): AvailabilityContext {
     return {
@@ -693,6 +472,15 @@ export function createBus(options: BusOptions): Bus {
     return result
   }
 
+  function dryRunOf(run: Run): DryRun {
+    return {
+      transact: (fn) => transact(run, fn, { dryRun: true }),
+      invoke: (def, params) => invoke(run, def, params),
+      context: (def) => contextFor(run, def.id),
+      commands: commandsById,
+    }
+  }
+
   async function propose(
     def: AnyCommand,
     params: unknown,
@@ -706,76 +494,17 @@ export function createBus(options: BusOptions): Bus {
       throw new CommandError('failed', `${def.id} can't be proposed`)
     }
     const current = newRun(actor, execute)
-    let stored = params as JsonValue
-    let summary: string | undefined
-    let made: unknown
-    let makes: string[] = []
-    // Previewed on top of the proposal's earlier included items, so it can build on them.
-    const { result: preview } = await transact(
-      current,
-      async (tx) => {
-        const given = call.proposalId ? await tx.get('proposals', call.proposalId) : undefined
-        const earlier = given?.status === 'pending' ? given : undefined
-        // A create that found the thing already there (a deck by name) returns another id; later
-        // items follow it.
-        const redirects = new Map<string, string>()
-        for (const item of earlier?.items ?? []) {
-          const itemDef = item.status === 'accepted' ? commandsById.get(item.commandId) : undefined
-          if (!itemDef) continue
-          try {
-            const itemParams = redirectIds(item.params, redirects)
-            const result = await invoke(current, itemDef, validateParams(itemDef, itemParams))
-            for (const [from, to] of returnedIdRedirects(itemParams, result))
-              redirects.set(from, to)
-          } catch (error) {
-            if (!(error instanceof CommandError)) throw error
-            throw new CommandError(
-              error.code,
-              `An earlier change in this proposal no longer applies (${item.commandId}: ${error.message})`,
-              error.issues,
-            )
-          }
-        }
-        const before = tx.changes()
-        // Made exact on the library as the earlier items leave it: what's stored is what applies.
-        const frozen = def.freeze ? await def.freeze(parsed, contextFor(current, def.id)) : null
-        stored = (frozen?.params ?? params) as JsonValue
-        summary = frozen?.summary
-        const redirected =
-          redirects.size || frozen ? validateParams(def, redirectIds(stored, redirects)) : parsed
-        // Only a problem the change brings refuses the call; one that was there before (an edit to
-        // a note that already broke a rule) doesn't.
-        const check = def.checkProposal
-        const prior = check ? await check(redirected, undefined, tx) : []
-        const result = await invoke(current, def, redirected)
-        made = result
-        const after = check ? await check(redirected, result, tx) : []
-        const brought = after.find(
-          (problem) => !prior.some((p) => p.code === problem.code && p.subject === problem.subject),
-        )
-        if (brought) throw new CommandError('failed', brought.message)
-        const changes = changedSince(before, tx.changes())
-        // An id it made that the call didn't choose is stored with it, so applying makes that one,
-        // which later changes name, even once an edit changes what it's made from.
-        const created = new Set(changes.filter((c) => c.before === null).map((c) => c.id))
-        stored = pinnedIds(def, stored, result, created)
-        makes = [
-          ...new Set([
-            ...changes.filter((change) => change.before === null).map((change) => change.id),
-            ...returnedIdRedirects(redirected, result).keys(),
-          ]),
-        ]
-        return changes
-      },
-      { dryRun: true },
-    )
+    const draft = await draftCall(dryRunOf(current), def, params, parsed, call.proposalId)
+    const told = {
+      ...(draft.summary ? { summary: draft.summary } : {}),
+      ...(draft.made !== undefined ? { made: draft.made } : {}),
+    }
     if (call.dryRun) {
       return {
         result: {
           checked: true,
-          ...(summary ? { summary } : {}),
-          ...(made !== undefined ? { made } : {}),
-          changes: preview.reduce<Record<string, number>>((counts, change) => {
+          ...told,
+          changes: draft.changes.reduce<Record<string, number>>((counts, change) => {
             counts[change.table] = (counts[change.table] ?? 0) + 1
             return counts
           }, {}),
@@ -796,68 +525,16 @@ export function createBus(options: BusOptions): Bus {
           ...(call.task ? { task: call.task } : {}),
         },
         commandId: def.id,
-        params: stored,
-        preview: previewOf(preview),
-        makes,
+        params: draft.params,
+        preview: previewOf(draft.changes),
+        makes: draft.makes,
       }),
     )
     emitRecord({
-      ...recordOf(current, def.id, stored, startedAt, changes, []),
+      ...recordOf(current, def.id, draft.params, startedAt, changes, []),
       proposal: call,
     })
-    return {
-      result: {
-        ...result,
-        ...(summary ? { summary } : {}),
-        ...(made !== undefined ? { made } : {}),
-      },
-      changes,
-      runId: current.runId,
-    }
-  }
-
-  /** An item that can't run says why; the later ones still run. */
-  async function dryRunProposal(proposal: ProposalRow): Promise<DraftItem[]> {
-    const run = newRun(proposal.source.actor, {})
-    const drafts = new Map<string, DraftItem>()
-    const ordered = [
-      ...proposal.items.filter((item) => item.status === 'accepted'),
-      ...proposal.items.filter((item) => item.status !== 'accepted'),
-    ]
-    await transact(
-      run,
-      async (tx) => {
-        const redirects = new Map<string, string>()
-        for (const item of ordered) {
-          const before = tx.changes()
-          let error: string | null = null
-          let rescheduled: DraftItem['rescheduled'] = null
-          try {
-            const def = commandsById.get(item.commandId)
-            // Items come from synced data: one applying would refuse fails here too.
-            if (def?.ai !== 'propose') {
-              throw new CommandError('failed', `${item.commandId} can't be applied from a proposal`)
-            }
-            const params = redirectIds(item.params, redirects)
-            const parsed = validateParams(def, params)
-            rescheduled = await rescheduleReach(def, parsed, tx, commandInfo)
-            const result = await invoke(run, def, parsed)
-            for (const [from, to] of returnedIdRedirects(params, result)) redirects.set(from, to)
-          } catch (failure) {
-            if (!(failure instanceof CommandError)) throw failure
-            error = failure.message
-          }
-          drafts.set(item.itemId, {
-            itemId: item.itemId,
-            changes: previewOf(changedSince(before, tx.changes())),
-            error,
-            rescheduled,
-          })
-        }
-      },
-      { dryRun: true },
-    )
-    return proposal.items.map((item) => drafts.get(item.itemId)!)
+    return { result: { ...result, ...told }, changes, runId: current.runId }
   }
 
   function recordOf(
@@ -996,23 +673,16 @@ export function createBus(options: BusOptions): Bus {
           dryRun: mode.preview,
         })
       }
-      if (!mode.preview && current.clearsHistory) {
-        undoStack.length = 0
-        redoStack.length = 0
-        await keepHistory()
-      }
+      if (!mode.preview && current.clearsHistory) await undo.clear()
       // A run that changed nothing (an idempotent repeat) leaves no undo step.
       if (!mode.preview && def.writes && def.undo !== false && outcome.changes.length > 0) {
-        undoStack.push({
+        await undo.push({
           runId: current.runId,
           commandId: id,
           changes: outcome.changes,
           ...(execute.undoScope ? { scope: execute.undoScope } : {}),
           at: current.at,
         })
-        if (undoStack.length > undoLimit) undoStack.shift()
-        redoStack.length = 0
-        await keepHistory()
       }
       done = {
         value: { ...outcome, runId: current.runId },
@@ -1070,7 +740,8 @@ export function createBus(options: BusOptions): Bus {
         now: now(),
         timeZone: timeZone(),
         history: { steps: history.steps },
-        dryRun: dryRunProposal,
+        dryRun: (proposal: ProposalRow) =>
+          draftProposal(dryRunOf(newRun(proposal.source.actor, {})), proposal),
       }
       return def.run(validateParams(def, params), ctx) as never
     },
@@ -1109,11 +780,7 @@ export function createBus(options: BusOptions): Bus {
         ...(made !== undefined ? { result: made } : {}),
       }
     },
-    clearHistory() {
-      undoStack.length = 0
-      redoStack.length = 0
-      return keepHistory()
-    },
+    clearHistory: undo.clear,
     onRun(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)

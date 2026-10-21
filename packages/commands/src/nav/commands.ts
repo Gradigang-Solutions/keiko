@@ -1,13 +1,8 @@
 import { builtInNoteTypeIds } from '@keiko/core'
 import { z } from 'zod'
-import {
-  defineCommand,
-  settingsSections,
-  type PaletteInfo,
-  type Route,
-  type Services,
-  type UiService,
-} from '../define.ts'
+import { defineCommand, type PaletteInfo } from '../define.ts'
+import type { Services } from '../services.ts'
+import { settingsSections, type Route, type UiService } from '../ui/types.ts'
 import { CommandError } from '../errors.ts'
 import { requireTopic } from '../content/lookup.ts'
 

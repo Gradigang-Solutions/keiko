@@ -21,13 +21,9 @@ import {
 } from '@keiko/core'
 import { fieldText, markdownToAnki } from '@keiko/markdown'
 import { z } from 'zod'
-import {
-  defineCommand,
-  statsRangeDays,
-  statsRanges,
-  type ExportService,
-  type Services,
-} from '../define.ts'
+import { defineCommand } from '../define.ts'
+import type { ExportService, Services } from '../services.ts'
+import { statsRangeDays, statsRanges } from '../ui/types.ts'
 import { CommandError } from '../errors.ts'
 import { deckPath, deckSubtree, entityId, noteTypeOf, requireTopic } from '../content/lookup.ts'
 import { loadStudyView } from '../review/load.ts'

@@ -8,7 +8,8 @@ import {
   type LoggedRequest,
 } from '@keiko/ai'
 import { z } from 'zod'
-import { defineCommand, defineQuery, type Services } from '../define.ts'
+import { defineCommand, defineQuery } from '../define.ts'
+import type { Services } from '../services.ts'
 import { CommandError } from '../errors.ts'
 import { csvText } from '../export/csv.ts'
 

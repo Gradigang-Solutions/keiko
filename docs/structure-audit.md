@@ -18,11 +18,6 @@ A read of the apps and packages for structural problems, duplicated logic and ha
 
 ## Structure
 
-### S3. `bus.ts` and `define.ts` hold several jobs each
-
-- `createBus` (`packages/commands/src/bus.ts`, from about line 374) is one closure holding the undo history (`keepHistory`, `restore`, `stepOf`, `history`, with `loadUndoHistory` and `holds` above it), proposals (`propose`, `dryRunProposal`) and `runCommand`. Move the undo history to its own file and the proposal dry run to `proposal/`, over a small internal API.
-- `define.ts` mixes command and query definition types, about 200 lines of service interfaces (Sync, Account, Anki, Export, LibraryFiles…) and screen types (`Route`, `UiAction`, the browse, topic and stats enums, `statsRangeDays`). Split it into definitions, services and `ui/` types. `CommandInfo` repeats part of `CommandDefinition` and can be a `Pick` of it.
-
 ### S4. Oversized components and query files
 
 - `Palette()` in `apps/web/src/features/palette/Palette.tsx` is one function of about 600 lines: move its state and keys into a hook or reducer.
@@ -71,5 +66,5 @@ About 85 exports in `commands` and `core` are used only in their own file (for e
 - **Search parser, Anki template engine, HLC, ids, time and time zones, paging**: small, stable and specific; no library does Anki's filters and cloze, or `derivedId`'s format.
 - **`useQueries` vs TanStack Query**: re-reading when a table it read changes is the point, and that fits in a small hook.
 - **Keyboard handling**: layout-aware and bound to command ids, which libraries don't do.
-- **Command metadata** in `define.ts` (impact, effects, palette, freeze, reschedules): used throughout; only the file it lives in should change (S3).
+- **Command metadata** in `define.ts` (impact, effects, palette, freeze, reschedules): used throughout.
 - **Heatmap, forms, `packages/markdown`, `tokens/src/themes/monkeytype.ts`** (data run through `themeFromPalette`), **rate limiting, the live channel, tokens, the test sync server** (it reuses the real sync service).

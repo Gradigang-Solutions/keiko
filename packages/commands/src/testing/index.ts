@@ -26,16 +26,17 @@ import {
 import { openNodeLibraryFile, openNodeSqlite, writeNodeLibraryFile } from '@keiko/store-sqlite/node'
 import { openSqliteChats } from '@keiko/store-sqlite'
 import { createSqliteLibraries } from '@keiko/store-sqlite/server'
-import type { Bus, ConfirmationRequest, KeptHistory, RunRecord } from '../bus.ts'
+import type { Bus, ConfirmationRequest, RunRecord } from '../bus.ts'
+import type { KeptHistory } from '../history.ts'
 import type {
   AnkiService,
   ExportService,
   LibraryFileService,
   LibraryVersion,
   ReplaceReason,
-  Route,
-  UiAction,
-} from '../define.ts'
+} from '../services.ts'
+import type { Route } from '../ui/types.ts'
+import type { UiAction } from '../ui/actions.ts'
 import { createDevice, prepareStore } from '../device.ts'
 import { createAnswers, type Answers } from '../ai/answers.ts'
 

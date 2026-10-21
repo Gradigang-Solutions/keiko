@@ -28,8 +28,8 @@ import {
   defineQuery,
   type AvailabilityContext,
   type CommandContext,
-  type Services,
 } from '../define.ts'
+import type { Services } from '../services.ts'
 import { CommandError } from '../errors.ts'
 import { asksPage, asPage, pageOf, pageParams } from '../paging.ts'
 import type { AnswerEnd, AnswerRun, Answers } from './answers.ts'

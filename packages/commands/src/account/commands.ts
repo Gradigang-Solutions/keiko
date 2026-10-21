@@ -1,12 +1,7 @@
 import { isFileHash, type AccountRow, type ReadTables } from '@keiko/core'
 import { z } from 'zod'
-import {
-  defineCommand,
-  defineQuery,
-  type AccountService,
-  type CommandContext,
-  type Services,
-} from '../define.ts'
+import { defineCommand, defineQuery, type CommandContext } from '../define.ts'
+import type { AccountService, Services } from '../services.ts'
 import { CommandError } from '../errors.ts'
 
 async function account<T>(services: Services, call: (account: AccountService) => Promise<T>) {

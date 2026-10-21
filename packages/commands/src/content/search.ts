@@ -27,7 +27,7 @@ import {
   utf8,
 } from '@keiko/core'
 import { z } from 'zod'
-import { browseOrders } from '../define.ts'
+import { browseOrders } from '../ui/types.ts'
 import { CommandError } from '../errors.ts'
 import { cardEdits } from '../proposal/changed.ts'
 import { allNoteTypes, deckPath } from './lookup.ts'

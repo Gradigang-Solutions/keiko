@@ -1,12 +1,7 @@
 import { z } from 'zod'
 import { checkRow, DAY_MS, parseHlc, studyDay, type SyncRow } from '@keiko/core'
-import {
-  defineCommand,
-  defineQuery,
-  type CommandContext,
-  type LibraryFileService,
-  type Services,
-} from '../define.ts'
+import { defineCommand, defineQuery, type CommandContext } from '../define.ts'
+import type { LibraryFileService, Services } from '../services.ts'
 import { CommandError } from '../errors.ts'
 import { entityId } from '../content/lookup.ts'
 
