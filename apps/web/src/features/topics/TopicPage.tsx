@@ -131,7 +131,7 @@ export function TopicPage({ topicId }: { topicId: string }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <div
           className={cn(
-            'flex h-12 shrink-0 items-center gap-2 border-b border-line-soft pe-4',
+            'sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b border-line-soft bg-paper pe-4',
             panel.open ? 'ps-4' : 'ps-2',
           )}
         >
