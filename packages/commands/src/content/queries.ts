@@ -26,7 +26,7 @@ import {
 } from '@keiko/core'
 import { z } from 'zod'
 import { defineQuery, type QueryContext } from '../define.ts'
-import { topicOrders } from '../ui/types.ts'
+import { deckSorts, topicOrders, type DeckSort } from '../ui/types.ts'
 import { CommandError } from '../errors.ts'
 import { FACE_TEXT, clip, faceText, firstRows, LIST_TEXT } from '../ai/views.ts'
 import {
@@ -39,7 +39,7 @@ import {
   pageParams,
   type Page,
 } from '../paging.ts'
-import { studyView } from '../review/queries.ts'
+import { studyView, todayQueues, type TodayQueue } from '../review/queries.ts'
 import { masteryAt, masteryOf } from '../stats/queries.ts'
 import {
   deckPath,
@@ -508,7 +508,15 @@ export interface DeckNode {
   /** A parent topic counts; status tags don't. */
   topics: number
   lastStudied: number | null
+  /** On a listed deck (not its subdecks) when asked for, or sorted by due. */
+  today?: TodayQueue
   children: DeckNode[]
+}
+
+const deckOrder: Record<Exclude<DeckSort, 'name'>, (a: DeckNode, b: DeckNode) => number> = {
+  due: (a, b) => (b.today?.total ?? 0) - (a.today?.total ?? 0),
+  studied: (a, b) => (b.lastStudied ?? -Infinity) - (a.lastStudied ?? -Infinity),
+  maturity: (a, b) => b.matureShare - a.matureShare,
 }
 
 async function livePresetIds(ctx: QueryContext): Promise<Set<string>> {
@@ -527,6 +535,18 @@ const deckList = defineQuery({
       rootId: entityId
         .optional()
         .describe('One deck alone, with its subdecks: a deck_list result cut short reads on here.'),
+      today: z
+        .boolean()
+        .optional()
+        .describe(
+          "Adds what today's limits let a session of each listed deck hold, as review_queue_get gives.",
+        ),
+      sort: z
+        .enum(deckSorts)
+        .optional()
+        .describe(
+          "Orders the listed decks: name (the default), due (today's cards), studied (latest first) or maturity.",
+        ),
       ...pageParams('top-level decks (each with its subdecks)'),
     })
     .optional(),
@@ -591,25 +611,45 @@ const deckList = defineQuery({
     const root = rootId === undefined ? undefined : byId.get(rootId)
     if (rootId !== undefined && !root) throw new CommandError('notFound', `No deck ${rootId}`)
     const top = root ? [root] : decks.filter((deck) => deck.parentId === null)
+    const sort = params.sort ?? 'name'
+    const nodes = async (rows: DeckRow[]): Promise<DeckNode[]> => {
+      const built = await Promise.all(rows.map(node))
+      if (!params.today && sort !== 'due') return built
+      const today = await todayQueues(
+        ctx,
+        built.map((deck) => deck.id),
+      )
+      return built.map((deck, i) => ({ ...deck, today: today[i]! }))
+    }
     const sorted = top.toSorted(byDeckName)
-    if (!asksPage(params)) return Promise.all(sorted.map(node))
-    const { rows, paging } = pageOf(sorted, params)
-    return asPage('decks', await Promise.all(rows.map(node)), paging)
+    if (sort === 'name') {
+      if (!asksPage(params)) return nodes(sorted)
+      const { rows, paging } = pageOf(sorted, params)
+      return asPage('decks', await nodes(rows), paging)
+    }
+    // Every top-level deck is built to be ordered by its figures.
+    const ordered = (await nodes(sorted)).toSorted((a, b) => deckOrder[sort](a, b))
+    if (!asksPage(params)) return ordered
+    const { rows, paging } = pageOf(ordered, params)
+    return asPage('decks', rows, paging)
   },
   forAi: (result) => {
     const flat = (nodes: readonly DeckNode[]): DeckNode[] =>
       nodes.flatMap((deck) => [deck, ...flat(deck.children)])
     const rows = (nodes: readonly DeckNode[]) =>
-      flat(nodes).map(({ id, path, total, new: fresh, learning, due, matureShare, topics }) => ({
-        id,
-        path,
-        cards: total,
-        new: fresh,
-        learning,
-        due,
-        matureShare: Math.round(matureShare * 100) / 100,
-        topics,
-      }))
+      flat(nodes).map(
+        ({ id, path, total, new: fresh, learning, due, matureShare, topics, today }) => ({
+          id,
+          path,
+          cards: total,
+          new: fresh,
+          learning,
+          due,
+          matureShare: Math.round(matureShare * 100) / 100,
+          topics,
+          ...(today ? { today } : {}),
+        }),
+      )
     return isPage(result)
       ? { decks: rows(result.decks), total: result.total, nextCursor: result.nextCursor }
       : rows(result)

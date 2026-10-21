@@ -2,12 +2,6 @@
 
 A read of the apps and packages for structural problems, duplicated logic and hand-rolled code a library would do better. Each item says what's wrong, where, and what to do. Line numbers are as of commit `af613087` and will drift; search for the names given.
 
-## Bugs
-
-### B4. Home reads each deck's queue separately and sorts decks itself
-
-`apps/web/src/features/home/Home.tsx` (`useToday`, around line 90) asks `review.queue.get` once per deck, and sorts decks by due, studied and maturity in the component (around line 387). Move both into one query (or an option of `deck.list`), so the screen makes one read and the AI and MCP get the same figures.
-
 ## Structure
 
 ### S4. Oversized components and query files

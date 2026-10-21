@@ -31,11 +31,11 @@ import { WeekStrip } from '@/components/WeekStrip'
 
 export function Home() {
   const minute = useMinute()
-  const decks = useQuery('deck.list', undefined, [minute], true)
-  const today = useToday(decks, minute)
+  const phone = usePhone()
+  const sort = useView('home.deckSort')
+  const decks = useQuery('deck.list', { today: true, sort: phone ? 'due' : sort }, [minute], true)
   const startReview = useStartReview()
   const [custom, setCustom] = useState(false)
-  const phone = usePhone()
   useScreenKeys('home', { 'review.start': () => void startReview({ scope: { kind: 'all' } }) })
 
   if (decks === undefined) return null
@@ -44,7 +44,7 @@ export function Home() {
     <div className="mx-auto flex w-full max-w-content flex-col gap-5 px-4 pt-1 pb-4 sm:gap-7 sm:px-7 sm:pt-8 sm:pb-7">
       <Greeting
         empty={empty}
-        decks={empty ? 0 : today && decks.filter((d) => (today.get(d.id)?.total ?? 0) > 0).length}
+        decks={empty ? 0 : decks.filter((d) => (d.today?.total ?? 0) > 0).length}
       />
       <Resume />
       <ResumeImport />
@@ -59,7 +59,7 @@ export function Home() {
                 <Streak />
                 <Retention />
               </section>
-              <PhoneDecks decks={decks} today={today} />
+              <PhoneDecks decks={decks} />
               <RecentTopics phone />
             </>
           ) : (
@@ -72,7 +72,7 @@ export function Home() {
                 </div>
               </section>
               <section className="flex flex-wrap items-start gap-4">
-                <DecksTable decks={decks} today={today} />
+                <DecksTable decks={decks} sort={sort} />
                 <RecentTopics phone={false} />
               </section>
             </>
@@ -85,25 +85,6 @@ export function Home() {
 }
 
 type DeckNode = NonNullable<ReturnType<typeof useQuery<'deck.list'>>>[number]
-type Today = NonNullable<ReturnType<typeof useQuery<'review.queue.get'>>>
-
-function useToday(decks: readonly DeckNode[] | undefined, minute: number) {
-  return useQueries(
-    async (ask) => {
-      if (!decks) return undefined
-      const counts = await Promise.all(
-        decks.map(async (deck) => {
-          const today = await ask('review.queue.get', { scope: { deckId: deck.id } })
-          return [deck.id, today] as const
-        }),
-      )
-      return new Map<string, Today>(counts)
-    },
-    [decks?.map((deck) => deck.id).join(' ')],
-    [minute],
-    'home.today',
-  )
-}
 
 function Greeting({ decks, empty }: { decks: number | undefined; empty: boolean }) {
   const t = useT()
@@ -377,30 +358,12 @@ function Card({ className, children }: { className?: string; children?: React.Re
   )
 }
 
-const sortsWith = (
-  today: ReadonlyMap<string, Today> | undefined,
-): Record<DeckSort, (a: DeckNode, b: DeckNode) => number> => ({
-  due: (a, b) => (today?.get(b.id)?.total ?? 0) - (today?.get(a.id)?.total ?? 0),
-  name: () => 0,
-  studied: (a, b) => (b.lastStudied ?? -Infinity) - (a.lastStudied ?? -Infinity),
-  maturity: (a, b) => b.matureShare - a.matureShare,
-})
-
 const COLUMNS = 'grid-cols-[minmax(0,1fr)_56px_56px_56px_120px_92px_40px]'
 
-function DecksTable({
-  decks,
-  today,
-}: {
-  decks: DeckNode[]
-  today: ReadonlyMap<string, Today> | undefined
-}) {
+function DecksTable({ decks, sort }: { decks: DeckNode[]; sort: DeckSort }) {
   const t = useT()
   const format = useFormat()
   const run = useRun()
-  const sort = useView('home.deckSort')
-  const sorts = sortsWith(today)
-  const sorted = decks.toSorted((a, b) => sorts[sort](a, b) || a.name.localeCompare(b.name))
   return (
     <div className="min-w-0 flex-[2_1_560px] overflow-hidden rounded-xl border border-line bg-surface">
       <div className="flex items-center gap-2.5 border-b border-line-soft px-5 py-4">
@@ -450,8 +413,8 @@ function DecksTable({
             <div>{t('home.column.lastStudied')}</div>
             <div />
           </div>
-          {sorted.map((deck) => (
-            <DeckLine key={deck.id} deck={deck} today={today?.get(deck.id)} />
+          {decks.map((deck) => (
+            <DeckLine key={deck.id} deck={deck} />
           ))}
         </div>
       </div>
@@ -459,7 +422,7 @@ function DecksTable({
   )
 }
 
-function DeckLine({ deck, today }: { deck: DeckNode; today: Today | undefined }) {
+function DeckLine({ deck }: { deck: DeckNode }) {
   const t = useT()
   const format = useFormat()
   const run = useRun()
@@ -499,9 +462,9 @@ function DeckLine({ deck, today }: { deck: DeckNode; today: Today | undefined })
           </span>
         </span>
       </button>
-      {count(today?.new, 'text-brand-text')}
-      {count(today?.learning, 'text-amber')}
-      {count(today?.review, 'font-medium text-ink-1')}
+      {count(deck.today?.new, 'text-brand-text')}
+      {count(deck.today?.learning, 'text-amber')}
+      {count(deck.today?.review, 'font-medium text-ink-1')}
       <div className="flex items-center gap-2">
         <div className="h-1 flex-1 overflow-hidden rounded-sm bg-line-soft">
           <div
@@ -528,17 +491,8 @@ function DeckLine({ deck, today }: { deck: DeckNode; today: Today | undefined })
   )
 }
 
-function PhoneDecks({
-  decks,
-  today,
-}: {
-  decks: DeckNode[]
-  today: ReadonlyMap<string, Today> | undefined
-}) {
+function PhoneDecks({ decks }: { decks: DeckNode[] }) {
   const t = useT()
-  const sorted = decks.toSorted(
-    (a, b) => sortsWith(today).due(a, b) || a.name.localeCompare(b.name),
-  )
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-baseline gap-3 pe-11">
@@ -550,15 +504,15 @@ function PhoneDecks({
         ))}
       </div>
       <div className="overflow-hidden rounded-xl border border-line bg-surface">
-        {sorted.map((deck) => (
-          <PhoneDeckRow key={deck.id} deck={deck} today={today?.get(deck.id)} />
+        {decks.map((deck) => (
+          <PhoneDeckRow key={deck.id} deck={deck} />
         ))}
       </div>
     </section>
   )
 }
 
-function PhoneDeckRow({ deck, today }: { deck: DeckNode; today: Today | undefined }) {
+function PhoneDeckRow({ deck }: { deck: DeckNode }) {
   const format = useFormat()
   const run = useRun()
   const count = (value: number | undefined, tone: string) => (
@@ -576,9 +530,9 @@ function PhoneDeckRow({ deck, today }: { deck: DeckNode; today: Today | undefine
       <span dir="auto" className="min-w-0 flex-1 truncate font-medium">
         {deck.name}
       </span>
-      {count(today?.new, 'text-brand-text')}
-      {count(today?.learning, 'text-amber')}
-      {count(today?.review, 'font-medium text-ink-1')}
+      {count(deck.today?.new, 'text-brand-text')}
+      {count(deck.today?.learning, 'text-amber')}
+      {count(deck.today?.review, 'font-medium text-ink-1')}
       <ChevronRight className="size-4 shrink-0 text-ink-4 rtl:-scale-x-100" />
     </button>
   )

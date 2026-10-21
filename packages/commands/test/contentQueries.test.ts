@@ -244,6 +244,24 @@ describe('content queries', () => {
     ])
   })
 
+  test('deck.list gives each deck its queue for today and sorts as Home does', async () => {
+    const app = await seededApp()
+    const { bus, ids } = app
+    await bus.execute('review.start', { scope: { kind: 'deck', deckId: ids.decks.chemistry } })
+    await grade(app, 'good')
+    await endSession(app)
+
+    const studied = await bus.query('deck.list', { today: true, sort: 'studied' })
+    expect(studied.map((deck) => deck.name)).toEqual(['Chemistry', 'Biology'])
+    for (const deck of studied) {
+      expect(deck.today).toEqual(
+        await bus.query('review.queue.get', { scope: { deckId: deck.id } }),
+      )
+    }
+    const due = await bus.query('deck.list', { sort: 'due' })
+    expect(due.map((deck) => deck.name)).toEqual(['Biology', 'Chemistry'])
+  })
+
   test('deck.list keeps its counts through reviews, moves, retags, deletes and undo', async () => {
     const app = await seededApp()
     const { bus, ids } = app

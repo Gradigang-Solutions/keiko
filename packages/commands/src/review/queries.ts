@@ -55,22 +55,34 @@ const scopeOf = (scope: { deckId?: string | undefined } | undefined) =>
 
 const DEFAULT_SECONDS_PER_CARD = 10
 
+/** What today's limits let a session of each deck hold (`undefined`: every deck), in order. */
+export async function todayQueues(ctx: QueryContext, deckIds: readonly (string | undefined)[]) {
+  const buckets = await ctx.store.range('reviewBuckets', 'start', { from: ctx.now - 30 * DAY_MS })
+  const reviewed = buckets.reduce((sum, b) => sum + b.reviews, 0)
+  const seconds = reviewed
+    ? buckets.reduce((sum, b) => sum + b.durationMs, 0) / reviewed / 1000
+    : DEFAULT_SECONDS_PER_CARD
+  return Promise.all(
+    deckIds.map(async (deckId) => {
+      // From the due and new-card indexes, never every card.
+      const scope = scopeOf({ deckId })
+      const view = await studyView(ctx, { today: true, scope })
+      const order = deckId ? view.settingsOf(deckId).order : 'reviewsFirst'
+      const { counts } = buildDailyQueue(view, cardsInScope(view, scope), order)
+      const total = counts.review + counts.learning + counts.new
+      return { ...counts, total, estimatedMinutes: Math.ceil((total * seconds) / 60) }
+    }),
+  )
+}
+export type TodayQueue = Awaited<ReturnType<typeof todayQueues>>[number]
+
 const reviewQueueGet = defineQuery({
   id: 'review.queue.get',
   title: 'Due today',
   schema: z.object({ scope: deckScope }),
   async run({ scope }, ctx) {
-    // Home reads this for every deck: from the due and new-card indexes, never every card.
-    const view = await studyView(ctx, { today: true, scope: scopeOf(scope) })
-    const order = scope?.deckId ? view.settingsOf(scope.deckId).order : 'reviewsFirst'
-    const { counts } = buildDailyQueue(view, cardsInScope(view, scopeOf(scope)), order)
-    const buckets = await ctx.store.range('reviewBuckets', 'start', { from: ctx.now - 30 * DAY_MS })
-    const reviewed = buckets.reduce((sum, b) => sum + b.reviews, 0)
-    const seconds = reviewed
-      ? buckets.reduce((sum, b) => sum + b.durationMs, 0) / reviewed / 1000
-      : DEFAULT_SECONDS_PER_CARD
-    const total = counts.review + counts.learning + counts.new
-    return { ...counts, total, estimatedMinutes: Math.ceil((total * seconds) / 60) }
+    const [today] = await todayQueues(ctx, [scope?.deckId])
+    return today!
   },
 })
 
