@@ -1297,6 +1297,8 @@ export const ko: Catalog = {
   'settings.logPage': '{total}개 중 {from}–{to}',
   'settings.logNewer': '최신',
   'settings.logOlder': '이전',
+  'list.showing': '{total}개 중 {shown}개 표시',
+  'list.showMore': '더 보기',
   'settings.logCacheHit': '캐시 적중',
   'settings.logCacheHitRate': '캐시 적중률',
   'settings.logCacheDetail': '읽기 {read} · 쓰기 {written}',

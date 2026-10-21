@@ -27,6 +27,16 @@ import { deckPath, deckSubtree, entityId, liveTopics } from '../content/lookup.t
 import { defineQuery, statsRangeDays, statsRanges, type StatsRange } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { faceText, LIST_TEXT } from '../ai/views.ts'
+import {
+  asksPage,
+  asPage,
+  compareIds,
+  compareText,
+  pageOf,
+  pageParams,
+  type Page,
+  type PageOrder,
+} from '../paging.ts'
 import { cardContents } from '../content/render.ts'
 import type { QueryContext } from '../define.ts'
 import { currentStreak, studiedDays, studyView } from '../review/queries.ts'
@@ -506,76 +516,165 @@ export const statsTimeGet = defineQuery({
   },
 })
 
+/**
+ * A table of stats ordered by one of its values, the smallest first (the largest with
+ * `descending`), rows without a value (no retention) last either way; then by path, then id.
+ */
+function statsOrder<Row extends { path: string }>(
+  value: (row: Row) => number | string | null,
+  descending: boolean,
+  idOf: (row: Row) => string,
+  scope: string,
+): PageOrder<Row> {
+  return {
+    compare(a, b) {
+      const [x, y] = [value(a), value(b)]
+      let order = 0
+      if (x === null || y === null) order = x === y ? 0 : x === null ? 1 : -1
+      else {
+        order =
+          typeof x === 'string' || typeof y === 'string' ? compareText(String(x), String(y)) : x - y
+        if (descending) order = -order
+      }
+      return order || compareText(a.path, b.path) || compareIds(idOf(a), idOf(b))
+    },
+    // Rows are a few figures each: the cursor keeps the last one whole.
+    key: (row) => row,
+    scope,
+  }
+}
+
+/** How Stats by deck orders its decks: by path (the default), or a column. */
+const byDeckSorts = ['name', 'reviews', 'retention', 'minutes', 'mature'] as const
+
 export const statsByDeckGet = defineQuery({
   id: 'stats.byDeck.get',
   title: 'Stats by deck',
-  schema: z.object({ range }),
-  async run({ range: r }, ctx) {
+  schema: z.object({
+    range,
+    sort: z
+      .enum(byDeckSorts)
+      .optional()
+      .describe(
+        'By path (name, the default), or a column: reviews, retention, minutes, mature (matureShare). Smallest first, decks without a retention last.',
+      ),
+    descending: z.boolean().optional().describe('The largest first.'),
+    ...pageParams('decks'),
+  }),
+  async run(params, ctx) {
+    const { range: r, sort = 'name', descending = false } = params
     // Cards and schedules for mastery; the reviews from each deck's buckets. Each deck's figures
     // include its subdecks, as `deck.list`'s do.
     const view = await studyView(ctx, { allCards: true })
     const decks = [...view.decks.values()]
-    return (
-      await Promise.all(
-        decks.map(async (deck) => {
-          const deckIds = deckSubtree(decks, deck.id).map((d) => d.id)
-          const inTree = new Set(deckIds)
-          const cards = view.cards.filter((card) => inTree.has(card.deckId))
-          const tallies = await bucketTallies(ctx, view, r, undefined, { deckIds })
-          return {
-            deckId: deck.id,
-            name: deck.name,
-            path: deckPath(view.decks, deck.id),
-            cards: cards.length,
-            reviews: sumOf(tallies, (t) => t.reviews),
-            retention: retentionOf(tallies),
-            /** The answers retention rests on (see `gradedOf`). */
-            graded: gradedOf(tallies),
-            minutes: minutes(tallies),
-            /** Share of its cards that are mature (`isMature`; 0–1, 0 without cards). */
-            matureShare: cards.length
-              ? cards.filter((card) => isMature(view.states.get(card.id))).length / cards.length
-              : 0,
-            mastery: masteryOf(view, cards),
-          }
-        }),
-      )
-    ).toSorted((a, b) => a.path.localeCompare(b.path))
-  },
-})
-
-export const statsByTopicGet = defineQuery({
-  id: 'stats.byTopic.get',
-  title: 'Stats by topic',
-  schema: z.object({ range, sort: z.enum(['weakest', 'name']) }),
-  async run({ range: r, sort }, ctx) {
-    const view = await studyView(ctx, { allCards: true })
-    // Each topic's reviews from its buckets (deleted cards' too, under the tags they had).
     const rows = await Promise.all(
-      (await liveTopics(ctx.store)).map(async (topic) => {
-        const cards = view.cards.filter((card) =>
-          card.tags.some((tag) => isWithinTopic(tag, topic.path)),
-        )
-        const tallies = await bucketTallies(ctx, view, r, undefined, { topicPath: topic.path })
+      decks.map(async (deck) => {
+        const deckIds = deckSubtree(decks, deck.id).map((d) => d.id)
+        const inTree = new Set(deckIds)
+        const cards = view.cards.filter((card) => inTree.has(card.deckId))
+        const tallies = await bucketTallies(ctx, view, r, undefined, { deckIds })
         return {
-          topicId: topic.id,
-          path: topic.path,
+          deckId: deck.id,
+          name: deck.name,
+          path: deckPath(view.decks, deck.id),
           cards: cards.length,
           reviews: sumOf(tallies, (t) => t.reviews),
           retention: retentionOf(tallies),
           /** The answers retention rests on (see `gradedOf`). */
           graded: gradedOf(tallies),
-          /** Its Again answers (`answerIs('again')`: learning steps included, cramming not). */
-          again: termOf(tallies, 'again'),
+          minutes: minutes(tallies),
+          /** Share of its cards that are mature (`isMature`; 0–1, 0 without cards). */
+          matureShare: cards.length
+            ? cards.filter((card) => isMature(view.states.get(card.id))).length / cards.length
+            : 0,
           mastery: masteryOf(view, cards),
         }
       }),
     )
-    return rows.toSorted((a, b) =>
-      sort === 'weakest'
-        ? a.mastery - b.mastery || a.path.localeCompare(b.path)
-        : a.path.localeCompare(b.path),
+    type Row = (typeof rows)[number]
+    const values: Record<(typeof byDeckSorts)[number], (row: Row) => number | string | null> = {
+      name: (row) => row.path,
+      reviews: (row) => row.reviews,
+      retention: (row) => row.retention,
+      minutes: (row) => row.minutes,
+      mature: (row) => row.matureShare,
+    }
+    const order = statsOrder(
+      values[sort],
+      descending,
+      (row) => row.deckId,
+      `stats.byDeck.get:${JSON.stringify([r, sort, descending])}`,
     )
+    if (!asksPage(params)) return rows.toSorted(order.compare)
+    const { rows: page, paging } = pageOf(rows, order, params)
+    return asPage('decks', page, paging) satisfies Page<'decks', Row>
+  },
+})
+
+/** How Stats by topic orders its topics. */
+const byTopicSorts = ['weakest', 'name', 'retention', 'again'] as const
+
+export const statsByTopicGet = defineQuery({
+  id: 'stats.byTopic.get',
+  title: 'Stats by topic',
+  schema: z.object({
+    range,
+    sort: z
+      .enum(byTopicSorts)
+      .describe(
+        'weakest: the lowest mastery first; name: by path; retention or again: the smallest first. Topics without a retention last.',
+      ),
+    descending: z.boolean().optional().describe('The order turned round: the largest first.'),
+    withCards: z.boolean().optional().describe('Only the topics with cards.'),
+    ...pageParams('topics'),
+  }),
+  async run(params, ctx) {
+    const { range: r, sort, descending = false, withCards = false } = params
+    const view = await studyView(ctx, { allCards: true })
+    const topics = await liveTopics(ctx.store)
+    const cardsOf = new Map(
+      topics.map((topic) => [
+        topic.id,
+        view.cards.filter((card) => card.tags.some((tag) => isWithinTopic(tag, topic.path))),
+      ]),
+    )
+    // Each topic's reviews from its buckets (deleted cards' too, under the tags they had).
+    const rows = await Promise.all(
+      topics
+        .filter((topic) => !withCards || cardsOf.get(topic.id)!.length > 0)
+        .map(async (topic) => {
+          const cards = cardsOf.get(topic.id)!
+          const tallies = await bucketTallies(ctx, view, r, undefined, { topicPath: topic.path })
+          return {
+            topicId: topic.id,
+            path: topic.path,
+            cards: cards.length,
+            reviews: sumOf(tallies, (t) => t.reviews),
+            retention: retentionOf(tallies),
+            /** The answers retention rests on (see `gradedOf`). */
+            graded: gradedOf(tallies),
+            /** Its Again answers (`answerIs('again')`: learning steps included, cramming not). */
+            again: termOf(tallies, 'again'),
+            mastery: masteryOf(view, cards),
+          }
+        }),
+    )
+    type Row = (typeof rows)[number]
+    const values: Record<(typeof byTopicSorts)[number], (row: Row) => number | string | null> = {
+      weakest: (row) => row.mastery,
+      name: (row) => row.path,
+      retention: (row) => row.retention,
+      again: (row) => row.again,
+    }
+    const order = statsOrder(
+      values[sort],
+      descending,
+      (row) => row.topicId,
+      `stats.byTopic.get:${JSON.stringify([r, sort, descending, withCards])}`,
+    )
+    if (!asksPage(params)) return rows.toSorted(order.compare)
+    const { rows: page, paging } = pageOf(rows, order, params)
+    return asPage('topics', page, paging) satisfies Page<'topics', Row>
   },
 })
 

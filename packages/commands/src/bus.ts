@@ -45,6 +45,7 @@ import {
   queries as registeredQueries,
   type CommandId,
   type CommandMap,
+  type PagedQueryId,
   type QueryId,
   type QueryMap,
 } from './registry.ts'
@@ -151,6 +152,8 @@ type ExecuteArgs<P> = undefined extends P
 type QueryArgs<P> = undefined extends P
   ? [params?: P, options?: QueryOptions]
   : [params: P, options?: QueryOptions]
+/** Params that ask a paged query for a page (paging.ts): a `limit`, or a `cursor`. */
+export type AsksPage = { limit: number } | { cursor: string }
 
 /** What AI and MCP adapters get back from `bus.call`. */
 export type CallOutcome =
@@ -206,6 +209,12 @@ export interface Bus {
     id: K,
     ...args: ExecuteArgs<CommandMap[K]['params']>
   ): Promise<{ result: CommandMap[K]['result']; changes: RowChange[] }>
+  /** A page of a paged query's list: the params name a `limit` or a `cursor` (paging.ts). */
+  query<K extends PagedQueryId>(
+    id: K,
+    params: NonNullable<QueryMap[K]['params']> & AsksPage,
+    options?: QueryOptions,
+  ): Promise<QueryMap[K]['page']>
   query<K extends QueryId>(
     id: K,
     ...args: QueryArgs<QueryMap[K]['params']>
@@ -1156,7 +1165,7 @@ export function createBus(options: BusOptions): Bus {
       const { result, changes } = await runTop(id, params, execute ?? {}, { preview: true })
       return { result: result as never, changes }
     },
-    async query(id, ...[params, queryOptions]) {
+    async query(id: QueryId, ...[params, queryOptions]: [unknown?, QueryOptions?]) {
       const def = queriesById.get(id)
       if (!def) throw new CommandError('unknownCommand', `No query ${id}`)
       const actor = queryOptions?.actor ?? 'user'

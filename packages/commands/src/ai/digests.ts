@@ -39,6 +39,7 @@ import {
   statsSummaryGet,
 } from '../stats/queries.ts'
 import { clip } from './views.ts'
+import { whole } from '../paging.ts'
 
 /**
  * The digests the analyses start from (architecture/ai.md §10): what Keiko computes from the
@@ -395,7 +396,7 @@ export async function trendDigest(
     const inScope = deck
       ? new Set(deckSubtree([...view.decks.values()], deck.id).map((d) => d.id))
       : null
-    const decks = (await statsByDeckGet.run({ range }, q))
+    const decks = whole(await statsByDeckGet.run({ range }, q))
       .filter((row) => (!inScope || inScope.has(row.deckId)) && row.reviews >= COMPARED_REVIEWS)
       .toSorted((a, b) => (a.retention ?? 1) - (b.retention ?? 1))
       .slice(0, OUTLIERS)
@@ -410,7 +411,7 @@ export async function trendDigest(
       )
   }
   if (!deck) {
-    const topics = (await statsByTopicGet.run({ range, sort: 'weakest' }, q))
+    const topics = whole(await statsByTopicGet.run({ range, sort: 'weakest' }, q))
       .filter(
         (row) => (!topic || isWithinTopic(row.path, topic.path)) && row.reviews >= COMPARED_REVIEWS,
       )
@@ -540,7 +541,7 @@ export async function tagsDigest(q: QueryContext): Promise<string> {
     )
   for (const [a, b] of near) lines.push(`- nearly the same name: ${a} · ${b}`)
 
-  const unused = await topicUnusedList.run(undefined, q)
+  const unused = whole(await topicUnusedList.run(undefined, q))
   lines.push(
     '',
     unused.length === 0

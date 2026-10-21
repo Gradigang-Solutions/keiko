@@ -22,7 +22,7 @@ import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useMinute, useQuery, useQueryOrNull, useSettingValue } from '@/lib/read'
+import { useMinute, usePages, useQuery, useQueryOrNull, useSettingValue } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { saveView, useView } from '@/lib/views'
 import { ChatList } from './ChatList'
@@ -119,7 +119,8 @@ function Welcome({
 }) {
   const t = useT()
   const format = useFormat()
-  const latest = useQuery('review.session.list', { limit: 1 })?.[0]
+  const latest = usePages('review.session.list', {}, (page) => page.sessions, { pageSize: 1 })
+    ?.rows[0]
   return (
     <div className="flex flex-col items-center gap-6 py-10 text-center">
       <span className="flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand-text">

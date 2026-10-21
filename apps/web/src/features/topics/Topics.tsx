@@ -1,5 +1,5 @@
 import { topicName } from '@keiko/core'
-import type { TopicFilter, TopicOrder } from '@keiko/commands'
+import type { QueryMap, TopicFilter, TopicOrder } from '@keiko/commands'
 import {
   Select,
   SelectContent,
@@ -33,31 +33,33 @@ import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useLastAnswer, useMinute, useQuery } from '@/lib/read'
+import { useMinute, usePages, useQuery } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
 import { TopicTree, type TreeNode } from './TopicTree'
 import { UnusedTopics } from './UnusedTopics'
+import { ShowMore } from '@/components/ShowMore'
 import { MasteryBar, TopicDot } from '@/components/Topic'
 
-type TopicRow = NonNullable<ReturnType<typeof useTopicRows>>[number]
+type TopicRow = QueryMap['topic.list']['page']['topics'][number]
 
-/** The topics the material filter shows (a deck's only, with `deckId`), in the order chosen. */
+/**
+ * The topics the material filter shows (a deck's only, with `deckId`), in the order chosen, a page
+ * at a time. The list shown stays until the new order is read (`usePages`): another order is
+ * another query, and the page would otherwise go blank meanwhile.
+ */
 function useTopicRows(deckId?: string) {
   const sort = useView('topics.sort')
   const filter = useView('topics.filter')
-  // The list shown stays until the new order is read: another order is another query, and the
-  // page would otherwise go blank meanwhile.
-  return useLastAnswer(
-    useQuery(
-      'topic.list',
-      {
-        sort: sort.by,
-        descending: Boolean(sort.descending),
-        filter,
-        ...(deckId ? { deckId } : {}),
-      },
-      [useMinute()],
-    ),
+  return usePages(
+    'topic.list',
+    {
+      sort: sort.by,
+      descending: Boolean(sort.descending),
+      filter,
+      ...(deckId ? { deckId } : {}),
+    },
+    (page) => page.topics,
+    { refresh: [useMinute()] },
   )
 }
 
@@ -124,7 +126,12 @@ export function Topics({ deckId }: { deckId?: string }) {
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <TopicTree className="w-full lg:sticky lg:top-6 lg:-m-1 lg:max-h-[calc(100dvh-3rem)] lg:w-[268px] lg:shrink-0 lg:overflow-y-auto lg:p-1" />
         <div className="min-w-0 flex-1">
-          {view === 'grid' ? <TopicGrid topics={topics} /> : <TopicTable topics={topics} />}
+          {view === 'grid' ? (
+            <TopicGrid topics={topics.rows} />
+          ) : (
+            <TopicTable topics={topics.rows} />
+          )}
+          <ShowMore pages={topics} />
         </div>
       </div>
     </div>

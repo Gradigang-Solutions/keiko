@@ -13,7 +13,7 @@ Mockups — desktop: [Topics library](../design/mockups/03-topics/desktop/03-top
 | App shell | Sidebar 232 px | Same as every app screen. |
 | Content | Max 1240 px, 28 px padding | Header, filter row, then two columns. |
 | Tree column | 220–260 px | Library tree with its filter. |
-| Grid | Fills the rest | Cards in an auto-fill grid, min 280 px per card; 3 columns at 1440 px. |
+| Grid | Fills the rest | Cards in an auto-fill grid, min 280 px per card; 3 columns at 1440 px. The first 50 topics in the order chosen; under them "Showing 50 of 1,284" and Show more for the next 50 (the list too). |
 
 The tree and grid wrap when the window can't fit both (tree on top).
 
@@ -112,3 +112,4 @@ Large title + "+"; search field; segmented filter; "Continue" (two recent topic 
 - Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.
 - Fixed (2026-10-21, logic audit F07): Due today counts by the same rule as the topic page and the queue (one burial test), so the grid and the page agree after a day-start or time-zone change.
 - Changed (2026-10-21, logic-quirks audit F24g): the list, its order (reversed included), the material filter and the phone search come from `topic.list`, and the header and tab counts from `topic.count`, instead of being worked out again on the screen. Tabs count a topic by its own material; the phone's drill-down keeps a topic under "With material" when a subtopic has some, so it still leads there.
+- Changed (2026-10-21, paged queries, owner's decision): the grid and the list read `topic.list` a page at a time, 50 topics, with "Showing 50 of 1,284" and Show more under them; the order and filters are the query's, so a page never reorders what's shown. A change re-reads the pages shown, from the first, so the list stays whole and in order. The tree still reads every topic (`topic.tree.get` whole): its filter, sibling order and the open path to the topic shown need all of them.

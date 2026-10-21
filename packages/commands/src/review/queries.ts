@@ -29,6 +29,7 @@ import {
   type RescheduleReach,
 } from '../define.ts'
 import { CommandError } from '../errors.ts'
+import { asksPage, asPage, compareIds, pageOf, pageParams, type PageOrder } from '../paging.ts'
 import { weekStartDay } from '../settings/catalog.ts'
 import { validateParams } from '../validate.ts'
 import {
@@ -361,16 +362,25 @@ async function slippedTopics(ctx: QueryContext, view: StudyView, reviews: readon
   return slipped.toSorted((a, b) => b.lapses - a.lapses || a.path.localeCompare(b.path)).slice(0, 5)
 }
 
+/** The sessions `review.session.list` gives without paging params. */
+const RECENT_SESSIONS = 20
+
 export const reviewSessionList = defineQuery({
   id: 'review.session.list',
   title: 'Recent sessions',
-  schema: z.object({ limit: z.number().int().min(1).max(200).optional() }),
-  async run({ limit = 20 }, ctx) {
+  schema: z.object(pageParams('sessions, the newest first')),
+  async run(params, ctx) {
     const view = await studyView(ctx)
-    return [...sessions(view)]
-      .map(([id, reviews]) => summarize(view, id, reviews))
-      .toSorted((a, b) => b.startedAt - a.startedAt)
-      .slice(0, limit)
+    const rows = [...sessions(view)].map(([id, reviews]) => summarize(view, id, reviews))
+    const order: PageOrder<SessionSummary> = {
+      compare: (a, b) => b.startedAt - a.startedAt || compareIds(a.id, b.id),
+      key: ({ id, startedAt }) => ({ id, startedAt }),
+      scope: 'review.session.list',
+    }
+    // Without paging params, the most recent sessions alone, as before paging.
+    if (!asksPage(params)) return rows.toSorted(order.compare).slice(0, RECENT_SESSIONS)
+    const { rows: page, paging } = pageOf(rows, order, params)
+    return asPage('sessions', page, paging)
   },
 })
 

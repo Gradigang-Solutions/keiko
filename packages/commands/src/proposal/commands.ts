@@ -27,6 +27,7 @@ import {
   type QueryContext,
 } from '../define.ts'
 import { CommandError } from '../errors.ts'
+import { asksPage, asPage, compareIds, pageOf, pageParams, type PageOrder } from '../paging.ts'
 import { validateParams } from '../validate.ts'
 
 /** A proposal's item as it reads now: its rows those its dry run writes, and whether it applies. */
@@ -685,15 +686,26 @@ export const proposalGet = defineQuery({
 export const proposalList = defineQuery({
   id: 'proposal.list',
   title: 'Pending proposals',
-  schema: z.object({ status: z.enum(['pending', 'applied', 'discarded']).optional() }),
-  async run({ status = 'pending' }, ctx) {
-    return (await ctx.store.all('proposals'))
+  schema: z.object({
+    status: z.enum(['pending', 'applied', 'discarded']).optional(),
+    ...pageParams('proposals, the newest first'),
+  }),
+  async run(params, ctx) {
+    const { status = 'pending' } = params
+    const rows = (await ctx.store.all('proposals'))
       .filter((proposal) => proposal.status === status)
-      .toSorted((a, b) => b.createdAt - a.createdAt)
       .map(({ items, ...proposal }) => ({
         ...proposal,
         items: items.length,
         accepted: items.filter((item) => item.status === 'accepted').length,
       }))
+    const order: PageOrder<(typeof rows)[number]> = {
+      compare: (a, b) => b.createdAt - a.createdAt || compareIds(a.id, b.id),
+      key: ({ id, createdAt }) => ({ id, createdAt }),
+      scope: `proposal.list:${status}`,
+    }
+    if (!asksPage(params)) return rows.toSorted(order.compare)
+    const { rows: page, paging } = pageOf(rows, order, params)
+    return asPage('proposals', page, paging)
   },
 })

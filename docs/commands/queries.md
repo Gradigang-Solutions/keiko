@@ -2,6 +2,16 @@
 
 Read-only, registered like commands (id, title, zod schema, serializable result) so the AI agent and the MCP server can ask for data. The UI reads the store directly and doesn't need them, but may use them. Queries never change state and are never undone or synced. Those marked `ai: never` aren't exposed to AI/MCP.
 
+## Paging
+
+The lists that grow with the library read a page at a time: `deck.list`, `topic.tree.get`, `topic.list`, `topic.unused.list`, `stats.byDeck.get`, `stats.byTopic.get`, `proposal.list`, `review.session.list` and `ai.chat.list`. They page one way, `card.search`'s: a call that names a `limit` or a `cursor` gets a page, its rows under the list's name with `total` (every row there is) and `nextCursor` (null on the last page: the "more" indicator); passing it back as `cursor`, with the other params as they were, reads the next page. A page holds 50 rows unless the call says (at most 1,000): what the AI reads of a list, and what the AI and MCP are told is a good page.
+
+- The cursor names the last row's place in the order (its sort values and its id), never a count of rows: rows added or removed before it don't shift the next page (only a row whose own sort value changes between two pages can move across the cursor). A cursor from another call (another order, another filter) is refused.
+- Without `limit` or `cursor`, a list comes whole, as before paging: the screens that need every row (deck pickers, the topic tree, Home) and every existing caller keep working, and a short list reads in one call. `review.session.list` keeps its 20 most recent sessions there. An AI or MCP reading a whole list too long for its reply gets its first rows, with a note that says to page it.
+- A tree pages by its top-level nodes, each whole with its subtree (`total` counts top-level nodes); `rootId` reads one subtree alone, on demand. A depth limit would cut subtrees in the middle; the top level is where a library grows wide (flat Anki tags, many decks).
+- Each page is worked out from the current rows, as the whole list is: a screen showing several pages asks again for all of them from the first when a table it read changes, so what it shows stays whole and in order.
+- Lists bounded by one item stay whole: a card's review history, a topic's material, a document's highlights; so do the short lists of presets and note types. `card.search` and `review.session.get` already paged; `ai.request.group.list` and `noteType.card.list` (screens only) keep their offsets.
+
 ## Review & scheduling
 
 | Query | Title | Properties |

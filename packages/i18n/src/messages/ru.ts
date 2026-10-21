@@ -1378,6 +1378,8 @@ export const ru: Catalog = {
   'settings.logPage': '{from}–{to} из {total}',
   'settings.logNewer': 'Новее',
   'settings.logOlder': 'Старше',
+  'list.showing': 'Показано {shown} из {total}',
+  'list.showMore': 'Показать ещё',
   'settings.logCacheHit': 'Из кэша',
   'settings.logCacheHitRate': 'Доля из кэша',
   'settings.logCacheDetail': 'прочитано {read} · записано {written}',

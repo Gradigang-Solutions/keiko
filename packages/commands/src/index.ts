@@ -34,3 +34,4 @@ export {
 } from './ai/conversation.ts'
 export { isUnnamed, passkeyEmail, realEmail, UNNAMED_ACCOUNT } from './account/commands.ts'
 export { sortsDescending } from './content/search.ts'
+export { MAX_PAGE_ROWS, PAGE_ROWS, isPage, type Page, type Paged, type Paging } from './paging.ts'

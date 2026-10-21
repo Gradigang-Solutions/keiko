@@ -1312,6 +1312,8 @@ export const ja: Catalog = {
   'settings.logPage': '{total}件中 {from}–{to}',
   'settings.logNewer': '新しい順へ',
   'settings.logOlder': '古い順へ',
+  'list.showing': '{total}件中 {shown}件を表示',
+  'list.showMore': 'さらに表示',
   'settings.logCacheHit': 'キャッシュ率',
   'settings.logCacheHitRate': 'キャッシュヒット率',
   'settings.logCacheDetail': '読み込み {read} · 書き込み {written}',

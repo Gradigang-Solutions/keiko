@@ -31,6 +31,7 @@ import {
   type Services,
 } from '../define.ts'
 import { CommandError } from '../errors.ts'
+import { asksPage, asPage, compareIds, pageOf, pageParams, type PageOrder } from '../paging.ts'
 import type { AnswerEnd, AnswerRun, Answers } from './answers.ts'
 import {
   contextItem,
@@ -683,9 +684,10 @@ export const aiChatList = defineQuery({
   sources: ['chats'],
   title: 'Chats',
   ai: 'run',
+  schema: z.object(pageParams('chats, the most recently active first')).optional(),
   /** The chats on this device that have a message, the most recently active first. */
-  run: async (_params, ctx) =>
-    (await chatsOf(ctx.services).list())
+  async run(params = {}, ctx) {
+    const rows = (await chatsOf(ctx.services).list())
       // Explanations and fixes stay out of the list until they're continued in Ask AI.
       .filter((chat) => chat.title !== '' && chat.listed !== false)
       .map((chat) => ({
@@ -693,7 +695,17 @@ export const aiChatList = defineQuery({
         title: chat.title,
         createdAt: chat.createdAt,
         updatedAt: chat.updatedAt,
-      })),
+      }))
+    if (!asksPage(params)) return rows
+    // The order the chats come in, by activity; a cursor keeps the last one's place in it.
+    const order: PageOrder<(typeof rows)[number]> = {
+      compare: (a, b) => b.updatedAt - a.updatedAt || compareIds(a.id, b.id),
+      key: (chat) => ({ id: chat.id, updatedAt: chat.updatedAt }),
+      scope: 'ai.chat.list',
+    }
+    const { rows: page, paging } = pageOf(rows, order, params)
+    return asPage('chats', page, paging)
+  },
 })
 
 export const aiChatGet = defineQuery({
