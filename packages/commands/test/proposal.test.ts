@@ -1,3 +1,4 @@
+import { queryTerm } from '@keiko/core'
 import { describe, expect, test } from 'vitest'
 import { mcpTools } from '../src/index.ts'
 import { seededApp } from './fixture.ts'
@@ -753,5 +754,32 @@ describe('proposal', () => {
       items.find((item) => item.itemId === itemId)!.preview.filter((c) => c.table === 'notes')
     expect(notes(first.itemId)).toHaveLength(3)
     expect(notes(second.itemId)).toHaveLength(2)
+  })
+
+  test('proposal: finds the cards a proposal changes, or one of its items, pending or applied', async () => {
+    const app = await seededApp()
+    const cloze = [...app.ids.cards.cloze].toSorted()
+    const suspended = await app.bus.call('ai', 'card.suspend', { cardIds: cloze })
+    if (suspended.status !== 'proposed') throw new Error('expected a proposal')
+    const { proposalId } = suspended
+    await app.bus.call(
+      'ai',
+      'card.flag',
+      { cardIds: [app.ids.cards.krebs], flag: 'red' },
+      {
+        proposalId,
+      },
+    )
+    const found = async (query: string) =>
+      (await app.bus.query('card.search', { query, idsOnly: true })).cardIds.toSorted()
+
+    const { items } = await app.bus.query('proposal.impact.get', { proposalId })
+    expect(items[0]!.browse).toBe(queryTerm('proposal', `${proposalId}/${suspended.itemId}`))
+    expect(await found(items[0]!.browse!)).toEqual(cloze)
+    expect(await found(queryTerm('proposal', proposalId))).toEqual(
+      [...cloze, app.ids.cards.krebs].toSorted(),
+    )
+    await app.bus.execute('proposal.apply', { proposalId })
+    expect(await found(`${queryTerm('proposal', proposalId)} is:suspended`)).toEqual(cloze)
   })
 })

@@ -23,34 +23,17 @@ export interface StoredMessage {
   entry: ChatEntry
 }
 
-/** An explanation's closing "Memory hook:" line (the explain task's), apart from the text above it. */
-const HOOK = /\n\s*\**Memory hook\**\s*[:—–-]\s*\**\s*(.+?)\s*$/i
-
-/** The model's text, in Markdown, in the reading face; an explanation's memory hook as a callout. */
+/** The model's text, in Markdown, in the reading face. */
 function AnswerText({ text }: { text: string }) {
-  const t = useT()
-  const hook = HOOK.exec(`\n${text}`)
-  const body = hook ? `\n${text}`.slice(0, hook.index) : text
-  const html = useMemo(() => renderMarkdown(body), [body])
-  // Written in Markdown as the rest of the answer is (its math included), on one line.
-  const hookSource = hook?.[1] ?? ''
-  const hookHtml = useMemo(() => renderMarkdown(hookSource), [hookSource])
+  const html = useMemo(() => renderMarkdown(text), [text])
   return (
-    <>
-      <div
-        dir="auto"
-        className="card-face font-serif text-[16.5px] leading-[1.6]"
-        // Card faces are centred (card.css, outside Tailwind's layers): an answer reads from the start.
-        style={{ textAlign: 'start' }}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
-      {hook && (
-        <div dir="auto" className="rounded-lg bg-brand-soft px-3.5 py-2.5 text-[13px] text-ink-2">
-          <b className="font-semibold text-ink-1">{t('ask.memoryHook')}</b> —{' '}
-          <span className="[&_p]:inline" dangerouslySetInnerHTML={{ __html: hookHtml }} />
-        </div>
-      )}
-    </>
+    <div
+      dir="auto"
+      className="card-face font-serif text-[16.5px] leading-[1.6]"
+      // Card faces are centred (card.css, outside Tailwind's layers): an answer reads from the start.
+      style={{ textAlign: 'start' }}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
   )
 }
 

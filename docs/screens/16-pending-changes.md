@@ -35,7 +35,7 @@ A proposal's card in a chat (09 §6) opens the same view for that one proposal.
 | Include / reject / edit an item | `proposal.item.accept`, `proposal.item.reject`, `proposal.item.update` |
 | Apply / reject a proposal | `proposal.apply`, `proposal.discard` |
 | The AI or an MCP client takes back its own (it leaves the list) | `proposal.withdraw` |
-| Open its chat, open its cards | `nav.ai.open`, `nav.browse.open` (`cid:`) |
+| Open its chat, open its cards | `nav.ai.open`, `nav.browse.open` (`proposal:<id>/<itemId>`) |
 
 ## 4. Decisions log
 
@@ -58,3 +58,4 @@ A proposal's card in a chat (09 §6) opens the same view for that one proposal.
 - Apply asks first when it recalculates many cards (2026-10-21, logic-quirks audit F05): from 500 cards, Apply and Create deck go through the recalculation dialog and its progress with Cancel, as a settings change does. Any change says how many cards it recalculates (a preset's retention, a deck moved), counted by the command itself; a daily limit says none.
 - An item's kind and tag come from what its command declares (2026-10-21, logic-quirks audit F22): a preset's rename reads RENAME, not SETTING; a topic's rename RENAME with the notes it retags listed; a deck's settings reset SETTING with the cards it recalculates. A fix's SPLIT is recognised from the proposal itself (it keeps the task it came from), so it shows as one on any device.
 - Open in Browse opens every card a change touches, not only the 200 listed (2026-10-21, logic-quirks audit F24b), as far as a Browse query holds (about 540 cards, its URL's limit); past that it still opens the first ones.
+- Open in Browse opens on the change itself (2026-10-21, owner's call after the logic-quirks audit, F24b): the search term `proposal:<id>/<itemId>` finds the cards the change changes (a pending proposal's by its dry run now, a closed one's by the rows it stored), so any number of cards opens, no longer only the first ~540 a `cid:` list in the URL held. `proposal:<id>` finds a whole proposal's.

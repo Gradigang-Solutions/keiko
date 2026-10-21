@@ -1,4 +1,10 @@
-import { type CommandId, type CommandMap, CommandError, type Progress } from '@keiko/commands'
+import {
+  type CommandId,
+  type CommandMap,
+  CommandError,
+  type Progress,
+  RECALCULATE_ASK,
+} from '@keiko/commands'
 import {
   AlertDialog,
   AlertDialogContent,
@@ -15,12 +21,6 @@ import { createContext, type ReactNode, useContext, useRef, useState } from 'rea
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-
-/**
- * From how many cards a change that recalculates schedules asks first, and shows its progress
- * (storage.md §5, decision 8). Below it, a change runs at once; the activity cue covers it.
- */
-export const RECALCULATE_ASK = 500
 
 /** What a change recalculates (`review.reschedule.count`). */
 export interface Reach {

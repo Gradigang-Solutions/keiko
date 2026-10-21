@@ -406,15 +406,15 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
 /** A top-level term of the query that shows as a pill: what it filters, and its value. */
 type Filter = TopLevelTerm &
   (
-    | { field: 'tag' | 'deck' | 'note' | 'cid'; status?: undefined }
+    | { field: 'tag' | 'deck' | 'note' | 'cid' | 'proposal'; status?: undefined }
     | { field: 'is'; status: CardStatus }
   )
 
-/** The query's filters as pills: its top-level deck, topic, note type, status and card terms. */
+/** The query's filters as pills: its top-level deck, topic, note type, status, card and proposal terms. */
 function filtersOf(query: string): Filter[] {
   return topLevelTerms(query).flatMap((term): Filter[] => {
     const { key } = term
-    if (key === 'tag' || key === 'deck' || key === 'note' || key === 'cid') {
+    if (key === 'tag' || key === 'deck' || key === 'note' || key === 'cid' || key === 'proposal') {
       return [{ ...term, field: key }]
     }
     // A status the search doesn't know (`is:su` while typing) is no filter yet.
@@ -438,7 +438,9 @@ function Pill({ term, onRemove }: { term: Filter; onRemove: () => void }) {
           ? t(`browse.status.${term.status}`)
           : term.field === 'cid'
             ? t('browse.cidCount', { count: term.value.split(',').filter(Boolean).length })
-            : term.value}
+            : term.field === 'proposal'
+              ? t(term.value.includes('/') ? 'browse.proposalItem' : 'browse.proposalWhole')
+              : term.value}
       </span>
       <button
         type="button"

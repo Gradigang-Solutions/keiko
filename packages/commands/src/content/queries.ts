@@ -39,6 +39,7 @@ import {
   noteTypeOf,
   unusedTopics,
 } from './lookup.ts'
+import { currentItems } from '../proposal/commands.ts'
 import { cardContents } from './render.ts'
 import { searchCards, searchQuery, searchSort, sortCards } from './search.ts'
 
@@ -149,9 +150,11 @@ async function topicFigures(ctx: QueryContext) {
   return { figures, deckTopics }
 }
 
-/** The cards of `content` that `query` finds, newest first. */
+/** The cards of `content` that `query` finds, newest first (`proposal:` by a dry run now). */
 function search(ctx: QueryContext, content: Content, query: string): Promise<CardRow[]> {
-  return searchCards(ctx.store, content.view, content.contentOf, query)
+  return searchCards(ctx.store, content.view, content.contentOf, query, {
+    proposalItems: (proposal) => currentItems(ctx, proposal),
+  })
 }
 
 export interface CardSummary {

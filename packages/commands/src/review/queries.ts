@@ -459,6 +459,12 @@ export const reviewCurrentGet = defineQuery({
 })
 
 /**
+ * From how many cards (`review.reschedule.count`) a change that recalculates schedules asks first
+ * and shows its progress (storage.md §5, decision 8). Below it, a change runs at once.
+ */
+export const RECALCULATE_ASK = 500
+
+/**
  * How many cards a change would recalculate the schedules of, and in how many decks: the cards
  * of the decks whose scheduler it makes different (`reschedules` on the command). Read before
  * the change runs, so an interface can say what a long one costs; none for a command that never

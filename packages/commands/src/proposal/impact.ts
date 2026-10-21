@@ -3,6 +3,7 @@ import {
   isStatusTag,
   newPositions,
   normalizeTopicPath,
+  queryTerm,
   type CardRow,
   type DeckRow,
   type JsonValue,
@@ -26,7 +27,7 @@ import {
   type QueryContext,
 } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { BROWSE_QUERY_MAX } from '../nav/commands.ts'
+import { cardEdits } from './changed.ts'
 import { currentItems } from './commands.ts'
 import { studyView } from '../review/queries.ts'
 
@@ -80,10 +81,7 @@ export interface ItemImpact {
   topic: string | null
   /** The cards it changes, those that lose the most first (at most 200 listed). */
   cards: { total: number; lines: CardLine[] }
-  /**
-   * A Browse query for the cards it changes: all of them, in its order, as far as a Browse query
-   * holds (`BROWSE_QUERY_MAX`, about 540 cards); null when it changes none.
-   */
+  /** A Browse query for the cards it changes (`proposal:<id>/<itemId>`); null when it changes none. */
   browse: string | null
   /** Cards the call names that it leaves as they are (a reset of cards already new). */
   unchanged: number
@@ -282,18 +280,6 @@ function noteOf(item: ProposalItem): ItemImpact['note'] {
     : null
 }
 
-/** `cid:` with as many of `ids` as a Browse query holds; null for none. */
-function browseQuery(ids: readonly string[]): string | null {
-  if (ids.length === 0) return null
-  let query = 'cid:'
-  for (const [i, id] of ids.entries()) {
-    const next = `${query}${i > 0 ? ',' : ''}${id}`
-    if (next.length > BROWSE_QUERY_MAX) break
-    query = next
-  }
-  return query
-}
-
 /** The material an item adds, and the topic it goes to. */
 async function materialOf(ctx: QueryContext, item: ProposalItem): Promise<ItemImpact['material']> {
   const row = item.preview.find((change) => change.table === 'materials' && change.before === null)
@@ -478,22 +464,21 @@ export const proposalImpactGet = defineQuery({
       const after = new Map<string, Partial<CardFacts>>()
       const set = (cardId: string, change: Partial<CardFacts>) =>
         after.set(cardId, { ...after.get(cardId), ...change })
-      for (const change of item.preview) {
-        if (change.table === 'scheduleChanges') {
-          const row = change.after as ScheduleChangeRow | null
-          if (!row) continue
+      for (const edit of cardEdits(item.preview)) {
+        if (edit.kind === 'schedule') {
+          const row = edit.row
           if (row.kind === 'forget') set(row.cardId, { state: 'new', due: null, dueInDays: null })
           else
             set(row.cardId, { state: 'review', due: row.due, dueInDays: dueInDays(view, row.due) })
+          continue
         }
-        if (change.table === 'cards' && change.before && change.after) {
-          const was = change.before as CardRow
-          const is = change.after as CardRow
-          if (was.deckId !== is.deckId) set(is.id, { deck: deckPath(view.decks, is.deckId) })
-          if (was.suspended !== is.suspended) set(is.id, { suspended: is.suspended })
-          if (was.buriedUntil !== is.buriedUntil) set(is.id, { buried: isBuried(is, view.now) })
-          if (was.flag !== is.flag) set(is.id, { flag: is.flag })
-          if (JSON.stringify(was.order) !== JSON.stringify(is.order)) set(is.id, {})
+        const { is } = edit
+        set(is.id, {})
+        for (const field of edit.changed) {
+          if (field === 'deckId') set(is.id, { deck: deckPath(view.decks, is.deckId) })
+          if (field === 'suspended') set(is.id, { suspended: is.suspended })
+          if (field === 'buriedUntil') set(is.id, { buried: isBuried(is, view.now) })
+          if (field === 'flag') set(is.id, { flag: is.flag })
         }
       }
       const named = (item.params as { cardIds?: unknown } | null)?.cardIds
@@ -568,7 +553,7 @@ export const proposalImpactGet = defineQuery({
         creates: description.creates ?? null,
         topic: text?.topic ?? material?.topic ?? created,
         cards: { total: lines.length, lines: lines.slice(0, LISTED) },
-        browse: browseQuery(lines.map((line) => line.cardId)),
+        browse: lines.length > 0 ? queryTerm('proposal', `${proposal.id}/${item.itemId}`) : null,
         unchanged: Array.isArray(named) ? Math.max(0, named.length - lines.length) : 0,
         reposition:
           kind === 'reposition' && Array.isArray(named)

@@ -16,6 +16,8 @@ import {
   type NoteTypeRow,
   type ReadTables,
   type RecentKind,
+  type ProposalItem,
+  type ProposalRow,
   type ReviewRow,
   type SearchableCard,
   type SearchNode,
@@ -27,6 +29,7 @@ import {
 import { z } from 'zod'
 import { browseOrders } from '../define.ts'
 import { CommandError } from '../errors.ts'
+import { cardEdits } from '../proposal/changed.ts'
 import { allNoteTypes, deckPath } from './lookup.ts'
 import type { cardContents } from './render.ts'
 
@@ -60,7 +63,7 @@ export const sortsDescending = (key: { by: string; descending?: boolean | undefi
 export const searchQuery = z
   .string()
   .describe(
-    "Anki's search syntax. Terms side by side are all required; or between two takes either (and binds tighter); - negates a term or a (group); \"a phrase\"; * any characters, _ one; case-insensitive. Plain words search the notes' text (w:word a whole word, re:regex, nc:text ignoring accents). Front:dog a field's whole value (Front:*dog* holding it, Front: empty, Front:_* not). tag:name (and its children; tag:none), deck:name (and its subdecks), preset:name, note:\"note type\", card:1 or card:Template, is:new|learn|review|due|suspended|buried|flagged, flag:0-7, prop:ivl|due|reps|lapses|ease|pos|s|d|r with < <= > >= = != (prop:due days until a card is due in the reviews: prop:due<=0 due today or overdue, prop:due<0 overdue; suspended and buried cards have none, as Anki; prop:pos a card's place in the new-card order, studied cards keeping theirs: numbered over the whole library, so a deck's start where earlier imports end, not 1; for a deck's first N, a bulk change's first takes them), added:7, rated:7 or rated:7:1 (1 Again … 4 Easy), introduced:7, resched:7, nid:, cid:, mid:, did: (ids, comma-separated). An empty query is every card.",
+    "Anki's search syntax. Terms side by side are all required; or between two takes either (and binds tighter); - negates a term or a (group); \"a phrase\"; * any characters, _ one; case-insensitive. Plain words search the notes' text (w:word a whole word, re:regex, nc:text ignoring accents). Front:dog a field's whole value (Front:*dog* holding it, Front: empty, Front:_* not). tag:name (and its children; tag:none), deck:name (and its subdecks), preset:name, note:\"note type\", card:1 or card:Template, is:new|learn|review|due|suspended|buried|flagged, flag:0-7, prop:ivl|due|reps|lapses|ease|pos|s|d|r with < <= > >= = != (prop:due days until a card is due in the reviews: prop:due<=0 due today or overdue, prop:due<0 overdue; suspended and buried cards have none, as Anki; prop:pos a card's place in the new-card order, studied cards keeping theirs: numbered over the whole library, so a deck's start where earlier imports end, not 1; for a deck's first N, a bulk change's first takes them), added:7, rated:7 or rated:7:1 (1 Again … 4 Easy), introduced:7, resched:7, nid:, cid:, mid:, did: (ids, comma-separated), proposal:<id> (the cards a proposal changes; proposal:<id>/<itemId> one of its items). An empty query is every card.",
   )
 
 /** Each note's type, by note id: what `note:`, `card:` and `mid:` terms read. */
@@ -91,6 +94,39 @@ function presetNames(view: StudyView) {
 
 const noFields: ReadonlyMap<string, string> = new Map()
 
+const storedItems: ProposalItems = async (proposal) => proposal.items
+
+/** A proposal's items as a search reads them: as stored, or as they'd apply now (a query's). */
+export type ProposalItems = (proposal: ProposalRow) => Promise<readonly ProposalItem[]>
+
+/**
+ * For `proposal:` terms: whether a proposal (one of its items) changes a card, by the rows its
+ * items write (`items`: a query's reads a pending proposal's dry run now, else the stored rows).
+ */
+async function proposedCards(store: ReadTables, tree: SearchNode, items: ProposalItems) {
+  const byItem = new Map<string, Set<string>>()
+  const terms = searchTerms(tree).flatMap((term) => (term.kind === 'proposal' ? [term] : []))
+  for (const proposalId of new Set(terms.map((term) => term.proposalId))) {
+    const proposal = await store.get('proposals', proposalId)
+    if (!proposal) throw new CommandError('notFound', `No proposal ${proposalId}`)
+    const whole = new Set<string>()
+    for (const item of await items(proposal)) {
+      const cards = new Set(cardEdits(item.preview).map((edit) => edit.cardId.toLowerCase()))
+      byItem.set(`${proposalId}/${item.itemId}`, cards)
+      for (const id of cards) whole.add(id)
+    }
+    byItem.set(proposalId, whole)
+  }
+  for (const term of terms) {
+    if (term.itemId !== null && !byItem.has(`${term.proposalId}/${term.itemId}`))
+      throw new CommandError('notFound', `No item ${term.itemId} in proposal ${term.proposalId}`)
+  }
+  return (card: CardRow) => (proposalId: string, itemId: string | null) =>
+    byItem
+      .get(itemId === null ? proposalId : `${proposalId}/${itemId}`)
+      ?.has(card.id.toLowerCase()) ?? false
+}
+
 /**
  * The view's cards that a query finds, newest first. What a card's matching needs is read only
  * when the query asks it: its note's text and fields, note types, presets, reviews, changes.
@@ -103,6 +139,7 @@ export async function searchCards(
     fieldsOf: (card: CardRow) => Promise<ReadonlyMap<string, string>>
   },
   query: string,
+  options: { proposalItems?: ProposalItems } = {},
 ): Promise<CardRow[]> {
   const tree = parse(query)
   const kinds = new Set(searchTerms(tree).map((term) => term.kind))
@@ -114,6 +151,9 @@ export async function searchCards(
   const presetOf = kinds.has('preset') ? presetNames(view) : null
   const property = kinds.has('prop') ? properties(view) : null
   const recent = recentKinds.size > 0 ? await activity(store, view, recentKinds) : null
+  const proposed = kinds.has('proposal')
+    ? await proposedCards(store, tree, options.proposalItems ?? storedItems)
+    : null
   const matches: CardRow[] = []
   for (const card of view.cards) {
     const type = types?.get(card.noteId)
@@ -133,6 +173,7 @@ export async function searchCards(
       ...(type && kinds.has('card') ? { template: templateFor(type, card.slot) } : {}),
       ...(property ? { property: (name: SearchProperty) => property(card, name) } : {}),
       ...(recent ? { recent: recent(card) } : {}),
+      ...(proposed ? { proposed: proposed(card) } : {}),
     }
     if (matchesSearch(searchable, tree)) matches.push(card)
   }

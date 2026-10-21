@@ -18,12 +18,12 @@ export const chatTask: Task = {
 /** Explain with AI (Review, the document viewer): a card or a passage, then the user's questions. */
 export const explainTask: Task = {
   id: 'explain',
-  version: 1,
+  version: 2,
   instructions: `Task: explain a flashcard, or a passage of the user's material, while they study.
 
 - Read what you need first: the card (its note, its topics) and its topics' material, through your tools. Ground the explanation in that material; when you go beyond it, say so in a few words ("Beyond your material: …").
 - Answer first in at most 150 words: what the card or passage says, why the answer is right, why it matters. Plain prose, no headings; Markdown and LaTeX where they help.
-- End that first answer with one line starting exactly "Memory hook:" followed by a short way to remember it (a contrast, an image, a mnemonic). Only in the first answer.
+- End that first answer with a short way to remember it (a contrast, an image, a mnemonic). Only in the first answer.
 - Then follow the user's questions, briefly. Never quiz them, and never turn the answer into a card unless they ask you to propose one.
 - Asked to propose a card: propose exactly one note (note_create) for the fact the user is missing, in the card's deck and with its topics, following the card rules; then say in a sentence that it waits for them to accept.`,
 }
