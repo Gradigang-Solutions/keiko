@@ -497,6 +497,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@noble/hashes':
+        specifier: ^2.4.0
+        version: 2.4.0
       entities:
         specifier: ^8.1.0
         version: 8.1.0
