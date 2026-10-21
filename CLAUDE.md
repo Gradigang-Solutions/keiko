@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Keiko is an offline-first spaced repetition app (Anki-like core) with a course layer built on tags and an AI assistant. Read `docs/README.md` first, then `docs/progress.md` (what's done, decisions made, what's next); the command catalog is in `docs/commands/`, architecture in `docs/architecture/`.
+Keiko is an offline-first spaced repetition app (Anki-like core) with a course layer built on tags and an AI assistant. Read `docs/README.md` first; the command catalog is in `docs/commands/`, architecture in `docs/architecture/`.
 
 ## Repository
 
@@ -122,6 +122,5 @@ Imports across folders use the `@/` alias (`@/lib/read`, `@/features/decks`), wi
 
 ## Docs
 
-- `docs/progress.md` tracks what has been built and why. Read it at the start of a task. At the end of a task, update its Status, add any decisions made (with the reason) and set Next, in the same change. Keep it surface-level: no file lists or code detail.
 - `docs/commands/` lists each command's id, title, properties and keys, never its param or return shapes, and has no code examples: the zod schemas in `packages/commands` are the only contract. Design params from what the intent needs (self-contained), not from prose.
 - Ask before changing anything in `docs/architecture/`.

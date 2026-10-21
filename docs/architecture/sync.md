@@ -107,12 +107,12 @@ The first account that signs in attaches the library made without an account (se
 
 ## 6. Screens
 
-| Board | What it shows |
+| Screen | What it shows |
 |---|---|
-| Y1 · Syncing | An overlay with progress while a large library (1,000 rows or more) comes down; the commands themselves never wait on it |
-| Y2 · Synced | A toast when changes came in |
-| Y3 · Library replaced | Upload or Download, when the account's library was replaced while this device has changes |
-| 08g · Sync & account | Sync now, Sync automatically, Sync media, and Troubleshooting (Upload, Download) |
+| Syncing | An overlay with progress while a large library (1,000 rows or more) comes down; the commands themselves never wait on it |
+| Synced | A toast when changes came in |
+| Library replaced | Upload or Download, when the account's library was replaced while this device has changes |
+| Sync & account | Sync now, Sync automatically, Sync media, and Troubleshooting (Upload, Download) |
 
 ---
 
