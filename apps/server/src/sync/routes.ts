@@ -8,6 +8,7 @@ import {
 } from '@keiko/data'
 import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import { streamSSE } from 'hono/streaming'
 import { createRateLimit } from '../rateLimit.ts'
 import { createLiveChannel, type LiveChannel } from './live.ts'
 
@@ -87,51 +88,28 @@ export function syncRoutes(options: SyncRoutesOptions) {
   app.get('/sync/status', async (c) => c.json(await service.status(c.get('userId'))))
 
   app.get('/sync/events', (c) => {
-    const encoder = new TextEncoder()
-    let stop: (() => void) | undefined
-    const body = new ReadableStream<Uint8Array>({
-      start(controller) {
-        const end = () => {
-          stop?.()
-          try {
-            controller.close()
-          } catch {
-            // Closed already.
-          }
-        }
-        const send = (text: string) => {
-          try {
-            controller.enqueue(encoder.encode(text))
-          } catch {
-            stop?.()
-          }
-        }
-        const unlisten = live.listen(c.get('userId'), {
+    const response = streamSSE(c, async (stream) => {
+      const ping = setInterval(() => void stream.write(': ping\n\n'), PING_MS)
+      // Something at once, so a proxy passes the response on rather than waiting for a body.
+      void stream.write(': open\n\n')
+      let unlisten: (() => void) | undefined
+      await new Promise<void>((end) => {
+        stream.onAbort(end)
+        unlisten = live.listen(c.get('userId'), {
           sessionId: c.get('sessionId'),
-          send: (event) => send(`data: ${JSON.stringify(event)}\n\n`),
+          send: (event) => void stream.writeSSE({ data: JSON.stringify(event) }),
           close: end,
         })
-        const ping = setInterval(() => send(': ping\n\n'), PING_MS)
-        stop = () => {
-          clearInterval(ping)
-          unlisten()
-        }
-        c.req.raw.signal.addEventListener('abort', end, { once: true })
-        // Something at once, so a proxy passes the response on rather than waiting for a body.
-        send(': open\n\n')
-      },
-      cancel: () => stop?.(),
+      })
+      clearInterval(ping)
+      unlisten?.()
     })
-    return new Response(body, {
-      headers: {
-        'content-type': 'text/event-stream',
-        'cache-control': 'no-cache, no-transform',
-        // Nginx-style proxies otherwise buffer the stream.
-        'x-accel-buffering': 'no',
-        // Its connection isn't kept for other requests: a stopping server waits for none.
-        connection: 'close',
-      },
-    })
+    response.headers.set('cache-control', 'no-cache, no-transform')
+    // Nginx-style proxies otherwise buffer the stream.
+    response.headers.set('x-accel-buffering', 'no')
+    // Its connection isn't kept for other requests: a stopping server waits for none.
+    response.headers.set('connection', 'close')
+    return response
   })
 
   app.onError((error, c) => {

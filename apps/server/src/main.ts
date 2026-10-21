@@ -1,7 +1,7 @@
 import { serve } from '@hono/node-server'
 import { Pool } from 'pg'
-import type { OAuthClient } from './auth/auth.ts'
-import { createServer, migrateAll } from './server.ts'
+import { z } from 'zod'
+import { createServer, migrateAll, type ServerConfig } from './server.ts'
 
 // Heard from the start: as PID 1 the process would otherwise ignore SIGTERM while starting. Before
 // serving it exits at once (a cut-off migration rolls back); once serving, requests finish first.
@@ -11,54 +11,100 @@ process.once('SIGTERM', () => {
   stop()
 })
 
-function required(name: string): string {
-  const value = process.env[name]
-  if (!value) throw new Error(`${name} is required`)
-  return value
-}
+// An empty variable counts as unset.
+const unsetIfEmpty = (value: unknown) => (value === '' ? undefined : value)
+const required = z.string({ error: 'is required' }).min(1, { error: 'is required' })
+const optional = z.preprocess(unsetIfEmpty, z.string().optional())
+const bytes = 'must be a number of bytes, such as 209715200'
 
-function bytes(name: string): number {
-  const value = Number(required(name))
-  if (!Number.isSafeInteger(value) || value <= 0) {
-    throw new Error(`${name} must be a number of bytes, such as 209715200`)
+const environment = z
+  .object({
+    DATABASE_URL: required,
+    BETTER_AUTH_SECRET: required,
+    PUBLIC_URL: required,
+    APP_URL: required,
+    TRUSTED_ORIGINS: z
+      .string()
+      .default('')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((origin) => origin.trim())
+          .filter(Boolean),
+      ),
+    DATA_DIR: z.string().default('/data'),
+    SNAPSHOT_DIR: optional,
+    PORT: z.coerce.number().default(3000),
+    S3_ENDPOINT: required,
+    S3_PUBLIC_ENDPOINT: required,
+    S3_REGION: required,
+    S3_BUCKET: required,
+    S3_ACCESS_KEY_ID: required,
+    S3_SECRET_ACCESS_KEY: required,
+    FILES_MAX_SIZE: z.preprocess(
+      unsetIfEmpty,
+      z.coerce.number({ error: bytes }).int({ error: bytes }).positive({ error: bytes }).optional(),
+    ),
+    GOOGLE_CLIENT_ID: optional,
+    GOOGLE_CLIENT_SECRET: optional,
+    GITHUB_CLIENT_ID: optional,
+    GITHUB_CLIENT_SECRET: optional,
+    DISCORD_CLIENT_ID: optional,
+    DISCORD_CLIENT_SECRET: optional,
+  })
+  .transform((env, ctx) => {
+    const providers: ServerConfig['providers'] = {}
+    for (const [key, name] of [
+      ['google', 'GOOGLE'],
+      ['github', 'GITHUB'],
+      ['discord', 'DISCORD'],
+    ] as const) {
+      const clientId = env[`${name}_CLIENT_ID`]
+      const clientSecret = env[`${name}_CLIENT_SECRET`]
+      if (!clientId) continue
+      if (clientSecret) providers[key] = { clientId, clientSecret }
+      else ctx.addIssue({ code: 'custom', path: [`${name}_CLIENT_SECRET`], message: 'is required' })
+    }
+    return { ...env, providers }
+  })
+
+const parsed = environment.safeParse(process.env)
+if (!parsed.success) {
+  throw new Error(
+    parsed.error.issues.map((issue) => `${issue.path.join('.')} ${issue.message}`).join('\n'),
+  )
+}
+const env = parsed.data
+
+/** Runs `task` now and every `ms`; a run still going isn't joined by the next. */
+function every(ms: number, task: () => Promise<void>) {
+  let running: Promise<void> | null = null
+  const run = () => {
+    running ??= task().finally(() => (running = null))
   }
-  return value
+  run()
+  return setInterval(run, ms)
 }
 
-function provider(name: string): OAuthClient | undefined {
-  const clientId = process.env[`${name}_CLIENT_ID`]
-  return clientId ? { clientId, clientSecret: required(`${name}_CLIENT_SECRET`) } : undefined
-}
+const pool = new Pool({ connectionString: env.DATABASE_URL })
 
-const pool = new Pool({ connectionString: required('DATABASE_URL') })
-const trustedOrigins = (process.env['TRUSTED_ORIGINS'] ?? '')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean)
-const google = provider('GOOGLE')
-const github = provider('GITHUB')
-const discord = provider('DISCORD')
 const { app, auth, files, libraries, mcpLibraries, live, collectFiles } = createServer({
   pool,
-  dataDir: process.env['DATA_DIR'] ?? '/data',
-  ...(process.env['SNAPSHOT_DIR'] ? { snapshotDir: process.env['SNAPSHOT_DIR'] } : {}),
-  secret: required('BETTER_AUTH_SECRET'),
-  publicUrl: required('PUBLIC_URL'),
-  appUrl: required('APP_URL'),
-  trustedOrigins,
-  providers: {
-    ...(google ? { google } : {}),
-    ...(github ? { github } : {}),
-    ...(discord ? { discord } : {}),
-  },
+  dataDir: env.DATA_DIR,
+  ...(env.SNAPSHOT_DIR ? { snapshotDir: env.SNAPSHOT_DIR } : {}),
+  secret: env.BETTER_AUTH_SECRET,
+  publicUrl: env.PUBLIC_URL,
+  appUrl: env.APP_URL,
+  trustedOrigins: env.TRUSTED_ORIGINS,
+  providers: env.providers,
   files: {
-    endpoint: required('S3_ENDPOINT'),
-    publicEndpoint: required('S3_PUBLIC_ENDPOINT'),
-    region: required('S3_REGION'),
-    bucket: required('S3_BUCKET'),
-    accessKeyId: required('S3_ACCESS_KEY_ID'),
-    secretAccessKey: required('S3_SECRET_ACCESS_KEY'),
-    ...(process.env['FILES_MAX_SIZE'] ? { maxSize: bytes('FILES_MAX_SIZE') } : {}),
+    endpoint: env.S3_ENDPOINT,
+    publicEndpoint: env.S3_PUBLIC_ENDPOINT,
+    region: env.S3_REGION,
+    bucket: env.S3_BUCKET,
+    accessKeyId: env.S3_ACCESS_KEY_ID,
+    secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+    ...(env.FILES_MAX_SIZE ? { maxSize: env.FILES_MAX_SIZE } : {}),
   },
 })
 await migrateAll(pool, auth)
@@ -66,7 +112,7 @@ await migrateAll(pool, auth)
 if (files) {
   for (let attempt = 1; ; attempt++) {
     try {
-      await files.allowOrigins([required('APP_URL'), ...trustedOrigins])
+      await files.allowOrigins([env.APP_URL, ...env.TRUSTED_ORIGINS])
       break
     } catch (error) {
       if (attempt >= 30) throw error
@@ -77,38 +123,23 @@ if (files) {
 }
 
 // Snapshots for the host to back up: a live SQLite file copied as it is can be torn.
-const snapshots = process.env['SNAPSHOT_DIR']
-let snapshotting: ReturnType<typeof setInterval> | undefined
-if (snapshots) {
-  // A run longer than the hour isn't joined by the next.
-  let running: Promise<void> | null = null
-  const take = () => {
-    running ??= libraries
-      .snapshot()
-      .catch((error: unknown) => console.error('Snapshot failed', error))
-      .finally(() => (running = null))
-  }
-  void take()
-  snapshotting = setInterval(take, 60 * 60 * 1000)
-}
+const snapshotting = env.SNAPSHOT_DIR
+  ? every(60 * 60 * 1000, () =>
+      libraries.snapshot().catch((error: unknown) => console.error('Snapshot failed', error)),
+    )
+  : undefined
 
-let collecting: ReturnType<typeof setInterval> | undefined
-if (collectFiles) {
-  let running: Promise<void> | null = null
-  const collect = () => {
-    running ??= collectFiles()
-      .then((count) => {
-        if (count > 0) console.log(`Deleted ${count} files nothing refers to`)
-      })
-      .catch((error: unknown) => console.error('Collecting files failed', error))
-      .finally(() => (running = null))
-  }
-  void collect()
-  collecting = setInterval(collect, 24 * 60 * 60 * 1000)
-}
+const collecting = collectFiles
+  ? every(24 * 60 * 60 * 1000, () =>
+      collectFiles()
+        .then((count) => {
+          if (count > 0) console.log(`Deleted ${count} files nothing refers to`)
+        })
+        .catch((error: unknown) => console.error('Collecting files failed', error)),
+    )
+  : undefined
 
-const port = Number(process.env['PORT'] ?? 3000)
-const server = serve({ fetch: app.fetch, port }, (info) =>
+const server = serve({ fetch: app.fetch, port: env.PORT }, (info) =>
   console.log(`Keiko server on port ${info.port}`),
 )
 

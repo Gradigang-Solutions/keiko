@@ -3,10 +3,11 @@ import {
   GetObjectCommand,
   HeadBucketCommand,
   HeadObjectCommand,
-  ListObjectsV2Command,
+  paginateListObjectsV2,
   PutBucketCorsCommand,
   PutObjectCommand,
   S3Client,
+  type _Object,
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import {
@@ -37,6 +38,13 @@ const keyOf = (userId: string, hash: string) => `${prefixOf(userId)}blobs/${hash
 
 const UPLOAD_TTL_S = 15 * 60
 const DOWNLOAD_TTL_S = 5 * 60
+
+const isNotFound = (error: unknown) =>
+  (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 404
+
+async function eightAtATime<T>(items: readonly T[], fn: (item: T) => Promise<unknown>) {
+  for (let i = 0; i < items.length; i += 8) await Promise.all(items.slice(i, i + 8).map(fn))
+}
 
 // Content-addressed, with no record kept: rows hold the references, as with Anki's media folder.
 export function createFiles(config: FilesConfig) {
@@ -71,10 +79,29 @@ export function createFiles(config: FilesConfig) {
       )
       return head.ContentLength ?? 0
     } catch (error) {
-      const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata
-      if (status?.httpStatusCode === 404) return null
+      if (isNotFound(error)) return null
       throw error
     }
+  }
+
+  async function deleteListed(prefix: string, goes: (object: _Object) => boolean) {
+    let count = 0
+    const pages = paginateListObjectsV2({ client: internal }, { Bucket: bucket, Prefix: prefix })
+    for await (const page of pages) {
+      const keys = (page.Contents ?? []).flatMap((object) =>
+        object.Key && goes(object) ? [{ Key: object.Key }] : [],
+      )
+      if (keys.length === 0) continue
+      const deleted = await internal.send(
+        new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys, Quiet: true } }),
+      )
+      // A batch answers 200 with the keys it couldn't delete: failing lets a retry finish the job.
+      if (deleted.Errors?.length) {
+        throw new Error(`${deleted.Errors.length} files in ${prefix} couldn't be deleted`)
+      }
+      count += keys.length
+    }
+    return count
   }
 
   return {
@@ -129,21 +156,17 @@ export function createFiles(config: FilesConfig) {
           return { invalid: `The bytes sent aren't the file ${file.hash}` }
       }
       const fresh = [...new Map(files.map((file) => [file.hash, file])).values()]
-      for (let i = 0; i < fresh.length; i += 8) {
-        await Promise.all(
-          fresh.slice(i, i + 8).map((file) =>
-            internal.send(
-              new PutObjectCommand({
-                Bucket: bucket,
-                Key: keyOf(userId, file.hash),
-                Body: file.bytes,
-                ContentLength: file.bytes.length,
-                ChecksumSHA256: Buffer.from(file.hash, 'hex').toString('base64'),
-              }),
-            ),
-          ),
-        )
-      }
+      await eightAtATime(fresh, (file) =>
+        internal.send(
+          new PutObjectCommand({
+            Bucket: bucket,
+            Key: keyOf(userId, file.hash),
+            Body: file.bytes,
+            ContentLength: file.bytes.length,
+            ChecksumSHA256: Buffer.from(file.hash, 'hex').toString('base64'),
+          }),
+        ),
+      )
       return { stored: fresh.length }
     },
 
@@ -161,24 +184,19 @@ export function createFiles(config: FilesConfig) {
         picked.push(hash)
       }
       const files: PackedFile[] = []
-      for (let i = 0; i < picked.length; i += 8) {
-        await Promise.all(
-          picked.slice(i, i + 8).map(async (hash) => {
-            try {
-              const object = await internal.send(
-                new GetObjectCommand({ Bucket: bucket, Key: keyOf(userId, hash) }),
-              )
-              const bytes = await object.Body?.transformToByteArray()
-              // A size the device had wrong never makes the answer larger than a batch.
-              if (bytes && bytes.length <= SMALL_FILE) files.push({ hash, bytes })
-            } catch (error) {
-              // Not stored (yet): left out, as the device expects.
-              const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata
-              if (status?.httpStatusCode !== 404) throw error
-            }
-          }),
-        )
-      }
+      await eightAtATime(picked, async (hash) => {
+        try {
+          const object = await internal.send(
+            new GetObjectCommand({ Bucket: bucket, Key: keyOf(userId, hash) }),
+          )
+          const bytes = await object.Body?.transformToByteArray()
+          // A size the device had wrong never makes the answer larger than a batch.
+          if (bytes && bytes.length <= SMALL_FILE) files.push({ hash, bytes })
+        } catch (error) {
+          // Not stored (yet): left out, as the device expects.
+          if (!isNotFound(error)) throw error
+        }
+      })
       return files
     },
 
@@ -200,60 +218,16 @@ export function createFiles(config: FilesConfig) {
     // be used. One deleted while still wanted comes back with the next push that needs it.
     async deleteUnreferenced(userId: string, keep: ReadonlySet<string>, before: number) {
       const prefix = `${prefixOf(userId)}blobs/`
-      const gone: string[] = []
-      let token: string | undefined
-      do {
-        const page = await internal.send(
-          new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }),
-        )
-        for (const object of page.Contents ?? []) {
-          const hash = object.Key?.slice(prefix.length)
-          if (!hash || keep.has(hash)) continue
-          if ((object.LastModified?.getTime() ?? Infinity) >= before) continue
-          gone.push(object.Key!)
-        }
-        token = page.IsTruncated ? page.NextContinuationToken : undefined
-      } while (token)
-      for (let i = 0; i < gone.length; i += 1000) {
-        const deleted = await internal.send(
-          new DeleteObjectsCommand({
-            Bucket: bucket,
-            Delete: { Objects: gone.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true },
-          }),
-        )
-        if (deleted.Errors?.length)
-          throw new Error(`Couldn't delete ${deleted.Errors.length} files`)
-      }
-      return gone.length
+      return deleteListed(
+        prefix,
+        (object) =>
+          !keep.has(object.Key!.slice(prefix.length)) &&
+          (object.LastModified?.getTime() ?? Infinity) < before,
+      )
     },
 
     async deleteUser(userId: string) {
-      let token: string | undefined
-      do {
-        const page = await internal.send(
-          new ListObjectsV2Command({
-            Bucket: bucket,
-            Prefix: prefixOf(userId),
-            ...(token ? { ContinuationToken: token } : {}),
-          }),
-        )
-        const keys = (page.Contents ?? []).flatMap((object) =>
-          object.Key ? [{ Key: object.Key }] : [],
-        )
-        if (keys.length > 0) {
-          const deleted = await internal.send(
-            new DeleteObjectsCommand({
-              Bucket: bucket,
-              Delete: { Objects: keys, Quiet: true },
-            }),
-          )
-          // A batch answers 200 with the keys it couldn't delete: failing lets a retry finish the job.
-          if (deleted.Errors?.length) {
-            throw new Error(`${deleted.Errors.length} files of ${userId} couldn't be deleted`)
-          }
-        }
-        token = page.IsTruncated ? page.NextContinuationToken : undefined
-      } while (token)
+      await deleteListed(prefixOf(userId), () => true)
     },
   }
 }

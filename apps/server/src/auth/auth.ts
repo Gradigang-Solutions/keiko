@@ -3,7 +3,9 @@ import { cimd } from '@better-auth/cimd'
 import { fetchClientMetadataResource } from '@better-auth/cimd/node'
 import { mcp } from '@better-auth/mcp'
 import { passkey } from '@better-auth/passkey'
-import { betterAuth, type BetterAuthOptions, type Session, type User } from 'better-auth'
+// oxlint-disable-next-line import/no-empty-named-blocks, unicorn/require-module-specifiers -- lets TypeScript name the passkey plugin's types in the inferred `Auth`
+import type {} from '@simplewebauthn/server'
+import { betterAuth, type Session } from 'better-auth'
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
 import { getCurrentAdapter, type BetterAuthPlugin } from 'better-auth'
 import { parseCookies } from 'better-auth/cookies'
@@ -47,42 +49,6 @@ const providerNames: Record<string, string> = {
   google: 'Google',
   github: 'GitHub',
   discord: 'Discord',
-}
-
-/** Narrowed: Better Auth's inferred type names WebAuthn types this package can't reach. */
-export interface Auth {
-  handler(request: Request): Promise<Response>
-  api: {
-    getSession(args: {
-      headers: Headers
-      query?: { disableRefresh?: boolean }
-    }): Promise<{ session: Session; user: User } | null>
-  }
-  options: BetterAuthOptions
-  $context: Promise<{
-    sessionConfig: { freshAge: number }
-    adapter: {
-      findOne<T>(args: {
-        model: string
-        where: { field: string; value: string }[]
-      }): Promise<T | null>
-      delete(args: { model: string; where: { field: string; value: string }[] }): Promise<void>
-      create<T>(args: {
-        model: string
-        data: Record<string, unknown>
-        forceAllowId?: boolean
-      }): Promise<T>
-    }
-    internalAdapter: {
-      updateUser(userId: string, data: Record<string, unknown>): Promise<User>
-      createSession(
-        userId: string,
-        dontRememberMe?: boolean,
-        override?: Partial<Session>,
-        overrideAll?: boolean,
-      ): Promise<Session>
-    }
-  }>
 }
 
 export const isFresh = (session: Pick<Session, 'createdAt'>, freshAge: number) =>
@@ -145,7 +111,9 @@ const multiSessionCookies = (): BetterAuthPlugin => ({
   },
 })
 
-export function createAuth(config: AuthConfig): Auth {
+export type Auth = ReturnType<typeof createAuth>
+
+export function createAuth(config: AuthConfig) {
   const { pool, tokens } = config
   const origins = [config.appUrl, ...config.trustedOrigins]
 

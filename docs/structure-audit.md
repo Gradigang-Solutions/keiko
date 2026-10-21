@@ -60,14 +60,6 @@ A read of the apps and packages for structural problems, duplicated logic and ha
 
 About 85 exports in `commands` and `core` are used only in their own file (for example `csvValue`, `csvRow`, `deleteNote`, `valuesById`, `requireMaterial`, `parseTemplate`, `isEmptyField`, `SM2_DEFAULTS`, `sessionCards`, several schemas in `schemas/content.ts`, row types in `tables.ts`), and `ui-web`'s `badge.tsx` and `separator.tsx` are unused. Add **knip** to `pnpm lint` and clear what it reports.
 
-### S13. Server plumbing
-
-- **MCP sign-in check**: `apps/server/src/mcp/routes.ts` parses the bearer token, verifies it, checks its scope and writes the `WWW-Authenticate` challenge by hand. `@better-auth/mcp`, already a dependency, provides this (`createMcpProtectedRequestHandler` / `requireMcpAuth`, with required scopes and the RFC 9728 challenge). Keep only the consent lookup. The same file queries Better Auth's own tables (`oauthConsent`, `oauthClient`, `oauthRefreshToken`, `oauthAccessToken`) with raw SQL: use the plugin's API where it lists and revokes consents.
-- **Hand-typed `Auth` interface** in `apps/server/src/auth/auth.ts` copies Better Auth's internal shapes and drifts on upgrades. Try the inferred type again on the current TypeScript and Better Auth, and delete the interface if it works.
-- **Live-sync stream**: the SSE route in `apps/server/src/sync/routes.ts` builds its `ReadableStream`, pings, abort and close guards by hand. Use Hono's `streamSSE` (`hono/streaming`), keeping the `x-accel-buffering` header and making sure shutdown still ends open streams.
-- **S3 file store** (`apps/server/src/files/files.ts`): list-then-delete is written twice with its own paging, the not-found check twice, and batches of 8 in parallel twice. Use the SDK's `paginateListObjectsV2` with one delete helper and one not-found helper.
-- **Server environment** (`apps/server/src/main.ts`): read it through one zod schema instead of the `required`, `bytes` and `provider` helpers, and share one "run every N ms, never overlapping" helper between the snapshot and file clean-up timers.
-
 ## Optional
 
 - Comlink for messaging between the page and the worker (`app/host.ts`, `app/device.ts`, `lib/remote.ts`), only when that code is next changed. It needs a transfer handler for `CommandError` and the abort path; keep the change batching and the de-duplication of identical queries.
