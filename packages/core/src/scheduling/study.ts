@@ -390,7 +390,7 @@ export const isBuried = (card: { buriedUntil: number | null }, now: number): boo
   card.buriedUntil !== null && card.buriedUntil > now
 
 /** What a card's availability is read from: its card row, or the copy its schedule row keeps. */
-export interface AvailabilityFacts {
+interface AvailabilityFacts {
   /** Suspended or deleted: in no queue. */
   inactive: boolean
   buriedUntil: number | null
@@ -405,7 +405,7 @@ export interface AvailabilityFacts {
  * When and how a card can be studied: the one rule the queue, counts, search, forecast, topics,
  * next due and export read.
  */
-export interface Availability {
+interface Availability {
   /** What it is in today's queue: null when it isn't due today, or is suspended or buried. */
   dueKind: QueueKind | null
   /**
@@ -424,7 +424,7 @@ export interface Availability {
 type StudyDay = Pick<StudyView, 'now' | 'dayEnd' | 'dayOf' | 'defaults'>
 
 /** A card's availability on the study day `day` is read on (see `Availability`). */
-export function availabilityOf(facts: AvailabilityFacts, day: StudyDay): Availability {
+function availabilityOf(facts: AvailabilityFacts, day: StudyDay): Availability {
   const buried = isBuried(facts, day.now)
   const { state } = facts
   if (facts.inactive) return { dueKind: null, availableAt: null, buried, interday: false }

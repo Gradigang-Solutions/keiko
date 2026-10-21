@@ -31,7 +31,7 @@ import { asksPage, asPage, compareIds, pageOf, pageParams } from '../paging.ts'
 import { validateParams } from '../validate.ts'
 
 /** A proposal's item as it reads now: its rows those its dry run writes, and whether it applies. */
-export type CurrentItem = ProposalItem & Pick<DraftItem, 'error' | 'rescheduled'>
+type CurrentItem = ProposalItem & Pick<DraftItem, 'error' | 'rescheduled'>
 
 /**
  * A proposal's items as they'd apply now: a pending proposal's dry-run on the library as it is
@@ -196,7 +196,7 @@ function names(value: unknown, ids: ReadonlySet<string>): boolean {
  * The items that build on `itemId`, directly or through another (a card in a deck it creates):
  * later items whose params name an id it, or one of them, makes. In order.
  */
-export function dependentsOf(proposal: ProposalRow, itemId: string): ProposalItem[] {
+function dependentsOf(proposal: ProposalRow, itemId: string): ProposalItem[] {
   const at = proposal.items.findIndex((item) => item.itemId === itemId)
   if (at < 0) return []
   const made = new Set(makesOf(proposal.items[at]!))
@@ -210,7 +210,7 @@ export function dependentsOf(proposal: ProposalRow, itemId: string): ProposalIte
 }
 
 /** The items `itemId` builds on, directly or through another: the earlier items it needs. */
-export function requirementsOf(proposal: ProposalRow, itemId: string): ProposalItem[] {
+function requirementsOf(proposal: ProposalRow, itemId: string): ProposalItem[] {
   const at = proposal.items.findIndex((item) => item.itemId === itemId)
   if (at < 0) return []
   const needs = [proposal.items[at]!]

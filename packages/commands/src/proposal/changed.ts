@@ -4,7 +4,7 @@ import { sameJson, type CardRow, type PreviewChange, type ScheduleChangeRow } fr
 const cardFields = ['deckId', 'suspended', 'buriedUntil', 'flag', 'order'] as const
 
 /** One change an item's rows make to a card: a schedule change, or its row rewritten. */
-export type CardEdit =
+type CardEdit =
   | { kind: 'schedule'; cardId: string; row: ScheduleChangeRow }
   | {
       kind: 'card'

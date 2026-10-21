@@ -33,7 +33,7 @@ export type AiAccess = 'run' | 'propose' | 'never'
  * - `sync`: a sync's own run: its writes came from the server or went to it.
  * - `undo`, `redo`: it took back a step of the undo history, or made one again.
  */
-export const runEffects = [
+const runEffects = [
   'freesFiles',
   'endsImport',
   'syncAfter',
@@ -45,7 +45,7 @@ export const runEffects = [
 export type RunEffect = (typeof runEffects)[number]
 
 /** How the palette groups commands (`command.list`), each with its own heading. */
-export const commandGroups = ['navigate', 'create', 'review', 'app', 'sync', 'settings'] as const
+const commandGroups = ['navigate', 'create', 'review', 'app', 'sync', 'settings'] as const
 export type CommandGroup = (typeof commandGroups)[number]
 
 /** What a command acting on one item picks first in the palette; the param it takes is `<kind>Id`. */

@@ -237,7 +237,7 @@ const VOID = new Set(
  * A back split at its answer line: what's above it, and what's below it with the elements still
  * open at the line opened again (a line nested in a `<div>` keeps the answer in that `<div>`).
  */
-export function splitAtAnswerLine(back: string): { aboveLine: string | null; answer: string } {
+function splitAtAnswerLine(back: string): { aboveLine: string | null; answer: string } {
   const line = ANSWER_LINE.exec(back)
   if (!line) return { aboveLine: null, answer: back }
   const above = back.slice(0, line.index)

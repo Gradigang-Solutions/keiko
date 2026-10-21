@@ -7,7 +7,7 @@ import type { CardRow } from '../tables.ts'
  */
 
 /** Digits of a position in a new-order key: positions from 0 to 10¹² − 1 sort as numbers do. */
-export const NEW_ORDER_DIGITS = 12
+const NEW_ORDER_DIGITS = 12
 
 /**
  * Where `card.reposition`'s positions count down from (each call's cards just before the last
@@ -20,7 +20,7 @@ export const FRONT_POSITIONS = 10 ** (NEW_ORDER_DIGITS - 1)
  * A place in the new-card order: a run's HLC, then a position in that run. The position counts
  * everything else the run ordered too (`ctx.clock.order()`), so it has room for very large runs.
  */
-export function newOrderKey(hlc: string, position: number): string {
+function newOrderKey(hlc: string, position: number): string {
   return `${hlc}#${String(position).padStart(NEW_ORDER_DIGITS, '0')}`
 }
 

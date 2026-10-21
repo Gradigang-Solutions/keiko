@@ -34,7 +34,7 @@ type Answer = Pick<ReviewData, 'previousState' | 'scheduled' | 'rating'> & { id?
  * Whether a review counts as `term` (`answerIs`), by its kind as the replay found it (`kinds`,
  * the derived `reviewKinds`) or else as stored.
  */
-export const reviewIs = (
+const reviewIs = (
   term: AnswerTerm,
   review: Answer,
   kinds?: ReadonlyMap<string, ReviewKind>,
@@ -51,7 +51,7 @@ export function retentionOf(graded: number, lapses: number): number | null {
 /** The days weak spots look back over: the topic page's and Ask AI why's. */
 export const WEAK_SPOT_DAYS = 30
 
-export interface WeakSpot {
+interface WeakSpot {
   cardId: string
   /** Its Again answers (`answerIs('again')`). */
   again: number

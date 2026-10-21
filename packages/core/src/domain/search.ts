@@ -98,7 +98,7 @@ export type SearchNode =
   | { op: 'term'; term: SearchTerm }
 
 /** A token of a query, with where it is: `query.slice(start, end)` is its source. */
-export type SearchToken = { start: number; end: number } & (
+type SearchToken = { start: number; end: number } & (
   | { type: 'open' | 'close' | 'and' | 'or' | 'not' }
   | { type: 'word'; text: string; quoted: boolean; negated: boolean }
 )
@@ -107,7 +107,7 @@ export type SearchToken = { start: number; end: number } & (
  * The query's tokens: words (escapes kept, to read later; quotes gone), parentheses, `-` before a
  * group, and, or. An unclosed quote throws a `SearchSyntaxError`.
  */
-export function tokenizeSearch(query: string): SearchToken[] {
+function tokenizeSearch(query: string): SearchToken[] {
   const tokens: SearchToken[] = []
   let i = 0
   while (i < query.length) {

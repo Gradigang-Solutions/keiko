@@ -66,7 +66,7 @@ const looseRows = <T extends Record<string, z.ZodType>>(schemas: T): T =>
  * A key it doesn't name is kept as it came (`loose`); a table or enum value it doesn't know is
  * refused, which stops sync until the app is updated.
  */
-export const rowSchemas = looseRows({
+const rowSchemas = looseRows({
   settings: z.object({ id, value: z.json() }),
   noteTypes: noteTypeSnapshot.extend(live),
   notes: noteSnapshot.extend(live),

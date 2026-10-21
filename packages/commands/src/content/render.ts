@@ -12,7 +12,7 @@ import { fieldText, fieldToTextHtml } from '@keiko/markdown'
 import { deckPath, noteTypeOf } from './lookup.ts'
 
 /** What reads show of a card's content: its faces, and its note's text for search. */
-export interface CardContent extends Omit<RenderedCard, 'question'> {
+interface CardContent extends Omit<RenderedCard, 'question'> {
   note: NoteRow | undefined
   noteType: NoteType | undefined
   /**

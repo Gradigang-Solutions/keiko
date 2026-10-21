@@ -97,7 +97,7 @@ const noFields: ReadonlyMap<string, string> = new Map()
 const storedItems: ProposalItems = async (proposal) => proposal.items
 
 /** A proposal's items as a search reads them: as stored, or as they'd apply now (a query's). */
-export type ProposalItems = (proposal: ProposalRow) => Promise<readonly ProposalItem[]>
+type ProposalItems = (proposal: ProposalRow) => Promise<readonly ProposalItem[]>
 
 /**
  * For `proposal:` terms: whether a proposal (one of its items) changes a card, by the rows its

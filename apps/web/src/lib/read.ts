@@ -283,11 +283,11 @@ export function usePages<K extends PagedQueryId, Row>(
   }
 }
 
-/** A setting's value (its default until set), read as a query: reads again when it changes. */
 /** A setting's default, as the catalog has it: what a screen shows until the value is read. */
 export const settingDefault = <K extends SettingKey>(key: K): SettingValue<K> =>
   settingSpecs[key].default as SettingValue<K>
 
+/** A setting's value (its default until set), read as a query: reads again when it changes. */
 export function useSettingValue<K extends SettingKey>(key: K): SettingValue<K> | undefined {
   const all = useQuery('settings.get', {}, [], true)
   return all?.[key] as SettingValue<K> | undefined

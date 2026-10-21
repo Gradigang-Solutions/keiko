@@ -427,7 +427,7 @@ export const isDerived = (table: TableName): table is DerivedTable =>
  * tags): not the row's own data. They change outside any step, so what a step changed is judged
  * without them (`ownFields`).
  */
-export const derivedFields: { readonly [T in SyncedTable]?: readonly (keyof Row<T> & string)[] } = {
+const derivedFields: { readonly [T in SyncedTable]?: readonly (keyof Row<T> & string)[] } = {
   cards: ['tags'],
 }
 
