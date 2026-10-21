@@ -4,8 +4,7 @@ import {
   Home,
   Inbox,
   Layers,
-  PanelLeftClose,
-  PanelLeftOpen,
+  PanelLeft,
   Play,
   Search,
   Settings,
@@ -105,7 +104,7 @@ export function Sidebar() {
             className="flex size-[26px] shrink-0 items-center justify-center rounded-nav text-ink-3 transition-[opacity,color,background-color] duration-200 hover:bg-pane hover:text-ink-1 pointer-fine:opacity-0 pointer-fine:group-focus-within/nav:opacity-100 pointer-fine:group-hover/nav:opacity-100"
             onClick={toggleSidebar}
           >
-            <PanelLeftClose className="size-5 rtl:-scale-x-100" />
+            <PanelLeft className="size-5 rtl:-scale-x-100" />
           </button>
         </div>
       ) : (
@@ -118,7 +117,7 @@ export function Sidebar() {
           <span className="flex transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0">
             {logo}
           </span>
-          <PanelLeftOpen className="absolute size-5 text-ink-2 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 rtl:-scale-x-100" />
+          <PanelLeft className="absolute size-5 text-ink-2 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 rtl:-scale-x-100" />
         </button>
       )}
 
