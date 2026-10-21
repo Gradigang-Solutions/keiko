@@ -293,13 +293,14 @@ export function createSyncEngine(options: SyncEngineOptions) {
       if (signal?.aborted) throw new CancelledError()
       const after = keyOf(page)
       const next = after ? await store.syncedRows({ after, maxBytes: uploadBytes }) : []
-      const rows = page.filter((row) => row.row !== null)
       onProgress?.({ done: sent })
-      await uploadFiles(rows)
+      await uploadFiles(page)
       report({ step: 'upload', done: sent, total: null })
-      const result = await server.upload({ uploadId, part, last: next.length === 0, rows })
+      // Graves too: once it's done they count as pushed, and a removal must still win over an
+      // older version a library merged in later brings.
+      const result = await server.upload({ uploadId, part, last: next.length === 0, rows: page })
       if (!result.ok) throw new SyncError(`The server refused this library: ${result.message}`)
-      sent += rows.length
+      sent += page.length
       if (result.done) {
         await store.pushedUpTo(startedAt)
         await updateMeta({

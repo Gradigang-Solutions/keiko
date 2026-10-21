@@ -332,6 +332,24 @@ export function syncSuite(backend: SyncSuiteBackend) {
       expect(await libraryOf(phone.store)).toEqual(await libraryOf(mac.store))
     })
 
+    test('a removal goes up with an upload: a library merging in later with an older version doesn’t bring it back', async () => {
+      const server = await backend.create()
+      const mac = createTestApp({ server, deviceId: 'mac' })
+      const phone = createTestApp({ server, deviceId: 'phone' })
+      await mac.bus.execute('noteType.create', { name: 'Custom', from: 'basic' })
+      phone.clock.advance(HOUR)
+      await phone.bus.execute('noteType.create', { name: 'Custom', from: 'basic' })
+      await phone.bus.execute('app.undo')
+      await upload(phone)
+
+      await mac.bus.execute('sync.run')
+      await phone.bus.execute('sync.run')
+
+      const types = await mac.bus.query('noteType.list')
+      expect(types.map((type) => type.name)).not.toContain('Custom')
+      expect(await libraryOf(phone.store)).toEqual(await libraryOf(mac.store))
+    })
+
     test('a device whose clock is days ahead is refused with the reason, its changes kept', async () => {
       const start = Date.UTC(2026, 0, 5, 9)
       const server = await backend.create({ now: () => start })
