@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { createNodeSqlite } from '@keiko/anki/node'
-import { stripHtml } from '@keiko/core'
+import { plainLine } from '@keiko/core'
 import { runImport } from '../../src/index.ts'
 import { createTestApp, type TestApp } from '../../src/testing/index.ts'
 import { seed } from '../fixture.ts'
@@ -31,8 +31,8 @@ const text = (app: TestApp, blobId: string) => new TextDecoder().decode(exported
 const cardsOf = async (app: TestApp) =>
   (await app.bus.query('card.search', { query: '' })).cards
     .map((card) => ({
-      front: stripHtml(card.front).trim(),
-      back: stripHtml(card.back).replaceAll(/\s+/g, ' ').trim(),
+      front: plainLine(card.front),
+      back: plainLine(card.back),
       deck: card.deckName,
       tags: card.tags,
       flag: card.flag,
@@ -43,7 +43,7 @@ const cardsOf = async (app: TestApp) =>
 
 const positions = async (of: TestApp) =>
   (await of.bus.query('card.search', { query: '' })).cards
-    .map((card) => `${stripHtml(card.front).trim()}: ${card.position}`)
+    .map((card) => `${plainLine(card.front)}: ${card.position}`)
     .toSorted()
 
 describe('export', () => {

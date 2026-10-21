@@ -20,10 +20,6 @@ A read of the apps and packages for structural problems, duplicated logic and ha
 
 `viewsFor` in `apps/web/src/lib/views.ts` is never called, so saved views (sort, columns, editor width) are shared by every library and account on the device. Key them by library and account, as the function intends: device storage is always scoped to the account.
 
-### B6. HTML to text decodes few entities, in two places
-
-`stripHtml` in `packages/core/src/domain/templates.ts` decodes 6 entities; `plainText` in `packages/core/src/domain/text.ts` decodes a short table plus numeric ones. Anki imports are full of named entities (`&eacute;`, `&hellip;`…) that both miss. Make one function and decode with `decodeHTML` from `entities` (already installed through rehype-parse; small, framework-free).
-
 ## Structure
 
 ### S1. `ui.*` commands that only change their own screen

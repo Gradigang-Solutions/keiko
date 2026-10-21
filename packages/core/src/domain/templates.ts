@@ -1,3 +1,5 @@
+import { plainLine } from './text.ts'
+
 type Node =
   | { kind: 'text'; text: string }
   | { kind: 'field'; name: string; filters: string[] }
@@ -160,7 +162,7 @@ function applyFilters(
   // Written left to right, applied right to left: `{{text:cloze:Text}}` is cloze, then text.
   let out = value
   for (const filter of filters.toReversed()) {
-    if (filter === 'text') out = stripHtml(out)
+    if (filter === 'text') out = plainLine(out)
     else if (filter === 'cloze') out = renderCloze(out, context.cloze ?? 1, context.side, clozes)
     else if (filter === 'cloze-only') out = clozeOnly(out, context.cloze ?? 1)
     else if (filter === 'hint') out = hint(out, field)
@@ -176,18 +178,6 @@ function applyFilters(
     // Unknown filters (add-ons) leave the text as it is.
   }
   return out
-}
-
-export function stripHtml(html: string): string {
-  return html
-    .replace(/<br\s*\/?>/gi, ' ')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&')
 }
 
 const escapeAttribute = (text: string) =>

@@ -208,6 +208,27 @@ describe('content queries', () => {
     expect(card!.answer).toMatch(/^<div class="box">/)
   })
 
+  test('card.search reads an HTML field’s entities as the characters they stand for, invalid ones too', async () => {
+    const { bus, ids } = await seededApp()
+    const { noteTypeId } = await bus.execute('noteType.create', {
+      name: 'Imported',
+      fields: [
+        { name: 'Front', format: 'html' },
+        { name: 'Back', format: 'html' },
+      ],
+      templates: [{ name: 'Card 1', front: '{{text:Front}}', back: '{{Back}}' }],
+    })
+    await bus.execute('note.create', {
+      deckId: ids.decks.molecular,
+      noteTypeId,
+      fields: { Front: '<b>Caf&eacute;</b> cr&egrave;me', Back: 'Out of range: &#x110000;' },
+      tags: [],
+    })
+
+    const { cards } = await bus.query('card.search', { query: 'crème' })
+    expect(cards.map((card) => card.front)).toEqual(['Café crème'])
+  })
+
   test('card.count counts matching cards', async () => {
     const { bus } = await seededApp()
 

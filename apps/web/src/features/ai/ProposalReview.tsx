@@ -1,5 +1,5 @@
 import type { QueryMap } from '@keiko/commands'
-import type { JsonValue, ProposalItem, ProposalRow } from '@keiko/core'
+import { plainLine, type JsonValue, type ProposalItem, type ProposalRow } from '@keiko/core'
 import type { MessageKey } from '@keiko/i18n'
 import { renderMarkdown } from '@keiko/markdown'
 import { Button } from '@keiko/ui-web/components/button'
@@ -322,7 +322,7 @@ type Params = Record<string, unknown>
 export function useItemTitle() {
   const headline = useHeadline()
   return (impact: ItemImpact | undefined): string => {
-    const title = (impact?.note?.after[0] ?? '').replace(/<[^>]*>/g, '')
+    const title = plainLine(impact?.note?.after[0] ?? '')
     return impact ? headline(impact, title) : title
   }
 }

@@ -21,6 +21,7 @@ import {
   builtInNoteTypes,
   type NoteType,
   newPositions,
+  plainLine,
   templateOf,
 } from '@keiko/core'
 import { z } from 'zod'
@@ -1113,8 +1114,7 @@ export const cardList = defineQuery({
 })
 
 function firstLine(fields: Record<string, string>) {
-  const text = (Object.values(fields)[0] ?? '')
-    .replaceAll(/<[^>]*>/g, ' ')
+  const text = plainLine(Object.values(fields)[0] ?? '')
     .replaceAll(/\{\{c\d+(?:,\d+)*::(.*?)(::.*?)?\}\}/g, '$1')
     .replaceAll(/[*_`#>~]/g, '')
     .replaceAll(/\s+/g, ' ')

@@ -1,13 +1,6 @@
-import type { RowChange } from '@keiko/core'
+import { plainLine, type RowChange } from '@keiko/core'
 
 const SUBJECT_CHARS = 80
-
-const plain = (text: string) =>
-  text
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
 
 function nameOf(change: RowChange): string | null {
   const row = (change.after ?? change.before) as Record<string, unknown> | null
@@ -24,7 +17,7 @@ function nameOf(change: RowChange): string | null {
     case 'notes': {
       const fields = row['fields'] as Record<string, string> | undefined
       const first = Object.values(fields ?? {})
-        .map(plain)
+        .map(plainLine)
         .find(Boolean)
       return first ?? null
     }
