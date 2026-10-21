@@ -4,14 +4,11 @@ import {
   normalizeTopicPath,
   withoutDeckCycles,
   type NoteRow,
-  type NoteSnapshot,
   type NoteType,
   type NoteTypeRow,
   type NoteTypeSnapshot,
   type CardRow,
-  type CardSnapshot,
   type DeckRow,
-  type DeckSnapshot,
   type HighlightRow,
   type ReadTables,
   type Row,
@@ -19,7 +16,6 @@ import {
   type Topic,
   type TopicIndex,
   type TopicRow,
-  type TopicSnapshot,
 } from '@keiko/core'
 import { z } from 'zod'
 import { CommandError } from '../errors.ts'
@@ -219,21 +215,6 @@ export async function topicAt(store: ReadTables, path: string): Promise<Topic | 
   return named(topic) ? topic : undefined
 }
 
-export function cardSnapshotOf({
-  id: _id,
-  deleted: _deleted,
-  createdHlc: _createdHlc,
-  createdPosition: _createdPosition,
-  tags: _tags,
-  ...card
-}: CardRow): CardSnapshot {
-  return card
-}
-
-export function noteSnapshotOf({ id: _id, deleted: _deleted, ...note }: NoteRow): NoteSnapshot {
-  return note
-}
-
 export function noteTypeSnapshotOf(type: NoteTypeRow | NoteType): NoteTypeSnapshot {
   const { name, kind, fields, templates, css, colors, autoplay, createdAt } = type
   return {
@@ -246,14 +227,6 @@ export function noteTypeSnapshotOf(type: NoteTypeRow | NoteType): NoteTypeSnapsh
     ...(autoplay === undefined ? {} : { autoplay }),
     createdAt,
   }
-}
-
-export function deckSnapshotOf({ id: _id, deleted: _deleted, ...deck }: DeckRow): DeckSnapshot {
-  return deck
-}
-
-export function topicSnapshotOf({ id: _id, deleted: _deleted, ...topic }: TopicRow): TopicSnapshot {
-  return topic
 }
 
 /** The deck and all its subdecks, parents before children (each once, should parents loop). */

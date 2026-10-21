@@ -25,11 +25,6 @@ export function topicLineage(path: string): string[] {
   return segments.map((_, i) => segments.slice(0, i + 1).join(TOPIC_SEPARATOR))
 }
 
-export function parentTopicPath(path: string): string | null {
-  const i = path.lastIndexOf(TOPIC_SEPARATOR)
-  return i === -1 ? null : path.slice(0, i)
-}
-
 export function topicName(path: string): string {
   const i = path.lastIndexOf(TOPIC_SEPARATOR)
   return i === -1 ? path : path.slice(i + TOPIC_SEPARATOR.length)
