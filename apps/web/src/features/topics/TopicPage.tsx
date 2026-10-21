@@ -25,7 +25,7 @@ import { useT } from '@/lib/language'
 import { useNarrow, usePhone } from '@/lib/phone'
 import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
 import { Placeholder } from '@/components/Placeholder'
-import { SidePanel } from '@/components/SidePanel'
+import { SidePanel, SidePanelToggle } from '@/components/SidePanel'
 import { saveView, useView } from '@/lib/views'
 import {
   AddLinkForm,
@@ -87,6 +87,7 @@ export function TopicTreePanel({
       toggleLabel={t('topic.showTree')}
       resizeLabel={t('topic.resizeTree')}
       overlay={panel.overlay}
+      toggleInPage
       {...(className ? { className } : {})}
       actions={
         <button
@@ -116,6 +117,7 @@ export function TopicPage({ topicId }: { topicId: string }) {
   const phone = usePhone()
   const topic = useTopic(topicId)
   const panel = useSidePanel()
+  const t = useT()
   if (topic === undefined) return null
   if (topic === null) return <Placeholder title="screen.notFound" />
   if (phone) return <PhoneTopic topic={topic} />
@@ -129,7 +131,12 @@ export function TopicPage({ topicId }: { topicId: string }) {
       <div
         className={cn('mx-auto flex w-full max-w-content min-w-0 flex-col gap-6 px-7 pt-7 pb-7')}
       >
-        <TopicHeader topic={topic} />
+        <TopicHeader
+          topic={topic}
+          {...(!panel.open && {
+            toggle: <SidePanelToggle label={t('topic.showTree')} className="size-7" />,
+          })}
+        />
         <StatsStrip topic={topic} />
         <div className="flex flex-wrap items-start gap-6">
           <div className="flex min-w-0 flex-[2_1_560px] flex-col gap-8">
@@ -151,10 +158,12 @@ export function TopicPage({ topicId }: { topicId: string }) {
 function TopicHeader({
   topic,
   phone = false,
+  toggle,
   actions,
 }: {
   topic: Topic
   phone?: boolean
+  toggle?: ReactNode
   actions?: ReactNode
 }) {
   const t = useT()
@@ -163,6 +172,7 @@ function TopicHeader({
   return (
     <header className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
+        {toggle}
         <span className="flex items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-0.5">
           <TopicDot path={topic.path} />
           <span dir="auto" className="font-mono text-[12px]">

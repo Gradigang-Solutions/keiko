@@ -6,6 +6,33 @@ import { useDevice } from '@/lib/deviceContext'
 const MIN_WIDTH = 200
 const MAX_WIDTH = 480
 
+export function SidePanelToggle({
+  label,
+  open = false,
+  className,
+}: {
+  label: string
+  open?: boolean
+  className?: string
+}) {
+  const { bus } = useDevice()
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={open}
+      title={label}
+      className={cn(
+        'flex size-8 shrink-0 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1',
+        className,
+      )}
+      onClick={() => void bus.execute('ui.sidePanel.set').catch(console.error)}
+    >
+      <PanelLeft className="size-4 rtl:-scale-x-100" />
+    </button>
+  )
+}
+
 export function SidePanel({
   open,
   width,
@@ -14,6 +41,7 @@ export function SidePanel({
   resizeLabel,
   actions,
   overlay = false,
+  toggleInPage = false,
   className,
   children,
 }: {
@@ -24,6 +52,7 @@ export function SidePanel({
   resizeLabel: string
   actions?: ReactNode
   overlay?: boolean
+  toggleInPage?: boolean
   className?: string
   children: ReactNode
 }) {
@@ -62,23 +91,15 @@ export function SidePanel({
     return () => window.removeEventListener('keydown', close)
   }, [overlay, open, bus])
 
-  const toggle = (floating: boolean) => (
-    <button
-      type="button"
-      aria-label={toggleLabel}
-      aria-pressed={open}
-      title={toggleLabel}
-      className={cn(
-        'flex size-8 shrink-0 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1',
-        floating && 'absolute start-3 top-3 border border-line bg-surface shadow-sm',
-      )}
-      onClick={() => void bus.execute('ui.sidePanel.set').catch(console.error)}
-    >
-      <PanelLeft className="size-4 rtl:-scale-x-100" />
-    </button>
-  )
-
-  if (!open) return <div className="relative z-20 w-0 shrink-0">{toggle(true)}</div>
+  if (!open)
+    return toggleInPage ? null : (
+      <div className="relative z-20 w-0 shrink-0">
+        <SidePanelToggle
+          label={toggleLabel}
+          className="absolute start-3 top-3 border border-line bg-surface shadow-sm"
+        />
+      </div>
+    )
   const aside = (
     <aside
       className={cn(
@@ -90,7 +111,7 @@ export function SidePanel({
       <div className="flex h-12 shrink-0 items-center gap-1 ps-4 pe-2">
         <h2 className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink-1">{title}</h2>
         {actions}
-        {toggle(false)}
+        <SidePanelToggle label={toggleLabel} open />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">{children}</div>
     </aside>

@@ -43,6 +43,7 @@ import { useQuery, useSettingValue } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { ExplainPanel, Explanation } from '@/features/ai'
 import { TopicTreePanel, useSidePanel } from '@/features/topics'
+import { SidePanelToggle } from '@/components/SidePanel'
 import { saveView, useView } from '@/lib/views'
 import { openPdf, pageText, textItems } from './pdf'
 import { PdfPage, type PageMark, type PageSelection, type PdfPageHandle } from './PdfPage'
@@ -321,6 +322,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
             'flex h-12 shrink-0 items-center gap-2 border-b border-line-soft px-3 sm:px-4',
           )}
         >
+          {!phone && !panel.open && <SidePanelToggle label={t('topic.showTree')} />}
           <button
             type="button"
             className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[13px] text-ink-3 hover:bg-pane max-sm:text-brand-text"
