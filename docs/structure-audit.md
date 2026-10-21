@@ -8,10 +8,6 @@ A read of the apps and packages for structural problems, duplicated logic and ha
 
 `apps/web/src/features/home/Home.tsx` (`useToday`, around line 90) asks `review.queue.get` once per deck, and sorts decks by due, studied and maturity in the component (around line 387). Move both into one query (or an option of `deck.list`), so the screen makes one read and the AI and MCP get the same figures.
 
-### B5. Saved views aren't kept per library
-
-`viewsFor` in `apps/web/src/lib/views.ts` is never called, so saved views (sort, columns, editor width) are shared by every library and account on the device. Key them by library and account, as the function intends: device storage is always scoped to the account.
-
 ## Structure
 
 ### S4. Oversized components and query files
