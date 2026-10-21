@@ -66,8 +66,10 @@ export function useSidePanel(): TreePanel {
   const width = useView('topic.sidePanelWidth')
   const peek = usePeek()
   useUiAction('sidePanel.set', ({ open: wanted }) => {
-    peek.hide()
-    saveView('topic.sidePanel', wanted ?? !open)
+    const next = wanted ?? !open
+    if (next) peek.hide()
+    else peek.rest()
+    saveView('topic.sidePanel', next)
   })
   useUiAction('sidePanel.resize', ({ width: next }) => saveView('topic.sidePanelWidth', next))
   return { open, width, peek }
