@@ -5,7 +5,6 @@ import { useDevice } from '@/lib/deviceContext'
 
 const MIN_WIDTH = 200
 const MAX_WIDTH = 480
-const PEEK_DELAY = 250
 const UNPEEK_DELAY = 50
 const FADE = 120
 
@@ -32,14 +31,10 @@ export function usePeek(): Peek {
   return {
     shown: state !== 'hidden',
     leaving: state === 'leaving',
-    // A delay before peeking lets a click on the toggle dock the panel first.
     hold: (event) => {
       if (event.pointerType !== 'mouse') return
-      if (state === 'hidden') schedule(() => setState('shown'), PEEK_DELAY)
-      else {
-        clearTimeout(timer.current)
-        setState('shown')
-      }
+      clearTimeout(timer.current)
+      setState('shown')
     },
     release: (event) => {
       if (event.pointerType === 'mouse') schedule(leave, UNPEEK_DELAY)
