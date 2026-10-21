@@ -65,7 +65,7 @@ export function SidePanelToggle({
       aria-pressed={open}
       title={label}
       className={cn(
-        'flex size-8 shrink-0 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-pane hover:text-ink-1',
+        'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-pane hover:text-ink-1',
         className,
       )}
       {...(peek && { onPointerEnter: peek.hold, onPointerLeave: peek.release })}
