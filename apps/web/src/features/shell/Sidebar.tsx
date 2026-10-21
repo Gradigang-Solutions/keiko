@@ -88,7 +88,7 @@ export function Sidebar() {
     <nav
       aria-label={t('shell.primaryNav')}
       className={cn(
-        'flex shrink-0 flex-col gap-[18px] overflow-x-hidden overflow-y-auto bg-sidebar py-3.5',
+        'group/nav flex shrink-0 flex-col gap-[18px] overflow-x-hidden overflow-y-auto bg-sidebar py-3.5 whitespace-nowrap transition-[width] duration-200 ease-out',
         expanded ? 'w-sidebar px-2.5' : 'w-14 items-center px-2',
       )}
     >
@@ -102,7 +102,7 @@ export function Sidebar() {
             type="button"
             aria-label={toggleLabel}
             title={toggleLabel}
-            className="flex size-[26px] shrink-0 items-center justify-center rounded-nav text-ink-3 hover:bg-pane hover:text-ink-1"
+            className="flex size-[26px] shrink-0 items-center justify-center rounded-nav text-ink-3 transition-[opacity,color,background-color] duration-200 hover:bg-pane hover:text-ink-1 pointer-fine:opacity-0 pointer-fine:group-focus-within/nav:opacity-100 pointer-fine:group-hover/nav:opacity-100"
             onClick={toggleSidebar}
           >
             <PanelLeftClose className="size-5 rtl:-scale-x-100" />
@@ -115,8 +115,10 @@ export function Sidebar() {
           className="group relative flex size-[26px] items-center justify-center rounded-nav hover:bg-pane focus-visible:bg-pane"
           onClick={toggleSidebar}
         >
-          <span className="flex group-hover:invisible group-focus-visible:invisible">{logo}</span>
-          <PanelLeftOpen className="invisible absolute size-5 text-ink-2 group-hover:visible group-focus-visible:visible rtl:-scale-x-100" />
+          <span className="flex transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0">
+            {logo}
+          </span>
+          <PanelLeftOpen className="absolute size-5 text-ink-2 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 rtl:-scale-x-100" />
         </button>
       )}
 

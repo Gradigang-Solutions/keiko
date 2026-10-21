@@ -23,7 +23,7 @@ export function SidePanelToggle({
       aria-pressed={open}
       title={label}
       className={cn(
-        'flex size-8 shrink-0 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1',
+        'flex size-8 shrink-0 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-pane hover:text-ink-1',
         className,
       )}
       onClick={() => void bus.execute('ui.sidePanel.set').catch(console.error)}
@@ -104,7 +104,9 @@ export function SidePanel({
     <aside
       className={cn(
         'flex h-full flex-col border-e border-line-soft',
-        overlay ? 'absolute inset-y-0 start-0 bg-surface shadow-lg' : 'bg-pane/60',
+        overlay
+          ? 'absolute inset-y-0 start-0 animate-in bg-surface shadow-lg duration-200 ease-out fade-in slide-in-from-start-4'
+          : 'bg-pane/60',
       )}
       {...(overlay && { style: { width } })}
     >
