@@ -24,28 +24,19 @@ import { agentTools } from './ai/tools.ts'
 import type { Services } from './define.ts'
 
 export interface DeviceOptions {
-  /** The library (SQLite on web and mobile, in memory in tests). */
   store: Store
   server: SyncServer
   deviceId: string
-  /** Backs `ctx.ids` (UUIDv7 on real devices). */
   ids: IdGenerator
-  /** Run ids. */
   runIds: IdGenerator
-  /** Sync's own ids (uploads). */
   syncIds: IdGenerator
   now: () => number
-  /** The device's IANA time zone; one this runtime can't resolve counts as UTC. */
   timeZone: () => string
-  /** The last HLC timestamp stored on this device (see `prepareStore`), so the clock carries on. */
   lastHlc?: string
-  /** The undo history the device kept (see `prepareStore`), so undo outlives a reload. */
   undoHistory?: KeptHistory
   services?: Services
   confirm?: (request: ConfirmationRequest) => Promise<boolean>
-  /** Where a failing `onRun` listener's error goes (see `BusOptions.onListenerError`). */
   onListenerError?: (error: unknown) => void
-  /** Sync batch sizes, the files uploaded before a push, the backups kept before a replace. */
   sync?: Pick<
     SyncEngineOptions,
     'pushBytes' | 'uploadBytes' | 'mergeRows' | 'largeDownload' | 'files' | 'onProgress' | 'backup'
@@ -58,10 +49,8 @@ export interface Device {
 }
 
 /**
- * What a device does with its library before `createDevice`: computes the derived tables again
- * when an app update changed how they're computed (`DERIVED_VERSION`), reporting progress for a
- * "rebuilding your library" screen, and reads where its clock carries on and the undo history it
- * kept.
+ * Before `createDevice`: recomputes the derived tables when an app update changed how they're
+ * computed (`DERIVED_VERSION`), and reads where the clock carries on and the kept undo history.
  */
 export async function prepareStore(
   store: Store,
@@ -71,10 +60,7 @@ export async function prepareStore(
   return { lastHlc: await store.lastHlc(), undoHistory: await loadUndoHistory(store) }
 }
 
-/**
- * Brings a device up on its library: the bus and the sync engine, wired together. Nothing is
- * kept in memory that the library doesn't hold, so this is also how a device restarts.
- */
+/** Nothing lives in memory that the library doesn't hold: this is also how a device restarts. */
 export function createDevice(options: DeviceOptions): Device {
   const { store, deviceId, now } = options
   // An unknown zone counts as UTC, rather than failing every run that does study-day maths.
@@ -104,7 +90,7 @@ export function createDevice(options: DeviceOptions): Device {
     clock,
     now,
     ids: options.syncIds,
-    // The library was replaced: the undo history refers to the one it was.
+    // The undo history refers to the library that was replaced.
     onReplaced: () => bus.clearHistory(),
     ...options.sync,
   })

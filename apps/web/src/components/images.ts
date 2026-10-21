@@ -1,19 +1,12 @@
 import { useEffect } from 'react'
 
-/** What a card's picture is, for the dark theme: a drawing on white (or clear), or a photo. */
 type ImageKind = 'diagram' | 'photo'
 
-/** Kinds found, by address: a picture is looked at once. */
 const kinds = new Map<string, ImageKind | null>()
 
-/** The longest side a picture is sampled at, keeping its proportions. */
 const SAMPLE = 64
 
-/**
- * A drawing on white or on nothing (a stroke order, a chart, a scan): mostly blank (near-white or
- * clear), with few strong colours. Null when it can't be read (a picture from another site the
- * browser won't let the page read).
- */
+/** Null when the browser won't let the page read it (another site's picture). */
 function kindOf(image: HTMLImageElement): ImageKind | null {
   const scale = SAMPLE / Math.max(image.naturalWidth, image.naturalHeight)
   const width = Math.max(1, Math.round(image.naturalWidth * scale))
@@ -50,12 +43,6 @@ function mark(image: HTMLImageElement) {
   else delete image.dataset['kind']
 }
 
-/**
- * Says what each picture of a card is (`data-kind`), so the dark theme can turn a drawing on white
- * light on dark and dim a photo (`card.css`). Only pictures whose card fits its colours to the
- * theme (`data-fit`, drawn by `packages/markdown`) are looked at; `html` is what's drawn, looked
- * at again when it changes.
- */
 export function useImageKinds(element: HTMLElement | null, html: string) {
   useEffect(() => {
     if (!element) return

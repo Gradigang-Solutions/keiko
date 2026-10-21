@@ -15,21 +15,18 @@ import {
   type Usage,
 } from './types.ts'
 
-/** One request, as the device's request log keeps it (architecture/ai.md §8). */
 export interface LoggedRequest {
   id: string
-  /** When it started, ms. */
+  /** Epoch ms. */
   at: number
   feature: Feature
   provider: ProviderId
   model: string
-  /** What it was about ("Card · Why does…", "Chat · Make these easier"). */
   context: string
-  /** The chat it answered in, when it did. */
   chatId?: string
-  /** What it sent, in short hashes: what changed when it missed the cache (`prefixChange`). */
+  /** Short hashes of what was sent, to tell what broke the cache (`prefixChange`). */
   fingerprint?: Fingerprint
-  /** The task's instructions and their version (`chat@1`), when a task made it. */
+  /** Instructions and their version (`chat@1`). */
   task?: string
   usage: Usage
   durationMs: number
@@ -37,41 +34,31 @@ export interface LoggedRequest {
   error?: string
 }
 
-/** Where a device keeps its keys and its request log: its own, never synced. */
+/** Never synced. */
 export interface AiStorage {
   keys(): Promise<Partial<Record<ProviderId, string>>>
-  /** Stores a provider's key, or removes it (null). */
   setKey(provider: ProviderId, key: string | null): Promise<void>
-  /** Requests from `since` (ms) on, newest first (the last added first among those at one time). */
+  /** Newest first; the last added first among those at one time. */
   requests(since: number): Promise<LoggedRequest[]>
   addRequest(request: LoggedRequest): Promise<void>
-  /** Drops requests made before `before` (ms). */
   dropRequests(before: number): Promise<void>
 }
 
-/** How long the request log keeps a request (owner's choice, 2026-10-14). */
 export const LOG_DAYS = 365
 
-/** A provider connected on this device, its key shown by its end only. */
 export interface Connection {
   provider: ProviderId
-  /** The key's last 4 characters. */
   hint: string
 }
 
 export interface AiOptions {
   storage: AiStorage
-  /** The providers; by default the real ones over `fetch`. Tests pass fakes. */
   providers?: Partial<Record<ProviderId, Provider>>
   fetch?: Fetch
   now?: () => number
   id?: () => string
 }
 
-/**
- * The AI on this device: its connected providers (keys kept here, never synced), the models
- * they offer, streaming requests through them, and the log of every request.
- */
 export function createAi(options: AiOptions) {
   const { storage } = options
   const now = options.now ?? (() => Date.now())
@@ -96,7 +83,7 @@ export function createAi(options: AiOptions) {
       })
     },
 
-    /** Checks a key with its provider, then keeps it on this device; a refused one isn't kept. */
+    /** A refused key isn't kept. */
     async connect(provider: ProviderId, key: string): Promise<void> {
       const trimmed = key.trim()
       if (!trimmed) throw new AiError('key', 'Enter an API key')
@@ -108,16 +95,12 @@ export function createAi(options: AiOptions) {
       await storage.setKey(provider, null)
     },
 
-    /** The models of the providers connected here. */
     async models(): Promise<Model[]> {
       const here = await connected()
       return models.filter((model) => here.includes(model.provider))
     },
 
-    /**
-     * The model `feature` uses on this device (see `modelFor`), or null without a provider; with
-     * `provider`, that provider's default, if it's connected.
-     */
+    /** With `provider`, that provider's default if it's connected. */
     async modelFor(
       feature: Feature,
       chosen: Partial<Record<Feature, string | null>>,
@@ -128,10 +111,7 @@ export function createAi(options: AiOptions) {
       return modelFor(feature, chosen, here)
     },
 
-    /**
-     * Streams an answer and logs the request once it ends (done, failed or stopped). Throws an
-     * `AiError` when the model's provider isn't connected here.
-     */
+    /** Logs the request once it ends (done, failed or stopped). */
     async *stream(
       feature: Feature,
       request: Request,
@@ -179,7 +159,6 @@ export function createAi(options: AiOptions) {
       }
     },
 
-    /** Requests from `since` (ms) on, newest first. */
     requests(since: number): Promise<LoggedRequest[]> {
       return storage.requests(since)
     },
@@ -188,7 +167,6 @@ export function createAi(options: AiOptions) {
 
 export type Ai = ReturnType<typeof createAi>
 
-/** Keys and log in memory: tests, and a device without storage. */
 export function memoryAiStorage(): AiStorage {
   const keys: Partial<Record<ProviderId, string>> = {}
   let log: LoggedRequest[] = []

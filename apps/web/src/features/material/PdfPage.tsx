@@ -9,7 +9,6 @@ import {
 } from 'react'
 import { pageText, textItems } from './pdf'
 
-/** A range of a page's text drawn over it: a highlight, or a search match. */
 export interface PageMark {
   key: string
   start: number
@@ -18,7 +17,6 @@ export interface PageMark {
   active?: boolean
 }
 
-/** What a selection on the page is: its range of the page's text, and that text. */
 export interface PageSelection {
   start: number
   end: number
@@ -26,11 +24,9 @@ export interface PageSelection {
 }
 
 export interface PdfPageHandle {
-  /** The selection, when it lies within this page's text; null otherwise. */
   selection(selection: Selection | null): PageSelection | null
 }
 
-/** The page's text runs as laid out: each run's element, and where its text starts. */
 interface Layout {
   divs: HTMLElement[]
   starts: number[]
@@ -38,10 +34,6 @@ interface Layout {
   text: string
 }
 
-/**
- * One page of a PDF at `width` pixels: drawn on a canvas, with pdf.js's text layer over it for
- * selecting, and `marks` (highlights, search matches) drawn under the text.
- */
 export const PdfPage = forwardRef<
   PdfPageHandle,
   { pdf: PDFDocumentProxy; page: number; width: number; marks: readonly PageMark[] }
@@ -77,10 +69,9 @@ export const PdfPage = forwardRef<
         viewport,
         transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0],
       })
-      // Cancellable from now: the next page or width draws on the same canvas, which pdf.js
-      // refuses while this render runs.
+      // pdf.js refuses a new render on the canvas while this one runs.
       cancel = () => render.cancel()
-      // A render cancelled before it's awaited below rejects unawaited: that's expected.
+      // Rejects unawaited when cancelled before it's awaited: expected.
       render.promise.catch(() => {})
       const content = await proxy.getTextContent()
       if (!live) return
@@ -104,7 +95,6 @@ export const PdfPage = forwardRef<
       }
       setLayout({ divs: text.textDivs, starts, lengths, text: pageText(items) })
     })().catch((error: unknown) => {
-      // A render cancelled by the next one isn't a failure.
       if ((error as { name?: string }).name !== 'RenderingCancelledException') console.error(error)
     })
     return () => {
@@ -113,7 +103,6 @@ export const PdfPage = forwardRef<
     }
   }, [pdf, page, width])
 
-  // The marks' boxes, from the runs' text where each mark falls, relative to the page.
   useLayoutEffect(() => {
     if (!layout || !box.current) {
       setRects([])
@@ -161,7 +150,6 @@ export const PdfPage = forwardRef<
             const inside = node.nodeType === Node.TEXT_NODE ? offset : offset > 0 ? Infinity : 0
             return layout.starts[i]! + Math.min(inside, layout.lengths[i]!)
           }
-          // Between runs: where the next run starts.
           const point = document.createRange()
           point.setStart(node, offset)
           const next = layout.divs.findIndex((div) => point.comparePoint(div, 0) >= 0)

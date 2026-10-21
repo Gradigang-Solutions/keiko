@@ -4,7 +4,7 @@ import { seededApp } from './fixture.ts'
 import { createTestApp } from '../src/testing/index.ts'
 import { HOUR, endSession, grade, nextReviewId } from './study.ts'
 
-/** Today's queue in one deck of these notes, burying related cards (the default). */
+/** Burying related cards, the default. */
 const queueOf = async (notes: { type: 'basic' | 'basicReverse' | 'cloze'; front: string }[]) => {
   const app = createTestApp()
   const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
@@ -87,8 +87,7 @@ describe('review', () => {
     await grade(app, 'good')
     await endSession(app)
 
-    // The day-long step ends tomorrow at 10:00 in Paris; at 05:00 the card is in the queue, as
-    // Anki's interday learning.
+    // The day-long step ends tomorrow at 10:00 in Paris; at 05:00 it's queued, as Anki's interday learning.
     app.clock.advance(19 * HOUR)
     expect(await app.bus.query('review.queue.get', { scope: { deckId } })).toMatchObject({
       learning: 1,
@@ -195,7 +194,6 @@ describe('review', () => {
     const shown = await app.bus.query('review.current.get')
     expect(shown).toMatchObject({ cardId: app.ids.cards.acid[0] })
 
-    // Read for two minutes: the card graded Again is due meanwhile.
     app.clock.advance(2 * 60_000)
     await app.bus.execute('review.reveal', { sessionId: shown!.sessionId, cardId: shown!.cardId! })
 
@@ -217,7 +215,6 @@ describe('review', () => {
       cardId: app.ids.cards.acid[0],
     })
 
-    // Left on its question for two minutes (or the phone locked): the card graded Again is due.
     app.clock.advance(2 * 60_000)
 
     expect(await app.bus.query('review.current.get')).toMatchObject({
@@ -266,8 +263,7 @@ describe('review', () => {
       total: 2,
     })
 
-    // Back at once: its 1-minute step is within the learn-ahead limit. Without one, the session
-    // is done for now, as in Anki, and says when the card is due.
+    // Back at once: its 1-minute step is within the learn-ahead limit; without one, as in Anki, it waits.
     const strict = await seededApp()
     await strict.bus.execute('settings.review.learnAhead.set', { value: 0 })
     await strict.bus.execute('review.start', {
@@ -305,7 +301,6 @@ describe('review', () => {
 
   test('Review’s undo takes back the session’s steps only, then hides the answer', async () => {
     const app = await seededApp()
-    // A change made before the session, elsewhere.
     await app.bus.execute('topic.create', { path: 'physics', title: 'Physics' })
     const { sessionId } = (await app.bus.execute('review.start', { scope: { kind: 'all' } })) as {
       sessionId: string
@@ -319,7 +314,6 @@ describe('review', () => {
       { undoScope: scope },
     )
 
-    // The grade goes back, its card shown revealed again; then its answer is hidden.
     await app.bus.execute('app.undo', { scope })
     expect(await app.bus.query('review.current.get')).toMatchObject({ done: 0, revealed: true })
     await app.bus.execute('review.answer.hide', card)
@@ -328,7 +322,6 @@ describe('review', () => {
       revealed: false,
     })
 
-    // Nothing of the session is left to undo: the earlier topic stays.
     await expect(app.bus.execute('app.undo', { scope })).rejects.toMatchObject({
       code: 'unavailable',
     })
@@ -446,8 +439,7 @@ describe('review', () => {
     await app.bus.execute('app.undo')
     expect(await app.bus.query('card.get', { cardId: cardIds[0]! })).toMatchObject({ reps: 1 })
 
-    // basicReverse → basic removes the reverse card; back to basicReverse makes it again: a new
-    // card, starting new, while the old one keeps its reviews (an undo would bring it back).
+    // A new reverse card, starting new; the old one keeps its reviews (an undo would bring it back).
     await app.bus.execute('note.type.set', { noteIds: [noteId], noteTypeId: 'basic' })
     await app.bus.execute('note.type.set', { noteIds: [noteId], noteTypeId: 'basicReverse' })
     const remade = (await app.store.where('cards', 'noteId', noteId)).find(

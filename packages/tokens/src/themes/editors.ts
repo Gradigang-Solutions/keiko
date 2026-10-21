@@ -2,13 +2,8 @@ import type { Palette } from '../palette.ts'
 import { themeFromPalette } from '../palette.ts'
 import type { Theme } from '../theme.ts'
 
-/**
- * Editor themes that aren't in a family of their own, each from its authors' palette: its
- * background, foreground, comment tone, sidebar and accent, its red, green and yellow or orange,
- * and its other hues as deck colours. The tones between are mixed from them
- * (`themeFromPalette`). Monokai, Material, Horizon, Moonlight, Iceberg, Sonokai and Vesper come
- * through Monkeytype's.
- */
+// From each author's palette; Monokai, Material, Horizon, Moonlight, Iceberg, Sonokai and Vesper
+// come through Monkeytype's.
 const palettes = {
   nightOwl: {
     name: 'Night Owl',

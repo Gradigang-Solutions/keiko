@@ -1,8 +1,4 @@
-/*
- * The document viewer's page: pdf.js's canvas, its text layer for selecting (pdf.js's own rules
- * for `.textLayer`, from `pdf_viewer.css`), and highlights drawn over it. The page is paper
- * whatever the theme, so its colours are fixed.
- */
+/* `.textLayer` follows pdf.js's pdf_viewer.css. The page is paper in every theme, so its colours are fixed. */
 .pdf-page {
   --scale-round-x: 1px;
   --scale-round-y: 1px;

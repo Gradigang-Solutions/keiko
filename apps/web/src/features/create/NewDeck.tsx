@@ -16,7 +16,6 @@ import { ModalFrame } from '@/components/ModalFrame'
 import { FieldLabel } from '@/components/FieldLabel'
 import { Swatch } from '@/components/Swatch'
 
-/** The nine deck colours in a small grid, behind a swatch button. */
 export function ColorPicker({
   value,
   onChange,
@@ -64,7 +63,6 @@ export function ColorPicker({
   )
 }
 
-/** New deck: a name and colour, an optional parent, and the settings it inherits. */
 export function NewDeckDialog({
   request,
   onClose,
@@ -108,9 +106,7 @@ function NewDeckForm({
 }: {
   parentId: string | null
   onClose: () => void
-  /** Whether the form can be submitted, for a submit button outside it (on a phone). */
   onReady: (ready: boolean) => void
-  /** Whether it builds the deck with AI, for that button's label. */
   onBuilding: (building: boolean) => void
 }) {
   const t = useT()
@@ -120,17 +116,14 @@ function NewDeckForm({
   const [parentId, setParentId] = useState<string | null>(initial)
   const parent = useQueryOrNull('deck.get', parentId ? { deckId: parentId } : null)
   const [chosen, setChosen] = useState<DeckColor | null>(null)
-  // A subdeck takes its parent's colour unless one is chosen.
   const color = chosen ?? (parentId && parent ? parent.color : DEFAULT_DECK_COLOR)
   const presets = useQuery('preset.list', undefined)
   const retention = useSettingValue('review.retention')
   const [busy, setBusy] = useState(false)
-  // Build with AI (while AI is on): the AI proposes the deck, so nothing is made until it's accepted.
   const ai = useSettingValue('ai.enabled') === true
   const [start, setStart] = useState<'empty' | 'ai'>('empty')
   const building = ai && start === 'ai'
 
-  // What the new deck starts with: its parent's settings, else the Review settings.
   const inherited =
     parentId && parent
       ? {

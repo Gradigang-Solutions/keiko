@@ -15,65 +15,38 @@ export class SyncError extends Error {
   override name = 'SyncError'
 }
 
-/** How a long operation reports how far it is, and learns it's cancelled. */
 type Progress = { done: number; total?: number }
 type Signal = { readonly aborted: boolean }
 
 export interface SyncEngineOptions {
-  /** The library this device works on. Sync's own state is in its meta: a restart carries on. */
+  /** Sync's own state is in its meta, so a restart carries on. */
   store: Store
   server: SyncServer
-  /** This device's clock: it carries on after every row it takes in. */
+  /** Carries on after every row it takes in. */
   clock: { receive(hlc: string): void; last(): string }
   now(): number
-  /** Upload ids. */
   ids: IdGenerator
-  /**
-   * Puts the files of rows about to be pushed on the server first (server.md §5): those this
-   * device holds. One it doesn't hold isn't uploaded. `onProgress`: how many of `blobIds` are
-   * done (uploaded, or not held here), as they finish.
-   */
+  /** Uploads, before the rows are pushed, the files they refer to that this device holds. */
   files?: {
     upload(
       blobIds: readonly string[],
       onProgress?: (progress: { done: number; total: number }) => void,
     ): Promise<void>
   }
-  /**
-   * Keeps a copy of the library on this device before it's replaced, an earlier version saying
-   * what replaced it (`reason`); returns its id.
-   */
   backup?(reason: 'download' | 'file' | 'version'): Promise<string>
-  /** After the library was replaced here: what refers to the old one (the undo history) goes. */
+  /** What refers to the replaced library (the undo history) goes. */
   onReplaced?(): Promise<void> | void
-  /** About how many bytes of rows a push sends. Defaults to 8 MB. */
   pushBytes?: number
-  /**
-   * Rows merged in one transaction. Defaults to 1,000: a page is merged a chunk at a time, so the
-   * progress follows the merge (where a slow device spends its time), not the page's arrival.
-   */
+  /** Merged a chunk at a time, so the progress follows the merge, where a slow device spends its time. */
   mergeRows?: number
-  /**
-   * Rows to come from which a download merges the rows only and computes the derived tables once
-   * at the end, instead of after every chunk (a new device, a Download, a large import elsewhere).
-   * Defaults to 5,000.
-   */
+  /** From this many rows to come, a download merges rows only and derives once at the end. */
   largeDownload?: number
-  /** About how many bytes of rows each part of an upload sends. Defaults to 8 MB. */
   uploadBytes?: number
-  /**
-   * Called as a sync moves through its steps (`status().progress` holds the latest), and with
-   * null once the operation is over, however it ended.
-   */
+  /** Called with null once the operation is over, however it ended. */
   onProgress?(progress: SyncProgress | null): void
 }
 
-/**
- * Rows coming down from the server (counted as they're merged); after a large download, the
- * schedules, counts and history computed from them (`prepare`, counted in cards); then the files
- * this device's rows refer to (`media`, counted in files) and the rows going up; `total` null
- * when unknown.
- */
+/** `prepare` counts cards, `media` files, the others rows; `total` null when unknown. */
 export interface SyncProgress {
   step: 'download' | 'prepare' | 'media' | 'upload'
   done: number
@@ -81,43 +54,33 @@ export interface SyncProgress {
 }
 
 export interface SyncResult {
-  /** `replaced`: see `SyncStatus.state`. */
   status: 'synced' | 'replaced'
-  /** Rows that came in and changed something here. */
   incoming: number
-  /** Rows of this device's that went up. */
   pushed: number
 }
 
 export interface SyncStatus {
   /**
-   * `replaced`: the server's library was replaced (an upload from another device)
-   * while this device has changes of its own: Upload or Download decides. `blocked`: the server
-   * holds rows this app can't read (`reason` says to update Keiko).
+   * `replaced`: the server's library was replaced while this device has changes of its own:
+   * Upload or Download decides. `blocked`: the server holds rows this app can't read.
    */
   state: 'idle' | 'syncing' | 'replaced' | 'blocked'
   reason?: string
   generation: string | null
   pending: number
   lastSyncedAt: number | null
-  /** Where a sync in progress is; null when none runs. */
   progress: SyncProgress | null
 }
 
 const META = 'sync'
 const SYNC_META_FORMAT = 2
 
-/** Sync state, in the library's meta. */
 const syncMeta = z.object({
   v: z.literal(SYNC_META_FORMAT),
-  /** The library generation this device has; null before its first sync. */
   generation: z.string().nullable(),
-  /** The server `seq` this device has pulled up to. */
   cursor: z.number().int().min(0),
   lastSyncedAt: z.number().nullable(),
-  /** The server's library was replaced while this device has changes: Upload or Download. */
   replaced: z.boolean(),
-  /** Why sync stopped: the server has rows this app can't read. Kept across restarts. */
   blocked: z.string().nullable(),
 })
 type SyncMeta = z.infer<typeof syncMeta>
@@ -133,17 +96,12 @@ const NO_META: SyncMeta = {
 const NEWER_APP =
   'The server has changes from a newer version of Keiko. Update Keiko to keep syncing.'
 
-/** The key a page of synced rows ends at, to page on from. */
 const keyOf = (rows: readonly SyncRow[]): SyncedKey | undefined => {
   const last = rows.at(-1)
   return last && { table: last.table, id: last.id }
 }
 
-/**
- * Sync the Anki way (sync.md): pull the rows changed since the last sync and keep the newest
- * version of each, then push this device's changes. Upload and Download replace one side's
- * library with the other's; nothing else ever asks the user anything.
- */
+// Upload and Download replace one side's library with the other's; nothing else ever asks the user.
 export function createSyncEngine(options: SyncEngineOptions) {
   const { store, server } = options
   const pushBytes = options.pushBytes ?? 8 * 1024 * 1024
@@ -161,7 +119,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     const stored = await store.meta(META)
     if (stored === undefined) return NO_META
     const parsed = syncMeta.safeParse(stored)
-    // Sync state of another format (an app before this sync's): start over from the server.
+    // Sync state of another format: start over from the server.
     return parsed.success ? parsed.data : NO_META
   }
 
@@ -169,7 +127,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     await store.setMeta(META, { ...(await readMeta()), ...patch } as unknown as JsonValue)
   }
 
-  /** Takes rows in: the clock carries on after them, then each newer version replaces this one. */
+  /** The clock carries on after the rows, then each newer version replaces this one. */
   async function take(rows: readonly SyncRow[], derive = true, onRows?: (rows: number) => void) {
     if (rows.length === 0) return 0
     let latest = rows[0]!.hlc
@@ -187,10 +145,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     }
   }
 
-  /**
-   * A copy of the library kept before it's replaced, an earlier version (`backup`): none when it
-   * holds nothing, which there'd be nothing to restore from (a new library opened from a file).
-   */
+  // None when the library holds nothing: there'd be nothing to restore.
   async function keepCopy(reason: 'download' | 'file' | 'version') {
     for (let page = await store.syncedRows({ maxBytes: 64 * 1024 }); page.length > 0;) {
       if (page.some((row) => row.row !== null)) return (await options.backup?.(reason)) ?? null
@@ -203,7 +158,6 @@ export function createSyncEngine(options: SyncEngineOptions) {
     return null
   }
 
-  /** This device's library is about to become the server's: a copy kept first, then it's emptied. */
   async function emptyHere() {
     const backupId = await keepCopy('download')
     await store.clearSynced()
@@ -212,18 +166,14 @@ export function createSyncEngine(options: SyncEngineOptions) {
     return backupId
   }
 
-  /**
-   * Pulls what changed since the cursor, page by page (each page kept as it comes: a pull cut
-   * short carries on after it). A replaced library comes down whole, unless this device has
-   * changes of its own: then it stops at `replaced`.
-   */
+  // Each page is kept as it comes, so a pull cut short carries on after it. A replaced library
+  // comes down whole, unless this device has changes of its own: then `replaced`.
   async function pull(): Promise<number | 'replaced'> {
     let { generation, cursor } = await readMeta()
     // Holding nothing, this device has nothing a removal could remove: graves stay on the server.
     let empty = cursor === 0 && (await store.syncedRows({ maxBytes: 1 })).length === 0
     let incoming = 0
     let done = 0
-    // A large download merges the rows only; the derived tables are computed once, after.
     let stale = false
     try {
       for (;;) {
@@ -242,7 +192,6 @@ export function createSyncEngine(options: SyncEngineOptions) {
           await store.markDerivedStale()
           stale = true
         }
-        // The server says what's left: this page and what's still to come.
         const total = done + page.left
         // At once, before the page's first chunk merges: the step shows as soon as it's known.
         if (page.rows.length > 0) report({ step: 'download', done, total })
@@ -276,7 +225,6 @@ export function createSyncEngine(options: SyncEngineOptions) {
     }
   }
 
-  /** Uploads the files `rows` refer to (each once), before they're sent. */
   async function uploadFiles(rows: readonly SyncRow[]) {
     if (!options.files) return
     const blobIds = [...new Set(rows.flatMap((row) => filesOf(row.table, row.row)))]
@@ -285,18 +233,13 @@ export function createSyncEngine(options: SyncEngineOptions) {
     await options.files.upload(blobIds, ({ done, total }) => report({ step: 'media', done, total }))
   }
 
-  /**
-   * Pushes this device's changes, a batch of about `pushBytes` at a time. This device's work and
-   * the server's overlap: while a batch is at the server, the next is read, and the one sent is
-   * marked while the next goes up (one after the other, a long push idled the network half its
-   * time). Rows written meanwhile among those read already go up in a pass from the start, once
-   * the rest is through.
-   */
+  // The device's work and the server's overlap: while a batch is at the server the next is read,
+  // and the one sent is marked while the next goes up (one after the other, a long push idled the
+  // network half its time). Rows written meanwhile among those read go up in a pass from the start.
   async function push(): Promise<number | 'replaced'> {
     const total = await store.pendingCount()
     let { generation, cursor } = await readMeta()
     let pushed = 0
-    /** The batch sent last being marked pushed, its sync state kept. */
     let marking: Promise<void> = Promise.resolve()
     try {
       for (;;) {
@@ -340,11 +283,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     }
   }
 
-  /**
-   * Sends the library as it is to the server, in parts, as a new generation (the server switches
-   * at the last part). Every row written before it began is then pushed; the device carries on
-   * from the new head.
-   */
+  // The server switches at the last part; rows written before the upload began count as pushed.
   async function uploadLibrary(signal?: Signal, onProgress?: (progress: Progress) => void) {
     const startedAt = options.clock.last()
     const uploadId = options.ids.next()
@@ -393,7 +332,6 @@ export function createSyncEngine(options: SyncEngineOptions) {
   }
 
   return {
-    /** Pulls, then pushes. */
     run(): Promise<SyncResult> {
       return exclusive(async () => {
         // A blocked sync tries again: the app may have been updated since.
@@ -407,7 +345,6 @@ export function createSyncEngine(options: SyncEngineOptions) {
       })
     },
 
-    /** Download from server: this device's library becomes the server's (a backup kept here). */
     download(): Promise<{ backupId: string }> {
       return exclusive(async () => {
         const backupId = await emptyHere()
@@ -418,10 +355,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
       })
     },
 
-    /**
-     * The library leaves its account (deleted, say): every row is this device's again, to push
-     * wherever it syncs next, from the start, as a library that never synced.
-     */
+    /** Every row is this device's again, to push wherever it syncs next, as a library that never synced. */
     leaveAccount(): Promise<void> {
       return exclusive(async () => {
         await store.markUnpushed()
@@ -429,16 +363,13 @@ export function createSyncEngine(options: SyncEngineOptions) {
       })
     },
 
-    /** Upload this device: the server's library becomes this device's. */
     upload(): Promise<{ generation: string }> {
       return exclusive(async () => ({ generation: await uploadLibrary() }))
     },
 
     /**
-     * The library becomes `rows` (an imported library file), the current one backed up on this
-     * device; with `remote`, it's then uploaded, replacing the server's. A library that has synced
-     * with an account can only be replaced with `remote`; one already holding exactly these rows
-     * changes nothing.
+     * A library that has synced with an account can only be replaced with `remote`; one already
+     * holding exactly these rows changes nothing.
      */
     replaceLibrary(
       rows: readonly SyncRow[],
@@ -498,7 +429,6 @@ export function createSyncEngine(options: SyncEngineOptions) {
     },
   }
 
-  /** Whether the library holds exactly `rows` (an import run again): the same rows, versions. */
   async function holdsAlready(rows: readonly SyncRow[]) {
     const wanted = new Map(rows.map((row) => [`${row.table}\0${row.id}`, row.hlc]))
     let count = 0

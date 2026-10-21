@@ -5,12 +5,11 @@ export const HOUR = 60 * 60 * 1000
 export const DAY = 24 * HOUR
 
 let reviewCount = 0
-/** A fresh UUID v7 per grade, as the review screen makes one each time it shows a card. */
+/** As the review screen makes one each time it shows a card. */
 export function nextReviewId(): string {
   return `00000000-0000-7000-8000-${String(++reviewCount).padStart(12, '0')}`
 }
 
-/** Reveals the current card of the session in progress and grades it. */
 export async function grade(app: TestApp, rating: ReviewRating, durationMs = 8000) {
   const current = await app.bus.query('review.current.get')
   if (!current?.cardId) throw new Error('No card to grade')
@@ -25,13 +24,12 @@ export async function grade(app: TestApp, rating: ReviewRating, durationMs = 800
   })
 }
 
-/** Ends the session in progress. */
 export async function endSession(app: TestApp) {
   const current = await app.bus.query('review.current.get')
   if (current) await app.bus.execute('review.end', { sessionId: current.sessionId })
 }
 
-/** Grades with `ratings` in turn, then `rest` until the session is complete. Returns the review count. */
+/** Returns the review count. */
 export async function studyAll(
   app: TestApp,
   ratings: ReviewRating[] = [],

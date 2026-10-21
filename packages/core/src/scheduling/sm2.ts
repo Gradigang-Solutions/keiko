@@ -11,10 +11,6 @@ import {
 
 const MIN_EASE = 1.3
 
-/**
- * Anki-style SM-2, with Anki's settings (`params.sm2`). New and lapsed cards walk the learning
- * steps; review intervals grow by the ease factor, which grades adjust.
- */
 export function createSm2Scheduler(params: SchedulerParams): Scheduler {
   const sm2 = params.sm2
   const steps = params.learningSteps.length > 0 ? params.learningSteps.map(stepMs) : [stepMs('1m')]
@@ -36,12 +32,8 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
     }
   }
 
-  /**
-   * A review before its due day, as Anki computes it (`passing_early_review_intervals`): from the
-   * days that have passed, never below the interval for Good and Easy (half Hard's stretch for
-   * Hard), the easy bonus halved. Anki only meets one in a filtered deck; a replay meets one
-   * whenever the history's intervals were fuzzed, and this brings the schedule back in step.
-   */
+  // As Anki's `passing_early_review_intervals`. A replay meets one whenever the history's
+  // intervals were fuzzed.
   function early(
     state: SchedulingState,
     rating: 'hard' | 'good' | 'easy',
@@ -92,8 +84,8 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
       case 'again':
         return stay(0, stepList[0]!)
       case 'hard': {
-        // As Anki: on the first step, halfway to the next one (or 1.5 times it when it's the
-        // only one); on a later step, that step again.
+        // As Anki: on the first step, halfway to the next one (or 1.5 times it when it's the only
+        // one); on a later step, that step again.
         const current = stepList[state.step] ?? stepList[0]!
         if (state.step > 0) return stay(state.step, current)
         const next = stepList[1] ?? current * 1.5
@@ -102,7 +94,6 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
       case 'good': {
         const step = state.step + 1
         if (step < stepList.length) return stay(step, stepList[step]!)
-        // Relearning graduates to the interval its lapse left it.
         return graduate(relearning ? Math.max(1, state.interval) : sm2.graduatingInterval)
       }
       case 'easy':
@@ -147,8 +138,7 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
 
       const ease = state.ease ?? sm2.startingEase
       const interval = Math.max(1, state.interval)
-      // As Anki: whole study days since the last review, against the interval it set. The last
-      // review is shifted by this review's offset too, as FSRS does.
+      // As Anki: whole study days since the last review, shifted by this review's offset as FSRS does.
       const shift = studyDayShift(utcOffset, params.dayStart)
       const dayOf = (ms: number) => Math.floor((ms + shift) / DAY_MS)
       const elapsedDays = state.lastReview === null ? interval : dayOf(at) - dayOf(state.lastReview)
@@ -157,9 +147,8 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
         return early(state, rating, interval, Math.max(0, elapsedDays), ease, at)
       }
       const overdueDays = elapsedDays - interval
-      // As Anki: each better grade waits at least a day longer than the one below it, except
-      // that a hard multiplier of 1 or less lets Hard stay at (or under) the interval, and Good
-      // is then only held above the interval.
+      // As Anki: each better grade waits at least a day longer than the one below, except that a
+      // hard multiplier of 1 or less lets Hard stay at the interval and Good only above it.
       const hardStretches = sm2.hardMultiplier > 1
       const hardDays = clampDays(
         Math.max(hardStretches ? interval + 1 : 1, interval * sm2.hardMultiplier * modifier),
@@ -173,7 +162,6 @@ export function createSm2Scheduler(params: SchedulerParams): Scheduler {
       const easyDays = clampDays(
         Math.max(goodDays + 1, (interval + overdueDays) * ease * sm2.easyBonus * modifier),
       )
-      // After a lapse: a share of the old interval, at least the minimum.
       const lapseDays = clampDays(
         Math.max(sm2.minimumLapseInterval, interval * sm2.lapseMultiplier),
       )

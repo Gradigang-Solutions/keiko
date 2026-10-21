@@ -16,10 +16,6 @@ import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 
-/**
- * Set due date: the cards become review cards due on the study day chosen (today's or later),
- * the next one at first.
- */
 export function DueDateDialog({
   cardIds,
   open,
@@ -29,12 +25,10 @@ export function DueDateDialog({
   cardIds: readonly string[]
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Where its undo step belongs (Review's session), when not everywhere. */
   undoScope?: string
 }) {
   const t = useT()
   const { bus } = useDevice()
-  // Today's study day, read when the dialog opens: the day starts at "Next day starts at".
   const today = useQuery('review.today.get', open ? undefined : null)?.day
   const [day, setDay] = useState('')
   useEffect(() => {

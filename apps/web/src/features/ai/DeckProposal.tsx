@@ -28,7 +28,6 @@ import {
 type DeckImpact = NonNullable<Impact['deck']>
 type ItemImpact = Impact['items'][number]
 
-/** A proposed deck's counts: its included cards, its new topics, its documents. */
 export function useDeckSummary() {
   const t = useT()
   return (deck: DeckImpact): string =>
@@ -39,10 +38,8 @@ export function useDeckSummary() {
     })
 }
 
-/** Whether an item is one of the deck's cards (a note it creates), listed in its Cards. */
 const isCard = (item: ItemImpact) => item.kind === 'note' && item.creates === 'notes'
 
-/** The deck's name and where it goes, edited in the proposal (`proposal.item.update`). */
 function DeckFields({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpact }) {
   const t = useT()
   const { bus } = useDevice()
@@ -88,7 +85,6 @@ function DeckFields({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpac
             value={params.parentId ?? null}
             none={t('newDeck.topLevel')}
             onChange={(parentId) =>
-              // A top-level deck needs its own colour.
               patch(
                 parentId
                   ? { parentId }
@@ -106,7 +102,6 @@ function DeckFields({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpac
   )
 }
 
-/** What a topic gets from the deck: its material, its summary, its cards. */
 function useTopicLine() {
   const t = useT()
   return (topic: DeckImpact['topics'][number]): string => {
@@ -123,10 +118,6 @@ function useTopicLine() {
   }
 }
 
-/**
- * The topics the deck fills: new ones first, each with what it gets, and under it the changes
- * that make it or write to it (its summary, its material), each to read, edit or leave out.
- */
 function DeckTopics({
   proposal,
   impact,
@@ -181,11 +172,9 @@ function DeckTopics({
   )
 }
 
-/** The topic of the deck's an item shows under: not the deck itself, nor one of its cards. */
 const topicOf = (deck: DeckImpact, item: ItemImpact): string | null =>
   item.itemId === deck.itemId || isCard(item) || !item.topic ? null : item.topic
 
-/** A topic's changes, each as the review shows it. */
 function TopicItems({
   proposal,
   items,
@@ -215,7 +204,6 @@ function TopicItems({
   )
 }
 
-/** One proposed card: its checkbox, its fields, its topics, Edit. */
 function CardRow({
   proposal,
   item,
@@ -274,7 +262,6 @@ function CardRow({
   )
 }
 
-/** The proposed cards, all of them or only those left out. */
 function DeckCards({ proposal, impact }: { proposal: ProposalRow; impact: Impact }) {
   const t = useT()
   const [only, setOnly] = useState<'all' | 'unchecked'>('all')
@@ -320,11 +307,6 @@ function DeckCards({ proposal, impact }: { proposal: ProposalRow; impact: Impact
   )
 }
 
-/**
- * A proposal that makes a deck: its name and parent, the topics it fills and what they
- * get with the changes that write to them, its cards to include or leave out, and every other
- * change after them: each of its items shows, to read and include or leave out.
- */
 export function DeckProposal({
   proposal,
   impact,
@@ -373,7 +355,6 @@ export function DeckProposal({
   )
 }
 
-/** Discard and Create deck (`proposal.discard`, `proposal.apply`), or Open deck once made. */
 export function DeckActions({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpact }) {
   const t = useT()
   const { bus } = useDevice()
@@ -411,10 +392,6 @@ export function DeckActions({ proposal, deck }: { proposal: ProposalRow; deck: D
   )
 }
 
-/**
- * The deck proposal panel beside a chat (09b, 500 px): the deck as proposed, NOT SAVED until
- * Create deck, which applies it.
- */
 export function DeckPanel({
   proposal,
   impact,

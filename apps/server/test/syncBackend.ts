@@ -14,31 +14,21 @@ import { createSqliteLibraries, type SqliteLibraries } from '@keiko/store-sqlite
 import { Pool } from 'pg'
 import { syncRoutes } from '../src/sync/routes.ts'
 
-/**
- * The test database: the local stack's (`docker compose up`), or KEIKO_TEST_DATABASE_URL.
- * `pnpm test:server` runs these tests.
- */
+/** The local stack's (`docker compose up`), or KEIKO_TEST_DATABASE_URL. */
 export const pool = new Pool({
   connectionString:
     process.env['KEIKO_TEST_DATABASE_URL'] ?? 'postgres://keiko:keiko@localhost:5432/keiko',
 })
 
-/**
- * Tests sign in with a bearer token that is the user id, as its own session (sessions come with
- * accounts, S3).
- */
+/** The bearer token is the user id, as its own session. */
 function bearerUser(request: Request) {
   const userId = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
   return userId ? { userId, sessionId: userId } : null
 }
 
-/** Every user a test made, to delete afterwards. */
 const users = new Set<string>()
 
-/**
- * Users' library files, per `users` prefix: servers given the same prefix serve the same users
- * from the same open files, as one server process does (storage.md §3).
- */
+/** Servers given the same prefix serve the same users from the same open files, as one process does. */
 const libraries = new Map<string, { dir: string; libraries: SqliteLibraries }>()
 function librariesFor(prefix: string): SqliteLibraries {
   const key = prefix
@@ -51,11 +41,7 @@ function librariesFor(prefix: string): SqliteLibraries {
   return found.libraries
 }
 
-/**
- * A server the way devices reach it: the API app, called in process (no port), on Postgres.
- * Its users are its own: each server's ids are prefixed, so tests share the database safely.
- * Servers given the same `users` prefix serve the same users, from the same open files.
- */
+/** Called in process, on Postgres; ids are prefixed per server, so tests share the database safely. */
 export async function createHttpTestServer({
   users: shared,
   ...options

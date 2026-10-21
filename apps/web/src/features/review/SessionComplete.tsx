@@ -22,7 +22,6 @@ const gradeColors: Record<ReviewRating, string> = {
   easy: 'bg-green',
 }
 
-/** What a session covers, as its bar names it. */
 export function useScopeLabel(scope: ReviewScope | undefined): string | undefined {
   const t = useT()
   const name = useQueries(
@@ -43,7 +42,6 @@ export function useScopeLabel(scope: ReviewScope | undefined): string | undefine
   return name ?? undefined
 }
 
-/** The bar of a screen after a session: back Home (Esc), and what the session covered. */
 export function DoneBar({
   label,
   preview,
@@ -92,11 +90,6 @@ export function DoneBar({
   )
 }
 
-/**
- * A session that ended: what it did, what slipped, the week. `open` while the session is
- * still open: complete, it ends here; done for now (`nextDueAt`), it stays open, so learning
- * cards come back in it once due.
- */
 export function SessionComplete({
   sessionId,
   open,
@@ -117,14 +110,13 @@ export function SessionComplete({
   const askAi = useAskAi()
 
   useEffect(() => {
-    // Everything done: the session ends, so sync can run.
+    // Ends so sync can run.
     if (open && nextDueAt === null) {
       bus.execute('review.end', { sessionId }).catch((error: unknown) => reportFailure(t, error))
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once the session is complete
   }, [open, nextDueAt, sessionId])
   useEffect(() => {
-    // A session that never graded a card has nothing to show.
     if (summary === null) bus.execute('nav.home.open').catch(console.error)
   }, [summary, bus])
 
@@ -223,7 +215,6 @@ function Stat({
   )
 }
 
-/** Retention against the goal, new cards learned, the streak, and the grades given. */
 function Summary({ summary }: { summary: SessionSummary }) {
   const t = useT()
   const format = useFormat()
@@ -282,10 +273,6 @@ function Summary({ summary }: { summary: SessionSummary }) {
   )
 }
 
-/**
- * The topics the session's lapses were in; each opens its page. On a phone they scroll past
- * about four, so the rest of the screen keeps its place.
- */
 function Slipped({ slipped, phone }: { slipped: SessionSummary['slipped']; phone: boolean }) {
   const t = useT()
   const { bus } = useDevice()
@@ -320,7 +307,6 @@ function Slipped({ slipped, phone }: { slipped: SessionSummary['slipped']; phone
   )
 }
 
-/** The week's studied days, and tomorrow's cards. */
 function ThisWeek() {
   const t = useT()
   const streak = useQuery('review.streak.get', undefined)

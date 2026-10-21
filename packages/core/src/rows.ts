@@ -24,16 +24,11 @@ const hlc = z.string().refine((value) => {
   }
 }, 'Invalid HLC timestamp')
 const live = { id, deleted: z.boolean() }
-/** Where a row sits in its run, as written: replays order a card's history by it. */
 const ordered = { id, cardId: id, hlc, index: z.number().int().min(0) }
 
 const { reviewId: _reviewId, ...reviewFields } = reviewData.shape
 
-/**
- * `schema` with every object in it, however nested, keeping the keys it doesn't name (`data.md`
- * §6): a field a newer app added to a row comes back untouched in the row this app writes over it.
- * Only what rows are checked with: the same shapes as command params stay strict.
- */
+// Keeps unknown keys, so a field a newer app added survives this app's write over the row.
 function loose<T extends z.ZodType>(schema: T): T {
   const s = schema as z.ZodType
   if (s instanceof z.ZodObject) {
@@ -60,12 +55,8 @@ function loose<T extends z.ZodType>(schema: T): T {
 const looseRows = <T extends Record<string, z.ZodType>>(schemas: T): T =>
   Object.fromEntries(Object.entries(schemas).map(([table, s]) => [table, loose(s)])) as T
 
-/**
- * The shape of each synced table's rows. Rows coming from the server are checked against it, and
- * the server checks what devices push: one damaged or hostile row can't reach a device's tables.
- * A key it doesn't name is kept as it came (`loose`); a table or enum value it doesn't know is
- * refused, which stops sync until the app is updated.
- */
+// Unknown keys are kept; an unknown table or enum value is refused, which stops sync until
+// the app is updated.
 const rowSchemas = looseRows({
   settings: z.object({ id, value: z.json() }),
   noteTypes: noteTypeSnapshot.extend(live),
@@ -96,16 +87,11 @@ const rowSchemas = looseRows({
       actor: z.enum(['ai', 'mcp']),
       chatId: z.string().nullable(),
       client: z.string().max(200).optional(),
-      /**
-       * The task of the chat whose answer made it (`fix`, `deck`…), kept on the row: what its
-       * review shows it as (a fix that splits a card) on any device, the chat or not.
-       */
       task: z.string().max(40).optional(),
     }),
     items: z.array(proposalItem),
     createdAt: z.number(),
     closedAt: z.number().nullable(),
-    /** Closed by the AI or MCP client that made it (`proposal.withdraw`), not by the user. */
     withdrawn: z.boolean().optional(),
   }),
   imports: z.object({
@@ -137,10 +123,6 @@ export class RowError extends Error {
   override name = 'RowError'
 }
 
-/**
- * A synced row checked against its table's shape, as this app reads it; a removal (null) stays
- * one. Throws `RowError` for a table this app doesn't know or a row that isn't one.
- */
 export function checkRow(table: string, row: unknown): Row<SyncedTable> | null {
   if (!Object.hasOwn(rowSchemas, table)) throw new RowError(`Unknown table: ${table}`)
   if (row === null) return null

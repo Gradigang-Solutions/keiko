@@ -1,6 +1,6 @@
 import type { Catalog } from '../index.ts'
 
-/** Japanese. Machine-drafted: to be reviewed by a native speaker. */
+/** Machine-drafted: to be reviewed by a native speaker. */
 export const ja: Catalog = {
   'screen.home': 'ホーム',
   'screen.decks': 'デッキ',
@@ -128,7 +128,6 @@ export const ja: Catalog = {
   'synced.title': '同期しました',
   'confirm.cancel': 'キャンセル',
 
-  // Home, the custom session and Review.
   'error.failed': 'うまくいきませんでした。もう一度お試しください。',
   'home.greeting':
     '{time, select, morning {おはようございます} afternoon {こんにちは} other {こんばんは}}{name, select, none {。} other {、{name}さん。}}',
@@ -269,7 +268,6 @@ export const ja: Catalog = {
   'review.comingUp': '今後の予定',
   'review.tomorrowShort': '明日',
 
-  // Decks, Browse, the create modals and the card editor.
   'home.newDeck': '新しいデッキ',
   'dialog.cancel': 'キャンセル',
   'undo.undone': '元に戻しました：{what}',
@@ -536,7 +534,6 @@ export const ja: Catalog = {
   'noteTypeChange.change': 'タイプを変更',
   'topics.placeholder': 'トピックを追加…',
   'topics.remove': '{topic}を外す',
-  // Topics, the topic page, material and the document viewer.
   'topics.subtitle':
     'タグはすべてトピックです。参考資料はここに置かれ、そのタグを使うどのデッキでも共有されます。',
   'topics.countTopics': '{count}件のトピック',
@@ -695,7 +692,6 @@ export const ja: Catalog = {
   'newTopic.browseFiles': 'またはファイルを選ぶ',
   'review.edit': '編集',
 
-  // Phone layouts (W5b).
   'shell.more': 'その他',
   'shell.tabAi': 'AI',
   'shell.review': '復習',
@@ -704,7 +700,6 @@ export const ja: Catalog = {
   'home.all': 'すべて',
   'review.tapToReveal': 'どこかをタップして答えを表示',
   'review.done': '完了',
-  // Settings, Stats and the Anki import.
   'settings.general': '一般',
   'settings.review': '復習',
   'settings.appearance': '外観',

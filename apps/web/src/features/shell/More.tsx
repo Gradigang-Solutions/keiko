@@ -7,7 +7,6 @@ import { useQuery, useSettingValue } from '@/lib/read'
 import { usePendingCount } from '@/features/ai'
 import { AccountStatus } from './AccountStatus'
 
-/** One of More's rows: an icon, a label, a count. */
 const row = (icon: ReactNode, label: string, run: () => void, end?: ReactNode) => (
   <button
     type="button"
@@ -21,17 +20,11 @@ const row = (icon: ReactNode, label: string, run: () => void, end?: ReactNode) =
   </button>
 )
 
-/**
- * More (M03), at phone width: the screens the tab bar has no room for, the Anki import, pending
- * changes while AI is off (else they're on the Ask AI tab), and the account. The command palette and keyboard shortcuts stay on wider screens (a phone has no
- * keyboard).
- */
 export function More() {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
   const cards = useQuery('card.count', { query: '' })
-  // With AI off, the Ask AI tab is gone: changes an MCP client left waiting show here.
   const pending = usePendingCount()
   const aiOn = useSettingValue('ai.enabled') === true
   const go =

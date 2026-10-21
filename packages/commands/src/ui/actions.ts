@@ -20,10 +20,7 @@ import {
 } from '../define.ts'
 import { CommandError } from '../errors.ts'
 
-/**
- * A `ui.*` command that hands its action to the interface (L H, writes nothing). `action` turns
- * the params into what's asked; the interface holds the state it acts on.
- */
+/** Writes nothing: the interface holds the state it acts on. */
 function uiAction<const Id extends `ui.${string}`, S extends Schema = undefined>(
   definition: {
     id: Id
@@ -47,7 +44,6 @@ function uiAction<const Id extends `ui.${string}`, S extends Schema = undefined>
   })
 }
 
-/** A setting's value: plain JSON. */
 const jsonValue: z.ZodType<JsonValue> = z.lazy(() =>
   z.union([
     z.string(),
@@ -59,7 +55,6 @@ const jsonValue: z.ZodType<JsonValue> = z.lazy(() =>
   ]),
 )
 
-/** Drops keys whose value is undefined, so an action carries only what was given. */
 const given = <T extends object>(value: T): T =>
   Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T
 
@@ -100,7 +95,6 @@ export const uiPendingChangesOpen = uiAction(
   {
     id: 'ui.pendingChanges.open',
     title: 'Review pending changes',
-    // Only while the AI or MCP has changes waiting for the user.
     isEnabled: async (ctx) =>
       (await ctx.store.all('proposals')).some((proposal) => proposal.status === 'pending'),
   },
@@ -132,7 +126,6 @@ export const uiEditorPreviewSet = uiAction(
   {
     id: 'ui.editor.preview.set',
     title: 'Set field preview',
-    /** Without a mode, the next one: write, split, preview. */
     schema: z.object({ mode: z.enum(editorModes).optional() }).optional(),
     keys: 'Mod+Shift+P',
     keysScope: 'cardForm',
@@ -194,7 +187,6 @@ export const uiBrowseSelectionSet = uiAction(
   {
     id: 'ui.browse.selection.set',
     title: 'Select cards',
-    /** Without cards, the card in the editor is selected or unselected. */
     schema: z.object({ cardIds: z.array(entityId).optional() }).optional(),
     keys: 'Space',
     keysScope: 'browse',
@@ -221,7 +213,6 @@ export const uiBrowseActiveSet = uiAction(
   {
     id: 'ui.browse.active.set',
     title: 'Show card in editor',
-    /** A card, or a step through the list (↓ next, ↑ previous). */
     schema: z.union([
       z.object({ cardId: entityId }),
       z.object({ step: z.union([z.literal(1), z.literal(-1)]) }),
@@ -234,7 +225,6 @@ export const uiBrowseEditorSet = uiAction(
   {
     id: 'ui.browse.editor.set',
     title: 'Show or hide card editor',
-    /** Without a value, it toggles. */
     schema: z.object({ open: z.boolean().optional() }).optional(),
   },
   (params) => ({ type: 'browse.editor.set', ...given(params ?? {}) }),
@@ -253,7 +243,6 @@ export const uiBrowseEditorMaximize = uiAction(
   {
     id: 'ui.browse.editor.maximize',
     title: 'Card editor full screen',
-    /** Without a value, it toggles. */
     schema: z.object({ maximized: z.boolean().optional() }).optional(),
   },
   (params) => ({ type: 'browse.editor.maximize', ...given(params ?? {}) }),
@@ -286,7 +275,6 @@ export const uiTopicsViewSet = uiAction(
   {
     id: 'ui.topics.view.set',
     title: 'Topics view',
-    /** Without a view, it toggles. */
     schema: z.object({ view: z.enum(topicViews).optional() }).optional(),
   },
   (params) => ({ type: 'topics.view.set', ...given(params ?? {}) }),
@@ -296,7 +284,6 @@ export const uiTopicTreeNodeSet = uiAction(
   {
     id: 'ui.topicTree.node.set',
     title: 'Expand/collapse topic',
-    /** Without a value, it toggles. */
     schema: z.object({ topicId: entityId, open: z.boolean().optional() }),
   },
   (params) => ({ type: 'topicTree.node.set', ...given(params) }),
@@ -331,14 +318,12 @@ export const uiPresetEditorOpen = uiAction(
   ({ presetId }) => ({ type: 'presetEditor.open', presetId }),
 )
 
-/** Review's side panels: Material for now; Explain comes with the AI. */
 export const reviewPanels = ['material', 'explain'] as const
 
 export const uiReviewPanelSet = uiAction(
   {
     id: 'ui.review.panel.set',
     title: 'Show or hide review panel',
-    /** The panel shown already closes. */
     schema: z.object({ panel: z.enum(reviewPanels) }),
     keys: 'R',
     keysScope: 'review',
@@ -356,7 +341,6 @@ export const uiSidePanelSet = uiAction(
   {
     id: 'ui.sidePanel.set',
     title: 'Show or hide side panel',
-    /** Without a value, it toggles. */
     schema: z.object({ open: z.boolean().optional() }).optional(),
     keys: 'Mod+\\',
   },
@@ -368,7 +352,6 @@ export const uiSidebarSet = uiAction(
     id: 'ui.sidebar.set',
     palette: { listed: true },
     title: 'Expand or collapse sidebar',
-    /** Expanded, or icons only; without a value, it toggles. */
     schema: z.object({ expanded: z.boolean().optional() }).optional(),
     keys: 'Mod+B',
   },
@@ -390,7 +373,6 @@ export const uiDocPageSet = uiAction(
   {
     id: 'ui.doc.page.set',
     title: 'Go to page',
-    /** A page, or a step (→ next, ← previous). */
     schema: z.union([z.object({ page: z.number().int().min(1) }), z.object({ step })]),
   },
   (params) => ({ type: 'doc.page.set', ...params }),
@@ -400,7 +382,6 @@ export const uiDocZoomSet = uiAction(
   {
     id: 'ui.doc.zoom.set',
     title: 'Zoom',
-    /** A zoom (1 is 100%), or a step in or out. */
     schema: z.union([z.object({ zoom: z.number().min(0.25).max(4) }), z.object({ step })]),
   },
   (params) => ({ type: 'doc.zoom.set', ...params }),
@@ -410,7 +391,6 @@ export const uiDocSearchSet = uiAction(
   {
     id: 'ui.doc.search.set',
     title: 'Find in document',
-    /** Without a value, it opens (and focuses) the search. */
     schema: z.object({ open: z.boolean().optional() }).optional(),
     keys: 'Mod+F',
     keysScope: 'documentViewer',
@@ -422,7 +402,6 @@ export const uiDocHighlightsSet = uiAction(
   {
     id: 'ui.doc.highlights.set',
     title: 'Show or hide highlights panel',
-    /** Without a value, it toggles. */
     schema: z.object({ open: z.boolean().optional() }).optional(),
   },
   (params) => ({ type: 'doc.highlights.set', ...given(params ?? {}) }),
@@ -441,7 +420,6 @@ export const uiStatsScopeSet = uiAction(
   {
     id: 'ui.stats.scope.set',
     title: 'Stats scope',
-    /** A deck, a topic, or neither (everything). */
     schema: z.object({ deckId: entityId.optional(), topicId: entityId.optional() }).optional(),
   },
   (params) => ({ type: 'stats.scope.set', ...given(params ?? {}) }),
@@ -452,13 +430,11 @@ export const uiImportOpen = uiAction(
     id: 'ui.import.open',
     palette: { group: 'create', listed: true },
     title: 'Import…',
-    /** An unfinished import to resume; without one, choosing a file. */
     schema: z.object({ importId: entityId.optional() }).optional(),
   },
   (params) => ({ type: 'import.open', ...given(params ?? {}) }),
 )
 
-/** The Export dialog: the export of Settings → Import & export (a library file, Anki, CSV). */
 export const uiExportOpen = uiAction(
   { id: 'ui.export.open', title: 'Export…', palette: { listed: true } },
   () => ({
@@ -471,7 +447,6 @@ export const uiSearchOpen = uiAction(
     id: 'ui.search.open',
     palette: { group: 'navigate', listed: true },
     title: 'Search',
-    /** With a query: search for it at once. */
     schema: z.object({ query: z.string().max(500).optional() }).optional(),
     keys: 'Mod+K',
   },
@@ -495,7 +470,6 @@ export const uiSearchFilterSet = uiAction(
   {
     id: 'ui.search.filter.set',
     title: 'Filter search results',
-    /** Without a filter, the next one (Tab). */
     schema: z.object({ filter: z.enum(searchFilters).optional() }).optional(),
   },
   (params) => ({ type: 'search.filter.set', ...given(params ?? {}) }),
@@ -506,7 +480,6 @@ export const uiSearchResultOpen = uiAction(
   () => ({ type: 'search.result.open' }),
 )
 
-/** Sends what's typed in search to a new Ask AI chat (⌘↵). */
 export const uiSearchAskAi = uiAction(
   { id: 'ui.search.askAi', title: 'Ask AI about the search' },
   () => ({ type: 'search.askAi' }),
@@ -521,7 +494,6 @@ export const uiPaletteClose = uiAction({ id: 'ui.palette.close', title: 'Close p
   type: 'palette.close',
 }))
 
-/** Asks Ask AI, in a new chat, for what's typed in the palette (⌘↵). */
 export const uiPaletteAskAi = uiAction(
   { id: 'ui.palette.askAi', title: 'Ask AI from the palette' },
   () => ({ type: 'palette.askAi' }),
@@ -531,7 +503,6 @@ export const uiSettingPreviewSet = uiAction(
   {
     id: 'ui.settingPreview.set',
     title: 'Preview a setting',
-    /** A setting and the value to show it with, without changing it. */
     schema: z.object({ key: z.string().min(1).max(100), value: jsonValue }),
   },
   ({ key, value }) => ({ type: 'settingPreview.set', key, value }),

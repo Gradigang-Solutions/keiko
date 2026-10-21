@@ -13,11 +13,7 @@ import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { useRecoveryKeyShown } from './recoveryKey'
 
-/**
- * The account a passkey sign-up just made, to name: such an account starts as "Keiko" (no
- * provider gives it a name). Kept in this tab's session storage, so the question survives the
- * reload into the account's new library; asked once that library has recorded the account.
- */
+/** In session storage, so the question survives the reload into the new library. */
 const asked = 'keiko:askName'
 const listeners = new Set<() => void>()
 
@@ -27,7 +23,6 @@ const set = (userId: string | null) => {
   for (const listener of listeners) listener()
 }
 
-/** Asks the new account's name, after its recovery key is saved. */
 export const askName = (userId: string) => set(userId)
 
 const subscribe = (listener: () => void) => {
@@ -35,7 +30,6 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener)
 }
 
-/** "What should we call you?", once, after a passkey sign-up; Settings renames later. */
 export function NameDialog() {
   const t = useT()
   const device = useDevice()

@@ -27,10 +27,6 @@ import { useFileUrl } from '@/lib/media'
 
 export type MaterialItem = NonNullable<ReturnType<typeof useMaterial>>[number]
 
-/**
- * Draft material with AI: a chat in Ask AI drafting the topic's summary and notes, opened
- * at once; null while AI is off.
- */
 export function useDraftMaterial(): ((topicId: string) => void) | null {
   const t = useT()
   const { bus } = useDevice()
@@ -49,7 +45,6 @@ export function useMaterial(topicId: string) {
   return useQuery('topic.material.list', { topicId })
 }
 
-/** What a file becomes: a PDF a document, an image an image, Markdown or text a note. */
 function kindOf(file: File): MaterialKind | null {
   if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return 'document'
   if (file.type.startsWith('image/')) return 'image'
@@ -58,17 +53,11 @@ function kindOf(file: File): MaterialKind | null {
   return null
 }
 
-/** A file's name without its extension: the material's title. */
 const titleOf = (file: File) => file.name.replace(/\.[^.]+$/, '') || file.name
 
-/** Files the user can add as material (for file inputs). */
 export const MATERIAL_TYPES = 'application/pdf,image/*,.md,.markdown,.txt,text/plain,text/markdown'
 
-/**
- * Adds files as a topic's material: each is stored on this device first (synced before the
- * material is pushed), then added; notes are added as their text. Files of other types are
- * refused with a message.
- */
+/** Stored on this device first, so the file syncs before the material does. */
 export function useAddMaterial() {
   const t = useT()
   const { bus, files: deviceFiles } = useDevice()
@@ -114,7 +103,6 @@ export function useAddMaterial() {
   }
 }
 
-/** A link's text is a web address (http or https). */
 export function isWebUrl(text: string) {
   try {
     const url = new URL(text.trim())
@@ -124,7 +112,6 @@ export function isWebUrl(text: string) {
   }
 }
 
-/** A material's ⋯ menu: rename, remove. */
 export function MaterialMenu({ item, className }: { item: MaterialItem; className?: string }) {
   const t = useT()
   const { bus } = useDevice()
@@ -199,7 +186,6 @@ export function MaterialMenu({ item, className }: { item: MaterialItem; classNam
   )
 }
 
-/** A section of the topic page: its heading, count, a note beside them, action, then its content. */
 export function Section({
   title,
   count,
@@ -209,7 +195,6 @@ export function Section({
 }: {
   title: string
   count?: number
-  /** Beside the heading: where its content comes from. */
   note?: ReactNode
   action?: ReactNode
   children: ReactNode
@@ -227,7 +212,6 @@ export function Section({
   )
 }
 
-/** Documents and notes as cards: an icon, the title, what's known of it. */
 export function DocumentCards({ items }: { items: readonly MaterialItem[] }) {
   const t = useT()
   const { bus } = useDevice()
@@ -270,7 +254,6 @@ export function DocumentCards({ items }: { items: readonly MaterialItem[] }) {
   )
 }
 
-/** Links as rows: their title and host, opening in a new tab. */
 export function LinkRows({ items }: { items: readonly MaterialItem[] }) {
   return (
     <ul className="overflow-hidden rounded-xl border border-line bg-surface">
@@ -304,7 +287,6 @@ export function LinkRows({ items }: { items: readonly MaterialItem[] }) {
   )
 }
 
-/** An image of the topic, with its title as caption. */
 export function ImageFigure({ item }: { item: MaterialItem }) {
   const t = useT()
   const { bus } = useDevice()
@@ -336,10 +318,7 @@ export function ImageFigure({ item }: { item: MaterialItem }) {
   )
 }
 
-/**
- * "Add link": a field for the address, added as the topic's link. Not a form of its own: it can
- * sit in one (New topic), so Enter adds the link rather than submitting the outer form.
- */
+/** Not a form of its own: it can sit in one (New topic). */
 export function AddLinkForm({ onAdd }: { onAdd: (url: string) => Promise<boolean> }) {
   const t = useT()
   const [url, setUrl] = useState('')

@@ -1,12 +1,6 @@
 import { cn } from 'cn'
 import type { ReactNode } from 'react'
 
-/*
- * A settings row and its segmented control: Settings' pages, and the forms that offer the same
- * choices elsewhere (the Export dialog).
- */
-
-/** A row: label and description at the start, its control at the end (under them when narrow). */
 export function Row({
   label,
   description,
@@ -18,7 +12,6 @@ export function Row({
   description?: ReactNode
   children?: ReactNode
   htmlFor?: string
-  /** The control goes under the label (a preview, a list). */
   stacked?: boolean
 }) {
   return (
@@ -46,7 +39,6 @@ export function Row({
   )
 }
 
-/** A segmented control: one of a few values. */
 export function Segmented<V extends string>({
   value,
   options,
@@ -58,7 +50,6 @@ export function Segmented<V extends string>({
   options: readonly { value: V; label: string }[]
   onChange: (value: V) => void
   label: string
-  /** Across the whole width, the options sharing it (a phone's Edit / Preview). */
   fill?: boolean
 }) {
   return (

@@ -1,7 +1,6 @@
 import { interfaceLanguages, type InterfaceLanguage } from '@keiko/core'
 import type { CommandContext } from '../define.ts'
 
-/** The interface languages by their English names, as the model is told them. */
 const names: Record<InterfaceLanguage, string> = {
   en: 'English',
   fr: 'French',
@@ -17,11 +16,7 @@ const names: Record<InterfaceLanguage, string> = {
 
 const known = new Set<string>(interfaceLanguages)
 
-/**
- * The language the user reads Keiko in, by its English name: the interface language set, or with
- * `system` the first of the device's preferred languages Keiko is translated into (as i18n
- * resolves it). Null when nothing says (a device that gives no preferred languages).
- */
+/** `system`: the first preferred device language Keiko is translated into, if any. */
 export async function userLanguage(ctx: CommandContext): Promise<string | null> {
   const setting = await ctx.settings.get('general.language')
   const preferred = setting === 'system' ? (ctx.services.languages?.() ?? []) : [setting]

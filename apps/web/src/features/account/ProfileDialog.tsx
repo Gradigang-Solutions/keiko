@@ -16,7 +16,6 @@ import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { Avatar } from '@/components/Avatar'
 
-/** The account's name (`account.profile.update`), remembered for the account switcher too. */
 export function ProfileDialog({
   name: current,
   open,
@@ -30,7 +29,6 @@ export function ProfileDialog({
   const device = useDevice()
   const account = useQuery('account.get', undefined)
   const [name, setName] = useState(current)
-  /** A new picture (its file on this device, and a preview), or null to remove it. */
   const [picture, setPicture] = useState<{ hash: string; preview: string } | null | undefined>()
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)

@@ -14,7 +14,6 @@ describe('media', () => {
     ).toEqual({
       name: 'image.png',
     })
-    // The same file again changes nothing; another under a taken name gets one of its own.
     expect(
       await bus.execute('media.add', { name: 'image.png', blobId: hash('a'), size: 100 }),
     ).toEqual({

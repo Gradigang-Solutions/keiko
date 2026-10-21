@@ -1,9 +1,6 @@
 import { cn } from 'cn'
 
-/**
- * One key, as the design system draws it: mono, hairline border, a heavier bottom edge. Not shown
- * at phone width (Tailwind's `sm`, as `usePhone`): a phone has no keyboard to press it on.
- */
+/** Hidden at phone width (`sm`, as `usePhone`): a phone has no keyboard. */
 function Kbd({ className, ...props }: React.ComponentProps<'kbd'>) {
   return (
     <kbd

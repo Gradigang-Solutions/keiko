@@ -48,7 +48,7 @@ const kinds = [
   },
 ] as const
 
-/** A query of the AI service, read again when `version` changes (it isn't in the store). */
+/** The AI service isn't in the store: read again when `version` changes. */
 function useAiQuery<T>(run: () => Promise<T>, version: number | string): T | null {
   const [value, setValue] = useState<T | null>(null)
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `version` is when to read again
@@ -65,15 +65,6 @@ function useAiQuery<T>(run: () => Promise<T>, version: number | string): T | nul
   return value
 }
 
-/**
- * AI assistant: the master switch (with what turning it on means), the providers connected
- * on this device, the model for each kind of work, behaviour, and usage in tokens.
- */
-/**
- * Above the assistant's settings: an app connected through MCP (Claude) works with the user's own
- * subscription, no API key, so the assistant here can stay off. Its address when it can be read
- * (signed in, online), and the way to Connected apps.
- */
 function McpInstead() {
   const t = useT()
   const { bus } = useDevice()
@@ -155,7 +146,6 @@ export function AiSettings() {
           <Switch
             id="ai-enabled"
             checked={enabled ?? settingDefault('ai.enabled')}
-            // Turning it on says first what it means (architecture/ai.md §5).
             onCheckedChange={(on) => (on ? setAsking(true) : setEnabled(false))}
           />
         </Row>
@@ -251,10 +241,6 @@ export function AiSettings() {
   )
 }
 
-/**
- * A provider: Connect with a key, or the masked key with Test and Disconnect. On a phone, the key
- * and Connect take a line of their own, across the row.
- */
 function ProviderRow({
   provider,
   connection,
@@ -383,19 +369,12 @@ const featureLabels: Record<LoggedRequest['feature'], MessageKey> = {
   test: 'settings.feature.test',
 }
 
-/** A model as the log names it: its short name (`Haiku 5.5`), its id when Keiko no longer offers it. */
 const modelName = (id: string) => modelOf(id)?.short ?? modelOf(id)?.name ?? id
 
-/** A request as the log lists it, with why it missed the cache. */
 type RequestRow = QueryMap['ai.request.group.list']['result']['groups'][number]['requests'][number]
 
-/** How many chats the request log shows a page. */
 const LOG_PAGE = 20
 
-/**
- * The AI request log: this device's requests by chat, the latest first and a page at a
- * time, each chat opening to its requests; their tokens; a CSV export of them all.
- */
 export function AiLogSettings() {
   const t = useT()
   const format = useFormat()
@@ -410,10 +389,9 @@ export function AiLogSettings() {
     `${days ?? 'all'}:${page}`,
   )
   const usage = useAiQuery(() => bus.query('ai.usage.get', { days }), days ?? 0)
-  // The share of input read from the provider's cache (output is never cached).
+  // Output is never cached.
   const hit = ({ input, cached }: { input: number; cached: number }) =>
     input > 0 ? format.percent(cached / input) : '—'
-  // Why a request couldn't read what the one before it in its chat left in the cache.
   const cacheNote = (note: NonNullable<RequestRow['cacheNote']>) => {
     switch (note.part) {
       case 'tools':
@@ -712,7 +690,6 @@ export function AiLogSettings() {
   )
 }
 
-/** The range's totals as one strip of cells, as a topic's stats are. */
 function Totals({ cells }: { cells: { label: string; value: string; detail?: string }[] }) {
   return (
     <div className="flex flex-wrap rounded-xl border border-line bg-surface">

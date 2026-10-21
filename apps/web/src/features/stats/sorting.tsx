@@ -7,11 +7,6 @@ export interface Sorting<Key extends string> {
   descending: boolean
 }
 
-/**
- * The column a table is sorted by, and a toggle: clicking the column sorted by flips it, another
- * column sorts in its own first direction (`descending`: numbers largest first; names A to Z).
- * The query sorts the rows, a page at a time.
- */
 export function useSorting<Key extends string>(
   descending: Record<Key, boolean>,
   initial: Sorting<NoInfer<Key>>,

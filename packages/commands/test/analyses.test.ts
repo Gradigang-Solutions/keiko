@@ -13,7 +13,6 @@ async function askAi(app: TestApp) {
 const toolNames = (request: { tools?: { name: string }[] }) =>
   (request.tools ?? []).map((tool) => tool.name)
 
-/** What the first request's first message said: the user's words and what came with them. */
 const firstMessage = (provider: Awaited<ReturnType<typeof askAi>>) =>
   JSON.parse(JSON.stringify(provider.requests[0]!.messages[0])) as {
     parts: { type: string; text?: string }[]
@@ -97,9 +96,7 @@ describe('analyses', () => {
     expect(text).toContain(`- This period: ${recent} reviews`)
     expect(text).toContain(`The 30 days before: ${summary.previousReviews} reviews`)
     expect(summary.previousReviews).toBeGreaterThan(0)
-    // Worded in English for the model, the request names the language to answer in.
     expect(text).toContain('answer in French')
-    // The chart the user sees is the retention the model was given.
     const { messages } = (await app.bus.query('ai.chat.get', { chatId: 'chat-trend' }))!
     expect(messages[0]!.entry).toMatchObject({
       intent: { kind: 'explainStats', range: '1m', bucket: 'week', chart: expect.any(Array) },

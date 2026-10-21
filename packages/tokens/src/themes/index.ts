@@ -14,10 +14,7 @@ import { keikoThemes } from './keiko.ts'
 import { editorThemes } from './editors.ts'
 import { monkeytypeThemes } from './monkeytype.ts'
 
-/**
- * Every theme. A family is one file, of plain values or of palettes (`themeFromPalette`); adding
- * one is adding it here.
- */
+// A family is one file; adding one is adding it here.
 export const themes = {
   ...keikoThemes,
   ...draculaThemes,
@@ -37,7 +34,6 @@ export const themes = {
 
 export type ThemeId = keyof typeof themes
 
-/** In the order they're offered: Keiko's own, then the others by name. */
 export const themeIds = (Object.keys(themes) as ThemeId[]).toSorted(
   (a, b) =>
     Number(b in keikoThemes) - Number(a in keikoThemes) ||
@@ -46,10 +42,9 @@ export const themeIds = (Object.keys(themes) as ThemeId[]).toSorted(
 
 const idsOf = (mode: ThemeMode) => themeIds.filter((id) => themes[id].mode === mode)
 
-/** The light themes and the dark ones: what Match system picks between. */
+/** What Match system picks between. */
 export const lightThemeIds = idsOf('light') as [ThemeId, ...ThemeId[]]
 export const darkThemeIds = idsOf('dark') as [ThemeId, ...ThemeId[]]
 
-/** The theme a setting names; Keiko Light for one that's no longer offered. */
 export const themeOf = (id: string): Theme =>
   (themes as Record<string, Theme>)[id] ?? themes.keikoLight

@@ -7,7 +7,6 @@ async function deckOf(app: TestApp) {
   return (await app.bus.execute('deck.create', { name: 'Physics', color: 'blue' })).deckId
 }
 
-/** The slots of a note's live cards, sorted. */
 async function slots(app: TestApp, noteId: string) {
   return (await app.store.where('cards', 'noteId', noteId))
     .filter((card) => !card.deleted)
@@ -36,7 +35,6 @@ describe('note', () => {
         ['card2', ['physics::light-waves']],
       ]),
     )
-    // The reverse card asks the back.
     expect(cards.find((card) => card.slot === 'card2')).toMatchObject({
       front: '299 792 458 m/s',
     })
@@ -81,7 +79,6 @@ describe('note', () => {
     })
     expect(await slots(app, noteId)).toEqual(['t1', 't2'])
 
-    // Filling the audio field adds its card; emptying the meaning removes the recall card.
     await app.bus.execute('note.update', { noteId, fields: { Audio: '[sound:chat.mp3]' } })
     await app.bus.execute('note.update', { noteId, fields: { Meaning: '' } })
     expect(await slots(app, noteId)).toEqual(['t1', 't3'])
@@ -106,8 +103,7 @@ describe('note', () => {
 
   test('note.update edits every card of the note, and cloze numbers add and remove cards', async () => {
     const app = await seededApp()
-    // The c2 card has a review: removing c2 and adding it back makes a new card, and undoing
-    // both brings the old one back with its history.
+    // The c2 card has a review.
     const c2 = `${app.ids.notes.cloze}.c2`
     await app.bus.execute('review.grade', {
       sessionId: nextReviewId(),
@@ -149,7 +145,6 @@ describe('note', () => {
     await app.bus.execute('app.undo')
     await app.bus.execute('app.undo')
     expect(await app.bus.query('card.get', { cardId: c2 })).toMatchObject({ reps: 1 })
-    // Redoing both makes the same new card again.
     await app.bus.execute('app.redo')
     await app.bus.execute('app.redo')
     expect(await slots(app, app.ids.notes.cloze)).toEqual(['c1', 'c2'])
@@ -177,7 +172,6 @@ describe('note', () => {
       })
     }
 
-    // Basic and its reverse share the front-to-back card, history and all.
     await app.bus.execute('note.type.set', { noteIds: [noteId], noteTypeId: 'basic' })
     await app.bus.execute('note.type.set', { noteIds: [noteId], noteTypeId: 'basicReverse' })
     expect(await app.bus.query('card.get', { cardId: forward })).toMatchObject({ reps: 1 })
@@ -209,7 +203,6 @@ describe('note', () => {
       fields: { Back: 'B', Extra: '' },
     })
 
-    // To a type of its own: its first template takes over the card asking the back.
     const { noteTypeId } = await app.bus.execute('noteType.create', {
       name: 'Physics',
       fields: [{ name: 'Quantity' }, { name: 'Value' }],
@@ -227,7 +220,7 @@ describe('note', () => {
       front: '299 792 458 m/s',
     })
 
-    // To cloze: a text with no deletion would leave the note without cards, so it's refused.
+    // A text with no deletion would leave the note without cards.
     await expect(
       app.bus.execute('note.type.set', {
         noteIds: [noteId],

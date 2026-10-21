@@ -24,21 +24,14 @@ import {
   type ProtoField as Field,
 } from '../src/write.ts'
 
-/**
- * Writes Anki packages for tests: a collection described in the reader's own model, in any
- * generation, as Anki lays it out (schema 11 with JSON in `col`, or schema 18 with protobuf
- * blobs and zstd). The reader must give the description back.
- */
+/** In any generation, as Anki lays it out; the reader must give the description back. */
 export interface Collection {
   settings: AnkiSettings
   noteTypes: AnkiNoteType[]
   decks: AnkiDeck[]
   presets: AnkiPreset[]
   content: AnkiBatch
-  /**
-   * Rows the reader must skip: log entries of deleted cards (Anki keeps them), and cards whose
-   * note is missing (a broken collection), with their log.
-   */
+  /** Rows the reader must skip: deleted cards' log (Anki keeps it), and cards whose note is missing. */
   unreachable: { cards: AnkiCard[]; reviews: AnkiReview[] }
   media: { name: string; data: Uint8Array }[]
 }
@@ -50,9 +43,7 @@ export function bytesSource(bytes: Uint8Array): ByteSource {
   }
 }
 
-// --- the collection database ---
-
-/** Schema 18's tables, with Anki's `unicase` collation (the reader's opener must cope). */
+/** With Anki's `unicase` collation, which the reader's opener must cope with. */
 const LATEST_TABLES = [
   'CREATE TABLE notetypes (id integer NOT NULL PRIMARY KEY, name text NOT NULL COLLATE unicase, ' +
     'mtime_secs integer NOT NULL, usn integer NOT NULL, config blob NOT NULL)',
@@ -194,16 +185,11 @@ function writeLatestSetup({ noteTypes, decks, presets }: Collection, run: Run) {
   }
 }
 
-// --- the package ---
-
-/**
- * An `.apkg` of `generation`. Legacy 1 has no `meta`; Legacy 2 and Latest carry one, and the
- * placeholder `collection.anki2` Anki writes beside them.
- */
+/** Legacy 1 has no `meta`; Legacy 2 and Latest carry one, and the placeholder `collection.anki2`. */
 export async function buildPackage(
   collection: Collection,
   generation: Generation,
-  /** `wal`: the collection's header in write-ahead-log mode, as Anki's desktop app keeps it. */
+  /** `wal`: as Anki's desktop app keeps it. */
   { wal = false }: { wal?: boolean } = {},
 ): Promise<Uint8Array> {
   const latest = generation === 'latest'

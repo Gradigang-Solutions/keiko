@@ -2,7 +2,6 @@ import { cn } from 'cn'
 import { Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 
-/** A drop zone for files (and a button to browse for them). */
 export function DropZone({
   onFiles,
   title,
@@ -15,7 +14,6 @@ export function DropZone({
   title: string
   detail: string
   className?: string
-  /** The files the picker offers (material by default). */
   accept: string
   multiple?: boolean
 }) {

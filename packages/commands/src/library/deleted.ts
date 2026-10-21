@@ -1,20 +1,10 @@
 import { mediaReferences, type CardRow } from '@keiko/core'
 import { defineCommand } from '../define.ts'
 
-/**
- * Whether a media file is in use: named by a note left or a live note type (`mediaReferences`), or
- * named with a leading `_`, which Anki keeps for templates and styling to use however they like (a
- * script building a file's name), never counting it unused.
- */
+/** Anki keeps names with a leading `_` for templates and styling to use however they like. */
 const inUse = (name: string, named: ReadonlySet<string>) => name.startsWith('_') || named.has(name)
 
-/**
- * Deletes for good what was deleted: every deleted card with its reviews and schedule changes,
- * the notes left without a live card, the deleted decks no live card or deck needs, and the media
- * no live note or note type refers to. Removed in bulk, nothing kept: stats stop counting them and
- * the space is freed (the device then lets go of the files nothing refers to). It can't be undone,
- * and empties the undo history, which could otherwise bring some of it back.
- */
+/** Can't be undone, and empties the undo history, which could otherwise bring some of it back. */
 export const libraryDeletedPurge = defineCommand({
   id: 'library.deleted.purge',
   effects: ['freesFiles'],
@@ -56,7 +46,6 @@ export const libraryDeletedPurge = defineCommand({
     const goneDecks = decks.filter((deck) => !kept.has(deck.id)).map((deck) => deck.id)
     await ctx.store.removeAll('decks', 'id', goneDecks)
 
-    // Media: what the notes left and the note types (templates, styling) refer to.
     const goneNoteIds = new Set(goneNotes.map((note) => note.id))
     const named = new Set<string>()
     for (const note of notes) {

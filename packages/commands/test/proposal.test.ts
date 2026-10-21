@@ -381,7 +381,6 @@ describe('proposal', () => {
       })
       cardIds.push(note.cardIds[0]!)
     }
-    // Two studied cards, due soon and later; the third still new.
     await bus.execute('card.dueDate.set', { cardIds: [cardIds[0]!], day: '2026-01-08' })
     await bus.execute('card.dueDate.set', { cardIds: [cardIds[1]!], day: '2026-02-04' })
     const reset = await bus.call('ai', 'card.forget', { cardIds }, {})
@@ -519,7 +518,6 @@ describe('proposal', () => {
       writes: { cards: 3 },
       cards: { total: 3 },
     })
-    // Never the rows its dry run writes, nor its ids twice.
     expect(item!.params).not.toHaveProperty('cardIds')
     expect(item).not.toHaveProperty('preview')
     const [page] = (await read({ proposalId, itemId, cursor: '1' })).items
@@ -616,7 +614,6 @@ describe('proposal', () => {
       patch: { name: 'Mechanics' },
     })
 
-    // What it writes is read again: the deck as edited, the card still in it.
     const impact = await bus.query('proposal.impact.get', { proposalId })
     expect(impact.items.map((item) => [item.value?.after ?? null, item.error])).toEqual([
       ['Mechanics', null],
@@ -625,7 +622,6 @@ describe('proposal', () => {
     await expect(
       bus.call('ai', 'proposal.item.withdraw', { proposalId, itemId: deck.itemId }),
     ).rejects.toMatchObject({ code: 'failed' })
-    // Left out, the card goes with it; the card included again brings it back.
     await bus.execute('proposal.item.reject', { proposalId, itemId: deck.itemId })
     expect(await statuses()).toEqual(['rejected', 'rejected'])
     await bus.execute('proposal.item.accept', { proposalId, itemId: card.itemId })
@@ -638,7 +634,6 @@ describe('proposal', () => {
     const { bus } = await seededApp()
     const topic = await bus.call('ai', 'topic.create', { path: 'core::2k', title: 'Core 2k' })
     if (topic.status !== 'proposed') throw new Error('expected a proposal')
-    // The create says the id it makes, for the next change to name.
     const { topicId } = topic.result as { topicId: string }
     const summary = await bus.call(
       'ai',
@@ -688,7 +683,6 @@ describe('proposal', () => {
     ])
     expect(cards[0].id).toBe(app.ids.cards.krebs)
 
-    // Every shape says how many matched; a note-level search counts notes.
     const all = await read('card_search', { query: '', limit: 1 })
     expect(all).toMatchObject({ total: 5, cards: [{ id: expect.any(String) }] })
     expect(all.cards[0].answer).toBeDefined()
@@ -697,7 +691,6 @@ describe('proposal', () => {
     })
     expect(await read('card_count', { query: '', notes: true })).toBe(3)
 
-    // A query's first notes, by position: the Krebs note, then the acid note.
     const tagged = await mcp.run(
       app.bus,
       'note_tags_update',
@@ -710,12 +703,10 @@ describe('proposal', () => {
     expect(items[0]!.params).toMatchObject({
       noteIds: [app.ids.notes.krebs, app.ids.notes.acid],
     })
-    // The reply says where the first ends, and what comes next.
     expect(tagged.content).toMatch(
       /From "What does one turn.*\(position 1\) to .*\(position 2\); the next is .*\(position 3\)/,
     )
 
-    // Cards say their deck's whole path and their tags, or that they have none.
     const { cards: tagged2 } = await read('card_search', { query: 'note:Basic', fields: ['tags'] })
     expect(tagged2[0].fields).toEqual({ tags: 'biology::krebs-cycle' })
     expect(await read('card_get', { cardId: app.ids.cards.krebs })).toMatchObject({
@@ -723,8 +714,6 @@ describe('proposal', () => {
       tags: ['biology::krebs-cycle'],
     })
 
-    // Its items read as included, a retag's notes page with their questions, and a withdrawal
-    // says what's left.
     const proposalView = await read('proposal_get', {
       proposalId: proposal!.id,
       itemId: items[0]!.itemId,

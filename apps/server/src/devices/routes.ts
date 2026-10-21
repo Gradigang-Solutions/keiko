@@ -10,12 +10,10 @@ const device = z.object({
   platform: z.string().min(1).max(50),
 })
 
-/** A user's devices (server.md §3.3): each a signed-in session with a name. */
 export function deviceRoutes(pool: Pool, auth: Auth) {
   const app = new Hono()
   const sessionFor = (request: Request) => sessionOf(auth, request)
 
-  // The account's devices, newest first: for showing who made a change, and Settings.
   app.get('/devices', async (c) => {
     const session = await sessionFor(c.req.raw)
     if (!session) return c.json({ error: 'Sign in first' }, 401)
@@ -39,7 +37,6 @@ export function deviceRoutes(pool: Pool, auth: Auth) {
     })
   })
 
-  // The signed-in session becomes a device (or the device takes this session).
   app.post('/devices', async (c) => {
     const session = await sessionFor(c.req.raw)
     if (!session) return c.json({ error: 'Sign in first' }, 401)
@@ -56,8 +53,7 @@ export function deviceRoutes(pool: Pool, auth: Auth) {
     return c.json({ deviceId })
   })
 
-  // Removes a device: its session is revoked, so its next request is refused and it signs in
-  // again (its pending changes stay in its outbox). Removing it again changes nothing.
+  // Revoking the session signs the device out; its outbox keeps its pending changes.
   app.delete('/devices/:deviceId', async (c) => {
     const session = await sessionFor(c.req.raw)
     if (!session) return c.json({ error: 'Sign in first' }, 401)

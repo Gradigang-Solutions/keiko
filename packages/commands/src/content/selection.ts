@@ -7,10 +7,7 @@ import { entityId, requireCards, requireKnownCards } from './lookup.ts'
 import { cardContents } from './render.ts'
 import { searchCards, searchQuery, searchSort, sortCards, type SortKey } from './search.ts'
 
-/**
- * What a bulk command acts on: cards named by id, or those a search finds. One or the other.
- * Proposed by the AI or an MCP client, a query becomes the cards it finds then (`freezeCards`).
- */
+// Proposed by the AI or MCP, a query becomes the cards it finds then (`freezeCards`).
 export const cardSelection = {
   cardIds: z.array(entityId).min(1).optional(),
   query: searchQuery
@@ -21,7 +18,6 @@ export const cardSelection = {
   first: firstOf('cards'),
 }
 
-/** "The first N" of a query's matches, in an order: the new-card order (position) unless given. */
 export function firstOf(unit: 'cards' | 'notes') {
   return z
     .object({
@@ -34,7 +30,6 @@ export function firstOf(unit: 'cards' | 'notes') {
     )
 }
 
-/** The refinement every selecting schema takes: cards named, or a query, not both. */
 export const oneSelection = [
   (p: { cardIds?: unknown; query?: unknown; first?: unknown }) =>
     (p.cardIds === undefined) !== (p.query === undefined) &&
@@ -51,11 +46,7 @@ export interface Selection {
   first?: { count: number; sort?: SortKey | readonly SortKey[] | undefined } | undefined
 }
 
-/**
- * Where a `first` selection starts and ends, for its reply: its first and last (its first field,
- * cut, and position) and the one just past the cut, so the boundary is checked without a search.
- * `ordered`: the matches in its order, one per unit (a note's first card, for notes).
- */
+// Includes the one just past the cut, so the boundary is checked without a search.
 export async function firstSpan(
   ctx: CommandContext,
   view: StudyView,
@@ -79,7 +70,6 @@ export async function firstSpan(
   return ` From ${from} to ${to}${next ? `; the next is ${next}` : ''}.`
 }
 
-/** Matches in `first`'s order (position by default), for its first count to be taken. */
 export async function inFirstOrder(
   ctx: CommandContext,
   view: StudyView,
@@ -97,17 +87,13 @@ export async function inFirstOrder(
   )
 }
 
-/** The library's cards and schedules, read in the command's transaction, as a search reads them. */
 export async function selectionView(ctx: CommandContext): Promise<StudyView> {
   return loadStudyView(ctx.store, ctx.settings, ctx.clock.now(), ctx.clock.timeZone, {
     allCards: true,
   })
 }
 
-/**
- * The cards a selection names: by id (each must exist; deleted ones too when `known`, for a fact
- * about a card), or the live cards its query finds, oldest first.
- */
+// `known` admits deleted cards, for a fact about a card.
 export async function selectedCards(
   ctx: CommandContext,
   { cardIds, query, first }: Selection,
@@ -122,7 +108,6 @@ export async function selectedCards(
   return (await inFirstOrder(ctx, view, found, first.sort)).slice(0, first.count)
 }
 
-/** A `first` selection's span, for a card command's reply (`firstSpan`). */
 async function cardsSpan(
   ctx: CommandContext,
   query: string,
@@ -133,22 +118,15 @@ async function cardsSpan(
   return firstSpan(ctx, view, await inFirstOrder(ctx, view, found, first.sort), first.count)
 }
 
-/**
- * A query's cards for a proposal: at least one. How many it can take is the proposal's size
- * (`MAX_PROPOSAL_BYTES`), not a count.
- */
+// Limited by the proposal's size (`MAX_PROPOSAL_BYTES`), not a count.
 export function proposable(cards: readonly CardRow[], query: string): void {
   if (cards.length === 0) throw new CommandError('failed', `No cards match ${query}`)
 }
 
-/** "1 card", "6,623 cards": a count as replies to the AI say it. */
 export const countOf = (n: number, one: string, other = `${one}s`) =>
   `${n.toLocaleString('en')} ${n === 1 ? one : other}`
 
-/**
- * `freeze` for a command that selects cards: a query becomes the ids of the cards it finds now,
- * so the proposal holds exactly the cards the user sees.
- */
+// A query becomes the ids it finds now, so the proposal holds exactly the cards the user sees.
 export async function freezeCards<P extends Selection>(
   params: P,
   ctx: CommandContext,

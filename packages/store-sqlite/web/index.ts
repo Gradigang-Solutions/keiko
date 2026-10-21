@@ -1,7 +1,6 @@
 import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm'
 import { preparedOnce, type SqlValue, type SqliteDriver } from '../src/index.ts'
 
-/** A database of the WebAssembly build as a driver: synchronous, as every driver is. */
 function driverOf(db: Database): SqliteDriver {
   return {
     exec: (sql) => void db.exec(sql),
@@ -38,26 +37,21 @@ function driverOf(db: Database): SqliteDriver {
 }
 
 let module: ReturnType<typeof sqlite3InitModule> | undefined
-/** SQLite's WebAssembly build, loaded once for the worker: the Anki reader opens packages with it too. */
 export const loadSqliteWasm = () => (module ??= sqlite3InitModule())
 const load = loadSqliteWasm
 
 type Pool = Awaited<ReturnType<Awaited<ReturnType<typeof load>>['installOpfsSAHPoolVfs']>>
 const pools = new Map<string, Promise<Pool>>()
 
-/** How long a pool waits for another worker to let its files go: the page reloaded just now. */
+/** How long to wait for another worker to let the pool's files go, after a reload. */
 const RELEASE_WAIT_MS = 10_000
 const RELEASE_RETRY_MS = 500
 
-/**
- * The pool's files are still another worker's: the page that had them reloaded while that
- * worker was busy (a long transaction), and it lets them go once it has stopped.
- */
+// Still another worker's: the page reloaded while it was busy, and it lets them go once stopped.
 const heldElsewhere = (error: unknown) =>
   error instanceof Error &&
   (error.name === 'NoModificationAllowedError' || /createSyncAccessHandle/.test(error.message))
 
-/** A pool, installed once per worker (its files are this worker's until it goes). */
 function poolOf(name: string, clear: boolean): Promise<Pool> {
   let pool = pools.get(name)
   if (!pool) {
@@ -82,17 +76,12 @@ function poolOf(name: string, clear: boolean): Promise<Pool> {
       }
     })()
     pools.set(name, pool)
-    // A pool that couldn't be installed is tried again by the next call.
     pool.catch(() => pools.delete(name))
   }
   return pool
 }
 
-/**
- * A database in the origin's private file system, through `opfs-sahpool` (storage.md §2): only
- * in a worker, no COOP/COEP headers needed, one tab at a time (the pool opens its files
- * exclusively). `pool` names the pool's directory; `clear` empties it first (a scratch pool).
- */
+/** Only in a worker, one tab at a time: the pool opens its files exclusively. */
 export async function openOpfsSqlite(
   path: string,
   {
@@ -102,15 +91,12 @@ export async function openOpfsSqlite(
   }: {
     pool?: string
     clear?: boolean
-    /**
-     * A file opened briefly (a library file's copy): no write-ahead log, so what's in it is in the
-     * file itself once closed.
-     */
+    /** No write-ahead log, so the data is in the file itself once closed. */
     plain?: boolean
   } = {},
 ): Promise<SqliteDriver> {
   const vfs = await poolOf(pool, clear)
-  // Room for this database and its write-ahead log, besides those already in the pool.
+  // Room for this database and its write-ahead log.
   await vfs.reserveMinimumCapacity(vfs.getFileCount() + 4)
   const db = new vfs.OpfsSAHPoolDb(path)
   if (plain) return driverOf(db)
@@ -125,25 +111,18 @@ export async function openOpfsSqlite(
   return driverOf(db)
 }
 
-/** A database in memory, on the same build (tests in a browser, a scratch library). */
 export async function openMemorySqlite(): Promise<SqliteDriver> {
   const sqlite3 = await load()
   return driverOf(new sqlite3.oo1.DB(':memory:'))
 }
 
-/**
- * Files of a pool beside its databases (a library file's copy): made room for, read out as bytes,
- * written from bytes, removed, listed.
- */
 export async function opfsFiles(pool = 'keiko') {
   const vfs = await poolOf(pool, false)
   return {
-    /** Room for `count` more files (a copy `VACUUM INTO` makes). */
     reserve: (count: number) => vfs.reserveMinimumCapacity(vfs.getFileCount() + count),
     read: (path: string) => vfs.exportFile(path),
     write: (path: string, bytes: Uint8Array) => vfs.importDb(path, bytes),
     remove: (path: string) => void vfs.unlink(path),
-    /** The paths of the pool's files. */
     names: (): string[] => vfs.getFileNames(),
   }
 }

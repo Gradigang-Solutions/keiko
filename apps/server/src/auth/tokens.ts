@@ -1,9 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
-/**
- * Short-lived tokens the server signs and later checks (a passkey registration's `context`), so a
- * client can carry what the server decided without being able to change it.
- */
 export function createTokens(secret: string, now: () => number = Date.now) {
   const sign = (body: string) => createHmac('sha256', secret).update(body).digest('base64url')
   return {
@@ -13,7 +9,6 @@ export function createTokens(secret: string, now: () => number = Date.now) {
       )
       return `${body}.${sign(body)}`
     },
-    /** The payload, or null when the token is forged, malformed or expired. */
     check(token: string): Record<string, unknown> | null {
       const [body, signature] = token.split('.')
       if (!body || !signature) return null

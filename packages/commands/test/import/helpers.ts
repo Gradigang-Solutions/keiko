@@ -7,10 +7,7 @@ import type { AnkiService } from '../../src/define.ts'
 import { createTestApp, type TestApp, type TestAppOptions } from '../../src/testing/index.ts'
 import { seed } from '../fixture.ts'
 
-/**
- * Anki packages "uploaded" for a test: opened with the real reader, media stored by content
- * hash. Packages are closed when the test ends.
- */
+/** Opened with the real reader, media stored by content hash; closed when the test ends. */
 export function ankiFiles() {
   const files = new Map<string, Uint8Array>()
   const opened = new Map<string, Promise<AnkiPackage>>()
@@ -52,14 +49,12 @@ export function ankiFiles() {
     ) {
       files.set(blobId, await buildPackage(collection, generation))
     },
-    /** A package's bytes as they are (one Keiko exported). */
     put(blobId: string, bytes: Uint8Array) {
       files.set(blobId, bytes)
     },
   }
 }
 
-/** The seeded library on a device that can import. */
 export async function importingApp(
   files: ReturnType<typeof ankiFiles>,
   options: TestAppOptions = {},
@@ -68,14 +63,13 @@ export async function importingApp(
   return { ...app, ids: await seed(app) }
 }
 
-/** A changed copy of a collection (`structuredClone` keeps its typed arrays). */
+/** `structuredClone` keeps its typed arrays. */
 export function variant(change: (collection: Collection) => void, base: Collection = sample) {
   const copy = structuredClone(base)
   change(copy)
   return copy
 }
 
-/** A step-counting signal: aborted once `steps` steps have run (a cancel, or the app closed). */
 export function stopAfter(steps: number) {
   let left = steps
   return {

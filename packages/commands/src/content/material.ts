@@ -11,16 +11,13 @@ export async function requireMaterial(ctx: CommandContext, id: string): Promise<
   return material
 }
 
-/** A highlight deleted: it stays, marked, without its text and note. */
 const deleteHighlight = (ctx: CommandContext, highlight: HighlightRow) =>
   ctx.store.put('highlights', { ...highlight, deleted: true, text: '', note: null })
 
-/** Removes material and its highlights (used by topic deletion too). */
 export async function removeMaterial(ctx: CommandContext, material: MaterialRow) {
   for (const highlight of await ctx.store.where('highlights', 'materialId', material.id)) {
     if (!highlight.deleted) await deleteHighlight(ctx, highlight)
   }
-  // It stays, marked, without a note's text.
   await ctx.store.put('materials', { ...material, deleted: true, markdown: null })
 }
 
@@ -38,7 +35,6 @@ export const materialAdd = defineCommand({
       // Web links only: a javascript: or data: URL would run or embed content when opened.
       url: z.url({ protocol: /^https?$/ }).optional(),
       markdown: z.string().optional(),
-      /** Chosen by the caller to make retries safe; generated otherwise. */
       materialId: newId.optional(),
     })
     .refine((p) => !['document', 'image'].includes(p.kind) || p.blobId !== undefined, {
@@ -156,7 +152,6 @@ export const highlightCreate = defineCommand({
       page: z.number().int().min(1),
       range: z.object({ start: z.number().int().min(0), end: z.number().int().min(0) }),
       text: z.string().min(1),
-      /** Chosen by the caller to make retries safe; generated otherwise. */
       highlightId: newId.optional(),
     })
     .refine((p) => p.range.end > p.range.start, { message: 'Empty selection', path: ['range'] }),
@@ -218,7 +213,6 @@ export const highlightDelete = defineCommand({
 export const docCardCreate = defineCommand({
   id: 'doc.card.create',
   title: 'Make card from selection',
-  /** The selection becomes the first field; a highlight it was made from gets the card. */
   schema: z.object({
     materialId: entityId,
     text: z.string().trim().min(1),

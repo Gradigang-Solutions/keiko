@@ -1,9 +1,7 @@
 import { sameJson, type CardRow, type PreviewChange, type ScheduleChangeRow } from '@keiko/core'
 
-/** What a card row's change can change of it, as a proposal's review shows it. */
 const cardFields = ['deckId', 'suspended', 'buriedUntil', 'flag', 'order'] as const
 
-/** One change an item's rows make to a card: a schedule change, or its row rewritten. */
 type CardEdit =
   | { kind: 'schedule'; cardId: string; row: ScheduleChangeRow }
   | {
@@ -14,10 +12,6 @@ type CardEdit =
       changed: readonly (typeof cardFields)[number][]
     }
 
-/**
- * The changes an item's rows (its dry run's, or a closed proposal's stored ones) make to cards, in
- * their order: what a proposal's review lists and a `proposal:` search finds.
- */
 export function cardEdits(preview: readonly PreviewChange[]): CardEdit[] {
   const edits: CardEdit[] = []
   for (const change of preview) {

@@ -1,20 +1,14 @@
 import type { Request } from './types.ts'
 
-/**
- * What a request sent, in short hashes, so the request log can say why one missed the provider's
- * cache: the cache is a prefix (tools, then instructions, then the messages in order), and a
- * change anywhere in it rewrites everything after. `settings`: the model, effort and web search,
- * which also invalidate it.
- */
+/** The provider's cache is a prefix (tools, instructions, messages): a change anywhere rewrites all after. */
 export interface Fingerprint {
   tools: string
   instructions: string
   settings: string
-  /** One per message, in order. */
   messages: string[]
 }
 
-/** FNV-1a, 32 bits, as 8 hex digits: enough to tell two versions of a part apart. */
+/** FNV-1a, 32 bits: enough to tell two versions of a part apart. */
 function hash(text: string): string {
   let h = 0x811c9dc5
   for (let i = 0; i < text.length; i++) {
@@ -35,10 +29,7 @@ export function fingerprintOf(request: Request): Fingerprint {
   }
 }
 
-/**
- * Why a request's prefix differs from the one before it in the same chat: the first part that
- * changed (a message's index from 0), or null when this one only adds to it.
- */
+/** The first part that changed (a message's index from 0), or null when this one only adds to it. */
 export function prefixChange(
   before: Fingerprint,
   after: Fingerprint,

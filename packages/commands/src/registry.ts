@@ -117,7 +117,6 @@ import { settingsGet } from './settings/queries.ts'
 import { shortcutReset, shortcutUpdate } from './shortcut/commands.ts'
 import { onboardingComplete, onboardingSkip, onboardingStateGet } from './onboarding/commands.ts'
 
-/** Commands defined one by one. Add new ones here; the typed map below follows. */
 const definedCommands = [
   appUndo,
   appRedo,
@@ -317,20 +316,15 @@ const definedCommands = [
   libraryDeletedPurge,
 ] as const
 
-/**
- * The writing commands the AI and MCP run at once: they act on the caller's own proposals, never
- * on the library (withdrawing one the user no longer wants, rather than leaving it to be rejected).
- */
+/** Writing commands the AI and MCP run at once: they act on the caller's own proposals only. */
 const AI_OWN_PROPOSALS: ReadonlySet<string> = new Set([
   'proposal.withdraw',
   'proposal.item.withdraw',
 ])
 
 /**
- * AI changes to data are always proposals: a writing command open to the AI and MCP is `propose`,
- * settings included (nothing they change applies before the user accepts it), but for those on
- * their own proposals. One that needs the user's confirmation is never `run`: applying its
- * proposal is the confirmation.
+ * A writing command open to the AI and MCP is `propose`, settings included, but for those on their
+ * own proposals. One that needs confirmation is never `run`: applying its proposal confirms it.
  */
 function assertAiAccess(command: AnyCommand): AnyCommand {
   const { id } = command
@@ -343,12 +337,10 @@ function assertAiAccess(command: AnyCommand): AnyCommand {
   return command
 }
 
-/** Every registered command. */
 export const commands: readonly AnyCommand[] = [...definedCommands, ...settingsCommands].map(
   assertAiAccess,
 )
 
-/** Every registered query. */
 const definedQueries = [
   appHistoryList,
   onboardingStateGet,
@@ -421,10 +413,7 @@ const definedQueries = [
 ] as const
 export const queries: readonly AnyQuery[] = definedQueries
 
-/**
- * A command's or query's params and result. A query that pages (paging.ts) has two results: its
- * whole list (`result`, without paging params) and a page (`page`, with a limit or a cursor).
- */
+/** A paged query has two results: its whole list (`result`) and a page (`page`). */
 type EntryOf<C> =
   C extends CommandDefinition<string, infer S, infer R, infer _P>
     ? { params: ParamsIn<S>; result: R; page: never }
@@ -432,16 +421,13 @@ type EntryOf<C> =
       ? { params: ParamsIn<S>; result: Exclude<R, Paged>; page: Extract<R, Paged> }
       : never
 
-/** Command id → params and result, checked at compile time by `bus.execute`. */
 export type CommandMap = {
   [C in (typeof definedCommands)[number] as C['id']]: EntryOf<C>
 } & SettingsCommandMap
 export type CommandId = keyof CommandMap
 
-/** Query id → params and result, checked at compile time by `bus.query`. */
 export type QueryMap = { [Q in (typeof definedQueries)[number] as Q['id']]: EntryOf<Q> }
 export type QueryId = keyof QueryMap
-/** The queries that read a page at a time when asked (paging.ts). */
 export type PagedQueryId = {
   [K in QueryId]: [QueryMap[K]['page']] extends [never] ? never : K
 }[QueryId]

@@ -10,11 +10,6 @@ import type { ReactNode } from 'react'
 import { usePhone } from '@/lib/phone'
 import { useT } from '@/lib/language'
 
-/**
- * A create modal's frame: on a desktop, a dialog 56 px from the top with its title,
- * description and Esc; on a phone, full screen (`full`) or a bottom sheet, with Cancel, the title
- * and the primary action (submitting the form named `form`) across the top.
- */
 export function ModalFrame({
   title,
   description,
@@ -28,7 +23,6 @@ export function ModalFrame({
 }: {
   title: string
   description: string
-  /** Desktop width, as a Tailwind class (`sm:max-w-[720px]`). */
   width: string
   phoneLayout: 'full' | 'sheet'
   form: string
@@ -44,7 +38,7 @@ export function ModalFrame({
       <DialogContent
         showCloseButton={false}
         className={cn(
-          // A column: the form takes the height under the header (the dialog's grid would share it).
+          // A column: the dialog's grid would share the height with the header.
           'flex max-w-none flex-col gap-0 rounded-none p-0',
           phoneLayout === 'full'
             ? 'inset-0 h-dvh w-full translate-x-0 translate-y-0'

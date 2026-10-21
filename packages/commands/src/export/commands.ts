@@ -45,7 +45,6 @@ function exporter(services: Services): ExportService {
   return services.exports
 }
 
-/** The live cards in `scope`, with the scope's name for the file. */
 async function scoped(store: ReadTables, view: StudyView, scope: ExportScope) {
   const cards = view.cards.filter((card) => !card.deleted)
   if (scope.kind === 'all') return { cards, label: 'Library' }
@@ -62,7 +61,7 @@ async function scoped(store: ReadTables, view: StudyView, scope: ExportScope) {
   }
 }
 
-/** Anki's ids are creation times (ms): each thing gets its own, unique within the export. */
+// Anki's ids are creation times (ms), unique within the export.
 function idMaker(start = 1) {
   const used = new Set<number>()
   return (at: number) => {
@@ -73,7 +72,7 @@ function idMaker(start = 1) {
   }
 }
 
-/** A step (`10m`, `6h`, `2d`) in minutes, as Anki keeps them. */
+// Anki keeps steps in minutes.
 const minutes = (step: string) => {
   const n = Number(step.slice(0, -1))
   return step.endsWith('d') ? n * 1440 : step.endsWith('h') ? n * 60 : n
@@ -105,10 +104,6 @@ function presetOf(id: number, name: string, settings: EffectiveDeckSettings): An
   }
 }
 
-/**
- * Everything the export needs, read once: the cards in scope, their notes and note types, and
- * the study view (decks, settings, schedules, reviews).
- */
 async function gather(store: ReadTables, view: StudyView, scope: ExportScope) {
   const { cards, label } = await scoped(store, view, scope)
   const notes = new Map<string, NoteRow>()
@@ -130,7 +125,6 @@ async function gather(store: ReadTables, view: StudyView, scope: ExportScope) {
   return { cards: live, notes, types, label }
 }
 
-/** The library in `scope` as an Anki package's contents (export.md: the reader's model). */
 async function ankiExport(
   store: ReadTables,
   view: StudyView,
@@ -142,8 +136,7 @@ async function ankiExport(
   const nowSeconds = Math.floor(now / 1000)
   // Day numbers count from a day well before any due date, so they stay positive.
   const DAYS_BACK = 3650
-  // The collection is made at the start of the study day DAYS_BACK before today, as Anki makes
-  // one at its day's start.
+  // Made at a study day's start, as Anki makes one.
   const createdAt = Math.floor(
     studyDayStart(addDays(view.today, -DAYS_BACK), view.defaults.timeZone, view.defaults.dayStart) /
       1000,
@@ -158,7 +151,6 @@ async function ankiExport(
     if (deckIds.has(card.deckId)) continue
     const deck = view.decks.get(card.deckId)
     deckIds.set(card.deckId, ids(deck?.createdAt ?? now))
-    // One preset per set of settings the decks study with.
     const settings = view.settingsOf(card.deckId)
     const key = JSON.stringify(settings)
     if (!presetIds.has(key)) {
@@ -170,8 +162,7 @@ async function ankiExport(
   }
   const noteIds = new Map([...notes.values()].map((note) => [note.id, ids(note.createdAt)]))
   const cardIds = new Map(cards.map((card) => [card.id, ids(card.createdAt)]))
-  // Positions as Browse shows them (over the whole library, suspended cards included): a new
-  // card's is its Anki due, a studied card's its original position.
+  // A new card's Anki due is its position over the whole library, suspended cards included.
   const position = newPositions(view.cards)
 
   const ankiCards: AnkiCard[] = cards.map((card) => {
@@ -324,7 +315,7 @@ async function ankiExport(
     cards: ankiCards,
     reviews,
   }
-  // The media the exported notes and their note types name (a template's script, a font).
+  // Templates name media too (a script, a font).
   const named = new Set<string>()
   for (const type of types.values()) for (const name of mediaReferences(type, {})) named.add(name)
   for (const note of notes.values())
@@ -335,14 +326,12 @@ async function ankiExport(
   return { data, media, label, counts: { notes: data.notes.length, cards: ankiCards.length } }
 }
 
-/** A CSV value: quoted when it holds a comma, a quote or a line break (RFC 4180). */
 export const csvValue = (value: string | number) => {
   const text = String(value)
   return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 export const csvRow = (values: readonly (string | number)[]) => values.map(csvValue).join(',')
 
-/** The notes in `scope` as CSV: note type, deck, tags, then the fields as written. */
 async function csvExport(store: ReadTables, view: StudyView, scope: ExportScope) {
   const { cards, notes, types, label } = await gather(store, view, scope)
   const deckOf = new Map<string, string>()
@@ -376,18 +365,16 @@ async function csvExport(store: ReadTables, view: StudyView, scope: ExportScope)
   }
 }
 
-/** A file name's date, as `2026-10-14`. */
 const fileName = (label: string, today: string, extension: string) =>
   `Keiko - ${label.replaceAll(/[\\/:*?"<>|]/g, '-')} - ${today}.${extension}`
 
 export const exportRun = defineCommand({
   id: 'export.run',
   title: 'Export',
-  // Reads the synced library and writes a file on this device: nothing changes.
+  // Writes a file on this device: nothing in the library changes.
   schema: z.object({
     scope: exportScope,
     format: z.enum(['apkg', 'csv']),
-    /** Review history in the package (Anki's revlog). */
     history: z.boolean().default(true),
   }),
   writes: false,
@@ -420,7 +407,6 @@ export const exportRun = defineCommand({
 export const statsExport = defineCommand({
   id: 'stats.export',
   title: 'Export stats',
-  // The review log behind Stats, one row per answer, for the range and scope Stats shows.
   schema: z.object({
     range: z.enum(statsRanges),
     scope: z.object({ deckId: entityId.optional(), topicId: entityId.optional() }).optional(),

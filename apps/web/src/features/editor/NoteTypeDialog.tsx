@@ -24,7 +24,6 @@ import { useQuery } from '@/lib/read'
 import { NONE } from '@/components/DeckSelect'
 import { useNoteTypeName } from '@/lib/noteTypes'
 
-/** For each new name, the old one at the same name, else at the same position. */
 function defaults(to: readonly string[], from: readonly string[]): Record<string, string | null> {
   return Object.fromEntries(
     to.map((name, i) => [
@@ -34,7 +33,6 @@ function defaults(to: readonly string[], from: readonly string[]): Record<string
   )
 }
 
-/** For each new name, a choice of the old one it takes (or `none`). */
 function MapRows({
   names,
   choices,
@@ -74,12 +72,6 @@ function MapRows({
   ))
 }
 
-/**
- * Changing notes' type (`note.type.set`; a card's, or a selection's in Browse, all of one type):
- * which old field fills each new one, and which old card (with its history) each new template
- * takes over. Cloze to cloze keeps the cards of each cloze number. Without `toId`, it asks for the
- * new type first. Many fields scroll inside it: the title, the type and the buttons stay in view.
- */
 export function NoteTypeDialog({
   noteIds,
   from,

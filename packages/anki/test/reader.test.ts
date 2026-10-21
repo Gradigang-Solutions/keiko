@@ -9,7 +9,6 @@ import { fileSource, openNodeSqlite } from '../node/index.ts'
 import { buildPackage, bytesSource } from '../testing/build.ts'
 import { sample } from '../testing/sample.ts'
 
-/** Opened for the current test, and closed when it ends, passed or not. */
 async function open(generation: Generation) {
   const pkg = await openAnkiPackage(
     bytesSource(await buildPackage(sample, generation)),
@@ -22,7 +21,6 @@ async function open(generation: Generation) {
 const byId = <T extends { id: number }>(list: readonly T[]) =>
   [...list].toSorted((a, b) => a.id - b.id)
 
-/** Everything a package holds, media as names and sizes. */
 async function contents(pkg: AnkiPackage) {
   const { settings, noteTypes, decks, presets } = pkg
   return {
@@ -64,7 +62,6 @@ describe('reading Anki packages', () => {
   test('a package opened with SQLite’s WebAssembly build (the browser) reads as with node:sqlite', async () => {
     const sqlite3 = sqlite3InitModule()
     const openWasm = sqliteWasmOpener(() => sqlite3)
-    // A collection exported in write-ahead-log mode too, as Anki's desktop app keeps one.
     for (const [generation, wal] of [
       ['legacy2', false],
       ['latest', false],
@@ -101,12 +98,8 @@ describe('reading Anki packages', () => {
     )
   })
 
-  /**
-   * Real exports: the same deck exported by Anki in both generations it writes today reads the
-   * same, field for field (two separate code paths: JSON, and protobuf with zstd). The committed
-   * files have no media; set KEIKO_ANKI_SAMPLES to a folder of exports (`<name>.apkg` beside
-   * `<name>-legacy-2.apkg`, with media) to check large ones too.
-   */
+  // The committed files have no media; set KEIKO_ANKI_SAMPLES to a folder of exports (`<name>.apkg`
+  // beside `<name>-legacy-2.apkg`) to check large ones too.
   test('both generations of a real Anki export read the same', async () => {
     const fixtures = join(import.meta.dirname, 'fixtures')
     const local = process.env['KEIKO_ANKI_SAMPLES']
@@ -137,7 +130,6 @@ describe('reading Anki packages', () => {
         file: pair.latest,
         ...(await contents(legacy!.pkg)),
       })
-      // A few media files decompress to the same bytes in both.
       for (const file of latest!.pkg.media.slice(0, 5)) {
         const twin = legacy!.pkg.media.find((other) => other.name === file.name)
         expect(await file.read()).toEqual(await twin!.read())

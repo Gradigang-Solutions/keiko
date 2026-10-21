@@ -30,12 +30,6 @@ import { useOpenLibrary } from '@/lib/openLibrary'
 import { reloadIntoSplash } from '@/lib/splash'
 import { TypedConfirm } from '@/components/TypedConfirm'
 
-/**
- * Import & export: the Anki import with its recent imports (Resume, Abort; a finished one
- * opens its report),
- * export (an Anki package or CSV, of everything, a deck or a topic), the library file, and the
- * server's backups.
- */
 export function ImportExportSettings() {
   const t = useT()
   const account = useQuery('account.get', undefined)
@@ -52,14 +46,12 @@ export function ImportExportSettings() {
   )
 }
 
-/** How many imports that ended (finished or aborted) Recent imports lists. */
 const RECENT_IMPORTS = 5
 
 function ImportGroup() {
   const t = useT()
   const format = useFormat()
   const { bus, files } = useDevice()
-  // Running ones always (to resume or abort), then the last few that ended.
   const all = useQuery('import.list', undefined)
   const imports = all && [
     ...all.filter((row) => row.status === 'running'),
@@ -67,7 +59,7 @@ function ImportGroup() {
   ]
   const { busy, abort } = useAbortImport()
   const [aborting, setAborting] = useState<{ id: string; name: string } | null>(null)
-  // Which packages are on this device: one started elsewhere resumes there.
+  // One started elsewhere resumes there.
   const here = useAsync(async () => {
     const found = new Set<string>()
     for (const row of imports ?? []) if (await files.blobs.has(row.blobId)) found.add(row.blobId)
@@ -126,7 +118,6 @@ function ImportGroup() {
                 </span>
               </>
             )
-            // A finished import opens its report.
             if (finished) {
               return (
                 <button
@@ -202,7 +193,6 @@ function ImportGroup() {
   )
 }
 
-/** Export: the export form (`ExportForm`, the Export dialog's too) in its group. */
 function ExportGroup() {
   const t = useT()
   return (
@@ -222,14 +212,8 @@ function ExportGroup() {
   )
 }
 
-/** A danger zone button: outlined in red, as Sync & account's. */
 const dangerButton = 'border-red/40 text-red hover:bg-red/5'
 
-/**
- * What can't be taken back: replacing the library with a file, deleting deleted items for good,
- * and for a library without an account, removing it from this browser. Apart from the rest, in
- * red, as Sync & account's danger zone.
- */
 function DangerZone({ signedIn }: { signedIn: boolean }) {
   const t = useT()
   const library = useOpenLibrary()
@@ -243,10 +227,6 @@ function DangerZone({ signedIn }: { signedIn: boolean }) {
   )
 }
 
-/**
- * Removes a library without an account from this browser (typed confirmation): the app opens the
- * library opened last, or a new one, and its databases and files are deleted as it starts.
- */
 function RemoveLibraryRow() {
   const t = useT()
   const device = useDevice()
@@ -277,26 +257,19 @@ function RemoveLibraryRow() {
   )
 }
 
-/** What replaced the library an earlier version holds, as a line. */
 const versionReasons = {
   download: 'settings.versionDownload',
   file: 'settings.versionFile',
   version: 'settings.versionRestore',
 } as const
 
-/**
- * The earlier versions this device kept of the library, a copy made each time it was replaced
- * (a download from the server, a library file, a restore): when, and what replaced it. Restoring
- * one makes it the library again, as a library file would (typed confirmation; an account's on
- * the server too, every device following), the library as it is kept first.
- */
 function VersionsRow({ signedIn }: { signedIn: boolean }) {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
   const sync = useSync()
   const [restoring, setRestoring] = useState<LibraryVersion | null>(null)
-  // Read again after a restore (which keeps the library it replaced as a version).
+  // Read again after a restore, which keeps the library it replaced as a version.
   const [restores, setRestores] = useState(0)
   const list = useAsync(() => bus.query('library.version.list'), [restores])
   const when = (at: number) => format.date(at, { dateStyle: 'medium', timeStyle: 'short' })
@@ -361,10 +334,6 @@ function VersionsRow({ signedIn }: { signedIn: boolean }) {
   )
 }
 
-/**
- * Replaces the library with a library file (typed confirmation; an account's on the server too,
- * the replaced one kept as a backup).
- */
 function ReplaceLibraryRow({ signedIn }: { signedIn: boolean }) {
   const t = useT()
   const { bus, libraryFiles } = useDevice()
@@ -442,16 +411,11 @@ function ReplaceLibraryRow({ signedIn }: { signedIn: boolean }) {
   )
 }
 
-/**
- * Deleted cards, notes and decks keep their history (stats count it); this deletes them for good,
- * with that history and the media nothing uses any more (`library.deleted.purge`).
- */
 function CleanUpRow() {
   const t = useT()
   const { bus } = useDevice()
   const format = useFormat()
   const [asking, setAsking] = useState(false)
-  // Under way: how far its recalculation is (0 to 1), null until it reports.
   const [running, setRunning] = useState<{ share: number | null } | null>(null)
   const purge = async () => {
     setRunning({ share: null })

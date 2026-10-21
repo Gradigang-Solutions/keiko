@@ -11,7 +11,6 @@ export const materialList = defineQuery({
   schema: z.object({ topicId: entityId }),
   async run({ topicId }, ctx) {
     const highlights = (await ctx.store.all('highlights')).filter((h) => !h.deleted)
-    // Material in any of the topic's rows is its (`Topic.rowIds`).
     const rowIds = (await topicsIndex(ctx.store)).byId.get(topicId)?.rowIds ?? [topicId]
     return (await ctx.store.whereMany('materials', 'topicId', rowIds))
       .flat()
@@ -25,7 +24,6 @@ export const materialList = defineQuery({
         url: m.url,
         highlights: highlights.filter((h) => h.materialId === m.id).length,
         excerpt: m.markdown === null ? null : m.markdown.slice(0, EXCERPT),
-        /** A note the AI wrote, until the user edits it. */
         drafted: m.drafted === true,
         createdAt: m.createdAt,
       }))
@@ -39,7 +37,6 @@ export const materialGet = defineQuery({
     materialId: entityId,
     /** 1-based, inclusive. */
     pages: z.tuple([z.number().int().min(1), z.number().int().min(1)]).optional(),
-    /** False: a document without its text (a screen showing the document itself). */
     text: z.boolean().optional(),
   }),
   async run({ materialId, pages, text: withText = true }, ctx) {
@@ -70,7 +67,6 @@ export const materialGet = defineQuery({
       pages: text.slice(from - 1, to).map((pageText, i) => ({ page: from + i, text: pageText })),
     }
   },
-  // An answer that read it names it among its sources.
   cites: (material) => ({ materialId: material.id, title: material.title }),
 })
 
@@ -82,7 +78,7 @@ export const highlightList = defineQuery({
     const highlights = (await ctx.store.where('highlights', 'materialId', materialId))
       .filter((h) => !h.deleted)
       .toSorted((a, b) => a.page - b.page || a.range.start - b.range.start)
-    // The cards made from each, as the notes have it now (never stored on the highlight).
+    // Derived from the notes, never stored on the highlight.
     const made = await highlightCards(ctx.store, highlights)
     return highlights.map(({ deleted: _deleted, materialId: _materialId, ...highlight }) => ({
       ...highlight,

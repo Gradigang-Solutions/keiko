@@ -21,32 +21,24 @@ import {
 } from '@keiko/core'
 
 export interface FilesConfig {
-  /** The object store as the server reaches it (Garage inside the stack). */
   endpoint: string
-  /** The same store as browsers reach it: signed URLs use it (server.md §5). */
+  /** As browsers reach it: signed URLs use it. */
   publicEndpoint: string
   region: string
   bucket: string
   accessKeyId: string
   secretAccessKey: string
-  /** The largest file, in bytes: a request limit, not an account total. Defaults to 200 MB. */
+  /** Per file, not an account total. */
   maxSize?: number
 }
 
-/** Where a user's files live in the bucket. */
 const prefixOf = (userId: string) => `users/${userId}/`
 const keyOf = (userId: string, hash: string) => `${prefixOf(userId)}blobs/${hash}`
 
-/** How long a signed upload or download URL works. */
 const UPLOAD_TTL_S = 15 * 60
 const DOWNLOAD_TTL_S = 5 * 60
 
-/**
- * Each user's files in the object store (server.md §5): content-addressed, under
- * `users/<userId>/blobs/<sha256>`, uploaded and downloaded straight from the store through
- * signed URLs. No record of them is kept: the store deduplicates, and events hold the
- * references, as Anki's media folder (storage.md §3).
- */
+// Content-addressed, with no record kept: rows hold the references, as with Anki's media folder.
 export function createFiles(config: FilesConfig) {
   const maxSize = config.maxSize ?? FILE_MAX_SIZE
   const client = (endpoint: string) =>
@@ -60,9 +52,8 @@ export function createFiles(config: FilesConfig) {
       responseChecksumValidation: 'WHEN_REQUIRED',
     })
   const internal = client(config.endpoint)
-  // The store may sit under a path of a public domain (`https://app.example/files`) behind a
-  // proxy that strips it. The store checks a signature against the path it receives, so URLs
-  // are signed for the domain alone and the path goes in afterwards.
+  // The store may sit under a path behind a proxy that strips it, and checks a signature against
+  // the path it receives: URLs are signed for the domain alone, the path put in afterwards.
   const publicUrl = new URL(config.publicEndpoint)
   const publicPath = publicUrl.pathname.replace(/\/+$/, '')
   const signer = client(publicUrl.origin)
@@ -73,7 +64,6 @@ export function createFiles(config: FilesConfig) {
   }
   const { bucket } = config
 
-  /** The file's size in the store, or null when it isn't there. */
   async function stat(userId: string, hash: string): Promise<number | null> {
     try {
       const head = await internal.send(
@@ -90,12 +80,10 @@ export function createFiles(config: FilesConfig) {
   return {
     maxSize,
 
-    /** Throws unless the store answers and holds the bucket (the health check). */
     async check() {
       await internal.send(new HeadBucketCommand({ Bucket: bucket }))
     },
 
-    /** Lets the app's origins upload and download straight from the store, set at start. */
     async allowOrigins(origins: readonly string[]) {
       await internal.send(
         new PutBucketCorsCommand({
@@ -115,10 +103,7 @@ export function createFiles(config: FilesConfig) {
       )
     },
 
-    /**
-     * A signed URL to upload the file with this hash and size, or `exists` when it's stored
-     * already. The URL signs the size and the hash, so the store refuses other bytes.
-     */
+    // The URL signs the size and the hash, so the store refuses other bytes.
     async upload(userId: string, hash: string, size: number) {
       if ((await stat(userId, hash)) !== null) return { exists: true as const }
       const checksum = Buffer.from(hash, 'hex').toString('base64')
@@ -135,11 +120,6 @@ export function createFiles(config: FilesConfig) {
       return { exists: false as const, url, headers: { 'x-amz-checksum-sha256': checksum } }
     },
 
-    /**
-     * Stores small files the device sends in one request (server.md §5), each checked against its
-     * hash; `invalid` when a file isn't small or isn't the file its hash names (none is stored
-     * then). Storing one the user has already writes the same bytes again.
-     */
     async uploadBatch(userId: string, files: readonly PackedFile[]) {
       if (files.length > BATCH_FILES) return { invalid: 'Too many files in one batch' }
       for (const file of files) {
@@ -167,11 +147,7 @@ export function createFiles(config: FilesConfig) {
       return { stored: fresh.length }
     },
 
-    /**
-     * The small files asked for (server.md §5), read from the store in one answer up to a batch's
-     * size, by the sizes the device knows them by (its `media` rows): the others (large, not
-     * stored, or past the batch) are left out, for the device to fetch by signed URL or ask again.
-     */
+    // Those left out (large, not stored, past the batch) are fetched by signed URL or asked again.
     async downloadBatch(
       userId: string,
       wanted: readonly { hash: string; size: number }[],
@@ -206,11 +182,7 @@ export function createFiles(config: FilesConfig) {
       return files
     },
 
-    /**
-     * Signed download URLs for the files of `hashes`, without asking the store whether each is
-     * there: one not uploaded yet answers 404 from the store, and the device shows it missing
-     * until it arrives (storage.md §3).
-     */
+    // Not checked against the store: one not uploaded yet answers 404 until it arrives.
     async downloads(userId: string, hashes: readonly string[]) {
       const urls: Record<string, string> = {}
       for (const hash of new Set(hashes)) {
@@ -224,12 +196,8 @@ export function createFiles(config: FilesConfig) {
       return urls
     },
 
-    /**
-     * Deletes the user's files that `keep` doesn't name and that were stored before `before`
-     * (ms): a device uploads a file before it pushes the rows that use it, so a recent one may be
-     * about to be used. One deleted that was still wanted comes back with the next push that
-     * needs it. Returns how many went.
-     */
+    // A device uploads a file before pushing the rows that use it, so a recent one may be about to
+    // be used. One deleted while still wanted comes back with the next push that needs it.
     async deleteUnreferenced(userId: string, keep: ReadonlySet<string>, before: number) {
       const prefix = `${prefixOf(userId)}blobs/`
       const gone: string[] = []
@@ -259,7 +227,6 @@ export function createFiles(config: FilesConfig) {
       return gone.length
     },
 
-    /** Deletes every file of a user (account deletion: server.md §3.5). */
     async deleteUser(userId: string) {
       let token: string | undefined
       do {
@@ -280,8 +247,7 @@ export function createFiles(config: FilesConfig) {
               Delete: { Objects: keys, Quiet: true },
             }),
           )
-          // A batch answers 200 with the keys it couldn't delete: the account's deletion
-          // fails, so deleting it again finishes the job (it lists the prefix, not records).
+          // A batch answers 200 with the keys it couldn't delete: failing lets a retry finish the job.
           if (deleted.Errors?.length) {
             throw new Error(`${deleted.Errors.length} files of ${userId} couldn't be deleted`)
           }

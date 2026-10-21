@@ -53,17 +53,14 @@ describe('command metadata', () => {
       setting: { key: 'review.retention', section: 'review', unit: 'percent' },
       palette: { group: 'settings', listed: true },
     })
-    // Acting on one deck: picked first.
     expect(byId.get('nav.deck.open')?.palette).toEqual({
       group: 'navigate',
       listed: false,
       picks: 'deck',
     })
-    // A screen's own step isn't listed; a dialog that opens anywhere is.
     expect(byId.get('ui.palette.close')?.palette?.listed).toBe(false)
     expect(byId.get('ui.newDeck.open')?.palette).toMatchObject({ group: 'create', listed: true })
     expect(byId.get('settings.sync.live.set')?.effects).toEqual(['liveSync'])
-    // Without `meta`, the list stays as the AI and MCP read it.
     expect((await bus.query('command.list', {}))[0]).not.toHaveProperty('palette')
   })
 

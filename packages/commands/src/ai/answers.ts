@@ -1,13 +1,10 @@
 import type { AgentEndReason, ToolResultInfo } from '@keiko/ai'
 
-/** Why an answer ended, as its chat shows it: as the agent says, or failed (`error` says why). */
 export type AnswerEnd = AgentEndReason | 'failed'
 
 /**
- * What an answer streams to the screens while it's written: `start` first (Stop shows at once,
- * before the model's first word), then the model's text, its reasoning,
- * each tool call and result, and its web searches; `saved` once the pieces before it are in the
- * chat as a message (the screen then shows the message instead); `end` last.
+ * `start` comes first, so Stop shows before the model's first word; `saved` once the pieces before
+ * it are in the chat as a message.
  */
 export type AnswerEvent =
   | { type: 'start' }
@@ -27,16 +24,13 @@ export type AnswerEvent =
   | { type: 'saved'; messageId: string }
   | { type: 'end'; reason: AnswerEnd }
 
-/** The answer being written in a chat (or the last one written there since the app started). */
 export interface LiveAnswer {
   chatId: string
-  /** How many events it streamed: the number of its last one. */
   seq: number
   events: AnswerEvent[]
   running: boolean
 }
 
-/** An answer under way: where its pieces go, and how it's stopped. */
 export interface AnswerRun {
   signal: { readonly aborted: boolean }
   push(event: AnswerEvent): void
@@ -46,7 +40,7 @@ export interface AnswerRun {
 
 type Listener = (chatId: string, seq: number, event: AnswerEvent) => void
 
-/** A real `AbortSignal` where the runtime has one (it stops a request still waiting on its first byte). */
+/** Where the runtime has one, it also stops a request still waiting on its first byte. */
 function abortable(): { signal: { readonly aborted: boolean }; abort(): void } {
   const Controller = (
     globalThis as {
@@ -66,11 +60,7 @@ function abortable(): { signal: { readonly aborted: boolean }; abort(): void } {
   }
 }
 
-/**
- * The answers written on this device, one at a time per chat: each streams its pieces, numbered,
- * to listeners (the screens), and keeps them so a screen opened midway catches up. Device state,
- * never stored: an answer lives as long as the app.
- */
+/** Pieces are kept so a screen opened midway catches up. Device state, never stored. */
 export function createAnswers() {
   const live = new Map<string, LiveAnswer>()
   const stops = new Map<string, () => void>()
@@ -83,7 +73,6 @@ export function createAnswers() {
   }
 
   return {
-    /** Starts an answer in `chatId`; null when one is being written there already. */
     start(chatId: string): AnswerRun | null {
       if (live.get(chatId)?.running) return null
       const answer: LiveAnswer = { chatId, seq: 0, events: [], running: true }
@@ -106,7 +95,6 @@ export function createAnswers() {
       }
     },
 
-    /** Stops the answer being written in `chatId`; whether there was one. */
     stop(chatId: string): boolean {
       const stop = stops.get(chatId)
       stop?.()
@@ -115,13 +103,11 @@ export function createAnswers() {
 
     running: (chatId: string) => live.get(chatId)?.running ?? false,
 
-    /** The chat's answer as it stands, for a screen to start from. */
     get(chatId: string): LiveAnswer | null {
       const answer = live.get(chatId)
       return answer ? { ...answer, events: [...answer.events] } : null
     },
 
-    /** Forgets a chat's answer (the chat was deleted). */
     forget(chatId: string) {
       stops.get(chatId)?.()
       live.delete(chatId)

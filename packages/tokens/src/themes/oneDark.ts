@@ -1,15 +1,6 @@
 import { deckColorsFrom, type Theme } from '../theme.ts'
 
-/**
- * One Dark (One Dark Pro) and One Light (Atom One Light).
- *
- * From its authors' palette (github.com/Binaryify/OneDark-Pro, github.com/akamud/vscode-theme-onelight): the background is the paper, the theme's
- * raised tones the surfaces, its foreground and comment tones the inks, its accent the accent,
- * its orange, green, red and yellow the status colours, its palette the deck colours. Its
- * colours are kept as they are, but a text colour reading under 3:1 on the paper or the
- * surfaces, moved toward white or black until it does; tones between two of its own are mixed
- * from them.
- */
+// From its authors' palette (github.com/Binaryify/OneDark-Pro, github.com/akamud/vscode-theme-onelight).
 export const oneDarkThemes = {
   oneDark: {
     name: 'One Dark',

@@ -1,7 +1,6 @@
 import type { DeckColor } from '@keiko/core'
 import { cn } from 'cn'
 
-/** A deck colour as a swatch: its tint, with a dot of its ink. */
 export function Swatch({ color, className }: { color: DeckColor; className?: string }) {
   return (
     <span

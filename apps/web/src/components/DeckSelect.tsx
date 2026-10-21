@@ -11,10 +11,7 @@ import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { flatDecks, type DeckNode } from '@/lib/decks'
 
-/**
- * Every live deck, parents before their subdecks, with its full path. Read only while `wanted`:
- * the deck list counts every deck's due cards again after each change (a grade).
- */
+/** Read only while `wanted`: the deck list recounts due cards after each change. */
 export function useDeckOptions(
   wanted = true,
 ): { id: string; path: string; color: DeckColor }[] | undefined {
@@ -23,10 +20,9 @@ export function useDeckOptions(
   return flatDecks<DeckNode>(decks).map(({ id, path, color }) => ({ id, path, color }))
 }
 
-/** The value of a "none" choice in a select (Radix's can't be empty). */
+/** Radix's select values can't be empty. */
 export const NONE = '__none__'
 
-/** A deck picker: decks by path, each with its colour. */
 export function DeckSelect({
   id,
   value,
@@ -40,9 +36,7 @@ export function DeckSelect({
   value: string | null
   onChange: (deckId: string | null) => void
   placeholder?: string | undefined
-  /** A "no deck" choice (a top-level deck has no parent), with this label. */
   none?: string | undefined
-  /** Decks that can't be chosen (a deck can't move into itself). */
   exclude?: ReadonlySet<string> | undefined
   className?: string | undefined
 }) {
@@ -50,7 +44,6 @@ export function DeckSelect({
   const decks = useDeckOptions()
   return (
     <Select
-      // Nothing chosen and no "none" choice: the placeholder shows.
       value={value ?? (none ? NONE : '')}
       onValueChange={(next) => onChange(next === NONE ? null : next)}
     >

@@ -13,10 +13,6 @@ import { cn } from 'cn'
 import { useState } from 'react'
 import { useT } from '@/lib/language'
 
-/**
- * What nothing uses any more (topics on Topics, note types in Settings): a notice while there are
- * some, opening a list of them, each ticked until unticked, to remove the ticked ones.
- */
 export function UnusedNotice({
   items,
   mono = false,
@@ -27,7 +23,6 @@ export function UnusedNotice({
   onRemove,
 }: {
   items: readonly { id: string; label: string }[]
-  /** Labels in the monospace font (topic paths). */
   mono?: boolean
   text: (count: number) => string
   title: string

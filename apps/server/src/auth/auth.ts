@@ -20,34 +20,24 @@ export interface OAuthClient {
 
 export interface AuthConfig {
   pool: Pool
-  /** Signs sessions and our tokens (`BETTER_AUTH_SECRET`). */
   secret: string
   tokens: Tokens
-  /** The API's own URL (`PUBLIC_URL`). */
   publicUrl: string
-  /** The MCP endpoint's URL: the resource its access tokens are for (server.md §3.3). */
   mcpResource: string
-  /** The web app's origin (`APP_URL`): the passkeys' relying party (server.md §8). */
+  /** Also the passkeys' relying party. */
   appUrl: string
-  /** More origins the app runs on (`TRUSTED_ORIGINS`). */
   trustedOrigins: readonly string[]
-  /** The providers set up (a provider without a client is left off). */
   providers: { google?: OAuthClient; github?: OAuthClient; discord?: OAuthClient }
-  /** How long a session counts as a fresh sign-in (deleting the account), in seconds. */
+  /** Seconds. */
   freshAge?: number
-  /** Better Auth's own request limits (off in tests). */
   rateLimit?: boolean
-  /** Deletes a user's files (account deletion), when files are set up. */
   deleteFiles?: (userId: string) => Promise<void>
-  /** Deletes a user's library file (storage.md §3). */
   deleteLibrary: (userId: string) => Promise<void>
 }
 
-/** What a passkey registration's `context` carries (`POST /account/passkey-signup` / `recover`). */
 export type RegistrationGrant =
   { purpose: 'signup'; userId: string } | { purpose: 'recover'; userId: string; keyHash: string }
 
-/** A recovery key's hash, whatever its spacing, dashes or case as typed. */
 export const hashRecoveryKey = (key: string) =>
   createHash('sha256')
     .update(key.toUpperCase().replace(/[^A-Z2-7]/g, ''))
@@ -59,10 +49,7 @@ const providerNames: Record<string, string> = {
   discord: 'Discord',
 }
 
-/**
- * What the server uses of Better Auth (its full inferred type names WebAuthn types this package
- * can't reach).
- */
+/** Narrowed: Better Auth's inferred type names WebAuthn types this package can't reach. */
 export interface Auth {
   handler(request: Request): Promise<Response>
   api: {
@@ -98,24 +85,16 @@ export interface Auth {
   }>
 }
 
-/** Whether a session counts as a fresh sign-in: younger than `freshAge` seconds. */
 export const isFresh = (session: Pick<Session, 'createdAt'>, freshAge: number) =>
   Date.now() - new Date(session.createdAt).getTime() < freshAge * 1000
 
-/** What an MCP client is allowed: reading the library, and proposing changes (server.md §3.3). */
 export const MCP_SCOPES = ['read', 'propose'] as const
 
-/** The accounts one browser can hold signed in at once (server.md §3.4). */
 export const MAXIMUM_SESSIONS = 20
 
-/**
- * Keeps the multi-session plugin's per-account cookies in step with the sessions (server.md
- * §3.4). The plugin writes an account's cookie once, as the session starts, and never extends
- * it: when the session is refreshed (or made active), its cookie gets the session's lifetime
- * again, or the browser would drop it while the session lives on, and the account would drop
- * out of the listing. And the listing clears the cookies of sessions that are gone (ended from
- * another device), which would otherwise count towards the limit.
- */
+// The multi-session plugin writes an account's cookie once and never extends it: a refreshed
+// session's cookie gets its lifetime again, or the browser would drop it while the session lives
+// on. The listing clears the cookies of sessions that are gone, which would count towards the limit.
 const multiSessionCookies = (): BetterAuthPlugin => ({
   id: 'keiko-multi-session-cookies',
   hooks: {
@@ -166,7 +145,6 @@ const multiSessionCookies = (): BetterAuthPlugin => ({
   },
 })
 
-/** Better Auth for Keiko (server.md §3). */
 export function createAuth(config: AuthConfig): Auth {
   const { pool, tokens } = config
   const origins = [config.appUrl, ...config.trustedOrigins]
@@ -191,16 +169,15 @@ export function createAuth(config: AuthConfig): Auth {
   const auth = betterAuth({
     database: pool,
     secret: config.secret,
-    // Under `/auth` on the API (`<PUBLIC_URL>/auth`): a URL with a path is taken as it is.
+    // A URL with a path is taken as it is.
     baseURL: `${config.publicUrl.replace(/\/$/, '')}/auth`,
     basePath: '/auth',
     trustedOrigins: origins,
     advanced: {
-      // No schema check as it starts: the server migrates Better Auth's tables at every start,
-      // and a failed migration stops it. The check ran before them, logging every table missing.
+      // No check at start: the server migrates Better Auth's tables at every start, and a failed
+      // migration stops it.
       database: { generateId: 'uuid', validateSchema: false },
-      // The client's address as the proxy in front (Coolify's Traefik) sets it, overwriting
-      // whatever the client sent: for rate limits.
+      // Set by the proxy in front, overwriting what the client sent.
       ipAddress: { ipAddressHeaders: ['x-real-ip'] },
     },
     session: { freshAge: config.freshAge ?? 10 * 60 },
@@ -212,12 +189,11 @@ export function createAuth(config: AuthConfig): Auth {
     },
     account: {
       // Our rule decides links: every provider email is verified (`validateUserInfo`), and a
-      // passkey-only account's placeholder matches no one (server.md §3.1).
+      // passkey-only account's placeholder matches no one.
       accountLinking: { enabled: true, trustedProviders: [] },
     },
     user: {
-      // A passkey-only account's recovery key, as a hash (server.md §3.1): on the user, so it's
-      // used up in the transaction that stores the passkey it registers. Never sent out.
+      // On the user, so it's used up in the transaction that stores the passkey it registers.
       additionalFields: {
         recoveryKeyHash: {
           type: 'string',
@@ -239,9 +215,8 @@ export function createAuth(config: AuthConfig): Auth {
       },
       deleteUser: {
         enabled: true,
-        // The user's devices are signed out first, so none adds anything while the rest goes.
-        // Keiko's data goes next: if Better Auth's own deletion then failed, the account would
-        // remain, empty, and deleting it again finishes the job (server.md §3.5).
+        // Devices are signed out first, so none adds anything while the rest goes. If Better Auth's
+        // own deletion then fails, the account remains, empty, and deleting it again finishes.
         async beforeDelete(user) {
           await (await auth.$context).internalAdapter.deleteUserSessions(user.id)
           await config.deleteLibrary(user.id)
@@ -262,12 +237,8 @@ export function createAuth(config: AuthConfig): Auth {
     },
     plugins: [
       bearer(),
-      // MCP clients sign in with OAuth 2.1, the server their authorization server (server.md
-      // §3.3): the app's connect page signs the user in and asks them to allow the client
-      // (`/connect`, both scopes at once); access tokens are JWTs for the MCP endpoint, an hour
-      // each. Clients identify by a metadata document (CIMD) or register themselves.
-      // Signs MCP access tokens only: no JWT on every session read, which would also make the
-      // app's sign-in depend on the signing keys.
+      // MCP clients sign in with OAuth 2.1 through the app's connect page. Signs their access
+      // tokens only: a JWT on every session read would make sign-in depend on the signing keys.
       jwt({ disableSettingJwtHeader: true }),
       mcp({
         resource: config.mcpResource,
@@ -282,7 +253,6 @@ export function createAuth(config: AuthConfig): Auth {
         allowPublicClientPrelogin: true,
       }),
       cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
-      // Several accounts signed in at once in one browser, one active (server.md §3.4).
       multiSession({ maximumSessions: MAXIMUM_SESSIONS }),
       multiSessionCookies(),
       passkey({
@@ -359,5 +329,4 @@ export function createAuth(config: AuthConfig): Auth {
   return auth
 }
 
-/** A new id for a passkey-only account. */
 export const newUserId = () => randomUUID()

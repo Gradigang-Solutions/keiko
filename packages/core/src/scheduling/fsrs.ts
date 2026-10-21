@@ -46,13 +46,9 @@ const toState: Record<CardState, State> = {
   relearning: State.Relearning,
 }
 
-/**
- * The recall SM-2 intervals are taken to aim for, as Anki's default historical retention. At 90%
- * a card's stability is its interval, whatever the weights.
- */
+// Anki's default historical retention: at 90% a card's stability is its interval.
 const SM2_RETENTION = 0.9
 
-/** `shift` moves every time so that ts-fsrs, which counts days in UTC dates, counts study days. */
 function toCard(state: SchedulingState | null, at: number, shift: number): Card {
   if (!state) {
     return {
@@ -96,7 +92,7 @@ function fromCard(card: Card, shift: number): SchedulingState {
   }
 }
 
-/** FSRS through `ts-fsrs`, without fuzz so the same reviews always give the same state. */
+// No fuzz, so the same reviews always give the same state.
 export function createFsrsScheduler(params: SchedulerParams): Scheduler {
   const algorithm = fsrs({
     request_retention: params.desiredRetention,
@@ -110,9 +106,8 @@ export function createFsrsScheduler(params: SchedulerParams): Scheduler {
   const w = algorithm.parameters.w
   return {
     scheduleAsReview(state, due, interval, at) {
-      // A memory state for a card without one, as Anki makes it (fsrs-rs `memory_state_from_sm2`):
-      // stability that reaches the SM-2 retention at the interval, which at Anki's default of 90%
-      // (FSRS's own definition of stability) is the interval; difficulty from the starting ease.
+      // As Anki (fsrs-rs `memory_state_from_sm2`): stability from the interval, difficulty from the
+      // starting ease.
       let stability = state?.stability ?? 0
       let difficulty = state?.difficulty ?? 0
       if (stability <= 0) {
@@ -137,9 +132,8 @@ export function createFsrsScheduler(params: SchedulerParams): Scheduler {
       }
     },
     next(state, rating, at, utcOffset) {
-      // A learning step that crosses midnight UTC is still the same study day. The previous
-      // review is shifted by this review's offset too: after a DST change or a trip, one made
-      // within an hour of the day start can count a day more or less.
+      // The previous review is shifted by this review's offset too: after a DST change or a trip,
+      // one near the day start can count a day more or less.
       const shift = studyDayShift(utcOffset, params.dayStart)
       const { card } = algorithm.next(
         toCard(state, at, shift),
@@ -156,10 +150,7 @@ export function createFsrsScheduler(params: SchedulerParams): Scheduler {
   }
 }
 
-/**
- * FSRS-6 weights (21 numbers) from FSRS-4.5 (17) or FSRS-5 (19) ones, converted by ts-fsrs once
- * when saved (it would otherwise convert them, and log, each time a scheduler is made).
- */
+// Converted once when saved: ts-fsrs would otherwise convert, and log, on every scheduler.
 export function currentFsrsWeights(weights: readonly number[]): number[] {
   return weights.length === 21 ? [...weights] : migrateParameters([...weights])
 }

@@ -78,10 +78,6 @@ function Section({
   )
 }
 
-/**
- * A deck: what's due, studying it, its top topics, its preset and its study settings.
- * On a desktop, the permanent panel beside the list; on a phone, a screen of its own.
- */
 export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }) {
   const t = useT()
   const format = useFormat()
@@ -90,7 +86,6 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
   const minute = useMinute()
   const startReview = useStartReview()
   const deck = useQueryOrNull('deck.get', { deckId })
-  // Study settings as a form: edits stay here until Save sends them together (another deck: none).
   const [draft, setDraft] = useState<Own>({})
   useEffect(() => setDraft({}), [deckId])
   const today = useQuery('review.queue.get', { scope: { deckId } }, [minute])
@@ -107,15 +102,12 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
   if (!deck) return null
   const subdecks = (tree && findDeck(tree, deckId)?.children.length) ?? 0
   const mastery = new Map((topics ?? []).map((topic) => [topic.path, topic]))
-  /** The edits that differ from the deck's own settings: what Save sends. */
   const edits = Object.fromEntries(
     Object.entries(draft).filter(
       ([key, value]) => !sameJson(value ?? null, (deck.settings as Own)[key as StudyKey] ?? null),
     ),
   )
   const edited = Object.keys(edits).length > 0
-  // What the form shows: the values in effect, the edits over them (one made inherited again
-  // shows what it was until saved).
   const shown = {
     ...deck.effective,
     ...Object.fromEntries(Object.entries(draft).filter(([, value]) => value != null)),
@@ -124,7 +116,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
     void long
       .run('deck.settings.update', { deckId, ...edits })
       .then((saved) => {
-        // A recalculation declined: the edits stay, to save or cancel.
+        // A declined recalculation keeps the edits.
         if (saved) setDraft({})
       })
       .catch(fail)
@@ -269,7 +261,6 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
             <button
               key={type.id}
               type="button"
-              // Built-in types have no page: they can't change.
               disabled={type.builtIn}
               className="flex items-center gap-3 rounded-md px-1 py-1 text-start hover:bg-pane disabled:hover:bg-transparent"
               onClick={() =>
@@ -316,7 +307,6 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
   )
 }
 
-/** The deck's ⋯ menu: rename, change colour, move, delete. */
 function DeckMenu({
   deck,
 }: {
@@ -379,7 +369,6 @@ function DeckMenu({
   )
 }
 
-/** A name to change (a deck, a preset). */
 function RenameDialog({
   title,
   value,
@@ -395,7 +384,7 @@ function RenameDialog({
 }) {
   const t = useT()
   const [name, setName] = useState(value)
-  // Each time it opens, the current name (the dialog stays mounted, and can be another preset's).
+  // The dialog stays mounted and can be another preset's.
   useEffect(() => {
     if (open) setName(value)
   }, [open, value])
@@ -438,7 +427,6 @@ function RenameDialog({
 
 type DeckTree = readonly { id: string; children: DeckTree }[]
 
-/** A deck in the deck tree (`deck.list`). */
 function findDeck(tree: DeckTree, deckId: string): DeckTree[number] | undefined {
   for (const deck of tree) {
     if (deck.id === deckId) return deck
@@ -448,7 +436,6 @@ function findDeck(tree: DeckTree, deckId: string): DeckTree[number] | undefined 
   return undefined
 }
 
-/** A deck and every deck under it. */
 function useSubtree(deckId: string): ReadonlySet<string> | undefined {
   const tree = useQuery('deck.list', undefined)
   return useMemo(() => {
@@ -465,7 +452,6 @@ function useSubtree(deckId: string): ReadonlySet<string> | undefined {
   }, [tree, deckId])
 }
 
-/** Move: under another deck, or to the top level. */
 function MoveDeckDialog({
   deck,
   open,
@@ -478,7 +464,6 @@ function MoveDeckDialog({
   const t = useT()
   const long = useLongChanges()
   const [parentId, setParentId] = useState<string | null>(deck.parentId)
-  // Not into itself or a deck under it.
   const subtree = useSubtree(deck.id)
   return (
     <Dialog open={open} onOpenChange={(on) => !on && onClose()}>
@@ -502,7 +487,7 @@ function MoveDeckDialog({
             onClick={() =>
               void long
                 .run('deck.move', { deckId: deck.id, parentId })
-                // Cancelled (asked, or while it recalculated): nothing moved, so it stays open.
+                // Cancelled: nothing moved, so it stays open.
                 .then((moved) => moved && onClose())
                 .catch((error: unknown) => reportFailure(t, error))
             }
@@ -515,7 +500,6 @@ function MoveDeckDialog({
   )
 }
 
-/** Delete: the deck and its subdecks, their cards deleted or moved to another deck. */
 function DeleteDeckDialog({
   deck,
   open,
@@ -529,12 +513,9 @@ function DeleteDeckDialog({
   const { bus } = useDevice()
   const [cards, setCards] = useState<'delete' | 'moveTo'>('delete')
   const [target, setTarget] = useState<string | null>(null)
-  // Off by default: the history stays, stats go on counting it.
   const [withHistory, setWithHistory] = useState(false)
-  // A purge under way: how far its recalculation is (0 to 1), null until it reports.
   const [purging, setPurging] = useState<{ share: number | null } | null>(null)
   const purge = cards === 'delete' && withHistory
-  // The deck's subdecks go with it: none of them can take its cards.
   const doomed = useSubtree(deck.id)
   const ready =
     cards === 'delete' || (target !== null && doomed !== undefined && !doomed.has(target))
@@ -632,10 +613,6 @@ function DeleteDeckDialog({
   )
 }
 
-/**
- * The deck's preset (Anki's options groups): none, or one shared with other decks; editing a
- * preset changes it for every deck using it.
- */
 function PresetPicker({ deckId, presetId }: { deckId: string; presetId: string | null }) {
   const t = useT()
   const { bus } = useDevice()
@@ -644,10 +621,7 @@ function PresetPicker({ deckId, presetId }: { deckId: string; presetId: string |
   const preset = presets?.find((p) => p.id === presetId)
   const [open, setOpen] = useState<'edit' | 'new' | 'rename' | 'delete' | null>(null)
   const [name, setName] = useState('')
-  /**
-   * The new preset's id, chosen when the dialog opens: submitting again after a cancelled
-   * assignment gets the same preset back rather than a second one.
-   */
+  /** Chosen on open, so a retry after a cancelled assignment reuses the preset. */
   const [newPresetId, setNewPresetId] = useState('')
   const fail = (error: unknown) => reportFailure(t, error)
   return (

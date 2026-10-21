@@ -42,11 +42,6 @@ import { Row } from '@/components/SettingRow'
 import { Avatar } from '@/components/Avatar'
 import { WithWord, WORD_MARK } from '@/components/TypedConfirm'
 
-/**
- * Sync & account: the account, sync and its switches, this account's devices,
- * troubleshooting (discard local changes, overwrite the server), deleting the account. Signed
- * out, it offers signing in; the switches stay (they're this device's).
- */
 export function SyncAccountSettings() {
   const t = useT()
   const account = useQuery('account.get', undefined)
@@ -76,11 +71,6 @@ export function SyncAccountSettings() {
   )
 }
 
-/**
- * A library without an account's name (the account menu lists it by it), changed as the field
- * is left. An account's library is called by the account's name. On a phone, the field goes
- * under its label, across the row.
- */
 function LibraryNameRow() {
   const t = useT()
   const device = useDevice()
@@ -129,7 +119,6 @@ function AccountGroup() {
       .execute('account.signOut', undefined, { confirmed: true })
       .then(() => sync.accountChanged())
       .catch((error: unknown) => reportFailure(t, error))
-  // Both open over any screen (the palette too): the app's account surfaces.
   const editProfile = () => void device.bus.execute('ui.profileEditor.open').catch(console.error)
   const newKey = () => void device.bus.execute('ui.recoveryKey.replace').catch(console.error)
   return (
@@ -399,11 +388,6 @@ function TroubleshootingGroup() {
   )
 }
 
-/**
- * Deleting the account, after a fresh sign-in and the word typed. This device's library stays,
- * on this device only (`library.detach`), unless the user unchecks it: then it's removed from
- * this browser too, after a warning that offers an export first; the app opens another library.
- */
 function DangerZone() {
   const t = useT()
   const device = useDevice()

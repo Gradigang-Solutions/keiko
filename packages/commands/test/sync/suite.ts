@@ -17,7 +17,6 @@ import type { SyncSuiteBackend } from './backend.ts'
 
 const DROPPED = 'The connection dropped'
 
-/** A device's view of `server` where `wrap` may intercept its calls (a flaky network). */
 function through(
   server: TestSyncServer,
   wrap: (
@@ -33,7 +32,7 @@ function through(
   }
 }
 
-/** What a device's library holds: every table but its own device's, each sorted by id. */
+/** Every table but the device's own, each sorted by id. */
 export async function libraryOf(store: Pick<Store, 'all'>) {
   const result: Partial<Record<TableName, unknown[]>> = {}
   for (const table of tableNames) {
@@ -51,13 +50,10 @@ const upload = (app: TestApp) =>
 const download = (app: TestApp) =>
   app.bus.execute('sync.local.discard', { confirmation: 'discard' }, { confirmed: true })
 
-/** A device's topics: id and path. */
 const topicsOf = async (app: TestApp) =>
   (await app.bus.query('topic.list', {})).map(({ id, path }) => ({ id, path }))
 
-/** The sync tests, against a server from `backend` (in memory, users' files, or over HTTP). */
 export function syncSuite(backend: SyncSuiteBackend) {
-  /** A Mac and a phone of the same user, both synced to the seeded library. */
   async function twoDevices(server?: TestSyncServer) {
     const shared = server ?? (await backend.create())
     const mac = createTestApp({ server: shared, deviceId: 'mac' })
@@ -112,14 +108,12 @@ export function syncSuite(backend: SyncSuiteBackend) {
 
     test('a removal and a later edit of the same thing: the newest wins, the edit brings it back', async () => {
       const { mac, phone, ids } = await twoDevices()
-      // Removed on the Mac, edited later on the phone: it comes back.
       await mac.bus.execute(
         'topic.delete',
         { topicId: ids.topics.cell, untagNotes: false },
         { confirmed: true },
       )
       await phone.bus.execute('topic.update', { topicId: ids.topics.cell, title: 'The cell' })
-      // Edited on the Mac, removed later on the phone: it stays removed.
       await mac.bus.execute('topic.update', { topicId: ids.topics.acids, title: 'Acids' })
       await phone.bus.execute(
         'topic.delete',
@@ -175,12 +169,10 @@ export function syncSuite(backend: SyncSuiteBackend) {
 
           const expected = await topicsOf(mac)
           expect(await topicsOf(phone)).toEqual(expected)
-          // The topics are the paths the live notes' tags reach, each under one id.
           const notes = (await mac.store.all('notes')).filter((note) => !note.deleted)
           expect(expected.map((topic) => topic.path)).toEqual(
             topicPathsOf(notes.flatMap((note) => note.tags)),
           )
-          // Tagged again, it's back on both, under the id it had.
           await phone.bus.execute('note.tags.update', { noteIds: [ids.notes.acid], add: [fought] })
           for (const app of [phone, mac]) {
             await app.bus.execute('sync.run')
@@ -208,7 +200,7 @@ export function syncSuite(backend: SyncSuiteBackend) {
 
       expect((await mac.bus.query('stats.summary.get', { range: 'all' })).reviews).toBe(2)
       expect(await libraryOf(mac.store)).toEqual(await libraryOf(phone.store))
-      // As computed from scratch: the derived tables don't depend on the order rows came in.
+      // Derived tables don't depend on the order rows came in.
       const before = await libraryOf(phone.store)
       await phone.store.rebuildDerived()
       expect(await libraryOf(phone.store)).toEqual(before)
@@ -218,7 +210,6 @@ export function syncSuite(backend: SyncSuiteBackend) {
       const { server, mac, phone, ids } = await twoDevices()
       const tablet = createTestApp({ server, deviceId: 'tablet' })
       await tablet.bus.execute('sync.run')
-      // The tablet reviews the cloze card while the Mac undoes making it (the seed's last run).
       await tablet.bus.execute('review.grade', {
         sessionId: '0199b000-0000-7000-8000-000000000001',
         cardId: ids.cards.cloze[0]!,
@@ -228,10 +219,10 @@ export function syncSuite(backend: SyncSuiteBackend) {
         reviewId: '0199b000-0000-7000-8000-000000000002',
       })
       await tablet.bus.execute('sync.run')
+      // Undoes making the cloze card: the seed's last run.
       await mac.bus.execute('app.undo')
       await mac.bus.execute('sync.run')
 
-      // The phone gets both in one sync.
       await phone.bus.execute('sync.run')
 
       const derived = await libraryOf(phone.store)
@@ -267,7 +258,7 @@ export function syncSuite(backend: SyncSuiteBackend) {
     })
 
     test('a pull cut short carries on where it stopped', async () => {
-      // Small pages: the seeded library takes several.
+      // Small pages, so the seeded library takes several.
       const server = await backend.create({ pullBytes: 1500 })
       let pulls = 0
       const flaky = through(server, (inner) => ({
@@ -333,8 +324,6 @@ export function syncSuite(backend: SyncSuiteBackend) {
       })
       expect(await flagged(phone)).toBe(1)
 
-      // Download: the server's library, this device's change dropped (kept in a backup), and
-      // nothing left to undo from the library it was.
       await download(phone)
       expect(await flagged(phone)).toBe(0)
       expect(phone.deviceBackups).toHaveLength(1)
@@ -560,7 +549,7 @@ export function syncSuite(backend: SyncSuiteBackend) {
     test('a push of several requests counts each one sent', async () => {
       const seen: { step: string; done: number; total: number | null }[] = []
       const server = await backend.create()
-      // A request about one row's size: each change is a request of its own.
+      // About one row's size, so each change is a request of its own.
       const phone = createTestApp({
         server,
         deviceId: 'phone',
@@ -573,7 +562,6 @@ export function syncSuite(backend: SyncSuiteBackend) {
       const counts = seen.filter((progress) => progress.step === 'upload').map((p) => p.done)
       const total = seen.find((progress) => progress.step === 'upload')!.total!
       expect(total).toBeGreaterThan(2)
-      // 0, 1, 2… up to the total: the count moves with each request, not once at the end.
       expect([...new Set(counts)]).toEqual(Array.from({ length: total + 1 }, (_, i) => i))
     })
 
@@ -592,7 +580,7 @@ export function syncSuite(backend: SyncSuiteBackend) {
       const { incoming } = await tablet.bus.execute('sync.run')
 
       expect(await libraryOf(tablet.store)).toEqual(await libraryOf(mac.store))
-      // Only the rows still there came: the deck's removed rows stayed on the server as graves.
+      // The deck's removed rows stayed on the server as graves.
       const live = (await server.rows('user-test')).filter((row) => row.row !== null).length
       expect(incoming).toBe(live)
       expect(seen.filter((progress) => progress.step === 'download').at(-1)).toMatchObject({

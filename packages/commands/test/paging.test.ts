@@ -3,7 +3,7 @@ import * as fc from 'fast-check'
 import { agentTools } from '../src/index.ts'
 import { seededApp } from './fixture.ts'
 
-/** A query asked by id, its params and result untyped: the paging contract is the same for all. */
+/** The paging contract is the same for all. */
 type AnyQuery = (id: string, params?: unknown) => Promise<unknown>
 
 interface PageRead {
@@ -12,7 +12,6 @@ interface PageRead {
   [list: string]: unknown
 }
 
-/** A library with enough decks, topics and proposals for each list to take several pages. */
 async function pagedApp() {
   const app = await seededApp()
   for (const name of ['Physics', 'History', 'Art', 'Music', 'Zoology']) {
@@ -34,7 +33,6 @@ async function pagedApp() {
   return app
 }
 
-/** The paged lists, each with params and the name of its rows in a page. */
 const lists: [string, Record<string, unknown>, string][] = [
   ['deck.list', {}, 'decks'],
   ['topic.tree.get', {}, 'topics'],

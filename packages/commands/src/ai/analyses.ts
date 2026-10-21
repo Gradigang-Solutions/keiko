@@ -10,17 +10,11 @@ import { sameItem, type ChatIntent, type ContextItem } from './conversation.ts'
 import { readsOf, tagsDigest, trendDigest, weakSpotsDigest } from './digests.ts'
 
 const id = z.string().min(1).max(100)
-/** The chat's title in the user's language, as the screen words it; English otherwise. */
 const title = z.string().trim().min(1).max(200).optional()
 
-/**
- * The analyses (A6b, architecture/ai.md §10): each starts an Ask AI chat with a task of its own,
- * its first message carrying a digest Keiko computes, so the model reasons over real numbers. What
- * they fix are proposals, so none of them writes.
- */
+/** What they fix are proposals, so none of them writes. */
 
 interface Opening {
-  /** What the chat points at (its chips). */
   context: Exclude<ContextItem, { kind: 'file' }>[]
   text: string
   intent: ChatIntent
@@ -28,10 +22,7 @@ interface Opening {
   details?: string
 }
 
-/**
- * Starts an analysis in `chat`: a new chat, or one of Ask AI's not yet written in (it keeps the
- * chips it has). A chat with messages is left as it is, so starting again changes nothing.
- */
+/** A chat with messages is left as it is, so starting again changes nothing. */
 async function analysis(
   ctx: CommandContext,
   chat: string,
@@ -67,7 +58,6 @@ export const aiSessionAnalyze = defineCommand({
   schema: z.object({
     chatId: id,
     sessionId: z.union([z.literal('latest'), id]),
-    /** The session's chip, as the screen words it ("Session · 18 Oct, 09:12"). */
     label: z.string().trim().min(1).max(200).optional(),
     title,
   }),
@@ -75,10 +65,6 @@ export const aiSessionAnalyze = defineCommand({
   ai: 'never',
   long: true,
   isEnabled: aiOn,
-  /**
-   * Analyzes a review session in an Ask AI chat: its chip carries the session's digest
-   * (as it does in any chat), and the AI finds what went wrong, then proposes fixes.
-   */
   async execute({ chatId: chat, sessionId, label, title: named }, ctx) {
     return analysis(ctx, chat, 'session', async () => {
       const session = await reviewSessionGet.run({ sessionId }, readsOf(ctx))
@@ -98,7 +84,6 @@ export const aiTopicAnalyze = defineCommand({
   title: 'Ask AI why',
   schema: z.object({
     chatId: id,
-    /** The topic whose weak spots to look into; the whole library's when left out. */
     topicId: id.optional(),
     title,
   }),
@@ -106,10 +91,6 @@ export const aiTopicAnalyze = defineCommand({
   ai: 'never',
   long: true,
   isEnabled: aiOn,
-  /**
-   * Asks why the cards answered Again most in the last `WEAK_SPOT_DAYS` days fail:
-   * in a topic, or the whole library. Refused when none was.
-   */
   async execute({ chatId: chat, topicId, title: named }, ctx) {
     return analysis(ctx, chat, 'weakSpots', async () => {
       const topic = topicId ? await requireTopic(ctx.store, topicId) : null
@@ -138,7 +119,6 @@ export const aiStatsExplain = defineCommand({
   schema: z.object({
     chatId: id,
     range: z.enum(statsRanges),
-    /** What the Stats page covered: a deck, a topic, or everything. */
     scope: z.object({ deckId: id.optional(), topicId: id.optional() }).optional(),
     title,
   }),
@@ -146,10 +126,6 @@ export const aiStatsExplain = defineCommand({
   ai: 'never',
   long: true,
   isEnabled: aiOn,
-  /**
-   * Explains what changed in the figures the Stats page shows, for its range and scope,
-   * against the period before; it may propose a settings change.
-   */
   async execute({ chatId: chat, range, scope = {}, title: named }, ctx) {
     return analysis(ctx, chat, 'trend', async () => {
       const deck = scope.deckId ? await requireDeck(ctx.store, scope.deckId) : null
@@ -190,7 +166,6 @@ export const aiTagsCleanup = defineCommand({
   ai: 'never',
   long: true,
   isEnabled: aiOn,
-  /** Tidies the topic tree: the AI proposes merges and renames, each with its reason. */
   async execute({ chatId: chat, title: named }, ctx) {
     return analysis(ctx, chat, 'tags', async () => ({
       context: [],

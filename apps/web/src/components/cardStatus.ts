@@ -1,7 +1,6 @@
 import { useT } from '@/lib/language'
 import type { CardSummary } from '@/lib/cards'
 
-/** How a card's state shows: its colour, and suspended or buried over it. */
 export function useStatus() {
   const t = useT()
   return (card: CardSummary): { text: string; tone: string } => {

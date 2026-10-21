@@ -1,6 +1,6 @@
 import type { Catalog } from '../index.ts'
 
-/** German. Machine-drafted: to be reviewed by a native speaker. */
+/** Machine-drafted: to be reviewed by a native speaker. */
 export const de: Catalog = {
   'screen.home': 'Start',
   'screen.decks': 'Stapel',
@@ -132,7 +132,6 @@ export const de: Catalog = {
   'synced.title': 'Synchronisiert',
   'confirm.cancel': 'Abbrechen',
 
-  // Home, the custom session and Review.
   'error.failed': 'Das hat nicht geklappt. Versuche es erneut.',
   'home.greeting':
     '{time, select, morning {Guten Morgen} afternoon {Guten Tag} other {Guten Abend}}{name, select, none {.} other {, {name}.}}',
@@ -280,7 +279,6 @@ export const de: Catalog = {
   'review.comingUp': 'Demnächst',
   'review.tomorrowShort': 'Morgen',
 
-  // Decks, Browse, the create modals and the card editor.
   'home.newDeck': 'Neuer Stapel',
   'dialog.cancel': 'Abbrechen',
   'undo.undone': 'Rückgängig gemacht: {what}',
@@ -559,7 +557,6 @@ export const de: Catalog = {
   'noteTypeChange.change': 'Typ ändern',
   'topics.placeholder': 'Themen hinzufügen…',
   'topics.remove': '{topic} entfernen',
-  // Topics, the topic page, material and the document viewer.
   'topics.subtitle':
     'Jeder Tag ist ein Thema. Hier liegt das Material, das jeder Stapel mit diesem Tag teilt.',
   'topics.countTopics': '{count, plural, one {# Thema} other {# Themen}}',
@@ -725,7 +722,6 @@ export const de: Catalog = {
   'newTopic.browseFiles': 'oder Dateien auswählen',
   'review.edit': 'Bearbeiten',
 
-  // Phone layouts (W5b).
   'shell.more': 'Mehr',
   'shell.tabAi': 'KI',
   'shell.review': 'Lernen',
@@ -734,7 +730,6 @@ export const de: Catalog = {
   'home.all': 'Alle',
   'review.tapToReveal': 'Irgendwo tippen zum Aufdecken',
   'review.done': 'Fertig',
-  // Settings, Stats and the Anki import.
   'settings.general': 'Allgemein',
   'settings.review': 'Wiederholung',
   'settings.appearance': 'Darstellung',

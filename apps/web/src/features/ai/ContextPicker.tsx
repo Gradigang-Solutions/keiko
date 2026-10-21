@@ -7,7 +7,6 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePages, useQuery } from '@/lib/read'
 
-/** What the AI can be pointed at (a file is attached with 📎 instead). */
 type Pointer = Exclude<ContextItem, { kind: 'file' }>
 
 function Option({
@@ -33,11 +32,6 @@ function Option({
   )
 }
 
-/**
- * The search behind + Context: decks, topics, material and cards, and the latest review
- * session, each picked as a chip that points the AI at it. In a popover on a desktop, in the
- * composer's sheet on a phone.
- */
 export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
   const t = useT()
   const format = useFormat()
@@ -139,7 +133,6 @@ export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
   )
 }
 
-/** + Context on a desktop: the search in a popover. */
 export function ContextPicker({ onPick }: { onPick: (item: Pointer) => void }) {
   const t = useT()
   const [open, setOpen] = useState(false)

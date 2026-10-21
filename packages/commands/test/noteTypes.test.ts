@@ -31,7 +31,6 @@ describe('note type', () => {
     expect(await count()).toBe(2)
 
     await app.bus.execute('noteType.field.rename', { noteTypeId, field: 'Back', name: 'Meaning' })
-    // The new template's card: the note's card that isn't Card 1's.
     const cardId = (await app.store.where('cards', 'noteId', noteId)).find(
       (card) => card.slot !== 'card1',
     )!.id
@@ -39,7 +38,6 @@ describe('note type', () => {
       front: 'cat',
       fields: { Front: 'chat', Meaning: 'cat' },
     })
-    // A field a template shows can't be removed.
     await expect(
       app.bus.execute(
         'noteType.field.remove',
@@ -57,7 +55,6 @@ describe('note type', () => {
     await app.bus.execute('app.undo')
     expect(await count()).toBe(2)
 
-    // A field added after one was removed never shows the removed one's values, nor does search.
     await app.bus.execute('noteType.field.add', { noteTypeId, name: 'Hint' })
     await app.bus.execute('note.update', { noteId, fields: { Hint: 'secret' } })
     await app.bus.execute(
@@ -83,7 +80,6 @@ describe('note type', () => {
     await app.bus.execute('noteType.update', { noteTypeId, colors: { drawings: false } })
     await app.bus.execute('noteType.update', { noteTypeId, colors: { text: false } })
     expect(await colors(noteTypeId)).toEqual({ paper: true, text: false, drawings: false })
-    // A copy keeps the choices.
     const copy = await app.bus.execute('noteType.create', { name: 'Kanji', from: noteTypeId })
     expect(await colors(copy.noteTypeId)).toEqual({ paper: true, text: false, drawings: false })
   })

@@ -42,13 +42,11 @@ import {
   type StudyWindow,
 } from './load.ts'
 
-/** The study view for a query: every review by default (stats, history), or a window. */
 export function studyView(ctx: QueryContext, window: StudyWindow = 'all'): Promise<StudyView> {
   return loadStudyView(ctx.store, ctx.settings, ctx.now, ctx.timeZone, window)
 }
 
 const deckScope = z.object({ deckId: entityId.optional() }).optional()
-/** A deck's cards, or a topic's (with its subtopics'). */
 const forecastScope = z
   .object({ deckId: entityId.optional(), topicId: entityId.optional() })
   .optional()
@@ -62,11 +60,10 @@ export const reviewQueueGet = defineQuery({
   title: 'Due today',
   schema: z.object({ scope: deckScope }),
   async run({ scope }, ctx) {
-    // Home shows this for every deck: today's cards, from the due and new-card indexes.
+    // Home reads this for every deck: from the due and new-card indexes, never every card.
     const view = await studyView(ctx, { today: true, scope: scopeOf(scope) })
     const order = scope?.deckId ? view.settingsOf(scope.deckId).order : 'reviewsFirst'
     const { counts } = buildDailyQueue(view, cardsInScope(view, scopeOf(scope)), order)
-    // Time per card over the last 30 days, from the review buckets.
     const buckets = await ctx.store.range('reviewBuckets', 'start', { from: ctx.now - 30 * DAY_MS })
     const reviewed = buckets.reduce((sum, b) => sum + b.reviews, 0)
     const seconds = reviewed
@@ -82,7 +79,7 @@ export const reviewForecastGet = defineQuery({
   title: 'Upcoming reviews',
   schema: z.object({ days: z.number().int().min(1).max(365), scope: forecastScope }),
   async run({ days, scope }, ctx) {
-    // The schedules due before the window ends (overdue ones count today): never every card.
+    // Never every card: only schedules due before the window ends.
     const view = await studyView(ctx, {})
     let deckIds: Set<string> | null = null
     if (scope?.deckId) {
@@ -104,9 +101,7 @@ export const reviewForecastGet = defineQuery({
       if (deckIds && !deckIds.has(row.deckId)) continue
       // A card's row lists each topic path its tags reach: a topic's cards and its subtopics'.
       if (topicPath !== null && !row.topics.includes(topicPath)) continue
-      // When it enters the queue (`scheduleAvailability`): a cram session's hold and a burial
-      // count, so a buried card counts on the day its burial ends; none for a suspended, deleted
-      // or new (forgotten) card.
+      // A cram hold and a burial count, so a buried card counts the day its burial ends.
       const { availableAt } = scheduleAvailability(row, view)
       if (availableAt === null || availableAt >= end) continue
       const day = availableAt <= view.now ? view.today : view.dayOf(availableAt)
@@ -125,10 +120,7 @@ export const reviewIntervalsGet = defineQuery({
   ai: 'never',
   schema: z.object({
     cardId: entityId,
-    /**
-     * The session it's answered in: in one that doesn't reschedule (a preview), Again and Hard
-     * bring it back after a short delay, and Good and Easy end it (`ends`).
-     */
+    /** In a preview, Again and Hard bring it back soon; Good and Easy end it (`ends`). */
     sessionId: entityId.optional(),
   }),
   async run(
@@ -139,12 +131,10 @@ export const reviewIntervalsGet = defineQuery({
     hard: number
     good: number
     easy: number
-    /** The answers that end the card in this session, rescheduling nothing (a preview's). */
     ends?: ReviewRating[]
   }> {
     const session = sessionId ? await ctx.store.get('sessions', sessionId) : undefined
     const preview = session?.custom?.reschedule === false
-    // Shown for every card: the card and its schedule are all it needs.
     const view = await studyView(ctx, { cardIds: [cardId] })
     const card = view.cards.find((c) => c.id === cardId)
     if (!card) throw await noCard(ctx.store, cardId)
@@ -169,13 +159,10 @@ export const reviewIntervalsGet = defineQuery({
 export interface SessionSummary {
   id: string
   date: string
-  /** When its first card was shown: its first answer, less the time that card took. */
+  /** Its first answer less the time that card took: a review is timed at its answer. */
   startedAt: number
-  /** Its last answer. */
   endedAt: number
-  /** Answers given (a card answered three times counts three), as "28 cards in 22 minutes". */
   answers: number
-  /** Cards answered, each once. */
   cards: number
   durationMs: number
   lapses: number
@@ -192,7 +179,6 @@ function sessions(view: StudyView): Map<string, ReviewRow[]> {
 }
 
 function summarize(view: StudyView, id: string, reviews: readonly ReviewRow[]): SessionSummary {
-  // A review is timed at its answer: the session began as its first card was shown.
   const first = reviews[0]!
   const startedAt = first.at - first.durationMs
   return {
@@ -203,12 +189,10 @@ function summarize(view: StudyView, id: string, reviews: readonly ReviewRow[]): 
     answers: reviews.length,
     cards: new Set(reviews.map((r) => r.cardId)).size,
     durationMs: reviews.reduce((sum, r) => sum + r.durationMs, 0),
-    /** Its lapses: Again on cards in review (`answerIs('lapse')`). */
     lapses: reviews.filter((r) => countsAs(view, 'lapse', r)).length,
   }
 }
 
-/** Whether a review counts as `term` (`answerIs`), by its kind as the view's replay found it. */
 const countsAs = (view: StudyView, term: AnswerTerm, review: ReviewRow) =>
   answerIs(term, view.kindOf(review), review.rating)
 
@@ -223,11 +207,9 @@ export const reviewSessionGet = defineQuery({
   title: 'Review session',
   schema: z.object({
     sessionId: z.union([z.literal('latest'), entityId]),
-    /** Opaque; pass back `nextCursor`: the next of the session's cards. */
     cursor: z.string().regex(/^\d+$/).optional(),
   }),
   async run({ sessionId, cursor }, ctx) {
-    // A named session needs its own reviews and cards; the latest needs every review.
     const view = await studyView(ctx, sessionId === 'latest' ? 'all' : { sessionId })
     const all = sessions(view)
     const id =
@@ -248,17 +230,13 @@ export const reviewSessionGet = defineQuery({
       ...summarize(view, id, reviews),
       grades: gradeCounts(reviews),
       retention: retentionOf(graded, reviews.filter((r) => countsAs(view, 'lapse', r)).length),
-      /** The answers retention rests on (`answerIs('graded')`). */
       graded,
-      /** New cards first answered in it (`answerIs('learned')`), as Stats counts them. */
       learned: reviews.filter((r) => countsAs(view, 'learned', r)).length,
-      /** Cards first studied in the session that are still learning. */
       stillLearning: [...firstSeen].filter(learning).length,
       slipped: await slippedTopics(ctx, view, reviews),
       againPer20: againPer20(view, reviews),
       events: reviews.map((r) => ({
         cardId: r.cardId,
-        /** The card's state before it (new, learning, review, relearning), or cram. */
         kind: view.kindOf(r),
         rating: r.rating,
         revealMs: r.revealMs,
@@ -266,16 +244,10 @@ export const reviewSessionGet = defineQuery({
         position: r.position,
         panelsOpened: r.panelsOpened,
       })),
-      /** Where the AI's view of its cards starts (`cursor`). */
       cardsFrom: cursor ? Number(cursor) : 0,
     }
   },
-  /**
-   * The session's figures first, then its answers by card, last (each card once: its grades in
-   * order and the seconds spent), not one row an answer. A long session's cards are the most
-   * telling ones: most Again, then longest, `AI_SESSION_CARDS` a page from `cardsFrom`, with a
-   * cursor to the next. Before, the cards came first and a long session's figures were cut off.
-   */
+  // Figures first, so a long session's aren't cut off; then the most telling cards, by page.
   forAi({ events, againPer20: _rates, cardsFrom, ...session }) {
     const byCard = new Map<string, { cardId: string; grades: string[]; seconds: number }>()
     for (const event of events) {
@@ -306,16 +278,10 @@ export const reviewSessionGet = defineQuery({
   },
 })
 
-/** The most cards of a session the AI reads, the most telling first (`review.session.get`). */
 const AI_SESSION_CARDS = 50
 
-/** How many cards a block of a session's chart of Again answers holds. */
 export const AGAIN_BLOCK = 20
 
-/**
- * A session's answers in blocks of 20, in order, each with its Again answers (cramming aside):
- * how it held up as it went on. The last block holds what's left.
- */
 export function againBlocks(
   answers: readonly { rating: ReviewRating; kind: string }[],
 ): { answers: number; again: number }[] {
@@ -328,22 +294,14 @@ export function againBlocks(
   return blocks
 }
 
-/**
- * The chart's Again per 20 cards, block by block (`againBlocks`). The last block, when it holds
- * fewer, counts at its rate (rounded to a tenth), or not at all under half a block, so a short end
- * doesn't look like a recovery.
- */
+// A short last block counts at its rate, or not at all under half a block, so a short end
+// doesn't look like a recovery.
 function againPer20(view: StudyView, reviews: readonly ReviewRow[]): number[] {
   return againBlocks(reviews.map((r) => ({ rating: r.rating, kind: view.kindOf(r) })))
     .filter((block, i) => i === 0 || block.answers >= AGAIN_BLOCK / 2)
     .map((block) => Math.round(((block.again * AGAIN_BLOCK) / block.answers) * 10) / 10)
 }
 
-/**
- * The topics a session's cards were forgotten in most, most first, at most five: a lapse
- * (`answerIs('lapse')`, as the session's own count has it) counts in each topic its card is tagged
- * with.
- */
 async function slippedTopics(ctx: QueryContext, view: StudyView, reviews: readonly ReviewRow[]) {
   const cards = new Map(view.cards.map((card) => [card.id, card]))
   const lapses = new Map<string, number>()
@@ -361,7 +319,6 @@ async function slippedTopics(ctx: QueryContext, view: StudyView, reviews: readon
   return slipped.toSorted((a, b) => b.lapses - a.lapses || a.path.localeCompare(b.path)).slice(0, 5)
 }
 
-/** The sessions `review.session.list` gives without paging params. */
 const RECENT_SESSIONS = 20
 
 export const reviewSessionList = defineQuery({
@@ -372,17 +329,14 @@ export const reviewSessionList = defineQuery({
     const view = await studyView(ctx)
     const rows = [...sessions(view)].map(([id, reviews]) => summarize(view, id, reviews))
     const sorted = rows.toSorted((a, b) => b.startedAt - a.startedAt || compareIds(a.id, b.id))
-    // Without paging params, the most recent sessions alone, as before paging.
     if (!asksPage(params)) return sorted.slice(0, RECENT_SESSIONS)
     const { rows: page, paging } = pageOf(sorted, params)
     return asPage('sessions', page, paging)
   },
 })
 
-/**
- * Study days with at least one review, from the review buckets. A bucket counts on the day it
- * starts in: a day start that isn't on a quarter hour can shift a few minutes of reviews.
- */
+// A bucket counts on the day it starts in: a day start off the quarter hour can shift a few
+// minutes of reviews.
 export async function studiedDays(ctx: QueryContext, view: StudyView): Promise<Set<string>> {
   const buckets = await ctx.store.range('reviewBuckets', 'start', {})
   return new Set(buckets.map((bucket) => view.dayOf(bucket.start)))
@@ -433,7 +387,6 @@ export const cardHistoryGet = defineQuery({
   },
 })
 
-/** The session in progress on this device: the card to show, whether its answer shows, progress. */
 export const reviewCurrentGet = defineQuery({
   id: 'review.current.get',
   title: 'Current review',
@@ -441,7 +394,6 @@ export const reviewCurrentGet = defineQuery({
   async run(_params, ctx) {
     const session = await activeSession(ctx.store)
     if (!session) return null
-    // Shown for every card: today's and the session's reviews are all it needs.
     const view = await loadSessionView(ctx.store, ctx.settings, ctx.now, ctx.timeZone, session)
     const progress = progressOf(view, session)
     return {
@@ -455,26 +407,15 @@ export const reviewCurrentGet = defineQuery({
         session.revealed.position === progress.done + 1,
       done: progress.done,
       total: progress.total,
-      /** The next cards, to read ahead (their faces and media). */
       upcoming: progress.upcoming,
-      // Done for now: when the next learning card is due later today.
       ...(progress.nextDueAt === null ? {} : { nextDueAt: progress.nextDueAt }),
     }
   },
 })
 
-/**
- * From how many cards (`review.reschedule.count`) a change that recalculates schedules asks first
- * and shows its progress (storage.md §5, decision 8). Below it, a change runs at once.
- */
+// Below this many cards, a recalculating change runs at once without asking.
 export const RECALCULATE_ASK = 500
 
-/**
- * How many cards a change would recalculate the schedules of, and in how many decks: the cards
- * of the decks whose scheduler it makes different (`reschedules` on the command). Read before
- * the change runs, so an interface can say what a long one costs; none for a command that never
- * recalculates.
- */
 export const reviewRescheduleCount = defineQuery({
   id: 'review.reschedule.count',
   title: 'Cards a change recalculates',
@@ -492,11 +433,6 @@ export const reviewRescheduleCount = defineQuery({
 
 const NO_REACH: RescheduleReach = { cards: 0, decks: 0 }
 
-/**
- * What a call (its params validated) recalculates, read from `read` (the library, or a dry run
- * as earlier changes leave it): the cards of the decks whose scheduler its command's
- * `reschedules` makes different. Null for a command that never recalculates.
- */
 export async function rescheduleReach(
   def: CommandInfo,
   params: unknown,
@@ -506,8 +442,7 @@ export async function rescheduleReach(
   if (!def.reschedules) return null
   const change = await def.reschedules(params, read, commands)
   const deckIds = decksRescheduled(await readSchedulingInputs(read), change)
-  // Every card the recalculation reads (`rebuildSchedules`): a deleted card's schedule too, as
-  // its history still counts, so the count says what the change costs.
+  // A deleted card's schedule is rebuilt too, as its history still counts.
   let cards = 0
   let decks = 0
   for (const deckCards of await read.whereMany('cards', 'deckId', deckIds)) {
@@ -518,12 +453,8 @@ export async function rescheduleReach(
   return { cards, decks }
 }
 
-/**
- * A review session's own record on this device (its scope, when it started and ended, its custom
- * study): the one asked for, or the active one (not ended, the latest started); null when none.
- * `inProgress`: it's the review going on (not ended, started this study day), what holds sync
- * back and what Home offers to resume; one left open from an earlier day isn't.
- */
+// `inProgress`: not ended and started this study day; it holds sync back and Home offers to
+// resume it.
 export const reviewSessionStateGet = defineQuery({
   id: 'review.session.state.get',
   title: 'Review session on this device',
@@ -541,12 +472,7 @@ export const reviewSessionStateGet = defineQuery({
   },
 })
 
-/**
- * Today's study day, as every count of days reads it (`general.dayStart` in the device's time
- * zone): its date, when it starts and ends, its weekday (0: Sunday), the week's first day
- * (`general.weekStart`, the same way) and its place in the week. Interfaces count and label days from it, never from the
- * calendar.
- */
+// Interfaces count and label days from this, never from the calendar.
 export const reviewTodayGet = defineQuery({
   id: 'review.today.get',
   title: 'Today’s study day',
@@ -561,16 +487,11 @@ export const reviewTodayGet = defineQuery({
       end: studyDayStart(addDays(day, 1), ctx.timeZone, dayStart),
       weekday: weekday(day),
       weekStart,
-      /** Today's place in the week (0: its first day), as `review.streak.get`'s `week` has it. */
       inWeek: (weekday(day) - weekStart + 7) % 7,
     }
   },
 })
 
-/**
- * A card's history as its editor lists it: reviews and schedule changes (forget, due date), in
- * the order they replay in.
- */
 export const cardTimelineGet = defineQuery({
   id: 'card.timeline.get',
   title: 'Card history',

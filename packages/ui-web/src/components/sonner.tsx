@@ -9,7 +9,6 @@ import {
 } from 'lucide-react'
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
 
-/** Toasts, in the app's theme (`theme`: the one its settings chose). */
 const Toaster = ({ theme = 'system', ...props }: ToasterProps) => {
   return (
     <Sonner
@@ -35,6 +34,5 @@ const Toaster = ({ theme = 'system', ...props }: ToasterProps) => {
   )
 }
 
-// Toasts are raised with `toast`, shown by the one `Toaster` the app renders.
 export { toast } from 'sonner'
 export { Toaster }

@@ -23,13 +23,11 @@ import {
 
 type Impact = QueryMap['proposal.impact.get']['result']
 
-/** How many changes wait for the user, across the pending proposals (the sidebar's badge). */
 export function usePendingCount(): number {
   const pending = useQuery('proposal.list', {})
   return pending?.reduce((sum, proposal) => sum + proposal.items, 0) ?? 0
 }
 
-/** One proposal waiting: where it came from, its items, Reject all and Apply. */
 function Section({
   proposal,
   impact,
@@ -41,7 +39,6 @@ function Section({
   proposal: ProposalRow
   impact: Impact
   chatTitle: string | null
-  /** The commands it runs, in place of the changes as they read. */
   log: boolean
   onBrowse: (query: string) => void
   onOpenChat: (chatId: string) => void
@@ -94,11 +91,6 @@ function Section({
   )
 }
 
-/**
- * Pending changes: every proposal the AI or MCP made that waits for the user, newest first,
- * each with where it came from, its items as the review shows them, and its own Reject all and
- * Apply (one undo step each). Opened by `ui.pendingChanges.open`.
- */
 export function PendingChanges() {
   const t = useT()
   const { bus } = useDevice()
@@ -129,8 +121,7 @@ export function PendingChanges() {
     },
     [open],
   )
-  // Once the last change waiting is applied or rejected, there's nothing left to do here: it
-  // closes. Opened with nothing waiting, it stays and says so.
+  // Closes once the last waiting change is dealt with; opened with nothing waiting, it stays.
   const hadChanges = useRef(false)
   useEffect(() => {
     if (!open) hadChanges.current = false

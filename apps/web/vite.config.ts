@@ -6,14 +6,10 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// Workspace packages resolve to their TypeScript source (see `@keiko/source` in package exports).
 const conditions = ['@keiko/source', 'module', 'browser', 'development|production']
 
-/**
- * Markdown's dependencies whose browser build needs the DOM (`DOMParser`, `document`), which a
- * worker doesn't have (the device runs in one: storage.md §4): their worker build instead, which
- * runs on the page too. Found through pnpm's links to every installed package.
- */
+// These Markdown dependencies' browser builds need the DOM, which the device's worker lacks: use
+// their worker builds, which run on the page too.
 const workerBuild = (name: string) =>
   join(
     realpathSync(
@@ -34,8 +30,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    // The app opens with no network: its files are cached by a service worker, updated in the
-    // background and used at the next start.
+    // Offline: a service worker caches the app, updated in the background and used at the next start.
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
@@ -48,14 +43,11 @@ export default defineConfig({
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }],
       },
       workbox: {
-        // `mjs`: pdf.js's worker, which the document viewer needs offline; `wasm`: SQLite, which
-        // the Anki import reads packages with.
+        // `mjs`: pdf.js's worker; `wasm`: SQLite, for the Anki import.
         globPatterns: ['**/*.{js,mjs,wasm,css,html,svg,woff2}'],
-        // The app's code must be precached to open offline, whatever its size (Workbox skips
-        // files over 2 MiB by default, and the build fails).
+        // Workbox skips files over 2 MiB by default and the build fails; the app must be precached whole.
         maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
-        // CJK and Arabic fonts come in a hundred slices each: the browser fetches the ones a page
-        // needs, kept once fetched; one not fetched yet, offline, falls back to a system font.
+        // CJK and Arabic fonts come in a hundred slices each: fetched as needed, kept once fetched.
         globIgnores: ['**/noto-{sans,serif}-{jp,sc,kr}-*', '**/ibm-plex-sans-arabic-*'],
         runtimeCaching: [
           {
@@ -63,9 +55,8 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: { cacheName: 'language-fonts' },
           },
-          // Account pictures, for offline: Keiko's own are named by their file's hash, so one
-          // address never changes (the server redirects it to the stored file: an opaque
-          // response, kept as it is); a provider's are kept and refreshed when online.
+          // Keiko's own pictures are named by their hash, so an address never changes (the server redirects
+          // to the stored file: an opaque response); a provider's are refreshed when online.
           {
             urlPattern: ({ url }) => /\/api\/pictures\/[^/]+\/[^/]+$/.test(url.pathname),
             handler: 'CacheFirst',
@@ -90,17 +81,15 @@ export default defineConfig({
             },
           },
         ],
-        // The API is never cached: it's the server's answer or nothing.
         navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],
-  // SQLite's WebAssembly build loads its own files: left out of dependency optimisation (its docs).
+  // SQLite's wasm build loads its own files.
   optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
   worker: { format: 'es' },
   server: {
     port: 5173,
-    // The API on the same origin, as in production (`/api` in front of the server).
     proxy: {
       '/api': { target: 'http://localhost:3000', rewrite: (path) => path.replace(/^\/api/, '') },
     },

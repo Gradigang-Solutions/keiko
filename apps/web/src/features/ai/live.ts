@@ -3,7 +3,6 @@ import type { AnswerEnd, AnswerEvent, LiveAnswer } from '@keiko/commands'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 
-/** A tool call as the chat shows it: what was called, and what it answered once it has. */
 export interface ToolView {
   id: string
   name: string
@@ -11,10 +10,6 @@ export interface ToolView {
   result?: { content: string; error: boolean; info?: ToolResultInfo }
 }
 
-/**
- * A stretch of an answer as it's written: what the model wrote, thought and called, until it's
- * kept as a message (`savedAs`), when the chat shows that message instead.
- */
 export interface Segment {
   savedAs: string | null
   text: string
@@ -24,12 +19,10 @@ export interface Segment {
   sources: { url: string; title: string }[]
 }
 
-/** The answer being written in a chat, as the screen draws it. */
 export interface LiveView {
   segments: Segment[]
   running: boolean
   end: AnswerEnd | null
-  /** When its last piece came (ms): a pause in its text shows it's still at work. */
   lastAt: number
 }
 
@@ -42,7 +35,6 @@ const blank = (): Segment => ({
   sources: [],
 })
 
-/** Adds one event to the view, in place. */
 function apply(view: LiveView, event: AnswerEvent) {
   if (event.type === 'start') {
     view.running = true
@@ -90,17 +82,13 @@ function apply(view: LiveView, event: AnswerEvent) {
   }
 }
 
-/** A copy React sees as new, segments included (they change in place as events come). */
+/** Segments change in place, so React needs a fresh copy. */
 const snapshot = (view: LiveView): LiveView => ({
   ...view,
   segments: view.segments.map((segment) => ({ ...segment, tools: [...segment.tools] })),
 })
 
-/**
- * The answer being written in a chat, followed piece by piece: the device's answer as it stands
- * first, then each piece as the worker sends it (numbered, so none is missed or counted twice),
- * drawn once per frame.
- */
+/** Pieces are numbered, so none is missed or counted twice; drawn once per frame. */
 export function useLiveAnswer(chatId: string): LiveView | null {
   const device = useDevice()
   const [view, setView] = useState<LiveView | null>(null)

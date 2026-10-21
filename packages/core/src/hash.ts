@@ -1,8 +1,5 @@
-/**
- * SHA-256, synchronous and pure: ids derived from outside data (an Anki note's guid) must come out
- * the same inside a deterministic command run, on every platform. Web Crypto's digest is async and
- * not everywhere.
- */
+// Synchronous and pure: derived ids must be deterministic inside a command run, and Web
+// Crypto's digest is async.
 
 const K = new Uint32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -17,7 +14,7 @@ const K = new Uint32Array([
 
 const rotr = (x: number, n: number) => (x >>> n) | (x << (32 - n))
 
-/** UTF-8 bytes of a string (core has no DOM or Node text encoders). */
+// Core has no DOM or Node text encoders.
 export function utf8(text: string): Uint8Array {
   const bytes: number[] = []
   for (const char of text) {
@@ -37,7 +34,6 @@ export function utf8(text: string): Uint8Array {
   return new Uint8Array(bytes)
 }
 
-/** How many bytes `text` takes in UTF-8, counted without encoding it. */
 export function utf8Length(text: string): number {
   let length = 0
   for (const char of text) {
@@ -111,10 +107,6 @@ export function hex(bytes: Uint8Array): string {
   return out
 }
 
-/**
- * A UUID (version 8, RFC 9562) derived from `name`: the same name gives the same id on every
- * device, so things imported twice, or on two devices, land on the same ids.
- */
 export function derivedId(name: string): string {
   const bytes = sha256(utf8(name)).slice(0, 16)
   bytes[6] = (bytes[6]! & 0x0f) | 0x80

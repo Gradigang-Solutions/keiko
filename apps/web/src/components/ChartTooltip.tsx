@@ -1,11 +1,9 @@
-/** A chart's point: its label on the axis, its value (null where there's none) and what hovering it says. */
 export interface ChartPoint {
   label: string
   value: number | null
   tooltip: string
 }
 
-/** The box hovering a bar or a point shows: at once, as the pointer moves over its column. */
 export function Hovered({
   active,
   payload,

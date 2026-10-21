@@ -11,53 +11,35 @@ export const fieldFormats = ['markdown', 'html'] as const
 export type FieldFormat = (typeof fieldFormats)[number]
 
 export interface NoteTypeField {
-  /** Stable: notes keep values by field id, so renaming a field touches no note. */
   id: string
   name: string
-  /** Markdown for fields written in Keiko; HTML for imported ones (never read as Markdown). */
   format: FieldFormat
 }
 
 export interface NoteTypeTemplate {
-  /** Stable: a card names its template by id. */
   id: string
   name: string
   front: string
   back: string
 }
 
-/** A note type (import.md §2): fields, card templates and styling. */
 export interface NoteTypeSnapshot {
   name: string
-  /** `cloze`: one card per cloze number, from its single template. */
   kind: 'normal' | 'cloze'
   fields: NoteTypeField[]
   templates: NoteTypeTemplate[]
   css: string
-  /** How its own colours meet the theme (`colorsOf`); each on unless false. */
   colors?: NoteTypeColors
-  /**
-   * Whether its cards' sounds play on their own: as Review's setting says on each device (unless
-   * false), or never (the sound is a hint, or the answer).
-   */
   autoplay?: boolean
   createdAt: number
 }
 
-/**
- * How a note type's own colours meet the theme (`themeColors` in `packages/markdown`), each on
- * unless false, for a design whose colours are meant:
- * - `paper`: a plain white background and black text give way to the theme's paper and ink;
- * - `text`: other text colours keep their hue with a lightness that reads on the theme;
- * - `drawings`: on the dark theme, pictures drawn on white turn light on dark.
- */
 export interface NoteTypeColors {
   paper?: boolean
   text?: boolean
   drawings?: boolean
 }
 
-/** A note type's colour choices, each on unless set to false. */
 export function colorsOf(type: Pick<NoteTypeSnapshot, 'colors'>): Required<NoteTypeColors> {
   return {
     paper: type.colors?.paper !== false,
@@ -71,10 +53,6 @@ export type NoteType = NoteTypeSnapshot & { id: string; builtIn: boolean }
 const CSS = '.card { font-size: 1.2rem; text-align: center; }'
 const answer = (front: string, back: string) => `${front}\n\n<hr id="answer">\n\n${back}`
 
-/**
- * Built-in note types: defined here, the same on every device, never events. They can't be
- * changed; users duplicate one to make their own.
- */
 export const builtInNoteTypes: readonly NoteType[] = [
   {
     id: 'basic',
@@ -146,7 +124,6 @@ export const builtInNoteTypes: readonly NoteType[] = [
 
 export const builtInNoteTypeIds: ReadonlySet<string> = new Set(builtInNoteTypes.map((t) => t.id))
 
-/** A note's field values by field name (as templates and callers name them). */
 export function fieldsByName(
   noteType: Pick<NoteTypeSnapshot, 'fields'>,
   values: Readonly<Record<string, string>>,
@@ -154,14 +131,9 @@ export function fieldsByName(
   return Object.fromEntries(noteType.fields.map((field) => [field.name, values[field.id] ?? '']))
 }
 
-/** The slot of the card asking cloze number `n`. */
 export const clozeSlot = (n: number) => `c${n}`
 
-/**
- * The cards a note has, by slot (a template id, or `c1`, `c2`… for a cloze type): as in Anki, a
- * template whose front shows no field content makes no card, and a cloze type makes one card per
- * cloze number found in the fields its template passes through the cloze filter.
- */
+// As in Anki: a template whose front shows no field content makes no card.
 export function cardSlots(
   noteType: Pick<NoteTypeSnapshot, 'kind' | 'fields' | 'templates'>,
   values: Readonly<Record<string, string>>,
@@ -181,7 +153,6 @@ export function cardSlots(
     .map((template) => template.id)
 }
 
-/** The template a slot uses, and the cloze number it asks (cloze types). */
 export function templateOf(
   noteType: Pick<NoteTypeSnapshot, 'kind' | 'templates'>,
   slot: string,
@@ -198,45 +169,22 @@ export function templateOf(
 export const flagColors = ['red', 'orange', 'green', 'blue', 'pink', 'turquoise', 'purple'] as const
 export type FlagColor = (typeof flagColors)[number]
 
-/**
- * A card rendered, in parts: what each interface shows or reads (Review, the AI, the checks) is
- * taken from here, never worked out again from the HTML. HTML, fields' own Markdown rendered as
- * `renderField` does (as written without it).
- */
 export interface RenderedCard {
-  /** The front: the question. */
   question: string
-  /** The whole back. */
   back: string
-  /**
-   * What the back shows above its answer line (`<hr id=answer>`, at any depth): usually the
-   * question again. Null when it has none.
-   */
   aboveLine: string | null
-  /**
-   * What the back shows below its answer line, inside the elements the line sits in (opened
-   * again, so a `<div class>` around it still styles it); the whole back when it has none, as
-   * Anki shows it.
-   */
+  /** The whole back when there's no answer line, as Anki shows it. */
   answer: string
-  /** A cloze card's answer: the content of each of its deletions, in order; empty otherwise. */
   clozes: string[]
-  /** The media files the faces name (fields', templates'), each once. */
   media: string[]
 }
 
-/** Anki's answer line: an `<hr>` with the id `answer`, quoted or not. */
 const ANSWER_LINE = /<hr\b[^>]*?\bid\s*=\s*(["']?)answer\1(?=[\s/>])[^>]*>/i
 
-/** Elements that never hold content, so never stay open. */
 const VOID = new Set(
   'area base br col embed hr img input link meta param source track wbr'.split(' '),
 )
 
-/**
- * A back split at its answer line: what's above it, and what's below it with the elements still
- * open at the line opened again (a line nested in a `<div>` keeps the answer in that `<div>`).
- */
 function splitAtAnswerLine(back: string): { aboveLine: string | null; answer: string } {
   const line = ANSWER_LINE.exec(back)
   if (!line) return { aboveLine: null, answer: back }
@@ -256,19 +204,13 @@ function splitAtAnswerLine(back: string): { aboveLine: string | null; answer: st
   }
 }
 
-/** A card's faces, as parts (`RenderedCard`). */
 export function renderCard(input: {
   noteType: Pick<NoteTypeSnapshot, 'name' | 'kind' | 'fields' | 'templates'>
   values: Readonly<Record<string, string>>
   slot: string
   tags: readonly string[]
-  /** Full deck path, `A::B`. */
   deckPath: string
   flag: FlagColor | null
-  /**
-   * Renders a field's value as its format says before the templates use it (an interface's
-   * Markdown renderer); values go in as they are without it.
-   */
   renderField?: (value: string, format: FieldFormat) => string
 }): RenderedCard {
   const found = templateOf(input.noteType, input.slot)
@@ -303,21 +245,17 @@ export function renderCard(input: {
   }
 }
 
-/** Characters Anki's template syntax gives meaning to, refused in field names. */
 export const FIELD_NAME = /^[^:{}"#^/\s][^:{}"]*$/
 
-/** Why a field name can't be used, or null: syntax characters, or a special field's name. */
 export function fieldNameProblem(name: string): string | null {
   if (!FIELD_NAME.test(name)) return 'A field name can’t start with #, ^, / or contain :, {, } or "'
   const special = [...SPECIAL_FIELDS].find((s) => s.toLowerCase() === name.toLowerCase())
   return special ? `"${special}" is a special field templates fill in themselves` : null
 }
 
-/** The first name that repeats (case-insensitive). */
 const repeated = (names: string[]) =>
   names.find((name, i) => names.findIndex((n) => n.toLowerCase() === name.toLowerCase()) !== i)
 
-/** Why a note type can't work, or null (fields, templates and kind checked together). */
 export function noteTypeProblem(
   type: Pick<NoteTypeSnapshot, 'kind' | 'fields' | 'templates'>,
 ): string | null {
@@ -329,7 +267,6 @@ export function noteTypeProblem(
     const problem = fieldNameProblem(f.name)
     if (problem) return problem
   }
-  // Templates name fields exactly, as rendering looks them up.
   const names = new Set(type.fields.map((f) => f.name))
   for (const t of type.templates) {
     for (const name of [...templateFieldNames(t.front), ...templateFieldNames(t.back)]) {

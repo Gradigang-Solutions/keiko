@@ -28,11 +28,6 @@ import { NONE } from '@/components/DeckSelect'
 import { ShowMore } from '@/components/ShowMore'
 import { MasteryBar } from '@/components/Topic'
 
-/**
- * Stats: reviews, retention, time, learning and streak for a range and a scope (a deck, a
- * topic, everything), the review history, retention by week, the forecast, time studied, the
- * answer buttons, and the decks and topics; on a phone, the essentials.
- */
 export function Stats() {
   const t = useT()
   const phone = usePhone()
@@ -107,7 +102,6 @@ function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phon
   const topic = topics && scope.topicId ? topics.find((x) => x.id === scope.topicId) : null
   const setScope = (next: Scope) =>
     void bus.execute('ui.stats.scope.set', next).catch(console.error)
-  /** The review log behind what's shown (`stats.export`), as a download. */
   const exportLog = async () => {
     try {
       const file = await bus.execute('stats.export', {
@@ -272,8 +266,7 @@ function Kpis({
   const format = useFormat()
   const minute = useMinute()
   const read = useQueryOrNull('stats.summary.get', { range, scope }, [minute], true)
-  // Another range or scope keeps the numbers shown until the new ones arrive (with the range
-  // they were for), so the cards don't empty and shift in between.
+  // Keeps the numbers until the new ones arrive, so the cards don't empty and shift.
   const kept = useLastAnswer(read === undefined ? undefined : { summary: read, range })
   const summary = kept?.summary
   const streak = useQuery('review.streak.get', undefined, [minute], true)
@@ -335,8 +328,6 @@ function Kpis({
         ))}
       </div>
     )
-  // One strip, as a topic's: the five side by side between hairlines, their figures and padding
-  // shrinking with the strip's width (`cqi`) rather than wrapping.
   return (
     <div className="@container">
       <div className="grid grid-cols-5 rounded-xl border border-line bg-surface">
@@ -366,16 +357,13 @@ function History({ range, scope }: { range: StatsRange; scope: Scope }) {
   const t = useT()
   const format = useFormat()
   const minute = useMinute()
-  // Another range or scope keeps the calendar shown (with its range) until the new one is read.
   const read = useQueryOrNull('stats.heatmap.get', { range, scope }, [minute], true)
   const kept = useLastAnswer(read === undefined ? undefined : { heat: read, range })
   const heat = kept?.heat
-  // Today's study day, and the weekday the week starts on.
   const study = useQuery('review.today.get', undefined, [minute], true)
   const today = study?.day
   if (!heat || !study || !today || !kept) return <div className="h-[126px]" />
   range = kept.range
-  // The range's days; all of them from the first review, at least a year's.
   const days =
     statsRangeDays(range, today) ?? Math.max(365, daysBetween(heat[0]?.date ?? today, today) + 1)
   const durations = new Map(heat.map((day) => [day.date, day.durationMs]))
@@ -388,7 +376,7 @@ function History({ range, scope }: { range: StatsRange; scope: Scope }) {
       label={(day, count) => {
         const date = format.day(day, { day: 'numeric', month: 'short', year: 'numeric' })
         const reviews = t('stats.reviewsCount', { count })
-        // A day's time with its reviews, at least a minute (a few quick answers don't read as none).
+        // At least a minute: a few quick answers don't read as none.
         const ms = durations.get(day) ?? 0
         return count
           ? `${date}: ${reviews} · ${format.duration(Math.max(ms, 60_000))}`
@@ -408,7 +396,6 @@ function RetentionCard({ range, scope, goal }: { range: StatsRange; scope: Scope
     [useMinute()],
     true,
   )
-  // Kept (with its bucket) while another range is read.
   const kept = useLastAnswer(read === undefined ? undefined : { trend: read, bucket: wanted })
   const trend = kept?.trend
   const bucket = kept?.bucket ?? wanted
@@ -447,10 +434,6 @@ function RetentionCard({ range, scope, goal }: { range: StatsRange; scope: Scope
   )
 }
 
-/**
- * Reviews due today (every card due by now, a backlog included) and on each of the `days` after
- * it, for the scope; the last answer is kept while another scope is read.
- */
 function useForecast(scope: Scope, days: number) {
   const forecast = useLastAnswer(
     useQueryOrNull(
@@ -479,16 +462,12 @@ function ForecastTotal({ scope }: { scope: Scope }) {
   )
 }
 
-/**
- * Reviews due on each day from tomorrow, on a true scale. Today's are a line above it, every card
- * due by now and today's queue (what the day's limits leave of them): a backlog is what's left to
- * do now, not what's coming, so it doesn't set the chart's scale.
- */
+/** Today's backlog is a line above the chart, so it doesn't set the scale. */
 function Forecast({ scope, days }: { scope: Scope; days: number }) {
   const t = useT()
   const format = useFormat()
   const forecast = useForecast(scope, days)
-  // Today's queue is a deck's or the library's: a topic's has none.
+  // A topic has no queue.
   const queue = useQueryOrNull(
     'review.queue.get',
     scope.topicId ? null : { scope: scope.deckId ? { deckId: scope.deckId } : {} },
@@ -529,7 +508,7 @@ function TimeCard({ scope }: { scope: Scope }) {
   const time = useLastAnswer(
     useQueryOrNull('stats.time.get', { days: 14, scope }, [useMinute()], true),
   )
-  // Averaged from the first day with time on: days before studying started don't count.
+  // Days before studying started don't count.
   const first = time?.findIndex((day) => day.minutes > 0) ?? -1
   const average =
     time && first >= 0
@@ -584,7 +563,6 @@ function AnswersCard({ range, scope }: { range: StatsRange; scope: Scope }) {
   )
 }
 
-/** By deck's and By topic's tables: the same height at most, scrolling under a sticky header. */
 const tableScroll = '-mx-5 max-h-[480px] overflow-auto'
 const tableHead = 'sticky top-0 border-b border-line-soft bg-surface text-[11.5px] text-ink-4'
 
@@ -596,7 +574,6 @@ function ByDeck({ range, goal }: { range: StatsRange; goal: number }) {
     { deck: false, reviews: true, retention: true, time: true, mature: true },
     { by: 'reviews', descending: true },
   )
-  // The query sorts the decks, a page at a time.
   const pages = usePages(
     'stats.byDeck.get',
     { range, sort: deckSorts[sort.by], descending: sort.descending },
@@ -659,7 +636,6 @@ function ByDeck({ range, goal }: { range: StatsRange; goal: number }) {
   )
 }
 
-/** What `stats.byDeck.get` sorts by for each column of By deck. */
 const deckSorts = {
   deck: 'name',
   reviews: 'reviews',
@@ -668,7 +644,6 @@ const deckSorts = {
   mature: 'mature',
 } as const
 
-/** What `stats.byTopic.get` sorts by for each column of By topic. */
 const topicSorts = {
   topic: 'name',
   retention: 'retention',
@@ -676,13 +651,8 @@ const topicSorts = {
   mastery: 'weakest',
 } as const
 
-/** The weakest topics a phone shows. */
 const PHONE_WEAKEST = 6
 
-/**
- * Topics with cards: on a phone the six weakest, on a wider screen a table sorted by any column,
- * weakest first to start with, a page at a time.
- */
 function ByTopic({
   range,
   goal,
@@ -699,7 +669,6 @@ function ByTopic({
     { topic: false, retention: true, again: true, mastery: true },
     { by: 'mastery', descending: false },
   )
-  // The query sorts the topics with cards, a page at a time; a phone reads the weakest alone.
   const pages = usePages(
     'stats.byTopic.get',
     phone

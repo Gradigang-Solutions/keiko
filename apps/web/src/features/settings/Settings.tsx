@@ -21,7 +21,6 @@ import { ConnectedAppsSettings } from './ConnectedApps'
 import { SyncAccountSettings } from './SyncAccount'
 import { settingDefault } from '@/lib/read'
 
-/** The sections, in the order the list shows them; the request log is a page of AI assistant. */
 const sections: { section: Exclude<SettingsSection, 'aiLog'>; title: MessageKey }[] = [
   { section: 'general', title: 'settings.general' },
   { section: 'review', title: 'settings.review' },
@@ -50,11 +49,6 @@ const pages: Record<SettingsSection, () => ReactNode> = {
 const open = (bus: ReturnType<typeof useDevice>['bus'], section?: SettingsSection) =>
   void bus.execute('nav.settings.open', section ? { section } : undefined).catch(console.error)
 
-/**
- * Settings: a section list beside the section's page, or beside a note type's (under Note
- * types); on a phone, the index of sections with the review settings inline, then each
- * section, or note type, on a page of its own.
- */
 export function Settings({
   section,
   noteTypeId,
@@ -71,7 +65,6 @@ export function Settings({
     if (!section) return <PhoneIndex />
     const title =
       section === 'aiLog' ? 'settings.aiLog' : sections.find((s) => s.section === section)!.title
-    // The AI log is a page of AI's: back there, not to the index.
     const back =
       section === 'aiLog'
         ? { label: t('settings.ai'), onBack: () => open(bus, 'ai') }
@@ -85,8 +78,6 @@ export function Settings({
     )
   }
   const current = noteType ? 'noteTypes' : (section ?? 'general')
-  // The AI log's table and a note type's page take the screen's width, without the section list
-  // (each has its way back).
   const fullWidth = current === 'aiLog' || noteType !== null
   const menu = fullWidth ? null : (
     <nav aria-label={t('screen.settings')} className="flex flex-col gap-0.5">
@@ -118,7 +109,6 @@ export function Settings({
   )
 }
 
-/** A row of the phone's index: a label, its value, a chevron. */
 function IndexRow({
   label,
   value,
@@ -141,7 +131,6 @@ function IndexRow({
   )
 }
 
-/** M11: scheduling and review inline, then the other sections. */
 function PhoneIndex() {
   const t = useT()
   const format = useFormat()

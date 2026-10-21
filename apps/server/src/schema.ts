@@ -1,13 +1,9 @@
 import type { Pool, PoolClient } from 'pg'
 
-/**
- * The server's own tables in Postgres, beside Better Auth's (users' libraries are SQLite files): devices
- * (server.md §3.3). Only adds what's missing.
- */
 export async function migrateServer(pool: Pool): Promise<void> {
   const client = await pool.connect()
   try {
-    // Concurrent starts wait for each other, as the store's `migrate` does.
+    // Concurrent starts wait for each other.
     await client.query('BEGIN')
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['keiko:migrate-server'])
     await createTables(client)
@@ -36,7 +32,6 @@ async function createTables(pool: PoolClient): Promise<void> {
   )
 }
 
-/** Removes the server's rows of a user (account deletion): their devices. */
 export async function deleteServerData(pool: Pool, userId: string): Promise<void> {
   await pool.query('DELETE FROM keiko_devices WHERE user_id = $1', [userId])
 }

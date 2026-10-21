@@ -1,11 +1,7 @@
 import { inflateSync, strFromU8 } from 'fflate'
 import type { ByteSource } from './source.ts'
 
-/**
- * A zip archive read from its central directory: only the entries asked for are read, so a
- * collection with gigabytes of media never sits in memory at once. Stored and deflated entries,
- * zip64 included (Anki writes both).
- */
+/** Read from the central directory, so gigabytes of media never sit in memory; zip64 included. */
 export interface ZipEntry {
   name: string
   /** 0 stored, 8 deflated. */

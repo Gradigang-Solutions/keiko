@@ -5,22 +5,14 @@ import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
 import { useLongChanges } from './LongChange'
 
-/** How long a command runs before the cue shows (storage.md §5, decision 8). */
 const CUE_AFTER_MS = 300
 
-/** Commands with screens of their own while they run (imports, restores, syncs): the long ones. */
 const ownScreen = new Set(commands.filter((c) => c.long).map((c) => c.id))
 
-/**
- * A quiet bar along the top of the window while a command has run for more than 300 ms, filling
- * as it reports progress, so nothing slow looks frozen (storage.md §5). Not over a change whose
- * own progress shows (`LongChangesProvider`).
- */
 export function ActivityCue() {
   const t = useT()
   const { bus } = useDevice()
   const { showing } = useLongChanges()
-  /** Runs past the delay, by key, with their latest progress. */
   const [slow, setSlow] = useState<ReadonlyMap<number, Progress | null>>(new Map())
   useEffect(() => {
     const running = new Map<number, Progress | null>()
@@ -56,7 +48,6 @@ export function ActivityCue() {
     }
   }, [bus])
   if (slow.size === 0 || showing) return null
-  // The latest run reporting progress decides the bar; without one, it pulses.
   const progress = [...slow.values()].findLast((p) => p?.total)
   const share = progress?.total ? Math.min(progress.done / progress.total, 1) : null
   return (

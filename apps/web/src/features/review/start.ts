@@ -5,16 +5,11 @@ import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 
-/** Where a session's screen is; the caught-up screen when nothing was due. */
 export const reviewPath = (sessionId: string) => `/review/${encodeURIComponent(sessionId)}`
 export const caughtUpPath = (nextDueAt: number | null) =>
   nextDueAt === null ? '/review/caught-up' : `/review/caught-up?next=${nextDueAt}`
 
-/**
- * Starts a review and opens it: a session left open ends first (a new one never ends another by
- * itself). With nothing to study, today's queue opens "You're all caught up"; a custom session
- * says no cards match.
- */
+/** A session left open ends first: starting one never ends another by itself. */
 export function useStartReview() {
   const { bus } = useDevice()
   const router = useRouter()

@@ -3,17 +3,9 @@ import { PanelLeft } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 
-/** The narrowest a side panel gets, and the widest (never more than 40% of the window). */
 const MIN_WIDTH = 200
 const MAX_WIDTH = 480
 
-/**
- * A side panel at a screen's start (the topic tree, Ask AI's chats): the page's title and the
- * panel's toggle on top, its content scrolling below, its end edge dragged to resize it. Closed,
- * only the toggle shows, floating over the page's top-start corner and scrolling with it; the page
- * keeps its place. The screen keeps whether it's open and how wide (`ui.sidePanel.set`,
- * `ui.sidePanel.resize`).
- */
 export function SidePanel({
   open,
   width,
@@ -28,15 +20,10 @@ export function SidePanel({
   open: boolean
   width: number
   title: string
-  /** The toggle's name: "Show the topic tree". */
   toggleLabel: string
-  /** The edge's name: "Resize the topic tree". */
   resizeLabel: string
-  /** Beside the toggle: the panel's own buttons. */
   actions?: ReactNode
-  /** Only on wide windows (`lg`), toggle included. */
   wideOnly?: boolean
-  /** The panel's placement in the screen (sticky, full height…). */
   className?: string
   children: ReactNode
 }) {

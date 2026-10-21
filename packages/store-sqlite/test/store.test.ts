@@ -26,7 +26,6 @@ describe('sqlite store', () => {
           else for (const version of arrived) await store.merge([version])
           const newest = arrived.reduce((a, b) => (a.hlc > b.hlc ? a : b))
           expect((await store.get('settings', 'k')) ?? null).toEqual(newest.row)
-          // Taken in from the server: nothing of it is this device's to push.
           expect(await store.pendingCount()).toBe(0)
         },
       ),

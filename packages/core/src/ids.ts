@@ -1,19 +1,12 @@
-/**
- * Id generation. Commands never generate ids themselves: they call `ctx.ids.next()`, which
- * the bus backs with one of these generators (sequential ids in tests, so they're predictable).
- */
 export interface IdGenerator {
   next(): string
 }
 
 export interface UuidV7Options {
-  /** Wall-clock milliseconds. */
   now?: () => number
-  /** Fills the array with random bytes. */
   random?: (bytes: Uint8Array) => Uint8Array
 }
 
-/** Time-ordered UUIDv7 ids (RFC 9562). The default for real devices. */
 export function createUuidV7Ids(options: UuidV7Options = {}): IdGenerator {
   const now = options.now ?? (() => Date.now())
   const random = options.random ?? defaultRandom
@@ -34,14 +27,13 @@ export function createUuidV7Ids(options: UuidV7Options = {}): IdGenerator {
   }
 }
 
-/** Web Crypto exists in browsers, Node and (polyfilled) React Native; core has no DOM types. */
+// Through `globalThis`: core has no DOM types.
 function defaultRandom(bytes: Uint8Array): Uint8Array {
   const { crypto } = globalThis as { crypto?: { getRandomValues(array: Uint8Array): Uint8Array } }
   if (!crypto) throw new Error('No crypto.getRandomValues: pass `random` to createUuidV7Ids')
   return crypto.getRandomValues(bytes)
 }
 
-/** Predictable ids (`id-000001`, `id-000002`, …) for tests. They sort in creation order. */
 export function createSequentialIds(prefix = 'id'): IdGenerator {
   let n = 0
   return {

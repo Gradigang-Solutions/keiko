@@ -33,11 +33,9 @@ describe('bus', () => {
     await app.bus.execute('settings.appearance.theme.set', { value: 'keikoDark' })
     await app.bus.execute('app.undo')
 
-    // Every run was reported, once, as a success.
     expect(errors).toHaveLength(app.runs.length)
     expect(app.runs.every((run) => run.status === 'ok')).toBe(true)
     expect(await app.bus.query('settings.get', {})).toMatchObject({ 'appearance.theme': 'system' })
-    // Undone once: the step left the undo stack, so redo brings it back.
     await app.bus.execute('app.redo')
     expect(await app.bus.query('settings.get', {})).toMatchObject({
       'appearance.theme': 'keikoDark',

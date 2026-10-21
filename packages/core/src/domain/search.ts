@@ -1,34 +1,9 @@
-/**
- * The search language, as Anki's (its manual's "Searching"): what Browse, `card.search`,
- * `card.count` and a bulk command's `query` read. The AI and MCP clients know Anki's, so this is it.
- *
- *   dog cat            both (and binds tighter than or)      dog or cat   either
- *   -cat               not                                   (dog or cat) -mouse
- *   "a dog"            a phrase   d_g one character   d*g any characters   \* \_ \" \: \( \) literal
- *   w:dog              a whole word   re:d.g a regular expression   nc:uber without accents (über)
- *   front:dog          the field named front is exactly dog (any case); front:*dog* holds it,
- *                      front: is empty, front:_* isn't, fr*:dog any field whose name starts fr,
- *                      front:re:… front:nc:…; a name no note type has finds nothing
- *   tag:animal         the tag and its children (animal::mammal); tag:none no tags
- *   deck:french        the deck and its subdecks   preset:"Default"   note:Basic   card:1 / card:Forward
- *   is:new learn review due suspended buried       flag:0 (none) … flag:7
- *   prop:ivl>=10 due=1 reps<10 lapses>3 ease!=2.5 pos<=100 s>21 d>0.3 r<0.9   (< <= > >= = !=)
- *                      (pos: the new-card order; unlike Anki's, a studied card keeps its place)
- *   added:1 (today) rated:7 rated:7:1 (Again; 2 Hard, 3 Good, 4 Easy) introduced:7 resched:7
- *   nid:… cid:… mid:… did:…   (ids, comma-separated)
- *   proposal:<id> the cards a proposal changes   proposal:<id>/<itemId> those one of its items does
- *
- * What Keiko can't answer is refused with why, never quietly empty: `edited:` (notes don't keep
- * when they were edited), `dupe:`, `deck:filtered` and `deck:current`, `is:buried-manually` and
- * `is:buried-sibling` (a burial doesn't say which). Keiko's own: `is:learning` (as `is:learn`),
- * `is:flagged` (any flag), `proposal:` (what "Browse these cards" opens on).
- */
+// Anki's search language. What Keiko can't answer is refused with why, never quietly empty.
 
 export class SearchSyntaxError extends Error {
   override name = 'SearchSyntaxError'
 }
 
-/** The statuses a card has, as the commands work them out: what `is:` terms ask. */
 export const cardStatuses = [
   'new',
   'learning',
@@ -40,7 +15,6 @@ export const cardStatuses = [
 ] as const
 export type CardStatus = (typeof cardStatuses)[number]
 
-/** `is:` values: Anki's, and Keiko's own names for the same. */
 const isValues: Record<string, CardStatus> = {
   new: 'new',
   learn: 'learning',
@@ -66,13 +40,10 @@ export const searchProperties = [
 export type SearchProperty = (typeof searchProperties)[number]
 type Comparison = '<' | '<=' | '>' | '>=' | '=' | '!='
 
-/** Recent activity, by study days back (1 is today). */
 export type RecentKind = 'added' | 'rated' | 'introduced' | 'resched'
 
-/** How a text or field term matches. */
 interface TextMatch {
   pattern: RegExp
-  /** `nc:`: compare without combining marks (accents). */
   plain?: boolean
 }
 
@@ -91,22 +62,16 @@ export type SearchTerm =
   | { kind: 'ids'; of: 'cid' | 'nid' | 'mid' | 'did'; ids: readonly string[] }
   | { kind: 'proposal'; proposalId: string; itemId: string | null }
 
-/** A parsed query: terms joined by and, or, not. */
 export type SearchNode =
   | { op: 'and' | 'or'; nodes: SearchNode[] }
   | { op: 'not'; node: SearchNode }
   | { op: 'term'; term: SearchTerm }
 
-/** A token of a query, with where it is: `query.slice(start, end)` is its source. */
 type SearchToken = { start: number; end: number } & (
   | { type: 'open' | 'close' | 'and' | 'or' | 'not' }
   | { type: 'word'; text: string; quoted: boolean; negated: boolean }
 )
 
-/**
- * The query's tokens: words (escapes kept, to read later; quotes gone), parentheses, `-` before a
- * group, and, or. An unclosed quote throws a `SearchSyntaxError`.
- */
 function tokenizeSearch(query: string): SearchToken[] {
   const tokens: SearchToken[] = []
   let i = 0
@@ -126,7 +91,6 @@ function tokenizeSearch(query: string): SearchToken[] {
       i++
       continue
     }
-    // A word: up to a space or a parenthesis outside quotes; quotes may open it or follow `key:`.
     const start = i
     let text = ''
     let quoted = false
@@ -163,11 +127,6 @@ function tokenizeSearch(query: string): SearchToken[] {
   return tokens
 }
 
-/**
- * `query` as a tree of terms. Terms side by side are all required, `or` between two takes either
- * (and binds tighter), `-` negates a term or a group, parentheses group. An empty query is every
- * card.
- */
 export function parseSearch(query: string): SearchNode {
   const tokens = tokenizeSearch(query)
   let at = 0
@@ -218,7 +177,6 @@ export function parseSearch(query: string): SearchNode {
   return tree
 }
 
-/** The index of `text`'s first `:` that isn't escaped, or -1. */
 function keyEnd(text: string): number {
   for (let i = 0; i < text.length; i++) {
     if (text[i] === '\\') i++
@@ -227,12 +185,10 @@ function keyEnd(text: string): number {
   return -1
 }
 
-/** `text` with its escapes read (`\:` is `:`). */
 const unescaped = (text: string) => text.replace(/\\(.)/g, '$1')
 
 const escapeRegExp = (text: string) => text.replace(/[.+?^${}()|[\]\\*]/g, '\\$&')
 
-/** Anki's wildcards as a regular expression: `*` any characters, `_` one; `\*` `\_` literal. */
 function globSource(text: string): string {
   let source = ''
   for (let i = 0; i < text.length; i++) {
@@ -245,10 +201,8 @@ function globSource(text: string): string {
   return source
 }
 
-/** The whole of a value, wildcards allowed, any case. */
 const glob = (text: string) => new RegExp(`^${globSource(text)}$`, 'isu')
 
-/** A name and the names nested under it (`a` and `a::b`), wildcards allowed, any case. */
 const nested = (text: string) => new RegExp(`^${globSource(text)}(?:::.*)?$`, 'isu')
 
 function regExp(source: string): RegExp {
@@ -259,10 +213,8 @@ function regExp(source: string): RegExp {
   }
 }
 
-/** Without combining marks: what `nc:` compares (über and uber alike). */
 export const withoutMarks = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '')
 
-/** A text term's match: `re:`, `w:`, `nc:`, or the text anywhere (wildcards allowed). */
 function textMatch(value: string, whole: boolean): TextMatch {
   const lower = value.toLowerCase()
   if (lower.startsWith('re:')) return { pattern: regExp(unescaped(value.slice(3))) }
@@ -300,7 +252,6 @@ const KEYS = new Set([
   'nc',
 ])
 
-/** One word of the query as a term. */
 function parseTerm(text: string): SearchTerm {
   const end = keyEnd(text)
   const key = end > 0 ? unescaped(text.slice(0, end)).toLowerCase() : null
@@ -311,7 +262,6 @@ function parseTerm(text: string): SearchTerm {
   const value = unescaped(raw)
   const lower = value.toLowerCase()
   if (!KEYS.has(key)) {
-    // A field, by its name (wildcards allowed): the whole field, as Anki matches it.
     return { kind: 'field', name: glob(text.slice(0, end)), match: textMatch(raw, true) }
   }
   switch (key) {
@@ -410,44 +360,29 @@ function parseTerm(text: string): SearchTerm {
   }
 }
 
-/** The terms of a tree, for a caller to read only what they need. */
 export function searchTerms(node: SearchNode): SearchTerm[] {
   if (node.op === 'term') return [node.term]
   if (node.op === 'not') return searchTerms(node.node)
   return node.nodes.flatMap(searchTerms)
 }
 
-/**
- * `key:value` as a term that finds exactly `value` (a deck path, a topic path, a note type's name,
- * an `is:` status, ids): quoted, with what the search would read otherwise escaped (`\` `*` `_`
- * `"` `(` `)` `:`). Every term the app writes into a query is made here, never by hand.
- */
+// Every term the app writes into a query is made here, never by hand.
 export function queryTerm(key: string, value: string): string {
   return `${key}:"${value.replace(/[\\*_"():]/g, '\\$&')}"`
 }
 
-/** The status an `is:` value names (Anki's `learn` is `learning`), or null for none. */
 export const searchStatus = (value: string): CardStatus | null =>
   isValues[value.toLowerCase()] ?? null
 
-/** A term a query requires at its top level, where it is in the query, and what it reads. */
 export interface TopLevelTerm {
-  /** `query.slice(start, end)` is the term as written (`-tag:"a b"`). */
   start: number
   end: number
   text: string
   negated: boolean
-  /** Its key lowercased (`tag`, `deck`, a field's name), or null for plain text. */
   key: string | null
-  /** What follows the key, quotes gone and escapes read. */
   value: string
 }
 
-/**
- * The terms `query` requires side by side at its top level, in order: what filter pills show. A
- * query whose top level is an `or`, or that can't be read, has none; terms inside parentheses
- * aren't top-level.
- */
 export function topLevelTerms(query: string): TopLevelTerm[] {
   let tokens: SearchToken[]
   try {
@@ -476,10 +411,6 @@ export function topLevelTerms(query: string): TopLevelTerm[] {
   return terms
 }
 
-/**
- * `query` also requiring `term`: added at the end, the query put in parentheses first when its top
- * level is an `or` (so `a or b` becomes `(a or b) term`, not `a or (b term)`).
- */
 export function withQueryTerm(query: string, term: string): string {
   const current = query.trim()
   if (!current) return term
@@ -487,7 +418,7 @@ export function withQueryTerm(query: string, term: string): string {
   try {
     tokens = tokenizeSearch(current)
   } catch {
-    // A query that can't be read stays as it is; the term goes after it.
+    // An unreadable query stays as it is; the term goes after it.
   }
   let depth = 0
   let or = false
@@ -499,7 +430,6 @@ export function withQueryTerm(query: string, term: string): string {
   return or ? `(${current}) ${term}` : `${current} ${term}`
 }
 
-/** `query` without its top-level term written `text` (one of `topLevelTerms`), the rest as it was. */
 export function withoutQueryTerm(query: string, text: string): string {
   const term = topLevelTerms(query).find((t) => t.text === text)
   if (!term) return query
@@ -508,33 +438,22 @@ export function withoutQueryTerm(query: string, text: string): string {
   return before && after ? `${before} ${after}` : before || after
 }
 
-/** What the matcher needs to know about one card; what a query doesn't ask can be left out. */
 export interface SearchableCard {
   id: string
   noteId: string
-  /** Its note's field values, as plain text (read only for a text term). */
   text: string
   tags: readonly string[]
-  /** Full deck path, e.g. `Biology::Molecular Biology`. */
   deckPath: string
   deckId: string
-  /** Its note type's name (read only for a `note:` term) and id. */
   noteType: string
   noteTypeId: string
-  /** Its deck's preset's name, if it has one (read only for a `preset:` term). */
   preset?: string | null
-  /** Its template's name and number, 1 the first; a cloze card's cloze number (for `card:`). */
   template?: { name: string; ordinal: number } | null
-  /** Its note's fields as plain text, by name lowercased (read only for a field term). */
   fields: ReadonlyMap<string, string>
   statuses: ReadonlySet<CardStatus>
-  /** Its flag: 1 red … 7 purple, 0 none. */
   flag: number
-  /** A `prop:` property's value; null when the card has none (`pos` once studied, `ivl` new). */
   property?: (property: SearchProperty) => number | null
-  /** Whether it had that activity within `days` study days (1 today), with that grade if given. */
   recent?: (kind: RecentKind, days: number, grade?: 1 | 2 | 3 | 4) => boolean
-  /** Whether a proposal (one of its items, if given) changes it (read only for `proposal:`). */
   proposed?: (proposalId: string, itemId: string | null) => boolean
 }
 

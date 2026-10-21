@@ -6,12 +6,7 @@ import { useSettingValue } from '@/lib/read'
 
 const dark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
-/**
- * Sets a theme's CSS variables on the page, the `dark` class shadcn's styles read, and what the
- * system's bars around the app follow: the page's colour scheme (the style and the `color-scheme`
- * meta, which the browser's own interface reads, Android's navigation bar included) and their
- * colour (`theme-color`, the app's background).
- */
+// `color-scheme` and `theme-color` are what the browser's own interface reads (Android's navigation bar included).
 export function applyTheme(id: ThemeId) {
   const theme = themeOf(id)
   const root = document.documentElement
@@ -24,7 +19,7 @@ export function applyTheme(id: ThemeId) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.colors.paper)
 }
 
-/** Before the stores open: the theme the app was last on (the splash's), else the system's. */
+// Before the stores open: the splash's theme, else the system's.
 export function applySystemTheme() {
   const last = rememberedTheme()
   applyTheme(
@@ -32,7 +27,6 @@ export function applySystemTheme() {
   )
 }
 
-/** Whether the system is dark, as it changes. */
 function useSystemDark() {
   const [systemDark, setSystemDark] = useState(() => dark().matches)
   useEffect(() => {
@@ -44,11 +38,6 @@ function useSystemDark() {
   return systemDark
 }
 
-/**
- * The themes the settings choose, the palette's preview over what's stored: the one in use, and
- * the light and the dark one (a theme chosen outright stands for its own mode). Undefined until
- * the settings are read.
- */
 export function useChosenThemes(): { theme: ThemeId; light: ThemeId; dark: ThemeId } | undefined {
   const systemDark = useSystemDark()
   const stored = useSettingValue('appearance.theme')
@@ -67,7 +56,6 @@ export function useChosenThemes(): { theme: ThemeId; light: ThemeId; dark: Theme
   }
 }
 
-/** Keeps the page on the theme the settings choose; the mode in use. */
 export function useThemeFromSettings(): ThemeMode {
   const chosen = useChosenThemes()
   const id = chosen?.theme
@@ -81,7 +69,6 @@ export function useThemeFromSettings(): ThemeMode {
   return themeOf(id ?? rememberedTheme() ?? '').mode
 }
 
-/** The mode in use, for what draws differently in the dark (a card's night-mode styles). */
 export const ThemeContext = createContext<ThemeMode>('light')
 
 export const useTheme = () => useContext(ThemeContext)

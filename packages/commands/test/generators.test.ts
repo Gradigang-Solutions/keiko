@@ -66,7 +66,6 @@ describe('generators', () => {
     const part1 = await app.bus.execute('ai.chat.send', { chatId: 'chat-deck', text: 'An exam' })
     const part2 = await app.bus.execute('ai.chat.send', { chatId: 'chat-deck', text: 'Continue' })
 
-    // Both parts went into one proposal, shown as the deck it makes.
     expect(part2.proposalId).toBe(part1.proposalId)
     const impact = await app.bus.query('proposal.impact.get', { proposalId: part1.proposalId! })
     expect(impact.deck).toMatchObject({
@@ -103,7 +102,6 @@ describe('generators', () => {
       topicId,
       chatId: 'chat-material',
     })
-    // The review shows what each writes: the summary and the note, as Markdown.
     const impact = await app.bus.query('proposal.impact.get', { proposalId: draft.proposalId! })
     expect(impact.items).toMatchObject([
       {
@@ -163,7 +161,6 @@ describe('generators', () => {
 
     const draft = await app.bus.execute('ai.card.draftFromHighlights', { materialId })
 
-    // The deck holding the topic's cards, and the highlight, went with the request.
     const asked = JSON.stringify(provider.requests[0]!.messages[0])
     expect(asked).toContain(highlightId)
     expect(asked).toContain(app.ids.decks.molecular)

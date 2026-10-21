@@ -16,11 +16,6 @@ import { CardEditor } from '@/features/editor'
 import { useT } from '@/lib/language'
 import { PendingChanges } from '@/features/ai'
 
-/**
- * What `ui.*` commands open over any screen: the create modals, the card editor for a card
- * shown elsewhere (Review's ⌘E), a preset's settings, import and export, and the account's
- * dialogs, the changes the AI or MCP left pending. Browse docks its own editor.
- */
 export function Surfaces() {
   const t = useT()
   const [newCard, setNewCard] = useState<NewCardRequest | null>(null)

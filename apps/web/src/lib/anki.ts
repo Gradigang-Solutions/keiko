@@ -8,11 +8,6 @@ import type { DeviceFiles } from './files'
 const openSqlite = sqliteWasmOpener(loadSqliteWasm)
 const createSqlite = sqliteWasmCreator(loadSqliteWasm)
 
-/**
- * Anki packages in the browser (import.md): read from the device's files, where the package
- * stays (it's never uploaded); media go there too, and reach the server with the events that
- * add them. A package stays open while its import runs, and closes when the import releases it.
- */
 export function ankiService(files: DeviceFiles): AnkiService {
   const opened = new Map<string, Promise<AnkiPackage>>()
   return {
@@ -39,19 +34,13 @@ export function ankiService(files: DeviceFiles): AnkiService {
   }
 }
 
-/** Exports made in the browser, kept until handed over (`take`): never in the library's files. */
 export type WebExports = ExportService & {
   take(blobId: string): Blob | undefined
-  /** Keeps a file another service made (a library file) as an export. */
   keep(blob: Blob, name: string, type: string): ExportedFile
 }
 
-/**
- * Exports in the browser: an Anki package written with SQLite's WebAssembly build, its media read from the device's
- * files. Each is kept in memory under an id of its own until the page takes it as a download, so
- * an export never touches the library's files (one with the same bytes as a library file
- * included).
- */
+// Each export is kept in memory until the page takes it, so it never touches the library's files
+// (even one with a library file's bytes).
 export function exportService(files: DeviceFiles): WebExports {
   const made = new Map<string, Blob>()
   const keepBlob = (blob: Blob, name: string, type: string) => {

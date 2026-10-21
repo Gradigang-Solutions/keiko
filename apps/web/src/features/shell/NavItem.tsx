@@ -3,7 +3,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/component
 import { cn } from 'cn'
 import type { ReactElement, ReactNode } from 'react'
 
-/** The rail's items: icons only, each named in a tooltip beside it, toward the content. */
 export function RailTip({
   rail,
   label,
@@ -24,10 +23,7 @@ export function RailTip({
   )
 }
 
-/**
- * A sidebar link: a real link (new tab, copy address), which runs `run` (a `nav.*` command) on a
- * plain click. On the rail, its icon alone, `label` its name.
- */
+/** A real link (new tab, copy address) that runs `run` on a plain click. */
 export function NavItem(props: {
   href: string
   run: () => void

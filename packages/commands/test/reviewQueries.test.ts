@@ -40,7 +40,6 @@ describe('review and stats queries', () => {
     expect(forecast.reduce((sum, day) => sum + day.count, 0)).toBe(3)
     expect(reviewed).toBeGreaterThanOrEqual(3)
 
-    // A topic's forecast: its scheduled cards alone.
     const acids = (await app.bus.query('topic.list', {})).find(
       (t) => t.path === 'chemistry::acids',
     )!
@@ -110,11 +109,9 @@ describe('review and stats queries', () => {
         reviewId: nextReviewId(),
       })
     const session = nextReviewId()
-    // Again on a new card, then on it learning: nothing learned, nothing forgotten.
     await grade(session, krebs, 'again')
     app.clock.advance(5 * 60_000)
     await grade(session, krebs, 'again')
-    // A card learned earlier, forgotten now.
     await grade(nextReviewId(), acid[0]!, 'easy')
     app.clock.advance(30 * DAY)
     await grade(session, acid[0]!, 'again')
@@ -172,7 +169,6 @@ describe('review and stats queries', () => {
     expect(first.learned).toBeGreaterThan(0)
     expect(first.learned).toBe(before.learned)
 
-    // The next day's answers on cards in review: retention rests on the same answers.
     app.clock.advance(DAY)
     await app.bus.execute('review.start', { scope: { kind: 'all' } })
     await studyAll(app, ['again'])
@@ -268,7 +264,6 @@ describe('review and stats queries', () => {
     expect(await bus.query('stats.summary.get', { range: '1m' })).toMatchObject({
       reviews: day1 + day2,
       minutes: Math.round(((day1 + day2) * 8) / 60),
-      // Over the two days studied, not the month.
       minutesPerDay: Math.round(((day1 + day2) * 8) / 60 / 2),
       learned: 5 - stillNew,
       streak: 2,
@@ -344,11 +339,9 @@ describe('review and stats queries', () => {
     expect(rows[1]!.reviews).toBeGreaterThan(0)
     expect(rows[1]!.minutes).toBe(Math.round((rows[1]!.reviews * 8) / 60))
     expect(rows[1]!.matureShare).toBe(0)
-    // Retention says how many answers it rests on.
     expect(rows[1]!.graded).toBeLessThanOrEqual(rows[1]!.reviews)
     expect(rows[1]!.retention === null).toBe(rows[1]!.graded === 0)
 
-    // A deleted card's reviews still count, in the deck it was in.
     await bus.execute('card.delete', { cardIds: ids.cards.acid }, { confirmed: true })
     const after = await bus.query('stats.byDeck.get', { range: '1m' })
     expect(after[2]).toMatchObject({ cards: 0, reviews: rows[2]!.reviews })
@@ -364,7 +357,6 @@ describe('review and stats queries', () => {
     expect(mastery.every((m) => m > 0 && m <= 100)).toBe(true)
     expect(rows.reduce((sum, row) => sum + row.again, 0)).toBeGreaterThan(0)
 
-    // A deleted card's reviews still count, under the tags it had.
     const acids = rows.find((row) => row.path === 'chemistry::acids')!
     // Its only card goes: its title keeps the topic.
     await bus.execute('topic.update', { topicId: ids.topics.acids, title: 'Acids' })
@@ -409,7 +401,6 @@ describe('review and stats queries', () => {
     await bus.execute('app.undo')
     expect(await reviews(chemistry)).toBe(before.chemistry + 1)
 
-    // Retagged, its history moves with it.
     await bus.execute('note.tags.update', {
       noteIds: [noteId],
       remove: ['chemistry::acids', 'chemistry::bases'],
@@ -418,7 +409,6 @@ describe('review and stats queries', () => {
     expect(await reviews(chemistry)).toBe(before.chemistry)
     expect(await reviews(biology)).toBe(before.biology + 1)
 
-    // Deleted, it still counts where it was, in the heatmap too.
     await bus.execute('note.delete', { noteIds: [noteId] }, { confirmed: true })
     expect(await reviews(biology)).toBe(before.biology + 1)
     const heatmap = await bus.query('stats.heatmap.get', {

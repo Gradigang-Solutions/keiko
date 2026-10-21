@@ -1,13 +1,7 @@
-/*
- * Tailwind and shadcn/ui on Keiko's tokens (docs/design/design-system.md). The token values
- * (`--paper`, `--ink-1`, `--accent`…) come from `@keiko/tokens` (`cssVariables`), set on the root
- * element by the app for the theme the settings choose. shadcn's variables
- * (`--background`, `--primary`…) are names for those tokens.
- */
+/* Token values come from `@keiko/tokens` (`cssVariables`), set on the root by the app; shadcn's variables name them. */
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-/* Classes used in this package and in the apps that import this file. */
 @source '../';
 @source '../../../../apps/web/src';
 
@@ -35,11 +29,7 @@
   --radius: 8px;
 }
 
-/*
- * Font stacks by language (i18n.md): Geist and Newsreader for Latin and Cyrillic; each CJK
- * language its own Noto font (Han characters are drawn differently in Japanese, Chinese and
- * Korean), then the system's; IBM Plex Sans Arabic for Arabic. The `lang` attribute picks them.
- */
+/* Each CJK language has its own Noto font: Han characters are drawn differently in each. */
 :root {
   --sans-stack: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --serif-stack: 'Newsreader Variable', Georgia, serif;
@@ -82,7 +72,6 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* Keiko's own names, for what shadcn has no word for. */
   --color-paper: var(--paper);
   --color-sidebar: var(--sidebar);
   --color-surface: var(--surface);
@@ -128,7 +117,6 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    /* Scrollbars in the theme: thin, a soft ink thumb on a clear track (design-system.md). */
     scrollbar-width: thin;
     scrollbar-color: color-mix(in oklab, var(--ink-4) 45%, transparent) transparent;
   }
@@ -148,7 +136,7 @@
       background: color-mix(in oklab, var(--ink-4) 45%, transparent) padding-box;
     }
   }
-  /* Behind the app, where the phone's bottom bar shows through: the tab bar's colour. */
+  /* Where the phone's bottom bar shows through: the tab bar's colour. */
   html {
     @apply bg-surface;
   }

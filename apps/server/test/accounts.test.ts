@@ -75,7 +75,6 @@ test('deleting the account needs a fresh sign-in, then removes its stream, devic
   })
   await fresh.account.deleteAccount()
 
-  // The user's library file goes, and their devices.
   expect(existsSync(server.libraries.pathOf(userId))).toBe(false)
   const devices = await pool.query('SELECT 1 FROM keiko_devices WHERE user_id = $1', [userId])
   expect(devices.rowCount).toBe(0)
@@ -103,7 +102,6 @@ test('a recovery key comes only from a fresh sign-in, and exchanges for a grant'
   const issued = await post('/account/recovery-key', { authorization: fresh.authorization })
   const { recoveryKey } = (await issued.json()) as { recoveryKey: string }
 
-  // Typed back loosely: case and dashes don't matter.
   const typed = recoveryKey.toLowerCase().replaceAll('-', ' ')
   expect(await (await post('/account/recover', {}, { recoveryKey: typed })).json()).toMatchObject({
     context: expect.any(String),

@@ -1,11 +1,5 @@
 import type { DeckColor, DeckColorName, Theme } from '../theme.ts'
 
-/**
- * Keiko's own themes (design-system.md): Light, Dark (a draft: what it leaves open is filled in
- * close to its values) and OLED, the dark theme on black. All three in Fuji 藤: `#5847C2` on
- * light; on dark a fill and a lighter tint for text.
- */
-
 const light = {
   paper: '#FAFAF8',
   sidebar: '#F3F3F0',
@@ -50,10 +44,6 @@ const dark = {
   okTint: '#1B2A21',
 }
 
-/**
- * On black, for OLED screens: the page and the sidebar black, what sits on them (the review card
- * too) barely lifted, so lines draw the edges; its inks and colours are dark's.
- */
 const oled = {
   ...dark,
   paper: '#000000',
@@ -67,7 +57,6 @@ const oled = {
   okTint: '#111C15',
 }
 
-/** Deck colours: a tint and an ink, on light. */
 const deckPairs: Record<DeckColorName, { tint: string; ink: string }> = {
   terracotta: { tint: '#FBE9DF', ink: '#9A3A12' },
   amber: { tint: '#F5ECD9', ink: '#7A4A07' },
@@ -84,10 +73,6 @@ const decksLight = Object.fromEntries(
   Object.entries(deckPairs).map(([name, { tint, ink }]) => [name, { tint, ink, dot: ink }]),
 ) as Record<DeckColorName, DeckColor>
 
-/**
- * On dark, the tint is the ink mixed into the surface and the ink is the light tint; a small mark
- * (a select's swatch, a topic's dot) is the tile's colour a little stronger.
- */
 const decksDark = (surface: string) =>
   Object.fromEntries(
     Object.entries(deckPairs).map(([name, { tint, ink }]) => [

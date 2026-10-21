@@ -3,7 +3,6 @@ import type { ChatInfo, ChatServer } from './types.ts'
 
 const path = (chatId: string) => `/chats/${encodeURIComponent(chatId)}`
 
-/** The signed-in user's chats on the server (server.md §4). */
 export function createHttpChatServer(options: HttpSyncServerOptions): ChatServer {
   const request = createApiClient(
     options,

@@ -24,25 +24,17 @@ export interface ServerConfig extends Omit<
   AuthConfig,
   'tokens' | 'deleteFiles' | 'deleteLibrary' | 'mcpResource'
 > {
-  /** Where each user's library file is (`<dataDir>/users/<userId>.sqlite`: storage.md §3). */
   dataDir: string
-  /** Where the files' copies for the host's backups go (`SNAPSHOT_DIR`), if anywhere. */
   snapshotDir?: string
-  /** The object store; without it, file routes are off and pushes aren't checked for files. */
+  /** Without it, file routes are off and pushes aren't checked for files. */
   files?: FilesConfig
-  /** Sync requests per user and minute (see `syncRoutes`). */
   syncPerMinute?: number
-  /** Sign-ups and recoveries per client address and minute. Defaults to 10. */
   publicPerMinute?: number
 }
 
-/**
- * The client's address, as the proxy in front (Coolify's Traefik) sets it, overwriting whatever
- * the client sent. Without a proxy (local runs), every client shares one limit.
- */
+// Set by the proxy in front, overwriting what the client sent; without one, every client shares one limit.
 const clientOf = (request: Request) => request.headers.get('x-real-ip') ?? 'direct'
 
-/** The whole server: auth (`/auth`), accounts and devices, and sync (server.md §2). */
 export function createServer(config: ServerConfig) {
   const { pool } = config
   const tokens = createTokens(config.secret)
@@ -53,11 +45,8 @@ export function createServer(config: ServerConfig) {
     userExists: async (userId) =>
       (await pool.query('SELECT 1 FROM "user" WHERE id = $1', [userId])).rowCount !== 0,
   })
-  // Who hears of each user's library changes, the devices' and MCP clients' (server.md §4.1).
   const live = createLiveChannel()
-  // Each user's library MCP clients read and propose in: a device of theirs, held here, syncing
-  // with their library in process (server.md §3.3). Its pushes come from no session: every
-  // device hears of them.
+  // MCP pushes come from no session, so every device hears of them.
   const mcpLibraries = createMcpLibraries({
     dir: join(config.dataDir, 'mcp'),
     server: createSyncService(libraries.storage, { onChanged: live.changed }),
@@ -76,7 +65,7 @@ export function createServer(config: ServerConfig) {
   const app = new Hono()
   app.use('*', sameAccount(auth))
 
-  // Up when the database and the object store answer (Coolify restarts what isn't: §13).
+  // Coolify restarts what isn't up.
   app.get('/health', async (c) => {
     try {
       await pool.query('SELECT 1')
@@ -86,8 +75,8 @@ export function createServer(config: ServerConfig) {
       return c.json({ ok: false }, 503)
     }
   })
-  // Better Auth matches requests on its public path (`<PUBLIC_URL>/auth`). A proxy serving the
-  // API under a path (`https://keiko.sn.ls/api`) strips it: it's put back for Better Auth.
+  // Better Auth matches requests on its public path: a proxy serving the API under a path strips
+  // it, so it's put back.
   const publicPath = new URL(config.publicUrl).pathname.replace(/\/$/, '')
   app.on(['GET', 'POST'], '/auth/*', (c) => {
     const url = new URL(c.req.url)
@@ -128,7 +117,6 @@ export function createServer(config: ServerConfig) {
       storage,
       live,
       ...(config.syncPerMinute ? { syncPerMinute: config.syncPerMinute } : {}),
-      // The session's user (cookie, or a bearer token); its device's last sync moves on.
       async userOf(request) {
         const session = await sessionOf(auth, request)
         if (!session) return null
@@ -139,7 +127,6 @@ export function createServer(config: ServerConfig) {
       },
     }),
   )
-  /** Deletes the stored files nothing refers to any more (server.md §5); null without a store. */
   const collect = files
     ? () =>
         collectFiles({
@@ -152,14 +139,9 @@ export function createServer(config: ServerConfig) {
 }
 
 /**
- * A passkey ceremony that starts a new sign-in (signing in, signing up, recovering: server.md
- * §3.1) uses no session. Better Auth ties passkey ceremonies to the request's session when there
- * is one: it offers only that user's passkeys for signing in, and registers a new passkey for
- * that user, so with another account signed in in the browser, signing in as someone else would
- * fail and a sign-up's passkey would go to the account already there. The client marks those
- * requests (`NEW_SIGN_IN_HEADER`); they reach Better Auth without their session. Dropping a
- * session only takes rights away, so the mark can't be abused. Adding a passkey to the signed-in
- * account isn't marked, and keeps its session.
+ * Marks a passkey ceremony that starts a new sign-in, sent to Better Auth without its session:
+ * Better Auth ties ceremonies to the request's session, so another account signed in here would
+ * get the new passkey or be the only one offered. Dropping a session only takes rights away.
  */
 export const NEW_SIGN_IN_HEADER = 'x-keiko-new-sign-in'
 
@@ -169,10 +151,7 @@ const newSignIn = (url: URL, request: Request) =>
     url.pathname,
   )
 
-/**
- * The request without its session: the session cookie, its cached copy and a bearer token go;
- * the other accounts' multi-session cookies stay, so they remain signed in.
- */
+// The other accounts' multi-session cookies stay, so they remain signed in.
 function withoutSession(request: Request): Request {
   const headers = new Headers(request.headers)
   headers.delete('authorization')
@@ -185,10 +164,6 @@ function withoutSession(request: Request): Request {
   return new Request(request, { headers })
 }
 
-/**
- * Brings Postgres's tables up to date: the server's and Better Auth's (users' libraries are files
- * of their own, brought up to date as they open).
- */
 export async function migrateAll(pool: Pool, auth: ReturnType<typeof createServer>['auth']) {
   await migrateServer(pool)
   const { runMigrations } = await getMigrations(auth.options)

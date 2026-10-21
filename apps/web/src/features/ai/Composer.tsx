@@ -14,10 +14,6 @@ import { ContextChip } from './ContextChip'
 import { ContextPicker } from './ContextPicker'
 import { ModelEffort } from './ModelEffort'
 
-/**
- * A long chat whose cache has expired: its next message resends this many tokens, most at the
- * full price. A ring the colour of a warning, the count, and why on hover.
- */
 function ColdChat({ tokens, short = false }: { tokens: number; short?: boolean }) {
   const t = useT()
   const format = useFormat()
@@ -40,12 +36,6 @@ function ColdChat({ tokens, short = false }: { tokens: number; short?: boolean }
   )
 }
 
-/**
- * The composer: the chat's context chips, the message, 📎 to attach a PDF or a picture,
- * + Context, the Search toggle, and Send, which is Stop while an answer is written. On a phone
- * the row keeps to + (its sheet holds attach, context and Search), the model, Search while it's
- * on, the cache warning made short, and Send.
- */
 export function Composer({
   chatId,
   context,
@@ -66,9 +56,7 @@ export function Composer({
   onDraft: (text: string) => void
   onSend: (text: string) => void
   onStop: () => void
-  /** Starts the chat (a new one exists only once something is added to it). */
   ensureChat: () => Promise<void>
-  /** What the next message resends when the chat's cache has expired and it's long; else null. */
   coldTokens: number | null
 }) {
   const t = useT()

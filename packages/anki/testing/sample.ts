@@ -1,11 +1,7 @@
 import type { AnkiCard, AnkiNote, AnkiPreset, AnkiReview } from '../src/index.ts'
 import type { Collection } from './build.ts'
 
-/**
- * A small collection with what real exports rarely show at once: both note-type kinds, nested
- * decks with their own limits, a filtered deck that doesn't reschedule, two presets (one with
- * FSRS parameters), every card state, flags, FSRS memory and every kind of review log entry.
- */
+// What real exports rarely show at once.
 const preset = (fields: Partial<AnkiPreset> & Pick<AnkiPreset, 'id' | 'name'>): AnkiPreset => ({
   learnSteps: [1, 10],
   relearnSteps: [10],

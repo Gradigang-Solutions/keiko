@@ -5,7 +5,6 @@ import { Hovered, type ChartPoint } from '@/components/ChartTooltip'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 
-/** What requests cost at list prices, by what they were charged for (`ai.usage.get`). */
 export interface SpendCost {
   input: number
   write: number
@@ -15,7 +14,7 @@ export interface SpendCost {
   unpriced: number
 }
 
-/** The four charges, each in its fixed chart colour (never reassigned by rank or by filter). */
+/** Fixed colours, never reassigned by rank or by filter. */
 const parts = [
   { key: 'input', label: 'settings.costInput', color: 'var(--series-1)' },
   { key: 'write', label: 'settings.costWrite', color: 'var(--series-2)' },
@@ -23,11 +22,7 @@ const parts = [
   { key: 'output', label: 'settings.costOutput', color: 'var(--series-4)' },
 ] as const satisfies readonly { key: keyof SpendCost; label: MessageKey; color: string }[]
 
-/**
- * The range's estimated spend: its total at list prices, a donut of its four charges (a
- * surface gap between them, a tooltip on each) and the same as a legend with amounts and shares,
- * so no part is told by its colour alone.
- */
+/** The legend repeats the donut so no part is told by its colour alone. */
 export function Spend({ cost, asOf }: { cost: SpendCost; asOf: string }) {
   const t = useT()
   const format = useFormat()

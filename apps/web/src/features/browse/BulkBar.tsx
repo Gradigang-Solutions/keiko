@@ -41,21 +41,13 @@ import { DeckSelect } from '@/components/DeckSelect'
 
 type Open = 'retag' | 'move' | 'dueDate' | 'reposition' | 'noteType' | 'delete' | null
 
-/**
- * What can be done to the selected cards: retag their notes, move them, suspend or
- * unsuspend, edit them with AI (while it's on), delete; under More, bury or unbury, reset to new,
- * set a due date, study them next, change their notes' type (all of one type). Floating at the bottom of the table; on a
- * phone, the bar across the bottom.
- */
 export function BulkBar({
   cardIds: chosen,
   onClear,
   onDone,
 }: {
-  /** The selected cards' ids. */
   cardIds: string[]
   onClear: () => void
-  /** After a change that removes the cards from view (delete). */
   onDone: () => void
 }) {
   const t = useT()
@@ -63,8 +55,7 @@ export function BulkBar({
   const phone = usePhone()
   const { bus } = useDevice()
   const [open, setOpen] = useState<Open>(null)
-  // The selected cards as stored now, not as they were when selected: a suspend, a note type
-  // change or a delete since shows at once.
+  // Read from the store, so a suspend, type change or delete since selecting shows at once.
   const cards =
     useQueries(
       async (ask) =>
@@ -79,9 +70,7 @@ export function BulkBar({
   const buried = cards.length > 0 && cards.every((card) => card.buried)
   const fail = (error: unknown) => reportFailure(t, error)
   const ai = useSettingValue('ai.enabled') === true
-  // Edit with AI: an Ask AI chat about these cards, which says what to change.
   const editWithAi = () => {
-    // The most a chat's context points at.
     if (cardIds.length > CONTEXT_CARDS_MAX) {
       toast(t('browse.editWithAiLimit', { count: CONTEXT_CARDS_MAX }))
       return
@@ -92,7 +81,6 @@ export function BulkBar({
       .then(() => bus.execute('nav.ai.open', { chatId }))
       .catch(fail)
   }
-  // Their notes' type, when they share one: the change maps its fields and cards.
   const typeIds = [...new Set(cards.flatMap((card) => (card.noteTypeId ? [card.noteTypeId] : [])))]
   const oneType = typeIds.length === 1 ? typeIds[0]! : null
   const noteType = useQuery(
@@ -106,9 +94,7 @@ export function BulkBar({
     run: () => void
     tone?: string
     phone?: boolean
-    /** In the More menu: the bar keeps the actions used most. */
     more?: boolean
-    /** Why it's off, when it is. */
     off?: string
   }[] = [
     { key: 'retag', label: t('browse.retag'), run: () => setOpen('retag'), phone: true },
@@ -297,7 +283,6 @@ export function BulkBar({
   )
 }
 
-/** Retag: topics to add to the selected cards' notes, and topics to take off. */
 function RetagDialog({
   noteIds,
   open,
@@ -342,7 +327,6 @@ function RetagDialog({
   )
 }
 
-/** Move: the deck the selected cards go to. */
 function MoveDialog({
   cardIds,
   open,
@@ -385,10 +369,6 @@ function MoveDialog({
   )
 }
 
-/**
- * Study next: the selected new cards to the front of the new-card queue, in the order Browse shows
- * them (its sort, then their place in the queue) or shuffled (`card.reposition`).
- */
 function RepositionDialog({
   cardIds,
   open,

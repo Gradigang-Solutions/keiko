@@ -26,16 +26,10 @@ import { useNoteTypeName } from '@/lib/noteTypes'
 export interface NewCardRequest {
   deckId?: string | undefined
   topicIds?: string[] | undefined
-  /** The first field's text (a document's selection). */
   front?: string | undefined
-  /** The highlight the note is made from: it's marked "card made". */
   highlightId?: string | undefined
 }
 
-/**
- * New card: a note in a deck, its fields as Markdown, its topics. The deck and note type
- * start as the last ones used; "Keep open after adding" clears the fields for the next note.
- */
 export function NewCardDialog({
   request,
   onClose,
@@ -70,7 +64,6 @@ function NewCardForm({
 }: {
   request: NewCardRequest
   onClose: () => void
-  /** Whether the form can be submitted, for a submit button outside it (on a phone). */
   onReady: (ready: boolean) => void
 }) {
   const t = useT()
@@ -84,14 +77,13 @@ function NewCardForm({
   const [deckId, setDeckId] = useState<string | null>(request.deckId ?? null)
   const [noteTypeId, setNoteTypeId] = useState(lastType)
   const [values, setValues] = useState<Record<string, string>>({})
-  // The highlight the first note comes from (a later one, kept open, is a note of its own).
+  // Only the first note comes from the highlight; later ones (kept open) don't.
   const [source, setSource] = useState(request.highlightId)
   const [keepOpen, setKeepOpen] = useState(false)
   const [busy, setBusy] = useState(false)
-  // A fresh form each time a note is added: the editors start over.
+  // Bumped per added note so the editors start over.
   const [round, setRound] = useState(0)
   const noteType = useQuery('noteType.get', { noteTypeId })
-  // A selection made into a card starts as the first field.
   const firstField = noteType?.fields[0]?.name
   useEffect(() => {
     if (request.front && firstField) {
@@ -109,13 +101,11 @@ function NewCardForm({
   const [topics, setTopics] = useState<string[] | null>(null)
   const shownTopics = topics ?? prefilled ?? []
 
-  // The deck: the one asked for, else the last used while it exists, else the first.
   useEffect(() => {
     if (deckId || !decks) return
     const last = decks.find((deck) => deck.id === lastDeck)
     setDeckId(last?.id ?? decks[0]?.id ?? null)
   }, [decks, deckId, lastDeck])
-  // A note type that no longer exists falls back to Basic.
   useEffect(() => {
     if (noteTypes && !noteTypes.some((type) => type.id === noteTypeId)) setNoteTypeId('basic')
   }, [noteTypes, noteTypeId])

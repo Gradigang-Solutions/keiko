@@ -1,10 +1,5 @@
-/**
- * The colours a card can do without: many Anki decks set a white background and black text (in
- * their note type's CSS, or in styles pasted with their fields), which would draw a white box on a
- * dark theme and a slightly different white on a light one. Keiko leaves those out, so the card
- * takes the theme's paper and ink; colours that mean something (a red word, a yellow highlight)
- * stay.
- */
+// Many Anki decks set a white background and black text, a white box on a dark theme: Keiko leaves
+// those out so the card takes the theme's paper and ink; colours that mean something stay.
 
 interface Rgba {
   r: number
@@ -24,7 +19,7 @@ const channel = (part: string) =>
 const alpha = (part: string | undefined) =>
   part === undefined ? 1 : part.endsWith('%') ? parseFloat(part) / 100 : parseFloat(part)
 
-/** A CSS colour as RGB and alpha; null for one it doesn't read (other names, `hsl()`, `var()`). */
+/** Null for one it doesn't read (other names, `hsl()`, `var()`). */
 function parseColor(value: string): Rgba | null {
   const color = value
     .replace(/!\s*important\s*$/i, '')
@@ -51,62 +46,42 @@ function parseColor(value: string): Rgba | null {
   return [r, g, b, a].some(Number.isNaN) ? null : { r, g, b, a }
 }
 
-/** Grey or nearly: no channel far from the others. */
 const neutral = ({ r, g, b }: Rgba) => Math.max(r, g, b) - Math.min(r, g, b) <= 16
 
-/** A white or near-white background (white, #fafafa, whitesmoke). */
 export function isPlainBackground(value: string): boolean {
   const color = parseColor(value)
   return color !== null && neutral(color) && Math.min(color.r, color.g, color.b) >= 240
 }
 
-/** Black or near-black text (black, #000, #333). */
 export function isPlainText(value: string): boolean {
   const color = parseColor(value)
   return color !== null && neutral(color) && Math.max(color.r, color.g, color.b) <= 64
 }
 
-/** A colour this can adjust: not a keyword that defers to another, nor a variable. */
 const adjustable = (value: string) =>
   !/^\s*(inherit|initial|unset|revert|revert-layer|currentcolor|transparent)\s*$/i.test(value) &&
   !/var\(/i.test(value)
 
-/**
- * Text in an author's colour, kept readable on the theme's paper: its lightness held between the
- * theme's bounds (`--card-ink-l-min`, `--card-ink-l-max`, set by the app's card styles), its hue and
- * chroma kept. Dark blue on a dark theme lifts to a clear blue; pale yellow on a light one darkens.
- * Without the bounds (outside a card), the colour as it was.
- */
+/** Lightness held within `--card-ink-l-min`/`-max` (unset outside a card), hue and chroma kept. */
 export const readableText = (color: string) =>
   `oklch(from ${color.trim()} clamp(var(--card-ink-l-min, 0), l, var(--card-ink-l-max, 1)) c h)`
 
-/** A highlight behind the theme's ink, deep enough for it (`--card-highlight-l-max`). */
 export const readableHighlight = (color: string) =>
   `oklch(from ${color.trim()} min(l, var(--card-highlight-l-max, 1)) c h)`
 
-/** The colour declarations of a rule or an inline style, read and rewritten in place. */
 export interface ColorDeclarations {
-  /** The value, `!important` left out; empty when it isn't set. */
+  /** `!important` left out; empty when unset. */
   get(property: string): string
   set(property: string, value: string): void
   remove(property: string): void
 }
 
-/** Which of a card's colours fit the theme (a note type's choices, `NoteTypeColors`). */
 export interface ColorFit {
-  /** A plain white background and black text give way to the theme's paper and ink. */
   paper: boolean
-  /** Other text keeps its hue with a lightness that reads on the theme. */
   text: boolean
 }
 
-/**
- * A rule's or an element's colours made to fit the theme: with `paper`, a plain white background
- * and black text left out (`isPlainBackground`, `isPlainText`); with `text`, other text kept
- * readable (`readableText`) and a highlight behind the theme's ink deep enough for it
- * (`readableHighlight`). A background set with its own text colour is a pair designed together,
- * and stays as written.
- */
+/** A background set with its own text colour is a pair designed together, and stays as written. */
 export function themeColors(
   declarations: ColorDeclarations,
   fit: ColorFit = { paper: true, text: true },
@@ -139,7 +114,7 @@ export function themeColors(
   } else if (adjustable(text) && fit.text) declarations.set('color', readableText(text))
 }
 
-/** An inline style's declarations, split at `;` outside brackets (a `url(data:…;base64,…)`). */
+/** Split at `;` outside brackets (`url(data:…;base64,…)`). */
 function declarationsOf(style: string): [string, string][] {
   const parts: string[] = []
   let depth = 0
@@ -166,10 +141,6 @@ function declarationsOf(style: string): [string, string][] {
 const important = (value: string) => /!\s*important\s*$/i.test(value)
 const bare = (value: string) => value.replace(/!\s*important\s*$/i, '').trim()
 
-/**
- * A drawing's fill or stroke fit to the theme: black (or nearly) follows the theme's ink and white
- * its paper (`--card-paper`), with `paper`; another colour stays readable, with `text`.
- */
 export function themedPaint(value: string, fit: ColorFit = { paper: true, text: true }): string {
   const flag = important(value) ? ' !important' : ''
   const color = bare(value)
@@ -178,11 +149,7 @@ export function themedPaint(value: string, fit: ColorFit = { paper: true, text: 
   return fit.text && parseColor(color) !== null ? `${readableText(color)}${flag}` : value
 }
 
-/**
- * An inline style with its colours made to fit the theme (`themeColors`, as `fit` chooses); `color`
- * is the colour a `<font color>` gives, folded in; a drawing's (`paints`) fill and stroke too
- * (`themedPaint`). Empty when nothing's left.
- */
+/** `color` is a `<font color>`'s, folded in. Empty when nothing's left. */
 export function themedStyle(style: string, color?: string, fit?: ColorFit, paints = false): string {
   const entries = declarationsOf(style).map(([property, value]): [string, string] =>
     paints && (property === 'fill' || property === 'stroke')

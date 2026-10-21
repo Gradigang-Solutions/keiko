@@ -4,10 +4,6 @@ import { join } from 'node:path'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import type { ByteSource, CreateSqlite, OpenSqlite, Row } from '../src/index.ts'
 
-/**
- * The reader's platform pieces on Node (tests, the server, MCP): a file as a byte source, and
- * collections opened with `node:sqlite` from a temporary file.
- */
 export async function fileSource(path: string): Promise<ByteSource & { close(): Promise<void> }> {
   const handle = await open(path, 'r')
   const { size } = await handle.stat()
@@ -27,10 +23,7 @@ export async function fileSource(path: string): Promise<ByteSource & { close(): 
   }
 }
 
-/**
- * `node:sqlite` can't register collations, so the private copy's schema swaps Anki's `unicase`
- * for `NOCASE` before it's opened read-only (see `OpenSqlite`).
- */
+/** `node:sqlite` can't register collations, so the copy's schema swaps Anki's `unicase` for `NOCASE`. */
 export const openNodeSqlite: OpenSqlite = async (bytes) => {
   const dir = await mkdtemp(join(tmpdir(), 'keiko-anki-'))
   const file = join(dir, 'collection.sqlite')
@@ -67,7 +60,6 @@ export const openNodeSqlite: OpenSqlite = async (bytes) => {
   }
 }
 
-/** A new database for the writer (`writeAnkiPackage`), in a temporary file. */
 export const createNodeSqlite: CreateSqlite = async () => {
   const dir = await mkdtemp(join(tmpdir(), 'keiko-anki-write-'))
   const file = join(dir, 'collection.sqlite')

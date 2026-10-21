@@ -4,7 +4,6 @@ import { CommandError } from '../errors.ts'
 import { entityId } from '../content/lookup.ts'
 import { ids } from './mapping.ts'
 
-/** Notes `import.inspect` reads at a time to find those already here. */
 const INSPECT_BATCH = 1000
 
 export const importInspect = defineQuery({
@@ -12,7 +11,6 @@ export const importInspect = defineQuery({
   title: 'What an Anki package holds',
   schema: z.object({ blobId: entityId }),
   ai: 'never',
-  // Before the user chooses: what the file holds, what's here already, what Keiko won't keep.
   async run({ blobId }, ctx) {
     const anki = ctx.services.anki
     if (!anki)
@@ -67,7 +65,6 @@ export const importList = defineQuery({
   id: 'import.list',
   title: 'Imports',
   ai: 'never',
-  // Newest first; one running is offered to resume, one aborted with notes left to finish removing.
   async run(_params, ctx) {
     return (await ctx.store.all('imports')).toSorted((a, b) => b.startedAt - a.startedAt)
   },

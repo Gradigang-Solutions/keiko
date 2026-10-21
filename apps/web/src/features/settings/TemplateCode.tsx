@@ -22,7 +22,6 @@ import {
 import { tags } from '@lezer/highlight'
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 
-/** HTML in the design system's colours: tags teal, attributes umber, values green. */
 const highlight = HighlightStyle.define([
   { tag: [tags.tagName, tags.angleBracket], color: 'var(--deck-teal-ink)' },
   { tag: [tags.attributeName, tags.propertyName], color: 'var(--brown)' },
@@ -33,7 +32,7 @@ const highlight = HighlightStyle.define([
 ])
 
 const theme = EditorView.theme({
-  // Long code scrolls inside the editor, keeping the page's Save bar and preview in reach.
+  // Long code scrolls inside the editor, keeping the Save bar and preview in reach.
   '&': {
     fontSize: '12.5px',
     backgroundColor: 'transparent',
@@ -65,7 +64,6 @@ const theme = EditorView.theme({
   },
 })
 
-/** `{{Field}}`, `{{#Field}}`, `{{text:Field}}`: marked in the accent, as the field they show. */
 const fields = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet
@@ -83,11 +81,7 @@ const fields = ViewPlugin.fromClass(
   { decorations: (plugin) => plugin.decorations },
 )
 
-/**
- * Tab types a tab (indents the lines selected), Shift-Tab unindents, as in a code editor. Escape
- * then Tab still leaves the editor (CodeMirror's tab-focus mode, for two seconds); Escape goes on
- * to the page's own keys.
- */
+/** Escape then Tab still leaves the editor (CodeMirror's tab-focus mode, two seconds). */
 const tabKeys = keymap.of([
   {
     key: 'Escape',
@@ -99,26 +93,14 @@ const tabKeys = keymap.of([
   { key: 'Tab', run: insertTab, shift: indentLess },
 ])
 
-/** A change made from outside (another template shown), not typed. */
 const fromOutside = Annotation.define<boolean>()
 
 export interface TemplateCodeHandle {
-  /** Puts `text` where the cursor is (a field from the Insert row), and focuses the editor. */
   insert(text: string): void
-  /** Replaces the whole text (the styling formatted), as one change Undo takes back. */
   replace(text: string): void
-  /**
-   * Indents every line by the code's structure, as typing would (what Format falls back to when
-   * the code doesn't parse), as one change Undo takes back.
-   */
   reindent(): void
 }
 
-/**
- * A card template's front or back (HTML in Anki's template language) or its styling (CSS), with
- * line numbers, the fields it shows marked, tabs typed (`tabKeys`), indents following what's
- * typed, and `insert` for the Insert row.
- */
 export function TemplateCode({
   value,
   onChange,
@@ -172,7 +154,6 @@ export function TemplateCode({
           tabKeys,
           keymap.of([...defaultKeymap, ...historyKeymap]),
           indentUnit.of('\t'),
-          // A line's indent follows what's typed: `}` in styling, a closing tag, back one level.
           indentOnInput(),
           language === 'css' ? css() : html(),
           syntaxHighlighting(highlight),
@@ -198,7 +179,6 @@ export function TemplateCode({
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- made per language; value follows below
   }, [language])
 
-  // Another template or side shown, or a change discarded: the editor takes the value.
   useEffect(() => {
     const editor = view.current
     if (!editor || editor.state.doc.toString() === value) return

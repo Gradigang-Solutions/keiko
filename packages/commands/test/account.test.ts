@@ -57,7 +57,6 @@ test('a library that never synced attaches to the first account; another account
   await expect(
     app.bus.execute('account.signIn', { account: { ...ada, userId: 'user-bob', name: 'Bob' } }),
   ).rejects.toThrow('another account’s library')
-  // The refused session was ended on the server, and the device still holds Ada's library.
   expect(app.account.state.signOuts).toBe(2)
   expect(await accountRow(app)).toMatchObject({ userId: null, libraryUserId: 'user-ada' })
 })
@@ -114,7 +113,6 @@ test('an offline library reaches an empty account as it is, and rebases onto one
   const server = createTestServer()
   const first = createTestApp({ server, deviceId: 'first' })
   const second = createTestApp({ server, deviceId: 'second' })
-  // Both used offline, then signed in to the same account.
   await first.bus.execute('deck.create', { name: 'From the first', color: 'blue' })
   await second.bus.execute('deck.create', { name: 'From the second', color: 'green' })
   for (const app of [first, second]) await app.bus.execute('account.signIn', { account: ada })

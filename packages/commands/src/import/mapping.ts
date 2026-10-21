@@ -20,23 +20,19 @@ import {
   type ReviewRating,
 } from '@keiko/core'
 
-/**
- * Anki's model to Keiko's (import.md §4): pure, the same on every device for the same file, so
- * every id is derived from Anki's.
- */
+// Pure: every id derives from Anki's, so the same file maps the same on every device.
 export const ids = {
   noteType: (ankiId: number) => derivedId(`anki:noteType:${ankiId}`),
   deck: (ankiId: number) => derivedId(`anki:deck:${ankiId}`),
   preset: (ankiId: number) => derivedId(`anki:preset:${ankiId}`),
   note: (guid: string) => derivedId(`anki:note:${guid}`),
-  /** Reviews and changes by their card and log entry: the same entry imported twice is one. */
+  // The same entry imported twice is one.
   review: (cardId: number, logId: number) => derivedId(`anki:review:${cardId}:${logId}`),
   change: (cardId: number, logId: number) => derivedId(`anki:change:${cardId}:${logId}`),
-  /** One session per study day for imported reviews. */
   session: (day: string) => derivedId(`anki:session:${day}`),
 }
 
-/** Field ids `f<ord>`, template ids `t<ord>`; imported fields are HTML. */
+// Imported fields are HTML.
 export function noteTypeOf(type: AnkiNoteType, name: string, createdAt: number): NoteTypeSnapshot {
   return {
     name,
@@ -57,7 +53,7 @@ export function noteTypeOf(type: AnkiNoteType, name: string, createdAt: number):
   }
 }
 
-/** Which card of its note an Anki card is: a template, or a cloze number (ord 0 is `c1`). */
+// Cloze ord 0 is `c1`.
 export function slotOf(type: Pick<AnkiNoteType, 'kind'>, ord: number): string {
   return type.kind === 'cloze' ? `c${ord + 1}` : `t${ord}`
 }
@@ -68,10 +64,7 @@ export function fieldsOf(type: AnkiNoteType, values: readonly string[]): Record<
 
 export const flagOf = (flag: number): FlagColor | null => flagColors[flag - 1] ?? null
 
-/**
- * A tag as a topic path: Anki allows characters topics don't, which become `-` (the tag as Anki
- * had it is the topic's title). Null when nothing usable is left.
- */
+// Characters topics don't allow become `-`; the tag as Anki had it is the title.
 export function topicOf(tag: string): { path: string; title: string | null } | null {
   const direct = normalizeTopicPath(tag)
   if (direct) return { path: direct, title: null }
@@ -91,7 +84,6 @@ export function topicOf(tag: string): { path: string; title: string | null } | n
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
-/** Anki's steps in minutes as Keiko's (`1m`, `6h`, `2d`); null when there are none. */
 export function stepsOf(minutes: readonly number[]): string[] | null {
   const steps = minutes
     .filter((m) => m > 0)
@@ -104,7 +96,6 @@ export function stepsOf(minutes: readonly number[]): string[] | null {
   return steps.length ? steps : null
 }
 
-/** A preset's settings, kept within what Keiko's settings accept. */
 export function presetSettingsOf(
   preset: AnkiPreset,
   settings: AnkiSettings,
@@ -130,10 +121,9 @@ export function presetSettingsOf(
   }
 }
 
-/** The deck a card belongs to: a filtered deck's card goes back to the deck it came from. */
+// A filtered deck's card goes back to the deck it came from.
 export const homeDeckOf = (card: AnkiCard) => card.originalDeckId || card.deckId
 
-/** Decks to create: those chosen and their ancestors, top first; never filtered decks. */
 export function decksToCreate(decks: readonly AnkiDeck[], chosen: ReadonlySet<number>): AnkiDeck[] {
   const byPath = new Map(decks.map((deck) => [deck.path.join('\u001f'), deck]))
   const wanted = new Map<number, AnkiDeck>()
@@ -147,13 +137,9 @@ export function decksToCreate(decks: readonly AnkiDeck[], chosen: ReadonlySet<nu
   return [...wanted.values()].toSorted((a, b) => a.path.length - b.path.length || a.id - b.id)
 }
 
-/**
- * When Anki has a review card due (ms): a due date set by hand keeps it; null for cards not in review.
- * Review cards' due is a day number counted from the collection's creation day, which starts at
- * Anki's day start (`createdAt`). It becomes the start of the study day (`dayStart` in `zone`)
- * holding the middle of Anki's day: a clock change, or a day start other than Anki's by less
- * than half a day, doesn't move it to the day before or after.
- */
+// Due in ms; a due date set by hand keeps it. Anki's review due is a day number from the
+// collection's creation day: it becomes the start of the study day holding the middle of Anki's
+// day, so a clock change or a nearby day start doesn't shift it.
 export function ankiDueOf(
   card: AnkiCard,
   settings: AnkiSettings,
@@ -165,6 +151,5 @@ export function ankiDueOf(
   return studyDayStart(studyDay(middle, time.zone, time.dayStart), time.zone, time.dayStart)
 }
 
-/** An answer's rating; null for log entries that aren't answers. */
 export const ratingOf = (review: AnkiReview): ReviewRating | null =>
   review.button >= 1 && review.button <= 4 ? ratings[review.button - 1]! : null

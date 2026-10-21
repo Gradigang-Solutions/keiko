@@ -2,17 +2,15 @@ import { plainLine, plainText, renderCard, type ReadTables, type RenderedCard } 
 import { fieldToTextHtml } from '@keiko/markdown'
 import { cardsOfNote, noteTypeOf } from './lookup.ts'
 
-/** The longest answer a card may have, in words (architecture/ai.md §10, rule 1). */
 const MAX_ANSWER_WORDS = 15
-/** How alike two notes' text may be (trigram Jaccard) before one is a near-duplicate. */
+/** Trigram Jaccard. */
 const DUPLICATE_SIMILARITY = 0.85
 
 const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
 
-/** Math spans: `$$…$$`, `$…$`, `\(…\)`, `\[…\]`. */
 const MATH = /\$\$[\s\S]*?\$\$|\$[^$\n]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]/g
 const withoutMath = (text: string) => text.replace(MATH, ' ')
-/** An answer's length in words, a formula counting as one (its commands aren't words). */
+// A formula counts as one word.
 const lengthOf = (text: string) =>
   wordsOf(withoutMath(text)).length + (text.match(MATH) ?? []).length
 
@@ -32,10 +30,7 @@ function similarity(a: Set<string>, b: Set<string>): number {
 
 type Range = readonly [start: number, end: number]
 
-/**
- * A card's answer as plain text: its cloze deletions, what its back shows below its answer line,
- * or, a back without one, what it adds to its front.
- */
+// Without an answer line, what the back adds to the front.
 function answerOf(card: RenderedCard, cloze: boolean): string {
   if (cloze) return card.clozes.map(plainLine).join(' ')
   if (card.aboveLine !== null) return plainLine(card.answer)
@@ -44,10 +39,6 @@ function answerOf(card: RenderedCard, cloze: boolean): string {
   return whole.startsWith(question) ? whole.slice(question.length).trim() : whole
 }
 
-/**
- * Where `html`'s list items lie: lines written as a list (`-`, `*`, `+`, `1.`, in an HTML field)
- * and `<li>` elements (a Markdown list, rendered).
- */
 function listItems(html: string): Range[] {
   const items: Range[] = []
   let lineStart = 0
@@ -63,13 +54,8 @@ function listItems(html: string): Range[] {
   return items
 }
 
-/**
- * Whether a card's answer is formatted as a list: three list items or more holding it. Exact in
- * every language; a list written as a sentence ("A, B and C") is left to the instructions, as
- * commas can't tell it from one fact ("Monday, July 4, 1776"). A cloze's answer is its own
- * deletions: a list inside one deletion, or items each holding one (the renderer's
- * `<span class="cloze">`); a list elsewhere on its back (Back Extra) isn't its answer.
- */
+// Three items or more. A list written as a sentence is left to the instructions: commas can't
+// tell it from one fact. A cloze's answer is its own deletions, not a list in Back Extra.
 function answerIsList(card: RenderedCard, cloze: boolean): boolean {
   if (!cloze) {
     const added =
@@ -87,22 +73,13 @@ function answerIsList(card: RenderedCard, cloze: boolean): boolean {
   return held.length >= 3
 }
 
-/**
- * A problem a note has, and what to tell the caller. `subject`: what it's about, when the note
- * can have it more than once (the card it's on, the note it duplicates).
- */
 export interface NoteProblem {
   code: 'noCard' | 'cloze' | 'length' | 'list' | 'givenAway' | 'duplicate'
   message: string
   subject?: string
 }
 
-/**
- * Every problem that keeps a note an AI or MCP proposes from being a good card (architecture/ai.md
- * §10), each once per card it's on: a cloze that doesn't parse, no card at all, an answer too
- * long, a list, an answer the question already gives, a near-duplicate of another note. All are
- * found, so an edit is judged on the problems it brings. Read from the proposal's dry run.
- */
+// All are found, so an edit is judged on the problems it brings.
 export async function noteProblems(read: ReadTables, noteId: string): Promise<NoteProblem[]> {
   const found = new Map<string, NoteProblem>()
   const problem = (code: NoteProblem['code'], message: string, subject?: string) => {
@@ -124,7 +101,7 @@ export async function noteProblems(read: ReadTables, noteId: string): Promise<No
     )
   for (const card of cards) {
     const onCard = `card ${card.slot}`
-    // Read as the lists and the AI read it: fields' Markdown rendered, its math as written.
+    // Read as the AI reads it: Markdown rendered, math as written.
     const rendered = renderCard({
       noteType,
       values: note.fields,
@@ -158,9 +135,8 @@ export async function noteProblems(read: ReadTables, noteId: string): Promise<No
         'The answer is a list: make one card per item, each with a cue that tells it apart (an ordered sequence as overlapping cloze deletions).',
         onCard,
       )
-    // Words that carry meaning (3 letters or more), and at least three of them: an answer "A"
-    // isn't the article in the question, nor "Earth" one of the choices it offers.
-    // Math aside: `\frac` in both isn't the answer given away.
+    // Meaningful words (3+ letters, at least three), math aside: an answer "A" isn't the article
+    // in the question.
     const asked = new Set(wordsOf(withoutMath(question)))
     const meant = wordsOf(withoutMath(answer)).filter((word) => word.length >= 3)
     if (!cloze && meant.length >= 3 && meant.every((word) => asked.has(word)))

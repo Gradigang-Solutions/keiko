@@ -16,39 +16,27 @@ export interface CommandListItem {
   id: string
   title: string
   writes: boolean
-  /** It needs the user's confirmation (destructive). */
   confirm?: true
   ai: AiAccess
-  /** Long-running: it reports progress and can be cancelled. */
   long?: true
   location?: string
   keys?: string
   keysScope?: string
-  /** Its shortcut is this device's own, not its default. */
   customKeys?: true
-  /** Whether it runs without params (`none`, `optional`) or needs some (`required`). */
   params: 'none' | 'optional' | 'required'
   value?: JsonValue
   options?: readonly JsonValue[]
-  /** A number setting's bounds. */
   range?: { min: number; max: number }
-  /** The setting it sets (with `meta`). */
   setting?: SettingInfo
-  /** What a run of it leaves the device to do, when that doesn't depend on its params (`meta`). */
   effects?: readonly RunEffect[]
-  /** How the palette offers it (`meta`). */
   palette?: {
     group: CommandGroup
-    /** It runs from the palette as a row of its own (a setting: picked or typed there). */
     listed: boolean
-    /** It acts on one item, picked first (with `<kind>Id`). */
     picks?: PickerKind
-    /** Only with an account. */
     account?: true
   }
 }
 
-/** A command's palette heading when it doesn't name one: its namespace's. */
 function groupOf(command: AnyCommand): CommandGroup {
   if (command.palette?.group) return command.palette.group
   const [namespace] = command.id.split('.')
@@ -58,12 +46,7 @@ function groupOf(command: AnyCommand): CommandGroup {
   return 'app'
 }
 
-/**
- * Whether the palette lists it as a row of its own: it runs without params and asks no
- * confirmation, or it's a setting picked from options or typed as one value (not one made of
- * several fields, the reminders' switch and time). `ui.*` commands act on one screen's state:
- * only those that say so.
- */
+/** Settings made of several fields (the reminders' switch and time) aren't listed. */
 function listedOf(command: AnyCommand, item: CommandListItem): boolean {
   const listed = command.palette?.listed ?? !command.id.startsWith('ui.')
   if (!listed) return false
@@ -75,14 +58,12 @@ function listedOf(command: AnyCommand, item: CommandListItem): boolean {
   return item.params !== 'required' && !item.confirm
 }
 
-/** Commands for the ⌘P palette and AI/MCP tool discovery. */
 export const commandList = defineQuery({
   id: 'command.list',
   title: 'Commands',
   schema: z.object({
     query: z.string().optional(),
     actor: z.enum(['user', 'shortcut', 'palette', 'ai', 'mcp']).optional(),
-    /** With what the interfaces need of each: its setting, its effects, how the palette offers it. */
     meta: z.boolean().optional(),
   }),
   async run({ query, actor, meta }, ctx): Promise<CommandListItem[]> {

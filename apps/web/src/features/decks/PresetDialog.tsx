@@ -29,13 +29,6 @@ import { useQuery } from '@/lib/read'
 import { useLongChanges } from '@/components/LongChange'
 import { type Own, type StudyKey, StudySettings } from './StudySettings'
 
-/**
- * A preset's own settings, over the Review settings, as a form: edits stay here until Save sends
- * them in one `preset.update` (one recalculation for several scheduling edits), changing every
- * deck using it. An edit that recalculates many cards says so above the buttons; Save is then the
- * confirmation, and shows its progress. Cancel or Esc drops the edits; closing otherwise with
- * edits asks first.
- */
 export function PresetDialog({
   presetId,
   open,
@@ -52,12 +45,10 @@ export function PresetDialog({
   const [draft, setDraft] = useState<Own>({})
   const [discarding, setDiscarding] = useState(false)
   const [saving, setSaving] = useState(false)
-  // Each time it opens, from what the preset holds.
   useEffect(() => {
     if (open) setDraft({})
   }, [open, presetId])
   const own = preset ? ({ ...(preset.settings as Own), ...draft } as Own) : null
-  /** The edits that differ from what the preset holds: what Save sends. */
   const edits = Object.fromEntries(
     Object.entries(draft).filter(([key, value]) =>
       preset ? !sameJson(value ?? null, (preset.settings as Own)[key as StudyKey] ?? null) : false,
@@ -69,8 +60,6 @@ export function PresetDialog({
     edited ? { commandId: 'preset.update', params: { presetId, ...edits } } : null,
   )
   const warn = reach !== undefined && reach.cards >= RECALCULATE_ASK
-  // What a deck using only this preset gets, its edits included: its values, else the Review
-  // settings it falls back to (as `preset.get` resolves the saved ones).
   const effective =
     preset && own
       ? edited
@@ -84,7 +73,7 @@ export function PresetDialog({
     }
     const params = { presetId, ...edits }
     setSaving(true)
-    // Closed first: a long save's progress shows in its own dialog.
+    // Closed first: a long save shows its progress in its own dialog.
     onClose()
     ;(warn && reach
       ? long.runShown('preset.update', params, reach)
@@ -98,7 +87,6 @@ export function PresetDialog({
       <Dialog
         open={open}
         onOpenChange={(on) => {
-          // Esc: the edits go, as with Cancel.
           if (!on) onClose()
         }}
       >

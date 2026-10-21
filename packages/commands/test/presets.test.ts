@@ -25,8 +25,6 @@ describe('preset', () => {
 
     expect(await effective(chemistry)).toMatchObject({ newPerDay: 9, learningSteps: ['5m', '1h'] })
     expect(await effective(biology)).toMatchObject({ newPerDay: 5 })
-    // A retry with the caller's id returns it, whatever changed since; the same name with other
-    // settings is refused rather than applied.
     await app.bus.execute('preset.update', { presetId, newPerDay: 6 })
     expect(
       await app.bus.execute('preset.create', { name: 'Exam', newPerDay: 5, presetId }),
@@ -37,7 +35,6 @@ describe('preset', () => {
     expect(await effective(biology)).toMatchObject({ newPerDay: 6 })
     expect(await app.bus.query('deck.get', { deckId: chemistry })).toMatchObject({ presetId })
 
-    // A card answered Again waits the first learning step.
     const acid = app.ids.cards.acid[0]!
     await app.bus.execute('review.grade', {
       sessionId: nextReviewId(),
@@ -52,8 +49,7 @@ describe('preset', () => {
       due: now + 5 * 60_000,
     })
 
-    // Changing the preset changes every deck using it (Molecular inherits Biology's), and
-    // reschedules their cards.
+    // Molecular inherits Biology's preset.
     await app.bus.execute('preset.update', { presetId, learningSteps: ['2m', '1h'] })
     expect(await again(app.ids.cards.krebs)).toBeCloseTo(2 * MINUTE)
     expect(await app.bus.query('card.get', { cardId: acid })).toMatchObject({
@@ -63,14 +59,12 @@ describe('preset', () => {
     await app.bus.execute('preset.delete', { presetId }, { confirmed: true })
     expect(await effective(chemistry)).toMatchObject({ newPerDay: 9, learningSteps: ['1m', '10m'] })
     expect(await again(app.ids.cards.acid[1]!)).toBeCloseTo(MINUTE)
-    // A deleted preset's id never shows.
     expect(await app.bus.query('deck.get', { deckId: chemistry })).toMatchObject({
       presetId: null,
     })
     await app.bus.execute('app.undo')
     expect(await again(app.ids.cards.acid[1]!)).toBeCloseTo(2 * MINUTE)
 
-    // Made again under its id, it applies to its decks again, and their cards follow.
     await app.bus.execute('preset.delete', { presetId }, { confirmed: true })
     await app.bus.execute('preset.create', { name: 'Exam', learningSteps: ['7m'], presetId })
     expect(await app.bus.query('card.get', { cardId: acid })).toMatchObject({
@@ -99,14 +93,12 @@ describe('preset', () => {
       relearningSteps: ['30m'],
     })
 
-    // Its own preset: the parent's no longer applies, and what it leaves unset is global.
     await app.bus.execute('deck.preset.set', { deckId: molecular, presetId: light })
     expect(await effective(molecular)).toMatchObject({
       newPerDay: 3,
       learningSteps: ['1m', '10m'],
       relearningSteps: ['10m'],
     })
-    // Relearning follows the deck's own learning steps when nothing sets it.
     await app.bus.execute('deck.settings.update', {
       deckId: molecular,
       learningSteps: ['2m', '3h'],
@@ -124,9 +116,7 @@ describe('preset', () => {
       decks: (await app.bus.query('preset.get', { presetId })).deckIds.toSorted(),
       listed: (await app.bus.query('preset.list', undefined)).find((p) => p.id === presetId)?.decks,
     })
-    // Molecular inherits Biology's preset: its cards study with it, and it counts as using it.
     expect(await using()).toEqual({ cards: 3, decks: [biology, molecular].toSorted(), listed: 2 })
-    // Once it stops inheriting, it studies with the global settings, and nothing says otherwise.
     await app.bus.execute('deck.settings.update', { deckId: molecular, inheritFromParent: false })
     expect((await app.bus.query('deck.get', { deckId: molecular })).effective).toMatchObject({
       newPerDay: 20,
@@ -162,15 +152,13 @@ describe('preset', () => {
         reviewId: nextReviewId(),
       })
 
-    // Graduating: the Good and Easy intervals.
     expect(await intervals()).toMatchObject({ good: 3, easy: 6 })
     await grade('good')
     app.clock.advance(3 * DAY)
     // A 3-day card at ease 2, interval modifier 2: Hard 3 × 1.5 × 2, Good 3 × 2 × 2, Easy × 1.5.
     expect(await intervals()).toMatchObject({ hard: 9, good: 12, easy: 18 })
 
-    // A hard multiplier of 1 or less: no floor above the interval for Hard, and Good is held
-    // above the interval rather than above Hard (as Anki).
+    // A hard multiplier of 1 or less: Good is held above the interval rather than above Hard (as Anki).
     await app.bus.execute('preset.update', { presetId, hardMultiplier: 1, intervalModifier: 1 })
     expect(await intervals()).toMatchObject({ hard: 3, good: 6, easy: 9 })
 

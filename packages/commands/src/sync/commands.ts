@@ -14,7 +14,6 @@ function syncService(services: Services): SyncService {
   return services.sync
 }
 
-/** Runs an engine call, turning its refusals into command errors. */
 async function engine<T>(services: Services, call: (sync: SyncService) => Promise<T>): Promise<T> {
   try {
     return await call(syncService(services))
@@ -44,7 +43,6 @@ export const syncLocalDiscard = defineCommand({
   id: 'sync.local.discard',
   effects: ['sync'],
   title: 'Download from server',
-  /** The user types `discard`: this device's changes not synced yet are dropped. */
   schema: z.object({ confirmation: z.literal('discard') }),
   writes: false,
   confirm: true,
@@ -57,7 +55,6 @@ export const syncRemoteOverwrite = defineCommand({
   id: 'sync.remote.overwrite',
   effects: ['sync'],
   title: 'Upload this device',
-  /** The user types `overwrite`: the server's library is replaced, on every device. */
   schema: z.object({ confirmation: z.literal('overwrite') }),
   writes: false,
   confirm: true,

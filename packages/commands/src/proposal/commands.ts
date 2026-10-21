@@ -30,14 +30,9 @@ import { CommandError } from '../errors.ts'
 import { asksPage, asPage, compareIds, pageOf, pageParams } from '../paging.ts'
 import { validateParams } from '../validate.ts'
 
-/** A proposal's item as it reads now: its rows those its dry run writes, and whether it applies. */
 type CurrentItem = ProposalItem & Pick<DraftItem, 'error' | 'rescheduled'>
 
-/**
- * A proposal's items as they'd apply now: a pending proposal's dry-run on the library as it is
- * (after an edit, an item left out or withdrawn, a card changed since), a closed one's as they
- * were proposed.
- */
+/** A pending proposal's dry-run on the library as it is; a closed one's as they were proposed. */
 export async function currentItems(
   ctx: QueryContext,
   proposal: ProposalRow,
@@ -55,11 +50,9 @@ export async function currentItems(
   })
 }
 
-/** Cards a proposal's item names, as the AI reads them: a few, or a page. */
 export interface ItemCards {
   itemId: string
   total: number
-  /** A card the item names, or a note (a retag's): its first card's question. */
   cards: (({ cardId: string } | { noteId: string }) & { front: string })[]
   nextCursor: string | null
 }
@@ -85,38 +78,30 @@ function requireItem(proposal: ProposalRow, itemId: string) {
 
 export interface ProposedChange {
   proposalId?: string | undefined
-  /** When `proposalId` has closed, start a new proposal instead of refusing. */
   startIfClosed?: boolean
   source: ProposalRow['source']
   commandId: string
   params: JsonValue
-  /** The rows the change would write, as a dry run of it found them. */
   preview: PreviewChange[]
-  /** The ids it makes, for later changes to name (`ProposalItem.makes`). */
   makes: string[]
   requestId?: string | undefined
 }
 
 /**
- * The most a proposal holds, as the JSON its row syncs as: one row can't be split, and a sync
- * request takes 32 MB, so this leaves room. About 37,000 cards of a bulk change (each card's row
- * before and after), as many changes as fit.
+ * As the JSON its row syncs as: one row can't be split, and a sync request takes 32 MB. About
+ * 37,000 cards of a bulk change.
  */
 export const MAX_PROPOSAL_BYTES = 24 * 1024 * 1024
 
-/**
- * Stores a change the AI or MCP asked for, as an item of a pending proposal (a new one unless
- * `proposalId` names one). The bus calls it in place of the command's `execute`, inside that
- * command's own run: the AI only ever calls regular commands.
- */
+/** Replaces the command's `execute`, in its own run: the AI only ever calls regular commands. */
 export async function writeProposal(
   store: CommandStore,
   ids: IdGenerator,
   now: number,
   change: ProposedChange,
 ) {
-  // A retried call (same request id) returns what it proposed the first time, while that proposal
-  // is pending: an id seen in one the user has closed is a new call that reuses it.
+  // A retried call returns what it proposed the first time, while that proposal is pending: an id
+  // seen in one the user has closed is a new call that reuses it.
   if (change.requestId) {
     for (const proposal of await store.all('proposals')) {
       if (proposal.status !== 'pending') continue
@@ -168,7 +153,6 @@ export async function writeProposal(
   return { proposalId: proposal.id, itemId }
 }
 
-/** Writes a proposal's item `itemId` changed. */
 const withItem = (
   ctx: CommandContext,
   proposal: ProposalRow,
@@ -180,11 +164,11 @@ const withItem = (
     items: proposal.items.map((item) => (item.itemId === itemId ? change(item) : item)),
   })
 
-/** The ids an item makes: as recorded, or (an item proposed before) its dry run's new rows. */
+/** As recorded, or (an item proposed before that) its dry run's new rows. */
 const makesOf = (item: ProposalItem): readonly string[] =>
   item.makes ?? item.preview.filter((change) => change.before === null).map((change) => change.id)
 
-/** Whether plain JSON names one of `ids`: as a whole value, never as part of a text. */
+/** As a whole value, never as part of a text. */
 function names(value: unknown, ids: ReadonlySet<string>): boolean {
   if (typeof value === 'string') return ids.has(value)
   if (Array.isArray(value)) return value.some((entry) => names(entry, ids))
@@ -192,10 +176,7 @@ function names(value: unknown, ids: ReadonlySet<string>): boolean {
   return false
 }
 
-/**
- * The items that build on `itemId`, directly or through another (a card in a deck it creates):
- * later items whose params name an id it, or one of them, makes. In order.
- */
+/** Later items whose params name an id it, or one of them, makes. */
 function dependentsOf(proposal: ProposalRow, itemId: string): ProposalItem[] {
   const at = proposal.items.findIndex((item) => item.itemId === itemId)
   if (at < 0) return []
@@ -209,7 +190,6 @@ function dependentsOf(proposal: ProposalRow, itemId: string): ProposalItem[] {
   return found
 }
 
-/** The items `itemId` builds on, directly or through another: the earlier items it needs. */
 function requirementsOf(proposal: ProposalRow, itemId: string): ProposalItem[] {
   const at = proposal.items.findIndex((item) => item.itemId === itemId)
   if (at < 0) return []
@@ -247,7 +227,6 @@ function itemStatusCommand(status: 'accepted' | 'rejected') {
   }
 }
 
-/** An item's params with an edit's fields replaced. */
 function editedParams(params: JsonValue, patch: Record<string, JsonValue>): JsonValue {
   return { ...(params as Record<string, JsonValue>), ...patch }
 }
@@ -325,10 +304,6 @@ export const proposalItemUpdate = defineCommand({
   },
 })
 
-/**
- * `read` with a change to what schedules are computed from laid over it: its decks and presets
- * as the change leaves them, its global settings with their new values.
- */
 function withChange(
   read: ReadTables,
   change: {
@@ -374,7 +349,7 @@ export const proposalApply = defineCommand({
   schema: z.object({ proposalId: entityId }),
   writes: true,
   ai: 'never',
-  // Its items' blobs, checked before the transaction like a direct call's (nested runs don't).
+  // Checked before the transaction like a direct call's (nested runs don't).
   async blobs({ proposalId }, read) {
     const proposal = await read.store.get('proposals', proposalId)
     const blobs: string[] = []
@@ -390,8 +365,8 @@ export const proposalApply = defineCommand({
     }
     return blobs
   },
-  // What its included items leave schedules computed from, each read as those before it leave
-  // them: what applying recalculates, which the interface asks about first when it's many.
+  // Each item read as those before it leave things: what applying recalculates, which the
+  // interface asks about first when it's many.
   async reschedules({ proposalId }, read, commands) {
     const proposal = await read.get('proposals', proposalId)
     const change = {
@@ -430,8 +405,8 @@ export const proposalApply = defineCommand({
     if (proposal.status === 'discarded') {
       throw new CommandError('failed', `Proposal ${proposalId} was discarded`)
     }
-    // All or nothing: a failing item fails the whole apply and nothing changes.
-    // Later items follow ids an earlier create resolved differently (a deck that already existed).
+    // All or nothing: a failing item fails the whole apply. Later items follow ids an earlier
+    // create resolved differently (a deck that already existed).
     const redirects = new Map<string, string>()
     for (const item of proposal.items.filter((i) => i.status === 'accepted')) {
       // Items come from synced data: check each is still something the AI may propose.
@@ -477,8 +452,7 @@ export const proposalWithdraw = defineCommand({
   schema: z.object({ proposalId: entityId }),
   writes: true,
   undo: false,
-  // The AI or MCP client takes back its own proposal at once (the user asked for something else):
-  // it closes a proposal, never touches the library (registry: `AI_OWN_PROPOSALS`).
+  // The AI or MCP client takes back its own proposal at once: it never touches the library.
   ai: 'run',
   async execute({ proposalId }, ctx) {
     const proposal = await requireProposal(ctx, proposalId, false)
@@ -506,8 +480,7 @@ export const proposalItemWithdraw = defineCommand({
   schema: itemRef,
   writes: true,
   undo: false,
-  // The AI or MCP client takes back one change of its own pending proposal (to redo it, propose
-  // it again): it edits a proposal, never the library (registry: `AI_OWN_PROPOSALS`).
+  // The AI or MCP client takes back one change of its own pending proposal: never the library.
   ai: 'run',
   async execute({ proposalId, itemId }, ctx) {
     const proposal = await requireProposal(ctx, proposalId, false)
@@ -522,7 +495,7 @@ export const proposalItemWithdraw = defineCommand({
     if (proposal.status !== 'pending') {
       throw new CommandError('failed', `Proposal ${proposalId} is already ${proposal.status}`)
     }
-    // A later change naming what this one creates (a topic, a deck, a note) would no longer apply.
+    // A later change naming what this one creates would no longer apply.
     const [builds] = dependentsOf(proposal, itemId)
     if (builds) {
       throw new CommandError(
@@ -534,7 +507,6 @@ export const proposalItemWithdraw = defineCommand({
     await ctx.store.put('proposals', {
       ...proposal,
       items,
-      // Its last change withdrawn, the proposal is withdrawn with it.
       ...(items.length === 0
         ? { status: 'discarded' as const, closedAt: ctx.clock.now(), withdrawn: true }
         : {}),
@@ -547,10 +519,9 @@ export const proposalItemWithdraw = defineCommand({
   },
 })
 
-/** How many of an item's cards the AI reads with the proposal; a page of one item's holds more. */
 const ITEM_CARDS = { first: 5, page: 50 }
 
-/** The cards (or notes) an item names: by id, in its order (a reposition's is its new order). */
+/** A reposition's are in its new order. */
 function namedIds(item: ProposalItem): { key: 'cardIds' | 'noteIds'; ids: string[] } | null {
   const params = item.params as Record<string, unknown> | null
   for (const key of ['cardIds', 'noteIds'] as const) {
@@ -560,7 +531,6 @@ function namedIds(item: ProposalItem): { key: 'cardIds' | 'noteIds'; ids: string
   return null
 }
 
-/** An item's long lists (a bulk change's thousands of ids) as how many and the first few. */
 function shortParams(params: JsonValue): JsonValue {
   if (params === null || typeof params !== 'object' || Array.isArray(params)) return params
   return Object.fromEntries(
@@ -594,13 +564,11 @@ export const proposalGet = defineQuery({
     if (itemId && !proposal.items.some((item) => item.itemId === itemId)) {
       throw new CommandError('notFound', `No item ${itemId} in proposal ${proposalId}`)
     }
-    // What each item writes now, counted by table, and whether it applies.
     const drafts = (await currentItems(ctx, proposal)).map((item) => {
       const writes: Record<string, number> = {}
       for (const change of item.preview) writes[change.table] = (writes[change.table] ?? 0) + 1
       return { itemId: item.itemId, writes, error: item.error }
     })
-    // The cards each item names, a few of each (or a page of one), with their questions.
     const decks = new Map((await liveDecks(ctx.store)).map((deck) => [deck.id, deck]))
     const contentOf = cardContents(ctx.store, decks)
     const offset = cursor ? Number(cursor) : 0
@@ -642,12 +610,7 @@ export const proposalGet = defineQuery({
     }
     return { ...proposal, drafts, cards, only: itemId ?? null }
   },
-  /**
-   * Each item's command, status and params (a long list as its count and first ids), what its dry
-   * run writes counted by table, and the first cards it names with their questions, in its order:
-   * never the rows it writes, which hold every card twice. With `itemId`, that item and a page of
-   * its cards.
-   */
+  /** Never the rows it writes, which hold every card twice. */
   forAi: ({ items, drafts, cards, only, ...proposal }) => ({
     id: proposal.id,
     status: proposal.status,
@@ -663,7 +626,6 @@ export const proposalGet = defineQuery({
         return {
           itemId: item.itemId,
           commandId: item.commandId,
-          // Included in the proposal (or excluded by the user): the proposal applies or not as one.
           status: item.status === 'accepted' ? 'included' : 'excluded',
           // Its cards (or notes) are listed, with how many it names: not again in its params.
           params: shortParams(

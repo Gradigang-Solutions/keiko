@@ -80,7 +80,7 @@ describe('ai', () => {
     expect(cost.total).toBeCloseTo(1.7e-6, 12)
     expect(cost.unpriced).toBe(0)
 
-    // A request logged before cache writes were counted (no cacheWrite) still has a price.
+    // Logged before cache writes were counted.
     app.ai.providers.anthropic.queue([
       { type: 'message', message: { role: 'assistant', parts: [{ type: 'text', text: 'OK' }] } },
       { type: 'usage', usage: { input: 12, output: 1, cached: 0 } as never },

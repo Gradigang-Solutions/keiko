@@ -27,16 +27,7 @@ import { searchCards } from '../content/search.ts'
 import { CommandError } from '../errors.ts'
 import type { SettingsReader } from '../settings/read.ts'
 
-/**
- * What a read loads. `all`: every card, schedule and review (stats, search). Otherwise only what
- * the window names, so the cost follows what's due today, not the collection:
- * - `today`: today's due and new cards (from the due and new-card indexes, per deck in `scope`,
- *   new cards only up to each deck's remaining daily limit) and today's reviews;
- * - `sessionId` / `queue`: a session's reviews and the cards it queued;
- * - `cardIds`: these cards and their reviews;
- * - `allCards`: every live card and schedule, and no reviews (per-deck and per-topic stats);
- * - `reviewsSince`: the reviews from this time on.
- */
+// Reads only what the window names, so the cost follows what's due today, not the collection.
 export type StudyWindow =
   | 'all'
   | {
@@ -49,7 +40,6 @@ export type StudyWindow =
       reviewsSince?: number
     }
 
-/** Reads what study needs from the synced store and settings, at `now` in `timeZone`. */
 export async function loadStudyView(
   synced: ReadTables,
   settings: SettingsReader,
@@ -93,12 +83,9 @@ export async function loadStudyView(
   }
 
   const reviews = new Map<string, ReviewRow>()
-  /** Today's studied counts, when the window reads today's queue: the queue's limits use these. */
   let studied: StudiedCounts | undefined
   const schedules = new Map<string, ScheduleRow>()
-  /** Cards read so far, each once. */
   const read = new Map<string, CardRow | undefined>()
-  /** Reads the cards of `ids` not read yet, all in one read. */
   const readCards = async (ids: Iterable<string>) => {
     const unread = [...new Set(ids)].filter((id) => !read.has(id))
     const rows = await synced.getMany('cards', unread)
@@ -130,9 +117,7 @@ export async function loadStudyView(
     const deckMap = new Map(decks.map((deck) => [deck.id, deck]))
     const presetMap = new Map(presets.map((preset) => [preset.id, preset]))
     const inScope = scopeDecks(decks, window.scope ?? { kind: 'all' })
-    // New and review cards studied today count against each deck's daily limits, a card deleted
-    // since included (as Anki's counters): counted here once, and the queue takes them from the
-    // view (`buildDailyQueue`).
+    // A card deleted since still counts against today's limits, as in Anki's counters.
     const reviewedToday = [...reviews.values()].filter(
       (review) => studyDay(review.at, timeZone, defaults.dayStart) === today,
     )
@@ -144,7 +129,7 @@ export async function loadStudyView(
     }
     const kinds = await readReviewKinds(synced, reviewedToday)
     const counted = (studied = studiedToday(reviewed, (review) => reviewKind(review, kinds)))
-    // One card per note; the siblings of today's answers are buried rows already (`review.grade`).
+    // Siblings of today's answers are already buried rows (`review.grade`).
     const notes = new Set<string>()
     const usable = (card: CardRow) => {
       if (isBuried(card, now)) return false
@@ -153,9 +138,8 @@ export async function loadStudyView(
       notes.add(card.noteId)
       return true
     }
-    // Every learning card due today (few), then each deck's earliest-due reviews up to its
-    // remaining limit, then its next new cards up to that limit: what today's queue can take,
-    // in the order the queue takes them (reviews before new cards claim their notes).
+    // Learning cards, then reviews, then new cards, each up to the deck's remaining limit: the
+    // queue's order, so reviews claim their notes first.
     for (const deckId of inScope) {
       const learning = await synced.range('schedules', 'deckLearning', {
         prefix: deckId,
@@ -210,10 +194,6 @@ export async function loadStudyView(
   })
 }
 
-/**
- * What showing and grading a session read: a custom session's own cards and reviews; otherwise
- * today's cards in its scope and the session's reviews.
- */
 export function loadSessionView(
   synced: ReadTables,
   settings: SettingsReader,
@@ -227,7 +207,6 @@ export function loadSessionView(
   return loadStudyView(synced, settings, now, timeZone, window)
 }
 
-/** A session's progress, from its view (`loadSessionView`). */
 export function progressOf(
   view: StudyView,
   session: Pick<SessionRow, 'id' | 'scope' | 'queue' | 'custom' | 'revealed' | 'startedAt'>,
@@ -235,7 +214,7 @@ export function progressOf(
   return sessionProgress(view, session, sessionCards(view, session.scope))
 }
 
-/** The decks a scope covers: every deck for a topic or a search, which can reach any of them. */
+// A topic or search can reach any deck.
 export function scopeDecks(decks: readonly DeckRow[], scope: ReviewScope): string[] {
   if (scope.kind === 'all' || scope.kind === 'topic' || scope.kind === 'search')
     return decks.map((deck) => deck.id)
@@ -245,15 +224,10 @@ export function scopeDecks(decks: readonly DeckRow[], scope: ReviewScope): strin
     : deckSubtree(decks, scope.deckId).map((deck) => deck.id)
 }
 
-/**
- * A deck's first rows of an ordered index (its earliest-due reviews, its next new cards), page
- * by page, until `wanted` of them are `usable` today (not buried, nor a sibling the queue skips)
- * or there are no more.
- */
+// Pages until `wanted` are usable today (not buried, nor a sibling the queue skips).
 async function readUpTo(
   synced: ReadTables,
   read: {
-    /** Cards read so far (`readCards` reads more). */
     cards: ReadonlyMap<string, CardRow | undefined>
     readCards: (ids: Iterable<string>) => Promise<void>
     usable: (card: CardRow) => boolean
@@ -288,11 +262,7 @@ async function readUpTo(
   }
 }
 
-/**
- * Cards a session still covers. Unlike `cardsInScope`, a deck deleted since (on another device)
- * isn't an error: the session just has nothing left from it, so grading and showing the session
- * go on.
- */
+// A deck deleted since (on another device) isn't an error, so the session goes on.
 export function sessionCards(view: StudyView, scope: ReviewScope): CardRow[] {
   // A custom session's progress keeps to its own cards (`sessionProgress`).
   if (scope.kind === 'topic' || scope.kind === 'search') return []
@@ -300,10 +270,6 @@ export function sessionCards(view: StudyView, scope: ReviewScope): CardRow[] {
   return cardsInScope(view, scope)
 }
 
-/**
- * Cards a deck scope covers: all cards, or a deck with (by default) its subdecks. Topic and search
- * scopes are read with `customCards`.
- */
 export function cardsInScope(view: StudyView, scope: ReviewScope): CardRow[] {
   if (scope.kind === 'all') return [...view.cards]
   if (scope.kind === 'topic' || scope.kind === 'search') {
@@ -318,10 +284,6 @@ export function cardsInScope(view: StudyView, scope: ReviewScope): CardRow[] {
   return view.cards.filter((card) => deckIds.has(card.deckId))
 }
 
-/**
- * The cards any scope covers, from a view of every card (`allCards`): a topic's are those tagged
- * with it or a topic nested under it; a search's are those the Browse query finds.
- */
 export async function customCards(
   synced: ReadTables,
   view: StudyView,
@@ -337,10 +299,7 @@ export async function customCards(
   return cardsInScope(view, scope)
 }
 
-/**
- * Whether a review is going on right now: a session started in the current study day and not
- * ended. An abandoned session (app closed mid-review) stops counting the next day.
- */
+// An abandoned session stops counting the next day.
 export async function reviewInProgress(
   local: ReadTables,
   settings: SettingsReader,
@@ -351,11 +310,7 @@ export async function reviewInProgress(
   return session ? sessionInProgress(session, settings, now, timeZone) : false
 }
 
-/**
- * Whether `session` is the review going on (see `reviewInProgress`): not ended, and started in
- * the current study day. One left open from an earlier day is ignored, not ended: the next
- * session started ends it, as it ends any left open.
- */
+// One left open from an earlier day is ignored, not ended: the next session started ends it.
 export async function sessionInProgress(
   session: SessionRow,
   settings: SettingsReader,
@@ -367,7 +322,6 @@ export async function sessionInProgress(
   return studyDay(session.startedAt, timeZone, dayStart) === studyDay(now, timeZone, dayStart)
 }
 
-/** The session in progress on this device, if any. */
 export async function activeSession(local: ReadTables): Promise<SessionRow | undefined> {
   return (await local.all('sessions'))
     .filter((session) => session.endedAt === null)

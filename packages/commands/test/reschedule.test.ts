@@ -23,7 +23,6 @@ describe('long recalculations', () => {
       cards: 5,
       decks: 2,
     })
-    // Once the preset sets its own retention, the global one only reaches Chemistry.
     await app.bus.execute('preset.update', { presetId, desiredRetention: 0.8 })
     expect(await count('settings.review.retention.set', { value: 0.85 })).toEqual({
       cards: 2,
@@ -33,7 +32,6 @@ describe('long recalculations', () => {
       cards: 2,
       decks: 1,
     })
-    // Chemistry keeps its own settings wherever it goes; a rename never recalculates.
     expect(await count('deck.move', { deckId: chemistry, parentId: biology })).toEqual({
       cards: 0,
       decks: 0,
@@ -48,7 +46,7 @@ describe('long recalculations', () => {
     const app = await seededApp()
     await app.bus.execute('card.delete', { cardIds: [app.ids.cards.krebs] }, { confirmed: true })
 
-    // Five cards' schedules are recalculated, the deleted one's included (its history counts).
+    // The deleted one's included: its history counts.
     expect(
       await app.bus.query('review.reschedule.count', {
         commandId: 'settings.review.retention.set',
@@ -98,7 +96,7 @@ describe('long recalculations', () => {
     })
     expect(activity.some((entry) => entry.progress?.total === 115)).toBe(true)
 
-    // Cancelled by a message, as the page's abort reaches the worker: the run lets it in.
+    // As the page's abort reaches the worker.
     const later = { aborted: false }
     // Node's, typed here: the package's tests are typed without a platform.
     const { MessageChannel } = globalThis as unknown as {
@@ -124,7 +122,6 @@ describe('long recalculations', () => {
       'fsrs',
     )
 
-    // Not cancelled, it runs to the end.
     await app.bus.execute('settings.review.scheduler.set', { value: 'sm2' })
     expect((await app.bus.query('deck.get', { deckId: chemistry })).effective.scheduler).toBe('sm2')
   })
@@ -142,7 +139,7 @@ describe('only what changes is recalculated', () => {
         tags: [],
       })
     }
-    // The cards a change recalculated, from the progress it reports (from 50 cards).
+    // From the progress it reports (from 50 cards).
     const recalculated = async (id: string, params: unknown) => {
       let total = 0
       const execute = app.bus.execute as (
@@ -158,7 +155,6 @@ describe('only what changes is recalculated', () => {
     const presetId = '0199e000-0000-7000-8000-000000000003'
     await app.bus.execute('preset.create', { name: 'Exam', presetId })
 
-    // A preset with the values Chemistry already has; then limits and order: nothing.
     expect(await recalculated('deck.preset.set', { deckId: chemistry, presetId })).toBe(0)
     expect(await recalculated('preset.update', { presetId, newPerDay: 5, order: 'newFirst' })).toBe(
       0,
@@ -166,15 +162,13 @@ describe('only what changes is recalculated', () => {
     expect(
       await recalculated('deck.settings.update', { deckId: chemistry, maxReviewsPerDay: 50 }),
     ).toBe(0)
-    // Its learning steps: Chemistry's 62 cards, not Biology's.
     expect(await recalculated('preset.update', { presetId, learningSteps: ['5m'] })).toBe(62)
-    // The global steps now reach Biology alone (too few cards to report); retention reaches both.
+    // Biology alone has too few cards to report.
     expect(await recalculated('settings.review.learningSteps.set', { value: ['3m'] })).toBe(0)
     expect(await recalculated('settings.review.retention.set', { value: 0.85 })).toBe(65)
     expect((await app.bus.query('deck.get', { deckId: biology })).effective.learningSteps).toEqual([
       '3m',
     ])
-    // Schedules are as a full recompute leaves them.
     const schedules = async () =>
       (await app.store.all('schedules')).toSorted((a, b) => (a.id < b.id ? -1 : 1))
     const before = await schedules()

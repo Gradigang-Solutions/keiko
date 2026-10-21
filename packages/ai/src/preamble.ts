@@ -1,7 +1,4 @@
-/**
- * How card and material text is written, and the card rules (architecture/ai.md §10): the end of
- * the preamble, and of what MCP clients are told (`apps/mcp`).
- */
+/** Also the end of what MCP clients are told (`apps/mcp`). */
 export const WRITING_RULES = `Writing card and material text:
 - Text is Markdown. Write math as LaTeX in $…$ (or $$…$$ on its own line) and chemistry as $\\ce{…}$. Don't write HTML.
 - A cloze note marks each deletion as {{c1::answer}} (an optional hint: {{c1::answer::hint}}); each number makes one card, and deletions sharing a number are hidden together.
@@ -17,10 +14,7 @@ The card rules (every card you write or rewrite follows them):
 7. Similar cards get contrasting cues, so they don't get mixed up.
 8. Not what the user already knows well (their reviews say), and not a duplicate of a card they have.`
 
-/**
- * The start of every request's instructions (architecture/ai.md §10), the same for every task so
- * providers cache it. In English whatever the interface language: the model answers in the user's.
- */
+/** The same for every task so providers cache it; English whatever the interface language. */
 export const PREAMBLE = `You are the assistant inside Keiko, a spaced-repetition app. The user learns with flashcards that Keiko schedules (FSRS), organised in decks and in topics (tags), with reference material (notes and documents) attached to topics. You help them understand what they study, find their way in their library, and build and improve their cards and material.
 
 How you work:

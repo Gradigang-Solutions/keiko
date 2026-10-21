@@ -33,7 +33,7 @@ import { cardEdits } from '../proposal/changed.ts'
 import { allNoteTypes, deckPath } from './lookup.ts'
 import type { cardContents } from './render.ts'
 
-/** What `is:` asks of a card. Relearning is learning and review both, as Anki's. */
+// Relearning is learning and review both, as Anki's.
 function statusesOf(view: StudyView, card: CardRow): Set<CardStatus> {
   const state = view.states.get(card.id)?.state ?? 'new'
   const statuses = new Set<CardStatus>(state === 'relearning' ? ['learning', 'review'] : [state])
@@ -54,9 +54,6 @@ function parse(query: string): SearchNode {
   }
 }
 
-/** The search language (`@keiko/core` search: Anki's), as the AI and MCP clients are told it. */
-
-/** Whether a sort runs high to low: as asked, else newest first for creation time alone. */
 export const sortsDescending = (key: { by: string; descending?: boolean | undefined }) =>
   key.descending ?? key.by === 'created'
 
@@ -66,7 +63,6 @@ export const searchQuery = z
     "Anki's search syntax. Terms side by side are all required; or between two takes either (and binds tighter); - negates a term or a (group); \"a phrase\"; * any characters, _ one; case-insensitive. Plain words search the notes' text (w:word a whole word, re:regex, nc:text ignoring accents). Front:dog a field's whole value (Front:*dog* holding it, Front: empty, Front:_* not). tag:name (and its children; tag:none), deck:name (and its subdecks), preset:name, note:\"note type\", card:1 or card:Template, is:new|learn|review|due|suspended|buried|flagged, flag:0-7, prop:ivl|due|reps|lapses|ease|pos|s|d|r with < <= > >= = != (prop:due days until a card is due in the reviews: prop:due<=0 due today or overdue, prop:due<0 overdue; suspended and buried cards have none, as Anki; prop:pos a card's place in the new-card order, studied cards keeping theirs: numbered over the whole library, so a deck's start where earlier imports end, not 1; for a deck's first N, a bulk change's first takes them), added:7, rated:7 or rated:7:1 (1 Again … 4 Easy), introduced:7, resched:7, nid:, cid:, mid:, did: (ids, comma-separated), proposal:<id> (the cards a proposal changes; proposal:<id>/<itemId> one of its items). An empty query is every card.",
   )
 
-/** Each note's type, by note id: what `note:`, `card:` and `mid:` terms read. */
 async function noteTypesByNote(store: ReadTables) {
   const types = new Map((await allNoteTypes(store)).map((type) => [type.id, type]))
   const byNote = new Map<string, NoteTypeRow | (typeof builtInNoteTypes)[number]>()
@@ -77,7 +73,6 @@ async function noteTypesByNote(store: ReadTables) {
   return byNote
 }
 
-/** A card's template, as `card:` reads it: its name and number (a cloze card's cloze number). */
 function templateFor(type: Pick<NoteTypeRow, 'kind' | 'templates'>, slot: string) {
   const found = templateOf(type, slot)
   if (!found) return null
@@ -87,7 +82,6 @@ function templateFor(type: Pick<NoteTypeRow, 'kind' | 'templates'>, slot: string
   }
 }
 
-/** The name of the preset each deck studies with (`effectivePresetOf`): what `preset:` reads. */
 function presetNames(view: StudyView) {
   return (deckId: string): string | null => view.presetOf(deckId)?.name ?? null
 }
@@ -96,13 +90,9 @@ const noFields: ReadonlyMap<string, string> = new Map()
 
 const storedItems: ProposalItems = async (proposal) => proposal.items
 
-/** A proposal's items as a search reads them: as stored, or as they'd apply now (a query's). */
 type ProposalItems = (proposal: ProposalRow) => Promise<readonly ProposalItem[]>
 
-/**
- * For `proposal:` terms: whether a proposal (one of its items) changes a card, by the rows its
- * items write (`items`: a query's reads a pending proposal's dry run now, else the stored rows).
- */
+// A query's proposal is read by its dry run now, else by the stored rows.
 async function proposedCards(store: ReadTables, tree: SearchNode, items: ProposalItems) {
   const byItem = new Map<string, Set<string>>()
   const terms = searchTerms(tree).flatMap((term) => (term.kind === 'proposal' ? [term] : []))
@@ -127,10 +117,7 @@ async function proposedCards(store: ReadTables, tree: SearchNode, items: Proposa
       ?.has(card.id.toLowerCase()) ?? false
 }
 
-/**
- * The view's cards that a query finds, newest first. What a card's matching needs is read only
- * when the query asks it: its note's text and fields, note types, presets, reviews, changes.
- */
+// What matching needs is read only when the query asks it.
 export async function searchCards(
   store: ReadTables,
   view: StudyView,
@@ -180,12 +167,7 @@ export async function searchCards(
   return matches.toSorted((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1))
 }
 
-/**
- * A card's `prop:` numbers. `pos`: its position, 1 the first (`newPositions`),
- * studied cards included.
- * `ivl`, `ease`, `s`, `d` and `r` are a studied card's (the last three FSRS's); `due` (days from
- * today) a studied card's that isn't suspended or buried; `reps` and `lapses` every card's.
- */
+// `pos` is 1-based, studied cards included; `s`, `d`, `r` are FSRS's; `due` is days from today.
 function properties(view: StudyView) {
   let positions: ReadonlyMap<string, number> | null = null
   const positionOf = (cardId: string) =>
@@ -226,11 +208,7 @@ function properties(view: StudyView) {
   }
 }
 
-/**
- * For `added:`, `rated:`, `introduced:` and `resched:` terms: whether a card had that activity
- * within so many study days (1 today). Answers are read for rated and introduced, changes for
- * resched (a due date set by hand, as Anki's "Set due date").
- */
+// Within so many study days (1 is today).
 async function activity(store: ReadTables, view: StudyView, kinds: ReadonlySet<RecentKind>) {
   const daysAgo = (at: number) => daysBetween(view.dayOf(at), view.today)
   const answers = new Map<string, { daysAgo: number; grade: number }[]>()
@@ -270,20 +248,17 @@ async function activity(store: ReadTables, view: StudyView, kinds: ReadonlySet<R
     }
 }
 
-/** Browse's orders, which a search sorts by too. */
 const searchOrders = browseOrders
 
-/** What cards can be sorted by: a search order, a note field (`field:Level`), or chance. */
 type SortBy = (typeof searchOrders)[number] | `field:${string}` | 'random'
 
 export interface SortKey {
   by: SortBy
   descending?: boolean | undefined
-  /** For a field: its values in the order wanted; values it doesn't list come after. */
+  /** Unlisted values come after. */
   order?: readonly string[] | undefined
 }
 
-/** One way to sort cards, as `card.search` and `card.reposition` take it. */
 function sortKey(random: boolean) {
   const by = z.union([
     z.enum(searchOrders),
@@ -310,26 +285,19 @@ function sortKey(random: boolean) {
     })
 }
 
-/** `card.search`'s order: one sort key, or several, each breaking the ties of the one before. */
 export const searchSort = z.union([sortKey(false), z.array(sortKey(false)).min(1).max(5)])
 
-/** `card.reposition`'s order, which may shuffle (`random`). */
 export const repositionSort = z.array(sortKey(true)).min(1).max(5)
 
-/** Compares text as people read it: case aside, numbers inside by value (L2 before L10). */
+// Case aside, numbers by value (L2 before L10).
 const natural = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
 
-/**
- * Where new cards' `due` sort values start: past the largest time a date can hold (8.64e15 ms),
- * so every studied card's due time comes first, and still a safe integer with any position added.
- */
+// Past the largest date (8.64e15 ms), so studied cards come first; a safe integer with any
+// position added.
 const NEW_AFTER_DUE = 8.64e15
 
-/**
- * Sorts cards by `keys`, each breaking the ties of the one before, then by `tieBreak`. A field's
- * cards without it come last whichever the direction; `random` shuffles notes by a hash of `seed`
- * and the note's id, so the same seed gives the same order and a note's cards stay together.
- */
+// A field's missing values come last either way; `random` hashes `seed` and the note id, so a
+// seed repeats its order and a note's cards stay together.
 export async function sortCards(
   view: StudyView,
   contents: Pick<ReturnType<typeof cardContents>, 'textOf' | 'fieldsOf' | 'questionOf'>,
@@ -347,7 +315,6 @@ export async function sortCards(
       if (!value) return null
       if (!key.order) return value
       const rank = key.order.findIndex((wanted) => natural.compare(wanted.trim(), value) === 0)
-      // Listed values by their place; the others after them, among themselves as text.
       return rank >= 0 ? `0${String(rank).padStart(3, '0')}` : `1${value}`
     }
     switch (key.by) {
@@ -382,7 +349,6 @@ export async function sortCards(
     })),
   )
   const compare = (a: Value, b: Value, key: SortKey): number => {
-    // Missing comes last, whichever the direction.
     if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1
     const order =
       typeof a === 'string' && typeof b === 'string'

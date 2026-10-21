@@ -28,7 +28,7 @@ import { usePhone } from '@/lib/phone'
 import { useQuery, useSettingValue } from '@/lib/read'
 import { PhoneSheet } from './PhoneSheet'
 
-/** Each provider's own names for the levels both take (the API values are the same). */
+/** Each provider's own names for the levels (the API values are the same). */
 const levelNames: Record<ProviderId, Record<Reasoning, MessageKey>> = {
   anthropic: {
     low: 'ask.level.low',
@@ -46,11 +46,9 @@ const levelNames: Record<ProviderId, Record<Reasoning, MessageKey>> = {
   },
 }
 
-// Shown in full, the model and the effort both: never cut.
 const trigger =
   'flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-[12.5px] whitespace-nowrap text-ink-3 hover:bg-pane hover:text-ink-1 data-[state=open]:bg-pane'
 
-/** The provider's default model, and the default effort (medium): what most work needs. */
 function Recommended() {
   const t = useT()
   return (
@@ -60,33 +58,24 @@ function Recommended() {
   )
 }
 
-/**
- * The model Ask AI uses on this device and how hard it thinks, in the composer as AI chats have
- * them: one menu, each model with what it's for, effort a submenu with the provider's own levels.
- * On a phone, a bottom sheet: the models, and Effort opening the levels in their place (a submenu
- * would leave the screen).
- * The same settings as Settings → AI (`ai.model`, `ai.effort`), Ask AI's own.
- */
 export function ModelEffort() {
   const t = useT()
   const { bus } = useDevice()
   const phone = usePhone()
-  // On a phone, the sheet shows the models, or the effort's levels in their place.
+  // On a phone, the levels replace the models in the sheet: a submenu would leave the screen.
   const [levelsShown, setLevelsShown] = useState(false)
   const listed = useQuery('ai.model.list', undefined)
   const chosen = useSettingValue('ai.model')
   const effort = useSettingValue('ai.effort')?.chat ?? 'medium'
   const models = listed?.models ?? []
-  // The chosen model while its provider is connected here, else the one Ask AI falls back to.
   const current =
     models.find((model) => model.id === chosen?.chat) ??
     models.find((model) => model.id === listed?.used.chat)
   const fail = (error: unknown) => reportFailure(t, error)
   const names = levelNames[current?.provider ?? 'anthropic']
-  // The levels the model takes; a choice it doesn't take answers at medium (as the chat sends it).
+  // A choice the model doesn't take answers at medium (as the chat sends it).
   const levels = current?.efforts ?? []
   const shown: Reasoning = levels.includes(effort) ? effort : 'medium'
-  // Nothing to choose from yet: the composer's Send keeps its place at the end.
   if (models.length === 0) return null
   const level = t(names[shown])
   const setModel = (model: string) =>

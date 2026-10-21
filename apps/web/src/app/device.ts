@@ -22,29 +22,22 @@ import {
 } from '@/lib/remote'
 import { documentService } from '@/features/material'
 
-/** What a query read, so a screen reads again when one of those tables (or the chats) changes. */
 export type QueryReads = ReadSource[]
 
-/** A commit's (or a rebuild's) changed tables in the library, or the chats changing. */
 export interface DeviceChange {
   tables: ReadonlySet<ReadSource>
   reset: boolean
 }
 
-/** The library's files on this device, as the page reaches them (they're kept by the worker). */
 export interface PageFiles {
   put(file: Blob): Promise<string>
   get(hash: string): Promise<Blob | null>
   blobs: { has(hash: string): Promise<boolean> }
-  /** Fetches the files the library refers to that this device doesn't hold yet. */
   download(): Promise<void>
-  /** How far a download is: how many of the files it fetches have come. */
   onDownload(listener: (progress: { done: number; total: number }) => void): () => void
-  /** A media file by the name a card's field gives it. */
   byName(name: string): Promise<Blob | null>
 }
 
-/** The registry of this browser's libraries (`lib/libraries.ts`), kept by the worker. */
 export interface PageRegistry {
   get(libraryId: string): Promise<Library | undefined>
   list(): Promise<Library[]>
@@ -59,47 +52,26 @@ export interface PageRegistry {
   rename(libraryId: string, name: string): Promise<void>
 }
 
-/**
- * The device as the page has it (storage.md §4): the bus, files, registry and sync state of a
- * device that runs in a worker, reached by messages. Commands and queries take and give plain
- * data, as everywhere.
- */
 export interface WebDevice {
   bus: Bus
-  /** How many cards a command would add and remove, run in a rolled-back transaction. */
   previewCards(id: string, params: unknown): Promise<{ added: number; removed: number }>
-  /** A query, with the tables it read (`useQueries` reads again when one changes). */
   query(id: string, params: unknown): Promise<{ value: unknown; tables: QueryReads }>
-  /** Called after each commit, rebuild or rebase in the device's stores. */
   onChange(listener: (change: DeviceChange) => void): () => void
-  /** Each piece of an answer being written, as it comes, numbered in its chat (`seq`). */
   onAnswer(listener: (chatId: string, seq: number, event: AnswerEvent) => void): () => void
-  /** A sync's steps as it goes, as the engine reports them; null once it's over. */
   onSyncProgress(listener: (progress: SyncProgress | null) => void): () => void
   files: PageFiles
-  /** Exports made, until handed over as downloads. */
   exports: { take(blobId: string): Promise<Blob | undefined> }
-  /** A library file the user picked, held by the worker until `library.import` opens it. */
   libraryFiles: { pick(file: Blob): Promise<string>; drop(id: string): Promise<void> }
   deviceId: string
-  /** The library open (see `libraries.ts`), and the registry of this browser's libraries. */
   library: Library
   registry: PageRegistry
-  /** Where the account's library is on the server (attaching a library: server.md §3.4). */
   serverStatus(): Promise<ServerStatus>
-  /** Small values the device keeps for this library, never synced (the library's meta). */
   meta(key: string): Promise<unknown>
   setMeta(key: string, value: unknown): Promise<void>
 }
 
-/**
- * Starts the device in its worker and gives the page its side: the worker opens the library the
- * registry names, rebuilding what an app update changed (`onProgress`), and asks the page for
- * navigation and PDFs' text as it runs.
- */
 export async function startDevice(options: {
   ui: Omit<UiService, 'canGoBack'> & { canGoBack(): boolean }
-  /** Called as the page's history changes, so the worker knows whether going back is possible. */
   onHistory(listener: () => void): void
   onProgress: (progress: RebuildProgress) => void
 }): Promise<WebDevice> {
@@ -118,14 +90,10 @@ export async function startDevice(options: {
   const downloadListeners = new Set<(progress: { done: number; total: number }) => void>()
   const syncListeners = new Set<(progress: SyncProgress | null) => void>()
   const answerListeners = new Set<(chatId: string, seq: number, event: AnswerEvent) => void>()
-  /**
-   * Queries under way, by id and params: the same one asked meanwhile shares their answer (Home
-   * asks for today's queue three times as it opens). A change starts afresh, so a read after it
-   * never gets an answer from before it.
-   */
+  // The same query asked meanwhile shares the answer (Home asks for today's queue three times); a
+  // change clears this so a read after it never gets an answer from before it.
   const asking = new Map<string, Promise<{ value: unknown; tables: QueryReads }>>()
 
-  /** Calls the device at `path`; `long`: a command that reports progress and can be cancelled. */
   function call(
     path: string[],
     args: unknown[],
@@ -139,7 +107,6 @@ export async function startDevice(options: {
     )
   }
 
-  // The worker's calls to the page: what needs the window.
   let filesRef: PageFiles | null = null
   const documents = documentService((hash) => filesRef!.get(hash))
   const pageServices: Record<string, Record<string, (...args: never[]) => unknown>> = {
@@ -214,15 +181,13 @@ export async function startDevice(options: {
   const pageState = () => send({ type: 'pageState', canGoBack: options.ui.canGoBack() })
   options.onHistory(pageState)
   pageState()
-  // In the background, the worker lets go of the rows its store keeps decoded (storage.md §2): a
-  // phone reclaims a hidden tab's memory first, and they're read again once it's back.
+  // A phone reclaims a hidden tab's memory first: the worker drops its decoded rows.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') call(['releaseRows'], []).catch(console.error)
   })
   send({ type: 'start' })
   const { deviceId, library } = await started
 
-  /** Each command's declared effects (`command.list`), read once, when a command first runs. */
   let effects: Promise<Map<string, readonly RunEffect[]>> | null = null
   const effectsOf = async (id: string): Promise<readonly RunEffect[]> => {
     effects ??= (
@@ -232,7 +197,7 @@ export async function startDevice(options: {
         ({ value }) =>
           new Map((value as CommandListItem[]).map((item) => [item.id, item.effects ?? []])),
       )
-      // Not read (the worker busy restarting): no notice this time, asked again next time.
+      // Not read (the worker busy restarting): asked again next time.
       .catch((error: unknown) => {
         console.error(error)
         effects = null
@@ -249,7 +214,6 @@ export async function startDevice(options: {
       }
       const long = signal || onProgress ? { signal, progress: onProgress } : undefined
       const result = await call(['bus', 'execute'], [id, params, plain], long as never)
-      // An undo or redo, from anywhere on the page (a shortcut, the palette, a menu): said so.
       const declared = await effectsOf(id)
       if (declared.includes('undo') || declared.includes('redo')) {
         const { status, commandId, at } = result as {

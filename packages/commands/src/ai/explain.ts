@@ -9,10 +9,7 @@ import { filesOf, fixReasons, titleOf, type ChatEntry, type FixReason } from './
 
 const id = z.string().min(1).max(100)
 
-/**
- * A card's question and answer as plain text, for the model and for titles: the answer is what
- * its back shows below the answer line (a cloze's back, whole).
- */
+/** The answer is what its back shows below the answer line (a cloze's back, whole). */
 async function cardText(ctx: CommandContext, cardId: string) {
   const card = await ctx.store.get('cards', cardId)
   if (!card || card.deleted) throw await noCard(ctx.store, cardId)
@@ -21,7 +18,6 @@ async function cardText(ctx: CommandContext, cardId: string) {
   return { card, front: plainLine(front), back: plainLine(answer) }
 }
 
-/** Keeps the user's message (or a screen's request for them) in a chat, then answers it. */
 async function ask(
   ctx: CommandContext,
   chat: string,
@@ -40,7 +36,7 @@ async function ask(
   return answering(chat, ctx)
 }
 
-/** An explanation's chat for a card: one per card, so it's shown again when it's explained again. */
+/** One per card, so explaining it again shows the explanation again. */
 export const explanationOf = (cardId: string) => `explain-${cardId}`
 
 export const aiCardExplain = defineCommand({
@@ -53,11 +49,7 @@ export const aiCardExplain = defineCommand({
   keys: 'E',
   keysScope: 'review',
   isEnabled: aiOn,
-  /**
-   * Explains a card, grounded in its topics' material: in a chat of the card's own,
-   * kept out of Ask AI's list. A card explained already shows its explanation again, with no
-   * request; one whose explanation failed is asked again.
-   */
+  /** An explanation shows again with no request; a failed one is asked again. */
   async execute({ cardId }, ctx) {
     const { ai, chats } = needs(ctx.services)
     const chat = explanationOf(cardId)
@@ -92,7 +84,6 @@ export const aiExplanationFollowUp = defineCommand({
   title: 'Ask a follow-up',
   schema: z.object({
     chatId: id,
-    /** Chosen by the caller: sending it again changes nothing. */
     messageId: id.optional(),
     text: z.string().trim().min(1).max(10_000),
   }),
@@ -100,7 +91,6 @@ export const aiExplanationFollowUp = defineCommand({
   ai: 'never',
   long: true,
   isEnabled: aiOn,
-  /** A question about an explanation (Simpler, Give an analogy, or the user's own). */
   async execute({ chatId: chat, messageId, text }, ctx) {
     const chats = chatsOf(ctx.services)
     await chatOrFail(chats, chat)
@@ -123,10 +113,7 @@ export const aiCardPropose = defineCommand({
   ai: 'never',
   long: true,
   isEnabled: aiOn,
-  /**
-   * From an explanation, a card for the fact the user is missing: a proposal, never a saved card;
-   * proposed during a review, it waits in Pending changes for after the session.
-   */
+  /** Proposed during a review, it waits in Pending changes for after the session. */
   async execute({ chatId: chat }, ctx) {
     await chatOrFail(chatsOf(ctx.services), chat)
     return ask(ctx, chat, {
@@ -143,16 +130,13 @@ export const aiSelectionExplain = defineCommand({
   schema: z.object({
     materialId: id,
     text: z.string().trim().min(1).max(5000),
-    /** The page it's on (a document's), from 1. */
     page: z.number().int().min(1).optional(),
-    /** Chosen by the caller, to follow the explanation as it's written. */
     chatId: id.optional(),
   }),
   writes: false,
   ai: 'never',
   long: true,
   isEnabled: aiOn,
-  /** Explains a passage of the user's material, in a chat of its own kept out of Ask AI's list. */
   async execute({ materialId, text, page, chatId }, ctx) {
     const { ai, chats } = needs(ctx.services)
     const material = await ctx.store.get('materials', materialId)
@@ -198,11 +182,6 @@ export const aiCardFix = defineCommand({
   ai: 'never',
   long: true,
   isEnabled: aiOn,
-  /**
-   * Fixes a card the user marked wrong, ambiguous or too long (architecture/ai.md §10): the same
-   * fact, only what fixes it, split into at most 3 cards; a proposal that waits in Pending
-   * changes, its chat kept out of Ask AI's list.
-   */
   async execute({ cardId, reason }, ctx) {
     const { ai, chats } = needs(ctx.services)
     await modelOf(ai, profileOf('fix').feature, ctx)
@@ -231,7 +210,6 @@ export const aiChatKeep = defineCommand({
   writes: false,
   ai: 'never',
   isEnabled: aiOn,
-  /** An explanation or a fix becomes an Ask AI chat: listed there, answered as one. */
   async execute({ chatId: chat }, ctx) {
     const chats = chatsOf(ctx.services)
     const info = await chatOrFail(chats, chat)

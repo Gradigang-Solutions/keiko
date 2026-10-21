@@ -16,28 +16,25 @@ import { SessionChart, TrendChart } from './Charts'
 import { ContextChip } from './ContextChip'
 import { ProposalCard } from './ProposalCard'
 
-/** A message of the chat, as the screen lists them. */
 export interface StoredMessage {
   id: string
   at: number
   entry: ChatEntry
 }
 
-/** The model's text, in Markdown, in the reading face. */
 function AnswerText({ text }: { text: string }) {
   const html = useMemo(() => renderMarkdown(text), [text])
   return (
     <div
       dir="auto"
       className="card-face font-serif text-[16.5px] leading-[1.6]"
-      // Card faces are centred (card.css, outside Tailwind's layers): an answer reads from the start.
+      // Card faces are centred (card.css, outside Tailwind's layers): answers aren't.
       style={{ textAlign: 'start' }}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   )
 }
 
-/** A reasoning summary, written in Markdown as the answer is (its headings in bold). */
 function ThinkingText({ text }: { text: string }) {
   const html = useMemo(() => renderMarkdown(text), [text])
   return (
@@ -50,7 +47,6 @@ function ThinkingText({ text }: { text: string }) {
   )
 }
 
-/** The model's reasoning summary, closed unless opened (architecture/ai.md §6). */
 function Thinking({ text, live }: { text: string; live: boolean }) {
   const t = useT()
   return (
@@ -66,7 +62,6 @@ function Thinking({ text, live }: { text: string; live: boolean }) {
   )
 }
 
-/** A call's arguments in a few characters: `(latest)`, `(query: "light")`. */
 function argsOf(input: unknown): string {
   if (input === null || typeof input !== 'object') return ''
   const text = Object.entries(input as Record<string, unknown>)
@@ -75,11 +70,9 @@ function argsOf(input: unknown): string {
   return text.length > 60 ? `${text.slice(0, 59)}…` : text
 }
 
-/** What a tool's result is (`info`; a result without it reads as applied). */
 const infoOf = (result: NonNullable<ToolView['result']>): ToolResultInfo =>
   result.info ?? { kind: 'applied' }
 
-/** What a tool answered, in a few words. */
 function useResultSummary() {
   const t = useT()
   return (result: ToolView['result']): string => {
@@ -92,7 +85,6 @@ function useResultSummary() {
   }
 }
 
-/** A tool call, always shown so the user sees what was read; opens to its details. */
 function ToolRow({ tool }: { tool: ToolView }) {
   const summary = useResultSummary()
   const failed = tool.result?.error === true
@@ -106,7 +98,7 @@ function ToolRow({ tool }: { tool: ToolView }) {
         <span
           className={cn(
             'flex shrink-0 items-center gap-1 text-[12px]',
-            // A call sent back (a card that broke a rule) is the checks at work: the model fixes it.
+            // A call sent back (a card that broke a rule) is the checks at work, not a failure.
             failed ? 'text-ink-4' : tool.result ? 'text-green' : 'text-ink-4',
           )}
         >
@@ -133,7 +125,6 @@ function ToolRow({ tool }: { tool: ToolView }) {
   )
 }
 
-/** The web pages an answer drew on. */
 function Sources({ sources }: { sources: { url: string; title: string }[] }) {
   const t = useT()
   const unique = [...new Map(sources.map((source) => [source.url, source])).values()]
@@ -159,7 +150,6 @@ function Sources({ sources }: { sources: { url: string; title: string }[] }) {
   )
 }
 
-/** A piece of an answer, in the order it was written. */
 type Piece =
   | { kind: 'thinking'; text: string; live: boolean }
   | { kind: 'text'; text: string }
@@ -167,10 +157,7 @@ type Piece =
   | { kind: 'search'; query: string }
   | { kind: 'sources'; sources: { url: string; title: string }[] }
 
-/**
- * A stretch of an answer as its pieces: thinking, web searches, text, tool calls, sources. Quick
- * replies aren't a call the user needs to see: they show as chips once the answer is done.
- */
+/** Quick replies aren't a call the user needs to see: they show as chips once done. */
 function piecesOf(
   part: Pick<Segment, 'text' | 'reasoning' | 'tools' | 'sources' | 'searches'>,
   live: boolean,
@@ -193,7 +180,6 @@ function piecesOf(
   ]
 }
 
-/** What a run of tool calls did, counted: lookups, proposals, sends back, changes, searches. */
 function tallyOf(pieces: readonly Piece[]) {
   const tally = { reads: 0, proposed: 0, refused: 0, applied: 0, searches: 0 }
   for (const piece of pieces) {
@@ -209,11 +195,6 @@ function tallyOf(pieces: readonly Piece[]) {
   return tally
 }
 
-/**
- * A run of tool calls (and the thinking between them) as one line, closed like Thinking: what
- * they did, counted ("Looked up 3 things · proposed 10 changes · 6 sent back by a check"); opens
- * to each call. While it runs, "Working" shimmers before the counts so far.
- */
 function Activity({ pieces, working }: { pieces: readonly Piece[]; working: boolean }) {
   const t = useT()
   const tally = tallyOf(pieces)
@@ -259,10 +240,8 @@ function Activity({ pieces, working }: { pieces: readonly Piece[]; working: bool
   )
 }
 
-/** Pieces grouped as they're shown: runs of tool calls folded into one line. */
 type Shown = { kind: 'piece'; piece: Piece } | { kind: 'activity'; pieces: Piece[] }
 
-/** Folds each run of two calls or searches or more (thinking between them included) into a line. */
 function grouped(pieces: readonly Piece[]): Shown[] {
   const shown: Shown[] = []
   let run: Piece[] = []
@@ -284,7 +263,6 @@ function grouped(pieces: readonly Piece[]): Shown[] {
   return shown
 }
 
-/** An answer's pieces as the chat shows them. */
 function Pieces({ pieces, working }: { pieces: readonly Piece[]; working: boolean }) {
   const t = useT()
   const shown = grouped(pieces)
@@ -323,7 +301,6 @@ function Pieces({ pieces, working }: { pieces: readonly Piece[]; working: boolea
   )
 }
 
-/** What the user wrote, with what it carried above it: its files, and what it pointed the AI at. */
 function UserBubble({ entry }: { entry: Extract<ChatEntry, { role: 'user' }> }) {
   const t = useT()
   const files = entry.parts.flatMap((part) =>
@@ -332,7 +309,7 @@ function UserBubble({ entry }: { entry: Extract<ChatEntry, { role: 'user' }> }) 
       : [],
   )
   const carried = [...files, ...(entry.context ?? [])]
-  // A screen's request shows as the user asked it, in their language, not as the model got it.
+  // A screen's request shows as the user asked it, in their language, not as sent.
   const { intent } = entry
   const said = () => {
     switch (intent?.kind) {
@@ -365,7 +342,6 @@ function UserBubble({ entry }: { entry: Extract<ChatEntry, { role: 'user' }> }) 
     }
   }
   const text = said()
-  // Charts the app draws from the data the model got: a session's, a trend's.
   const sessions = (entry.context ?? []).flatMap((item) =>
     item.kind === 'session' ? [item.id] : [],
   )
@@ -392,7 +368,6 @@ function UserBubble({ entry }: { entry: Extract<ChatEntry, { role: 'user' }> }) 
   )
 }
 
-/** How an answer ended when it didn't simply finish, with what can be done about it. */
 function Status({
   end,
   error,
@@ -425,7 +400,6 @@ function Status({
   )
 }
 
-/** The replies an answer offered, as chips that send the one picked. */
 function QuickReplies({
   replies,
   onPick,
@@ -450,7 +424,6 @@ function QuickReplies({
   )
 }
 
-/** The quick replies an answer's messages end with, if it offered some. */
 function repliesOf(messages: readonly StoredMessage[]): string[] | null {
   for (const { entry } of messages.toReversed()) {
     if (entry.role !== 'assistant') continue
@@ -462,7 +435,6 @@ function repliesOf(messages: readonly StoredMessage[]): string[] | null {
   return null
 }
 
-/** The AI's side of the conversation: the ✦ mark, then what it said and did. */
 function FromAi({ compact, children }: { compact?: boolean | undefined; children: ReactNode }) {
   if (compact) return <div className="flex min-w-0 flex-col gap-3">{children}</div>
   return (
@@ -478,7 +450,6 @@ function FromAi({ compact, children }: { compact?: boolean | undefined; children
   )
 }
 
-/** A run of the chat: what the user wrote, or one answer (its messages up to the next one). */
 type Run = { kind: 'user'; message: StoredMessage } | { kind: 'answer'; messages: StoredMessage[] }
 
 function runsOf(messages: readonly StoredMessage[]): Run[] {
@@ -497,7 +468,7 @@ function runsOf(messages: readonly StoredMessage[]): Run[] {
   return runs
 }
 
-/** Tool calls of an answer's messages, with their results (which come in the next message). */
+/** Results come in the next message. */
 function toolsOf(messages: readonly StoredMessage[]): Map<string, ToolView> {
   const tools = new Map<string, ToolView>()
   for (const { entry } of messages) {
@@ -521,10 +492,6 @@ function toolsOf(messages: readonly StoredMessage[]): Map<string, ToolView> {
   return tools
 }
 
-/**
- * The conversation: the stored messages, then the answer being written (the stretches of it not
- * stored yet), anchored to the bottom.
- */
 export function Timeline({
   messages,
   live,
@@ -538,19 +505,15 @@ export function Timeline({
   messages: readonly StoredMessage[]
   live: readonly Segment[]
   running: boolean
-  /** When the answer's last piece came (ms). */
   lastAt: number
   onContinue: () => void
-  /** Sends a quick reply the last answer offered; none shown without it. */
   onReply?: (reply: string) => void
-  /** A narrow panel's: no ✦ mark beside answers, and a card's explain request unshown. */
   compact?: boolean
-  /** Shown under the first answer once it's written (an explanation's sources). */
   afterFirstAnswer?: ReactNode
 }) {
   const quiet = useQuiet(running, lastAt)
   const runs = runsOf(messages)
-  // The chat's last word, when it's a status (the answer's proposal may follow it): its action shows.
+  // The answer's proposal may follow its status.
   const lastStatus = messages.findLastIndex((message) => message.entry.role === 'status')
   const lastStatusId =
     lastStatus >= 0 &&
@@ -562,20 +525,18 @@ export function Timeline({
   const proposalAt = new Map<string, string>()
   for (const { id, entry } of messages)
     if (entry.role === 'proposal') proposalAt.set(entry.proposalId, id)
-  // What's written but not stored yet (an empty stretch, as an answer's end opens, shows nothing).
   const pending = live.filter(
     (segment) =>
       (segment.savedAs === null || !stored.has(segment.savedAs)) &&
       (segment.text || segment.reasoning || segment.tools.length > 0 || segment.sources.length > 0),
   )
   const lastRun = runs.at(-1)
-  // The answer being written joins the stored messages of its answer.
   const liveJoins = running && lastRun?.kind === 'answer'
   const livePieces = pending.flatMap((segment, i) =>
     piecesOf(segment, running && i === pending.length - 1),
   )
-  // Something shimmers while the model is at work, unless its text is coming in: its first word,
-  // its thinking or calls (the activity line), a pause in its text (a long call being written).
+  // Something shimmers while the model works, unless its text is coming in; a pause in
+  // the text is a long call being written.
   const lastPiece = livePieces.at(-1)
   const working = running && (lastPiece?.kind !== 'text' || quiet)
   return (
@@ -588,7 +549,6 @@ export function Timeline({
         }
         const tools = toolsOf(run.messages)
         const withLive = liveJoins && i === runs.length - 1
-        // An answer's content between its statuses and proposals, in order.
         const blocks: ReactNode[] = []
         let chunk: Piece[] = []
         const flush = (key: string, last = false) => {
@@ -652,10 +612,8 @@ export function Timeline({
   )
 }
 
-/** How long text may pause before the chat shows the model's still at work. */
 const PAUSE_MS = 1000
 
-/** Whether a running answer's last piece came more than a moment ago. */
 function useQuiet(running: boolean, lastAt: number): boolean {
   const [quiet, setQuiet] = useState(false)
   useEffect(() => {
@@ -667,7 +625,6 @@ function useQuiet(running: boolean, lastAt: number): boolean {
   return quiet
 }
 
-/** While the model is yet to write: "Thinking…", a light sweeping across it. */
 function Working() {
   const t = useT()
   return <span className="ai-shimmer self-start text-[14.5px]">{t('ask.thinking')}…</span>

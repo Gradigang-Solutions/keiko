@@ -1,4 +1,3 @@
-/** Named entities a card's HTML commonly holds; numeric ones are read by their code. */
 const entities: Record<string, string> = {
   nbsp: ' ',
   amp: '&',
@@ -11,16 +10,9 @@ const entities: Record<string, string> = {
   ndash: '–',
 }
 
-/** The blocks after which a line ends. */
 const BLOCK_END =
   /<\/(p|div|li|h[1-6]|tr|td|th|details|summary|ul|ol|table|section|blockquote|pre)\s*>/gi
 
-/**
- * HTML as the text a reader sees, the one reading of HTML as text (a face in a list, the AI's
- * views, search and sorting; a field's through `fieldText` in `packages/markdown`): scripts,
- * styles and comments gone, a ruby annotation as its base and reading (`用(よう)`), a line for
- * each block and list item, entities decoded, spaces collapsed and blank lines removed.
- */
 export function plainText(html: string): string {
   return html
     .replace(/<!--[\s\S]*?-->/g, '')
@@ -45,5 +37,4 @@ export function plainText(html: string): string {
     .join('\n')
 }
 
-/** HTML as one line of the text a reader sees: `plainText`, its lines joined by spaces. */
 export const plainLine = (html: string): string => plainText(html).replaceAll('\n', ' ')

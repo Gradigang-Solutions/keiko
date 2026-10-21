@@ -1,44 +1,28 @@
 import { plainText } from '@keiko/core'
 import { PAGE_ROWS } from '../paging.ts'
 
-/**
- * How much of a text the AI reads in a list (a card's question or answer): short, so a page of
- * cards stays whole under the tool result's cut; the rest is a read away.
- */
+/** Short, so a page of cards stays whole under the tool result's cut. */
 export const LIST_TEXT = 150
-/** How much of a rendered face the AI reads of one card. */
 export const FACE_TEXT = 4000
-/** How many rows of a list the AI reads; past them, it narrows its query. */
 export const LIST_ROWS = 50
 
-/**
- * A text cut to `max` characters, saying how much is left out. Only for text the AI reads and
- * can't write back (a rendered face): source (a field, a template, a summary) reaches it whole.
- */
+/** Only for text the AI can't write back (a rendered face): source reaches it whole. */
 export function clip(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max)}… [${text.length - max} more characters]`
 }
 
-/** Rendered HTML (a card face) as plain text, at most `max` characters. */
 export const readable = (html: string, max: number) => clip(plainText(html), max)
 
-/** A rendered card face as the AI reads it: plain text, its sound tags left out, cut at `max`. */
 export const faceText = (html: string, max: number) =>
   readable(html.replace(/\[sound:[^\]]*\]/gi, ''), max).trim()
 
-/** A list's first `LIST_ROWS` rows, and how many more there are. */
 export function firstRows<T>(rows: readonly T[]): { rows: T[]; more?: number } {
   return rows.length > LIST_ROWS
     ? { rows: rows.slice(0, LIST_ROWS), more: rows.length - LIST_ROWS }
     : { rows: [...rows] }
 }
 
-/**
- * A query's result as the AI reads it (architecture/ai.md §4): its keys that are `undefined` left
- * out, as JSON leaves them, and nothing else. A value says what it is (`false`, `0`, `null`, `[]`),
- * text comes as written: what the AI reads of a result, and in what form (a face as plain text), is
- * its own view's choice (`forAi`).
- */
+/** Only `undefined` keys go, as in JSON: what the AI reads is its view's choice (`forAi`). */
 export function compactForAi(value: unknown): unknown {
   if (Array.isArray(value)) return value.map((item) => compactForAi(item) ?? null)
   if (value === null || typeof value !== 'object') return value
@@ -49,7 +33,6 @@ export function compactForAi(value: unknown): unknown {
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
 
-/** Where a list or a text sits in a reply: what holds it, under which key, and its JSON size. */
 interface Slot {
   path: string
   holder: Record<string | number, Json>
@@ -57,7 +40,6 @@ interface Slot {
   size: number
 }
 
-/** The lists (or texts) in `root`, those under a path in `skip` left out, the largest first. */
 function slots(root: { result: Json }, kind: 'list' | 'text', skip: ReadonlySet<string>): Slot[] {
   const found: Slot[] = []
   const walk = (holder: Record<string | number, Json>, key: string | number, path: string) => {
@@ -75,15 +57,11 @@ function slots(root: { result: Json }, kind: 'list' | 'text', skip: ReadonlySet<
   return found.toSorted((a, b) => b.size - a.size)
 }
 
-/** Room kept in a cut reply for its note. */
 const NOTE_ROOM = 600
 
 /**
- * A result as JSON of at most `max` characters, about. Past it, the reply is `{ cut, result }`:
- * its largest lists keep their first rows, then its longest texts become an excerpt
- * (`{ excerpt, characters }`: never a value that could be written back as the text), and `cut`
- * says what was left out, outside the values. It advises how to read the rest with the params the
- * call has (`readOn`): narrowing it, paging it, reading a subtree alone; none, without any.
+ * A cut text becomes `{ excerpt, characters }`, never a value that could be written back as the
+ * text; `cut` says what was left out, outside the values.
  */
 export function fitForAi(value: unknown, max: number, readOn: ReadOn = noReadOn): string {
   const whole = JSON.stringify(value ?? null)
@@ -93,8 +71,8 @@ export function fitForAi(value: unknown, max: number, readOn: ReadOn = noReadOn)
   const size = () => JSON.stringify(reply).length
   const done = new Set<string>()
   const said: string[] = []
-  // Lists first, the largest first: each keeps the most rows that fit (found by halving), at
-  // least one; a list whose first row is too long is left whole, for its texts to be cut.
+  // Each list keeps the most rows that fit (found by halving), at least one; a list whose first row
+  // is too long is left whole, for its texts to be cut.
   for (let slot = slots(reply, 'list', done)[0]; slot && size() > room;) {
     const list = slot.holder[slot.key] as Json[]
     const rows = [...list]
@@ -111,7 +89,6 @@ export function fitForAi(value: unknown, max: number, readOn: ReadOn = noReadOn)
       said.push(`${slot.path} has its first ${low} of ${rows.length} rows`)
     slot = slots(reply, 'list', done)[0]
   }
-  // Then the longest texts, each cut to what still fits.
   for (let slot = slots(reply, 'text', done)[0]; slot && size() > room;) {
     const text = slot.holder[slot.key] as string
     const keep = Math.max(0, text.length - (size() - room) - 60)
@@ -126,18 +103,13 @@ export function fitForAi(value: unknown, max: number, readOn: ReadOn = noReadOn)
   return JSON.stringify(reply)
 }
 
-/** The params a call has to read the rest of a cut result with. */
 export interface ReadOn {
-  /** Params that narrow what it lists (a query, a filter). */
   narrow: boolean
-  /** Paging params (`limit`, `cursor`: paging.ts). */
   page: boolean
-  /** A tree's `rootId`: one subtree alone. */
   subtree: boolean
 }
 const noReadOn: ReadOn = { narrow: false, page: false, subtree: false }
 
-/** What a cut reply advises, by the params its call has. */
 function advice({ narrow, page, subtree }: ReadOn): string {
   const paged = `a page at a time: pass limit (${PAGE_ROWS} rows is a good page; fewer when a page is cut), then the nextCursor each page gives as cursor`
   const text =

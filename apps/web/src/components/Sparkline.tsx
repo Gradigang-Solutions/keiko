@@ -2,10 +2,6 @@ import { ChartContainer, ChartTooltip } from '@keiko/ui-web/components/chart'
 import { Line, LineChart, YAxis } from 'recharts'
 import { Hovered, type ChartPoint } from './ChartTooltip'
 
-/**
- * A small trend line, no axes: smoothed, with each point's value on hover. At least `minSpan` of
- * the values fills its height, so a small drift stays flat.
- */
 export function Sparkline({
   points,
   minSpan = 0,

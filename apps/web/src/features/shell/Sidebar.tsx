@@ -37,11 +37,9 @@ const items = [
   { command: 'nav.ai.open', label: 'screen.ai', icon: <Sparkles />, path: '/ai' },
 ] as const
 
-/** Whether `path` is the screen shown, or one of its items (a deck under Decks). */
 const within = (pathname: string, path: string) =>
   path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`)
 
-/** A count on the rail: a small badge over its icon's top end corner. */
 function RailCount({ count }: { count: string }) {
   return (
     <span className="absolute -end-2 -top-1 min-w-4 rounded-full bg-brand px-1 text-center font-mono text-[10px] leading-4 text-on-brand">
@@ -50,11 +48,6 @@ function RailCount({ count }: { count: string }) {
   )
 }
 
-/**
- * The app's sidebar: the screens, Review, pinned topics, then pending changes, Settings and the
- * account. Collapsed (`ui.sidebar.set`, ⌘B, kept on this device), a rail of their icons, each
- * named in a tooltip.
- */
 export function Sidebar() {
   const t = useT()
   const { bus } = useDevice()
@@ -65,8 +58,7 @@ export function Sidebar() {
   const rail = !expanded
   const toggleLabel = t(expanded ? 'shell.collapseSidebar' : 'shell.expandSidebar')
   const toggleSidebar = () => void bus.execute('ui.sidebar.set').catch(console.error)
-  // Collapsed, the logo is the toggle: the expand icon in its place on hover or focus, so the
-  // header keeps its one row and nothing under it moves.
+  // The expand icon takes the logo's place, so the header keeps its one row.
   const logo = (
     <span
       aria-hidden
@@ -78,10 +70,8 @@ export function Sidebar() {
   const { pathname } = useLocation()
   const format = useFormat()
   const due = useDueToday()
-  // Its row stays one line in every language: a short label (`shell.pending`), cut if still
-  // too long, the full one in its tooltip.
+  // One line in every language: a short label, the full one in its tooltip.
   const pendingChanges = usePendingCount()
-  // With AI off, nothing of it shows.
   const aiOn = useSettingValue('ai.enabled') === true
   const shownItems = items.filter((item) => aiOn || item.command !== 'nav.ai.open')
   const startReview = useStartReview()
@@ -89,8 +79,7 @@ export function Sidebar() {
     async (ask) => (await ask('topic.paths.list')).filter((topic) => topic.pinned),
     [],
   )
-  // On the rail, the pinned topics' label is a line of the label's height, and the account keeps
-  // its block's height (`AccountStatus`): no row moves as the sidebar collapses.
+  // On the rail the pinned label and the account keep their heights: no row moves on collapse.
   const run = (command: (typeof items)[number]['command'] | 'nav.settings.open') => () => {
     bus.execute(command).catch((error: unknown) => console.error(error))
   }

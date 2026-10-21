@@ -22,7 +22,6 @@ import { useT } from '@/lib/language'
 import { providerStyle } from './providerIcons'
 import { providerNames } from './SignIn'
 
-/** Where the app sends the user to sign in and allow an app (Better Auth's login and consent page). */
 export const CONNECT_PATH = '/connect'
 
 type Step =
@@ -34,10 +33,8 @@ type Step =
 
 const message = (failure: unknown) => (failure instanceof Error ? failure.message : String(failure))
 
-/** The query the server signed, as it sent the browser here. */
 const signedQuery = () => location.search.replace(/^\?/, '')
 
-/** What this browser is signed in as now: the active account, and the others it holds. */
 async function signedIn(): Promise<{ account: SignedInAccount; others: DeviceSession[] } | null> {
   const [sessions, active] = await Promise.all([
     deviceSessions().catch(() => []),
@@ -45,7 +42,7 @@ async function signedIn(): Promise<{ account: SignedInAccount; others: DeviceSes
   ])
   if (!active) return null
   const mine = sessions.find((session) => session.account.userId === active.userId)
-  // Signed out on this device, the server not told yet: not to be used meanwhile.
+  // Signed out on this device, the server not told yet: unusable meanwhile.
   if (mine && signOutOwed(mine)) return null
   return {
     account: active,
@@ -53,11 +50,7 @@ async function signedIn(): Promise<{ account: SignedInAccount; others: DeviceSes
   }
 }
 
-/**
- * Connecting an app (an MCP client) to the account (server.md §3.3): the app sent the browser
- * here to sign in, then to allow it to read the library and propose changes. A page of its own,
- * with no library open: Keiko may well be open in another tab.
- */
+/** A page of its own, with no library open: Keiko may well be open in another tab. */
 export function ConnectPage() {
   const t = useT()
   const [state, setState] = useState<Step>({ step: 'loading' })
@@ -78,7 +71,6 @@ export function ConnectPage() {
     })
   }, [])
 
-  /** Runs a step that asks the server; its failure shows under the buttons. */
   async function attempt(action: () => Promise<unknown>) {
     setBusy(true)
     setError(null)
@@ -187,7 +179,6 @@ export function ConnectPage() {
   )
 }
 
-/** A site's host, as the app gave it ("claude.ai"); the address itself when it isn't a URL. */
 function hostOf(site: string) {
   try {
     return new URL(site).host
@@ -207,7 +198,6 @@ function Permission({ icon, children }: { icon: ReactNode; children: ReactNode }
   )
 }
 
-/** The account the app connects to, and the browser's other accounts to use instead. */
 function AccountRow({
   account,
   others,
@@ -258,7 +248,6 @@ function AccountRow({
   )
 }
 
-/** Signing in first: a passkey, or a provider, which comes back to this page. */
 function SignInStep({
   app,
   busy,

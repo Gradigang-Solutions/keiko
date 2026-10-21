@@ -15,7 +15,6 @@ test('a request stopped mid-answer ends as stopped and is logged so', async () =
     { context: 'Chat', signal: controller.signal },
   )) {
     events.push(event)
-    // The user presses Stop once the first words show.
     if (event.type === 'text') controller.abort()
   }
 

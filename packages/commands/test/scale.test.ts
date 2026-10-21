@@ -6,7 +6,7 @@ import { DAY, nextReviewId } from './study.ts'
 
 const reads = ['get', 'all', 'where', 'range'] as const
 
-/** Counts the rows a store hands out, transactions included: the cost that carries over to any backend. */
+/** The cost that carries over to any backend. */
 function counting(store: SqliteStore) {
   let rows = 0
   const count = (result: unknown) => {
@@ -51,11 +51,7 @@ async function card(app: TestApp, deckId: string, front: string) {
   return cardIds[0]!
 }
 
-/**
- * A collection with a few cards due today, overdue cards that are suspended or deleted (with
- * `withGone`), and `extra` cards that aren't due: half reviewed for later, half new beyond the
- * daily limit.
- */
+/** A few cards due today, overdue gone ones (`withGone`), and `extra` not due: half later, half new. */
 async function collection(extra: number, withGone: boolean) {
   const counted = counting(createTestStore())
   const app = createTestApp({ store: counted.store })
@@ -83,7 +79,6 @@ async function collection(extra: number, withGone: boolean) {
   return { app, counted, due }
 }
 
-/** Rows read by each interactive operation. */
 async function costs(extra: number, withGone: boolean) {
   const { app, counted, due } = await collection(extra, withGone)
   const cost = async (run: () => Promise<unknown>) => {
@@ -105,8 +100,7 @@ async function costs(extra: number, withGone: boolean) {
 
 describe('scale', () => {
   test('interactive operations read rows for what’s due, never for the size of the collection', async () => {
-    // Overdue cards that are suspended or deleted must cost nothing either: only the small
-    // collection has them.
+    // Only the small collection has gone overdue cards.
     const small = await costs(60, true)
     const large = await costs(120, false)
 

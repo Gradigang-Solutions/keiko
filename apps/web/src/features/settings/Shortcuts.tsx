@@ -13,7 +13,6 @@ import { useQueries } from '@/lib/read'
 import { keysOf } from '@/lib/shortcuts'
 import { Group, SettingsPage } from './rows'
 
-/** Where a binding works, in the order the page lists them. */
 const scopes: { scope: string; title: MessageKey }[] = [
   { scope: 'global', title: 'shortcuts.global' },
   { scope: 'home', title: 'screen.home' },
@@ -25,11 +24,6 @@ const scopes: { scope: string; title: MessageKey }[] = [
   { scope: 'askAi', title: 'screen.ai' },
 ]
 
-/**
- * Keyboard shortcuts: every command with a key, by where it works. The pencil records a
- * new combination (Esc cancels); one another command uses on the same screen is refused, with
- * its name. A changed one shows Custom and can be reset.
- */
 export function ShortcutSettings() {
   const t = useT()
   const { bus } = useDevice()
@@ -50,7 +44,6 @@ export function ShortcutSettings() {
     return title === key ? command.title : title
   }
 
-  // While recording, the next key press is the new combination: nothing else acts on it.
   useEffect(() => {
     if (!recording) return
     const onKeyDown = (event: KeyboardEvent) => {
@@ -61,7 +54,6 @@ export function ShortcutSettings() {
         return
       }
       const keys = keysOf(event)
-      // A modifier alone: wait for the key it goes with.
       if (!keys) return
       const commandId = recording
       setRecording(null)

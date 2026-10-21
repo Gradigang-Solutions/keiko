@@ -5,7 +5,6 @@ import type { TestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
 import { DAY, endSession, nextReviewId } from './study.ts'
 
-/** The study day `days` from the app's today. */
 const inDays = (app: TestApp, days: number) =>
   addDays(studyDay(app.clock.now(), 'Europe/Paris', '04:00'), days)
 
@@ -25,7 +24,7 @@ const grade = (
     ...(reschedule === undefined ? {} : { reschedule }),
   })
 
-/** Undoes the latest step, named as Settings → History does: days later, a plain undo leaves it. */
+/** Named as Settings → History does: days later, a plain undo leaves it. */
 const undoLatest = async (app: TestApp) => {
   const { undo } = await app.bus.query('app.history.list')
   await app.bus.execute('app.undo', { runId: undo[0]!.runId })
@@ -39,7 +38,6 @@ describe('schedule changes', () => {
 
     await app.bus.execute('card.forget', { cardIds: [krebs, acid[0]!] })
 
-    // Only the studied card is reset: the new one gets no change to sync or count.
     const changes = await app.store.all('scheduleChanges')
     expect(changes.map((change) => [change.kind, change.cardId])).toEqual([['forget', krebs]])
   })
@@ -84,8 +82,7 @@ describe('schedule changes', () => {
       due: null,
       reps: 0,
     })
-    // Back among the new cards, first, as it was made first (tomorrow: a note studied today is
-    // buried with its related cards).
+    // Tomorrow: a note studied today is buried with its related cards.
     app.clock.advance(DAY)
     await app.bus.execute('review.start', { scope: { kind: 'all' } })
     expect(await app.bus.query('review.current.get')).toMatchObject({ cardId: krebs })
@@ -119,7 +116,6 @@ describe('schedule changes', () => {
       interval: before.interval,
       stability: before.stability,
     })
-    // A new card becomes a review card, as in Anki, with a memory state for its interval.
     const fresh = await app.bus.query('card.get', { cardId: cloze[0]! })
     expect(fresh).toMatchObject({ state: 'review', due: tenDays, interval: 10 })
     expect(fresh.stability).toBeCloseTo(10)
@@ -130,7 +126,6 @@ describe('schedule changes', () => {
     })
     expect(await app.bus.query('card.get', { cardId: krebs })).toMatchObject({ interval: 10 })
 
-    // The next answer counts the days since the last review, as if the date never moved.
     for (const each of [app, twin]) {
       each.clock.advance(7 * DAY)
       await grade(each, krebs, 'good')
@@ -163,12 +158,10 @@ describe('schedule changes', () => {
     })
     expect(await app.bus.query('stats.heatmap.get', { range: 'all' })).toMatchObject([{ count: 1 }])
     expect(await app.bus.query('card.history.get', { cardId: krebs })).toHaveLength(1)
-    // It used none of today's limits and buried nothing: the card is still first in the queue.
     await app.bus.execute('review.start', { scope: { kind: 'all' } })
     const { sessionId } = (await app.bus.query('review.current.get'))!
     expect(await app.bus.query('review.current.get')).toMatchObject({ cardId: krebs })
 
-    // A learning card due now, answered without rescheduling, is done for the session.
     const answer = (sessionId: string, reschedule: boolean) =>
       app.bus.execute('review.grade', {
         sessionId,
@@ -181,7 +174,6 @@ describe('schedule changes', () => {
       })
     await answer(sessionId, true)
     app.clock.advance(2 * 60_000)
-    // A session started now begins with it.
     await endSession(app)
     await app.bus.execute('review.start', { scope: { kind: 'all' } })
     const next = (await app.bus.query('review.current.get'))!

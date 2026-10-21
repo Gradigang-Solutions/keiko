@@ -24,9 +24,8 @@ export class AnkiPackageError extends Error {
 }
 
 /**
- * Opens an `.apkg` or `.colpkg` of any generation. `meta` names the generation; without it, the
- * collection file present does. Every package from Anki 2.1.50 on also holds a placeholder
- * `collection.anki2` asking to update Anki: it's never read when a newer file is there.
+ * `meta` names the generation, else the collection file present. Packages from Anki 2.1.50 on also
+ * hold a placeholder `collection.anki2`, never read when a newer file is there.
  */
 export async function openAnkiPackage(
   source: ByteSource,
@@ -73,21 +72,13 @@ async function generationOf(
   throw new AnkiPackageError('Not an Anki package: no collection file')
 }
 
-/**
- * A media file's bytes, its size as the media list gives it. Anki's frames don't say how large
- * a file is: told nothing, the decoder takes a window of 2 MB for each file and moves all of it
- * after each block, which costs a phone a few milliseconds a file. Into a buffer of the listed
- * size, it decodes straight away. The decoder fills the buffer it's given whatever the frame
- * holds, so the listed size is trusted (Anki's own, the file's length).
- */
+// Anki's frames don't give a file's size: decoding into a buffer of the listed size avoids a 2 MB
+// window moved after each block, a few ms a file on a phone. The listed size is trusted.
 function decompressMedia(bytes: Uint8Array, size: number): Uint8Array {
   return size > 0 ? decompress(bytes, new Uint8Array(size)) : decompress(bytes)
 }
 
-/**
- * The media list: a JSON map of zip entry to name (legacy), or a zstd-compressed `MediaEntries`
- * protobuf whose n-th entry is zip entry `n` (latest), its file zstd-compressed too.
- */
+/** Legacy: a JSON map of zip entry to name; latest: zstd `MediaEntries`, n-th entry is zip entry `n`. */
 async function mediaOf(
   source: ByteSource,
   entries: ReadonlyMap<string, ZipEntry>,

@@ -3,7 +3,6 @@ import * as fc from 'fast-check'
 import { CommandError } from '../src/index.ts'
 import { seededApp } from './fixture.ts'
 
-/** The seeded library, a document's blob and a pending AI proposal of one card. */
 async function setUp() {
   const app = await seededApp()
   app.files.upload(BLOB, ['Krebs cycle'])
@@ -35,7 +34,6 @@ const FORGET = '0199a000-0000-7000-8000-000000000009'
 const DUE = '0199a000-0000-7000-8000-00000000000a'
 const BLOB = 'blob-doc'
 
-/** Calls that must be safe to repeat: deletes, path- or id-keyed creates, and setters. */
 function repeatable(ids: Ids) {
   const card = fc.constantFrom(ids.cards.krebs, ...ids.cards.acid, ...ids.cards.cloze)
   const cards = fc.subarray([ids.cards.krebs, ...ids.cards.acid, ...ids.cards.cloze], {
@@ -115,7 +113,6 @@ function repeatable(ids: Ids) {
     call('topic.pin', fc.record({ topicId: topic })),
     call('settings.appearance.theme.set', fc.record({ value: fc.constant('keikoDark') })),
     call('settings.review.learningSteps.set', fc.record({ value: fc.constant(['5m', '1h']) })),
-    // Switching a reverse note to basic removes the reverse card.
     call(
       'note.type.set',
       fc.record({ noteIds: note.map((id) => [id]), noteTypeId: fc.constant('basic') }),
@@ -224,7 +221,6 @@ describe('idempotency', () => {
           try {
             await app.bus.execute(id as never, params as never, { confirmed: true })
           } catch (error) {
-            // A first call may be refused by the data (a name clash, a deleted target).
             if (error instanceof CommandError && refusals.has(error.code)) continue
             throw error
           }
@@ -255,7 +251,6 @@ describe('idempotency', () => {
       tags: [],
     })
     await bus.execute('card.flag', { cardIds, flag: 'red' })
-    // A caller-chosen id comes back under the same id too.
     await bus.execute('topic.create', { path: 'physics', topicId: TOPIC })
 
     for (let i = 0; i < 3; i++) await bus.execute('app.undo')

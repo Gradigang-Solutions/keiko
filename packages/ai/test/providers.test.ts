@@ -8,7 +8,7 @@ import {
   type StreamEvent,
 } from '../src/index.ts'
 
-/** A recorded stream (see fixtures/), fed in small chunks as a network would. */
+/** Fed in small chunks, as a network would. */
 function recorded(name: string): FetchResponse {
   const bytes = new TextEncoder().encode(
     readFileSync(new URL(`fixtures/${name}.sse`, import.meta.url), 'utf8'),
@@ -43,8 +43,7 @@ async function replay(
   return { events, text, of }
 }
 
-// Real streams, recorded once with cheap models (Claude Haiku 5.5; GPT-5.6 Luna, and GPT-6 Luna for
-// the PDF): each provider's mapping reads them into the same events.
+// Real streams, recorded once with cheap models.
 describe.each([
   ['anthropic', anthropicEvents],
   ['openai', openaiEvents],
@@ -54,13 +53,11 @@ describe.each([
     expect(text.text).toMatch(/blue/i)
     expect(text.of('end')).toEqual([{ type: 'end', reason: 'done' }])
     expect(text.of('usage')[0]!.usage.output).toBeGreaterThan(0)
-    // The answer goes back in the next request as the provider wrote it.
     expect(text.of('message')[0]!.message.parts.at(-1)).toMatchObject({ type: 'opaque', provider })
 
     const tool = await replay(`${provider}-tool`, parse)
     expect(tool.of('toolCall')).toMatchObject([{ name: 'get_card', input: { cardId: 'k1' } }])
     expect(tool.of('end')).toEqual([{ type: 'end', reason: 'toolCalls' }])
-    // Its result sent back (with the provider's own items), the answer uses it.
     expect((await replay(`${provider}-tool-result`, parse)).text).toMatch(/cytoplasm/i)
 
     const search = await replay(`${provider}-search`, parse)

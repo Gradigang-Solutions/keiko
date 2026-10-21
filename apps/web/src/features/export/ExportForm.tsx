@@ -20,7 +20,6 @@ import { useQuery } from '@/lib/read'
 import { useDeckOptions } from '@/components/DeckSelect'
 import { Row, Segmented } from '@/components/SettingRow'
 
-/** What `export.run` takes as its scope, as the select's value: `all`, `deck:<id>`, `topic:<id>`. */
 function scopeOf(value: string) {
   const [kind, id] = value.split(':') as [string, string]
   return kind === 'deck'
@@ -30,13 +29,6 @@ function scopeOf(value: string) {
       : ({ kind: 'all' } as const)
 }
 
-/**
- * The export, in Settings → Import & export and in the Export dialog (`ui.export.open`): a
- * Keiko library file (the whole library, its files unless left out: storage.md §7), or an Anki
- * package or CSV of everything, a deck or a topic, with the review history or not; then the
- * download. Its rows (in a card of their own with `framed`), then `footer` with a submit button
- * for the form `id`; `onDone` once the file is saved.
- */
 export function ExportForm({
   id,
   footer,
@@ -81,7 +73,6 @@ export function ExportForm({
       setBusy(false)
     }
   }
-  // In Settings, its group's card holds the rows; on its own (the dialog), a card of their own.
   const rows = (
     <>
       <Row

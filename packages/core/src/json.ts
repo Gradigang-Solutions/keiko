@@ -1,12 +1,7 @@
-/** Plain serializable data: what params, results, event data and rows are made of. */
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 
-/**
- * Whether two values hold the same data. Object key order doesn't count: stores may give rows
- * and events back with their keys in another order (Postgres' jsonb sorts them). Array order
- * does. Like `JSON.stringify`, a key whose value is `undefined` is left out.
- */
+// Key order doesn't count: Postgres' jsonb sorts keys.
 export function sameJson(a: unknown, b: unknown): boolean {
   if (a === b) return true
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false

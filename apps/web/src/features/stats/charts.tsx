@@ -3,28 +3,21 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useFormat } from '@/lib/format'
 
-/** A study day (`YYYY-MM-DD`) plus `days`. */
 export function addDay(day: string, days: number): string {
   const [y, m, d] = day.split('-').map(Number)
   const date = new Date(Date.UTC(y!, m! - 1, d! + days))
   return date.toISOString().slice(0, 10)
 }
 
-/** Study days from `from` to `to` (`YYYY-MM-DD`), `to` excluded. */
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
 }
 
-/** A day's shade by its review count: fixed steps, so a busy day reads the same in any range. */
+/** Fixed steps, so a busy day reads the same in any range. */
 const shadeSteps = [1, 50, 100, 200] as const
 const shades = ['bg-line-soft', 'bg-brand/20', 'bg-brand/40', 'bg-brand/65', 'bg-brand']
 const level = (count: number) => shadeSteps.filter((step) => count >= step).length
 
-/**
- * Reviews per day as a calendar of weeks (columns) and weekdays (rows), five shades of the
- * accent: the weeks from `start` to `today`, starting on `weekStart` (0 Sunday … 6). Above the
- * months, the year at the first one and at each January. Wider than its space, it scrolls, showing today first.
- */
 export function Heatmap({
   counts,
   start,
@@ -40,7 +33,6 @@ export function Heatmap({
 }) {
   const format = useFormat()
   const scroller = useRef<HTMLDivElement>(null)
-  // The day under the pointer, and where its square is on the screen: one box says it, at once.
   const [hovered, setHovered] = useState<{ day: string; square: DOMRect } | null>(null)
   const weekday = new Date(`${start}T00:00:00Z`).getUTCDay()
   const first = addDay(start, -((weekday - weekStart + 7) % 7))
@@ -48,8 +40,7 @@ export function Heatmap({
   const columns = Array.from({ length: weeks }, (_week, w) =>
     Array.from({ length: 7 }, (_day, d) => addDay(first, w * 7 + d)),
   )
-  // A label where a month starts, but not in the last two columns or just before the next one (a
-  // first week that's mostly the month before); the first shown and each January also get the year, on the row above.
+  // Not in the last two columns or just before the next month (a first week mostly the month before).
   const starts = columns.flatMap((days, w) =>
     w === 0 || columns[w - 1]![0]!.slice(0, 7) !== days[0]!.slice(0, 7) ? [w] : [],
   )
@@ -103,7 +94,6 @@ export function Heatmap({
                 <span
                   key={day}
                   onPointerEnter={(event) =>
-                    // A day without reviews has nothing to say: no box.
                     setHovered(
                       shown && count > 0
                         ? { day, square: event.currentTarget.getBoundingClientRect() }
@@ -129,10 +119,7 @@ export function Heatmap({
   )
 }
 
-/**
- * A heatmap day's box, over the page (the scroller would clip it): centred over its square, or
- * under it without room above, and kept within the window. Scrolling closes it, as its square moves.
- */
+/** Over the page: the scroller would clip it. */
 function DayBox({
   square,
   onGone,
@@ -168,7 +155,6 @@ function DayBox({
   )
 }
 
-/** Shares as bars, one row each: its label, the bar, the percentage. */
 export function Shares({
   rows,
 }: {

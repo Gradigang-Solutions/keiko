@@ -36,7 +36,6 @@ import { flagDots } from '@/components/flags'
 
 const reviewIds = createUuidV7Ids()
 
-/** The class the review card's scoped styles name. */
 const SCOPE = 'review-card'
 
 const ratingColors: Record<ReviewRating, string> = {
@@ -46,13 +45,9 @@ const ratingColors: Record<ReviewRating, string> = {
   easy: 'text-green',
 }
 
-/**
- * The study session: a focus mode over the whole window. Shows the session's current card,
- * or how it ended once it has.
- */
 export function ReviewScreen({ sessionId }: { sessionId: string }) {
   useKeyboard()
-  // Read again each minute: a learning card comes back when its step is due.
+  // A learning card comes back when its step is due.
   const minute = useMinute()
   const current = useQuery('review.current.get', undefined, [minute])
   if (current === undefined) return <div className="h-dvh bg-paper" />
@@ -76,13 +71,11 @@ interface Current {
   done: number
   total: number
   custom?: { reschedule: boolean } | undefined
-  /** The next cards, read ahead. */
   upcoming?: string[] | undefined
 }
 
 type Panel = 'material' | 'explain'
 
-/** A session bar button opening a panel: pressed while it's open; an icon alone on a phone. */
 function PanelToggle({
   pressed,
   icon,
@@ -94,7 +87,6 @@ function PanelToggle({
   pressed: boolean
   icon: ReactNode
   label: string
-  /** The command its key runs: the hint shows the key it's bound to. */
   command: CommandId
   phone: boolean
   onClick: () => void
@@ -121,19 +113,15 @@ function PanelToggle({
   )
 }
 
-/** A session's undo scope: the steps Review's Undo takes back (`app.undo`'s `scope`). */
 const undoScopeOf = (sessionId: string) => `review:${sessionId}`
 
-/** The session's undo scope and Review's Undo, for the card's menus. */
 const ReviewUndo = createContext<{ undoScope: string; undo: () => void } | null>(null)
 
-/** The options a step taken in Review runs with: undone by Review's Undo. */
 function useReviewStep() {
   const scope = useContext(ReviewUndo)
   return scope ? { undoScope: scope.undoScope } : {}
 }
 
-/** One card at a time: its question, then its answer and the grades. */
 function Studying({ current }: { current: Current }) {
   const t = useT()
   const { bus } = useDevice()
@@ -143,8 +131,7 @@ function Studying({ current }: { current: Current }) {
   const faces = useCardFaces(cardId, SCOPE)
   const phone = usePhone()
 
-  // Each showing of a card: a review id for its grade (a double press grades once), and when
-  // it was shown and revealed.
+  // A review id per showing: a double press grades once.
   const showing = `${cardId}:${done}`
   const [shown, setShown] = useState({ showing, reviewId: reviewIds.next(), at: Date.now() })
   const revealedAt = useRef<number | null>(null)
@@ -153,15 +140,12 @@ function Studying({ current }: { current: Current }) {
     revealedAt.current = null
   }
   const busy = useRef(false)
-  // Material or Explain: following the card shown, or the card just forgotten (after Again).
   const [panel, setPanel] = useState<{ kind: Panel; cardId: string | null } | null>(null)
   const togglePanel = (kind: Panel) =>
     setPanel((open) => (open?.kind === kind ? null : { kind, cardId: null }))
-  // With AI off, nothing of it shows.
   const ai = useSettingValue('ai.enabled') === true
   const panelCardId = panel?.cardId ?? cardId
-  // The panel opens on its own: nothing is sent until the user asks (a card explained already
-  // shows its explanation). Asked again, the explanation kept shows, with no request.
+  // Nothing is sent until the user asks.
   const explain = () =>
     void bus
       .execute('ai.card.explain', { cardId: panelCardId })
@@ -177,7 +161,6 @@ function Studying({ current }: { current: Current }) {
   const questionRef = useRef<HTMLDivElement>(null)
   const answerRef = useRef<HTMLDivElement>(null)
   useAutoplay({
-    // The device's setting, unless the card's note type keeps its sounds for their button.
     enabled: (useSettingValue('review.autoplayAudio') ?? true) && faces?.autoplay !== false,
     showing,
     revealed,
@@ -228,11 +211,6 @@ function Studying({ current }: { current: Current }) {
       await bus.execute('nav.home.open')
     })
 
-  /**
-   * Review's own Undo (⌘Z, Backspace, ⋯): a revealed card's answer is hidden; else the session's
-   * last step (a grade, a flag, a bury…) goes back, its card shown again. Never a change made
-   * elsewhere: with nothing of the session left, it does nothing.
-   */
   const undo = () => {
     if (revealed) {
       void run(() => bus.execute('review.answer.hide', { sessionId, cardId }))
@@ -246,9 +224,8 @@ function Studying({ current }: { current: Current }) {
   useScreenKeys(
     'review',
     {
-      // Shown, the answer's key grades Good (3), as in Anki.
+      // Shown, the answer's key grades Good, as in Anki.
       'review.reveal': () => (revealed ? grade('good') : void reveal()),
-      // Esc closes the panel first, then ends the session.
       'review.end': () => (panel ? setPanel(null) : void end()),
       'ui.review.panel.set': () => togglePanel('material'),
       ...(ai ? { 'ai.card.explain': toggleExplain } : {}),
@@ -261,7 +238,6 @@ function Studying({ current }: { current: Current }) {
       2: () => grade('hard'),
       3: () => grade('good'),
       4: () => grade('easy'),
-      // Undo's other key while studying, as in Anki.
       Backspace: undo,
     },
   )
@@ -342,8 +318,7 @@ function Studying({ current }: { current: Current }) {
             'flex-1 overflow-y-auto',
             phone ? 'px-3 pt-3 pb-[96px]' : 'px-6 pt-10 pb-[132px]',
           )}
-          // A phone reveals with a tap anywhere, but a link or control in the card does its
-          // own thing.
+          // A link or control in the card does its own thing.
           onClick={
             phone && !revealed
               ? (event) => {
@@ -379,8 +354,6 @@ function Studying({ current }: { current: Current }) {
                     className={cn(
                       'card-text leading-[1.28] font-normal tracking-[-0.012em] text-ink-1',
                       phone ? 'mt-6 [--card-size:25px]' : 'mt-9 [--card-size:30px]',
-                      // The same space below while it fills the card: content a note type centres
-                      // sits in the middle, and plain content keeps its space above.
                       (!revealed || faces.whole) && (phone ? 'mb-6' : 'mb-9'),
                     )}
                   />
@@ -447,7 +420,6 @@ function Studying({ current }: { current: Current }) {
   )
 }
 
-/** The bar over a session: its start, centre (on the window, whatever the sides hold) and end. */
 export function SessionBar({
   start,
   center,
@@ -477,7 +449,6 @@ export function PreviewChip() {
   )
 }
 
-/** The current card's deck, and how far the session has come. */
 function Progress({
   cardId,
   done,
@@ -487,12 +458,10 @@ function Progress({
   cardId: string
   done: number
   total: number
-  /** A phone shows the counter and the bar, not the deck. */
   phone: boolean
 }) {
   const t = useT()
   const format = useFormat()
-  // The deck's own name, from the faces' read (shared with the card shown).
   const deck = useQuery('card.face.get', { cardId }, [], true)?.deckPath.split('::').at(-1) ?? null
   return (
     <>
@@ -515,10 +484,8 @@ function Progress({
 }
 
 /**
- * The card's state, and how long since it was last seen, as they were when it was shown: a
- * grade changes them before the next card comes up, and the label mustn't show that meanwhile.
- * Only once the answer shows: before, "Relearning" or "2 days ago" would hint at the answer. Its
- * line is kept meanwhile, so the card doesn't move on reveal.
+ * As they were when shown: a grade changes them before the next card. Hidden until the answer
+ * shows (it would hint at it), its line kept so the card doesn't move.
  */
 function Meta({
   cardId,
@@ -533,7 +500,7 @@ function Meta({
   const format = useFormat()
   const live = useQueries(
     async (ask) => {
-      // A card gone meanwhile (deleted elsewhere) has no state to show; other failures are failures.
+      // A card deleted elsewhere has no state; other failures are failures.
       const card = await ask('card.get', { cardId }).catch((error: unknown) => {
         if (error instanceof CommandError && error.code === 'notFound') return null
         throw error
@@ -558,7 +525,6 @@ function Meta({
   )
 }
 
-/** The four grades, with when each brings the card back (setting: Show next interval). */
 function Grades({
   cardId,
   sessionId,
@@ -568,14 +534,12 @@ function Grades({
   cardId: string
   sessionId: string
   onGrade: (rating: ReviewRating) => void
-  /** Across the bottom of a phone, taller, without key hints. */
   phone: boolean
 }) {
   const t = useT()
   const format = useFormat()
   const show = useSettingValue('review.showIntervals')
   const intervals = useQuery('review.intervals.get', { cardId, sessionId })
-  // In a preview, Good and Easy end the card (`ends`).
   const shown = (rating: ReviewRating, days: number) =>
     intervals?.ends?.includes(rating) ? t('review.ends') : format.interval(days)
   const next: Record<ReviewRating, string | null> | undefined = intervals && {
@@ -610,13 +574,9 @@ function Grades({
   )
 }
 
-/**
- * A closed menu leaves focus on the page, not on its button: Space then shows the answer
- * instead of opening the menu again.
- */
+/** A closed menu leaves focus on the page, so Space shows the answer instead of reopening it. */
 const keepKeysOnCard = (event: Event) => event.preventDefault()
 
-/** The card's flag: one of seven colours, or none. */
 function FlagMenu({ cardId }: { cardId: string }) {
   const t = useT()
   const { bus } = useDevice()
@@ -673,7 +633,6 @@ function FlagItems({
   )
 }
 
-/** Anki's reviewer More menu, for the card on show. */
 function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
   const t = useT()
   const { bus } = useDevice()
@@ -682,11 +641,9 @@ function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
   const step = useReviewStep()
   const undo = useContext(ReviewUndo)?.undo
   const card = useQuery('card.list', { cardIds: [cardId] })?.[0] ?? null
-  /** The live cards of the card's note, for burying or suspending the whole note. */
   const noteCardIds = async (noteId: string) =>
     (await bus.query('card.list', { noteIds: [noteId] })).flatMap((c) => (c ? [c.id] : []))
   const fail = (error: unknown) => reportFailure(t, error)
-  // A fix is written while the session goes on, and waits in Pending changes.
   const fix = (reason: (typeof fixReasons)[number]) => {
     const note = toast.loading(t('review.fixing'))
     void bus

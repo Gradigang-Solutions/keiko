@@ -1,10 +1,3 @@
-/**
- * Card templates, in Anki's template language (import.md §2): `{{Field}}` replacements with
- * filters (`{{text:cloze:Text}}`, applied right to left), conditional sections
- * (`{{#Field}}…{{/Field}}`, `{{^Field}}…{{/Field}}`), `{{FrontSide}}` and the special fields.
- * Pure: rendering produces HTML text; fields' own Markdown is rendered by `packages/markdown`.
- */
-
 type Node =
   | { kind: 'text'; text: string }
   | { kind: 'field'; name: string; filters: string[] }
@@ -12,7 +5,7 @@ type Node =
 
 const TAG = /\{\{([^{}]*)\}\}/g
 
-/** Parses a template. An unclosed or stray section tag is kept as text, as Anki shows it. */
+// An unclosed or stray section tag is kept as text, as Anki shows it.
 export function parseTemplate(template: string): Node[] {
   const root: Node[] = []
   const stack: { name: string; inverted: boolean; children: Node[]; raw: string }[] = []
@@ -40,7 +33,6 @@ export function parseTemplate(template: string): Node[] {
         current().push({ kind: 'text', text: match[0] })
       }
     } else if (inner.startsWith('!')) {
-      // A comment.
     } else {
       const parts = inner.split(':')
       // `tts en_US voices=…:Field`: everything before the last colon is the filter chain.
@@ -49,7 +41,6 @@ export function parseTemplate(template: string): Node[] {
     }
   }
   if (last < template.length) current().push({ kind: 'text', text: template.slice(last) })
-  // Sections never closed: their opening tag and content stay as text.
   while (stack.length > 0) {
     const open = stack.pop()!
     current().push({ kind: 'text', text: open.raw }, ...open.children)
@@ -57,7 +48,6 @@ export function parseTemplate(template: string): Node[] {
   return root
 }
 
-/** The names of the fields a template refers to (outside the special fields). */
 export function templateFieldNames(template: string): string[] {
   const names = new Set<string>()
   const visit = (nodes: Node[]) => {
@@ -72,7 +62,6 @@ export function templateFieldNames(template: string): string[] {
   return [...names]
 }
 
-/** Fields a template passes through the cloze filter: where its cloze deletions are. */
 export function clozeFieldNames(template: string): string[] {
   const names = new Set<string>()
   const visit = (nodes: Node[]) => {
@@ -89,7 +78,6 @@ export function clozeFieldNames(template: string): string[] {
   return [...names]
 }
 
-/** Renames a field everywhere a template refers to it (replacements and sections). */
 export function renameTemplateField(template: string, from: string, to: string): string {
   return template.replace(TAG, (tag: string, inner: string) => {
     const trimmed = inner.trim()
@@ -102,7 +90,6 @@ export function renameTemplateField(template: string, from: string, to: string):
   })
 }
 
-/** Names templates give their own values to: a field can't take one of them. */
 export const SPECIAL_FIELDS: ReadonlySet<string> = new Set([
   'FrontSide',
   'Tags',
@@ -115,29 +102,19 @@ export const SPECIAL_FIELDS: ReadonlySet<string> = new Set([
 const SPECIAL = SPECIAL_FIELDS
 
 export interface RenderContext {
-  /** Field values by field name. */
   fields: Readonly<Record<string, string>>
-  /** Values of the special fields (`Tags`, `Deck`, `Card`…). */
   special?: Readonly<Record<string, string>>
-  /** The rendered front, for `{{FrontSide}}` on the back. */
   frontSide?: string
-  /** The cloze number this card asks about, for cloze note types. */
   cloze?: number
   side: 'front' | 'back'
 }
 
 export interface Rendered {
   html: string
-  /** Whether a non-empty field made it into the output: Anki creates a card only then. */
   usesContent: boolean
-  /**
-   * On the back, the content of each deletion this card asks about (its cloze number), in order,
-   * as the cloze filter reveals it: the cloze's answer, as data.
-   */
   clozes: string[]
 }
 
-/** A field counts as empty when it holds only whitespace and empty markup. */
 export function isEmptyField(value: string): boolean {
   return value.replace(/<br\s*\/?>|<\/?div>|&nbsp;|\s/gi, '') === ''
 }
@@ -191,7 +168,6 @@ function applyFilters(
     else if (filter === 'kanji') out = furigana(out, 'kanji')
     else if (filter === 'kana') out = furigana(out, 'kana')
     else if (filter === 'type' || filter.startsWith('type-')) {
-      // A type-in answer box; the interface draws it and compares the answer.
       out = `<keiko-type field="${escapeAttribute(field)}"></keiko-type>`
     } else if (filter.startsWith('tts')) {
       const options = filter.slice(3).trim()
@@ -202,10 +178,6 @@ function applyFilters(
   return out
 }
 
-/**
- * The `text:` filter, as Anki's: tags dropped, a few entities read. Rendering only: text to read
- * comes from `plainText` (a face) or `fieldText` in `packages/markdown` (a field).
- */
 export function stripHtml(html: string): string {
   return html
     .replace(/<br\s*\/?>/gi, ' ')
@@ -232,15 +204,10 @@ function furigana(value: string, keep: 'both' | 'kanji' | 'kana'): string {
   )
 }
 
-/** A deletion: the cards it's hidden on (`{{c1,2::…}}` is on both, as in Anki). */
 type Cloze = { numbers: number[]; children: (string | Cloze)[]; hint: string | null }
 
 const CLOZE_OPEN = /\{\{c(\d+(?:,\d+)*)::/iy
 
-/**
- * Parses cloze deletions (`{{c1::text::hint}}`, `{{c1,2::…}}` on several cards, nested ones
- * included); the rest is text.
- */
 function parseClozes(text: string): (string | Cloze)[] {
   const root: (string | Cloze)[] = []
   const stack: { cloze: Cloze; parts: (string | Cloze)[] }[] = []
@@ -279,7 +246,6 @@ function parseClozes(text: string): (string | Cloze)[] {
     }
   }
   flush()
-  // Unclosed deletions stay as written.
   while (stack.length > 0) {
     const { cloze } = stack.pop()!
     out().push(`{{c${cloze.numbers.join(',')}::`, ...cloze.children)
@@ -287,7 +253,6 @@ function parseClozes(text: string): (string | Cloze)[] {
   return root
 }
 
-/** The cloze numbers used in a field, ascending (`{{c1::…}}`, `{{C2::…}}`, nested too). */
 export function clozeNumbersIn(text: string): number[] {
   const numbers = new Set<number>()
   const visit = (parts: (string | Cloze)[]) => {
@@ -301,7 +266,6 @@ export function clozeNumbersIn(text: string): number[] {
   return [...numbers].toSorted((a, b) => a - b)
 }
 
-/** A field's deletions drawn for cloze `active`; on the back, each one's content kept in `found`. */
 function renderCloze(
   text: string,
   active: number,
@@ -324,7 +288,6 @@ function renderCloze(
   return render(parseClozes(text))
 }
 
-/** A deletion's text, its nested deletions shown. */
 const plain = (parts: (string | Cloze)[]): string =>
   parts.map((part) => (typeof part === 'string' ? part : plain(part.children))).join('')
 

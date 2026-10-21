@@ -23,11 +23,7 @@ function TooltipTrigger({ ...props }: React.ComponentProps<typeof TooltipPrimiti
   return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
 }
 
-/**
- * Keiko's tooltip: the theme's surface and ink with a hairline border, as the app's other hover
- * boxes (not shadcn's inverted one), its lines wrapped as they come (balanced lines left a gap
- * beside them in a box of capped width).
- */
+/** Not shadcn's inverted one. Lines wrap as they come: balanced lines left a gap in a box of capped width. */
 function TooltipContent({
   className,
   sideOffset = 6,

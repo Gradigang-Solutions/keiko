@@ -9,7 +9,6 @@ const IMPORT = '0199f000-0000-7000-8000-000000000001'
 const SECOND = '0199f000-0000-7000-8000-000000000002'
 const THIRD = '0199f000-0000-7000-8000-000000000003'
 const noteOf = (guid: string) => derivedId(`anki:note:${guid}`)
-/** The Keiko card an Anki card of the sample becomes. */
 function idOf(card: (typeof sample.content.cards)[number]) {
   const note = sample.content.notes.find((n) => n.id === card.noteId)!
   const slot = note.noteTypeId === 1002 ? `c${card.ord + 1}` : `t${card.ord}`
@@ -49,13 +48,12 @@ describe('Anki import', () => {
       { notesPerStep: 5, mediaPerStep: 1 },
     )
 
-    // Every note and card; reviews are the answers (Anki's own reschedule is dropped).
+    // Anki's own reschedule entries aren't answers.
     expect(progress).toMatchObject({
       status: 'finished',
       done: { notes: 12, cards: 18, reviews: 5, media: 2 },
     })
     expect(await app.bus.query('card.count', { query: '' })).toBe(before + 18)
-    // Decks by path, a filtered deck's card back home, the preset and a deck's own limits.
     const verbs = await deckNamed(app, 'Verbs')
     expect(verbs).toBeDefined()
     expect(await deckNamed(app, 'Cram')).toBeUndefined()
@@ -66,7 +64,6 @@ describe('Anki import', () => {
       learningSteps: ['5m', '1h', '1d'],
       desiredRetention: 0.85,
     })
-    // Note types keep their templates; a name in use gets "(Anki)".
     const types = await app.bus.query('noteType.list')
     expect(types.map((type) => type.name)).toEqual(
       expect.arrayContaining(['Basic (Anki)', 'Cloze (Anki)']),
@@ -74,11 +71,10 @@ describe('Anki import', () => {
 
     const cardsOf = (index: number) =>
       app.bus.query('card.get', { cardId: idOf(sample.content.cards[index]!) })
-    // Its last answer that reschedules was Again while relearning (the cram after it doesn't count).
+    // The cram after it doesn't reschedule.
     expect(await cardsOf(0)).toMatchObject({ flag: 'red', state: 'relearning' })
     expect(await cardsOf(1)).toMatchObject({ suspended: true })
     expect(await cardsOf(4)).toMatchObject({ deckId: verbs!.id, flag: 'purple' })
-    // History: the answers in time order, the filtered deck's one counted but not rescheduling.
     const history = await app.bus.query('card.history.get', { cardId: (await cardsOf(0)).id })
     expect(history.map((r) => [r.rating, r.scheduled])).toEqual([
       ['good', true],
@@ -86,11 +82,9 @@ describe('Anki import', () => {
       ['again', true],
       ['hard', false],
     ])
-    // Tags became topics.
     expect(await app.bus.query('topic.list', {})).toEqual(
       expect.arrayContaining([expect.objectContaining({ path: 'lang::verbs' })]),
     )
-    // New cards in Anki's order, though made over several steps.
     const fresh = reviewed.content.cards
       .filter((card) => card.type === 0)
       .toSorted((a, b) => a.due - b.due)
@@ -101,7 +95,6 @@ describe('Anki import', () => {
       .map((row) => row.id)
     expect(queued).toEqual(fresh)
 
-    // Only the decks chosen bring cards: Verbs alone brings its cards, not its parent's.
     // A deck id the package doesn't have (a card whose deck is gone) brings nothing.
     const nested = variant((c) => {
       for (const card of c.content.cards) if (card.deckId === 1) card.deckId = 10
@@ -131,14 +124,12 @@ describe('Anki import', () => {
     await files.upload('pkg', reviewed)
     const before = await cardCount(app)
 
-    // Stopped after its media and first notes step (a cancel, or the app closed).
     const stopped = await runImport(
       app.bus,
       { importId: IMPORT, blobId: 'pkg' },
       { notesPerStep: 5, ...stopAfter(2) },
     )
     expect(stopped).toMatchObject({ status: 'running', done: { notes: 5, media: 2 } })
-    // A step run again (a retry, a replay) changes nothing.
     const once = await app.bus.query('import.get', { importId: IMPORT })
     await app.bus.execute('import.run', {
       importId: IMPORT,
@@ -158,7 +149,7 @@ describe('Anki import', () => {
     })
     expect(await cardCount(app)).toBe(before + 18)
 
-    // The file again, grown in Anki: a new note, and a new answer on a card already here.
+    // Grown in Anki: a new note, and a new answer on a card already here.
     const grown = variant((c) => {
       const note = { ...c.content.notes[0]!, id: 1_700_000_100_000, guid: 'guid-new' }
       const card = { ...c.content.cards[0]!, id: note.id + 1, noteId: note.id, type: 0, queue: 0 }
@@ -174,7 +165,6 @@ describe('Anki import', () => {
     expect(again.done).toEqual({ notes: 1, cards: 1, reviews: 1, media: 0 })
     expect(await cardCount(app)).toBe(before + 19)
 
-    // A note deleted since, imported again, comes back with its history.
     const first = idOf(sample.content.cards[0]!)
     const history = await app.bus.query('card.history.get', { cardId: first })
     const card = await app.bus.query('card.get', { cardId: first })
@@ -209,7 +199,6 @@ describe('Anki import', () => {
       { notesPerStep: 5, ...stopAfter(2) },
     )
     expect(await snapshot()).not.toEqual(before)
-    // One import at a time: another can't start until this one is finished or aborted.
     await expect(runImport(app.bus, { importId: SECOND, blobId: 'pkg' })).rejects.toMatchObject({
       code: 'failed',
       data: { importId: IMPORT },
@@ -227,12 +216,10 @@ describe('Anki import', () => {
       }),
     ).rejects.toMatchObject({ code: 'failed' })
 
-    // A finished import is ordinary data: it can't be aborted.
     await runImport(app.bus, { importId: SECOND, blobId: 'pkg' })
     await expect(abortImport(app.bus, SECOND)).rejects.toMatchObject({ code: 'failed' })
     const imported = await snapshot()
 
-    // Aborting a re-import takes back only what it added, history on cards already here too.
     const grown = variant((c) => {
       c.content.reviews.push({ ...c.content.reviews.at(-1)!, id: 1_700_990_000_000 })
     })
@@ -288,13 +275,12 @@ describe('Anki import', () => {
     expect(Object.keys(after)).toHaveLength(3)
     expect(after['a.png']).toBe(first['a.png'])
     expect(renamed).toBeDefined()
-    // Its notes point at the renamed file; the first import's still at the original.
     const fieldOf = async (guid: string) =>
       (await app.store.get('notes', noteOf(guid)))!.fields['f1']
     expect(await fieldOf('guid-0-other')).toBe(`A0 <img src="${renamed}">`)
     expect(await fieldOf('guid-0')).toBe('A0 <img src="a.png">')
 
-    // A third file with that same other a.png: kept already, under the name its fields now use.
+    // That same other a.png: kept already, under the name its fields now use.
     const third = variant((c) => {
       for (const note of c.content.notes) note.guid = `${note.guid}-third`
     }, other)

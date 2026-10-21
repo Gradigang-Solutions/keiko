@@ -27,7 +27,6 @@ type ItemImpact = Impact['items'][number]
 type CardLine = ItemImpact['cards']['lines'][number]
 type Facts = NonNullable<CardLine['now']>
 
-/** What an item's tag says: its kind, a note's new or rewritten, what it creates. */
 const tagOf = (item: ItemImpact): MessageKey => {
   switch (item.kind) {
     case 'note':
@@ -47,7 +46,6 @@ const tagOf = (item: ItemImpact): MessageKey => {
   }
 }
 
-/** A value as the user reads it: a number, a word, a list, On or Off. */
 function shown(value: JsonValue | null, t?: (key: MessageKey) => string): string {
   if (value === null) return '—'
   if (typeof value === 'boolean' && t) return t(value ? 'ask.valueOn' : 'ask.valueOff')
@@ -56,7 +54,6 @@ function shown(value: JsonValue | null, t?: (key: MessageKey) => string): string
   return String(value)
 }
 
-/** An item's headline, in the user's terms: "Reset 44 cards to New", "Retag 64 notes". */
 function useHeadline() {
   const t = useT()
   return (item: ItemImpact, title: string): string => {
@@ -112,7 +109,6 @@ function useHeadline() {
   }
 }
 
-/** What an item keeps or reaches, in a line under its headline. */
 function useDetail() {
   const t = useT()
   return (item: ItemImpact): string | null => {
@@ -135,7 +131,6 @@ function useDetail() {
   }
 }
 
-/** A card's facts as a few words: "Review · due in 12 days", "Suspended". */
 function useFacts() {
   const t = useT()
   const format = useFormat()
@@ -146,7 +141,7 @@ function useFacts() {
         const state = facts.state === 'relearning' ? 'learning' : facts.state
         words.push(t(`browse.status.${state}`))
       }
-      // Counted in study days, as Browse's Due column has it ("in 12 days", "tomorrow").
+      // In study days, as Browse's Due column has it.
       if (key === 'due' && facts.dueInDays != null)
         words.push(t('ask.impact.due', { when: format.inDays(facts.dueInDays) }))
       if (key === 'deck' && facts.deck) words.push(facts.deck)
@@ -163,16 +158,14 @@ function useFacts() {
   }
 }
 
-/** How many cards a table shows before "Show all". */
 const FIRST = 5
 
-/** The cards an item changes: each with its deck and what changes, as it is now → after. */
 function CardTable({ item, onBrowse }: { item: ItemImpact; onBrowse: (query: string) => void }) {
   const t = useT()
   const describe = useFacts()
   const [all, setAll] = useState(false)
   const { lines, total } = item.cards
-  // What the change touches; a card's due date goes with its state.
+  // A card's due date goes with its state.
   const changed = [...new Set(lines.flatMap((line) => Object.keys(line.after)))] as (keyof Facts)[]
   const before = changed.includes('state')
     ? [...new Set<keyof Facts>([...changed, 'due'])]
@@ -251,7 +244,6 @@ function CardTable({ item, onBrowse }: { item: ItemImpact; onBrowse: (query: str
   )
 }
 
-/** The notes an item retags, each with the tags it gains and loses. */
 function NoteTags({ item }: { item: ItemImpact }) {
   return (
     <ul className="border-t border-line-soft">
@@ -287,10 +279,8 @@ function NoteTags({ item }: { item: ItemImpact }) {
   )
 }
 
-/** An item's place in a fix's split: the card rewritten, or one of the cards split off it. */
 type SplitRole = 'split' | 'part'
 
-/** A fix's split (`impact.split`): the rewrite first, the cards split off it under it. */
 export function splitOf(impact: Impact): {
   role: (itemId: string) => SplitRole | undefined
   order: <T extends { itemId: string }>(items: readonly T[]) => T[]
@@ -308,7 +298,6 @@ export function splitOf(impact: Impact): {
   return { role, order: (items) => items.toSorted((a, b) => rank(a.itemId) - rank(b.itemId)) }
 }
 
-/** The kind tag: NEW, RESET, MOVE… (SPLIT for a fix's card split in several). */
 export function KindTag({ item, role }: { item: ItemImpact; role?: SplitRole | undefined }) {
   const t = useT()
   const fresh = item.creates !== null
@@ -330,7 +319,6 @@ export function KindTag({ item, role }: { item: ItemImpact; role?: SplitRole | u
 
 type Params = Record<string, unknown>
 
-/** An item's one-line headline, for the chat's card. */
 export function useItemTitle() {
   const headline = useHeadline()
   return (impact: ItemImpact | undefined): string => {
@@ -351,10 +339,8 @@ export const Markdown = ({ source, className }: { source: string; className?: st
   )
 }
 
-/** Whether a proposal can still be changed. */
 const pendingOf = (proposal: ProposalRow) => proposal.status === 'pending'
 
-/** Includes or excludes an item (its checkbox). */
 export function useToggle(proposalId: string) {
   const t = useT()
   const { bus } = useDevice()
@@ -367,7 +353,6 @@ export function useToggle(proposalId: string) {
       .catch((error: unknown) => reportFailure(t, error))
 }
 
-/** Edits a proposed note's fields in place (`proposal.item.update`). */
 export function NoteEdit({
   proposal,
   item,
@@ -419,7 +404,6 @@ export function NoteEdit({
   )
 }
 
-/** A command and its params, as a proposal item runs it: what a change says when nothing else does. */
 function CommandCall({ item, titled = true }: { item: ProposalItem; titled?: boolean }) {
   const t = useT()
   const key = `command.${item.commandId}` as MessageKey
@@ -441,10 +425,6 @@ function CommandCall({ item, titled = true }: { item: ProposalItem; titled?: boo
   )
 }
 
-/**
- * Every command a proposal runs, in order, with its params: what applying it does, change by
- * change; those left out marked so.
- */
 export function CommandLog({ proposal }: { proposal: ProposalRow }) {
   const t = useT()
   return (
@@ -470,7 +450,6 @@ export function CommandLog({ proposal }: { proposal: ProposalRow }) {
   )
 }
 
-/** The Commands toggle (bottom of a review): the changes as they read, or the commands they run. */
 export function CommandLogToggle({
   on,
   onChange,
@@ -496,7 +475,6 @@ export function CommandLogToggle({
   )
 }
 
-/** The Markdown an item writes (a summary, a note), what it replaces struck through above it. */
 function TextChange({ text }: { text: NonNullable<ItemImpact['text']> }) {
   return (
     <div className="mt-1 flex max-h-80 flex-col gap-2 overflow-y-auto rounded-md border border-line-soft bg-paper px-3.5 py-2.5">
@@ -511,7 +489,6 @@ function TextChange({ text }: { text: NonNullable<ItemImpact['text']> }) {
   )
 }
 
-/** One item: its kind and headline, what it keeps, and the cards or notes it changes. */
 export function ItemView({
   proposal,
   item,
@@ -620,7 +597,6 @@ export function ItemView({
   )
 }
 
-/** A proposal's items as the review shows them: a fix's split as the card and its parts. */
 export function Items({
   proposal,
   impact,
@@ -647,7 +623,6 @@ export function Items({
   })
 }
 
-/** The proposal's state: not applied, applied, rejected, or withdrawn by the AI that made it. */
 export function ProposalPill({ proposal }: { proposal: ProposalRow }) {
   const t = useT()
   return (
@@ -672,10 +647,6 @@ export function ProposalPill({ proposal }: { proposal: ProposalRow }) {
   )
 }
 
-/**
- * What a proposal touches, counted: a deck's cards, topics and documents; its cards when it
- * changes cards; else its changes.
- */
 export function useProposalCount() {
   const t = useT()
   const deck = useDeckSummary()
@@ -687,10 +658,6 @@ export function useProposalCount() {
         : t('ask.changes', { count: proposal.items.length })
 }
 
-/**
- * Reject all and Apply (`proposal.discard`, `proposal.apply`: one undo step). Apply asks first,
- * then shows its progress, when it recalculates many cards (`LongChange`).
- */
 export function ProposalActions({ proposal, wide }: { proposal: ProposalRow; wide?: boolean }) {
   const t = useT()
   const { bus } = useDevice()
@@ -719,7 +686,6 @@ export function ProposalActions({ proposal, wide }: { proposal: ProposalRow; wid
   )
 }
 
-/** A proposal and what it changes; null while it hasn't reached this device. */
 export function useProposal(
   proposalId: string | null,
 ): { proposal: ProposalRow; impact: Impact } | null | undefined {
@@ -733,11 +699,6 @@ export function useProposal(
   )
 }
 
-/**
- * The review of a proposal: each item worded by what it does, the cards and notes it
- * touches as they are now and as they'd be, Include or Reject and Edit; Reject all and
- * Apply at the foot.
- */
 export function ProposalReview({
   proposalId,
   chatTitle,

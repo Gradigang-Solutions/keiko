@@ -33,7 +33,6 @@ export interface ChatSummary {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** The groups of the list: today, this week, earlier. */
 function groupsOf(chats: readonly ChatSummary[], now: number) {
   const midnight = new Date(now).setHours(0, 0, 0, 0)
   const groups: { title: MessageKey; chats: ChatSummary[] }[] = [
@@ -48,7 +47,6 @@ function groupsOf(chats: readonly ChatSummary[], now: number) {
   return groups.filter((group) => group.chats.length > 0)
 }
 
-/** Rename (in place) and Delete, from a chat's ⋯. */
 function ChatMenu({ chat, onRename }: { chat: ChatSummary; onRename: () => void }) {
   const t = useT()
   const { bus } = useDevice()
@@ -170,7 +168,6 @@ function ChatRow({ chat, current }: { chat: ChatSummary; current: boolean }) {
   )
 }
 
-/** The chats: New chat (beside the title on a phone), "Filter chats…", then Today, This week and Earlier. */
 export function ChatList({
   currentId,
   className,
@@ -192,7 +189,6 @@ export function ChatList({
       {!phone && (
         <button
           type="button"
-          // A chat of its own: Ask AI alone reopens the last one.
           onClick={() =>
             void bus.execute('nav.ai.open', { chatId: crypto.randomUUID() }).catch(console.error)
           }

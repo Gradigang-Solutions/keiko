@@ -15,7 +15,6 @@ function optionsOf(schema: z.ZodType): JsonValue[] | undefined {
   return undefined
 }
 
-/** A number setting's bounds, from its schema. */
 function rangeOf(schema: z.ZodType): { min: number; max: number } | undefined {
   if (!(schema instanceof z.ZodNumber)) return undefined
   const { minValue: min, maxValue: max } = schema
@@ -24,7 +23,6 @@ function rangeOf(schema: z.ZodType): { min: number; max: number } | undefined {
     : undefined
 }
 
-/** The command that sets a setting: every interface that changes one runs it. */
 export const settingCommandId = <K extends SettingKey>(key: K): `settings.${K}.set` =>
   `settings.${key}.set`
 
@@ -36,7 +34,6 @@ function settingCommand(key: SettingKey): AnyCommand {
     title: spec.title,
     schema: z.object({ value: spec.input ?? spec.schema }),
     writes: true,
-    // Proposed when the AI or MCP changes it, as every change of theirs is.
     ai: spec.hidden ? 'never' : 'propose',
     impact: { kind: 'setting' },
     location: `Settings › ${sectionTitles[spec.section]}`,
@@ -49,8 +46,8 @@ function settingCommand(key: SettingKey): AnyCommand {
     async execute({ value }, ctx) {
       const previous = (await ctx.settings.get(key)) as JsonValue
       const next = (spec.apply ? spec.apply(previous, value) : value) as JsonValue
-      // Against what's stored, not the effective value: a stored value that's invalid (it reads
-      // as the default) is replaced even by the default.
+      // Against what's stored, not the effective value: a stored value that's invalid (it reads as
+      // the default) is replaced even by the default.
       const table = spec.scope === 'synced' ? 'settings' : 'deviceSettings'
       const stored = await ctx.store.get(table, key)
       if (sameJson(stored ? (stored.value as JsonValue) : (spec.default as JsonValue), next)) return

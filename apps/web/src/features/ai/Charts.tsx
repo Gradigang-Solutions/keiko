@@ -5,7 +5,6 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQueryOrNull } from '@/lib/read'
 
-/** A chart in a chat: a titled box, small, beside what the message carried. */
 function ChartBox({
   title,
   detail,
@@ -26,14 +25,8 @@ function ChartBox({
   )
 }
 
-/** The blocks at or under the session's average: a quiet grey that still shows on its surface. */
 const QUIET = 'color-mix(in srgb, var(--color-ink-4) 45%, transparent)'
 
-/**
- * A session's Again answers per 20 cards, drawn from its reviews: the blocks above the
- * session's own average in amber, so fatigue shows. Only for a session long enough to have a
- * trend (two blocks).
- */
 export function SessionChart({ sessionId }: { sessionId: string }) {
   const t = useT()
   const session = useQueryOrNull('review.session.get', { sessionId })
@@ -63,10 +56,7 @@ export function SessionChart({ sessionId }: { sessionId: string }) {
   )
 }
 
-/**
- * Retention by week (or month) as Explain a trend gave it to the model, against the goal: the
- * numbers it explains, not today's.
- */
+/** The numbers the model was given to explain, not today's. */
 export function TrendChart({ intent }: { intent: Extract<ChatIntent, { kind: 'explainStats' }> }) {
   const t = useT()
   const format = useFormat()

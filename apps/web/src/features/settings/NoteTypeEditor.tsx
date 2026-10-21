@@ -56,7 +56,6 @@ import { formatCode } from './formatCode'
 import { TemplateCode, type TemplateCodeHandle } from './TemplateCode'
 
 type Side = 'front' | 'back' | 'styling'
-/** Unsaved edits: templates' faces by template id, and the styling. */
 interface Draft {
   templates: Record<string, { front: string; back: string }>
   css: string
@@ -69,18 +68,10 @@ const draftOf = (type: NoteType): Draft => ({
   css: type.css,
 })
 
-/** The fields a template's face shows, cloze ones included. */
 const names = (face: string) => [...templateFieldNames(face), ...clozeFieldNames(face)]
 
-/** How long typing pauses before the effect of saving is asked again. */
 const EFFECT_DELAY = 400
 
-/**
- * A note type's page (08i, `nav.noteType.open`): its card templates (front, back and styling,
- * saved together with Save, the effect said first) beside a preview of any of its cards; its
- * fields and colours, which change at once; and deleting it once no note uses it. On a phone, Edit
- * and Preview take turns.
- */
 export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
   const t = useT()
   const format = useFormat()
@@ -103,7 +94,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
   >(null)
   const code = useRef<TemplateCodeHandle>(null)
 
-  // The saved note type, taken in as the draft when nothing is edited (a change from elsewhere).
+  // Taken in as the draft when nothing is edited (a change from elsewhere).
   const saved = type ? draftOf(type) : null
   const edited = draft ?? saved
   const dirty = Boolean(draft && saved && JSON.stringify(draft) !== JSON.stringify(saved))
@@ -114,7 +105,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
   const active =
     type?.templates.find((template) => template.id === templateId) ?? type?.templates[0] ?? null
 
-  // What saving would do: the templates and styling as edited, run in a rolled-back transaction.
+  // Run in a rolled-back transaction.
   const changes =
     type && draft
       ? {
@@ -184,7 +175,6 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
     }
   }
 
-  // How many cards the edited templates make now: they change how they look.
   const changedCards =
     type.kind === 'cloze'
       ? (type.cards['cloze'] ?? 0)
@@ -217,7 +207,6 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
             .join(' ')
   const refused = effect !== undefined && 'error' in effect
 
-  /** Where each template shows a field: "Recognition (back)". */
   const shownOn = (field: string) => {
     const places: string[] = []
     for (const template of type.templates) {
@@ -244,7 +233,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
     'Tags',
   ]
 
-  // Its heading sits apart on a wide screen, above the box and the preview, so both start level.
+  // Apart on a wide screen, so the box and the preview start level.
   const cardsHeading = (
     <GroupHeading title={t('noteTypes.cards')} caption={t('noteTypes.cardsCaption')} />
   )
@@ -331,9 +320,8 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
                   void formatCode(value, side === 'styling' ? 'css' : 'html')
                     .then((formatted) => code.current?.replace(formatted))
                     .catch((error: unknown) => {
-                      // Code Prettier can't parse (common in Anki's templates) is still indented by
-                      // its structure; the toast says what Prettier found wrong, and where (its
-                      // first line, not the code frame).
+                      // Code Prettier can't parse (common in Anki's templates) is still indented;
+                      // the toast gives Prettier's first line, not the code frame.
                       code.current?.reindent()
                       toast(t('noteTypes.formatFailed'), {
                         description: String(error instanceof Error ? error.message : error).split(
@@ -496,7 +484,6 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
     </Group>
   )
 
-  // Its cards' sounds: as Review's setting says on each device, or never.
   const review = (
     <Group title={t('settings.review')}>
       <Row label={t('settings.autoplayAudio')} description={t('noteTypes.autoplayBody')}>
@@ -640,7 +627,6 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
   )
 }
 
-/** The page's dialogs: names asked for, and what can't be taken back confirmed. */
 function Dialogs({
   dialog,
   type,
@@ -699,7 +685,6 @@ function Dialogs({
           initial=""
           onClose={onClose}
           onSubmit={async (name) => {
-            // A copy of the first card's template, to edit from.
             const first = type.templates[0]!
             await done(() =>
               bus.execute('noteType.template.add', {
@@ -812,7 +797,6 @@ function Dialogs({
   }
 }
 
-/** Asks for a name: a note type's, a card template's or a field's. */
 function NameDialog({
   title,
   body,
@@ -870,7 +854,6 @@ function NameDialog({
   )
 }
 
-/** Confirms what deletes something. */
 function Confirm({
   title,
   body,

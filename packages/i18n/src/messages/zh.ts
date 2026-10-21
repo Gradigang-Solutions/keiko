@@ -1,6 +1,6 @@
 import type { Catalog } from '../index.ts'
 
-/** Simplified Chinese. Machine-drafted: to be reviewed by a native speaker. */
+/** Machine-drafted: to be reviewed by a native speaker. */
 export const zh: Catalog = {
   'screen.home': '主页',
   'screen.decks': '卡组',
@@ -122,7 +122,6 @@ export const zh: Catalog = {
   'synced.title': '已同步',
   'confirm.cancel': '取消',
 
-  // Home, the custom session and Review.
   'error.failed': '操作未成功，请重试。',
   'home.greeting':
     '{time, select, morning {早上好} afternoon {下午好} other {晚上好}}{name, select, none {。} other {，{name}。}}',
@@ -262,7 +261,6 @@ export const zh: Catalog = {
   'review.comingUp': '即将到来',
   'review.tomorrowShort': '明天',
 
-  // Decks, Browse, the create modals and the card editor.
   'home.newDeck': '新建卡组',
   'dialog.cancel': '取消',
   'undo.undone': '已撤销：{what}',
@@ -525,7 +523,6 @@ export const zh: Catalog = {
   'noteTypeChange.change': '更改类型',
   'topics.placeholder': '添加主题…',
   'topics.remove': '移除 {topic}',
-  // Topics, the topic page, material and the document viewer.
   'topics.subtitle': '每个标签都是一个主题。参考资料放在这里，使用该标签的所有卡组共享。',
   'topics.countTopics': '{count} 个主题',
   'topics.topicsLabel': '个主题',
@@ -679,7 +676,6 @@ export const zh: Catalog = {
   'newTopic.browseFiles': '或浏览文件',
   'review.edit': '编辑',
 
-  // Phone layouts (W5b).
   'shell.more': '更多',
   'shell.tabAi': 'AI',
   'shell.review': '复习',
@@ -688,7 +684,6 @@ export const zh: Catalog = {
   'home.all': '全部',
   'review.tapToReveal': '轻点任意位置显示答案',
   'review.done': '完成',
-  // Settings, Stats and the Anki import.
   'settings.general': '通用',
   'settings.review': '复习',
   'settings.appearance': '外观',

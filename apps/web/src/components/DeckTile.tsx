@@ -1,6 +1,5 @@
 import type { DeckColor } from '@keiko/core'
 
-/** A deck's initials for its tile: the first letters of its first two words, or its first two. */
 export function initials(name: string): string {
   const words = name.split(/[\s·:/_-]+/u).filter(Boolean)
   const letters = words.length > 1 ? words.map((w) => [...w][0]!) : [...(words[0] ?? '')]

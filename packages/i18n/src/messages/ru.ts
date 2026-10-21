@@ -1,6 +1,6 @@
 import type { Catalog } from '../index.ts'
 
-/** Russian. Machine-drafted: to be reviewed by a native speaker. */
+/** Machine-drafted: to be reviewed by a native speaker. */
 export const ru: Catalog = {
   'screen.home': 'Главная',
   'screen.decks': 'Колоды',
@@ -133,7 +133,6 @@ export const ru: Catalog = {
   'synced.title': 'Синхронизировано',
   'confirm.cancel': 'Отмена',
 
-  // Home, the custom session and Review.
   'error.failed': 'Не получилось. Попробуйте снова.',
   'home.greeting':
     '{time, select, morning {Доброе утро} afternoon {Добрый день} other {Добрый вечер}}{name, select, none {.} other {, {name}.}}',
@@ -287,7 +286,6 @@ export const ru: Catalog = {
   'review.comingUp': 'Впереди',
   'review.tomorrowShort': 'Завтра',
 
-  // Decks, Browse, the create modals and the card editor.
   'home.newDeck': 'Новая колода',
   'dialog.cancel': 'Отмена',
   'undo.undone': 'Отменено: {what}',
@@ -569,7 +567,6 @@ export const ru: Catalog = {
   'noteTypeChange.change': 'Изменить тип',
   'topics.placeholder': 'Добавить темы…',
   'topics.remove': 'Убрать {topic}',
-  // Topics, the topic page, material and the document viewer.
   'topics.subtitle':
     'Каждый тег — это тема. Здесь хранятся материалы, общие для всех колод с этим тегом.',
   'topics.countTopics': '{count, plural, one {# тема} few {# темы} many {# тем} other {# темы}}',
@@ -738,7 +735,6 @@ export const ru: Catalog = {
   'newTopic.browseFiles': 'или выберите файлы',
   'review.edit': 'Изменить',
 
-  // Phone layouts (W5b).
   'shell.more': 'Ещё',
   'shell.tabAi': 'ИИ',
   'shell.review': 'Повторить',
@@ -747,7 +743,6 @@ export const ru: Catalog = {
   'home.all': 'Все',
   'review.tapToReveal': 'Коснитесь в любом месте, чтобы открыть ответ',
   'review.done': 'Готово',
-  // Settings, Stats and the Anki import.
   'settings.general': 'Общие',
   'settings.review': 'Повторение',
   'settings.appearance': 'Оформление',

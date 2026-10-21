@@ -1,9 +1,6 @@
 import { textOf } from './text.ts'
 
-/**
- * A protobuf message read field by field: just what Anki's messages need (varints, floats,
- * strings, nested and packed fields). Field numbers come from Anki's `.proto` files.
- */
+/** Just what Anki's messages need; field numbers come from Anki's `.proto` files. */
 export class ProtoMessage {
   readonly #fields = new Map<number, (bigint | Uint8Array)[]>()
 
@@ -49,7 +46,7 @@ export class ProtoMessage {
     return this.#fields.has(field)
   }
 
-  /** The last value of a varint field (int32, int64, uint32, enum), 0 when absent. */
+  /** The last value of a varint field, 0 when absent. */
   int(field: number): number {
     const value = this.#fields.get(field)?.at(-1)
     return typeof value === 'bigint' ? Number(BigInt.asIntN(64, value)) : 0
@@ -80,13 +77,12 @@ export class ProtoMessage {
     )
   }
 
-  /** A float field, 0 when absent. */
   float(field: number): number {
     const value = this.bytes(field)
     return value && value.length === 4 ? readFloats(value)[0]! : 0
   }
 
-  /** A repeated float field, packed or not. */
+  /** Packed or not. */
   floats(field: number): number[] {
     return (this.#fields.get(field) ?? []).flatMap((value) =>
       value instanceof Uint8Array ? readFloats(value) : [],
@@ -94,7 +90,7 @@ export class ProtoMessage {
   }
 }
 
-/** Little-endian float32s, rounded to the precision they were written with. */
+/** Rounded to the precision they were written with. */
 function readFloats(bytes: Uint8Array): number[] {
   const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const values: number[] = []

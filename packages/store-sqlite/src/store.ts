@@ -29,39 +29,19 @@ import {
 import type { SqlValue, SqliteDriver } from './driver.ts'
 import { createRowTables, rowTables, sqlTable, upgradeFromLayout2 } from './rows.ts'
 
-/** The SQLite store, and what only a database file can do. */
 export interface SqliteStore extends Store {
-  /**
-   * Copies the database into a new file at `path` (`VACUUM INTO`), between transactions: what a
-   * library file (`trimLibraryCopy`) or a backup is made from.
-   */
   copyInto(path: string): Promise<void>
-  /**
-   * Lets go of the rows kept decoded in memory (the app in the background, storage.md §2): the
-   * next reads take them from the database again.
-   */
   release(): Promise<void>
 }
 
 export interface SqliteStoreOptions {
-  /** Where a listener's error goes; by default it's logged (`reportError`), outside the commit. */
   onListenerError?: (error: unknown) => void
-  /**
-   * A read of the store while a transaction is open throws instead of waiting for it (tests): one
-   * made from inside that transaction's callback would wait forever, the device frozen. A read
-   * from outside is refused the same way (the two can't be told apart); a test that reads beside
-   * a transaction on purpose turns this off.
-   */
+  /** Reads while a transaction is open throw instead of waiting (tests): one from inside its callback would wait forever. */
   strictReads?: boolean
 }
 
-/**
- * The layout of the database file; a file of layout 2 is converted as it opens, one of another
- * layout refused (`LayoutError`).
- */
 export const LAYOUT = 3
 
-/** The database file is of a layout this app doesn't read (a newer app's, or a far older one). */
 export class LayoutError extends Error {
   override name = 'LayoutError'
   readonly layout: unknown
@@ -71,22 +51,17 @@ export class LayoutError extends Error {
   }
 }
 
-/** How often a long merge says how far it is, in rows (`merge`'s `progress`). */
 const PROGRESS_ROWS = 1000
 
-/** Rows read at a time when a method pages through a table. */
 const PAGE = 500
-/** What a row costs a request besides its JSON (its table, id, HLC and the punctuation). */
 const ROW_OVERHEAD = 100
 
 const json = <T>(value: SqlValue | undefined) => JSON.parse(value as string) as T
 /** Rows are plain JSON: a round-trip is a copy nothing else holds. */
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
-/**
- * SQLite's order for `id` (BINARY: the UTF-8 bytes, which is code point order), where JavaScript's
- * `<` compares UTF-16 code units: a page merged from two queries keeps the order they read in.
- */
+// SQLite orders `id` by UTF-8 bytes (code points), JavaScript's `<` by UTF-16 code units: a page
+// merged from two queries keeps SQLite's order.
 function binaryOrder(a: string, b: string): number {
   for (let k = 0; k < Math.min(a.length, b.length); k++) {
     let x = a.charCodeAt(k)
@@ -102,11 +77,9 @@ function binaryOrder(a: string, b: string): number {
   return a.length - b.length
 }
 
-/** Changes that end where they began are no change. */
 const real = (changes: Iterable<RowChange>) =>
   [...changes].filter((change) => !sameJson(change.before ?? null, change.after ?? null))
 
-/** Checks rows from outside (the server, a library file): their table, shape, id and HLC. */
 function checked(incoming: readonly SyncRow[]): SyncRow[] {
   return incoming.map((sync) => {
     const row = checkRow(sync.table, sync.row)
@@ -115,12 +88,8 @@ function checked(incoming: readonly SyncRow[]): SyncRow[] {
   })
 }
 
-/**
- * The library's database (storage.md §2): the synced tables (each row with its last write's HLC,
- * and whether it's this device's change to push), the graves removed synced rows leave, this
- * device's tables, the derived tables, and the meta values. The driver is synchronous; a store
- * transaction is a SQLite transaction, one at a time, and reads from outside wait for it.
- */
+// The driver is synchronous: a store transaction is one SQLite transaction at a time, and reads
+// from outside wait for it.
 export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = {}): SqliteStore {
   const onListenerError = options.onListenerError ?? reportError
   const listeners = new Set<(change: StoreChange) => void>()
@@ -137,7 +106,6 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     sql('INSERT OR REPLACE INTO system (key, body) VALUES (?, ?)').run(key, JSON.stringify(value))
 
   const layout = system<number>('layout')
-  // Kept past release (`upgradeFromLayout2`): a device not opened since layout 3 still has one.
   if (layout === 2) {
     upgradeFromLayout2(db)
     setSystem('layout', LAYOUT)
@@ -164,24 +132,20 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
   }
   const unbury = (table: TableName, id: string) =>
     sql('DELETE FROM graves WHERE tbl = ? AND id = ?').run(table, id)
-  /** The highest HLC written: where a restarted device's clock carries on. */
+  /** Where a restarted device's clock carries on. */
   function noteHlc(hlc: string) {
     const last = system<string>('lastHlc')
     if (last === undefined || compareHlc(hlc, last) > 0) setSystem('lastHlc', hlc)
   }
 
   let queue: Promise<unknown> = Promise.resolve()
-  /** Runs `op` after every queued transaction and write. */
   function serial<T>(op: () => Promise<T> | T): Promise<T> {
     const next = queue.then(op)
     queue = next.catch(() => undefined)
     return next
   }
 
-  /**
-   * The SQLite transaction open, settled when it ends: reads from outside it wait for it
-   * (`outside`), as they'd otherwise see its uncommitted writes.
-   */
+  // Reads from outside the open transaction wait for it, or they'd see its uncommitted writes.
   let open: Promise<unknown> | null = null
   function outside<A extends unknown[], R>(read: (...args: A) => R) {
     return async (...args: A): Promise<Awaited<R>> => {
@@ -196,7 +160,6 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     }
   }
 
-  /** Runs `body` in one SQLite transaction, committed unless it throws (or `rollback`). */
   async function inTransaction<R>(body: () => Promise<R>, rollback = false): Promise<R> {
     db.exec('BEGIN IMMEDIATE')
     rows.transaction.begin()
@@ -230,10 +193,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
   }
   const notifyReset = () => notify({ tables: new Set<TableName>(tableNames), reset: true })
 
-  /**
-   * What `derive` writes with: the derived tables, and derived fields of synced rows, whose sync
-   * columns stay (a derived change is computed the same on every device, never pushed).
-   */
+  // A derived change is computed the same on every device, never pushed: sync columns stay.
   function derivedWrites(touched: Set<TableName>): WriteTables {
     const put = (table: TableName, many: readonly { id: string }[]) => {
       if (many.length === 0) return
@@ -262,7 +222,6 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     const derived = derivedWrites(touched)
     /** Rows were removed in bulk (`removeAll`): the derived tables are computed again at the end. */
     let removedInBulk = false
-    /** The change of a row, made on its first write with what it held before. */
     const changeOf = (table: TableName, id: string, before: () => Row<TableName> | null) => {
       const key = `${table}\0${id}`
       let change = changes.get(key)
@@ -276,10 +235,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
       if (isDerived(table)) throw new Error(`${table} is derived: only derive writes it`)
       if (isSynced(table) && !hlc) throw new Error(`A write to ${table} needs the run's HLC`)
     }
-    /**
-     * Writes rows, then derives from what they changed at once: what the command reads next (a
-     * card's schedule after a grade) is up to date.
-     */
+    // Derives at once, so what the command reads next (a card's schedule after a grade) is up to date.
     async function write(table: WritableTable, many: readonly Row<WritableTable>[]) {
       writable(table)
       const current = rows.getMany(
@@ -338,8 +294,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         removedInBulk = true
         return ids.length
       },
-      // Copies: a change is updated in place as its row is written again, and a caller keeps
-      // what it read (a proposal compares the rows before and after one of its changes).
+      // Copies: a change is updated in place as its row is written again, and a caller keeps what it read.
       changes: () => real(changes.values()).map((change) => ({ ...change })),
     }
     const result = await inTransaction(async () => {
@@ -358,7 +313,6 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     return result
   }
 
-  /** Every derived table emptied and computed again from the rows, inside the open transaction. */
   async function recomputeDerived(
     touched: Set<TableName>,
     onProgress?: (progress: RebuildProgress) => void,
@@ -368,10 +322,6 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     setSystem('derivedVersion', DERIVED_VERSION)
   }
 
-  /**
-   * Writes synced rows as they came (`merge`: only those newer than what's here), then derives;
-   * one transaction. Returns how many it wrote.
-   */
   function apply(
     incoming: readonly SyncRow[],
     {
@@ -422,13 +372,8 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     })
   }
 
-  /**
-   * Synced rows of `table` (graves included), only the pending ones with `pendingOnly`, after
-   * `after` by id, a page: each with its size as sent (its JSON and `ROW_OVERHEAD`). The pending
-   * ones come from `pending`, a row's body joined (none: a grave). Every one: the table and its
-   * graves read apart, each in its primary key's order, then merged (read as one union, every page
-   * sorted all the rows left).
-   */
+  // Rows and graves are read apart, each in its key's order, then merged: read as one union, every
+  // page would sort all the rows left.
   function syncPage(table: SyncedTable, pendingOnly: boolean, after: string, limit: number) {
     const page: { sync: SyncRow; size: number }[] = []
     const add = (id: string, hlc: string, body: string | null) =>
@@ -466,10 +411,6 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     return page
   }
 
-  /**
-   * Synced rows (only the pending ones with `pendingOnly`), in `syncedTables` order then by id,
-   * from `start`, until about `maxBytes` (at least one, when there's any).
-   */
   function collect(
     pendingOnly: boolean,
     maxBytes: number,

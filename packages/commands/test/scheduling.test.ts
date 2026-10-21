@@ -18,7 +18,6 @@ interface Review {
   hlc: string
 }
 
-/** A review as it comes from another device through sync: a row, with its write's HLC. */
 function reviewRow(cardId: string, review: Review, i: number): SyncRow {
   return {
     table: 'reviews',
@@ -44,10 +43,7 @@ function reviewRow(cardId: string, review: Review, i: number): SyncRow {
   }
 }
 
-/**
- * Reviews from two devices, at increasing times from minutes to weeks apart; some recorded in
- * the same run as the one before (an import), sharing its HLC.
- */
+/** Two devices, minutes to weeks apart; some in the run of the one before (an import), sharing its HLC. */
 const reviewHistory = fc
   .array(
     fc.record({
@@ -71,10 +67,8 @@ const reviewHistory = fc
 const card = ({ app, cardId }: { app: TestApp; cardId: string }) =>
   app.bus.query('card.get', { cardId })
 
-/** A day longer, up to the maximum interval. */
 const longer = (days: number) => Math.min(days + 1, SCHEDULER_DEFAULTS.maxInterval)
 
-/** The interval after a new card's second Good, ten minutes after the first at `first`. */
 const secondStep = async (first: number) => {
   const app = createTestApp({ start: first })
   const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
@@ -115,8 +109,7 @@ describe('scheduling', () => {
         }),
         async (scheduler, [inOrder, shuffled], sm2) => {
           const scheduleAfter = async (arrival: Review[]) => {
-            // The card exists before its first review (later reviews only count for a card
-            // made earlier); the queries run after the last one.
+            // The card exists before its first review; the queries run after the last one.
             const app = createTestApp({ start: inOrder[0]!.at - 60_000 })
             await app.bus.execute('settings.review.scheduler.set', { value: scheduler })
             const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
@@ -130,7 +123,6 @@ describe('scheduling', () => {
                 tags: [],
               })
             ).cardIds
-            // Each review comes in a sync of its own, in the arrival order.
             for (const review of arrival) {
               await app.store.merge([reviewRow(cardId!, review, inOrder.indexOf(review))])
             }
@@ -141,8 +133,7 @@ describe('scheduling', () => {
           const summary = await card(inOrderApp)
           expect(await card(await scheduleAfter(shuffled))).toEqual(summary)
 
-          // Each better grade on a review card waits at least a day longer, up to the maximum:
-          // Anki's rule for a review on its due day (one before it is early, as Anki's own).
+          // A better grade on a review card waits at least a day longer: Anki's rule on its due day.
           if (summary.state !== 'review') return
           inOrderApp.app.clock.advance(Math.max(0, (summary.due ?? 0) - inOrderApp.app.clock.now()))
           const intervals = await inOrderApp.app.bus.query('review.intervals.get', {
@@ -157,8 +148,7 @@ describe('scheduling', () => {
   })
 
   test('learning steps in one study day count as the same day, even across midnight UTC', async () => {
-    // Paris, day start 04:00: 23:55 and 00:05 UTC are 00:55 and 01:05 there, the same study
-    // day as 22:00 and 22:10 UTC.
+    // Paris, day start 04:00: 23:55 and 00:05 UTC are the same study day as 22:00 and 22:10 UTC.
 
     expect(await secondStep(Date.UTC(2026, 0, 5, 23, 55))).toBe(
       await secondStep(Date.UTC(2026, 0, 5, 22, 0)),
@@ -187,7 +177,7 @@ describe('scheduling', () => {
         revealMs: 2000,
         reviewId: `00000000-0000-7000-8000-${String(++reviews).padStart(12, '0')}`,
       })
-    // Through the steps to a day, then on time to 3 days (ease 2.5).
+    // Ease 2.5.
     await answer('good')
     app.clock.advance(10 * 60 * 1000)
     await answer('good')
@@ -195,8 +185,7 @@ describe('scheduling', () => {
     await answer('good')
     expect(await app.bus.query('card.get', { cardId: cardId! })).toMatchObject({ interval: 3 })
 
-    // A day later, two early: the larger of a day times the ease and the interval it had, where
-    // on time it would have been 3 × 2.5.
+    // Two days early: the larger of a day times the ease and the interval it had.
     app.clock.advance(DAY)
     await answer('good')
 

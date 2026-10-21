@@ -1,10 +1,6 @@
 const MODIFIERS = ['Mod', 'Ctrl', 'Alt', 'Shift'] as const
 
-/**
- * Canonical form of a key combination: modifiers in a fixed order, then one key, joined by `+`
- * (`shift+mod+z` → `Mod+Shift+Z`). `Mod` is ⌘ on Apple platforms and Ctrl elsewhere.
- * Returns null when the combination is not valid.
- */
+/** `shift+mod+z` → `Mod+Shift+Z`; `Mod` is ⌘ on Apple platforms and Ctrl elsewhere. */
 export function normalizeKeys(keys: string): string | null {
   const parts = keys.split('+').map((part) => part.trim())
   const modifiers = new Set<string>()

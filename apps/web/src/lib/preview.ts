@@ -1,11 +1,8 @@
 import type { JsonValue } from '@keiko/core'
 import { useSyncExternalStore } from 'react'
 
-/**
- * A setting shown with another value without changing it: the palette's live preview,
- * and Appearance's for the theme pointed at. The theme, card font and density read it over their
- * stored values; it goes when a value is applied, the palette closes or the pointer leaves.
- */
+// A value shown without changing the setting; it goes when a value is applied, the palette closes
+// or the pointer leaves.
 let previewed: { key: string; value: JsonValue } | null = null
 const listeners = new Set<() => void>()
 
@@ -14,7 +11,6 @@ export function setPreview(next: { key: string; value: JsonValue } | null) {
   for (const listener of listeners) listener()
 }
 
-/** The value previewed for `key`, if one is. */
 export function usePreview(key: string): JsonValue | undefined {
   const current = useSyncExternalStore(
     (listener) => {

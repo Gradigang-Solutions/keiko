@@ -34,19 +34,13 @@ const message = (failure: unknown) => (failure instanceof Error ? failure.messag
 
 type View = 'main' | 'recover'
 
-/** Where the panel is: its step, and whether a ceremony runs (it can't be left then). */
 export interface SignInState {
   view: View
   busy: boolean
 }
 
-/** The sign-in card's buttons. */
 const cardButton = 'h-[46px] w-full rounded-[11px] text-[15px]'
 
-/**
- * Signing in: a passkey, the providers set up on the server, a new account with a
- * passkey alone, and recovery with a recovery key.
- */
 export function SignInPanel({
   onDone,
   onState,
@@ -71,11 +65,6 @@ export function SignInPanel({
       .catch(() => {})
   }, [])
 
-  /**
-   * The account a ceremony ended with goes to its library (`routeSignIn`): this one, recorded at
-   * once, then synced (or attached by choice); or another, which the app reloads into (now, or
-   * after `reload: false`, the caller's). Where it went; null when refused (its error shows).
-   */
   async function complete(
     account: SignedInAccount,
     { reload = true } = {},
@@ -94,11 +83,7 @@ export function SignInPanel({
     }
   }
 
-  /**
-   * A passkey sign-up or recovery: the account goes to its library, then its new recovery key is
-   * shown by the app until saved, and only then does the app reload into another library. The
-   * key shows even when the account was refused: it's the only key that account has now.
-   */
+  /** The key shows even when the account was refused: it's that account's only key now. */
   async function completeWithKey(result: { account: SignedInAccount; recoveryKey: string | null }) {
     const where = await complete(result.account, { reload: false })
     if (result.recoveryKey !== null) {
@@ -109,11 +94,10 @@ export function SignInPanel({
       return
     }
     if (where !== null) toast.warning(t('signIn.noRecoveryKey'))
-    // The warning stays a moment before the app reloads into the account's library.
+    // The warning stays a moment before the reload.
     if (where === 'elsewhere') setTimeout(() => reloadIntoSplash(), 4000)
   }
 
-  /** Runs a ceremony; null (cancelled) leaves the panel as it was. */
   async function attempt<T>(
     ceremony: () => Promise<T | null>,
     then: (result: T) => Promise<unknown> | void,
@@ -249,11 +233,7 @@ export function SignInPanel({
   )
 }
 
-/**
- * The first screen of a device with no account and no choice made yet. "Use offline"
- * shows on the sign-in buttons, never while a ceremony runs: by its end the browser may be
- * signed in.
- */
+/** No "Use offline" while a ceremony runs: by its end the browser may be signed in. */
 export function SignInPage() {
   const t = useT()
   const [state, setState] = useState<SignInState>({ view: 'main', busy: false })
@@ -281,7 +261,6 @@ export function SignInPage() {
   )
 }
 
-/** Under the card: going on without an account (O1's footer). */
 function OfflineLink() {
   const t = useT()
   const device = useDevice()

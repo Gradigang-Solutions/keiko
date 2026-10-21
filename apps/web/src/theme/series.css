@@ -1,8 +1,4 @@
-/*
- * Categorical chart colours, validated for colour-blind separation on light and on dark surfaces
- * (the dataviz reference palette's first four slots): the same in every theme of a mode, as
- * themes set no chart colours of their own.
- */
+/* Validated for colour-blind separation on light and dark surfaces; themes set no chart colours. */
 :root {
   --series-1: #2a78d6;
   --series-2: #eb6834;

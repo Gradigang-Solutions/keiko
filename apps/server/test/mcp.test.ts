@@ -14,7 +14,7 @@ const callback = 'http://localhost:9999/callback'
 const fetch = (input: string | URL | Request, init?: RequestInit) =>
   Promise.resolve(server.app.fetch(new Request(input, init)))
 
-/** An MCP client as Claude is one: it finds Keiko's sign-in itself, and keeps what it's given. */
+/** Finds Keiko's sign-in itself, and keeps what it's given. */
 function claude() {
   let information: StoredOAuthClientInformation | undefined
   let tokens: StoredOAuthTokens | undefined
@@ -43,7 +43,6 @@ function claude() {
     codeVerifier: () => verifier,
     saveDiscoveryState: (saved) => void (discovery = saved),
     discoveryState: () => discovery,
-    // What the server refuses is forgotten, and the client signs in again.
     invalidateCredentials(scope) {
       if (scope === 'all' || scope === 'client') information = undefined
       if (scope === 'all' || scope === 'tokens') tokens = undefined
@@ -61,13 +60,11 @@ test('an MCP client signs in with OAuth, proposes into the library, and is refus
   const { authorization, sync } = await server.signIn(userId)
   const app = claude()
 
-  // Unknown to Keiko, the client discovers its sign-in, registers, and sends the user to it.
   const first = app.transport()
   await expect(new Client({ name: 'claude', version: '1' }).connect(first)).rejects.toThrow(
     'Unauthorized',
   )
   expect(app.sent.to).not.toBeNull()
-  // Signed in, the user lands on the app's connect page, and allows the client there.
   const authorize = await server.app.fetch(
     new Request(app.sent.to!, { headers: { authorization } }),
   )
@@ -96,7 +93,6 @@ test('an MCP client signs in with OAuth, proposes into the library, and is refus
     source: { actor: 'mcp', client: 'Claude' },
   })
 
-  // Settings › Connected apps lists it; disconnecting refuses its next call at once.
   const listed = await server.app.fetch(
     new Request(`${API}/connections`, { headers: { authorization } }),
   )
@@ -107,7 +103,6 @@ test('an MCP client signs in with OAuth, proposes into the library, and is refus
       headers: { authorization },
     }),
   )
-  // Its tokens are gone: it can't refresh them, forgets them, and sends the user to allow it again.
   app.sent.to = null
   await expect(client.callTool({ name: 'deck_list', arguments: {} })).rejects.toThrow(
     'Unauthorized',

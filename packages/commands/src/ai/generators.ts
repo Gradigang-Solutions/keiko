@@ -16,19 +16,14 @@ import { CONTEXT_CARDS_MAX, titleOf } from './conversation.ts'
 
 const id = z.string().min(1).max(100)
 
-/**
- * The generators (A6, architecture/ai.md §10): each starts a chat with a task of its own (its
- * instructions, its tools) whose changes are proposals. Nothing is written until the user applies
- * them, so none of them writes.
- */
+/** Their changes are proposals: nothing is written until the user applies them, so none writes. */
 
 export const aiDeckDraft = defineCommand({
   id: 'ai.deck.draft',
   title: 'Build a deck with AI',
   schema: z.object({
-    /** Chosen by the caller: a new chat, or one of Ask AI's that becomes the deck's. */
     chatId: id,
-    /** The deck New deck named: the AI proposes it, so discarding the proposal leaves nothing. */
+    /** The AI proposes it, so discarding the proposal leaves nothing. */
     deck: z
       .object({
         name: z.string().trim().min(1).max(100),
@@ -41,11 +36,6 @@ export const aiDeckDraft = defineCommand({
   ai: 'never',
   long: true,
   isEnabled: aiOn,
-  /**
-   * Makes a chat one that builds a deck with the user (architecture/ai.md §10): a few questions,
-   * then the deck a topic at a time, into one proposal. Given the deck New deck named, it asks
-   * its first question at once; else the user's first message starts it.
-   */
   async execute({ chatId: chat, deck }, ctx) {
     const { ai, chats } = needs(ctx.services)
     const at = ctx.clock.now()
@@ -77,11 +67,6 @@ export const aiTopicMaterialDraft = defineCommand({
   ai: 'never',
   long: true,
   isEnabled: aiOn,
-  /**
-   * Drafts a topic's material in an Ask AI chat: its summary when it has none, notes
-   * when it needs them; the user steers it there. Applied, they show as drafted with AI until
-   * the user edits them.
-   */
   async execute({ topicId, chatId: chat }, ctx) {
     const { ai, chats } = needs(ctx.services)
     const topic = await requireTopic(ctx.store, topicId)
@@ -105,19 +90,13 @@ export const aiCardDraftFromHighlights = defineCommand({
   title: 'Draft cards from highlights',
   schema: z.object({
     materialId: id,
-    /** The highlights to draft from; those without a card yet when left out. */
     highlightIds: z.array(id).min(1).max(100).optional(),
-    /** The deck the cards go to; the one holding most of the topic's cards when left out. */
     deckId: id.optional(),
   }),
   writes: false,
   ai: 'never',
   long: true,
   isEnabled: aiOn,
-  /**
-   * Drafts cards from a document's highlights, each tagged with its topic and linked to its
-   * highlight: a proposal that waits in Pending changes, its chat kept out of Ask AI's list.
-   */
   async execute({ materialId, highlightIds, deckId }, ctx) {
     const { ai, chats } = needs(ctx.services)
     const material = await ctx.store.get('materials', materialId)
@@ -158,7 +137,6 @@ export const aiCardDraftFromHighlights = defineCommand({
   },
 })
 
-/** The deck holding most of a topic's cards (its subtopics' included); null when it has none. */
 async function deckOfTopic(ctx: { store: Parameters<typeof liveCards>[0] }, path: string) {
   const counts = new Map<string, number>()
   for (const card of await liveCards(ctx.store)) {
@@ -169,7 +147,6 @@ async function deckOfTopic(ctx: { store: Parameters<typeof liveCards>[0] }, path
   return best ? await ctx.store.get('decks', best[0]) : null
 }
 
-/** A card's question as one line of plain text; null for a card that isn't there. */
 async function cardQuestion(ctx: CommandContext, cardId: string): Promise<string | null> {
   const card = await ctx.store.get('cards', cardId)
   if (!card || card.deleted) return null
@@ -185,15 +162,10 @@ export const aiCardEdit = defineCommand({
   writes: false,
   ai: 'never',
   isEnabled: aiOn,
-  /**
-   * An Ask AI chat about the cards selected, to change them as the user asks: their first
-   * message carries the cards' notes (architecture/ai.md §10).
-   */
   async execute({ chatId: chat, cardIds }, ctx) {
     const chats = chatsOf(ctx.services)
     if (await chats.chat(chat)) return { chatId: chat }
     const ids = [...new Set(cardIds)]
-    // One card's chip shows its question; several, their count (in the user's language).
     const label =
       ids.length === 1 ? ((await cardQuestion(ctx, ids[0]!)) ?? ids[0]!) : `${ids.length} cards`
     await chats.create(chat, ctx.clock.now(), {

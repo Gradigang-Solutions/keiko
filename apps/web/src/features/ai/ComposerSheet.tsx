@@ -38,11 +38,6 @@ function Row({
   )
 }
 
-/**
- * The composer's + on a phone, as AI chat apps have it: attach, + Context and the Search
- * toggle in a bottom sheet, so the composer's row keeps to +, the model (a sheet of its own), the
- * cache warning and Send. Context opens in the sheet itself, with Back.
- */
 export function ComposerSheet({
   search,
   onAttach,

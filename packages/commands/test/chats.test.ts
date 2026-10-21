@@ -49,14 +49,12 @@ describe('chats', () => {
     })
 
     expect(result).toMatchObject({ end: 'done', proposalId: expect.any(String) })
-    // The attachment went with the message, as a document, and the deck it points at as context.
     expect(provider.requests[0]!.messages[0]!.parts).toMatchObject([
       { type: 'text', text: expect.stringContaining('deck "Physics"') },
       { type: 'text', text: 'Start a physics deck from this chapter' },
       { type: 'document', title: 'Optics.pdf', data: 'JVBERg==', text: 'Light is fast.' },
     ])
     const chat = await app.bus.query('ai.chat.get', { chatId: 'chat-1' })
-    // Both left the composer for the message.
     expect(chat!.chat).toMatchObject({
       title: 'Start a physics deck from this chapter',
       context: [],
@@ -71,7 +69,6 @@ describe('chats', () => {
       'assistant',
       'proposal',
     ])
-    // Each answer keeps what its request cost: the next message resends about that much.
     expect(chat!.messages[1]!.entry).toMatchObject({ role: 'assistant', usage: { input: 12 } })
     const proposal = await app.bus.query('proposal.get', { proposalId: result.proposalId! })
     expect(proposal).toMatchObject({
@@ -88,7 +85,6 @@ describe('chats', () => {
     const provider = await askAi(app)
     const words: StreamEvent[] = ['Light ', 'is ', 'fast.'].map((text) => ({ type: 'text', text }))
     provider.queue(words)
-    // The user presses Stop as the second word arrives.
     let seen = 0
     const unsubscribe = app.answers.subscribe((_chat, _seq, event) => {
       if (event.type === 'text' && ++seen === 2)
@@ -111,7 +107,6 @@ describe('chats', () => {
     )
     const paused = await app.bus.execute('ai.chat.continue', { chatId: 'chat-1' })
     expect(paused.end).toBe('stepLimit')
-    // Retry told the model to carry on after its stopped answer.
     expect(provider.requests[1]!.messages.at(-1)).toEqual({
       role: 'user',
       parts: [{ type: 'text', text: expect.stringContaining('Carry on') }],
@@ -120,7 +115,6 @@ describe('chats', () => {
     provider.queue(fakeTurn({ text: 'About 300 000 km/s.' }))
     const resumed = await app.bus.execute('ai.chat.continue', { chatId: 'chat-1' })
     expect(resumed.end).toBe('done')
-    // It went on from the last results.
     expect(provider.requests.at(-1)!.messages.at(-1)!.parts[0]).toMatchObject({
       type: 'toolResult',
       id: `call-${STEP_LIMIT - 1}`,
@@ -145,7 +139,6 @@ describe('chats', () => {
     expect(await phone.bus.query('ai.chat.list')).toMatchObject([
       { id: 'chat-1', title: 'Explain por vs. para' },
     ])
-    // Its messages come when it's opened there.
     expect((await phone.bus.query('ai.chat.get', { chatId: 'chat-1' }))!.messages).toHaveLength(2)
 
     await laptop.bus.execute('ai.chat.rename', { chatId: 'chat-1', title: 'Por and para' })
@@ -200,7 +193,6 @@ describe('chats', () => {
 
     const { groups } = await app.bus.query('ai.request.group.list', { days: 1 })
 
-    // Newest first: the search turned on, then a request that only added to the one before.
     expect(groups[0]!.requests.map((request) => request.cacheNote)).toEqual([
       { part: 'settings' },
       null,
@@ -218,7 +210,6 @@ describe('chats', () => {
     const loaded = tools.filter((tool) => !tool.deferred).map((tool) => tool.name)
     expect(loaded).toEqual(expect.arrayContaining(['card_search', 'note_create', 'offer_replies']))
     expect(loaded.length).toBeLessThan(10)
-    // Every tool is still there to find, and to call once found.
     expect(tools.find((tool) => tool.name === 'stats_summary_get')).toMatchObject({
       deferred: true,
     })
@@ -232,7 +223,6 @@ describe('chats', () => {
     const phone = createTestApp({ server, deviceId: 'phone' })
     await phone.bus.execute('settings.ai.enabled.set', { value: true })
     await askAi(laptop)
-    // Two days ahead of the server: what the laptop changes now is refused.
     laptop.clock.advance(2 * 24 * 60 * 60 * 1000)
     await laptop.bus.execute('ai.chat.send', { chatId: 'chat-a', text: 'Refused' })
     await laptop.bus.execute('ai.chat.sync')
@@ -255,7 +245,7 @@ describe('chats', () => {
     for (let i = 2; i <= 13; i++)
       await app.bus.execute('ai.chat.send', { chatId: 'chat-a', text: `Message ${i}` })
 
-    // 25 messages sent with the last: none cut yet, so the first is still whole, as before.
+    // 25 messages: none cut yet.
     const first = (n: number) => JSON.stringify(provider.requests[n - 1]!.messages[0])
     expect(first(13)).toContain('With a second sentence')
     expect(first(13)).toBe(first(12))

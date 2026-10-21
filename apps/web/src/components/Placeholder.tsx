@@ -1,7 +1,6 @@
 import type { MessageKey } from '@keiko/i18n'
 import { useT } from '@/lib/language'
 
-/** A screen not built yet: its title, and the step it comes with. */
 export function Placeholder({ title, step }: { title: MessageKey; step?: string }) {
   const t = useT()
   return (

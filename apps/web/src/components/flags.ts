@@ -1,6 +1,5 @@
 import type { FlagColor } from '@keiko/core'
 
-/** Flag colours as dots, matching Anki's flag colours. */
 export const flagDots: Record<FlagColor, string> = {
   red: '#D9483B',
   orange: '#E8862A',

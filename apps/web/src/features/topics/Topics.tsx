@@ -41,11 +41,7 @@ import { MasteryBar, TopicDot } from '@/components/Topic'
 
 type TopicRow = QueryMap['topic.list']['page']['topics'][number]
 
-/**
- * The topics the material filter shows (a deck's only, with `deckId`), in the order chosen, a page
- * at a time. The list shown stays until the new order is read (`usePages`): another order is
- * another query, and the page would otherwise go blank meanwhile.
- */
+/** `usePages` keeps the list until the new order is read, so it doesn't go blank. */
 function useTopicRows(deckId?: string) {
   const sort = useView('topics.sort')
   const filter = useView('topics.filter')
@@ -64,10 +60,9 @@ function useTopicRows(deckId?: string) {
 
 type TopicCounts = NonNullable<ReturnType<typeof useQuery<'topic.count'>>>
 
-/** Orders the sort menu offers (in the grid, which has no column headers), as `topic.list` gives them. */
 const menuOrders: TopicOrder[] = ['mastery', 'name', 'cards', 'due', 'recent', 'studied']
 
-/** `topic.list`'s order puts the largest values first (counts, dates); else smallest first. */
+/** Whether `topic.list` gives this order largest first. */
 const largestFirst: Record<TopicOrder, boolean> = {
   name: false,
   mastery: false,
@@ -78,20 +73,11 @@ const largestFirst: Record<TopicOrder, boolean> = {
   studied: true,
 }
 
-/**
- * A column chosen anew sorts this way: names A to Z, the rest largest first (mastery too: best
- * known first). Choosing it again reverses it.
- */
 const firstSort = (by: TopicOrder) => ({ by, descending: by === 'mastery' })
 
-/** Whether the values shown go down the list (for the header's arrow and `aria-sort`). */
 const valuesDescend = (sort: { by: TopicOrder; descending?: boolean }) =>
   largestFirst[sort.by] !== Boolean(sort.descending)
 
-/**
- * Topics: every tag, with its material and how well it's known, as a grid or a table, the
- * library's tree beside them; on a phone, the recent topics and the tree as drill-down.
- */
 export function Topics({ deckId }: { deckId?: string }) {
   const phone = usePhone()
   const topics = useTopicRows(deckId)
@@ -197,7 +183,6 @@ function FilterTabs({ counts, filter }: { counts: TopicCounts; filter: TopicFilt
   )
 }
 
-/** The deck the list is limited to (its "All" topics); × shows every topic again. */
 function DeckChip({ deckId }: { deckId: string }) {
   const t = useT()
   const { bus } = useDevice()
@@ -274,13 +259,11 @@ function ViewToggle({ view }: { view: 'grid' | 'list' }) {
   )
 }
 
-/** A summary's first line, as text (its Markdown marks left out). */
 const plainLine = (markdown: string) =>
   (markdown.split('\n').find((line) => line.trim()) ?? '')
     .replace(/[#>*_`$~]|\[(.*?)\]\(.*?\)/g, (match, label?: string) => label ?? '')
     .trim()
 
-/** The material of a topic by kind, with icons ("1 PDF · 2 notes"). */
 export function MaterialCounts({
   kinds,
   className,
@@ -322,7 +305,6 @@ export function MaterialCounts({
   )
 }
 
-/** "38 cards · 2 decks · 9 due" */
 function useMeta() {
   const t = useT()
   return (topic: { cards: number; decks: number; due: number }) =>
@@ -387,7 +369,6 @@ function TopicGrid({ topics }: { topics: readonly TopicRow[] }) {
   )
 }
 
-/** Topics as a table (list view), sorted by a column's header. */
 function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
   const t = useT()
   const format = useFormat()
@@ -489,7 +470,6 @@ function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
   )
 }
 
-/** E2: no topics yet, how they come about, and the two ways to make one. */
 function NoTopics({ phone }: { phone: boolean }) {
   const t = useT()
   const { bus } = useDevice()
@@ -532,7 +512,6 @@ function NoTopics({ phone }: { phone: boolean }) {
   )
 }
 
-/** M04: the recent topics, then the library's roots, each opening onto its subtopics. */
 function PhoneTopics({ counts, filter }: { counts: TopicCounts; filter: TopicFilter }) {
   const t = useT()
   const { bus } = useDevice()
@@ -545,8 +524,7 @@ function PhoneTopics({ counts, filter }: { counts: TopicCounts; filter: TopicFil
   const recent = (useQuery('topic.list', { sort: 'studied' }) ?? [])
     .filter((topic) => topic.lastStudied !== null)
     .slice(0, 2)
-  // The level shown: the roots, or the children of the topic drilled into (fresh from the tree).
-  // A level keeps a topic whose subtopics have material under "With material": it leads to them.
+  // A topic whose subtopics have material stays under "With material": it leads to them.
   const parent = trail.length > 0 && tree ? findInTree(tree, trail.at(-1)!.id) : undefined
   const level = parent ? parent.children : (tree ?? [])
   const levelShown = level.filter(
@@ -677,7 +655,6 @@ function PhoneTopics({ counts, filter }: { counts: TopicCounts; filter: TopicFil
   )
 }
 
-/** A node of the tree by id. */
 function findInTree(nodes: readonly TreeNode[], id: string): TreeNode | undefined {
   for (const node of nodes) {
     if (node.id === id) return node
@@ -694,7 +671,6 @@ const countAll = (node: TreeNode): number =>
 const countMaterial = (node: TreeNode): number =>
   node.children.reduce((sum, child) => sum + (child.hasMaterial ? 1 : 0) + countMaterial(child), 0)
 
-/** Rows of the phone's lists: a name, a line under it, mastery, a chevron. */
 function PhoneList({
   rows,
   empty,

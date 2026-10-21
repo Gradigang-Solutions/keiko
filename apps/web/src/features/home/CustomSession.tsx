@@ -32,10 +32,6 @@ type PresetKind = CustomPreset['kind']
 const flatten = (decks: readonly DeckNode[]): DeckNode[] =>
   decks.flatMap((deck) => [deck, ...flatten(deck.children)])
 
-/**
- * Custom session (Anki's Custom Study): a scope, a preset, and whether answers count
- * toward the schedule (off: a preview).
- */
 export function CustomSessionDialog({
   open,
   onOpenChange,

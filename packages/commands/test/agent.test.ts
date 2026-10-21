@@ -18,7 +18,6 @@ async function connectedApp() {
   const app = await seededApp()
   await app.bus.execute('ai.provider.connect', { provider: 'anthropic', key: 'sk-ant-good' })
   const tools = agentTools(app.bus, { chatId: 'chat-1' })
-  /** One answer to `messages`; its events, and the conversation after it. */
   const answer = async (
     messages: Message[],
     options: { signal?: Signal; onEvent?: (event: AgentEvent) => void } = {},
@@ -43,7 +42,6 @@ async function connectedApp() {
   return { ...app, tools, answer, provider: app.ai.providers.anthropic }
 }
 
-/** The proposal and item a proposed change's reply names. */
 const proposalOf = (content: string) => /proposal ([\w-]+), item ([\w-]+)/.exec(content)!
 
 const physicsCard = (back: string) => ({
@@ -75,11 +73,9 @@ describe('agent', () => {
     const { end } = await app.answer(ask('Start a physics deck'))
 
     expect(end).toEqual({ type: 'end', reason: 'done' })
-    // What the query read went back to the model.
     const read = app.provider.requests[1]!.messages.at(-1)!.parts[0]
     expect(read).toMatchObject({ type: 'toolResult', id: 'call-1' })
     expect(JSON.stringify(read)).toContain('Chemistry')
-    // Nothing applied: one proposal holds both changes, the card in the proposed deck.
     expect((await app.bus.query('deck.list')).map((deck) => deck.name)).not.toContain('Physics')
     const proposal = await app.bus.query('proposal.get', { proposalId: app.tools.proposalId()! })
     expect(proposal).toMatchObject({
@@ -147,7 +143,6 @@ describe('agent', () => {
     app.provider.queue(fakeTurn({ text: 'You have no cards on light.' }))
     const resumed = await app.answer(paused.conversation)
     expect(resumed.end).toEqual({ type: 'end', reason: 'done' })
-    // It went on from the last results, without asking again.
     expect(app.provider.requests.at(-1)!.messages.at(-1)!.parts[0]).toMatchObject({
       type: 'toolResult',
       id: `call-${STEP_LIMIT - 1}`,
@@ -173,14 +168,12 @@ describe('agent', () => {
 
     const { end, conversation } = await app.answer(ask('Start a physics deck'), {
       signal,
-      // The user presses Stop while the first call runs.
       onEvent: (event) => event.type === 'toolResult' && (signal.aborted = true),
     })
 
     expect(end).toEqual({ type: 'end', reason: 'stopped' })
     expect(app.tools.proposalId()).toBeNull()
     expect(await app.bus.query('proposal.list', {})).toEqual([])
-    // Every call still has its result, so the chat can go on.
     expect(conversation.at(-1)!.parts).toMatchObject([
       { type: 'toolResult', id: 'call-1' },
       { type: 'toolResult', id: 'call-2', error: true },

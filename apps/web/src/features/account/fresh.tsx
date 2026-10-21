@@ -22,11 +22,7 @@ import { useT } from '@/lib/language'
 import { providerStyle } from './providerIcons'
 import { providerNames } from './SignIn'
 
-/**
- * Runs actions that need a fresh sign-in (deleting the account, a new recovery key): when the
- * server asks for one, "Confirm it's you" signs in again (a passkey, or the account's provider,
- * which leaves the page: the action is then tried again by hand) and the action runs again.
- */
+/** A provider's sign-in leaves the page: the action is then tried again by hand. */
 export function useFreshSignIn(): {
   run: <T>(action: () => Promise<T>) => Promise<T | undefined>
   dialog: ReactNode
@@ -72,7 +68,7 @@ export function useFreshSignIn(): {
     try {
       const account = await signInWithPasskey()
       if (!account) return
-      // The library's account stays the active one: another account's passkey doesn't count.
+      // Another account's passkey doesn't count.
       if (account.userId !== device.library.accountId) {
         const own = (await deviceSessions()).find(
           (session) => session.account.userId === device.library.accountId,

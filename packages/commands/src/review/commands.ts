@@ -32,7 +32,6 @@ import {
   scopeDecks,
 } from './load.ts'
 
-/** Today's due and new cards in `scope`: what starting a review reads. */
 function view(ctx: CommandContext, scope: ReviewScope): Promise<StudyView> {
   return loadStudyView(ctx.store, ctx.settings, ctx.clock.now(), ctx.clock.timeZone, {
     today: true,
@@ -40,15 +39,11 @@ function view(ctx: CommandContext, scope: ReviewScope): Promise<StudyView> {
   })
 }
 
-/** What showing and grading `session` read (see `loadSessionView`). */
 function sessionView(ctx: CommandContext, session: SessionRow): Promise<StudyView> {
   return loadSessionView(ctx.store, ctx.settings, ctx.clock.now(), ctx.clock.timeZone, session)
 }
 
-/**
- * When something next becomes due in `scope`, today's loaded cards first, then the due and
- * new-card indexes (one row per deck): the next study day when new cards wait.
- */
+// The next study day when only new cards wait.
 async function nextDueAfter(
   ctx: CommandContext,
   study: StudyView,
@@ -73,12 +68,8 @@ async function nextDueAfter(
   return next
 }
 
-/**
- * When a deck's next card enters the queue after now, from its due index (`scheduleAvailability`:
- * a review or interday learning card at its due day's start, a buried one when its burial ends);
- * one due today but not offered now waits for the next study day. Rows come in due order, a page
- * at a time, until none can come sooner.
- */
+// One due today but not offered now waits for the next study day. Rows come in due order, a
+// page at a time, until none can come sooner.
 async function firstDueAfter(ctx: CommandContext, study: StudyView, deckId: string) {
   const { now } = study
   const page = 32
@@ -114,20 +105,18 @@ async function firstDueAfter(ctx: CommandContext, study: StudyView, deckId: stri
 
 const sessionId = entityId
 
-/** A session of this device (sessions are device-local; a grade names its session). */
+// Sessions are device-local.
 async function requireSession(ctx: CommandContext, id: string) {
   const session = await ctx.store.get('sessions', id)
   if (!session) throw new CommandError('notFound', `No review session ${id}`)
   return session
 }
 
-/** When something next becomes due in these cards (a new day when only new cards wait). */
 function nextDueAt(study: StudyView, cards: ReturnType<typeof cardsInScope>): number | null {
   let next: number | null = null
   for (const card of cards) {
     if (card.suspended) continue
-    // When it enters the queue (`availability`); a new card the next study day, or when its
-    // burial ends.
+    // A new card the next study day, or when its burial ends.
     const { availableAt } = availability(study, card)
     const due = availableAt ?? Math.max(study.dayEnd, card.buriedUntil ?? 0)
     if (due > study.now && (next === null || due < next)) next = due
@@ -137,18 +126,13 @@ function nextDueAt(study: StudyView, cards: ReturnType<typeof cardsInScope>): nu
 
 export const reviewStart = defineCommand({
   id: 'review.start',
-  // The palette studies one deck, picked first.
   palette: { picks: 'deck' },
   title: 'Start review',
   schema: z
     .object({
       scope: reviewScope,
-      /**
-       * A custom session (Anki's Custom Study): the cards a preset takes from the scope, and
-       * whether answers reschedule. Without it, today's queue for the scope.
-       */
+      /** Anki's Custom Study; without it, today's queue for the scope. */
       custom: customStudy.optional(),
-      /** Chosen by the caller to make retries safe; generated otherwise. */
       sessionId: newId.optional(),
     })
     .refine(
@@ -254,7 +238,6 @@ export const reviewAnswerHide = defineCommand({
   writes: true,
   undo: false,
   ai: 'never',
-  /** Review's Undo on a revealed card: its question again, as before Show answer. */
   async execute({ sessionId: id, cardId }, ctx) {
     const session = await requireSession(ctx, id)
     if (session.revealed?.cardId !== cardId) return { cardId }
@@ -263,11 +246,8 @@ export const reviewAnswerHide = defineCommand({
   },
 })
 
-/**
- * Bury related cards, as Anki does: an answered card's siblings (its note's other new and review
- * cards; learning ones go on) are buried until the next study day, so every screen and device sees
- * them buried, and undoing the answer unburies them.
- */
+// As Anki does: siblings are buried as rows until the next study day, so every device sees
+// them, and undoing the answer unburies them. Learning siblings go on.
 async function burySiblings(ctx: CommandContext, card: CardRow) {
   const until = nextStudyDayStart(
     ctx.clock.now(),
@@ -290,26 +270,16 @@ export const reviewGrade = defineCommand({
     rating: z.enum(ratings),
     durationMs: z.number().int().min(0),
     revealMs: z.number().int().min(0),
-    /**
-     * Required: the review screen makes a new one each time it shows a card, so a double press
-     * or a retry records one review, while a learning card shown again gets a new one.
-     */
+    /** Required: a new one per card shown, so a double press or retry records one review. */
     reviewId: newId,
-    /**
-     * False: the answer counts in stats and history but doesn't reschedule the card (Anki's
-     * cramming; a cram or preview mode). Defaults to true.
-     */
+    /** False: counts in stats and history without rescheduling (Anki's cramming). */
     reschedule: z.boolean().optional(),
-    /**
-     * The side panels opened while the card was shown (material, AI…), as the interface saw
-     * them: the review's summary of how it went, for every device (the interactions stay here).
-     */
+    /** Synced with the review; the interactions themselves stay on this device. */
     panelsOpened: z.array(z.enum(interactionTypes)).max(20).optional(),
   }),
   writes: true,
   ai: 'never',
-  // A synced fact: `sessionId` only groups reviews; nothing here depends on this device's
-  // session.
+  // A synced fact: `sessionId` only groups reviews; nothing depends on this device's session.
   async execute(
     {
       sessionId: id,
@@ -359,7 +329,7 @@ export const reviewGrade = defineCommand({
 
 export const reviewEnd = defineCommand({
   id: 'review.end',
-  // A sync never runs during a session: the one it held back.
+  // Syncs what the session held back.
   effects: ['syncAfter'],
   title: 'End session',
   schema: z.object({ sessionId }),
@@ -383,11 +353,9 @@ export const reviewEventRecord = defineCommand({
   schema: cardInSession.extend({
     type: z.enum(interactionTypes),
     at: z.number().optional(),
-    /** Chosen by the caller to make retries safe; generated otherwise. */
     interactionId: newId.optional(),
   }),
-  // This device's: how a session went here feeds `ai.session.analyze` here (storage.md §6). A
-  // grade carries what other devices need (`panelsOpened`).
+  // Device-local, feeding `ai.session.analyze` here; a grade carries what other devices need.
   writes: true,
   undo: false,
   ai: 'never',

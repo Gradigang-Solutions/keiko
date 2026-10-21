@@ -29,10 +29,7 @@ import {
 import { removeTopicsLeftBy } from './topics.ts'
 import { markDeleted, namedId } from './writes.ts'
 
-/**
- * A deck's name; with `::`, a path (`Japanese::Grammar`): the decks along it are found or made, as
- * Anki's. Normalized on the way in: each name trimmed and composed (NFC), empty ones left out.
- */
+// A `::` path finds or makes the decks along it, as Anki's; each name trimmed and NFC.
 const deckName = z.string().transform((value, ctx) => {
   const names = deckPathNames(value)
   if (names.length === 0 || names.some((name) => name.length > 100)) {
@@ -43,19 +40,17 @@ const deckName = z.string().transform((value, ctx) => {
 })
 const deckColor = z.enum(deckColors)
 
-/** Every study setting unset: what falls back (to a preset, a parent, the global settings). */
 export function unsetStudySettings(): PresetSettings {
   return Object.fromEntries(
     Object.keys(presetSettings.shape).map((key) => [key, null]),
   ) as PresetSettings
 }
 
-/** A new deck inherits everything; a subdeck inherits from its parent. */
 export function defaultDeckSettings(parentId: string | null): DeckSettings {
   return { ...unsetStudySettings(), inheritFromParent: parentId !== null }
 }
 
-/** Deck names are unique among siblings (case-insensitive). */
+// Unique among siblings, case-insensitive.
 async function assertNameFree(
   ctx: CommandContext,
   name: string,
@@ -71,10 +66,7 @@ async function assertNameFree(
   if (taken) throw new CommandError('failed', `A deck named "${name}" already exists there`)
 }
 
-/**
- * The settings in `next` that differ from `current`; null when none does. Older FSRS weights are
- * converted on the way in.
- */
+// Older FSRS weights are converted on the way in.
 export function settingsChanges<S extends Record<string, unknown>>(
   current: S,
   next: { [K in keyof S]?: S[K] | undefined },
@@ -91,7 +83,6 @@ export function settingsChanges<S extends Record<string, unknown>>(
   return Object.keys(settings).length > 0 ? settings : null
 }
 
-/** A deck's settings after a change: what `reschedules` hands on. */
 async function deckWithSettings(
   read: ReadTables,
   deckId: string,
@@ -103,7 +94,6 @@ async function deckWithSettings(
   return { decks: [{ ...deck, settings: { ...deck.settings, ...changes } }] }
 }
 
-/** A deck after a change to its other fields (its parent, its preset). */
 async function deckWith(
   read: ReadTables,
   deckId: string,
@@ -113,7 +103,6 @@ async function deckWith(
   return deck ? { decks: [{ ...deck, ...fields }] } : {}
 }
 
-/** Writes the settings fields that differ from the deck's current ones. */
 async function updateSettings(
   ctx: CommandContext,
   deck: DeckRow,
@@ -129,11 +118,9 @@ export const deckCreate = defineCommand({
   schema: z
     .object({
       name: deckName,
-      /** A subdeck takes its parent's colour when none is given. */
       color: deckColor.optional(),
-      /** Null or left out: a top-level deck (null lets a proposed deck's edit move it there). */
+      /** Null lets a proposed deck's edit move it to the top level. */
       parentId: entityId.nullable().optional(),
-      /** Chosen by the caller to make retries safe (and to refer to it in a proposal). */
       deckId: newId.optional(),
     })
     .refine((p) => p.color !== undefined || (p.parentId ?? null) !== null, {
@@ -150,7 +137,7 @@ export const deckCreate = defineCommand({
     const existing = requested ? await ctx.store.get('decks', requested) : undefined
     if (existing && !existing.deleted) return { deckId: existing.id }
     let parent = parentId ? await requireDeck(ctx.store, parentId) : null
-    // A path makes (or finds) each deck along it; the caller's id is the last one's.
+    // The caller's id is the last one's.
     const names = name.split(DECK_SEPARATOR)
     for (const [i, part] of names.entries()) {
       const last = i === names.length - 1
@@ -160,11 +147,7 @@ export const deckCreate = defineCommand({
   },
 })
 
-/**
- * The deck named `name` in `parent` (the top level for null), made when there's none. A deck is
- * identified by its name within its parent: making one that exists finds it (two devices making
- * "Spanish" agree), like topic.create by path. A new one takes `color`, or its parent's.
- */
+// Found by name within its parent, so two devices making "Spanish" agree.
 async function deckNamed(
   ctx: CommandContext,
   name: string,
@@ -178,7 +161,6 @@ async function deckNamed(
     (d) => !d.deleted && deckNameKey(d.name) === key,
   )
   if (same) return same
-  // Made on two devices, it's one deck once they sync: its id comes from its parent and name.
   const deckId =
     requested ??
     (await namedId(
@@ -201,11 +183,8 @@ async function deckNamed(
   return deck
 }
 
-/**
- * Where `deck.rename` with a path puts the deck, as far as the library has the decks along it:
- * the deepest one found (null for none). Decks it would make take everything from their parent,
- * so for its scheduler the deck is under that one.
- */
+// Decks the rename would make take everything from their parent, so for its scheduler the deck
+// is under the deepest found.
 async function deepestOnPath(read: ReadTables, names: readonly string[]): Promise<string | null> {
   let parentId: string | null = null
   for (const part of names) {
@@ -340,13 +319,8 @@ export const deckDelete = defineCommand({
   },
 })
 
-/**
- * Deletes a deck for good, as Anki deletes one: the deck and its subdecks, every card in them
- * (deleted ones too), those cards' reviews and schedule changes, and the notes left without any
- * card are removed in bulk, nothing kept; stats no longer count them. A note with cards in other
- * decks stays (deleted when none of those is live), and the topics left with nothing go too. It can't be undone, and empties the undo
- * history, which could otherwise bring some of it back; a repeat finds no deck.
- */
+// Can't be undone, and empties the undo history, which could otherwise bring some of it back. A
+// note with cards in other decks stays.
 export const deckPurge = defineCommand({
   id: 'deck.purge',
   // Its notes' media and material files may go with it.
@@ -389,7 +363,7 @@ export const deckPurge = defineCommand({
   },
 })
 
-/** Each field: a value overrides, `null` goes back to inheriting, absent leaves it alone. */
+/** A value overrides, `null` goes back to inheriting, absent leaves it alone. */
 const settingsPatch = deckSettingsPatch
 
 export const deckSettingsUpdate = defineCommand({

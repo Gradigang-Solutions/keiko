@@ -49,7 +49,7 @@ import { userLanguage } from './language.ts'
 const id = z.string().min(1).max(100)
 const chatId = id
 
-/** Chats need AI turned on; off, they stay readable (architecture/ai.md §5). */
+/** Off, chats stay readable. */
 export const aiOn = async (ctx: AvailabilityContext) =>
   (await ctx.settings.get('ai.enabled')) === true
 
@@ -71,22 +71,14 @@ export async function chatOrFail(chats: DeviceChats, chat: string) {
 }
 
 /**
- * What an answer is, by its chat's task: its instructions, the kind of work it is (its model and
- * effort on this device) and the tools it offers, the same on every request of a chat (a thinking
- * block is bound to them). An explanation reads and may propose a card (its instructions keep it
- * to when it's asked); a fix rewrites and splits notes; a generator proposes what it makes; Ask AI
- * may call anything. `replies`: it may end an answer with quick replies. `continues`: its answers
- * add to the chat's pending proposal (a deck drafted in parts is one proposal).
+ * The same on every request of a chat: a thinking block is bound to its instructions and tools.
+ * `continues`: its answers add to the chat's pending proposal.
  */
 interface Profile {
   task: Task
   feature: Exclude<Feature, 'test'>
-  /** What the request log says it is. */
   label: string
-  /**
-   * The tools loaded from the start (what the task uses most); the others it offers are deferred,
-   * found with tool search when needed, so they cost nothing until then.
-   */
+  /** The others are deferred, found with tool search, so they cost nothing until needed. */
   core: readonly (CommandId | QueryId)[]
   include?: (id: string, kind: 'query' | 'proposed' | 'direct') => boolean
   replies?: boolean
@@ -95,7 +87,6 @@ interface Profile {
 
 const reads = (_command: string, kind: string) => kind === 'query'
 
-/** Reads, the commands given (proposed), and withdrawing what it proposed. */
 const readsAnd =
   (...ids: CommandId[]) =>
   (command: string, kind: 'query' | 'proposed' | 'direct') =>
@@ -264,7 +255,6 @@ export function profileOf(task: ChatTask | undefined): Profile {
   }
 }
 
-/** The tool that ends an answer with quick replies for the user to pick. */
 export const QUICK_REPLIES = 'offer_replies'
 
 const quickReplies: Tool = {
@@ -288,7 +278,6 @@ const quickReplies: Tool = {
 
 const repliesInput = z.object({ replies: z.array(z.string().trim().min(1).max(60)).min(1).max(4) })
 
-/** An answer's tools, with quick replies when its task offers them. */
 function withReplies(tools: AgentTools, offered: boolean): AgentTools {
   if (!offered) return tools
   return {
@@ -305,7 +294,6 @@ function withReplies(tools: AgentTools, offered: boolean): AgentTools {
   }
 }
 
-/** The model a kind of work uses on this device; refused without a connected provider. */
 export async function modelOf(
   ai: Ai,
   feature: Profile['feature'],
@@ -316,19 +304,14 @@ export async function modelOf(
   return model
 }
 
-/** The effort chosen, when the model takes it (models may offer fewer levels); else medium. */
+/** Models may offer fewer levels; else medium. */
 const effortFor = (model: Model, chosen: Reasoning): Reasoning =>
   model.efforts.includes(chosen) ? chosen : 'medium'
 
 const entriesOf = async (chats: DeviceChats, chat: string) =>
   (await chats.messages(chat)).map((message) => message.body as ChatEntry)
 
-/**
- * One answer in a chat: the agent loop over the chat's messages, each piece streamed to the
- * screens, each message the loop adds kept in the chat as it comes. An answer that doesn't simply
- * finish (stopped, paused at the step limit, failed) ends with a status, and the proposal it
- * made, if any, follows it.
- */
+/** An answer that doesn't simply finish ends with a status; the proposal it made follows it. */
 async function answer(
   chat: string,
   model: Model,
@@ -353,7 +336,6 @@ async function answer(
   })
   let reason: AnswerEnd = 'done'
   let error: string | undefined
-  // The pieces of the round under way: they go with its message.
   let round = {
     text: '',
     reasoning: '',
@@ -427,7 +409,7 @@ async function answer(
   return { end: reason, ...(error ? { error } : {}), proposalId }
 }
 
-/** Runs an answer in a chat, one at a time per chat, as its task has it; it always ends, whatever happens. */
+/** One at a time per chat; it always ends, whatever happens. */
 export async function answering(chat: string, ctx: CommandContext) {
   const { ai, chats, answers } = needs(ctx.services)
   const profile = profileOf((await chatOrFail(chats, chat)).task)
@@ -448,7 +430,7 @@ export const aiChatNew = defineCommand({
   id: 'ai.chat.new',
   title: 'New chat',
   schema: z.object({ chatId: id.optional() }).optional(),
-  // Chats live in the chat store, outside the library (architecture/ai.md §7).
+  // Chats live in the chat store, outside the library.
   writes: false,
   ai: 'never',
   isEnabled: aiOn,
@@ -463,12 +445,10 @@ export const aiChatNew = defineCommand({
 
 export const aiChatSend = defineCommand({
   id: 'ai.chat.send',
-  // The proposal an answer makes shows as it's made.
   liveChanges: true,
   title: 'Send message',
   schema: z.object({
     chatId,
-    /** Chosen by the caller: sending it again changes nothing. */
     messageId: id.optional(),
     text: z.string().trim().min(1).max(50_000),
   }),
@@ -478,11 +458,6 @@ export const aiChatSend = defineCommand({
   keys: 'Mod+Enter',
   keysScope: 'askAi',
   isEnabled: aiOn,
-  /**
-   * Adds the user's message with the chat's context (its attachments and what it points at),
-   * which then leaves the composer, as an attachment does: it's in the message, shown above it.
-   * Titles a new chat after it, and runs the answer.
-   */
   async execute({ chatId: chat, messageId, text }, ctx) {
     const { ai, chats } = needs(ctx.services)
     const at = ctx.clock.now()
@@ -495,12 +470,6 @@ export const aiChatSend = defineCommand({
   },
 })
 
-/**
- * Sends a message in a chat and answers it: the user's words (or a screen's request for them,
- * `intent`) with the chat's context, its attachments and what it points at (the cards' notes
- * detailed), which then leave the composer, as an attachment does: they're in the message, shown
- * above it. Titles a new chat after it (or `title`).
- */
 export async function post(
   ctx: CommandContext,
   chat: string,
@@ -509,7 +478,6 @@ export async function post(
     intent?: ChatIntent
     title?: string
     messageId?: string
-    /** A digest computed for the model (an analysis's), sent with the context's details. */
     details?: string
   },
 ) {
@@ -561,10 +529,7 @@ export const aiChatContinue = defineCommand({
   ai: 'never',
   long: true,
   isEnabled: aiOn,
-  /**
-   * Continue (an answer paused at the step limit) and Retry (one stopped or failed): the chat as
-   * it is goes back to the model, which carries on from where the answer ended.
-   */
+  /** Continue and Retry: the chat as it is goes back to the model, which carries on. */
   async execute({ chatId: chat }, ctx) {
     const { chats } = needs(ctx.services)
     await chatOrFail(chats, chat)
@@ -582,7 +547,7 @@ export const aiChatStop = defineCommand({
   ai: 'never',
   keys: 'Escape',
   keysScope: 'askAi',
-  /** What was written stays, marked stopped (architecture/ai.md §4). */
+  /** What was written stays, marked stopped. */
   async execute({ chatId: chat }, ctx) {
     return { stopped: needs(ctx.services).answers.stop(chat) }
   },
@@ -610,7 +575,7 @@ export const aiChatDelete = defineCommand({
   confirm: true,
   ai: 'never',
   isEnabled: aiOn,
-  /** Everywhere: other devices drop it when they next look (architecture/ai.md §7). */
+  /** Other devices drop it when they next look. */
   async execute({ chatId: chat }, ctx) {
     ctx.services.answers?.forget(chat)
     await chatsOf(ctx.services).remove(chat)
@@ -636,7 +601,6 @@ export const aiChatSync = defineCommand({
   title: 'Refresh chats',
   writes: false,
   ai: 'never',
-  /** Sends this device's chat changes, then reads those made elsewhere (nothing without an account). */
   async execute(_params, ctx) {
     await chatsOf(ctx.services).sync()
   },
@@ -650,7 +614,6 @@ export const aiContextAdd = defineCommand({
   ai: 'never',
   isEnabled: aiOn,
   blobs: ({ items }) => items.flatMap((item) => (item.kind === 'file' ? [item.hash] : [])),
-  /** Starts the chat if it's new; an item already there stays once. */
   async execute({ chatId: chat, items }, ctx) {
     const chats = chatsOf(ctx.services)
     const at = ctx.clock.now()
@@ -685,7 +648,6 @@ export const aiChatList = defineQuery({
   title: 'Chats',
   ai: 'run',
   schema: z.object(pageParams('chats, the most recently active first')).optional(),
-  /** The chats on this device that have a message, the most recently active first. */
   async run(params = {}, ctx) {
     const rows = (await chatsOf(ctx.services).list())
       // Explanations and fixes stay out of the list until they're continued in Ask AI.
@@ -708,7 +670,7 @@ export const aiChatGet = defineQuery({
   title: 'Chat',
   schema: z.object({ chatId }),
   ai: 'run',
-  /** A chat and its messages, fetched the first time it's opened on this device; null if none. */
+  /** Fetched the first time it's opened on this device. */
   async run({ chatId: chat }, ctx) {
     const chats = chatsOf(ctx.services)
     await chats.open(chat).catch(() => undefined)
@@ -732,6 +694,5 @@ export const aiChatAnswerGet = defineQuery({
   title: 'Answer being written',
   schema: z.object({ chatId }),
   ai: 'never',
-  /** The answer being written in a chat, as it stands (the screen then follows its pieces). */
   run: async ({ chatId: chat }, ctx) => ctx.services.answers?.get(chat) ?? null,
 })

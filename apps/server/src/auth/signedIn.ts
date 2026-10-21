@@ -3,24 +3,13 @@ import type { Auth } from './auth.ts'
 
 type Session = NonNullable<Awaited<ReturnType<Auth['api']['getSession']>>>
 
-/**
- * The account whose library the device has open, sent with its requests (server.md §3.4). A
- * browser holds several accounts' sessions and sends the active one: a request whose session
- * is another account's is refused (`sameAccount`), so a library never syncs into another
- * account. Authentication stays the session; this only refuses a mismatch.
- */
+/** A request whose session is another account's than this header names is refused, so a library never syncs into another account. */
 export const ACCOUNT_HEADER = 'x-keiko-account'
 
-/** Each request's session, read once whatever reads it (the account check, then the route). */
 const sessions = new WeakMap<Request, Promise<Session | null>>()
 
-/**
- * The request's session (cookie or bearer token); null without one. A cookie's session is read
- * without refreshing it: a refresh here would extend the session but not its cookies (this
- * answer sets none), and the browser would drop them while the session lives on; the app's own
- * session read (`/auth/get-session`) refreshes both. A bearer token's is refreshed here: the
- * token stays the same, and these requests are what keeps its session going.
- */
+// A cookie session isn't refreshed here: this answer sets no cookies, so the browser would drop
+// them while the session lives on (`/auth/get-session` refreshes both). A bearer token's is.
 export function sessionOf(auth: Auth, request: Request): Promise<Session | null> {
   let session = sessions.get(request)
   if (!session) {
@@ -34,11 +23,7 @@ export function sessionOf(auth: Auth, request: Request): Promise<Session | null>
   return session
 }
 
-/**
- * Refuses a request whose session is another account's than the one it names
- * (`ACCOUNT_HEADER`): 403, `reason: 'anotherAccount'`, for the device to ask which account to
- * use. Requests that name none (the mobile app, MCP) go on.
- */
+// Requests that name no account (mobile app, MCP) go on.
 export const sameAccount = (auth: Auth) =>
   createMiddleware(async (c, next) => {
     const expected = c.req.header(ACCOUNT_HEADER)
@@ -54,7 +39,6 @@ export const sameAccount = (auth: Auth) =>
     await next()
   })
 
-/** Routes for a signed-in user: the session's (cookie or bearer token), as `userId`. */
 export const signedIn = (auth: Auth) =>
   createMiddleware<{ Variables: { userId: string } }>(async (c, next) => {
     const session = await sessionOf(auth, c.req.raw)

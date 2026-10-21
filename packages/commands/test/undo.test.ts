@@ -23,7 +23,7 @@ const text = fc.constantFrom('Edited', 'Q', 'Another question')
 const call = (id: string, params: fc.Arbitrary<unknown>) =>
   params.map((p): Call => ({ id, params: p }))
 
-/** Undoable calls against the seeded library; some are meant to fail (name clashes, cycles…). */
+/** Some are meant to fail (name clashes, cycles…). */
 function calls(ids: Ids): fc.Arbitrary<Call> {
   const deck = fc.constantFrom(...Object.values(ids.decks))
   const card = fc.constantFrom(ids.cards.krebs, ...ids.cards.acid, ...ids.cards.cloze)
@@ -206,13 +206,12 @@ function calls(ids: Ids): fc.Arbitrary<Call> {
   )
 }
 
-/** A preset the sequences make and change (a fixed id, so later calls can name it). */
+/** Fixed, so later calls can name it. */
 const PRESET = '0199c000-0000-7000-8000-000000000002'
 
-/** A note type the sequences make and change (a fixed id, so later calls can name it). */
+/** Fixed, so later calls can name it. */
 const CUSTOM = '0199c000-0000-7000-8000-000000000001'
 
-/** Everything a user can see: live rows of every synced table, sorted by id. */
 async function visibleState({ store }: TestApp) {
   const live = async (
     table:
@@ -245,7 +244,6 @@ async function visibleState({ store }: TestApp) {
   }
 }
 
-/** The seeded library plus a document with one highlight. */
 async function libraryApp() {
   const app = await seededApp()
   app.files.upload('blob-1', ['one', 'two', 'three'])

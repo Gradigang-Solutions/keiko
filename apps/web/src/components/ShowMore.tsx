@@ -4,10 +4,6 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import type { Pages } from '@/lib/read'
 
-/**
- * The foot of a list read a page at a time (`usePages`): how many of its rows show, and Show
- * more for the next page. Nothing once every row shows.
- */
 export function ShowMore({ pages, className }: { pages: Pages<unknown>; className?: string }) {
   const t = useT()
   const format = useFormat()
