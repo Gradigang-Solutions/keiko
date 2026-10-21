@@ -1,6 +1,6 @@
 # Structure audit (2026-10-21)
 
-A read of the apps and packages for structural problems, duplicated logic and hand-rolled code a library would do better. Each item says what's wrong, where, and what to do. Line numbers are as of commit `12229b6b` and will drift; search for the names given.
+A read of the apps and packages for structural problems, duplicated logic and hand-rolled code a library would do better. Each item says what's wrong, where, and what to do. Line numbers are as of commit `af613087` and will drift; search for the names given.
 
 ## Decisions taken
 
@@ -109,6 +109,8 @@ Chats have a second sync next to the row sync: `packages/data/src/chats/*`, `app
 - **What syncs is what the AI proposes:** proposals are library data, as MCP's are. A proposal names the chat it came from; on a device without that chat, it says it came from a chat on another device, with nothing to open.
 - **Existing chats are dropped**, on the server and on devices, with no migration: only the owner has used Ask AI so far (agreed 2026-10-21, an exception to keeping released data). The old chat tables are removed, not read. Files stored on the server only for chats go with the next clean-up, once nothing refers to them.
 - **What goes:** the device's chat sync (queue, cursor, merging, refused changes), the server's chat routes and storage, and `ai.chat.sync` (Refresh chats), with its entry in `docs/commands/ai.md`. The chat commands keep their ids.
+- **Tests:** the chat sync's go with it (`apps/server/test/chats.test.ts`, and in `packages/commands/test/chats.test.ts` the cases on syncing between devices and on refused changes); the chat commands' stay.
+- **Before S3, S9 and S13:** it removes code they would otherwise rework (the chat service in `define.ts`, the chat storage in the server's pool, chat files in the clean-up).
 - Update `docs/architecture/ai.md` (Chats, and Usage if it mentions the server), `server.md` (the chat routes, the user's file, garbage collection) and `storage.md` where they describe the chat store.
 
 ### S11. Test generators written three times
