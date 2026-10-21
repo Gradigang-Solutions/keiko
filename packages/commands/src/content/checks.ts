@@ -1,9 +1,9 @@
 import { plainLine, plainText, renderCard, type ReadTables, type RenderedCard } from '@keiko/core'
 import { fieldToTextHtml } from '@keiko/markdown'
 import { cardsOfNote, noteTypeOf } from './lookup.ts'
+import { similarity, trigrams } from './similarity.ts'
 
 const MAX_ANSWER_WORDS = 15
-/** Trigram Jaccard. */
 const DUPLICATE_SIMILARITY = 0.85
 
 const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
@@ -13,20 +13,6 @@ const withoutMath = (text: string) => text.replace(MATH, ' ')
 // A formula counts as one word.
 const lengthOf = (text: string) =>
   wordsOf(withoutMath(text)).length + (text.match(MATH) ?? []).length
-
-function trigrams(text: string): Set<string> {
-  const normal = ` ${wordsOf(text).join(' ')} `
-  const grams = new Set<string>()
-  for (let i = 0; i + 3 <= normal.length; i++) grams.add(normal.slice(i, i + 3))
-  return grams
-}
-
-function similarity(a: Set<string>, b: Set<string>): number {
-  if (a.size === 0 || b.size === 0) return 0
-  let shared = 0
-  for (const gram of a) if (b.has(gram)) shared++
-  return shared / (a.size + b.size - shared)
-}
 
 type Range = readonly [start: number, end: number]
 

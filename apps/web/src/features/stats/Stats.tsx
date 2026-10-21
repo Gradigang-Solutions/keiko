@@ -1,4 +1,5 @@
 import { statsRangeDays, statsRanges, type StatsRange } from '@keiko/commands'
+import { addDays, daysBetween } from '@keiko/core'
 import {
   Select,
   SelectContent,
@@ -20,7 +21,7 @@ import { usePhone } from '@/lib/phone'
 import { useLastAnswer, useMinute, usePages, useQuery, useQueryOrNull } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
 import { BarSeries, LineSeries } from '@/components/Series'
-import { addDay, daysBetween, Heatmap, Shares } from './charts'
+import { Heatmap, Shares } from './charts'
 import { SortHeader, useSorting } from './sorting'
 import { flatDecks } from '@/lib/decks'
 import { NONE } from '@/components/DeckSelect'
@@ -365,7 +366,7 @@ function History({ range, scope }: { range: StatsRange; scope: Scope }) {
   return (
     <Heatmap
       counts={new Map(heat.map((day) => [day.date, day.count]))}
-      start={addDay(today, -(days - 1))}
+      start={addDays(today, -(days - 1))}
       today={today}
       weekStart={study.weekStart}
       label={(day, count) => {

@@ -22,7 +22,7 @@ import { saveFile } from '@/lib/files'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useQuery, settingDefault } from '@/lib/read'
+import { useAsync, useLastAnswer, useQuery, settingDefault } from '@/lib/read'
 import { Choice } from './Preferences'
 import { Group, SettingsPage, useSetting } from './rows'
 import { Row, Segmented } from '@/components/SettingRow'
@@ -38,23 +38,6 @@ const kinds = [
     body: 'settings.modelGenerationBody',
   },
 ] as const
-
-/** The AI service isn't in the store: read again when `version` changes. */
-function useAiQuery<T>(run: () => Promise<T>, version: number | string): T | null {
-  const [value, setValue] = useState<T | null>(null)
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `version` is when to read again
-  useEffect(() => {
-    // A slower, older read must not land over a newer one.
-    let current = true
-    run()
-      .then((next) => current && setValue(() => next))
-      .catch(console.error)
-    return () => {
-      current = false
-    }
-  }, [version])
-  return value
-}
 
 function McpInstead() {
   const t = useT()
@@ -112,12 +95,12 @@ export function AiSettings() {
   const [asking, setAsking] = useState(false)
   const [version, setVersion] = useState(0)
   const reload = useCallback(() => setVersion((v) => v + 1), [])
-  const connections = useAiQuery(() => bus.query('ai.provider.list'), version)
-  const models = useAiQuery(
-    () => bus.query('ai.model.list'),
-    `${version}:${JSON.stringify(chosen ?? null)}`,
+  // The AI service isn't in the store: read again on `version`.
+  const connections = useLastAnswer(useAsync(() => bus.query('ai.provider.list'), [version]))
+  const models = useLastAnswer(
+    useAsync(() => bus.query('ai.model.list'), [version, JSON.stringify(chosen ?? null)]),
   )
-  const usage = useAiQuery(() => bus.query('ai.usage.get', { days: 30 }), version)
+  const usage = useLastAnswer(useAsync(() => bus.query('ai.usage.get', { days: 30 }), [version]))
 
   const setModel = (feature: (typeof kinds)[number]['feature'], model: string) =>
     void bus
@@ -356,11 +339,13 @@ export function AiLogSettings() {
   const days = range === 'all' ? null : Number(range)
   const [page, setPage] = useState(0)
   useEffect(() => setPage(0), [range])
-  const log = useAiQuery(
-    () => bus.query('ai.request.group.list', { days, offset: page * LOG_PAGE, limit: LOG_PAGE }),
-    `${days ?? 'all'}:${page}`,
+  const log = useLastAnswer(
+    useAsync(
+      () => bus.query('ai.request.group.list', { days, offset: page * LOG_PAGE, limit: LOG_PAGE }),
+      [days, page],
+    ),
   )
-  const usage = useAiQuery(() => bus.query('ai.usage.get', { days }), days ?? 0)
+  const usage = useLastAnswer(useAsync(() => bus.query('ai.usage.get', { days }), [days]))
   // Output is never cached.
   const hit = ({ input, cached }: { input: number; cached: number }) =>
     input > 0 ? format.percent(cached / input) : '-'

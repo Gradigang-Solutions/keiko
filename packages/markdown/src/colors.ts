@@ -1,52 +1,24 @@
+import { colord, extend, type Plugin, type RgbaColor } from 'colord'
+import namesPlugin from 'colord/plugins/names'
+
 // Many Anki decks set a white background and black text, a white box on a dark theme: Keiko leaves
 // those out so the card takes the theme's paper and ink; colours that mean something stay.
 
-interface Rgba {
-  r: number
-  g: number
-  b: number
-  a: number
-}
+// Typed as a CommonJS module under nodenext; the ESM build's default export is the plugin.
+extend([namesPlugin as unknown as Plugin])
 
-const named: Record<string, Rgba> = {
-  white: { r: 255, g: 255, b: 255, a: 1 },
-  whitesmoke: { r: 245, g: 245, b: 245, a: 1 },
-  black: { r: 0, g: 0, b: 0, a: 1 },
-}
-
-const channel = (part: string) =>
-  part.endsWith('%') ? (parseFloat(part) * 255) / 100 : parseFloat(part)
-const alpha = (part: string | undefined) =>
-  part === undefined ? 1 : part.endsWith('%') ? parseFloat(part) / 100 : parseFloat(part)
-
-/** Null for one it doesn't read (other names, `hsl()`, `var()`). */
-function parseColor(value: string): Rgba | null {
+/** Null for one it doesn't read (`var()`, `currentColor`); `transparent` is no colour to theme. */
+function parseColor(value: string): RgbaColor | null {
   const color = value
     .replace(/!\s*important\s*$/i, '')
     .trim()
     .toLowerCase()
-  if (named[color]) return named[color]
-  const hex = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(color)?.[1]
-  if (hex) {
-    const digits = hex.length <= 4 ? [...hex].map((d) => d + d) : hex.match(/../g)!
-    const [r, g, b, a = 'ff'] = digits
-    return {
-      r: parseInt(r!, 16),
-      g: parseInt(g!, 16),
-      b: parseInt(b!, 16),
-      a: parseInt(a, 16) / 255,
-    }
-  }
-  const rgb = /^rgba?\(([^)]*)\)$/.exec(color)?.[1]
-  if (!rgb) return null
-  const parts = rgb.split(/[\s,/]+/).filter(Boolean)
-  if (parts.length < 3 || parts.length > 4) return null
-  const [r, g, b] = parts.slice(0, 3).map(channel) as [number, number, number]
-  const a = alpha(parts[3])
-  return [r, g, b, a].some(Number.isNaN) ? null : { r, g, b, a }
+  if (color === 'transparent') return null
+  const parsed = colord(color)
+  return parsed.isValid() ? parsed.toRgb() : null
 }
 
-const neutral = ({ r, g, b }: Rgba) => Math.max(r, g, b) - Math.min(r, g, b) <= 16
+const neutral = ({ r, g, b }: RgbaColor) => Math.max(r, g, b) - Math.min(r, g, b) <= 16
 
 export function isPlainBackground(value: string): boolean {
   const color = parseColor(value)

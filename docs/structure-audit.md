@@ -13,17 +13,6 @@ A read of the apps and packages for structural problems, duplicated logic and ha
 - `packages/commands/src/content/queries.ts` (1,173 lines) holds the card, deck, topic and search-results queries and the AI shapes, and has the deepest nesting in the package. Split it by subject; its `load()` builds a full study view and material counts for every query, even `topic.get`, so have each query read only what it needs.
 - `packages/core/src/derive/schedules.ts`: `reschedule` and `deriveSchedules` handle schedules, counts and the global, deck and topic review buckets together. Move the bucket tallying into the existing `derive/buckets.ts`.
 
-### S7. Duplicated helpers
-
-- Text similarity three ways: trigram Jaccard (`content/checks.ts`), letter-pair Dice and Levenshtein (`ai/digests.ts`). Pick one measure per purpose, in one place.
-- Mastery computed twice: `masteryOf` (`stats/queries.ts`) and `masteryFrom` with `topicFigures` (`content/queries.ts`).
-- `groupBy` written twice (`import/commands.ts`, `ai/digests.ts`).
-- The topic-subtree test written inline several times in `content/queries.ts` instead of `isWithinTopic`.
-- The AI's card and note context line built twice (`cardWhere` in `ai/digests.ts`, and `ai/details.ts`), and field clipping twice (`noteTexts`, `cardDetails`).
-- `addDay` and `daysBetween` in `apps/web/src/features/stats/charts.tsx` repeat `core/domain/time.ts`.
-- `useCardPages` and `allCardIds` in `features/browse/cards.ts` repeat the paging loop of `usePages` (`lib/read.ts`); `useAiQuery` in `settings/Ai.tsx` is a third data hook beside `useQueries` and `useAsync`.
-- Colour maths twice: `packages/tokens/src/palette.ts` (mix, luminance, contrast) and `packages/markdown/src/colors.ts`, whose parser can't read `hsl()` or most named colours (so imported Anki styles in those formats aren't themed). Use `colord` (with its a11y and mix plugins) for both.
-
 ### S12. Exports nothing else uses
 
 About 85 exports in `commands` and `core` are used only in their own file (for example `csvValue`, `csvRow`, `deleteNote`, `valuesById`, `requireMaterial`, `parseTemplate`, `isEmptyField`, `SM2_DEFAULTS`, `sessionCards`, several schemas in `schemas/content.ts`, row types in `tables.ts`), and `ui-web`'s `badge.tsx` and `separator.tsx` are unused. Add **knip** to `pnpm lint` and clear what it reports.

@@ -7,6 +7,7 @@ import {
   type FlagColor,
   isBuried,
   isStatusTag,
+  isChildTopic,
   isWithinTopic,
   scheduleAvailability,
   type MaterialKind,
@@ -40,7 +41,7 @@ import {
   type Page,
 } from '../paging.ts'
 import { studyView, todayQueues, type TodayQueue } from '../review/queries.ts'
-import { masteryAt, masteryOf } from '../stats/queries.ts'
+import { masteryAt, masteryFrom, masteryOf, recallOf } from '../stats/queries.ts'
 import {
   deckPath,
   deckSubtree,
@@ -106,11 +107,13 @@ interface TopicFigures {
   cards: number
   /** Daily limits aside. */
   due: number
-  /** Summed: `masteryOf` is its mean. */
+  /** Summed: mastery is its mean. */
   recall: number
   decks: Set<string>
   lastStudied: number | null
 }
+
+const masteryOfFigures = (figures: TopicFigures) => masteryFrom(figures.recall, figures.cards)
 
 const noFigures = (): TopicFigures => ({
   cards: 0,
@@ -119,9 +122,6 @@ const noFigures = (): TopicFigures => ({
   decks: new Set(),
   lastStudied: null,
 })
-
-const masteryFrom = (figures: TopicFigures) =>
-  figures.cards === 0 ? 0 : Math.round((100 * figures.recall) / figures.cards)
 
 // From the schedules alone: a card's row has its deck, state, last review and topic paths, so
 // neither cards nor reviews are read.
@@ -135,9 +135,7 @@ async function topicFigures(ctx: QueryContext) {
     const paths = deckTopics.get(row.deckId) ?? new Set()
     for (const path of row.topics) paths.add(path)
     deckTopics.set(row.deckId, paths)
-    const state = row.state
-    const studied = state !== null && state.state !== 'new'
-    const recall = studied ? view.schedulerOf(row.deckId).retrievability(state, view.now) : 0
+    const recall = recallOf(view, row.deckId, row.state, view.now)
     // As the queue counts it: suspended and buried cards aren't due.
     const kind = scheduleAvailability(row, view).dueKind
     const due = kind === 'review' || kind === 'learning'
@@ -748,15 +746,9 @@ const topicTreeGet = defineQuery({
       title: topic.title,
       pinned: topic.pinned,
       cards: figures.get(topic.path)?.cards ?? 0,
-      mastery: masteryFrom(figures.get(topic.path) ?? noFigures()),
+      mastery: masteryOfFigures(figures.get(topic.path) ?? noFigures()),
       hasMaterial: materialTotal(materials.get(topic.id)) > 0,
-      children: byPath
-        .filter(
-          (t) =>
-            t.path.startsWith(`${topic.path}::`) &&
-            !t.path.slice(topic.path.length + 2).includes('::'),
-        )
-        .map(node),
+      children: byPath.filter((t) => isChildTopic(t.path, topic.path)).map(node),
     })
     // A page is of these, each whole with its subtopics.
     let top = byPath.filter((topic) => !topic.path.includes('::'))
@@ -835,7 +827,7 @@ const topicList = defineQuery({
           pinned: topic.pinned,
           cards: own.cards,
           due: own.due,
-          mastery: masteryFrom(own),
+          mastery: masteryOfFigures(own),
           decks: own.decks.size,
           materials: materialTotal(kinds),
           kinds: { ...kinds },
@@ -934,17 +926,11 @@ const topicGet = defineQuery({
       masteryWeekAgo: await masteryAt(ctx, content.view, cards, content.view.now - 7 * DAY_MS),
       updatedAt: Math.max(
         topic.updatedAt,
-        ...content.topics
-          .filter((t) => t.path === topic.path || t.path.startsWith(`${topic.path}::`))
-          .map((t) => t.updatedAt),
+        ...content.topics.filter((t) => isWithinTopic(t.path, topic.path)).map((t) => t.updatedAt),
       ),
       materials: { ...(content.materials.get(topic.id) ?? noMaterial) },
       subtopics: content.topics
-        .filter(
-          (t) =>
-            t.path.startsWith(`${topic.path}::`) &&
-            !t.path.slice(topic.path.length + 2).includes('::'),
-        )
+        .filter((t) => isChildTopic(t.path, topic.path))
         .toSorted((a, b) => a.path.localeCompare(b.path))
         .map((t) => ({
           id: t.id,

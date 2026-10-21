@@ -1,4 +1,4 @@
-import { plainText } from '@keiko/core'
+import { isStatusTag, plainText } from '@keiko/core'
 import { PAGE_ROWS } from '../paging.ts'
 
 /** Short, so a page of cards stays whole under the tool result's cut. */
@@ -6,9 +6,16 @@ export const LIST_TEXT = 150
 export const FACE_TEXT = 4000
 export const LIST_ROWS = 50
 
-/** Only for text the AI can't write back (a rendered face): source reaches it whole. */
+/** Says how much is cut: the AI reads source it writes back whole (card_get). */
 export function clip(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max)}… [${text.length - max} more characters]`
+}
+
+/** Anki's status tags (`leech`, `marked`) say how a card went, not what it's about. */
+export function tagsLine(tags: readonly string[]): string {
+  const status = tags.filter(isStatusTag)
+  const topics = tags.filter((tag) => !isStatusTag(tag))
+  return `topics ${topics.join(', ') || 'none'}${status.length > 0 ? `; Anki tags ${status.join(', ')}` : ''}`
 }
 
 export const readable = (html: string, max: number) => clip(plainText(html), max)

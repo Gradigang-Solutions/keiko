@@ -35,6 +35,7 @@ import { settingsChanges } from '../content/decks.ts'
 import { keepMedia } from '../content/media.ts'
 import { deleteTopic, ensureTopics } from '../content/topics.ts'
 import { markDeleted } from '../content/writes.ts'
+import { groupBy } from '../groupBy.ts'
 import {
   ankiDueOf,
   decksToCreate,
@@ -417,16 +418,6 @@ async function renameInNoteTypes(
     if (css !== type.css || !sameJson(templates, type.templates))
       await ctx.store.put('noteTypes', { ...type, templates, css })
   }
-}
-
-function groupBy<T>(items: readonly T[], key: (item: T) => number): Map<number, T[]> {
-  const groups = new Map<number, T[]>()
-  for (const item of items) {
-    const list = groups.get(key(item))
-    if (list) list.push(item)
-    else groups.set(key(item), [item])
-  }
-  return groups
 }
 
 // Written together (one write per table). Reviews and changes go before their cards, so a new
