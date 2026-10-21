@@ -89,8 +89,8 @@ const valuesDescend = (sort: { by: TopicOrder; descending?: boolean }) =>
   largestFirst[sort.by] !== Boolean(sort.descending)
 
 /**
- * Topics (03): every tag, with its material and how well it's known, as a grid or a table, the
- * library's tree beside them; on a phone (M04), the recent topics and the tree as drill-down.
+ * Topics: every tag, with its material and how well it's known, as a grid or a table, the
+ * library's tree beside them; on a phone, the recent topics and the tree as drill-down.
  */
 export function Topics({ deckId }: { deckId?: string }) {
   const phone = usePhone()

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useT } from '@/lib/language'
 
 /**
- * An onboarding step's screen (13 §1): the logo and the step's pills, then its column, max 620
+ * An onboarding step's screen: the logo and the step's pills, then its column, max 620
  * px, on paper with a soft accent glow at the top.
  */
 export function Frame({

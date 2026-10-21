@@ -4,7 +4,7 @@ import { useEffect, useRef, type RefObject } from 'react'
 const PAUSE_MS = 600
 
 /**
- * Plays a card's sounds as it's studied (02 §7, `review.autoplayAudio`): the question's as the
+ * Plays a card's sounds as it's studied (`review.autoplayAudio`): the question's as the
  * card shows, then, once revealed, the answer's, each after the one before ends, `PAUSE_MS`
  * apart. A sound already played on this showing isn't played again (a back that repeats its
  * front, or the face drawn again as its files resolve). Moving on stops what's playing. A browser

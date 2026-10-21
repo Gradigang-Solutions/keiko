@@ -43,7 +43,7 @@ function useCounts() {
 }
 
 /**
- * Note types (08i): the note types, filtered by name or field name. One of the user's opens its
+ * Note types: the note types, filtered by name or field name. One of the user's opens its
  * page; a built-in one only duplicates (it can't change). New note type starts from a copy.
  */
 export function NoteTypeSettings() {

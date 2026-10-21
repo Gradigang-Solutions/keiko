@@ -104,7 +104,7 @@ function prefixLine(view: EditorView, prefix: string) {
   view.focus()
 }
 
-/** The Markdown key bar a phone shows under a field being written (06 M09). */
+/** The Markdown key bar a phone shows under a field being written. */
 const keyBar: { label: string; run: (view: EditorView) => void }[] = [
   { label: '**', run: (view) => wrap(view, '**') },
   { label: '*', run: (view) => wrap(view, '*') },

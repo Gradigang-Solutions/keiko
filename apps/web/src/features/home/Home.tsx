@@ -29,7 +29,7 @@ import { BarSeries } from '@/components/Series'
 import { Sparkline } from '@/components/Sparkline'
 import { WeekStrip } from '@/components/WeekStrip'
 
-/** Home (01): how much there is to do today, whether it's kept up, and where to look next. */
+/** Home: how much there is to do today, whether it's kept up, and where to look next. */
 export function Home() {
   const minute = useMinute()
   const decks = useQuery('deck.list', undefined, [minute], true)

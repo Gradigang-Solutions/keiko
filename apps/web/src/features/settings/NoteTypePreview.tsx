@@ -92,7 +92,7 @@ function sampleNote(noteType: NoteType, word: (field: string) => string): FaceSo
 }
 
 /**
- * The preview beside a note type's editor (08i): any card of the note type, picked by searching its
+ * The preview beside a note type's editor: any card of the note type, picked by searching its
  * fields or stepping through them, drawn from the templates being edited (saved or not), on a theme
  * of its own; with no notes yet, a sample note.
  */

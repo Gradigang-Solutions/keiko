@@ -54,7 +54,7 @@ export const aiCardExplain = defineCommand({
   keysScope: 'review',
   isEnabled: aiOn,
   /**
-   * Explains a card (02 §5.1), grounded in its topics' material: in a chat of the card's own,
+   * Explains a card, grounded in its topics' material: in a chat of the card's own,
    * kept out of Ask AI's list. A card explained already shows its explanation again, with no
    * request; one whose explanation failed is asked again.
    */
@@ -152,7 +152,7 @@ export const aiSelectionExplain = defineCommand({
   ai: 'never',
   long: true,
   isEnabled: aiOn,
-  /** Explains a passage of the user's material (04b), in a chat of its own kept out of Ask AI's list. */
+  /** Explains a passage of the user's material, in a chat of its own kept out of Ask AI's list. */
   async execute({ materialId, text, page, chatId }, ctx) {
     const { ai, chats } = needs(ctx.services)
     const material = await ctx.store.get('materials', materialId)

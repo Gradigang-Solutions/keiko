@@ -62,7 +62,7 @@ export function Choice<V extends string>({
   )
 }
 
-/** General (08d): language and region, startup. Reminders wait for notifications. */
+/** General: language and region, startup. Reminders wait for notifications. */
 export function GeneralSettings() {
   const t = useT()
   const intl = useIntl()
@@ -198,7 +198,7 @@ function RetentionSlider() {
   )
 }
 
-/** Review (08a): the scheduling defaults every deck inherits, and the review screen. */
+/** Review: the scheduling defaults every deck inherits, and the review screen. */
 export function ReviewSettings() {
   const t = useT()
   const [scheduler, setScheduler] = useSetting('review.scheduler')
@@ -383,7 +383,7 @@ function ThemePicker() {
   )
 }
 
-/** Appearance (08e): the theme, the card's text, the interface. */
+/** Appearance: the theme, the card's text, the interface. */
 export function AppearanceSettings() {
   const t = useT()
   const [size, setSize] = useSetting('appearance.cardTextSize')

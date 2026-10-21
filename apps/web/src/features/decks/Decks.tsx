@@ -51,8 +51,8 @@ function preferred(decks: readonly DeckNode[], last: string | null): string | nu
 }
 
 /**
- * Decks (05): the decks with today's counts, and the one selected in a permanent panel beside
- * them; on a phone, the list (M06), and a deck on its own screen (M07).
+ * Decks: the decks with today's counts, and the one selected in a permanent panel beside
+ * them; on a phone, the list, and a deck on its own screen.
  */
 export function Decks({ deckId }: { deckId: string | null }) {
   const t = useT()

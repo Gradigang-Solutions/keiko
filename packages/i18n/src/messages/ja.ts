@@ -128,7 +128,7 @@ export const ja: Catalog = {
   'synced.title': '同期しました',
   'confirm.cancel': 'キャンセル',
 
-  // Home (01), the custom session and Review (02).
+  // Home, the custom session and Review.
   'error.failed': 'うまくいきませんでした。もう一度お試しください。',
   'home.greeting':
     '{time, select, morning {おはようございます} afternoon {こんにちは} other {こんばんは}}{name, select, none {。} other {、{name}さん。}}',
@@ -269,7 +269,7 @@ export const ja: Catalog = {
   'review.comingUp': '今後の予定',
   'review.tomorrowShort': '明日',
 
-  // Decks (05), Browse (06), the create modals (10) and the card editor.
+  // Decks, Browse, the create modals and the card editor.
   'home.newDeck': '新しいデッキ',
   'dialog.cancel': 'キャンセル',
   'undo.undone': '元に戻しました：{what}',
@@ -536,7 +536,7 @@ export const ja: Catalog = {
   'noteTypeChange.change': 'タイプを変更',
   'topics.placeholder': 'トピックを追加…',
   'topics.remove': '{topic}を外す',
-  // Topics (03), the topic page (04), material and the document viewer (04b).
+  // Topics, the topic page, material and the document viewer.
   'topics.subtitle':
     'タグはすべてトピックです。参考資料はここに置かれ、そのタグを使うどのデッキでも共有されます。',
   'topics.countTopics': '{count}件のトピック',
@@ -704,7 +704,7 @@ export const ja: Catalog = {
   'home.all': 'すべて',
   'review.tapToReveal': 'どこかをタップして答えを表示',
   'review.done': '完了',
-  // Settings (08), Stats (07) and the Anki import (15).
+  // Settings, Stats and the Anki import.
   'settings.general': '一般',
   'settings.review': '復習',
   'settings.appearance': '外観',

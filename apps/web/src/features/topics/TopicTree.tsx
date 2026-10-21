@@ -43,7 +43,7 @@ function rowsOf(nodes: readonly TreeNode[], open: ReadonlySet<string>, filter: s
 
 /**
  * The library's tree of topics, with its filter (`/`); every row shows its mastery (its subtopics'
- * cards included), or a dash without cards. On a topic page (04) the topic is highlighted, with its
+ * cards included), or a dash without cards. On a topic page the topic is highlighted, with its
  * ancestors and itself expanded. A row opens its topic; a right-click (a long press) opens its menu.
  */
 export function TopicTree({

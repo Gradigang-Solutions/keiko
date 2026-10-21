@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Keiko is an offline-first spaced repetition app (Anki-like core) with a course layer built on tags and an AI assistant. Read `docs/README.md` first, then `docs/progress.md` (what's done, decisions made, what's next); screen specs are in `docs/screens/`, the command catalog in `docs/commands/`, architecture in `docs/architecture/`.
+Keiko is an offline-first spaced repetition app (Anki-like core) with a course layer built on tags and an AI assistant. Read `docs/README.md` first, then `docs/progress.md` (what's done, decisions made, what's next); the command catalog is in `docs/commands/`, architecture in `docs/architecture/`.
 
 ## Repository
 
@@ -101,7 +101,7 @@ Before adding more than 3 tests in one task, stop and tell me which ones you pla
 ## UI
 
 - Web UI components are built on **shadcn/ui** (in `packages/ui-web`), themed with our design tokens so they match `docs/design/design-system.md`. The `shadcn` MCP server is configured in `.mcp.json`: use it to look up, search and add components instead of writing them from scratch. Add components from `apps/web` (`pnpm dlx shadcn@latest add <name>`): they land in `packages/ui-web`. Components import `cn` from shadcn's `cn` package.
-- Follow `docs/design/design-system.md` and the screen inventories. Mockups in `docs/design/mockups/` are the visual reference; inventories win when they disagree.
+- Follow `docs/design/design-system.md`.
 - Every shortcut is bound to a command id. Visible shortcut hints use the shared kbd component.
 - The review card never moves: side panels overlay, never reflow.
 - Card fields are Markdown source (KaTeX, HTML) rendered by `packages/markdown`.
@@ -123,6 +123,5 @@ Imports across folders use the `@/` alias (`@/lib/read`, `@/features/decks`), wi
 ## Docs
 
 - `docs/progress.md` tracks what has been built and why. Read it at the start of a task. At the end of a task, update its Status, add any decisions made (with the reason) and set Next, in the same change. Keep it surface-level: no file lists or code detail.
-- `docs/commands/` lists each command's id, title, properties, keys and screens, never its param or return shapes, and has no code examples: the zod schemas in `packages/commands` are the only contract. Design params from what the intent needs (self-contained), not from mockups or prose.
-- When behaviour of a screen changes, update its inventory in `docs/screens/` (including the Decisions log) in the same change.
+- `docs/commands/` lists each command's id, title, properties and keys, never its param or return shapes, and has no code examples: the zod schemas in `packages/commands` are the only contract. Design params from what the intent needs (self-contained), not from prose.
 - Ask before changing anything in `docs/architecture/`.

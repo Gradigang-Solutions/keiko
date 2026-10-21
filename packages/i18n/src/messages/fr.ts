@@ -133,7 +133,7 @@ export const fr: Catalog = {
   'synced.title': 'Synchronisé',
   'confirm.cancel': 'Annuler',
 
-  // Home (01), the custom session and Review (02).
+  // Home, the custom session and Review.
   'error.failed': 'Ça n’a pas marché. Réessayez.',
   'home.greeting':
     '{time, select, morning {Bonjour} afternoon {Bon après-midi} other {Bonsoir}}{name, select, none {.} other {, {name}.}}',
@@ -284,7 +284,7 @@ export const fr: Catalog = {
   'review.comingUp': 'À venir',
   'review.tomorrowShort': 'Demain',
 
-  // Decks (05), Browse (06), the create modals (10) and the card editor.
+  // Decks, Browse, the create modals and the card editor.
   'home.newDeck': 'Nouveau deck',
   'dialog.cancel': 'Annuler',
   'undo.undone': 'Annulé : {what}',
@@ -563,7 +563,7 @@ export const fr: Catalog = {
   'noteTypeChange.change': 'Changer le type',
   'topics.placeholder': 'Ajouter des sujets…',
   'topics.remove': 'Retirer {topic}',
-  // Topics (03), the topic page (04), material and the document viewer (04b).
+  // Topics, the topic page, material and the document viewer.
   'topics.subtitle':
     'Chaque étiquette est un sujet. Les ressources vivent ici : tout deck qui utilise l’étiquette les partage.',
   'topics.countTopics': '{count, plural, one {# sujet} other {# sujets}}',
@@ -737,7 +737,7 @@ export const fr: Catalog = {
   'home.all': 'Tout',
   'review.tapToReveal': 'Touchez n’importe où pour révéler',
   'review.done': 'Terminé',
-  // Settings (08), Stats (07) and the Anki import (15).
+  // Settings, Stats and the Anki import.
   'settings.general': 'Général',
   'settings.review': 'Révision',
   'settings.appearance': 'Apparence',

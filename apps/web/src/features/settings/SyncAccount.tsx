@@ -43,7 +43,7 @@ import { Avatar } from '@/components/Avatar'
 import { WithWord, WORD_MARK } from '@/components/TypedConfirm'
 
 /**
- * Sync & account (08g): the account, sync and its switches, this account's devices,
+ * Sync & account: the account, sync and its switches, this account's devices,
  * troubleshooting (discard local changes, overwrite the server), deleting the account. Signed
  * out, it offers signing in; the switches stay (they're this device's).
  */

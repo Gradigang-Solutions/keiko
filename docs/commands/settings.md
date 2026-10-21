@@ -4,7 +4,7 @@ Every setting is one command, `settings.<section>.<key>.set`, which takes the ne
 
 **Scope**: `synced` settings are the account's and sync; `device` ones belong to this device and never sync. The scope is the setting's, not the command's: a setting's row lives in the table of its scope.
 
-## General (08d)
+## General
 
 | Command | Title | Scope | Properties |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Every setting is one command, `settings.<section>.<key>.set`, which takes the ne
 | `settings.general.dailyReminder.set` | Daily review reminder | device | writes, ai: propose |
 | `settings.general.streakReminder.set` | Streak reminder | device | writes, ai: propose |
 
-## Review (08a)
+## Review
 
 | Command | Title | Scope | Properties |
 |---|---|---|---|
@@ -31,7 +31,7 @@ Every setting is one command, `settings.<section>.<key>.set`, which takes the ne
 | `settings.review.openMaterialOnAgain.set` | Open material after Again | synced | writes, ai: propose |
 | `settings.review.autoplayAudio.set` | Play audio automatically | device | writes, ai: propose |
 
-## AI assistant (08b)
+## AI assistant
 
 | Command | Title | Scope | Properties |
 |---|---|---|---|
@@ -42,7 +42,7 @@ Every setting is one command, `settings.<section>.<key>.set`, which takes the ne
 
 The AI can't change its own switch; everything else it may propose.
 
-## Connected apps (08)
+## Connected apps
 
 | Command | Title | Scope | Properties |
 |---|---|---|---|
@@ -50,7 +50,7 @@ The AI can't change its own switch; everything else it may propose.
 
 MCP clients run on the server (server.md §3.3), which has no time zone of its own: their "today", due counts and study days follow this zone, an IANA name, or UTC while it's unset (null). The devices keep following their own clock's zone.
 
-## Appearance (08e)
+## Appearance
 
 | Command | Title | Scope | Properties |
 |---|---|---|---|
@@ -62,7 +62,7 @@ MCP clients run on the server (server.md §3.3), which has no time zone of its o
 | `settings.appearance.density.set` | Density | device | writes, ai: propose |
 | `settings.appearance.reduceMotion.set` | Reduce motion | device | writes, ai: propose |
 
-## Sync (08g)
+## Sync
 
 | Command | Title | Scope | Properties |
 |---|---|---|---|
@@ -70,7 +70,7 @@ MCP clients run on the server (server.md §3.3), which has no time zone of its o
 | `settings.sync.live.set` | Live sync | device | writes, ai: never |
 | `settings.sync.media.set` | Sync media | device | writes, ai: never |
 
-## shortcut (08f)
+## shortcut
 
 | Command | Title | Scope | Properties |
 |---|---|---|---|

@@ -41,7 +41,7 @@ function ColdChat({ tokens, short = false }: { tokens: number; short?: boolean }
 }
 
 /**
- * The composer (09 §7): the chat's context chips, the message, 📎 to attach a PDF or a picture,
+ * The composer: the chat's context chips, the message, 📎 to attach a PDF or a picture,
  * + Context, the Search toggle, and Send, which is Stop while an answer is written. On a phone
  * the row keeps to + (its sheet holds attach, context and Search), the model, Search while it's
  * on, the cache warning made short, and Send.

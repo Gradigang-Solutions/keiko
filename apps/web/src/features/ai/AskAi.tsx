@@ -106,7 +106,7 @@ type Analysis =
   | { kind: 'tags' }
 
 /**
- * A new chat (E4): what it's for, the latest session to analyse, and four ways to start. Building
+ * A new chat: what it's for, the latest session to analyse, and four ways to start. Building
  * a deck or a course makes the chat a deck's (`onDeck`), its request in the composer; the session,
  * the cards failed most and the tags start their analysis at once (`onAnalysis`).
  */
@@ -289,7 +289,7 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   const known = enabled !== undefined && providers !== undefined
   const empty = messages.length === 0 && !running
   const task = data?.chat.task
-  // A deck's proposal opens in the panel beside the chat as it comes (09b), where there's room.
+  // A deck's proposal opens in the panel beside the chat as it comes, where there's room.
   const lastProposal =
     messages.findLast((message) => message.entry.role === 'proposal')?.entry ?? null
   const latest = useProposal(lastProposal?.role === 'proposal' ? lastProposal.proposalId : null)
@@ -372,7 +372,7 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
 }
 
 /**
- * Ask AI (09): the chats beside the chat open, or a new one. On a phone, the list of chats (M12a)
+ * Ask AI: the chats beside the chat open, or a new one. On a phone, the list of chats
  * is its own screen, each chat another.
  */
 export function AskAi({ chatId }: { chatId?: string }) {

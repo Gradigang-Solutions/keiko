@@ -42,10 +42,10 @@ import { DeckSelect } from '@/components/DeckSelect'
 type Open = 'retag' | 'move' | 'dueDate' | 'reposition' | 'noteType' | 'delete' | null
 
 /**
- * What can be done to the selected cards (06 §5): retag their notes, move them, suspend or
+ * What can be done to the selected cards: retag their notes, move them, suspend or
  * unsuspend, edit them with AI (while it's on), delete; under More, bury or unbury, reset to new,
  * set a due date, study them next, change their notes' type (all of one type). Floating at the bottom of the table; on a
- * phone, the bar across the bottom (M08).
+ * phone, the bar across the bottom.
  */
 export function BulkBar({
   cardIds: chosen,
@@ -79,7 +79,7 @@ export function BulkBar({
   const buried = cards.length > 0 && cards.every((card) => card.buried)
   const fail = (error: unknown) => reportFailure(t, error)
   const ai = useSettingValue('ai.enabled') === true
-  // Edit with AI (06): an Ask AI chat about these cards, which says what to change.
+  // Edit with AI: an Ask AI chat about these cards, which says what to change.
   const editWithAi = () => {
     // The most a chat's context points at.
     if (cardIds.length > CONTEXT_CARDS_MAX) {

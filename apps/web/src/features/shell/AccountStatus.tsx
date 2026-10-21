@@ -30,7 +30,7 @@ function MenuIcon({ icon: Icon }: { icon: LucideIcon }) {
 }
 
 /**
- * The sidebar's footer: who is signed in, and how sync stands (14). It opens the account menu:
+ * The sidebar's footer: who is signed in, and how sync stands. It opens the account menu:
  * the action sync calls for (sync now, sign in, what's waiting), the other accounts with a
  * library on this device to switch to, and the libraries without an account (by their name, on
  * this device only), adding an account or a library without one, and last Manage account

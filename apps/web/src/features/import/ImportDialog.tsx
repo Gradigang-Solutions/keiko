@@ -92,8 +92,8 @@ const sizeOf = (bytes: number, format: ReturnType<typeof useFormat>) =>
     : `${format.number(Math.ceil(bytes / 1024))} KB`
 
 /**
- * The Anki import (15): a file chosen (the browser's picker), see what it holds (I1), choose its decks (I2), import with
- * progress and Cancel (I3), then what came in and how close due dates are to Anki's (I4). An
+ * The Anki import: a file chosen (the browser's picker), see what it holds, choose its decks, import with
+ * progress and Cancel, then what came in and how close due dates are to Anki's. An
  * unfinished one resumes from where it stopped, or is aborted. Over any screen, like the create
  * modals; a sheet on a phone.
  */

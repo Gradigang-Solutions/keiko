@@ -127,7 +127,7 @@ export const ko: Catalog = {
   'synced.title': '동기화됨',
   'confirm.cancel': '취소',
 
-  // Home (01), the custom session and Review (02).
+  // Home, the custom session and Review.
   'error.failed': '잘 되지 않았어요. 다시 시도하세요.',
   'home.greeting':
     '{time, select, morning {좋은 아침이에요} afternoon {좋은 오후예요} other {좋은 저녁이에요}}{name, select, none {.} other {, {name}님.}}',
@@ -268,7 +268,7 @@ export const ko: Catalog = {
   'review.comingUp': '다가오는 일정',
   'review.tomorrowShort': '내일',
 
-  // Decks (05), Browse (06), the create modals (10) and the card editor.
+  // Decks, Browse, the create modals and the card editor.
   'home.newDeck': '새 덱',
   'dialog.cancel': '취소',
   'undo.undone': '실행 취소함: {what}',
@@ -536,7 +536,7 @@ export const ko: Catalog = {
   'noteTypeChange.change': '유형 바꾸기',
   'topics.placeholder': '주제 추가…',
   'topics.remove': '{topic} 제거',
-  // Topics (03), the topic page (04), material and the document viewer (04b).
+  // Topics, the topic page, material and the document viewer.
   'topics.subtitle':
     '모든 태그는 주제예요. 참고 자료가 여기 있고, 이 태그를 쓰는 모든 덱이 함께 써요.',
   'topics.countTopics': '주제 {count}개',
@@ -703,7 +703,7 @@ export const ko: Catalog = {
   'home.all': '전체',
   'review.tapToReveal': '아무 곳이나 탭해 답 보기',
   'review.done': '완료',
-  // Settings (08), Stats (07) and the Anki import (15).
+  // Settings, Stats and the Anki import.
   'settings.general': '일반',
   'settings.review': '복습',
   'settings.appearance': '모양',

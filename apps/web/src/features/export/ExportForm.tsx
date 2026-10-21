@@ -31,7 +31,7 @@ function scopeOf(value: string) {
 }
 
 /**
- * The export (08h), in Settings → Import & export and in the Export dialog (`ui.export.open`): a
+ * The export, in Settings → Import & export and in the Export dialog (`ui.export.open`): a
  * Keiko library file (the whole library, its files unless left out: storage.md §7), or an Anki
  * package or CSV of everything, a deck or a topic, with the review history or not; then the
  * download. Its rows (in a card of their own with `framed`), then `footer` with a submit button

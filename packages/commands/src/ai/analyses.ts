@@ -76,7 +76,7 @@ export const aiSessionAnalyze = defineCommand({
   long: true,
   isEnabled: aiOn,
   /**
-   * Analyzes a review session in an Ask AI chat (02e, E4): its chip carries the session's digest
+   * Analyzes a review session in an Ask AI chat: its chip carries the session's digest
    * (as it does in any chat), and the AI finds what went wrong, then proposes fixes.
    */
   async execute({ chatId: chat, sessionId, label, title: named }, ctx) {
@@ -107,8 +107,8 @@ export const aiTopicAnalyze = defineCommand({
   long: true,
   isEnabled: aiOn,
   /**
-   * Asks why the cards answered Again most in the last `WEAK_SPOT_DAYS` days fail (04 weak spots,
-   * E4): in a topic, or the whole library. Refused when none was.
+   * Asks why the cards answered Again most in the last `WEAK_SPOT_DAYS` days fail:
+   * in a topic, or the whole library. Refused when none was.
    */
   async execute({ chatId: chat, topicId, title: named }, ctx) {
     return analysis(ctx, chat, 'weakSpots', async () => {
@@ -147,7 +147,7 @@ export const aiStatsExplain = defineCommand({
   long: true,
   isEnabled: aiOn,
   /**
-   * Explains what changed in the figures the Stats page shows (07), for its range and scope,
+   * Explains what changed in the figures the Stats page shows, for its range and scope,
    * against the period before; it may propose a settings change.
    */
   async execute({ chatId: chat, range, scope = {}, title: named }, ctx) {
@@ -190,7 +190,7 @@ export const aiTagsCleanup = defineCommand({
   ai: 'never',
   long: true,
   isEnabled: aiOn,
-  /** Tidies the topic tree (E4): the AI proposes merges and renames, each with its reason. */
+  /** Tidies the topic tree: the AI proposes merges and renames, each with its reason. */
   async execute({ chatId: chat, title: named }, ctx) {
     return analysis(ctx, chat, 'tags', async () => ({
       context: [],

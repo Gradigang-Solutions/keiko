@@ -5,7 +5,7 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQueryOrNull } from '@/lib/read'
 
-/** A chart in a chat (09 §5): a titled box, small, beside what the message carried. */
+/** A chart in a chat: a titled box, small, beside what the message carried. */
 function ChartBox({
   title,
   detail,
@@ -30,7 +30,7 @@ function ChartBox({
 const QUIET = 'color-mix(in srgb, var(--color-ink-4) 45%, transparent)'
 
 /**
- * A session's Again answers per 20 cards (09c), drawn from its reviews: the blocks above the
+ * A session's Again answers per 20 cards, drawn from its reviews: the blocks above the
  * session's own average in amber, so fatigue shows. Only for a session long enough to have a
  * trend (two blocks).
  */

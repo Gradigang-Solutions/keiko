@@ -54,7 +54,7 @@ const sameDraft = (a: Draft, b: Draft) =>
 const SCOPE = 'editor-card'
 
 /**
- * The card editor (06 §6): the card's note (fields by its note type, tags), its deck, its info
+ * The card editor: the card's note (fields by its note type, tags), its deck, its info
  * and history. Edits wait for Save (⌘S) or Discard; leaving the card with changes (another card,
  * closing) saves them, as Anki does.
  */

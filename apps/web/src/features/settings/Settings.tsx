@@ -51,8 +51,8 @@ const open = (bus: ReturnType<typeof useDevice>['bus'], section?: SettingsSectio
   void bus.execute('nav.settings.open', section ? { section } : undefined).catch(console.error)
 
 /**
- * Settings (08): a section list beside the section's page, or beside a note type's (under Note
- * types); on a phone (M11), the index of sections with the review settings inline, then each
+ * Settings: a section list beside the section's page, or beside a note type's (under Note
+ * types); on a phone, the index of sections with the review settings inline, then each
  * section, or note type, on a page of its own.
  */
 export function Settings({

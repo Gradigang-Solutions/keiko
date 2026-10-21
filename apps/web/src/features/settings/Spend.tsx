@@ -24,7 +24,7 @@ const parts = [
 ] as const satisfies readonly { key: keyof SpendCost; label: MessageKey; color: string }[]
 
 /**
- * The range's estimated spend (08c): its total at list prices, a donut of its four charges (a
+ * The range's estimated spend: its total at list prices, a donut of its four charges (a
  * surface gap between them, a tooltip on each) and the same as a legend with amounts and shares,
  * so no part is told by its colour alone.
  */

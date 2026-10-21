@@ -133,7 +133,7 @@ export const ru: Catalog = {
   'synced.title': 'Синхронизировано',
   'confirm.cancel': 'Отмена',
 
-  // Home (01), the custom session and Review (02).
+  // Home, the custom session and Review.
   'error.failed': 'Не получилось. Попробуйте снова.',
   'home.greeting':
     '{time, select, morning {Доброе утро} afternoon {Добрый день} other {Добрый вечер}}{name, select, none {.} other {, {name}.}}',
@@ -287,7 +287,7 @@ export const ru: Catalog = {
   'review.comingUp': 'Впереди',
   'review.tomorrowShort': 'Завтра',
 
-  // Decks (05), Browse (06), the create modals (10) and the card editor.
+  // Decks, Browse, the create modals and the card editor.
   'home.newDeck': 'Новая колода',
   'dialog.cancel': 'Отмена',
   'undo.undone': 'Отменено: {what}',
@@ -569,7 +569,7 @@ export const ru: Catalog = {
   'noteTypeChange.change': 'Изменить тип',
   'topics.placeholder': 'Добавить темы…',
   'topics.remove': 'Убрать {topic}',
-  // Topics (03), the topic page (04), material and the document viewer (04b).
+  // Topics, the topic page, material and the document viewer.
   'topics.subtitle':
     'Каждый тег — это тема. Здесь хранятся материалы, общие для всех колод с этим тегом.',
   'topics.countTopics': '{count, plural, one {# тема} few {# темы} many {# тем} other {# темы}}',
@@ -747,7 +747,7 @@ export const ru: Catalog = {
   'home.all': 'Все',
   'review.tapToReveal': 'Коснитесь в любом месте, чтобы открыть ответ',
   'review.done': 'Готово',
-  // Settings (08), Stats (07) and the Anki import (15).
+  // Settings, Stats and the Anki import.
   'settings.general': 'Общие',
   'settings.review': 'Повторение',
   'settings.appearance': 'Оформление',

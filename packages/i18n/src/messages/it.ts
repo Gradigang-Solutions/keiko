@@ -132,7 +132,7 @@ export const it: Catalog = {
   'synced.title': 'Sincronizzato',
   'confirm.cancel': 'Annulla',
 
-  // Home (01), the custom session and Review (02).
+  // Home, the custom session and Review.
   'error.failed': 'Non ha funzionato. Riprova.',
   'home.greeting':
     '{time, select, morning {Buongiorno} afternoon {Buon pomeriggio} other {Buonasera}}{name, select, none {.} other {, {name}.}}',
@@ -281,7 +281,7 @@ export const it: Catalog = {
   'review.comingUp': 'In arrivo',
   'review.tomorrowShort': 'Domani',
 
-  // Decks (05), Browse (06), the create modals (10) and the card editor.
+  // Decks, Browse, the create modals and the card editor.
   'home.newDeck': 'Nuovo mazzo',
   'dialog.cancel': 'Annulla',
   'undo.undone': 'Annullato: {what}',
@@ -558,7 +558,7 @@ export const it: Catalog = {
   'noteTypeChange.change': 'Cambia tipo',
   'topics.placeholder': 'Aggiungi argomenti…',
   'topics.remove': 'Rimuovi {topic}',
-  // Topics (03), the topic page (04), material and the document viewer (04b).
+  // Topics, the topic page, material and the document viewer.
   'topics.subtitle':
     'Ogni tag è un argomento. Qui vive il materiale di riferimento, condiviso da ogni mazzo che usa il tag.',
   'topics.countTopics': '{count, plural, one {# argomento} other {# argomenti}}',
@@ -732,7 +732,7 @@ export const it: Catalog = {
   'home.all': 'Tutti',
   'review.tapToReveal': 'Tocca ovunque per mostrare',
   'review.done': 'Fine',
-  // Settings (08), Stats (07) and the Anki import (15).
+  // Settings, Stats and the Anki import.
   'settings.general': 'Generali',
   'settings.review': 'Ripasso',
   'settings.appearance': 'Aspetto',

@@ -17,7 +17,7 @@ import { useAsync, useQuery } from '@/lib/read'
 import { useAbortImport } from './ImportDialog'
 
 /**
- * Home's Resume import card (01): an import cancelled or interrupted, with its progress, Resume
+ * Home's Resume import card: an import cancelled or interrupted, with its progress, Resume
  * (where its file is on this device) and Abort.
  */
 export function ResumeImport() {

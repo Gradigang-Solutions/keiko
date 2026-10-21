@@ -59,7 +59,7 @@ function Row({
 }
 
 /**
- * Study settings (05 §4), for a deck's overrides or a preset's own values: each shows the value
+ * Study settings, for a deck's overrides or a preset's own values: each shows the value
  * in effect, its own or inherited (from its preset, its parent deck or the Review settings), and
  * changing one sets it here only. Advanced scheduling is collapsed.
  */

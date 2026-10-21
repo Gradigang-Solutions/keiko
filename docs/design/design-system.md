@@ -1,6 +1,6 @@
 # Design system — "Quiet Instrument"
 
-Calm density for managing, reading comfort for learning. Warm paper and graphite, one accent (Keiko's own themes; others bring their own palette, the roles stay). Visual reference: [mockups/00-foundations/design-system.html](mockups/00-foundations/design-system.html) and [accent-study.html](mockups/00-foundations/accent-study.html).
+Calm density for managing, reading comfort for learning. Warm paper and graphite, one accent (Keiko's own themes; others bring their own palette, the roles stay).
 
 Tokens belong in `packages/tokens` and are exported to CSS (web) and React Native.
 

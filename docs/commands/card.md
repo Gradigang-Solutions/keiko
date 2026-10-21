@@ -2,20 +2,20 @@
 
 A card is one question its note asks (see [note.md](note.md)): it has its deck, its schedule (the replay of its reviews), a flag and its suspension. Its content and topics are its note's.
 
-| Command | Title | Properties | Keys | Screens |
-|---|---|---|---|---|
-| `card.move` | Move cards to deck | writes, ai: propose | | 06 bulk |
-| `card.delete` | Delete cards | writes, confirm, ai: never | ⌫ (Browse) | 06 bulk |
-| `card.suspend` | Suspend cards | writes, ai: propose | | 06 bulk, 02 ⋯ |
-| `card.unsuspend` | Unsuspend cards | writes, ai: propose | | 06 |
-| `card.bury` | Bury until tomorrow | writes, ai: propose | | 02 ⋯, 06 bulk (More) |
-| `card.unbury` | Unbury cards | writes, ai: propose | | 06 bulk (More) |
-| `card.flag` | Flag cards | writes, ai: propose | | 02, 06 |
-| `card.deck.set` | Change card deck | writes, ai: propose | | 06 editor, M09 |
-| `card.update` | Save card | writes, ai: never | ⌘S (in editor) | 06 editor, M09 |
-| `card.forget` | Reset cards to new | writes, ai: propose | | 06 bulk |
-| `card.dueDate.set` | Set due date | writes, ai: propose | | 06 bulk |
-| `card.reposition` | Reposition new cards | writes, ai: propose | | 06 bulk |
+| Command | Title | Properties | Keys |
+|---|---|---|---|
+| `card.move` | Move cards to deck | writes, ai: propose | |
+| `card.delete` | Delete cards | writes, confirm, ai: never | ⌫ (Browse) |
+| `card.suspend` | Suspend cards | writes, ai: propose | |
+| `card.unsuspend` | Unsuspend cards | writes, ai: propose | |
+| `card.bury` | Bury until tomorrow | writes, ai: propose | |
+| `card.unbury` | Unbury cards | writes, ai: propose | |
+| `card.flag` | Flag cards | writes, ai: propose | |
+| `card.deck.set` | Change card deck | writes, ai: propose | |
+| `card.update` | Save card | writes, ai: never | ⌘S (in editor) |
+| `card.forget` | Reset cards to new | writes, ai: propose | |
+| `card.dueDate.set` | Set due date | writes, ai: propose | |
+| `card.reposition` | Reposition new cards | writes, ai: propose | |
 
 Notes:
 - **Cards by id or by search.** `card.move`, `card.suspend`, `card.unsuspend`, `card.bury`, `card.unbury`, `card.flag`, `card.forget`, `card.dueDate.set` and `card.reposition` name their cards, or take a search query instead (Browse's syntax, as `card.search` reads it) and act on the cards it finds. Proposed by the AI or an MCP client, the query is resolved when the change is proposed, on the library as the proposal's earlier changes leave it, and the proposal keeps the cards it found: the user accepts exactly those, and a card that matches later isn't in it. The reply says how many it found; a query that finds none is refused, and one that would make the proposal pass 24 MB (about 37,000 cards: each goes into the proposal with its change, and the proposal syncs whole) asks for a narrower one or a split.

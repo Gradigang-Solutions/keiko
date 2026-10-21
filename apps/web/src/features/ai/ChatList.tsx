@@ -33,7 +33,7 @@ export interface ChatSummary {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** The groups of the list (09 §3): today, this week, earlier. */
+/** The groups of the list: today, this week, earlier. */
 function groupsOf(chats: readonly ChatSummary[], now: number) {
   const midnight = new Date(now).setHours(0, 0, 0, 0)
   const groups: { title: MessageKey; chats: ChatSummary[] }[] = [
@@ -170,7 +170,7 @@ function ChatRow({ chat, current }: { chat: ChatSummary; current: boolean }) {
   )
 }
 
-/** The chats (09 §3, M12a): New chat (beside the title on a phone), "Filter chats…", then Today, This week and Earlier. */
+/** The chats: New chat (beside the title on a phone), "Filter chats…", then Today, This week and Earlier. */
 export function ChatList({
   currentId,
   className,

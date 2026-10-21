@@ -2,14 +2,14 @@
 
 The study session. Each grade is **a review row of its own**, never edited: reviews from every device all count, and a card's schedule is computed by replaying its reviews in order.
 
-| Command | Title | Properties | Keys | Screens |
-|---|---|---|---|---|
-| `review.start` | Start review | writes, no undo, ai: never | Space (Home) | 01, 05, 02f |
-| `review.reveal` | Show answer | writes, no undo, ai: never | Space · tap (shown: Space grades Good) | 02 |
-| `review.answer.hide` | Hide answer | writes, no undo, ai: never | | 02 (Review's Undo on a revealed card) |
-| `review.grade` | Grade card | writes, ai: never | 1 · 2 · 3 · 4 | 02 |
-| `review.end` | End session | writes, no undo, ai: never | Esc | 02 |
-| `review.event.record` | Record review interaction | writes, no undo, ai: never | — | 02 (feeds `ai.session.analyze` on this device; a grade carries the panels opened) |
+| Command | Title | Properties | Keys |
+|---|---|---|---|
+| `review.start` | Start review | writes, no undo, ai: never | Space (Home) |
+| `review.reveal` | Show answer | writes, no undo, ai: never | Space · tap (shown: Space grades Good) |
+| `review.answer.hide` | Hide answer | writes, no undo, ai: never | |
+| `review.grade` | Grade card | writes, ai: never | 1 · 2 · 3 · 4 |
+| `review.end` | End session | writes, no undo, ai: never | Esc |
+| `review.event.record` | Record review interaction | writes, no undo, ai: never | — |
 
 Notes:
 - `review.grade` is `ai: never`: the AI can analyse sessions but never grades cards.

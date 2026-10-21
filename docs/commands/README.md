@@ -2,8 +2,6 @@
 
 Every action that changes state in Keiko is a command on the command bus. UI, keyboard shortcuts, the ⌘P palette, the MCP server and the AI agent are adapters that call `bus.execute(id, params)`. Reads go through the store; for adapters that can't subscribe (AI, MCP), read-only **queries** are listed in [queries.md](queries.md).
 
-This catalog covers every behaviour described in the screen inventories (`docs/screens/01–13`).
-
 ## Files
 
 | File | Namespaces | Commands |
@@ -94,7 +92,6 @@ Rules carried by every command:
 | Title | label in the palette and menus |
 | Properties | see above (settings also list their scope) |
 | Keys | default shortcut, if any |
-| Screens | where it's triggered (inventory numbers) |
 
 ## Decisions recorded here
 

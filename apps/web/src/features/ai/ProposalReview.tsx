@@ -734,8 +734,8 @@ export function useProposal(
 }
 
 /**
- * The review of a proposal (16 §3): each item worded by what it does, the cards and notes it
- * touches as they are now and as they'd be (09d), Include or Reject and Edit; Reject all and
+ * The review of a proposal: each item worded by what it does, the cards and notes it
+ * touches as they are now and as they'd be, Include or Reject and Edit; Reject all and
  * Apply at the foot.
  */
 export function ProposalReview({

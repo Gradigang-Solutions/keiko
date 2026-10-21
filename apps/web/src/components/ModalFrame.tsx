@@ -11,7 +11,7 @@ import { usePhone } from '@/lib/phone'
 import { useT } from '@/lib/language'
 
 /**
- * A create modal's frame (10 §1, §5): on a desktop, a dialog 56 px from the top with its title,
+ * A create modal's frame: on a desktop, a dialog 56 px from the top with its title,
  * description and Esc; on a phone, full screen (`full`) or a bottom sheet, with Cancel, the title
  * and the primary action (submitting the form named `form`) across the top.
  */

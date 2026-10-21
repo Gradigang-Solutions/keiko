@@ -92,7 +92,7 @@ function useResultSummary() {
   }
 }
 
-/** A tool call, always shown so the user sees what was read (09 §5); opens to its details. */
+/** A tool call, always shown so the user sees what was read; opens to its details. */
 function ToolRow({ tool }: { tool: ToolView }) {
   const summary = useResultSummary()
   const failed = tool.result?.error === true
@@ -425,7 +425,7 @@ function Status({
   )
 }
 
-/** The replies an answer offered (09 §5), as chips that send the one picked. */
+/** The replies an answer offered, as chips that send the one picked. */
 function QuickReplies({
   replies,
   onPick,

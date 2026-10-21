@@ -88,7 +88,7 @@ export function App() {
 
 /**
  * The device, running: sync on its own, a provider's sign-in picked up, and the first screen:
- * signing in (13 · O1) until an account is used or declined, the app after.
+ * signing in until an account is used or declined, the app after.
  */
 function Running({ device }: { device: WebDevice }) {
   const t = useT()
@@ -154,7 +154,7 @@ function Running({ device }: { device: WebDevice }) {
     device.library.accountId === null &&
     !account?.userId &&
     !account?.offline
-  // Then, on a new library, how to start (13 · O2).
+  // Then, on a new library, how to start.
   const onboarding = useNeedsOnboarding(sync, resumed, account?.userId ?? null)
   return (
     <SyncContext.Provider value={sync}>

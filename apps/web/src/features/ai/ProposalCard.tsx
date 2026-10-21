@@ -20,11 +20,11 @@ import {
 /** How many items the card lists before "Review all changes". */
 const SHOWN = 3
 
-/** Opens a deck's proposal in the panel beside the chat (09b), where there's room for one. */
+/** Opens a deck's proposal in the panel beside the chat, where there's room for one. */
 export const DeckPanelContext = createContext<((proposalId: string) => void) | null>(null)
 
 /**
- * A proposal in the chat (09 §6, M12b): what it touches and its state, its first items worded by
+ * A proposal in the chat: what it touches and its state, its first items worded by
  * what they do, Review all changes (the review modal), Reject all and Apply.
  */
 export function ProposalCard({ proposalId }: { proposalId: string }) {

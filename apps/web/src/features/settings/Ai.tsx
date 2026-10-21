@@ -66,7 +66,7 @@ function useAiQuery<T>(run: () => Promise<T>, version: number | string): T | nul
 }
 
 /**
- * AI assistant (08b): the master switch (with what turning it on means), the providers connected
+ * AI assistant: the master switch (with what turning it on means), the providers connected
  * on this device, the model for each kind of work, behaviour, and usage in tokens.
  */
 /**
@@ -393,7 +393,7 @@ type RequestRow = QueryMap['ai.request.group.list']['result']['groups'][number][
 const LOG_PAGE = 20
 
 /**
- * The AI request log (08c): this device's requests by chat, the latest first and a page at a
+ * The AI request log: this device's requests by chat, the latest first and a page at a
  * time, each chat opening to its requests; their tokens; a CSV export of them all.
  */
 export function AiLogSettings() {
@@ -712,7 +712,7 @@ export function AiLogSettings() {
   )
 }
 
-/** The range's totals as one strip of cells, as a topic's stats are (04 §5). */
+/** The range's totals as one strip of cells, as a topic's stats are. */
 function Totals({ cells }: { cells: { label: string; value: string; detail?: string }[] }) {
   return (
     <div className="flex flex-wrap rounded-xl border border-line bg-surface">

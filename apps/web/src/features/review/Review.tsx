@@ -47,7 +47,7 @@ const ratingColors: Record<ReviewRating, string> = {
 }
 
 /**
- * The study session (02): a focus mode over the whole window. Shows the session's current card,
+ * The study session: a focus mode over the whole window. Shows the session's current card,
  * or how it ended once it has.
  */
 export function ReviewScreen({ sessionId }: { sessionId: string }) {
@@ -157,7 +157,7 @@ function Studying({ current }: { current: Current }) {
   const [panel, setPanel] = useState<{ kind: Panel; cardId: string | null } | null>(null)
   const togglePanel = (kind: Panel) =>
     setPanel((open) => (open?.kind === kind ? null : { kind, cardId: null }))
-  // With AI off, nothing of it shows (02 §8).
+  // With AI off, nothing of it shows.
   const ai = useSettingValue('ai.enabled') === true
   const panelCardId = panel?.cardId ?? cardId
   // The panel opens on its own: nothing is sent until the user asks (a card explained already
@@ -342,7 +342,7 @@ function Studying({ current }: { current: Current }) {
             'flex-1 overflow-y-auto',
             phone ? 'px-3 pt-3 pb-[96px]' : 'px-6 pt-10 pb-[132px]',
           )}
-          // A phone reveals with a tap anywhere (02 §9), but a link or control in the card does its
+          // A phone reveals with a tap anywhere, but a link or control in the card does its
           // own thing.
           onClick={
             phone && !revealed
@@ -686,7 +686,7 @@ function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
   const noteCardIds = async (noteId: string) =>
     (await bus.query('card.list', { noteIds: [noteId] })).flatMap((c) => (c ? [c.id] : []))
   const fail = (error: unknown) => reportFailure(t, error)
-  // A fix is written while the session goes on, and waits in Pending changes (02 §6).
+  // A fix is written while the session goes on, and waits in Pending changes.
   const fix = (reason: (typeof fixReasons)[number]) => {
     const note = toast.loading(t('review.fixing'))
     void bus

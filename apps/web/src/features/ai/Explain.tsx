@@ -21,7 +21,7 @@ function sourcesOf(messages: readonly StoredMessage[]): { id: string; title: str
 }
 
 /**
- * An explanation (02 §5.1, 04b): what it's grounded in, the explanation with its memory hook,
+ * An explanation: what it's grounded in, the explanation with its memory hook,
  * the sources it read, the follow-ups, Simpler · Give an analogy · + Propose a card, and a
  * question of the user's own. `empty` is what it offers while it has nothing yet (a card not
  * explained): the button that asks, saying what the AI will do, where the input then shows.

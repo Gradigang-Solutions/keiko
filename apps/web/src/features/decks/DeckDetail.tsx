@@ -79,8 +79,8 @@ function Section({
 }
 
 /**
- * A deck (05 §4): what's due, studying it, its top topics, its preset and its study settings.
- * On a desktop, the permanent panel beside the list; on a phone (M07), a screen of its own.
+ * A deck: what's due, studying it, its top topics, its preset and its study settings.
+ * On a desktop, the permanent panel beside the list; on a phone, a screen of its own.
  */
 export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }) {
   const t = useT()

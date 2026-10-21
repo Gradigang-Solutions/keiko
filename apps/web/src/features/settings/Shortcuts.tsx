@@ -26,7 +26,7 @@ const scopes: { scope: string; title: MessageKey }[] = [
 ]
 
 /**
- * Keyboard shortcuts (08f): every command with a key, by where it works. The pencil records a
+ * Keyboard shortcuts: every command with a key, by where it works. The pencil records a
  * new combination (Esc cancels); one another command uses on the same screen is refused, with
  * its name. A changed one shows Custom and can be reset.
  */

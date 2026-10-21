@@ -35,7 +35,7 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener)
 }
 
-/** "What should we call you?", once, after a passkey sign-up (13); Settings renames later. */
+/** "What should we call you?", once, after a passkey sign-up; Settings renames later. */
 export function NameDialog() {
   const t = useT()
   const device = useDevice()

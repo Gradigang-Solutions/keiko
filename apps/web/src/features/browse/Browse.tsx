@@ -109,7 +109,7 @@ const orderOf: Partial<Record<BrowseColumn, BrowseOrder>> = {
 }
 
 /**
- * Browse (06): the cards a query finds, in a table with a docked editor on a desktop, a list with
+ * Browse: the cards a query finds, in a table with a docked editor on a desktop, a list with
  * a full-screen editor on a phone. Filters are views of the query: the query is the one state.
  */
 export function Browse({ initialQuery }: { initialQuery: string }) {
@@ -751,7 +751,7 @@ function CardTable({
   )
 }
 
-/** The phone's list (M08): question, topic, status and lapses; round checks while selecting. */
+/** The phone's list: question, topic, status and lapses; round checks while selecting. */
 function CardList({
   cards,
   total: _total,

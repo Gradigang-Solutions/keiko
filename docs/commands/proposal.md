@@ -2,15 +2,15 @@
 
 Changes the AI or MCP want to make to user data. They never call proposal commands: they call the regular commands (`note.create`, `topic.rename`, …), and for every `ai: propose` command the bus stores the call as a proposal item instead of running it. The commands below are how the **user** reviews and applies them. Proposals sync, so one made via MCP on one device can be reviewed on another. They don't depend on `settings.ai.enabled`.
 
-| Command | Title | Properties | Keys | Screens |
-|---|---|---|---|---|
-| `proposal.item.accept` | Include change | writes, no undo, ai: never | | 09 |
-| `proposal.item.reject` | Exclude change | writes, no undo, ai: never | | 09 |
-| `proposal.item.update` | Edit proposed change | writes, no undo, ai: never | | 09 |
-| `proposal.apply` | Apply changes | writes, ai: never | | 09, M12 |
-| `proposal.discard` | Reject all | writes, no undo, ai: never | | 09 |
-| `proposal.withdraw` | Withdraw proposal | writes, no undo, ai: run | | 09, 16 |
-| `proposal.item.withdraw` | Withdraw proposed change | writes, no undo, ai: run | | 09, 16 |
+| Command | Title | Properties | Keys |
+|---|---|---|---|
+| `proposal.item.accept` | Include change | writes, no undo, ai: never | |
+| `proposal.item.reject` | Exclude change | writes, no undo, ai: never | |
+| `proposal.item.update` | Edit proposed change | writes, no undo, ai: never | |
+| `proposal.apply` | Apply changes | writes, ai: never | |
+| `proposal.discard` | Reject all | writes, no undo, ai: never | |
+| `proposal.withdraw` | Withdraw proposal | writes, no undo, ai: run | |
+| `proposal.item.withdraw` | Withdraw proposed change | writes, no undo, ai: run | |
 
 Notes:
 - **How a proposal is made.** AI and MCP adapters call commands through `bus.call`. For an `ai: propose` command the bus validates the params, dry-runs the command as the user would (an invalid or failing change is refused right away), then writes the proposal row (a new one, or the item added to it) in that command's own run — same command id, actor `ai` or `mcp`. Changes from one AI turn can be grouped into one proposal. No command the AI or MCP may call applies at once: every one that writes is `ai: propose`.

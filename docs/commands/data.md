@@ -4,21 +4,21 @@ Data lifecycle and account. Most are `ai: never`: the AI and MCP don't sign out,
 
 ## account & device
 
-| Command | Title | Properties | Screens |
-|---|---|---|---|
-| `account.signIn` | Sign in | writes, no undo, ai: never | O1, MO1 |
-| `account.useOffline` | Use without an account | writes, no undo, ai: never | O1, MO1 |
-| `account.profile.update` | Edit profile | writes, no undo, long, ai: never | 08g, O1 |
-| `account.signOut` | Sign out | writes, no undo, confirm, ai: never | 08g |
-| `account.delete` | Delete account | confirm, long, ai: never | 08g |
-| `library.detach` | Keep on this device only | writes, no undo, ai: never | 08g |
-| `device.register` | Register this device | long, ai: never | after sign-in |
-| `device.remove` | Remove device | confirm, ai: never | 08g |
-| `connection.remove` | Disconnect app | confirm, ai: never | 08 Connected apps |
+| Command | Title | Properties |
+|---|---|---|
+| `account.signIn` | Sign in | writes, no undo, ai: never |
+| `account.useOffline` | Use without an account | writes, no undo, ai: never |
+| `account.profile.update` | Edit profile | writes, no undo, long, ai: never |
+| `account.signOut` | Sign out | writes, no undo, confirm, ai: never |
+| `account.delete` | Delete account | confirm, long, ai: never |
+| `library.detach` | Keep on this device only | writes, no undo, ai: never |
+| `device.register` | Register this device | long, ai: never |
+| `device.remove` | Remove device | confirm, ai: never |
+| `connection.remove` | Disconnect app | confirm, ai: never |
 
 Notes:
 - `account.delete`, `device.register` and `device.remove` act on the server and write nothing on the device. Deleting needs a fresh sign-in (a session under 10 minutes old); removing a device signs it out for good, and removing it again changes nothing. A device registers itself after each sign-in, and registering again changes nothing.
-- `connection.remove` disconnects an app (an MCP client the user allowed: server.md §3.3) on the server, writing nothing on the device: its consent and tokens go, so its next call is refused and connecting it again asks the user to allow it. What it proposed stays pending. Disconnecting it again changes nothing. Allowing an app is the connect page's ceremony (17), not a command.
+- `connection.remove` disconnects an app (an MCP client the user allowed: server.md §3.3) on the server, writing nothing on the device: its consent and tokens go, so its next call is refused and connecting it again asks the user to allow it. What it proposed stays pending. Disconnecting it again changes nothing. Allowing an app is the connect page's ceremony, not a command.
 - Signing in is the interface's ceremony (a provider's page, a passkey, a recovery key): it can wait on the user for minutes, so no command runs it. `account.signIn` records the account it ended with in the open library: the library is that account's from then on (server.md §3.4). The interface opens each account's own library first, so another account's is refused only as a safety net. `account.signOut` keeps the library and ends the open account's session only; other accounts stay signed in.
 - `library.detach` keeps the library on this device after its account was deleted: it's used without an account from then on, every row this device's to push again, so an account that signs in later takes it whole, as a library made without an account. Refused while an account is signed in. Removing the library from the browser instead is the interface's (the registry of the device's libraries), not a command.
 - `account.profile.update` renames the account, or changes its picture, on the server and records them on the device. A picture is a file on the device (cropped to a square by Edit profile), uploaded to the user's files and set as the account's picture; null removes it. After a passkey sign-up, onboarding asks for the name.
@@ -27,26 +27,26 @@ Notes:
 
 See `docs/architecture/sync.md`. A sync pulls the rows changed on the server, keeps the newest copy of each, then pushes this device's changed rows. Nothing blocks while it runs: merges are ordinary transactions, and a review session keeps going.
 
-| Command | Title | Properties | Screens |
-|---|---|---|---|
-| `sync.run` | Sync now | long, ai: never | 08g, toast |
-| `sync.local.discard` | Download from server | confirm, long, ai: never | Y3, 08g Troubleshooting |
-| `sync.remote.overwrite` | Upload this device | confirm, long, ai: never | Y3, 08g Troubleshooting |
+| Command | Title | Properties |
+|---|---|---|
+| `sync.run` | Sync now | long, ai: never |
+| `sync.local.discard` | Download from server | confirm, long, ai: never |
+| `sync.remote.overwrite` | Upload this device | confirm, long, ai: never |
 
 Sync otherwise runs on its own (after sessions, on start and resume, on reconnect, every 10 minutes, after a proposal is applied or rejected) when `settings.sync.auto` is on; with `settings.sync.live` on too, also when the server says the library changed and soon after each write, and no longer every 10 minutes (`architecture/sync.md` §2.2).
 
 ## import · export · library
 
-| Command | Title | Properties | Screens |
-|---|---|---|---|
-| `import.run` | Import | writes, no undo, long, ai: never | 15 (from 08h, 05, O2, E1) |
-| `import.abort` | Abort import | writes, no undo, confirm, long, ai: never | 15, 01, 08h |
-| `export.run` | Export | long, ai: never | 08h |
-| `library.export` | Export library file | long, ai: never | 08h |
-| `library.import` | Import library file | confirm, long, ai: never | 08h |
-| `library.version.restore` | Restore an earlier version | confirm, long, ai: never | 08h |
-| `library.deleted.purge` | Clear deleted items | writes, no undo, confirm, long, ai: never | 08h |
-| `stats.export` | Export stats | long, ai: never | 07 |
+| Command | Title | Properties |
+|---|---|---|
+| `import.run` | Import | writes, no undo, long, ai: never |
+| `import.abort` | Abort import | writes, no undo, confirm, long, ai: never |
+| `export.run` | Export | long, ai: never |
+| `library.export` | Export library file | long, ai: never |
+| `library.import` | Import library file | confirm, long, ai: never |
+| `library.version.restore` | Restore an earlier version | confirm, long, ai: never |
+| `library.deleted.purge` | Clear deleted items | writes, no undo, confirm, long, ai: never |
+| `stats.export` | Export stats | long, ai: never |
 
 Notes:
 - An import (Anki `.apkg` / `.colpkg`, import.md) runs as steps, each one `import.run` call: a setup (note types, decks, presets), media and notes in batches, then the finish. The app's import driver runs them in turn with progress and cancel; an interrupted import resumes from where it stopped, and a step repeated changes nothing. One import at a time: a new one can't start while another is unfinished (or aborted with removal under way). Only the decks chosen bring cards; their parent decks are made but bring none of their own. A media file whose name holds other content is kept under a name of its own, and the notes and the note types the import makes (templates, styling) follow it.
@@ -59,10 +59,10 @@ Notes:
 
 ## onboarding
 
-| Command | Title | Properties | Screens |
-|---|---|---|---|
-| `onboarding.complete` | Finish setup | writes, no undo, ai: never | O2 |
-| `onboarding.skip` | Skip for now | writes, no undo, ai: never | O2 |
+| Command | Title | Properties |
+|---|---|---|
+| `onboarding.complete` | Finish setup | writes, no undo, ai: never |
+| `onboarding.skip` | Skip for now | writes, no undo, ai: never |
 
 Onboarding notes:
 - `onboarding.state.get` says whether the library is set up: the step finished or skipped on this device, or a library holding something (a deck or an import), read from the rows as they are; nothing is written for a library that fills. It also gives what the first-run step weighs for an account's library that never synced (signed in, auto sync, ever synced); what the server holds is the interface's to ask.

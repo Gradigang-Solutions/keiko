@@ -1,6 +1,6 @@
 # AI
 
-How Keiko's AI assistant works: where model calls run, which providers and models qualify, what the AI can read and change, how answers stream, and how its proposals reach the user. Commands are in [commands/ai.md](../commands/ai.md) and [commands/proposal.md](../commands/proposal.md); screens in [09 Ask AI](../screens/09-ask-ai.md), [16 Pending changes](../screens/16-pending-changes.md) and [08 Settings](../screens/08-settings.md) §4–5.
+How Keiko's AI assistant works: where model calls run, which providers and models qualify, what the AI can read and change, how answers stream, and how its proposals reach the user. Commands are in [commands/ai.md](../commands/ai.md) and [commands/proposal.md](../commands/proposal.md).
 
 ## 1. Principles
 
@@ -48,14 +48,14 @@ The loop runs on the device, in `packages/ai` (on the web, in the worker with th
 - **Reads run directly:** queries (search, cards, decks, topics, material, review history, stats) answer from the store. The model reads a compact view of what they answer, not the screens' rows: a query may define what the AI reads of its result (`forAi`: a card's ids, deck, state and faces as plain text; a list's first 50 rows and how many more), and nothing else is decided for it: only absent values are left out (`false`, `0`, `null` and empty lists are values), source (a note's fields, a note type's templates and CSS, a summary, a material) comes as written so an edit starts from the real text, and only rendered faces are turned into plain text, each by the query's own view. A result is at most 20,000 characters a call (an MCP client reads up to 100,000: it brings its own model and subscription, server.md §3.3); a longer one keeps its largest lists' first rows, then gives its longest texts as an excerpt beside their length (never as a string that could be written back), with a note outside the values on what was left out. On a real library this made a topic list 13 times smaller and a card search 8 times.
 - **Changes become proposals:** a **P** command called by the AI is stored as a proposal item (`commands/proposal.md`) instead of running. No command the AI may call applies at once, settings included: the AI can ask for anything a person can do, and the user accepts or rejects it. The one exception acts on no data: the AI withdraws a proposal of its own the user no longer wants (`proposal.withdraw`).
 - **Documents** in the library are sent as documents (PDFs) or text when a tool reads them; web search is the provider's own tool, its sources shown with the answer. It's **off by default** and turned on per chat (a Search toggle in the composer, as in other AI chats); work outside a chat (Explain, drafting from a screen) doesn't search.
-- **Every tool call is shown** in the conversation (09 §5), so the user sees what was read.
+- **Every tool call is shown** in the conversation, so the user sees what was read.
 - **Step limit.** An answer takes at most 25 rounds of tool calls by default; the user sets it between 5 and 100 (Settings › AI assistant, `ai.stepLimit`, which the AI can't change). Each round is a request billed to the user's own account, and a model can loop (searching again and again for something that isn't there); at the limit the answer pauses with what it has and asks **Continue** or **Stop**, so a long job (building a whole deck) goes on only when the user says so.
 - **Stop** aborts the provider's stream and the loop (`ai.chat.stop`, through `ctx.signal`): what was written so far stays, marked as stopped; tool calls in flight are dropped; nothing half-proposed is kept.
 
 ## 5. Context and privacy
 
 - **Everything stored can be sent:** topics, decks, cards and notes, material and documents, review history, stats, settings. The AI needs all of it to tailor its help, and finds what it needs through its tools rather than through what the user attached.
-- **Context chips** (09 §7) point the AI at something ("these 3 cards", "this PDF", "today's session"); they don't limit what it can read.
+- **Context chips** point the AI at something ("these 3 cards", "this PDF", "today's session"); they don't limit what it can read.
 - **Turning AI on** shows what that means, once, before the switch takes effect: the AI can search and read everything in the library, what's sent goes to the connected provider under the user's own account and that provider's terms, and nothing is sent unless the user asks for something.
 - Turning it off stops every AI command at once and hides every AI feature from the interface: Ask AI (its sidebar row and tab, ⌘J, the palette), and the AI's buttons and panels elsewhere (Review, documents, the generators) as they come. Chats are kept and come back when it's on again. Pending changes stay visible (§9): an MCP client can propose changes with AI off.
 
@@ -82,7 +82,7 @@ Chats sync, but outside the library: they're conversations, not learning data.
 
 - What the APIs report is shown as reported: tokens in, out, read from cache and written to it, per request.
 - **An estimate of the cost**, not the bill: neither provider's API says what a request cost, so Keiko prices each request at the providers' list prices, kept with each model in code and dated (`PRICES_AS_OF`), updated by hand when a provider changes them. Each charge at its price: input not read from the cache, cache writes (those kept an hour at theirs), cache reads, output, at a long prompt's higher prices where a model has them. The bill is in the provider's dashboard; Keiko sets no spending limits.
-- The **request log** (08c) is the device's own: each request's time, feature, chat, model, tokens, estimated cost, duration and outcome, by chat, with the range's totals, its cache hit rate and its cost split by charge. Each request keeps a fingerprint of what it sent (short hashes of the tools, the instructions, the model settings and each message), so the log says why a request couldn't read what the one before it cached: what changed, or that the cache expired.
+- The **request log** is the device's own: each request's time, feature, chat, model, tokens, estimated cost, duration and outcome, by chat, with the range's totals, its cache hit rate and its cost split by charge. Each request keeps a fingerprint of what it sent (short hashes of the tools, the instructions, the model settings and each message), so the log says why a request couldn't read what the one before it cached: what changed, or that the cache expired.
 
 ## 9. Proposals and pending changes
 

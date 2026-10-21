@@ -105,8 +105,8 @@ export function TopicTreePanel({
 }
 
 /**
- * A topic's page (04): what it gathers (summary, documents, links, images), its cards, and how
- * well it's known, beside the library's tree; on a phone (M05), one column, the tree a sheet.
+ * A topic's page: what it gathers (summary, documents, links, images), its cards, and how
+ * well it's known, beside the library's tree; on a phone, one column, the tree a sheet.
  */
 export function TopicPage({ topicId }: { topicId: string }) {
   const phone = usePhone()
@@ -292,7 +292,7 @@ function DetailsDialog({
   )
 }
 
-/** Mastery, retention, cards, due today, time studied (05 §5); on a phone, chips in a row. */
+/** Mastery, retention, cards, due today, time studied; on a phone, chips in a row. */
 function StatsStrip({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
   const t = useT()
   const format = useFormat()
@@ -678,7 +678,7 @@ function TopicCards({ topic }: { topic: Topic }) {
 }
 
 /**
- * The cards most often forgotten in the last 30 days (05 §7), and Ask AI why while AI is on: an
+ * The cards most often forgotten in the last 30 days, and Ask AI why while AI is on: an
  * Ask AI chat on why they fail (`ai.topic.analyze`).
  */
 function WeakSpots({ topic }: { topic: Topic }) {

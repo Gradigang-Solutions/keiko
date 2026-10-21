@@ -23,7 +23,7 @@ import { FieldLabel } from '@/components/FieldLabel'
 import { DropZone } from '@/components/DropZone'
 
 /**
- * New topic (10b): a name under an optional parent (the tag path), a display title, a summary,
+ * New topic: a name under an optional parent (the tag path), a display title, a summary,
  * and material (files and links), added once the topic is made.
  */
 export function NewTopicDialog({

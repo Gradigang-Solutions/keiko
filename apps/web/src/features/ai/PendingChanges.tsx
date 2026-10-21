@@ -95,7 +95,7 @@ function Section({
 }
 
 /**
- * Pending changes (16): every proposal the AI or MCP made that waits for the user, newest first,
+ * Pending changes: every proposal the AI or MCP made that waits for the user, newest first,
  * each with where it came from, its items as the review shows them, and its own Reject all and
  * Apply (one undo step each). Opened by `ui.pendingChanges.open`.
  */

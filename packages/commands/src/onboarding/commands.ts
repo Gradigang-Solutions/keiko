@@ -2,7 +2,7 @@ import { liveDecks } from '../content/lookup.ts'
 import { defineCommand, defineQuery } from '../define.ts'
 
 /**
- * The first-run step (13 · O2), on this device: finished (a way to start chosen) or skipped, it
+ * The first-run step, on this device: finished (a way to start chosen) or skipped, it
  * doesn't show again. Recorded as the device-only `general.onboarded` setting.
  */
 const done = (id: 'onboarding.complete' | 'onboarding.skip', title: string) =>

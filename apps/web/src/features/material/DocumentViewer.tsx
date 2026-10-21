@@ -71,9 +71,9 @@ interface Match {
 }
 
 /**
- * The document viewer (04b): one page at a time on a reading surface, its text selectable to
+ * The document viewer: one page at a time on a reading surface, its text selectable to
  * highlight it or make a card from it, the highlights listed beside; the topic tree stays. On a
- * phone (M05b), the page fills the screen and the highlights open as a sheet.
+ * phone, the page fills the screen and the highlights open as a sheet.
  */
 export function DocumentViewer({ document: doc }: { document: ViewedDocument }) {
   const t = useT()
@@ -90,7 +90,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     null,
   )
   const [active, setActive] = useState<string | null>(null)
-  // The chat explaining a passage (04b), over the highlights; with AI off, nothing of it shows.
+  // The chat explaining a passage, over the highlights; with AI off, nothing of it shows.
   const [explaining, setExplaining] = useState<string | null>(null)
   const ai = useSettingValue('ai.enabled') === true
   const [listOpen, setListOpen] = useState(false)
@@ -550,7 +550,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
 }
 
 /**
- * ✦ Draft cards from highlights (04b): cards for the highlights without one, a proposal that
+ * ✦ Draft cards from highlights: cards for the highlights without one, a proposal that
  * waits in Pending changes; a toast says when it's there.
  */
 function DraftCards({ materialId }: { materialId: string }) {

@@ -31,7 +31,7 @@ import { reloadIntoSplash } from '@/lib/splash'
 import { TypedConfirm } from '@/components/TypedConfirm'
 
 /**
- * Import & export (08h): the Anki import with its recent imports (Resume, Abort; a finished one
+ * Import & export: the Anki import with its recent imports (Resume, Abort; a finished one
  * opens its report),
  * export (an Anki package or CSV, of everything, a deck or a topic), the library file, and the
  * server's backups.
@@ -202,7 +202,7 @@ function ImportGroup() {
   )
 }
 
-/** Export (08h): the export form (`ExportForm`, the Export dialog's too) in its group. */
+/** Export: the export form (`ExportForm`, the Export dialog's too) in its group. */
 function ExportGroup() {
   const t = useT()
   return (

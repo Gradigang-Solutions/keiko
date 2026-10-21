@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useContext, useLayoutEffect, useState } from 'react'
 
-/** What a screen shows in the phone's top bar (01 §7), beside or instead of the bar's own. */
+/** What a screen shows in the phone's top bar, beside or instead of the bar's own. */
 export interface PhoneBarContent {
   /** Where the screen goes back to, at the bar's start: its label, which may be the user's text. */
   back?: { label: string; onBack: () => void }

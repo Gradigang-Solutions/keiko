@@ -264,7 +264,7 @@ export function profileOf(task: ChatTask | undefined): Profile {
   }
 }
 
-/** The tool that ends an answer with quick replies for the user to pick (09 §5). */
+/** The tool that ends an answer with quick replies for the user to pick. */
 export const QUICK_REPLIES = 'offer_replies'
 
 const quickReplies: Tool = {

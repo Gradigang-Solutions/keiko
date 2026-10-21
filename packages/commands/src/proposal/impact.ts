@@ -311,7 +311,7 @@ const cardsOf = (item: ProposalItem) =>
   item.preview.filter((change) => change.table === 'cards' && change.before === null).length
 
 /**
- * A proposal that creates a deck, as the deck proposal panel shows it (09b): the deck's name, its
+ * A proposal that creates a deck, as the deck proposal panel shows it: the deck's name, its
  * parent and colour (from the item's params, which an edit changes), the topics it fills, new
  * ones first, and what it adds, counted: its included notes' cards, its documents. Read from the
  * items as their review describes them. Null for a proposal that creates no deck.
@@ -578,7 +578,7 @@ export const proposalImpactGet = defineQuery({
       proposal: stored,
       status: proposal.status,
       split: splitOf(proposal, items),
-      /** A proposal that creates a deck, shown as one (09b); null otherwise. */
+      /** A proposal that creates a deck, shown as one; null otherwise. */
       deck: await deckOf(ctx, proposal, items, decks),
       /** The cards the proposal changes, each once (its notes' new cards aside). */
       cards: Math.max(cards.size, ...items.map((item) => item.cards.total)),

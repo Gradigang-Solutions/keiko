@@ -33,7 +33,7 @@ interface Connections {
 }
 
 /**
- * Connected apps (08): apps that read the library and propose changes through MCP (server.md
+ * Connected apps: apps that read the library and propose changes through MCP (server.md
  * §3.3). The address to add to an app, the apps allowed (each disconnected at once), and the time
  * zone their study days follow. Signed out, there's nothing to connect to.
  */

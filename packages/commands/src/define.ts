@@ -360,11 +360,11 @@ export type Route =
   | { screen: 'browse'; query?: string }
   | { screen: 'stats' }
   | { screen: 'settings'; section?: SettingsSection }
-  /** A note type's page in Settings → Note types (08i): its card templates, fields and colours. */
+  /** A note type's page in Settings → Note types: its card templates, fields and colours. */
   | { screen: 'noteType'; noteTypeId: string }
-  /** At phone width, the screens the tab bar has no room for, and the account (01 M03). */
+  /** At phone width, the screens the tab bar has no room for, and the account. */
   | { screen: 'more' }
-  /** Ask AI (09): a chat, or a new one without `chatId`. */
+  /** Ask AI: a chat, or a new one without `chatId`. */
   | { screen: 'ai'; chatId?: string }
 
 /** The interface `nav.*` and `ui.*` act on: what's on screen, never stored data. */
@@ -381,7 +381,7 @@ export interface UiService {
   act(action: UiAction): void
 }
 
-/** The sections of Settings (08) built so far: each a page of its own. */
+/** The sections of Settings built so far: each a page of its own. */
 export const settingsSections = [
   'general',
   'review',
@@ -400,7 +400,7 @@ export type SettingsSection = (typeof settingsSections)[number]
 export const searchFilters = ['all', 'cards', 'topics', 'decks'] as const
 export type SearchFilter = (typeof searchFilters)[number]
 
-/** Stats' ranges (07): a month, three, the year so far, a year, all time. */
+/** Stats' ranges: a month, three, the year so far, a year, all time. */
 export const statsRanges = ['1m', '3m', 'ytd', '1y', 'all'] as const
 export type StatsRange = (typeof statsRanges)[number]
 

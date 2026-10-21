@@ -56,7 +56,7 @@ export const en = {
   'connect.later': 'You can disconnect it at any time in Settings › Connected apps.',
   'startup.useHere': 'Use here',
 
-  // Signing in (13 · O1) and recovery (server.md §3.1).
+  // Signing in and recovery (server.md §3.1).
   'signIn.headline': 'Learn anything, and keep it.',
   'signIn.promise': 'Spaced repetition that works offline, on all your devices.',
   'signIn.title': 'Sign in to sync',
@@ -119,7 +119,7 @@ export const en = {
   'attach.useAccount': 'Use the account’s library',
   'attach.useAccountHint': 'This device’s changes are dropped. A backup is kept.',
 
-  // Sync status, in the sidebar (14).
+  // Sync status, in the sidebar.
   'sync.signedOut': 'Sign in to sync',
   'sync.signInAgain': 'Sign in again to sync',
   'sync.thisDeviceOnly': 'On this device only',
@@ -228,7 +228,7 @@ export const en = {
   'home.resume': 'Resume',
   'home.endSession': 'End',
 
-  // Custom session (01, §4.2).
+  // Custom session.
   'custom.title': 'Custom session',
   'custom.body': 'Study cards outside today’s queue.',
   'custom.scope': 'Cards from',
@@ -268,7 +268,7 @@ export const en = {
   'flag.turquoise': 'Turquoise',
   'flag.purple': 'Purple',
 
-  // Create modals (10).
+  // Create modals.
   'dialog.cancel': 'Cancel',
   'undo.undone': 'Undone: {what}',
   'undo.redone': 'Redone: {what}',
@@ -508,7 +508,7 @@ export const en = {
   'browse.restoreEditor': 'Leave full screen',
   'browse.closeEditor': 'Close the editor',
 
-  // The Markdown field (06, 10).
+  // The Markdown field.
   'card.playSound': 'Play sound',
   'editor.write': 'Write',
   'editor.split': 'Split',
@@ -551,7 +551,7 @@ export const en = {
   'noteTypeChange.change': 'Change type',
   'topics.placeholder': 'Add topics…',
   'topics.remove': 'Remove {topic}',
-  // Topics (03), the topic page (04), material and the document viewer (04b).
+  // Topics, the topic page, material and the document viewer.
   'topics.subtitle':
     'Every tag is a topic. Reference material lives here, so any deck using the tag shares it.',
   'topics.countTopics': '{count, plural, one {# topic} other {# topics}}',
@@ -1006,7 +1006,7 @@ export const en = {
   'setting.sync.auto': 'Sync automatically',
   'setting.sync.live': 'Live sync',
   'setting.sync.media': 'Sync media',
-  // Settings (08), Stats (07) and the Anki import (15).
+  // Settings, Stats and the Anki import.
   'settings.general': 'General',
   'settings.review': 'Review',
   'settings.appearance': 'Appearance',
@@ -1480,7 +1480,7 @@ export const en = {
   'more.import': 'Import from Anki',
   'decks.import': 'Import .apkg',
   'decks.importShort': 'Import',
-  // Search (11), the command palette (12), onboarding and empty Home (13).
+  // Search, the command palette, onboarding and empty Home.
   'search.title': 'Search',
   'search.filter.all': 'All',
   'search.filter.cards': 'Cards',
@@ -1664,7 +1664,7 @@ export const en = {
   'settings.feature.chat': 'Ask AI',
   'settings.feature.generation': 'Generation',
   'settings.feature.test': 'Test',
-  // Ask AI (09).
+  // Ask AI.
   'screen.ai': 'Ask AI',
   'command.nav.ai.open': 'Go to Ask AI',
   'command.ai.chat.new': 'New chat',
@@ -1778,7 +1778,7 @@ export const en = {
   'browse.field.proposal': 'Proposal',
   'browse.proposalWhole': 'all its changes',
   'browse.proposalItem': 'one change',
-  // What a proposal changes (09d).
+  // What a proposal changes.
   'ask.kind.reset': 'Reset',
   'ask.kind.dueDate': 'Due date',
   'ask.kind.move': 'Move',
@@ -1848,7 +1848,7 @@ export const en = {
   'ask.kind.material.link': 'New link',
   'ask.kind.material.document': 'New document',
   'ask.kind.material.image': 'New picture',
-  // Pending changes (16).
+  // Pending changes.
   'command.ui.pendingChanges.open': 'Review pending changes',
   'ask.pending': 'Pending changes',
   'shell.pending': 'Pending changes',
@@ -1894,7 +1894,7 @@ export const en = {
   'ask.coldTokensShort': '≈ {count}',
   'ask.coldHint':
     'This chat’s cache has expired: your next message sends about {count} tokens. A new chat costs less.',
-  // Explanations and fixes (02, 04b).
+  // Explanations and fixes.
   'ask.explain': 'Explanation',
   'ask.closeExplain': 'Close explanation',
   'ask.explainProvenance': 'Explanation · grounded in your topic material',

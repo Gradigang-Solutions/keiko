@@ -29,9 +29,9 @@ import { ShowMore } from '@/components/ShowMore'
 import { MasteryBar } from '@/components/Topic'
 
 /**
- * Stats (07): reviews, retention, time, learning and streak for a range and a scope (a deck, a
+ * Stats: reviews, retention, time, learning and streak for a range and a scope (a deck, a
  * topic, everything), the review history, retention by week, the forecast, time studied, the
- * answer buttons, and the decks and topics; on a phone (M10), the essentials.
+ * answer buttons, and the decks and topics; on a phone, the essentials.
  */
 export function Stats() {
   const t = useT()

@@ -331,7 +331,7 @@ export const uiPresetEditorOpen = uiAction(
   ({ presetId }) => ({ type: 'presetEditor.open', presetId }),
 )
 
-/** Review's side panels (02 §5): Material for now; Explain comes with the AI. */
+/** Review's side panels: Material for now; Explain comes with the AI. */
 export const reviewPanels = ['material', 'explain'] as const
 
 export const uiReviewPanelSet = uiAction(

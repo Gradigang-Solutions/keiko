@@ -33,7 +33,7 @@ export interface NewCardRequest {
 }
 
 /**
- * New card (10a): a note in a deck, its fields as Markdown, its topics. The deck and note type
+ * New card: a note in a deck, its fields as Markdown, its topics. The deck and note type
  * start as the last ones used; "Keep open after adding" clears the fields for the next note.
  */
 export function NewCardDialog({

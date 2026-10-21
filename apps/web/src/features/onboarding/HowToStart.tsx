@@ -12,7 +12,7 @@ import { useOpenLibraryFile } from '@/components/OpenLibraryFile'
 import { Frame } from './Frame'
 
 /**
- * Whether the first-run step shows (13 · O2): not done or skipped on this device, and the
+ * Whether the first-run step shows: not done or skipped on this device, and the
  * library is empty (no decks, no import). A library that has something counts as set up. Signed
  * in, a library that never synced first asks the server whether the account holds anything
  * (`wait` meanwhile): an empty account gets the step at once; one with data waits for its first
@@ -103,7 +103,7 @@ function useAccountHasData(
 type Choice = 'import' | 'library' | 'empty'
 
 /**
- * How to start (13 · O2, MO2): import from Anki (into the import flow), open a Keiko library file
+ * How to start: import from Anki (into the import flow), open a Keiko library file
  * (it becomes this library), or start empty. Choosing, or skipping, finishes setup on this device.
  */
 export function HowToStart() {

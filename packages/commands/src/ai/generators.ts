@@ -78,7 +78,7 @@ export const aiTopicMaterialDraft = defineCommand({
   long: true,
   isEnabled: aiOn,
   /**
-   * Drafts a topic's material in an Ask AI chat (03, 04): its summary when it has none, notes
+   * Drafts a topic's material in an Ask AI chat: its summary when it has none, notes
    * when it needs them; the user steers it there. Applied, they show as drafted with AI until
    * the user edits them.
    */
@@ -115,7 +115,7 @@ export const aiCardDraftFromHighlights = defineCommand({
   long: true,
   isEnabled: aiOn,
   /**
-   * Drafts cards from a document's highlights (04b), each tagged with its topic and linked to its
+   * Drafts cards from a document's highlights, each tagged with its topic and linked to its
    * highlight: a proposal that waits in Pending changes, its chat kept out of Ask AI's list.
    */
   async execute({ materialId, highlightIds, deckId }, ctx) {
@@ -186,7 +186,7 @@ export const aiCardEdit = defineCommand({
   ai: 'never',
   isEnabled: aiOn,
   /**
-   * An Ask AI chat about the cards selected (06), to change them as the user asks: their first
+   * An Ask AI chat about the cards selected, to change them as the user asks: their first
    * message carries the cards' notes (architecture/ai.md §10).
    */
   async execute({ chatId: chat, cardIds }, ctx) {

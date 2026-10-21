@@ -321,7 +321,7 @@ function DeckCards({ proposal, impact }: { proposal: ProposalRow; impact: Impact
 }
 
 /**
- * A proposal that makes a deck (09b): its name and parent, the topics it fills and what they
+ * A proposal that makes a deck: its name and parent, the topics it fills and what they
  * get with the changes that write to them, its cards to include or leave out, and every other
  * change after them: each of its items shows, to read and include or leave out.
  */

@@ -28,7 +28,7 @@ import { useFileUrl } from '@/lib/media'
 export type MaterialItem = NonNullable<ReturnType<typeof useMaterial>>[number]
 
 /**
- * Draft material with AI (03, 04): a chat in Ask AI drafting the topic's summary and notes, opened
+ * Draft material with AI: a chat in Ask AI drafting the topic's summary and notes, opened
  * at once; null while AI is off.
  */
 export function useDraftMaterial(): ((topicId: string) => void) | null {

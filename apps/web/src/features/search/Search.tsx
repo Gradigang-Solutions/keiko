@@ -81,9 +81,9 @@ function useSettled(value: string, ms = 150): [settled: string, now: () => void]
 }
 
 /**
- * ⌘K search (11): finds cards, topics (their material too) and decks as you type, with a few
+ * ⌘K search: finds cards, topics (their material too) and decks as you type, with a few
  * actions for the query; before anything is typed, pinned and recently studied topics and decks.
- * A centred modal; on a phone (MS1), full screen with Cancel.
+ * A centred modal; on a phone, full screen with Cancel.
  */
 export function SearchDialog() {
   const t = useT()

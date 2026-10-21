@@ -19,7 +19,7 @@ export function useDueToday(): number | undefined {
 const underMore = ['/more', '/browse', '/stats', '/settings']
 
 /**
- * The phone's top bar (01 §7): search, New card and the account; each screen shows its own title.
+ * The phone's top bar: search, New card and the account; each screen shows its own title.
  * A screen's way back takes its start, and its passing actions (a selection's) take the place of
  * the bar's own (`PhoneBar`).
  */

@@ -34,7 +34,7 @@ function Option({
 }
 
 /**
- * The search behind + Context (09 §7): decks, topics, material and cards, and the latest review
+ * The search behind + Context: decks, topics, material and cards, and the latest review
  * session, each picked as a chip that points the AI at it. In a popover on a desktop, in the
  * composer's sheet on a phone.
  */
@@ -139,7 +139,7 @@ export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
   )
 }
 
-/** + Context (09 §7) on a desktop: the search in a popover. */
+/** + Context on a desktop: the search in a popover. */
 export function ContextPicker({ onPick }: { onPick: (item: Pointer) => void }) {
   const t = useT()
   const [open, setOpen] = useState(false)

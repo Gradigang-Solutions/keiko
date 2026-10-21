@@ -40,11 +40,11 @@ export interface SignInState {
   busy: boolean
 }
 
-/** The sign-in card's buttons, as the mockup draws them (O1). */
+/** The sign-in card's buttons. */
 const cardButton = 'h-[46px] w-full rounded-[11px] text-[15px]'
 
 /**
- * Signing in (13 · O1): a passkey, the providers set up on the server, a new account with a
+ * Signing in: a passkey, the providers set up on the server, a new account with a
  * passkey alone, and recovery with a recovery key.
  */
 export function SignInPanel({
@@ -250,7 +250,7 @@ export function SignInPanel({
 }
 
 /**
- * The first screen of a device with no account and no choice made yet (13 · O1). "Use offline"
+ * The first screen of a device with no account and no choice made yet. "Use offline"
  * shows on the sign-in buttons, never while a ceremony runs: by its end the browser may be
  * signed in.
  */

@@ -21,7 +21,7 @@ import { useSyncView } from './controller'
 import { AnotherAccountDialog, AttachDialog } from './Accounts'
 import { useDrastic } from './Drastic'
 
-/** Every sync screen (14), shown as the sync's state calls for it. */
+/** Every sync screen, shown as the sync's state calls for it. */
 export function SyncScreens() {
   const sync = useSync()
   const view = useSyncView(sync)

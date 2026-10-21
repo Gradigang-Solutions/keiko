@@ -64,7 +64,7 @@ export function ColorPicker({
   )
 }
 
-/** New deck (10c): a name and colour, an optional parent, and the settings it inherits. */
+/** New deck: a name and colour, an optional parent, and the settings it inherits. */
 export function NewDeckDialog({
   request,
   onClose,

@@ -8,7 +8,7 @@ import { useSettingValue } from '@/lib/read'
 import { useOpenLibraryFile } from '@/components/OpenLibraryFile'
 
 /**
- * Home with no cards yet (01 · E1, ME1): ways to start (import from Anki, a deck of your own,
+ * Home with no cards yet: ways to start (import from Anki, a deck of your own,
  * building one with AI while it's on, a Keiko library file) and how Keiko works, in three steps.
  */
 export function EmptyHome() {

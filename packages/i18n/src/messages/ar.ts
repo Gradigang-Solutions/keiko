@@ -129,7 +129,7 @@ export const ar: Catalog = {
   'synced.title': 'تمت المزامنة',
   'confirm.cancel': 'إلغاء',
 
-  // Home (01), the custom session and Review (02).
+  // Home, the custom session and Review.
   'error.failed': 'لم ينجح ذلك. حاول مرة أخرى.',
   'home.greeting':
     '{time, select, morning {صباح الخير} afternoon {مساء الخير} other {مساء الخير}}{name, select, none {.} other {، {name}.}}',
@@ -282,7 +282,7 @@ export const ar: Catalog = {
   'review.comingUp': 'القادم',
   'review.tomorrowShort': 'غدًا',
 
-  // Decks (05), Browse (06), the create modals (10) and the card editor.
+  // Decks, Browse, the create modals and the card editor.
   'home.newDeck': 'رزمة جديدة',
   'dialog.cancel': 'إلغاء',
   'undo.undone': 'تم التراجع: {what}',
@@ -554,7 +554,7 @@ export const ar: Catalog = {
   'noteTypeChange.change': 'غيّر النوع',
   'topics.placeholder': 'أضف مواضيع…',
   'topics.remove': 'أزل {topic}',
-  // Topics (03), the topic page (04), material and the document viewer (04b).
+  // Topics, the topic page, material and the document viewer.
   'topics.subtitle': 'كل وسم موضوع. هنا تعيش المادة المرجعية، وتتشاركها كل رزمة تستخدم الوسم.',
   'topics.countTopics':
     '{count, plural, zero {لا مواضيع} one {موضوع واحد} two {موضوعان} few {# مواضيع} many {# موضوعًا} other {# موضوع}}',
@@ -732,7 +732,7 @@ export const ar: Catalog = {
   'home.all': 'الكل',
   'review.tapToReveal': 'المس أي مكان لكشف الإجابة',
   'review.done': 'تم',
-  // Settings (08), Stats (07) and the Anki import (15).
+  // Settings, Stats and the Anki import.
   'settings.general': 'عام',
   'settings.review': 'المراجعة',
   'settings.appearance': 'المظهر',

@@ -104,7 +104,7 @@ export const settingSpecs = {
     schema: z.boolean(),
     default: true,
   }),
-  /** The first-run step (13 · O2) is done or skipped on this device: it doesn't show again. */
+  /** The first-run step is done or skipped on this device: it doesn't show again. */
   'general.onboarded': setting({
     palette: false,
     title: 'Setup done',

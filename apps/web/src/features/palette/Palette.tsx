@@ -215,7 +215,7 @@ function OptionMark({ settingKey: key, value }: { settingKey: string; value: Jso
 }
 
 /**
- * The ⌘P palette (12): every command that runs directly, by kind, with its shortcut; settings
+ * The ⌘P palette: every command that runs directly, by kind, with its shortcut; settings
  * with their value, opening their options (Appearance's previewed live as you move), or a field
  * to type it when it has none; commands acting on one deck or topic pick it first. Recent
  * commands come first.

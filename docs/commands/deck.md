@@ -2,21 +2,21 @@
 
 Decks hold cards and study settings. Course material lives on topics.
 
-| Command | Title | Properties | Keys | Screens |
-|---|---|---|---|---|
-| `deck.create` | New deck | writes, ai: propose | | 10c, M15, E1, O2 |
-| `deck.rename` | Rename deck | writes, ai: propose | | 05 ⋯ |
-| `deck.color.set` | Change deck colour | writes, ai: propose | | 05 ⋯, 10c |
-| `deck.move` | Move deck | writes, ai: propose | | 05 ⋯ |
-| `deck.delete` | Delete deck | writes, confirm, ai: never | | 05 ⋯ |
-| `deck.purge` | Delete deck and its history | writes, no undo, confirm, long, ai: never | | 05 ⋯ |
-| `deck.settings.update` | Deck study settings | writes, ai: propose | | 05, M07 |
-| `deck.settings.reset` | Reset to defaults | writes, ai: propose | | 05 |
-| `deck.preset.set` | Use preset | writes, ai: propose | | 05 |
-| `preset.create` | New preset | writes, ai: propose | | 05 |
-| `preset.rename` | Rename preset | writes, ai: propose | | 05 |
-| `preset.update` | Edit preset | writes, ai: propose | | 05 |
-| `preset.delete` | Delete preset | writes, confirm, ai: never | | 05 |
+| Command | Title | Properties | Keys |
+|---|---|---|---|
+| `deck.create` | New deck | writes, ai: propose | |
+| `deck.rename` | Rename deck | writes, ai: propose | |
+| `deck.color.set` | Change deck colour | writes, ai: propose | |
+| `deck.move` | Move deck | writes, ai: propose | |
+| `deck.delete` | Delete deck | writes, confirm, ai: never | |
+| `deck.purge` | Delete deck and its history | writes, no undo, confirm, long, ai: never | |
+| `deck.settings.update` | Deck study settings | writes, ai: propose | |
+| `deck.settings.reset` | Reset to defaults | writes, ai: propose | |
+| `deck.preset.set` | Use preset | writes, ai: propose | |
+| `preset.create` | New preset | writes, ai: propose | |
+| `preset.rename` | Rename preset | writes, ai: propose | |
+| `preset.update` | Edit preset | writes, ai: propose | |
+| `preset.delete` | Delete preset | writes, confirm, ai: never | |
 
 Deck colours come from the nine-colour deck palette in the design system.
 

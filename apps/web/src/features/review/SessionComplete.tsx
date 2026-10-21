@@ -93,7 +93,7 @@ export function DoneBar({
 }
 
 /**
- * A session that ended (02e): what it did, what slipped, the week. `open` while the session is
+ * A session that ended: what it did, what slipped, the week. `open` while the session is
  * still open: complete, it ends here; done for now (`nextDueAt`), it stays open, so learning
  * cards come back in it once due.
  */
