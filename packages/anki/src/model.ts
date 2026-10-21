@@ -1,9 +1,5 @@
-/**
- * What an Anki package holds, as Anki has it: the reader's output. Ids are Anki's (milliseconds),
- * times are as Anki stores them. Mapping it to Keiko's model is the import's job.
- */
+// As Anki has it: ids in ms, times as Anki stores them.
 
-/** Package generations (`import.md` §1). */
 export type Generation = 'legacy1' | 'legacy2' | 'latest'
 
 export interface AnkiNoteType {
@@ -28,9 +24,8 @@ export interface AnkiDeck {
   filtered: boolean
   /** A filtered deck's answers reschedule its cards (otherwise they're cramming). */
   reschedule: boolean
-  /** A normal deck's preset. */
   presetId: number | null
-  /** A normal deck's own limits, overriding its preset's. */
+  /** Overrides its preset's. */
   newLimit: number | null
   reviewLimit: number | null
 }
@@ -64,7 +59,6 @@ export interface AnkiPreset {
 }
 
 export interface AnkiSettings {
-  /** FSRS on (otherwise SM-2). */
   fsrs: boolean
   /** Hour the study day starts (0–23). */
   rolloverHour: number
@@ -106,7 +100,6 @@ export interface AnkiCard {
   flag: number
   /** Seconds. */
   modified: number
-  /** FSRS memory state, when Anki computed one. */
   memory: { stability: number; difficulty: number } | null
   desiredRetention: number | null
   /** A new card's position before it was moved (reset, filtered). */
@@ -132,13 +125,11 @@ export interface AnkiReview {
 }
 
 export interface AnkiMediaFile {
-  /** The name fields refer to it by. */
   name: string
   size: number
   read(): Promise<Uint8Array>
 }
 
-/** Notes (in id order) with their cards and review log. */
 export interface AnkiBatch {
   notes: AnkiNote[]
   cards: AnkiCard[]

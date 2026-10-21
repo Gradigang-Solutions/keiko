@@ -4,7 +4,6 @@ import { CommandError } from '../errors.ts'
 import { defineCommand, type CommandInfo, type KeysScope } from '../define.ts'
 import { normalizeKeys } from './keys.ts'
 
-/** Effective binding of every command: its custom shortcut, else its default. */
 export async function effectiveShortcuts(
   store: ReadTables,
   commands: Iterable<CommandInfo>,
@@ -20,12 +19,10 @@ export async function effectiveShortcuts(
 
 const scopeOf = (command: CommandInfo | undefined): KeysScope => command?.keysScope ?? 'global'
 
-/** Two bindings clash when they can fire on the same screen. */
 function scopesOverlap(a: KeysScope, b: KeysScope): boolean {
   return a === b || a === 'global' || b === 'global'
 }
 
-/** Refuses `keys` for `commandId` when another command already fires on them on the same screen. */
 function assertFree(
   bindings: Map<string, string>,
   commands: ReadonlyMap<string, CommandInfo>,
@@ -50,7 +47,7 @@ export const shortcutUpdate = defineCommand({
     commandId: z.string().min(1),
     keys: z.string().refine((keys) => normalizeKeys(keys) !== null, 'Not a valid key combination'),
   }),
-  // This device's: keyboards differ between devices (storage.md §6).
+  // This device's: keyboards differ between devices.
   writes: true,
   ai: 'never',
   location: 'Settings › Keyboard shortcuts',
@@ -70,7 +67,7 @@ export const shortcutReset = defineCommand({
   id: 'shortcut.reset',
   title: 'Reset shortcut(s)',
   schema: z.object({ commandId: z.string().min(1).optional() }),
-  // This device's: keyboards differ between devices (storage.md §6).
+  // This device's: keyboards differ between devices.
   writes: true,
   ai: 'never',
   location: 'Settings › Keyboard shortcuts',

@@ -7,7 +7,6 @@ import { seed } from '../fixture.ts'
 import { DAY, endSession, grade, studyAll } from '../study.ts'
 import { ankiFiles } from './helpers.ts'
 
-/** A seeded library studied over two days (some cards forgotten), with a flag. */
 async function studied() {
   const app = createTestApp({ sqlite: createNodeSqlite })
   const ids = await seed(app)
@@ -26,9 +25,8 @@ const exported = (app: TestApp, blobId: string) => app.exports.files.get(blobId)
 const text = (app: TestApp, blobId: string) => new TextDecoder().decode(exported(app, blobId).bytes)
 
 /**
- * What a card says and how it's scheduled, comparable across libraries: its text (Anki's
- * fields are HTML, so Markdown comes back as it renders), and its due time to the minute (Anki
- * dates each review by its own millisecond, so answers given at once are a millisecond apart).
+ * Anki's fields are HTML, so Markdown comes back as it renders; due times to the minute, as Anki dates
+ * each answer by its own millisecond.
  */
 const cardsOf = async (app: TestApp) =>
   (await app.bus.query('card.search', { query: '' })).cards
@@ -43,7 +41,6 @@ const cardsOf = async (app: TestApp) =>
     }))
     .toSorted((a, b) => (a.front + a.back < b.front + b.back ? -1 : 1))
 
-/** Each card's front and position, comparable across libraries. */
 const positions = async (of: TestApp) =>
   (await of.bus.query('card.search', { query: '' })).cards
     .map((card) => `${stripHtml(card.front).trim()}: ${card.position}`)

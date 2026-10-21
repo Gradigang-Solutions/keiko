@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { themes, type ThemeColors } from '../src/index.ts'
 import { monkeytypeThemes } from '../src/themes/monkeytype.ts'
 
-/** WCAG's relative luminance of `#rrggbb`. */
+/** WCAG's relative luminance. */
 function luminance(hex: string) {
   const n = Number.parseInt(hex.slice(1), 16)
   const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((v) => {
@@ -17,12 +17,7 @@ const contrast = (a: string, b: string) => {
   return (hi! + 0.05) / (lo! + 0.05)
 }
 
-/**
- * A theme keeps its authors' colours, but every text reads at 3:1 at least on the paper and the
- * surfaces, and so does what sits on the accent and on red. Body text reads at 4.5:1 (every
- * editor theme's own foreground does), but on Monkeytype's themes, which keep its text at 3:1
- * where its authors' is fainter.
- */
+// Monkeytype's themes keep their text at 3:1 where its authors' is fainter.
 const grounds = ['paper', 'surface', 'reviewCard'] as const
 type Rule = [keyof ThemeColors, keyof ThemeColors, number]
 const rules = (id: string): Rule[] => [

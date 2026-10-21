@@ -1,6 +1,6 @@
-# Design system — "Quiet Instrument"
+# Design system - "Quiet Instrument"
 
-Calm density for managing, reading comfort for learning. Warm paper and graphite, one accent (Keiko's own themes; others bring their own palette, the roles stay). Visual reference: [mockups/00-foundations/design-system.html](mockups/00-foundations/design-system.html) and [accent-study.html](mockups/00-foundations/accent-study.html).
+Calm density for managing, reading comfort for learning. Warm paper and graphite, one accent (Keiko's own themes; others bring their own palette, the roles stay).
 
 Tokens belong in `packages/tokens` and are exported to CSS (web) and React Native.
 
@@ -46,7 +46,7 @@ The tokens, with **Keiko Light**'s values:
 | `brown` | `#8A5A0B` | Hard |
 | `warn-tint` | `#FBF0E4` | NOT APPLIED / NOT SAVED pills |
 | `ok-tint` | `#E7F2EB` | NEW / NEW TOPIC pills |
-| `drawing-invert` | — | On a dark theme, how far a card's drawings on white invert (white lands about on the paper) |
+| `drawing-invert` | - | On a dark theme, how far a card's drawings on white invert (white lands about on the paper) |
 
 ### Keiko's themes
 
@@ -54,7 +54,7 @@ Light, Dark and OLED, in Fuji 藤 `#5847C2`; on dark the accent has a fill and a
 
 **Keiko Dark** (a draft): background `#141417`, surface `#1C1C21`, line `#2A2A30`, ink `#ECECEF` / `#C4C4CC` / `#9A9AA4` / `#85858F`. Status: amber `#E0913F`, green `#5FB383`, red `#E06A4A`. Drawings invert at 0.92.
 
-**Keiko OLED**, for OLED screens: dark on black — background and sidebar `#000000`, surfaces (the review card too) `#0B0B0D`, pane `#08080A`, line `#26262B`; inks, status and accents as dark; drawings invert at 0.96.
+**Keiko OLED**, for OLED screens: dark on black - background and sidebar `#000000`, surfaces (the review card too) `#0B0B0D`, pane `#08080A`, line `#26262B`; inks, status and accents as dark; drawings invert at 0.96.
 
 ### Other themes
 
@@ -76,13 +76,13 @@ Nine names (terracotta, amber, green, teal, blue, violet, purple, rose, grey), e
 | UI body | Geist 400 | 14 / 1.45 |
 | Meta | Geist 400 | 12 |
 | Tags, numbers, keys, Markdown source | Geist Mono 400–500 | 11–13 |
-| Logo | 稽 in Noto Serif JP 600, in the theme's on-accent colour on accent, + "Keiko" in Newsreader 500 | — |
+| Logo | 稽 in Noto Serif JP 600, in the theme's on-accent colour on accent, + "Keiko" in Newsreader 500 | - |
 
-Other scripts (Japanese, Chinese, Korean, Arabic) take their own fonts beside these, chosen by the interface language: [`architecture/i18n.md`](../architecture/i18n.md) §6.
+Other scripts (Japanese, Chinese, Korean, Arabic) take their own fonts beside these, chosen by the interface language: [Fonts](../architecture/i18n.md#6-fonts).
 
 ## Space, shape, depth
 
-- Spacing: 4 px base — 4, 8, 12, 16, 20, 24, 28, 32, 40.
+- Spacing: 4 px base - 4, 8, 12, 16, 20, 24, 28, 32, 40.
 - Radius: 5 kbd · 7 nav, chips · 8 controls · 11 grade buttons · 14 cards · 16 dialogs, review card · 20 mobile card.
 - Elevation: hairline borders first; shadows only for floating layers (popovers, toasts, dialogs).
 - Scrollbars: thin, a rounded thumb in the theme's faintest ink (`--ink-4` at 45%) on a clear track, everywhere in the app.

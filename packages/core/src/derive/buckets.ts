@@ -1,20 +1,14 @@
 import { reviewKind, type ReviewData, type ReviewKind } from '../schemas/review.ts'
 import type { ReadTables, ReviewBucketRow, ReviewRow, Row, WriteTables } from '../tables.ts'
 
-/** A review as the buckets count it: when, its rating and time, and its kind (`reviewKind`). */
 export type Counted = Pick<ReviewData, 'at' | 'rating' | 'durationMs'> & {
   cardId: string
   kind: ReviewKind
 }
 
-/**
- * Whether the replay says how a review counts (`reviewKinds`): a scheduled one given in Keiko. An
- * imported review counts as its source recorded it, where it was made.
- */
 export const derivesKind = (review: Pick<ReviewRow, 'scheduled' | 'importId'>) =>
   review.scheduled && review.importId === undefined
 
-/** The replay's kinds of these reviews, where it has one (`reviewKinds`), by review id. */
 export async function readReviewKinds(
   tables: Pick<ReadTables, 'getMany'>,
   reviews: readonly Pick<ReviewRow, 'id' | 'scheduled' | 'importId'>[],
@@ -26,7 +20,6 @@ export async function readReviewKinds(
   return kinds
 }
 
-/** These reviews as the buckets count them, each with its kind as it is now. */
 export async function countedOf(
   tables: Pick<ReadTables, 'getMany'>,
   reviews: readonly ReviewRow[],
@@ -43,16 +36,12 @@ export const counted = (review: ReviewRow, kind: ReviewKind): Counted => ({
   kind,
 })
 
-/** Bucket width: 15 minutes, so every UTC offset (India's +5:30, Nepal's +5:45) lands on a boundary. */
+// 15 minutes, so every UTC offset (+5:30, +5:45) lands on a bucket boundary.
 export const BUCKET_MS = 15 * 60 * 1000
 
-/** The start of the bucket `at` falls in. */
 export const bucketStart = (at: number) => Math.floor(at / BUCKET_MS) * BUCKET_MS
 
-/**
- * `row` with one review added (`sign` 1) or removed (-1); null once it holds none. A count back
- * to zero goes, so a bucket is the same whether a review came and went or never came.
- */
+// A bucket back to zero goes: the same whether a review came and went or never came.
 export function tallied<R extends ReviewBucketRow>(
   row: R,
   review: Counted,
@@ -70,10 +59,6 @@ export function tallied<R extends ReviewBucketRow>(
   return { ...row, reviews, durationMs: row.durationMs + sign * review.durationMs, counts }
 }
 
-/**
- * Adds reviews to the buckets of `table` (`keysOf` names the buckets a review counts in, none to
- * skip it): each bucket read and written once, however many reviews it takes (an import's step).
- */
 export async function tallyAll<
   T extends 'reviewBuckets' | 'deckBuckets' | 'topicBuckets',
   R extends Counted,
@@ -100,19 +85,12 @@ export async function tallyAll<
   await tables.putMany(table, [...touched.values()])
 }
 
-/** The global bucket a review at `at` counts in, and an empty one to start it. */
 export function globalBucketKey(at: number) {
   const start = bucketStart(at)
   const id = String(start)
   return { id, blank: { id, start, reviews: 0, durationMs: 0, counts: {} } }
 }
 
-/**
- * Applies changes to buckets of `table`: each bucket read and written once, however many. The
- * global buckets (`reviewBuckets`) count reviews per 15-minute UTC bucket, for all-time stats
- * without reading every review: the same on every device; readers roll the buckets up into their
- * own study days.
- */
 export async function changeBuckets<T extends 'reviewBuckets' | 'deckBuckets' | 'topicBuckets'>(
   tables: WriteTables,
   table: T,
@@ -139,7 +117,6 @@ export async function changeBuckets<T extends 'reviewBuckets' | 'deckBuckets' | 
   await tables.putMany(table, kept)
 }
 
-/** Adds (`sign` 1) or removes (-1) reviews in their global buckets (`reviewBuckets`). */
 export const changeGlobalBuckets = (
   tables: WriteTables,
   changes: readonly { review: Counted; sign: 1 | -1 }[],

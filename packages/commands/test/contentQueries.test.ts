@@ -28,8 +28,7 @@ describe('content queries', () => {
     expect(await count('deck:"Biology::Molecular" -tag:biology::cell')).toBe(1)
     expect(await count('mitochondrion is:new')).toBe(2)
     await expect(count('is:nonsense')).rejects.toMatchObject({ code: 'invalidParams' })
-    // As Anki: a name that isn't a search key is a field (none is named c1); a colon in text is
-    // escaped. An unclosed quote is an error, not two terms.
+    // As Anki: a name that isn't a search key is a field; a colon in text is escaped.
     expect(await count('c1::mitochondrion')).toBe(0)
     expect(await count('c1\\:\\:mitochondrion')).toBe(2)
     await expect(count('deck:"Molecular Bio')).rejects.toMatchObject({ code: 'invalidParams' })
@@ -48,13 +47,12 @@ describe('content queries', () => {
     const { bus } = await seededApp()
     const count = (query: string) => bus.query('card.count', { query })
 
-    // The whole field, case-insensitive: the acid note's two cards (Basic and reversed).
+    // The whole field, case-insensitive.
     expect(await count('Back:7')).toBe(2)
     expect(await count('front:"pH of a neutral solution"')).toBe(2)
     expect(await count('Front:neutral')).toBe(0)
     expect(await count('Front:*neutral*')).toBe(2)
     expect(await count('-back:7')).toBe((await count('')) - 2)
-    // A note without the field doesn't match; a name no note type has stays text.
     expect(await count('Text:*mitochondrion*')).toBe(2)
     expect(await count('Level:N5')).toBe(0)
   })
@@ -67,8 +65,7 @@ describe('content queries', () => {
     const all = await count('')
     const positions = await Promise.all([1, 2, 3].map((n) => ids(`prop:pos=${n}`)))
 
-    // Every card new, numbered from 1 as Anki does: a note's cards share its position (the
-    // Krebs note's one card, then the acid and cloze notes' two each). Shown, and sorted by.
+    // Numbered from 1 as Anki does: a note's cards share its position.
     expect(positions.map((found) => found.length)).toEqual([1, 2, 2])
     expect(await count('prop:pos<=2')).toBe(3)
     const byPosition = await app.bus.query('card.search', {
@@ -87,7 +84,6 @@ describe('content queries', () => {
     await endSession(app)
     const answered = await ids('rated:1')
 
-    // Answered cards keep the place they had while new, and nothing is renumbered.
     expect(answered).toHaveLength(2)
     expect(await count('rated:1:1')).toBe(1)
     expect(await count('prop:reps>=1 prop:due<=0')).toBe(2)
@@ -132,8 +128,7 @@ describe('content queries', () => {
     await grade(app, 'good')
     await endSession(app)
 
-    // Its sibling answered, the other card is buried until tomorrow (bury related is on by
-    // default), as Anki buries it: everywhere sees it so.
+    // Bury related is on by default and buries the sibling everywhere, as Anki does.
     expect(await count('deck:Chemistry is:due')).toBe(0)
     expect(await count('deck:Chemistry is:buried')).toBe(1)
     const chemistry = (await bus.query('deck.list')).find((deck) => deck.name === 'Chemistry')
@@ -142,7 +137,6 @@ describe('content queries', () => {
       await bus.query('review.queue.get', { scope: { deckId: ids.decks.chemistry } }),
     ).toMatchObject({ review: 0 })
 
-    // Undoing the answer unburies it.
     await bus.execute('app.undo')
     expect(await count('deck:Chemistry is:buried')).toBe(0)
   })
@@ -209,7 +203,6 @@ describe('content queries', () => {
     })
 
     const [card] = (await bus.query('card.search', { query: 'note:Boxed' })).cards
-    // Its question as it reads (code kept, Markdown read), its answer alone, still in its box.
     expect(plainText(card!.front)).toBe('What does <div> do?')
     expect(plainText(card!.answer)).toBe('It groups content')
     expect(card!.answer).toMatch(/^<div class="box">/)
@@ -253,7 +246,6 @@ describe('content queries', () => {
       },
       { name: 'Chemistry', total: 1, new: 1, learning: 0, topics: 2, lastStudied: null },
     ])
-    // A card's reviews count in the deck it's in now (and in the decks above it).
     expect(await bus.query('stats.byDeck.get', { range: 'all' })).toMatchObject([
       { name: 'Biology', cards: 3, reviews: 1 },
       { name: 'Molecular', cards: 3, reviews: 1 },
@@ -281,7 +273,6 @@ describe('content queries', () => {
     })
     const [byDeck] = await bus.query('stats.byDeck.get', { range: 'all' })
     expect(byDeck).toMatchObject({ name: 'Biology', cards: 3 })
-    // The topics its cards reach, parent topics included: as many as it says it has.
     const topics = await bus.query('topic.list', { deckId: biology })
     expect(topics.map((topic) => topic.path)).toEqual([
       'biology',
@@ -315,7 +306,6 @@ describe('content queries', () => {
         tags: [],
       })
 
-    // The cloze note's two cards count as one note.
     expect((await bus.query('deck.get', { deckId: ids.decks.molecular })).noteTypes).toEqual([
       { id: noteTypeId, name: 'Vocab', builtIn: false, notes: 2 },
       { id: 'basic', name: 'Basic', builtIn: true, notes: 1 },
@@ -401,7 +391,6 @@ describe('content queries', () => {
         excerpt: expect.stringContaining('NADH'),
       },
     ])
-    // The deck holding the matching card, though its name doesn't match.
     expect(results.decks).toMatchObject([{ name: 'Molecular', matching: 1 }])
   })
 
@@ -414,7 +403,6 @@ describe('content queries', () => {
       const browse = await bus.query('card.count', { query }).catch(() => 0)
       expect(found.totals.cards).toBe(browse)
     }
-    // "Molecular" holds the matching card, but "Cycle facts" is named by the query.
     const results = await bus.query('search.results.get', { query: 'cycle' })
     expect(results.decks.map((deck) => deck.name)).toEqual(['Cycle facts', 'Molecular'])
   })
@@ -571,7 +559,6 @@ describe('screen queries', () => {
       tags: [],
     })
 
-    // A template keeps its HTML, as noteType.update would write it back.
     const basic = await read('noteType_get', { noteTypeId: 'basic' })
     expect(basic.templates[0].back).toContain('<hr id="answer">')
     expect(basic.templates[0].back).toBe(builtInNoteTypes[0]!.templates[0]!.back)
@@ -589,7 +576,6 @@ describe('screen queries', () => {
     const cloze = await read('card_search', { query: `note:Cloze card:2` })
     expect(cloze.cards[0].card).toBe('c2')
 
-    // False, null and zero are values, not left out.
     await app.bus.execute('settings.review.buryRelated.set', { value: false })
     expect(await read('settings_get', { section: 'review' })).toMatchObject({
       'review.buryRelated': false,
@@ -623,7 +609,6 @@ describe('screen queries', () => {
     expect(card.result.fields.Front).toBe('Question')
     expect(card.result.fields.Back).toMatchObject({ characters: long.length })
     expect(card.cut).toContain('result.fields.Back is an excerpt')
-    // deck_list takes no params: the note says what's left out, and asks for no narrowing.
     const decks = await run('deck_list', {})
     expect(decks.result.length).toBeLessThan(251)
     expect(decks.cut).toContain(`of 251 rows`)

@@ -47,7 +47,6 @@ import { saveView, useView } from '@/lib/views'
 import { openPdf, pageText, textItems } from './pdf'
 import { PdfPage, type PageMark, type PageSelection, type PdfPageHandle } from './PdfPage'
 
-/** What the viewer shows: a document of a topic. */
 export interface ViewedDocument {
   id: string
   topicId: string
@@ -59,22 +58,15 @@ type Highlight = NonNullable<ReturnType<typeof useHighlights>>[number]
 
 const useHighlights = (materialId: string) => useQuery('doc.highlight.list', { materialId })
 
-/** Reading width of a page at 100% (04b §8: max 600 px). */
 const PAGE_WIDTH = 600
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3]
 
-/** A match of the search, by page and range of its text. */
 interface Match {
   page: number
   start: number
   end: number
 }
 
-/**
- * The document viewer (04b): one page at a time on a reading surface, its text selectable to
- * highlight it or make a card from it, the highlights listed beside; the topic tree stays. On a
- * phone (M05b), the page fills the screen and the highlights open as a sheet.
- */
 export function DocumentViewer({ document: doc }: { document: ViewedDocument }) {
   const t = useT()
   const format = useFormat()
@@ -90,7 +82,6 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     null,
   )
   const [active, setActive] = useState<string | null>(null)
-  // The chat explaining a passage (04b), over the highlights; with AI off, nothing of it shows.
   const [explaining, setExplaining] = useState<string | null>(null)
   const ai = useSettingValue('ai.enabled') === true
   const [listOpen, setListOpen] = useState(false)
@@ -114,12 +105,10 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     }
   }, [doc.blobId, files])
 
-  // The page stays within the document (a shorter one than the position remembered).
   useEffect(() => {
     if (pages > 0 && page > pages) setPage(pages)
   }, [pages, page])
 
-  // The page fits the surface on a narrow screen.
   useEffect(() => {
     const element = surface.current
     if (!element) return
@@ -134,7 +123,6 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     setPage(Math.min(pages, Math.max(1, to)))
     setSelection(null)
   }
-  // The next preset past the zoom shown (any zoom, presets or not); none past the last.
   const zoomBy = (step: 1 | -1) => {
     const next = step > 0 ? ZOOMS.find((z) => z > zoom) : ZOOMS.findLast((z) => z < zoom)
     if (next !== undefined) saveView('doc.zoom', next)
@@ -210,7 +198,6 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     },
   )
 
-  // The selection menu shows above a selection made on the page.
   useEffect(() => {
     const onUp = () =>
       requestAnimationFrame(() => {
@@ -238,7 +225,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     }
   })
 
-  // Search: every page's text, read once a search opens (typing doesn't start it over).
+  // Read once a search opens: typing doesn't start it over.
   const [texts, setTexts] = useState<string[] | null>(null)
   const searching = search !== null
   useEffect(() => {
@@ -273,7 +260,6 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     setSearch({ text, matches, at })
     if (matches[at]) go(matches[at].page)
   }
-  // What was typed before the texts arrived is searched once they do.
   const typed = search?.text
   useEffect(() => {
     if (texts && typed) runSearch(typed)
@@ -304,7 +290,6 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
 
   const toggleHighlights = () => void bus.execute('ui.doc.highlights.set').catch(console.error)
   const madeCards = (highlights ?? []).filter((h) => h.cardIds.length > 0).length
-  // Highlights without a card yet, which Draft cards from highlights takes (while AI is on).
   const draftable = ai && (highlights ?? []).some((h) => h.cardIds.length === 0)
   const openOriginal = () =>
     void files.get(doc.blobId).then((blob) => {
@@ -549,10 +534,6 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
   )
 }
 
-/**
- * ✦ Draft cards from highlights (04b): cards for the highlights without one, a proposal that
- * waits in Pending changes; a toast says when it's there.
- */
 function DraftCards({ materialId }: { materialId: string }) {
   const t = useT()
   const { bus } = useDevice()
@@ -614,7 +595,6 @@ function IconButton({
   )
 }
 
-/** "16 / 29": the page, typed to go to one. */
 function PageField({
   page,
   pages,
@@ -650,7 +630,6 @@ function PageField({
   )
 }
 
-/** Over a selection: Highlight, Make card, and ✦ Explain while AI is on. */
 function SelectionMenu({
   x,
   y,
@@ -676,7 +655,7 @@ function SelectionMenu({
         phone ? 'bg-ink-1 text-paper' : 'border border-line bg-surface',
       )}
       style={{ left: x, top: y - 8 }}
-      // The selection stays while a button is pressed.
+      // Keeps the selection while a button is pressed.
       onPointerDown={(event) => event.preventDefault()}
       onPointerUp={(event) => event.stopPropagation()}
     >
@@ -720,7 +699,6 @@ function SelectionMenu({
   )
 }
 
-/** The highlights, by page: their text, note and whether a card was made from them. */
 function HighlightList({
   highlights,
   active,

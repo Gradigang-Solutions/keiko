@@ -1,14 +1,9 @@
-// Fails when a registered command or query id is missing from docs/commands/, when its documented
-// properties (and a setting's scope) aren't the registry's, or when a command or setting has no
-// English title in @keiko/i18n (i18n.md). Ids documented but not built yet are only counted: the
-// catalog runs ahead of the code.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { commands, queries, settingKeys, settingSpecs, type SettingKey } from '@keiko/commands'
 import { en } from '@keiko/i18n'
 
 const docsDir = join(import.meta.dirname, '..', 'docs', 'commands')
-/** Each documented id, with its row's Properties cell and, for a setting, its Scope cell. */
 const documented = new Map<string, { properties: string | undefined; scope: string | undefined }>()
 for (const file of readdirSync(docsDir).filter((name) => name.endsWith('.md'))) {
   let columns: string[] = []
@@ -34,7 +29,6 @@ for (const file of readdirSync(docsDir).filter((name) => name.endsWith('.md'))) 
   }
 }
 
-/** A definition's properties as the catalog writes them. */
 function propertiesOf(definition: {
   writes?: boolean
   undo?: false
@@ -71,6 +65,7 @@ const wrong = [...commands, ...queries].flatMap((definition) => {
 
 const registered = [...commands, ...queries].map((definition) => definition.id)
 const missing = registered.filter((id) => !documented.has(id))
+// Documented but not built yet: only counted, the catalog runs ahead of the code.
 const pending = [...documented.keys()].filter((id) => !registered.includes(id))
 
 console.log(

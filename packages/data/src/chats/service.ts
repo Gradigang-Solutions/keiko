@@ -10,46 +10,35 @@ import {
   type StoredChatMessage,
 } from './types.ts'
 
-/** A chat as the server keeps it: with the time of each field's last change. */
 export interface StoredChat extends ChatInfo {
   stamps: Record<keyof ChatFields, number>
 }
 
-/** One user's chats, read at one point in time. */
 export interface ChatsRead {
-  /** The chats with `seq` after `after`, in order. */
   list(after: number): Promise<StoredChat[]>
-  /** The last `seq` taken (0 for none). */
   head(): Promise<number>
   get(chatId: string): Promise<StoredChat | null>
-  /** A chat's messages with `pos` after `after`, in order, at most `limit`. */
   messages(chatId: string, after: number, limit: number): Promise<StoredChatMessage[]>
 }
 
-/** One user's chats inside a write: all of its changes are kept, or none when it throws. */
+/** All of a write's changes are kept, or none when it throws. */
 export interface ChatsWrite extends ChatsRead {
-  /** Keeps this version of the chat, with the next `seq`. */
   put(chat: Omit<StoredChat, 'seq'>): Promise<void>
-  /** Adds the messages whose ids aren't in the chat yet, in order; how many it added. */
+  /** Skips ids already in the chat; returns how many it added. */
   append(chatId: string, messages: readonly ChatMessage[]): Promise<number>
-  /** Removes a chat's messages. */
   clear(chatId: string): Promise<void>
 }
 
-/** Where a server keeps its users' chats (the user's file, beside the library). */
 export interface ChatStorage {
   read<T>(userId: string, fn: (chats: ChatsRead) => Promise<T>): Promise<T>
   write<T>(userId: string, fn: (chats: ChatsWrite) => Promise<T>): Promise<T>
 }
 
 export interface ChatServiceOptions {
-  /** The server's clock, for refusing times too far ahead. Defaults to `Date.now`. */
   now?: () => number
-  /** About how many bytes of messages a page holds. Defaults to 4 MB. */
   pageBytes?: number
 }
 
-/** A request the chat rules refuse: `message` says why. */
 export class ChatRefusal extends Error {
   constructor(message: string) {
     super(message)
@@ -77,11 +66,7 @@ const blank = (id: string, at: number): Omit<StoredChat, 'seq'> => ({
 
 const infoOf = ({ stamps: _stamps, ...chat }: StoredChat): ChatInfo => chat
 
-/**
- * The chat rules over any storage: each field of a chat keeps its newest change, messages are
- * added once each, and a deleted chat stays deleted (its removal is listed, for other devices to
- * drop it). The HTTP server and tests both run them.
- */
+/** Each chat field keeps its newest change, messages are added once, a deleted chat stays deleted. */
 export function createChatService(storage: ChatStorage, options: ChatServiceOptions = {}) {
   const now = options.now ?? (() => Date.now())
   const pageBytes = options.pageBytes ?? 4 * 1024 * 1024
@@ -93,7 +78,6 @@ export function createChatService(storage: ChatStorage, options: ChatServiceOpti
       )
   }
 
-  /** Writes the chat (made blank at `at` when new) through `change`, unless it's deleted. */
   function update(
     userId: string,
     chatId: string,

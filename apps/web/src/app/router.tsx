@@ -28,14 +28,7 @@ import { PhoneBarProvider } from '@/components/PhoneBar'
 import { TopicPage, Topics } from '@/features/topics'
 import { AskAi } from '@/features/ai'
 
-/**
- * The sidebar and top bar around every screen; at phone width, the tab bar and the slim top bar
- * instead (W5b). One tree either way, so crossing the width (a phone turned) keeps the screen
- * and what's on it. The safe area's top and sides are kept clear (the status bar of an installed app, which the
- * app draws under; a notch in landscape). Past onboarding,
- * the library is worth keeping: the browser is asked not to clear it. The command palette is part
- * of it: Review, a focus mode, has none.
- */
+// One tree at every width, so turning a phone keeps the screen and what's on it.
 function Shell() {
   usePersistentStorage()
   useKeyboard()
@@ -72,7 +65,6 @@ const root = createRootRoute({
     </>
   ),
 })
-/** Every screen in the app shell; Review is a focus mode outside it. */
 const shell = createRoute({ getParentRoute: () => root, id: 'shell', component: Shell })
 
 const caughtUp = createRoute({
@@ -94,10 +86,7 @@ const review = createRoute({
   },
 })
 
-/**
- * Decks, with the deck shown as a child route: going from one deck to another, or back to the
- * list, keeps the screen (its filter, its collapsed decks).
- */
+// The deck is a child route: going between decks keeps the screen (its filter, its collapsed decks).
 const decks = createRoute({
   getParentRoute: () => shell,
   path: '/decks',
@@ -108,7 +97,7 @@ const decks = createRoute({
 })
 const deck = createRoute({ getParentRoute: () => decks, path: '$deckId', component: () => null })
 
-/** Settings, with the section as a child route: changing section keeps the screen. */
+// A child route: changing section keeps the screen.
 const settings = createRoute({
   getParentRoute: () => shell,
   path: '/settings',
@@ -205,7 +194,6 @@ export function createAppRouter() {
 
 export type AppRouter = ReturnType<typeof createAppRouter>
 
-/** `nav.*` on the router: screens are URLs, and the browser's history is the history. */
 export function routerUi(router: AppRouter): Pick<UiService, 'navigate' | 'canGoBack' | 'back'> {
   return {
     navigate(route: Route) {

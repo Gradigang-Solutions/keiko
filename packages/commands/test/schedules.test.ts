@@ -46,10 +46,7 @@ const step: fc.Arbitrary<Step> = fc.oneof(
     .map(([days, interval]): Step => ({ kind: 'dueDate', days, interval })),
 )
 
-/**
- * Every card's schedule worked out independently of the projection: its reviews since it was
- * created, replayed with its deck's current settings.
- */
+/** Independent of the projection: each card's reviews replayed with its deck's current settings. */
 async function recomputed(app: TestApp): Promise<Record<string, SchedulingState | null>> {
   const values = await app.bus.query('settings.get', { section: 'review' })
   const defaults: SchedulerDefaults = {

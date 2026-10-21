@@ -31,7 +31,6 @@ import { markDeleted, recordScheduleChange } from './writes.ts'
 
 const cardIdList = z.array(entityId).min(1)
 
-/** A bulk command's params: its cards (by id, or a search), and its own. */
 const selecting = <T extends z.ZodRawShape>(shape: T) =>
   z.object({ ...cardSelection, ...shape }).refine(...oneSelection)
 
@@ -63,19 +62,16 @@ export const cardDeckSet = defineCommand({
   },
 })
 
-/**
- * The card editor's Save: its note's fields and tags and its deck, in one run (one undo step).
- * Each part is left out when it isn't edited, and changes only what differs from what's stored.
- */
+// One run, one undo step; each part changes only what differs from what's stored.
 export const cardUpdate = defineCommand({
   id: 'card.update',
   title: 'Save card',
   schema: z
     .object({
       cardId: entityId,
-      /** Field values by field name: only those given change. */
+      /** Only those given change. */
       fields: z.record(z.string(), z.string()).optional(),
-      /** The note's tags, as a whole. */
+      /** As a whole. */
       tags: z.array(z.string()).optional(),
       deckId: entityId.optional(),
     })
@@ -84,7 +80,7 @@ export const cardUpdate = defineCommand({
       'Nothing to update',
     ),
   writes: true,
-  // The AI edits through the commands this one is made of (note.update, note.tags.update, card.deck.set).
+  // The AI edits through note.update, note.tags.update and card.deck.set.
   ai: 'never',
   keys: 'Mod+S',
   keysScope: 'cardEditor',
@@ -171,10 +167,6 @@ export const cardBury = defineCommand({
   },
 })
 
-/**
- * Anki's Unbury: the cards come back to today's queue (a deck's buried cards: a query, as
- * `did:<id> is:buried`). A card not buried now is left as it is.
- */
 export const cardUnbury = defineCommand({
   id: 'card.unbury',
   title: 'Unbury cards',
@@ -194,7 +186,6 @@ export const cardUnbury = defineCommand({
 export const cardFlag = defineCommand({
   id: 'card.flag',
   title: 'Flag cards',
-  /** One of seven colours, as in Anki; null clears the flag. */
   schema: selecting({ flag: z.enum(flagColors).nullable() }),
   writes: true,
   ai: 'propose',
@@ -207,14 +198,9 @@ export const cardFlag = defineCommand({
   },
 })
 
-/**
- * Schedule changes are facts, like grades: each card named gets one, whatever this device sees of
- * its schedule now. Another device may have reviewed it since, and the change must still hold
- * after sync, in HLC order. A call that names `changeId` is safe to retry: each card's change is
- * `<changeId>:<cardId>`, and one already recorded isn't made again. Without one, a card that
- * already has what the change would give it (as this device sees it) is left alone, so a repeat
- * changes nothing.
- */
+// Schedule changes are facts, like grades: they must hold after sync, in HLC order, whatever this
+// device sees now. With `changeId`, each card's change is `<changeId>:<cardId>`, recorded once;
+// without, a card that already has what the change gives is left alone.
 async function changeIdFor(
   ctx: CommandContext,
   change: { kind: 'forget' } | { kind: 'due'; due: number; day: string; interval: number | null },
@@ -225,8 +211,8 @@ async function changeIdFor(
   const id = `${changeId}:${cardId}`
   const made = await ctx.store.get('scheduleChanges', id)
   if (!made) return id
-  // A retry is the same change; the id reused for another one is refused, as a review id is. A
-  // due date is the same day asked for (its time moves with the time zone or day start).
+  // The id reused for another change is refused, as a review id is. A due date compares the day
+  // asked for: its time moves with the time zone or day start.
   const same =
     made.kind === change.kind &&
     (change.kind === 'forget' ||
@@ -237,7 +223,6 @@ async function changeIdFor(
   return null
 }
 
-/** Chosen by the caller to make retries safe. */
 const changeIdParam = newId.optional()
 
 export const cardForget = defineCommand({
@@ -248,9 +233,8 @@ export const cardForget = defineCommand({
   ai: 'propose',
   impact: { kind: 'reset' },
   freeze: freezeCards,
-  // Back to new, at their place in creation order. Their reviews stay (stats, history) but no
-  // longer schedule them; review and lapse counts start over. A card already new (as this device
-  // sees it) is left alone: nothing to reset, and nothing for other devices to hear about.
+  // Reviews stay for stats and history but no longer schedule them. A card already new is left
+  // alone: nothing for other devices to hear about.
   async execute({ changeId, ...selection }, ctx) {
     for (const card of await selectedCards(ctx, selection, { known: true })) {
       const state = (await ctx.store.get('schedules', card.id))?.state?.state ?? 'new'
@@ -270,15 +254,9 @@ export const cardDueDateSet = defineCommand({
   id: 'card.dueDate.set',
   title: 'Set due date',
   schema: selecting({
-    /**
-     * The study day it becomes due (`YYYY-MM-DD`), today or later: a date, not a count of days, so
-     * a proposal accepted or a call retried another day still means the same day.
-     */
+    /** A date, not a count of days, so a retry another day means the same day. */
     day: z.iso.date(),
-    /**
-     * The interval it takes, in days (Anki's `!` gives the days from today to then). Without it,
-     * a review card keeps its own and others take the days from today to then.
-     */
+    /** Without it, a review card keeps its own; others take the days until then. */
     interval: z.number().int().min(1).max(36500).optional(),
     changeId: changeIdParam,
   }),
@@ -286,19 +264,16 @@ export const cardDueDateSet = defineCommand({
   ai: 'propose',
   impact: { kind: 'dueDate' },
   freeze: freezeCards,
-  // Makes the cards review cards due that day, as Anki does: new and learning ones too. Their
-  // memory state stays (a new card's comes from the interval).
+  // As Anki does, new and learning cards too; their memory state stays.
   async execute({ day, interval = null, changeId, ...selection }, ctx) {
     const dayStart = await ctx.settings.get('general.dayStart')
     const now = ctx.clock.now()
     const { timeZone } = ctx.clock
     const days = daysBetween(studyDay(now, timeZone, dayStart), day)
     const due = studyDayStart(day, timeZone, dayStart)
-    // Retries first: a call repeated once its day has passed is the same change, and changes
-    // nothing. Only a change still to make needs a day ahead.
+    // Retries first: a call repeated after its day has passed changes nothing.
     const toChange: { cardId: string; id: string }[] = []
     for (const card of await selectedCards(ctx, selection, { known: true })) {
-      // Already a review card due then (with that interval, when one is asked): nothing to change.
       const state = (await ctx.store.get('schedules', card.id))?.state
       if (
         state?.state === 'review' &&
@@ -326,15 +301,10 @@ export const cardDueDateSet = defineCommand({
   },
 })
 
-/** Whether a card is new as this device sees it: never studied, or reset. */
 const isNew = (view: StudyView, card: CardRow) =>
   (view.states.get(card.id)?.state ?? 'new') === 'new'
 
-/**
- * A reposition's cards in the order they take: by its sort keys, each breaking the ties of the
- * one before, then their place in the queue now; without keys, named cards as listed and found
- * ones in their queue order. `random` shuffles by the run's HLC.
- */
+// `random` shuffles by the run's HLC.
 async function repositionOrder(
   ctx: CommandContext,
   view: StudyView,
@@ -380,8 +350,7 @@ export const cardReposition = defineCommand({
       summary: `${matched}${countOf(fresh, 'new card')} ${fresh === 1 ? 'goes' : 'go'} to the front of the new cards, in the order given${studied > 0 ? `; ${countOf(studied, 'card')} already studied ${studied === 1 ? 'keeps its' : 'keep their'} place` : ''}.`,
     }
   },
-  // Their `order` puts them before every new card (`frontOrderHlc`), in order. Cards already
-  // first, in this order, are left as they are: a repeat changes nothing.
+  // Before every new card; cards already first in this order are left as they are.
   async execute({ sort, ...selection }, ctx) {
     const view = await selectionView(ctx)
     const cards = await repositionOrder(ctx, view, selection, sort)
@@ -389,8 +358,8 @@ export const cardReposition = defineCommand({
     const result = { repositioned: fresh.length, skipped: cards.length - fresh.length }
     const queue = view.cards.filter((card) => isNew(view, card)).toSorted(byNewOrder)
     if (fresh.every((card, i) => queue[i]?.id === card.id)) return result
-    // Before the cards an earlier call of the same run put first (a proposal applies its items
-    // in one run): positions count down from theirs, so calls stack the same way in one run.
+    // A proposal applies its items in one run: positions count down from an earlier call's, so
+    // calls stack the same way.
     const hlc = frontOrderHlc(ctx.clock.hlc)
     let first = FRONT_POSITIONS
     for (const card of view.cards) {

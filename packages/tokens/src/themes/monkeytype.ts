@@ -2,15 +2,8 @@ import type { Palette } from '../palette.ts'
 import { themeFromPalette } from '../palette.ts'
 import type { Theme } from '../theme.ts'
 
-/**
- * Monkeytype's themes (github.com/monkeytypegame/monkeytype, GPL-3.0: frontend/src/ts/constants/
- * themes.ts), but those Keiko has from their authors (Dracula, Catppuccin, GitHub, Gruvbox, Nord,
- * One Dark, Rosé Pine, Solarized). Each keeps Monkeytype's colours: its background is the paper,
- * its text the body text, its sub colour the faint text, its main colour the accent, its error
- * colour red; the rest is mixed from them (`themeFromPalette`). A text colour reading under 3:1
- * is moved until it does (owner's call, 2026-10-20). A theme Monkeytype draws with its own CSS
- * (a gradient, a picture) shows here in its colours.
- */
+// From Monkeytype (github.com/monkeytypegame/monkeytype, GPL-3.0: frontend/src/ts/constants/themes.ts),
+// but those Keiko has from their authors.
 const palettes = {
   mt8008: {
     name: '8008',

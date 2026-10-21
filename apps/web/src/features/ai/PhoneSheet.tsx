@@ -1,10 +1,6 @@
 import { DialogContent } from '@keiko/ui-web/components/dialog'
 import type { ReactNode } from 'react'
 
-/**
- * A dialog's content as a bottom sheet on a phone: across the foot of the screen, a handle on
- * top, scrolling within 85% of the height. The composer's + and its model menu open in one.
- */
 export function PhoneSheet({ children }: { children: ReactNode }) {
   return (
     <DialogContent

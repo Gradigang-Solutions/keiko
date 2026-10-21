@@ -9,7 +9,7 @@ import { createMcpEndpoint, createMcpLibraries } from '../src/index.ts'
 
 const frenchId = '0199f1a2-3b4c-7d5e-8f60-718293a4b5c6'
 
-/** An MCP client of the user's, as Claude connects it, reaching the endpoint in process. */
+/** As Claude connects it, reaching the endpoint in process. */
 async function connect(endpoint: (request: Request) => Promise<Response>) {
   const client = new Client({ name: 'test', version: '1.0.0' })
   await client.connect(
@@ -78,7 +78,6 @@ describe('mcp', () => {
       'ada@example.com',
     )
 
-    // A deck and a card in it, as one proposal: the card builds on the proposed deck.
     const deck = textOf(
       await client.callTool({
         name: 'deck_create',
@@ -108,7 +107,6 @@ describe('mcp', () => {
     expect(await phone.store.get('decks', frenchId)).toMatchObject({ name: 'French' })
     await phone.bus.execute('sync.run')
 
-    // Applied, the proposal takes no more changes: the client is told to start another.
     const late = await client.callTool({
       name: 'deck_rename',
       arguments: { proposalId, deckId: frenchId, name: 'Français' },
@@ -135,7 +133,6 @@ describe('mcp', () => {
         arguments: { name: 'French', color: 'rose', deckId: frenchId, retryId: 'french-deck' },
       })
 
-    // A dry run says what it would do and proposes nothing.
     const checked = await client.callTool({
       name: 'deck_create',
       arguments: { name: 'French', color: 'rose', deckId: frenchId, dryRun: true },
@@ -145,7 +142,6 @@ describe('mcp', () => {
     expect(await phone.bus.query('proposal.list', {})).toEqual([])
 
     const first = textOf(await create())
-    // A retry after a timeout returns the same proposed change, and says the id it makes.
     expect(textOf(await create())).toBe(first)
     expect(first).toContain(frenchId)
     const proposalId = /proposal (\S+),/.exec(first)![1]!

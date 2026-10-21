@@ -7,12 +7,12 @@ import type { RateLimit } from '../rateLimit.ts'
 import { sessionOf } from './signedIn.ts'
 import type { Tokens } from './tokens.ts'
 
-/** How long a sign-up or recovery grant stays usable: one passkey ceremony. */
+/** One passkey ceremony. */
 const GRANT_TTL_MS = 10 * 60 * 1000
 
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
-/** 160 random bits, as 32 base32 characters in groups of four: `ABCD-EFGH-…`. */
+/** 160 random bits as base32, in groups of four: `ABCD-EFGH-…`. */
 function newRecoveryKey(): string {
   const bytes = randomBytes(20)
   let bits = 0
@@ -32,17 +32,11 @@ function newRecoveryKey(): string {
 export interface AccountRoutesOptions {
   auth: Auth
   tokens: Tokens
-  /** For the routes anyone can call (sign-up, recovery), per client address. */
   publicLimit: RateLimit
   clientOf(request: Request): string
-  /** The sign-in providers set up, for the app's sign-in screen. */
   providers: readonly string[]
 }
 
-/**
- * Passkey-only sign-up and recovery (server.md §3.1). Sign-in itself, OAuth and passkeys, is
- * Better Auth's (`/auth`).
- */
 export function accountRoutes({
   auth,
   tokens,
@@ -54,10 +48,8 @@ export function accountRoutes({
   const sessionFor = (request: Request) => sessionOf(auth, request)
   const limited = (request: Request) => !publicLimit.take(clientOf(request))
 
-  // How to sign in here: the providers set up (passkeys always work).
   app.get('/account/providers', (c) => c.json({ providers }))
 
-  // A grant to register the first passkey of a new account (the passkey's `context`).
   app.post('/account/passkey-signup', (c) => {
     if (limited(c.req.raw)) return c.json({ error: 'Too many requests: try again soon' }, 429)
     return c.json({
@@ -65,8 +57,7 @@ export function accountRoutes({
     })
   })
 
-  // A new recovery key for the signed-in account, shown once; it replaces the previous one.
-  // Only from a fresh sign-in, as adding a passkey: a key registers passkeys.
+  // Fresh sign-in only: a recovery key registers passkeys.
   app.post('/account/recovery-key', async (c) => {
     const session = await sessionFor(c.req.raw)
     if (!session) return c.json({ error: 'Sign in first' }, 401)
@@ -84,9 +75,7 @@ export function accountRoutes({
     return c.json({ recoveryKey })
   })
 
-  // A recovery key, exchanged for a grant to register a new passkey on its account. The key is
-  // used up in the transaction that stores that passkey, not before: a failed ceremony doesn't
-  // lose it.
+  // The key is used up only when the new passkey is stored, so a failed ceremony doesn't lose it.
   app.post('/account/recover', async (c) => {
     if (limited(c.req.raw)) return c.json({ error: 'Too many requests: try again soon' }, 429)
     const body = z

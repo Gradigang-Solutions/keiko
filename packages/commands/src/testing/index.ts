@@ -37,12 +37,10 @@ import type {
 import { createDevice, prepareStore } from '../device.ts'
 import { createAnswers, type Answers } from '../ai/answers.ts'
 
-/** In-memory stand-ins for blob storage and PDF text extraction. */
 export function createFakeFiles() {
   const documents = new Map<string, string[]>()
   const contents = new Map<string, Uint8Array>()
   return {
-    /** "Uploads" a document: its blob id, the text of each page, and its bytes. */
     upload(blobId: string, pages: string[] = [], bytes?: Uint8Array) {
       documents.set(blobId, pages)
       if (bytes) contents.set(blobId, bytes)
@@ -55,17 +53,12 @@ export function createFakeFiles() {
   }
 }
 
-/** A refusal as the account service makes it. */
 const refuse = (message: string, reason: string | null = null) =>
   Object.assign(new Error(message), { name: 'AccountError', reason })
 
-/**
- * An in-memory account on the server: its devices, and whether it's deleted. `freshSignIn: false`
- * makes deletion refuse, as a server does for an old session.
- */
+// `freshSignIn: false` makes deletion refuse, as a server does for an old session.
 export function createFakeAccount(
   devices: readonly string[] = [],
-  /** Whether this device holds a file: a picture is uploaded from it. */
   holds: (hash: string) => Promise<boolean> = async () => true,
 ) {
   const state = {
@@ -73,19 +66,14 @@ export function createFakeAccount(
     freshSignIn: true,
     devices: new Set(devices),
     names: new Map<string, string>(),
-    /** The apps connected to the account, by client id. */
     connections: new Map<string, { name: string; connectedAt: number }>(),
-    /** The account's name on the server. */
     name: null as string | null,
-    /** Server sign-outs. */
     signOuts: 0,
-    /** The account's picture on the server, and the files uploaded for pictures. */
     image: null as string | null,
     pictures: [] as string[],
   }
   return {
     state,
-    /** The session on the server, signed out by `auth.signOut`. */
     auth: {
       async signOut(_userId: string) {
         state.signOuts++
@@ -142,10 +130,7 @@ export function createFakeAccount(
   }
 }
 
-/**
- * Exports written as a device writes them, kept by their id: packages with the SQLite given
- * (Node's, in tests that run there). A media file's bytes are its name: the fakes hold none.
- */
+// A media file's bytes are its name: the fakes hold none.
 export function createFakeExports(sqlite?: CreateSqlite) {
   const files = new Map<string, { name: string; type: string; bytes: Uint8Array }>()
   const keep = (bytes: Uint8Array, name: string, type: string) => {
@@ -167,14 +152,8 @@ export function createFakeExports(sqlite?: CreateSqlite) {
   return { files, service }
 }
 
-/**
- * Library files on a test device (Node's SQLite, on temporary files): `put` stores a file the
- * user picked and returns its id, `held` is what the device holds by id (media too); exports are
- * kept by id until read again.
- */
 export function createFakeLibraryFiles(store: SqliteStore) {
   const held = new Map<string, Uint8Array>()
-  /** The earlier versions kept (`keep`), newest last. */
   const versions: { version: LibraryVersion; rows: SyncRow[] }[] = []
   const exports = new Map<string, { name: string; bytes: Uint8Array }>()
   const service: LibraryFileService = {
@@ -227,7 +206,6 @@ export function createFakeLibraryFiles(store: SqliteStore) {
     held,
     exports,
     service,
-    /** Keeps the library's synced rows as an earlier version (a device's copy before a replace). */
     async keep(id: string, at: number, reason: ReplaceReason) {
       const rows: SyncRow[] = []
       for (let page = await store.syncedRows({ maxBytes: 1 << 20 }); page.length > 0;) {
@@ -248,10 +226,7 @@ export function createFakeLibraryFiles(store: SqliteStore) {
   }
 }
 
-/**
- * The AI over fake providers (`createFakeProvider`): Anthropic takes `sk-ant-good`, OpenAI
- * `sk-good`; keys and log in memory, on the test clock.
- */
+// Anthropic takes `sk-ant-good`, OpenAI `sk-good`.
 export function createFakeAi(now: () => number) {
   const providers = {
     anthropic: createFakeProvider('anthropic', { keys: ['sk-ant-good'] }),
@@ -260,18 +235,14 @@ export function createFakeAi(now: () => number) {
   return { providers, service: createAi({ storage: memoryAiStorage(), providers, now }) }
 }
 
-/** An in-memory interface: the screens shown, newest last, starting at Home. */
 export function createFakeUi() {
   const history: Route[] = [{ screen: 'home' }]
-  /** How screens show their content. */
   const views: { 'home.deckSort'?: DeckSort } = {}
-  /** What `ui.*` commands asked for, in order. */
   const actions: UiAction[] = []
   return {
     history,
     views,
     actions,
-    /** The screen on show. */
     current: () => history.at(-1)!,
     service: {
       navigate(route: Route) {
@@ -295,7 +266,6 @@ export interface TestApp {
   bus: Bus
   store: SqliteStore
   clock: { now(): number; advance(ms: number): void }
-  /** Every run reported by the bus, in order. */
   runs: RunRecord[]
   files: ReturnType<typeof createFakeFiles>
   account: ReturnType<typeof createFakeAccount>
@@ -306,11 +276,8 @@ export interface TestApp {
   sync: SyncEngine
   server: SyncServerHost & { chats?: ChatServerHost }
   chats: DeviceChats
-  /** The answers being written, as the screens follow them. */
   answers: Answers
-  /** The library copies kept before it was replaced (a download, a library file), by id. */
   deviceBackups: string[]
-  /** How to bring the same device back up (used by `restart`). */
   restartOptions: TestAppOptions & {
     deviceId: string
     server: SyncServerHost & { chats?: ChatServerHost }
@@ -321,7 +288,6 @@ export interface TestApp {
 }
 
 let databases = 0
-/** Each test store's database. */
 const databaseOf = new WeakMap<SqliteStore, string>()
 
 function openTestStore(name: string, options: SqliteStoreOptions): SqliteStore {
@@ -331,30 +297,21 @@ function openTestStore(name: string, options: SqliteStoreOptions): SqliteStore {
   return store
 }
 
-/**
- * A store on a new SQLite database in memory (`node:sqlite`): the store every platform runs, so
- * tests run the same SQL (data.md §3). It refuses a read while a transaction is open
- * (`strictReads`), so a read from inside a transaction fails its test instead of hanging it; a
- * test that reads beside a transaction on purpose passes `{ strictReads: false }`.
- */
+// The store every platform runs, so tests run the same SQL. `{ strictReads: false }` for a test
+// that reads beside a transaction on purpose.
 export function createTestStore(options: SqliteStoreOptions = {}): SqliteStore {
   return openTestStore(`file:keiko-test-${++databases}?mode=memory&cache=shared`, options)
 }
 
-/**
- * The same database on a connection of its own, as an app restart opens it: only what it holds
- * carries over. The old connection stays open (a test may compare the app before and after).
- */
+// The old connection stays open, so a test may compare the app before and after.
 export function reopenTestStore(store: SqliteStore, options: SqliteStoreOptions = {}): SqliteStore {
   const name = databaseOf.get(store)
   if (!name) throw new Error('Not a test store')
   return openTestStore(name, options)
 }
 
-/** The sync server and the chat store, as one server for each user's devices. */
 export type TestServer = TestSyncServer & { chats: ChatServerHost }
 
-/** The server, its users' libraries and chats in memory (SQLite, as on the server). */
 export function createTestServer(options: SyncServiceOptions = {}): TestServer {
   const { storage, chats } = createSqliteLibraries({ dir: '', memory: true })
   return {
@@ -364,45 +321,32 @@ export function createTestServer(options: SyncServiceOptions = {}): TestServer {
 }
 
 export interface TestAppOptions {
-  /** Sync batch sizes (small ones exercise paging), and the files uploaded before a push. */
   sync?: Pick<
     SyncEngineOptions,
     'pushBytes' | 'uploadBytes' | 'mergeRows' | 'largeDownload' | 'files' | 'onProgress'
   >
-  /** A new SQLite database, for exporting Anki packages (Node's in tests that run there). */
   sqlite?: CreateSqlite
-  /** Wall-clock start, ms. Defaults to Monday 5 January 2026, 09:00 UTC. */
+  /** Ms; defaults to Monday 5 January 2026, 09:00 UTC. */
   start?: number
   confirm?: (request: ConfirmationRequest) => Promise<boolean>
   /** Defaults to Europe/Paris. */
   timeZone?: string
-  /** Share one server between several test apps to simulate devices of one user. */
+  /** Shared between test apps, they are devices of one user. */
   server?: SyncServerHost & { chats?: ChatServerHost }
-  /** The device's chats (see `restart`). */
   chatStore?: ChatLocalStorage
   /** Also prefixes generated ids, so devices never mint the same id. */
   deviceId?: string
   userId?: string
-  /** Reuse a device's library (see `restart`). */
   store?: SqliteStore
-  /** Prefix for generated ids; defaults to the device id. */
+  /** Defaults to the device id. */
   idPrefix?: string
-  /** Last HLC timestamp the device stored, so its clock carries on after it. */
   lastHlc?: string
-  /** The undo history the device kept. */
   undoHistory?: KeptHistory
-  /** How many times this device has restarted (numbers the ids of each restart). */
   restarts?: number
-  /** Where a failing `onRun` listener's error goes. */
   onListenerError?: (error: unknown) => void
-  /** Anki packages for `import.*` (the import tests bring a Node one). */
   anki?: AnkiService
 }
 
-/**
- * A device as the apps bring one up (`createDevice`), on an in-memory library, with a manual
- * clock, sequential ids and an in-memory sync server.
- */
 export function createTestApp(options: TestAppOptions = {}): TestApp {
   let time = options.start ?? Date.UTC(2026, 0, 5, 9)
   const now = () => time
@@ -493,13 +437,9 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   }
 }
 
-/**
- * The same device after the app restarts (`createDevice` on the library it left; nothing kept in
- * memory). Each restart's fresh ids get their own prefix; real devices use UUIDs.
- */
+// Each restart's fresh ids get their own prefix; real devices use UUIDs.
 export async function restart(app: TestApp): Promise<TestApp> {
   const { restartOptions } = app
-  // Opened again, like a database after a restart: only what it holds carries over.
   const store = reopenTestStore(restartOptions.store)
   const { lastHlc, undoHistory } = await prepareStore(store)
   const restarts = restartOptions.restarts + 1

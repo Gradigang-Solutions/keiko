@@ -9,7 +9,6 @@ import { useChatDraft } from './draft'
 import { useLiveAnswer } from './live'
 import { Timeline, type StoredMessage } from './Messages'
 
-/** The material an explanation read (results that were material): what it's grounded in. */
 function sourcesOf(messages: readonly StoredMessage[]): { id: string; title: string }[] {
   const found = new Map<string, string>()
   for (const { entry } of messages)
@@ -20,12 +19,6 @@ function sourcesOf(messages: readonly StoredMessage[]): { id: string; title: str
   return [...found].map(([id, title]) => ({ id, title }))
 }
 
-/**
- * An explanation (02 §5.1, 04b): what it's grounded in, the explanation with its memory hook,
- * the sources it read, the follow-ups, Simpler · Give an analogy · + Propose a card, and a
- * question of the user's own. `empty` is what it offers while it has nothing yet (a card not
- * explained): the button that asks, saying what the AI will do, where the input then shows.
- */
 export function Explanation({
   chatId,
   empty,
@@ -74,7 +67,6 @@ export function Explanation({
   return (
     <div
       className="flex min-h-0 flex-1 flex-col"
-      // Asked, it takes a phone's sheet to its full height; until then the sheet fits the offer.
       data-expanded={messages.length > 0 || running ? '' : undefined}
     >
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pt-5 pb-4">
@@ -195,11 +187,6 @@ function Chip({ onClick, children }: { onClick: () => void; children: ReactNode 
   )
 }
 
-/**
- * The panel an explanation shows in: over the screen's end on wide screens, never moving what's
- * under it; a sheet over the dimmed screen on a phone, as small as the Material sheet until an
- * explanation is asked for, then 80% of the screen.
- */
 export function ExplainPanel({
   phone,
   onClose,
@@ -208,7 +195,6 @@ export function ExplainPanel({
 }: {
   phone: boolean
   onClose: () => void
-  /** Where it sits on a wide screen (its top, under the screen's bar). */
   className?: string
   children: ReactNode
 }) {

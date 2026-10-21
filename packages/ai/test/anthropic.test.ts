@@ -21,14 +21,12 @@ describe('anthropic requests', () => {
         content: { type: string }[]
       }[]
 
-    // The call's message was cut: its result goes too.
     const cut = body([
       { role: 'user', parts: [{ type: 'text', text: 'Hi' }] },
       assistant([result, text]),
     ])
     expect(cut[1]!.content.map((block) => block.type)).toEqual(['text'])
 
-    // With its call in an earlier message, it stays.
     const whole = body([
       { role: 'user', parts: [{ type: 'text', text: 'Hi' }] },
       assistant([search]),

@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 
-/** Shows how far a sound has played on its button's ring, and whether it's playing. */
 function show(audio: HTMLAudioElement) {
   const sound = audio.closest<HTMLElement>('.keiko-sound')
   if (!sound) return
@@ -9,13 +8,6 @@ function show(audio: HTMLAudioElement) {
   sound.style.setProperty('--progress', String(share))
 }
 
-/**
- * Plays a card's sounds from their buttons (`keiko-sound`, drawn by `packages/markdown`): a press
- * plays the sound, from the start once it has ended, or pauses it; playing one stops any other,
- * as Anki does. Each button shows whether its sound plays and, on its ring, how far it is, however
- * the sound was started (autoplay too). Listens on `element`, so content drawn again in it keeps
- * working.
- */
 export function useSoundButtons(element: HTMLElement | null) {
   useEffect(() => {
     if (!element) return
@@ -40,7 +32,7 @@ export function useSoundButtons(element: HTMLElement | null) {
       show(audio)
       cancelAnimationFrame(frame)
       if (event.type !== 'playing') return
-      // The ring follows each frame while it plays (`timeupdate` comes a few times a second).
+      // Each frame: `timeupdate` comes only a few times a second.
       const follow = () => {
         show(audio)
         if (!audio.paused && !audio.ended) frame = requestAnimationFrame(follow)

@@ -1,2 +1,1 @@
-/* What rendered content needs to show: KaTeX's layout and fonts. Interfaces style the rest. */
 @import 'katex/dist/katex.min.css';

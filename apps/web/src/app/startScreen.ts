@@ -4,24 +4,15 @@ import { useEffect } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { saveView, useView } from '@/lib/views'
 
-/** Where this page load began: only a start on Home's address opens another screen. */
 const launchedOn = window.location.pathname
-/**
- * Whether this page load has started: the shell mounts again after Review (a route outside it),
- * and going Home then mustn't redirect again.
- */
+// The shell mounts again after Review (a route outside it): going Home then mustn't redirect again.
 let started = false
 
-/** Screens "Open on" can name, by their command. */
 const opening = {
   decks: 'nav.decks.open',
   topics: 'nav.topics.open',
 } as const
 
-/**
- * "Open on" (Settings → General): when the app starts on Home's address, it shows the screen
- * the setting names instead, or the last one shown. Each screen shown is remembered for that.
- */
 export function useStartScreen() {
   const { bus } = useDevice()
   const router = useRouter()

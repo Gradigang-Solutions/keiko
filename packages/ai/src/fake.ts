@@ -7,7 +7,6 @@ import {
   type StreamEvent,
 } from './types.ts'
 
-/** A whole answer as a provider streams it: its text, then its tool calls, its message and usage. */
 export function fakeTurn(answer: {
   text?: string
   toolCalls?: { id: string; name: string; input: unknown }[]
@@ -26,11 +25,6 @@ export function fakeTurn(answer: {
   ]
 }
 
-/**
- * A provider in memory, for tests: accepts the keys given, and answers each request with the
- * next turn queued (`queue`), else the events `answer` gives for it (a plain "OK" by default). A
- * stop is honoured between events.
- */
 export function createFakeProvider(
   id: ProviderId,
   options: {

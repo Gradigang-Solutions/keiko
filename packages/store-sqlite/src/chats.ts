@@ -1,14 +1,10 @@
 import type { ChatLocalStorage, ChatOp, LocalChat, LocalChatMessage } from '@keiko/data'
 import type { SqliteDriver } from './driver.ts'
 
-/**
- * A device's chats in a SQLite database of its own (the library's AI database on the web): the
- * chats, the messages of those opened here, and the changes waiting for the server. Never in the
- * library, its file or its earlier versions (architecture/ai.md §7).
- */
+/** Chats live in a database of their own, never in the library or its file. */
 export function openSqliteChats(db: SqliteDriver): ChatLocalStorage {
   db.exec('CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, body TEXT NOT NULL)')
-  // `ord`: the order messages were added here, after the server's `pos` once it's known.
+  // `ord`: the order messages were added here, sorted after the server's `pos` once it's known.
   db.exec(
     'CREATE TABLE IF NOT EXISTS chat_messages (chat_id TEXT NOT NULL, id TEXT NOT NULL, ord INTEGER NOT NULL, pos INTEGER, files TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY (chat_id, id))',
   )

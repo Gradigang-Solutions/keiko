@@ -35,16 +35,10 @@ import { DeckPanelContext } from './ProposalCard'
 import { useProposal } from './ProposalReview'
 import { Timeline, type StoredMessage } from './Messages'
 
-/** A new chat's id, chosen here: the chat exists once something is added to it. */
 const newChatId = () => crypto.randomUUID()
 
-/** From what size a chat whose cache expired is worth a warning. */
 const COLD_TOKENS = 30_000
 
-/**
- * What the next message resends when the chat's cache has expired (its last request more than
- * five minutes ago) and it's long: that request's tokens, in and out; else null.
- */
 function useColdTokens(messages: readonly StoredMessage[], running: boolean): number | null {
   const minute = useMinute()
   const last = messages.findLast(
@@ -56,7 +50,6 @@ function useColdTokens(messages: readonly StoredMessage[], running: boolean): nu
   return tokens >= COLD_TOKENS && minute * 60_000 - last.at > CONVERSATION_CACHE_MS ? tokens : null
 }
 
-/** Keeps a scrolled list at its bottom while it grows, unless the user scrolled up. */
 function useStickToBottom(deps: readonly unknown[]) {
   const ref = useRef<HTMLDivElement>(null)
   const stuck = useRef(true)
@@ -99,17 +92,11 @@ function Suggestion({
   )
 }
 
-/** An analysis Ask AI's welcome starts in its chat. */
 type Analysis =
   | { kind: 'session'; session: { id: string; startedAt: number } }
   | { kind: 'lapses' }
   | { kind: 'tags' }
 
-/**
- * A new chat (E4): what it's for, the latest session to analyse, and four ways to start. Building
- * a deck or a course makes the chat a deck's (`onDeck`), its request in the composer; the session,
- * the cards failed most and the tags start their analysis at once (`onAnalysis`).
- */
 function Welcome({
   onDeck,
   onAnalysis,
@@ -187,7 +174,6 @@ function Welcome({
   )
 }
 
-/** A chat started for one job before its first message: building a deck, editing cards. */
 function TaskWelcome({ task }: { task: 'deck' | 'edit' }) {
   const t = useT()
   return (
@@ -205,7 +191,6 @@ function TaskWelcome({ task }: { task: 'deck' | 'edit' }) {
   )
 }
 
-/** Why chats can't be written to here: AI off, or no provider connected (Settings 08b). */
 function Unavailable({ off }: { off: boolean }) {
   const t = useT()
   const { bus } = useDevice()
@@ -227,7 +212,6 @@ function Unavailable({ off }: { off: boolean }) {
   )
 }
 
-/** One chat: its messages and the answer being written, the composer at the foot. */
 function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   const t = useT()
   const format = useFormat()
@@ -242,7 +226,6 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   const messages = data?.messages ?? []
   const fail = (error: unknown) => reportFailure(t, error)
   const { ref, onScroll } = useStickToBottom([messages.length, live])
-  // A chat with something in it is the one Ask AI opens next time.
   const started = Boolean(data?.chat.title)
   useEffect(() => {
     if (started) saveView('ai.lastChat', chatId)
@@ -253,11 +236,9 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   }
   const send = (text: string) => {
     setDraft('')
-    // A new chat's address becomes its own once it has a message.
     if (isNew) void bus.execute('nav.ai.open', { chatId }).catch(console.error)
     void bus.execute('ai.chat.send', { chatId, messageId: crypto.randomUUID(), text }).catch(fail)
   }
-  /** Starts an analysis in this chat (it keeps the chips added to it), titled in the user's words. */
   const analyze = (analysis: Analysis) => {
     if (isNew) void bus.execute('nav.ai.open', { chatId }).catch(console.error)
     const run =
@@ -289,7 +270,6 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   const known = enabled !== undefined && providers !== undefined
   const empty = messages.length === 0 && !running
   const task = data?.chat.task
-  // A deck's proposal opens in the panel beside the chat as it comes (09b), where there's room.
   const lastProposal =
     messages.findLast((message) => message.entry.role === 'proposal')?.entry ?? null
   const latest = useProposal(lastProposal?.role === 'proposal' ? lastProposal.proposalId : null)
@@ -371,10 +351,6 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   )
 }
 
-/**
- * Ask AI (09): the chats beside the chat open, or a new one. On a phone, the list of chats (M12a)
- * is its own screen, each chat another.
- */
 export function AskAi({ chatId }: { chatId?: string }) {
   const t = useT()
   const { bus } = useDevice()
@@ -384,21 +360,17 @@ export function AskAi({ chatId }: { chatId?: string }) {
   useUiAction('sidePanel.set', ({ open }) => saveView('ai.chatList', open ?? !listOpen))
   const listWidth = useView('ai.chatListWidth')
   useUiAction('sidePanel.resize', ({ width }) => saveView('ai.chatListWidth', width))
-  // A new chat each time the page opens without one.
   const [draftId, setDraftId] = useState(newChatId)
   useEffect(() => {
     if (!chatId) setDraftId(newChatId())
   }, [chatId])
-  // Chats changed on other devices, when the page opens (architecture/ai.md §7).
   useEffect(() => {
     void bus.execute('ai.chat.sync').catch(console.error)
   }, [bus])
   const current = chatId ?? draftId
-  // Opened without a chat (the sidebar, ⌘J): the last one shown here, if it's still there.
   const lastChat = useView('ai.lastChat')
-  // A new chat's message left unsent: that's where the user left off.
-  // Seen as Ask AI opens (on a chat or none), not as it's typed: emptying the message mustn't
-  // switch to the last chat, unmounting the composer.
+  // Read as Ask AI opens, not as it's typed: emptying the message mustn't switch to the last
+  // chat, unmounting the composer.
   const newDraft = Boolean(useView('ai.drafts')[NEW_CHAT_DRAFT])
   const [opened, setOpened] = useState({ chatId, newDraft })
   if (opened.chatId !== chatId) setOpened({ chatId, newDraft })
@@ -410,7 +382,6 @@ export function AskAi({ chatId }: { chatId?: string }) {
     if (reopening && lastChat)
       void navigate({ to: '/ai/$chatId', params: { chatId: lastChat }, replace: true })
   }, [reopening, lastChat, navigate])
-  // With AI off, nothing of it shows: reached by its address, the page says so.
   const enabled = useSettingValue('ai.enabled')
   // Nothing drawn while it looks for the last chat, so a new one doesn't flash first.
   if (enabled !== false && reopen && (chats === undefined || reopening)) return null

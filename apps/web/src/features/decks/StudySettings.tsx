@@ -17,14 +17,9 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { Field, listOf, numberOf } from '@/components/StudyField'
 
-/** A study setting, as decks and presets store them: a value, or null to inherit. */
 export type StudyKey = Exclude<keyof EffectiveDeckSettings, never>
 export type Own = { [K in StudyKey]?: EffectiveDeckSettings[K] | null }
 
-/**
- * A setting's row: its label, the value in effect (its own or inherited, marked so), an editor,
- * and "Use inherited" when it has its own.
- */
 function Row({
   label,
   inherited,
@@ -58,11 +53,6 @@ function Row({
   )
 }
 
-/**
- * Study settings (05 §4), for a deck's overrides or a preset's own values: each shows the value
- * in effect, its own or inherited (from its preset, its parent deck or the Review settings), and
- * changing one sets it here only. Advanced scheduling is collapsed.
- */
 export function StudySettings({
   effective,
   own,
@@ -82,7 +72,6 @@ export function StudySettings({
     </Row>
   )
   const fsrs = effective.scheduler === 'fsrs'
-  // What's typed is checked by the setting's own schema (its bounds), as the command checks it.
   const parse = (key: StudyKey) => numberOf(presetSettings.shape[key])
   const sm2: [StudyKey, string][] = [
     ['startingEase', t('settings.startingEase')],

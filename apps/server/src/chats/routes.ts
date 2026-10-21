@@ -17,7 +17,7 @@ import { createRateLimit } from '../rateLimit.ts'
 
 export interface ChatRoutesOptions extends ChatServiceOptions {
   storage: ChatStorage
-  /** Chat requests per user and minute. Defaults to 600 (a first look reads chat after chat). */
+  /** Defaults to 600: a first look reads chat after chat. */
   perMinute?: number
 }
 
@@ -48,7 +48,6 @@ const append = z.object({
 const after = z.object({ after: z.coerce.number().int().min(0) })
 const chatId = (c: Context) => id.safeParse(c.req.param('chatId'))
 
-/** The chat store's API (server.md §4, architecture/ai.md §7): the signed-in user's chats. */
 export function chatRoutes(auth: Auth, options: ChatRoutesOptions) {
   const { storage, perMinute = 600, ...rules } = options
   const service = createChatService(storage, rules)
@@ -113,7 +112,7 @@ export function chatRoutes(auth: Auth, options: ChatRoutesOptions) {
 
   app.onError((error, c) => {
     if (error instanceof ChatRefusal) return c.json({ error: error.message }, 400)
-    // The error, never the request's content (server.md §8).
+    // Log the error, never the request's content.
     console.error(`${c.req.method} ${c.req.path}:`, error)
     return c.json({ error: 'The server failed' }, 500)
   })
@@ -121,7 +120,6 @@ export function chatRoutes(auth: Auth, options: ChatRoutesOptions) {
   return app
 }
 
-/** The fields given (zod leaves an absent optional out, but types it as possibly undefined). */
 function withoutUndefined<T extends object>(
   value: T,
 ): { [K in keyof T]: Exclude<T[K], undefined> } {

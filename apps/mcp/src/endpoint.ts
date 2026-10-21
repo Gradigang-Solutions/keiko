@@ -7,10 +7,8 @@ import {
 } from '@modelcontextprotocol/server'
 import type { McpLibraries } from './libraries.ts'
 
-/** A tool call slower than this is logged, with where its time went. */
 const SLOW_MS = 5_000
 
-/** One line for a slow tool call: waiting for the library, sync, the tool, sync after. */
 function logSlow(tool: string, started: number, marks: readonly number[]) {
   const total = Date.now() - started
   if (total < SLOW_MS) return
@@ -21,24 +19,16 @@ function logSlow(tool: string, started: number, marks: readonly number[]) {
   )
 }
 
-/** Who an MCP request is from, as its access token says (`identify`). */
 export interface McpCaller {
-  /** The account it's allowed into, as the server knows it (a passkey-only one has no email). */
   account: SignedInAccount
-  /** The client's name, as it registered ("Claude"): its proposals say where they came from. */
   client: string | null
 }
 
-/** Whose account it is, as the client is told: an unnamed passkey account is just the user's. */
 const ownerOf = (account: SignedInAccount) =>
   isUnnamed(account)
     ? "the user's Keiko account"
     : `the Keiko account of ${account.name}${account.email ? ` (${account.email})` : ''}`
 
-/**
- * What MCP clients are told about Keiko, once per session: whose library it is, that the tools
- * are the way to it, and how reads and proposals work.
- */
 export const instructionsFor = (
   account: SignedInAccount,
 ) => `Keiko is the user's spaced-repetition library: flashcards that Keiko schedules (FSRS), in decks and in topics (tags), with reference material (notes and documents) attached to topics, and the user's review history and stats.
@@ -59,10 +49,7 @@ This connection is to ${ownerOf(account)}: every tool reads and proposes in that
 
 ${WRITING_RULES}`
 
-/**
- * A tool's input schema for the SDK: the command's JSON Schema as it is, with no check of its own.
- * The bus validates the call against the command's schema, and its refusal goes back to the model.
- */
+// No check of its own: the bus validates the call, and its refusal goes back to the model.
 function asIs(json: Record<string, unknown>): StandardSchemaWithJSON<Record<string, unknown>> {
   return {
     '~standard': {
@@ -74,24 +61,18 @@ function asIs(json: Record<string, unknown>): StandardSchemaWithJSON<Record<stri
   }
 }
 
-/** Queries left out: those reading the chats, the in-app assistant's, kept outside the library. */
+// The chats are the in-app assistant's, kept outside the library.
 const leftOut = new Set(
   queries.filter((query) => query.sources?.includes('chats')).map((query) => query.id),
 )
 const include = (id: string) => !leftOut.has(id)
 
-/**
- * The MCP endpoint (Streamable HTTP, stateless): `identify` reads the request's access token, or
- * answers it (a challenge to sign in); each tool call syncs the caller's library, runs, and pushes
- * what it proposed.
- */
 export function createMcpEndpoint(options: {
   libraries: McpLibraries
   identify(request: Request): Promise<McpCaller | Response>
   version?: string
 }) {
   const { libraries } = options
-  // The same tools for everyone; a call runs on the caller's library.
   const tools = mcpTools({ include })
 
   function serverFor(caller: McpCaller) {
@@ -114,7 +95,6 @@ export function createMcpEndpoint(options: {
         },
         async (input) => {
           const started = Date.now()
-          // When each step ended: the library open (and its turn), sync, the tool, sync again.
           const marks: number[] = []
           const outcome = await libraries
             .use(caller.account.userId, async (library) => {

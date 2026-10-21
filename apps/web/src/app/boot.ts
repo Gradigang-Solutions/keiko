@@ -5,32 +5,23 @@ import { CONNECT_PATH } from '@/features/account'
 import { startDevice, type WebDevice } from './device'
 import { createAppRouter, routerUi, type AppRouter } from './router'
 
-/**
- * The router and the device, made once per page, outside React: a component's effects can run
- * twice (StrictMode), and two starts would rebuild the same database at once.
- *
- * In development, an edit that reaches this module (the router, the shell, shortcuts) reloads
- * the page: fast refresh can't swap a running router, and running this module again would start
- * a second device. It keeps what it made (`import.meta.hot.data`) until the reload.
- */
+// Made once per page, outside React: StrictMode runs effects twice, and two starts would rebuild
+// the same database at once. In development an edit here reloads the page: fast refresh can't swap
+// a running router, and running this module again would start a second device.
 interface Boot {
   router: AppRouter
   starting: Promise<WebDevice>
   progress: { now: RebuildProgress | null; listeners: Set<(progress: RebuildProgress) => void> }
 }
 
-/** Another tab runs Keiko (`takeOver` runs it here instead). */
 export class OpenElsewhere extends Error {
   override name = 'OpenElsewhere'
 }
 
 const takeover = 'keiko:takeover'
 
-/**
- * One tab at a time runs Keiko (a Web Lock held for the page's life): a rebase in one tab would
- * otherwise race another tab's changes, which its sync lock can't see. A tab another one took
- * over from reloads, and then finds Keiko open elsewhere.
- */
+// One tab at a time (a Web Lock): a rebase in one tab would otherwise race another tab's changes,
+// which its sync lock can't see.
 function holdTab(): Promise<boolean> {
   const locks = (navigator as { locks?: LockManager }).locks
   if (!locks) return Promise.resolve(true)
@@ -55,16 +46,12 @@ function holdTab(): Promise<boolean> {
   })
 }
 
-/** Runs Keiko in this tab: the other tab stops (it reloads, finding Keiko open here). */
 export function takeOver() {
   sessionStorage.setItem(takeover, '1')
   location.reload()
 }
 
-/**
- * The page where the user connects an app (`/connect`) opens no library: it needs only the
- * browser's sessions, and Keiko may be open in another tab.
- */
+// The connect page opens no library: it needs only the sessions, and Keiko may be open in another tab.
 export const connecting = location.pathname === CONNECT_PATH
 
 function boot(): Boot {
@@ -97,7 +84,6 @@ if (import.meta.hot) import.meta.hot.data['boot'] = current
 
 export const { router, starting } = current
 
-/** The rebuild's progress so far, then each step, until the device has started. */
 export function onStartProgress(listener: (progress: RebuildProgress) => void): () => void {
   const { progress } = current
   if (progress.now) listener(progress.now)

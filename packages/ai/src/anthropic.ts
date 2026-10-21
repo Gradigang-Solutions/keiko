@@ -12,7 +12,6 @@ import {
 
 const API = 'https://api.anthropic.com/v1'
 
-/** Headers of every request: the key, the API version, and the bring-your-own-key browser opt-in. */
 const headers = (key: string) => ({
   'x-api-key': key,
   'anthropic-version': '2023-06-01',
@@ -20,22 +19,20 @@ const headers = (key: string) => ({
   'content-type': 'application/json',
 })
 
-/** A Messages request's: what `thinking.block_binding` needs. */
+/** What `thinking.block_binding` needs. */
 const messagesHeaders = (key: string) => ({
   ...headers(key),
   'anthropic-beta': 'thinking-binding-controls-2026-08-01',
 })
 
-/** A content block as the Messages API takes and gives it. */
 type Block = Record<string, unknown> & { type: string }
 
-/** Our parts as the API's content blocks; an assistant's opaque blocks go back as they came. */
 function blocksOf(message: Message): Block[] {
   const opaque = message.parts.find(
     (part): part is Extract<Part, { type: 'opaque' }> =>
       part.type === 'opaque' && part.provider === 'anthropic',
   )
-  // An assistant message this provider wrote: its own blocks, thinking and search results included.
+  // Its own blocks back verbatim, thinking and search results included.
   if (opaque) return opaque.data as Block[]
   return message.parts.flatMap((part): Block[] => {
     switch (part.type) {
@@ -73,11 +70,8 @@ function blocksOf(message: Message): Block[] {
   })
 }
 
-/**
- * The conversation without the results of server tools (a tool search, a web search) whose call
- * isn't in it: a long chat's earlier messages are cut (`conversationOf`), and a result can come in
- * the message after its call's. The API refuses a result without its call; the model has used it.
- */
+// The API refuses a server tool's result whose call isn't in the conversation (cut from a long chat,
+// or in the message before).
 function withoutOrphanResults(messages: { role: string; content: Block[] }[]) {
   const calls = new Set<string>()
   return (
@@ -95,7 +89,6 @@ function withoutOrphanResults(messages: { role: string; content: Block[] }[]) {
   )
 }
 
-/** The request body (Messages API, streamed). */
 export function anthropicBody(request: Request): Record<string, unknown> {
   const tools: Block[] = (request.tools ?? []).map((tool) => ({
     type: 'custom',
@@ -104,8 +97,7 @@ export function anthropicBody(request: Request): Record<string, unknown> {
     input_schema: tool.parameters,
     ...(tool.deferred ? { defer_loading: true } : {}),
   }))
-  // Deferred tools stay out of the prompt until the model finds them with tool search, which
-  // adds them to the conversation: the cached prefix stays as it was.
+  // Found deferred tools join the conversation, so the cached prefix stays the same.
   if (tools.some((tool) => tool.defer_loading))
     tools.unshift({ type: 'tool_search_tool_bm25_20251119', name: 'tool_search_tool_bm25' })
   if (request.webSearch)
@@ -114,10 +106,8 @@ export function anthropicBody(request: Request): Record<string, unknown> {
     model: request.model,
     max_tokens: request.maxOutputTokens ?? 16_000,
     stream: true,
-    // The tools and instructions are the same for every request of a task: cached for an hour, so
-    // the next chat, or a pause in this one, reads them instead of writing them again. The
-    // conversation's own mark (below) keeps the 5 minutes rounds of an answer need; the longer
-    // one must come first, and does.
+    // Tools and instructions are cached for an hour, across chats; the conversation's 5-minute mark must
+    // come after the longer one.
     system: [
       {
         type: 'text',
@@ -128,18 +118,15 @@ export function anthropicBody(request: Request): Record<string, unknown> {
     messages: withoutOrphanResults(
       request.messages.map((message, i) => {
         const content = blocksOf(message)
-        // The conversation is cached up to its last message: each round of an answer, and each
-        // message after it, reads what came before from the cache.
+        // Cached up to the last message: each round reads what came before.
         const last = content.at(-1)
         if (i === request.messages.length - 1 && message.role === 'user' && last)
           content[content.length - 1] = { ...last, cache_control: { type: 'ephemeral' } }
         return { role: message.role, content }
       }),
     ),
-    // Thinking is on by default on current models; its summary is shown (collapsed). A thinking
-    // block is bound to the instructions, tools and messages it was written after: one written
-    // before they changed (another model, the chat continued with other tools, an update's tool
-    // definitions) is left out, not refused (`messagesHeaders`).
+    // A thinking block written before the instructions, tools or messages changed is left out, not
+    // refused (`messagesHeaders`).
     thinking: {
       type: 'adaptive',
       display: 'summarized',
@@ -159,10 +146,7 @@ const endReasons: Record<string, EndReason> = {
   pause_turn: 'paused',
 }
 
-/**
- * Usage from Anthropic's counts: every input token (cache reads and writes too), those read from
- * and written to the cache, and the output.
- */
+/** `input` counts cache reads and writes too. */
 const usageOf = (counts: Record<string, number>) => ({
   input:
     (counts.input_tokens ?? 0) +
@@ -174,20 +158,19 @@ const usageOf = (counts: Record<string, number>) => ({
   ...(counts.cache_write_hour ? { cacheWriteHour: counts.cache_write_hour } : {}),
 })
 
-/** The stream of a Messages response, as our events (`events` are its server-sent events, parsed). */
 export async function* anthropicEvents(
   events: AsyncIterable<{ data: string }>,
 ): AsyncIterable<StreamEvent> {
-  /** The assistant's content blocks as they build up, to send back verbatim. */
+  /** Sent back verbatim. */
   const blocks: Block[] = []
   /** Partial JSON of tool inputs, by block index. */
   const inputs = new Map<number, string>()
-  /** The latest value of each count; a later event may leave one out or send it as null. */
+  /** A later event may leave a count out or send it as null. */
   const counts: Record<string, number> = {}
   const count = (next: Record<string, unknown> | undefined) => {
     for (const [name, value] of Object.entries(next ?? {}))
       if (typeof value === 'number') counts[name] = value
-    // The writes kept an hour (the instructions), priced above those kept 5 minutes.
+    // Writes kept an hour, priced above 5-minute ones.
     const hour = (next?.['cache_creation'] as { ephemeral_1h_input_tokens?: unknown } | undefined)
       ?.ephemeral_1h_input_tokens
     if (typeof hour === 'number') counts['cache_write_hour'] = hour
@@ -299,7 +282,6 @@ export async function* anthropicEvents(
   yield { type: 'end', reason }
 }
 
-/** Anthropic's Messages API, called from the device with the user's key. */
 export function createAnthropic(fetch: Fetch = globalFetch): Provider {
   return {
     id: 'anthropic',

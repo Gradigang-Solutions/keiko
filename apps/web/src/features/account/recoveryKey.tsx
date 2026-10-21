@@ -12,13 +12,8 @@ import { Check, Copy, Download } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
 import { useT } from '@/lib/language'
 
-/**
- * A recovery key waiting to be saved: made after the account is recorded, shown by the app
- * whatever screen is on (the sign-in screen is gone by then), until the user says it's saved.
- * Kept in memory only: a reload loses it, and a new one comes from Settings.
- */
+/** In memory only: a reload loses it, and a new one comes from Settings. */
 let pending: string | null = null
-/** What follows once the key is saved (reloading into the account's library). */
 let after: (() => void) | undefined
 const listeners = new Set<() => void>()
 
@@ -27,7 +22,6 @@ function set(key: string | null) {
   for (const listener of listeners) listener()
 }
 
-/** Shows a new recovery key, once; `then` runs when the user has saved it. */
 export const showRecoveryKey = (key: string, then?: () => void) => {
   after = then
   set(key)
@@ -38,13 +32,8 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener)
 }
 
-/** Whether a recovery key is waiting to be saved. */
 export const useRecoveryKeyShown = () => useSyncExternalStore(subscribe, () => pending !== null)
 
-/**
- * The recovery key to save, over everything: it can't be dismissed (Escape, a click outside)
- * until the user says it's saved.
- */
 export function RecoveryKeyDialog() {
   const t = useT()
   const key = useSyncExternalStore(subscribe, () => pending)

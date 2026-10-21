@@ -1,15 +1,9 @@
-# Keiko's server stack on Coolify (architecture/server.md §11, deploy/README.md).
-#
-# Independent of docker-compose.yml (the local stack): keep the two in step. Here Coolify fills
-# the SERVICE_* variables (domains: SERVICE_FQDN_* / SERVICE_URL_*; generated secrets:
-# SERVICE_PASSWORD_*, kept between deploys), and the operator sets those marked "set in Coolify".
+# Independent of docker-compose.yml: keep the two in step. Coolify fills the SERVICE_* variables
+# (generated secrets are kept between deploys); the operator sets those marked "set in Coolify".
 # Nothing is published on the host: Coolify's proxy serves the domains, with TLS.
-#
-# The server image is built from apps/server/Dockerfile, the web app's from apps/web/Dockerfile.
 
 services:
-  # The web app (static files). Its domain is the app's origin; the API sits under it at `/api`
-  # (the server's domain is that origin with `/api`), so the app reaches it with no CORS.
+  # Its domain is the app's origin; the API sits under it at `/api`, so the app reaches it with no CORS.
   web:
     build:
       context: .
@@ -23,20 +17,18 @@ services:
       context: .
       dockerfile: apps/server/Dockerfile
     environment:
-      # The API's public domain, proxied to port 3000.
       - SERVICE_FQDN_SERVER_3000
       - PUBLIC_URL=${SERVICE_URL_SERVER}
-      # The web app's origin (the `web` service's domain): passkeys, trusted origins (server.md §8).
+      # The `web` service's domain.
       - APP_URL=${APP_URL:?set in Coolify}
       - TRUSTED_ORIGINS=${TRUSTED_ORIGINS:-}
       - PORT=3000
       - DATABASE_URL=postgres://keiko:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/keiko
-      # Each user's library is a SQLite file here; hourly copies of them for the host's backups.
+      # Hourly snapshots of the users' SQLite files, for the host's backups.
       - DATA_DIR=/data
       - SNAPSHOT_DIR=/data/snapshots
       - BETTER_AUTH_SECRET=${SERVICE_PASSWORD_64_AUTH}
-      # Files: Garage inside the stack; pre-signed URLs use its public address (`/files` on the
-      # app's domain, or a domain of its own: server.md §5).
+      # Pre-signed URLs use Garage's public address (`/files` on the app's domain, or a domain of its own).
       - S3_ENDPOINT=http://garage:3900
       - S3_PUBLIC_ENDPOINT=${SERVICE_URL_GARAGE}
       - S3_REGION=garage
@@ -58,7 +50,6 @@ services:
       garage:
         condition: service_started
     healthcheck:
-      # Checks the database and Garage (server.md §11).
       test:
         - CMD
         - node

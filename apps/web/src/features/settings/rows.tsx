@@ -12,13 +12,8 @@ import { usePhone } from '@/lib/phone'
 import { useSettingValue } from '@/lib/read'
 import { useLongChanges } from '@/components/LongChange'
 
-/** What a setting's command takes. */
 type SettingParams<K extends SettingKey> = CommandMap[`settings.${K}.set`]['params']
 
-/**
- * A setting's value (its default until set) and the way to change it: through its command,
- * `settings.<key>.set`, so it's undoable and synced as the catalog says.
- */
 export function useSetting<K extends SettingKey>(
   key: K,
 ): [SettingValue<K> | undefined, (value: SettingParams<K>['value']) => void] {
@@ -26,7 +21,6 @@ export function useSetting<K extends SettingKey>(
   const long = useLongChanges()
   const value = useSettingValue(key)
   const set = (next: SettingParams<K>['value']) => {
-    // One that recalculates many cards' schedules asks first (`useLongChanges`).
     long
       .run(settingCommandId(key), { value: next })
       .catch((error: unknown) => reportFailure(t, error))
@@ -34,11 +28,6 @@ export function useSetting<K extends SettingKey>(
   return [value, set]
 }
 
-/** A settings page: its title, then its groups; `wide` for a table (the AI log). */
-/**
- * The section list Settings shows beside a section's page (none on a phone or a full-width page):
- * the page puts it beside its content, under its title.
- */
 export const SettingsMenu = createContext<ReactNode>(null)
 
 export function SettingsPage({
@@ -53,9 +42,7 @@ export function SettingsPage({
   const phone = usePhone()
   const menu = useContext(SettingsMenu)
   const header = <h1 className="font-serif text-[34px] leading-tight">{title}</h1>
-  // With the section list, the title over the content and the list beside the content: it starts
-  // level with the first group, at the same height on every page, and stays in view as the page
-  // scrolls.
+  // Level with the first group on every page, and in view as the page scrolls.
   if (menu && !phone)
     return (
       <div className="flex flex-col gap-7">
@@ -76,7 +63,6 @@ export function SettingsPage({
   )
 }
 
-/** A group: its title and caption, then a card of rows. */
 export function Group({
   title,
   caption,
@@ -96,7 +82,6 @@ export function Group({
   )
 }
 
-/** A group's title and caption, for a group whose box sits apart from them (a note type's cards). */
 export function GroupHeading({
   title,
   caption,
@@ -124,7 +109,6 @@ export function GroupHeading({
   )
 }
 
-/** A group's box: its rows on the surface. */
 export function GroupBox({ children }: { children: ReactNode }) {
   return <div className="overflow-hidden rounded-xl border border-line bg-surface">{children}</div>
 }

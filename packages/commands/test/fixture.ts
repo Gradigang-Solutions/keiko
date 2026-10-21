@@ -1,10 +1,6 @@
 import { createTestApp, type TestApp } from '../src/testing/index.ts'
 
-/**
- * A small library: Biology › Molecular and Chemistry decks; a basic card, a reverse note
- * (two cards) and a cloze note (two cards) across topics `biology::krebs-cycle`,
- * `biology::cell` and `chemistry::acids`.
- */
+/** Biology › Molecular and Chemistry; a basic note, a reverse note and a cloze note (two cards each). */
 export async function seededApp(): Promise<TestApp & { ids: Awaited<ReturnType<typeof seed>> }> {
   const app = createTestApp()
   return { ...app, ids: await seed(app) }

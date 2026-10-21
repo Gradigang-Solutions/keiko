@@ -8,7 +8,7 @@ import { createSqliteLibraries, type SqliteLibraries } from '@keiko/store-sqlite
 import { createTestApp } from '../../src/testing/index.ts'
 import { convergenceSuite, syncSuite } from '../sync/index.ts'
 
-// The sync tests the test server passes, on the server's storage: users' SQLite files (storage.md §3).
+// The sync suites on users' SQLite files.
 const made: { dir: string; libraries: SqliteLibraries }[] = []
 const backend = {
   create(options = {}) {
@@ -47,8 +47,6 @@ test('a snapshot copies each user’s file whole, and a deleted user’s copy go
     copy.close()
     expect(decks.map((row) => JSON.parse(row['body'] as string).name)).toEqual(['Kept'])
 
-    // Deleted, the user's copy goes too; their file isn't made again by a later request, and the
-    // next snapshot keeps nothing of them.
     await libraries.deleteUser('user-test')
     expect(existsSync(copied)).toBe(false)
     await expect(server.forUser('user-test').pull(0, null)).rejects.toThrow(

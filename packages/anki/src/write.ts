@@ -10,7 +10,7 @@ import type {
 } from './model.ts'
 import type { SqlValue } from './source.ts'
 
-/** What an exported package holds, in the reader's own model (it reads it back the same). */
+/** In the reader's own model: it reads it back the same. */
 export interface AnkiExport {
   settings: AnkiSettings
   noteTypes: AnkiNoteType[]
@@ -19,11 +19,9 @@ export interface AnkiExport {
   notes: AnkiNote[]
   cards: AnkiCard[]
   reviews: AnkiReview[]
-  /** The files fields refer to, by name. */
   media: { name: string; data: Uint8Array }[]
 }
 
-/** A new, empty SQLite database to write, and its bytes once written. */
 export interface WritableSqlite {
   exec(sql: string): Promise<void>
   run(sql: string, params: readonly SqlValue[]): Promise<void>
@@ -31,10 +29,7 @@ export interface WritableSqlite {
   close(): Promise<void>
 }
 
-/** Makes a new database: each platform provides one (Node, SQLite's WebAssembly build on the web). */
 export type CreateSqlite = () => Promise<WritableSqlite>
-
-// --- protobuf writing (the reader's field numbers, from Anki's .proto files) ---
 
 export type ProtoField = [
   number,
@@ -59,7 +54,7 @@ function float32(value: number): number[] {
   return [...new Uint8Array(data.buffer)]
 }
 
-/** A message from `[field, value]` pairs; a number after `'float'` is written as a float. */
+/** A number after `'float'` is written as a float. */
 export function proto(fields: readonly ProtoField[]): Uint8Array {
   const out: number[] = []
   const lengthDelimited = (field: number, bytes: Uint8Array | number[]) => {
@@ -81,9 +76,6 @@ export function proto(fields: readonly ProtoField[]): Uint8Array {
   return new Uint8Array(out)
 }
 
-// --- the collection database (schema 11: what Anki 2.1 wrote, and every Anki still imports) ---
-
-/** The tables every schema shares. */
 export const SHARED_TABLES = [
   'CREATE TABLE notes (id integer PRIMARY KEY, guid text NOT NULL, mid integer NOT NULL, ' +
     'mod integer NOT NULL, usn integer NOT NULL, tags text NOT NULL, flds text NOT NULL, ' +
@@ -111,7 +103,6 @@ const reviewTypes = ['learning', 'review', 'relearning', 'filtered', 'manual', '
 
 export type Statement = [sql: string, params: SqlValue[]]
 
-/** The rows of notes, cards and reviews, as every schema stores them. */
 export function contentStatements({
   notes,
   cards,
@@ -176,10 +167,7 @@ export function contentStatements({
   return out
 }
 
-/**
- * Note types, decks and presets as schema 11 keeps them: JSON in the `col` row, with every field
- * Anki requires (its `*Schema11` structs), Anki's defaults where Keiko has nothing to say.
- */
+/** JSON in the `col` row, with every field Anki requires (its `*Schema11` structs). */
 export function legacySetup({
   noteTypes,
   decks,
@@ -293,7 +281,6 @@ export function legacySetup({
   return { models, decks: deckMap, dconf }
 }
 
-/** The `col` row of a schema 11 collection. */
 export function legacyColStatement(data: AnkiExport): Statement {
   const { settings } = data
   const conf = { rollover: settings.rolloverHour, schedVer: settings.schedulerVersion }
@@ -310,10 +297,7 @@ export function legacyColStatement(data: AnkiExport): Statement {
   ]
 }
 
-/**
- * An `.apkg` of `data` in the Legacy 2 layout (schema 11, uncompressed): what Anki 2.1 exported,
- * which every Anki since imports, and which needs no zstd to write.
- */
+/** Legacy 2 layout (schema 11, uncompressed): every Anki since 2.1 imports it, and it needs no zstd. */
 export async function writeAnkiPackage(
   data: AnkiExport,
   createSqlite: CreateSqlite,

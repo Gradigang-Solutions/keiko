@@ -39,7 +39,6 @@ const typeName = z.string().trim().min(1)
 
 const lower = (name: string) => name.trim().toLowerCase()
 
-/** A user note type that can change: built-in ones can't (duplicate one instead). */
 async function requireEditable(ctx: CommandContext, id: string): Promise<NoteType> {
   if (builtInNoteTypeIds.has(id)) {
     throw new CommandError('failed', 'Built-in note types can’t change: duplicate one instead')
@@ -60,13 +59,11 @@ function findTemplate(type: NoteType, name: string): NoteTypeTemplate {
   return template
 }
 
-/** Refuses a note type that can't work (repeated or special names, unknown fields, cloze rules). */
 function assertWorks(type: Pick<NoteTypeSnapshot, 'kind' | 'fields' | 'templates'>) {
   const problem = noteTypeProblem(type)
   if (problem) throw new CommandError('failed', problem)
 }
 
-/** Writes the change to a user note type's name, lists or styling; false when nothing changes. */
 async function update(
   ctx: CommandContext,
   type: NoteType,
@@ -88,7 +85,7 @@ async function update(
   return true
 }
 
-/** Adds the cards a note type's templates now make for each of its notes (never removes any). */
+// Never removes any.
 async function addMissingCards(ctx: CommandContext, typeId: string) {
   const type = (await noteTypeOf(ctx.store, typeId))!
   for (const note of await ctx.store.where('notes', 'noteTypeId', typeId)) {
@@ -103,7 +100,6 @@ export const noteTypeCreate = defineCommand({
   schema: z
     .object({
       name: typeName,
-      /** Copies this note type's fields, templates and styling. */
       from: entityId.optional(),
       kind: z.enum(['normal', 'cloze']).optional(),
       fields: z
@@ -115,7 +111,6 @@ export const noteTypeCreate = defineCommand({
         .min(1)
         .optional(),
       css: z.string().optional(),
-      /** Chosen by the caller to make retries safe; generated otherwise. */
       noteTypeId: newId.optional(),
     })
     .refine((p) => p.from !== undefined || (p.fields !== undefined && p.templates !== undefined), {
@@ -127,8 +122,7 @@ export const noteTypeCreate = defineCommand({
   async execute({ name, from, kind, fields, templates, css, noteTypeId: requested }, ctx) {
     const existing = requested ? await ctx.store.get('noteTypes', requested) : undefined
     if (existing && !existing.deleted) return { noteTypeId: existing.id }
-    // A note type is identified by its name: creating one that exists returns it. Made on two
-    // devices, it's one note type once they sync (its id comes from its name).
+    // Identified by name, so the same note type made on two devices is one once they sync.
     const same = (await allNoteTypes(ctx.store)).find((type) => lower(type.name) === lower(name))
     if (same) return { noteTypeId: same.id }
     const base = from ? noteTypeSnapshotOf(await requireNoteType(ctx.store, from)) : null
@@ -179,7 +173,6 @@ export const noteTypeUpdate = defineCommand({
     .object({
       noteTypeId: entityId,
       css: z.string().optional(),
-      /** Changes to templates, each named by its current name. */
       templates: z
         .array(
           z.object({
@@ -190,11 +183,7 @@ export const noteTypeUpdate = defineCommand({
           }),
         )
         .optional(),
-      /**
-       * How its own colours meet the theme, each on by default: `paper` (plain white and black give
-       * way to the theme's), `text` (other text colours kept readable), `drawings` (pictures drawn
-       * on white turned light on the dark theme). Those not given stay as they are.
-       */
+      /** Each on by default; those not given stay as they are. */
       colors: z
         .object({
           paper: z.boolean().optional(),
@@ -202,10 +191,7 @@ export const noteTypeUpdate = defineCommand({
           drawings: z.boolean().optional(),
         })
         .optional(),
-      /**
-       * Whether its cards' sounds play on their own: as Review's setting says on each device
-       * (true, the default), or never (false).
-       */
+      /** True follows each device's Review setting; false never plays. */
       autoplay: z.boolean().optional(),
     })
     .refine(
@@ -227,7 +213,6 @@ export const noteTypeUpdate = defineCommand({
       if (edit.front !== undefined) template.front = edit.front
       if (edit.back !== undefined) template.back = edit.back
     }
-    // Only the choices given change; the others stay as they are.
     const chosen = Object.fromEntries(
       Object.entries(colors ?? {}).filter(([, on]) => on !== undefined),
     ) as NoteTypeColors
@@ -264,10 +249,6 @@ export const noteTypeDelete = defineCommand({
   },
 })
 
-/**
- * Removes those of the note types that have no notes (so no cards); built-in ones and those with
- * notes stay. Returns how many it removed.
- */
 export const noteTypeUnusedDelete = defineCommand({
   id: 'noteType.unused.delete',
   title: 'Remove unused note types',
@@ -317,7 +298,6 @@ export const noteTypeFieldRename = defineCommand({
   async execute({ noteTypeId, field: current, name }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     const field = type.fields.find((f) => lower(f.name) === lower(current))
-    // Renaming again: the field already has the new name.
     if (!field && type.fields.some((f) => f.name === name)) return
     if (!field) throw new CommandError('notFound', `${type.name} has no field "${current}"`)
     if (field.name === name) return
@@ -399,7 +379,6 @@ export const noteTypeTemplateAdd = defineCommand({
     // A new id, never a removed template's (its cards' ids are taken).
     const template = { id: ctx.ids.next(), name, front, back }
     await update(ctx, type, { templates: [...type.templates, template] })
-    // Each note whose fields fill the new front gets its card.
     await addMissingCards(ctx, noteTypeId)
   },
 })
@@ -418,7 +397,6 @@ export const noteTypeTemplateRemove = defineCommand({
     if (type.templates.length === 1) {
       throw new CommandError('failed', 'A note type needs a card template')
     }
-    // Its cards go; a note left with none goes too.
     for (const note of await ctx.store.where('notes', 'noteTypeId', noteTypeId)) {
       if (note.deleted) continue
       const cards = (await ctx.store.where('cards', 'noteId', note.id)).filter((c) => !c.deleted)
@@ -451,7 +429,6 @@ export const noteTypeList = defineQuery({
       fields: type.fields.map((f) => f.name),
       templates: type.templates.map((t) => t.name),
       notes: counts.get(type.id) ?? 0,
-      /** Its notes came with an import (an Anki package's note type). */
       imported: imported.has(type.id),
       colors: colorsOf(type),
     }))
@@ -465,7 +442,6 @@ export const noteTypeGet = defineQuery({
   async run({ noteTypeId }, ctx) {
     const type = await noteTypeOf(ctx.store, noteTypeId)
     if (!type) throw new CommandError('notFound', `No note type ${noteTypeId}`)
-    // How many notes use it, and how many cards each template makes (`cloze` for a cloze type's).
     let notes = 0
     const cards: Record<string, number> = {}
     for (const note of await ctx.store.where('notes', 'noteTypeId', noteTypeId)) {
@@ -479,10 +455,7 @@ export const noteTypeGet = defineQuery({
     }
     return { ...type, notes, cards }
   },
-  /**
-   * Its fields (with their format: Markdown, or an imported field's HTML), templates and CSS as
-   * written, for an edit (`noteType.update`) to start from; templates and cards by template name.
-   */
+  // As written, for an edit (`noteType.update`) to start from.
   forAi: (type) => ({
     id: type.id,
     name: type.name,
@@ -494,7 +467,6 @@ export const noteTypeGet = defineQuery({
     colors: colorsOf(type),
     autoplay: type.autoplay !== false,
     notes: type.notes,
-    // A cloze type's under `cloze`.
     cards: Object.fromEntries(
       Object.entries(type.cards).map(([slot, n]) => [
         type.templates.find((t) => t.id === slot)?.name ?? slot,
@@ -504,7 +476,6 @@ export const noteTypeGet = defineQuery({
   }),
 })
 
-/** A note's fields as one line of plain text: what names it in a list. */
 const noteLine = (fields: Record<string, string>, type: NoteType) =>
   type.fields
     .map((field) => fieldText(fields[field.id] ?? '', field.format).replaceAll('\n', ' '))
@@ -514,11 +485,7 @@ const noteLine = (fields: Record<string, string>, type: NoteType) =>
 export const noteTypeCardList = defineQuery({
   id: 'noteType.card.list',
   title: 'Cards of a note type',
-  // Cards a note type makes, to pick one to look at, in its notes' order: each named by its
-  // note's fields and its template, with its note's place (`index`) to step on from. `query` keeps
-  // the notes whose fields contain it, `slot` one template's cards (a cloze type's: any), `offset`
-  // skips that many notes. Reading stops once `limit` cards are found: a large type isn't read
-  // whole for a page.
+  // Reading stops once `limit` cards are found: a large type isn't read whole for a page.
   schema: z.object({
     noteTypeId: entityId,
     query: z.string().max(200).optional(),
@@ -542,7 +509,6 @@ export const noteTypeCardList = defineQuery({
       index: number
     }[] = []
     let index = offset
-    // Whether reading stopped before the end: more cards may match.
     let more = false
     for (; index < notes.length; index++) {
       if (found.length === limit) {

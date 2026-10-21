@@ -6,11 +6,6 @@ import { useId, useRef, useState } from 'react'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 
-/**
- * Topics as chips (a note's tags). Typing filters the existing topics in a floating list; Enter
- * adds the highlighted one, or the text as typed: a topic that doesn't exist yet is created when
- * the note is saved, and its chip is dashed until then.
- */
 export function TopicsInput({
   label,
   value,

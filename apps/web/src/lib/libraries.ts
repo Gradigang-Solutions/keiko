@@ -1,32 +1,18 @@
 import { createUuidV7Ids } from '@keiko/core'
 import type { SqliteDriver } from '@keiko/store-sqlite'
 
-/**
- * The libraries this browser holds, one per account that signed in here, and those without an
- * account (made by the user, or kept after their account was deleted): each its own SQLite databases (its synced store, its device-only store, its AI's
- * keys and log) and folder of files, `libraryDatabases`, so nothing is ever merged across
- * accounts. The registry, a small database of its own, lists them, says which one is open, and
- * keeps the device's id (one per browser, whichever account uses it).
- *
- * Databases are named by a random library id, not by account: a library made without an
- * account becomes an account's when it's attached, without renaming anything.
- */
+// Named by a random id, not by account: a library made without an account becomes an account's
+// when attached, without renaming anything.
 export interface Library {
   id: string
-  /** The account it belongs to; null for one made without an account, until it's attached. */
   accountId: string | null
   createdAt: number
-  /** When the app last opened it. */
   openedAt: number
-  /** Its account's name, email and avatar, for the account switcher (null until signed in). */
   profile: Profile | null
-  /** A library without an account: its name, as the user gave it (absent: none given). */
   name?: string | null
-  /** Made to be used without an account: its first start records that (`account.useOffline`). */
   startOffline?: boolean
 }
 
-/** What a library is called on screen: its account's name, or for one without, its own. */
 export function libraryLabel(library: Library, unnamed: string): string {
   if (library.accountId !== null) return library.profile?.name || unnamed
   return library.name || library.profile?.name || unnamed
@@ -38,22 +24,11 @@ export interface Profile {
   image: string | null
 }
 
-/**
- * A library's databases (paths in the origin's private file system, storage.md §2): its rows,
- * the copies kept before it was replaced, its AI keys and request log (never synced:
- * architecture/ai.md §2), its files' database (every file listed, the small ones' bytes) and the
- * folder of its larger files.
- */
 export const libraryDatabases = (library: Pick<Library, 'id'>) => ({
-  /**
-   * Its rows (synced, this device's, derived). Named apart from the event-log database earlier
-   * versions kept (`/library-<id>.sqlite`), which this version leaves alone.
-   */
+  // Named apart from the event-log database earlier versions kept, which is left alone.
   store: `/library-${library.id}-rows.sqlite`,
-  /** A copy kept before the library was replaced (`id`: when). */
   backup: (id: string) => `/library-${library.id}-backup-${id}.sqlite`,
   ai: `/library-${library.id}-ai.sqlite`,
-  /** The list of its files, with the small ones' bytes; larger ones are in `files`. */
   filesDb: `/library-${library.id}-files.sqlite`,
   files: `files-${library.id}`,
 })
@@ -61,54 +36,28 @@ export const libraryDatabases = (library: Pick<Library, 'id'>) => ({
 const ids = createUuidV7Ids()
 
 export interface Registry {
-  /** This browser's device id, made on its first start. */
   deviceId: string
-  /** The open library: the one to start on (a library made without an account, the first time). */
   open: Library
-  /** A library, as the registry has it now. */
   get(libraryId: string): Promise<Library | undefined>
-  /** This browser's libraries, the last opened first. */
   list(): Promise<Library[]>
-  /** Records the name, email and avatar of an account's library. */
   setProfile(accountId: string, profile: Profile): Promise<void>
-  /** The library of an account on this browser, if it has one. */
   forAccount(accountId: string): Promise<Library | undefined>
-  /** The library of an account on this browser, made if it has none (one per account). */
   libraryFor(accountId: string): Promise<Library>
-  /**
-   * A library made without an account becomes `accountId`'s (attaching it: server.md §3.4).
-   * Refused for a library that belongs to an account, or an account that has one here.
-   */
   attach(libraryId: string, accountId: string): Promise<void>
-  /** Opens another library at the next start (the caller reloads the page); it must exist. */
   switchTo(libraryId: string): Promise<void>
-  /** A new library without an account, named `name`, used without one from its first start. */
   create(name: string): Promise<Library>
-  /** Names a library without an account. */
   rename(libraryId: string, name: string): Promise<void>
-  /** A library made to be used without an account has started (and recorded it). */
   started(libraryId: string): Promise<void>
-  /**
-   * The library leaves its account (deleted): it's this device's alone, still showing the
-   * account's name. A later sign-in may attach it, as any library without an account.
-   */
   detach(libraryId: string): Promise<void>
-  /**
-   * Removes a library from this browser: the next start opens the one opened last (or a new one)
-   * and deletes its databases and files first (`removing`), as nothing has them open then.
-   */
+  // Its files are deleted at the next start (`removing`), when nothing has them open.
   remove(libraryId: string): Promise<void>
-  /** The libraries removed whose databases and files are still to delete. */
   removing: string[]
-  /** A removed library's databases and files are gone. */
   removed(libraryId: string): Promise<void>
 }
 
-/** A library from its stored row. */
 const parse = (row: Record<string, unknown> | undefined) =>
   row ? (JSON.parse(row['body'] as string) as Library) : undefined
 
-/** Opens the registry, making the device id and a first library on this browser's first start. */
 export function openRegistry(db: SqliteDriver): Registry {
   db.exec('CREATE TABLE IF NOT EXISTS system (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
   db.exec(
@@ -130,7 +79,6 @@ export function openRegistry(db: SqliteDriver): Registry {
         'INSERT OR REPLACE INTO libraries (id, accountId, openedAt, body) VALUES (?, ?, ?, ?)',
       )
       .run(library.id, library.accountId, library.openedAt, JSON.stringify(library))
-  /** Runs `work` in one transaction: synchronous, so nothing comes in between. */
   const atomically = <T>(work: () => T): T => {
     db.exec('BEGIN IMMEDIATE')
     try {
@@ -149,8 +97,7 @@ export function openRegistry(db: SqliteDriver): Registry {
       device = ids.next()
       setSystem('deviceId', device)
     }
-    // The library the pointer names; if it names none that exists, the one opened last, so a
-    // library on disk is never passed over for an empty one.
+    // Falls back to the one opened last, so a library on disk is never passed over for an empty one.
     const openId = systemValue('open')
     const last = parse(
       db.prepare('SELECT body FROM libraries ORDER BY openedAt DESC LIMIT 1').get(),
@@ -180,7 +127,7 @@ export function openRegistry(db: SqliteDriver): Registry {
     },
     forAccount: async (accountId) => forAccount(accountId),
     async libraryFor(accountId) {
-      // Looked up and made in one transaction, as `attach` checks: never two for one account.
+      // In one transaction, as `attach` checks: never two for one account.
       return atomically(() => {
         const existing = forAccount(accountId)
         if (existing) return existing
@@ -196,8 +143,6 @@ export function openRegistry(db: SqliteDriver): Registry {
       })
     },
     async attach(libraryId, accountId) {
-      // Only a library made without an account, for an account with none here: anything else
-      // would move one account's data under another's, or give an account two libraries.
       atomically(() => {
         const library = get(libraryId)
         if (!library) throw new Error(`No library ${libraryId} on this device`)
@@ -246,7 +191,6 @@ export function openRegistry(db: SqliteDriver): Registry {
       atomically(() => {
         const library = get(libraryId)
         if (!library) throw new Error(`No library ${libraryId} on this device`)
-        // The name only: the account's email and picture went with it.
         const profile = library.profile && { name: library.profile.name, email: null, image: null }
         put({ ...library, accountId: null, profile })
       })

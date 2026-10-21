@@ -8,30 +8,27 @@ import { isPage } from '../paging.ts'
 import { compactForAi, fitForAi, type ReadOn } from './views.ts'
 
 /**
- * The most of a tool's result the model reads; past it, it's told to narrow its call. The in-app
- * assistant runs on the user's API key, every result sent again with each later request of the
- * chat: it reads less. An MCP client brings its own model and subscription, and a cut costs it
- * data it can't always get by narrowing (owner's choice, 2026-10-20).
+ * Past it, the model is told to narrow its call. The in-app assistant runs on the user's API key
+ * and resends every result with each later request: it reads less. An MCP client brings its own
+ * model, and a cut costs it data it can't always get by narrowing.
  */
 const MAX_RESULT = { ai: 20_000, mcp: 100_000 } as const
 
-/** Providers allow letters, digits, `_` and `-` in tool names: `note.create` is `note_create`. */
+/** Providers allow letters, digits, `_` and `-` in tool names. */
 export const toolName = (id: string) => id.replaceAll('.', '_')
 
 interface Entry {
   id: string
   kind: 'query' | 'proposed' | 'direct'
-  /** Whether it takes params: a model sends `{}` to one that doesn't. */
+  /** A model sends `{}` to one that doesn't. */
   takesParams: boolean
-  /** The params it has to read the rest of a cut result with (`fitForAi`). */
   readOn: ReadOn
   tool: Tool
 }
 
-/** Params that page a list (paging.ts) or pick a tree's subtree, rather than narrow it. */
+/** Params that page a list or pick a subtree, rather than narrow it. */
 const PAGING_KEYS = new Set(['limit', 'cursor', 'rootId'])
 
-/** Which params a schema has to read the rest of a cut result with. */
 function readOnOf(schema: z.ZodType | undefined): ReadOn {
   const inner = schema instanceof z.ZodOptional ? (schema.unwrap() as z.ZodType) : schema
   const keys = inner instanceof z.ZodObject ? Object.keys(inner.shape) : []
@@ -50,16 +47,13 @@ const descriptions = {
 
 let entries: Entry[] | undefined
 
-/** The queries' AI views (`forAi`), by id. */
 const views = new Map(
   queries.flatMap((query) => (query.forAi ? [[query.id, query.forAi] as const] : [])),
 )
-/** The queries whose result is material an answer cites (`cites`), by id. */
 const citing = new Map(
   queries.flatMap((query) => (query.cites ? [[query.id, query.cites] as const] : [])),
 )
 
-/** Every query and command an AI or MCP may call, as tools (architecture/ai.md §4); built once. */
 function registryTools(): Entry[] {
   entries ??= [
     ...queries
@@ -85,8 +79,8 @@ function registryTools(): Entry[] {
     readOn: readOnOf(schema),
     tool: {
       name: toolName(id),
-      // The id is the tool's name already (`note_create`); a schema's own description says how
-      // the command is meant to be used (`card.reposition`'s calls stack).
+      // The id is the tool's name already; a schema's own description says how the command is meant
+      // to be used.
       description: [`${title}.`, schema?.description, descriptions[kind]].filter(Boolean).join(' '),
       parameters: parametersOf(schema),
     },
@@ -105,14 +99,9 @@ function parametersOf(schema: z.ZodType | undefined): Record<string, unknown> {
   return json
 }
 
-/** A result at most `MAX_RESULT` long for `actor`, its largest lists and texts cut past it (`fitForAi`). */
 const cut = (result: unknown, actor: 'ai' | 'mcp', readOn?: ReadOn) =>
   fitForAi(compactForAi(result), MAX_RESULT[actor], readOn)
 
-/**
- * A query's result as the AI or an MCP client reads it: its view, then fitted (ai/views.ts); and
- * what it is, for the chat to show (how many items it listed, the material it was).
- */
 async function readQuery(
   bus: Bus,
   entry: Entry,
@@ -128,18 +117,13 @@ async function readQuery(
     info: {
       kind: 'read',
       ...(Array.isArray(result) ? { count: result.length } : {}),
-      // A page counts its rows.
       ...(isPage(result) ? { count: Object.values(result).find(Array.isArray)?.length ?? 0 } : {}),
       ...(material ? { material: { id: material.materialId, title: material.title } } : {}),
     },
   }
 }
 
-/** What a proposed change found as it was made exact (a query's cards), as a sentence to add. */
-/**
- * What a proposed change found as it was made exact, and what it returns as it will on applying
- * (a create's new id), for later changes in the proposal to name.
- */
+/** Also what it returns as it will on applying (a create's new id), for later changes to name. */
 const found = (outcome: { summary?: string; result?: unknown }) =>
   `${outcome.summary ? ` ${outcome.summary}` : ''}${
     outcome.result !== undefined && outcome.result !== null
@@ -147,31 +131,21 @@ const found = (outcome: { summary?: string; result?: unknown }) =>
       : ''
   }`
 
-/** A refused call as a tool error, with its reason, for the model to fix the call. */
 function refused(error: unknown): ToolOutcome {
   if (!(error instanceof CommandError)) throw error
   const issues = error.issues.length > 0 ? `\n${error.issues.join('\n')}` : ''
   return { content: `Refused (${error.code}): ${error.message}${issues}`, error: true }
 }
 
-/**
- * The library as an answer's tools, called through the bus as `actor`: queries read, `propose` commands
- * become items of one proposal per answer (`proposalId` once one is made, or the pending one given,
- * which the answer adds to), the others run. `include` narrows the tools a task offers. A refusal
- * goes back to the model as a tool error, with its reason, for it to fix the call.
- */
+/** `propose` commands become items of one proposal per answer; the others run. */
 export function agentTools(
   bus: Bus,
   options: {
     actor?: 'ai' | 'mcp'
     chatId?: string
-    /** Which tools a task offers: by id, and whether each reads, is proposed or applies. */
     include?: (id: string, kind: Entry['kind']) => boolean
-    /** A pending proposal to add this answer's changes to. */
     proposalId?: string
-    /** The chat's task, kept on the proposals the answer makes (`source.task`). */
     task?: string
-    /** The tools loaded from the start; the others are deferred, found when needed (`Tool`). */
     core?: readonly string[]
   } = {},
 ): AgentTools & { proposalId(): string | null } {
@@ -179,7 +153,6 @@ export function agentTools(
   const offered = registryTools().filter((entry) => options.include?.(entry.id, entry.kind) ?? true)
   const byName = new Map(offered.map((entry) => [entry.tool.name, entry]))
   let proposalId: string | null = options.proposalId ?? null
-  // Whether this answer proposed anything (to a proposal given, or one it made).
   let proposed = false
   return {
     definitions: offered.map((entry) =>
@@ -196,8 +169,8 @@ export function agentTools(
       try {
         if (entry.kind === 'query') return await readQuery(bus, entry, input, actor)
         const outcome = await bus.call(actor, entry.id, input, {
-          // The answer's proposal, while it's pending: closed by any route (withdrawn whole or
-          // change by change, applied, rejected), the next change starts another.
+          // The answer's proposal, while it's pending: once closed by any route, the next change
+          // starts another.
           ...(proposalId ? { proposalId, startIfClosed: true } : {}),
           ...(options.chatId ? { chatId: options.chatId } : {}),
           ...(options.task ? { task: options.task } : {}),
@@ -221,12 +194,11 @@ export function agentTools(
   }
 }
 
-/** A tool as an MCP client sees it (`tools/list`). */
 export interface McpTool {
   name: string
   description: string
   inputSchema: Record<string, unknown>
-  /** Queries only read; a proposed change writes nothing until the user applies it. */
+  /** A proposed change writes nothing until the user applies it. */
   readOnly: boolean
 }
 
@@ -247,9 +219,8 @@ const retryParam = {
 }
 
 /**
- * How a dry run names each synced table's rows; null for the bookkeeping a change makes along the
- * way (its proposal, reviews, imports' records, media rows). Every synced table is named here, so
- * a new one is a choice made, not a change left out.
+ * Null for the bookkeeping a change makes along the way. Every synced table is named here, so a new
+ * one is a choice made, not a change left out.
  */
 const changeNames: Record<SyncedTable, [string, string] | null> = {
   notes: ['note', 'notes'],
@@ -268,7 +239,6 @@ const changeNames: Record<SyncedTable, [string, string] | null> = {
   media: null,
 }
 
-/** What a dry run would write, as words: "1,996 notes and 1 topic" (the user's data, not counts). */
 function changeCount(changes: Record<string, number>): string {
   const parts = Object.entries(changes).flatMap(([table, n]) => {
     const names = isSynced(table as TableName) ? changeNames[table as SyncedTable] : null
@@ -286,7 +256,6 @@ const dryRunParam = {
     "True to check the change without proposing it: the reply says what it would find (a query's cards and notes) and touch, and nothing is stored.",
 }
 
-/** A proposed command's parameters, with the proposal to add the change to and a retry id. */
 function withProposalParam(parameters: Record<string, unknown>): Record<string, unknown> {
   const properties = (parameters['properties'] ?? {}) as Record<string, unknown>
   for (const name of [PROPOSAL_PARAM, RETRY_PARAM, DRY_RUN_PARAM]) {
@@ -303,20 +272,13 @@ function withProposalParam(parameters: Record<string, unknown>): Record<string, 
   }
 }
 
-/**
- * The library as an MCP client's tools, called through the bus as `mcp`: queries read, `propose`
- * commands become proposal items. The client groups its changes: a change names the pending
- * proposal it joins (`proposalId`, from an earlier reply), or starts one. A refusal goes back as a
- * tool error, with its reason, for the client's model to fix the call.
- */
+/** A change joins the pending proposal it names (`proposalId`), or starts one. */
 export function mcpTools(
   options: {
-    /** Which tools it offers: by id, and whether each reads, is proposed or applies. */
     include?: (id: string, kind: Entry['kind']) => boolean
   } = {},
 ): {
   definitions: McpTool[]
-  /** Runs a tool on `bus` for `client` (the name it registered with: its proposals name it). */
   run(bus: Bus, name: string, input: unknown, client?: string): Promise<ToolOutcome>
 } {
   const offered = registryTools().filter((entry) => options.include?.(entry.id, entry.kind) ?? true)

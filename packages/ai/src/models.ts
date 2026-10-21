@@ -6,10 +6,7 @@ import {
   type Usage,
 } from './types.ts'
 
-/**
- * A model's list prices, in USD per million tokens: input, cache writes (kept 5 minutes, and an
- * hour), cache reads, output. `long`: other prices for a request whose input is over `over` tokens.
- */
+/** USD per million tokens. `long`: other prices for input over `over` tokens. */
 export interface Price {
   input: number
   write: number
@@ -19,33 +16,27 @@ export interface Price {
   long?: { over: number } & Omit<Price, 'long'>
 }
 
-/** When the prices below were taken from the providers' pricing pages (they change). */
+/** Prices change: taken from the providers' pages on this date. */
 export const PRICES_AS_OF = '2026-10-18'
 
-/**
- * A model Keiko offers: only those known to stream, reason, call tools and search the web
- * (architecture/ai.md §3). `files`: reads PDFs itself; otherwise a document is sent as its text
- * (none of today's need it).
- */
+/** Only models known to stream, reason, call tools and search; `files`: reads PDFs itself. */
 export interface Model {
   id: string
   provider: ProviderId
   name: string
-  /** Its name without the provider's, where the composer has little room (`Haiku 5.5`). */
   short?: string
   files: boolean
-  /** The reasoning levels it takes (a model that offers fewer lists those). */
   efforts: readonly Reasoning[]
   price: Price
 }
 
-/** Providers by their own names (brands: never translated). */
+/** Brands: never translated. */
 export const providerNames: Record<ProviderId, string> = {
   anthropic: 'Anthropic',
   openai: 'OpenAI',
 }
 
-/** The curated list, updated as providers release models; cheapest first within a provider. */
+/** Cheapest first within a provider. */
 const all = reasoningLevels
 
 export const models: readonly Model[] = [
@@ -139,7 +130,6 @@ export const models: readonly Model[] = [
   },
 ]
 
-/** Each provider's default for every kind of work: its cheapest (owner's choice, 2026-10-14). */
 export const defaultModels: Record<ProviderId, string> = {
   anthropic: 'claude-haiku-5-5',
   openai: 'gpt-6-luna',
@@ -147,10 +137,7 @@ export const defaultModels: Record<ProviderId, string> = {
 
 export const modelOf = (id: string): Model | undefined => models.find((model) => model.id === id)
 
-/**
- * The model for `feature` on this device: the one chosen, when its provider is connected here,
- * else the default of the first connected provider (Anthropic first); null when none is.
- */
+/** The chosen one if its provider is connected, else the first connected provider's default. */
 export function modelFor(
   feature: Feature,
   chosen: Partial<Record<Feature, string | null>>,
@@ -162,10 +149,8 @@ export function modelFor(
   return provider ? modelOf(defaultModels[provider])! : null
 }
 
-/** A price per million tokens, per token. */
 const perToken = (perMillion: number) => perMillion / 1_000_000
 
-/** What a request cost, in USD, by what it was charged for (list prices, `PRICES_AS_OF`). */
 export interface Cost {
   input: number
   write: number
@@ -173,15 +158,11 @@ export interface Cost {
   output: number
 }
 
-/**
- * What a request with `usage` cost on `model` at its list prices: its input not read from the
- * cache, its cache writes (those kept an hour at their price), its cache reads, its output. Null
- * for a model Keiko no longer offers. An estimate: the provider's dashboard has the bill.
- */
+/** An estimate at list prices; null for a model no longer offered. */
 export function costOf(modelId: string, usage: Usage): Cost | null {
   const model = modelOf(modelId)
   if (!model) return null
-  // Counts a request was logged without (cache writes, before they were recorded) are none.
+  // Older log entries lack some counts.
   const input = usage.input ?? 0
   const cached = usage.cached ?? 0
   const written = usage.cacheWrite ?? 0

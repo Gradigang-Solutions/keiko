@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Keiko is an offline-first spaced repetition app (Anki-like core) with a course layer built on tags and an AI assistant. Read `docs/README.md` first, then `docs/progress.md` (what's done, decisions made, what's next); screen specs are in `docs/screens/`, the command catalog in `docs/commands/`, architecture in `docs/architecture/`.
+Keiko is an offline-first spaced repetition app (Anki-like core) with a course layer built on tags and an AI assistant. Read `docs/README.md` first; the command catalog is in `docs/commands/`, architecture in `docs/architecture/`.
 
 ## Repository
 
@@ -15,11 +15,11 @@ apps/
   mcp/            the MCP server: queries and commands as tools on a library per user, mounted by the server at `/mcp`
   mobile/         later: React Native (Expo)
 packages/
-  core/           domain model, tables and row shapes, derived data, FSRS scheduling — no framework code
-  commands/       command + query registry and the bus, and the AI tools, chats and views built on them — no framework code
+  core/           domain model, tables and row shapes, derived data, FSRS scheduling - no framework code
+  commands/       command + query registry and the bus, and the AI tools, chats and views built on them - no framework code
   data/           storage-neutral: the sync engine, the sync server's rules, and a test sync server
   store-sqlite/   the store on SQLite (Store / DeviceStore) over a synchronous driver: node:sqlite, opfs-sahpool in the web app's worker, expo-sqlite later
-  anki/           Anki package reader (.apkg, .colpkg, every generation) — no framework code; Node adapter in `anki/node`
+  anki/           Anki package reader (.apkg, .colpkg, every generation) - no framework code; Node adapter in `anki/node`
   ai/             AI providers, the agent loop, prompts
   markdown/       Markdown + KaTeX + HTML rendering and sanitising
   i18n/           interface languages: message catalogs (FormatJS), language resolution, direction
@@ -30,14 +30,14 @@ packages/
 
 Commands (Node ≥ 24, pnpm 12; use `pnpm run <script>`, pnpm 12 has no `-s`):
 
-- `pnpm install` — install the workspace.
-- `pnpm test` — Vitest, run once (`pnpm test:watch` to watch). Tests live in `packages/*/test/` or next to source as `*.test.ts`.
-- `pnpm test:server` — the tests that need the local stack (`docker compose up`): Postgres and Garage. CI runs both.
-- `pnpm typecheck` — `tsc -b` over the project references.
-- `pnpm lint` — oxlint + prettier check; `pnpm format` to fix formatting.
-- `pnpm build` — tsdown builds each package to `dist/`.
-- `pnpm check:catalog` — fails if a registered command or query id is missing from `docs/commands/`.
-- `pnpm --filter @keiko/web dev` — the web app on `http://localhost:5173`, with `/api` sent to a local server on port 3000 (`docker compose --profile server up`). In development, `keiko` in the browser's console is the running device (`keiko.bus.execute(…)`).
+- `pnpm install` - install the workspace.
+- `pnpm test` - Vitest, run once (`pnpm test:watch` to watch). Tests live in `packages/*/test/` or next to source as `*.test.ts`.
+- `pnpm test:server` - the tests that need the local stack (`docker compose up`): Postgres and Garage. CI runs both.
+- `pnpm typecheck` - `tsc -b` over the project references.
+- `pnpm lint` - oxlint + prettier check; `pnpm format` to fix formatting.
+- `pnpm build` - tsdown builds each package to `dist/`.
+- `pnpm check:catalog` - fails if a registered command or query id is missing from `docs/commands/`.
+- `pnpm --filter @keiko/web dev` - the web app on `http://localhost:5173`, with `/api` sent to a local server on port 3000 (`docker compose --profile server up`). In development, `keiko` in the browser's console is the running device (`keiko.bus.execute(…)`).
 
 Packages import each other's TypeScript source in dev and tests through the `@keiko/source` export condition (`customConditions` in tsconfig, `resolve.conditions` in Vitest), so no build is needed before typechecking or testing.
 
@@ -51,7 +51,7 @@ Rules:
 
 - Every action that changes state (settings, cards, notes, etc.) is a command registered in the command registry. Never change state directly from a component, hook, route handler, or keybinding.
 - A command is defined in `packages/commands/src/<namespace>/` with:
-  - `id`: `<namespace>.<object>.<verb>` — camelCase segments, **verb last**, singular namespace (e.g. `card.create`, `card.tags.update`, `settings.appearance.fontSize.set`). Local UI state uses `ui.*`, navigation uses `nav.*`. Ids are a public API; don't rename them without asking me.
+  - `id`: `<namespace>.<object>.<verb>` - camelCase segments, **verb last**, singular namespace (e.g. `card.create`, `card.tags.update`, `settings.appearance.fontSize.set`). Local UI state uses `ui.*`, navigation uses `nav.*`. Ids are a public API; don't rename them without asking me.
   - `title`: human-readable, used by the palette and menus.
   - `schema`: a zod schema for params. Required for every command that takes params.
   - its properties (`docs/commands/README.md`): `writes` (runs in a store transaction), `ai` (`'run'`, `'propose'` or `'never'`: how AI and MCP may call it), and when they apply `undo: false` (a writing run is undoable by default), `confirm` (needs the user's confirmation), `long` (progress and cancel).
@@ -101,7 +101,7 @@ Before adding more than 3 tests in one task, stop and tell me which ones you pla
 ## UI
 
 - Web UI components are built on **shadcn/ui** (in `packages/ui-web`), themed with our design tokens so they match `docs/design/design-system.md`. The `shadcn` MCP server is configured in `.mcp.json`: use it to look up, search and add components instead of writing them from scratch. Add components from `apps/web` (`pnpm dlx shadcn@latest add <name>`): they land in `packages/ui-web`. Components import `cn` from shadcn's `cn` package.
-- Follow `docs/design/design-system.md` and the screen inventories. Mockups in `docs/design/mockups/` are the visual reference; inventories win when they disagree.
+- Follow `docs/design/design-system.md`.
 - Every shortcut is bound to a command id. Visible shortcut hints use the shared kbd component.
 - The review card never moves: side panels overlay, never reflow.
 - Card fields are Markdown source (KaTeX, HTML) rendered by `packages/markdown`.
@@ -122,7 +122,5 @@ Imports across folders use the `@/` alias (`@/lib/read`, `@/features/decks`), wi
 
 ## Docs
 
-- `docs/progress.md` tracks what has been built and why. Read it at the start of a task. At the end of a task, update its Status, add any decisions made (with the reason) and set Next, in the same change. Keep it surface-level: no file lists or code detail.
-- `docs/commands/` lists each command's id, title, properties, keys and screens, never its param or return shapes, and has no code examples: the zod schemas in `packages/commands` are the only contract. Design params from what the intent needs (self-contained), not from mockups or prose.
-- When behaviour of a screen changes, update its inventory in `docs/screens/` (including the Decisions log) in the same change.
+- `docs/commands/` lists each command's id, title, properties and keys, never its param or return shapes, and has no code examples: the zod schemas in `packages/commands` are the only contract. Design params from what the intent needs (self-contained), not from prose.
 - Ask before changing anything in `docs/architecture/`.

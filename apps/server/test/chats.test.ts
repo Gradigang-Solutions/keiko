@@ -21,11 +21,9 @@ test('chats keep each message once, outside the library: an Upload leaves them',
   const session = await signIn(userId)
   await session.chats.save('chat-1', { at: Date.now(), title: 'Por vs. para' })
   await session.chats.append('chat-1', [message('m1'), message('m2')])
-  // A retried request adds nothing.
   const again = await session.chats.append('chat-1', [message('m2')])
   expect(again).toMatchObject({ id: 'chat-1', messages: 2, deleted: false })
 
-  // The library is replaced from a device: chats aren't library data.
   const device = createTestApp({ server: { forUser: () => session.sync }, deviceId: 'mac' })
   await device.bus.execute('deck.create', { name: 'Mine', color: 'blue' })
   await device.bus.execute(
@@ -40,7 +38,6 @@ test('chats keep each message once, outside the library: an Upload leaves them',
   const { messages } = await session.chats.messages('chat-1', 0)
   expect(messages.map((stored) => stored.id)).toEqual(['m1', 'm2'])
 
-  // Another user sees none of them.
   const other = await signIn(await newUser())
   expect((await other.chats.list(0)).chats).toEqual([])
 })

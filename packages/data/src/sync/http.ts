@@ -1,7 +1,7 @@
 import { hex, packFiles, sha256, unpackFiles, type PackedFile } from '@keiko/core'
 import type { ServerStatus, SyncServer } from './types.ts'
 
-/** What the client needs of `fetch` (packages here have no DOM types). */
+/** Packages here have no DOM types. */
 export type Fetch = (
   input: string,
   init: { method: string; headers: Record<string, string>; body?: string | Uint8Array },
@@ -13,19 +13,11 @@ export type Fetch = (
 }>
 
 export interface HttpSyncServerOptions {
-  /** The API's URL (`PUBLIC_URL`). */
   url: string
-  /** Defaults to the global `fetch`; tests pass the server app's own. */
   fetch?: Fetch
-  /** Headers for every request: the session (a bearer token on mobile). */
   headers?: () => Record<string, string> | Promise<Record<string, string>>
 }
 
-/**
- * A request the server answered with an error: `status` says which (401: sign in again), and
- * `reason` what kind, when the server names one (`anotherAccount`: the session is another
- * account's than the library's).
- */
 export class SyncHttpError extends Error {
   readonly status: number
   readonly reason: string | null
@@ -37,16 +29,9 @@ export class SyncHttpError extends Error {
   }
 }
 
-/**
- * The reason the server gives for refusing an action that needs a sign-in from the last few
- * minutes (deleting the account, a new recovery key, adding a passkey): ours in `reason`.
- */
 export const FRESH_SIGN_IN = 'freshSignIn'
 
-/**
- * What kind of refusal an error answer is: ours name it in `reason`; Better Auth's in `code`,
- * where its `SESSION_EXPIRED` (an old session for deleting the account) is our `freshSignIn`.
- */
+// Better Auth's `SESSION_EXPIRED` (an old session for deleting the account) is our `freshSignIn`.
 export function refusalReason(
   answer: { reason?: string | undefined; code?: string | undefined } | null,
 ): string | null {
@@ -55,10 +40,6 @@ export function refusalReason(
   return answer?.code ?? null
 }
 
-/**
- * JSON requests to the API as the signed-in user; an error answer becomes `failed(status,
- * message)`, with the server's message (ours: `error`; Better Auth's: `message`).
- */
 export function createApiClient(
   options: HttpSyncServerOptions,
   failed: (status: number, message: string, reason: string | null) => Error,
@@ -68,10 +49,6 @@ export function createApiClient(
     options.fetch ??
     ((input, init) => (globalThis as unknown as { fetch: Fetch }).fetch(input, init))
   const base = options.url.replace(/\/$/, '')
-  /**
-   * `body`: JSON, or bytes as they are (a batch of files). `as`: the answer as JSON, or its
-   * bytes.
-   */
   return async function request<R>(
     method: 'GET' | 'POST' | 'DELETE',
     path: string,
@@ -105,7 +82,6 @@ export function createApiClient(
   }
 }
 
-/** The sync server over HTTP (server.md §4), for one signed-in user. */
 export function createHttpSyncServer(options: HttpSyncServerOptions): SyncServer {
   const request = createApiClient(
     options,
@@ -125,10 +101,6 @@ export function createHttpSyncServer(options: HttpSyncServerOptions): SyncServer
   }
 }
 
-/**
- * The account refused a request; the message says what to do. `status` 401: sign in again;
- * `reason` `freshSignIn` (`FRESH_SIGN_IN`): the action needs a sign-in from the last few minutes.
- */
 export class AccountError extends Error {
   readonly status: number
   readonly reason: string | null
@@ -140,25 +112,20 @@ export class AccountError extends Error {
   }
 }
 
-/** A device of the account, as the server lists it. */
 export interface DeviceInfo {
   deviceId: string
   name: string
   platform: string
-  /** Its last sync request, ms; null before its first. */
+  /** null before its first sync. */
   lastSyncAt: number | null
 }
 
-/** An app connected to the account: an MCP client the user allowed (server.md §3.3). */
 export interface ConnectionInfo {
   clientId: string
-  /** The name it registered with ("Claude"). */
   name: string
-  /** When the user allowed it, ms. */
   connectedAt: number
 }
 
-/** The signed-in account on the server (server.md §3), as the account commands use it. */
 export function createHttpAccountService(options: HttpSyncServerOptions) {
   const request = createApiClient(options, (status, message, reason) =>
     // Better Auth's answer to an old session: deleting needs a fresh sign-in.
@@ -191,7 +158,6 @@ export function createHttpAccountService(options: HttpSyncServerOptions) {
   }
 }
 
-/** The server refused a file request, or the store an upload. */
 export class FileError extends Error {
   readonly status: number
   constructor(status: number, message: string) {
@@ -201,11 +167,6 @@ export class FileError extends Error {
   }
 }
 
-/**
- * The signed-in user's files on the server (server.md §5): small ones in batches through the
- * server, others straight from the object store through URLs the server signs. A file's id is
- * its SHA-256.
- */
 export function createHttpFiles(options: HttpSyncServerOptions) {
   const request = createApiClient(options, (status, message) => new FileError(status, message))
   // The store gets no session: the signed URL is the permission.
@@ -213,7 +174,6 @@ export function createHttpFiles(options: HttpSyncServerOptions) {
     options.fetch ??
     ((input, init) => (globalThis as unknown as { fetch: Fetch }).fetch(input, init))
   return {
-    /** Uploads `bytes` unless the server has them, and returns their id. */
     async upload(bytes: Uint8Array): Promise<string> {
       const hash = hex(sha256(bytes))
       const grant = await request<
@@ -224,21 +184,12 @@ export function createHttpFiles(options: HttpSyncServerOptions) {
       if (!response.ok) throw new FileError(response.status, `The upload of ${hash} failed`)
       return hash
     },
-    /** Uploads small files in one request (`SMALL_FILE` each, `BATCH_BYTES` together). */
     async uploadBatch(files: readonly PackedFile[]): Promise<void> {
       await request('POST', '/files/batch', packFiles(files))
     },
-    /**
-     * The small files asked for (by the sizes the device knows them by), in one request; the
-     * others (large, not on the server yet, or past a batch's size) are left out.
-     */
     async fetchBatch(files: readonly { hash: string; size: number }[]): Promise<PackedFile[]> {
       return unpackFiles(await request<Uint8Array>('POST', '/files/fetch', { files }, 'bytes'))
     },
-    /**
-     * Download URLs (short-lived) of the files of `hashes`: one not on the server yet answers
-     * 404 from the store.
-     */
     async urls(hashes: readonly string[]): Promise<Record<string, string>> {
       return (await request<{ urls: Record<string, string> }>('POST', '/files/urls', { hashes }))
         .urls

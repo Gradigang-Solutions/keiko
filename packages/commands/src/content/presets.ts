@@ -31,7 +31,6 @@ export const presetCreate = defineCommand({
   title: 'New preset',
   schema: presetSettingsPatch.extend({
     name: presetName,
-    /** Chosen by the caller to make retries safe; generated otherwise. */
     presetId: newId.optional(),
   }),
   writes: true,
@@ -39,12 +38,9 @@ export const presetCreate = defineCommand({
   impact: { kind: 'create', creates: 'presets' },
   async execute({ name, presetId: requested, ...settings }, ctx) {
     const existing = requested ? await ctx.store.get('presets', requested) : undefined
-    // The caller's own id: a retry, whatever was changed since.
     if (existing && !existing.deleted) return { presetId: existing.id }
-    // A preset is identified by its name: creating one that exists with the same settings
-    // returns it. With other settings it's refused, never an edit: a "new preset" mustn't change
-    // what a shared preset does. Made on two devices, it's one preset once they sync (its id comes
-    // from its name), the newest settings winning.
+    // Same name and settings returns it; other settings are refused, never an edit, so a "new
+    // preset" can't change what a shared one does.
     const same = (await livePresets(ctx)).find((preset) => lower(preset.name) === lower(name))
     if (same) {
       if (settingsChanges(same.settings, settings)) {
@@ -132,7 +128,6 @@ export const presetDelete = defineCommand({
   },
 })
 
-/** The live decks studying with each preset, their own or inherited (`effectivePresetOf`). */
 async function decksByPreset(ctx: { store: ReadTables }) {
   const decks = (await ctx.store.all('decks')).filter((deck) => !deck.deleted)
   const byId = new Map(decks.map((deck) => [deck.id, deck]))
@@ -164,8 +159,7 @@ export const presetGet = defineQuery({
   schema: z.object({ presetId: entityId }),
   async run({ presetId }, ctx) {
     const preset = await requirePreset(ctx, presetId)
-    // What its decks get (its values over the global ones), and the global values it falls back
-    // to, for an editor to show an edit's effect before it's saved.
+    // With the global values, so an editor can show an edit's effect before it's saved.
     const defaults = await schedulerDefaults(ctx.store)
     return {
       ...preset,

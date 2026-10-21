@@ -15,16 +15,11 @@ import { masteryTone } from '@/components/Topic'
 
 export type TreeNode = TopicNode
 
-/** Best known first, topics without cards last, then by name. */
 function byMastery(a: TreeNode, b: TreeNode) {
   const known = (node: TreeNode) => (node.cards > 0 ? node.mastery : -1)
   return known(b) - known(a) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
 }
 
-/**
- * The rows shown, siblings best known first: a node, then its children while it's expanded (all
- * of them while filtering).
- */
 function rowsOf(nodes: readonly TreeNode[], open: ReadonlySet<string>, filter: string) {
   const rows: { node: TreeNode; depth: number }[] = []
   const needle = filter.trim().toLowerCase()
@@ -41,11 +36,6 @@ function rowsOf(nodes: readonly TreeNode[], open: ReadonlySet<string>, filter: s
   return rows
 }
 
-/**
- * The library's tree of topics, with its filter (`/`); every row shows its mastery (its subtopics'
- * cards included), or a dash without cards. On a topic page (04) the topic is highlighted, with its
- * ancestors and itself expanded. A row opens its topic; a right-click (a long press) opens its menu.
- */
 export function TopicTree({
   currentId = null,
   className,
@@ -53,7 +43,6 @@ export function TopicTree({
 }: {
   currentId?: string | null
   className?: string
-  /** After a row opened its topic (a sheet closes). */
   onOpen?: () => void
 }) {
   const t = useT()
@@ -62,7 +51,6 @@ export function TopicTree({
   const tree = useQuery('topic.tree.get', {})
   const saved = useView('topicTree.open')
   const [filter, setFilter] = useState('')
-  // Ancestors of the topic shown that were collapsed on this visit.
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
   const input = useRef<HTMLInputElement>(null)
 
@@ -79,7 +67,6 @@ export function TopicTree({
   }, [tree, currentId])
   const open = useMemo(() => {
     const set = new Set(saved)
-    // The topic shown is in view: its ancestors, and itself, expanded.
     if (current) {
       const walk = (nodes: readonly TreeNode[]) => {
         for (const node of nodes) {

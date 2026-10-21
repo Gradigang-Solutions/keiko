@@ -1,21 +1,12 @@
 import type { NoteTypeSnapshot } from './notes.ts'
 
-/**
- * Where content names a media file, whatever wrote it: Anki's sounds (`[sound:a.mp3]`), HTML
- * attributes (`src`, `href`, `data`, `poster`, quoted or not), Markdown images and links
- * (`![](a.png)`, `[a](<my file.pdf>)`) and CSS (`url('_font.ttf')`). One group per form holds
- * the name as written.
- */
+// Anki sounds, HTML attributes, Markdown images and links, CSS `url()`: one group per form.
 const REFERENCE =
   /\[sound:(?<sound>[^\]]+)\]|\b(?:src|href|data|poster)\s*=\s*(?:"(?<dq>[^"]*)"|'(?<sq>[^']*)'|(?<bare>[^\s"'>]+))|\]\(\s*(?:<(?<angle>[^>]*)>|(?<md>[^\s)]+))|url\(\s*(?:"(?<cssDq>[^"]*)"|'(?<cssSq>[^']*)'|(?<css>[^\s"')]+))\s*\)/dgi
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
 
-/**
- * The file a reference names: its HTML entities read, then URL-decoded (`my%20cell.png`), or as
- * written when it doesn't decode (`50%_off.png`, a name Anki keeps as it is). Null for what isn't
- * a file of the library: a web address (`https:`, `//`, `data:`), an anchor, nothing.
- */
+// Kept as written when it doesn't URL-decode (`50%_off.png`), as Anki does.
 function fileOf(written: string): string | null {
   const value = written
     .trim()
@@ -28,7 +19,6 @@ function fileOf(written: string): string | null {
   }
 }
 
-/** Each reference in `text`: the name as written, where it is, and the file it names. */
 function* referencesIn(text: string) {
   for (const match of text.matchAll(REFERENCE)) {
     const form = Object.keys(match.groups!).find((key) => match.groups![key] !== undefined)
@@ -40,15 +30,10 @@ function* referencesIn(text: string) {
   }
 }
 
-/** The media files `text` names (HTML, Markdown, CSS or a template), each once. */
 export function mediaNamesIn(text: string): Set<string> {
   return new Set([...referencesIn(text)].map((reference) => reference.name))
 }
 
-/**
- * `text` with the files it names renamed: `rename` gives a file's new name, or undefined to keep
- * it. A name written URL-encoded is written encoded again.
- */
 export function renameMedia(text: string, rename: (name: string) => string | undefined): string {
   let out = ''
   let last = 0
@@ -61,11 +46,6 @@ export function renameMedia(text: string, rename: (name: string) => string | und
   return out + text.slice(last)
 }
 
-/**
- * The media files a note type and a note's fields name: the fields' values, the templates and the
- * styling (a font in `@font-face`, a script a template loads). The one reading of media
- * references: purge keeps what it finds, export packs it, import renames it.
- */
 export function mediaReferences(
   noteType: Pick<NoteTypeSnapshot, 'templates' | 'css'> | null,
   values: Readonly<Record<string, string>>,

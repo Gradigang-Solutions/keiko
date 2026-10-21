@@ -1,26 +1,26 @@
 # note · noteType
 
-A **note** holds the content: field values and tags (topics). Its **note type** decides its fields and its cards: one card per card template whose front shows something, or one per cloze number for a cloze note type (`architecture/import.md` §2). Cards keep their deck, schedule, flag and suspension; their topics are their note's.
+A **note** holds the content: field values and tags (topics). Its **note type** decides its fields and its cards: one card per card template whose front shows something, or one per cloze number for a cloze note type ([Keiko's model grows to hold it](../architecture/import.md#2-keikos-model-grows-to-hold-it)). Cards keep their deck, schedule, flag and suspension; their topics are their note's.
 
-| Command | Title | Properties | Keys | Screens |
-|---|---|---|---|---|
-| `note.create` | New note | writes, ai: propose | ⌘↵ (in form) | 10a, 04b, M13 |
-| `note.update` | Save note | writes, ai: propose | | 06, 02, M09 |
-| `note.tags.update` | Retag notes | writes, ai: propose | | 06 bulk, 06 editor, 10a |
-| `note.delete` | Delete notes | writes, confirm, ai: never | | 06 bulk |
-| `note.type.set` | Change note type | writes, ai: propose | | 06 editor |
-| `media.add` | Add media | writes, no undo, ai: never | paste or drop in a field | 10a, 06 editor |
-| `noteType.create` | New note type | writes, ai: propose | | 08i |
-| `noteType.rename` | Rename note type | writes, ai: propose | | 08i |
-| `noteType.update` | Edit note type | writes, ai: propose | | 08i |
-| `noteType.delete` | Delete note type | writes, confirm, ai: never | | 08i |
-| `noteType.unused.delete` | Remove unused note types | writes, confirm, ai: never | | 08i |
-| `noteType.field.add` | Add field | writes, ai: propose | | 08i |
-| `noteType.field.rename` | Rename field | writes, ai: propose | | 08i |
-| `noteType.field.move` | Move field | writes, ai: propose | | 08i |
-| `noteType.field.remove` | Remove field | writes, confirm, ai: never | | 08i |
-| `noteType.template.add` | Add card template | writes, ai: propose | | 08i |
-| `noteType.template.remove` | Remove card template | writes, confirm, ai: never | | 08i |
+| Command | Title | Properties | Keys |
+|---|---|---|---|
+| `note.create` | New note | writes, ai: propose | ⌘↵ (in form) |
+| `note.update` | Save note | writes, ai: propose | |
+| `note.tags.update` | Retag notes | writes, ai: propose | |
+| `note.delete` | Delete notes | writes, confirm, ai: never | |
+| `note.type.set` | Change note type | writes, ai: propose | |
+| `media.add` | Add media | writes, no undo, ai: never | paste or drop in a field |
+| `noteType.create` | New note type | writes, ai: propose | |
+| `noteType.rename` | Rename note type | writes, ai: propose | |
+| `noteType.update` | Edit note type | writes, ai: propose | |
+| `noteType.delete` | Delete note type | writes, confirm, ai: never | |
+| `noteType.unused.delete` | Remove unused note types | writes, confirm, ai: never | |
+| `noteType.field.add` | Add field | writes, ai: propose | |
+| `noteType.field.rename` | Rename field | writes, ai: propose | |
+| `noteType.field.move` | Move field | writes, ai: propose | |
+| `noteType.field.remove` | Remove field | writes, confirm, ai: never | |
+| `noteType.template.add` | Add card template | writes, ai: propose | |
+| `noteType.template.remove` | Remove card template | writes, confirm, ai: never | |
 
 Notes:
 - `note.tags.update` names its notes, or takes a card search query and retags the notes of the cards it finds; proposed, the query becomes those notes at once, as for the bulk card commands (card.md).

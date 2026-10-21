@@ -1,9 +1,7 @@
 import type { RowChange } from '@keiko/core'
 
-/** How long a step's subject may be. */
 const SUBJECT_CHARS = 80
 
-/** The plain words of a field's value (its HTML and Markdown marks aside), on one line. */
 const plain = (text: string) =>
   text
     .replace(/<[^>]*>/g, ' ')
@@ -11,7 +9,6 @@ const plain = (text: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
-/** What a row is called: a deck's or note type's name, a topic's path, a note's first field… */
 function nameOf(change: RowChange): string | null {
   const row = (change.after ?? change.before) as Record<string, unknown> | null
   if (!row) return null
@@ -36,11 +33,7 @@ function nameOf(change: RowChange): string | null {
   }
 }
 
-/**
- * What a step changed, named, when it changed one such thing (Settings → History: "Rename deck ·
- * Chemistry"): the first deck, note type, preset, topic, material or note it wrote, if it wrote
- * only one row of that table.
- */
+/** Only when it wrote one row of that table. */
 export function subjectOf(changes: readonly RowChange[]): string | undefined {
   for (const change of changes) {
     const name = nameOf(change)

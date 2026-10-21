@@ -8,11 +8,6 @@ import { useQuery } from '@/lib/read'
 
 const icons = { document: FileText, note: AlignLeft, link: Link2, image: Image }
 
-/**
- * Review's Material panel (02 §5.2): a section per topic of the card, its material to open (in
- * the viewer, or a link in a new tab). On wide screens it overlays the window's end, never
- * moving the card; on a phone, a sheet over the dimmed screen.
- */
 export function MaterialPanel({
   cardId,
   phone,

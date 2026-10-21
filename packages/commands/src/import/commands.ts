@@ -48,10 +48,9 @@ import {
   topicOf,
 } from './mapping.ts'
 
-/** The name an imported deck gets from its Anki name (each `::` segment): trimmed, cut, never empty. */
 export const importedDeckName = (name: string) => name.trim().slice(0, 100) || 'Untitled'
 
-/** Notes an abort removes per call: the driver calls again until none are left. */
+// The driver calls again until none are left.
 export const ABORT_BATCH = 200
 
 const noTotals: ImportTotals = { notes: 0, cards: 0, reviews: 0, media: 0 }
@@ -71,22 +70,17 @@ const addCreated = (a: ImportCreated, b: ImportCreated): ImportCreated => ({
   topics: [...new Set([...a.topics, ...b.topics])],
 })
 
-/**
- * Records a media or notes step done: what it covered, and what it brought and created. Media
- * steps go by file index; notes steps by source note id (`from` null: the
- * first). A step already counted (repeated) changes nothing.
- */
+// A step already counted (repeated) changes nothing.
 async function stepDone(
   ctx: CommandContext,
   importId: string,
   step: {
     kind: 'media' | 'notes'
     from: number | null
-    /** Where the next step starts; null when this kind is done. */
     next: number | null
     done: ImportTotals
     created: ImportCreated
-    /** Media steps: files kept under a name of their own (source name → name). */
+    /** Files kept under a name of their own: source name → name. */
     renamed: Record<string, string>
   },
 ) {
@@ -121,13 +115,11 @@ async function requireImport(ctx: CommandContext, importId: string): Promise<Imp
   return row
 }
 
-/** What a step's caller needs to go on: how far the import is, where it resumes. */
 function progressOf(row: ImportRow) {
   const { id: importId, status, totals, done, next } = row
   return { importId, status, totals, done, next }
 }
 
-/** `name`, or `name (Anki)`, `name (Anki 2)`… when another has it. */
 function freeName(name: string, taken: readonly string[]): string {
   const used = new Set(taken.map((t) => t.toLowerCase()))
   if (!used.has(name.toLowerCase())) return name
@@ -140,20 +132,16 @@ function freeName(name: string, taken: readonly string[]): string {
 const importStep = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('setup'),
-    /** The uploaded package. */
     blobId: entityId,
-    /** Its file name, to show. */
     name: z.string().max(500).optional(),
-    /** Source decks to import (Anki deck ids); every deck with cards when absent. */
+    /** Every deck with cards when absent. */
     sourceDecks: z.array(z.number().int()).optional(),
   }),
-  /** Media files `from` on (by their place in the package), `count` of them. */
   z.object({
     kind: z.literal('media'),
     from: z.number().int().min(0),
     count: z.number().int().min(1).max(1000),
   }),
-  /** Up to `limit` notes after source note `after` (null: from the first). */
   z.object({
     kind: z.literal('notes'),
     after: z.number().int().nullable(),
@@ -164,16 +152,15 @@ const importStep = z.discriminatedUnion('kind', [
 
 export const importRun = defineCommand({
   id: 'import.run',
-  // Its last step lets go of the package: everything came out of it.
+  // The last step lets go of the package.
   effects: ({ step }) => (step.kind === 'finish' ? ['endsImport'] : []),
   title: 'Import',
   schema: z.object({
-    /** Chosen by the caller: every step of one import names it. */
     importId: newId,
     step: importStep,
   }),
-  // One step per run: an import is many runs, each self-contained. A finished import isn't
-  // undone; an unfinished one is aborted.
+  // One step per run, each self-contained. A finished import isn't undone; an unfinished one is
+  // aborted.
   writes: true,
   undo: false,
   ai: 'never',
@@ -230,7 +217,7 @@ async function setUp(
   }
   const pkg = await ankiOf(ctx).open(blobId)
   const perDeck = await pkg.deckCardCounts()
-  // The decks named that the package has (filtered ones bring no cards), or every one with cards.
+  // Filtered decks bring no cards.
   const decksHere = pkg.decks.filter((deck) => !deck.filtered)
   const chosen = new Set(
     sourceDecks
@@ -240,7 +227,7 @@ async function setUp(
   const created = noneCreated()
   const now = ctx.clock.now()
 
-  // Note types: by their Anki id, so a re-import finds them; a name in use gets "(Anki)".
+  // By Anki id, so a re-import finds them.
   const names = (await allNoteTypes(ctx.store)).map((type) => ({ id: type.id, name: type.name }))
   for (const type of pkg.noteTypes) {
     const id = ids.noteType(type.id)
@@ -253,8 +240,8 @@ async function setUp(
     created.noteTypes.push(id)
   }
 
-  // Decks (the chosen ones and their parents) and the presets they use. Decks merge by name with
-  // ones that exist, which keep their settings; only decks made here take Anki's.
+  // Decks merge by name with existing ones, which keep their settings; only decks made here take
+  // Anki's.
   const decks = decksToCreate(pkg.decks, chosen)
   const presetIds = new Map<number, string>()
   for (const ankiPresetId of new Set(decks.flatMap((deck) => deck.presetId ?? []))) {
@@ -316,10 +303,7 @@ async function setUp(
   return progressOf(await requireImport(ctx, importId))
 }
 
-/**
- * An import still under way: running, or aborted with what it brought not all removed. One at a
- * time, so a new import never builds on what an abort is about to take back.
- */
+// One at a time, so a new import never builds on what an abort is about to take back.
 async function unfinishedImport(ctx: CommandContext): Promise<ImportRow | undefined> {
   for (const row of await ctx.store.all('imports')) {
     if (row.status === 'running') return row
@@ -336,10 +320,7 @@ async function unfinishedImport(ctx: CommandContext): Promise<ImportRow | undefi
   return undefined
 }
 
-/**
- * The preset for an Anki one: made under its derived id; the same settings under the same name
- * reuse that preset, other settings take a free name ("Name (Anki)").
- */
+// The same settings under the same name reuse the preset; other settings take a free name.
 async function presetFor(
   ctx: CommandContext,
   preset: AnkiPackage['presets'][number],
@@ -362,7 +343,6 @@ async function presetFor(
   return id
 }
 
-/** About how many bytes of media an import stores in one write. */
 const MEDIA_BATCH_BYTES = 8 * 1024 * 1024
 
 async function importMedia(
@@ -385,7 +365,7 @@ async function importMedia(
   }
   let reading = readAhead(0)
   for (let i = 0; i < files.length;) {
-    // A few megabytes of files stored at once: one write (one flush) for them all.
+    // One write (one flush) for a few megabytes of files.
     const batch: { name: string; bytes: Uint8Array }[] = []
     let size = 0
     while (i < files.length && size < MEDIA_BATCH_BYTES) {
@@ -413,16 +393,11 @@ async function importMedia(
   })
 }
 
-/** References to renamed media (`src="…"`, `[sound:…]`, `url(…)`), rewritten to the new names. */
 function rewriteMedia(value: string, renamed: ReadonlyMap<string, string>): string {
   return renamed.size === 0 ? value : renameMedia(value, (name) => renamed.get(name))
 }
 
-/**
- * The note types this import made, their templates and styling following media renamed (a font
- * the styling loads, a script a template does): made before the media, they name the files as
- * the package does.
- */
+// Made before the media, they name the files as the package does.
 async function renameInNoteTypes(
   ctx: CommandContext,
   row: ImportRow,
@@ -453,11 +428,8 @@ function groupBy<T>(items: readonly T[], key: (item: T) => number): Map<number, 
   return groups
 }
 
-/**
- * The rows a notes step brings, written together at its end (one write per table, not one per
- * row). Reviews and schedule changes go before the cards they belong to, so a new card's schedule
- * is computed once, from its whole history.
- */
+// Written together (one write per table). Reviews and changes go before their cards, so a new
+// card's schedule is computed once, from its whole history.
 function rowBuffer(ctx: CommandContext) {
   const notes: NoteRow[] = []
   const cards: CardRow[] = []
@@ -518,7 +490,6 @@ async function importNotes(
 
   for (const note of batch.notes) {
     const type = types.get(note.noteTypeId)
-    // A card counts when its deck was chosen and made (a card whose deck is gone has none).
     const cards = (cardsByNote.get(note.id) ?? []).filter(
       (card) => chosen.has(homeDeckOf(card)) && row.decks[homeDeckOf(card)] !== undefined,
     )
@@ -526,8 +497,7 @@ async function importNotes(
     const noteId = ids.note(note.guid)
     const noteTypeId = ids.noteType(type.id)
     const existing = here.notes.get(noteId)
-    // A note already here (imported before, or by another device) keeps its content; only
-    // what's missing (cards, history) is added.
+    // A note already here keeps its content; only what's missing (cards, history) is added.
     if (existing && !existing.deleted && existing.noteTypeId !== noteTypeId) continue
     if (!existing || existing.deleted) {
       const tags = await topicsOf(ctx, note.tags, created)
@@ -588,10 +558,7 @@ async function importNotes(
   })
 }
 
-/**
- * What a notes step's notes, cards and history are here already, read in one go per kind (a few
- * reads, not one per row); the step adds what it brings as it goes.
- */
+// A few reads per kind, not one per row.
 async function alreadyHere(
   ctx: CommandContext,
   batch: Awaited<ReturnType<AnkiPackage['batch']>>,
@@ -624,7 +591,7 @@ async function alreadyHere(
     notes: new Map(
       (await found('notes', noteIds)).flatMap(([id, note]) => (note ? [[id, note]] : [])),
     ),
-    /** Cards here, live or deleted (a deleted one comes back restored). */
+    /** Live or deleted: a deleted one comes back restored. */
     cards: new Map(
       (await found('cards', cardIds)).flatMap(([id, card]) =>
         card ? [[id, { live: !card.deleted }]] : [],
@@ -636,11 +603,9 @@ async function alreadyHere(
 }
 type Here = Awaited<ReturnType<typeof alreadyHere>>
 
-/** The ids of the rows found. */
 const present = (entries: readonly (readonly [string, unknown])[]) =>
   new Set(entries.flatMap(([id, row]) => (row ? [id] : [])))
 
-/** A note's tags as topics (made when missing); a tag a topic path can't hold keeps its title. */
 async function topicsOf(
   ctx: CommandContext,
   tags: readonly string[],
@@ -662,12 +627,7 @@ async function topicsOf(
 
 type Time = { zone: string; dayStart: string; now: number }
 
-/**
- * The card an Anki card becomes. A card deleted since an earlier import comes back with its
- * creation, history and order; a new one keeps its place among new cards, wherever it sat (a
- * filtered deck's: its own), and a studied one the place it had while new (Anki's original
- * position), when Anki kept it.
- */
+// A card deleted since an earlier import comes back with its creation, history and order.
 async function cardOf(
   ctx: CommandContext,
   row: ImportRow,
@@ -688,8 +648,7 @@ async function cardOf(
   }
   const before = await ctx.store.get('cards', cardId)
   if (before) return { ...before, ...snapshot, deleted: false, tags }
-  // Its place among new cards: a new card's due, a studied one's original position (where Anki
-  // keeps it), so studied cards keep the place they had while new.
+  // A studied card's original position (where Anki keeps it), so it keeps its place from while new.
   const newPosition =
     card.type === 0 ? (card.originalDeckId ? card.originalDue : card.due) : card.originalPosition
   return {
@@ -705,11 +664,8 @@ async function cardOf(
   }
 }
 
-/**
- * A card's log as Keiko history, in time order (import.md §3): answers are reviews (cramming
- * doesn't reschedule), manual entries forgets or due dates, Anki's own reschedules are dropped.
- * Entries already here are skipped. Returns how many were added.
- */
+// Answers are reviews (cramming doesn't reschedule), manual entries forgets or due dates; Anki's
+// own reschedules are dropped.
 async function importHistory(
   rows: Rows,
   here: Here,
@@ -806,8 +762,6 @@ export const importAbort = defineCommand({
   effects: ['endsImport'],
   title: 'Abort import',
   schema: z.object({ importId: entityId }),
-  // Removes what an unfinished import brought, a portion per call (the driver repeats it until
-  // nothing is left); then what it created that nothing else uses.
   writes: true,
   undo: false,
   confirm: true,
@@ -862,7 +816,6 @@ async function removeHistory(ctx: CommandContext, importId: string, cardId: stri
   for (const change of changes) await ctx.store.delete('scheduleChanges', change.id)
 }
 
-/** What an aborted import created and nothing else uses any more: decks, presets, types, topics. */
 async function removeUnused(ctx: CommandContext, row: ImportRow) {
   const cards = (await ctx.store.all('cards')).filter((card) => !card.deleted)
   const notes = (await ctx.store.all('notes')).filter((note) => !note.deleted)
@@ -890,7 +843,6 @@ async function removeUnused(ctx: CommandContext, row: ImportRow) {
     if (!type || type.deleted || notes.some((note) => note.noteTypeId === id)) continue
     await markDeleted(ctx.store, 'noteTypes', type)
   }
-  // The topic rows it made that make no topic now (no note carries them, nothing is in them).
   const topics = (await ctx.store.getMany('topics', row.created.topics)).flatMap((t) => t ?? [])
   for (const topic of await unusedTopics(ctx.store, topics)) await deleteTopic(ctx, topic)
   for (const media of await ctx.store.where('media', 'importId', row.id)) {

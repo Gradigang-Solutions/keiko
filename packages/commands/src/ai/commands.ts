@@ -14,13 +14,12 @@ import { csvText } from '../export/csv.ts'
 
 const provider = z.enum(providerIds)
 
-/** The AI on this device; refused where there's none (MCP, a server). */
+/** Refused where there's none (MCP, a server). */
 function aiOf(services: Services): Ai {
   if (!services.ai) throw new CommandError('unavailable', 'AI isn’t available here')
   return services.ai
 }
 
-/** Runs a call to the AI, turning its refusals into command errors with their message. */
 async function calling<T>(services: Services, call: (ai: Ai) => Promise<T>): Promise<T> {
   try {
     return await call(aiOf(services))
@@ -36,7 +35,7 @@ export const aiProviderConnect = defineCommand({
   id: 'ai.provider.connect',
   title: 'Connect provider',
   schema: z.object({ provider, key: z.string().min(1).max(500) }),
-  // The key stays on this device: checked with the provider, never synced (architecture/ai.md §2).
+  // The key stays on this device: checked with the provider, never synced.
   writes: false,
   ai: 'never',
   long: true,
@@ -57,7 +56,6 @@ export const aiProviderTest = defineCommand({
   id: 'ai.provider.test',
   title: 'Test connection',
   schema: z.object({ provider }),
-  // A tiny request to the provider's cheapest model: its answer, or why it failed.
   writes: false,
   ai: 'never',
   long: true,
@@ -96,7 +94,6 @@ export const aiModelList = defineQuery({
   id: 'ai.model.list',
   title: 'AI models',
   ai: 'never',
-  /** The models of the providers connected here, and the one each kind of work uses here. */
   run: (_params, ctx) =>
     calling(ctx.services, async (ai) => {
       const chosen = await ctx.settings.get('ai.model')
@@ -115,10 +112,7 @@ export const aiModelList = defineQuery({
 
 const since = z.object({ days: z.number().int().min(1).max(366).nullable() })
 
-/**
- * What requests cost at list prices (`PRICES_AS_OF`), in USD, by what they were charged for, and
- * how many were on a model Keiko no longer prices (left out).
- */
+/** At list prices (`PRICES_AS_OF`), in USD; models Keiko no longer prices are left out. */
 function costs(requests: readonly LoggedRequest[]) {
   const cost = { input: 0, write: 0, read: 0, output: 0, total: 0, unpriced: 0 }
   for (const request of requests) {
@@ -136,14 +130,9 @@ function costs(requests: readonly LoggedRequest[]) {
   return cost
 }
 
-/** How long a conversation stays in the provider's cache after its last request. */
 const CACHE_MS = 5 * 60 * 1000
 
-/**
- * Why a request read less from the cache than the one before it in its chat could have left
- * there: what it sent differently (tools, instructions, model settings, a message of the history,
- * from 0), or the cache expired between them; null when it only added to what was sent before.
- */
+/** Why a request read less from the cache than the one before it in its chat could have left. */
 function cacheNoteOf(request: LoggedRequest, before: LoggedRequest | undefined) {
   if (!before?.fingerprint || !request.fingerprint) return null
   const change = prefixChange(before.fingerprint, request.fingerprint)
@@ -152,7 +141,6 @@ function cacheNoteOf(request: LoggedRequest, before: LoggedRequest | undefined) 
   return gap > CACHE_MS ? { part: 'expired' as const, minutes: Math.round(gap / 60_000) } : null
 }
 
-/** A request with what it cost (null on a model Keiko no longer prices). */
 const priced = (request: LoggedRequest) => {
   const one = costOf(request.model, request.usage)
   return { ...request, cost: one ? one.input + one.write + one.read + one.output : null }
@@ -163,7 +151,6 @@ export const aiRequestList = defineQuery({
   title: 'Request log',
   schema: since,
   ai: 'never',
-  /** This device's requests in the last `days` (null: all it keeps), newest first. */
   run: ({ days }, ctx) =>
     calling(ctx.services, (ai) => ai.requests(days === null ? 0 : ctx.now - days * DAY_MS)),
 })
@@ -177,10 +164,8 @@ export const aiRequestGroupList = defineQuery({
   }),
   ai: 'never',
   /**
-   * This device's requests in the last `days` (null: all it keeps) by chat, the chat with the most
-   * recent request first, `limit` of them from `offset`: each with its requests (newest first) and
-   * their totals. A request outside a chat (Test connection), or logged before requests named
-   * their chat, goes with those of the same context.
+   * A request outside a chat (Test connection), or logged before requests named their chat, goes
+   * with those of the same context.
    */
   run: ({ days, offset = 0, limit = 20 }, ctx) =>
     calling(ctx.services, async (ai) => {
@@ -197,12 +182,10 @@ export const aiRequestGroupList = defineQuery({
         return {
           key,
           chatId: latest.chatId ?? null,
-          /** What its latest request was about (a chat's title as it was then). */
           context: latest.context,
           at: latest.at,
           feature: latest.feature,
           model: latest.model,
-          // Each compared with the one before it (they come newest first).
           requests: list.map((request, i) => ({
             ...priced(request),
             cacheNote: cacheNoteOf(request, list[i + 1]),
@@ -220,7 +203,6 @@ export const aiRequestGroupList = defineQuery({
       })
       // Requests come newest first, so groups are in order of their latest one already.
       const page = listed.slice(offset, offset + limit)
-      // Whether Ask AI can open its chat: one in its list, still on this device.
       const opens = async (chatId: string | null) => {
         const chat = chatId ? await ctx.services.chats?.chat(chatId) : undefined
         return Boolean(chat && chat.listed !== false && chat.title !== '')
@@ -240,7 +222,6 @@ export const aiUsageGet = defineQuery({
   title: 'AI usage',
   schema: since,
   ai: 'never',
-  /** Requests and tokens in the last `days` on this device, as the providers reported them. */
   run: ({ days }, ctx) =>
     calling(ctx.services, async (ai) => {
       const requests = await ai.requests(days === null ? 0 : ctx.now - days * DAY_MS)
@@ -255,14 +236,13 @@ export const aiUsageGet = defineQuery({
         cached: sum((r) => r.usage.cached),
         // Requests logged before cache writes were recorded have none.
         cacheWrite: sum((r) => r.usage.cacheWrite ?? 0),
-        /** An estimate at list prices, by what was charged for: the providers bill the real one. */
+        /** An estimate: the providers bill the real one. */
         cost: costs(requests),
         pricesAsOf: PRICES_AS_OF,
       }
     }),
 })
 
-/** A CSV field: quoted when it holds a comma, a quote or a line break. */
 const field = (value: string | number) => {
   const text = String(value)
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
@@ -274,7 +254,6 @@ export const aiLogExport = defineCommand({
   writes: false,
   ai: 'never',
   long: true,
-  /** The device's whole request log as CSV, a file for the interface to hand over. */
   execute: (_params, ctx) =>
     calling(ctx.services, async (ai) => {
       if (!ctx.services.exports)

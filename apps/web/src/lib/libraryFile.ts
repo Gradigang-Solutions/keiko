@@ -14,12 +14,10 @@ import type { WebExports } from './anki'
 import type { DeviceFiles } from './files'
 import { libraryDatabases, type Library } from './libraries'
 
-/** How many earlier versions of the library this device keeps, the newest. */
 const KEPT_VERSIONS = 3
-/** Where the earlier versions are listed, in the library's meta. */
 const VERSIONS = 'deviceBackups'
 
-/** The earlier versions as listed; one listed by its id alone was kept before reasons were. */
+// A string entry is a version kept before reasons were.
 async function listed(store: SqliteStore): Promise<LibraryVersion[]> {
   const kept = ((await store.meta(VERSIONS)) as (string | LibraryVersion)[] | undefined) ?? []
   return kept.map((entry) =>
@@ -27,7 +25,6 @@ async function listed(store: SqliteStore): Promise<LibraryVersion[]> {
   )
 }
 
-/** Reads the synced rows of a library database in the pool (a copy of it, or a library file's). */
 async function rowsOf(path: string): Promise<SyncRow[]> {
   const db = await openOpfsSqlite(path, { plain: true })
   try {
@@ -39,23 +36,15 @@ async function rowsOf(path: string): Promise<SyncRow[]> {
   }
 }
 
-/**
- * Library files in the browser (storage.md §7), in the worker: the library's database copied
- * into a file of the pool (`VACUUM INTO`), trimmed to its synced rows, then zipped with the files
- * they refer to; read back the other way, on a file of the pool of its own. And the earlier
- * versions of the library this device keeps: a copy of it made before it's replaced, the last few.
- */
 export function libraryFileService(
   store: SqliteStore,
   files: DeviceFiles,
   exports: WebExports,
   library: Pick<Library, 'id'>,
 ): LibraryFileService & {
-  /** Holds a file the user picked, in memory (never in the library's files), until it's opened. */
+  /** In memory, never in the library's files, until opened. */
   pick(file: Blob): string
-  /** Lets go of a picked file (the user cancelled). */
   drop(id: string): void
-  /** Keeps a copy of the library before it's replaced, an earlier version; returns its id. */
   keepVersion(reason: ReplaceReason): Promise<string>
 } {
   const picked = new Map<string, Blob>()
@@ -109,8 +98,7 @@ export function libraryFileService(
         await writeLibraryFile(
           database,
           (async function* () {
-            // Only the files this device holds (never one fetched for it): what the export holds
-            // doesn't depend on a connection.
+            // Only the files this device holds: what the export holds doesn't depend on a connection.
             for (const id of ids) {
               if (!(await files.blobs.has(id))) continue
               const file = await files.get(id)
@@ -126,7 +114,7 @@ export function libraryFileService(
     },
 
     async open(blobId) {
-      // Kept until the page lets go of it (an import done, or cancelled): a retry reads it again.
+      // Kept until the page lets go of it: a retry reads it again.
       const file = picked.get(blobId)
       if (!file)
         throw new LibraryFileError('The library file isn’t on this device anymore: pick it again')
@@ -148,8 +136,8 @@ export function libraryFileService(
       return {
         rows,
         async keepFiles() {
-          // Each read once and stored by its hash, which must be its name: a damaged one stops it
-          // (the files kept before it are whole, and nothing refers to them).
+          // Stored by its hash, which must be its name: a damaged one stops it (the files kept before it
+          // are whole, and nothing refers to them).
           for (const id of opened.files) {
             if ((await files.putBytes((await opened.file(id)) as Uint8Array<ArrayBuffer>)) !== id) {
               throw new LibraryFileError('A file in this library is damaged')

@@ -13,24 +13,17 @@ import { ProtoMessage } from './protobuf.ts'
 import type { Row, SqlValue, SqliteDatabase } from './source.ts'
 import { cleanText, parseJson, textOf } from './text.ts'
 
-/**
- * An Anki collection database: schema 11 (legacy packages: note types, decks and presets as JSON
- * in the `col` row) or 18 (latest: their own tables, protobuf blobs). Notes, cards and the review
- * log have the same columns in both.
- */
+/** Schema 11 (legacy: note types, decks and presets as JSON in `col`) or 18 (own tables, protobuf). */
 export interface AnkiCollection {
   settings: AnkiSettings
   noteTypes: AnkiNoteType[]
   decks: AnkiDeck[]
   presets: AnkiPreset[]
-  /**
-   * What batches return: cards of notes it holds, and their log (Anki keeps deleted cards' log;
-   * a broken collection can hold cards without a note).
-   */
+  /** Of what batches return: Anki keeps deleted cards' log, and a broken collection has orphan cards. */
   counts(): Promise<{ notes: number; cards: number; reviews: number }>
-  /** Cards per deck (a filtered deck's cards count for the deck they came from). */
+  /** A filtered deck's cards count for the deck they came from. */
   deckCardCounts(): Promise<Map<number, number>>
-  /** Up to `limit` notes after note id `after` (null: from the first), with their cards and log. */
+  /** `after` null: from the first. */
   batch(after: number | null, limit: number): Promise<AnkiBatch>
 }
 

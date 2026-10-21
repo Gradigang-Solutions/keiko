@@ -15,7 +15,6 @@ import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { useSync } from '@/lib/syncContext'
 
-/** A library made without an account meets an account that has one (server.md §3.4). */
 export function AttachDialog({ count, onClose }: { count: number; onClose: () => void }) {
   const t = useT()
   const { bus } = useDevice()
@@ -67,11 +66,6 @@ export function AttachDialog({ count, onClose }: { count: number; onClose: () =>
   )
 }
 
-/**
- * The browser's active account isn't this library's (the server refused a sync: server.md
- * §3.4), say after switching libraries offline. Nothing syncs until the user picks: this
- * library's account, or the active account's library.
- */
 export function AnotherAccountDialog({ onClose }: { onClose: () => void }) {
   const t = useT()
   const device = useDevice()

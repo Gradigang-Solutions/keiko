@@ -2,8 +2,6 @@
 
 Every action that changes state in Keiko is a command on the command bus. UI, keyboard shortcuts, the ⌘P palette, the MCP server and the AI agent are adapters that call `bus.execute(id, params)`. Reads go through the store; for adapters that can't subscribe (AI, MCP), read-only **queries** are listed in [queries.md](queries.md).
 
-This catalog covers every behaviour described in the screen inventories (`docs/screens/01–13`).
-
 ## Files
 
 | File | Namespaces | Commands |
@@ -24,7 +22,7 @@ This catalog covers every behaviour described in the screen inventories (`docs/s
 
 ## Naming
 
-`<namespace>.<object>.<verb>` — camelCase segments, **verb last**, singular namespace.
+`<namespace>.<object>.<verb>` - camelCase segments, **verb last**, singular namespace.
 
 - Settings: `settings.<section>.<key>.set`.
 - Navigation: `nav.<destination>.open`.
@@ -44,7 +42,7 @@ Each command row lists its properties: named fields on the command definition, r
 | `writes` | The command writes to the library: `execute` runs in a store transaction. Without it, the command writes nothing on the device: navigation and interface state, calls to the server, sync itself. | bus (transaction or none) |
 | `no undo` | A writing run is undoable by default: undo writes back the rows it changed as they were, redo writes them as it left them. `no undo` opts out (imports, sessions, proposal bookkeeping). | undo history |
 | `confirm` | Needs the user's explicit confirmation, from **any** caller. | confirmation |
-| `long` | Long-running: reports progress via `ctx.progress`, cancellable via `ctx.signal`. | — |
+| `long` | Long-running: reports progress via `ctx.progress`, cancellable via `ctx.signal`. | - |
 | `ai: run` / `ai: propose` / `ai: never` | How the AI and MCP may call it: directly, as a proposal the user accepts (see [proposal.md](proposal.md)), or not at all (it isn't offered as a tool). Queries are `ai: run` or `ai: never`. | actor check |
 
 The registry refuses a command that breaks these rules: a `confirm` command is never `ai: run` (applying its proposal is the user's confirmation), and a writing command open to the AI is `ai: propose`, settings included, but for `proposal.withdraw` and `proposal.item.withdraw`, which take back the caller's own proposal, or one change of it, and touch nothing else. Nothing the AI or MCP changes applies before the user accepts it; `ai: never` marks what only a person does (grading, reviewing a proposal). Every `ui.*` and `nav.*` command writes nothing and is `ai: never`.
@@ -75,14 +73,14 @@ Rules carried by every command:
 
 ## Middleware order
 
-1. **Validation** — zod schema.
-2. **Availability** — `isEnabled`.
-3. **Actor** — refuses `ai: never` commands from AI/MCP; turns `ai: propose` calls from AI/MCP into proposals.
-4. **Confirmation** — `confirm` commands need the user's confirmation.
-5. **Prepare** — network calls, outside the transaction.
-6. **Execute** — inside a store transaction for a writing command; the derived tables follow each write.
-7. **Undo** — an undoable run that changed rows becomes an undo step.
-8. **Report** — `onRun` listeners get the command id, actor, duration, result status and the tables it changed (AI requests also go to the request log).
+1. **Validation** - zod schema.
+2. **Availability** - `isEnabled`.
+3. **Actor** - refuses `ai: never` commands from AI/MCP; turns `ai: propose` calls from AI/MCP into proposals.
+4. **Confirmation** - `confirm` commands need the user's confirmation.
+5. **Prepare** - network calls, outside the transaction.
+6. **Execute** - inside a store transaction for a writing command; the derived tables follow each write.
+7. **Undo** - an undoable run that changed rows becomes an undo step.
+8. **Report** - `onRun` listeners get the command id, actor, duration, result status and the tables it changed (AI requests also go to the request log).
 
 `bus.preview(id, params)` runs steps 1–3 and 6 in a rolled-back transaction and returns the rows it would change. It's used to render AI proposals and the palette's live preview.
 
@@ -94,7 +92,6 @@ Rules carried by every command:
 | Title | label in the palette and menus |
 | Properties | see above (settings also list their scope) |
 | Keys | default shortcut, if any |
-| Screens | where it's triggered (inventory numbers) |
 
 ## Decisions recorded here
 

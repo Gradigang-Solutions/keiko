@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest'
 import { createTestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
 
-/** Rules a screen shows that the queries work out, so the screen copies none of them. */
 describe('rules the queries give the screens', () => {
   test('preset.get gives what its decks get: its values over the Review settings', async () => {
     const { bus } = createTestApp()

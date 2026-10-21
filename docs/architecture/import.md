@@ -50,7 +50,7 @@ Anki's model being wider than Keiko's is a reason to widen Keiko's, not to flatt
 
 ## 3. Progress: replay
 
-A card's schedule stays the replay of its reviews (`data.md` §2): no imported state, no exception. Anki does the same to compute FSRS memory states from its review log, so the two agree closely. What can still differ is the **due date**: Anki fuzzes intervals, and earlier answers may have been scheduled with other parameters or SM-2.
+A card's schedule stays the replay of its reviews ([Derived tables](data.md#2-derived-tables)): no imported state, no exception. Anki does the same to compute FSRS memory states from its review log, so the two agree closely. What can still differ is the **due date**: Anki fuzzes intervals, and earlier answers may have been scheduled with other parameters or SM-2.
 
 How reviews replay:
 
@@ -99,7 +99,7 @@ Preset settings: new and review limits, steps (minutes become `1m`, `6h`, `1d` s
 - **Abort, not undo.** A finished import is ordinary data. Until it finishes, `import.abort` removes what it brought: notes, cards and the history it added (notes, reviews and schedule changes carry its import id), and the note types, decks, presets, topics and media it created that nothing else uses. It removes the rows it added, in batches.
 - **Resuming**: an interrupted or cancelled import runs again over the same file; derived ids make the batches already done change nothing.
 - **Rows in bulk**: a notes step writes its notes, cards, reviews and schedule changes with `putMany`, and the derived tables follow in bulk, recomputing each card once and writing each bucket once.
-- **Sync**: an import's rows are pending rows like any others, pushed in requests of about 8 MB (sync.md §2); the file stays on the device that runs the import. Media blobs upload before the rows that refer to them. An abort removes the rows the import brought; a step another device runs later, before it syncs the abort, brings its rows back.
+- **Sync**: an import's rows are pending rows like any others, pushed in requests of about 8 MB ([The sync cycle](sync.md#2-the-sync-cycle)); the file stays on the device that runs the import. Media blobs upload before the rows that refer to them. An abort removes the rows the import brought; a step another device runs later, before it syncs the abort, brings its rows back.
 - **Memory**: the reader works by batches (notes by id range, with their cards and log rows); nothing holds the whole collection's rows at once. On the web the database file itself is held by SQLite in WebAssembly.
 
 ## 7. Where the code lives

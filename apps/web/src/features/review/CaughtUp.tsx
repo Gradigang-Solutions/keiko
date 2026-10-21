@@ -9,10 +9,6 @@ import { usePhone } from '@/lib/phone'
 import { useKeyboard } from '@/lib/shortcuts'
 import { DoneBar } from './SessionComplete'
 
-/**
- * Nothing due (02f): when the next card comes back (`nextDueAt`, from starting the review), and
- * the week ahead.
- */
 export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
   useKeyboard()
   const t = useT()

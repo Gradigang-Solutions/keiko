@@ -1,6 +1,6 @@
 import type { Catalog } from '../index.ts'
 
-/** Korean. Machine-drafted: to be reviewed by a native speaker. */
+/** Machine-drafted: to be reviewed by a native speaker. */
 export const ko: Catalog = {
   'screen.home': '홈',
   'screen.decks': '덱',
@@ -127,11 +127,10 @@ export const ko: Catalog = {
   'synced.title': '동기화됨',
   'confirm.cancel': '취소',
 
-  // Home (01), the custom session and Review (02).
   'error.failed': '잘 되지 않았어요. 다시 시도하세요.',
   'home.greeting':
     '{time, select, morning {좋은 아침이에요} afternoon {좋은 오후예요} other {좋은 저녁이에요}}{name, select, none {.} other {, {name}님.}}',
-  'home.summary': '오늘 덱 {decks}개에 카드 {reviews}장 — 약 {minutes}분.',
+  'home.summary': '오늘 덱 {decks}개에 카드 {reviews}장 - 약 {minutes}분.',
   'home.summaryNothing': '오늘은 복습할 카드가 없어요.',
   'home.dueToday': '오늘 복습',
   'home.dueTotal': '장 · 약 {minutes}분',
@@ -268,7 +267,6 @@ export const ko: Catalog = {
   'review.comingUp': '다가오는 일정',
   'review.tomorrowShort': '내일',
 
-  // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': '새 덱',
   'dialog.cancel': '취소',
   'undo.undone': '실행 취소함: {what}',
@@ -536,7 +534,6 @@ export const ko: Catalog = {
   'noteTypeChange.change': '유형 바꾸기',
   'topics.placeholder': '주제 추가…',
   'topics.remove': '{topic} 제거',
-  // Topics (03), the topic page (04), material and the document viewer (04b).
   'topics.subtitle':
     '모든 태그는 주제예요. 참고 자료가 여기 있고, 이 태그를 쓰는 모든 덱이 함께 써요.',
   'topics.countTopics': '주제 {count}개',
@@ -694,7 +691,6 @@ export const ko: Catalog = {
   'newTopic.browseFiles': '또는 파일 찾아보기',
   'review.edit': '편집',
 
-  // Phone layouts (W5b).
   'shell.more': '더 보기',
   'shell.tabAi': 'AI',
   'shell.review': '복습',
@@ -703,7 +699,6 @@ export const ko: Catalog = {
   'home.all': '전체',
   'review.tapToReveal': '아무 곳이나 탭해 답 보기',
   'review.done': '완료',
-  // Settings (08), Stats (07) and the Anki import (15).
   'settings.general': '일반',
   'settings.review': '복습',
   'settings.appearance': '모양',

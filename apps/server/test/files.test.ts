@@ -27,7 +27,6 @@ test('a file uploads through a signed URL, once, only as the bytes of its hash, 
   expect(hash).toBe(hex(sha256(bytes)))
   expect(await (await grant(authorization, hash, bytes.length)).json()).toEqual({ exists: true })
 
-  // A grant signs the hash: other bytes of the same size are refused by the store.
   const next = utf8('a picture of the Calvin cycle')
   const { url, headers } = (await (
     await grant(authorization, hex(sha256(next)), next.length)
@@ -39,7 +38,6 @@ test('a file uploads through a signed URL, once, only as the bytes of its hash, 
   })
   expect(forged.ok).toBe(false)
 
-  // URLs are signed without asking the store: one for a file never uploaded answers 404.
   const urls = await files.urls([hash, hex(sha256(next))])
   const download = (await fetch(urls[hash]!, { method: 'GET', headers: {} })) as Response
   expect(new Uint8Array(await download.arrayBuffer())).toEqual(bytes)
@@ -63,7 +61,6 @@ test('small files go up and come back in batches, only as the bytes of their has
   expect(found.toSorted((a, b) => (a.hash < b.hash ? -1 : 1))).toEqual(
     [first, second].toSorted((a, b) => (a.hash < b.hash ? -1 : 1)),
   )
-  // Bytes that aren't their hash's file are refused.
   await expect(
     files.uploadBatch([{ hash: packed('one picture').hash, bytes: utf8('another picture') }]),
   ).rejects.toMatchObject({ status: 400 })

@@ -1,6 +1,5 @@
 import type { Task } from './agent.ts'
 
-/** Ask AI: a conversation about the user's library and what they learn (architecture/ai.md §10). */
 export const chatTask: Task = {
   id: 'chat',
   version: 3,
@@ -15,7 +14,6 @@ export const chatTask: Task = {
 - A deck is drafted a topic at a time, about 15 facts per reply at most; go on with the next part when the user asks.`,
 }
 
-/** Explain with AI (Review, the document viewer): a card or a passage, then the user's questions. */
 export const explainTask: Task = {
   id: 'explain',
   version: 2,
@@ -28,7 +26,6 @@ export const explainTask: Task = {
 - Asked to propose a card: propose exactly one note (note_create) for the fact the user is missing, in the card's deck and with its topics, following the card rules; then say in a sentence that it waits for them to accept.`,
 }
 
-/** Fix with AI (Review): a card the user marked wrong, ambiguous or too long. */
 export const fixTask: Task = {
   id: 'fix',
   version: 1,
@@ -40,7 +37,6 @@ export const fixTask: Task = {
 - Follow the card rules. Then say in a sentence or two what you changed and that nothing is applied until the user accepts.`,
 }
 
-/** Build a deck with AI (Ask AI, New deck, the empty Home): a few questions, then the deck in parts. */
 export const deckTask: Task = {
   id: 'deck',
   version: 1,
@@ -57,7 +53,6 @@ export const deckTask: Task = {
 - Once the deck is drafted, suggest a pace in a sentence: N new cards a day settles at about 4N reviews a day, at about 17 seconds a card.`,
 }
 
-/** Draft material with AI (Topics, the topic page): a topic's summary and notes, steered in Ask AI. */
 export const materialTask: Task = {
   id: 'material',
   version: 1,
@@ -70,7 +65,6 @@ export const materialTask: Task = {
 - Then say in a sentence what you proposed. The user may ask for changes: propose the rewrite the same way.`,
 }
 
-/** Draft cards from highlights (the document viewer): a card or a few for each highlight. */
 export const highlightsTask: Task = {
   id: 'highlights',
   version: 1,
@@ -81,7 +75,6 @@ export const highlightsTask: Task = {
 - Then say in a sentence how many cards you proposed, and for which highlights you made none and why.`,
 }
 
-/** Edit with AI (Browse): the selected notes, changed as the user asks. */
 export const editTask: Task = {
   id: 'edit',
   version: 1,
@@ -93,7 +86,6 @@ export const editTask: Task = {
 - Then say in a sentence or two what you proposed: how many notes, and what changed.`,
 }
 
-/** Analyze a session (Session complete, Ask AI): what went wrong in it, then fixes. */
 export const sessionTask: Task = {
   id: 'session',
   version: 1,
@@ -104,7 +96,6 @@ export const sessionTask: Task = {
 - Then propose fixes for the cards involved: rewrites (note_update, which keeps the review history), contrast cards for two facts the user mixes up (note_create, in the same deck and topics), suspending a card that keeps lapsing (card_suspend). Follow the card rules, propose only what your findings call for, then say in a sentence that nothing is applied until the user accepts.`,
 }
 
-/** Ask AI why (the topic page's weak spots, Ask AI): the cards failed most, and why. */
 export const weakSpotsTask: Task = {
   id: 'weakSpots',
   version: 1,
@@ -115,7 +106,6 @@ export const weakSpotsTask: Task = {
 - Then propose fixes: rewrites (note_update, which keeps the review history), contrast cards that set two confused facts side by side (note_create, in the same deck and topics), an overloaded card split in two (note_update and note_create), or a short note in the topic's material explaining the idea (topic_material_add, kind "note"). Follow the card rules, then say in a sentence that nothing is applied until the user accepts.`,
 }
 
-/** Explain a trend (Stats): what changed in the figures shown, and why. */
 export const trendTask: Task = {
   id: 'trend',
   version: 1,
@@ -126,7 +116,6 @@ export const trendTask: Task = {
 - When a setting would help (new cards a day, maximum reviews a day, desired retention), propose it: deck_settings_update for a deck, preset_update for a preset its decks share, settings_review_retention_set for the library's default retention. Say what it trades off (a higher retention means more reviews a day). Then say in a sentence that nothing is applied until the user accepts.`,
 }
 
-/** Clean up my tags (Ask AI): the topic tree tidied, duplicates merged. */
 export const tagsTask: Task = {
   id: 'tags',
   version: 2,

@@ -13,11 +13,9 @@ type Step =
   | { device: number; kind: 'sync' }
   | { device: number; kind: 'undo' }
   | { device: number; kind: 'command'; id: string; params: unknown }
-  /** A sync, an overwrite and a command started together, as automatic sync and the user can. */
+  /** Started together, as automatic sync and the user can. */
   | { device: number; kind: 'together'; id: string; params: unknown }
-  /** The assistant asks for a change: it becomes a proposal (`bus.call`). */
   | { device: number; kind: 'ai'; id: string; params: unknown }
-  /** The user acts on the oldest pending proposal this device has. */
   | { device: number; kind: 'proposal'; action: 'apply' | 'discard' | 'reject' }
 
 // '' covers params a schema cleans up (an empty title becomes null).
@@ -33,7 +31,6 @@ const HIGHLIGHT = '0199b000-0000-7000-8000-000000000004'
 const BLOB = 'blob-paper'
 const PRESET = '0199b000-0000-7000-8000-000000000005'
 
-/** Changes the assistant may ask for (P commands). */
 function proposable(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
   const cards = fc.subarray([ids.cards.krebs, ...ids.cards.acid, ...ids.cards.cloze], {
     minLength: 1,
@@ -95,9 +92,9 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
         noteTypeId: fc.constantFrom('basic', 'basicReverse'),
       }),
     ),
-    // Made on several devices with one id and name: one preset after sync.
+    // One id and name on several devices: one preset after sync.
     call('preset.create', fc.constant({ name: 'Exam', presetId: PRESET })),
-    // Made on several devices under one name, each with its own id: merged by name.
+    // One name, each its own id: merged by name.
     call(
       'preset.create',
       fc.record({ name: fc.constant('Shared'), newPerDay: fc.integer({ min: 1, max: 9 }) }),
@@ -107,7 +104,7 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
       fc.record({ presetId: fc.constant(PRESET), newPerDay: fc.integer({ min: 1, max: 9 }) }),
     ),
     call('deck.preset.set', fc.record({ deckId: deck, presetId: fc.constantFrom(PRESET, null) })),
-    // Made on several devices under the same name: one note type after sync.
+    // One name on several devices: one note type after sync.
     call('noteType.create', fc.constant({ name: 'Custom', from: 'basicReverse' })),
     call('noteType.create', fc.constant({ name: 'Custom', from: 'basic' })),
     call('deck.rename', fc.record({ deckId: deck, name: text })),
@@ -171,13 +168,8 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
 
 const LOST = 'The connection dropped'
 
-/** What the network does to one request. */
 type Delivery = 'delivered' | 'lostBefore' | 'lostReply'
 
-/**
- * The server as a flaky network shows it: some pulls, pushes and upload parts never arrive, and
- * some replies never come back although the server did the work.
- */
 async function deliver<R>(delivery: Delivery, request: () => Promise<R>): Promise<R> {
   if (delivery === 'lostBefore') throw new Error(LOST)
   const result = await request()
@@ -201,16 +193,12 @@ function flakyNetwork(server: TestSyncServer, next: () => Delivery): TestSyncSer
   }
 }
 
-/** A refusal (a `CommandError`) or a lost reply is an outcome, not a failure of the test. */
+/** A refusal or a lost reply is an outcome, not a test failure. */
 const tolerate = (error: unknown) => {
   if (!(error instanceof CommandError) && !(error instanceof Error && error.message === LOST))
     throw error
 }
 
-/**
- * Syncs; a library replaced while this device has changes takes the next choice from `policy`:
- * upload this device's, or download the server's.
- */
 async function sync(app: TestApp, policy: () => 'upload' | 'download') {
   const result = (await app.bus.execute('sync.run').catch((error) => {
     tolerate(error)
@@ -224,10 +212,8 @@ async function sync(app: TestApp, policy: () => 'upload' | 'download') {
   await command.catch(tolerate)
 }
 
-/** Once the network works again, a library replaced meanwhile is downloaded. */
 const settle = () => 'download' as const
 
-/** The convergence property, against a server from `backend`. */
 export function convergenceSuite(backend: SyncSuiteBackend) {
   describe('sync convergence', () => {
     afterAll(async () => backend.cleanup?.())
@@ -273,11 +259,10 @@ export function convergenceSuite(backend: SyncSuiteBackend) {
             let sent = 0
             const delivery = (): Delivery =>
               flaky ? deliveries[sent++ % deliveries.length]! : 'delivered'
-            // Tiny pages, pushes and upload parts: every sync goes through several.
+            // Tiny pages, so every sync goes through several.
             const shared = await backend.create({ pullBytes: 3000 })
             const network = flakyNetwork(shared, delivery)
-            // The tablet downloads as a large download does: the rows only, the derived tables
-            // computed once after (whatever its size here).
+            // The tablet downloads as a large download does: rows only, derived tables computed once after.
             const devices = ['mac', 'phone', 'tablet'].map((deviceId) =>
               createTestApp({
                 server: network,
@@ -289,10 +274,8 @@ export function convergenceSuite(backend: SyncSuiteBackend) {
                 },
               }),
             )
-            // Each device has the document's file, as an upload would leave it.
             for (const device of devices) device.files.upload(BLOB, ['Page one.'])
             await seed(devices[0]!)
-            // A document to highlight from the start (adding it again changes nothing).
             await devices[0]!.bus.execute('topic.material.add', {
               topicId: ids.topics.krebs,
               kind: 'document',
@@ -304,7 +287,6 @@ export function convergenceSuite(backend: SyncSuiteBackend) {
 
             for (const s of steps) {
               const device = devices[s.device]!
-              // Devices take turns, a minute apart: their clocks move on.
               for (const each of devices) each.clock.advance(60_000)
               if (s.kind === 'sync') {
                 await sync(device, policy)
@@ -367,13 +349,11 @@ export function convergenceSuite(backend: SyncSuiteBackend) {
               }
             }
 
-            // The network works again; a library replaced meanwhile is downloaded.
             flaky = false
             for (let round = 0; round < 3; round++) {
               for (const device of devices) await sync(device, settle)
             }
 
-            // The assistant's changes stay proposals: it never edits data itself.
             for (const device of devices) {
               const byAi = device.runs.filter((run) => run.actor === 'ai')
               expect(byAi.flatMap((run) => run.tables.filter((t) => t !== 'proposals'))).toEqual([])
@@ -386,11 +366,10 @@ export function convergenceSuite(backend: SyncSuiteBackend) {
             for (const device of devices) {
               expect(await device.sync.status()).toMatchObject({ state: 'idle', pending: 0 })
               expect(await libraryOf(device.store)).toEqual(expected)
-              // What syncs derived step by step equals what the rows give from scratch.
+              // Derived step by step equals derived from scratch.
               await device.store.rebuildDerived()
               expect(await libraryOf(device.store)).toEqual(expected)
             }
-            // The server holds the library: a new device downloads the same.
             const fresh = createTestApp({ server: shared, deviceId: 'fresh' })
             await fresh.bus.execute('sync.run')
             expect(await libraryOf(fresh.store)).toEqual(expected)

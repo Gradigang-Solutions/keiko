@@ -12,41 +12,35 @@ import type {
   Usage,
 } from './types.ts'
 
-/** What a task tells the model after the preamble, versioned for the request log (`chat@1`). */
+/** Versioned for the request log (`chat@1`). */
 export interface Task {
   id: string
   version: number
   instructions: string
 }
 
-/**
- * What a tool answered: the text the model reads, whether the call failed, and whether it ends
- * the answer (quick replies: the user answers next).
- */
+/** `end`: the answer stops for the user (quick replies). */
 export interface ToolOutcome {
   content: string
   error?: boolean
   end?: boolean
-  /** What the result is, for the interface (kept with it, never sent to the provider). */
+  /** Never sent to the provider. */
   info?: ToolResultInfo
 }
 
-/** The tools an answer may use, and how to run a call. */
 export interface AgentTools {
   definitions: Tool[]
   run(call: { id: string; name: string; input: unknown }, signal?: Signal): Promise<ToolOutcome>
 }
 
-/** How many requests one answer makes at most before it asks to continue (architecture/ai.md §4). */
 export const STEP_LIMIT = 25
 
-/** Why an answer ended: as a provider says, or at the step limit (Continue resumes it). */
+/** `stepLimit`: Continue resumes it. */
 export type AgentEndReason = 'done' | 'stepLimit' | 'maxTokens' | 'refused' | 'stopped'
 
-/** What an answer streams: the provider's events, each tool's result, and each message to keep. */
 export type AgentEvent =
   | Exclude<StreamEvent, { type: 'end' } | { type: 'usage' } | { type: 'message' }>
-  /** A message to keep; the model's own carries the usage of the request that wrote it. */
+  /** The model's own carries the usage of the request that wrote it. */
   | { type: 'message'; message: Message; usage?: Usage }
   | {
       type: 'toolResult'
@@ -62,14 +56,11 @@ export interface AgentRequest {
   feature: Feature
   model: string
   task: Task
-  /** The conversation so far; the answer's messages are streamed (`message`) to add to it. */
   messages: Message[]
   tools: AgentTools
   reasoning?: Reasoning
   webSearch?: boolean
-  /** What it's about, for the request log. */
   context: string
-  /** The chat it answers in, for the request log. */
   chatId?: string
   signal?: Signal
   maxSteps?: number
@@ -77,15 +68,10 @@ export interface AgentRequest {
 
 const stoppedResult = 'Not run: the user stopped the answer.'
 
-/** The instructions of a task's requests: the preamble (the same for every task, so cached), then the task's. */
+/** The preamble first: the same for every task, so cached. */
 export const instructionsOf = (task: Task) => `${PREAMBLE}\n\n${task.instructions}`
 
-/**
- * One answer: sends the conversation, runs the tools the model calls (in order) and sends their
- * results back, until the model answers, it's stopped, or it reaches the step limit. Each message
- * it adds is streamed as a `message` event; a conversation ending in tool results continues where
- * it paused when sent again (Continue). A stop drops the calls not yet run.
- */
+/** A stop drops the calls not yet run; a conversation ending in tool results goes on when sent again. */
 export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<AgentEvent> {
   const messages = [...request.messages]
   const { signal } = request
@@ -151,8 +137,7 @@ export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<Ag
     }
     const results: Part[] = []
     let ended = false
-    // A tool that throws (a storage error, a bug) answers with the error: the call still gets
-    // its result, so the conversation stays one the providers take.
+    // A throwing tool answers with its error: providers refuse a call left without a result.
     const run = async (call: (typeof calls)[number]): Promise<ToolOutcome> => {
       try {
         return await request.tools.run(call, signal)

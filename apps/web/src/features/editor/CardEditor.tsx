@@ -34,11 +34,11 @@ interface Draft {
   deckId: string
 }
 
-/** Tags are a set: the store keeps them sorted, the editor in the order they were added. */
+/** The store keeps tags sorted, the editor in the order they were added. */
 const sameTags = (a: readonly string[], b: readonly string[]) =>
   JSON.stringify(a.toSorted()) === JSON.stringify(b.toSorted())
 
-/** The fields the edit changed: a field it leaves empty and the note doesn't have isn't one. */
+/** An empty field the note doesn't have isn't an edit. */
 const editedFields = (edit: Draft, base: Draft) =>
   Object.fromEntries(
     Object.entries(edit.fields).filter(([name, value]) => (base.fields[name] ?? '') !== value),
@@ -50,14 +50,8 @@ const sameDraft = (a: Draft, b: Draft) =>
   Object.keys(editedFields(b, a)).length === 0 &&
   sameTags(a.tags, b.tags)
 
-/** The class a previewed card's scoped styles name. */
 const SCOPE = 'editor-card'
 
-/**
- * The card editor (06 §6): the card's note (fields by its note type, tags), its deck, its info
- * and history. Edits wait for Save (⌘S) or Discard; leaving the card with changes (another card,
- * closing) saves them, as Anki does.
- */
 export function CardEditor({
   cardId,
   header,
@@ -66,11 +60,8 @@ export function CardEditor({
   onClose,
 }: {
   cardId: string
-  /** What sits in the header after the title: position, previous / next. */
   header?: ReactNode
-  /** What ends the header: window controls (full screen, close). */
   controls?: ReactNode
-  /** Whether Esc closes it; Browse gives Esc to the selection first. */
   escapeCloses?: boolean
   onClose?: () => void
 }) {
@@ -78,7 +69,6 @@ export function CardEditor({
   const phone = usePhone()
   const { bus } = useDevice()
   const root = useRef<HTMLDivElement>(null)
-  // Null once the card is gone (deleted here or by a sync): the editor says so.
   const card = useQueryOrNull('card.get', { cardId })
   const noteType = useQuery('noteType.get', card ? { noteTypeId: card.noteTypeId } : null)
   const noteTypes = useQuery('noteType.list', undefined)
@@ -86,7 +76,6 @@ export function CardEditor({
   const [preview, setPreview] = useState(false)
   const [changingType, setChangingType] = useState<string | null>(null)
 
-  // What's saved, and what's being edited (null: nothing changed yet).
   const saved: Draft | null = useMemo(
     () =>
       card
@@ -104,7 +93,6 @@ export function CardEditor({
   const current = draft?.cardId === cardId ? draft : saved
   const dirty = Boolean(draft && saved && draft.cardId === cardId && !sameDraft(draft, saved))
 
-  // One command, one undo step: it changes only what differs from the stored note and card.
   const save = async (edit: Draft, base: Draft) => {
     const fields = editedFields(edit, base)
     await bus.execute('card.update', {
@@ -115,15 +103,13 @@ export function CardEditor({
     })
   }
 
-  // Leaving a card (another one, or closing) saves its changes. What's pending is kept by an
-  // effect, not during render: React runs every cleanup before new effects, so the cleanup for
-  // the card being left still sees its own changes.
+  // Kept by an effect, not during render: React runs every cleanup before new effects, so the
+  // cleanup for the card being left still sees its own changes.
   const pending = useRef<{ edit: Draft; base: Draft } | null>(null)
   const pendingNow = dirty && draft && saved ? { edit: draft, base: saved } : null
   useEffect(() => {
     pending.current = pendingNow
   })
-  // Once what's stored matches the edit (after a save), there's nothing left to keep.
   useEffect(() => {
     if (draft && saved && draft.cardId === cardId && sameDraft(draft, saved)) setDraft(null)
   }, [draft, saved, cardId])
@@ -141,8 +127,7 @@ export function CardEditor({
     if (!pendingNow) return
     const { edit, base } = pendingNow
     try {
-      // The draft stays until the stored note matches it (the effect above): cleared now, the
-      // fields would show the old note for a moment.
+      // Cleared now, the fields would show the old note until the store matches.
       await save(edit, base)
     } catch (error) {
       reportFailure(t, error)
@@ -173,7 +158,6 @@ export function CardEditor({
   return (
     <div ref={root} className="flex h-full min-h-0 flex-col">
       {phone ? (
-        // M09: Cancel throws the changes away, Save keeps them; both close.
         <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line-soft px-4">
           <button
             type="button"
@@ -306,7 +290,6 @@ export function CardEditor({
   )
 }
 
-/** The card as Review shows it: question, then answer. */
 function ReviewPreview({ cardId }: { cardId: string }) {
   const faces = useCardFaces(cardId, SCOPE)
   if (!faces) return null
@@ -336,16 +319,12 @@ const ratingColors: Record<ReviewRating, string> = {
   easy: 'var(--green)',
 }
 
-/**
- * Card info and its history: a square per answer in grade colours (hollow when it didn't
- * reschedule; one from Anki says so on hover), a bar for a reset or a set due date.
- */
 export function CardInfo({ cardId }: { cardId: string }) {
   const t = useT()
   const format = useFormat()
   const card = useQuery('card.get', { cardId })
   const history = useQuery('card.timeline.get', { cardId })
-  // The square hovered and what it says, shown at once (a `title` waits, and often doesn't come).
+  // Not a `title`: it waits, and often doesn't come.
   const [hovered, setHovered] = useState<{
     label: string
     left: number
@@ -365,15 +344,15 @@ export function CardInfo({ cardId }: { cardId: string }) {
   const rows: [string, string][] = [
     [t('editor.info.reviews'), format.number(card.reps)],
     [t('editor.info.lapses'), format.number(card.lapses)],
-    [t('editor.info.interval'), card.state === 'new' ? '—' : format.interval(card.interval)],
+    [t('editor.info.interval'), card.state === 'new' ? '-' : format.interval(card.interval)],
     [
       t('editor.info.due'),
-      card.due === null ? '—' : format.date(card.due, { dateStyle: 'medium' }),
+      card.due === null ? '-' : format.date(card.due, { dateStyle: 'medium' }),
     ],
-    [t('editor.info.stability'), card.stability === null ? '—' : format.interval(card.stability)],
+    [t('editor.info.stability'), card.stability === null ? '-' : format.interval(card.stability)],
     [
       t('editor.info.difficulty'),
-      card.difficulty === null ? '—' : format.number(Math.round(card.difficulty * 10) / 10),
+      card.difficulty === null ? '-' : format.number(Math.round(card.difficulty * 10) / 10),
     ],
     [t('editor.info.created'), format.date(card.createdAt, { dateStyle: 'medium' })],
   ]

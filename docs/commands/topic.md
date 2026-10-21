@@ -2,35 +2,35 @@
 
 A topic is a tag. Tags nest with `::` (`biology::krebs-cycle::yield`). A topic can have a title, a summary note and reference material (documents, notes, links, images) shared by every card that uses the tag.
 
-Topics are derived from the rows (data.md §2): a topic exists while a live note carries its path or one under it, or while it holds something of the user's (live material, or a title, description, summary or pin), and so do the topics above it. A topic row holds those details; it doesn't make a topic by itself. Anki's status tags (`leech`, `marked`) are never topics.
+Topics are derived from the rows ([Derived tables](../architecture/data.md#2-derived-tables)): a topic exists while a live note carries its path or one under it, or while it holds something of the user's (live material, or a title, description, summary or pin), and so do the topics above it. A topic row holds those details; it doesn't make a topic by itself. Anki's status tags (`leech`, `marked`) are never topics.
 
 ## topic
 
-| Command | Title | Properties | Keys | Screens |
-|---|---|---|---|---|
-| `topic.create` | New topic | writes, ai: propose | | 10b, M14, E2 |
-| `topic.update` | Edit topic details | writes, ai: propose | | 04 |
-| `topic.rename` | Rename / re-parent topic | writes, ai: propose | | 04 tree, 03 tree |
-| `topic.merge` | Merge topics | writes, confirm, ai: propose | | 04, 03 |
-| `topic.delete` | Delete topic | writes, confirm, ai: never | | 04, 03 |
-| `topic.unused.delete` | Remove unused topics | writes, confirm, ai: never | | 03 |
-| `topic.summary.update` | Edit summary | writes, ai: propose | | 04 |
-| `topic.pin` | Pin topic | writes, ai: propose | | sidebar, 04 |
-| `topic.unpin` | Unpin topic | writes, ai: propose | | sidebar |
-| `topic.material.add` | Add material | writes, long, ai: propose | | 04, 10b, M14 |
-| `topic.material.update` | Edit note | writes, ai: propose | | 04 |
-| `topic.material.rename` | Rename material | writes, ai: propose | | 04 |
-| `topic.material.move` | Move material to topic | writes, ai: propose | | 04 |
-| `topic.material.remove` | Remove material | writes, confirm, ai: never | | 04 |
+| Command | Title | Properties | Keys |
+|---|---|---|---|
+| `topic.create` | New topic | writes, ai: propose | |
+| `topic.update` | Edit topic details | writes, ai: propose | |
+| `topic.rename` | Rename / re-parent topic | writes, ai: propose | |
+| `topic.merge` | Merge topics | writes, confirm, ai: propose | |
+| `topic.delete` | Delete topic | writes, confirm, ai: never | |
+| `topic.unused.delete` | Remove unused topics | writes, confirm, ai: never | |
+| `topic.summary.update` | Edit summary | writes, ai: propose | |
+| `topic.pin` | Pin topic | writes, ai: propose | |
+| `topic.unpin` | Unpin topic | writes, ai: propose | |
+| `topic.material.add` | Add material | writes, long, ai: propose | |
+| `topic.material.update` | Edit note | writes, ai: propose | |
+| `topic.material.rename` | Rename material | writes, ai: propose | |
+| `topic.material.move` | Move material to topic | writes, ai: propose | |
+| `topic.material.remove` | Remove material | writes, confirm, ai: never | |
 
 ## doc (reading documents)
 
-| Command | Title | Properties | Keys | Screens |
-|---|---|---|---|---|
-| `doc.highlight.create` | Highlight | writes, ai: propose | H | 04b, M05b |
-| `doc.highlight.update` | Edit highlight note | writes, ai: propose | | 04b |
-| `doc.highlight.delete` | Remove highlight | writes, ai: propose | | 04b |
-| `doc.card.create` | Make card from selection | ai: never | | 04b, M05b |
+| Command | Title | Properties | Keys |
+|---|---|---|---|
+| `doc.highlight.create` | Highlight | writes, ai: propose | H |
+| `doc.highlight.update` | Edit highlight note | writes, ai: propose | |
+| `doc.highlight.delete` | Remove highlight | writes, ai: propose | |
+| `doc.card.create` | Make card from selection | ai: never | |
 
 Notes:
 - Uploads (`topic.material.add` with a document or image) are async: the blob is stored content-addressed first, then the material record syncs.

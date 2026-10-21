@@ -2,12 +2,11 @@ import { Check } from 'lucide-react'
 import { useFormat } from '@/lib/format'
 import { useSettingValue } from '@/lib/read'
 
-/** The week's days, studied ones ticked; the week starts on the day the settings say. */
 export function WeekStrip({ week, today }: { week: readonly boolean[]; today?: number }) {
   const format = useFormat()
   const weekStart = useSettingValue('general.weekStart')
   const first = { monday: 1, sunday: 0, saturday: 6 }[weekStart ?? 'monday']
-  // 2026-10-04 was a Sunday: weekday names from a known week.
+  // 2026-10-04 was a Sunday.
   const name = (i: number) =>
     format.day(`2026-10-${String(4 + ((first + i) % 7)).padStart(2, '0')}`, { weekday: 'narrow' })
   return (

@@ -12,15 +12,8 @@ import { useOpenLibraryFile } from '@/components/OpenLibraryFile'
 import { Frame } from './Frame'
 
 /**
- * Whether the first-run step shows (13 · O2): not done or skipped on this device, and the
- * library is empty (no decks, no import). A library that has something counts as set up. Signed
- * in, a library that never synced first asks the server whether the account holds anything
- * (`wait` meanwhile): an empty account gets the step at once; one with data waits for its first
- * sync to bring it (then decides on what came), or shows the app if that sync can't run, never
- * the step about to be replaced; a server that can't answer (offline) gets the step. A library an
- * account owns whose sign-in isn't recorded on the device yet (just switched to, the session
- * still being looked up: `resumed` false) waits for that first. Once the step shows, it stays
- * until it's done or the library fills.
+ * A signed-in library that never synced asks the server first: an account with data waits for its
+ * first sync (or shows the app if it can't run), never the step about to be replaced.
  */
 export function useNeedsOnboarding(
   controller: SyncController,
@@ -29,22 +22,18 @@ export function useNeedsOnboarding(
 ): boolean | 'wait' | undefined {
   const { library } = useDevice()
   const sync = useSyncView(controller)
-  // `everSynced` is read there, not from the sync view: the view hasn't loaded it yet as the app
-  // starts. Asked again once the session was looked up: `signedIn` includes what that recorded.
+  // `everSynced` is read here: the sync view hasn't loaded it yet at startup.
   const state = useQueries(
     async (ask) => ({ ...(await ask('onboarding.state.get')), resumed }),
     [],
     [sync.lastSyncedAt, sync.state, resumed],
   )
-  // Decided for the library's account: signing in attaches the library made without an account
-  // (no reload), and what was decided under the sign-in page doesn't hold for the account's. The
-  // account is recorded a moment before the library knows it's attached: the signed-in user
-  // stands for it meanwhile.
+  // Signing in attaches the library without a reload. The signed-in user stands for the account
+  // until the library knows it's attached.
   const owner = library.accountId ?? userId ?? ''
   const [decidedFor, setDecidedFor] = useState<string | null>(null)
   const decided = decidedFor === owner
   const setDecided = () => setDecidedFor(owner)
-  // An account's library, signed in or about to be (its sign-in not recorded here yet).
   const accounts = Boolean(state && (state.signedIn || owner !== ''))
   const server = useAccountHasData(
     owner,
@@ -61,8 +50,7 @@ export function useNeedsOnboarding(
   if (accounts && !state.everSynced) {
     if (server === undefined) return 'wait'
     if (server === 'data') {
-      // The account's library is coming: never the first-run step for it. Once its first sync
-      // can't bring it (offline, failed, blocked), the app shows, filling in when one does.
+      // The account's library is coming: never the first-run step for it.
       const stuck = sync.state === 'offline' || sync.state === 'failed' || sync.state === 'blocked'
       if (!stuck && (state.autoSync || sync.state === 'syncing')) return 'wait'
       return false
@@ -72,17 +60,11 @@ export function useNeedsOnboarding(
   return true
 }
 
-/**
- * Whether the signed-in account's library on the server holds anything (`asked`: only for a
- * library that never synced and is empty here): `data`, `empty`, or `unknown` when the server
- * can't say (offline); undefined while it's asked.
- */
 function useAccountHasData(
   owner: string,
   asked: boolean,
 ): 'data' | 'empty' | 'unknown' | undefined {
   const device = useDevice()
-  // The answer for one account: another library's account asks again.
   const [answer, setAnswer] = useState<{ owner: string; value: 'data' | 'empty' | 'unknown' }>()
   const known = answer?.owner === owner ? answer.value : undefined
   useEffect(() => {
@@ -102,10 +84,6 @@ function useAccountHasData(
 
 type Choice = 'import' | 'library' | 'empty'
 
-/**
- * How to start (13 · O2, MO2): import from Anki (into the import flow), open a Keiko library file
- * (it becomes this library), or start empty. Choosing, or skipping, finishes setup on this device.
- */
 export function HowToStart() {
   const t = useT()
   const { bus } = useDevice()
@@ -219,7 +197,6 @@ export function HowToStart() {
             const file = event.target.files?.[0]
             event.target.value = ''
             if (!file) return
-            // The app opens with the import flow on this file (the dialog picks it up).
             handImportFile(file)
             void finish('onboarding.complete')
           }}

@@ -9,7 +9,6 @@ import {
 } from '../define.ts'
 import { CommandError } from '../errors.ts'
 
-/** Runs a call to the account on the server, turning its refusals into command errors. */
 async function account<T>(services: Services, call: (account: AccountService) => Promise<T>) {
   if (!services.account) throw new CommandError('failed', 'Sign in to an account first')
   try {
@@ -26,7 +25,6 @@ async function account<T>(services: Services, call: (account: AccountService) =>
 export const accountDelete = defineCommand({
   id: 'account.delete',
   title: 'Delete account',
-  // Nothing is written here: the server deletes the account and all it holds (server.md §3.5).
   writes: false,
   confirm: true,
   ai: 'never',
@@ -38,7 +36,6 @@ export const deviceRemove = defineCommand({
   id: 'device.remove',
   title: 'Remove device',
   schema: z.object({ deviceId: z.string().min(1).max(100) }),
-  // The server revokes the device's session; nothing is written here (server.md §3.3).
   writes: false,
   confirm: true,
   ai: 'never',
@@ -49,7 +46,6 @@ export const connectionRemove = defineCommand({
   id: 'connection.remove',
   title: 'Disconnect app',
   schema: z.object({ clientId: z.string().min(1).max(2000) }),
-  // The server drops the app's consent and tokens; nothing is written here (server.md §3.3).
   writes: false,
   confirm: true,
   ai: 'never',
@@ -63,23 +59,15 @@ const signedIn = z.object({
   image: z.string().max(2000).nullable(),
 })
 
-/**
- * The name a passkey-only account starts with, until the user gives one (onboarding asks, and may
- * be skipped): such an account, with no email either, has nothing of the person to show.
- */
+/** A passkey-only account, with no email either, has nothing of the person to show. */
 export const UNNAMED_ACCOUNT = 'Keiko'
 
-/**
- * A passkey-only account's email on the server is a placeholder no sign-in can match (server.md
- * §3.1): `<userId>@passkey.invalid`.
- */
+/** A placeholder no sign-in can match. */
 export const passkeyEmail = (userId: string) => `${userId}@passkey.invalid`
 
-/** The account's email as the app shows it: null for a passkey-only account's placeholder. */
 export const realEmail = (email: string): string | null =>
   email.endsWith('@passkey.invalid') ? null : email
 
-/** Whether an account has neither a name of its own nor an email to call it by. */
 export const isUnnamed = (account: { name: string; email: string | null }) =>
   account.email === null && account.name === UNNAMED_ACCOUNT
 
@@ -88,7 +76,6 @@ const anotherLibrary = () =>
     reason: 'anotherLibrary',
   })
 
-/** Who uses this device, as recorded (a device that never signed in has no row yet). */
 const accountOf = async (ctx: { store: ReadTables }) => ctx.store.get('account', 'device')
 
 const noAccount: AccountRow = {
@@ -101,7 +88,6 @@ const noAccount: AccountRow = {
   offline: false,
 }
 
-/** Records who uses this device: signed in to an account, its library this device's from now on. */
 async function recordSignIn(ctx: CommandContext, next: z.infer<typeof signedIn>) {
   const row = (await accountOf(ctx)) ?? noAccount
   await ctx.store.put('account', {
@@ -114,9 +100,8 @@ async function recordSignIn(ctx: CommandContext, next: z.infer<typeof signedIn>)
 export const accountSignIn = defineCommand({
   id: 'account.signIn',
   title: 'Sign in',
-  // The account the interface's sign-in (a provider's page, a passkey) ended with: this library
-  // records it, and is that account's from now on (server.md §3.4). The interface opens each
-  // account's own library first; another account here is refused, as a safety net.
+  // The interface opens each account's own library first; another account here is refused, as a
+  // safety net.
   schema: z.object({ account: signedIn }),
   writes: true,
   undo: false,
@@ -146,9 +131,8 @@ export const accountSignIn = defineCommand({
 export const accountProfileUpdate = defineCommand({
   id: 'account.profile.update',
   title: 'Edit profile',
-  // The account's name and picture are the server's (the account switcher and other devices
-  // show them, at their next start): changed there, then recorded here. A picture is a file
-  // on this device (its hash), uploaded to the user's files; null removes it.
+  // The name and picture are the server's (other devices show them): changed there, then recorded
+  // here.
   schema: z
     .object({
       name: z.string().trim().min(1).max(100).optional(),
@@ -159,7 +143,6 @@ export const accountProfileUpdate = defineCommand({
   undo: false,
   ai: 'never',
   long: true,
-  // Changed on the server first (before the transaction), then recorded here.
   async prepare({ name, image }, ctx) {
     const row = await accountOf(ctx)
     if (!row?.userId) throw new CommandError('failed', 'Sign in to an account first')
@@ -206,8 +189,7 @@ export const accountUseOffline = defineCommand({
 export const accountSignOut = defineCommand({
   id: 'account.signOut',
   title: 'Sign out',
-  // The library stays on the device, still this account's, and other accounts stay signed in
-  // (server.md §3.4).
+  // The library stays on the device, still this account's, and other accounts stay signed in.
   writes: true,
   undo: false,
   confirm: true,
@@ -234,18 +216,14 @@ export const deviceRegister = defineCommand({
     name: z.string().min(1).max(100),
     platform: z.string().min(1).max(50),
   }),
-  // The signed-in session becomes this device on the server (server.md §3.3); nothing is
-  // written here, and registering again changes nothing.
   writes: false,
   ai: 'never',
   long: true,
   execute: (device, ctx) => account(ctx.services, (a) => a.registerDevice(device)),
 })
 
-/** Whose library this is, as recorded; null before anyone signed in or chose to go offline. */
 export const accountGet = defineQuery({
   id: 'account.get',
-  // The AI and MCP clients read whose library this is ("which account am I connected to?").
   title: 'This library’s account',
   ai: 'run',
   run: async (_params, ctx) => (await ctx.store.get('account', 'device')) ?? null,

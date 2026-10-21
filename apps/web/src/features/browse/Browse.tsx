@@ -64,7 +64,6 @@ import { useStatus } from '@/components/cardStatus'
 const ROW = 44
 const PHONE_ROW = 76
 
-/** Grid widths per column, in pixels; Front takes the rest. */
 const widths: Record<Exclude<BrowseColumn, 'front'>, number> = {
   tags: 160,
   status: 96,
@@ -75,16 +74,13 @@ const widths: Record<Exclude<BrowseColumn, 'front'>, number> = {
   interval: 80,
 }
 
-/** The least Front keeps: columns go (`dropOrder`) before it gets narrower. */
 const FRONT_MIN = 200
-/** What a row spends besides its columns: its padding (px-4) and the checkbox's column. */
+// px-4 padding plus the checkbox column.
 const ROW_CHROME = 32 + 40
-/** The gap between two cells (gap-3). */
+// gap-3
 const GAP = 12
-/** Which columns go first when the table is too narrow for them all; Status always stays. */
 const dropOrder: readonly BrowseColumn[] = ['position', 'interval', 'deck', 'lapses', 'tags', 'due']
 
-/** The columns that fit in `width` with Front at least `FRONT_MIN` wide, in their order. */
 function fitting(columns: readonly BrowseColumn[], width: number): BrowseColumn[] {
   const kept = new Set(columns)
   const needed = () =>
@@ -98,7 +94,6 @@ function fitting(columns: readonly BrowseColumn[], width: number): BrowseColumn[
   return columns.filter((c) => kept.has(c))
 }
 
-/** The order a column sorts by, for those that sort. */
 const orderOf: Partial<Record<BrowseColumn, BrowseOrder>> = {
   front: 'front',
   due: 'due',
@@ -108,10 +103,7 @@ const orderOf: Partial<Record<BrowseColumn, BrowseOrder>> = {
   interval: 'interval',
 }
 
-/**
- * Browse (06): the cards a query finds, in a table with a docked editor on a desktop, a list with
- * a full-screen editor on a phone. Filters are views of the query: the query is the one state.
- */
+/** Filters are views of the query: the query is the only state. */
 export function Browse({ initialQuery }: { initialQuery: string }) {
   const t = useT()
   const phone = usePhone()
@@ -122,7 +114,6 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
     setQuery(initialQuery)
     setTyped(initialQuery)
   }, [initialQuery])
-  // What's typed searches after a pause.
   useEffect(() => {
     const timer = setTimeout(() => setQuery(typed), 250)
     return () => clearTimeout(timer)
@@ -135,22 +126,17 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
   const [want, setWant] = useState(200)
   const results = useCardPages(query, sort, want)
   const cards = results?.cards ?? []
-  // The selected cards' ids: what's acted on is read from the store when it's needed.
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [active, setActive] = useState<string | null>(null)
   const [selecting, setSelecting] = useState(false)
-  // On a phone, the card being edited full screen (a tap opens it).
   const [editing, setEditing] = useState<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
 
-  // A new query starts over: selection kept, list from the top.
   useEffect(() => setWant(200), [query, sort])
-  // More cards, once the ones asked for have arrived: asking again before that would restart
-  // the read for each request.
+  // Asking again before they arrive would restart the read for each request.
   const loadMore = () => {
     if (results?.more && cards.length >= want) setWant(cards.length + 200)
   }
-  // The editor shows a card: the one chosen, else the first.
   const shown = active && cards.some((c) => c.id === active) ? active : (cards[0]?.id ?? null)
 
   const setTerms = (next: string) => {
@@ -225,7 +211,6 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
     {
       'ui.browse.selection.set': () => run('ui.browse.selection.set'),
       'ui.browse.selection.all': () => run('ui.browse.selection.all'),
-      // Esc clears a selection; with none, it closes the editor.
       'ui.browse.selection.clear': () =>
         selected.size > 0 || selecting
           ? run('ui.browse.selection.clear')
@@ -238,7 +223,6 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
   )
 
   const editorOpen = !phone && editor.open && shown !== null
-  // With the editor open, the table drops Deck and Interval.
   const visible = browseColumns.filter(
     (c) => columns.includes(c) && !(editorOpen && (c === 'deck' || c === 'interval')),
   )
@@ -403,27 +387,24 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
   )
 }
 
-/** A top-level term of the query that shows as a pill: what it filters, and its value. */
 type Filter = TopLevelTerm &
   (
     | { field: 'tag' | 'deck' | 'note' | 'cid' | 'proposal'; status?: undefined }
     | { field: 'is'; status: CardStatus }
   )
 
-/** The query's filters as pills: its top-level deck, topic, note type, status, card and proposal terms. */
 function filtersOf(query: string): Filter[] {
   return topLevelTerms(query).flatMap((term): Filter[] => {
     const { key } = term
     if (key === 'tag' || key === 'deck' || key === 'note' || key === 'cid' || key === 'proposal') {
       return [{ ...term, field: key }]
     }
-    // A status the search doesn't know (`is:su` while typing) is no filter yet.
+    // A status still being typed (`is:su`) isn't a filter yet.
     const status = key === 'is' ? searchStatus(term.value) : null
     return status ? [{ ...term, field: 'is', status }] : []
   })
 }
 
-/** A filter of the query as a pill: what it filters and its value, removable. */
 function Pill({ term, onRemove }: { term: Filter; onRemove: () => void }) {
   const t = useT()
   const { negated } = term
@@ -454,7 +435,6 @@ function Pill({ term, onRemove }: { term: Filter; onRemove: () => void }) {
   )
 }
 
-/** Add filter: a deck, a topic, a note type or a status. */
 function AddFilter({ onAdd }: { onAdd: (term: string) => void }) {
   const t = useT()
   const decks = useDeckOptions()
@@ -543,7 +523,6 @@ function ColumnsMenu({
           <DropdownMenuCheckboxItem
             key={column}
             checked={columns.includes(column)}
-            // Front always shows.
             disabled={column === 'front'}
             onSelect={(event) => event.preventDefault()}
             onCheckedChange={(on) =>
@@ -591,7 +570,6 @@ function CardTable({
   const format = useFormat()
   const status = useStatus()
   const scroller = useRef<HTMLDivElement>(null)
-  // The table's width, so the columns that don't fit leave room for Front (`fitting`).
   const [width, setWidth] = useState<number | null>(null)
   const frame = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -612,7 +590,6 @@ function CardTable({
   useEffect(() => {
     if ((items.at(-1)?.index ?? 0) >= cards.length - 20) onEnd()
   }, [items, cards.length, onEnd])
-  // The card in the editor stays in view as ↑ and ↓ move it.
   useEffect(() => {
     const i = cards.findIndex((c) => c.id === active)
     if (i >= 0) rows.scrollToIndex(i, { align: 'auto' })
@@ -643,7 +620,6 @@ function CardTable({
             {card.dueInDays === null || card.state === 'new' ? '' : format.inDays(card.dueInDays)}
           </span>
         )
-      // Its place in the new-card order (an import's order), studied cards keeping theirs.
       case 'position':
         return (
           <span className="font-mono text-[12.5px] text-ink-3">
@@ -751,7 +727,6 @@ function CardTable({
   )
 }
 
-/** The phone's list (M08): question, topic, status and lapses; round checks while selecting. */
 function CardList({
   cards,
   total: _total,
@@ -783,7 +758,6 @@ function CardList({
   useEffect(() => {
     if ((items.at(-1)?.index ?? 0) >= cards.length - 10) onEnd()
   }, [items, cards.length, onEnd])
-  // The selection's bar covers the bottom while it shows: the last cards scroll above it.
   const bottom = selected.size > 0 ? 'pb-24' : 'pb-4'
   return (
     <div ref={scroller} className={cn('-mx-4 min-h-0 flex-1 overflow-y-auto', bottom)}>
@@ -844,7 +818,6 @@ function CardList({
   )
 }
 
-/** E3: no cards match; what the last filter leaves out, and ways back. */
 function NoResults({
   query,
   terms,
@@ -893,7 +866,6 @@ function NoResults({
   )
 }
 
-/** The editor docked at the end: resizable by its start edge, full screen, closable. */
 function DockedEditor({
   cardId,
   width,

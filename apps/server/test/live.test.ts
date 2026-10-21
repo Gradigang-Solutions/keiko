@@ -4,7 +4,6 @@ import { testServer, URL } from './testServer.ts'
 
 const { app, newUser, signIn } = testServer()
 
-/** A session's live channel (`/sync/events`): its events, read as they come. */
 async function listen(authorization: string) {
   const response = await app.fetch(
     new Request(`${URL}/sync/events`, { headers: { authorization } }),
@@ -13,7 +12,7 @@ async function listen(authorization: string) {
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''
   return {
-    /** The next event's data; comments (`: ping`) are passed over. */
+    /** Comments (`: ping`) are passed over. */
     async next(): Promise<{ head: number }> {
       for (;;) {
         const end = buffer.indexOf('\n\n')
@@ -48,7 +47,6 @@ test('a push reaches the user’s other sessions as it’s stored, never the ses
   await phoneDevice.bus.execute('deck.create', { name: 'From the phone', color: 'blue' })
   await phoneDevice.bus.execute('sync.run')
 
-  // The Mac's first event is the phone's push: its own never came back to it.
   expect((await macEvents.next()).head).toBeGreaterThan(fromMac.head)
   await macEvents.close()
   await phoneEvents.close()

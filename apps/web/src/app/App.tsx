@@ -49,13 +49,11 @@ export function App() {
     }
   }, [])
 
-  // In development, the device from the console (`keiko.bus.execute(…)`), for trying things out.
   useEffect(() => {
     if (device && import.meta.env.DEV) Object.assign(globalThis, { keiko: device })
   }, [device])
 
-  // Connecting an app opens no library (`ConnectPage`). Until the library opens, its language
-  // setting can't be read: the browser's languages.
+  // Until the library opens, its language setting can't be read: the browser's languages.
   if (connecting) {
     return (
       <LanguageProvider setting="system">
@@ -86,10 +84,6 @@ export function App() {
   )
 }
 
-/**
- * The device, running: sync on its own, a provider's sign-in picked up, and the first screen:
- * signing in (13 · O1) until an account is used or declined, the app after.
- */
 function Running({ device }: { device: WebDevice }) {
   const t = useT()
   const theme = useThemeFromSettings()
@@ -101,7 +95,6 @@ function Running({ device }: { device: WebDevice }) {
       Boolean((await device.bus.query('account.get'))?.userId),
     ),
   )
-  // The browser's session for this library looked up (and the account recorded), or given up.
   const [resumed, setResumed] = useState(false)
   // null: no row yet (a device that never signed in); undefined: not read yet.
   const account = useQuery('account.get', undefined)
@@ -122,7 +115,6 @@ function Running({ device }: { device: WebDevice }) {
     return () => window.removeEventListener('online', onOnline)
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `t` follows the language
   }, [device, sync])
-  // In development, the device from the console (`keiko.bus.execute(…)`), for trying things out.
   useEffect(() => {
     if (import.meta.env.DEV) Object.assign(globalThis, { keiko: device })
   }, [device])
@@ -147,14 +139,13 @@ function Running({ device }: { device: WebDevice }) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as the app starts
   }, [device, sync])
 
-  // A library made without an account, before the user signs in or chooses to go without one,
-  // starts there. An account's library never does: signed out, it shows "Sign in to sync".
+  // A library made without an account starts on onboarding; an account's never does (signed out,
+  // it shows "Sign in to sync").
   const choosing =
     account !== undefined &&
     device.library.accountId === null &&
     !account?.userId &&
     !account?.offline
-  // Then, on a new library, how to start (13 · O2).
   const onboarding = useNeedsOnboarding(sync, resumed, account?.userId ?? null)
   return (
     <SyncContext.Provider value={sync}>
@@ -189,7 +180,6 @@ function Running({ device }: { device: WebDevice }) {
   )
 }
 
-/** Another tab runs Keiko. */
 function Elsewhere() {
   const t = useT()
   return (

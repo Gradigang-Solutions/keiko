@@ -10,19 +10,12 @@ import { useMinute, useQuery, useSettingValue } from '@/lib/read'
 import { AccountStatus } from './AccountStatus'
 import { usePendingCount } from '@/features/ai'
 
-/** Cards due today across all decks: the Home tab's and the sidebar's Review badge. */
 export function useDueToday(): number | undefined {
   return useQuery('review.queue.get', {}, [useMinute()])?.total
 }
 
-/** The screens More lists: More's tab is current on them too. */
 const underMore = ['/more', '/browse', '/stats', '/settings']
 
-/**
- * The phone's top bar (01 §7): search, New card and the account; each screen shows its own title.
- * A screen's way back takes its start, and its passing actions (a selection's) take the place of
- * the bar's own (`PhoneBar`).
- */
 export function PhoneTopBar() {
   const { back, actions } = usePhoneBar()
   return (
@@ -44,7 +37,6 @@ export function PhoneTopBar() {
   )
 }
 
-/** The bar's own actions, at its end: search, New card, the account. */
 function BarActions() {
   const t = useT()
   const { bus } = useDevice()
@@ -71,7 +63,6 @@ function BarActions() {
   )
 }
 
-/** The phone's tab bar: Home (with today's due count), Decks, Topics, Ask AI, More. */
 export function TabBar() {
   const t = useT()
   const format = useFormat()
@@ -79,7 +70,6 @@ export function TabBar() {
   const { pathname } = useLocation()
   const due = useDueToday()
   const pendingChanges = usePendingCount()
-  // With AI off, nothing of it shows.
   const aiOn = useSettingValue('ai.enabled') === true
   const tabs: { label: string; icon: ReactNode; path: string; run: () => void; badge?: number }[] =
     [
@@ -105,12 +95,11 @@ export function TabBar() {
       ...(aiOn
         ? [
             {
-              // Short, as the other tabs are: "Ask AI" runs long in most languages.
+              // Short: "Ask AI" runs long in most languages.
               label: t('shell.tabAi'),
               icon: <Sparkles />,
               path: '/ai',
               run: () => void bus.execute('nav.ai.open').catch(console.error),
-              // The changes the AI left waiting for the user.
               ...(pendingChanges ? { badge: pendingChanges } : {}),
             },
           ]

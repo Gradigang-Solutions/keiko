@@ -20,7 +20,6 @@ import { useFormat } from '@/lib/format'
 import { useSync } from '@/lib/syncContext'
 import { Avatar } from '@/components/Avatar'
 
-/** An action's icon in the account menu, as wide as the accounts' pictures: the labels line up. */
 function MenuIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
     <span aria-hidden className="flex w-[26px] shrink-0 justify-center">
@@ -29,21 +28,10 @@ function MenuIcon({ icon: Icon }: { icon: LucideIcon }) {
   )
 }
 
-/**
- * The sidebar's footer: who is signed in, and how sync stands (14). It opens the account menu:
- * the action sync calls for (sync now, sign in, what's waiting), the other accounts with a
- * library on this device to switch to, and the libraries without an account (by their name, on
- * this device only), adding an account or a library without one, and last Manage account
- * (Settings › Sync & account). Signing out is in Settings, where it says what it does.
- */
 export function AccountStatus({
   variant = 'sidebar',
 }: {
-  /**
-   * Where it shows: the sidebar's footer, the collapsed sidebar's (`rail`: the footer's block with
-   * its text invisible and no wider than nothing, so it keeps its height and the rows above stay
-   * put), the phone's top bar (the avatar), More's account row.
-   */
+  /** `rail` keeps the footer's height with its text invisible, so the rows above stay put. */
   variant?: 'sidebar' | 'rail' | 'avatar' | 'row'
 }) {
   const t = useT()
@@ -69,9 +57,7 @@ export function AccountStatus({
       ? t('sync.thisDeviceOnly')
       : t('sync.signedOut')
   const warn = view.state === 'blocked' || view.state === 'failed' || view.phase === 'conflicts'
-  // A long sync or media download fills a bar under the line (the avatar: a dot while it runs).
   const share = signedIn ? syncShare(view) : null
-  // From the moment a sync is asked for, whatever it waits on before it starts.
   const busy = signedIn && (view.state === 'syncing' || view.watching || view.media !== null)
 
   const loadOthers = () => {
@@ -81,7 +67,6 @@ export function AccountStatus({
       .catch(() => {})
   }
 
-  /** What sync calls for now: signing in, what's waiting, or syncing. */
   const primary: { label: string; icon: LucideIcon; run: () => void } =
     !signedIn || view.expired
       ? {

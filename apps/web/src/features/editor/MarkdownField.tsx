@@ -27,7 +27,6 @@ import { useMedia } from '@/lib/media'
 import { useImageKinds } from '@/components/images'
 import { useSoundButtons } from '@/components/sound'
 
-/** Source colouring on the design system's tokens, light in both themes. */
 const highlight = HighlightStyle.define([
   { tag: tags.heading, fontWeight: '600', color: 'var(--ink-1)' },
   { tag: tags.strong, fontWeight: '600' },
@@ -63,10 +62,6 @@ const theme = EditorView.theme({
   },
 })
 
-/**
- * Wraps the selection in a cloze deletion (Anki's Ctrl+Shift+C): the next number, or with Alt
- * the last one used, so two deletions show on the same card.
- */
 function cloze(same: boolean) {
   return (view: EditorView) => {
     const numbers = clozeNumbersIn(view.state.doc.toString())
@@ -77,14 +72,12 @@ function cloze(same: boolean) {
     const open = `{{c${n}::`
     view.dispatch({
       changes: { from, to, insert: `${open}${text}}}` },
-      // Empty: the cursor goes inside, to type the deletion.
       selection: { anchor: text ? from + open.length + text.length + 2 : from + open.length },
     })
     return true
   }
 }
 
-/** Wraps the selection in `before` and `after` (`**bold**`), or puts the cursor between them. */
 function wrap(view: EditorView, before: string, after = before) {
   const { from, to } = view.state.selection.main
   const text = view.state.sliceDoc(from, to)
@@ -97,14 +90,12 @@ function wrap(view: EditorView, before: string, after = before) {
   view.focus()
 }
 
-/** Starts the cursor's line with `prefix` (`# ` for a heading). */
 function prefixLine(view: EditorView, prefix: string) {
   const line = view.state.doc.lineAt(view.state.selection.main.head)
   view.dispatch({ changes: { from: line.from, insert: prefix } })
   view.focus()
 }
 
-/** The Markdown key bar a phone shows under a field being written (06 M09). */
 const keyBar: { label: string; run: (view: EditorView) => void }[] = [
   { label: '**', run: (view) => wrap(view, '**') },
   { label: '*', run: (view) => wrap(view, '*') },
@@ -115,27 +106,19 @@ const keyBar: { label: string; run: (view: EditorView) => void }[] = [
   { label: '#', run: (view) => prefixLine(view, '# ') },
 ]
 
-/** The pictures, sounds and videos among `files`: what a field takes when pasted or dropped. */
 const mediaIn = (files: FileList | undefined | null) =>
   [...(files ?? [])].filter((file) => /^(image|audio|video)\//.test(file.type))
 
-/**
- * A file's name as a field can name it (core's `mediaNameOf`). A pasted picture has a generic one
- * (`image.png`); a name taken by other content is made unique by `media.add`.
- */
 const mediaName = (file: File) => mediaNameOf(file.name, file.type)
 
-/** How a field names a media file, by its kind. */
 function referenceTo(name: string, type: string, format: FieldFormat): string {
   if (type.startsWith('audio/')) return `[sound:${name}]`
   if (type.startsWith('video/')) return `<video src="${name}" controls></video>`
   return format === 'html' ? `<img src="${name}">` : `![](${name})`
 }
 
-/** Marks a change that brings the field to its value from outside: not something typed. */
 const fromOutside = Annotation.define<boolean>()
 
-/** Which field the preview shortcut acts on: the last one focused. */
 let focusedField: string | null = null
 
 const nextMode: Record<EditorMode, EditorMode> = {
@@ -144,12 +127,6 @@ const nextMode: Record<EditorMode, EditorMode> = {
   preview: 'write',
 }
 
-/**
- * A field's source, as written: Markdown (with KaTeX) for fields written in Keiko, HTML for
- * imported ones. Write shows the source, Split the source with its preview below, Preview the
- * preview alone (`ui.editor.preview.set` cycles the field last focused). The source is mono with
- * light colouring, line numbers once it has several lines; ⌘⇧C makes a cloze deletion.
- */
 export function MarkdownField({
   label,
   value,
@@ -170,19 +147,13 @@ export function MarkdownField({
   autoFocus?: boolean
   placeholder?: string
   className?: string
-  /**
-   * Takes pictures, sounds and videos pasted or dropped in: each is stored on the device, kept as
-   * the library's media (`media.add`) and named where it lands. For a card's fields.
-   */
   media?: boolean
-  /** How the preview fits colours to the theme, as the card’s note type chooses. */
   colors?: NoteTypeColors
 }) {
   const t = useT()
   const id = useId()
   const phone = usePhone()
   const [chosen, setMode] = useState<EditorMode>(defaultMode)
-  // A phone has no room for Split: the source, or the preview.
   const mode: EditorMode = phone && chosen === 'split' ? 'write' : chosen
   const [focused, setFocused] = useState(false)
   const parent = useRef<HTMLDivElement>(null)
@@ -192,10 +163,7 @@ export function MarkdownField({
   const { bus, files } = useDevice()
   const formatting = useFormat()
 
-  /**
-   * Adds media files and names them at `at` in the field. A file larger than the server takes is
-   * refused here: it would never sync.
-   */
+  /** Refuses files larger than the server takes: they would never sync. */
   const addMedia = useRef<(list: File[], at: number) => Promise<void>>(async () => {})
   addMedia.current = async (list, at) => {
     const references: string[] = []
@@ -229,7 +197,6 @@ export function MarkdownField({
     if (focusedField === id) setMode(action.mode ?? nextMode[mode])
   })
 
-  // The editor lives as long as the field; its value follows `value` from outside.
   useEffect(() => {
     if (!parent.current) return
     const editor = new EditorView({
@@ -241,14 +208,13 @@ export function MarkdownField({
           keymap.of([
             { key: 'Mod-Shift-c', run: cloze(false) },
             { key: 'Mod-Shift-Alt-c', run: cloze(true) },
-            // ⌘↵ and ⌘S belong to the form (add, save).
+            // ⌘↵ and ⌘S belong to the form.
             ...defaultKeymap.filter((binding) => binding.key !== 'Mod-Enter'),
             ...historyKeymap,
           ]),
           format === 'html' ? html() : markdown(),
           syntaxHighlighting(highlight),
           lineNumbers(),
-          // One line: no line numbers.
           EditorView.editorAttributes.compute(['doc'], (state) => ({
             class: state.doc.lines > 1 ? '' : 'cm-one-line',
           })),
@@ -313,7 +279,6 @@ export function MarkdownField({
     }
   }, [value])
 
-  // Media named in the field: the files an import put on this device.
   const { resolve: media, version } = useMedia()
   const playLabel = t('card.playSound')
   const preview = useMemo(
@@ -323,7 +288,6 @@ export function MarkdownField({
         : format === 'html'
           ? renderHtml(value, { media, playLabel, ...(colors ? { colors } : {}) })
           : renderMarkdown(value, { media, playLabel, ...(colors ? { colors } : {}) }),
-    // `version`: media found since the last render.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `media` reads what `version` counts
     [mode, format, value, version, playLabel, colors],
   )
@@ -370,7 +334,7 @@ export function MarkdownField({
                 type="button"
                 className="min-w-9 shrink-0 rounded-md border border-line bg-surface px-2 py-1 font-mono text-[13px]"
                 onMouseDown={(event) => {
-                  // The field keeps focus (and the keyboard stays up).
+                  // Keeps focus, so the phone keyboard stays up.
                   event.preventDefault()
                   if (view.current) key.run(view.current)
                 }}

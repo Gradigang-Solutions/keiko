@@ -1,10 +1,7 @@
 import { createAi, type Ai, type AiStorage, type LoggedRequest, type ProviderId } from '@keiko/ai'
 import type { SqliteDriver } from '@keiko/store-sqlite'
 
-/**
- * The AI on this device for the open library: its provider keys and request log in a database of
- * the library's own, never synced and never sent to Keiko's server (architecture/ai.md §2).
- */
+// Provider keys and request log stay on this device: never synced, never sent to Keiko's server.
 export function openDeviceAi(db: SqliteDriver): Ai {
   db.exec('CREATE TABLE IF NOT EXISTS keys (provider TEXT PRIMARY KEY, key TEXT NOT NULL)')
   db.exec(

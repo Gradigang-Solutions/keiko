@@ -55,7 +55,6 @@ describe('card', () => {
       deckId: ids.decks.chemistry,
     })
 
-    // Saved again, nothing changes: one undo still takes the whole save back.
     await bus.execute('card.update', edit)
     expect(await bus.query('card.get', { cardId })).toEqual(saved)
     await bus.execute('app.undo')
@@ -127,7 +126,6 @@ describe('card', () => {
     await bus.execute('card.bury', { cardIds: ids.cards.acid })
     expect(await count('deck:Chemistry is:due')).toBe(0)
 
-    // A deck's buried cards, by query, as Anki's Unbury on the deck; again, nothing changes.
     await bus.execute('card.unbury', { query: 'deck:Chemistry is:buried' })
     await bus.execute('card.unbury', { cardIds: ids.cards.acid })
 
@@ -193,7 +191,6 @@ describe('card', () => {
       [2, 5],
     ])
     await bus.execute('proposal.apply', { proposalId: outcome.proposalId })
-    // A later call's cards go before the earlier one's; repeating it changes nothing.
     const first = { cardIds: [cardOf.get('Sentence 2')!] }
     await bus.execute('card.reposition', first)
     expect((await bus.preview('card.reposition', first)).changes).toEqual([])

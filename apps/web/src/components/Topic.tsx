@@ -2,7 +2,6 @@ import { topicColor } from '@keiko/core'
 import { cn } from 'cn'
 import { useFormat } from '@/lib/format'
 
-/** The square of a topic's colour, before its path. */
 export function TopicDot({ path, className }: { path: string; className?: string }) {
   return (
     <span
@@ -13,7 +12,6 @@ export function TopicDot({ path, className }: { path: string; className?: string
   )
 }
 
-/** How mastery shows: green from 70, grey from 50, amber below. */
 export function masteryTone(mastery: number) {
   return mastery >= 70
     ? { text: 'text-green', bar: 'bg-green' }
@@ -22,7 +20,6 @@ export function masteryTone(mastery: number) {
       : { text: 'text-amber', bar: 'bg-amber' }
 }
 
-/** Mastery as a bar and its percentage. */
 export function MasteryBar({
   mastery,
   className,

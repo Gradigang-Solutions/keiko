@@ -23,16 +23,13 @@ import { Row, Segmented } from '@/components/SettingRow'
 import { Field, listOf, numberOf } from '@/components/StudyField'
 import { settingDefault } from '@/lib/read'
 
-/** A language's own name ("Français", "日本語"). */
 function ownName(language: string): string {
   const name = new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language
   return name.charAt(0).toLocaleUpperCase(language) + name.slice(1)
 }
 
-/** The hours a study day can start at. */
 const HOURS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`)
 
-/** A setting's dropdown: the value shown, the options to pick. */
 export function Choice<V extends string>({
   id,
   value,
@@ -62,7 +59,6 @@ export function Choice<V extends string>({
   )
 }
 
-/** General (08d): language and region, startup. Reminders wait for notifications. */
 export function GeneralSettings() {
   const t = useT()
   const intl = useIntl()
@@ -71,7 +67,7 @@ export function GeneralSettings() {
   const [dayStart, setDayStart] = useSetting('general.dayStart')
   const [startScreen, setStartScreen] = useSetting('general.startScreen')
   const [resume, setResume] = useSetting('general.resumeSession')
-  // Day names in the interface's language: 2024-01-01 was a Monday.
+  // 2024-01-01 was a Monday.
   const dayName = (offset: number) =>
     intl.formatDate(Date.UTC(2024, 0, 1 + offset), { weekday: 'long', timeZone: 'UTC' })
   return (
@@ -158,10 +154,8 @@ export function GeneralSettings() {
   )
 }
 
-/** The desired retention's bounds, as its setting takes it. */
 const retentionSchema = settingSpecs['review.retention'].schema
 
-/** The desired retention: a slider and its value, saved when the slider is let go. */
 function RetentionSlider() {
   const t = useT()
   const format = useFormat()
@@ -198,7 +192,6 @@ function RetentionSlider() {
   )
 }
 
-/** Review (08a): the scheduling defaults every deck inherits, and the review screen. */
 export function ReviewSettings() {
   const t = useT()
   const [scheduler, setScheduler] = useSetting('review.scheduler')
@@ -309,10 +302,6 @@ export function ReviewSettings() {
   )
 }
 
-/**
- * The theme. Matching the system, a light and a dark one are chosen (Light theme, Dark theme),
- * each from its own; otherwise the one theme, from all of them.
- */
 function ThemePicker() {
   const t = useT()
   const { bus } = useDevice()
@@ -321,14 +310,13 @@ function ThemePicker() {
   const [dark, setDark] = useSetting('appearance.darkTheme')
   const chosen = useChosenThemes()
   const matching = theme === 'system'
-  // The theme under the highlight shows whatever the system's mode: as the one theme.
+  // The highlighted theme shows whatever the system's mode.
   const preview = (id: ThemeId | null) => {
     const run = id
       ? bus.execute('ui.settingPreview.set', { key: 'appearance.theme', value: id })
       : bus.execute('ui.settingPreview.clear')
     void run.catch(console.error)
   }
-  // The preview goes with the page.
   useEffect(() => () => void bus.execute('ui.settingPreview.clear').catch(console.error), [bus])
   const lightGroup = { label: t('settings.theme.light'), ids: lightThemeIds }
   const darkGroup = { label: t('settings.theme.dark'), ids: darkThemeIds }
@@ -343,7 +331,6 @@ function ThemePicker() {
           id="setting-match-system"
           checked={matching}
           disabled={chosen === undefined}
-          // Turned off, the theme in use stays.
           onCheckedChange={(on) => chosen && setTheme(on ? 'system' : chosen.theme)}
         />
       </Row>
@@ -383,7 +370,6 @@ function ThemePicker() {
   )
 }
 
-/** Appearance (08e): the theme, the card's text, the interface. */
 export function AppearanceSettings() {
   const t = useT()
   const [size, setSize] = useSetting('appearance.cardTextSize')

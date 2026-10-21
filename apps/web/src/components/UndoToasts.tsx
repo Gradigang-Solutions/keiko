@@ -7,12 +7,6 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { onUndoNotice } from '@/lib/undoNotice'
 
-/**
- * Says what an undo took back ("Undone: Move cards"), with Redo, and what a redo did again, with
- * Undo: one toast at a time, the next replacing it. An undo of a step made too long ago isn't
- * done: the toast names it, how long ago, and opens Settings → History, where it can be undone;
- * a step changed since (on another device) can't be, and the toast says so. Renders nothing.
- */
 export function UndoToasts() {
   const t = useT()
   const format = useFormat()

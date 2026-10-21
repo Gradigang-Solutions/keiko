@@ -1,6 +1,6 @@
 # Deploying Keiko
 
-Keiko is meant to be open source: this stack runs anywhere Docker Compose does. Coolify is what we use; the notes below say what it fills in, and what you set by hand elsewhere. Design: [`docs/architecture/server.md`](../docs/architecture/server.md) §11.
+Keiko is meant to be open source: this stack runs anywhere Docker Compose does. Coolify is what we use; the notes below say what it fills in, and what you set by hand elsewhere. Design: [Deployment on Coolify](../docs/architecture/server.md#11-deployment-on-coolify).
 
 The stack is four containers: the web app (static files served by Caddy, built from [`apps/web/Dockerfile`](../apps/web/Dockerfile)), the server (built from [`apps/server/Dockerfile`](../apps/server/Dockerfile)), Postgres 18 and Garage (S3-compatible object storage). The web app and the API share one origin: the app at its root, the API under `/api`.
 
@@ -61,5 +61,5 @@ Keep production's values to production: a later preview environment gets its own
 
 ## Backups
 
-- **The host**: back up the machine (containers and volumes) daily. Recovering from it is outside Keiko's design (server.md §7.3).
-- **Library backups** (what users make and restore from Settings) are the server's own (server.md §7.1): nothing to set up.
+- **The host**: back up the machine (containers and volumes) daily. Recovering from it is outside Keiko's design ([Disaster recovery](../docs/architecture/server.md#72-disaster-recovery-out-of-scope)).
+- **Library backups** (what users make and restore from Settings) are the server's own ([Earlier versions on each device](../docs/architecture/server.md#71-earlier-versions-on-each-device)): nothing to set up.

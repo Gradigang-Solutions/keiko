@@ -19,49 +19,32 @@ import type { SqliteDriver } from '../src/index.ts'
 import { openNodeSqlite } from './index.ts'
 
 export interface SqliteLibrariesOptions {
-  /** Where the users' libraries are (`<dir>/libraries/<userId>.sqlite`). */
   dir: string
-  /**
-   * Each library in memory rather than in a file (tests): kept open while the process runs, and
-   * read on its write connection, in turn with its writes.
-   */
+  /** In memory (tests): read on the write connection, in turn with the writes. */
   memory?: boolean
-  /** How many users' files stay open, the most recently used. Defaults to 64. */
   keepOpen?: number
-  /**
-   * Where `snapshot` copies the files for the host's backups: a deleted user's copy goes with
-   * their file.
-   */
   snapshotDir?: string
   /**
-   * Whether an account still exists, asked before a deleted user's file is made again: their
-   * account's deletion failed after the file went, and the account goes on, with an empty library.
-   * Without it, a deleted user stays refused while the process runs.
+   * Asked before a deleted user's file is made again: their account's deletion failed after the
+   * file went, and the account goes on. Without it, a deleted user stays refused.
    */
   userExists?: (userId: string) => Promise<boolean>
 }
 
-/**
- * A user's open library: its write connection, a read-only connection kept for the next read,
- * and its writes, which take turns.
- */
 interface Library {
   path: string
   db: SqliteDriver
   queue: Promise<unknown>
   busy: number
-  /** Called once nothing uses the file (`busy` back to 0). */
   idle: (() => void)[]
   reader: SqliteDriver | null
 }
 
-/** A request on the library ends. */
 function release(library: Library) {
   library.busy--
   if (library.busy === 0) for (const done of library.idle.splice(0)) done()
 }
 
-/** Resolves once nothing uses the library. */
 function idle(library: Library): Promise<void> {
   if (library.busy === 0) return Promise.resolve()
   return new Promise((resolve) => library.idle.push(resolve))
@@ -73,12 +56,6 @@ function closeLibrary(library: Library) {
   library.db.close()
 }
 
-/**
- * A library's tables: its generation and head, the newest version of each row with its `seq`, and
- * an upload's parts. Beside them, outside the library, the user's chats (architecture/ai.md §7):
- * each chat with its `seq`, and their messages in order. Backups were kept here once: their
- * tables go, with the space they took.
- */
 function createTables(db: SqliteDriver) {
   db.exec(
     'CREATE TABLE IF NOT EXISTS library (id INTEGER PRIMARY KEY CHECK (id = 1), generation TEXT NOT NULL, head INTEGER NOT NULL)',
@@ -99,6 +76,7 @@ function createTables(db: SqliteDriver) {
   )
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS chat_messages_id ON chat_messages (chat_id, id)')
   db.exec('CREATE INDEX IF NOT EXISTS chat_messages_chat ON chat_messages (chat_id, pos)')
+  // Backups were kept here by an older layout: dropped, with the space they took.
   db.exec('DROP TABLE IF EXISTS library_backups')
   db.exec('DROP TABLE IF EXISTS backup_rows')
   db.prepare('INSERT OR IGNORE INTO library (id, generation, head) VALUES (1, ?, 0)').run(
@@ -108,7 +86,6 @@ function createTables(db: SqliteDriver) {
 
 const parse = <T>(text: unknown) => JSON.parse(text as string) as T
 
-/** The library's generation and head, as a connection to the user's file reads them. */
 function libraryOf(db: SqliteDriver) {
   const row = db.prepare('SELECT generation, head FROM library WHERE id = 1').get()!
   return { generation: row['generation'] as string, head: Number(row['head']) }
@@ -126,7 +103,6 @@ const chatOf = (row: Record<string, unknown>): StoredChat => ({
   seq: Number(row['seq']),
 })
 
-/** A user's chats, as a connection to their file reads them. */
 function chatsRead(db: SqliteDriver): ChatsRead {
   return {
     async list(after) {
@@ -198,10 +174,8 @@ function chatsWrite(db: SqliteDriver): ChatsWrite {
 }
 
 /**
- * Each user's library on the server as a SQLite file of its own (storage.md §3): the newest
- * version of each synced row, an upload's parts, the user's chats. One process serves them: a user's
- * writes take turns, each one SQLite transaction; reads open the file again, read-only, and see a
- * snapshot (WAL), never waiting on a write. The most recently used files stay open.
+ * A user's writes take turns, each one SQLite transaction; reads open the file again, read-only,
+ * and see a WAL snapshot, never waiting on a write.
  */
 export function createSqliteLibraries(options: SqliteLibrariesOptions) {
   const memory = options.memory ?? false
@@ -209,25 +183,19 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
   const librariesDir = join(options.dir, 'libraries')
   if (!memory) mkdirSync(librariesDir, { recursive: true })
   const opened = new Map<string, Promise<Library>>()
-  /** Requests that asked for a user's file and haven't counted themselves in `busy` yet. */
+  /** Asked for a file but not counted in `busy` yet: `trim` leaves those open. */
   const asking = new Map<string, number>()
-  /** Users being deleted: their file isn't opened (made) again meanwhile. */
   const deleting = new Set<string>()
-  /** Users deleted while this process runs: refused while their account is gone. */
   const deleted = new Set<string>()
 
-  /**
-   * A user's file: their id, made safe for a file name (ids are UUIDs or Better Auth's). Another
-   * character, an upper-case letter too (disks that ignore case), is `%` and four hex digits, so
-   * two ids never share a name.
-   */
+  // Ids are UUIDs or Better Auth's. Any other character, upper case too (disks that ignore case),
+  // becomes `%` and four hex digits, so two ids never share a name.
   const pathOf = (userId: string) =>
     join(
       librariesDir,
       `${userId.replaceAll(/[^a-z0-9_-]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}.sqlite`,
     )
 
-  /** Closes the least recently used files past `keepOpen`, leaving those in use. */
   async function trim() {
     for (const [userId, library] of opened) {
       if (opened.size <= keepOpen) return
@@ -238,7 +206,6 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
     }
   }
 
-  /** A user's library, opened once and kept while in use. */
   function libraryFor(userId: string): Promise<Library> {
     const refused = () => new Error(`User ${userId} is deleted`)
     if (deleting.has(userId)) return Promise.reject(refused())
@@ -273,7 +240,6 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
     return library
   }
 
-  /** The user's library, counted busy until `release`: never closed in between (`trim`). */
   async function acquire(userId: string): Promise<Library> {
     asking.set(userId, (asking.get(userId) ?? 0) + 1)
     try {
@@ -287,7 +253,6 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
     }
   }
 
-  /** Runs `op` on the user's library after its other writes, in one SQLite transaction. */
   async function exclusive<T>(userId: string, op: (db: SqliteDriver) => Promise<T>): Promise<T> {
     const library = await acquire(userId)
     try {
@@ -309,11 +274,6 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
     }
   }
 
-  /**
-   * Reads the user's library in a snapshot of its own, beside whatever writes run meanwhile: on
-   * the library's read-only connection, or a new one when another read holds it. In memory, on
-   * the write connection, in turn with the writes.
-   */
   async function snapshot<T>(userId: string, op: (db: SqliteDriver) => Promise<T>): Promise<T> {
     if (memory) return exclusive(userId, op)
     const library = await acquire(userId)
@@ -418,7 +378,6 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
     },
   }
 
-  /** The user's chats, in their file beside the library (architecture/ai.md §7). */
   const chats: ChatStorage = {
     read: (userId, fn) => snapshot(userId, (db) => fn(chatsRead(db))),
     write: (userId, fn) => exclusive(userId, (db) => fn(chatsWrite(db))),
@@ -427,15 +386,8 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
   return {
     storage,
     chats,
-    /** Where a user's file is (tests read it directly). */
     pathOf,
 
-    /**
-     * Deletes a user's file and its snapshot copy (account deletion: server.md §3.5); deleting
-     * it again does nothing. Requests under way finish first; none makes the file again while the
-     * account is gone (`userExists`). An account whose deletion then fails goes on, with an empty
-     * library.
-     */
     async deleteUser(userId: string) {
       deleting.add(userId)
       try {
@@ -462,11 +414,7 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
       }
     },
 
-    /**
-     * The files the user's library refers to (server.md §5): its rows', an unfinished upload's,
-     * and those attached in their chats.
-     * Null when the user has no library here, which reading doesn't make.
-     */
+    /** Null when the user has no library here: reading would make one. */
     async referencedFiles(userId: string): Promise<Set<string> | null> {
       if (memory ? !opened.has(userId) : !existsSync(pathOf(userId))) return null
       return snapshot(userId, async (db) => {
@@ -492,12 +440,8 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
       })
     },
 
-    /**
-     * Copies every user's file into `snapshotDir`, for the host to back up (a live file copied as
-     * it is can be torn): `node:sqlite`'s online backup, each file in one step, while the files
-     * stay in use. Copies of files no longer there (a deleted account's) go. A file that can't be
-     * copied keeps its last copy, and the others are copied still; the run then throws.
-     */
+    // Online backup, each file in one step: a live file copied as it is can be torn. A file that
+    // can't be copied keeps its last copy; the others are copied, then the run throws.
     async snapshot() {
       const target = options.snapshotDir
       if (!target) throw new Error('No snapshot directory set')
@@ -536,7 +480,6 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
       }
     },
 
-    /** Closes every open file (the process is stopping). */
     async close() {
       for (const library of opened.values()) {
         const open = await library.catch(() => null)

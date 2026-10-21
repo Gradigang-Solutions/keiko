@@ -1,8 +1,3 @@
-/**
- * Design tokens (docs/design/design-system.md), as plain values for every platform: CSS custom
- * properties on web (`cssVariables`), style objects on React Native. No framework code.
- */
-
 import type { Theme } from './theme.ts'
 
 export * from './theme.ts'
@@ -16,10 +11,10 @@ export const fonts = {
   logo: "'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif",
 }
 
-/** Spacing steps, px (4 px base). */
+/** px, on a 4 px base. */
 export const space = [4, 8, 12, 16, 20, 24, 28, 32, 40] as const
 
-/** Corner radii, px. */
+/** px */
 export const radius = {
   kbd: 5,
   nav: 7,
@@ -30,7 +25,7 @@ export const radius = {
   mobileCard: 20,
 } as const
 
-/** Fixed sizes of the layout, px. */
+/** px */
 export const layout = {
   sidebar: 232,
   topBar: 52,
@@ -45,10 +40,7 @@ export const layout = {
 
 const kebab = (name: string) => name.replaceAll(/[A-Z0-9]/g, (c) => `-${c.toLowerCase()}`)
 
-/**
- * A theme's CSS custom properties: `--paper`, `--ink-1`, `--accent`, `--deck-blue-tint`,
- * `--drawing-invert`… Soft accent tints are mixed in CSS (`--accent-soft`).
- */
+/** Soft accent tints are mixed in CSS (`--accent-soft`). */
 export function cssVariables(theme: Theme): Record<string, string> {
   const { colors } = theme
   const variables: Record<string, string> = {}

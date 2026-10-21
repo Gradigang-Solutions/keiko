@@ -29,7 +29,6 @@ import { BarSeries } from '@/components/Series'
 import { Sparkline } from '@/components/Sparkline'
 import { WeekStrip } from '@/components/WeekStrip'
 
-/** Home (01): how much there is to do today, whether it's kept up, and where to look next. */
 export function Home() {
   const minute = useMinute()
   const decks = useQuery('deck.list', undefined, [minute], true)
@@ -54,8 +53,6 @@ export function Home() {
       ) : (
         <>
           {phone ? (
-            // M01: Due today, then Streak and Retention side by side, the decks as a list and the
-            // recent topics as a row.
             <>
               <DueToday minute={minute} onCustom={() => setCustom(true)} phone />
               <section className="grid grid-cols-2 gap-3">
@@ -90,10 +87,6 @@ export function Home() {
 type DeckNode = NonNullable<ReturnType<typeof useQuery<'deck.list'>>>[number]
 type Today = NonNullable<ReturnType<typeof useQuery<'review.queue.get'>>>
 
-/**
- * Today's counts of each top-level deck, as a session of it would hold them (`review.queue.get`):
- * what its row shows, and what the greeting and the "due" sort count.
- */
 function useToday(decks: readonly DeckNode[] | undefined, minute: number) {
   return useQueries(
     async (ask) => {
@@ -112,7 +105,6 @@ function useToday(decks: readonly DeckNode[] | undefined, minute: number) {
   )
 }
 
-/** The study day's date, a greeting by the time of day, and today's work in a sentence. */
 function Greeting({ decks, empty }: { decks: number | undefined; empty: boolean }) {
   const t = useT()
   const format = useFormat()
@@ -162,7 +154,6 @@ function Greeting({ decks, empty }: { decks: number | undefined; empty: boolean 
   )
 }
 
-/** A session the app closed in the middle of today: resume it, or end it so sync can run. */
 function Resume() {
   const t = useT()
   const { bus } = useDevice()
@@ -170,9 +161,7 @@ function Resume() {
   const open = useQueries(
     async (ask) => {
       const settings = await ask('settings.get', {})
-      // "Resume unfinished session" off: Home doesn't offer it (Start review ends it).
       if (!settings['general.resumeSession']) return null
-      // The active session (the latest started not ended), if it's in progress (started today).
       const session = await ask('review.session.state.get', {})
       return session?.inProgress ? session : null
     },
@@ -207,7 +196,6 @@ function Resume() {
   )
 }
 
-/** Today's cards, split by kind; starting a review; and the week ahead. */
 function DueToday({
   minute,
   onCustom,
@@ -215,7 +203,6 @@ function DueToday({
 }: {
   minute: number
   onCustom: () => void
-  /** On a phone: no forecast and no Custom session, Start review across the card. */
   phone: boolean
 }) {
   const t = useT()
@@ -223,7 +210,7 @@ function DueToday({
   const { bus } = useDevice()
   const startReview = useStartReview()
   const queue = useQuery('review.queue.get', {}, [minute], true)
-  // The 7 days from tomorrow: today's cards are the count beside it.
+  // Today's count shows beside the chart.
   const forecast = useQuery('review.forecast.get', { days: 8 }, [minute], true)?.slice(1)
   const kinds = [
     { kind: 'review', count: queue?.review ?? 0, color: 'bg-ink-1' },
@@ -319,7 +306,6 @@ function DueToday({
   )
 }
 
-/** Days in a row with a review: the current run, the best, and this week. */
 function Streak() {
   const t = useT()
   const format = useFormat()
@@ -348,14 +334,9 @@ function Streak() {
   )
 }
 
-/** At least this span of retention fills the height: a drift of a few tenths stays flat. */
+/** The least span that fills the height, so a drift of a few tenths stays flat. */
 const SPARK_SPAN = 0.05
 
-/**
- * Recall of mature cards over the last 30 days, against the 30 before, and its trend: the same
- * 30-day retention on each of the last 30 days, so the line starts at the 30 days before and ends
- * at the number shown.
- */
 function Retention() {
   const t = useT()
   const format = useFormat()
@@ -373,7 +354,7 @@ function Retention() {
         <div className="text-[13px] font-medium text-ink-3">{t('home.retention')}</div>
         <div className="flex items-baseline gap-2">
           <div className="text-[26px] leading-none font-medium tracking-[-0.02em]">
-            {current === null ? '—' : format.percent(current, 1)}
+            {current === null ? '-' : format.percent(current, 1)}
           </div>
           {change !== null && (
             <div
@@ -387,7 +368,6 @@ function Retention() {
         </div>
       </div>
       {rolling.filter((point) => point.value !== null).length > 1 && (
-        // Half a phone's width has no room for the trend.
         <span className="hidden sm:block">
           <Sparkline points={rolling} minSpan={SPARK_SPAN} width={140} height={32} />
         </span>
@@ -404,7 +384,6 @@ function Card({ className, children }: { className?: string; children?: React.Re
   )
 }
 
-/** The decks' orders; "due" by today's counts, as the rows show them. */
 const sortsWith = (
   today: ReadonlyMap<string, Today> | undefined,
 ): Record<DeckSort, (a: DeckNode, b: DeckNode) => number> => ({
@@ -416,7 +395,6 @@ const sortsWith = (
 
 const COLUMNS = 'grid-cols-[minmax(0,1fr)_56px_56px_56px_120px_92px_40px]'
 
-/** The top-level decks, with today's counts, maturity and when each was last studied. */
 function DecksTable({
   decks,
   today,
@@ -561,7 +539,6 @@ function DeckLine({ deck, today }: { deck: DeckNode; today: Today | undefined })
   )
 }
 
-/** M01's decks: a list of the top-level decks with today's counts; a deck opens on tap. */
 function PhoneDecks({
   decks,
   today,
@@ -618,7 +595,6 @@ function PhoneDeckRow({ deck, today }: { deck: DeckNode; today: Today | undefine
   )
 }
 
-/** The topics studied most recently, with mastery and material. */
 function RecentTopics({ phone }: { phone: boolean }) {
   const t = useT()
   const format = useFormat()
@@ -628,7 +604,6 @@ function RecentTopics({ phone }: { phone: boolean }) {
   const open = (topicId: string) =>
     void bus.execute('nav.topic.open', { topicId }).catch(console.error)
   if (phone) {
-    // M01: a row of cards, scrolled sideways.
     if (recent.length === 0) return null
     return (
       <section className="flex flex-col gap-2">

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { renderHtml } from '../src/index.ts'
 
-// A pitch accent graph as Japanese decks draw it (まいつき, heiban): lines and dots, black on white.
+// A pitch accent graph as Japanese decks draw it.
 const pitch =
   'まいつき<br><svg class="pitch" height="75px" viewbox="0 0 172 75" width="172px">' +
   '<text style="font-size:20px;font-family:sans-serif;fill:#000;" x="5" y="67.5">ま</text>' +
@@ -17,7 +17,6 @@ describe('drawings in card HTML', () => {
     expect(html).toContain('<circle cx="16" cy="30" r="5"')
     expect(html).toContain('stroke: currentColor')
     expect(html).toContain('fill: var(--card-paper, #fff)')
-    // Its text is drawn once, in the drawing, not loose beside it.
     expect(html.match(/ま/g)).toHaveLength(2)
   })
 

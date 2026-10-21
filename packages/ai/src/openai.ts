@@ -18,10 +18,8 @@ const headers = (key: string) => ({
   'content-type': 'application/json',
 })
 
-/** An input or output item of the Responses API. */
 type Item = Record<string, unknown> & { type?: string }
 
-/** Our messages as Responses input items; an assistant's opaque items go back as they came. */
 function itemsOf(message: Message, readsFiles: boolean): Item[] {
   const opaque = message.parts.find(
     (part): part is Extract<Part, { type: 'opaque' }> =>
@@ -46,7 +44,6 @@ function itemsOf(message: Message, readsFiles: boolean): Item[] {
         })
         break
       case 'document':
-        // A model that doesn't read files gets the document's text (architecture/ai.md §3).
         content.push(
           readsFiles
             ? {
@@ -75,7 +72,6 @@ function itemsOf(message: Message, readsFiles: boolean): Item[] {
   return content.length > 0 ? [{ role: message.role, content }, ...items] : items
 }
 
-/** The request body (Responses API, streamed, nothing stored at OpenAI). */
 export function openaiBody(request: Request): Record<string, unknown> {
   const readsFiles = modelOf(request.model)?.files ?? false
   const tools: Item[] = (request.tools ?? []).map((tool) => ({
@@ -100,7 +96,6 @@ export function openaiBody(request: Request): Record<string, unknown> {
   }
 }
 
-/** The stream of a response, as our events (`events` are its server-sent events, parsed). */
 export async function* openaiEvents(
   events: AsyncIterable<{ data: string }>,
 ): AsyncIterable<StreamEvent> {
@@ -204,7 +199,6 @@ export async function* openaiEvents(
   yield { type: 'end', reason }
 }
 
-/** OpenAI's Responses API (never Chat Completions: architecture/ai.md §3), with the user's key. */
 export function createOpenai(fetch: Fetch = globalFetch): Provider {
   return {
     id: 'openai',

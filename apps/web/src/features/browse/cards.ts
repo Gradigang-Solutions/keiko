@@ -5,10 +5,6 @@ import type { CardSummary } from '@/lib/cards'
 
 const PAGE = 200
 
-/**
- * The cards a Browse query finds, in order: at least `want` of them (more are read as the list
- * scrolls), read again when the cards change. A query that doesn't parse gives its error.
- */
 export function useCardPages(
   query: string,
   sort: { by: BrowseOrder; descending?: boolean | undefined },
@@ -44,7 +40,6 @@ export function useCardPages(
   )
 }
 
-/** The ids of every card a query finds (Select all), a page of 5000 at a time. */
 export async function allCardIds(
   bus: ReturnType<typeof useDevice>['bus'],
   query: string,

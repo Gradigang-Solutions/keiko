@@ -36,7 +36,6 @@ import { DeckTile } from '@/components/DeckTile'
 
 type Results = QueryMap['search.results.get']['result']
 
-/** A row of the results: what it shows, and what Enter (or a click) does. */
 interface Row {
   key: string
   group: 'recent' | 'topics' | 'material' | 'cards' | 'decks' | 'actions'
@@ -48,7 +47,6 @@ interface Row {
   open: () => void
 }
 
-/** Wraps each match of `needle` in `text` in a highlight. */
 export function Highlight({ text, needle }: { text: string; needle: string }) {
   if (!needle) return <>{text}</>
   const parts: ReactNode[] = []
@@ -67,10 +65,7 @@ export function Highlight({ text, needle }: { text: string; needle: string }) {
   return <>{parts}</>
 }
 
-/**
- * The query, after typing pauses: searching scans every card, so not on each key. `now` settles
- * it at once.
- */
+/** Searching scans every card, so not on each key. */
 function useSettled(value: string, ms = 150): [settled: string, now: () => void] {
   const [settled, setSettled] = useState(value)
   useEffect(() => {
@@ -80,11 +75,6 @@ function useSettled(value: string, ms = 150): [settled: string, now: () => void]
   return [settled, () => setSettled(value)]
 }
 
-/**
- * ⌘K search (11): finds cards, topics (their material too) and decks as you type, with a few
- * actions for the query; before anything is typed, pinned and recently studied topics and decks.
- * A centred modal; on a phone (MS1), full screen with Cancel.
- */
 export function SearchDialog() {
   const t = useT()
   const phone = usePhone()
@@ -102,8 +92,7 @@ export function SearchDialog() {
   const fresh = useQuery('search.results.get', open && needle ? { query: settled, filter } : null, [
     minute,
   ])
-  // While another filter or query loads, the last results stay (with the filter and words they
-  // were found for), so the list doesn't empty for a moment.
+  // The last results stay while another loads, so the list doesn't empty for a moment.
   const [kept, setKept] = useState<{ results: Results; filter: SearchFilter; needle: string }>()
   if (fresh && kept?.results !== fresh) setKept({ results: fresh, filter, needle })
   const found = useMemo(
@@ -258,7 +247,6 @@ export function SearchDialog() {
         open: () => run(() => bus.execute('nav.deck.open', { deckId: deck.id })),
       })
     }
-    // Actions: a card tagged with the first topic found.
     const first = r.topics[0]
     if (first && found.filter === 'all') {
       out.push({
@@ -270,7 +258,6 @@ export function SearchDialog() {
         open: () => run(() => bus.execute('ui.newCard.open', { topicIds: [first.id] })),
       })
     }
-    // Ask AI about what's typed (⌘↵), while AI is on.
     if (askAi && found.filter === 'all') {
       out.push({
         key: 'ask-ai',
@@ -290,12 +277,10 @@ export function SearchDialog() {
     list.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' })
   }, [active])
 
-  // The rows show what's typed and filtered now (not the query as it was before the pause, or
-  // another filter's results), so Enter can act on them.
+  // What's shown now, so Enter acts on it.
   const current =
     query.trim().toLowerCase() === needle &&
     (needle ? fresh !== undefined : topics !== undefined && decks !== undefined)
-  // Enter before they do: the first row, once they're in.
   const openWhenCurrent = useRef(false)
   useEffect(() => {
     if (!current || !openWhenCurrent.current) return

@@ -3,19 +3,14 @@ import { BATCH_BYTES, BATCH_FILES, SMALL_FILE, type PackedFile, type ReadTables 
 import { createHttpFiles, type HttpSyncServerOptions } from '@keiko/data'
 import type { SqliteDriver } from '@keiko/store-sqlite'
 
-/** Files on this device by their id (the SHA-256 of their bytes, server.md §5). */
 interface FileStore {
   get(hash: string): Promise<Blob | undefined>
-  /** A file's bytes, as stored (to send it): a small one's without a blob made of them. */
   bytes(hash: string): Promise<Uint8Array | undefined>
   has(hash: string): Promise<boolean>
-  /** Every stored file's id, read at once (checking thousands one by one costs a phone seconds). */
+  // Read at once: checking thousands one by one costs a phone seconds.
   ids(): Promise<Set<string>>
-  /** Stores files: the small ones in one transaction, one flush for them all. */
   putMany(files: readonly { hash: string; bytes: Uint8Array }[]): Promise<void>
-  /** Lets go of every file but `keep`'s; how many went. */
   keepOnly(keep: ReadonlySet<string>): Promise<number>
-  /** Lets go of `ids`' files; how many went. */
   forget(ids: readonly string[]): Promise<number>
 }
 
@@ -26,51 +21,35 @@ type SyncAccessHandle = {
   close(): void
 }
 
-/** A file's id: its SHA-256 in lowercase hex. */
 const fileId = /^[0-9a-f]{64}$/
 
-/**
- * Files a clean-up lets go of, or database pages it gives back, at a time: between steps the
- * worker answers what's waiting (a query, a sync). Done at once, one after a deck's deletion for
- * good held the worker for minutes on a phone (160 MB of media rewritten by a VACUUM).
- */
+// Clean-ups work in steps so the worker can answer between them: done at once, one held a phone's
+// worker for minutes (160 MB of media rewritten by a VACUUM).
 const STEP_FILES = 200
 const STEP_PAGES = 256
 
-/** Lets the worker's other work (its messages) run before a long clean-up's next step. */
 const giveWay = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
-/**
- * A library's files on this device (storage.md §2): a database of the library's own lists every
- * one (`files`: its id and size), and only what it lists is here. A small one (up to
- * `SMALL_FILE`: media, as a rule) has its bytes in its row, so storing many costs a row each, a
- * batch of them one flush, not a file each to open, flush and close. A larger file (a PDF) is a
- * file of the origin's private file system, in a directory of the library's own, written through
- * a synchronous access handle (a worker's) and listed once flushed: one an interruption left half
- * written has no row, and is written again. Files stored before the list are listed from the
- * directory once, the first time.
- */
+// Small files keep their bytes in their row (one flush per batch, not a file each to open, flush
+// and close); larger ones are OPFS files, listed once flushed so a half-written one has no row.
 async function deviceFileStore(directory: string, db: SqliteDriver): Promise<FileStore> {
   const root = await navigator.storage.getDirectory()
   const dir = await root.getDirectoryHandle(directory, { create: true })
-  // Each commit flushed: a file's bytes are on disk before the event naming it commits (it was
-  // a flush per file before the list). Its rows are rarely read twice: a small cache.
+  // Bytes are on disk before the rows naming them commit.
   db.exec('PRAGMA synchronous = FULL')
   db.exec('PRAGMA cache_size = -2048')
-  // Space a clean-up frees is given back a few pages at a time (`reclaim`), never in one VACUUM.
-  // A new database takes it here; one made before, at its first clean-up.
+  // Space is given back a few pages at a time (`reclaim`), never in one VACUUM.
   db.exec('PRAGMA auto_vacuum = INCREMENTAL')
   db.exec(
     'CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, size INTEGER NOT NULL, bytes BLOB) WITHOUT ROWID',
   )
-  // The ids alone, for reading them all (`ids`): the table's own tree holds the small files'
-  // bytes, a few to a page, and reading every id from it reads most of the database.
+  // The table's own tree holds small files' bytes: reading every id from it reads most of the database.
   db.exec('CREATE INDEX IF NOT EXISTS files_ids ON files (id)')
   const list = (hash: string, size: number, bytes: Uint8Array | null) =>
     db
       .prepare('INSERT OR IGNORE INTO files (id, size, bytes) VALUES (?, ?, ?)')
       .run(hash, size, bytes)
-  // The directory's files from before the list (`user_version` 0), listed as they are, once.
+  // Files stored before the list (`user_version` 0) are listed from the directory once.
   if (Number(db.prepare('PRAGMA user_version').get()?.['user_version'] ?? 0) === 0) {
     const found: { hash: string; size: number }[] = []
     for await (const [name, handle] of (
@@ -93,7 +72,7 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
     }
   }
   const row = (hash: string) => db.prepare('SELECT bytes FROM files WHERE id = ?').get(hash)
-  /** A numeric pragma's value (`auto_vacuum`: 2 is incremental). */
+  // `auto_vacuum` 2 is incremental.
   const pragma = (name: string) => Number(db.prepare(`PRAGMA ${name}`).get()?.[name] ?? 0)
   const allIds = () =>
     new Set(
@@ -104,7 +83,6 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
     )
   const listed = (hash: string) =>
     db.prepare('SELECT 1 AS found FROM files WHERE id = ?').get(hash) !== undefined
-  /** A listed file's bytes: in its row, or (a larger one, or one from before) in the directory. */
   async function read(hash: string): Promise<Uint8Array | Blob | undefined> {
     const found = row(hash)
     if (!found) return undefined
@@ -131,7 +109,6 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
     // Listed once whole: a row always means the file is there.
     list(hash, bytes.length, null)
   }
-  /** Lets go of `ids`' files, `STEP_FILES` at a time, giving way between. */
   async function forget(ids: readonly string[]) {
     let count = 0
     for (let at = 0; at < ids.length; at += STEP_FILES) {
@@ -156,10 +133,7 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
     }
     return count
   }
-  /**
-   * Gives the space small files' bytes took back, `STEP_PAGES` pages at a time. A database made
-   * before incremental vacuuming takes it on with one VACUUM, the once.
-   */
+  // A database made before incremental vacuuming takes it on with one VACUUM, once.
   async function reclaim() {
     if (pragma('auto_vacuum') !== 2) {
       db.exec('VACUUM')
@@ -170,10 +144,7 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
       await giveWay()
     }
   }
-  /**
-   * The writes take turns (a clean-up gives way between its steps, and an import mustn't store
-   * files in the middle of one).
-   */
+  // A clean-up gives way between its steps; an import mustn't store files in the middle of one.
   let writing: Promise<unknown> = Promise.resolve()
   function inTurn<T>(write: () => Promise<T>): Promise<T> {
     const next = writing.then(write)
@@ -197,7 +168,6 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
     },
     putMany: (files) =>
       inTurn(async () => {
-        // What's listed already isn't copied again (an import run twice).
         const fresh = files.filter(({ hash }) => !listed(hash))
         const small = fresh.filter(({ bytes }) => bytes.length <= SMALL_FILE)
         if (small.length > 0) {
@@ -216,7 +186,6 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
     keepOnly: (keep) =>
       inTurn(async () => {
         const gone = await forget([...allIds()].filter((id) => !keep.has(id)))
-        // The small ones' bytes were in the database: it gives their space back.
         if (gone > 0) await reclaim()
         return gone
       }),
@@ -224,7 +193,6 @@ async function deviceFileStore(directory: string, db: SqliteDriver): Promise<Fil
   }
 }
 
-/** The files the library still needs here: live media and material, running imports' packages. */
 async function referenced(reads: ReadTables) {
   const keep = new Set<string>()
   for (const material of await reads.all('materials')) {
@@ -237,60 +205,30 @@ async function referenced(reads: ReadTables) {
   return keep
 }
 
-/** The SHA-256 of `bytes`, in lowercase hex (a file's id). */
 async function hashOf(bytes: ArrayBuffer | Uint8Array<ArrayBuffer>): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
   return [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
-/**
- * The library's files on this device (documents, images): stored by their id in a database of
- * the library's own, put on the server before the events that use them are pushed, and fetched
- * from it when opened here first (or after a sync, while `sync.media` is on). Small files go both
- * ways in batches (server.md §5), larger ones one at a time.
- */
 export interface DeviceFiles {
-  /** Stores a file the user added, and returns its id. */
   put(file: Blob): Promise<string>
-  /** `put` for bytes in hand (an import's media): not copied into a blob and out again. */
+  /** Not copied into a blob and out again. */
   putBytes(bytes: Uint8Array<ArrayBuffer>): Promise<string>
-  /** `putBytes` for many, the small ones written together (an import's batch of media). */
   putMany(files: readonly Uint8Array<ArrayBuffer>[]): Promise<string[]>
-  /** The file, from this device or else the server; null when neither has it (offline). */
   get(hash: string): Promise<Blob | null>
-  /** The `blobs` service: whether this device holds the file. */
   blobs: BlobService
-  /**
-   * Lets go of the files on this device that nothing in `reads` refers to any more (after a
-   * deletion for good): those of live media and material, a running import's package and
-   * `also` (the account's picture) stay. Returns how many went.
-   */
   prune(reads: ReadTables, also?: readonly string[]): Promise<number>
-  /**
-   * Lets go of the packages of the imports that ended (finished or aborted): everything came out
-   * of them, and only a running import reads its package again. One that live media or material
-   * is also made of stays. Returns how many went.
-   */
   dropPackages(reads: ReadTables): Promise<number>
-  /**
-   * For the sync engine: uploads the files of `hashes` this device holds, several requests at
-   * once; `onProgress` counts the files done (uploaded, or not held here) as their requests end.
-   */
   upload(
     hashes: readonly string[],
     onProgress?: (progress: { done: number; total: number }) => void,
   ): Promise<void>
-  /**
-   * Fetches the files the library refers to that this device doesn't hold yet, reporting how
-   * many of them have come (`onProgress`).
-   */
   download(
     reads: ReadTables,
     onProgress?: (progress: { done: number; total: number }) => void,
   ): Promise<void>
 }
 
-/** Upload requests under way at once: a sync's batches of small files, or large files. */
 const PARALLEL_UPLOADS = 4
 
 export async function openDeviceFiles(
@@ -300,12 +238,10 @@ export async function openDeviceFiles(
 ): Promise<DeviceFiles> {
   const db = { files: await deviceFileStore(directory, database) }
   const server = createHttpFiles(api)
-  /** Downloads under way, by id, so a file opened twice is fetched once. */
   const fetching = new Map<string, Promise<Blob | null>>()
 
   const has = (hash: string) => db.files.has(hash)
 
-  /** Stores files in hand; their ids, in order. Stored again, one changes nothing. */
   async function putMany(files: readonly Uint8Array<ArrayBuffer>[]) {
     const hashed = await Promise.all(
       files.map(async (bytes) => ({ hash: await hashOf(bytes), bytes })),
@@ -358,8 +294,7 @@ export async function openDeviceFiles(
         done += count
         onProgress?.({ done, total: hashes.length })
       }
-      // Several requests at once, the next one starting as one ends; the first failure stops
-      // new ones from starting and is what the upload throws.
+      // The first failure stops new requests from starting and is what the upload throws.
       const sending: Promise<void>[] = []
       const running = new Set<Promise<void>>()
       let failure: unknown = null
@@ -408,7 +343,6 @@ export async function openDeviceFiles(
       await Promise.all(sending)
     },
     async download(reads, onProgress) {
-      // Media by their sizes, for batches; documents (large as a rule) by signed URL.
       const wanted = new Map<string, number>()
       for (const material of await reads.all('materials')) {
         if (!material.deleted && material.blobId) wanted.set(material.blobId, Infinity)
@@ -427,8 +361,8 @@ export async function openDeviceFiles(
         onProgress?.({ done: ++done, total })
       }
       rest = rest.filter((file) => file.size <= SMALL_FILE)
-      // A batch at a time; what one leaves out (past its size, not uploaded yet) is asked again,
-      // and once a batch brings nothing, fetched one at a time.
+      // What a batch leaves out (past its size, not uploaded yet) is asked again; once a batch brings
+      // nothing, fetched one at a time.
       while (rest.length > 0) {
         const asked = rest.slice(0, BATCH_FILES)
         const askedHashes = new Set(asked.map((file) => file.hash))
@@ -442,7 +376,6 @@ export async function openDeviceFiles(
           keep.push({ hash: file.hash, bytes })
           received.add(file.hash)
         }
-        // A batch's files kept together: one write, one flush.
         await db.files.putMany(keep)
         if (received.size === 0) {
           for (const { hash } of asked) await fetchFile(hash)
@@ -458,7 +391,6 @@ export async function openDeviceFiles(
   }
 }
 
-/** Media types by file extension, for files stored without one (imported media). */
 const typesByExtension: Record<string, string> = {
   svg: 'image/svg+xml',
   png: 'image/png',
@@ -481,15 +413,9 @@ const typesByExtension: Record<string, string> = {
   pdf: 'application/pdf',
 }
 
-/** A type that says nothing about the content: the bytes or the name decide. */
 const untyped = (type: string) => type === '' || type === 'application/octet-stream'
 
-/**
- * The file with a media type a page can show it by. Files are stored by their bytes alone:
- * imported media have no type, and downloads carry whatever the store sends. Browsers guess a
- * PNG or a JPEG from its bytes, but draw an SVG only when it's typed `image/svg+xml`. The type
- * comes from the name's extension, else an SVG is recognised by its start.
- */
+// Browsers guess a PNG or JPEG from its bytes but draw an SVG only when typed `image/svg+xml`.
 export async function typedBlob(blob: Blob, name?: string): Promise<Blob> {
   if (!untyped(blob.type)) return blob
   const extension = name?.split('.').at(-1)?.toLowerCase()
@@ -502,10 +428,6 @@ export async function typedBlob(blob: Blob, name?: string): Promise<Blob> {
   return blob
 }
 
-/**
- * A picture cropped to a square from its centre and scaled down to `size` pixels (a profile
- * picture): a WebP, or a PNG where the browser can't encode WebP.
- */
 export async function squarePicture(file: Blob, size = 256): Promise<Blob> {
   const bitmap = await createImageBitmap(file)
   const side = Math.min(bitmap.width, bitmap.height)
@@ -532,7 +454,6 @@ export async function squarePicture(file: Blob, size = 256): Promise<Blob> {
   return blob
 }
 
-/** Hands a file an export made to the user as a download, under `name`. */
 export async function saveFile(
   exports: { take(blobId: string): Promise<Blob | undefined> },
   file: { blobId: string; name: string; type: string },
@@ -546,6 +467,5 @@ export async function saveFile(
   document.body.append(link)
   link.click()
   link.remove()
-  // The download has started from the URL by now; a moment later it can go.
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

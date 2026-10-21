@@ -8,10 +8,6 @@ import { useFreshSignIn } from './fresh'
 import { ProfileDialog } from './ProfileDialog'
 import { showRecoveryKey } from './recoveryKey'
 
-/**
- * The account's dialogs over any screen (Settings, the palette): Edit profile, and a new
- * recovery key, after a fresh sign-in that says it's you.
- */
 export function AccountSurfaces() {
   const device = useDevice()
   const fresh = useFreshSignIn()

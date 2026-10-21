@@ -10,7 +10,7 @@ import {
 import { CommandError } from '../errors.ts'
 import { entityId } from '../content/lookup.ts'
 
-/** Rows checked between two progress reports (and looks at Cancel). */
+/** Rows checked between two progress reports and looks at Cancel. */
 const CHECK_STEP = 2000
 
 function libraryFiles(services: Services): LibraryFileService {
@@ -20,7 +20,6 @@ function libraryFiles(services: Services): LibraryFileService {
   return services.libraryFiles
 }
 
-/** A refusal the services make (a damaged file, the server's), as a command error. */
 async function refusing<T>(call: () => Promise<T>): Promise<T> {
   try {
     return await call()
@@ -38,9 +37,7 @@ async function refusing<T>(call: () => Promise<T>): Promise<T> {
 export const libraryExport = defineCommand({
   id: 'library.export',
   title: 'Export library file',
-  // Reads the synced library and writes a file on this device: nothing changes.
   schema: z.object({
-    /** The files the library refers to (media, documents), in the file too. */
     media: z.boolean().default(true),
   }),
   writes: false,
@@ -58,11 +55,9 @@ export const libraryImport = defineCommand({
   id: 'library.import',
   title: 'Import library file',
   schema: z.object({
-    /** The library file, on this device (`files.put`). */
     blobId: entityId,
-    /** The user types `replace`. */
     confirmation: z.literal('replace'),
-    /** The library is an account's: the server's is replaced too, in the same step. */
+    /** The server's is replaced too, in the same step. */
     account: z.boolean(),
   }),
   // It replaces the library whole, through the sync engine (as a download does).
@@ -79,11 +74,6 @@ export const libraryImport = defineCommand({
   },
 })
 
-/**
- * The library becomes `rows` (a library file's, or an earlier version's), each row checked as a
- * push is first; an account's on the server too (`account`). The library replaced is kept on this
- * device first, as an earlier version (`reason`).
- */
 async function replaceWith(
   ctx: CommandContext,
   opened: { rows: SyncRow[]; keepFiles(): Promise<void> },
@@ -143,8 +133,6 @@ async function replaceWith(
 export const libraryVersionList = defineQuery({
   id: 'library.version.list',
   title: 'Earlier versions on this device',
-  // The copies this device kept of the library before it was replaced (a download, a library
-  // file, a restore), newest first: when, and what replaced it.
   ai: 'never',
   async run(_params, ctx) {
     return libraryFiles(ctx.services).versions()
@@ -156,13 +144,10 @@ export const libraryVersionRestore = defineCommand({
   title: 'Restore an earlier version',
   schema: z.object({
     versionId: z.string().min(1).max(100),
-    /** The user types `replace`. */
     confirmation: z.literal('replace'),
-    /** The library is an account's: the server's is replaced too, as a library file's is. */
     account: z.boolean(),
   }),
-  // The library becomes the version, as a library file would (the one it replaces kept first);
-  // on an account, every device follows.
+  // On an account, every device follows.
   writes: false,
   confirm: true,
   ai: 'never',
@@ -176,8 +161,8 @@ export const libraryVersionRestore = defineCommand({
 export const libraryDetach = defineCommand({
   id: 'library.detach',
   title: 'Keep on this device only',
-  // The library leaves its account (one just deleted): it's this device's alone, used without an
-  // account, and an account that signs in later takes it whole, as one made without an account.
+  // The library leaves its account (one just deleted): an account that signs in later takes it
+  // whole, as one made without an account.
   writes: true,
   undo: false,
   ai: 'never',

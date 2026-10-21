@@ -5,7 +5,6 @@ import { useIntl } from 'react-intl'
 import { useT } from '@/lib/language'
 import type { SyncView } from './controller'
 
-/** "Synced · 3 minutes ago", following the clock. */
 export function useSince(at: number | null): string | null {
   const t = useT()
   const intl = useIntl()
@@ -24,7 +23,6 @@ export function useSince(at: number | null): string | null {
   return intl.formatRelativeTime(Math.round(hours / 24), 'day')
 }
 
-/** What each of a sync's steps is called (Y1, and the status line while one runs). */
 export const stepLabels: Record<SyncProgress['step'], MessageKey> = {
   download: 'syncing.download',
   prepare: 'syncing.prepare',
@@ -32,25 +30,16 @@ export const stepLabels: Record<SyncProgress['step'], MessageKey> = {
   upload: 'syncing.upload',
 }
 
-/** How far a sync's step is, 0 to 1 (0 while its total is unknown). */
 export function stepShare(progress: SyncProgress): number {
   return progress.total ? Math.min(1, progress.done / progress.total) : 0
 }
 
-/**
- * How far the work under way is, 0 to 1 (the status line's bar): a sync's step and count, then
- * the media coming down; null when nothing countable runs.
- */
 export function syncShare(view: SyncView): number | null {
   if (view.state === 'syncing' && view.progress) return stepShare(view.progress)
   if (view.media) return view.media.done / view.media.total
   return null
 }
 
-/**
- * The status line under the account's name: while a sync runs, its step and how far ("Downloading
- * changes · 1,200 of 8,000"), then the media coming down; otherwise how sync stands.
- */
 export function statusLine(
   view: SyncView,
   since: string | null,

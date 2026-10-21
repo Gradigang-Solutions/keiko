@@ -2,18 +2,12 @@ import { useEffect, useState } from 'react'
 import { useDevice } from './deviceContext'
 import { typedBlob } from './files'
 
-/** Media files' addresses on this page, by name: made once, kept while the app runs. */
 const urls = new Map<string, string>()
-/** Names being looked up, so a lookup isn't started twice. */
 const pending = new Set<string>()
 const listeners = new Set<() => void>()
 
-/**
- * How card faces find media by name (`renderHtml`'s `media`): the address of a file this device
- * holds, read from the media an import added. Names asked for that aren't known yet are looked up
- * after the render, and the faces render again once they are; one that's missing stays a
- * placeholder.
- */
+// Unknown names are looked up after the render, and the faces render again once they're known; a
+// missing one stays a placeholder.
 export function useMedia(): { resolve: (name: string) => string | null; version: number } {
   const { files } = useDevice()
   const [version, setVersion] = useState(0)
@@ -51,7 +45,6 @@ export function useMedia(): { resolve: (name: string) => string | null; version:
   }
 }
 
-/** The address of a file of this library, for an image (null until it's read, or if missing). */
 export function useFileUrl(hash: string | null): string | null | undefined {
   const { files } = useDevice()
   const [url, setUrl] = useState<{ hash: string; url: string | null }>()

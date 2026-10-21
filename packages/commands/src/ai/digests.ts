@@ -40,13 +40,8 @@ import {
 import { clip } from './views.ts'
 import { whole } from '../paging.ts'
 
-/**
- * The digests the analyses start from (architecture/ai.md §10): what Keiko computes from the
- * library for the model, so it reasons over the numbers rather than counting reviews itself.
- * Plain text, sent with the chat's first message.
- */
+/** Computed for the model, so it reasons over the numbers rather than counting reviews itself. */
 
-/** A command's reads as a query's: the digests run the queries the screens use. */
 export function readsOf(ctx: CommandContext): QueryContext {
   return {
     services: ctx.services,
@@ -62,18 +57,15 @@ export function readsOf(ctx: CommandContext): QueryContext {
   }
 }
 
-/** How much of a field a digest quotes. */
 const DIGEST_FIELD_CHARS = 160
 
 const percent = (share: number | null) =>
   share === null ? 'none' : `${Math.round(share * 1000) / 10}%`
 const seconds = (ms: number) => `${Math.round(ms / 100) / 10} s`
 
-/** A clock time in the user's time zone (24-hour, for the model). */
 const timeOf = (at: number, timeZone: string) =>
   new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' }).format(at)
 
-/** Cards' notes as one line each: their first two fields, plain and clipped. */
 function noteTexts(q: QueryContext) {
   const texts = new Map<string, Promise<string>>()
   return (card: CardRow) => {
@@ -102,16 +94,14 @@ function noteTexts(q: QueryContext) {
   }
 }
 
-/** A card's topics: its tags but Anki's status tags (`leech`, `marked`), which say how it went. */
+/** Anki's status tags (`leech`, `marked`) say how a card went, not what it's about. */
 const topicsOf = (card: CardRow) => card.tags.filter((tag) => !isStatusTag(tag))
 
-/** Where a card is and what it is: its ids, deck and topics, and Anki's status tags it has. */
 function cardWhere(view: StudyView, card: CardRow) {
   const status = card.tags.filter(isStatusTag)
   return `card ${card.id} (note ${card.noteId}; deck ${deckPath(view.decks, card.deckId)}; topics ${topicsOf(card).join(', ') || 'none'}${status.length > 0 ? `; Anki tags ${status.join(', ')}` : ''})`
 }
 
-/** A card's schedule now, as FSRS (or SM-2) has it. */
 function stateOf(view: StudyView, cardId: string): string {
   const state = view.states.get(cardId)
   if (!state || state.state === 'new') return 'new'
@@ -125,15 +115,9 @@ function stateOf(view: StudyView, cardId: string): string {
 const gradeLine = (grades: Record<ReviewRating, number>) =>
   `again ${grades.again}, hard ${grades.hard}, good ${grades.good}, easy ${grades.easy}`
 
-/** How many missed cards and slow answers a session digest lists at most. */
 const MISSED_CARDS = 40
 const SLOW_CARDS = 15
 
-/**
- * A review session as Analyze session starts from: its figures against the goal and the user's
- * last 30 days, grades by kind of card, Again per 20 cards, the cards answered Again (their
- * notes, how often, how long, their state now), slow Good answers and the topics that slipped.
- */
 export async function sessionDigest(q: QueryContext, sessionId: string): Promise<string> {
   const session = await reviewSessionGet.run({ sessionId }, q)
   const ids = [...new Set(session.events.map((event) => event.cardId))]
@@ -166,7 +150,6 @@ export async function sessionDigest(q: QueryContext, sessionId: string): Promise
       `- Topics that slipped (lapses): ${session.slipped.map((topic) => `${topic.path} ${topic.lapses}`).join(', ')}.`,
     )
 
-  // Each card's answers in the session: its Again count and the time it took in all.
   const tally = new Map<string, { again: number; ms: number; slowestGood: number }>()
   for (const event of session.events) {
     const row = tally.get(event.cardId) ?? { again: 0, ms: 0, slowestGood: 0 }
@@ -189,7 +172,6 @@ export async function sessionDigest(q: QueryContext, sessionId: string): Promise
     }
     if (missed.length > MISSED_CARDS) lines.push(`- and ${missed.length - MISSED_CARDS} more.`)
   }
-  // Slow: twice the session's median answer, and at least 15 seconds.
   const times = session.events.map((event) => event.durationMs).toSorted((a, b) => a - b)
   const slowFrom = Math.max(15_000, 2 * (times[Math.floor(times.length / 2)] ?? 0))
   const slow = [...tally]
@@ -211,13 +193,10 @@ export async function sessionDigest(q: QueryContext, sessionId: string): Promise
   return lines.join('\n')
 }
 
-/** How many weak cards a digest lists (`weakSpotsOf`'s first), and how many like each. */
 const WEAK_CARDS = 15
 const LIKE_CARDS = 2
-/** How many cards a digest compares the weak ones with at most. */
 const COMPARED = 3000
 
-/** A text's pairs of letters, spaces and punctuation left out: what two cues share. */
 function pairsOf(text: string): Set<string> {
   const letters = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
   const pairs = new Set<string>()
@@ -225,7 +204,7 @@ function pairsOf(text: string): Set<string> {
   return pairs
 }
 
-/** How alike two texts are, 0 to 1 (Dice's coefficient over their pairs of letters). */
+/** Dice's coefficient over pairs of letters, 0 to 1. */
 function likeness(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
   if (a.size === 0 || b.size === 0) return 0
   let shared = 0
@@ -233,16 +212,9 @@ function likeness(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
   return (2 * shared) / (a.size + b.size)
 }
 
-/** From what likeness two cards' questions count as alike. */
 const ALIKE = 0.6
 
-/**
- * The cards failed most as Ask AI why starts from: those answered Again most in the last
- * `WEAK_SPOT_DAYS` days (`weakSpotsOf`: learning steps included, cramming not; in the topic
- * page's order), in a topic or the whole library, each with its note, its answers and their time,
- * its state, and the cards whose question is like its own (they may interfere); then their
- * topics' summaries and material.
- */
+/** Lists the cards whose question is like each one's: they may interfere. */
 export async function weakSpotsDigest(
   q: QueryContext,
   topicId: string | null,
@@ -254,7 +226,7 @@ export async function weakSpotsDigest(
     !topic || card.tags.some((tag) => isWithinTopic(tag, topic.path))
   const cards = new Map(view.cards.filter(inScope).map((card) => [card.id, card]))
   const recent = await q.store.range('reviews', 'at', { from: Date.parse(first) - DAY_MS })
-  // The answers in scope, cramming aside, as `weakSpotsOf` counts them.
+  // Cramming aside, as `weakSpotsOf` counts them.
   const counted = recent.filter(
     (review) =>
       cards.has(review.cardId) && reviewKind(review) !== 'cram' && view.dayOf(review.at) >= first,
@@ -276,12 +248,10 @@ export async function weakSpotsDigest(
     const card = cards.get(row.cardId)
     return card ? [{ card, ...row }] : []
   })
-  // The cards they're compared with: those sharing a topic with one of them.
   const tags = new Set(weak.flatMap(({ card }) => topicsOf(card)))
   const compared = view.cards
     .filter((card) => card.tags.some((tag) => tags.has(tag)))
     .slice(0, COMPARED)
-  // Each note's cue: its first field (the question of a Basic note, a cloze's text).
   const notes = await q.store.getMany('notes', [...new Set(compared.map((card) => card.noteId))])
   const types = new Map<string, Awaited<ReturnType<typeof noteTypeOf>>>()
   const cueOf = new Map<string, Set<string>>()
@@ -317,7 +287,6 @@ export async function weakSpotsDigest(
       )
   }
 
-  // Their topics' summaries and material: the topic and its subtopics, or the cards' own topics.
   const topics = (await liveTopics(q.store)).filter((row) =>
     topic ? isWithinTopic(row.path, topic.path) : tags.has(row.path),
   )
@@ -332,17 +301,9 @@ export async function weakSpotsDigest(
   return { text: lines.join('\n'), failed: failed.length }
 }
 
-/** How many decks and topics a trend's digest names as standing out. */
 const OUTLIERS = 5
-/** The reviews a deck or topic needs in the range to be compared. */
 const COMPARED_REVIEWS = 20
 
-/**
- * What the Stats page showed, as Explain a trend starts from: the range's figures against the
- * period before it, retention, reviews and time by week (by month for all time), the reviews due
- * in the next 14 days, the decks with the lowest retention and the topics with the most Again
- * answers (with the settings that apply to them). `chart`: the retention the user sees with their message.
- */
 export async function trendDigest(
   q: QueryContext,
   range: StatsRange,
@@ -433,10 +394,7 @@ export async function trendDigest(
   }
 }
 
-/**
- * A topic's name as duplicates share it (paths are lowercase already): accents, separators (`-`,
- * `_`, `.`) and a plural `s` left out of each level.
- */
+/** Accents, separators and a plural `s` left out of each level (paths are lowercase already). */
 function nameKey(path: string): string {
   return path
     .split('::')
@@ -452,7 +410,6 @@ function nameKey(path: string): string {
     .join('::')
 }
 
-/** How many edits turn one text into the other (Levenshtein). */
 function edits(a: string, b: string): number {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i)
   for (let i = 1; i <= a.length; i++) {
@@ -468,22 +425,15 @@ function edits(a: string, b: string): number {
   return row[b.length]!
 }
 
-/** Items grouped by a key, in their order (`Map.groupBy`, past ES2023). */
+/** `Map.groupBy` is past ES2023. */
 function groupedBy<T>(items: readonly T[], key: (item: T) => string): Map<string, T[]> {
   const groups = new Map<string, T[]>()
   for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item])
   return groups
 }
 
-/** How many topics a tags digest lists one by one. */
 const LISTED_TOPICS = 1000
 
-/**
- * The topics as Clean up my tags starts from: each with its cards (its own, and with its
- * subtopics'), its material and summary; the likely duplicates, found by name (one name but for
- * accents, separators or plural; or a letter or two apart under one parent); those no card is
- * tagged with (kept by what's in them).
- */
 export async function tagsDigest(q: QueryContext): Promise<string> {
   const topics = (await liveTopics(q.store)).toSorted((a, b) => a.path.localeCompare(b.path))
   const own = new Map<string, number>()

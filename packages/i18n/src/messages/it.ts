@@ -1,6 +1,6 @@
 import type { Catalog } from '../index.ts'
 
-/** Italian. Machine-drafted: to be reviewed by a native speaker. */
+/** Machine-drafted: to be reviewed by a native speaker. */
 export const it: Catalog = {
   'screen.home': 'Home',
   'screen.decks': 'Mazzi',
@@ -132,12 +132,11 @@ export const it: Catalog = {
   'synced.title': 'Sincronizzato',
   'confirm.cancel': 'Annulla',
 
-  // Home (01), the custom session and Review (02).
   'error.failed': 'Non ha funzionato. Riprova.',
   'home.greeting':
     '{time, select, morning {Buongiorno} afternoon {Buon pomeriggio} other {Buonasera}}{name, select, none {.} other {, {name}.}}',
   'home.summary':
-    '{reviews, plural, one {# scheda} other {# schede}} in {decks, plural, one {# mazzo} other {# mazzi}} oggi — circa {minutes, plural, one {# minuto} other {# minuti}}.',
+    '{reviews, plural, one {# scheda} other {# schede}} in {decks, plural, one {# mazzo} other {# mazzi}} oggi - circa {minutes, plural, one {# minuto} other {# minuti}}.',
   'home.summaryNothing': 'Oggi non c’è niente da ripassare.',
   'home.dueToday': 'Da ripassare oggi',
   'home.dueTotal': '{cards, plural, one {scheda} other {schede}} · ~{minutes} min',
@@ -281,7 +280,6 @@ export const it: Catalog = {
   'review.comingUp': 'In arrivo',
   'review.tomorrowShort': 'Domani',
 
-  // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': 'Nuovo mazzo',
   'dialog.cancel': 'Annulla',
   'undo.undone': 'Annullato: {what}',
@@ -558,7 +556,6 @@ export const it: Catalog = {
   'noteTypeChange.change': 'Cambia tipo',
   'topics.placeholder': 'Aggiungi argomenti…',
   'topics.remove': 'Rimuovi {topic}',
-  // Topics (03), the topic page (04), material and the document viewer (04b).
   'topics.subtitle':
     'Ogni tag è un argomento. Qui vive il materiale di riferimento, condiviso da ogni mazzo che usa il tag.',
   'topics.countTopics': '{count, plural, one {# argomento} other {# argomenti}}',
@@ -723,7 +720,6 @@ export const it: Catalog = {
   'newTopic.browseFiles': 'o sfoglia i file',
   'review.edit': 'Modifica',
 
-  // Phone layouts (W5b).
   'shell.more': 'Altro',
   'shell.tabAi': 'IA',
   'shell.review': 'Ripassa',
@@ -732,7 +728,6 @@ export const it: Catalog = {
   'home.all': 'Tutti',
   'review.tapToReveal': 'Tocca ovunque per mostrare',
   'review.done': 'Fine',
-  // Settings (08), Stats (07) and the Anki import (15).
   'settings.general': 'Generali',
   'settings.review': 'Ripasso',
   'settings.appearance': 'Aspetto',

@@ -1,7 +1,6 @@
-# Keiko's server stack, locally (architecture/server.md §11): `docker compose up` runs Postgres and
-# Garage (what the tests need); `docker compose --profile server up --build` adds the server.
-# Local development values only: nothing here is a real secret. Hosting on Coolify uses its own,
-# independent file (docker-compose.coolify.yml): keep the two in step.
+# `docker compose up` runs Postgres and Garage (what the tests need); `docker compose --profile
+# server up --build` adds the server. Local values only, no real secrets. Keep in step with
+# docker-compose.coolify.yml.
 
 name: keiko
 
@@ -15,12 +14,12 @@ services:
       - '127.0.0.1:3000:3000'
     environment:
       PUBLIC_URL: http://localhost:3000
-      # The web app's origin (Vite's default): passkeys, trusted origins, CORS (server.md §8).
+      # Vite's default: passkeys, trusted origins and CORS use it.
       APP_URL: http://localhost:5173
       TRUSTED_ORIGINS: ''
       PORT: '3000'
       DATABASE_URL: postgres://keiko:keiko@postgres:5432/keiko
-      # Each user's library is a SQLite file here; hourly copies of them for the host's backups.
+      # Hourly snapshots of the users' SQLite files, for the host's backups.
       DATA_DIR: /data
       SNAPSHOT_DIR: /data/snapshots
       BETTER_AUTH_SECRET: local-development-secret-not-for-production
@@ -45,7 +44,6 @@ services:
       garage:
         condition: service_started
     healthcheck:
-      # Checks the database and Garage (server.md §11).
       test:
         - CMD
         - node

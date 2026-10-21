@@ -39,13 +39,11 @@ describe('explain and fix', () => {
 
     const first = await app.bus.execute('ai.card.explain', { cardId })
     expect(first).toMatchObject({ cached: false, end: 'done' })
-    // The card itself went with the request; an explanation reads, and may propose a card.
     const request = provider.requests[0]!
     expect(JSON.stringify(request.messages[0])).toContain('What does one turn of the Krebs cycle')
     expect(toolNames(request)).toEqual(expect.arrayContaining(['card_get', 'note_create']))
     expect(toolNames(request)).not.toContain('deck_create')
 
-    // Explained again: the same chat, shown as it is, with no request.
     expect(await app.bus.execute('ai.card.explain', { cardId })).toMatchObject({
       chatId: first.chatId,
       cached: true,
@@ -61,7 +59,6 @@ describe('explain and fix', () => {
       source: { chatId: first.chatId },
       items: [{ commandId: 'note.create' }],
     })
-    // It's no Ask AI chat until it's continued there.
     expect(await app.bus.query('ai.chat.list')).toEqual([])
     await app.bus.execute('ai.chat.keep', { chatId: first.chatId })
     expect(await app.bus.query('ai.chat.list')).toMatchObject([{ id: first.chatId }])

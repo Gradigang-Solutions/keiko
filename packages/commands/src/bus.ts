@@ -55,14 +55,9 @@ import { createSettingsReader } from './settings/read.ts'
 import { validateParams } from './validate.ts'
 
 export interface ExecuteOptions {
-  /** Who is calling. Defaults to `user`. */
   actor?: Actor
-  /** The user already confirmed this command in the interface (`confirm` commands). */
   confirmed?: boolean
-  /**
-   * The interface whose step this is (`review:<sessionId>`): an undo given that scope takes back
-   * only its steps, so Review's Undo never reaches a change made elsewhere.
-   */
+  /** An undo with a scope takes back only its steps: Review's never reaches another screen's. */
   undoScope?: string
   signal?: Signal
   onProgress?: (progress: Progress) => void
@@ -70,10 +65,6 @@ export interface ExecuteOptions {
 
 export interface QueryOptions {
   actor?: Actor
-  /**
-   * Read through this instead of the library: a view of it, such as one that records which
-   * tables a query reads so an interface can run it again when those change.
-   */
   reads?: ReadTables
 }
 
@@ -83,10 +74,7 @@ export interface ConfirmationRequest {
   actor: Actor
 }
 
-/**
- * A top-level command while it runs, for an interface's activity cue: once when it starts, on each
- * progress it reports, and once when it ends (`done`), however it ends. `key` tells runs apart.
- */
+/** `done` is reported once, however the run ends. */
 export interface Activity {
   key: number
   commandId: string
@@ -95,7 +83,6 @@ export interface Activity {
   done: boolean
 }
 
-/** One command run, as reported to `onRun` listeners: what interfaces and logs follow. */
 export interface RunRecord {
   runId: string
   commandId: string
@@ -103,46 +90,34 @@ export interface RunRecord {
   params: unknown
   status: 'ok' | 'rejected' | 'failed'
   error?: { code: string; message: string }
-  /** HLC timestamp and time zone of the run; absent when it was rejected before running. */
+  /** Absent when the run was rejected before running. */
   hlc?: string
   timeZone?: string
-  /** The tables its writes changed (an undo's and a redo's included), the derived ones aside. */
+  /** Derived tables aside; an undo's and a redo's included. */
   tables: TableName[]
-  /** What it leaves the device to do: its command's effects and those of the ones it ran. */
   effects: RunEffect[]
   durationMs: number
-  /** For an AI/MCP call that became a proposal: the call's options. */
   proposal?: CallOptions
 }
 
 export interface BusOptions {
-  /** The library. */
   store: Store
   deviceId: string
   clock: HlcClock
-  /** Backs `ctx.ids`. */
   ids: IdGenerator
-  /** Run ids. */
   runIds: IdGenerator
-  /** Wall clock for runs, durations and query time; commands see it only through `ctx.clock`. */
+  /** Commands see it only through `ctx.clock`. */
   now?: () => number
-  /** IANA time zone of the device. Read once per run. */
   timeZone?: () => string
-  /** Asks the user to confirm a `confirm` command. Without it, they need `confirmed`. */
+  /** Without it, `confirm` commands need `confirmed`. */
   confirm?: (request: ConfirmationRequest) => Promise<boolean>
   services?: Services
   commands?: readonly AnyCommand[]
   queries?: readonly AnyQuery[]
   undoLimit?: number
-  /**
-   * Keep the undo history in the library's meta (never synced), so it outlives a reload, starting
-   * from what was kept (`loadUndoHistory`).
-   */
+  /** Keeps the undo history in the library's meta (never synced), so it outlives a reload. */
   undoHistory?: KeptHistory
-  /**
-   * Where an `onRun` listener's error goes. By default it's logged (`reportError`): the run
-   * stands, and its caller never sees the error. A host that wants to fail hard passes its own.
-   */
+  /** By default logged: the run stands and its caller never sees the error. */
   onListenerError?: (error: unknown) => void
 }
 
@@ -152,50 +127,34 @@ type ExecuteArgs<P> = undefined extends P
 type QueryArgs<P> = undefined extends P
   ? [params?: P, options?: QueryOptions]
   : [params: P, options?: QueryOptions]
-/** Params that ask a paged query for a page (paging.ts): a `limit`, or a `cursor`. */
 export type AsksPage = { limit: number } | { cursor: string }
 
-/** What AI and MCP adapters get back from `bus.call`. */
 export type CallOutcome =
   | { status: 'done'; result: unknown }
-  /** A `propose` command from AI/MCP: stored as a proposal item for the user to accept. */
   | {
       status: 'proposed'
       proposalId: string
       itemId: string
-      /** What the change found as it was made exact (`freeze`): "The query matched 674 cards." */
       summary?: string
-      /**
-       * What the command returned in its preview, as it will on applying: the ids a create makes
-       * (`topicId`), for later changes in the proposal to name.
-       */
+      /** The ids a create makes, for later changes in the proposal to name. */
       result?: unknown
     }
-  /** A `dryRun` call: what the change would be, proposed nowhere. */
   | {
       status: 'checked'
       summary?: string
       result?: unknown
-      /** How many rows it would write, by table (`notes`, `topics`). */
       changes: Record<string, number>
     }
 
 export interface CallOptions {
-  /** Add to this pending proposal instead of starting a new one (one proposal per AI turn). */
   proposalId?: string
-  /**
-   * When `proposalId` has closed (withdrawn, applied, rejected), start a new proposal instead of
-   * refusing: an answer's own proposal, which the model doesn't name.
-   */
+  /** When `proposalId` has closed, start a new proposal instead of refusing. */
   startIfClosed?: boolean
   chatId?: string
-  /** The task of the chat whose answer calls: a proposal it starts keeps it (`source.task`). */
   task?: string
-  /** The MCP client calling, by the name it registered with: its proposals say where they came from. */
   client?: string
-  /** The caller's id for this call: a retry with the same one doesn't propose the change twice. */
+  /** A retry with the same id doesn't propose the change twice. */
   requestId?: string
-  /** Check the change as a proposal would make it (its query resolved), and store nothing. */
   dryRun?: boolean
 }
 
@@ -204,12 +163,10 @@ export interface Bus {
     id: K,
     ...args: ExecuteArgs<CommandMap[K]['params']>
   ): Promise<CommandMap[K]['result']>
-  /** Runs the command in a rolled-back transaction: its result, and the rows it would change. */
   preview<K extends CommandId>(
     id: K,
     ...args: ExecuteArgs<CommandMap[K]['params']>
   ): Promise<{ result: CommandMap[K]['result']; changes: RowChange[] }>
-  /** A page of a paged query's list: the params name a `limit` or a `cursor` (paging.ts). */
   query<K extends PagedQueryId>(
     id: K,
     params: NonNullable<QueryMap[K]['params']> & AsksPage,
@@ -219,10 +176,7 @@ export interface Bus {
     id: K,
     ...args: QueryArgs<QueryMap[K]['params']>
   ): Promise<QueryMap[K]['result']>
-  /**
-   * For AI and MCP adapters, which call commands by id with untyped params. Commands that change
-   * the user's data are validated and previewed, then proposed to the user rather than run.
-   */
+  /** Commands that change the user's data are validated and previewed, then proposed, not run. */
   call(
     actor: 'ai' | 'mcp',
     id: string,
@@ -230,44 +184,35 @@ export interface Bus {
     options?: CallOptions,
   ): Promise<CallOutcome>
   onRun(listener: (record: RunRecord) => void): () => void
-  /** Top-level commands as they start, progress and end (previews aren't reported). */
   onActivity(listener: (activity: Activity) => void): () => void
-  /** Empties the undo history (the library was replaced); resolves once that's kept. */
   clearHistory(): Promise<void>
 }
 
-/** An undoable run: the rows it changed, as they were before it and as it left them. */
 interface HistoryEntry {
   runId: string
   commandId: string
   changes: RowChange[]
-  /** The interface it was made in, when it said (`ExecuteOptions.undoScope`). */
   scope?: string
-  /** This device's wall-clock time when the run was made. */
   at: number
 }
 
-/**
- * How long a step stays within an undo's reach as it's asked for (⌘Z, the palette): an older one
- * is out of mind, undone only when named (`app.undo`'s `runId`, from Settings → History).
- */
+/** An older step is out of mind: undone only when named (`app.undo`'s `runId`). */
 export const RECENT_STEP_MS = 10 * 60_000
 
 /**
- * Where a device keeps its undo history: the library's meta, which never syncs. The index (both
- * stacks' run ids) under `UNDO_HISTORY`, and each entry under its own key, written once.
+ * In the library's meta, which never syncs: the index (both stacks' run ids) here, each entry
+ * under its own key, written once.
  */
 export const UNDO_HISTORY = 'undoHistory'
 const entryKey = (runId: string) => `${UNDO_HISTORY}:${runId}`
 const HISTORY_FORMAT = 6
 
-/** The undo history a device kept, read back (`loadUndoHistory`). */
 export interface KeptHistory {
   undo: HistoryEntry[]
   redo: HistoryEntry[]
 }
 
-/** Reads the undo history the library keeps; an index of another format is dropped. */
+/** An index of another format is dropped. */
 export async function loadUndoHistory(store: Store): Promise<KeptHistory> {
   const index = (await store.meta(UNDO_HISTORY)) as
     { v: number; undo: string[]; redo: string[] } | undefined
@@ -284,11 +229,8 @@ export async function loadUndoHistory(store: Store): Promise<KeptHistory> {
 }
 
 /**
- * Whether the synced rows of a step's changes hold what `side` says (the device's own tables
- * aside: only this device writes them, some in runs that leave no step, a reveal in Review). A
- * row's derived fields aren't its data (a card's copy of its note's tags follows the note, which a
- * sync or another step may retag): they're left out, and `derive` puts them right after the write
- * back.
+ * The device's own tables are left out: only this device writes them, some in runs that leave no
+ * step. So are derived fields (a card's copy of its note's tags): `derive` puts them right after.
  */
 async function holds(tx: Transaction, changes: readonly RowChange[], side: 'before' | 'after') {
   const byTable = new Map<TableName, RowChange[]>()
@@ -312,28 +254,20 @@ async function holds(tx: Transaction, changes: readonly RowChange[], side: 'befo
 
 interface Run {
   runId: string
-  /** Next position in the run: `ctx.clock.order()`. */
   order: number
   actor: Actor
   hlc: string
-  /**
-   * This device's wall-clock time when the run started. Not the HLC's time: that follows the
-   * fastest clock among devices, and would date this device's work in the future.
-   */
+  /** Not HLC time: that follows the fastest clock among devices, dating work in the future. */
   at: number
   timeZone: string
   tx: Transaction | null
   signal: Signal
   onProgress: (progress: Progress) => void
-  /** The run asked for the undo history to go once it commits (`ctx.history.clear`). */
   clearsHistory?: boolean
-  /** What the command's `prepare` returned (see `CommandDefinition.prepare`). */
   prepared?: JsonValue
-  /** The effects of the commands it ran inside it (`ctx.execute`). */
   effects: Set<RunEffect>
 }
 
-/** A command's declared effects for these params. */
 export function effectsOf(def: AnyCommand, params: unknown): readonly RunEffect[] {
   const { effects } = def
   return typeof effects === 'function' ? effects(params) : (effects ?? [])
@@ -341,10 +275,7 @@ export function effectsOf(def: AnyCommand, params: unknown): readonly RunEffect[
 
 const NEVER_ABORTED: Signal = { aborted: false }
 
-/**
- * Resolves in a later task, after what's queued (a worker's messages: a cancel), by a message to
- * itself where the platform has channels (a timeout waits at least 4 ms in browsers once nested).
- */
+/** A message to itself where it can: a nested timeout waits at least 4 ms in browsers. */
 function nextTask(): Promise<void> {
   // Every platform has these; `commands` is typed without any platform's.
   const scope = globalThis as unknown as {
@@ -375,14 +306,9 @@ function nextTask(): Promise<void> {
   })
 }
 
-/** Services that reach the network: never used inside a transaction (see `withoutNetwork`). */
 const networkServices = ['ai', 'account', 'auth', 'sync'] as const
 
-/**
- * The services as a command's transaction gets them: a network one throws when used, since the
- * transaction holds the whole library meanwhile (data.md §3, decision 2). Its calls go in
- * `prepare`.
- */
+/** A transaction holds the whole library, so network services throw in it: they go in `prepare`. */
 function withoutNetwork(services: Services, commandId: string): Services {
   const guarded: Services = { ...services }
   for (const name of networkServices) {
@@ -402,21 +328,16 @@ function withoutNetwork(services: Services, commandId: string): Services {
   return guarded
 }
 
-/** The tables changes touched, for a run record. */
 const tablesOf = (changes: readonly RowChange[]) => [
   ...new Set(changes.map((change) => change.table)),
 ]
 
-/** A row change as a proposal shows it: plain JSON. */
 const previewOf = (changes: readonly RowChange[]): PreviewChange[] =>
   JSON.parse(
     JSON.stringify(changes.map(({ table, id, before, after }) => ({ table, id, before, after }))),
   ) as PreviewChange[]
 
-/**
- * `params` with the ids a create returned that it made (`created`) and wasn't given, under the
- * keys it returned them as, when its params take them.
- */
+/** `params` with the ids a create made and wasn't given, under the keys it returned them as. */
 function pinnedIds(
   def: AnyCommand,
   params: JsonValue,
@@ -441,10 +362,6 @@ function pinnedIds(
   return pinned
 }
 
-/**
- * The rows changed since `earlier` (a snapshot of `tx.changes()`): each as it was then (or
- * before the transaction) and as it is now.
- */
 function changedSince(earlier: readonly RowChange[], latest: readonly RowChange[]): RowChange[] {
   const then = new Map(earlier.map((change) => [`${change.table}\0${change.id}`, change.after]))
   return latest.flatMap((change) => {
@@ -471,13 +388,9 @@ export function createBus(options: BusOptions): Bus {
   const keeps = options.undoHistory !== undefined
   const undoStack: HistoryEntry[] = [...(options.undoHistory?.undo ?? [])]
   const redoStack: HistoryEntry[] = [...(options.undoHistory?.redo ?? [])]
-  /** Entries written under their own key (each once: a big one isn't written again). */
   const written = new Set([...undoStack, ...redoStack].map((entry) => entry.runId))
 
-  /**
-   * Saves the history as it is now, after the change that made it so has committed; one save
-   * after another. New entries first, then the index, then entries neither stack holds go.
-   */
+  /** One save after another: new entries first, then the index, then the orphaned entries go. */
   let saving = Promise.resolve()
   function keepHistory(): Promise<void> {
     if (!keeps) return saving
@@ -509,10 +422,8 @@ export function createBus(options: BusOptions): Bus {
   const committedSettings = createSettingsReader(options.store)
 
   /**
-   * A transaction on the library for a run: its writes take the run's HLC. With a long run,
-   * `derive` reports its progress to it and stops when it's cancelled: the whole transaction
-   * rolls back, and the caller gets `cancelled`. A run cancelled by the time its command returns
-   * rolls back too, so a cancel the work didn't see in time still keeps nothing.
+   * A run cancelled by the time its command returns rolls back too, so a cancel the work didn't see
+   * in time still keeps nothing.
    */
   async function transact<R>(
     run: Run,
@@ -556,7 +467,6 @@ export function createBus(options: BusOptions): Bus {
     return def
   }
 
-  /** Reports a run. A listener that throws affects neither the run nor the other listeners. */
   function emitRecord(record: RunRecord) {
     for (const listener of listeners) {
       try {
@@ -568,11 +478,8 @@ export function createBus(options: BusOptions): Bus {
   }
 
   /**
-   * Writes back what an entry's run changed (`side`: before for an undo, after for a redo), as a
-   * run of its own: a new HLC, so it syncs and wins like any change. Unless its rows no longer
-   * hold what it left them as: something changed them since (another device's edit a sync
-   * brought, a run that leaves no step), which writing them back would overwrite. Then it writes
-   * nothing and returns false.
+   * A run of its own with a new HLC, so it syncs and wins like any change. Writes nothing and
+   * returns false when its rows changed since (a synced edit), which writing back would overwrite.
    */
   async function restore(entry: HistoryEntry, side: 'before' | 'after', long?: LongRun) {
     const run = newRun(
@@ -597,7 +504,7 @@ export function createBus(options: BusOptions): Bus {
       actor: 'user',
       params: null,
       status: 'ok',
-      // The step's rows written back: the command's own run (`app.undo`) carries its effect.
+      // The command's own run (`app.undo`) carries its effect.
       effects: [],
       hlc: run.hlc,
       timeZone: run.timeZone,
@@ -607,7 +514,6 @@ export function createBus(options: BusOptions): Bus {
     return true
   }
 
-  /** A step as `app.history.list` shows it: what it changed, named, and its rows by table. */
   function stepOf(entry: HistoryEntry): HistoryStep {
     const counts = new Map<TableName, number>()
     for (const change of entry.changes) {
@@ -638,8 +544,8 @@ export function createBus(options: BusOptions): Bus {
       if (scope !== undefined && entry.scope !== scope) return null
       if (runId !== undefined && entry.runId !== runId) return null
       const step = { runId: entry.runId, commandId: entry.commandId }
-      // A step out of mind isn't taken back as an undo is asked for, only when it's named. A
-      // screen's own Undo (scoped) reaches only the steps made on it, which it shows.
+      // A step out of mind is only taken back when named. A screen's own Undo (scoped) reaches only
+      // the steps made on it.
       if (runId === undefined && scope === undefined && now() - entry.at > RECENT_STEP_MS) {
         return { status: 'old', ...step, at: entry.at }
       }
@@ -706,7 +612,6 @@ export function createBus(options: BusOptions): Bus {
     }
   }
 
-  /** The store a command sees: its run's transaction, or reads alone for a command that doesn't write. */
   function commandStore(run: Run, commandId: string): CommandStore {
     const tx = run.tx
     if (tx) return tx
@@ -778,8 +683,8 @@ export function createBus(options: BusOptions): Bus {
     if (def.prepare) {
       throw new CommandError('failed', `${id} has a prepare step, so it can't run inside another`)
     }
-    // A command the caller couldn't run directly stays out of reach through another one
-    // (proposing is fine: an assistant's nested calls only happen inside a proposal's preview).
+    // A command the caller couldn't run directly stays out of reach through another one (an
+    // assistant's nested calls only happen inside a proposal's preview).
     if (isExternal(run.actor) && def.ai === 'never') {
       throw new CommandError('forbidden', `${id} is not available to ${run.actor}`)
     }
@@ -788,10 +693,6 @@ export function createBus(options: BusOptions): Bus {
     return result
   }
 
-  /**
-   * An AI/MCP call to a `propose` command: dry-runs it for the preview, then stores it as a
-   * proposal item instead of applying it.
-   */
   async function propose(
     def: AnyCommand,
     params: unknown,
@@ -808,19 +709,15 @@ export function createBus(options: BusOptions): Bus {
     let stored = params as JsonValue
     let summary: string | undefined
     let made: unknown
-    // The ids it makes, for later items to name: rows it creates, an id it was given that a
-    // create resolved to another.
     let makes: string[] = []
-    // The new item is previewed on top of the proposal's earlier included items, in order, so
-    // it can build on them (a card in a deck the same proposal creates).
+    // Previewed on top of the proposal's earlier included items, so it can build on them.
     const { result: preview } = await transact(
       current,
       async (tx) => {
         const given = call.proposalId ? await tx.get('proposals', call.proposalId) : undefined
-        // A closed proposal takes no more changes: the call is refused, or starts a new one.
         const earlier = given?.status === 'pending' ? given : undefined
-        // Items refer to what earlier ones created; a create that found the thing already there
-        // (a deck by name) returns another id, and later items follow it.
+        // A create that found the thing already there (a deck by name) returns another id; later
+        // items follow it.
         const redirects = new Map<string, string>()
         for (const item of earlier?.items ?? []) {
           const itemDef = item.status === 'accepted' ? commandsById.get(item.commandId) : undefined
@@ -846,9 +743,8 @@ export function createBus(options: BusOptions): Bus {
         summary = frozen?.summary
         const redirected =
           redirects.size || frozen ? validateParams(def, redirectIds(stored, redirects)) : parsed
-        // What an AI or MCP writes is checked before the user sees it (a card's quality): a
-        // problem the change brings refuses the call, so the caller can fix it; one that was
-        // there before (an edit to a note that already broke a rule) doesn't.
+        // Only a problem the change brings refuses the call; one that was there before (an edit to
+        // a note that already broke a rule) doesn't.
         const check = def.checkProposal
         const prior = check ? await check(redirected, undefined, tx) : []
         const result = await invoke(current, def, redirected)
@@ -859,9 +755,8 @@ export function createBus(options: BusOptions): Bus {
         )
         if (brought) throw new CommandError('failed', brought.message)
         const changes = changedSince(before, tx.changes())
-        // An id it made that the call didn't choose is stored with it (`deckId`), as a caller
-        // choosing it would: applying makes that one, which later changes name, even once an
-        // edit changes what it's made from (a deck's name).
+        // An id it made that the call didn't choose is stored with it, so applying makes that one,
+        // which later changes name, even once an edit changes what it's made from.
         const created = new Set(changes.filter((c) => c.before === null).map((c) => c.id))
         stored = pinnedIds(def, stored, result, created)
         makes = [
@@ -907,7 +802,6 @@ export function createBus(options: BusOptions): Bus {
       }),
     )
     emitRecord({
-      // Proposed, nothing of the change happened: only the proposal was stored.
       ...recordOf(current, def.id, stored, startedAt, changes, []),
       proposal: call,
     })
@@ -922,11 +816,7 @@ export function createBus(options: BusOptions): Bus {
     }
   }
 
-  /**
-   * A proposal's items run in order on the library as it is now, rolled back: its included items,
-   * each on top of the ones before it as applying runs them, then those left out after them (what
-   * each would do if included). An item that can't run says why; the later ones still run.
-   */
+  /** An item that can't run says why; the later ones still run. */
   async function dryRunProposal(proposal: ProposalRow): Promise<DraftItem[]> {
     const run = newRun(proposal.source.actor, {})
     const drafts = new Map<string, DraftItem>()
@@ -1007,7 +897,6 @@ export function createBus(options: BusOptions): Bus {
     propose?: CallOptions
   }
 
-  /** A top-level run, reported to activity listeners while it runs (a preview isn't). */
   async function runTop(id: string, params: unknown, execute: ExecuteOptions, mode: RunMode) {
     if (mode.preview) return runCommand(id, params, execute, mode)
     const key = ++activityKeys
@@ -1081,8 +970,8 @@ export function createBus(options: BusOptions): Bus {
           throw new CommandError('confirmationRequired', `${id} needs your confirmation`)
       }
       if (mode.preview && (!def.writes || def.prepare)) {
-        // Nothing to roll back: previewing it would really run it (an undo, a sync, the network
-        // calls of a prepare step).
+        // Nothing to roll back: previewing it would really run it (an undo, a sync, a prepare's
+        // network calls).
         throw new CommandError('unavailable', `${id} can't be previewed`)
       }
       const current = newRun(actor, execute)
@@ -1151,7 +1040,6 @@ export function createBus(options: BusOptions): Bus {
       }
       throw error
     }
-    // Reported once the run is settled, outside its error handling.
     if (!mode.preview) emitRecord(done.record)
     return done.value
   }

@@ -48,7 +48,6 @@ import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 
-/** What the menu acts on. */
 export interface MenuTopic {
   id: string
   path: string
@@ -59,7 +58,6 @@ type Open = 'rename' | 'merge' | 'delete' | null
 
 type ItemProps = { onSelect: () => void; className?: string; children: ReactNode }
 
-/** The menu's items, in a dropdown or a context menu (each brings its own item components). */
 function Items({
   topic,
   Item,
@@ -95,11 +93,6 @@ function Items({
   )
 }
 
-/**
- * The topic's pin: pinned, it stays shown and darker; unpinned, it's dim, and with `reveal` only
- * shows while its row is hovered or it has focus (never on touch, where the row's long press
- * pins). A click pins or unpins.
- */
 export function PinToggle({
   topic,
   reveal = false,
@@ -137,7 +130,6 @@ export function PinToggle({
   )
 }
 
-/** The topic's ⋯ menu (beside its tag chip): rename or move, merge, pin, delete. */
 export function TopicMenu({ topic }: { topic: MenuTopic }) {
   const t = useT()
   const [open, setOpen] = useState<Open>(null)
@@ -167,7 +159,6 @@ export function TopicMenu({ topic }: { topic: MenuTopic }) {
   )
 }
 
-/** The same menu on a right-click (a long press on touch) of `children`, a row of the tree. */
 export function TopicContextMenu({ topic, children }: { topic: MenuTopic; children: ReactNode }) {
   const [open, setOpen] = useState<Open>(null)
   return (
@@ -206,7 +197,6 @@ function TopicDialogs({
   )
 }
 
-/** Rename or move: the topic's whole path, its subtopics following it. */
 function RenameTopicDialog({
   topic,
   open,
@@ -266,7 +256,6 @@ function RenameTopicDialog({
   )
 }
 
-/** Merge into another topic: its cards, subtopics and material go there. */
 function MergeTopicDialog({
   topic,
   open,
@@ -283,7 +272,6 @@ function MergeTopicDialog({
   useEffect(() => {
     if (open) setTarget(null)
   }, [open])
-  // Not into itself or one of its subtopics.
   const targets = (topics ?? []).filter((other) => !isWithinTopic(other.path, topic.path))
   return (
     <Dialog open={open} onOpenChange={(on) => !on && onClose()}>
@@ -335,10 +323,6 @@ function MergeTopicDialog({
   )
 }
 
-/**
- * Delete the topic, its subtopics and their material. A topic is its cards' tag, so they lose it:
- * the dialog says how many.
- */
 function DeleteTopicDialog({
   topic,
   open,
@@ -350,7 +334,6 @@ function DeleteTopicDialog({
 }) {
   const t = useT()
   const { bus } = useDevice()
-  // Its cards (subtopics' included), read when the dialog opens.
   const cards = useQuery('topic.get', open ? { topicId: topic.id } : null)?.cards ?? 0
   return (
     <AlertDialog open={open} onOpenChange={(on) => !on && onClose()}>

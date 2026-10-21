@@ -25,25 +25,17 @@ export const sectionTitles: Record<SettingSection, string> = {
 export interface SettingSpec<S extends z.ZodType, I extends z.ZodType> {
   readonly title: string
   readonly section: SettingSection
-  /** `synced` settings are account-wide; `device` ones stay on the device. */
   readonly scope: 'synced' | 'device'
-  /**
-   * Never changed by AI/MCP: the AI can't change its own switch, how this device syncs, or where
-   * onboarding stands. Every other setting they change is proposed to the user.
-   */
+  /** Never changed by AI/MCP: its own switch, how this device syncs, onboarding. */
   readonly hidden?: boolean
-  /** What changing it leaves the device to do (its command's `effects`). */
   readonly effects?: readonly RunEffect[]
-  /** `percent`: a fraction shown and typed as a percentage. */
   readonly unit?: 'percent'
-  /** Not offered by the palette: bookkeeping no one sets by hand. */
+  /** Bookkeeping no one sets by hand. */
   readonly palette?: false
-  /** Shape of the stored value. */
   readonly schema: S
   readonly default: z.output<S>
-  /** Shape of the command's `value` param when it differs from the stored value. */
   readonly input?: I
-  /** Builds the stored value from the previous one and the param (for partial updates). */
+  /** For partial updates. */
   apply?(previous: z.output<S>, input: z.output<I>): z.output<S>
 }
 
@@ -57,16 +49,12 @@ const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected a time as H
 const reminder = z.object({ enabled: z.boolean(), time })
 const aiFeature = z.enum(['explain', 'chat', 'generation'])
 
-/**
- * Every setting (docs/commands/settings.md). Each one becomes a `settings.<key>.set` command
- * with `{ value }`, which applies instantly (no proposal) and is undoable.
- */
 export const settingSpecs = {
   'general.language': setting({
     title: 'Interface language',
     section: 'general',
     scope: 'device',
-    // `system`: each device follows its own preferred languages (i18n.md).
+    // `system`: each device follows its own preferred languages.
     schema: z.enum(['system', ...interfaceLanguages]),
     default: 'system',
   }),
@@ -104,7 +92,6 @@ export const settingSpecs = {
     schema: z.boolean(),
     default: true,
   }),
-  /** The first-run step (13 · O2) is done or skipped on this device: it doesn't show again. */
   'general.onboarded': setting({
     palette: false,
     title: 'Setup done',
@@ -165,7 +152,7 @@ export const settingSpecs = {
     schema: z.boolean(),
     default: true,
   }),
-  /** Minutes: a learning card due this soon comes early when nothing else is left (Anki's default). */
+  /** Minutes (Anki's default): a learning card this close comes early when nothing else is left. */
   'review.learnAhead': setting({
     title: 'Learn ahead limit',
     section: 'review',
@@ -180,10 +167,7 @@ export const settingSpecs = {
     schema: z.boolean(),
     default: true,
   }),
-  /**
-   * A card's sounds play on their own as it shows, then the answer's as it's revealed, one after
-   * another. This device's: whether it plays sound is about where it is (storage.md §6).
-   */
+  /** Per device: whether it plays sound is about where it is. */
   'review.autoplayAudio': setting({
     title: 'Play audio automatically',
     section: 'review',
@@ -225,7 +209,6 @@ export const settingSpecs = {
   'ai.effort': setting({
     title: 'Effort for a feature',
     section: 'ai',
-    // Per device, as the model: how hard each kind of work thinks, chosen beside the model.
     scope: 'device',
     hidden: true,
     schema: z.object({
@@ -247,11 +230,7 @@ export const settingSpecs = {
     default: 25,
   }),
 
-  /**
-   * The time zone connected apps (MCP clients) read and propose in: they run on the server, which
-   * has no zone of its own, so their study days follow this one (UTC while unset). The devices
-   * keep their own clock's zone.
-   */
+  /** Connected apps run on the server, which has no zone of its own; UTC while unset. */
   'connectedApps.timeZone': setting({
     title: 'Time zone for connected apps',
     section: 'connectedApps',
@@ -270,7 +249,6 @@ export const settingSpecs = {
     title: 'Theme',
     section: 'appearance',
     scope: 'device',
-    // `system`: the light theme or the dark one, as the system is.
     schema: z.enum(['system', ...themeIds]),
     default: 'system',
   }),
@@ -326,7 +304,6 @@ export const settingSpecs = {
     schema: z.boolean(),
     default: true,
   }),
-  /** The live channel (sync.md §2.2): changes arrive and leave as they're made. */
   'sync.live': setting({
     effects: ['liveSync'],
     title: 'Live sync',
@@ -346,7 +323,6 @@ export const settingSpecs = {
   }),
 }
 
-/** `general.weekStart` as a weekday (0: Sunday … 6: Saturday). */
 export const weekStartDay = { sunday: 0, monday: 1, saturday: 6 } as const
 
 type Specs = typeof settingSpecs
@@ -356,7 +332,6 @@ export type SettingInput<K extends SettingKey> = z.input<NonNullable<Specs[K]['i
 
 export const settingKeys = Object.keys(settingSpecs) as SettingKey[]
 
-/** Loosely typed view of a spec, for code that handles every setting the same way. */
 export function specOf(key: SettingKey): SettingSpec<z.ZodType, z.ZodType> {
   return settingSpecs[key] as unknown as SettingSpec<z.ZodType, z.ZodType>
 }

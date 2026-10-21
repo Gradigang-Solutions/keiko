@@ -29,7 +29,6 @@ import { Group, SettingsPage } from './rows'
 
 type NoteTypeRow = QueryMap['noteType.list']['result'][number]
 
-/** What a note type holds, in a line: its fields, cards and notes. */
 function useCounts() {
   const t = useT()
   return (type: NoteTypeRow) =>
@@ -42,10 +41,6 @@ function useCounts() {
     ].join(' · ')
 }
 
-/**
- * Note types (08i): the note types, filtered by name or field name. One of the user's opens its
- * page; a built-in one only duplicates (it can't change). New note type starts from a copy.
- */
 export function NoteTypeSettings() {
   const t = useT()
   const phone = usePhone()
@@ -132,7 +127,6 @@ export function NoteTypeSettings() {
   )
   const none = <p className="px-5 py-4 text-[13px] text-ink-4">{t('noteTypes.noMatch')}</p>
 
-  // The user's note types without notes, to remove (as Topics offers its unused topics).
   const unused = (types ?? []).filter((type) => !type.builtIn && type.notes === 0)
   const notice = (
     <UnusedNotice
@@ -181,10 +175,6 @@ export function NoteTypeSettings() {
   )
 }
 
-/**
- * A new note type, a copy of another (its fields, card templates, styling and colours): named,
- * then opened. Duplicate opens it on the type to copy.
- */
 export function NewNoteTypeDialog({
   from,
   onClose,

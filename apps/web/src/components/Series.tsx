@@ -13,10 +13,8 @@ import {
 import { useFormat } from '@/lib/format'
 import { Hovered, type ChartPoint } from './ChartTooltip'
 
-/** The axes' labels. */
 const axisTick = { fontSize: 11, fill: 'var(--color-ink-4)' }
 
-/** Bars, one per point, in `color` (or each in its own), on a scale from zero to the largest. */
 export function BarSeries({
   points,
   color,
@@ -28,14 +26,10 @@ export function BarSeries({
 }: {
   points: readonly ChartPoint[]
   color: string
-  /** A colour for each bar, in place of `color` (to make some stand out). */
   colors?: readonly string[]
   height?: number
-  /** The points' labels under the bars: as many as fit, every one, or none. */
   ticks?: 'some' | 'all' | 'none'
-  /** Each bar's value above it. */
   values?: boolean
-  /** The least height of a bar in pixels, an empty one included, so every day shows. */
   minHeight?: number
 }) {
   const format = useFormat()
@@ -86,10 +80,6 @@ export function BarSeries({
   )
 }
 
-/**
- * Values from 0 to 1 (null where there's none) as a line against a dashed goal, on an axis from
- * `min` to `max` whose ticks (the bounds and the goal) sit where their values are.
- */
 export function LineSeries({
   points,
   goal,
@@ -104,7 +94,6 @@ export function LineSeries({
   height?: number
 }) {
   const format = useFormat()
-  // The goal's tick always shows; a bound's only when it doesn't crowd it.
   const ticks = [min, goal, max].filter(
     (tick) => tick === goal || Math.abs(tick - goal) > (max - min) * 0.12,
   )

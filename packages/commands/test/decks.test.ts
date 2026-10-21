@@ -121,7 +121,6 @@ describe('deck', () => {
     expect(await app.store.get('decks', ids.decks.molecular)).toBeUndefined()
     expect(await app.store.get('notes', ids.notes.acid)).toMatchObject({ deleted: false })
     expect((await bus.query('deck.list')).map((deck) => deck.name)).toEqual(['Chemistry'])
-    // Nothing to undo: not the purge, nor the grade or the seeding before it.
     await expect(bus.execute('app.undo')).rejects.toMatchObject({ code: 'unavailable' })
   })
 
@@ -137,7 +136,6 @@ describe('deck', () => {
       { deckId: ids.decks.biology, cards: 'delete' },
       { confirmed: true },
     )
-    // The cell keeps its title (and its parent with it); a topic no card reached stays.
     expect(await paths()).toEqual([
       'biology',
       'biology::cell',
@@ -282,7 +280,6 @@ describe('deck', () => {
       color: 'teal',
     })
 
-    // Biology and Molecular were there; Enzymes is made inside them, and a repeat finds it.
     expect(await bus.query('deck.get', { deckId })).toMatchObject({
       name: 'Enzymes',
       parentId: ids.decks.molecular,

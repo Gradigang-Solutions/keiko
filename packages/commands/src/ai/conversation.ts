@@ -6,7 +6,6 @@ import type { AnswerEnd } from './answers.ts'
 const id = z.string().min(1).max(100)
 const label = z.string().min(1).max(200)
 
-/** Pictures and documents a chat takes as attachments. */
 export const attachmentTypes = [
   'application/pdf',
   'image/png',
@@ -15,14 +14,9 @@ export const attachmentTypes = [
   'image/gif',
 ] as const
 
-/** The most cards a chat's context points at (Edit with AI's selection). */
 export const CONTEXT_CARDS_MAX = 500
 
-/**
- * What a chat points the AI at (a context chip, 09 §7), with the label it shows: it points, it
- * doesn't limit what the AI reads (architecture/ai.md §5). A file is an attachment: it goes with
- * the next message.
- */
+/** It points, it doesn't limit what the AI reads. A file is an attachment instead. */
 export const contextItem = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('cards'),
@@ -42,7 +36,6 @@ export const contextItem = z.discriminatedUnion('kind', [
 ])
 export type ContextItem = z.infer<typeof contextItem>
 
-/** Two items are the same chip when they point at the same thing (labels aside). */
 export const sameItem = (a: ContextItem, b: ContextItem) => keyOf(a) === keyOf(b)
 
 function keyOf(item: ContextItem): string {
@@ -56,26 +49,16 @@ function keyOf(item: ContextItem): string {
   }
 }
 
-/** What a screen asked the AI for, on the user's behalf. */
 export type ChatIntent =
   | { kind: 'explain' }
   | { kind: 'explainSelection'; text: string }
   | { kind: 'propose' }
   | { kind: 'fix'; reason: FixReason }
-  /** Build a deck, named by the user in New deck. */
   | { kind: 'buildDeck'; name: string }
-  /** Draft material for a topic (its path). */
   | { kind: 'draftMaterial'; topic: string }
-  /** Draft cards from a document's highlights. */
   | { kind: 'draftFromHighlights'; count: number }
-  /** Analyze a review session (the session is the message's context). */
   | { kind: 'analyzeSession' }
-  /** Why the cards failed most fail: in a topic (its path), or the whole library (null). */
   | { kind: 'analyzeWeakSpots'; topic: string | null }
-  /**
-   * Explain the Stats page's trend: its range, what it covered (a deck's or a topic's path, null
-   * for everything), and the retention by week (or month) the model was given, for its chart.
-   */
   | {
       kind: 'explainStats'
       range: StatsRange
@@ -84,13 +67,12 @@ export type ChatIntent =
       bucket: 'week' | 'month'
       chart: { start: string; retention: number | null }[]
     }
-  /** Clean up the topics. */
   | { kind: 'cleanUpTags' }
 
 export const fixReasons = ['wrong', 'ambiguous', 'tooLong'] as const
 export type FixReason = (typeof fixReasons)[number]
 
-/** A file attached to a user's message, by its hash: its bytes go to the model with each request. */
+/** Its bytes go to the model with each request. */
 export interface FilePart {
   type: 'file'
   hash: string
@@ -98,28 +80,16 @@ export interface FilePart {
   mediaType: (typeof attachmentTypes)[number]
 }
 
-/**
- * A message of a chat as it's stored: what the user wrote (with the files and context it carried),
- * what the model answered (with its reasoning summary and sources, which aren't sent back), the
- * tools' results (a user message of tool results, as the providers take them), and two kinds the
- * model never sees: how an answer ended when it didn't simply finish, and the proposal it made.
- */
+/** Reasoning and sources aren't sent back; the model never sees statuses and proposals. */
 export type ChatEntry =
   | {
       role: 'user'
       parts: (Exclude<Part, { type: 'image' } | { type: 'document' }> | FilePart)[]
       context?: Exclude<ContextItem, { kind: 'file' }>[]
-      /** What the context pointed at, as the message was sent (the cards' notes), for the model. */
       details?: string
-      /**
-       * A request a screen made for the user (Explain, Propose a card, Fix): the model reads the
-       * text, the screen shows what was asked in the user's language.
-       */
+      /** The model reads the text; the screen shows what was asked in the user's language. */
       intent?: ChatIntent
-      /**
-       * The language the user reads Keiko in (its English name), with a screen's request: the
-       * model answers in it, the request's words being English.
-       */
+      /** The model answers in it, the request's words being English. */
       language?: string
     }
   | {
@@ -134,18 +104,14 @@ export type ChatEntry =
   | { role: 'status'; end: Exclude<AnswerEnd, 'done'>; error?: string }
   | { role: 'proposal'; proposalId: string }
 
-/**
- * How many messages a request sends whole at least; earlier ones are cut to their first sentence
- * (§10), the cut moving by as many at a time.
- */
+/** Earlier messages are cut to their first sentence, the cut moving by as many at a time. */
 export const WHOLE_MESSAGES = 20
 
-/** What the model is told between two answers of its own: the first was stopped, then resumed. */
 export const CARRY_ON = 'Your answer above was interrupted. Carry on from where it stopped.'
 
 const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
 
-/** Bytes as base64 (no platform encoder: the packages run everywhere). */
+/** No platform encoder: the packages run everywhere. */
 export function base64(bytes: Uint8Array): string {
   let out = ''
   for (let i = 0; i < bytes.length; i += 3) {
@@ -159,13 +125,11 @@ export function base64(bytes: Uint8Array): string {
   return out
 }
 
-/** A text's first sentence, at most 300 characters. */
 export function firstSentence(text: string): string {
   const sentence = text.trim().split(/(?<=[.!?。！？])\s/u)[0] ?? ''
   return sentence.length > 300 ? `${sentence.slice(0, 299)}…` : sentence
 }
 
-/** A chat's title from its first message: its first line, about 60 characters at most. */
 export function titleOf(text: string): string {
   const line = text.trim().split('\n')[0]!.replace(/\s+/g, ' ')
   if (line.length <= 60) return line
@@ -174,7 +138,6 @@ export function titleOf(text: string): string {
   return `${space > 30 ? cut.slice(0, space) : cut}…`
 }
 
-/** What the model reads of the context a message carried. */
 export function contextText(items: readonly Exclude<ContextItem, { kind: 'file' }>[]): string {
   const described = items.map((item) => {
     switch (item.kind) {
@@ -193,13 +156,11 @@ export function contextText(items: readonly Exclude<ContextItem, { kind: 'file' 
   return `Context: ${described.join('; ')}`
 }
 
-/** A user's message as the model reads it: its context first, its files as documents and pictures. */
 async function userMessage(
   entry: Extract<ChatEntry, { role: 'user' }>,
   services: Services,
 ): Promise<Message> {
-  // Ahead of what the user wrote: what they point at, and their files' ids, so a change can
-  // refer to one (a document made material of a topic).
+  // The files' ids, so a change can refer to one (a document made material of a topic).
   const files = entry.parts.flatMap((part) =>
     part.type === 'file' ? [`Attached file "${part.name}" (blob id ${part.hash}).`] : [],
   )
@@ -235,7 +196,6 @@ async function userMessage(
   return { role: 'user', parts }
 }
 
-/** An earlier message, cut to its first sentence: its calls, results and files left out. */
 function shortened(entry: ChatEntry): Message | null {
   if (entry.role !== 'user' && entry.role !== 'assistant') return null
   const text = entry.parts
@@ -254,13 +214,10 @@ const onlyResults = (message: ChatEntry) =>
   message.role === 'user' && message.parts.every((part) => part.type === 'toolResult')
 
 /**
- * A chat's messages as a request sends them (architecture/ai.md §10): at least the last 20 whole
- * (never starting on tool results, whose calls come before them), earlier ones cut to their first
- * sentence, statuses and proposals left out. The cut moves 20 messages at a time, not with each
- * message: between moves, what a request sends begins as the last one did, so the provider reads
- * it from its cache rather than writing it all again. Two user messages in a row become one; two answers
- * in a row (a stopped one, then the one that carried on) get `CARRY_ON` between them, and a
- * conversation ending on an answer gets it last, so the model carries on.
+ * The cut moves 20 messages at a time, not with each message, so a request begins as the last one
+ * did and the provider reads it from its cache. Never starts on tool results, whose calls come
+ * before them. Two answers in a row get `CARRY_ON` between them, and a conversation ending on an
+ * answer gets it last, so the model carries on.
  */
 export async function conversationOf(
   entries: readonly ChatEntry[],
@@ -304,7 +261,6 @@ export async function conversationOf(
   return joined
 }
 
-/** The files a stored message refers to. */
 export const filesOf = (entry: ChatEntry): string[] =>
   entry.role === 'user'
     ? entry.parts.flatMap((part) => (part.type === 'file' ? [part.hash] : []))

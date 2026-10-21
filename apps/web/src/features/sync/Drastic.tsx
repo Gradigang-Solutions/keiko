@@ -4,7 +4,6 @@ import { useDevice } from '@/lib/deviceContext'
 import { useSync } from '@/lib/syncContext'
 import { TypedConfirm } from '@/components/TypedConfirm'
 
-/** The two ways out of a sync that can't go on: drop this device's changes, or the server's. */
 export function useDrastic(onDone: () => void) {
   const { bus } = useDevice()
   const sync = useSync()

@@ -14,14 +14,9 @@ import {
   type SqliteStore,
 } from '../src/index.ts'
 
-/**
- * A SQLite database on Node (`node:sqlite`): a file, or `:memory:`; `readOnly` for a reader beside
- * the file's writer. Its statements are prepared once per text.
- */
 export function openNodeSqlite(path: string, options: { readOnly?: boolean } = {}): SqliteDriver {
   const db = new DatabaseSync(path, { readOnly: options.readOnly ?? false })
-  // A store is the only writer of its file; WAL lets a backup or a reader in another process
-  // see committed data meanwhile.
+  // WAL lets a backup or a reader in another process see committed data while the store writes.
   if (path !== ':memory:' && !options.readOnly) db.exec('PRAGMA journal_mode = WAL')
   return {
     exec: (sql) => db.exec(sql),
@@ -37,10 +32,6 @@ export function openNodeSqlite(path: string, options: { readOnly?: boolean } = {
   }
 }
 
-/**
- * A library file (`.keiko`) of `store`, on Node: its database copied to a file of its own,
- * trimmed of this device's data, then zipped with `media`.
- */
 export async function writeNodeLibraryFile(
   store: SqliteStore,
   media: AsyncIterable<{ id: string; data: Uint8Array }>,
@@ -63,10 +54,6 @@ export async function writeNodeLibraryFile(
   }
 }
 
-/**
- * A library file opened on Node: its synced rows, read from its database on a file of its own
- * (read-only), and its files, read when asked.
- */
 export async function openNodeLibraryFile(bytes: Uint8Array): Promise<{
   rows: SyncRow[]
   files: readonly string[]

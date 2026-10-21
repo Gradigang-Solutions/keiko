@@ -19,21 +19,16 @@ import {
 } from '@/components/CardFace'
 import { Segmented } from '@/components/SettingRow'
 
-/** The scope a preview's styles are kept to. */
 const SCOPE = 'note-type-preview'
-/** Cards the picker lists before a search: the others are found by searching. */
 const PICKER_CARDS = 20
-/** How long typing pauses before the picker searches. */
 const SEARCH_DELAY = 200
 
-/** A picture for a sample note: a striped box with a picture mark, in the theme's greys. */
 const SAMPLE_PICTURE =
   'data:image/svg+xml,' +
   encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="130" viewBox="0 0 220 130"><defs><pattern id="s" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#F3F3F0"/><rect width="7" height="14" fill="#EEEDEA"/></pattern></defs><rect width="220" height="130" rx="10" fill="url(#s)"/><g fill="none" stroke="#A3A3AB" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(97 52)"><rect x="0" y="2" width="26" height="20" rx="3"/><circle cx="8" cy="9" r="2.2"/><path d="M26 18l-7-7-11 11"/></g></svg>`,
   )
 
-/** A short tone for a sample note's sound: a WAV made here, 0.4 s of 660 Hz, fading out. */
 function sampleSound(): string {
   const rate = 8000
   const samples = Math.round(rate * 0.4)
@@ -63,13 +58,8 @@ function sampleSound(): string {
 const PICTURE_FIELD = /image|picture|photo|img|diagram|drawing|stroke|figure/i
 const SOUND_FIELD = /audio|sound|voice|pronunciation|recording/i
 
-/**
- * A note filled with sample words, a picture where a field's name says so, and a sound likewise:
- * what a note type with no notes previews.
- */
 function sampleNote(noteType: NoteType, word: (field: string) => string): FaceSource['note'] {
-  // A cloze type's deletions go in the fields its template reads them from (as `cardSlots` does),
-  // its first field while the template names none.
+  // Deletions go in the fields the template reads them from, or the first field.
   const clozed = new Set(
     noteType.kind === 'cloze' && noteType.templates[0]
       ? clozeFieldNames(noteType.templates[0].front)
@@ -91,11 +81,6 @@ function sampleNote(noteType: NoteType, word: (field: string) => string): FaceSo
   return { fields, tags: [] }
 }
 
-/**
- * The preview beside a note type's editor (08i): any card of the note type, picked by searching its
- * fields or stepping through them, drawn from the templates being edited (saved or not), on a theme
- * of its own; with no notes yet, a sample note.
- */
 export function NoteTypePreview({
   noteType,
   templateId,
@@ -104,11 +89,8 @@ export function NoteTypePreview({
   onSide,
   className,
 }: {
-  /** The note type as edited: its unsaved templates and styling too. */
   noteType: NoteType
-  /** The template being edited: the preview shows one of its cards. */
   templateId: string
-  /** How many notes use the type: none, and a sample note shows. */
   notes: number
   side: 'front' | 'back'
   onSide: (side: 'front' | 'back') => void
@@ -116,15 +98,12 @@ export function NoteTypePreview({
 }) {
   const t = useT()
   const appTheme = useTheme()
-  // The preview's sides: the light theme and the dark one the app switches between.
   const chosen = useChosenThemes()
   const [theme, setTheme] = useState<ThemeMode>(appTheme)
-  // The system the card shows as, for a note type's platform styles (`.mac .japanese`).
   const [platform, setPlatform] = useState<Platform>(devicePlatform)
   const [query, setQuery] = useState('')
   const [searched, setSearched] = useState('')
   const [picking, setPicking] = useState(false)
-  // The note the card shown comes from, in the type's order: a card is read one at a time.
   const [at, setAt] = useState(0)
   const slot = noteType.kind === 'cloze' ? undefined : templateId
   const base = { noteTypeId: noteType.id, ...(slot ? { slot } : {}) }
@@ -133,11 +112,9 @@ export function NoteTypePreview({
     useQuery('noteType.card.list', notes > 0 ? { ...base, offset: at, limit: 1 } : null),
   )
   const current = shown?.cards[0]
-  // Past the last note with such a card: back to the first.
   useEffect(() => {
     if (shown && !current && at > 0) setAt(0)
   }, [shown, current, at])
-  // The picker: the first cards, the others found by searching their fields (as typing pauses).
   useEffect(() => {
     const timer = setTimeout(() => setSearched(query.trim()), SEARCH_DELAY)
     return () => clearTimeout(timer)
@@ -149,7 +126,6 @@ export function NoteTypePreview({
   const face = useLastAnswer(useQuery('card.face.get', current ? { cardId: current.cardId } : null))
   const { resolve, version } = useMedia()
   const playLabel = t('card.playSound')
-  // No notes, or none with a card of this template yet: a sample note shows it.
   const sample = notes === 0 || (shown !== undefined && !current && at === 0)
   const [sound] = useState(sampleSound)
 
@@ -182,7 +158,6 @@ export function NoteTypePreview({
   }, [face, sample, noteType, templateId, playLabel, version, sound])
 
   const here = current?.index ?? at
-  // Past the ends, round to the other: after the last, the first (above); before the first, the last.
   const step = (by: number) => setAt(by < 0 ? (here === 0 ? notes - 1 : here - 1) : here + 1)
   const shuffle = () => {
     if (notes < 2) return

@@ -13,10 +13,6 @@ const icons: Record<ContextItem['kind'], ReactNode> = {
   file: <FileText />,
 }
 
-/**
- * What a chat points the AI at, as a chip: in the composer (removable) until the message goes,
- * then above that message, as its attachments are.
- */
 export function ContextChip({ item, onRemove }: { item: ContextItem; onRemove?: () => void }) {
   const t = useT()
   const label = item.kind === 'file' ? item.name : item.label

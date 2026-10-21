@@ -6,7 +6,6 @@ import { seed } from './fixture.ts'
 const decks = async (app: TestApp) =>
   (await app.bus.query('deck.list')).map((deck) => deck.name).toSorted()
 
-/** A library file `from` exported, picked on `to`'s device. */
 async function exported(from: TestApp, to: TestApp) {
   const file = await from.bus.execute('library.export', { media: true })
   return to.libraryFiles.put(from.libraryFiles.exports.get(file.blobId)!.bytes)
@@ -16,8 +15,7 @@ describe('library files', () => {
   test('a library file made on one device replaces another’s library, with its files', async () => {
     const mac = createTestApp({ deviceId: 'mac' })
     await seed(mac)
-    // A file holding zip markers (as a .docx or a picture can): read by the zip's directory, it
-    // comes back whole.
+    // Zip markers inside a file (as a .docx or a picture can hold) must not cut it.
     const picture = utf8('PK\u0003\u0004 a picture PK\u0007\u0008 of a cell PK\u0001\u0002')
     const blobId = mac.libraryFiles.put(picture)
     mac.files.upload(blobId)
@@ -41,7 +39,6 @@ describe('library files', () => {
       await mac.bus.query('card.count', { query: '' }),
     )
     expect(other.libraryFiles.held.get(blobId)).toEqual(picture)
-    // The library it replaced is kept, and the library goes on from the imported one.
     expect(other.deviceBackups).toContain(backupId)
     await other.bus.execute('deck.create', { name: 'After', color: 'green' })
     expect(await decks(other)).toContain('After')
@@ -67,7 +64,6 @@ describe('library files', () => {
     )
 
     expect(await decks(other)).toEqual(['Mine'])
-    // The library it replaced is an earlier version in turn.
     expect((await other.bus.query('library.version.list'))[0]).toMatchObject({ reason: 'version' })
   })
 
@@ -93,7 +89,6 @@ describe('library files', () => {
 
     expect(await decks(mac)).toEqual(['Imported'])
     expect(await mac.bus.query('sync.status.get')).toMatchObject({ pending: 0 })
-    // The phone has nothing of its own pending: it takes the account's new library.
     await phone.bus.execute('sync.run')
     expect(await decks(phone)).toEqual(['Imported'])
   })
@@ -104,7 +99,6 @@ describe('library files', () => {
     const blobId = elsewhere.libraryFiles.put(picture)
     elsewhere.files.upload(blobId)
     await elsewhere.bus.execute('media.add', { name: 'pic.png', blobId, size: picture.length })
-    // A library that syncs with an account can't be replaced on the device alone.
     const mac = createTestApp({ server: createTestServer(), deviceId: 'mac' })
     await seed(mac)
     await mac.bus.execute('sync.run')
@@ -136,7 +130,6 @@ describe('library files', () => {
   })
 })
 
-/** A file id made of one digit. */
 const hash = (digit: string) => digit.repeat(64)
 
 describe('deleted items', () => {
@@ -154,7 +147,6 @@ describe('deleted items', () => {
       fields: { Front: 'Which flask? <img src="used.png">', Back: 'Erlenmeyer' },
       tags: [],
     })
-    // A deck deleted as before: its cards and notes deleted, their review kept.
     await bus.execute('review.start', { scope: { kind: 'deck', deckId: ids.decks.biology } })
     const current = (await bus.query('review.current.get'))!
     await bus.execute('review.grade', {
@@ -204,7 +196,6 @@ test('library.detach: a library that left its account goes whole to the next one
     libraryUserId: null,
     offline: true,
   })
-  // Bob signs in on the same library: everything goes up to his account.
   const asBob = createTestApp({ server, deviceId: 'mac', userId: 'user-bob', store: mac.store })
   const bob = { ...ada, userId: 'user-bob', name: 'Bob' }
   await asBob.bus.execute('account.signIn', { account: bob })

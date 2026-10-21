@@ -1,6 +1,5 @@
 import type { Route } from '@keiko/commands'
 
-/** A screen's URL. */
 export function pathOf(route: Route): string {
   switch (route.screen) {
     case 'home':

@@ -3,17 +3,13 @@ import { z } from 'zod'
 export const materialKinds = ['document', 'note', 'link', 'image'] as const
 export type MaterialKind = (typeof materialKinds)[number]
 
-/** Reference material attached to a topic: shared by every card that uses the tag. */
 export const materialSnapshot = z.object({
   topicId: z.string().min(1),
   kind: z.enum(materialKinds),
   title: z.string(),
-  /** Content-addressed blob (documents, images), uploaded before the row that refers to it is pushed. */
   blobId: z.string().min(1).nullable(),
   url: z.string().nullable(),
-  /** Note body. */
   markdown: z.string().nullable(),
-  /** A note the AI wrote (a proposal of its, applied), until the user edits it. */
   drafted: z.literal(true).optional(),
   createdAt: z.number(),
 })

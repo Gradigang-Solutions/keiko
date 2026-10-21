@@ -10,7 +10,6 @@ import { z } from 'zod'
 import { createRateLimit } from '../rateLimit.ts'
 import { createLiveChannel, type LiveChannel } from './live.ts'
 
-/** Whose request it is: the session's user, and the session. */
 export interface SyncCaller {
   userId: string
   sessionId: string
@@ -18,20 +17,16 @@ export interface SyncCaller {
 
 export interface SyncRoutesOptions extends Omit<SyncServiceOptions, 'onChanged'> {
   storage: SyncStorage
-  /** Whose request it is, or null: refused. Never from the request body. */
+  /** Never from the request body. */
   userOf(request: Request): SyncCaller | null | Promise<SyncCaller | null>
-  /** Who hears of each user's changes (`/sync/events`); one of its own by default. */
   live?: LiveChannel
-  /** The largest request body, in bytes. Defaults to 32 MB (devices send about 8 MB at most). */
+  /** Defaults to 32 MB; devices send about 8 MB at most. */
   maxBodySize?: number
-  /** Sync requests per user and minute. Defaults to 1200 (a first sync pulls page after page). */
+  /** Defaults to 1200: a first sync pulls page after page. */
   syncPerMinute?: number
 }
 
-/**
- * The shapes requests must have before the sync rules look at them. Rows are checked for what
- * the rules read (table, id, HLC); the rules check each row's content against its table's shape.
- */
+// Rows are checked here only for what the rules read; the rules check each row against its table.
 const row = z.object({
   table: z.string().min(1),
   id: z.string().min(1),
@@ -55,14 +50,12 @@ const upload = z.object({
   rows: z.array(row),
 })
 
-// Their rows are checked by shape only here; the rules check them as `SyncRow`s.
 type PushRequest = Parameters<SyncServer['push']>[0]
 type UploadRequest = Parameters<SyncServer['upload']>[0]
 
-/** How often an idle event stream sends a comment, so proxies keep it open. */
+/** An idle event stream's ping, so proxies keep it open. */
 const PING_MS = 25_000
 
-/** The server's HTTP API (server.md §4). */
 export function syncRoutes(options: SyncRoutesOptions) {
   const {
     storage,
@@ -95,7 +88,6 @@ export function syncRoutes(options: SyncRoutesOptions) {
     await next()
   })
 
-  /** The sync API for the request's user, as its session. */
   const forCaller = (c: Context<{ Variables: SyncCaller }>) =>
     service.forUser(c.get('userId'), c.get('sessionId'))
 
@@ -120,10 +112,6 @@ export function syncRoutes(options: SyncRoutesOptions) {
 
   app.get('/sync/status', async (c) => c.json(await service.status(c.get('userId'))))
 
-  /**
-   * The live channel (server.md §4.1): an event stream that stays open, sending `{ head }` each
-   * time the user's library changes but by this session's own push, and a comment every 25 s.
-   */
   app.get('/sync/events', (c) => {
     const encoder = new TextEncoder()
     let stop: (() => void) | undefined
@@ -173,7 +161,7 @@ export function syncRoutes(options: SyncRoutesOptions) {
   })
 
   app.onError((error, c) => {
-    // The error, never the request's content (server.md §8).
+    // Log the error, never the request's content.
     console.error(`${c.req.method} ${c.req.path}:`, error)
     return c.json({ error: 'The server failed' }, 500)
   })

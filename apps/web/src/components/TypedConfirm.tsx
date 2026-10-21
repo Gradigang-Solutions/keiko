@@ -12,13 +12,10 @@ import { Input } from '@keiko/ui-web/components/input'
 import { useState, type ReactNode } from 'react'
 import { useT } from '@/lib/language'
 
-/** Stands in for the word in a message, to set it apart where it lands. */
+/** An invisible separator standing in for the word in a message. */
 export const WORD_MARK = '\u2063'
 
-/**
- * A message saying which word to type, the word set apart as it's typed (it stays English in
- * every language, so in a sentence it's easy to read past).
- */
+/** The word stays English in every language, so it's set apart to not be read past. */
 export function WithWord({ text, word }: { text: string; word: string }): ReactNode {
   const [before, after = ''] = text.split(WORD_MARK)
   return (
@@ -35,7 +32,6 @@ export function WithWord({ text, word }: { text: string; word: string }): ReactN
   )
 }
 
-/** Asks for a typed word before dropping, replacing or removing history (sync.md §4, storage.md §7). */
 export function TypedConfirm({
   word,
   title,
@@ -48,9 +44,7 @@ export function TypedConfirm({
   word: 'discard' | 'overwrite' | 'replace' | 'remove'
   title: MessageKey
   body: MessageKey
-  /** The body's other placeholders (`{when}`). */
   values?: Record<string, string>
-  /** The confirming button's label: what it does (the title asks). */
   action: MessageKey
   onConfirm: () => Promise<void>
   onCancel: () => void

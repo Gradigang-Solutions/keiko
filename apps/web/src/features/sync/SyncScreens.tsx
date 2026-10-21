@@ -21,7 +21,6 @@ import { useSyncView } from './controller'
 import { AnotherAccountDialog, AttachDialog } from './Accounts'
 import { useDrastic } from './Drastic'
 
-/** Every sync screen (14), shown as the sync's state calls for it. */
 export function SyncScreens() {
   const sync = useSync()
   const view = useSyncView(sync)
@@ -44,17 +43,11 @@ export function SyncScreens() {
   )
 }
 
-/** How long a sync runs before Y1 shows: a quick one doesn't flash it. */
+/** A quick sync doesn't flash Y1. */
 const OVERLAY_DELAY = 300
-/** Rows a download brings for Y1 to show on its own: a library coming down, not a few changes. */
+/** A library coming down, not a few changes. */
 const OVERLAY_ROWS = 1000
 
-/**
- * Y1: a sync's steps and how far each is. It shows for a sync the user asked for (`watching`),
- * from the moment they did, whatever it waits on first (the device busy, the network), and they
- * can hide it; and on its own while a library comes down from the account (a new device, a
- * download), till it's here.
- */
 function SyncingDialog({
   progress,
   watching,
@@ -66,7 +59,6 @@ function SyncingDialog({
 }) {
   const t = useT()
   const format = useFormat()
-  // A large download, and the cards prepared after it (only a large download has that step).
   const big =
     (progress?.step === 'download' && (progress.total ?? 0) >= OVERLAY_ROWS) ||
     progress?.step === 'prepare'
@@ -80,8 +72,6 @@ function SyncingDialog({
     const timer = setTimeout(() => setShown(true), OVERLAY_DELAY)
     return () => clearTimeout(timer)
   }, [wanted])
-  // Its step and count once the sync says them; until then, that it's getting ready (the bar's
-  // track pulsing: how far is unknown yet).
   const line = progress
     ? `${t(stepLabels[progress.step])}${
         progress.total
@@ -134,11 +124,6 @@ function SyncingDialog({
   )
 }
 
-/**
- * The account's library was replaced (an upload from another device, a restore) while this
- * device has changes of its own: they wait until the user picks Download (the account's library,
- * these changes dropped) or Upload (this device's library becomes the account's).
- */
 function ReplacedDialog({ count, onClose }: { count: number; onClose: () => void }) {
   const t = useT()
   const drastic = useDrastic(onClose)
@@ -178,10 +163,8 @@ function ReplacedDialog({ count, onClose }: { count: number; onClose: () => void
   )
 }
 
-/** A sync that worked says so briefly: every sync does, automatic ones too. */
 const SYNCED_TOAST_MS = 1200
 
-/** How a run ended, when it calls for saying so: synced, failed, offline, held back by a review. */
 function useNoticeToast() {
   const t = useT()
   const sync = useSync()
@@ -197,7 +180,6 @@ function useNoticeToast() {
   }, [notice])
 }
 
-/** Y2a: after a sync that brought changes. */
 function useSyncedToast() {
   const t = useT()
   const sync = useSync()

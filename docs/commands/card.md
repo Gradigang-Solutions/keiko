@@ -2,20 +2,20 @@
 
 A card is one question its note asks (see [note.md](note.md)): it has its deck, its schedule (the replay of its reviews), a flag and its suspension. Its content and topics are its note's.
 
-| Command | Title | Properties | Keys | Screens |
-|---|---|---|---|---|
-| `card.move` | Move cards to deck | writes, ai: propose | | 06 bulk |
-| `card.delete` | Delete cards | writes, confirm, ai: never | ⌫ (Browse) | 06 bulk |
-| `card.suspend` | Suspend cards | writes, ai: propose | | 06 bulk, 02 ⋯ |
-| `card.unsuspend` | Unsuspend cards | writes, ai: propose | | 06 |
-| `card.bury` | Bury until tomorrow | writes, ai: propose | | 02 ⋯, 06 bulk (More) |
-| `card.unbury` | Unbury cards | writes, ai: propose | | 06 bulk (More) |
-| `card.flag` | Flag cards | writes, ai: propose | | 02, 06 |
-| `card.deck.set` | Change card deck | writes, ai: propose | | 06 editor, M09 |
-| `card.update` | Save card | writes, ai: never | ⌘S (in editor) | 06 editor, M09 |
-| `card.forget` | Reset cards to new | writes, ai: propose | | 06 bulk |
-| `card.dueDate.set` | Set due date | writes, ai: propose | | 06 bulk |
-| `card.reposition` | Reposition new cards | writes, ai: propose | | 06 bulk |
+| Command | Title | Properties | Keys |
+|---|---|---|---|
+| `card.move` | Move cards to deck | writes, ai: propose | |
+| `card.delete` | Delete cards | writes, confirm, ai: never | ⌫ (Browse) |
+| `card.suspend` | Suspend cards | writes, ai: propose | |
+| `card.unsuspend` | Unsuspend cards | writes, ai: propose | |
+| `card.bury` | Bury until tomorrow | writes, ai: propose | |
+| `card.unbury` | Unbury cards | writes, ai: propose | |
+| `card.flag` | Flag cards | writes, ai: propose | |
+| `card.deck.set` | Change card deck | writes, ai: propose | |
+| `card.update` | Save card | writes, ai: never | ⌘S (in editor) |
+| `card.forget` | Reset cards to new | writes, ai: propose | |
+| `card.dueDate.set` | Set due date | writes, ai: propose | |
+| `card.reposition` | Reposition new cards | writes, ai: propose | |
 
 Notes:
 - **Cards by id or by search.** `card.move`, `card.suspend`, `card.unsuspend`, `card.bury`, `card.unbury`, `card.flag`, `card.forget`, `card.dueDate.set` and `card.reposition` name their cards, or take a search query instead (Browse's syntax, as `card.search` reads it) and act on the cards it finds. Proposed by the AI or an MCP client, the query is resolved when the change is proposed, on the library as the proposal's earlier changes leave it, and the proposal keeps the cards it found: the user accepts exactly those, and a card that matches later isn't in it. The reply says how many it found; a query that finds none is refused, and one that would make the proposal pass 24 MB (about 37,000 cards: each goes into the proposal with its change, and the proposal syncs whole) asks for a narrower one or a split.
@@ -31,4 +31,4 @@ Notes:
 - A card's schedule counts the reviews made after it was created. A card made again (a template removed and added back, a cloze number removed and added back) starts new; a deleted card that's restored (undo, or keeping a change during sync) gets its history back.
 - `card.forget` makes studied cards new again, back at their place among the new cards. Their reviews stay in history and stats but no longer count for the schedule; review and lapse counts start over. A card that's new on this device is left alone (nothing to reset, nothing for other devices to count); one this device has seen studied gets the change, which holds after sync even if another device reviewed it meanwhile.
 - `card.dueDate.set` makes cards review cards due on a chosen study day, today or later, as Anki's Set due date: new and learning cards too. A proposal accepted, or a call retried, on a later day still lands on the chosen day; a retry is the same change when it asks for the same day and interval, though the time zone or day start moved since. A card already a review card due that day (with that interval, when one is chosen) is left alone, so a repeated call changes nothing. A review card keeps its interval and memory state unless an interval is chosen (Anki's `!`); a new, learning or relearning card without a day-long interval takes the days until then (at least one), and a new card gets a memory state for it (SM-2: the starting ease; FSRS: as Anki derives one from an SM-2 card). The next answer still counts the days since the last review.
-- Both are schedule changes replayed with the card's reviews in order, so they sync like reviews and recompute when settings change (data.md §2). Like grades, they are facts: every card named gets one, whatever this device sees of its schedule, so a change still holds after sync when another device reviewed the card meanwhile; one made on a card deleted elsewhere still applies, and they never conflict. A retry is safe when the caller names the change.
+- Both are schedule changes replayed with the card's reviews in order, so they sync like reviews and recompute when settings change ([Derived tables](../architecture/data.md#2-derived-tables)). Like grades, they are facts: every card named gets one, whatever this device sees of its schedule, so a change still holds after sync when another device reviewed the card meanwhile; one made on a card deleted elsewhere still applies, and they never conflict. A retry is safe when the caller names the change.

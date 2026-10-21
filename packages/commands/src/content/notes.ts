@@ -31,7 +31,7 @@ import { createCard, markDeleted } from './writes.ts'
 
 const noteIdList = z.array(entityId).min(1)
 const tagList = z.array(topicPath)
-/** Field values by field name (case-insensitive), as templates and people name them. */
+// Keyed by field name, case-insensitive.
 const fieldValues = z.record(z.string(), z.string())
 
 const lower = (name: string) => name.trim().toLowerCase()
@@ -40,7 +40,6 @@ function unique<T>(values: readonly T[]): T[] {
   return [...new Set(values)]
 }
 
-/** Values by field id, from values by field name; a name the note type doesn't have is refused. */
 export function valuesById(
   noteType: NoteType,
   byName: Readonly<Record<string, string>>,
@@ -56,12 +55,8 @@ export function valuesById(
   return values
 }
 
-/**
- * A new card's id: `<noteId>.<slot>`, so a note's first cards always get the same ids (a retried
- * create, an import run again, a re-created note). If a card of the note ever had that id
- * (`taken`), the new one is a different card with a generated id: the old one keeps its history
- * for an undo.
- */
+// Derived, so a retried create or re-import gets the same ids; one a card ever had gets a
+// generated id, the old card keeping its history for an undo.
 function cardIdFor(
   ctx: CommandContext,
   noteId: string,
@@ -73,11 +68,7 @@ function cardIdFor(
   return `${id}.${ctx.ids.next()}`
 }
 
-/**
- * Brings a note's cards in line with what its note type makes of its values: creates the missing
- * ones (in `deckId`, or the deck of the note's first card) and, unless `keep`, deletes those its
- * values no longer make. Refuses to leave a note without cards.
- */
+// Refuses to leave a note without cards.
 export async function reconcileCards(
   ctx: CommandContext,
   note: Pick<NoteRow, 'id' | 'fields'>,
@@ -133,12 +124,8 @@ export const noteCreate = defineCommand({
     noteTypeId: entityId,
     fields: fieldValues,
     tags: tagList,
-    /**
-     * Chosen by the caller to make retries safe; its cards get `<noteId>.<slot>` ids, so later
-     * changes (or proposal items) can refer to them. Generated otherwise.
-     */
+    /** Its cards get `<noteId>.<slot>` ids, so later changes and proposal items can name them. */
     noteId: newId.optional(),
-    /** Where the note came from, e.g. "Make card" on a document highlight. */
     source: z.object({ highlightId: entityId }).optional(),
   }),
   writes: true,
@@ -166,8 +153,7 @@ export const noteCreate = defineCommand({
     const noteTags = unique(tags).toSorted()
     const createdTopicIds = await ensureTopics(ctx, noteTags)
     const noteId = requested ?? ctx.ids.next()
-    // A note made again (a create retried after it was deleted): its cards come back under ids
-    // of their own.
+    // A note made again after deletion: its cards come back under ids of their own.
     const recreated = (await ctx.store.get('notes', noteId))?.deleted === true
     await ctx.store.put('notes', {
       id: noteId,
@@ -175,8 +161,7 @@ export const noteCreate = defineCommand({
       noteTypeId: noteType.id,
       fields: values,
       tags: noteTags,
-      // The note names its highlight; the highlight's cards are read from the notes
-      // (`highlightCards`), so they never go stale.
+      // The highlight's cards are read from the notes (`highlightCards`), so they never go stale.
       source: source ? highlightSource(source.highlightId) : null,
       createdAt: ctx.clock.now(),
     })
@@ -207,23 +192,17 @@ export const noteUpdate = defineCommand({
     }
     if (Object.keys(changes).length === 0) return
     await ctx.store.put('notes', { ...note, fields: { ...note.fields, ...changes } })
-    // New cloze numbers or newly filled templates add cards; gone ones remove theirs.
     await reconcileCards(ctx, { id: noteId, fields: { ...note.fields, ...changes } }, noteType)
   },
   checkProposal: ({ noteId }, _result, read) => noteProblems(read, noteId),
 })
 
-/**
- * The notes a query's cards belong to, and those cards: with `first`, the first count notes in its
- * order (position by default), each note at its first card's place.
- */
 async function queriedNotes(ctx: CommandContext, query: string, first: Selection['first']) {
   const view = await selectionView(ctx)
   const found = await selectedCards(ctx, { query }, { view })
   if (!first) {
     return { cards: found, noteIds: [...new Set(found.map((card) => card.noteId))], span: '' }
   }
-  // Each note at its first card's place, in the order asked.
   const seen = new Set<string>()
   const ordered = (await inFirstOrder(ctx, view, found, first.sort)).filter(
     (card) => !seen.has(card.noteId) && seen.add(card.noteId),
@@ -306,7 +285,7 @@ export const noteTagsUpdate = defineCommand({
   },
 })
 
-/** Deletes a note's live cards, then the note (its reviews stay, and count in stats). */
+// Its reviews stay and count in stats.
 export async function deleteNote(ctx: CommandContext, note: NoteRow) {
   for (const card of await cardsOfNote(ctx.store, note.id)) {
     await markDeleted(ctx.store, 'cards', card)
@@ -329,10 +308,7 @@ export const noteDelete = defineCommand({
   },
 })
 
-/**
- * Which old item (field, template) each new one takes, by new id: the explicit map first (null:
- * none), then the same name (`byName`), then the same position; an old item is taken once.
- */
+// Explicit map first (null: none), then same name, then same position; each old item taken once.
 function match(
   olds: readonly { id: string; name: string }[],
   news: readonly { id: string; name: string }[],
@@ -377,19 +353,12 @@ export const noteTypeSet = defineCommand({
   id: 'note.type.set',
   title: 'Change note type',
   schema: z.object({
-    /** The notes, all of one note type: the maps name its fields and templates. */
+    /** All of one note type: the maps name its fields and templates. */
     noteIds: noteIdList,
     noteTypeId: entityId,
-    /**
-     * New field name → the old field whose value it takes (null: empty). Unmapped fields take
-     * the old field with the same name, else the one at the same position.
-     */
+    /** Unmapped fields take the old field with the same name, else at the same position. */
     fieldMap: z.record(z.string(), z.string().nullable()).optional(),
-    /**
-     * New template name → the old template whose card (and history) it takes over (null: a new
-     * card). Unmapped templates take the old one at the same position. Cloze to cloze keeps the
-     * cards of each cloze number.
-     */
+    /** Takes over the old card and history (null: a new card); cloze to cloze keeps them. */
     templateMap: z.record(z.string(), z.string().nullable()).optional(),
   }),
   writes: true,
@@ -397,7 +366,6 @@ export const noteTypeSet = defineCommand({
   async execute({ noteIds, noteTypeId, fieldMap = {}, templateMap = {} }, ctx) {
     const notes = []
     for (const noteId of new Set(noteIds)) notes.push(await requireNote(ctx.store, noteId))
-    // Those already of the type change nothing (a repeat).
     const changing = notes.filter((note) => note.noteTypeId !== noteTypeId)
     if (changing.length === 0) return
     if (new Set(changing.map((note) => note.noteTypeId)).size > 1) {
@@ -408,7 +376,6 @@ export const noteTypeSet = defineCommand({
     }
     const from = await requireNoteType(ctx.store, changing[0]!.noteTypeId)
     const to = await requireNoteType(ctx.store, noteTypeId)
-    // Each old field gives its value to one new field at most.
     const fieldSources = match(
       from.fields,
       to.fields,
@@ -416,7 +383,6 @@ export const noteTypeSet = defineCommand({
       (name) => `${from.name} has no field "${name}"`,
       true,
     )
-    // Which old card each new slot takes over (each old card goes to one slot at most).
     const templateSources =
       from.kind === 'normal' && to.kind === 'normal'
         ? match(

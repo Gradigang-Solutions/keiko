@@ -14,7 +14,6 @@ import {
 } from '@keiko/core'
 import type { SqlValue, SqliteDriver } from './driver.ts'
 
-/** A table's SQL name. */
 export const sqlTable = (table: TableName) => `t_${table}`
 
 const indexFields = (table: TableName): readonly string[] =>
@@ -26,25 +25,20 @@ const rangesOf = (table: TableName): [string, { prefix?: string; field: string }
       {},
   )
 
-/**
- * A string as a key SQLite orders as JavaScript does: by UTF-16 code unit (the store contract's
- * rule), where SQLite's own order is UTF-8 bytes. Each unit as four hex digits.
- */
+/** Orders in SQLite as JavaScript does, by UTF-16 code unit, where SQLite's own order is UTF-8 bytes. */
 export function sortKey(value: string): string {
   let key = ''
   for (let i = 0; i < value.length; i++) key += value.charCodeAt(i).toString(16).padStart(4, '0')
   return key
 }
 
-/** A range field's value as stored: numbers as they are, strings by `sortKey`, others not at all. */
 const rangeKey = (value: unknown): SqlValue =>
   typeof value === 'number' ? value : typeof value === 'string' ? sortKey(value) : null
 
-/** An indexed field's value as stored for an equality lookup. */
 const indexKey = (value: unknown): SqlValue =>
   typeof value === 'string' || typeof value === 'number' ? value : null
 
-/** The columns kept from a row's fields, beside `id`, `sid` (its sort key) and `body` (its JSON). */
+/** Beside `id`, `sid` (its sort key) and `body` (its JSON). */
 function columnsOf(table: TableName) {
   return [
     ...indexFields(table).map((field) => `i_${field}`),
@@ -55,12 +49,8 @@ function columnsOf(table: TableName) {
   ]
 }
 
-/**
- * Creates the row tables with their indexes (missing ones only). A synced table's rows also carry
- * `hlc` (their last write's); a synced row removed leaves a grave with its removal's HLC. This
- * device's changes not pushed yet, rows and graves alike, are listed in `pending` by table, id and
- * HLC: marking them pushed deletes there, never rewriting a row with its content.
- */
+// A synced row removed leaves a grave. `pending` lists this device's unpushed changes by table, id
+// and HLC: marking them pushed deletes there, never rewriting a row with its content.
 export function createRowTables(db: SqliteDriver) {
   for (const table of tableNames) {
     const name = sqlTable(table)
@@ -89,13 +79,7 @@ export function createRowTables(db: SqliteDriver) {
   )
 }
 
-/**
- * A database of layout 2 to layout 3, in place: the pending marks move from a column of each
- * synced table and of the graves to `pending`. Made temporary (owner's choice, 2026-10-17), to go
- * at release when the layouts started over; they didn't (the release shipped layout 3),
- * so it stays: a device not opened since then still has a layout-2 library, the only copy of what
- * it hasn't pushed.
- */
+// Stays: a device not opened since layout 2 holds the only copy of what it hasn't pushed.
 export function upgradeFromLayout2(db: SqliteDriver) {
   db.exec('BEGIN IMMEDIATE')
   try {
@@ -137,14 +121,10 @@ function valuesOf(table: TableName, row: { id: string }): SqlValue[] {
 /** Ids per `IN (…)` lookup: well under SQLite's limit on parameters. */
 const LOOKUP_CHUNK = 500
 
-/** How a synced row's write treats its sync columns: set them, or keep them (a derived change). */
+/** `keep`: a derived change, leaving the sync columns as they are. */
 export type SyncColumns = { hlc: string; pending: boolean } | 'keep'
 
-/**
- * Tables whose rows aren't kept decoded (`rowTables`): the history, read in windows (a day's
- * reviews, a card's), and the media list. Kept whole, they'd take most of the memory: the owner's
- * 28,000 reviews were 33 MB, their cards, notes and schedules 25 MB.
- */
+// Read in windows, never kept decoded: kept whole, the history would take most of the memory.
 const unkept: ReadonlySet<TableName> = new Set<TableName>([
   'reviews',
   'scheduleChanges',
@@ -152,13 +132,10 @@ const unkept: ReadonlySet<TableName> = new Set<TableName>([
   'media',
 ])
 
-/**
- * Rows of one table a transaction writes before the table's kept rows are let go instead of each
- * one kept (an import step, a rebuild, a download's page): read again when asked for.
- */
+/** Past this many writes to a table in one transaction (a bulk write), its kept rows are let go. */
 const KEPT_WRITES = 1000
 
-/** Freezes a decoded row and everything in it: kept rows are shared by every reader. */
+/** Kept rows are shared by every reader. */
 function frozen<T>(value: T): T {
   if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
     for (const inner of Object.values(value)) frozen(inner)
@@ -167,7 +144,6 @@ function frozen<T>(value: T): T {
   return value
 }
 
-/** The place of `id` in rows ordered by id (JavaScript's order), or where it would go. */
 function placeOf(rows: readonly { id: string }[], id: string): number {
   let low = 0
   let high = rows.length
@@ -179,30 +155,22 @@ function placeOf(rows: readonly { id: string }[], id: string): number {
   return low
 }
 
-/** A row read back from its JSON. */
 const decode = <T>(row: Record<string, SqlValue>) => JSON.parse(row['body'] as string) as T
 
-/** A table's kept rows: each one read or written, and every row once the table was read whole. */
 interface Kept {
   byId: Map<string, { id: string }>
-  /** Every row, by id; null until the table is read whole. */
   whole: { id: string }[] | null
 }
 
 /**
- * The row tables of a store, read and written synchronously (the driver is): what the store's
- * transactions, merges and rebuilds write, and what its readers read.
- *
- * Rows read are kept decoded (storage.md §2), but for the `unkept` tables: reading and decoding
- * was most of a query's time. Every write goes through here and keeps them as SQLite has them,
- * inside a transaction too (reads there see its writes); the store says when one begins and ends,
- * and one that rolls back lets go of the tables it wrote. Kept rows are frozen.
+ * Rows read are kept decoded: decoding was most of a query's time. Every write goes through here
+ * and keeps them as SQLite has them, inside a transaction too; one that rolls back lets go of the
+ * tables it wrote.
  */
 export function rowTables(db: SqliteDriver) {
   const sql = (text: string) => db.prepare(text)
 
   const kept = new Map<TableName, Kept>()
-  /** The open transaction's writes: the tables written, and how many rows of each. */
   let journal: Map<TableName, number> | null = null
 
   const keptOf = (table: TableName) => {
@@ -211,7 +179,6 @@ export function rowTables(db: SqliteDriver) {
     if (!entry) kept.set(table, (entry = { byId: new Map(), whole: null }))
     return entry
   }
-  /** Keeps `row`, decoded from SQLite (or as written), in place of what was kept. */
   function keep<T extends { id: string }>(entry: Kept, row: T): T {
     frozen(row)
     entry.byId.set(row.id, row)
@@ -229,10 +196,6 @@ export function rowTables(db: SqliteDriver) {
       if (entry.whole[at]?.id === id) entry.whole.splice(at, 1)
     }
   }
-  /**
-   * Notes `count` rows of `table` written; returns its kept rows to update, or nothing when there's
-   * none to keep (a table not kept, or one written in bulk in this transaction, let go).
-   */
   function written(table: TableName, count: number): Kept | undefined {
     if (unkept.has(table)) return undefined
     if (journal) {
@@ -293,10 +256,7 @@ export function rowTables(db: SqliteDriver) {
     return entry.whole.slice() as Row<T>[]
   }
 
-  /**
-   * The rows of `table` a query finds: their bodies, or for a kept table the ids from its index
-   * (no body read) and then the kept rows, reading only those not kept.
-   */
+  // A kept table reads ids from its index (no body), then only the rows not kept.
   function matching<T extends TableName>(table: T, query: string, params: SqlValue[]): Row<T>[] {
     if (unkept.has(table)) {
       return sql(`SELECT body ${query}`)
@@ -374,11 +334,7 @@ export function rowTables(db: SqliteDriver) {
     )
   }
 
-  /**
-   * Writes rows, as many in one statement as stays well under SQLite's limit on parameters. A
-   * synced table's rows set their sync columns, or keep them (`keep`: a derived change to rows
-   * that are there; one that isn't is left alone).
-   */
+  // `keep`: a derived change to rows that are there; one that isn't is left alone.
   function putMany(table: TableName, rows: readonly { id: string }[], sync?: SyncColumns) {
     const synced = isSynced(table)
     if (synced && !sync) throw new Error(`A write to ${table} needs its sync columns`)
@@ -429,10 +385,7 @@ export function rowTables(db: SqliteDriver) {
     if (entry) for (const body of bodies) keep(entry, JSON.parse(body) as { id: string })
   }
 
-  /**
-   * Lists `ids` of `table` as this device's changes at `hlc` (rows or graves), or, with null, as
-   * not this device's to push (what came from the server).
-   */
+  /** With null: not this device's to push (what came from the server). */
   function markPending(table: TableName, ids: readonly string[], hlc: string | null) {
     for (let i = 0; i < ids.length; i += LOOKUP_CHUNK) {
       const chunk = ids.slice(i, i + LOOKUP_CHUNK)
@@ -455,7 +408,6 @@ export function rowTables(db: SqliteDriver) {
     if (entry) forget(entry, id)
   }
 
-  /** The ids of the rows whose `field` (`id`, or an indexed field) is one of `values`. */
   function idsWhere(table: TableName, field: string, values: readonly string[]): string[] {
     if (field !== 'id' && !indexFields(table).includes(field)) {
       throw new Error(`${field} isn't indexed`)
@@ -475,10 +427,6 @@ export function rowTables(db: SqliteDriver) {
     return ids
   }
 
-  /**
-   * Removes rows by id, in chunks; a synced table's leave graves with `grave`'s HLC, pending (one
-   * statement per chunk, the rows' ids read in SQL).
-   */
   function removeMany(table: TableName, ids: readonly string[], grave?: { hlc: string }) {
     for (let i = 0; i < ids.length; i += LOOKUP_CHUNK) {
       const chunk = ids.slice(i, i + LOOKUP_CHUNK)
@@ -503,10 +451,7 @@ export function rowTables(db: SqliteDriver) {
     kept.delete(table)
   }
 
-  /**
-   * The store's transactions: one began, or ended. A rollback lets go of what the transaction
-   * wrote, the kept rows of each table it wrote (reads there may have kept its writes too).
-   */
+  // A rollback lets go of each table it wrote: reads inside may have kept its writes.
   const transaction = {
     begin() {
       journal = new Map()
@@ -517,10 +462,8 @@ export function rowTables(db: SqliteDriver) {
     },
   }
 
-  /** Lets go of every kept row (the app in the background): they're read again when asked for. */
   const release = () => kept.clear()
 
-  /** The tables as a store's readers see them. */
   const view: ReadTables = {
     get: async (table, id) => get(table, id),
     getMany: async (table, ids) => getMany(table, ids),

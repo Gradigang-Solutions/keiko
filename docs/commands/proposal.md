@@ -2,19 +2,19 @@
 
 Changes the AI or MCP want to make to user data. They never call proposal commands: they call the regular commands (`note.create`, `topic.rename`, …), and for every `ai: propose` command the bus stores the call as a proposal item instead of running it. The commands below are how the **user** reviews and applies them. Proposals sync, so one made via MCP on one device can be reviewed on another. They don't depend on `settings.ai.enabled`.
 
-| Command | Title | Properties | Keys | Screens |
-|---|---|---|---|---|
-| `proposal.item.accept` | Include change | writes, no undo, ai: never | | 09 |
-| `proposal.item.reject` | Exclude change | writes, no undo, ai: never | | 09 |
-| `proposal.item.update` | Edit proposed change | writes, no undo, ai: never | | 09 |
-| `proposal.apply` | Apply changes | writes, ai: never | | 09, M12 |
-| `proposal.discard` | Reject all | writes, no undo, ai: never | | 09 |
-| `proposal.withdraw` | Withdraw proposal | writes, no undo, ai: run | | 09, 16 |
-| `proposal.item.withdraw` | Withdraw proposed change | writes, no undo, ai: run | | 09, 16 |
+| Command | Title | Properties | Keys |
+|---|---|---|---|
+| `proposal.item.accept` | Include change | writes, no undo, ai: never | |
+| `proposal.item.reject` | Exclude change | writes, no undo, ai: never | |
+| `proposal.item.update` | Edit proposed change | writes, no undo, ai: never | |
+| `proposal.apply` | Apply changes | writes, ai: never | |
+| `proposal.discard` | Reject all | writes, no undo, ai: never | |
+| `proposal.withdraw` | Withdraw proposal | writes, no undo, ai: run | |
+| `proposal.item.withdraw` | Withdraw proposed change | writes, no undo, ai: run | |
 
 Notes:
-- **How a proposal is made.** AI and MCP adapters call commands through `bus.call`. For an `ai: propose` command the bus validates the params, dry-runs the command as the user would (an invalid or failing change is refused right away), then writes the proposal row (a new one, or the item added to it) in that command's own run — same command id, actor `ai` or `mcp`. Changes from one AI turn can be grouped into one proposal. No command the AI or MCP may call applies at once: every one that writes is `ai: propose`.
-- **Cards are checked before they're proposed** (architecture/ai.md §10): for `note.create` and `note.update` from AI or MCP, the bus reads the note in the dry run (earlier items included) and refuses the call with the reason when a cloze isn't closed, the note makes no card, an answer is over 15 words, the answer is formatted as a list (three Markdown or HTML list items or more), the question gives the answer (three words or more of it), or the note nearly repeats another one. Only a problem the change brings refuses it: an edit to a note that already had it (a twin from an Anki import) goes through, while the same kind of problem on another of its cards, or a near-repeat of another note, is new and refuses it. The caller fixes the call; the user only sees cards that passed.
+- **How a proposal is made.** AI and MCP adapters call commands through `bus.call`. For an `ai: propose` command the bus validates the params, dry-runs the command as the user would (an invalid or failing change is refused right away), then writes the proposal row (a new one, or the item added to it) in that command's own run - same command id, actor `ai` or `mcp`. Changes from one AI turn can be grouped into one proposal. No command the AI or MCP may call applies at once: every one that writes is `ai: propose`.
+- **Cards are checked before they're proposed** ([Instructions and card quality](../architecture/ai.md#10-instructions-and-card-quality)): for `note.create` and `note.update` from AI or MCP, the bus reads the note in the dry run (earlier items included) and refuses the call with the reason when a cloze isn't closed, the note makes no card, an answer is over 15 words, the answer is formatted as a list (three Markdown or HTML list items or more), the question gives the answer (three words or more of it), or the note nearly repeats another one. Only a problem the change brings refuses it: an edit to a note that already had it (a twin from an Anki import) goes through, while the same kind of problem on another of its cards, or a near-repeat of another note, is new and refuses it. The caller fixes the call; the user only sees cards that passed.
 - **An MCP client groups its own changes.** It has no answers to group by: each proposing tool takes an optional proposal id, the one an earlier change's reply named, and the change joins that proposal (building on its items); without it, the change starts a new one. A proposal the user applied or rejected meanwhile refuses the call, and the client starts another. Its proposals carry the client's name (`source.client`, as it registered: "From Claude").
 - **A proposed change is made exact as it's proposed** (a command's `freeze`): a bulk change given a search query (card.md) is stored with the cards the query finds then, on the library as the proposal's earlier items leave it, so what the user reviews is what applying does; the reply says what it found ("The query matched 674 cards."). A reposition's cards are stored in the order they take.
 - Items are included by default; `proposal.item.reject` excludes one, with the items that build on it (they couldn't apply without it), and `proposal.item.accept` includes one with the items it builds on: the included items always apply together.

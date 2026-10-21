@@ -12,22 +12,14 @@ import type { SqliteDriver } from './driver.ts'
 import { sqlTable } from './rows.ts'
 import { LAYOUT } from './store.ts'
 
-/**
- * A library file (`.keiko`, storage.md §7): a zip holding the library's database, its synced
- * rows only, and its media files, each named by its SHA-256.
- */
+// A zip of the library's database (synced rows only) and its media, each named by its SHA-256.
 const DATABASE = 'library.sqlite'
 const MEDIA = 'media/'
 
-/** The library file isn't one: a refusal the user can read. */
 export class LibraryFileError extends Error {
   override name = 'LibraryFileError'
 }
 
-/**
- * Leaves a copy of a library's database (`SqliteStore.copyInto`) with its synced rows only: no
- * device tables, derived tables (each device computes them), graves, pending changes or meta.
- */
 export function trimLibraryCopy(db: SqliteDriver) {
   for (const table of tableNames) {
     if (tableKinds[table] !== 'synced') db.exec(`DELETE FROM ${sqlTable(table)}`)
@@ -38,14 +30,9 @@ export function trimLibraryCopy(db: SqliteDriver) {
   db.exec('VACUUM')
 }
 
-/** Rows read from a library file's database at a time. */
 const PAGE = 1000
 
-/**
- * The synced rows of a library file's database, a page at a time. The file is untrusted: it is
- * opened read-only and checked first, and only its synced tables are read (each row is checked
- * again as it's loaded).
- */
+/** The file is untrusted: opened read-only and checked first, and each row is checked again as it's loaded. */
 export async function* libraryFileRows(db: SqliteDriver): AsyncGenerator<SyncRow[]> {
   db.exec('PRAGMA trusted_schema = OFF')
   db.exec('PRAGMA query_only = ON')
@@ -58,8 +45,7 @@ export async function* libraryFileRows(db: SqliteDriver): AsyncGenerator<SyncRow
   } catch {
     throw new LibraryFileError('This file isn’t a Keiko library, or it’s damaged')
   }
-  // Layout 2's synced tables read the same (id, HLC, body): a library file saved before layout 3
-  // (a backup) still opens, as `upgradeFromLayout2` keeps such a database.
+  // Layout 2's synced tables read the same, so a library file saved before layout 3 still opens.
   if (layout !== LAYOUT && layout !== 2) {
     throw new LibraryFileError('This library file was made by another version of Keiko')
   }
@@ -87,11 +73,7 @@ export async function* libraryFileRows(db: SqliteDriver): AsyncGenerator<SyncRow
   }
 }
 
-/**
- * Writes a library file from its database and its media, as a stream of chunks: the media are
- * read one at a time, never all in memory. The database is compressed; media (already compressed
- * images and sounds) are stored as they are.
- */
+/** Media are read one at a time, never all in memory, and stored as they are (already compressed). */
 export function writeLibraryFile(
   database: Uint8Array,
   media: AsyncIterable<{ id: string; data: Uint8Array }>,
@@ -117,27 +99,17 @@ export function writeLibraryFile(
   })
 }
 
-/**
- * The largest database and file a library file may hold: what's past them isn't a library. A
- * file is at most what a server takes by default.
- */
+/** Past this it isn't a library. */
 const MAX_DATABASE = 1024 * 1024 * 1024
 
 const notOne = () => new LibraryFileError('This file isn’t a Keiko library, or it’s damaged')
 
-/** A library file opened: its database's bytes, and its files, read one at a time. */
 export interface LibraryFile {
   database: Uint8Array
-  /** The ids of the files it holds. */
   files: readonly string[]
   file(id: string): Promise<Uint8Array>
 }
 
-/**
- * Opens a library file from its central directory (random access: entries are read when asked,
- * whatever bytes they hold). Anything but the database and files named by their hash, or an entry
- * larger than a library's can be, refuses it.
- */
 export async function openLibraryFile(source: ByteSource): Promise<LibraryFile> {
   let entries: Map<string, ZipEntry>
   try {

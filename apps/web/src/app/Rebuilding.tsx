@@ -4,11 +4,7 @@ import { useT } from '@/lib/language'
 import { whenReadsSettle } from '@/lib/read'
 import { rememberSplash, spinnerDelay } from '@/lib/splash'
 
-/**
- * The splash while the library opens (`lib/splash.ts`): the same as the page's first frame, so
- * nothing moves as one replaces the other. While an app update rebuilds the library's tables, it
- * says so, with how far it is.
- */
+// The same as the page's first frame, so nothing moves as one replaces the other.
 export function Rebuilding({ progress }: { progress: RebuildProgress | null }) {
   const t = useT()
   const share = progress && progress.total > 0 ? progress.done / progress.total : 0
@@ -38,15 +34,11 @@ export function Rebuilding({ progress }: { progress: RebuildProgress | null }) {
   )
 }
 
-/** Longest the splash waits on the first screen's reads. */
 const SETTLE_MS = 1500
-/** The first screen of this page load has been shown: the splash doesn't cover a later one. */
 let firstShown = false
 
-/**
- * Over the first screen as it's drawn: the splash stays until the screen's reads have answered
- * (or a moment at most), so the screen appears whole, not its frame first and its content after.
- */
+// The splash stays until the first screen's reads answer (or a moment at most), so the screen
+// appears whole, not its frame first and its content after.
 export function SplashUntilDrawn() {
   const [shown, setShown] = useState(!firstShown)
   useEffect(() => {

@@ -1,9 +1,5 @@
 import type { Provider } from '@/lib/auth'
 
-/**
- * Each provider's mark, in its own colours (GitHub's follows the text, black or white by
- * theme), and a faint tint of its colour for its button's hover.
- */
 export const providerStyle: Record<Provider, { icon: () => React.JSX.Element; tint: string }> = {
   google: {
     icon: () => (

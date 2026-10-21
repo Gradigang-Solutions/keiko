@@ -14,12 +14,6 @@ import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { useSync } from '@/lib/syncContext'
 
-/**
- * Opens a Keiko library file on a library with nothing in it yet (How to start, the empty Home):
- * `choose` opens the file picker, then the library becomes the file's (`library.import`, an
- * account's on the server too), its progress in a dialog. Nothing is replaced, so no word is
- * typed, unlike Settings' Replace with a library file. `dialog` goes in the screen's markup.
- */
 export function useOpenLibraryFile(onOpened?: () => void): {
   choose: () => void
   dialog: ReactNode
@@ -29,7 +23,6 @@ export function useOpenLibraryFile(onOpened?: () => void): {
   const sync = useSync()
   const account = useQuery('account.get', undefined)
   const input = useRef<HTMLInputElement>(null)
-  // Under way: the file, and how far the import is (0 to 1; null while the file is read).
   const [opening, setOpening] = useState<{ name: string; share: number | null } | null>(null)
 
   const open = async (file: File) => {

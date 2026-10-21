@@ -24,16 +24,10 @@ import {
 } from './lookup.ts'
 import { namedId, runTime } from './writes.ts'
 
-/*
- * A topic is a tag: it exists while a live note carries its path (or one under it), or while it
- * holds something of the user's (`topicIndex`). Its rows hold its details; the commands here
- * write them and retag notes, and whether a topic is there follows.
- */
+// A topic is a tag: it exists while a live note carries its path or it holds something of the
+// user's. The commands write its rows and retag notes; whether a topic is there follows.
 
-/**
- * Makes a row for every path (and its ancestors) that has no topic yet, through `topic.create`,
- * so they're part of the caller's undo step and a proposal shows them as new. Returns their ids.
- */
+// Through `topic.create`, so they're in the caller's undo step and a proposal shows them as new.
 export async function ensureTopics(
   ctx: CommandContext,
   paths: readonly string[],
@@ -61,7 +55,6 @@ export async function ensureTopics(
   return created
 }
 
-/** A topic row deleted: it stays, marked, with its details cleared (they'd count for nothing). */
 export const deleteTopic = (ctx: CommandContext, row: TopicRow) => {
   const { summaryDrafted: _drafted, ...rest } = row
   return ctx.store.put('topics', {
@@ -75,7 +68,6 @@ export const deleteTopic = (ctx: CommandContext, row: TopicRow) => {
   })
 }
 
-/** What the user writes about a topic. */
 interface Details {
   title: string | null
   description: string | null
@@ -84,11 +76,8 @@ interface Details {
   pinned: boolean
 }
 
-/**
- * Writes a topic's details onto its row: the live one holding them, revived or made when it has
- * none (a topic its notes' tags make). Other live rows at its path (two devices made one there)
- * fold into it. `touched`: the change dates the topic (`updatedAt`); a pin doesn't.
- */
+// Other live rows at its path (made on two devices) fold into it. `touched` dates the topic; a
+// pin doesn't.
 async function writeTopic(
   ctx: CommandContext,
   topic: Topic,
@@ -125,30 +114,23 @@ async function writeTopic(
   for (const row of live) if (row.id !== topic.id) await deleteTopic(ctx, row)
 }
 
-/** The id material for a topic goes under: its own, a row made for it when it has none. */
 export async function materialTopicId(ctx: CommandContext, topic: Topic) {
   if (topic.rowIds.length === 0) await writeTopic(ctx, topic, {})
   return topic.id
 }
 
-/** The rows at or under `root`, deleted ones too, shallowest first. */
 async function rowsWithin(ctx: CommandContext, root: string): Promise<TopicRow[]> {
   return (await ctx.store.all('topics'))
     .filter((row) => isWithinTopic(row.path, root))
     .toSorted((a, b) => a.path.length - b.path.length)
 }
 
-/**
- * Removes the rows the cards' tags reached that make no topic any more (`unusedTopics`): what a
- * deck's deletion leaves behind.
- */
 export async function removeTopicsLeftBy(ctx: CommandContext, tags: readonly string[]) {
   const paths = [...new Set(tags.flatMap(topicLineage))]
   const rows = (await ctx.store.whereMany('topics', 'path', paths)).flat()
   for (const row of await unusedTopics(ctx.store, rows)) await deleteTopic(ctx, row)
 }
 
-/** Rewrites every note tag under `from` to sit under `to`. Returns how many notes changed. */
 async function retag(
   ctx: CommandContext,
   notes: readonly NoteRow[],
@@ -177,7 +159,6 @@ const optionalText = z
   .transform((value) => value.trim() || null)
   .optional()
 
-/** When merging `from` into `into`: the title, description, summary and pin `into` lacks. */
 function detailsKept(from: Topic, into: Topic): Partial<Details> {
   const changes: Partial<Details> = {}
   for (const field of ['title', 'description', 'summary'] as const) {
@@ -195,7 +176,6 @@ export const topicCreate = defineCommand({
     path: newTopicPath,
     title: optionalText,
     summary: z.string().optional(),
-    /** Chosen by the caller to make retries safe (and to refer to it in a proposal). */
     topicId: newId.optional(),
   }),
   writes: true,
@@ -207,11 +187,10 @@ export const topicCreate = defineCommand({
       // A deleted one is created again under its id, so redo (and a retried proposal) works.
       if (made && !made.deleted) return { topicId: requested }
     }
-    // Topics are identified by path: creating one that has a row returns it. Made on two
-    // devices, it's one topic once they sync (its id comes from its path).
+    // Identified by path, so the same topic made on two devices is one once they sync.
     const found = await topicAt(ctx.store, path)
     if (found?.live) {
-      // Fills a title or summary the topic doesn't have yet; never overwrites one.
+      // Never overwrites a title or summary.
       const changes: Partial<Details> = {}
       if (title && found.title === null) changes.title = title
       if (summary?.trim() && found.summary === null) {
@@ -221,8 +200,7 @@ export const topicCreate = defineCommand({
       if (Object.keys(changes).length > 0) await writeTopic(ctx, found, changes)
       return { topicId: found.id }
     }
-    // A row for it and each ancestor without one: where their details go. A topic its notes'
-    // tags make keeps its id.
+    // A topic its notes' tags make keeps its id.
     const index = await topicsIndex(ctx.store)
     let topicId = ''
     for (const ancestor of topicLineage(path)) {
@@ -300,7 +278,6 @@ export const topicRename = defineCommand({
     if (isWithinTopic(path, topic.path)) {
       throw new CommandError('failed', `Can't move ${topic.path} inside itself`)
     }
-    // The topic and its subtopics move: their rows (details, material) and their notes' tags.
     const { topics } = await topicsIndex(ctx.store)
     const moving = [
       topic.path,
@@ -333,7 +310,7 @@ export const topicMerge = defineCommand({
     const index = await topicsIndex(ctx.store)
     const source = index.byId.get(sourceId)
     if (!source) throw new CommandError('notFound', `No topic ${sourceId}`)
-    // Merged already: no note carries it and nothing is left in it.
+    // Merged already.
     if (!source.exists && !source.live) return { retaggedNotes: 0 }
     const target = await requireTopic(ctx.store, targetId)
     if (target.path === source.path) return { retaggedNotes: 0 }
@@ -347,7 +324,6 @@ export const topicMerge = defineCommand({
     const materials = (await ctx.store.all('materials')).filter((m) => !m.deleted)
     for (const t of within) {
       const path = rebaseTopicPath(t.path, source.path, target.path)
-      // The topic there, or a row made there with nothing in it yet.
       const [here] = (await ctx.store.where('topics', 'path', path)).filter((row) => !row.deleted)
       const existing =
         path === target.path
@@ -355,7 +331,6 @@ export const topicMerge = defineCommand({
           : (index.byPath.get(path) ?? (here && index.byId.get(here.id)))
       const rows = (await ctx.store.getMany('topics', t.rowIds)).flatMap((row) => row ?? [])
       if (existing) {
-        // Folds into the topic there: the details it lacks, the material, then its rows go.
         const own = materials.filter((m) => t.rowIds.includes(m.topicId))
         const changes = detailsKept(t, existing)
         if (Object.keys(changes).length > 0) await writeTopic(ctx, existing, changes)
@@ -380,10 +355,7 @@ export const topicDelete = defineCommand({
   title: 'Delete topic',
   schema: z.object({
     topicId: entityId,
-    /**
-     * Not read any more: a topic is its notes' tags, so deleting it always untags them. Kept so
-     * older callers' params (and undo histories) still pass.
-     */
+    /** Ignored: kept so older callers' params and undo histories still pass. */
     untagNotes: z.boolean().optional(),
   }),
   writes: true,
@@ -393,7 +365,6 @@ export const topicDelete = defineCommand({
     const topic = (await topicsIndex(ctx.store)).byId.get(topicId)
     if (!topic) throw new CommandError('notFound', `No topic ${topicId}`)
     if (!topic.exists && !topic.live) return
-    // The topic and its subtopics: their material, their details and their notes' tags.
     const rows = await rowsWithin(ctx, topic.path)
     const ids = new Set(rows.map((row) => row.id))
     for (const material of await ctx.store.all('materials')) {
@@ -418,9 +389,6 @@ export const topicDelete = defineCommand({
   },
 })
 
-/**
- * Removes those of the topic rows that make no topic (`topic.unused.list`); the rest stay.
- */
 export const topicUnusedDelete = defineCommand({
   id: 'topic.unused.delete',
   title: 'Remove unused topics',

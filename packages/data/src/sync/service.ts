@@ -15,69 +15,46 @@ import type {
   UploadResult,
 } from './types.ts'
 
-/** A row as the server keeps it: its version, and the `seq` it took it with. */
 export type StoredSyncRow = SyncRow & { seq: number }
 
-/** One user's library, read at one point in time. */
 export interface LibraryRead {
   generation: string
   head: number
-  /** The rows with `seq` after `after`, in order, at most `limit`; removals too unless `graves` is false. */
   rows(after: number, limit: number, graves?: boolean): Promise<StoredSyncRow[]>
-  /** How many rows `rows` would give from `after`, all of them. */
   count(after: number, graves?: boolean): Promise<number>
 }
 
-/**
- * One user's library inside a write: no other write of that user runs meanwhile, and the write
- * stores all of its changes or, when it throws, none.
- */
+/** No other write of that user runs meanwhile; it stores all of its changes or, when it throws, none. */
 export interface LibraryWrite {
   readonly generation: string
   readonly head: number
-  /** The HLC of the version of a row kept here (or of its removal); undefined for none. */
   hlcOf(table: SyncedTable, id: string): Promise<string | undefined>
-  /** Keeps this version of a row, with the next `seq`. */
   put(row: SyncRow): Promise<void>
-  /** Starts a new, empty generation and returns its id. */
   replace(): Promise<string>
-  /** The upload under way, if one is: its id and the next part it expects. */
   upload(): Promise<{ uploadId: string; next: number } | null>
-  /** Holds a part aside; part 0 starts the upload, dropping any other. */
+  /** Part 0 starts the upload, dropping any other. */
   addPart(uploadId: string, part: number, rows: readonly SyncRow[]): Promise<void>
-  /** Every part's rows, in order; the upload is dropped. */
   takeUpload(): Promise<SyncRow[]>
 }
 
-/** Where a sync server keeps its users' libraries. */
 export interface SyncStorage {
-  /** Reads a user's library, starting an empty one (a new generation) for a new user. */
   read<T>(userId: string, fn: (library: LibraryRead) => Promise<T>): Promise<T>
-  /** Changes a user's library, all or nothing (see `LibraryWrite`). */
   write<T>(userId: string, fn: (library: LibraryWrite) => Promise<T>): Promise<T>
 }
 
 export interface SyncServiceOptions {
-  /** The server's clock, for refusing rows timed too far in the future. Defaults to `Date.now`. */
   now?: () => number
-  /** About how many bytes of rows a pull answers with. Defaults to 4 MB. */
   pullBytes?: number
-  /**
-   * A user's library changed: a push kept rows, or an upload replaced it. `from`: the session
-   * that made the change, as given to `forUser`. Called once the change is stored.
-   */
+  /** Called once the change is stored; `from` is the session that made it. */
   onChanged?: (userId: string, head: number, from?: string) => void
 }
 
-/** Rows read from storage at a time while a pull fills its page. */
 const READ = 500
-/** What a row costs a request besides its JSON. */
 const ROW_OVERHEAD = 100
 
 const sizeOf = (row: SyncRow) => ROW_OVERHEAD + (row.row ? JSON.stringify(row.row).length : 0)
 const withoutSeq = ({ seq: _seq, ...row }: StoredSyncRow): SyncRow => row
 
-/** Keeps each row whose version is newer than the one here. */
 async function keepNewer(library: LibraryWrite, rows: readonly SyncRow[]) {
   for (const row of rows) {
     const here = await library.hlcOf(row.table, row.id)
@@ -85,18 +62,10 @@ async function keepNewer(library: LibraryWrite, rows: readonly SyncRow[]) {
   }
 }
 
-/**
- * The sync server's rules over any storage: per user, the newest version of each row, the order
- * versions came in (`seq`), and generations. The HTTP server and tests both run them.
- */
 export function createSyncService(storage: SyncStorage, options: SyncServiceOptions = {}) {
   const now = options.now ?? (() => Date.now())
   const pullBytes = options.pullBytes ?? 4 * 1024 * 1024
 
-  /**
-   * Why the server refuses these rows, if it does: one this app can't read (an unknown table, a
-   * row of the wrong shape), or one timed too far ahead of the server's clock.
-   */
   function refusal(rows: readonly SyncRow[]): string | null {
     for (const row of rows) {
       try {
@@ -112,7 +81,6 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
     return null
   }
 
-  /** The sync API for one user; `session`, the session calling it (for `onChanged`). */
   function forUser(userId: string, session?: string): SyncServer {
     return {
       pull(after, generation, asked = {}): Promise<PullResult> {
@@ -212,16 +180,12 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
 
 export type SyncService = ReturnType<typeof createSyncService>
 
-/** A sync server tests can look inside. */
 export interface TestSyncServer extends SyncServerHost {
-  /** The user's rows as the server keeps them (removals included), in `seq` order. */
   rows(userId: string): Promise<StoredSyncRow[]>
   head(userId: string): Promise<number>
-  /** Keeps rows as they are, unchecked: what a newer app would have pushed. */
   inject(userId: string, rows: readonly SyncRow[]): Promise<void>
 }
 
-/** A sync server for tests over `storage`, with what tests look at. */
 export function createTestSyncServer(
   storage: SyncStorage,
   options: SyncServiceOptions = {},

@@ -15,7 +15,6 @@ import { DeckDetail } from './DeckDetail'
 import type { DeckNode } from '@/lib/decks'
 import { DeckTile } from '@/components/DeckTile'
 
-/** The decks as a list, parents before subdecks, with their depth; collapsed ones hide theirs. */
 function rowsOf(decks: readonly DeckNode[], collapsed: ReadonlySet<string>, filter: string) {
   const rows: { deck: DeckNode; depth: number }[] = []
   const needle = filter.trim().toLowerCase()
@@ -32,7 +31,6 @@ function rowsOf(decks: readonly DeckNode[], collapsed: ReadonlySet<string>, filt
   return rows
 }
 
-/** The deck to show when none is named: the last one shown, else the last studied, else most due. */
 function preferred(decks: readonly DeckNode[], last: string | null): string | null {
   const all: DeckNode[] = []
   const walk = (nodes: readonly DeckNode[]) => {
@@ -50,10 +48,6 @@ function preferred(decks: readonly DeckNode[], last: string | null): string | nu
   return studied?.id ?? busiest?.id ?? null
 }
 
-/**
- * Decks (05): the decks with today's counts, and the one selected in a permanent panel beside
- * them; on a phone, the list (M06), and a deck on its own screen (M07).
- */
 export function Decks({ deckId }: { deckId: string | null }) {
   const t = useT()
   const phone = usePhone()
@@ -100,7 +94,6 @@ export function Decks({ deckId }: { deckId: string | null }) {
   )
 
   if (!decks) return null
-  // A phone shows one deck on its own screen, or the list.
   if (phone && deckId) return <DeckDetail deckId={deckId} phone />
   return (
     <div className="mx-auto flex w-full max-w-content flex-col gap-5 px-4 pt-5 pb-4 sm:px-7 sm:pt-8 sm:pb-7">

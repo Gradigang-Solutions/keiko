@@ -32,11 +32,6 @@ interface Connections {
   connections: { clientId: string; name: string; connectedAt: number }[]
 }
 
-/**
- * Connected apps (08): apps that read the library and propose changes through MCP (server.md
- * §3.3). The address to add to an app, the apps allowed (each disconnected at once), and the time
- * zone their study days follow. Signed out, there's nothing to connect to.
- */
 export function ConnectedAppsSettings() {
   const t = useT()
   const account = useQuery('account.get', undefined)
@@ -170,26 +165,18 @@ function ConnectionsGroups() {
   )
 }
 
-/** This browser's time zone, as the runtime knows it. */
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
-/** A zone as it reads: "America/New York". */
 const label = (zone: string) => zone.replaceAll('_', ' ')
 
-/** A zone matches what's typed when its name holds it: "paris" finds Europe/Paris alone. */
 const byName = (zone: string, search: string) =>
   label(zone).toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0
 
-/** The zones the runtime knows, UTC first. */
 const zones = () => {
   const known = Intl.supportedValuesOf('timeZone')
   return ['UTC', ...known.filter((zone) => zone !== 'UTC')]
 }
 
-/**
- * The time zone connected apps' study days follow (`connectedApps.timeZone`): UTC while unset,
- * found by name; this device's offered first.
- */
 function TimeZoneRow() {
   const t = useT()
   const [value, setValue] = useSetting('connectedApps.timeZone')
@@ -197,7 +184,7 @@ function TimeZoneRow() {
   const [highlighted, setHighlighted] = useState('')
   const all = useMemo(zones, [])
   const here = deviceZone()
-  // Opened, the list shows the chosen zone, once: cmdk calls the list's ref on every render.
+  // Scrolls to the chosen zone once: cmdk calls the list's ref on every render.
   const shown = useRef(false)
   const showChosen = (list: HTMLDivElement | null) => {
     if (!list || shown.current) return

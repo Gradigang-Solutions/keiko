@@ -13,7 +13,6 @@ import { PhoneBar } from '@/components/PhoneBar'
 import { DocumentViewer } from './DocumentViewer'
 import { useFileUrl } from '@/lib/media'
 
-/** A topic's material on its own screen: a document in the viewer, a note, an image, a link. */
 export function MaterialScreen({ materialId }: { materialId: string }) {
   const material = useQueryOrNull('topic.material.get', { materialId, text: false })
   if (material === undefined) return null
@@ -90,10 +89,6 @@ function Frame({
   )
 }
 
-/**
- * A note: rendered, and edited in place (`topic.material.update`); one the AI wrote says so until
- * it's edited.
- */
 function NoteView({ id, markdown, drafted }: { id: string; markdown: string; drafted: boolean }) {
   const t = useT()
   const { bus } = useDevice()

@@ -22,10 +22,6 @@ import { ModalFrame } from '@/components/ModalFrame'
 import { FieldLabel } from '@/components/FieldLabel'
 import { DropZone } from '@/components/DropZone'
 
-/**
- * New topic (10b): a name under an optional parent (the tag path), a display title, a summary,
- * and material (files and links), added once the topic is made.
- */
 export function NewTopicDialog({
   request,
   onClose,
@@ -66,7 +62,6 @@ function NewTopicForm({
 }: {
   parentId: string | null
   onClose: () => void
-  /** Whether the form can be submitted, for a submit button outside it (on a phone). */
   onReady: (ready: boolean) => void
 }) {
   const t = useT()

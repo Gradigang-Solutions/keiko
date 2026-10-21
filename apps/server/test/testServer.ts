@@ -17,10 +17,7 @@ import { pool } from './syncBackend.ts'
 // On loopback: an MCP resource is HTTPS, or HTTP on loopback only (`@better-auth/mcp`).
 export const URL = 'http://localhost:4100'
 
-/**
- * The local stack's Garage (`docker compose up`), or KEIKO_TEST_S3_ENDPOINT: the same
- * development key and bucket as docker-compose.yml.
- */
+/** The local stack's Garage (`docker compose up`), or KEIKO_TEST_S3_ENDPOINT. */
 const garage = {
   endpoint: process.env['KEIKO_TEST_S3_ENDPOINT'] ?? 'http://localhost:3900',
   publicEndpoint: process.env['KEIKO_TEST_S3_ENDPOINT'] ?? 'http://localhost:3900',
@@ -30,19 +27,13 @@ const garage = {
   secretAccessKey: '0'.repeat(64),
 }
 
-/**
- * The whole server for a test file, called in process (no port), on the test database; with
- * files on the local Garage when `files` is set. Registers
- * its set-up and clean-up hooks.
- */
+/** Registers its set-up and clean-up hooks. */
 export function testServer({ files = false }: { files?: boolean } = {}) {
-  // Users' library files, in a directory of this test file's own.
   const dataDir = mkdtempSync(join(tmpdir(), 'keiko-server-'))
   const server = createServer({
     pool,
     dataDir,
-    // The local stack's own (docker-compose.yml): the database is shared with its server, and
-    // the keys MCP tokens are signed with are kept in it, encrypted with the secret.
+    // The local stack's own: MCP tokens' signing keys are kept in the shared database, encrypted with it.
     secret: 'local-development-secret-not-for-production',
     publicUrl: URL,
     appUrl: 'http://app.keiko.test',
@@ -52,7 +43,6 @@ export function testServer({ files = false }: { files?: boolean } = {}) {
     ...(files ? { files: garage } : {}),
   })
   const { app, auth } = server
-  // Requests to the API go to the app; to the store, over the network.
   const fetch: Fetch = async (input, init) =>
     input.startsWith(URL)
       ? app.fetch(new Request(input, init as RequestInit))
@@ -73,7 +63,7 @@ export function testServer({ files = false }: { files?: boolean } = {}) {
     rmSync(dataDir, { recursive: true, force: true })
   })
 
-  /** A user as a provider sign-in would make it (verified email), with no provider involved. */
+  /** Verified email, with no provider involved. */
   async function newUser() {
     const context = await auth.$context
     const userId = randomUUID()
@@ -93,7 +83,6 @@ export function testServer({ files = false }: { files?: boolean } = {}) {
     return userId
   }
 
-  /** A signed-in session of `userId`, as a device holds its bearer token. */
   async function signIn(userId: string, signedInAt = new Date()) {
     const context = await auth.$context
     const session = await context.internalAdapter.createSession(

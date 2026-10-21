@@ -10,23 +10,15 @@ import { deriveSchedules, rebuildSchedules } from './schedules.ts'
 
 export { BUCKET_MS } from './buckets.ts'
 
-/**
- * What `derive` computes. Bump it when it computes something different from the same rows (the
- * scheduler's code, ts-fsrs included): devices then compute the derived tables again
- * (`Store.rebuildDerived`).
- */
+// Bump when `derive` computes something different from the same rows (ts-fsrs included):
+// devices then rebuild the derived tables.
 export const DERIVED_VERSION = 5
 
 const sameTags = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((tag, i) => tag === b[i])
 
-/**
- * A card keeps a copy of its note's tags (topic reads and stats read cards alone): a live card
- * written, or whose note's tags changed, takes them. A deleted card keeps the tags it had, so its
- * reviews still count where they did. Returns the cards whose tags changed: copied here, or
- * written with other tags (a synced card can arrive with its note's new tags already, the note
- * having come first), so their counts and topics follow whichever came first.
- */
+// A deleted card keeps the tags it had, so its reviews still count where they did. A synced
+// card can arrive already carrying its note's new tags.
 async function copyNoteTags(changes: readonly RowChange[], tables: WriteTables) {
   const retagged = new Set<string>()
   const notes = new Map<string, NoteRow>()
@@ -65,14 +57,8 @@ async function copyNoteTags(changes: readonly RowChange[], tables: WriteTables) 
   return retagged
 }
 
-/**
- * Brings the derived tables (and the one derived field of a synced row: a card's copy of its
- * note's tags) in step with these changes to rows, in the same transaction. The same code runs for
- * a command's writes and for rows a sync brings, in any order. What it computes is a function of
- * the rows as they are, never of how they got there (sync keeps no history), so every device
- * computes the same, and `rebuildDerived` too. Writes to synced rows here are derived: they don't
- * count as this device's changes.
- */
+// A function of the rows as they are, never of how or in what order they arrived, so every
+// device computes the same.
 export async function derive(changes: readonly RowChange[], tables: WriteTables, run?: WriteRun) {
   const synced = changes.filter((change) => isSynced(change.table))
   if (synced.length === 0) return
@@ -80,10 +66,6 @@ export async function derive(changes: readonly RowChange[], tables: WriteTables,
   await deriveSchedules(synced, tables, retagged, run)
 }
 
-/**
- * Computes the derived tables from the synced ones, from empty: after an app update changed
- * `DERIVED_VERSION`. Cards take their note's tags again.
- */
 export async function rebuildDerived(
   tables: WriteTables,
   progress: (progress: RebuildProgress) => void = () => {},

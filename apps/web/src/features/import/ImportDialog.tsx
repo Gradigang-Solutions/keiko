@@ -32,24 +32,16 @@ import { useQuery } from '@/lib/read'
 import type { DeckNode } from '@/lib/decks'
 import { DropZone } from '@/components/DropZone'
 
-/** Anki's packages: a deck package or a whole collection. */
 export const ANKI_TYPES = '.apkg,.colpkg'
 
-/**
- * A file chosen for import on a screen (Settings' drop zone): a file can't be a command's param,
- * so it waits here for the import dialog `ui.import.open` opens.
- */
+/** A file can't be a command param, so it waits here for the dialog `ui.import.open` opens. */
 let handed: File | null = null
 export const handImportFile = (file: File) => {
   handed = file
 }
-/** The dialog is opening on a handed file. */
 let openingHanded = false
 
-/**
- * Opens the browser's file picker for an Anki package, then the import flow on the file chosen.
- * The browser opens it only soon after a click or key press: false when it can't.
- */
+/** Browsers open the picker only soon after a click or key press: false when it can't. */
 function chooseFile(onChosen: () => void): boolean {
   if (navigator.userActivation && !navigator.userActivation.isActive) return false
   const input = document.createElement('input')
@@ -80,7 +72,6 @@ type Step =
   | { kind: 'done'; importId: string }
   | { kind: 'failed'; message: string }
 
-/** A step showing why something failed. */
 const failed = (error: unknown): Step => ({
   kind: 'failed',
   message: error instanceof Error ? error.message : String(error),
@@ -91,12 +82,6 @@ const sizeOf = (bytes: number, format: ReturnType<typeof useFormat>) =>
     ? `${format.number(Math.round((bytes / 1024 / 1024) * 10) / 10)} MB`
     : `${format.number(Math.ceil(bytes / 1024))} KB`
 
-/**
- * The Anki import (15): a file chosen (the browser's picker), see what it holds (I1), choose its decks (I2), import with
- * progress and Cancel (I3), then what came in and how close due dates are to Anki's (I4). An
- * unfinished one resumes from where it stopped, or is aborted. Over any screen, like the create
- * modals; a sheet on a phone.
- */
 export function ImportDialog() {
   const t = useT()
   const phone = usePhone()
@@ -106,8 +91,7 @@ export function ImportDialog() {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const controller = useRef<AbortController | null>(null)
   const running = step.kind === 'running'
-  // Each opening (and closing) of the dialog: work started for an earlier one, ending late,
-  // leaves the dialog alone.
+  // Bumped on each open and close, so late work from an earlier one leaves the dialog alone.
   const attempt = useRef(0)
 
   const read = async (file: File, mine: number) => {
@@ -125,7 +109,6 @@ export function ImportDialog() {
     importId: string,
     params: { blobId: string; name?: string; sourceDecks?: number[] },
     mine: number,
-    /** Its Cancel: made earlier when the dialog already shows the import (a resume). */
     cancel = new AbortController(),
   ) => {
     controller.current = cancel
@@ -151,15 +134,12 @@ export function ImportDialog() {
   }
 
   useUiAction('import.open', ({ importId }) => {
-    // Nothing to resume and no file yet: the file picker, the dialog only once a file is chosen
-    // (its drop zone when the browser won't open the picker).
     const onChosen = () => void bus.execute('ui.import.open').catch(console.error)
     if (!importId && !handed && chooseFile(onChosen)) return
     const mine = ++attempt.current
     setOpen(true)
     if (importId) {
-      // Resuming: "Starting…" until the import is read, then on with it, or why it can't. Its
-      // Cancel works from the start: cancelled before the import is read, it stays unfinished.
+      // Cancelled before the import is read, it stays unfinished.
       const cancel = new AbortController()
       controller.current = cancel
       setProgress(null)
@@ -185,8 +165,7 @@ export function ImportDialog() {
     else setStep({ kind: 'choose' })
   })
 
-  // A file handed over before the dialog was there (How to start): open on it, once (a mount
-  // that runs its effects twice mustn't open it a second time, without the file).
+  // Once: a mount that runs its effects twice mustn't open it again without the file.
   useEffect(() => {
     if (!handed || openingHanded) return
     openingHanded = true
@@ -300,7 +279,6 @@ export function ImportDialog() {
   )
 }
 
-/** I1: the file, what it holds, what's already here, what isn't kept. */
 function Inspect({ step }: { step: Extract<Step, { kind: 'inspect' }> }) {
   const t = useT()
   const format = useFormat()
@@ -374,7 +352,6 @@ function Inspect({ step }: { step: Extract<Step, { kind: 'inspect' }> }) {
   )
 }
 
-/** I2: Anki's decks by path, with their cards; those with cards checked. */
 function ChooseDecks({
   inspection,
   onImport,
@@ -392,8 +369,7 @@ function ChooseDecks({
   const [chosen, setChosen] = useState<ReadonlySet<number>>(
     () => new Set(decks.filter((deck) => deck.cards > 0).map((deck) => deck.sourceId)),
   )
-  // Keiko's decks by path, lower-cased: a deck the import names the same (each name as the import
-  // makes it) merges into it.
+  // Lower-cased paths: an imported deck named the same merges into it.
   const here = useQuery('deck.list', undefined)
   const paths = new Map<string, string>()
   const walk = (nodes: readonly DeckNode[]) => {
@@ -459,7 +435,6 @@ function ChooseDecks({
   )
 }
 
-/** I4: what came in: decks made, notes, cards, reviews and media, each a figure of its own. */
 function Done({ importId, onClose }: { importId: string; onClose: () => void }) {
   const t = useT()
   const format = useFormat()
@@ -518,7 +493,6 @@ function Done({ importId, onClose }: { importId: string; onClose: () => void }) 
   )
 }
 
-/** Aborts an unfinished import (confirmed first by the caller), removing what it brought. */
 export function useAbortImport() {
   const { bus } = useDevice()
   const [busy, setBusy] = useState<string | null>(null)

@@ -22,7 +22,6 @@ import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 
-/** What a change recalculates (`review.reschedule.count`). */
 export interface Reach {
   cards: number
   decks: number
@@ -30,26 +29,18 @@ export interface Reach {
 
 type Actor = 'user' | 'palette'
 
-/** What runs commands that may recalculate many schedules. */
 export interface LongChanges {
-  /**
-   * Runs a command. One reaching `RECALCULATE_ASK` cards or more asks first, then shows its
-   * progress with Cancel. True when it ran; false when the user cancelled, before or during
-   * (then nothing changed). Other failures are thrown, as `bus.execute` throws them.
-   */
+  /** False when the user cancelled (nothing changed); other failures throw. */
   run<K extends CommandId>(
     id: K,
     params: CommandMap[K]['params'],
-    /** `confirmed`: the user already confirmed a `confirm` command (its own dialog). */
     options?: { actor?: Actor; confirmed?: boolean },
   ): Promise<boolean>
-  /** Runs it with its progress shown, the user having agreed already (a form's Save). */
   runShown<K extends CommandId>(
     id: K,
     params: CommandMap[K]['params'],
     reach: Reach,
   ): Promise<boolean>
-  /** Whether a change's progress shows now (the activity cue stays out of its way). */
   showing: boolean
 }
 
@@ -69,17 +60,11 @@ interface Shown {
 
 type Execute = (id: string, params: unknown, options?: object) => Promise<unknown>
 
-/**
- * Runs changes that recalculate schedules (storage.md §5): the dialog that says how many cards
- * one reaches before it runs (Recalculate, Cancel), then its progress with Cancel, which rolls it
- * back whole; a toast when it's done.
- */
 export function LongChangesProvider({ children }: { children: ReactNode }) {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
   const [shown, setShown] = useState<Shown | null>(null)
-  /** The answer the dialog waits for while it asks, and the running change's abort. */
   const answer = useRef<((go: boolean) => void) | null>(null)
   const abort = useRef<AbortController | null>(null)
   const execute = bus.execute as Execute
@@ -123,7 +108,7 @@ export function LongChangesProvider({ children }: { children: ReactNode }) {
   ) {
     const actor = options.actor ?? 'user'
     const confirmed = options.confirmed === true
-    // Params the command refuses are refused by the run itself, as they would be without this.
+    // A failed count runs anyway: the run itself refuses bad params.
     const reach = await bus
       .query('review.reschedule.count', { commandId: id, params })
       .catch(() => ({ cards: 0, decks: 0 }))
@@ -160,7 +145,6 @@ export function LongChangesProvider({ children }: { children: ReactNode }) {
       <AlertDialog open={shown !== null} onOpenChange={(open) => !open && cancel()}>
         <AlertDialogContent
           onOpenAutoFocus={(event) => {
-            // Asked, ↵ recalculates; running, it cancels (the only button).
             event.preventDefault()
             ;(event.currentTarget as HTMLElement)
               .querySelector<HTMLButtonElement>('[data-default]')

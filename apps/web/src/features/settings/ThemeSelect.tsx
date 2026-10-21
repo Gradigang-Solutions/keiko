@@ -13,7 +13,6 @@ import { Check, ChevronDown } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useT } from '@/lib/language'
 
-/** A theme's colours as dots on its paper: its accent, its body text and its status colours. */
 function Swatch({ id, className }: { id: ThemeId; className?: string }) {
   const { colors } = themes[id]
   return (
@@ -29,11 +28,6 @@ function Swatch({ id, className }: { id: ThemeId; className?: string }) {
   )
 }
 
-/**
- * A theme's dropdown: the chosen one, drawn in itself; open, the themes found by name, headed by
- * group when there are several.
- * The theme under the highlight is previewed on the whole app (`onPreview`, null when it closes).
- */
 export function ThemeSelect({
   id,
   value,
@@ -50,7 +44,7 @@ export function ThemeSelect({
   const t = useT()
   const [open, setOpen] = useState(false)
   const [highlighted, setHighlighted] = useState('')
-  // Opened, the list shows the chosen theme, once: cmdk calls the list's ref on every render.
+  // Scrolls to the chosen theme once: cmdk calls the list's ref on every render.
   const shown = useRef(false)
   const toggle = (next: boolean) => {
     setOpen(next)

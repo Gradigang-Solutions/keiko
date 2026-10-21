@@ -58,9 +58,7 @@ describe('topic', () => {
     app.clock.advance(5 * DAY)
 
     const biology = await app.bus.query('topic.get', { topicId: app.ids.topics.biology })
-    // A subtopic's change dates its parent too.
     expect(biology.updatedAt).toBe(edited)
-    // A week ago the cards were fresher in memory than now.
     expect(biology.masteryWeekAgo).toBeGreaterThan(biology.mastery)
     expect(biology.mastery).toBeGreaterThan(0)
   })
@@ -126,7 +124,6 @@ describe('topic', () => {
       path: 'science::biology',
     })
 
-    // The Krebs note and the cloze note (two cards).
     expect(retaggedNotes).toBe(2)
     expect(await bus.query('card.get', { cardId: ids.cards.krebs })).toMatchObject({
       tags: ['science::biology::krebs-cycle'],
@@ -145,7 +142,6 @@ describe('topic', () => {
       { confirmed: true },
     )
 
-    // The cloze note (two cards).
     expect(retaggedNotes).toBe(1)
     expect(await bus.query('card.count', { query: 'tag:biology::krebs-cycle' })).toBe(3)
     expect((await bus.query('topic.list', {})).map((topic) => topic.path)).toEqual([
@@ -226,17 +222,14 @@ describe('topic', () => {
       markdown: 'Membranes',
     })
 
-    // Its material keeps the cell without cards; acids, with nothing in it, goes with its tag.
     await bus.execute('note.tags.update', {
       noteIds: [ids.notes.cloze, ids.notes.acid],
       remove: ['biology::cell', 'chemistry::acids'],
     })
     expect(await paths()).toEqual(['biology', 'biology::cell', 'biology::krebs-cycle'])
-    // Tagged again, it's back as it was.
     await bus.execute('note.tags.update', { noteIds: [ids.notes.acid], add: ['chemistry::acids'] })
     expect(await bus.query('topic.get', { topicId: ids.topics.acids })).toMatchObject({ cards: 2 })
 
-    // Deleting a topic untags its cards and removes its material: it's gone until tagged again.
     await bus.execute('topic.delete', { topicId: ids.topics.cell }, { confirmed: true })
     expect(await paths()).not.toContain('biology::cell')
     await bus.execute('note.tags.update', { noteIds: [ids.notes.cloze], add: ['biology::cell'] })

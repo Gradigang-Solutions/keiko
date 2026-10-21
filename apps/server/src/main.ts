@@ -3,25 +3,20 @@ import { Pool } from 'pg'
 import type { OAuthClient } from './auth/auth.ts'
 import { createServer, migrateAll } from './server.ts'
 
-/**
- * A stop (redeploy) is heard from the first moment: as PID 1 in its container, the process would
- * otherwise ignore it while starting. Before serving, it exits at once (a migration cut off rolls
- * back, or runs again at the next start); once serving, requests under way finish first.
- */
+// Heard from the start: as PID 1 the process would otherwise ignore SIGTERM while starting. Before
+// serving it exits at once (a cut-off migration rolls back); once serving, requests finish first.
 let stop: () => void = () => process.exit(0)
 process.once('SIGTERM', () => {
   console.log('Stopping…')
   stop()
 })
 
-/** The server process: configuration from the environment (docker-compose.yml, server.md §11). */
 function required(name: string): string {
   const value = process.env[name]
   if (!value) throw new Error(`${name} is required`)
   return value
 }
 
-/** A size in bytes: a positive whole number, or the server doesn't start. */
 function bytes(name: string): number {
   const value = Number(required(name))
   if (!Number.isSafeInteger(value) || value <= 0) {
@@ -30,7 +25,6 @@ function bytes(name: string): number {
   return value
 }
 
-/** A provider is on when its client id is set. */
 function provider(name: string): OAuthClient | undefined {
   const clientId = process.env[`${name}_CLIENT_ID`]
   return clientId ? { clientId, clientSecret: required(`${name}_CLIENT_SECRET`) } : undefined
@@ -68,8 +62,7 @@ const { app, auth, files, libraries, mcpLibraries, live, collectFiles } = create
   },
 })
 await migrateAll(pool, auth)
-// The app's origins upload and download straight from the store (server.md §5).
-// Garage may still be starting (compose only waits for its container): retried for a minute.
+// Garage may still be starting (compose only waits for its container).
 if (files) {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -83,12 +76,11 @@ if (files) {
   }
 }
 
-// Copies of every user's file for the host to back up (a live SQLite file copied as it is can be
-// torn): every hour, when SNAPSHOT_DIR is set (storage.md §3).
+// Snapshots for the host to back up: a live SQLite file copied as it is can be torn.
 const snapshots = process.env['SNAPSHOT_DIR']
 let snapshotting: ReturnType<typeof setInterval> | undefined
 if (snapshots) {
-  // A run that lasts longer than the hour isn't joined by the next.
+  // A run longer than the hour isn't joined by the next.
   let running: Promise<void> | null = null
   const take = () => {
     running ??= libraries
@@ -100,7 +92,6 @@ if (snapshots) {
   snapshotting = setInterval(take, 60 * 60 * 1000)
 }
 
-// Stored files nothing refers to any more (deleted for good, or replaced), once a day.
 let collecting: ReturnType<typeof setInterval> | undefined
 if (collectFiles) {
   let running: Promise<void> | null = null
@@ -121,8 +112,7 @@ const server = serve({ fetch: app.fetch, port }, (info) =>
   console.log(`Keiko server on port ${info.port}`),
 )
 
-// Open event streams would hold the stop until the container is killed: they end first, and their
-// devices reconnect to the next server.
+// Open event streams would hold the stop until the container is killed: end them first.
 stop = () => {
   live.close()
   server.close(() => {

@@ -1,7 +1,5 @@
 // oxlint-disable import/no-unassigned-import -- font faces are imported for their effect
-// The design's fonts (design-system.md), and those of the languages they don't cover
-// (i18n.md). CJK and Arabic fonts come in slices by character range: the browser fetches only
-// the slices a page uses, kept for offline use by the service worker once fetched.
+// CJK and Arabic fonts come in slices by character range: the browser fetches only those a page uses.
 import '@fontsource-variable/geist'
 import '@fontsource-variable/geist-mono'
 import '@fontsource-variable/newsreader'

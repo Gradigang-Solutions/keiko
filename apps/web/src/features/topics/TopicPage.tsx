@@ -55,7 +55,6 @@ function useTopic(topicId: string) {
   return useQueryOrNull('topic.get', { topicId }, [useMinute()])
 }
 
-/** The side panel (the tree) beside a topic or its document: shown, hidden or toggled, resized. */
 export function useSidePanel(): { open: boolean; width: number } {
   const open = useView('topic.sidePanel')
   const width = useView('topic.sidePanelWidth')
@@ -64,7 +63,6 @@ export function useSidePanel(): { open: boolean; width: number } {
   return { open, width }
 }
 
-/** The library's tree beside a topic or its document, with New topic (under the one shown). */
 export function TopicTreePanel({
   currentId,
   panel,
@@ -104,10 +102,6 @@ export function TopicTreePanel({
   )
 }
 
-/**
- * A topic's page (04): what it gathers (summary, documents, links, images), its cards, and how
- * well it's known, beside the library's tree; on a phone (M05), one column, the tree a sheet.
- */
 export function TopicPage({ topicId }: { topicId: string }) {
   const phone = usePhone()
   const topic = useTopic(topicId)
@@ -151,7 +145,6 @@ function TopicHeader({
 }: {
   topic: Topic
   phone?: boolean
-  /** At the end of its first row (a phone's tree and menu). */
   actions?: ReactNode
 }) {
   const t = useT()
@@ -213,7 +206,6 @@ function TopicHeader({
   )
 }
 
-/** Title and description (`topic.update`). */
 function DetailsDialog({
   topic,
   open,
@@ -292,12 +284,11 @@ function DetailsDialog({
   )
 }
 
-/** Mastery, retention, cards, due today, time studied (05 §5); on a phone, chips in a row. */
 function StatsStrip({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
   const t = useT()
   const format = useFormat()
   const scope = { topicId: topic.id }
-  // Or null: the topic just went (merged, deleted) and the page is leaving.
+  // Null: the topic just went (merged, deleted) and the page is leaving.
   const month = useQueryOrNull('stats.summary.get', { range: '1m', scope })
   const ever = useQueryOrNull('stats.summary.get', { range: 'all', scope })
   const goal = useQuery('settings.get', { section: 'review' })?.['review.retention']
@@ -381,7 +372,6 @@ function StatsStrip({ topic, phone = false }: { topic: Topic; phone?: boolean })
   )
 }
 
-/** The stacked bar under mastery: mature, young, learning, new. */
 function MasteryStates({ states }: { states: Topic['states'] }) {
   const t = useT()
   const format = useFormat()
@@ -413,7 +403,6 @@ function MasteryStates({ states }: { states: Topic['states'] }) {
   )
 }
 
-/** The summary note: rendered, edited in place with the Markdown field. */
 function Summary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
   const t = useT()
   const { bus } = useDevice()
@@ -496,8 +485,7 @@ function Summary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
                 'card-face font-serif text-[17px] leading-[1.6]',
                 phone && !full && 'line-clamp-5',
               )}
-              // Card faces are centred (card.css, outside Tailwind's layers): a summary reads from
-              // the start.
+              // Card faces are centred (card.css, outside Tailwind's layers).
               style={{ textAlign: 'start' }}
               dangerouslySetInnerHTML={{ __html: html }}
             />
@@ -519,7 +507,6 @@ function Summary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
   )
 }
 
-/** Documents (and notes), links and images, each with its way to add more. */
 function MaterialSections({ topicId }: { topicId: string }) {
   const t = useT()
   const items = useMaterial(topicId)
@@ -596,13 +583,8 @@ function MaterialSections({ topicId }: { topicId: string }) {
   )
 }
 
-/** How many of a topic's cards the page lists, the soonest due first; Browse has them all. */
 const LISTED = 5
 
-/**
- * The topic's first cards (its subtopics' included), then a last row to all of them in Browse
- * ("33 more in Browse").
- */
 function TopicCards({ topic }: { topic: Topic }) {
   const t = useT()
   const format = useFormat()
@@ -677,10 +659,6 @@ function TopicCards({ topic }: { topic: Topic }) {
   )
 }
 
-/**
- * The cards most often forgotten in the last 30 days (05 §7), and Ask AI why while AI is on: an
- * Ask AI chat on why they fail (`ai.topic.analyze`).
- */
 function WeakSpots({ topic }: { topic: Topic }) {
   const t = useT()
   const { bus } = useDevice()
@@ -764,12 +742,10 @@ function InDecks({ topic }: { topic: Topic }) {
   )
 }
 
-/** Reviews of the topic's cards per day over the last 30, the last week in the accent. */
 function ReviewBars({ topicId }: { topicId: string }) {
   const t = useT()
   const format = useFormat()
   const minute = useMinute()
-  // The last 30 study days, today included, each one there (none without reviews left out).
   const heat = useQueryOrNull(
     'stats.heatmap.get',
     { range: '1m', scope: { topicId }, filled: true },
@@ -806,7 +782,6 @@ function RailCard({
 }: {
   title: string
   count?: number | string
-  /** What it's based on, behind an info mark beside the title. */
   hint?: string
   children: ReactNode
 }) {
@@ -822,7 +797,6 @@ function RailCard({
   )
 }
 
-/** M05: back to the parent topic, the tree as a sheet, then one column. */
 function PhoneTopic({ topic }: { topic: Topic }) {
   const t = useT()
   const { bus } = useDevice()
@@ -968,10 +942,7 @@ function PhoneTopic({ topic }: { topic: Topic }) {
   )
 }
 
-/**
- * An info mark explaining what something is based on: a tooltip under a pointer, a popover a tap
- * opens on a phone (a tooltip never opens on touch).
- */
+/** A popover on a phone: a tooltip never opens on touch. */
 function InfoHint({ label, text }: { label: string; text: string }) {
   const phone = usePhone()
   const mark = (

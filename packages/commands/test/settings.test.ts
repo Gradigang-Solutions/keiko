@@ -11,7 +11,7 @@ const time = fc
   .map(([h, m]) => `${pad(h)}:${pad(m)}`)
 const reminder = fc.record({ enabled: fc.boolean(), time })
 
-/** A valid `value` param for every setting. Adding a setting without one fails to compile. */
+/** Adding a setting without one fails to compile. */
 const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
   'general.language': fc.constantFrom('system', ...interfaceLanguages),
   'general.weekStart': fc.constantFrom('monday', 'sunday', 'saturday'),
@@ -65,7 +65,6 @@ const change = fc
   .constantFrom(...settingKeys)
   .chain((key) => values[key].map((value) => ({ key, value })))
 
-/** What `settings.get` should show after setting `value` on `key`. */
 function expected(state: Record<string, JsonValue>, key: SettingKey, value: JsonValue) {
   if (key === 'ai.effort') {
     const { feature, effort } = value as { feature: string; effort: string }

@@ -48,8 +48,6 @@ const groupTitles: Record<Group, MessageKey> = {
   settings: 'screen.settings',
   shortcuts: 'settings.shortcuts',
 }
-// What people come for first (making things, studying, sync, settings); going places, and undo
-// and redo (their keys are quicker), last.
 const groupOrder: Group[] = [
   'recent',
   'create',
@@ -61,17 +59,13 @@ const groupOrder: Group[] = [
   'app',
 ]
 
-/** A setting's key, when the command sets one. */
 const settingKey = (item: CommandListItem | null | undefined) => item?.setting?.key ?? null
 
-/** How the palette offers a command (`command.list` with `meta`). */
 const paletteOf = (item: CommandListItem) =>
   item.palette ?? { group: 'app' as const, listed: false }
 
-/** Whether a setting's number reads as a percentage (retention). */
 const isPercent = (item: CommandListItem | null | undefined) => item?.setting?.unit === 'percent'
 
-/** The Settings pages the palette names as a setting's place. */
 const settingsPages: ReadonlySet<string> = new Set<SettingsSection>([
   'general',
   'review',
@@ -81,17 +75,13 @@ const settingsPages: ReadonlySet<string> = new Set<SettingsSection>([
   'connectedApps',
 ])
 
-/** A picking row's title when the command's own doesn't say it picks (Study a deck…). */
 const pickTitles: Partial<Record<string, MessageKey>> = { 'review.start': 'palette.studyDeck' }
 
-/** A row picking one item first, for a command that acts on one (`palette.picks`). */
 interface Picker {
   kind: PickerKind
-  /** Its own title, when the command's doesn't say what's picked. */
   title?: MessageKey
 }
 
-/** A typed value for a setting without options: as the field shows it, and back. */
 function typedText(percent: boolean, value: JsonValue | undefined): string {
   if (Array.isArray(value)) return value.join(' ')
   if (percent && typeof value === 'number') return String(Math.round(value * 100))
@@ -103,7 +93,7 @@ function typedValue(
   text: string,
 ): JsonValue | undefined {
   const raw = text.trim()
-  // Nothing typed isn't a value (an empty number would read as 0).
+  // Empty would read as 0.
   if (raw === '') return undefined
   if (Array.isArray(current)) return raw.split(/[\s,]+/).filter(Boolean)
   if (typeof current === 'number') {
@@ -113,10 +103,8 @@ function typedValue(
   return raw
 }
 
-/** Text as a search compares it: lower case, without spaces, dots, colons and path arrows. */
 const searchable = (text: string) => text.toLowerCase().replaceAll(/[\s.:›]+/g, '')
 
-/** Where `needle`'s letters fall in `text`, in order (a fuzzy match); null when they don't. */
 function fuzzy(text: string, needle: string): { score: number; at: number[] } | null {
   const lower = text.toLowerCase()
   const at: number[] = []
@@ -125,7 +113,6 @@ function fuzzy(text: string, needle: string): { score: number; at: number[] } | 
   for (const char of needle) {
     const i = lower.indexOf(char, from)
     if (i < 0) return null
-    // Letters next to each other, and at word starts, count more.
     score += i === from ? 3 : 1
     if (i === 0 || ' :'.includes(lower[i - 1]!)) score += 2
     at.push(i)
@@ -152,7 +139,6 @@ function Letters({ text, at }: { text: string; at: readonly number[] }) {
   )
 }
 
-/** How a setting's value reads in the palette ("Match system", "90%", "On"). */
 function useValueLabel() {
   const t = useT()
   const intl = useIntl()
@@ -195,10 +181,8 @@ function useValueLabel() {
   }
 }
 
-/** The settings that name a theme. */
 const themeKeys = new Set(['appearance.theme', 'appearance.lightTheme', 'appearance.darkTheme'])
 
-/** An option's mark: a theme's paper with its accent. */
 function OptionMark({ settingKey: key, value }: { settingKey: string; value: JsonValue }) {
   if (themeKeys.has(key) && typeof value === 'string' && value in themes) {
     const { colors } = themes[value as ThemeId]
@@ -214,19 +198,12 @@ function OptionMark({ settingKey: key, value }: { settingKey: string; value: Jso
   return null
 }
 
-/**
- * The ⌘P palette (12): every command that runs directly, by kind, with its shortcut; settings
- * with their value, opening their options (Appearance's previewed live as you move), or a field
- * to type it when it has none; commands acting on one deck or topic pick it first. Recent
- * commands come first.
- */
 export function Palette() {
   const t = useT()
   const phone = usePhone()
   const { bus } = useDevice()
   const askAi = useAskAi()
   const long = useLongChanges()
-  /** Runs a command picked here; one that recalculates many cards' schedules asks first. */
   const runPicked = (id: string, params: unknown) =>
     (long.run as (id: string, params: unknown, o: { actor: 'palette' }) => Promise<boolean>)(
       id,
@@ -234,7 +211,6 @@ export function Palette() {
       { actor: 'palette' },
     )
   const valueLabel = useValueLabel()
-  // Into a setting's options is toward the reading direction's end; back is toward its start.
   const rtl = useDirection() === 'rtl'
   const forward = rtl ? 'ArrowLeft' : 'ArrowRight'
   const backward = rtl ? 'ArrowRight' : 'ArrowLeft'
@@ -242,16 +218,13 @@ export function Palette() {
   const [text, setText] = useState('')
   const [active, setActive] = useState(0)
   const [options, setOptions] = useState<CommandListItem | null>(null)
-  /** A setting without options, its value being typed. */
   const [typing, setTyping] = useState<CommandListItem | null>(null)
-  /** A command acting on one deck or topic, the item being picked. */
   const [picking, setPicking] = useState<{ item: CommandListItem; picker: Picker } | null>(null)
   const decks = useDeckOptions(open)
   const topics = useQuery('topic.list', open ? { sort: 'name' } : null)
   const presets = useQuery('preset.list', open ? undefined : null)
   const noteTypes = useQuery('noteType.list', open ? undefined : null)
   const account = useQuery('account.get', undefined)
-  /** A command whose shortcut is being recorded: the next keys pressed. */
   const [recording, setRecording] = useState<CommandListItem | null>(null)
   const startReview = useStartReview()
   const recent = useView('palette.recent')
@@ -275,7 +248,6 @@ export function Palette() {
 
   const close = () => {
     setPreview(null)
-    // Whatever step it was in ends with it: no recording outlives the palette.
     setRecording(null)
     setOpen(false)
   }
@@ -285,14 +257,12 @@ export function Palette() {
     group: Group
     at: number[]
     picker?: Picker
-    /** A row to change its command's shortcut. */
     shortcut?: true
   }
   type Listed = { item: CommandListItem; picker?: Picker; shortcut?: true }
   const groupOfRow = (row: Listed): Group =>
     row.shortcut ? 'shortcuts' : paletteOf(row.item).group
   const rows = useMemo<Row[]>(() => {
-    // The account's dialogs only with an account.
     const offered = (commands ?? []).filter((item) => account?.userId || !paletteOf(item).account)
     const all: Listed[] = offered.filter((item) => paletteOf(item).listed).map((item) => ({ item }))
     for (const item of offered) {
@@ -301,7 +271,6 @@ export function Palette() {
       const title = pickTitles[item.id]
       all.push({ item, picker: { kind, ...(title ? { title } : {}) } })
     }
-    // Every command with a key, to change it (Keyboard shortcuts, 08f).
     for (const item of commands ?? []) if (item.keys) all.push({ item, shortcut: true })
     const rowOf = (row: Listed, group: Group, at: number[]): Row => ({
       item: row.item,
@@ -312,9 +281,6 @@ export function Palette() {
     })
     const needle = text.trim().toLowerCase()
     if (needle) {
-      // A row matches by its path (where it is, then its title: "settings appearance" finds
-      // Appearance's settings) as one run of letters or word by word, or by its id, before its
-      // title's letters anywhere in order; case, spaces and dots aside.
       const wanted = searchable(needle)
       const matchOf = (row: Listed) => {
         const title = titleOf(row.item, row.picker)
@@ -324,7 +290,6 @@ export function Palette() {
         const path = searchable(`${where} ${title}`)
         const at = path.indexOf(wanted)
         if (at >= 0) return { score: 1000 - at, at: [] as number[] }
-        // Its words in order, with others between ("navigate deck", "settings theme").
         const words = needle
           .split(/[\s.:›]+/)
           .filter(Boolean)
@@ -336,7 +301,6 @@ export function Palette() {
           if (from < 0) break
         }
         if (words.length > 1 && from >= 0) return { score: 800 - from, at: [] as number[] }
-        // A shortcut row is found by its path; its command, by its id and title too.
         if (row.shortcut) return null
         if (wanted && searchable(row.item.id).includes(wanted)) return { score: 500, at: [] }
         return fuzzy(title, needle)
@@ -359,13 +323,11 @@ export function Palette() {
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `titleOf` follows the language
   }, [commands, text, recent, account])
 
-  // In a setting's options: its values, the ones the filter keeps.
   const choicesOf = (item: CommandListItem | null, filter: string) =>
     (item?.options ?? []).filter((value) =>
       valueLabel(item!, value).toLowerCase().includes(filter.trim().toLowerCase()),
     )
   const shownChoices = choicesOf(options, text)
-  // Picking: the decks or topics the filter keeps.
   const picks = useMemo(() => {
     if (!picking) return []
     const items =
@@ -375,12 +337,9 @@ export function Palette() {
           ? topics
           : picking.picker.kind === 'preset'
             ? presets?.map((preset) => ({ id: preset.id, path: preset.name }))
-            : // Built-in types have no page: they can't change.
-              noteTypes
+            : noteTypes
                 ?.filter((type) => !type.builtIn)
                 .map((type) => ({ id: type.id, path: type.name }))) ?? []
-    // The path's letters in order, separators aside ("chemacid": chemistry::acids), the best
-    // matches first.
     const needle = searchable(text)
     if (!needle) return items.map((item) => ({ id: item.id, path: item.path }))
     return items
@@ -390,10 +349,7 @@ export function Palette() {
       .map(({ id, path }) => ({ id, path }))
   }, [picking, decks, topics, presets, noteTypes, text])
   const count = options ? shownChoices.length : picking ? picks.length : typing ? 0 : rows.length
-  // What's highlighted first: the current value among a setting's options (so nothing changes
-  // until you move), none when it isn't one of them and nothing is typed, the first row
-  // otherwise. Set with the change, not after it, so the preview never shows another
-  // value in between.
+  // Set with the change, not after it, so the preview never shows another value in between.
   const startOn = (item: CommandListItem | null, filter: string) => {
     const at = choicesOf(item, filter).findIndex(
       (value) => JSON.stringify(value) === JSON.stringify(item?.value),
@@ -407,12 +363,10 @@ export function Palette() {
   useEffect(() => {
     list.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' })
   }, [active])
-  // Moving through Appearance's options previews them.
   useEffect(() => {
     const key = options ? settingKey(options) : null
     const value = shownChoices[active]
     if (!key?.startsWith('appearance.')) return
-    // Nothing highlighted: the stored value shows.
     const preview =
       value === undefined
         ? bus.execute('ui.settingPreview.clear')
@@ -421,8 +375,6 @@ export function Palette() {
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the option highlighted
   }, [options, active, text])
 
-  // In Appearance's options, holding Shift hides the palette and its dim, to see the option
-  // highlighted on the whole app; ↑ and ↓ still move. Any other key, or letting go, brings it back.
   const previewing = !!options && !!settingKey(options)?.startsWith('appearance.')
   const [peeking, setPeeking] = useState(false)
   useEffect(() => {
@@ -490,7 +442,6 @@ export function Palette() {
       return
     }
     if (key) {
-      // No options to pick from: its value, typed here.
       setTyping(item)
       setText(typedText(isPercent(item), item.value))
       return
@@ -512,13 +463,11 @@ export function Palette() {
     if (!options || value === undefined) return
     remember(options.id)
     setOpen(false)
-    // The preview stays until the value is stored, so nothing flashes back in between. One that
-    // recalculates many cards' schedules asks first.
+    // The preview stays until the value is stored, so nothing flashes back.
     runPicked(options.id, { value })
       .catch((error: unknown) => reportFailure(t, error))
       .finally(() => setPreview(null))
   }
-  /** The typed value, stored; refused (out of range, not a step), it says why and stays. */
   const applyTyped = () => {
     if (!typing || !settingKey(typing)) return
     const value = typedValue(isPercent(typing), typing.value, text)
@@ -545,7 +494,6 @@ export function Palette() {
       void startReview({ scope: { kind: 'deck', deckId: target.id } })
       return
     }
-    // The item picked is the command's `<kind>Id` param (`palette.picks`).
     const params = { [`${picker.kind}Id`]: target.id }
     runPicked(item.id, params).catch((error: unknown) => reportFailure(t, error))
   }
@@ -560,10 +508,6 @@ export function Palette() {
     input.current?.focus()
   }
 
-  // Recording a shortcut, while the palette is open: the next keys pressed are the new
-  // combination, and nothing else acts on them; Esc cancels, Backspace resets it to its
-  // default. One combination at a time: keys pressed while it's being saved are ignored, and a
-  // refused one (taken) lets another be tried.
   useEffect(() => {
     if (!recording || !open) return
     let saving = false

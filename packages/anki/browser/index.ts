@@ -1,20 +1,11 @@
 import type sqlite3InitModule from '@sqlite.org/sqlite-wasm'
 import type { ByteSource, CreateSqlite, OpenSqlite, Row, SqlValue } from '../src/index.ts'
 
-/** How much a small read takes in at once: the reads after it are served from memory. */
+/** Reads after a small one, within it, are served from memory. */
 const READ_AHEAD = 4 << 20
 
-/**
- * The reader's platform pieces in a browser (and anywhere WebAssembly runs): a file as a byte
- * source, read a slice at a time, and collections opened with SQLite's WebAssembly build in
- * memory.
- *
- * Reading a slice of a file costs a few milliseconds however small it is (on a phone, about as
- * much for 30 bytes as for 4 MB), and a package's media are read in order, two small reads each
- * (an entry's header, then its bytes): a small read takes in `READ_AHEAD` bytes from there, and
- * the next ones within them cost nothing. A large read (the collection) is read as asked and
- * not kept.
- */
+// A slice costs a few ms however small (on a phone, 30 bytes as much as 4 MB), and media are read in
+// order, two small reads each: a small read takes in `READ_AHEAD` bytes. A large read isn't kept.
 export function blobSource(blob: Blob): ByteSource {
   let ahead: { start: number; bytes: Uint8Array } | null = null
   const slice = async (start: number, end: number) =>
@@ -44,16 +35,13 @@ export function blobSource(blob: Blob): ByteSource {
   }
 }
 
-/** SQLite's WebAssembly build, as the platform loads it once (the web app's worker has it). */
 export type Sqlite3 = Awaited<ReturnType<typeof sqlite3InitModule>>
 type Database = InstanceType<Sqlite3['oo1']['DB']>
 
 /**
- * The file's bytes as an in-memory database can open them. Anki's desktop app keeps its collection
- * in write-ahead-log mode (header bytes 18 and 19 set to 2), and a package copies them as they
- * are; a database in memory has no log, so SQLite refuses it (`SQLITE_CANTOPEN`). A package holds
- * no log file, so the main file has everything: a copy marked for the rollback journal (1) reads
- * the same.
+ * Anki's desktop app keeps its collection in WAL mode (header bytes 18 and 19 set to 2), which an
+ * in-memory database refuses (`SQLITE_CANTOPEN`). A package has no log file, so marking it for the
+ * rollback journal (1) reads the same.
  */
 function withoutLog(bytes: Uint8Array): Uint8Array {
   if (bytes.length < 20 || (bytes[18] !== 2 && bytes[19] !== 2)) return bytes
@@ -63,7 +51,6 @@ function withoutLog(bytes: Uint8Array): Uint8Array {
   return copy
 }
 
-/** A database in memory holding a copy of `bytes`. */
 function inMemory(sqlite3: Sqlite3, bytes: Uint8Array): Database {
   const db = new sqlite3.oo1.DB()
   const pointer = sqlite3.wasm.allocFromTypedArray(withoutLog(bytes))
@@ -91,11 +78,7 @@ const bound = (params: readonly SqlValue[]) =>
     string | number | null | Uint8Array
   )[]
 
-/**
- * Opens collections with SQLite's WebAssembly build, in memory (`load` gives the module the
- * platform loaded). As on Node, the copy's schema swaps Anki's `unicase` for `NOCASE`, and the
- * copy is opened again with it.
- */
+/** As on Node, the copy's schema swaps Anki's `unicase` for `NOCASE`. */
 export function sqliteWasmOpener(load: () => Promise<Sqlite3>): OpenSqlite {
   return async (bytes) => {
     const sqlite3 = await load()
@@ -125,7 +108,6 @@ export function sqliteWasmOpener(load: () => Promise<Sqlite3>): OpenSqlite {
   }
 }
 
-/** New databases for the writer (`writeAnkiPackage`), with SQLite's WebAssembly build in memory. */
 export function sqliteWasmCreator(load: () => Promise<Sqlite3>): CreateSqlite {
   return async () => {
     const sqlite3 = await load()

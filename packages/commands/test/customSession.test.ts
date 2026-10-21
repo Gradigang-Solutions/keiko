@@ -7,7 +7,7 @@ import { DAY, nextReviewId } from './study.ts'
 
 const MINUTE = 60 * 1000
 
-/** Grades the session's current card as a preview answer (no rescheduling); null when done. */
+/** No rescheduling; null when done. */
 async function preview(app: TestApp, rating: ReviewRating) {
   const current = await app.bus.query('review.current.get')
   if (!current?.cardId) return null
@@ -24,7 +24,6 @@ async function preview(app: TestApp, rating: ReviewRating) {
   return current.cardId
 }
 
-/** Starts a preview session and answers Good to each card in turn: the cards it offered. */
 async function cardsOf(app: TestApp, scope: ReviewScope, preset: CustomPreset) {
   const started = await app.bus.execute('review.start', {
     scope,
@@ -173,14 +172,12 @@ describe('custom sessions', () => {
     })
 
     expect(await preview(app, 'again')).toBe(krebs)
-    // Not due for a minute: the next card first.
     expect(await app.bus.query('review.current.get')).toMatchObject({ cardId: cloze[0] })
-    // Due while the next card is shown: it comes once that one is answered.
     app.clock.advance(MINUTE)
     expect(await preview(app, 'good')).toBe(cloze[0])
     expect(await preview(app, 'hard')).toBe(krebs)
     expect(await preview(app, 'good')).toBe(cloze[1])
-    // Due in ten minutes, and nothing else is left: it comes early, within the learn-ahead limit.
+    // Nothing else left: it comes early, within the learn-ahead limit.
     expect(await preview(app, 'easy')).toBe(krebs)
 
     expect(await app.bus.query('review.current.get')).toMatchObject({ cardId: null, done: 5 })

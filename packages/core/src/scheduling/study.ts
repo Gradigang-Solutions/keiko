@@ -13,7 +13,6 @@ import type { Scheduler, SchedulerParams, SchedulingState } from './types.ts'
 
 export type StudyOrder = NonNullable<DeckSettings['order']>
 
-/** Anki's SM-2 settings (see `PresetSettings`), resolved. */
 export interface Sm2Settings {
   startingEase: number
   easyBonus: number
@@ -25,7 +24,6 @@ export interface Sm2Settings {
   easyInterval: number
 }
 
-/** Anki's defaults. */
 export const SM2_DEFAULTS: Sm2Settings = {
   startingEase: 2.5,
   easyBonus: 1.3,
@@ -46,11 +44,9 @@ export interface EffectiveDeckSettings extends Sm2Settings {
   learningSteps: readonly string[]
   relearningSteps: readonly string[]
   maxInterval: number
-  /** Null: the scheduler's defaults. */
   fsrsWeights: readonly number[] | null
 }
 
-/** Global scheduler settings decks inherit when nothing overrides them. */
 export interface SchedulerDefaults {
   scheduler: 'fsrs' | 'sm2'
   desiredRetention: number
@@ -59,18 +55,11 @@ export interface SchedulerDefaults {
   dayStart: string
 }
 
-/**
- * The global scheduler settings' values when never set (`settings.review.*`). Here, not in the
- * settings catalog, because the schedules projection needs them too.
- */
-/** Interval (days) from which a card counts as mature. */
 export const MATURE_DAYS = 21
 
-/** Whether a card in this state is mature: in review, with an interval of `MATURE_DAYS` or more. */
 export const isMature = (state: SchedulingState | null | undefined): boolean =>
   state?.state === 'review' && state.interval >= MATURE_DAYS
 
-/** Lapses from which a card shows as one the user struggles with (its lapses marked). */
 export const STRUGGLING_LAPSES = 3
 
 export const SCHEDULER_DEFAULTS: SchedulerDefaults = {
@@ -81,10 +70,9 @@ export const SCHEDULER_DEFAULTS: SchedulerDefaults = {
   dayStart: '04:00',
 }
 
-/** Global values decks inherit when nothing overrides them, and the day's boundaries. */
 export interface StudyDefaults extends SchedulerDefaults {
   buryRelated: boolean
-  /** Minutes: a learning card due this soon comes early when nothing else is left. */
+  /** Minutes. */
   learnAhead: number
   timeZone: string
 }
@@ -95,7 +83,6 @@ export const DEFAULT_ORDER: StudyOrder = 'reviewsFirst'
 
 type Settings = { [K in keyof EffectiveDeckSettings]?: EffectiveDeckSettings[K] | null }
 
-/** The global settings, as a deck with nothing set resolves them. */
 function globalSettings(defaults: SchedulerDefaults): EffectiveDeckSettings {
   return {
     newPerDay: DEFAULT_NEW_PER_DAY,
@@ -111,7 +98,6 @@ function globalSettings(defaults: SchedulerDefaults): EffectiveDeckSettings {
   }
 }
 
-/** `values` where set, `base` elsewhere. */
 function over(base: EffectiveDeckSettings, values: Settings): EffectiveDeckSettings {
   const resolved = { ...base } as Record<string, unknown>
   for (const key of Object.keys(base)) {
@@ -121,17 +107,11 @@ function over(base: EffectiveDeckSettings, values: Settings): EffectiveDeckSetti
   return resolved as unknown as EffectiveDeckSettings
 }
 
-/** The live preset a deck uses, if any. */
 function presetOf(presets: ReadonlyMap<string, PresetRow>, deck: DeckRow | undefined) {
   const preset = deck?.presetId ? presets.get(deck.presetId) : undefined
   return preset && !preset.deleted ? preset : undefined
 }
 
-/**
- * A deck's settings, per setting: its own override; then, if it uses a preset, the preset's
- * value, then the global one; otherwise, if it inherits, its parent's resolved value; otherwise
- * the global one (data.md §2). Relearning steps nobody sets are the deck's last learning step.
- */
 export function effectiveDeckSettings(
   decks: ReadonlyMap<string, DeckRow>,
   deckId: string,
@@ -150,17 +130,10 @@ export function effectiveDeckSettings(
   const resolved = over(base, own)
   return {
     ...resolved,
-    // Relearning defaults to the last learning step of the steps this deck ends up with, unless
-    // the deck, its preset or a deck it inherits from sets relearning steps.
     relearningSteps: relearningOverride(decks, presets, deck) ?? resolved.learningSteps.slice(-1),
   }
 }
 
-/**
- * The preset a deck studies with: its own live preset; otherwise, if it inherits, its parent's
- * effective preset; otherwise none. What `preset:` search, preset counts, a preset change's reach
- * and the digests read, the same chain `effectiveDeckSettings` follows.
- */
 export function effectivePresetOf(
   decks: ReadonlyMap<string, DeckRow>,
   presets: ReadonlyMap<string, PresetRow>,
@@ -177,11 +150,6 @@ export function effectivePresetOf(
   return undefined
 }
 
-/**
- * What a deck using only this preset gets (`settings`: the preset's own, perhaps edited and not
- * saved yet): its values, else the global ones (`defaults`). As `effectiveDeckSettings` resolves a
- * deck with this preset and nothing of its own.
- */
 export function effectivePresetSettings(
   settings: Settings,
   defaults: SchedulerDefaults,
@@ -193,14 +161,12 @@ export function effectivePresetSettings(
   }
 }
 
-/** The parent a deck inherits its settings from, if it does. */
 function inheritedFrom(decks: ReadonlyMap<string, DeckRow>, deck: DeckRow | undefined) {
   return deck?.settings.inheritFromParent && deck.parentId && decks.has(deck.parentId)
     ? deck.parentId
     : null
 }
 
-/** Relearning steps set (not defaulted) by a deck, its preset, or the decks it inherits from. */
 function relearningOverride(
   decks: ReadonlyMap<string, DeckRow>,
   presets: ReadonlyMap<string, PresetRow>,
@@ -213,7 +179,6 @@ function relearningOverride(
   return parentId ? relearningOverride(decks, presets, decks.get(parentId)) : null
 }
 
-/** What a deck's scheduler is built from, with the global day start. */
 export function schedulerParams(
   settings: EffectiveDeckSettings,
   dayStart: string,
@@ -239,51 +204,28 @@ export function schedulerParams(
   }
 }
 
-/**
- * Everything study queries and commands need, read once: each card's scheduling state (from the
- * schedules projection), the reviews loaded for this read, and the day's boundaries.
- */
 export interface StudyView {
   now: number
   today: string
-  /** When the next study day starts. */
   dayEnd: number
   defaults: StudyDefaults
   decks: ReadonlyMap<string, DeckRow>
   cards: readonly CardRow[]
-  /** The reviews this read loaded: all of them, or a window (today's, a session's). */
   reviews: readonly ReviewRow[]
   reviewsByCard: ReadonlyMap<string, readonly ReviewRow[]>
-  /**
-   * How one of these reviews counts: by the state the replay of its card found it in
-   * (`reviewKinds`), not the grading device's view, so every device counts the same.
-   */
   kindOf(review: ReviewRow): ReviewKind
   states: ReadonlyMap<string, SchedulingState | null>
   settingsOf(deckId: string): EffectiveDeckSettings
-  /** The live preset a deck studies with, its own or inherited (`effectivePresetOf`). */
   presetOf(deckId: string): PresetRow | undefined
   schedulerOf(deckId: string): Scheduler
-  /** A card's schedule, deleted cards included (`states` holds live cards). */
   stateFor(card: CardRow): SchedulingState | null
-  /** When a studied card is next due for the queue: its due time, or later while held back. */
   dueOf(cardId: string): number
-  /**
-   * When a card's schedule last changed (`ScheduleRow.lastAt`: a scheduled review or a schedule
-   * change), null if never; undefined for a card whose row this read didn't load.
-   */
   lastAtOf(cardId: string): number | null | undefined
-  /** Until when a crammed learning card is held back (`ScheduleRow.heldUntil`), or null. */
   heldUntil(cardId: string): number | null
   dayOf(ms: number): string
-  /**
-   * New and review cards studied today per deck, against the daily limits (`studiedToday`): what
-   * the read that loaded today's queue counted, else counted from the reviews and cards loaded.
-   */
   readonly studied: StudiedCounts
 }
 
-/** Cards studied today per deck id, by the limit they count against. */
 export interface StudiedCounts {
   new: ReadonlyMap<string, number>
   review: ReadonlyMap<string, number>
@@ -293,15 +235,11 @@ export function createStudyView(input: {
   now: number
   defaults: StudyDefaults
   decks: readonly DeckRow[]
-  /** Every preset (decks resolve their settings through them). */
   presets: readonly PresetRow[]
   cards: readonly CardRow[]
   reviews: readonly ReviewRow[]
-  /** The `reviewKinds` rows of these reviews (or more), by review id. */
   kinds: ReadonlyMap<string, ReviewKind>
-  /** The schedules projection's rows (live and deleted cards). */
   schedules: readonly ScheduleRow[]
-  /** Today's studied counts, when the read counted them (deleted cards' answers included). */
   studied?: StudiedCounts
 }): StudyView {
   const { now, defaults } = input
@@ -318,7 +256,6 @@ export function createStudyView(input: {
       )
     return settings
   }
-  /** Each deck's scheduler, shared by the decks whose parameters are the same. */
   const deckSchedulers = new Map<string, Scheduler>()
   const schedulerOf = (deckId: string) => {
     const known = deckSchedulers.get(deckId)
@@ -385,45 +322,30 @@ export function createStudyView(input: {
 
 export type QueueKind = 'new' | 'learning' | 'review'
 
-/** Whether a card is buried now: its burial (`CardRow.buriedUntil`) ends after `now`. */
 export const isBuried = (card: { buriedUntil: number | null }, now: number): boolean =>
   card.buriedUntil !== null && card.buriedUntil > now
 
-/** What a card's availability is read from: its card row, or the copy its schedule row keeps. */
 interface AvailabilityFacts {
-  /** Suspended or deleted: in no queue. */
   inactive: boolean
   buriedUntil: number | null
   state: SchedulingState | null
-  /** A crammed learning card's hold (`ScheduleRow.heldUntil`). */
   heldUntil: number | null
-  /** When its schedule last changed (`ScheduleRow.lastAt`), null if never. */
   lastAt: number | null | undefined
 }
 
-/**
- * When and how a card can be studied: the one rule the queue, counts, search, forecast, topics,
- * next due and export read.
- */
 interface Availability {
-  /** What it is in today's queue: null when it isn't due today, or is suspended or buried. */
   dueKind: QueueKind | null
   /**
-   * When it enters the queue: a review card, and a learning card whose step ends on a later study
-   * day than it was answered (Anki's interday learning), at the start of its due study day; any
-   * other learning card at its due time (a cram session's hold included); a buried one not before
-   * its burial ends. Null for a new, suspended or deleted card.
+   * Review cards and interday learning cards (Anki's queue 3) from their due day's start; other
+   * learning cards at their due time; a buried card not before its burial ends.
    */
   availableAt: number | null
   buried: boolean
-  /** A learning card counted, and shown, from its due day's start (Anki's queue 3). */
   interday: boolean
 }
 
-/** The study day a card's availability is read on. */
 type StudyDay = Pick<StudyView, 'now' | 'dayEnd' | 'dayOf' | 'defaults'>
 
-/** A card's availability on the study day `day` is read on (see `Availability`). */
 function availabilityOf(facts: AvailabilityFacts, day: StudyDay): Availability {
   const buried = isBuried(facts, day.now)
   const { state } = facts
@@ -447,7 +369,6 @@ function availabilityOf(facts: AvailabilityFacts, day: StudyDay): Availability {
   }
 }
 
-/** A card's availability, from the view's schedules. */
 export function availability(view: StudyView, card: CardRow): Availability {
   return availabilityOf(
     {
@@ -461,10 +382,6 @@ export function availability(view: StudyView, card: CardRow): Availability {
   )
 }
 
-/**
- * A card's availability from its schedule row alone (`ScheduleRow.buriedUntil` is the card's
- * burial): for reads that never load the cards (forecast, topic figures, next due).
- */
 export function scheduleAvailability(row: ScheduleRow, day: StudyDay): Availability {
   const studied = row.state !== null && row.state.state !== 'new'
   return availabilityOf(
@@ -479,18 +396,15 @@ export function scheduleAvailability(row: ScheduleRow, day: StudyDay): Availabil
   )
 }
 
-/** What a card is today: null when it isn't due (or is suspended / buried). */
 export function dueKind(view: StudyView, card: CardRow): QueueKind | null {
   return availability(view, card).dueKind
 }
 
 export interface DailyQueue {
-  /** Review and new cards, in study order. Learning cards are picked by `nextCard`. */
   queue: string[]
   counts: { review: number; learning: number; new: number }
 }
 
-/** Interleaves `inserted` evenly among `base`. */
 function interleave<T>(base: readonly T[], inserted: readonly T[]): T[] {
   if (base.length === 0 || inserted.length === 0) return [...base, ...inserted]
   const result: T[] = []
@@ -505,10 +419,6 @@ function interleave<T>(base: readonly T[], inserted: readonly T[]): T[] {
   return result
 }
 
-/**
- * What today's reviews used: new and review cards per deck, against the daily limits. Crammed
- * reviews use neither.
- */
 export function studiedToday(
   reviewed: Iterable<{ review: ReviewRow; card: CardRow }>,
   kindOf: (review: ReviewRow) => ReviewKind,
@@ -522,10 +432,6 @@ export function studiedToday(
   return studied
 }
 
-/**
- * Today's queue for a set of cards: due reviews and new cards within each deck's daily limits
- * (minus what was already studied today), at most one card per note when burying related cards.
- */
 export function buildDailyQueue(
   view: StudyView,
   cards: readonly CardRow[],
@@ -546,8 +452,7 @@ export function buildDailyQueue(
   const byDue = reviews.toSorted((a, b) => due(a) - due(b) || (a.id < b.id ? -1 : 1))
   const byCreation = fresh.toSorted(byNewOrder)
 
-  // One card per note in a day's queue; the siblings of a card answered today are buried as it's
-  // graded (`review.grade`), so they're out already, and one unburied by hand comes back.
+  // Siblings of a card answered today were buried as it was graded; one unburied by hand comes back.
   const usedNotes = new Set<string>()
   const taken = { new: new Map<string, number>(), review: new Map<string, number>() }
   const pick = (list: CardRow[], kind: 'new' | 'review') =>
@@ -580,42 +485,23 @@ export function buildDailyQueue(
 }
 
 export interface SessionProgress {
-  /** Card to show now, or null when the session is complete. */
   current: string | null
   done: number
-  /** Done plus what's left; grows when learning cards come back. */
   total: number
-  /**
-   * When the session is complete but learning cards are due later today, beyond the learn-ahead
-   * limit: when the first is due. As in Anki, the session is done for now; each comes back once
-   * it's due (in this session if it's still open). Null otherwise.
-   */
   nextDueAt: number | null
-  /** The queue's next cards after the current one (a few), for an interface to read ahead. */
   upcoming: string[]
 }
 
-/** At most this many cards in a custom session (Anki's filtered decks take a limit too). */
 export const CUSTOM_SESSION_LIMIT = 1000
 
-/**
- * When a preview answer (one that doesn't reschedule) brings its card back, as in Anki: Again
- * after a minute, Hard after ten. Good and Easy end the card for the session.
- */
+// As Anki. Good and Easy end the card for the session.
 export const PREVIEW_DELAYS = { again: 60_000, hard: 600_000 } as const
 
-/** Whether a card can be studied now at all: not suspended, not buried. */
 const available = (view: StudyView, card: CardRow) => !card.suspended && !isBuried(card, view.now)
 
-/** When study day `today + days` starts. */
 const dayStartAfter = (view: StudyView, days: number) =>
   studyDayStart(addDays(view.today, days), view.defaults.timeZone, view.defaults.dayStart)
 
-/**
- * A custom session's cards, in study order, at most `CUSTOM_SESSION_LIMIT`: those of `cards` the
- * preset takes, suspended and buried ones left out. Daily limits don't apply (as in Anki's
- * filtered decks). `forgotten` reads the reviews the view loaded: load those of its days.
- */
 export function buildCustomQueue(
   view: StudyView,
   cards: readonly CardRow[],
@@ -623,7 +509,6 @@ export function buildCustomQueue(
 ): string[] {
   const state = (card: CardRow) => view.states.get(card.id) ?? null
   const isNew = (card: CardRow) => (state(card)?.state ?? 'new') === 'new'
-  // Studied cards by due time, then new ones in the new-card order.
   const studyOrder = (a: CardRow, b: CardRow) =>
     isNew(a) !== isNew(b)
       ? isNew(a)
@@ -674,23 +559,14 @@ export function buildCustomQueue(
   return picked.slice(0, CUSTOM_SESSION_LIMIT).map((card) => card.id)
 }
 
-/** A card a session has seen that comes back: when, and whether it may come early. */
 interface Returning {
   id: string
   due: number
-  /** It may come early, within the learn-ahead limit, when nothing else is left. */
   early: boolean
 }
 
-/**
- * The next card from what's left: a returning card that is due, else the next unseen card, else
- * a returning card due within the learn-ahead limit. Done for now when only later ones are left.
- *
- * The card is picked as of `since`, when the session's position began (its last answer, or its
- * start), as Anki picks the next card when one is answered: a session read again later (each
- * minute, or a phone unlocked) shows the same card, though a learning step ended meanwhile. Only
- * when nothing was left then is it picked as of now: a card that came due since.
- */
+// Picked as of when the position began, as Anki picks on answer: a session read again later
+// shows the same card though a learning step ended meanwhile.
 function pickNext(
   view: StudyView,
   done: number,
@@ -712,8 +588,7 @@ function pickNext(
   }
   const ready = readyAt(view.now)
   const pending = new Set([...unseen, ...ready.map((card) => card.id)])
-  // A card whose answer shows stays until it's graded, whatever came due meanwhile; one buried,
-  // suspended or deleted meanwhile doesn't.
+  // A revealed card stays until graded, unless buried, suspended or deleted meanwhile.
   const kept =
     revealed && revealed.position === done + 1 && pending.has(revealed.cardId)
       ? revealed.cardId
@@ -729,17 +604,10 @@ function pickNext(
   }
 }
 
-/** The card whose answer shows in a session, at its position (`SessionRow.revealed`). */
 type Revealed = { cardId: string; position: number }
 
-/** How many of the next cards a session names ahead. */
 const UPCOMING = 2
 
-/**
- * Picks the next card of a session: a learning card that is due, else the next unseen queue card,
- * else a learning card due within the learn-ahead window. A custom session keeps to its own cards
- * (see `customProgress`).
- */
 export function sessionProgress(
   view: StudyView,
   session: {
@@ -747,7 +615,6 @@ export function sessionProgress(
     queue: readonly string[]
     custom?: CustomStudy | undefined
     revealed?: Revealed | null | undefined
-    /** When it started; now when left out (a session about to start). */
     startedAt?: number | undefined
   },
   inScope: readonly CardRow[],
@@ -756,8 +623,7 @@ export function sessionProgress(
   const sessionReviews = view.reviews.filter((review) => review.sessionId === session.id)
   const seen = new Set(sessionReviews.map((review) => review.cardId))
   const live = new Map(inScope.map((card) => [card.id, card]))
-  // A held card isn't learned ahead: it comes back when its hold ends. An interday learning card
-  // comes from its study day's start, as the counts have it (`availability`).
+  // A held card isn't learned ahead. An interday learning card comes from its day's start.
   const returning = inScope.flatMap((card) => {
     const { dueKind: kind, availableAt } = availability(view, card)
     if (kind !== 'learning' || availableAt === null) return []
@@ -777,7 +643,6 @@ export function sessionProgress(
   )
 }
 
-/** When a session's current position began: its last answer, else its start. */
 function positionSince(
   view: StudyView,
   session: { startedAt?: number | undefined },
@@ -788,12 +653,6 @@ function positionSince(
   return since
 }
 
-/**
- * A custom session's progress, over its own cards only (the view must hold them): each comes
- * once, then again only when its last answer in the session brings it back. A rescheduling
- * answer does when it leaves the card learning, due today; a preview answer after its delay
- * (`PREVIEW_DELAYS`), Good and Easy never.
- */
 function customProgress(
   view: StudyView,
   session: {

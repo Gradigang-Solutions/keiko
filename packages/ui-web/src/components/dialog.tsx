@@ -45,7 +45,6 @@ function DialogContent({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
-  /** Classes for the dim behind the dialog. */
   overlayClassName?: string
 }) {
   return (

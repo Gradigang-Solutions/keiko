@@ -10,26 +10,17 @@ import { useImageKinds } from './images'
 import { useSoundButtons } from './sound'
 
 export interface CardFaces {
-  /** The question, safe HTML. */
   front: string
-  /**
-   * The answer: what the back shows below its answer line (`<hr id=answer>`, at any depth, in
-   * the elements around it), or, when the back has none, the whole back with `whole` set (Anki
-   * shows it as it is). The renderer's parts (`renderCard`).
-   */
+  /** What follows the answer line (`<hr id=answer>`), or the whole back with `whole` set. */
   back: string
   whole: boolean
-  /** The note type's styling, scoped to the card; empty for built-in types (Keiko's design). */
   css: string
-  /** Its sounds may play on their own (its note type doesn't keep them for their button). */
   autoplay: boolean
 }
 
 /**
- * What Anki writes into every note type it makes (`.card`, in every version since 2.1): a plain
- * card in Arial, 20px, centred (black on white, which `themeColors` leaves out wherever it's
- * set). Kept, an imported card would look like that on Keiko's page; dropped, it takes Keiko's
- * own look. A value someone chose (another font) stays.
+ * Anki's default `.card` style (every version since 2.1): dropped, an imported card takes
+ * Keiko's look. A value someone chose stays.
  */
 const ankiDefaults: Record<string, string> = {
   'font-family': 'arial',
@@ -38,12 +29,6 @@ const ankiDefaults: Record<string, string> = {
   'text-align': 'center',
 }
 
-/**
- * Removes Anki's default declarations from the `.card` rules of `rules`, and fits every rule's
- * colours to the theme, in `@media` and the like too (`themeColors` in `packages/markdown`: a white
- * background and black text give way to its paper and ink, other text stays readable on it),
- * unless its note type keeps its own. Rules left empty go.
- */
 function withoutAnkiDefaults(rules: CSSRuleList, remove: (index: number) => void, fit: ColorFit) {
   for (let i = rules.length - 1; i >= 0; i--) {
     const rule = rules[i]
@@ -75,14 +60,8 @@ function withoutAnkiDefaults(rules: CSSRuleList, remove: (index: number) => void
   }
 }
 
-/** A `url(…)` in a font's sources, quoted or not. */
 const sourceUrl = /url\(\s*(['"]?)(.*?)\1\s*\)/g
 
-/**
- * A note type's font (`@font-face`) with its files' addresses on this device: its sources name
- * the deck's media (`url('_yumin.ttf')`, which Anki serves beside the card). Null while one of
- * them isn't found (yet): the faces render again once it is.
- */
 function fontFace(rule: CSSFontFaceRule, media: (name: string) => string | null): string | null {
   let missing = false
   const text = rule.cssText.replace(sourceUrl, (whole, _quote: string, src: string) => {
@@ -101,10 +80,8 @@ function fontFace(rule: CSSFontFaceRule, media: (name: string) => string | null)
 }
 
 /**
- * Rules of a note type's CSS, each kept to elements inside `scope`, a class, without Anki's
- * defaults. Inside `@scope` a rule never matches the scoping element itself, so the face that
- * takes Anki's classes sits in it. Its fonts stay outside it, as `@scope` can't hold them, with
- * their files from `media`; a font's name is the page's, as Anki's is its card's.
+ * Inside `@scope` a rule never matches the scoping element, so the face with Anki's
+ * classes sits in it. Fonts stay outside: `@scope` can't hold them.
  */
 function scopedCss(
   css: string,
@@ -129,7 +106,6 @@ function scopedCss(
   return [...fonts, scoped].filter(Boolean).join('\n')
 }
 
-/** What a card's faces are rendered from (`card.face.get`). */
 export interface FaceSource {
   card: Pick<CardRow, 'slot' | 'flag'>
   note: Pick<NoteRow, 'fields' | 'tags'>
@@ -137,10 +113,6 @@ export interface FaceSource {
   deckPath: string
 }
 
-/**
- * A card's faces from its note and note type (one being edited, in Settings → Note types), with
- * media from `media` and the note type's colour choices.
- */
 export function renderFaces(
   { card, note, noteType, deckPath }: FaceSource,
   scope: string,
@@ -167,28 +139,21 @@ export function renderFaces(
   }
 }
 
-/**
- * A card's faces, rendered from its note and note type; null when it can't be found. Its last
- * read shows at once (`keep`): a card read ahead (`CardPreload`) shows without waiting.
- */
 export function useCardFaces(cardId: string | null, scope: string): CardFaces | null | undefined {
   const read = useQuery('card.face.get', cardId ? { cardId } : null, [], true)
-  // Media named in the card: the files an import put on this device (import.md §2).
   const { resolve: media, version } = useMedia()
   const playLabel = useT()('card.playSound')
   return useMemo(
     () => (read ? renderFaces(read, scope, media, playLabel) : read),
-    // `version`: media found since the last render.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `media` reads what `version` counts
     [read, scope, version, playLabel],
   )
 }
 
-/** Pictures decoded ahead, kept referenced so the browser keeps them decoded; the oldest go first. */
+/** Kept referenced so the browser keeps them decoded; the oldest go first. */
 const decoded = new Map<string, HTMLImageElement>()
 const DECODED = 24
 
-/** Decodes the pictures of `html` ahead of showing it. */
 function decodePictures(html: string) {
   const template = document.createElement('template')
   template.innerHTML = html
@@ -203,10 +168,6 @@ function decodePictures(html: string) {
   }
 }
 
-/**
- * Reads a card that comes next ahead of time: its faces (kept for when it shows), its media found
- * on the device, and its pictures decoded. Renders nothing.
- */
 export function CardPreload({ cardId, scope }: { cardId: string; scope: string }) {
   const faces = useCardFaces(cardId, scope)
   useEffect(() => {
@@ -217,7 +178,6 @@ export function CardPreload({ cardId, scope }: { cardId: string; scope: string }
   return null
 }
 
-/** The systems Anki styles cards for (`platformClasses`). */
 export type Platform = 'win' | 'mac' | 'linux' | 'mobile'
 
 const agent = navigator.userAgent
@@ -226,7 +186,7 @@ const android = /Android/.test(agent)
 const ios =
   /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)
 
-/** The system this device runs, from the system, not the window's width: a narrow window on a Mac is still a Mac. */
+/** From the system, not the window's width: a narrow window on a Mac is still a Mac. */
 export const devicePlatform: Platform =
   android || ios
     ? 'mobile'
@@ -236,23 +196,12 @@ export const devicePlatform: Platform =
         ? 'mac'
         : 'linux'
 
-/**
- * The classes Anki gives a card for the system it runs on, which note types style by (`.mac
- * .japanese { … }`): `mobile` on a phone or tablet (AnkiMobile, AnkiDroid), with `android` on
- * Android; else `win`, `mac` or `linux`, as Anki's desktop, with their newer `isWin`, `isMac`,
- * `isLin`.
- */
+/** Anki's platform classes, which note types style by (`.mac .japanese`). */
 function platformClasses(platform: Platform): string {
   if (platform === 'mobile') return android ? 'mobile android' : 'mobile'
   return { win: 'win isWin', mac: 'mac isMac', linux: 'linux isLin' }[platform]
 }
 
-/**
- * Rendered card content in a scope of its own: the note type's styles reach only it, and nothing
- * in it can draw outside it. The face inside the scope takes Anki's classes: `.card`, the
- * system's (`platformClasses`: this device's, or `platform`'s in a preview), and `.nightMode` in
- * the dark.
- */
 export function Face({
   html,
   scope,
@@ -262,16 +211,11 @@ export function Face({
   fill = false,
 }: {
   html: string
-  /** A class naming the card, for its scoped styles. */
   scope: string
   css: string
   className?: string
-  /** The system the card shows as (the note type preview's choice); this device's by default. */
   platform?: Platform
-  /**
-   * Takes the height left in its column (a flex column): `.card` then spans it, so a note type can
-   * centre its content in the card (`display: flex; align-items: center`), as in Anki.
-   */
+  /** `.card` spans the column, so a note type can centre its content, as in Anki. */
   fill?: boolean
 }) {
   const dark = useTheme() === 'dark'

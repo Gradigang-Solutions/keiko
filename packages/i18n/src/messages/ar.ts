@@ -1,6 +1,6 @@
 import type { Catalog } from '../index.ts'
 
-/** Arabic. Machine-drafted: to be reviewed by a native speaker. */
+/** Machine-drafted: to be reviewed by a native speaker. */
 export const ar: Catalog = {
   'screen.home': 'الرئيسية',
   'screen.decks': 'الرزم',
@@ -129,12 +129,11 @@ export const ar: Catalog = {
   'synced.title': 'تمت المزامنة',
   'confirm.cancel': 'إلغاء',
 
-  // Home (01), the custom session and Review (02).
   'error.failed': 'لم ينجح ذلك. حاول مرة أخرى.',
   'home.greeting':
     '{time, select, morning {صباح الخير} afternoon {مساء الخير} other {مساء الخير}}{name, select, none {.} other {، {name}.}}',
   'home.summary':
-    '{reviews, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتان} few {# بطاقات} many {# بطاقة} other {# بطاقة}} في {decks, plural, zero {لا رزم} one {رزمة واحدة} two {رزمتين} few {# رزم} many {# رزمة} other {# رزمة}} اليوم — نحو {minutes, plural, zero {# دقيقة} one {دقيقة واحدة} two {دقيقتين} few {# دقائق} many {# دقيقة} other {# دقيقة}}.',
+    '{reviews, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتان} few {# بطاقات} many {# بطاقة} other {# بطاقة}} في {decks, plural, zero {لا رزم} one {رزمة واحدة} two {رزمتين} few {# رزم} many {# رزمة} other {# رزمة}} اليوم - نحو {minutes, plural, zero {# دقيقة} one {دقيقة واحدة} two {دقيقتين} few {# دقائق} many {# دقيقة} other {# دقيقة}}.',
   'home.summaryNothing': 'لا شيء مستحق اليوم.',
   'home.dueToday': 'المستحق اليوم',
   'home.dueTotal': 'بطاقة · ~{minutes} د',
@@ -282,7 +281,6 @@ export const ar: Catalog = {
   'review.comingUp': 'القادم',
   'review.tomorrowShort': 'غدًا',
 
-  // Decks (05), Browse (06), the create modals (10) and the card editor.
   'home.newDeck': 'رزمة جديدة',
   'dialog.cancel': 'إلغاء',
   'undo.undone': 'تم التراجع: {what}',
@@ -554,7 +552,6 @@ export const ar: Catalog = {
   'noteTypeChange.change': 'غيّر النوع',
   'topics.placeholder': 'أضف مواضيع…',
   'topics.remove': 'أزل {topic}',
-  // Topics (03), the topic page (04), material and the document viewer (04b).
   'topics.subtitle': 'كل وسم موضوع. هنا تعيش المادة المرجعية، وتتشاركها كل رزمة تستخدم الوسم.',
   'topics.countTopics':
     '{count, plural, zero {لا مواضيع} one {موضوع واحد} two {موضوعان} few {# مواضيع} many {# موضوعًا} other {# موضوع}}',
@@ -723,7 +720,6 @@ export const ar: Catalog = {
   'newTopic.browseFiles': 'أو تصفح الملفات',
   'review.edit': 'عدّل',
 
-  // Phone layouts (W5b).
   'shell.more': 'المزيد',
   'shell.tabAi': 'الذكاء',
   'shell.review': 'المراجعة',
@@ -732,7 +728,6 @@ export const ar: Catalog = {
   'home.all': 'الكل',
   'review.tapToReveal': 'المس أي مكان لكشف الإجابة',
   'review.done': 'تم',
-  // Settings (08), Stats (07) and the Anki import (15).
   'settings.general': 'عام',
   'settings.review': 'المراجعة',
   'settings.appearance': 'المظهر',

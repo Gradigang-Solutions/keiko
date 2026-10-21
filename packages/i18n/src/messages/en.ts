@@ -1,10 +1,4 @@
-/**
- * English, the source language: every message, complete. Other catalogs translate some or all of
- * these keys and fall back to English for the rest. Messages are ICU MessageFormat
- * (`{count, plural, one {# card} other {# cards}}`).
- */
 export const en = {
-  // The shell.
   'screen.home': 'Home',
   'screen.decks': 'Decks',
   'screen.deck': 'Deck',
@@ -56,7 +50,6 @@ export const en = {
   'connect.later': 'You can disconnect it at any time in Settings › Connected apps.',
   'startup.useHere': 'Use here',
 
-  // Signing in (13 · O1) and recovery (server.md §3.1).
   'signIn.headline': 'Learn anything, and keep it.',
   'signIn.promise': 'Spaced repetition that works offline, on all your devices.',
   'signIn.title': 'Sign in to sync',
@@ -102,7 +95,6 @@ export const en = {
   'recoveryKey.saved': 'I’ve saved my recovery key',
   'recoveryKey.continue': 'Continue',
 
-  // Attaching a library made without an account (server.md §3.4).
   'anotherAccount.title': 'Another account is active',
   'anotherAccount.body':
     'This library is {library}’s, but {active} is the account active in this browser. It won’t sync until you choose.',
@@ -119,7 +111,6 @@ export const en = {
   'attach.useAccount': 'Use the account’s library',
   'attach.useAccountHint': 'This device’s changes are dropped. A backup is kept.',
 
-  // Sync status, in the sidebar (14).
   'sync.signedOut': 'Sign in to sync',
   'sync.signInAgain': 'Sign in again to sync',
   'sync.thisDeviceOnly': 'On this device only',
@@ -137,7 +128,6 @@ export const en = {
   'sync.afterReview': 'A review is in progress: Keiko syncs once it ends.',
   'sync.now': 'Sync now',
 
-  // A library replaced while this device has changes of its own.
   'replaced.title': 'Your account’s library was replaced',
   'replaced.body':
     'Another device uploaded its library, or an earlier version was restored. This device has {count, plural, one {# change} other {# changes}} the account doesn’t.',
@@ -148,7 +138,6 @@ export const en = {
     'The account’s library becomes this one. Your other devices each keep a copy of theirs first.',
   'sync.replaced': 'Your account’s library was replaced',
 
-  // Y1 · Syncing.
   'syncing.title': 'Syncing…',
   'syncing.download': 'Downloading changes',
   'syncing.prepare': 'Preparing your cards',
@@ -159,13 +148,9 @@ export const en = {
   'syncing.keepUsing': 'You can keep using Keiko meanwhile.',
   'syncing.hide': 'Hide',
 
-  // Y2 · Synced.
   'synced.title': 'Synced',
   'synced.summary': '{incoming, plural, one {# change} other {# changes}} from your other devices.',
 
-  // Y3 · Conflicts.
-
-  // Typed confirmations (sync.md §4).
   'confirm.discardTitle': 'Download from the server?',
   'confirm.discardBody':
     'This library becomes your account’s, and this device’s changes that aren’t on the server are dropped. A backup is kept on this device. Type {word} to confirm.',
@@ -174,14 +159,12 @@ export const en = {
     'Your account’s library becomes this device’s. Your other devices download it at their next sync, each keeping a copy of its library first. Type {word} to confirm.',
   'confirm.cancel': 'Cancel',
 
-  // Errors from commands, by code.
   'error.failed': 'That didn’t work. Try again.',
 
-  // 01 · Home.
   'home.greeting':
     '{time, select, morning {Good morning} afternoon {Good afternoon} other {Good evening}}{name, select, none {.} other {, {name}.}}',
   'home.summary':
-    '{reviews, plural, one {# card} other {# cards}} across {decks, plural, one {# deck} other {# decks}} today — about {minutes, plural, one {# minute} other {# minutes}}.',
+    '{reviews, plural, one {# card} other {# cards}} across {decks, plural, one {# deck} other {# decks}} today - about {minutes, plural, one {# minute} other {# minutes}}.',
   'home.summaryNothing': 'Nothing is due today.',
   'home.dueToday': 'Due today',
   'home.dueTotal': '{cards, plural, one {card} other {cards}} · ~{minutes} min',
@@ -228,7 +211,6 @@ export const en = {
   'home.resume': 'Resume',
   'home.endSession': 'End',
 
-  // Custom session (01, §4.2).
   'custom.title': 'Custom session',
   'custom.body': 'Study cards outside today’s queue.',
   'custom.scope': 'Cards from',
@@ -268,7 +250,6 @@ export const en = {
   'flag.turquoise': 'Turquoise',
   'flag.purple': 'Purple',
 
-  // Create modals (10).
   'dialog.cancel': 'Cancel',
   'undo.undone': 'Undone: {what}',
   'undo.redone': 'Redone: {what}',
@@ -337,7 +318,6 @@ export const en = {
   'color.rose': 'Rose',
   'color.grey': 'Grey',
 
-  // 05 · Decks.
   'decks.filter': 'Filter decks…',
   'decks.none': 'No decks yet',
   'decks.noMatch': 'No decks match',
@@ -434,7 +414,6 @@ export const en = {
   'settings.graduatingInterval': 'Graduating interval',
   'settings.easyInterval': 'Easy interval',
 
-  // 06 · Browse.
   'browse.query': 'Card query',
   'browse.queryPlaceholder': 'tag:biology::krebs-cycle* deck:"Molecular Biology" is:due',
   'browse.count': '{count, plural, one {# card} other {# cards}}',
@@ -508,7 +487,6 @@ export const en = {
   'browse.restoreEditor': 'Leave full screen',
   'browse.closeEditor': 'Close the editor',
 
-  // The Markdown field (06, 10).
   'card.playSound': 'Play sound',
   'editor.write': 'Write',
   'editor.split': 'Split',
@@ -551,7 +529,6 @@ export const en = {
   'noteTypeChange.change': 'Change type',
   'topics.placeholder': 'Add topics…',
   'topics.remove': 'Remove {topic}',
-  // Topics (03), the topic page (04), material and the document viewer (04b).
   'topics.subtitle':
     'Every tag is a topic. Reference material lives here, so any deck using the tag shares it.',
   'topics.countTopics': '{count, plural, one {# topic} other {# topics}}',
@@ -712,7 +689,6 @@ export const en = {
   'doc.unavailable':
     'This document isn’t on this device yet, and it can’t be fetched now. It downloads once you’re online and signed in.',
 
-  // 02 · Review.
   'review.end': 'End session',
   'review.home': 'Home',
   'review.done': 'Done',
@@ -777,8 +753,6 @@ export const en = {
   'review.comingUp': 'Coming up',
   'review.tomorrowShort': 'Tomorrow',
 
-  // Command titles (`command.<id>`) and setting titles (`setting.<key>`): the palette, menus and
-  // Settings show these. The registry's English titles are what AI and MCP see.
   'command.app.undo': 'Undo',
   'command.app.redo': 'Redo',
   'command.nav.home.open': 'Go to Home',
@@ -1006,7 +980,6 @@ export const en = {
   'setting.sync.auto': 'Sync automatically',
   'setting.sync.live': 'Live sync',
   'setting.sync.media': 'Sync media',
-  // Settings (08), Stats (07) and the Anki import (15).
   'settings.general': 'General',
   'settings.review': 'Review',
   'settings.appearance': 'Appearance',
@@ -1480,7 +1453,6 @@ export const en = {
   'more.import': 'Import from Anki',
   'decks.import': 'Import .apkg',
   'decks.importShort': 'Import',
-  // Search (11), the command palette (12), onboarding and empty Home (13).
   'search.title': 'Search',
   'search.filter.all': 'All',
   'search.filter.cards': 'Cards',
@@ -1664,7 +1636,6 @@ export const en = {
   'settings.feature.chat': 'Ask AI',
   'settings.feature.generation': 'Generation',
   'settings.feature.test': 'Test',
-  // Ask AI (09).
   'screen.ai': 'Ask AI',
   'command.nav.ai.open': 'Go to Ask AI',
   'command.ai.chat.new': 'New chat',
@@ -1772,13 +1743,11 @@ export const en = {
   'ask.kind.topic': 'New topic',
   'ask.kind.change': 'Change',
   'ask.fromChat': 'From the chat “{title}”',
-  // Browse's cid: terms, and proposal: terms (a proposal's Browse these cards).
   'browse.field.cid': 'Cards',
   'browse.cidCount': '{count, plural, one {# chosen} other {# chosen}}',
   'browse.field.proposal': 'Proposal',
   'browse.proposalWhole': 'all its changes',
   'browse.proposalItem': 'one change',
-  // What a proposal changes (09d).
   'ask.kind.reset': 'Reset',
   'ask.kind.dueDate': 'Due date',
   'ask.kind.move': 'Move',
@@ -1834,7 +1803,6 @@ export const en = {
   'ask.impact.listed': 'The first {count} of {total} are listed.',
   'ask.applyNow': 'Apply',
   'ask.moreChanges': '{count, plural, one {# more change} other {# more changes}}',
-  // Ask AI's activity line and material in proposals.
   'ask.toolSentBack': 'Sent back',
   'ask.activity.reads': 'looked up {count, plural, one {# thing} other {# things}}',
   'ask.activity.searches': 'searched the web {count, plural, one {once} other {# times}}',
@@ -1848,7 +1816,6 @@ export const en = {
   'ask.kind.material.link': 'New link',
   'ask.kind.material.document': 'New document',
   'ask.kind.material.image': 'New picture',
-  // Pending changes (16).
   'command.ui.pendingChanges.open': 'Review pending changes',
   'ask.pending': 'Pending changes',
   'shell.pending': 'Pending changes',
@@ -1860,7 +1827,6 @@ export const en = {
   'ask.fromClient': 'From {client}',
   'ask.fromAi': 'From the AI',
   'ask.pendingCount': '{count, plural, one {# pending change} other {# pending changes}}',
-  // Model and effort in the composer; the request log's cache columns.
   'command.settings.ai.effort.set': 'Effort for a feature',
   'ask.model': 'Model',
   'ask.modelTitle': 'Model for Ask AI on this device',
@@ -1868,7 +1834,6 @@ export const en = {
     'How much the model thinks before it answers: more is slower and uses more tokens.',
   'settings.logCacheRead': 'Cache read',
   'settings.logCacheWritten': 'Cache write',
-  // Effort levels, each provider's names.
   'ask.level.low': 'Low',
   'ask.level.light': 'Light',
   'ask.level.medium': 'Medium',
@@ -1877,7 +1842,7 @@ export const en = {
   'ask.level.extraHigh': 'Extra high',
   'ask.level.max': 'Max',
   'ask.effortLevel': '{level} effort',
-  // What each model is for, in the composer's menu (keep in step with `models` in @keiko/ai).
+  // Keep in step with `models` in @keiko/ai.
   'ask.modelAbout.claude-haiku-5-5': 'Fastest and cheapest, for quick answers',
   'ask.modelAbout.claude-sonnet-5-5': 'Balanced: quick, and thorough enough for most work',
   'ask.modelAbout.claude-opus-5-5': 'Deep reasoning for harder work',
@@ -1886,15 +1851,12 @@ export const en = {
   'ask.modelAbout.gpt-6.1-sol': 'Balanced: quick, and thorough enough for most work',
   'ask.modelAbout.gpt-6-astra': 'The most capable, for harder work; costs the most',
   'ask.effortTitle': 'Effort',
-  // A proposed setting's values.
   'ask.valueOn': 'On',
   'ask.valueOff': 'Off',
-  // A long chat whose cache expired.
   'ask.coldTokens': '≈ {count} tokens',
   'ask.coldTokensShort': '≈ {count}',
   'ask.coldHint':
     'This chat’s cache has expired: your next message sends about {count} tokens. A new chat costs less.',
-  // Explanations and fixes (02, 04b).
   'ask.explain': 'Explanation',
   'ask.closeExplain': 'Close explanation',
   'ask.explainProvenance': 'Explanation · grounded in your topic material',

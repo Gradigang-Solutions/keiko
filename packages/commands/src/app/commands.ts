@@ -8,15 +8,8 @@ export const appUndo = defineCommand({
   title: 'Undo',
   schema: z
     .object({
-      /**
-       * Only a step made in this interface (`review:<sessionId>`): Review's Undo takes back the
-       * session's grades and actions, never a change made elsewhere before.
-       */
       scope: z.string().min(1).max(200).optional(),
-      /**
-       * Only this step, however long ago it was made (Settings → History). Without it, a step
-       * more than 10 minutes old isn't undone: the result says what it is (`old`).
-       */
+      /** Without it, a step more than 10 minutes old isn't undone (`old`). */
       runId: z.string().min(1).max(200).optional(),
     })
     .optional(),
@@ -27,7 +20,6 @@ export const appUndo = defineCommand({
   async execute(params, ctx) {
     const outcome = await ctx.history.undo(ctx, params ?? {})
     if (!outcome) throw new CommandError('unavailable', 'Nothing to undo')
-    // Which command it took back, left or dropped: the interface says so ("Undone: Move cards").
     return outcome
   },
 })

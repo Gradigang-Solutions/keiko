@@ -11,13 +11,12 @@ import {
 import { CommandError } from '../errors.ts'
 import { requireTopic } from '../content/lookup.ts'
 
-/** The interface to navigate in; an adapter without one (MCP, tests that don't need it) can't. */
+/** An adapter without one (MCP) can't navigate. */
 function ui(services: Services): UiService {
   if (!services.ui) throw new CommandError('unavailable', 'There is no screen to show')
   return services.ui
 }
 
-/** `nav.<screen>.open` for a screen that takes no params. */
 function open<const Id extends string>(
   id: Id,
   title: string,
@@ -50,7 +49,6 @@ export const navAiLogOpen = open('nav.aiLog.open', 'Open AI request log', null, 
 export const navAiOpen = defineCommand({
   id: 'nav.ai.open',
   title: 'Go to Ask AI',
-  /** Without a chat, a new one. */
   schema: z.object({ chatId: id.optional() }).optional(),
   writes: false,
   ai: 'never',
@@ -73,7 +71,6 @@ export const navMoreOpen = open(
 export const navSettingsOpen = defineCommand({
   id: 'nav.settings.open',
   title: 'Open Settings',
-  /** Without a section, the first (on a phone, the index of sections). */
   schema: z.object({ section: z.enum(settingsSections).optional() }).optional(),
   writes: false,
   ai: 'never',
@@ -87,7 +84,6 @@ export const navSettingsOpen = defineCommand({
 export const navTopicsOpen = defineCommand({
   id: 'nav.topics.open',
   title: 'Go to Topics',
-  // A deck shows only its cards' topics (Decks: "All" topics of a deck); without one, every topic.
   schema: z.object({ deckId: id.optional() }).optional(),
   writes: false,
   ai: 'never',
@@ -102,13 +98,12 @@ export const navTopicsOpen = defineCommand({
   },
 })
 
-/** The longest query Browse opens on (it's in the screen's URL). */
+/** It's in the screen's URL. */
 export const BROWSE_QUERY_MAX = 20_000
 
 export const navBrowseOpen = defineCommand({
   id: 'nav.browse.open',
   title: 'Go to Browse',
-  // A query shows those cards (a deck's, a topic's); without one, every card.
   schema: z.object({ query: z.string().max(BROWSE_QUERY_MAX).optional() }).optional(),
   writes: false,
   ai: 'never',

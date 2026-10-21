@@ -1,14 +1,7 @@
-/*
- * Card content (rendered Markdown, imported HTML) in Keiko's reading style. A note type's own
- * styles, scoped to its card, come after and win where they say something.
- */
 .card-face {
   overflow-wrap: anywhere;
 }
-/*
- * Centred, as Anki's default `.card` style has it. Without any weight (`:where`): a note type's
- * own `text-align` wins wherever it says one.
- */
+/* No weight (`:where`): a note type's own `text-align` wins. */
 :where(.card-face) {
   text-align: center;
 }
@@ -51,7 +44,6 @@
   max-width: 100%;
   height: auto;
 }
-/* A drawing (a pitch accent graph) sits in the text as in Anki, at the size it sets itself. */
 .card-face svg {
   display: inline-block;
   max-width: 100%;
@@ -100,10 +92,7 @@
   font-weight: 600;
   color: var(--accent-text);
 }
-/*
- * KaTeX draws math at 1.21em, sized for body fonts with a large x-height; beside Newsreader's
- * smaller one that reads oversized and spreads the lines it's on.
- */
+/* KaTeX's 1.21em reads oversized beside Newsreader's small x-height. */
 .card-face .katex {
   font-size: 1.1em;
 }
@@ -129,10 +118,6 @@
   border: 1px dashed var(--line);
   background: var(--pane);
 }
-/*
- * A sound: a round button that plays or pauses it (`useSoundButtons`), its ring filling as it
- * plays. Sized with the card's text, a little taller than a line of it.
- */
 .card-face .keiko-sound {
   --progress: 0;
   display: inline-flex;
@@ -161,7 +146,6 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-/* The ring: the share played. */
 .card-face .keiko-sound-play::before {
   content: '';
   position: absolute;
@@ -170,7 +154,6 @@
   background: conic-gradient(var(--accent) calc(var(--progress) * 1turn), transparent 0);
   mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
 }
-/* The icon: play, or pause while playing. Never mirrored. */
 .card-face .keiko-sound-play::after {
   content: '';
   width: 46%;
@@ -182,19 +165,14 @@
 .card-face .keiko-sound[data-playing='true'] .keiko-sound-play::after {
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 4.5h4.5v15H6zm7.5 0H18v15h-4.5z'/%3E%3C/svg%3E");
 }
-/*
- * Colours a card sets, fit to the theme (`themeColors` in `packages/markdown`): text lightness held
- * between these bounds, so it reads on the paper, and a highlight behind the theme's ink no
- * lighter than this. On light paper, text no lighter than a mid tone; on dark, no darker.
- */
+/* Bounds for fitting a card's own colours to the theme (`themeColors`). */
 .card-face {
-  /* A drawing's white fill takes the card's paper (`themedPaint`). */
   --card-paper: var(--surface);
   --card-ink-l-min: 0;
   --card-ink-l-max: 0.55;
   --card-highlight-l-max: 1;
 }
-/* A preview's own theme's mode (`data-theme`, Settings → Note types) over the app's. */
+/* A preview's own theme (`data-theme`) wins over the app's. */
 :is(.dark, [data-theme='dark']) .card-face {
   --card-ink-l-min: 0.74;
   --card-ink-l-max: 1;
@@ -205,11 +183,6 @@
   --card-ink-l-max: 0.55;
   --card-highlight-l-max: 1;
 }
-/*
- * Pictures on a dark theme (`useImageKinds`): a drawing on white turns light on dark, its colours'
- * hues kept (white goes to about the paper's dark: the theme's `--drawing-invert`); a photo is
- * dimmed a little and rounded so it doesn't glare.
- */
 :is(.dark, [data-theme='dark']) .card-face img[data-kind='diagram'] {
   filter: invert(var(--drawing-invert)) hue-rotate(180deg);
 }
