@@ -22,7 +22,7 @@ import { MarkdownField } from '@/features/editor'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useNarrow, usePhone } from '@/lib/phone'
 import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
 import { Placeholder } from '@/components/Placeholder'
 import { SidePanel } from '@/components/SidePanel'
@@ -55,12 +55,17 @@ function useTopic(topicId: string) {
   return useQueryOrNull('topic.get', { topicId }, [useMinute()])
 }
 
-export function useSidePanel(): { open: boolean; width: number } {
-  const open = useView('topic.sidePanel')
+export function useSidePanel(): { open: boolean; width: number; overlay: boolean } {
+  const overlay = useNarrow()
+  const [overlayOpen, setOverlayOpen] = useState(false)
+  const docked = useView('topic.sidePanel')
+  const open = overlay ? overlayOpen : docked
   const width = useView('topic.sidePanelWidth')
-  useUiAction('sidePanel.set', ({ open: wanted }) => saveView('topic.sidePanel', wanted ?? !open))
+  useUiAction('sidePanel.set', ({ open: wanted }) =>
+    overlay ? setOverlayOpen(wanted ?? !open) : saveView('topic.sidePanel', wanted ?? !open),
+  )
   useUiAction('sidePanel.resize', ({ width: next }) => saveView('topic.sidePanelWidth', next))
-  return { open, width }
+  return { open, width, overlay }
 }
 
 export function TopicTreePanel({
@@ -69,7 +74,7 @@ export function TopicTreePanel({
   className,
 }: {
   currentId: string
-  panel: { open: boolean; width: number }
+  panel: { open: boolean; width: number; overlay: boolean }
   className?: string
 }) {
   const t = useT()
@@ -81,7 +86,7 @@ export function TopicTreePanel({
       title={t('screen.topics')}
       toggleLabel={t('topic.showTree')}
       resizeLabel={t('topic.resizeTree')}
-      wideOnly
+      overlay={panel.overlay}
       {...(className ? { className } : {})}
       actions={
         <button
@@ -97,7 +102,12 @@ export function TopicTreePanel({
         </button>
       }
     >
-      <TopicTree currentId={currentId} />
+      <TopicTree
+        currentId={currentId}
+        {...(panel.overlay && {
+          onOpen: () => void bus.execute('ui.sidePanel.set', { open: false }).catch(console.error),
+        })}
+      />
     </SidePanel>
   )
 }

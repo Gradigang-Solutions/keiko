@@ -13,7 +13,7 @@ export function SidePanel({
   toggleLabel,
   resizeLabel,
   actions,
-  wideOnly = false,
+  overlay = false,
   className,
   children,
 }: {
@@ -23,7 +23,7 @@ export function SidePanel({
   toggleLabel: string
   resizeLabel: string
   actions?: ReactNode
-  wideOnly?: boolean
+  overlay?: boolean
   className?: string
   children: ReactNode
 }) {
@@ -52,6 +52,16 @@ export function SidePanel({
     }
   }, [dragging, bus])
 
+  useEffect(() => {
+    if (!overlay || !open) return
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape')
+        void bus.execute('ui.sidePanel.set', { open: false }).catch(console.error)
+    }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [overlay, open, bus])
+
   const toggle = (floating: boolean) => (
     <button
       type="button"
@@ -68,28 +78,31 @@ export function SidePanel({
     </button>
   )
 
-  if (!open)
-    return (
-      <div className={cn('relative z-20 w-0 shrink-0', wideOnly && 'max-lg:hidden')}>
-        {toggle(true)}
+  if (!open) return <div className="relative z-20 w-0 shrink-0">{toggle(true)}</div>
+  const aside = (
+    <aside
+      className={cn(
+        'flex h-full flex-col border-e border-line-soft',
+        overlay ? 'absolute inset-y-0 start-0 bg-surface shadow-lg' : 'bg-pane/60',
+      )}
+      {...(overlay && { style: { width } })}
+    >
+      <div className="flex h-12 shrink-0 items-center gap-1 ps-4 pe-2">
+        <h2 className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink-1">{title}</h2>
+        {actions}
+        {toggle(false)}
       </div>
-    )
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">{children}</div>
+    </aside>
+  )
+  if (overlay) return <div className={cn('relative z-30 w-0 shrink-0', className)}>{aside}</div>
   return (
     <div
       ref={panel}
-      className={cn('relative shrink-0', wideOnly && 'max-lg:hidden', className)}
+      className={cn('relative shrink-0', className)}
       style={{ width: dragging ?? width }}
     >
-      <aside className="flex h-full flex-col border-e border-line-soft bg-pane/60">
-        <div className="flex h-12 shrink-0 items-center gap-1 ps-4 pe-2">
-          <h2 className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink-1">
-            {title}
-          </h2>
-          {actions}
-          {toggle(false)}
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">{children}</div>
-      </aside>
+      {aside}
       <div
         role="separator"
         aria-orientation="vertical"
