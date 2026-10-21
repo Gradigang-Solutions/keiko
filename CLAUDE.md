@@ -10,17 +10,17 @@ Work on a branch per task; changes reach `main` through a pull request (`gh pr c
 
 ```
 apps/
-  server/         the server (Hono; a SQLite file per user, Postgres for accounts and devices, Garage): sync API, accounts (Better Auth), devices, files, backups
+  server/         the server (Hono; a SQLite file per user, Postgres for accounts and devices, Garage): sync API, accounts (Better Auth), devices, files, chats, the MCP endpoint
   web/            web app (current focus)
   mcp/            the MCP server: queries and commands as tools on a library per user, mounted by the server at `/mcp`
   mobile/         later: React Native (Expo)
 packages/
   core/           domain model, tables and row shapes, derived data, FSRS scheduling — no framework code
-  commands/       command + query registry and the bus — no framework code
+  commands/       command + query registry and the bus, and the AI tools, chats and views built on them — no framework code
   data/           storage-neutral: the sync engine, the sync server's rules, and a test sync server
   store-sqlite/   the store on SQLite (Store / DeviceStore) over a synchronous driver: node:sqlite, opfs-sahpool in the web app's worker, expo-sqlite later
   anki/           Anki package reader (.apkg, .colpkg, every generation) — no framework code; Node adapter in `anki/node`
-  ai/             providers, prompts, tool definitions generated from the registry
+  ai/             AI providers, the agent loop, prompts
   markdown/       Markdown + KaTeX + HTML rendering and sanitising
   i18n/           interface languages: message catalogs (FormatJS), language resolution, direction
   tokens/         design tokens for CSS and React Native
@@ -63,8 +63,8 @@ Rules:
 - No `Date.now()`, `Math.random()` or id generation inside `execute`: use `ctx.clock` and `ctx.ids`, so previews and tests are predictable and every row a run writes carries the run's HLC.
 - All writes go through the `ctx.store` transaction (`put`, `patch`, `delete`). A command writes only the rows it means to change: a written row syncs whole and wins over older versions of it. A command that calls another uses `ctx.execute`.
 - Long-running commands report progress via `ctx.progress` and honour `ctx.signal`.
-- Interfaces only call `bus.execute(id, params)`. They contain no business logic.
-- Reads go through the store, never through commands. Components subscribe to the store to re-render. Adapters that can't subscribe (AI, MCP) use read-only **queries** registered alongside commands (same shape, read verbs: `get`, `list`, `search`, `count`).
+- Interfaces only call the bus: `bus.execute(id, params)` for commands, queries for reads. They contain no business logic.
+- Reads never go through commands: they are read-only **queries** registered alongside commands (same shape, read verbs: `get`, `list`, `search`, `count`). Screens read them with `useQuery`, which re-runs a query when the tables it read change; the AI and MCP call the same queries.
 - Cross-cutting concerns (validation, availability, actor permissions, confirmation, undo history, logging) belong in bus middleware, not in individual commands. `ctx.actor` says who is calling.
 - When adding a command, register it in `packages/commands/src/registry.ts` (the typed command map is derived from it, so calls are checked at compile time), and add it to `docs/commands/`.
 
@@ -86,7 +86,7 @@ What to write:
 - Queries are tested the same way, through the bus.
 - Use fakes (in-memory implementations) for external services. Do not use mocks or assert on call counts or internal function calls.
 - Sync correctness may use property-based tests (any order of concurrent histories must reach the same state).
-- End-to-end tests only for the few critical flows listed in `tests/e2e/`. Do not add new ones unless I ask.
+- There are no end-to-end tests. Do not add any unless I ask.
 
 What not to do:
 
@@ -112,7 +112,7 @@ Before adding more than 3 tests in one task, stop and tell me which ones you pla
 
 `apps/web/src` has five folders, each importing only from the ones before it:
 
-- `lib/`: code over the device with no UI (`useDevice`, `useRead`, `useT`, formatting, views, files, auth).
+- `lib/`: code over the device with no UI (`useDevice`, `useQuery`, `useT`, formatting, views, files, auth).
 - `theme/`: the theme, appearance and fonts.
 - `components/`: app components shared by several features (deck tile, deck select, drop zone, card face…); shadcn's primitives stay in `packages/ui-web`.
 - `features/<name>/`: one folder per screen or flow (home, review, topics, settings, sync, editor…), flat. Another folder reaches a feature only through its `index.ts`, which exports what really belongs to it; a piece two features need goes to `components/` or `lib/`.
