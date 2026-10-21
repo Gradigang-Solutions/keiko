@@ -44,7 +44,7 @@ import { cn } from 'cn'
 import { MoreHorizontal, Pin } from 'lucide-react'
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 
@@ -70,19 +70,12 @@ function Items({
   onOpen: (open: Open) => void
 }) {
   const t = useT()
-  const { bus } = useDevice()
-  const fail = (error: unknown) => reportFailure(t, error)
+  const run = useRun()
   return (
     <>
       <Item onSelect={() => onOpen('rename')}>{t('topic.rename')}</Item>
       <Item onSelect={() => onOpen('merge')}>{t('topic.merge')}</Item>
-      <Item
-        onSelect={() =>
-          void bus
-            .execute(topic.pinned ? 'topic.unpin' : 'topic.pin', { topicId: topic.id })
-            .catch(fail)
-        }
-      >
+      <Item onSelect={() => run(topic.pinned ? 'topic.unpin' : 'topic.pin', { topicId: topic.id })}>
         {topic.pinned ? t('topic.unpin') : t('topic.pin')}
       </Item>
       <Separator />
@@ -103,7 +96,7 @@ export function PinToggle({
   className?: string
 }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const label = topic.pinned ? t('topic.unpin') : t('topic.pin')
   return (
     <button
@@ -119,11 +112,7 @@ export function PinToggle({
           'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden',
         className,
       )}
-      onClick={() =>
-        void bus
-          .execute(topic.pinned ? 'topic.unpin' : 'topic.pin', { topicId: topic.id })
-          .catch((error: unknown) => reportFailure(t, error))
-      }
+      onClick={() => run(topic.pinned ? 'topic.unpin' : 'topic.pin', { topicId: topic.id })}
     >
       <Pin className={cn(topic.pinned && 'fill-current')} />
     </button>

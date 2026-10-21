@@ -19,7 +19,7 @@ import { cn } from 'cn'
 import { MoreHorizontal, Pencil, Search, SquarePen, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -101,16 +101,14 @@ function ChatRow({ chat, current }: { chat: ChatSummary; current: boolean }) {
   const t = useT()
   const format = useFormat()
   const phone = usePhone()
-  const { bus } = useDevice()
+  const run = useRun()
   const [renaming, setRenaming] = useState(false)
   const [title, setTitle] = useState(chat.title)
   const save = () => {
     setRenaming(false)
     const next = title.trim()
     if (!next || next === chat.title) return setTitle(chat.title)
-    void bus
-      .execute('ai.chat.rename', { chatId: chat.id, title: next })
-      .catch((error: unknown) => reportFailure(t, error))
+    run('ai.chat.rename', { chatId: chat.id, title: next })
   }
   if (renaming) {
     return (
@@ -151,7 +149,7 @@ function ChatRow({ chat, current }: { chat: ChatSummary; current: boolean }) {
         onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
           event.preventDefault()
-          void bus.execute('nav.ai.open', { chatId: chat.id }).catch(console.error)
+          run('nav.ai.open', { chatId: chat.id })
         }}
       >
         <span dir="auto" className="min-w-0 flex-1 truncate">
@@ -176,7 +174,7 @@ export function ChatList({
   className?: string
 }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const phone = usePhone()
   const chats = useQuery('ai.chat.list', undefined)
   const now = useMinute() * 60_000
@@ -189,9 +187,7 @@ export function ChatList({
       {!phone && (
         <button
           type="button"
-          onClick={() =>
-            void bus.execute('nav.ai.open', { chatId: crypto.randomUUID() }).catch(console.error)
-          }
+          onClick={() => run('nav.ai.open', { chatId: crypto.randomUUID() })}
           className="-mb-1 flex h-8 shrink-0 items-center gap-2 rounded-md px-2.5 text-[13px] font-medium text-ink-1 hover:bg-pane"
         >
           <SquarePen className="size-3.5 text-ink-3" />

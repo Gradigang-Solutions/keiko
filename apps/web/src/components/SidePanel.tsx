@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 import { PanelLeft } from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import { useDevice } from '@/lib/deviceContext'
+import { useRun } from '@/lib/errors'
 
 const MIN_WIDTH = 200
 const MAX_WIDTH = 480
@@ -78,7 +78,7 @@ export function SidePanelToggle({
   peek?: Peek
   className?: string
 }) {
-  const { bus } = useDevice()
+  const run = useRun()
   return (
     <button
       type="button"
@@ -94,7 +94,7 @@ export function SidePanelToggle({
         onPointerEnter: peek.hold,
         onPointerLeave: peek.release,
       })}
-      onClick={() => void bus.execute('ui.sidePanel.set').catch(console.error)}
+      onClick={() => run('ui.sidePanel.set')}
     >
       <PanelLeft className="size-4 rtl:-scale-x-100" />
     </button>

@@ -14,7 +14,6 @@ import { Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useFormat } from '@/lib/format'
-import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
 import { useChosenThemes } from '@/theme/theme'
 import { Group, SettingsPage, useSetting } from './rows'
@@ -22,6 +21,7 @@ import { ThemeSelect } from './ThemeSelect'
 import { Row, Segmented } from '@/components/SettingRow'
 import { Field, listOf, numberOf } from '@/components/StudyField'
 import { settingDefault } from '@/lib/read'
+import { useRun } from '@/lib/errors'
 
 function ownName(language: string): string {
   const name = new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language
@@ -304,20 +304,18 @@ export function ReviewSettings() {
 
 function ThemePicker() {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const [theme, setTheme] = useSetting('appearance.theme')
   const [light, setLight] = useSetting('appearance.lightTheme')
   const [dark, setDark] = useSetting('appearance.darkTheme')
   const chosen = useChosenThemes()
   const matching = theme === 'system'
   // The highlighted theme shows whatever the system's mode.
-  const preview = (id: ThemeId | null) => {
-    const run = id
-      ? bus.execute('ui.settingPreview.set', { key: 'appearance.theme', value: id })
-      : bus.execute('ui.settingPreview.clear')
-    void run.catch(console.error)
-  }
-  useEffect(() => () => void bus.execute('ui.settingPreview.clear').catch(console.error), [bus])
+  const preview = (id: ThemeId | null) =>
+    id
+      ? run('ui.settingPreview.set', { key: 'appearance.theme', value: id })
+      : run('ui.settingPreview.clear')
+  useEffect(() => () => run('ui.settingPreview.clear'), [run])
   const lightGroup = { label: t('settings.theme.light'), ids: lightThemeIds }
   const darkGroup = { label: t('settings.theme.dark'), ids: darkThemeIds }
   return (

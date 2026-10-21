@@ -1,6 +1,5 @@
 import { CheckCheck } from 'lucide-react'
 import { BarSeries } from '@/components/Series'
-import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
@@ -8,22 +7,20 @@ import { Button } from '@keiko/ui-web/components/button'
 import { usePhone } from '@/lib/phone'
 import { useKeyboard } from '@/lib/shortcuts'
 import { DoneBar } from './SessionComplete'
+import { useRun } from '@/lib/errors'
 
 export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
   useKeyboard()
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const phone = usePhone()
   const forecast = useQuery('review.forecast.get', { days: 8 })
   const days = forecast?.slice(1)
   const wait = nextDueAt === null ? null : nextDueAt - Date.now()
   return (
     <div className="flex h-dvh px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] flex-col overflow-hidden bg-paper">
-      <DoneBar
-        label={t('review.allDecks')}
-        onHome={() => void bus.execute('nav.home.open').catch(console.error)}
-      />
+      <DoneBar label={t('review.allDecks')} onHome={() => run('nav.home.open')} />
       <div className="flex flex-1 justify-center overflow-y-auto px-4 pt-10 pb-[max(env(safe-area-inset-bottom),2rem)] sm:px-6 sm:pt-[72px] sm:pb-16">
         <div className="flex w-full max-w-[560px] flex-col gap-6">
           <div className="flex flex-col items-center gap-3 text-center">
@@ -40,10 +37,7 @@ export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
             </p>
           </div>
           {phone && (
-            <Button
-              className="order-last h-11 w-full"
-              onClick={() => void bus.execute('nav.home.open').catch(console.error)}
-            >
+            <Button className="order-last h-11 w-full" onClick={() => run('nav.home.open')}>
               {t('review.done')}
             </Button>
           )}

@@ -26,7 +26,7 @@ import { Check, Laptop, LoaderCircle, RefreshCw, Smartphone, TriangleAlert } fro
 import { useEffect, useState } from 'react'
 import { SignInDialog, useFreshSignIn } from '@/features/account'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { saveFile } from '@/lib/files'
 import { libraryLabel } from '@/lib/libraries'
 import { reloadLibrary, useOpenLibrary } from '@/lib/openLibrary'
@@ -110,6 +110,7 @@ function LibraryNameRow() {
 function AccountGroup() {
   const t = useT()
   const device = useDevice()
+  const run = useRun()
   const sync = useSync()
   const account = useQuery('account.get', undefined)
   if (!account?.userId) return null
@@ -119,8 +120,8 @@ function AccountGroup() {
       .execute('account.signOut', undefined, { confirmed: true })
       .then(() => sync.accountChanged())
       .catch((error: unknown) => reportFailure(t, error))
-  const editProfile = () => void device.bus.execute('ui.profileEditor.open').catch(console.error)
-  const newKey = () => void device.bus.execute('ui.recoveryKey.replace').catch(console.error)
+  const editProfile = () => run('ui.profileEditor.open')
+  const newKey = () => run('ui.recoveryKey.replace')
   return (
     <Group title={t('settings.group.account')}>
       <div className="flex flex-wrap items-center gap-4 border-b border-line-soft px-4 py-4 sm:px-5">

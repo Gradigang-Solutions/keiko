@@ -24,7 +24,6 @@ import {
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useAskAi } from '@/lib/askAi'
-import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -33,6 +32,7 @@ import type { DeckNode } from '@/lib/decks'
 import { masteryTone } from '@/components/Topic'
 import { questionOf } from '@/lib/cards'
 import { DeckTile } from '@/components/DeckTile'
+import { useRun } from '@/lib/errors'
 
 type Results = QueryMap['search.results.get']['result']
 
@@ -79,7 +79,7 @@ export function SearchDialog() {
   const t = useT()
   const phone = usePhone()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const askAi = useAskAi()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -104,9 +104,9 @@ export function SearchDialog() {
   const topics = useQuery('topic.list', open && !needle ? { sort: 'studied' } : null)
   const decks = useQuery('deck.list', open && !needle ? undefined : null)
 
-  const run = (execute: () => Promise<unknown>) => {
+  const go: typeof run = (...call) => {
     setOpen(false)
-    void execute().catch(console.error)
+    run(...call)
   }
   const askAboutQuery = () => {
     const text = query.trim()
@@ -131,7 +131,7 @@ export function SearchDialog() {
           title: topic.path,
           mono: true,
           detail: topic.title ?? undefined,
-          open: () => run(() => bus.execute('nav.topic.open', { topicId: topic.id })),
+          open: () => go('nav.topic.open', { topicId: topic.id }),
         })
       }
       const flat: DeckNode[] = []
@@ -151,7 +151,7 @@ export function SearchDialog() {
           group: 'recent',
           icon: <DeckTile deck={deck} size={22} />,
           title: deck.path.split('::').join(' · '),
-          open: () => run(() => bus.execute('nav.deck.open', { deckId: deck.id })),
+          open: () => go('nav.deck.open', { deckId: deck.id }),
         })
       }
       return recent
@@ -181,7 +181,7 @@ export function SearchDialog() {
               {format.percent(topic.mastery / 100)}
             </span>
           ) : undefined,
-        open: () => run(() => bus.execute('nav.topic.open', { topicId: topic.id })),
+        open: () => go('nav.topic.open', { topicId: topic.id }),
       })
     }
     for (const item of r.material) {
@@ -202,7 +202,7 @@ export function SearchDialog() {
             )}
           </>
         ),
-        open: () => run(() => bus.execute('nav.material.open', { materialId: item.id })),
+        open: () => go('nav.material.open', { materialId: item.id }),
       })
     }
     for (const card of r.cards) {
@@ -229,7 +229,7 @@ export function SearchDialog() {
             {when && ` · ${when}`}
           </>
         ),
-        open: () => run(() => bus.execute('ui.cardEditor.open', { cardId: card.id })),
+        open: () => go('ui.cardEditor.open', { cardId: card.id }),
       })
     }
     if (r.totals.cards > r.cards.length && r.cards.length > 0) {
@@ -240,7 +240,7 @@ export function SearchDialog() {
         title: (
           <span className="text-brand-text">{t('search.allCards', { count: r.totals.cards })}</span>
         ),
-        open: () => run(() => bus.execute('nav.browse.open', { query: settled.trim() })),
+        open: () => go('nav.browse.open', { query: settled.trim() }),
       })
     }
     for (const deck of r.decks) {
@@ -250,7 +250,7 @@ export function SearchDialog() {
         icon: <DeckTile deck={deck} size={22} />,
         title: <Highlight text={deck.path.split('::').join(' · ')} needle={words} />,
         detail: deck.matching ? t('search.deckMatching', { count: deck.matching }) : undefined,
-        open: () => run(() => bus.execute('nav.deck.open', { deckId: deck.id })),
+        open: () => go('nav.deck.open', { deckId: deck.id }),
       })
     }
     const first = r.topics[0]
@@ -261,7 +261,7 @@ export function SearchDialog() {
         icon: <Plus />,
         title: t('search.newCardTagged', { topic: first.path }),
         end: <CommandKeys id="ui.newCard.open" />,
-        open: () => run(() => bus.execute('ui.newCard.open', { topicIds: [first.id] })),
+        open: () => go('ui.newCard.open', { topicIds: [first.id] }),
       })
     }
     if (askAi && found.filter === 'all') {
@@ -275,7 +275,7 @@ export function SearchDialog() {
       })
     }
     return out
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `run` and `t` follow the render
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `go` and `t` follow the render
   }, [needle, found, topics, decks, minute, settled, askAi === null])
 
   useEffect(() => setActive(0), [rows.length, needle, filter])

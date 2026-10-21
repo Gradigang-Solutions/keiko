@@ -8,7 +8,6 @@ import {
 } from '@keiko/ui-web/components/dialog'
 import { useEffect, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
-import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQueries, useQuery } from '@/lib/read'
@@ -20,6 +19,7 @@ import {
   ProposalActions,
   useProposalCount,
 } from './ProposalReview'
+import { useRun } from '@/lib/errors'
 
 type Impact = QueryMap['proposal.impact.get']['result']
 
@@ -96,7 +96,7 @@ function Section({
 
 export function PendingChanges() {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const [open, setOpen] = useState(false)
   const [log, setLog] = useState(false)
   useUiAction('pendingChanges.open', () => setOpen(true))
@@ -134,9 +134,9 @@ export function PendingChanges() {
     else if (data && data.length > 0) hadChanges.current = true
     else if (data?.length === 0 && hadChanges.current) setOpen(false)
   }, [open, data])
-  const go = (run: () => Promise<unknown>) => {
+  const go: typeof run = (...call) => {
     setOpen(false)
-    void run().catch(console.error)
+    run(...call)
   }
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -161,8 +161,8 @@ export function PendingChanges() {
               impact={impact}
               chat={chat}
               log={log}
-              onBrowse={(query) => go(() => bus.execute('nav.browse.open', { query }))}
-              onOpenChat={(chatId) => go(() => bus.execute('nav.ai.open', { chatId }))}
+              onBrowse={(query) => go('nav.browse.open', { query })}
+              onOpenChat={(chatId) => go('nav.ai.open', { chatId })}
             />
           ))}
         </div>

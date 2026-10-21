@@ -12,7 +12,7 @@ import { ChevronRight, FileText, Play, Sparkles } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useMinute, useQueries, useQuery } from '@/lib/read'
@@ -156,7 +156,7 @@ function Greeting({ decks, empty }: { decks: number | undefined; empty: boolean 
 
 function Resume() {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const minute = useMinute()
   const open = useQueries(
     async (ask) => {
@@ -182,14 +182,7 @@ function Resume() {
       <Button onClick={() => void router.navigate({ href: reviewPath(open.id) })}>
         {t('home.resume')}
       </Button>
-      <Button
-        variant="outline"
-        onClick={() =>
-          void bus
-            .execute('review.end', { sessionId: open.id })
-            .catch((e: unknown) => reportFailure(t, e))
-        }
-      >
+      <Button variant="outline" onClick={() => run('review.end', { sessionId: open.id })}>
         {t('home.endSession')}
       </Button>
     </section>
@@ -207,7 +200,7 @@ function DueToday({
 }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const startReview = useStartReview()
   const queue = useQuery('review.queue.get', {}, [minute], true)
   // Today's count shows beside the chart.
@@ -280,7 +273,7 @@ function DueToday({
             <button
               type="button"
               className="text-[12.5px] text-brand-text hover:underline"
-              onClick={() => void bus.execute('nav.stats.open').catch(console.error)}
+              onClick={() => run('nav.stats.open')}
             >
               {t('home.forecast')}
             </button>
@@ -404,7 +397,7 @@ function DecksTable({
 }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const sort = useView('home.deckSort')
   const sorts = sortsWith(today)
   const sorted = decks.toSorted((a, b) => sorts[sort](a, b) || a.name.localeCompare(b.name))
@@ -436,7 +429,7 @@ function DecksTable({
           variant="outline"
           size="sm"
           className="h-7 text-[12.5px] font-normal"
-          onClick={() => void bus.execute('ui.newDeck.open').catch(console.error)}
+          onClick={() => run('ui.newDeck.open')}
         >
           {t('home.newDeck')}
         </Button>
@@ -469,7 +462,7 @@ function DecksTable({
 function DeckLine({ deck, today }: { deck: DeckNode; today: Today | undefined }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const startReview = useStartReview()
   const count = (value: number | undefined, tone: string) => (
     <div className={cn('text-end font-mono text-[13px]', value ? tone : 'text-ink-4/60')}>
@@ -486,7 +479,7 @@ function DeckLine({ deck, today }: { deck: DeckNode; today: Today | undefined })
       <button
         type="button"
         className="flex min-w-0 items-center gap-3 text-start"
-        onClick={() => void bus.execute('nav.deck.open', { deckId: deck.id }).catch(console.error)}
+        onClick={() => run('nav.deck.open', { deckId: deck.id })}
       >
         <span
           className="flex size-[30px] shrink-0 items-center justify-center rounded-lg text-[12px] font-semibold"
@@ -567,7 +560,7 @@ function PhoneDecks({
 
 function PhoneDeckRow({ deck, today }: { deck: DeckNode; today: Today | undefined }) {
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const count = (value: number | undefined, tone: string) => (
     <span className={cn('w-7 text-end font-mono text-[13px]', value ? tone : 'text-ink-4/60')}>
       {value === undefined ? '' : format.number(value)}
@@ -577,7 +570,7 @@ function PhoneDeckRow({ deck, today }: { deck: DeckNode; today: Today | undefine
     <button
       type="button"
       className="flex w-full items-center gap-3 border-b border-line-soft px-4 py-3 text-start last:border-b-0"
-      onClick={() => void bus.execute('nav.deck.open', { deckId: deck.id }).catch(console.error)}
+      onClick={() => run('nav.deck.open', { deckId: deck.id })}
     >
       <DeckTile deck={deck} size={30} />
       <span dir="auto" className="min-w-0 flex-1 truncate font-medium">
@@ -594,11 +587,10 @@ function PhoneDeckRow({ deck, today }: { deck: DeckNode; today: Today | undefine
 function RecentTopics({ phone }: { phone: boolean }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const topics = useQuery('topic.list', { sort: 'studied' }, [useMinute()], true)
   const recent = (topics ?? []).filter((topic) => topic.lastStudied !== null).slice(0, 5)
-  const open = (topicId: string) =>
-    void bus.execute('nav.topic.open', { topicId }).catch(console.error)
+  const open = (topicId: string) => run('nav.topic.open', { topicId })
   if (phone) {
     if (recent.length === 0) return null
     return (
@@ -608,7 +600,7 @@ function RecentTopics({ phone }: { phone: boolean }) {
           <button
             type="button"
             className="ms-auto text-[13px] text-brand-text"
-            onClick={() => void bus.execute('nav.topics.open').catch(console.error)}
+            onClick={() => run('nav.topics.open')}
           >
             {t('home.all')}
           </button>
@@ -650,7 +642,7 @@ function RecentTopics({ phone }: { phone: boolean }) {
         <button
           type="button"
           className="ms-auto text-[12.5px] text-brand-text hover:underline"
-          onClick={() => void bus.execute('nav.topics.open').catch(console.error)}
+          onClick={() => run('nav.topics.open')}
         >
           {t('home.allTopics')}
         </button>
@@ -666,9 +658,7 @@ function RecentTopics({ phone }: { phone: boolean }) {
               key={topic.id}
               type="button"
               className="flex flex-col gap-[7px] rounded-[9px] p-2.5 text-start hover:bg-pane"
-              onClick={() =>
-                void bus.execute('nav.topic.open', { topicId: topic.id }).catch(console.error)
-              }
+              onClick={() => run('nav.topic.open', { topicId: topic.id })}
             >
               <div className="flex w-full items-center gap-2">
                 <TopicDot path={topic.path} />

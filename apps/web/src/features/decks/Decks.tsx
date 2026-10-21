@@ -3,7 +3,6 @@ import { cn } from 'cn'
 import { ChevronDown, ChevronRight, Play, Search, Upload } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
-import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -14,6 +13,7 @@ import { saveView, useView } from '@/lib/views'
 import { DeckDetail } from './DeckDetail'
 import type { DeckNode } from '@/lib/decks'
 import { DeckTile } from '@/components/DeckTile'
+import { useRun } from '@/lib/errors'
 
 function rowsOf(decks: readonly DeckNode[], collapsed: ReadonlySet<string>, filter: string) {
   const rows: { deck: DeckNode; depth: number }[] = []
@@ -51,7 +51,7 @@ function preferred(decks: readonly DeckNode[], last: string | null): string | nu
 export function Decks({ deckId }: { deckId: string | null }) {
   const t = useT()
   const phone = usePhone()
-  const { bus } = useDevice()
+  const run = useRun()
   const minute = useMinute()
   const decks = useQuery('deck.list', undefined, [minute])
   const last = useView('decks.selected')
@@ -70,8 +70,7 @@ export function Decks({ deckId }: { deckId: string | null }) {
   )
 
   useUiAction('pageFilter.focus', () => input.current?.focus())
-  const open = (id: string) =>
-    void bus.execute('nav.deck.open', { deckId: id }).catch(console.error)
+  const open = (id: string) => run('nav.deck.open', { deckId: id })
   useScreenKeys(
     'decks',
     {},
@@ -116,7 +115,7 @@ export function Decks({ deckId }: { deckId: string | null }) {
               className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[13px] text-ink-3 hover:bg-pane hover:text-ink-1"
               onClick={(event) => {
                 event.preventDefault()
-                void bus.execute('ui.import.open').catch(console.error)
+                run('ui.import.open')
               }}
             >
               <Upload className="size-3.5" />

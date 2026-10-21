@@ -31,6 +31,7 @@ import { usePhone } from '@/lib/phone'
 import { useQuery } from '@/lib/read'
 import type { DeckNode } from '@/lib/decks'
 import { DropZone } from '@/components/DropZone'
+import { reportFailure, useRun } from '@/lib/errors'
 
 export const ANKI_TYPES = '.apkg,.colpkg'
 
@@ -84,6 +85,7 @@ const sizeOf = (bytes: number, format: ReturnType<typeof useFormat>) =>
 
 export function ImportDialog() {
   const t = useT()
+  const run = useRun()
   const phone = usePhone()
   const { bus, files } = useDevice()
   const [open, setOpen] = useState(false)
@@ -105,7 +107,7 @@ export function ImportDialog() {
     }
   }
 
-  const run = async (
+  const start = async (
     importId: string,
     params: { blobId: string; name?: string; sourceDecks?: number[] },
     mine: number,
@@ -134,7 +136,7 @@ export function ImportDialog() {
   }
 
   useUiAction('import.open', ({ importId }) => {
-    const onChosen = () => void bus.execute('ui.import.open').catch(console.error)
+    const onChosen = () => run('ui.import.open')
     if (!importId && !handed && chooseFile(onChosen)) return
     const mine = ++attempt.current
     setOpen(true)
@@ -152,7 +154,7 @@ export function ImportDialog() {
           else if (cancel.signal.aborted) {
             setStep({ kind: 'choose' })
             setOpen(false)
-          } else void run(importId, { blobId: row.blobId }, mine, cancel)
+          } else void start(importId, { blobId: row.blobId }, mine, cancel)
         })
         .catch((error: unknown) => {
           if (mine === attempt.current) setStep(failed(error))
@@ -171,10 +173,10 @@ export function ImportDialog() {
     openingHanded = true
     void bus
       .execute('ui.import.open')
-      .catch(console.error)
       .finally(() => {
         openingHanded = false
       })
+      .catch((error: unknown) => reportFailure(t, error))
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as the app opens
   }, [])
 
@@ -218,7 +220,7 @@ export function ImportDialog() {
             <ChooseDecks
               inspection={step.inspection}
               onImport={(sourceDecks) =>
-                void run(
+                void start(
                   crypto.randomUUID(),
                   { blobId: step.blobId, name: step.file.name, sourceDecks },
                   attempt.current,
@@ -438,7 +440,7 @@ function ChooseDecks({
 function Done({ importId, onClose }: { importId: string; onClose: () => void }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const row = useQuery('import.get', { importId })
   if (!row) return null
   const { done, created } = row
@@ -483,7 +485,7 @@ function Done({ importId, onClose }: { importId: string; onClose: () => void }) 
         <Button
           onClick={() => {
             onClose()
-            void bus.execute('nav.decks.open').catch(console.error)
+            run('nav.decks.open')
           }}
         >
           {t('import.goToDecks')}

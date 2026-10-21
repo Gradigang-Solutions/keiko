@@ -20,7 +20,7 @@ import { cn } from 'cn'
 import { AlignLeft, ExternalLink, FileText, Link2, MoreHorizontal } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQuery, useSettingValue } from '@/lib/read'
 import { useFileUrl } from '@/lib/media'
@@ -28,16 +28,13 @@ import { useFileUrl } from '@/lib/media'
 export type MaterialItem = NonNullable<ReturnType<typeof useMaterial>>[number]
 
 export function useDraftMaterial(): ((topicId: string) => void) | null {
-  const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const on = useSettingValue('ai.enabled') === true
   if (!on) return null
   return (topicId) => {
     const chatId = crypto.randomUUID()
-    void bus
-      .execute('ai.topic.material.draft', { topicId, chatId })
-      .catch((error: unknown) => reportFailure(t, error))
-    void bus.execute('nav.ai.open', { chatId }).catch(console.error)
+    run('ai.topic.material.draft', { topicId, chatId })
+    run('nav.ai.open', { chatId })
   }
 }
 
@@ -214,7 +211,7 @@ export function Section({
 
 export function DocumentCards({ items }: { items: readonly MaterialItem[] }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   return (
     <>
       {items.map((item) => (
@@ -225,9 +222,7 @@ export function DocumentCards({ items }: { items: readonly MaterialItem[] }) {
           <button
             type="button"
             className="flex min-w-0 flex-1 items-start gap-3 text-start"
-            onClick={() =>
-              void bus.execute('nav.material.open', { materialId: item.id }).catch(console.error)
-            }
+            onClick={() => run('nav.material.open', { materialId: item.id })}
           >
             <span className="flex h-[72px] w-[56px] shrink-0 items-center justify-center rounded-md border border-line bg-paper text-ink-4">
               {item.kind === 'note' ? (
@@ -289,16 +284,14 @@ export function LinkRows({ items }: { items: readonly MaterialItem[] }) {
 
 export function ImageFigure({ item }: { item: MaterialItem }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const url = useFileUrl(item.blobId)
   return (
     <figure className="flex w-[260px] max-w-full flex-col overflow-hidden rounded-xl border border-line bg-surface">
       <button
         type="button"
         className="flex h-[150px] items-center justify-center bg-pane"
-        onClick={() =>
-          void bus.execute('nav.material.open', { materialId: item.id }).catch(console.error)
-        }
+        onClick={() => run('nav.material.open', { materialId: item.id })}
       >
         {url ? (
           <img src={url} alt={item.title} className="size-full object-cover" />

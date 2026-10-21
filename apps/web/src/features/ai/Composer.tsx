@@ -5,7 +5,7 @@ import { cn } from 'cn'
 import { ArrowUp, Globe, Paperclip, Square } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -61,14 +61,14 @@ export function Composer({
 }) {
   const t = useT()
   const device = useDevice()
+  const run = useRun()
   const { bus } = device
   const phone = usePhone()
   const fileInput = useRef<HTMLInputElement>(null)
   const [attaching, setAttaching] = useState(0)
   const fail = (error: unknown) => reportFailure(t, error)
 
-  const add = (items: ContextItem[]) =>
-    void bus.execute('ai.context.add', { chatId, items }).catch(fail)
+  const add = (items: ContextItem[]) => run('ai.context.add', { chatId, items })
 
   async function attach(files: readonly File[]) {
     for (const file of files) {
@@ -117,7 +117,7 @@ export function Composer({
             <ContextChip
               key={i}
               item={item}
-              onRemove={() => void bus.execute('ai.context.remove', { chatId, item }).catch(fail)}
+              onRemove={() => run('ai.context.remove', { chatId, item })}
             />
           ))}
         </div>

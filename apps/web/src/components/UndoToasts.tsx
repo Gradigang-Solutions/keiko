@@ -2,7 +2,7 @@ import type { MessageKey } from '@keiko/i18n'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useEffect } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { onUndoNotice } from '@/lib/undoNotice'
@@ -11,6 +11,7 @@ export function UndoToasts() {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
+  const run = useRun()
   useEffect(
     () =>
       onUndoNotice(({ kind, status, commandId, at }) => {
@@ -35,14 +36,11 @@ export function UndoToasts() {
           id: 'undo',
           action: {
             label: t(undone ? 'undo.redo' : 'undo.undo'),
-            onClick: () =>
-              void bus
-                .execute(undone ? 'app.redo' : 'app.undo')
-                .catch((error: unknown) => reportFailure(t, error)),
+            onClick: () => run(undone ? 'app.redo' : 'app.undo'),
           },
         })
       }),
-    [bus, t, format],
+    [bus, run, t, format],
   )
   return null
 }

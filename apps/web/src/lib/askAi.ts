@@ -1,6 +1,6 @@
 import type { StatsRange } from '@keiko/commands'
 import { useDevice } from './deviceContext'
-import { reportFailure } from './errors'
+import { reportFailure, useRun } from './errors'
 import { useFormat } from './format'
 import { useT } from './language'
 import { useSettingValue } from './read'
@@ -10,12 +10,13 @@ export function useAskAi() {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
+  const run = useRun()
   const on = useSettingValue('ai.enabled') === true
   if (!on) return null
-  const start = (run: (chatId: string) => Promise<unknown>) => {
+  const start = (work: (chatId: string) => Promise<unknown>) => {
     const chatId = crypto.randomUUID()
-    void run(chatId).catch((error: unknown) => reportFailure(t, error))
-    void bus.execute('nav.ai.open', { chatId }).catch(console.error)
+    void work(chatId).catch((error: unknown) => reportFailure(t, error))
+    run('nav.ai.open', { chatId })
   }
   return {
     ask: (text: string) =>

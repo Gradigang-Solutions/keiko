@@ -35,7 +35,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -70,6 +70,7 @@ interface Match {
 
 export function DocumentViewer({ document: doc }: { document: ViewedDocument }) {
   const t = useT()
+  const run = useRun()
   const format = useFormat()
   const phone = usePhone()
   const { bus, files } = useDevice()
@@ -167,9 +168,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     setExplaining(chatId)
     window.getSelection()?.removeAllRanges()
     setSelection(null)
-    void bus
-      .execute('ai.selection.explain', { materialId: doc.id, text: from.text, page, chatId })
-      .catch((error: unknown) => reportFailure(t, error))
+    run('ai.selection.explain', { materialId: doc.id, text: from.text, page, chatId })
   }
   const selected = () => pageRef.current?.selection(window.getSelection()) ?? null
 
@@ -180,7 +179,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
         const current = selected()
         if (current) void highlight(current)
       },
-      'ui.doc.search.set': () => void bus.execute('ui.doc.search.set').catch(console.error),
+      'ui.doc.search.set': () => run('ui.doc.search.set'),
     },
     {
       ArrowLeft: () => go(page - 1),
@@ -322,9 +321,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
           <button
             type="button"
             className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[13px] text-ink-3 hover:bg-pane max-sm:text-brand-text"
-            onClick={() =>
-              void bus.execute('nav.topic.open', { topicId: doc.topicId }).catch(console.error)
-            }
+            onClick={() => run('nav.topic.open', { topicId: doc.topicId })}
           >
             <ArrowLeft className="size-4 rtl:-scale-x-100" />
             {t('screen.topic')}
@@ -374,10 +371,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
                 </IconButton>
               </>
             )}
-            <IconButton
-              label={t('doc.search')}
-              onClick={() => void bus.execute('ui.doc.search.set').catch(console.error)}
-            >
+            <IconButton label={t('doc.search')} onClick={() => run('ui.doc.search.set')}>
               <Search />
             </IconButton>
             {phone ? (
@@ -412,7 +406,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
                   event.preventDefault()
                   stepMatch(event.shiftKey ? -1 : 1)
                 } else if (event.key === 'Escape') {
-                  void bus.execute('ui.doc.search.set', { open: false }).catch(console.error)
+                  run('ui.doc.search.set', { open: false })
                 }
               }}
             />
@@ -434,9 +428,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
             </IconButton>
             <IconButton
               label={t('doc.closeSearch')}
-              onClick={() =>
-                void bus.execute('ui.doc.search.set', { open: false }).catch(console.error)
-              }
+              onClick={() => run('ui.doc.search.set', { open: false })}
             >
               <X />
             </IconButton>
@@ -531,6 +523,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
 function DraftCards({ materialId }: { materialId: string }) {
   const t = useT()
   const { bus } = useDevice()
+  const run = useRun()
   const [busy, setBusy] = useState(false)
   const draft = () => {
     setBusy(true)
@@ -543,7 +536,7 @@ function DraftCards({ materialId }: { materialId: string }) {
               id: note,
               action: {
                 label: t('doc.reviewDrafted'),
-                onClick: () => void bus.execute('ui.pendingChanges.open').catch(console.error),
+                onClick: () => run('ui.pendingChanges.open'),
               },
             })
           : toast(t('doc.draftedNone'), { id: note }),
@@ -706,6 +699,7 @@ function HighlightList({
 }) {
   const t = useT()
   const { bus } = useDevice()
+  const run = useRun()
   const [editing, setEditing] = useState<{ id: string; note: string } | null>(null)
   if (highlights.length === 0) {
     return (
@@ -750,11 +744,7 @@ function HighlightList({
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className="text-red"
-                  onSelect={() =>
-                    void bus
-                      .execute('doc.highlight.delete', { highlightId: h.id })
-                      .catch((error: unknown) => reportFailure(t, error))
-                  }
+                  onSelect={() => run('doc.highlight.delete', { highlightId: h.id })}
                 >
                   {t('doc.removeHighlight')}
                 </DropdownMenuItem>

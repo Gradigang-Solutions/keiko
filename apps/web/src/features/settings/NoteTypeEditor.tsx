@@ -42,7 +42,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -77,6 +77,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
   const format = useFormat()
   const phone = usePhone()
   const device = useDevice()
+  const run = useRun()
   const { bus } = device
   const type = useQuery('noteType.get', { noteTypeId })
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -160,8 +161,6 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
       setDraft({ ...base, templates: { ...base.templates, [active.id]: face } })
     }
   }
-  const run = (execute: () => Promise<unknown>) =>
-    void execute().catch((error: unknown) => reportFailure(t, error))
   const save = async () => {
     if (!changes) return
     setSaving(true)
@@ -418,7 +417,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
             const name = event.dataTransfer.getData('text/x-keiko-field')
             if (!name || name === field.name) return
             event.preventDefault()
-            run(() => bus.execute('noteType.field.move', { noteTypeId, field: name, index }))
+            run('noteType.field.move', { noteTypeId, field: name, index })
           }}
         >
           {!phone && <GripVertical className="size-4 shrink-0 cursor-grab text-muted" />}
@@ -470,9 +469,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
       <Switch
         id={`colors-${key}`}
         checked={colors[key] !== false}
-        onCheckedChange={(on) =>
-          run(() => bus.execute('noteType.update', { noteTypeId, colors: { [key]: on } }))
-        }
+        onCheckedChange={(on) => run('noteType.update', { noteTypeId, colors: { [key]: on } })}
       />
     </Row>
   )
@@ -494,9 +491,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
             { value: 'setting', label: t('noteTypes.autoplay.setting') },
             { value: 'off', label: t('noteTypes.autoplay.off') },
           ]}
-          onChange={(next) =>
-            run(() => bus.execute('noteType.update', { noteTypeId, autoplay: next === 'setting' }))
-          }
+          onChange={(next) => run('noteType.update', { noteTypeId, autoplay: next === 'setting' })}
         />
       </Row>
     </Group>
@@ -535,7 +530,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
     />
   )
 
-  const backToList = () => run(() => bus.execute('nav.settings.open', { section: 'noteTypes' }))
+  const backToList = () => run('nav.settings.open', { section: 'noteTypes' })
   const header = (
     <div className="flex flex-col gap-2.5">
       {phone ? (
@@ -645,6 +640,7 @@ function Dialogs({
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
+  const run = useRun()
   const noteTypeId = type.id
   if (!dialog) return null
   const done = (execute: () => Promise<unknown>) => async () => {
@@ -671,9 +667,7 @@ function Dialogs({
         <NewNoteTypeDialog
           from={noteTypeId}
           onClose={onClose}
-          onMade={(id) =>
-            void bus.execute('nav.noteType.open', { noteTypeId: id }).catch(console.error)
-          }
+          onMade={(id) => run('nav.noteType.open', { noteTypeId: id })}
         />
       )
     case 'addCard':

@@ -13,7 +13,7 @@ import { toast } from '@keiko/ui-web/components/sonner'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { MarkdownField, TopicsInput } from '@/features/editor'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQueries, useQuery } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
@@ -68,6 +68,7 @@ function NewCardForm({
 }) {
   const t = useT()
   const { bus } = useDevice()
+  const run = useRun()
   const form = useRef<HTMLFormElement>(null)
   const decks = useDeckOptions()
   const lastDeck = useView('newCard.deck')
@@ -147,7 +148,7 @@ function NewCardForm({
     'cardForm',
     {
       'note.create': () => void submit(),
-      'ui.editor.preview.set': () => void bus.execute('ui.editor.preview.set').catch(console.error),
+      'ui.editor.preview.set': () => run('ui.editor.preview.set'),
     },
     {},
     form,

@@ -21,8 +21,7 @@ import {
   DialogTrigger,
 } from '@keiko/ui-web/components/dialog'
 import { Fragment, useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useQuery, useSettingValue } from '@/lib/read'
@@ -60,7 +59,7 @@ function Recommended() {
 
 export function ModelEffort() {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const phone = usePhone()
   // On a phone, the levels replace the models in the sheet: a submenu would leave the screen.
   const [levelsShown, setLevelsShown] = useState(false)
@@ -71,7 +70,6 @@ export function ModelEffort() {
   const current =
     models.find((model) => model.id === chosen?.chat) ??
     models.find((model) => model.id === listed?.used.chat)
-  const fail = (error: unknown) => reportFailure(t, error)
   const names = levelNames[current?.provider ?? 'anthropic']
   // A choice the model doesn't take answers at medium (as the chat sends it).
   const levels = current?.efforts ?? []
@@ -79,11 +77,9 @@ export function ModelEffort() {
   if (models.length === 0) return null
   const level = t(names[shown])
   const setModel = (model: string) =>
-    void bus.execute('settings.ai.model.set', { value: { feature: 'chat', model } }).catch(fail)
+    run('settings.ai.model.set', { value: { feature: 'chat', model } })
   const setEffort = (value: Reasoning) =>
-    void bus
-      .execute('settings.ai.effort.set', { value: { feature: 'chat', effort: value } })
-      .catch(fail)
+    run('settings.ai.effort.set', { value: { feature: 'chat', effort: value } })
   const label = (
     <span>
       <span className="text-ink-1">

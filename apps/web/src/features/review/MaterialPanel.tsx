@@ -2,9 +2,9 @@ import { cn } from 'cn'
 import { AlignLeft, ArrowUpRight, FileText, Image, Link2, X } from 'lucide-react'
 import { TopicDot } from '@/components/Topic'
 import { useMaterial, type MaterialItem } from '@/features/topics'
-import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
+import { useRun } from '@/lib/errors'
 
 const icons = { document: FileText, note: AlignLeft, link: Link2, image: Image }
 
@@ -71,7 +71,7 @@ export function MaterialPanel({
 
 function TopicMaterial({ topicId, path }: { topicId: string; path: string }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const items = useMaterial(topicId)
   return (
     <section className="flex flex-col gap-2">
@@ -85,7 +85,7 @@ function TopicMaterial({ topicId, path }: { topicId: string; path: string }) {
         <button
           type="button"
           className="ms-auto inline-flex shrink-0 items-center gap-1 text-[12.5px] text-brand-text hover:underline"
-          onClick={() => void bus.execute('nav.topic.open', { topicId }).catch(console.error)}
+          onClick={() => run('nav.topic.open', { topicId })}
         >
           {t('review.material.topicPage')}
           <ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
@@ -104,11 +104,11 @@ function TopicMaterial({ topicId, path }: { topicId: string; path: string }) {
 }
 
 function MaterialRow({ item }: { item: MaterialItem }) {
-  const { bus } = useDevice()
+  const run = useRun()
   const Icon = icons[item.kind]
   const open = () => {
     if (item.kind === 'link' && item.url) window.open(item.url, '_blank', 'noopener')
-    else void bus.execute('nav.material.open', { materialId: item.id }).catch(console.error)
+    else run('nav.material.open', { materialId: item.id })
   }
   return (
     <li>

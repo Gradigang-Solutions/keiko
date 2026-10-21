@@ -5,7 +5,7 @@ import { ArrowLeft, Check, ChevronRight, Sparkle, X } from 'lucide-react'
 import { type ReactNode, useEffect } from 'react'
 import { useAskAi } from '@/lib/askAi'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQueries, useQuery, useQueryOrNull, useSettingValue } from '@/lib/read'
@@ -103,6 +103,7 @@ export function SessionComplete({
   const format = useFormat()
   const phone = usePhone()
   const { bus } = useDevice()
+  const run = useRun()
   const summary = useQueryOrNull('review.session.get', { sessionId })
   const session = useQuery('review.session.state.get', { sessionId })
   const label = useScopeLabel(session?.scope)
@@ -112,13 +113,13 @@ export function SessionComplete({
   useEffect(() => {
     // Ends so sync can run.
     if (open && nextDueAt === null) {
-      bus.execute('review.end', { sessionId }).catch((error: unknown) => reportFailure(t, error))
+      run('review.end', { sessionId })
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once the session is complete
   }, [open, nextDueAt, sessionId])
   useEffect(() => {
-    if (summary === null) bus.execute('nav.home.open').catch(console.error)
-  }, [summary, bus])
+    if (summary === null) run('nav.home.open')
+  }, [summary, run])
 
   const home = async () => {
     try {
@@ -275,7 +276,7 @@ function Summary({ summary }: { summary: SessionSummary }) {
 
 function Slipped({ slipped, phone }: { slipped: SessionSummary['slipped']; phone: boolean }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   if (slipped.length === 0) return null
   return (
     <div className="flex min-w-[260px] flex-[1.3] flex-col overflow-hidden rounded-xl border border-line bg-surface">
@@ -287,9 +288,7 @@ function Slipped({ slipped, phone }: { slipped: SessionSummary['slipped']; phone
           <button
             key={topic.topicId}
             type="button"
-            onClick={() =>
-              void bus.execute('nav.topic.open', { topicId: topic.topicId }).catch(console.error)
-            }
+            onClick={() => run('nav.topic.open', { topicId: topic.topicId })}
             className="flex w-full items-center gap-2.5 border-line-soft px-3.5 py-2.5 text-start not-first:border-t hover:bg-pane"
           >
             <span className="size-2 rounded-[2px] bg-ink-4" />

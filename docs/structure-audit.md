@@ -4,10 +4,6 @@ A read of the apps and packages for structural problems, duplicated logic and ha
 
 ## Bugs
 
-### B3. Failed actions are only logged to the console
-
-133 call sites in `apps/web/src` end with `.catch(console.error)`: when the command fails, the user sees nothing. About 8 features also wrap `bus.execute` in a `run` of their own (`Browse.tsx`, `Search.tsx`, `NoteTypeEditor.tsx`, `fresh.tsx`…), some with `bus.execute as (...)` casts. Add one hook in `lib/` that executes a command and reports a failure the way `reportFailure` does, and use it everywhere.
-
 ### B4. Home reads each deck's queue separately and sorts decks itself
 
 `apps/web/src/features/home/Home.tsx` (`useToday`, around line 90) asks `review.queue.get` once per deck, and sorts decks by due, studied and maturity in the component (around line 387). Move both into one query (or an option of `deck.list`), so the screen makes one read and the AI and MCP get the same figures.

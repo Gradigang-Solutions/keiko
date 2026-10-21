@@ -106,6 +106,7 @@ Before adding more than 3 tests in one task, stop and tell me which ones you pla
 - The review card never moves: side panels overlay, never reflow.
 - Card fields are Markdown source (KaTeX, HTML) rendered by `packages/markdown`.
 - Every interface string comes from `packages/i18n` (`useT`), in all launch languages, never written in a component; English is complete, others fall back per message (`docs/architecture/i18n.md`).
+- A screen runs a command with `useRun()` (`lib/errors.ts`), which tells the user when it fails; a chained or awaited call reports with `reportFailure`. Never only log a failed action.
 - The layout mirrors right to left: use start/end classes (`ms-`, `pe-`, `start-`, `text-start`), never left/right ones (`pnpm lint` checks); show the user's own content with `dir="auto"`.
 
 ## Web app layout

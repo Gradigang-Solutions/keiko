@@ -12,7 +12,7 @@ import { cn } from 'cn'
 import { Eye, PenLine } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQuery, useQueryOrNull } from '@/lib/read'
@@ -68,6 +68,7 @@ export function CardEditor({
   const t = useT()
   const phone = usePhone()
   const { bus } = useDevice()
+  const run = useRun()
   const root = useRef<HTMLDivElement>(null)
   const card = useQueryOrNull('card.get', { cardId })
   const noteType = useQuery('noteType.get', card ? { noteTypeId: card.noteTypeId } : null)
@@ -149,7 +150,7 @@ export function CardEditor({
   useScreenKeys(
     'cardForm',
     {
-      'ui.editor.preview.set': () => void bus.execute('ui.editor.preview.set').catch(console.error),
+      'ui.editor.preview.set': () => run('ui.editor.preview.set'),
     },
     {},
     root,

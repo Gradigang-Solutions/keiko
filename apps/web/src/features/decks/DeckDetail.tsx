@@ -43,7 +43,7 @@ import { cn } from 'cn'
 import { ChevronRight, MoreHorizontal, Play } from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
@@ -81,7 +81,7 @@ function Section({
 export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const long = useLongChanges()
   const minute = useMinute()
   const startReview = useStartReview()
@@ -164,7 +164,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
         <PhoneBar
           back={{
             label: t('screen.decks'),
-            onBack: () => void bus.execute('nav.decks.open').catch(console.error),
+            onBack: () => run('nav.decks.open'),
           }}
         />
       )}
@@ -198,9 +198,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
         <Button
           variant="outline"
           className="flex-1"
-          onClick={() =>
-            void bus.execute('nav.browse.open', { query: queryTerm('deck', deck.path) }).catch(fail)
-          }
+          onClick={() => run('nav.browse.open', { query: queryTerm('deck', deck.path) })}
         >
           {t(phone ? 'decks.cards' : 'decks.browse')}
         </Button>
@@ -212,9 +210,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
             <button
               type="button"
               className="text-[12.5px] text-brand-text hover:underline"
-              onClick={() =>
-                void bus.execute('nav.topics.open', { deckId: deck.id }).catch(console.error)
-              }
+              onClick={() => run('nav.topics.open', { deckId: deck.id })}
             >
               {t('decks.allTopics', { count: deck.topics })}
             </button>
@@ -228,10 +224,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
                 type="button"
                 disabled={!known}
                 className="flex items-center gap-3 rounded-md px-1 py-1 text-start hover:bg-pane"
-                onClick={() =>
-                  known &&
-                  void bus.execute('nav.topic.open', { topicId: known.id }).catch(console.error)
-                }
+                onClick={() => known && run('nav.topic.open', { topicId: known.id })}
               >
                 <span dir="auto" className="min-w-0 flex-1 truncate font-mono text-[12.5px]">
                   {topic.path}
@@ -263,9 +256,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
               type="button"
               disabled={type.builtIn}
               className="flex items-center gap-3 rounded-md px-1 py-1 text-start hover:bg-pane disabled:hover:bg-transparent"
-              onClick={() =>
-                void bus.execute('nav.noteType.open', { noteTypeId: type.id }).catch(fail)
-              }
+              onClick={() => run('nav.noteType.open', { noteTypeId: type.id })}
             >
               <span dir="auto" className="min-w-0 flex-1 truncate text-[13px]">
                 {type.name}
@@ -314,8 +305,8 @@ function DeckMenu({
 }) {
   const t = useT()
   const { bus } = useDevice()
+  const run = useRun()
   const [open, setOpen] = useState<'rename' | 'move' | 'delete' | null>(null)
-  const fail = (error: unknown) => reportFailure(t, error)
   return (
     <>
       <DropdownMenu>
@@ -340,9 +331,7 @@ function DeckMenu({
                   key={color}
                   aria-label={t(`color.${color}`)}
                   className={cn('justify-center p-1', color === deck.color && 'bg-pane')}
-                  onSelect={() =>
-                    void bus.execute('deck.color.set', { deckId: deck.id, color }).catch(fail)
-                  }
+                  onSelect={() => run('deck.color.set', { deckId: deck.id, color })}
                 >
                   <Swatch color={color} className="size-7" />
                 </DropdownMenuItem>

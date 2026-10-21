@@ -5,13 +5,13 @@ import { cn } from 'cn'
 import { ChevronRight, FileText, Search } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
-import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
 import { PinToggle, TopicContextMenu } from './TopicMenu'
 import { masteryTone } from '@/components/Topic'
+import { useRun } from '@/lib/errors'
 
 export type TreeNode = TopicNode
 
@@ -47,7 +47,7 @@ export function TopicTree({
 }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const tree = useQuery('topic.tree.get', {})
   const saved = useView('topicTree.open')
   const [filter, setFilter] = useState('')
@@ -154,7 +154,7 @@ export function TopicTree({
                       depth === 0 ? 'font-semibold text-ink-1' : 'text-ink-2',
                     )}
                     onClick={() => {
-                      void bus.execute('nav.topic.open', { topicId: node.id }).catch(console.error)
+                      run('nav.topic.open', { topicId: node.id })
                       onOpen?.()
                     }}
                   >

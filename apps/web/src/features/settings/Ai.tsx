@@ -26,7 +26,7 @@ import { cn } from 'cn'
 import { ArrowLeft, ArrowUpRight, ChevronRight, Lock, Plug } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { saveFile } from '@/lib/files'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
@@ -68,6 +68,7 @@ function useAiQuery<T>(run: () => Promise<T>, version: number | string): T | nul
 function McpInstead() {
   const t = useT()
   const { bus } = useDevice()
+  const run = useRun()
   const account = useQuery('account.get', undefined)
   const signedIn = Boolean(account?.userId)
   const [endpoint, setEndpoint] = useState<string | null>(null)
@@ -99,9 +100,7 @@ function McpInstead() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() =>
-            void bus.execute('nav.settings.open', { section: 'connectedApps' }).catch(console.error)
-          }
+          onClick={() => run('nav.settings.open', { section: 'connectedApps' })}
         >
           {t('settings.connectedApps')}
           <ChevronRight className="rtl:-scale-x-100" />
@@ -115,6 +114,7 @@ export function AiSettings() {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
+  const run = useRun()
   const [enabled, setEnabled] = useSetting('ai.enabled')
   const [steps, setSteps] = useSetting('ai.stepLimit')
   const [chosen] = useSetting('ai.model')
@@ -213,11 +213,7 @@ export function AiSettings() {
               : undefined
           }
         >
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void bus.execute('nav.aiLog.open').catch(console.error)}
-          >
+          <Button size="sm" variant="outline" onClick={() => run('nav.aiLog.open')}>
             {t('settings.viewLog')}
           </Button>
         </Row>
@@ -377,6 +373,7 @@ const LOG_PAGE = 20
 
 export function AiLogSettings() {
   const t = useT()
+  const run = useRun()
   const format = useFormat()
   const { bus, exports } = useDevice()
   const phone = usePhone()
@@ -427,9 +424,7 @@ export function AiLogSettings() {
           <button
             type="button"
             className="flex items-center gap-1 text-[13.5px] text-brand-text"
-            onClick={() =>
-              void bus.execute('nav.settings.open', { section: 'ai' }).catch(console.error)
-            }
+            onClick={() => run('nav.settings.open', { section: 'ai' })}
           >
             <ArrowLeft className="size-4 rtl:-scale-x-100" />
             {t('settings.ai')}
@@ -560,11 +555,7 @@ export function AiLogSettings() {
                             aria-label={t('settings.logOpenChat')}
                             title={t('settings.logOpenChat')}
                             className="shrink-0 text-brand-text"
-                            onClick={() =>
-                              void bus
-                                .execute('nav.ai.open', { chatId: group.chatId! })
-                                .catch(console.error)
-                            }
+                            onClick={() => run('nav.ai.open', { chatId: group.chatId! })}
                           >
                             <ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
                           </button>

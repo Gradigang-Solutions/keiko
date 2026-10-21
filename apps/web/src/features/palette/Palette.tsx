@@ -27,7 +27,7 @@ import { useStartReview } from '@/features/review'
 import { useUiAction } from '@/lib/actions'
 import { useAskAi } from '@/lib/askAi'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -202,6 +202,7 @@ export function Palette() {
   const t = useT()
   const phone = usePhone()
   const { bus } = useDevice()
+  const run = useRun()
   const askAi = useAskAi()
   const long = useLongChanges()
   const runPicked = (id: string, params: unknown) =>
@@ -367,11 +368,8 @@ export function Palette() {
     const key = options ? settingKey(options) : null
     const value = shownChoices[active]
     if (!key?.startsWith('appearance.')) return
-    const preview =
-      value === undefined
-        ? bus.execute('ui.settingPreview.clear')
-        : bus.execute('ui.settingPreview.set', { key, value })
-    void preview.catch(console.error)
+    if (value === undefined) run('ui.settingPreview.clear')
+    else run('ui.settingPreview.set', { key, value })
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the option highlighted
   }, [options, active, text])
 
@@ -447,12 +445,12 @@ export function Palette() {
     }
     remember(item.id)
     close()
-    const run = bus.execute as (
+    const execute = bus.execute as (
       id: string,
       params: undefined,
       options: { actor: 'palette' },
     ) => Promise<unknown>
-    run(item.id, undefined, { actor: 'palette' }).catch((error: unknown) => {
+    execute(item.id, undefined, { actor: 'palette' }).catch((error: unknown) => {
       if (error instanceof CommandError && error.code === 'unavailable') {
         toast(t('palette.unavailable'))
       } else reportFailure(t, error)
@@ -497,7 +495,7 @@ export function Palette() {
     runPicked(item.id, params).catch((error: unknown) => reportFailure(t, error))
   }
   const back = () => {
-    void bus.execute('ui.settingPreview.clear').catch(console.error)
+    run('ui.settingPreview.clear')
     setTyping(null)
     setPicking(null)
     setRecording(null)

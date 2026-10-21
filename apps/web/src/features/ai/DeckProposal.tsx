@@ -13,8 +13,7 @@ import { useEffect, useState } from 'react'
 import { DeckSelect } from '@/components/DeckSelect'
 import { FieldLabel } from '@/components/FieldLabel'
 import { useLongChanges } from '@/components/LongChange'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import {
   ItemView,
@@ -42,20 +41,14 @@ const isCard = (item: ItemImpact) => item.kind === 'note' && item.creates === 'n
 
 function DeckFields({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpact }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const item = proposal.items.find((i) => i.itemId === deck.itemId)
   const params = (item?.params ?? {}) as { parentId?: string | null; color?: DeckColor }
   const [name, setName] = useState(deck.name)
   useEffect(() => setName(deck.name), [deck.name])
   const pending = proposal.status === 'pending'
   const patch = (change: Record<string, string | null>) =>
-    void bus
-      .execute('proposal.item.update', {
-        proposalId: proposal.id,
-        itemId: deck.itemId,
-        patch: change,
-      })
-      .catch((error: unknown) => reportFailure(t, error))
+    run('proposal.item.update', { proposalId: proposal.id, itemId: deck.itemId, patch: change })
   const rename = () => {
     if (name.trim() && name.trim() !== deck.name) patch({ name: name.trim() })
     else setName(deck.name)
@@ -357,16 +350,13 @@ export function DeckProposal({
 
 export function DeckActions({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpact }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const long = useLongChanges()
   const fail = (error: unknown) => reportFailure(t, error)
   const { deckId } = deck
   if (proposal.status === 'applied')
     return deckId ? (
-      <Button
-        variant="outline"
-        onClick={() => void bus.execute('nav.deck.open', { deckId }).catch(fail)}
-      >
+      <Button variant="outline" onClick={() => run('nav.deck.open', { deckId })}>
         {t('ask.deck.open')}
       </Button>
     ) : null
@@ -374,12 +364,7 @@ export function DeckActions({ proposal, deck }: { proposal: ProposalRow; deck: D
   const accepted = proposal.items.some((item) => item.status === 'accepted')
   return (
     <div className="flex items-center gap-2">
-      <Button
-        variant="ghost"
-        onClick={() =>
-          void bus.execute('proposal.discard', { proposalId: proposal.id }).catch(fail)
-        }
-      >
+      <Button variant="ghost" onClick={() => run('proposal.discard', { proposalId: proposal.id })}>
         {t('ask.deck.discard')}
       </Button>
       <Button

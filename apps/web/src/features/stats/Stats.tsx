@@ -12,7 +12,7 @@ import { Download, Sparkle } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { useAskAi } from '@/lib/askAi'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { saveFile } from '@/lib/files'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
@@ -564,7 +564,7 @@ const tableHead = 'sticky top-0 border-b border-line-soft bg-surface text-[11.5p
 function ByDeck({ range, goal }: { range: StatsRange; goal: number }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const { sort, toggle } = useSorting(
     { deck: false, reviews: true, retention: true, time: true, mature: true },
     { by: 'reviews', descending: true },
@@ -597,9 +597,7 @@ function ByDeck({ range, goal }: { range: StatsRange; goal: number }) {
               <tr
                 key={row.deckId}
                 className="cursor-pointer border-b border-line-soft last:border-0 hover:bg-pane"
-                onClick={() =>
-                  void bus.execute('nav.deck.open', { deckId: row.deckId }).catch(console.error)
-                }
+                onClick={() => run('nav.deck.open', { deckId: row.deckId })}
               >
                 <td dir="auto" className="px-5 py-2.5">
                   {row.path.split('::').join(' · ')}
@@ -659,7 +657,7 @@ function ByTopic({
 }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const { sort, toggle } = useSorting(
     { topic: false, retention: true, again: true, mastery: true },
     { by: 'mastery', descending: false },
@@ -677,8 +675,7 @@ function ByTopic({
   const header = (by: typeof sort.by, label: string, className: string) => (
     <SortHeader label={label} by={by} sort={sort} onSort={toggle} className={className} />
   )
-  const open = (topicId: string) =>
-    void bus.execute('nav.topic.open', { topicId }).catch(console.error)
+  const open = (topicId: string) => run('nav.topic.open', { topicId })
   if (phone) {
     return (
       <section className="flex flex-col gap-2">
@@ -711,7 +708,7 @@ function ByTopic({
         <button
           type="button"
           className="text-brand-text hover:underline"
-          onClick={() => void bus.execute('nav.topics.open').catch(console.error)}
+          onClick={() => run('nav.topics.open')}
         >
           {t('stats.allTopicsLink')}
         </button>

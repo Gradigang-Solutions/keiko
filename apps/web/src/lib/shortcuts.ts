@@ -3,6 +3,8 @@ import { isApple, physicalKeys } from '@keiko/ui-web/components/shortcut'
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useQuery } from './read'
 import { useDevice } from './deviceContext'
+import { reportFailure } from './errors'
+import { useT } from './language'
 
 const named: Record<string, string> = { Space: 'Space' }
 const punctuation: Record<string, string> = {
@@ -155,6 +157,7 @@ export function useScreenKeys(
 }
 
 export function useKeyboard() {
+  const t = useT()
   const { bus } = useDevice()
   const bindings = useShortcuts()
   useEffect(() => {
@@ -174,10 +177,10 @@ export function useKeyboard() {
       run(id as CommandId, undefined, { actor: 'shortcut' }).catch((error: unknown) => {
         // Nothing to do there (going back from the first screen): the key does nothing.
         if (error instanceof CommandError && error.code === 'unavailable') return
-        console.error(error)
+        reportFailure(t, error)
       })
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [bus, bindings])
+  }, [bus, bindings, t])
 }

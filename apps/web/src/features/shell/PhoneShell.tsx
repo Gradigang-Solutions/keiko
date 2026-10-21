@@ -3,12 +3,12 @@ import { ArrowLeft, Home, Layers, Menu, Plus, Search, Sparkles, Tags } from 'luc
 import { useLocation } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { usePhoneBar } from '@/components/PhoneBar'
-import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useMinute, useQuery, useSettingValue } from '@/lib/read'
 import { AccountStatus } from './AccountStatus'
 import { usePendingCount } from '@/features/ai'
+import { useRun } from '@/lib/errors'
 
 export function useDueToday(): number | undefined {
   return useQuery('review.queue.get', {}, [useMinute()])?.total
@@ -39,14 +39,14 @@ export function PhoneTopBar() {
 
 function BarActions() {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   return (
     <div className="ms-auto flex shrink-0 items-center gap-3">
       <button
         type="button"
         aria-label={t('search.title')}
         className="flex size-8 items-center justify-center rounded-full text-ink-2 hover:bg-pane"
-        onClick={() => void bus.execute('ui.search.open').catch(console.error)}
+        onClick={() => run('ui.search.open')}
       >
         <Search className="size-[18px]" />
       </button>
@@ -54,7 +54,7 @@ function BarActions() {
         type="button"
         aria-label={t('shell.newCard')}
         className="flex size-8 items-center justify-center rounded-full text-brand-text hover:bg-pane"
-        onClick={() => void bus.execute('ui.newCard.open').catch(console.error)}
+        onClick={() => run('ui.newCard.open')}
       >
         <Plus className="size-5" />
       </button>
@@ -66,7 +66,7 @@ function BarActions() {
 export function TabBar() {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const { pathname } = useLocation()
   const due = useDueToday()
   const pendingChanges = usePendingCount()
@@ -77,20 +77,20 @@ export function TabBar() {
         label: t('screen.home'),
         icon: <Home />,
         path: '/',
-        run: () => void bus.execute('nav.home.open').catch(console.error),
+        run: () => run('nav.home.open'),
         ...(due ? { badge: due } : {}),
       },
       {
         label: t('screen.decks'),
         icon: <Layers />,
         path: '/decks',
-        run: () => void bus.execute('nav.decks.open').catch(console.error),
+        run: () => run('nav.decks.open'),
       },
       {
         label: t('screen.topics'),
         icon: <Tags />,
         path: '/topics',
-        run: () => void bus.execute('nav.topics.open').catch(console.error),
+        run: () => run('nav.topics.open'),
       },
       ...(aiOn
         ? [
@@ -99,7 +99,7 @@ export function TabBar() {
               label: t('shell.tabAi'),
               icon: <Sparkles />,
               path: '/ai',
-              run: () => void bus.execute('nav.ai.open').catch(console.error),
+              run: () => run('nav.ai.open'),
               ...(pendingChanges ? { badge: pendingChanges } : {}),
             },
           ]
@@ -108,7 +108,7 @@ export function TabBar() {
         label: t('shell.more'),
         icon: <Menu />,
         path: '/more',
-        run: () => void bus.execute('nav.more.open').catch(console.error),
+        run: () => run('nav.more.open'),
       },
     ]
   const current = (path: string) =>

@@ -19,7 +19,7 @@ import { useUiAction } from '@/lib/actions'
 import { useAskAi } from '@/lib/askAi'
 import { useDevice } from '@/lib/deviceContext'
 import { MarkdownField } from '@/features/editor'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -84,7 +84,7 @@ export function TopicTreePanel({
   className?: string
 }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   return (
     <SidePanel
       open={panel.open}
@@ -102,9 +102,7 @@ export function TopicTreePanel({
           aria-label={t('newTopic.title')}
           title={t('newTopic.title')}
           className="flex size-8 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1"
-          onClick={() =>
-            void bus.execute('ui.newTopic.open', { parentId: currentId }).catch(console.error)
-          }
+          onClick={() => run('ui.newTopic.open', { parentId: currentId })}
         >
           <Plus className="size-4" />
         </button>
@@ -624,12 +622,12 @@ const LISTED = 5
 function TopicCards({ topic }: { topic: Topic }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const status = useStatus()
   const minute = useMinute()
   const query = queryTerm('tag', topic.path)
   const found = useQuery('card.search', { query, limit: LISTED, sort: { by: 'due' } }, [minute])
-  const openBrowse = () => void bus.execute('nav.browse.open', { query }).catch(console.error)
+  const openBrowse = () => run('nav.browse.open', { query })
   if (!found) return null
   const more = found.total - found.cards.length
   return (
@@ -654,11 +652,7 @@ function TopicCards({ topic }: { topic: Topic }) {
                   <tr
                     key={card.id}
                     className="cursor-pointer border-b border-line-soft last:border-0 hover:bg-pane"
-                    onClick={() =>
-                      void bus
-                        .execute('ui.cardEditor.open', { cardId: card.id })
-                        .catch(console.error)
-                    }
+                    onClick={() => run('ui.cardEditor.open', { cardId: card.id })}
                   >
                     <td dir="auto" className="max-w-0 truncate px-4 py-3 font-serif text-[15px]">
                       {questionOf(card)}
@@ -697,7 +691,7 @@ function TopicCards({ topic }: { topic: Topic }) {
 
 function WeakSpots({ topic }: { topic: Topic }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const askAi = useAskAi()
   const weak = useQueryOrNull('topic.weakSpots.get', { topicId: topic.id }, [useMinute()])
   if (!weak) return null
@@ -712,11 +706,7 @@ function WeakSpots({ topic }: { topic: Topic }) {
               <button
                 type="button"
                 className="flex w-full items-baseline gap-2 text-start text-[13px] hover:underline"
-                onClick={() =>
-                  void bus
-                    .execute('ui.cardEditor.open', { cardId: spot.cardId })
-                    .catch(console.error)
-                }
+                onClick={() => run('ui.cardEditor.open', { cardId: spot.cardId })}
               >
                 <span className="shrink-0 font-mono text-[12px] text-amber">
                   {t('topic.lapses', { count: spot.again })} {t('review.rating.again')}
@@ -746,7 +736,7 @@ function WeakSpots({ topic }: { topic: Topic }) {
 function InDecks({ topic }: { topic: Topic }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   return (
     <RailCard title={t('topic.inDecksTitle')} count={topic.decks.length}>
       {topic.decks.length === 0 ? (
@@ -758,9 +748,7 @@ function InDecks({ topic }: { topic: Topic }) {
               <button
                 type="button"
                 className="flex w-full items-center gap-2.5 rounded-md py-1 text-start text-[13px] hover:bg-pane"
-                onClick={() =>
-                  void bus.execute('nav.deck.open', { deckId: deck.id }).catch(console.error)
-                }
+                onClick={() => run('nav.deck.open', { deckId: deck.id })}
               >
                 <DeckTile deck={deck} size={24} />
                 <span dir="auto" className="min-w-0 flex-1 truncate">
@@ -835,7 +823,7 @@ function RailCard({
 
 function PhoneTopic({ topic }: { topic: Topic }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const items = useMaterial(topic.id)
   const topics = useQuery('topic.list', { sort: 'name' })
   const [tree, setTree] = useState(false)
@@ -851,11 +839,7 @@ function PhoneTopic({ topic }: { topic: Topic }) {
         back={{
           label: parent ? topicName(parent.path) : t('screen.topics'),
           onBack: () =>
-            void (
-              parent
-                ? bus.execute('nav.topic.open', { topicId: parent.id })
-                : bus.execute('nav.topics.open')
-            ).catch(console.error),
+            parent ? run('nav.topic.open', { topicId: parent.id }) : run('nav.topics.open'),
         }}
       />
       <TopicHeader
@@ -887,9 +871,7 @@ function PhoneTopic({ topic }: { topic: Topic }) {
                 <button
                   type="button"
                   className="flex w-full items-center gap-3 px-4 py-3 text-start"
-                  onClick={() =>
-                    void bus.execute('nav.topic.open', { topicId: sub.id }).catch(console.error)
-                  }
+                  onClick={() => run('nav.topic.open', { topicId: sub.id })}
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span dir="auto" className="truncate font-mono text-[14px]">
@@ -953,11 +935,7 @@ function PhoneTopic({ topic }: { topic: Topic }) {
       <button
         type="button"
         className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3.5 text-[14px]"
-        onClick={() =>
-          void bus
-            .execute('nav.browse.open', { query: queryTerm('tag', topic.path) })
-            .catch(console.error)
-        }
+        onClick={() => run('nav.browse.open', { query: queryTerm('tag', topic.path) })}
       >
         {t('home.cards', { count: topic.cards })}
         <span className="flex items-center gap-1 text-brand-text">

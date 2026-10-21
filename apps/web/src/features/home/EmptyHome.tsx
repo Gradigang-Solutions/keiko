@@ -6,11 +6,13 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useSettingValue } from '@/lib/read'
 import { useOpenLibraryFile } from '@/components/OpenLibraryFile'
+import { reportFailure, useRun } from '@/lib/errors'
 
 export function EmptyHome() {
   const t = useT()
   const phone = usePhone()
   const { bus } = useDevice()
+  const run = useRun()
   const library = useOpenLibraryFile()
   const ai = useSettingValue('ai.enabled') === true
   const ways: {
@@ -26,7 +28,7 @@ export function EmptyHome() {
       icon: <Upload className="size-4" />,
       title: t('onboarding.import'),
       body: t('home.emptyImportBody'),
-      run: () => void bus.execute('ui.import.open').catch(console.error),
+      run: () => run('ui.import.open'),
       main: true,
     },
     {
@@ -34,7 +36,7 @@ export function EmptyHome() {
       icon: <Plus className="size-4" />,
       title: t('home.emptyDeck'),
       body: t('home.emptyDeckBody'),
-      run: () => void bus.execute('ui.newDeck.open').catch(console.error),
+      run: () => run('ui.newDeck.open'),
     },
     ...(ai
       ? [
@@ -48,7 +50,7 @@ export function EmptyHome() {
               void bus
                 .execute('ai.deck.draft', { chatId })
                 .then(() => bus.execute('nav.ai.open', { chatId }))
-                .catch(console.error)
+                .catch((error: unknown) => reportFailure(t, error))
             },
           },
         ]

@@ -28,7 +28,6 @@ import {
   X,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -37,6 +36,7 @@ import { saveView, useView } from '@/lib/views'
 import { TopicTree, type TreeNode } from './TopicTree'
 import { ShowMore } from '@/components/ShowMore'
 import { MasteryBar, TopicDot } from '@/components/Topic'
+import { useRun } from '@/lib/errors'
 
 type TopicRow = QueryMap['topic.list']['page']['topics'][number]
 
@@ -176,7 +176,7 @@ function FilterTabs({ counts, filter }: { counts: TopicCounts; filter: TopicFilt
 
 function DeckChip({ deckId }: { deckId: string }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const deck = useQuery('deck.get', { deckId })
   if (!deck) return null
   return (
@@ -186,7 +186,7 @@ function DeckChip({ deckId }: { deckId: string }) {
         type="button"
         aria-label={t('topics.allDecks')}
         className="rounded-full p-0.5 text-ink-4 hover:bg-pane hover:text-ink-1"
-        onClick={() => void bus.execute('nav.topics.open').catch(console.error)}
+        onClick={() => run('nav.topics.open')}
       >
         <X className="size-3.5" />
       </button>
@@ -299,7 +299,7 @@ function useMeta() {
 
 function TopicGrid({ topics }: { topics: readonly TopicRow[] }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const meta = useMeta()
   if (topics.length === 0) {
     return <p className="py-10 text-center text-[13.5px] text-ink-4">{t('topics.noMatch')}</p>
@@ -315,9 +315,7 @@ function TopicGrid({ topics }: { topics: readonly TopicRow[] }) {
             type="button"
             aria-label={topic.title ?? topicName(topic.path)}
             className="absolute inset-0 rounded-xl"
-            onClick={() =>
-              void bus.execute('nav.topic.open', { topicId: topic.id }).catch(console.error)
-            }
+            onClick={() => run('nav.topic.open', { topicId: topic.id })}
           />
           <span className="flex min-w-0 items-center gap-2">
             <TopicDot path={topic.path} />
@@ -354,7 +352,7 @@ function TopicGrid({ topics }: { topics: readonly TopicRow[] }) {
 function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const sort = useView('topics.sort')
   const descend = valuesDescend(sort)
   const header = (label: string, by: TopicOrder | null, end = false) => (
@@ -401,9 +399,7 @@ function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
             <tr
               key={topic.id}
               className="cursor-pointer border-b border-line-soft last:border-0 hover:bg-pane"
-              onClick={() =>
-                void bus.execute('nav.topic.open', { topicId: topic.id }).catch(console.error)
-              }
+              onClick={() => run('nav.topic.open', { topicId: topic.id })}
             >
               <td className="px-3 py-2.5">
                 <span className="flex items-center gap-2">
@@ -414,7 +410,7 @@ function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
                     className="truncate font-mono text-[12.5px]"
                     onClick={(event) => {
                       event.stopPropagation()
-                      void bus.execute('nav.topic.open', { topicId: topic.id }).catch(console.error)
+                      run('nav.topic.open', { topicId: topic.id })
                     }}
                   >
                     {topic.path}
@@ -449,7 +445,7 @@ function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
 
 function NoTopics({ phone }: { phone: boolean }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const chain = ['biology', 'biology::krebs-cycle', 'biology::krebs-cycle::yield']
   return (
     <div className="mx-auto flex w-full max-w-content flex-col gap-6 px-4 pt-5 pb-4 sm:px-7 sm:pt-8 sm:pb-7">
@@ -472,14 +468,11 @@ function NoTopics({ phone }: { phone: boolean }) {
           ))}
         </div>
         <div className={cn('flex gap-2', phone && 'flex-col self-stretch')}>
-          <Button onClick={() => void bus.execute('ui.newTopic.open').catch(console.error)}>
+          <Button onClick={() => run('ui.newTopic.open')}>
             <Plus />
             {t('newTopic.title')}
           </Button>
-          <Button
-            variant="outline"
-            onClick={() => void bus.execute('nav.browse.open').catch(console.error)}
-          >
+          <Button variant="outline" onClick={() => run('nav.browse.open')}>
             <Table2 />
             {t('topics.tagInBrowse')}
           </Button>
@@ -491,13 +484,12 @@ function NoTopics({ phone }: { phone: boolean }) {
 
 function PhoneTopics({ counts, filter }: { counts: TopicCounts; filter: TopicFilter }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const tree = useQuery('topic.tree.get', {})
   const [text, setText] = useState('')
   const [trail, setTrail] = useState<TreeNode[]>([])
   const needle = text.trim()
-  const open = (topicId: string) =>
-    void bus.execute('nav.topic.open', { topicId }).catch(console.error)
+  const open = (topicId: string) => run('nav.topic.open', { topicId })
   const recent = (useQuery('topic.list', { sort: 'studied' }) ?? [])
     .filter((topic) => topic.lastStudied !== null)
     .slice(0, 2)
@@ -517,7 +509,7 @@ function PhoneTopics({ counts, filter }: { counts: TopicCounts; filter: TopicFil
           type="button"
           aria-label={t('newTopic.title')}
           className="flex size-9 items-center justify-center rounded-full text-ink-1 hover:bg-pane"
-          onClick={() => void bus.execute('ui.newTopic.open').catch(console.error)}
+          onClick={() => run('ui.newTopic.open')}
         >
           <Plus className="size-5" />
         </button>

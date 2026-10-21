@@ -7,7 +7,7 @@ import { cn } from 'cn'
 import { Check, ChevronDown, Sparkle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQuery, useQueryOrNull, useSettingValue } from '@/lib/read'
@@ -112,6 +112,7 @@ function NewDeckForm({
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
+  const run = useRun()
   const [name, setName] = useState('')
   const [parentId, setParentId] = useState<string | null>(initial)
   const parent = useQueryOrNull('deck.get', parentId ? { deckId: parentId } : null)
@@ -150,7 +151,7 @@ function NewDeckForm({
           deck: { name: name.trim(), color, ...(parentId ? { parentId } : {}) },
         })
         .catch((error: unknown) => reportFailure(t, error))
-      void bus.execute('nav.ai.open', { chatId }).catch(console.error)
+      run('nav.ai.open', { chatId })
       return
     }
     setBusy(true)

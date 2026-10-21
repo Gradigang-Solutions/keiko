@@ -11,14 +11,15 @@ import {
 } from '@keiko/ui-web/components/alert-dialog'
 import { useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useAsync, useQuery } from '@/lib/read'
 import { useAbortImport } from './ImportDialog'
 
 export function ResumeImport() {
   const t = useT()
-  const { bus, files } = useDevice()
+  const run = useRun()
+  const { files } = useDevice()
   const imports = useQuery('import.list', undefined)
   const unfinished = imports?.find((row) => row.status === 'running')
   const here = useAsync(
@@ -46,11 +47,7 @@ export function ResumeImport() {
         </span>
       </div>
       {here && (
-        <Button
-          onClick={() =>
-            void bus.execute('ui.import.open', { importId: unfinished.id }).catch(console.error)
-          }
-        >
+        <Button onClick={() => run('ui.import.open', { importId: unfinished.id })}>
           {t('settings.resume')}
         </Button>
       )}

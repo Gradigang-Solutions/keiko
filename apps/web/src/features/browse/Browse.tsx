@@ -47,7 +47,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
 import { CardEditor } from '@/features/editor'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -108,6 +108,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
   const t = useT()
   const phone = usePhone()
   const { bus } = useDevice()
+  const run = useRun()
   const [query, setQuery] = useState(initialQuery)
   const [typed, setTyped] = useState(initialQuery)
   useEffect(() => {
@@ -183,10 +184,6 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
     else saveView('browse.editor', { ...editor, open: false })
   })
 
-  const run = (id: Parameters<typeof bus.execute>[0], params?: unknown) => {
-    const execute = bus.execute as (id: string, params?: unknown) => Promise<unknown>
-    execute(id, params).catch((error: unknown) => reportFailure(t, error))
-  }
   useScreenKeys(
     'browse',
     {
@@ -809,7 +806,7 @@ function NoResults({
   onSet: (query: string) => void
 }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const last = terms.at(-1)
   const without = useQuery(
     'card.count',
@@ -838,9 +835,7 @@ function NoResults({
             )}
           </>
         ) : (
-          <Button onClick={() => void bus.execute('ui.newCard.open').catch(console.error)}>
-            {t('shell.newCard')}
-          </Button>
+          <Button onClick={() => run('ui.newCard.open')}>{t('shell.newCard')}</Button>
         )}
       </div>
     </div>
