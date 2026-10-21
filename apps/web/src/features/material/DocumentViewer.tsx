@@ -322,7 +322,9 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
             'flex h-12 shrink-0 items-center gap-2 border-b border-line-soft px-3 sm:px-4',
           )}
         >
-          {!phone && !panel.open && <SidePanelToggle label={t('topic.showTree')} />}
+          {!phone && !panel.open && (
+            <SidePanelToggle label={t('topic.showTree')} peek={panel.peek} />
+          )}
           <button
             type="button"
             className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[13px] text-ink-3 hover:bg-pane max-sm:text-brand-text"

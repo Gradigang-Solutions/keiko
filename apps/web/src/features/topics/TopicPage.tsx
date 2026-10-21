@@ -22,10 +22,10 @@ import { MarkdownField } from '@/features/editor'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useNarrow, usePhone } from '@/lib/phone'
+import { usePhone } from '@/lib/phone'
 import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
 import { Placeholder } from '@/components/Placeholder'
-import { SidePanel, SidePanelToggle } from '@/components/SidePanel'
+import { type Peek, SidePanel, SidePanelToggle, usePeek } from '@/components/SidePanel'
 import { saveView, useView } from '@/lib/views'
 import {
   AddLinkForm,
@@ -55,17 +55,22 @@ function useTopic(topicId: string) {
   return useQueryOrNull('topic.get', { topicId }, [useMinute()])
 }
 
-export function useSidePanel(): { open: boolean; width: number; overlay: boolean } {
-  const overlay = useNarrow()
-  const [overlayOpen, setOverlayOpen] = useState(false)
-  const docked = useView('topic.sidePanel')
-  const open = overlay ? overlayOpen : docked
+interface TreePanel {
+  open: boolean
+  width: number
+  peek: Peek
+}
+
+export function useSidePanel(): TreePanel {
+  const open = useView('topic.sidePanel')
   const width = useView('topic.sidePanelWidth')
-  useUiAction('sidePanel.set', ({ open: wanted }) =>
-    overlay ? setOverlayOpen(wanted ?? !open) : saveView('topic.sidePanel', wanted ?? !open),
-  )
+  const peek = usePeek()
+  useUiAction('sidePanel.set', ({ open: wanted }) => {
+    peek.hide()
+    saveView('topic.sidePanel', wanted ?? !open)
+  })
   useUiAction('sidePanel.resize', ({ width: next }) => saveView('topic.sidePanelWidth', next))
-  return { open, width, overlay }
+  return { open, width, peek }
 }
 
 export function TopicTreePanel({
@@ -74,7 +79,7 @@ export function TopicTreePanel({
   className,
 }: {
   currentId: string
-  panel: { open: boolean; width: number; overlay: boolean }
+  panel: TreePanel
   className?: string
 }) {
   const t = useT()
@@ -86,7 +91,7 @@ export function TopicTreePanel({
       title={t('screen.topics')}
       toggleLabel={t('topic.showTree')}
       resizeLabel={t('topic.resizeTree')}
-      overlay={panel.overlay}
+      peek={panel.peek}
       toggleInPage
       {...(className ? { className } : {})}
       actions={
@@ -103,12 +108,7 @@ export function TopicTreePanel({
         </button>
       }
     >
-      <TopicTree
-        currentId={currentId}
-        {...(panel.overlay && {
-          onOpen: () => void bus.execute('ui.sidePanel.set', { open: false }).catch(console.error),
-        })}
-      />
+      <TopicTree currentId={currentId} onOpen={panel.peek.hide} />
     </SidePanel>
   )
 }
@@ -134,7 +134,9 @@ export function TopicPage({ topicId }: { topicId: string }) {
         <TopicHeader
           topic={topic}
           {...(!panel.open && {
-            toggle: <SidePanelToggle label={t('topic.showTree')} className="size-7" />,
+            toggle: (
+              <SidePanelToggle label={t('topic.showTree')} peek={panel.peek} className="size-7" />
+            ),
           })}
         />
         <StatsStrip topic={topic} />

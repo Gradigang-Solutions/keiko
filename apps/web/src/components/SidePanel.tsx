@@ -1,18 +1,53 @@
 import { cn } from 'cn'
 import { PanelLeft } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 
 const MIN_WIDTH = 200
 const MAX_WIDTH = 480
+const PEEK_DELAY = 250
+const UNPEEK_DELAY = 200
+
+export interface Peek {
+  shown: boolean
+  hold: (event: PointerEvent) => void
+  release: (event: PointerEvent) => void
+  hide: () => void
+}
+
+export function usePeek(): Peek {
+  const [shown, setShown] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const later = (value: boolean, delay: number) => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setShown(value), delay)
+  }
+  return {
+    shown,
+    // A delay before peeking lets a click on the toggle dock the panel first.
+    hold: (event) => {
+      if (event.pointerType === 'mouse') later(true, shown ? 0 : PEEK_DELAY)
+    },
+    release: (event) => {
+      if (event.pointerType === 'mouse') later(false, UNPEEK_DELAY)
+    },
+    hide: () => {
+      clearTimeout(timer.current)
+      setShown(false)
+    },
+  }
+}
 
 export function SidePanelToggle({
   label,
   open = false,
+  peek,
   className,
 }: {
   label: string
   open?: boolean
+  peek?: Peek
   className?: string
 }) {
   const { bus } = useDevice()
@@ -26,6 +61,7 @@ export function SidePanelToggle({
         'flex size-8 shrink-0 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-pane hover:text-ink-1',
         className,
       )}
+      {...(peek && { onPointerEnter: peek.hold, onPointerLeave: peek.release })}
       onClick={() => void bus.execute('ui.sidePanel.set').catch(console.error)}
     >
       <PanelLeft className="size-4 rtl:-scale-x-100" />
@@ -40,7 +76,7 @@ export function SidePanel({
   toggleLabel,
   resizeLabel,
   actions,
-  overlay = false,
+  peek,
   toggleInPage = false,
   className,
   children,
@@ -51,7 +87,7 @@ export function SidePanel({
   toggleLabel: string
   resizeLabel: string
   actions?: ReactNode
-  overlay?: boolean
+  peek?: Peek
   toggleInPage?: boolean
   className?: string
   children: ReactNode
@@ -62,7 +98,7 @@ export function SidePanel({
   useEffect(() => {
     if (dragging === null) return
     const rtl = document.documentElement.dir === 'rtl'
-    const move = (event: PointerEvent) => {
+    const move = (event: globalThis.PointerEvent) => {
       const rect = panel.current?.getBoundingClientRect()
       if (!rect) return
       const next = rtl ? rect.right - event.clientX : event.clientX - rect.left
@@ -81,17 +117,17 @@ export function SidePanel({
     }
   }, [dragging, bus])
 
+  const peeking = !open && peek?.shown === true
   useEffect(() => {
-    if (!overlay || !open) return
+    if (!peeking) return
     const close = (event: KeyboardEvent) => {
-      if (event.key === 'Escape')
-        void bus.execute('ui.sidePanel.set', { open: false }).catch(console.error)
+      if (event.key === 'Escape') peek?.hide()
     }
     window.addEventListener('keydown', close)
     return () => window.removeEventListener('keydown', close)
-  }, [overlay, open, bus])
+  }, [peeking, peek])
 
-  if (!open)
+  if (!open && !peeking)
     return toggleInPage ? null : (
       <div className="relative z-20 w-0 shrink-0">
         <SidePanelToggle
@@ -104,19 +140,24 @@ export function SidePanel({
     <aside
       className={cn(
         'flex h-full flex-col border-e border-line-soft',
-        overlay ? 'absolute inset-y-0 start-0 bg-surface shadow-lg' : 'bg-pane/60',
+        peeking ? 'absolute inset-y-0 start-0 bg-surface shadow-lg' : 'bg-pane/60',
       )}
-      {...(overlay && { style: { width } })}
+      {...(peeking &&
+        peek && {
+          style: { width },
+          onPointerEnter: peek.hold,
+          onPointerLeave: peek.release,
+        })}
     >
       <div className="flex h-12 shrink-0 items-center gap-1 ps-4 pe-2">
         <h2 className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink-1">{title}</h2>
         {actions}
-        <SidePanelToggle label={toggleLabel} open />
+        <SidePanelToggle label={toggleLabel} open={open} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">{children}</div>
     </aside>
   )
-  if (overlay) return <div className={cn('relative z-30 w-0 shrink-0', className)}>{aside}</div>
+  if (peeking) return <div className={cn('relative z-30 w-0 shrink-0', className)}>{aside}</div>
   return (
     <div
       ref={panel}
