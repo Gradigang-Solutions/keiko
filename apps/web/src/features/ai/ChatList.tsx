@@ -1,13 +1,4 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -71,28 +62,20 @@ function ChatMenu({ chat, onRename }: { chat: ChatSummary; onRename: () => void 
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <AlertDialog open={deleting} onOpenChange={setDeleting}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('ask.deleteTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('ask.deleteBody')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red text-on-red hover:bg-red/90"
-              onClick={() =>
-                void bus
-                  .execute('ai.chat.delete', { chatId: chat.id }, { confirmed: true })
-                  .then(() => bus.execute('nav.ai.open', { chatId: crypto.randomUUID() }))
-                  .catch((error: unknown) => reportFailure(t, error))
-              }
-            >
-              {t('ask.delete')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={deleting}
+        onOpenChange={setDeleting}
+        title={t('ask.deleteTitle')}
+        body={t('ask.deleteBody')}
+        action={t('ask.delete')}
+        destructive
+        onConfirm={() =>
+          void bus
+            .execute('ai.chat.delete', { chatId: chat.id }, { confirmed: true })
+            .then(() => bus.execute('nav.ai.open', { chatId: crypto.randomUUID() }))
+            .catch((error: unknown) => reportFailure(t, error))
+        }
+      />
     </>
   )
 }

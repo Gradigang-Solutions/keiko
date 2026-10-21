@@ -1,6 +1,6 @@
 import { DEFAULT_DECK_COLOR, DEFAULT_NEW_PER_DAY, type DeckColor, deckColors } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
-import { Dialog, DialogFooter } from '@keiko/ui-web/components/dialog'
+import { DialogFooter } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { cn } from 'cn'
@@ -74,27 +74,26 @@ export function NewDeckDialog({
   const [canSubmit, setCanSubmit] = useState(false)
   const [building, setBuilding] = useState(false)
   return (
-    <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
-      <ModalFrame
-        title={t('newDeck.title')}
-        description={t('newDeck.body')}
-        width="sm:max-w-[560px]"
-        phoneLayout="sheet"
-        form="new-deck"
-        action={t(building ? 'newDeck.build' : 'newDeck.createShort')}
-        canSubmit={canSubmit}
-        onCancel={onClose}
-      >
-        {request && (
-          <NewDeckForm
-            parentId={request.parentId ?? null}
-            onClose={onClose}
-            onReady={setCanSubmit}
-            onBuilding={setBuilding}
-          />
-        )}
-      </ModalFrame>
-    </Dialog>
+    <ModalFrame
+      open={request !== null}
+      title={t('newDeck.title')}
+      description={t('newDeck.body')}
+      width="sm:max-w-[560px]"
+      phoneLayout="sheet"
+      form="new-deck"
+      action={t(building ? 'newDeck.build' : 'newDeck.createShort')}
+      canSubmit={canSubmit}
+      onCancel={onClose}
+    >
+      {request && (
+        <NewDeckForm
+          parentId={request.parentId ?? null}
+          onClose={onClose}
+          onReady={setCanSubmit}
+          onBuilding={setBuilding}
+        />
+      )}
+    </ModalFrame>
   )
 }
 

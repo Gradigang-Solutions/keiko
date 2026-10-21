@@ -1,14 +1,5 @@
 import { Button } from '@keiko/ui-web/components/button'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
@@ -54,27 +45,17 @@ export function ResumeImport() {
       <Button variant="outline" disabled={busy !== null} onClick={() => setAsking(true)}>
         {t('settings.abort')}
       </Button>
-      <AlertDialog open={asking} onOpenChange={setAsking}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t('settings.abortTitle', { name: unfinished.name })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>{t('settings.abortBody')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red text-on-red hover:bg-red/90"
-              onClick={() =>
-                abort(unfinished.id).catch((error: unknown) => reportFailure(t, error))
-              }
-            >
-              {t('settings.abort')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={asking}
+        onOpenChange={setAsking}
+        title={t('settings.abortTitle', { name: unfinished.name })}
+        body={t('settings.abortBody')}
+        action={t('settings.abort')}
+        destructive
+        onConfirm={() =>
+          void abort(unfinished.id).catch((error: unknown) => reportFailure(t, error))
+        }
+      />
     </section>
   )
 }

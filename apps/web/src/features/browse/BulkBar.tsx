@@ -1,14 +1,5 @@
 import { CONTEXT_CARDS_MAX } from '@keiko/commands'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import {
   Dialog,
@@ -255,30 +246,17 @@ export function BulkBar({
         open={open === 'reposition'}
         onClose={() => setOpen(null)}
       />
-      <AlertDialog open={open === 'delete'} onOpenChange={(on) => setOpen(on ? 'delete' : null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t('browse.deleteTitle', { count: cardIds.length })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>{t('browse.deleteBody')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red text-on-red hover:bg-red/90"
-              onClick={() =>
-                void bus
-                  .execute('card.delete', { cardIds }, { confirmed: true })
-                  .then(onDone)
-                  .catch(fail)
-              }
-            >
-              {t('browse.delete')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={open === 'delete'}
+        onOpenChange={(on) => setOpen(on ? 'delete' : null)}
+        title={t('browse.deleteTitle', { count: cardIds.length })}
+        body={t('browse.deleteBody')}
+        action={t('browse.delete')}
+        destructive
+        onConfirm={() =>
+          void bus.execute('card.delete', { cardIds }, { confirmed: true }).then(onDone).catch(fail)
+        }
+      />
     </>
   )
 }

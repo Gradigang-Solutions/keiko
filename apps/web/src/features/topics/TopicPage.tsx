@@ -9,6 +9,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from '@keiko/ui-web/components/drawer'
 import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
@@ -943,15 +950,17 @@ function PhoneTopic({ topic }: { topic: Topic }) {
           <ChevronRight className="size-4 rtl:-scale-x-100" />
         </span>
       </button>
-      <Dialog open={tree} onOpenChange={setTree}>
-        <DialogContent className="top-auto bottom-0 max-h-[80dvh] translate-y-0 overflow-y-auto rounded-b-none">
-          <DialogHeader>
-            <DialogTitle>{t('screen.topics')}</DialogTitle>
-            <DialogDescription className="sr-only">{t('topic.showTree')}</DialogDescription>
-          </DialogHeader>
-          <TopicTree currentId={topic.id} onOpen={() => setTree(false)} />
-        </DialogContent>
-      </Dialog>
+      <Drawer open={tree} onOpenChange={setTree}>
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>{t('screen.topics')}</DrawerTitle>
+            <DrawerDescription className="sr-only">{t('topic.showTree')}</DrawerDescription>
+          </DrawerHeader>
+          <div className="min-h-0 overflow-y-auto px-4 pb-2">
+            <TopicTree currentId={topic.id} onOpen={() => setTree(false)} />
+          </div>
+        </DrawerContent>
+      </Drawer>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { Drawer, DrawerContent, DrawerTitle } from '@keiko/ui-web/components/drawer'
 import { cn } from 'cn'
 import { AlignLeft, ArrowUpRight, FileText, Image, Link2, X } from 'lucide-react'
 import { TopicDot } from '@/components/Topic'
@@ -45,17 +46,13 @@ export function MaterialPanel({
   )
   if (phone) {
     return (
-      <div className="fixed inset-0 z-40 flex flex-col justify-end bg-black/30" onClick={onClose}>
-        <section
-          aria-label={t('review.material')}
-          className="relative flex max-h-[75dvh] flex-col rounded-t-2xl bg-surface pt-3 pb-[env(safe-area-inset-bottom)]"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <span className="mx-auto h-1 w-9 rounded-full bg-line" />
+      <Drawer open onOpenChange={(open) => !open && onClose()}>
+        <DrawerContent aria-describedby={undefined}>
+          <DrawerTitle className="sr-only">{t('review.material')}</DrawerTitle>
           {close}
           {body}
-        </section>
-      </div>
+        </DrawerContent>
+      </Drawer>
     )
   }
   return (

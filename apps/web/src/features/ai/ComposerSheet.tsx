@@ -1,11 +1,15 @@
 import type { ContextItem } from '@keiko/commands'
-import { Dialog, DialogDescription, DialogTitle } from '@keiko/ui-web/components/dialog'
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from '@keiko/ui-web/components/drawer'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { ChevronLeft, ChevronRight, Globe, Paperclip, Plus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useT } from '@/lib/language'
 import { ContextSearch } from './ContextPicker'
-import { PhoneSheet } from './PhoneSheet'
 
 type Pointer = Exclude<ContextItem, { kind: 'file' }>
 
@@ -54,7 +58,7 @@ export function ComposerSheet({
   const [view, setView] = useState<'menu' | 'context'>('menu')
   const close = () => setOpen(false)
   return (
-    <Dialog
+    <Drawer
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
@@ -69,9 +73,9 @@ export function ComposerSheet({
       >
         <Plus className="size-4" />
       </button>
-      <PhoneSheet>
+      <DrawerContent className="px-2">
         {view === 'menu' ? (
-          <DialogTitle className="sr-only">{t('ask.addTo')}</DialogTitle>
+          <DrawerTitle className="sr-only">{t('ask.addTo')}</DrawerTitle>
         ) : (
           <div className="flex items-center gap-1 pb-1">
             <button
@@ -82,10 +86,10 @@ export function ComposerSheet({
             >
               <ChevronLeft className="size-5 rtl:-scale-x-100" />
             </button>
-            <DialogTitle className="text-[15px] font-semibold">{t('ask.context')}</DialogTitle>
+            <DrawerTitle className="text-[15px] font-semibold">{t('ask.context')}</DrawerTitle>
           </div>
         )}
-        <DialogDescription className="sr-only">{t('ask.addToHint')}</DialogDescription>
+        <DrawerDescription className="sr-only">{t('ask.addToHint')}</DrawerDescription>
         <div className="min-h-0 overflow-y-auto">
           {view === 'menu' && (
             <>
@@ -131,7 +135,7 @@ export function ComposerSheet({
             </div>
           )}
         </div>
-      </PhoneSheet>
-    </Dialog>
+      </DrawerContent>
+    </Drawer>
   )
 }

@@ -1,11 +1,11 @@
 import { Button } from '@keiko/ui-web/components/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from '@keiko/ui-web/components/drawer'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -505,16 +505,18 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
         )}
       </div>
       {phone && (
-        <Dialog open={listOpen} onOpenChange={setListOpen}>
-          <DialogContent className="top-auto bottom-0 max-h-[80dvh] translate-y-0 overflow-y-auto rounded-b-none p-0">
-            <DialogHeader className="px-4 pt-4">
-              <DialogTitle>{t('doc.highlights')}</DialogTitle>
-              <DialogDescription>{t('doc.madeIntoCards', { count: madeCards })}</DialogDescription>
-            </DialogHeader>
-            {list}
-            {draftable && <DraftCards materialId={doc.id} />}
-          </DialogContent>
-        </Dialog>
+        <Drawer open={listOpen} onOpenChange={setListOpen}>
+          <DrawerContent>
+            <DrawerHeader>
+              <DrawerTitle>{t('doc.highlights')}</DrawerTitle>
+              <DrawerDescription>{t('doc.madeIntoCards', { count: madeCards })}</DrawerDescription>
+            </DrawerHeader>
+            <div className="min-h-0 overflow-y-auto">
+              {list}
+              {draftable && <DraftCards materialId={doc.id} />}
+            </div>
+          </DrawerContent>
+        </Drawer>
       )}
     </div>
   )

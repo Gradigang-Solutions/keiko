@@ -1,14 +1,5 @@
 import { isWithinTopic, normalizeTopicPath } from '@keiko/core'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import {
   ContextMenu,
@@ -325,30 +316,19 @@ function DeleteTopicDialog({
   const { bus } = useDevice()
   const cards = useQuery('topic.get', open ? { topicId: topic.id } : null)?.cards ?? 0
   return (
-    <AlertDialog open={open} onOpenChange={(on) => !on && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t('topic.deleteTitle', { topic: topic.path })}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {cards > 0 && `${t('topic.deleteCards', { count: cards })} `}
-            {t('topic.deleteBody')}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-red text-on-red hover:bg-red/90"
-            onClick={() =>
-              void bus
-                .execute('topic.delete', { topicId: topic.id }, { confirmed: true })
-                .then(() => bus.execute('nav.topics.open'))
-                .catch((error: unknown) => reportFailure(t, error))
-            }
-          >
-            {t('topic.delete')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <Confirm
+      open={open}
+      onOpenChange={(on) => !on && onClose()}
+      title={t('topic.deleteTitle', { topic: topic.path })}
+      body={`${cards > 0 ? `${t('topic.deleteCards', { count: cards })} ` : ''}${t('topic.deleteBody')}`}
+      action={t('topic.delete')}
+      destructive
+      onConfirm={() =>
+        void bus
+          .execute('topic.delete', { topicId: topic.id }, { confirmed: true })
+          .then(() => bus.execute('nav.topics.open'))
+          .catch((error: unknown) => reportFailure(t, error))
+      }
+    />
   )
 }

@@ -1,3 +1,4 @@
+import { Drawer, DrawerContent, DrawerTitle } from '@keiko/ui-web/components/drawer'
 import { cn } from 'cn'
 import { ArrowUp, ArrowUpRight, ChevronRight, Plus, Sparkle, Square, X } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -208,17 +209,13 @@ export function ExplainPanel({
   )
   if (phone)
     return (
-      <div className="fixed inset-0 z-40 flex flex-col justify-end bg-black/30" onClick={onClose}>
-        <section
-          aria-label={t('ask.explain')}
-          className="relative flex max-h-[80dvh] flex-col rounded-t-2xl has-[[data-expanded]]:h-[80dvh] bg-surface pt-3 pb-[env(safe-area-inset-bottom)]"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <span className="mx-auto h-1 w-9 shrink-0 rounded-full bg-line" />
+      <Drawer open onOpenChange={(open) => !open && onClose()}>
+        <DrawerContent aria-describedby={undefined} className="has-[[data-expanded]]:h-[85dvh]">
+          <DrawerTitle className="sr-only">{t('ask.explain')}</DrawerTitle>
           {close}
           {children}
-        </section>
-      </div>
+        </DrawerContent>
+      </Drawer>
     )
   return (
     <section

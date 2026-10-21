@@ -1,7 +1,7 @@
 import { CommandKeys } from '@/components/CommandKeys'
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
-import { Dialog, DialogFooter } from '@keiko/ui-web/components/dialog'
+import { DialogFooter } from '@keiko/ui-web/components/dialog'
 import {
   Select,
   SelectContent,
@@ -40,20 +40,19 @@ export function NewCardDialog({
   const t = useT()
   const [canSubmit, setCanSubmit] = useState(false)
   return (
-    <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
-      <ModalFrame
-        title={t('newCard.title')}
-        description={t('newCard.body')}
-        width="sm:max-w-[720px]"
-        phoneLayout="full"
-        form="new-card"
-        action={t('newCard.addShort')}
-        canSubmit={canSubmit}
-        onCancel={onClose}
-      >
-        {request && <NewCardForm request={request} onClose={onClose} onReady={setCanSubmit} />}
-      </ModalFrame>
-    </Dialog>
+    <ModalFrame
+      open={request !== null}
+      title={t('newCard.title')}
+      description={t('newCard.body')}
+      width="sm:max-w-[720px]"
+      phoneLayout="full"
+      form="new-card"
+      action={t('newCard.addShort')}
+      canSubmit={canSubmit}
+      onCancel={onClose}
+    >
+      {request && <NewCardForm request={request} onClose={onClose} onReady={setCanSubmit} />}
+    </ModalFrame>
   )
 }
 

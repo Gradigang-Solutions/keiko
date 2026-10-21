@@ -1,15 +1,6 @@
 import type { LibraryVersion } from '@keiko/commands'
 import { Button } from '@keiko/ui-web/components/button'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { Progress } from '@keiko/ui-web/components/progress'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from 'cn'
@@ -159,28 +150,18 @@ function ImportGroup() {
           })}
         </>
       )}
-      <AlertDialog open={aborting !== null} onOpenChange={(open) => !open && setAborting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t('settings.abortTitle', { name: aborting?.name ?? '' })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>{t('settings.abortBody')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red text-on-red hover:bg-red/90"
-              onClick={() => {
-                if (!aborting) return
-                abort(aborting.id).catch((error: unknown) => reportFailure(t, error))
-              }}
-            >
-              {t('settings.abort')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={aborting !== null}
+        onOpenChange={(open) => !open && setAborting(null)}
+        title={t('settings.abortTitle', { name: aborting?.name ?? '' })}
+        body={t('settings.abortBody')}
+        action={t('settings.abort')}
+        destructive
+        onConfirm={() => {
+          if (!aborting) return
+          abort(aborting.id).catch((error: unknown) => reportFailure(t, error))
+        }}
+      />
     </Group>
   )
 }
@@ -438,29 +419,19 @@ function CleanUpRow() {
       <Button variant="outline" size="sm" className={dangerButton} onClick={() => setAsking(true)}>
         {t('settings.cleanUpAction')}
       </Button>
-      <AlertDialog open={asking} onOpenChange={(on) => !on && !running && setAsking(false)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('settings.cleanUpTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('settings.cleanUpConfirm')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          {running && <Progress value={running.share === null ? null : running.share * 100} />}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={running !== null}>{t('dialog.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={running !== null}
-              className="bg-red text-on-red hover:bg-red/90"
-              onClick={(event) => {
-                // The dialog stays, with its progress, until it's done.
-                event.preventDefault()
-                void purge()
-              }}
-            >
-              {t('settings.cleanUp')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={asking}
+        onOpenChange={setAsking}
+        title={t('settings.cleanUpTitle')}
+        body={t('settings.cleanUpConfirm')}
+        action={t('settings.cleanUp')}
+        destructive
+        busy={running !== null}
+        stay
+        onConfirm={() => void purge()}
+      >
+        {running && <Progress value={running.share === null ? null : running.share * 100} />}
+      </Confirm>
     </Row>
   )
 }

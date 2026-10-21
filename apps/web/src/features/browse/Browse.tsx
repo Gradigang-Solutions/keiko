@@ -51,6 +51,7 @@ import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
+import { useResize } from '@/components/resize'
 import { PhoneBar } from '@/components/PhoneBar'
 import { useQuery } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
@@ -865,48 +866,30 @@ function DockedEditor({
 }) {
   const t = useT()
   const format = useFormat()
-  const [dragging, setDragging] = useState<number | null>(null)
-  const panel = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (dragging === null) return
-    const rtl = document.documentElement.dir === 'rtl'
-    const move = (event: PointerEvent) => {
-      const rect = panel.current?.getBoundingClientRect()
-      if (!rect) return
-      const next = rtl ? event.clientX - rect.left : rect.right - event.clientX
-      const max = Math.round(window.innerWidth * 0.6)
-      setDragging(Math.min(max, Math.max(360, Math.round(next))))
-    }
-    const up = () => {
-      if (dragging !== null) onResize(dragging)
-      setDragging(null)
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    return () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-    }
-  }, [dragging, onResize])
+  const resize = useResize({
+    width,
+    min: 360,
+    max: { share: 0.6 },
+    edge: 'start',
+    label: t('browse.resizeEditor'),
+    onResize,
+  })
   return (
     <div
-      ref={panel}
+      ref={resize.panel}
       className={cn(
         'relative flex min-h-0 shrink-0 flex-col border-s border-line bg-surface',
         maximized && 'flex-1',
       )}
-      style={maximized ? undefined : { width: dragging ?? width }}
+      style={maximized ? undefined : { width: resize.width }}
     >
       {!maximized && (
         <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label={t('browse.resizeEditor')}
-          className="absolute inset-y-0 -start-1 z-10 w-2 cursor-col-resize hover:bg-brand/20"
-          onPointerDown={(event) => {
-            event.preventDefault()
-            setDragging(width)
-          }}
+          {...resize.separator}
+          className={cn(
+            'absolute inset-y-0 -start-1 z-10 w-2 cursor-col-resize outline-none hover:bg-brand/20 focus-visible:bg-brand/20',
+            resize.dragging && 'bg-brand/20',
+          )}
         />
       )}
       <CardEditor

@@ -7,16 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { Input } from '@keiko/ui-web/components/input'
 import { Switch } from '@keiko/ui-web/components/switch'
@@ -324,31 +315,21 @@ function DevicesGroup() {
           </div>
         )
       })}
-      <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t('settings.removeDeviceTitle', { device: removing?.name ?? '' })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>{t('settings.removeDeviceBody')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red text-on-red hover:bg-red/90"
-              onClick={() => {
-                if (!removing) return
-                device.bus
-                  .execute('device.remove', { deviceId: removing.deviceId }, { confirmed: true })
-                  .then(load)
-                  .catch((error: unknown) => reportFailure(t, error))
-              }}
-            >
-              {t('settings.remove')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={removing !== null}
+        onOpenChange={(open) => !open && setRemoving(null)}
+        title={t('settings.removeDeviceTitle', { device: removing?.name ?? '' })}
+        body={t('settings.removeDeviceBody')}
+        action={t('settings.remove')}
+        destructive
+        onConfirm={() => {
+          if (!removing) return
+          device.bus
+            .execute('device.remove', { deviceId: removing.deviceId }, { confirmed: true })
+            .then(load)
+            .catch((error: unknown) => reportFailure(t, error))
+        }}
+      />
     </Group>
   )
 }

@@ -7,16 +7,7 @@ import {
   type Model,
   type ProviderId,
 } from '@keiko/ai'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import { Input } from '@keiko/ui-web/components/input'
 import { Switch } from '@keiko/ui-web/components/switch'
@@ -219,20 +210,14 @@ export function AiSettings() {
         </Row>
       </Group>
 
-      <AlertDialog open={asking} onOpenChange={setAsking}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('settings.aiNoticeTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('settings.aiNotice')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => setEnabled(true)}>
-              {t('settings.aiTurnOn')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={asking}
+        onOpenChange={setAsking}
+        title={t('settings.aiNoticeTitle')}
+        body={t('settings.aiNotice')}
+        action={t('settings.aiTurnOn')}
+        onConfirm={() => setEnabled(true)}
+      />
     </SettingsPage>
   )
 }
@@ -326,27 +311,17 @@ function ProviderRow({
           </Button>
         </form>
       )}
-      <AlertDialog open={disconnecting} onOpenChange={setDisconnecting}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('settings.disconnectTitle', { provider: name })}</AlertDialogTitle>
-            <AlertDialogDescription>{t('settings.disconnectBody')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red text-on-red hover:bg-red/90"
-              onClick={() =>
-                void act(() =>
-                  bus.execute('ai.provider.disconnect', { provider }, { confirmed: true }),
-                )
-              }
-            >
-              {t('settings.disconnect')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={disconnecting}
+        onOpenChange={setDisconnecting}
+        title={t('settings.disconnectTitle', { provider: name })}
+        body={t('settings.disconnectBody')}
+        action={t('settings.disconnect')}
+        destructive
+        onConfirm={() =>
+          void act(() => bus.execute('ai.provider.disconnect', { provider }, { confirmed: true }))
+        }
+      />
     </Row>
   )
 }

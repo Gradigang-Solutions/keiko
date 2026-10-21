@@ -1,15 +1,6 @@
 import type { NoteType } from '@keiko/core'
 import { clozeFieldNames, templateFieldNames } from '@keiko/core'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import {
   Dialog,
@@ -745,7 +736,9 @@ function Dialogs({
           title={t('noteTypes.removeFieldTitle', { name: dialog.field })}
           body={t('noteTypes.removeFieldBody')}
           action={t('noteTypes.removeField')}
-          onClose={onClose}
+          onOpenChange={(open) => !open && onClose()}
+          destructive
+          stay
           onConfirm={done(() =>
             bus.execute(
               'noteType.field.remove',
@@ -763,7 +756,9 @@ function Dialogs({
           title={t('noteTypes.removeCardTitle', { name: template.name })}
           body={t('noteTypes.removeCardBody', { count, shown: format.number(count) })}
           action={t('noteTypes.removeCard')}
-          onClose={onClose}
+          onOpenChange={(open) => !open && onClose()}
+          destructive
+          stay
           onConfirm={done(async () => {
             await bus.execute(
               'noteType.template.remove',
@@ -781,7 +776,9 @@ function Dialogs({
           title={t('noteTypes.deleteTitle', { name: type.name })}
           body={t('noteTypes.deleteConfirmBody')}
           action={t('noteTypes.delete')}
-          onClose={onClose}
+          onOpenChange={(open) => !open && onClose()}
+          destructive
+          stay
           onConfirm={done(async () => {
             await bus.execute('noteType.delete', { noteTypeId }, { confirmed: true })
             await bus.execute('nav.settings.open', { section: 'noteTypes' })
@@ -845,43 +842,5 @@ function NameDialog({
         </form>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function Confirm({
-  title,
-  body,
-  action,
-  onClose,
-  onConfirm,
-}: {
-  title: string
-  body: string
-  action: string
-  onClose: () => void
-  onConfirm: () => Promise<void>
-}) {
-  const t = useT()
-  return (
-    <AlertDialog open onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{body}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-red text-on-red hover:bg-red/90"
-            onClick={(event) => {
-              event.preventDefault()
-              void onConfirm()
-            }}
-          >
-            {action}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   )
 }

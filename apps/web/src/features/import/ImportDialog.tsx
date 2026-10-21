@@ -10,8 +10,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from '@keiko/ui-web/components/drawer'
 import { Progress } from '@keiko/ui-web/components/progress'
-import { cn } from 'cn'
 import {
   Check,
   FileArchive,
@@ -187,95 +192,110 @@ export function ImportDialog() {
     setStep({ kind: 'choose' })
   }
 
+  const Title = phone ? DrawerTitle : DialogTitle
+  const Description = phone ? DrawerDescription : DialogDescription
+  const body = (
+    <>
+      <DialogHeader>
+        <Title>{t('import.title')}</Title>
+        <Description>{t('import.body')}</Description>
+      </DialogHeader>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {step.kind === 'choose' && (
+          <DropZone
+            title={t('import.drop')}
+            detail={t('import.dropDetail')}
+            accept={ANKI_TYPES}
+            multiple={false}
+            onFiles={(chosen) => chosen[0] && void read(chosen[0], attempt.current)}
+          />
+        )}
+        {step.kind === 'reading' && (
+          <p className="py-8 text-center text-[14px] text-ink-3">
+            {t('import.reading', { name: step.name })}
+          </p>
+        )}
+        {step.kind === 'inspect' && <Inspect step={step} />}
+        {step.kind === 'decks' && (
+          <ChooseDecks
+            inspection={step.inspection}
+            onImport={(sourceDecks) =>
+              void start(
+                crypto.randomUUID(),
+                { blobId: step.blobId, name: step.file.name, sourceDecks },
+                attempt.current,
+              )
+            }
+            onBack={() => setStep({ ...step, kind: 'inspect' })}
+          />
+        )}
+        {step.kind === 'running' && (
+          <div className="flex flex-col gap-3 py-4">
+            <Progress
+              value={progress && progress.total ? (100 * progress.done) / progress.total : 0}
+            />
+            <p className="text-[13.5px] text-ink-2">
+              {progress
+                ? t('import.progress', { done: progress.done, total: progress.total })
+                : t('import.starting')}
+            </p>
+            <p className="flex items-start gap-2 text-[12.5px] text-ink-4">
+              <Info className="mt-0.5 size-3.5 shrink-0" />
+              {t('import.keepUsing')}
+            </p>
+          </div>
+        )}
+        {step.kind === 'done' && <Done importId={step.importId} onClose={close} />}
+        {step.kind === 'failed' && (
+          <p role="alert" className="py-6 text-[13.5px] text-red">
+            {step.message}
+          </p>
+        )}
+      </div>
+      {step.kind === 'inspect' && (
+        <DialogFooter>
+          <Button variant="ghost" onClick={close}>
+            {t('dialog.cancel')}
+          </Button>
+          <Button onClick={() => setStep({ ...step, kind: 'decks' })}>
+            {t('import.chooseDecks')}
+          </Button>
+        </DialogFooter>
+      )}
+      {step.kind === 'running' && (
+        <DialogFooter>
+          <Button variant="outline" onClick={() => controller.current?.abort()}>
+            {t('dialog.cancel')}
+          </Button>
+        </DialogFooter>
+      )}
+      {step.kind === 'failed' && (
+        <DialogFooter>
+          <Button variant="ghost" onClick={close}>
+            {t('import.close')}
+          </Button>
+        </DialogFooter>
+      )}
+    </>
+  )
+  if (phone) {
+    return (
+      <Drawer open={open} onOpenChange={(on) => !on && close()} dismissible={!running}>
+        <DrawerContent>
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-4 pt-2 pb-2">
+            {body}
+          </div>
+        </DrawerContent>
+      </Drawer>
+    )
+  }
   return (
     <Dialog open={open} onOpenChange={(on) => !on && close()}>
       <DialogContent
         showCloseButton={!running}
-        className={cn(
-          'flex max-h-[90dvh] flex-col gap-4 overflow-hidden sm:max-w-[640px]',
-          phone && 'top-auto bottom-0 translate-y-0 rounded-b-none',
-        )}
+        className="flex max-h-[90dvh] flex-col gap-4 overflow-hidden sm:max-w-[640px]"
       >
-        <DialogHeader>
-          <DialogTitle>{t('import.title')}</DialogTitle>
-          <DialogDescription>{t('import.body')}</DialogDescription>
-        </DialogHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {step.kind === 'choose' && (
-            <DropZone
-              title={t('import.drop')}
-              detail={t('import.dropDetail')}
-              accept={ANKI_TYPES}
-              multiple={false}
-              onFiles={(chosen) => chosen[0] && void read(chosen[0], attempt.current)}
-            />
-          )}
-          {step.kind === 'reading' && (
-            <p className="py-8 text-center text-[14px] text-ink-3">
-              {t('import.reading', { name: step.name })}
-            </p>
-          )}
-          {step.kind === 'inspect' && <Inspect step={step} />}
-          {step.kind === 'decks' && (
-            <ChooseDecks
-              inspection={step.inspection}
-              onImport={(sourceDecks) =>
-                void start(
-                  crypto.randomUUID(),
-                  { blobId: step.blobId, name: step.file.name, sourceDecks },
-                  attempt.current,
-                )
-              }
-              onBack={() => setStep({ ...step, kind: 'inspect' })}
-            />
-          )}
-          {step.kind === 'running' && (
-            <div className="flex flex-col gap-3 py-4">
-              <Progress
-                value={progress && progress.total ? (100 * progress.done) / progress.total : 0}
-              />
-              <p className="text-[13.5px] text-ink-2">
-                {progress
-                  ? t('import.progress', { done: progress.done, total: progress.total })
-                  : t('import.starting')}
-              </p>
-              <p className="flex items-start gap-2 text-[12.5px] text-ink-4">
-                <Info className="mt-0.5 size-3.5 shrink-0" />
-                {t('import.keepUsing')}
-              </p>
-            </div>
-          )}
-          {step.kind === 'done' && <Done importId={step.importId} onClose={close} />}
-          {step.kind === 'failed' && (
-            <p role="alert" className="py-6 text-[13.5px] text-red">
-              {step.message}
-            </p>
-          )}
-        </div>
-        {step.kind === 'inspect' && (
-          <DialogFooter>
-            <Button variant="ghost" onClick={close}>
-              {t('dialog.cancel')}
-            </Button>
-            <Button onClick={() => setStep({ ...step, kind: 'decks' })}>
-              {t('import.chooseDecks')}
-            </Button>
-          </DialogFooter>
-        )}
-        {step.kind === 'running' && (
-          <DialogFooter>
-            <Button variant="outline" onClick={() => controller.current?.abort()}>
-              {t('dialog.cancel')}
-            </Button>
-          </DialogFooter>
-        )}
-        {step.kind === 'failed' && (
-          <DialogFooter>
-            <Button variant="ghost" onClick={close}>
-              {t('import.close')}
-            </Button>
-          </DialogFooter>
-        )}
+        {body}
       </DialogContent>
     </Dialog>
   )

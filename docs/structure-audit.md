@@ -19,12 +19,6 @@ A read of the apps and packages for structural problems, duplicated logic and ha
 - `packages/commands/src/content/queries.ts` (1,173 lines) holds the card, deck, topic and search-results queries and the AI shapes, and has the deepest nesting in the package. Split it by subject; its `load()` builds a full study view and material counts for every query, even `topic.get`, so have each query read only what it needs.
 - `packages/core/src/derive/schedules.ts`: `reschedule` and `deriveSchedules` handle schedules, counts and the global, deck and topic review buckets together. Move the bucket tallying into the existing `derive/buckets.ts`.
 
-### S5. UI pieces built several times
-
-- **Phone bottom sheets** are hand-built 7 times with different heights and safe-area handling: `ai/PhoneSheet.tsx`, `components/ModalFrame.tsx`, `import/ImportDialog.tsx`, `material/DocumentViewer.tsx`, `topics/TopicPage.tsx`, `ai/Explain.tsx`, `review/MaterialPanel.tsx`. Add shadcn's Drawer (vaul) and use it for all of them.
-- **Confirmation dialogs** are hand-built with `AlertDialog` in 13 files (9 uses in `settings/ImportExport.tsx`), and 27 calls pass `confirmed: true`. Make one confirm component (title, body, action, destructive) and use it.
-- **Drag-to-resize** exists twice, near-identical: `components/SidePanel.tsx` and the editor handle in `browse/Browse.tsx`. Neither separator responds to the keyboard. Make one hook with arrow-key support. (react-resizable-panels doesn't fit: side panels overlay, they don't reflow.)
-
 ### S6. Logic in the web app that belongs in commands or queries
 
 - `features/settings/NoteTypeEditor.tsx` (around line 178) works out which cards a template change affects: the effect query beside it should return that.
