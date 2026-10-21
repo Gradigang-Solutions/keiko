@@ -4,4 +4,3 @@ export const flatDecks = <D extends { children: readonly D[] }>(nodes: readonly 
 
 /** A deck of `deck.list`, with its subdecks. */
 export type { DeckNode } from '@keiko/commands'
-
