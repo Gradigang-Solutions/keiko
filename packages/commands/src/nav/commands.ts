@@ -39,14 +39,14 @@ function open<const Id extends string>(
 
 const id = z.string().min(1).max(100)
 
-export const navHomeOpen = open('nav.home.open', 'Go to Home', 'Mod+1', { screen: 'home' })
-export const navDecksOpen = open('nav.decks.open', 'Go to Decks', 'Mod+2', { screen: 'decks' })
-export const navStatsOpen = open('nav.stats.open', 'Go to Stats', 'Mod+5', { screen: 'stats' })
-export const navAiLogOpen = open('nav.aiLog.open', 'Open AI request log', null, {
+const navHomeOpen = open('nav.home.open', 'Go to Home', 'Mod+1', { screen: 'home' })
+const navDecksOpen = open('nav.decks.open', 'Go to Decks', 'Mod+2', { screen: 'decks' })
+const navStatsOpen = open('nav.stats.open', 'Go to Stats', 'Mod+5', { screen: 'stats' })
+const navAiLogOpen = open('nav.aiLog.open', 'Open AI request log', null, {
   screen: 'settings',
   section: 'aiLog',
 })
-export const navAiOpen = defineCommand({
+const navAiOpen = defineCommand({
   id: 'nav.ai.open',
   title: 'Go to Ask AI',
   schema: z.object({ chatId: id.optional() }).optional(),
@@ -61,14 +61,8 @@ export const navAiOpen = defineCommand({
   },
 })
 // More is a phone's screen (its tab bar's), and the palette is for the desktop.
-export const navMoreOpen = open(
-  'nav.more.open',
-  'Go to More',
-  null,
-  { screen: 'more' },
-  { listed: false },
-)
-export const navSettingsOpen = defineCommand({
+const navMoreOpen = open('nav.more.open', 'Go to More', null, { screen: 'more' }, { listed: false })
+const navSettingsOpen = defineCommand({
   id: 'nav.settings.open',
   title: 'Open Settings',
   schema: z.object({ section: z.enum(settingsSections).optional() }).optional(),
@@ -81,7 +75,7 @@ export const navSettingsOpen = defineCommand({
   },
 })
 
-export const navTopicsOpen = defineCommand({
+const navTopicsOpen = defineCommand({
   id: 'nav.topics.open',
   title: 'Go to Topics',
   schema: z.object({ deckId: id.optional() }).optional(),
@@ -101,7 +95,7 @@ export const navTopicsOpen = defineCommand({
 /** It's in the screen's URL. */
 export const BROWSE_QUERY_MAX = 20_000
 
-export const navBrowseOpen = defineCommand({
+const navBrowseOpen = defineCommand({
   id: 'nav.browse.open',
   title: 'Go to Browse',
   schema: z.object({ query: z.string().max(BROWSE_QUERY_MAX).optional() }).optional(),
@@ -114,7 +108,7 @@ export const navBrowseOpen = defineCommand({
   },
 })
 
-export const navDeckOpen = defineCommand({
+const navDeckOpen = defineCommand({
   id: 'nav.deck.open',
   palette: { picks: 'deck' },
   title: 'Open deck',
@@ -128,7 +122,7 @@ export const navDeckOpen = defineCommand({
   },
 })
 
-export const navTopicOpen = defineCommand({
+const navTopicOpen = defineCommand({
   id: 'nav.topic.open',
   palette: { picks: 'topic' },
   title: 'Open topic',
@@ -141,7 +135,7 @@ export const navTopicOpen = defineCommand({
   },
 })
 
-export const navNoteTypeOpen = defineCommand({
+const navNoteTypeOpen = defineCommand({
   id: 'nav.noteType.open',
   palette: { picks: 'noteType' },
   title: 'Open note type',
@@ -159,7 +153,7 @@ export const navNoteTypeOpen = defineCommand({
   },
 })
 
-export const navMaterialOpen = defineCommand({
+const navMaterialOpen = defineCommand({
   id: 'nav.material.open',
   title: 'Open material',
   schema: z.object({ materialId: id }),
@@ -174,7 +168,7 @@ export const navMaterialOpen = defineCommand({
   },
 })
 
-export const navBack = defineCommand({
+const navBack = defineCommand({
   id: 'nav.back',
   title: 'Go back',
   writes: false,
@@ -186,3 +180,20 @@ export const navBack = defineCommand({
     screens.back()
   },
 })
+
+export const commands = [
+  navHomeOpen,
+  navDecksOpen,
+  navDeckOpen,
+  navTopicsOpen,
+  navTopicOpen,
+  navMaterialOpen,
+  navNoteTypeOpen,
+  navBrowseOpen,
+  navStatsOpen,
+  navMoreOpen,
+  navAiLogOpen,
+  navAiOpen,
+  navSettingsOpen,
+  navBack,
+] as const

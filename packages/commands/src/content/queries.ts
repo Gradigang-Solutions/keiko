@@ -272,7 +272,7 @@ const dueToday = (view: StudyView, cards: readonly CardRow[]) =>
     return kind === 'review' || kind === 'learning'
   }).length
 
-export const cardGet = defineQuery({
+const cardGet = defineQuery({
   id: 'card.get',
   title: 'Card',
   schema: z.object({ cardId: entityId }),
@@ -313,7 +313,7 @@ const SEARCH_PAGE = { cards: 500, ids: 5000 }
 
 const FIELD_TEXT = 200
 
-export const cardSearch = defineQuery({
+const cardSearch = defineQuery({
   id: 'card.search',
   title: 'Search cards',
   schema: z
@@ -429,7 +429,7 @@ export const cardSearch = defineQuery({
           },
 })
 
-export const cardCount = defineQuery({
+const cardCount = defineQuery({
   id: 'card.count',
   title: 'Count cards',
   schema: z.object({
@@ -444,7 +444,7 @@ export const cardCount = defineQuery({
 
 const GROUPS_LISTED = 100
 
-export const cardGroupsCount = defineQuery({
+const cardGroupsCount = defineQuery({
   id: 'card.groups.count',
   title: 'Count cards by group',
   schema: z.object({
@@ -518,7 +518,7 @@ async function livePresetIds(ctx: QueryContext): Promise<Set<string>> {
 
 const byDeckName = (a: DeckRow, b: DeckRow) => compareText(a.name, b.name) || compareIds(a.id, b.id)
 
-export const deckList = defineQuery({
+const deckList = defineQuery({
   id: 'deck.list',
   title: 'Decks',
   schema: z
@@ -615,7 +615,7 @@ export const deckList = defineQuery({
   },
 })
 
-export const deckGet = defineQuery({
+const deckGet = defineQuery({
   id: 'deck.get',
   title: 'Deck',
   schema: z.object({ deckId: entityId }),
@@ -683,7 +683,7 @@ export interface TopicNode {
   children: TopicNode[]
 }
 
-export const topicTreeGet = defineQuery({
+const topicTreeGet = defineQuery({
   id: 'topic.tree.get',
   title: 'Topic tree',
   schema: z.object({
@@ -751,7 +751,7 @@ async function topicsIn(ctx: QueryContext, deckId: string | undefined) {
 const shownBy = (filter: 'all' | 'with' | 'without', kinds: MaterialCounts | undefined) =>
   filter === 'all' || (filter === 'with') === materialTotal(kinds) > 0
 
-export const topicCount = defineQuery({
+const topicCount = defineQuery({
   id: 'topic.count',
   title: 'Count topics',
   schema: z.object({ deckId: entityId.optional() }),
@@ -763,7 +763,7 @@ export const topicCount = defineQuery({
   },
 })
 
-export const topicList = defineQuery({
+const topicList = defineQuery({
   id: 'topic.list',
   title: 'Topics',
   schema: z.object({
@@ -859,7 +859,7 @@ const topicForAi = ({
   materials: number
 }) => ({ id, path, title, cards, due, mastery, materials })
 
-export const topicGet = defineQuery({
+const topicGet = defineQuery({
   id: 'topic.get',
   title: 'Topic',
   schema: z.object({ topicId: entityId }),
@@ -938,7 +938,7 @@ function excerptAround(text: string, needle: string): string {
   return `${from > 0 ? '…' : ''}${flat.slice(from, to)}${to < flat.length ? '…' : ''}`
 }
 
-export const searchResultsGet = defineQuery({
+const searchResultsGet = defineQuery({
   id: 'search.results.get',
   title: 'Global search',
   schema: z.object({
@@ -1054,7 +1054,7 @@ export const searchResultsGet = defineQuery({
 const faceNoteTypes = new Map(builtInNoteTypes.map((type) => [type.id, type]))
 
 // A deleted note type too, so a card still shows.
-export const cardFaceGet = defineQuery({
+const cardFaceGet = defineQuery({
   id: 'card.face.get',
   title: 'Card faces',
   schema: z.object({ cardId: entityId }),
@@ -1073,7 +1073,7 @@ export const cardFaceGet = defineQuery({
 })
 
 // Deleted ones too: what a selection acts on.
-export const cardList = defineQuery({
+const cardList = defineQuery({
   id: 'card.list',
   title: 'Cards by id',
   schema: z.object({
@@ -1122,7 +1122,7 @@ function firstLine(fields: Record<string, string>) {
   return text.length > 80 ? `${text.slice(0, 79)}…` : text
 }
 
-export const entityNamesGet = defineQuery({
+const entityNamesGet = defineQuery({
   id: 'entity.names.get',
   title: 'Names of things',
   schema: z.object({
@@ -1146,7 +1146,7 @@ export const entityNamesGet = defineQuery({
   },
 })
 
-export const topicPathsList = defineQuery({
+const topicPathsList = defineQuery({
   id: 'topic.paths.list',
   title: 'Topic paths',
   ai: 'never',
@@ -1157,7 +1157,7 @@ export const topicPathsList = defineQuery({
   },
 })
 
-export const topicUnusedList = defineQuery({
+const topicUnusedList = defineQuery({
   id: 'topic.unused.list',
   title: 'Unused topics',
   ai: 'run',
@@ -1171,3 +1171,22 @@ export const topicUnusedList = defineQuery({
     return asPage('topics', page, paging)
   },
 })
+
+export const queries = [
+  cardGet,
+  cardSearch,
+  cardCount,
+  cardGroupsCount,
+  deckList,
+  deckGet,
+  topicTreeGet,
+  topicList,
+  topicCount,
+  topicGet,
+  searchResultsGet,
+  cardFaceGet,
+  cardList,
+  entityNamesGet,
+  topicPathsList,
+  topicUnusedList,
+] as const

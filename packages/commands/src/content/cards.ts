@@ -34,7 +34,7 @@ const cardIdList = z.array(entityId).min(1)
 const selecting = <T extends z.ZodRawShape>(shape: T) =>
   z.object({ ...cardSelection, ...shape }).refine(...oneSelection)
 
-export const cardMove = defineCommand({
+const cardMove = defineCommand({
   id: 'card.move',
   title: 'Move cards to deck',
   schema: selecting({ deckId: entityId }),
@@ -50,7 +50,7 @@ export const cardMove = defineCommand({
   },
 })
 
-export const cardDeckSet = defineCommand({
+const cardDeckSet = defineCommand({
   id: 'card.deck.set',
   title: 'Change card deck',
   schema: z.object({ cardId: entityId, deckId: entityId }),
@@ -63,7 +63,7 @@ export const cardDeckSet = defineCommand({
 })
 
 // One run, one undo step; each part changes only what differs from what's stored.
-export const cardUpdate = defineCommand({
+const cardUpdate = defineCommand({
   id: 'card.update',
   title: 'Save card',
   schema: z
@@ -95,7 +95,7 @@ export const cardUpdate = defineCommand({
   },
 })
 
-export const cardDelete = defineCommand({
+const cardDelete = defineCommand({
   id: 'card.delete',
   title: 'Delete cards',
   schema: z.object({ cardIds: cardIdList }),
@@ -128,7 +128,7 @@ async function setSuspended(ctx: CommandContext, selection: Selection, suspended
   }
 }
 
-export const cardSuspend = defineCommand({
+const cardSuspend = defineCommand({
   id: 'card.suspend',
   title: 'Suspend cards',
   schema: selecting({}),
@@ -139,7 +139,7 @@ export const cardSuspend = defineCommand({
   execute: (selection, ctx) => setSuspended(ctx, selection, true),
 })
 
-export const cardUnsuspend = defineCommand({
+const cardUnsuspend = defineCommand({
   id: 'card.unsuspend',
   title: 'Unsuspend cards',
   schema: selecting({}),
@@ -150,7 +150,7 @@ export const cardUnsuspend = defineCommand({
   execute: (selection, ctx) => setSuspended(ctx, selection, false),
 })
 
-export const cardBury = defineCommand({
+const cardBury = defineCommand({
   id: 'card.bury',
   title: 'Bury until tomorrow',
   schema: selecting({}),
@@ -167,7 +167,7 @@ export const cardBury = defineCommand({
   },
 })
 
-export const cardUnbury = defineCommand({
+const cardUnbury = defineCommand({
   id: 'card.unbury',
   title: 'Unbury cards',
   schema: selecting({}),
@@ -183,7 +183,7 @@ export const cardUnbury = defineCommand({
   },
 })
 
-export const cardFlag = defineCommand({
+const cardFlag = defineCommand({
   id: 'card.flag',
   title: 'Flag cards',
   schema: selecting({ flag: z.enum(flagColors).nullable() }),
@@ -225,7 +225,7 @@ async function changeIdFor(
 
 const changeIdParam = newId.optional()
 
-export const cardForget = defineCommand({
+const cardForget = defineCommand({
   id: 'card.forget',
   title: 'Reset cards to new',
   schema: selecting({ changeId: changeIdParam }),
@@ -250,7 +250,7 @@ export const cardForget = defineCommand({
   },
 })
 
-export const cardDueDateSet = defineCommand({
+const cardDueDateSet = defineCommand({
   id: 'card.dueDate.set',
   title: 'Set due date',
   schema: selecting({
@@ -321,7 +321,7 @@ async function repositionOrder(
   return selection.cardIds ? cards : cards.toSorted(byNewOrder)
 }
 
-export const cardReposition = defineCommand({
+const cardReposition = defineCommand({
   id: 'card.reposition',
   title: 'Reposition new cards',
   schema: selecting({
@@ -373,3 +373,18 @@ export const cardReposition = defineCommand({
     return result
   },
 })
+
+export const commands = [
+  cardMove,
+  cardDelete,
+  cardSuspend,
+  cardUnsuspend,
+  cardBury,
+  cardUnbury,
+  cardFlag,
+  cardForget,
+  cardDueDateSet,
+  cardReposition,
+  cardDeckSet,
+  cardUpdate,
+] as const

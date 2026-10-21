@@ -1,6 +1,6 @@
 import { defineQuery } from '../define.ts'
 
-export const appHistoryList = defineQuery({
+const appHistoryList = defineQuery({
   id: 'app.history.list',
   sources: ['history'],
   title: 'Undo history',
@@ -9,3 +9,5 @@ export const appHistoryList = defineQuery({
     return ctx.history.steps()
   },
 })
+
+export const queries = [appHistoryList] as const

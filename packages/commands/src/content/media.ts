@@ -36,7 +36,7 @@ export async function keepMedia(
   return { name: own, added: true }
 }
 
-export const mediaAdd = defineCommand({
+const mediaAdd = defineCommand({
   id: 'media.add',
   title: 'Add media',
   schema: z.object({
@@ -57,3 +57,5 @@ export const mediaAdd = defineCommand({
     return { name: (await keepMedia(ctx, name, { blobId, size })).name }
   },
 })
+
+export const commands = [mediaAdd] as const

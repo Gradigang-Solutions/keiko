@@ -34,7 +34,7 @@ async function refusing<T>(call: () => Promise<T>): Promise<T> {
   }
 }
 
-export const libraryExport = defineCommand({
+const libraryExport = defineCommand({
   id: 'library.export',
   title: 'Export library file',
   schema: z.object({
@@ -51,7 +51,7 @@ export const libraryExport = defineCommand({
   },
 })
 
-export const libraryImport = defineCommand({
+const libraryImport = defineCommand({
   id: 'library.import',
   title: 'Import library file',
   schema: z.object({
@@ -130,7 +130,7 @@ async function replaceWith(
   )
 }
 
-export const libraryVersionList = defineQuery({
+const libraryVersionList = defineQuery({
   id: 'library.version.list',
   title: 'Earlier versions on this device',
   ai: 'never',
@@ -139,7 +139,7 @@ export const libraryVersionList = defineQuery({
   },
 })
 
-export const libraryVersionRestore = defineCommand({
+const libraryVersionRestore = defineCommand({
   id: 'library.version.restore',
   title: 'Restore an earlier version',
   schema: z.object({
@@ -158,7 +158,7 @@ export const libraryVersionRestore = defineCommand({
   },
 })
 
-export const libraryDetach = defineCommand({
+const libraryDetach = defineCommand({
   id: 'library.detach',
   title: 'Keep on this device only',
   // The library leaves its account (one just deleted): an account that signs in later takes it
@@ -189,3 +189,12 @@ export const libraryDetach = defineCommand({
     })
   },
 })
+
+export const commands = [
+  libraryExport,
+  libraryImport,
+  libraryDetach,
+  libraryVersionRestore,
+] as const
+
+export const queries = [libraryVersionList] as const

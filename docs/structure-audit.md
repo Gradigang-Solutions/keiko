@@ -30,10 +30,6 @@ A read of the apps and packages for structural problems, duplicated logic and ha
 - For those that stay, have `uiAction` build `{ type: id without "ui.", ...params }` itself (only `browse.columns.set` does more: it removes duplicate columns) and derive `UiAction` from the schemas instead of writing the union by hand.
 - Update CLAUDE.md's rule on `ui.*`, `docs/commands/app.md` and the catalogs in the same change.
 
-### S2. The registry lists every command by hand
-
-`packages/commands/src/registry.ts` imports each command and query by name and lists them again. Have each module export its `commands` and `queries` (`as const`) and build the registry from those lists, keeping the typed `CommandMap`. A command defined but never registered then can't happen.
-
 ### S3. `bus.ts` and `define.ts` hold several jobs each
 
 - `createBus` (`packages/commands/src/bus.ts`, from about line 374) is one closure holding the undo history (`keepHistory`, `restore`, `stepOf`, `history`, with `loadUndoHistory` and `holds` above it), proposals (`propose`, `dryRunProposal`) and `runCommand`. Move the undo history to its own file and the proposal dry run to `proposal/`, over a small internal API.

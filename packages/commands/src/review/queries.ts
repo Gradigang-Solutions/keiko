@@ -55,7 +55,7 @@ const scopeOf = (scope: { deckId?: string | undefined } | undefined) =>
 
 const DEFAULT_SECONDS_PER_CARD = 10
 
-export const reviewQueueGet = defineQuery({
+const reviewQueueGet = defineQuery({
   id: 'review.queue.get',
   title: 'Due today',
   schema: z.object({ scope: deckScope }),
@@ -114,7 +114,7 @@ export const reviewForecastGet = defineQuery({
   },
 })
 
-export const reviewIntervalsGet = defineQuery({
+const reviewIntervalsGet = defineQuery({
   id: 'review.intervals.get',
   title: 'Next intervals for a card',
   ai: 'never',
@@ -321,7 +321,7 @@ async function slippedTopics(ctx: QueryContext, view: StudyView, reviews: readon
 
 const RECENT_SESSIONS = 20
 
-export const reviewSessionList = defineQuery({
+const reviewSessionList = defineQuery({
   id: 'review.session.list',
   title: 'Recent sessions',
   schema: z.object(pageParams('sessions, the newest first')),
@@ -352,7 +352,7 @@ export function currentStreak(view: StudyView, days: ReadonlySet<string>): numbe
   return streak
 }
 
-export const reviewStreakGet = defineQuery({
+const reviewStreakGet = defineQuery({
   id: 'review.streak.get',
   title: 'Streak',
   async run(_params, ctx) {
@@ -375,7 +375,7 @@ export const reviewStreakGet = defineQuery({
   },
 })
 
-export const cardHistoryGet = defineQuery({
+const cardHistoryGet = defineQuery({
   id: 'card.history.get',
   title: 'Card review history',
   schema: z.object({ cardId: entityId }),
@@ -387,7 +387,7 @@ export const cardHistoryGet = defineQuery({
   },
 })
 
-export const reviewCurrentGet = defineQuery({
+const reviewCurrentGet = defineQuery({
   id: 'review.current.get',
   title: 'Current review',
   ai: 'never',
@@ -416,7 +416,7 @@ export const reviewCurrentGet = defineQuery({
 // Below this many cards, a recalculating change runs at once without asking.
 export const RECALCULATE_ASK = 500
 
-export const reviewRescheduleCount = defineQuery({
+const reviewRescheduleCount = defineQuery({
   id: 'review.reschedule.count',
   title: 'Cards a change recalculates',
   ai: 'never',
@@ -455,7 +455,7 @@ export async function rescheduleReach(
 
 // `inProgress`: not ended and started this study day; it holds sync back and Home offers to
 // resume it.
-export const reviewSessionStateGet = defineQuery({
+const reviewSessionStateGet = defineQuery({
   id: 'review.session.state.get',
   title: 'Review session on this device',
   schema: z.object({ sessionId: entityId.optional() }),
@@ -473,7 +473,7 @@ export const reviewSessionStateGet = defineQuery({
 })
 
 // Interfaces count and label days from this, never from the calendar.
-export const reviewTodayGet = defineQuery({
+const reviewTodayGet = defineQuery({
   id: 'review.today.get',
   title: 'Today’s study day',
   ai: 'never',
@@ -492,7 +492,7 @@ export const reviewTodayGet = defineQuery({
   },
 })
 
-export const cardTimelineGet = defineQuery({
+const cardTimelineGet = defineQuery({
   id: 'card.timeline.get',
   title: 'Card history',
   schema: z.object({ cardId: entityId }),
@@ -520,3 +520,18 @@ export const cardTimelineGet = defineQuery({
       .map(({ hlc: _hlc, index: _index, id: _id, ...entry }) => entry)
   },
 })
+
+export const queries = [
+  reviewQueueGet,
+  reviewForecastGet,
+  reviewIntervalsGet,
+  reviewSessionGet,
+  reviewSessionList,
+  reviewStreakGet,
+  cardHistoryGet,
+  reviewCurrentGet,
+  reviewRescheduleCount,
+  reviewSessionStateGet,
+  reviewTodayGet,
+  cardTimelineGet,
+] as const

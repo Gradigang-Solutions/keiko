@@ -150,7 +150,7 @@ const importStep = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('finish') }),
 ])
 
-export const importRun = defineCommand({
+const importRun = defineCommand({
   id: 'import.run',
   // The last step lets go of the package.
   effects: ({ step }) => (step.kind === 'finish' ? ['endsImport'] : []),
@@ -757,7 +757,7 @@ async function importHistory(
   return added
 }
 
-export const importAbort = defineCommand({
+const importAbort = defineCommand({
   id: 'import.abort',
   effects: ['endsImport'],
   title: 'Abort import',
@@ -849,3 +849,5 @@ async function removeUnused(ctx: CommandContext, row: ImportRow) {
     if (!media.deleted) await markDeleted(ctx.store, 'media', media)
   }
 }
+
+export const commands = [importRun, importAbort] as const

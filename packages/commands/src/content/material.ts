@@ -23,7 +23,7 @@ export async function removeMaterial(ctx: CommandContext, material: MaterialRow)
 
 const defaultTitles = { document: 'Document', note: 'Note', image: 'Image', link: 'Link' } as const
 
-export const materialAdd = defineCommand({
+const materialAdd = defineCommand({
   id: 'topic.material.add',
   title: 'Add material',
   schema: z
@@ -75,7 +75,7 @@ export const materialAdd = defineCommand({
   },
 })
 
-export const materialUpdate = defineCommand({
+const materialUpdate = defineCommand({
   id: 'topic.material.update',
   title: 'Edit note',
   schema: z.object({ materialId: entityId, markdown: z.string() }),
@@ -96,7 +96,7 @@ export const materialUpdate = defineCommand({
   },
 })
 
-export const materialRename = defineCommand({
+const materialRename = defineCommand({
   id: 'topic.material.rename',
   title: 'Rename material',
   schema: z.object({ materialId: entityId, title: z.string().trim().min(1) }),
@@ -110,7 +110,7 @@ export const materialRename = defineCommand({
   },
 })
 
-export const materialMove = defineCommand({
+const materialMove = defineCommand({
   id: 'topic.material.move',
   title: 'Move material to topic',
   schema: z.object({ materialId: entityId, topicId: entityId }),
@@ -124,7 +124,7 @@ export const materialMove = defineCommand({
   },
 })
 
-export const materialRemove = defineCommand({
+const materialRemove = defineCommand({
   id: 'topic.material.remove',
   title: 'Remove material',
   schema: z.object({ materialId: entityId }),
@@ -143,7 +143,7 @@ async function requireHighlight(ctx: CommandContext, id: string) {
   return highlight
 }
 
-export const highlightCreate = defineCommand({
+const highlightCreate = defineCommand({
   id: 'doc.highlight.create',
   title: 'Highlight',
   schema: z
@@ -183,7 +183,7 @@ export const highlightCreate = defineCommand({
   },
 })
 
-export const highlightUpdate = defineCommand({
+const highlightUpdate = defineCommand({
   id: 'doc.highlight.update',
   title: 'Edit highlight note',
   schema: z.object({ highlightId: entityId, note: z.string() }),
@@ -197,7 +197,7 @@ export const highlightUpdate = defineCommand({
   },
 })
 
-export const highlightDelete = defineCommand({
+const highlightDelete = defineCommand({
   id: 'doc.highlight.delete',
   title: 'Remove highlight',
   schema: z.object({ highlightId: entityId }),
@@ -210,7 +210,7 @@ export const highlightDelete = defineCommand({
   },
 })
 
-export const docCardCreate = defineCommand({
+const docCardCreate = defineCommand({
   id: 'doc.card.create',
   title: 'Make card from selection',
   schema: z.object({
@@ -240,3 +240,15 @@ export const docCardCreate = defineCommand({
     })
   },
 })
+
+export const commands = [
+  materialAdd,
+  materialUpdate,
+  materialRename,
+  materialMove,
+  materialRemove,
+  highlightCreate,
+  highlightUpdate,
+  highlightDelete,
+  docCardCreate,
+] as const

@@ -233,7 +233,7 @@ function editedParams(params: JsonValue, patch: Record<string, JsonValue>): Json
 
 const itemRef = z.object({ proposalId: entityId, itemId: entityId })
 
-export const proposalItemAccept = defineCommand({
+const proposalItemAccept = defineCommand({
   id: 'proposal.item.accept',
   title: 'Include change',
   schema: itemRef,
@@ -243,7 +243,7 @@ export const proposalItemAccept = defineCommand({
   execute: itemStatusCommand('accepted'),
 })
 
-export const proposalItemReject = defineCommand({
+const proposalItemReject = defineCommand({
   id: 'proposal.item.reject',
   title: 'Exclude change',
   schema: itemRef,
@@ -253,7 +253,7 @@ export const proposalItemReject = defineCommand({
   execute: itemStatusCommand('rejected'),
 })
 
-export const proposalItemUpdate = defineCommand({
+const proposalItemUpdate = defineCommand({
   id: 'proposal.item.update',
   title: 'Edit proposed change',
   schema: itemRef.extend({ patch: z.record(z.string(), z.json()) }),
@@ -341,7 +341,7 @@ function withChange(
   }
 }
 
-export const proposalApply = defineCommand({
+const proposalApply = defineCommand({
   id: 'proposal.apply',
   // The AI or MCP client that made it learns at once (a sync), never building on one dealt with.
   effects: ['syncAfter'],
@@ -424,7 +424,7 @@ export const proposalApply = defineCommand({
   },
 })
 
-export const proposalDiscard = defineCommand({
+const proposalDiscard = defineCommand({
   id: 'proposal.discard',
   effects: ['syncAfter'],
   title: 'Reject all',
@@ -446,7 +446,7 @@ export const proposalDiscard = defineCommand({
   },
 })
 
-export const proposalWithdraw = defineCommand({
+const proposalWithdraw = defineCommand({
   id: 'proposal.withdraw',
   title: 'Withdraw proposal',
   schema: z.object({ proposalId: entityId }),
@@ -474,7 +474,7 @@ export const proposalWithdraw = defineCommand({
   },
 })
 
-export const proposalItemWithdraw = defineCommand({
+const proposalItemWithdraw = defineCommand({
   id: 'proposal.item.withdraw',
   title: 'Withdraw proposed change',
   schema: itemRef,
@@ -542,7 +542,7 @@ function shortParams(params: JsonValue): JsonValue {
   )
 }
 
-export const proposalGet = defineQuery({
+const proposalGet = defineQuery({
   id: 'proposal.get',
   title: 'Proposal',
   schema: z.object({
@@ -645,7 +645,7 @@ export const proposalGet = defineQuery({
   }),
 })
 
-export const proposalList = defineQuery({
+const proposalList = defineQuery({
   id: 'proposal.list',
   title: 'Pending proposals',
   schema: z.object({
@@ -667,3 +667,15 @@ export const proposalList = defineQuery({
     return asPage('proposals', page, paging)
   },
 })
+
+export const commands = [
+  proposalItemAccept,
+  proposalItemReject,
+  proposalItemUpdate,
+  proposalApply,
+  proposalDiscard,
+  proposalWithdraw,
+  proposalItemWithdraw,
+] as const
+
+export const queries = [proposalGet, proposalList] as const

@@ -169,7 +169,7 @@ function detailsKept(from: Topic, into: Topic): Partial<Details> {
   return changes
 }
 
-export const topicCreate = defineCommand({
+const topicCreate = defineCommand({
   id: 'topic.create',
   title: 'New topic',
   schema: z.object({
@@ -230,7 +230,7 @@ export const topicCreate = defineCommand({
   },
 })
 
-export const topicUpdate = defineCommand({
+const topicUpdate = defineCommand({
   id: 'topic.update',
   title: 'Edit topic details',
   schema: z
@@ -249,7 +249,7 @@ export const topicUpdate = defineCommand({
   },
 })
 
-export const topicSummaryUpdate = defineCommand({
+const topicSummaryUpdate = defineCommand({
   id: 'topic.summary.update',
   title: 'Edit summary',
   schema: z.object({ topicId: entityId, markdown: z.string() }),
@@ -265,7 +265,7 @@ export const topicSummaryUpdate = defineCommand({
   },
 })
 
-export const topicRename = defineCommand({
+const topicRename = defineCommand({
   id: 'topic.rename',
   title: 'Rename / re-parent topic',
   schema: z.object({ topicId: entityId, path: newTopicPath }),
@@ -298,7 +298,7 @@ export const topicRename = defineCommand({
   },
 })
 
-export const topicMerge = defineCommand({
+const topicMerge = defineCommand({
   id: 'topic.merge',
   title: 'Merge topics',
   schema: z.object({ sourceId: entityId, targetId: entityId }),
@@ -350,7 +350,7 @@ export const topicMerge = defineCommand({
   },
 })
 
-export const topicDelete = defineCommand({
+const topicDelete = defineCommand({
   id: 'topic.delete',
   title: 'Delete topic',
   schema: z.object({
@@ -389,7 +389,7 @@ export const topicDelete = defineCommand({
   },
 })
 
-export const topicUnusedDelete = defineCommand({
+const topicUnusedDelete = defineCommand({
   id: 'topic.unused.delete',
   title: 'Remove unused topics',
   schema: z.object({ topicIds: z.array(entityId).min(1) }),
@@ -409,7 +409,7 @@ async function setPinned(ctx: CommandContext, topicId: string, pinned: boolean) 
   if (topic.pinned !== pinned) await writeTopic(ctx, topic, { pinned }, false)
 }
 
-export const topicPin = defineCommand({
+const topicPin = defineCommand({
   id: 'topic.pin',
   title: 'Pin topic',
   schema: z.object({ topicId: entityId }),
@@ -418,7 +418,7 @@ export const topicPin = defineCommand({
   execute: ({ topicId }, ctx) => setPinned(ctx, topicId, true),
 })
 
-export const topicUnpin = defineCommand({
+const topicUnpin = defineCommand({
   id: 'topic.unpin',
   title: 'Unpin topic',
   schema: z.object({ topicId: entityId }),
@@ -426,3 +426,15 @@ export const topicUnpin = defineCommand({
   ai: 'propose',
   execute: ({ topicId }, ctx) => setPinned(ctx, topicId, false),
 })
+
+export const commands = [
+  topicCreate,
+  topicUpdate,
+  topicRename,
+  topicMerge,
+  topicDelete,
+  topicUnusedDelete,
+  topicSummaryUpdate,
+  topicPin,
+  topicUnpin,
+] as const

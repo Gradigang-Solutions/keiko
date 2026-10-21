@@ -5,7 +5,7 @@ import { entityId, highlightCards, topicsIndex } from './lookup.ts'
 
 const EXCERPT = 280
 
-export const materialList = defineQuery({
+const materialList = defineQuery({
   id: 'topic.material.list',
   title: 'Topic material',
   schema: z.object({ topicId: entityId }),
@@ -30,7 +30,7 @@ export const materialList = defineQuery({
   },
 })
 
-export const materialGet = defineQuery({
+const materialGet = defineQuery({
   id: 'topic.material.get',
   title: 'Material content',
   schema: z.object({
@@ -70,7 +70,7 @@ export const materialGet = defineQuery({
   cites: (material) => ({ materialId: material.id, title: material.title }),
 })
 
-export const highlightList = defineQuery({
+const highlightList = defineQuery({
   id: 'doc.highlight.list',
   title: 'Highlights',
   schema: z.object({ materialId: entityId }),
@@ -86,3 +86,5 @@ export const highlightList = defineQuery({
     }))
   },
 })
+
+export const queries = [materialList, materialGet, highlightList] as const

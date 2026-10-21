@@ -5,7 +5,7 @@ import { defineCommand } from '../define.ts'
 const inUse = (name: string, named: ReadonlySet<string>) => name.startsWith('_') || named.has(name)
 
 /** Can't be undone, and empties the undo history, which could otherwise bring some of it back. */
-export const libraryDeletedPurge = defineCommand({
+const libraryDeletedPurge = defineCommand({
   id: 'library.deleted.purge',
   effects: ['freesFiles'],
   title: 'Clear deleted items',
@@ -74,3 +74,5 @@ export const libraryDeletedPurge = defineCommand({
     }
   },
 })
+
+export const commands = [libraryDeletedPurge] as const

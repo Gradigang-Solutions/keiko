@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { deckSorts, defineCommand } from '../define.ts'
 import { CommandError } from '../errors.ts'
 
-export const uiHomeDeckSortSet = defineCommand({
+const uiHomeDeckSortSet = defineCommand({
   id: 'ui.home.deckSort.set',
   title: 'Sort decks',
   schema: z.object({ sort: z.enum(deckSorts) }),
@@ -13,3 +13,5 @@ export const uiHomeDeckSortSet = defineCommand({
     ctx.services.ui.setView('home.deckSort', sort)
   },
 })
+
+export const commands = [uiHomeDeckSortSet] as const

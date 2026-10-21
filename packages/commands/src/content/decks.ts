@@ -112,7 +112,7 @@ async function updateSettings(
   if (changes) await ctx.store.put('decks', { ...deck, settings: { ...deck.settings, ...changes } })
 }
 
-export const deckCreate = defineCommand({
+const deckCreate = defineCommand({
   id: 'deck.create',
   title: 'New deck',
   schema: z
@@ -198,7 +198,7 @@ async function deepestOnPath(read: ReadTables, names: readonly string[]): Promis
   return parentId
 }
 
-export const deckRename = defineCommand({
+const deckRename = defineCommand({
   id: 'deck.rename',
   title: 'Rename deck',
   schema: z
@@ -238,7 +238,7 @@ export const deckRename = defineCommand({
   },
 })
 
-export const deckColorSet = defineCommand({
+const deckColorSet = defineCommand({
   id: 'deck.color.set',
   title: 'Change deck colour',
   schema: z.object({ deckId: entityId, color: deckColor }),
@@ -250,7 +250,7 @@ export const deckColorSet = defineCommand({
   },
 })
 
-export const deckMove = defineCommand({
+const deckMove = defineCommand({
   id: 'deck.move',
   title: 'Move deck',
   schema: z.object({ deckId: entityId, parentId: entityId.nullable() }),
@@ -270,7 +270,7 @@ export const deckMove = defineCommand({
   reschedules: ({ deckId, parentId }, read) => deckWith(read, deckId, { parentId }),
 })
 
-export const deckDelete = defineCommand({
+const deckDelete = defineCommand({
   id: 'deck.delete',
   title: 'Delete deck',
   schema: z
@@ -321,7 +321,7 @@ export const deckDelete = defineCommand({
 
 // Can't be undone, and empties the undo history, which could otherwise bring some of it back. A
 // note with cards in other decks stays.
-export const deckPurge = defineCommand({
+const deckPurge = defineCommand({
   id: 'deck.purge',
   // Its notes' media and material files may go with it.
   effects: ['freesFiles'],
@@ -366,7 +366,7 @@ export const deckPurge = defineCommand({
 /** A value overrides, `null` goes back to inheriting, absent leaves it alone. */
 const settingsPatch = deckSettingsPatch
 
-export const deckSettingsUpdate = defineCommand({
+const deckSettingsUpdate = defineCommand({
   id: 'deck.settings.update',
   title: 'Deck study settings',
   schema: settingsPatch
@@ -381,7 +381,7 @@ export const deckSettingsUpdate = defineCommand({
   reschedules: ({ deckId, ...patch }, read) => deckWithSettings(read, deckId, () => patch),
 })
 
-export const deckSettingsReset = defineCommand({
+const deckSettingsReset = defineCommand({
   id: 'deck.settings.reset',
   title: 'Reset to defaults',
   schema: z.object({ deckId: entityId }),
@@ -396,7 +396,7 @@ export const deckSettingsReset = defineCommand({
     deckWithSettings(read, deckId, (deck) => defaultDeckSettings(deck.parentId)),
 })
 
-export const deckPresetSet = defineCommand({
+const deckPresetSet = defineCommand({
   id: 'deck.preset.set',
   title: 'Use preset',
   /** null: no preset (the parent's settings when inheriting, else the global ones). */
@@ -415,3 +415,15 @@ export const deckPresetSet = defineCommand({
   },
   reschedules: ({ deckId, presetId }, read) => deckWith(read, deckId, { presetId }),
 })
+
+export const commands = [
+  deckCreate,
+  deckRename,
+  deckColorSet,
+  deckMove,
+  deckDelete,
+  deckPurge,
+  deckSettingsUpdate,
+  deckSettingsReset,
+  deckPresetSet,
+] as const

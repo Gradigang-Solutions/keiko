@@ -66,7 +66,7 @@ Rules:
 - Interfaces only call the bus: `bus.execute(id, params)` for commands, queries for reads. They contain no business logic.
 - Reads never go through commands: they are read-only **queries** registered alongside commands (same shape, read verbs: `get`, `list`, `search`, `count`). Screens read them with `useQuery`, which re-runs a query when the tables it read change; the AI and MCP call the same queries.
 - Cross-cutting concerns (validation, availability, actor permissions, confirmation, undo history, logging) belong in bus middleware, not in individual commands. `ctx.actor` says who is calling.
-- When adding a command, register it in `packages/commands/src/registry.ts` (the typed command map is derived from it, so calls are checked at compile time), and add it to `docs/commands/`.
+- When adding a command, define it without `export` and add it to its module's `commands` list (`queries` for a query): `packages/commands/src/registry.ts` builds the registry and the typed command map from those lists, so calls are checked at compile time, and lint flags a definition left out. A new module's lists go into `registry.ts`. Add the command to `docs/commands/`.
 
 ## Data & sync
 

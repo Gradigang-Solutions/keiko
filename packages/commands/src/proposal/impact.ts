@@ -354,7 +354,7 @@ function splitOf(
   return { noteId, rewrite: rewrite.itemId, added: added.map((item) => item.itemId) }
 }
 
-export const proposalImpactGet = defineQuery({
+const proposalImpactGet = defineQuery({
   id: 'proposal.impact.get',
   title: 'What a proposal changes',
   schema: z.object({ proposalId: entityId }),
@@ -514,3 +514,5 @@ export const proposalImpactGet = defineQuery({
     }
   },
 })
+
+export const queries = [proposalImpactGet] as const

@@ -426,7 +426,7 @@ export async function answering(chat: string, ctx: CommandContext) {
   }
 }
 
-export const aiChatNew = defineCommand({
+const aiChatNew = defineCommand({
   id: 'ai.chat.new',
   title: 'New chat',
   schema: z.object({ chatId: id.optional() }).optional(),
@@ -443,7 +443,7 @@ export const aiChatNew = defineCommand({
   },
 })
 
-export const aiChatSend = defineCommand({
+const aiChatSend = defineCommand({
   id: 'ai.chat.send',
   liveChanges: true,
   title: 'Send message',
@@ -520,7 +520,7 @@ export async function post(
   return answering(chat, ctx)
 }
 
-export const aiChatContinue = defineCommand({
+const aiChatContinue = defineCommand({
   id: 'ai.chat.continue',
   liveChanges: true,
   title: 'Continue',
@@ -539,7 +539,7 @@ export const aiChatContinue = defineCommand({
   },
 })
 
-export const aiChatStop = defineCommand({
+const aiChatStop = defineCommand({
   id: 'ai.chat.stop',
   title: 'Stop generating',
   schema: z.object({ chatId }),
@@ -553,7 +553,7 @@ export const aiChatStop = defineCommand({
   },
 })
 
-export const aiChatRename = defineCommand({
+const aiChatRename = defineCommand({
   id: 'ai.chat.rename',
   title: 'Rename chat',
   schema: z.object({ chatId, title: z.string().trim().min(1).max(200) }),
@@ -567,7 +567,7 @@ export const aiChatRename = defineCommand({
   },
 })
 
-export const aiChatDelete = defineCommand({
+const aiChatDelete = defineCommand({
   id: 'ai.chat.delete',
   title: 'Delete chat',
   schema: z.object({ chatId }),
@@ -581,7 +581,7 @@ export const aiChatDelete = defineCommand({
   },
 })
 
-export const aiChatSearchSet = defineCommand({
+const aiChatSearchSet = defineCommand({
   id: 'ai.chat.search.set',
   title: 'Search the web',
   schema: z.object({ chatId, on: z.boolean() }),
@@ -595,7 +595,7 @@ export const aiChatSearchSet = defineCommand({
   },
 })
 
-export const aiContextAdd = defineCommand({
+const aiContextAdd = defineCommand({
   id: 'ai.context.add',
   title: 'Add context',
   schema: z.object({ chatId, items: z.array(contextItem).min(1).max(50) }),
@@ -615,7 +615,7 @@ export const aiContextAdd = defineCommand({
   },
 })
 
-export const aiContextRemove = defineCommand({
+const aiContextRemove = defineCommand({
   id: 'ai.context.remove',
   title: 'Remove context',
   schema: z.object({ chatId, item: contextItem }),
@@ -631,7 +631,7 @@ export const aiContextRemove = defineCommand({
   },
 })
 
-export const aiChatList = defineQuery({
+const aiChatList = defineQuery({
   id: 'ai.chat.list',
   sources: ['chats'],
   title: 'Chats',
@@ -653,7 +653,7 @@ export const aiChatList = defineQuery({
   },
 })
 
-export const aiChatGet = defineQuery({
+const aiChatGet = defineQuery({
   id: 'ai.chat.get',
   sources: ['chats'],
   title: 'Chat',
@@ -674,7 +674,7 @@ export const aiChatGet = defineQuery({
   },
 })
 
-export const aiChatAnswerGet = defineQuery({
+const aiChatAnswerGet = defineQuery({
   id: 'ai.chat.answer.get',
   sources: ['chats'],
   title: 'Answer being written',
@@ -682,3 +682,17 @@ export const aiChatAnswerGet = defineQuery({
   ai: 'never',
   run: async ({ chatId: chat }, ctx) => ctx.services.answers?.get(chat) ?? null,
 })
+
+export const commands = [
+  aiChatNew,
+  aiChatSend,
+  aiChatContinue,
+  aiChatStop,
+  aiChatRename,
+  aiChatDelete,
+  aiChatSearchSet,
+  aiContextAdd,
+  aiContextRemove,
+] as const
+
+export const queries = [aiChatList, aiChatGet, aiChatAnswerGet] as const

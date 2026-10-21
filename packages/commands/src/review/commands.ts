@@ -124,7 +124,7 @@ function nextDueAt(study: StudyView, cards: ReturnType<typeof cardsInScope>): nu
   return next
 }
 
-export const reviewStart = defineCommand({
+const reviewStart = defineCommand({
   id: 'review.start',
   palette: { picks: 'deck' },
   title: 'Start review',
@@ -208,7 +208,7 @@ export const reviewStart = defineCommand({
 
 const cardInSession = z.object({ sessionId, cardId: entityId })
 
-export const reviewReveal = defineCommand({
+const reviewReveal = defineCommand({
   id: 'review.reveal',
   title: 'Show answer',
   schema: cardInSession,
@@ -231,7 +231,7 @@ export const reviewReveal = defineCommand({
   },
 })
 
-export const reviewAnswerHide = defineCommand({
+const reviewAnswerHide = defineCommand({
   id: 'review.answer.hide',
   title: 'Hide answer',
   schema: cardInSession,
@@ -263,7 +263,7 @@ async function burySiblings(ctx: CommandContext, card: CardRow) {
   }
 }
 
-export const reviewGrade = defineCommand({
+const reviewGrade = defineCommand({
   id: 'review.grade',
   title: 'Grade card',
   schema: cardInSession.extend({
@@ -327,7 +327,7 @@ export const reviewGrade = defineCommand({
   },
 })
 
-export const reviewEnd = defineCommand({
+const reviewEnd = defineCommand({
   id: 'review.end',
   // Syncs what the session held back.
   effects: ['syncAfter'],
@@ -347,7 +347,7 @@ export const reviewEnd = defineCommand({
   },
 })
 
-export const reviewEventRecord = defineCommand({
+const reviewEventRecord = defineCommand({
   id: 'review.event.record',
   title: 'Record review interaction',
   schema: cardInSession.extend({
@@ -371,3 +371,12 @@ export const reviewEventRecord = defineCommand({
     })
   },
 })
+
+export const commands = [
+  reviewStart,
+  reviewReveal,
+  reviewAnswerHide,
+  reviewGrade,
+  reviewEnd,
+  reviewEventRecord,
+] as const

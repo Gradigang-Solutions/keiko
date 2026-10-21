@@ -300,7 +300,7 @@ export const statsSummaryGet = defineQuery({
   },
 })
 
-export const statsHeatmapGet = defineQuery({
+const statsHeatmapGet = defineQuery({
   id: 'stats.heatmap.get',
   title: 'Review history',
   schema: z.object({
@@ -382,7 +382,7 @@ export const statsRetentionGet = defineQuery({
 const RECENT_DAYS = 30
 
 // The trend is that 30-day retention as it stood at the end of each of the last 31 days.
-export const statsRetentionRecentGet = defineQuery({
+const statsRetentionRecentGet = defineQuery({
   id: 'stats.retention.recent.get',
   title: 'Recent retention',
   ai: 'never',
@@ -408,7 +408,7 @@ export const statsRetentionRecentGet = defineQuery({
   },
 })
 
-export const statsAnswersGet = defineQuery({
+const statsAnswersGet = defineQuery({
   id: 'stats.answers.get',
   title: 'Answer buttons',
   schema: z.object({ range, scope: statsScope }),
@@ -427,7 +427,7 @@ export const statsAnswersGet = defineQuery({
   },
 })
 
-export const statsTimeGet = defineQuery({
+const statsTimeGet = defineQuery({
   id: 'stats.time.get',
   title: 'Time studied',
   schema: z.object({ days: z.number().int().min(1).max(366), scope: statsScope }),
@@ -596,7 +596,7 @@ export const statsByTopicGet = defineQuery({
 
 const WEAK_SPOTS_SHOWN = 10
 
-export const topicWeakSpotsGet = defineQuery({
+const topicWeakSpotsGet = defineQuery({
   id: 'topic.weakSpots.get',
   title: 'Weak spots',
   schema: z.object({ topicId: entityId, days: z.number().int().min(1).max(365).optional() }),
@@ -643,3 +643,15 @@ export const topicWeakSpotsGet = defineQuery({
   },
   forAi: (cards) => cards.map((card) => ({ ...card, front: faceText(card.front, LIST_TEXT) })),
 })
+
+export const queries = [
+  statsSummaryGet,
+  statsHeatmapGet,
+  statsRetentionGet,
+  statsRetentionRecentGet,
+  statsAnswersGet,
+  statsTimeGet,
+  statsByDeckGet,
+  statsByTopicGet,
+  topicWeakSpotsGet,
+] as const

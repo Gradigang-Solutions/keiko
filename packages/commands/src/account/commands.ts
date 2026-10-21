@@ -22,7 +22,7 @@ async function account<T>(services: Services, call: (account: AccountService) =>
   }
 }
 
-export const accountDelete = defineCommand({
+const accountDelete = defineCommand({
   id: 'account.delete',
   title: 'Delete account',
   writes: false,
@@ -32,7 +32,7 @@ export const accountDelete = defineCommand({
   execute: (_params, ctx) => account(ctx.services, (a) => a.deleteAccount()),
 })
 
-export const deviceRemove = defineCommand({
+const deviceRemove = defineCommand({
   id: 'device.remove',
   title: 'Remove device',
   schema: z.object({ deviceId: z.string().min(1).max(100) }),
@@ -42,7 +42,7 @@ export const deviceRemove = defineCommand({
   execute: ({ deviceId }, ctx) => account(ctx.services, (a) => a.removeDevice(deviceId)),
 })
 
-export const connectionRemove = defineCommand({
+const connectionRemove = defineCommand({
   id: 'connection.remove',
   title: 'Disconnect app',
   schema: z.object({ clientId: z.string().min(1).max(2000) }),
@@ -97,7 +97,7 @@ async function recordSignIn(ctx: CommandContext, next: z.infer<typeof signedIn>)
   })
 }
 
-export const accountSignIn = defineCommand({
+const accountSignIn = defineCommand({
   id: 'account.signIn',
   title: 'Sign in',
   // The interface opens each account's own library first; another account here is refused, as a
@@ -128,7 +128,7 @@ export const accountSignIn = defineCommand({
   },
 })
 
-export const accountProfileUpdate = defineCommand({
+const accountProfileUpdate = defineCommand({
   id: 'account.profile.update',
   title: 'Edit profile',
   // The name and picture are the server's (other devices show them): changed there, then recorded
@@ -174,7 +174,7 @@ export const accountProfileUpdate = defineCommand({
   },
 })
 
-export const accountUseOffline = defineCommand({
+const accountUseOffline = defineCommand({
   id: 'account.useOffline',
   title: 'Use without an account',
   writes: true,
@@ -186,7 +186,7 @@ export const accountUseOffline = defineCommand({
   },
 })
 
-export const accountSignOut = defineCommand({
+const accountSignOut = defineCommand({
   id: 'account.signOut',
   title: 'Sign out',
   // The library stays on the device, still this account's, and other accounts stay signed in.
@@ -208,7 +208,7 @@ export const accountSignOut = defineCommand({
   },
 })
 
-export const deviceRegister = defineCommand({
+const deviceRegister = defineCommand({
   id: 'device.register',
   title: 'Register this device',
   schema: z.object({
@@ -222,23 +222,36 @@ export const deviceRegister = defineCommand({
   execute: (device, ctx) => account(ctx.services, (a) => a.registerDevice(device)),
 })
 
-export const accountGet = defineQuery({
+const accountGet = defineQuery({
   id: 'account.get',
   title: 'This library’s account',
   ai: 'run',
   run: async (_params, ctx) => (await ctx.store.get('account', 'device')) ?? null,
 })
 
-export const connectionList = defineQuery({
+const connectionList = defineQuery({
   id: 'connection.list',
   title: 'Connected apps',
   ai: 'never',
   run: (_params, ctx) => account(ctx.services, (a) => a.listConnections()),
 })
 
-export const deviceList = defineQuery({
+const deviceList = defineQuery({
   id: 'device.list',
   title: 'Devices',
   ai: 'never',
   run: (_params, ctx) => account(ctx.services, (a) => a.listDevices()),
 })
+
+export const commands = [
+  accountProfileUpdate,
+  accountSignIn,
+  accountUseOffline,
+  accountSignOut,
+  accountDelete,
+  deviceRegister,
+  deviceRemove,
+  connectionRemove,
+] as const
+
+export const queries = [deviceList, connectionList, accountGet] as const

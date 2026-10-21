@@ -58,7 +58,7 @@ const jsonValue: z.ZodType<JsonValue> = z.lazy(() =>
 const given = <T extends object>(value: T): T =>
   Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T
 
-export const uiNewCardOpen = uiAction(
+const uiNewCardOpen = uiAction(
   {
     id: 'ui.newCard.open',
     palette: { group: 'create', listed: true },
@@ -71,7 +71,7 @@ export const uiNewCardOpen = uiAction(
   (params) => ({ type: 'newCard.open', ...given(params ?? {}) }),
 )
 
-export const uiNewDeckOpen = uiAction(
+const uiNewDeckOpen = uiAction(
   {
     id: 'ui.newDeck.open',
     palette: { group: 'create', listed: true },
@@ -81,7 +81,7 @@ export const uiNewDeckOpen = uiAction(
   (params) => ({ type: 'newDeck.open', ...given(params ?? {}) }),
 )
 
-export const uiNewTopicOpen = uiAction(
+const uiNewTopicOpen = uiAction(
   {
     id: 'ui.newTopic.open',
     palette: { group: 'create', listed: true },
@@ -91,7 +91,7 @@ export const uiNewTopicOpen = uiAction(
   (params) => ({ type: 'newTopic.open', ...given(params ?? {}) }),
 )
 
-export const uiPendingChangesOpen = uiAction(
+const uiPendingChangesOpen = uiAction(
   {
     id: 'ui.pendingChanges.open',
     title: 'Review pending changes',
@@ -101,7 +101,7 @@ export const uiPendingChangesOpen = uiAction(
   () => ({ type: 'pendingChanges.open' }),
 )
 
-export const uiCardEditorOpen = uiAction(
+const uiCardEditorOpen = uiAction(
   {
     id: 'ui.cardEditor.open',
     title: 'Edit card',
@@ -112,7 +112,7 @@ export const uiCardEditorOpen = uiAction(
   ({ cardId }) => ({ type: 'cardEditor.open', cardId }),
 )
 
-export const uiCardEditorClose = uiAction(
+const uiCardEditorClose = uiAction(
   {
     id: 'ui.cardEditor.close',
     title: 'Close card editor',
@@ -122,7 +122,7 @@ export const uiCardEditorClose = uiAction(
   () => ({ type: 'cardEditor.close' }),
 )
 
-export const uiEditorPreviewSet = uiAction(
+const uiEditorPreviewSet = uiAction(
   {
     id: 'ui.editor.preview.set',
     title: 'Set field preview',
@@ -133,39 +133,39 @@ export const uiEditorPreviewSet = uiAction(
   (params) => ({ type: 'editor.preview.set', ...given(params ?? {}) }),
 )
 
-export const uiPageFilterFocus = uiAction(
+const uiPageFilterFocus = uiAction(
   { id: 'ui.pageFilter.focus', title: 'Focus page filter', keys: '/' },
   () => ({ type: 'pageFilter.focus' }),
 )
 
-export const uiDecksFilterSet = uiAction(
+const uiDecksFilterSet = uiAction(
   { id: 'ui.decks.filter.set', title: 'Filter decks', schema: z.object({ text: z.string() }) },
   ({ text }) => ({ type: 'decks.filter.set', text }),
 )
 
-export const uiBrowseQuerySet = uiAction(
+const uiBrowseQuerySet = uiAction(
   { id: 'ui.browse.query.set', title: 'Set card query', schema: z.object({ query: z.string() }) },
   ({ query }) => ({ type: 'browse.query.set', query }),
 )
 
 const termParam = z.object({ term: z.string().trim().min(1) })
 
-export const uiBrowseFilterAdd = uiAction(
+const uiBrowseFilterAdd = uiAction(
   { id: 'ui.browse.filter.add', title: 'Add filter', schema: termParam },
   ({ term }) => ({ type: 'browse.filter.add', term }),
 )
 
-export const uiBrowseFilterRemove = uiAction(
+const uiBrowseFilterRemove = uiAction(
   { id: 'ui.browse.filter.remove', title: 'Remove filter', schema: termParam },
   ({ term }) => ({ type: 'browse.filter.remove', term }),
 )
 
-export const uiBrowseFilterClear = uiAction(
+const uiBrowseFilterClear = uiAction(
   { id: 'ui.browse.filter.clear', title: 'Clear filters' },
   () => ({ type: 'browse.filter.clear' }),
 )
 
-export const uiBrowseSortSet = uiAction(
+const uiBrowseSortSet = uiAction(
   {
     id: 'ui.browse.sort.set',
     title: 'Sort cards',
@@ -174,7 +174,7 @@ export const uiBrowseSortSet = uiAction(
   (params) => ({ type: 'browse.sort.set', ...given(params) }),
 )
 
-export const uiBrowseColumnsSet = uiAction(
+const uiBrowseColumnsSet = uiAction(
   {
     id: 'ui.browse.columns.set',
     title: 'Choose columns',
@@ -183,7 +183,7 @@ export const uiBrowseColumnsSet = uiAction(
   ({ columns }) => ({ type: 'browse.columns.set', columns: [...new Set(columns)] }),
 )
 
-export const uiBrowseSelectionSet = uiAction(
+const uiBrowseSelectionSet = uiAction(
   {
     id: 'ui.browse.selection.set',
     title: 'Select cards',
@@ -194,12 +194,12 @@ export const uiBrowseSelectionSet = uiAction(
   (params) => ({ type: 'browse.selection.set', ...given(params ?? {}) }),
 )
 
-export const uiBrowseSelectionAll = uiAction(
+const uiBrowseSelectionAll = uiAction(
   { id: 'ui.browse.selection.all', title: 'Select all', keys: 'Mod+A', keysScope: 'browse' },
   () => ({ type: 'browse.selection.all' }),
 )
 
-export const uiBrowseSelectionClear = uiAction(
+const uiBrowseSelectionClear = uiAction(
   {
     id: 'ui.browse.selection.clear',
     title: 'Clear selection',
@@ -209,7 +209,7 @@ export const uiBrowseSelectionClear = uiAction(
   () => ({ type: 'browse.selection.clear' }),
 )
 
-export const uiBrowseActiveSet = uiAction(
+const uiBrowseActiveSet = uiAction(
   {
     id: 'ui.browse.active.set',
     title: 'Show card in editor',
@@ -221,7 +221,7 @@ export const uiBrowseActiveSet = uiAction(
   (params) => ({ type: 'browse.active.set', ...params }),
 )
 
-export const uiBrowseEditorSet = uiAction(
+const uiBrowseEditorSet = uiAction(
   {
     id: 'ui.browse.editor.set',
     title: 'Show or hide card editor',
@@ -230,7 +230,7 @@ export const uiBrowseEditorSet = uiAction(
   (params) => ({ type: 'browse.editor.set', ...given(params ?? {}) }),
 )
 
-export const uiBrowseEditorResize = uiAction(
+const uiBrowseEditorResize = uiAction(
   {
     id: 'ui.browse.editor.resize',
     title: 'Resize card editor',
@@ -239,7 +239,7 @@ export const uiBrowseEditorResize = uiAction(
   ({ width }) => ({ type: 'browse.editor.resize', width }),
 )
 
-export const uiBrowseEditorMaximize = uiAction(
+const uiBrowseEditorMaximize = uiAction(
   {
     id: 'ui.browse.editor.maximize',
     title: 'Card editor full screen',
@@ -248,12 +248,12 @@ export const uiBrowseEditorMaximize = uiAction(
   (params) => ({ type: 'browse.editor.maximize', ...given(params ?? {}) }),
 )
 
-export const uiTopicsFilterSet = uiAction(
+const uiTopicsFilterSet = uiAction(
   { id: 'ui.topics.filter.set', title: 'Filter topics', schema: z.object({ text: z.string() }) },
   ({ text }) => ({ type: 'topics.filter.set', text }),
 )
 
-export const uiTopicsMaterialFilterSet = uiAction(
+const uiTopicsMaterialFilterSet = uiAction(
   {
     id: 'ui.topics.materialFilter.set',
     title: 'Show topics by material',
@@ -262,7 +262,7 @@ export const uiTopicsMaterialFilterSet = uiAction(
   ({ filter }) => ({ type: 'topics.materialFilter.set', filter }),
 )
 
-export const uiTopicsSortSet = uiAction(
+const uiTopicsSortSet = uiAction(
   {
     id: 'ui.topics.sort.set',
     title: 'Sort topics',
@@ -271,7 +271,7 @@ export const uiTopicsSortSet = uiAction(
   (params) => ({ type: 'topics.sort.set', ...given(params) }),
 )
 
-export const uiTopicsViewSet = uiAction(
+const uiTopicsViewSet = uiAction(
   {
     id: 'ui.topics.view.set',
     title: 'Topics view',
@@ -280,7 +280,7 @@ export const uiTopicsViewSet = uiAction(
   (params) => ({ type: 'topics.view.set', ...given(params ?? {}) }),
 )
 
-export const uiTopicTreeNodeSet = uiAction(
+const uiTopicTreeNodeSet = uiAction(
   {
     id: 'ui.topicTree.node.set',
     title: 'Expand/collapse topic',
@@ -289,7 +289,7 @@ export const uiTopicTreeNodeSet = uiAction(
   (params) => ({ type: 'topicTree.node.set', ...given(params) }),
 )
 
-export const uiProfileEditorOpen = uiAction(
+const uiProfileEditorOpen = uiAction(
   {
     id: 'ui.profileEditor.open',
     title: 'Edit profile',
@@ -298,7 +298,7 @@ export const uiProfileEditorOpen = uiAction(
   () => ({ type: 'profileEditor.open' }),
 )
 
-export const uiRecoveryKeyReplace = uiAction(
+const uiRecoveryKeyReplace = uiAction(
   // A fresh sign-in first (it's you), then the new key, shown once.
   {
     id: 'ui.recoveryKey.replace',
@@ -308,7 +308,7 @@ export const uiRecoveryKeyReplace = uiAction(
   () => ({ type: 'recoveryKey.replace' }),
 )
 
-export const uiPresetEditorOpen = uiAction(
+const uiPresetEditorOpen = uiAction(
   {
     id: 'ui.presetEditor.open',
     palette: { group: 'settings', picks: 'preset' },
@@ -320,7 +320,7 @@ export const uiPresetEditorOpen = uiAction(
 
 export const reviewPanels = ['material', 'explain'] as const
 
-export const uiReviewPanelSet = uiAction(
+const uiReviewPanelSet = uiAction(
   {
     id: 'ui.review.panel.set',
     title: 'Show or hide review panel',
@@ -331,13 +331,13 @@ export const uiReviewPanelSet = uiAction(
   ({ panel }) => ({ type: 'review.panel.set', panel }),
 )
 
-export const uiReviewPanelClose = uiAction(
+const uiReviewPanelClose = uiAction(
   // Esc in Review closes an open panel before it ends the session.
   { id: 'ui.review.panel.close', title: 'Close panel' },
   () => ({ type: 'review.panel.close' }),
 )
 
-export const uiSidePanelSet = uiAction(
+const uiSidePanelSet = uiAction(
   {
     id: 'ui.sidePanel.set',
     title: 'Show or hide side panel',
@@ -347,7 +347,7 @@ export const uiSidePanelSet = uiAction(
   (params) => ({ type: 'sidePanel.set', ...given(params ?? {}) }),
 )
 
-export const uiSidebarSet = uiAction(
+const uiSidebarSet = uiAction(
   {
     id: 'ui.sidebar.set',
     palette: { listed: true },
@@ -358,7 +358,7 @@ export const uiSidebarSet = uiAction(
   (params) => ({ type: 'sidebar.set', ...given(params ?? {}) }),
 )
 
-export const uiSidePanelResize = uiAction(
+const uiSidePanelResize = uiAction(
   {
     id: 'ui.sidePanel.resize',
     title: 'Resize side panel',
@@ -369,7 +369,7 @@ export const uiSidePanelResize = uiAction(
 
 const step = z.union([z.literal(1), z.literal(-1)])
 
-export const uiDocPageSet = uiAction(
+const uiDocPageSet = uiAction(
   {
     id: 'ui.doc.page.set',
     title: 'Go to page',
@@ -378,7 +378,7 @@ export const uiDocPageSet = uiAction(
   (params) => ({ type: 'doc.page.set', ...params }),
 )
 
-export const uiDocZoomSet = uiAction(
+const uiDocZoomSet = uiAction(
   {
     id: 'ui.doc.zoom.set',
     title: 'Zoom',
@@ -387,7 +387,7 @@ export const uiDocZoomSet = uiAction(
   (params) => ({ type: 'doc.zoom.set', ...params }),
 )
 
-export const uiDocSearchSet = uiAction(
+const uiDocSearchSet = uiAction(
   {
     id: 'ui.doc.search.set',
     title: 'Find in document',
@@ -398,7 +398,7 @@ export const uiDocSearchSet = uiAction(
   (params) => ({ type: 'doc.search.set', ...given(params ?? {}) }),
 )
 
-export const uiDocHighlightsSet = uiAction(
+const uiDocHighlightsSet = uiAction(
   {
     id: 'ui.doc.highlights.set',
     title: 'Show or hide highlights panel',
@@ -407,7 +407,7 @@ export const uiDocHighlightsSet = uiAction(
   (params) => ({ type: 'doc.highlights.set', ...given(params ?? {}) }),
 )
 
-export const uiStatsRangeSet = uiAction(
+const uiStatsRangeSet = uiAction(
   {
     id: 'ui.stats.range.set',
     title: 'Stats range',
@@ -416,7 +416,7 @@ export const uiStatsRangeSet = uiAction(
   ({ range }) => ({ type: 'stats.range.set', range }),
 )
 
-export const uiStatsScopeSet = uiAction(
+const uiStatsScopeSet = uiAction(
   {
     id: 'ui.stats.scope.set',
     title: 'Stats scope',
@@ -425,7 +425,7 @@ export const uiStatsScopeSet = uiAction(
   (params) => ({ type: 'stats.scope.set', ...given(params ?? {}) }),
 )
 
-export const uiImportOpen = uiAction(
+const uiImportOpen = uiAction(
   {
     id: 'ui.import.open',
     palette: { group: 'create', listed: true },
@@ -435,14 +435,14 @@ export const uiImportOpen = uiAction(
   (params) => ({ type: 'import.open', ...given(params ?? {}) }),
 )
 
-export const uiExportOpen = uiAction(
+const uiExportOpen = uiAction(
   { id: 'ui.export.open', title: 'Export…', palette: { listed: true } },
   () => ({
     type: 'export.open',
   }),
 )
 
-export const uiSearchOpen = uiAction(
+const uiSearchOpen = uiAction(
   {
     id: 'ui.search.open',
     palette: { group: 'navigate', listed: true },
@@ -453,11 +453,11 @@ export const uiSearchOpen = uiAction(
   (params) => ({ type: 'search.open', ...given(params ?? {}) }),
 )
 
-export const uiSearchClose = uiAction({ id: 'ui.search.close', title: 'Close search' }, () => ({
+const uiSearchClose = uiAction({ id: 'ui.search.close', title: 'Close search' }, () => ({
   type: 'search.close',
 }))
 
-export const uiSearchQuerySet = uiAction(
+const uiSearchQuerySet = uiAction(
   {
     id: 'ui.search.query.set',
     title: 'Set search query',
@@ -466,7 +466,7 @@ export const uiSearchQuerySet = uiAction(
   ({ query }) => ({ type: 'search.query.set', query }),
 )
 
-export const uiSearchFilterSet = uiAction(
+const uiSearchFilterSet = uiAction(
   {
     id: 'ui.search.filter.set',
     title: 'Filter search results',
@@ -475,31 +475,30 @@ export const uiSearchFilterSet = uiAction(
   (params) => ({ type: 'search.filter.set', ...given(params ?? {}) }),
 )
 
-export const uiSearchResultOpen = uiAction(
+const uiSearchResultOpen = uiAction(
   { id: 'ui.search.result.open', title: 'Open search result' },
   () => ({ type: 'search.result.open' }),
 )
 
-export const uiSearchAskAi = uiAction(
-  { id: 'ui.search.askAi', title: 'Ask AI about the search' },
-  () => ({ type: 'search.askAi' }),
-)
+const uiSearchAskAi = uiAction({ id: 'ui.search.askAi', title: 'Ask AI about the search' }, () => ({
+  type: 'search.askAi',
+}))
 
-export const uiPaletteOpen = uiAction(
+const uiPaletteOpen = uiAction(
   { id: 'ui.palette.open', title: 'Command palette', keys: 'Mod+P' },
   () => ({ type: 'palette.open' }),
 )
 
-export const uiPaletteClose = uiAction({ id: 'ui.palette.close', title: 'Close palette' }, () => ({
+const uiPaletteClose = uiAction({ id: 'ui.palette.close', title: 'Close palette' }, () => ({
   type: 'palette.close',
 }))
 
-export const uiPaletteAskAi = uiAction(
+const uiPaletteAskAi = uiAction(
   { id: 'ui.palette.askAi', title: 'Ask AI from the palette' },
   () => ({ type: 'palette.askAi' }),
 )
 
-export const uiSettingPreviewSet = uiAction(
+const uiSettingPreviewSet = uiAction(
   {
     id: 'ui.settingPreview.set',
     title: 'Preview a setting',
@@ -508,7 +507,64 @@ export const uiSettingPreviewSet = uiAction(
   ({ key, value }) => ({ type: 'settingPreview.set', key, value }),
 )
 
-export const uiSettingPreviewClear = uiAction(
+const uiSettingPreviewClear = uiAction(
   { id: 'ui.settingPreview.clear', title: 'Stop previewing' },
   () => ({ type: 'settingPreview.clear' }),
 )
+
+export const commands = [
+  uiNewCardOpen,
+  uiNewDeckOpen,
+  uiNewTopicOpen,
+  uiPendingChangesOpen,
+  uiCardEditorOpen,
+  uiCardEditorClose,
+  uiEditorPreviewSet,
+  uiPageFilterFocus,
+  uiDecksFilterSet,
+  uiBrowseQuerySet,
+  uiBrowseFilterAdd,
+  uiBrowseFilterRemove,
+  uiBrowseFilterClear,
+  uiBrowseSortSet,
+  uiBrowseColumnsSet,
+  uiBrowseSelectionSet,
+  uiBrowseSelectionAll,
+  uiBrowseSelectionClear,
+  uiBrowseActiveSet,
+  uiBrowseEditorSet,
+  uiBrowseEditorResize,
+  uiBrowseEditorMaximize,
+  uiTopicsFilterSet,
+  uiTopicsMaterialFilterSet,
+  uiTopicsSortSet,
+  uiTopicsViewSet,
+  uiTopicTreeNodeSet,
+  uiSidePanelSet,
+  uiSidePanelResize,
+  uiSidebarSet,
+  uiReviewPanelSet,
+  uiReviewPanelClose,
+  uiProfileEditorOpen,
+  uiRecoveryKeyReplace,
+  uiPresetEditorOpen,
+  uiDocPageSet,
+  uiDocZoomSet,
+  uiDocSearchSet,
+  uiDocHighlightsSet,
+  uiStatsRangeSet,
+  uiStatsScopeSet,
+  uiImportOpen,
+  uiExportOpen,
+  uiSearchOpen,
+  uiSearchClose,
+  uiSearchQuerySet,
+  uiSearchFilterSet,
+  uiSearchResultOpen,
+  uiSearchAskAi,
+  uiPaletteOpen,
+  uiPaletteClose,
+  uiPaletteAskAi,
+  uiSettingPreviewSet,
+  uiSettingPreviewClear,
+] as const

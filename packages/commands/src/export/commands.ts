@@ -368,7 +368,7 @@ async function csvExport(store: ReadTables, view: StudyView, scope: ExportScope)
 const fileName = (label: string, today: string, extension: string) =>
   `Keiko - ${label.replaceAll(/[\\/:*?"<>|]/g, '-')} - ${today}.${extension}`
 
-export const exportRun = defineCommand({
+const exportRun = defineCommand({
   id: 'export.run',
   title: 'Export',
   // Writes a file on this device: nothing in the library changes.
@@ -404,7 +404,7 @@ export const exportRun = defineCommand({
   },
 })
 
-export const statsExport = defineCommand({
+const statsExport = defineCommand({
   id: 'stats.export',
   title: 'Export stats',
   schema: z.object({
@@ -475,3 +475,5 @@ export const statsExport = defineCommand({
     return { ...file, reviews: rows.length }
   },
 })
+
+export const commands = [exportRun, statsExport] as const

@@ -31,7 +31,7 @@ async function calling<T>(services: Services, call: (ai: Ai) => Promise<T>): Pro
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-export const aiProviderConnect = defineCommand({
+const aiProviderConnect = defineCommand({
   id: 'ai.provider.connect',
   title: 'Connect provider',
   schema: z.object({ provider, key: z.string().min(1).max(500) }),
@@ -42,7 +42,7 @@ export const aiProviderConnect = defineCommand({
   execute: ({ provider: id, key }, ctx) => calling(ctx.services, (ai) => ai.connect(id, key)),
 })
 
-export const aiProviderDisconnect = defineCommand({
+const aiProviderDisconnect = defineCommand({
   id: 'ai.provider.disconnect',
   title: 'Disconnect provider',
   schema: z.object({ provider }),
@@ -52,7 +52,7 @@ export const aiProviderDisconnect = defineCommand({
   execute: ({ provider: id }, ctx) => calling(ctx.services, (ai) => ai.disconnect(id)),
 })
 
-export const aiProviderTest = defineCommand({
+const aiProviderTest = defineCommand({
   id: 'ai.provider.test',
   title: 'Test connection',
   schema: z.object({ provider }),
@@ -83,14 +83,14 @@ export const aiProviderTest = defineCommand({
     }),
 })
 
-export const aiProviderList = defineQuery({
+const aiProviderList = defineQuery({
   id: 'ai.provider.list',
   title: 'AI providers',
   ai: 'never',
   run: (_params, ctx) => calling(ctx.services, (ai) => ai.connections()),
 })
 
-export const aiModelList = defineQuery({
+const aiModelList = defineQuery({
   id: 'ai.model.list',
   title: 'AI models',
   ai: 'never',
@@ -146,7 +146,7 @@ const priced = (request: LoggedRequest) => {
   return { ...request, cost: one ? one.input + one.write + one.read + one.output : null }
 }
 
-export const aiRequestList = defineQuery({
+const aiRequestList = defineQuery({
   id: 'ai.request.list',
   title: 'Request log',
   schema: since,
@@ -155,7 +155,7 @@ export const aiRequestList = defineQuery({
     calling(ctx.services, (ai) => ai.requests(days === null ? 0 : ctx.now - days * DAY_MS)),
 })
 
-export const aiRequestGroupList = defineQuery({
+const aiRequestGroupList = defineQuery({
   id: 'ai.request.group.list',
   title: 'Request log by chat',
   schema: since.extend({
@@ -217,7 +217,7 @@ export const aiRequestGroupList = defineQuery({
     }),
 })
 
-export const aiUsageGet = defineQuery({
+const aiUsageGet = defineQuery({
   id: 'ai.usage.get',
   title: 'AI usage',
   schema: since,
@@ -248,7 +248,7 @@ const field = (value: string | number) => {
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
-export const aiLogExport = defineCommand({
+const aiLogExport = defineCommand({
   id: 'ai.log.export',
   title: 'Export request log',
   writes: false,
@@ -287,3 +287,18 @@ export const aiLogExport = defineCommand({
       )
     }),
 })
+
+export const commands = [
+  aiProviderConnect,
+  aiProviderDisconnect,
+  aiProviderTest,
+  aiLogExport,
+] as const
+
+export const queries = [
+  aiProviderList,
+  aiModelList,
+  aiRequestList,
+  aiRequestGroupList,
+  aiUsageGet,
+] as const
