@@ -164,7 +164,7 @@ export const en = {
   'home.greeting':
     '{time, select, morning {Good morning} afternoon {Good afternoon} other {Good evening}}{name, select, none {.} other {, {name}.}}',
   'home.summary':
-    '{reviews, plural, one {# card} other {# cards}} across {decks, plural, one {# deck} other {# decks}} today — about {minutes, plural, one {# minute} other {# minutes}}.',
+    '{reviews, plural, one {# card} other {# cards}} across {decks, plural, one {# deck} other {# decks}} today - about {minutes, plural, one {# minute} other {# minutes}}.',
   'home.summaryNothing': 'Nothing is due today.',
   'home.dueToday': 'Due today',
   'home.dueTotal': '{cards, plural, one {card} other {cards}} · ~{minutes} min',

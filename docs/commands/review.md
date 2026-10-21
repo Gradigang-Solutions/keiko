@@ -9,7 +9,7 @@ The study session. Each grade is **a review row of its own**, never edited: revi
 | `review.answer.hide` | Hide answer | writes, no undo, ai: never | |
 | `review.grade` | Grade card | writes, ai: never | 1 · 2 · 3 · 4 |
 | `review.end` | End session | writes, no undo, ai: never | Esc |
-| `review.event.record` | Record review interaction | writes, no undo, ai: never | — |
+| `review.event.record` | Record review interaction | writes, no undo, ai: never | - |
 
 Notes:
 - `review.grade` is `ai: never`: the AI can analyse sessions but never grades cards.

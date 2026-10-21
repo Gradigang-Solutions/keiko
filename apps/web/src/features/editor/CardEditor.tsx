@@ -344,15 +344,15 @@ export function CardInfo({ cardId }: { cardId: string }) {
   const rows: [string, string][] = [
     [t('editor.info.reviews'), format.number(card.reps)],
     [t('editor.info.lapses'), format.number(card.lapses)],
-    [t('editor.info.interval'), card.state === 'new' ? '—' : format.interval(card.interval)],
+    [t('editor.info.interval'), card.state === 'new' ? '-' : format.interval(card.interval)],
     [
       t('editor.info.due'),
-      card.due === null ? '—' : format.date(card.due, { dateStyle: 'medium' }),
+      card.due === null ? '-' : format.date(card.due, { dateStyle: 'medium' }),
     ],
-    [t('editor.info.stability'), card.stability === null ? '—' : format.interval(card.stability)],
+    [t('editor.info.stability'), card.stability === null ? '-' : format.interval(card.stability)],
     [
       t('editor.info.difficulty'),
-      card.difficulty === null ? '—' : format.number(Math.round(card.difficulty * 10) / 10),
+      card.difficulty === null ? '-' : format.number(Math.round(card.difficulty * 10) / 10),
     ],
     [t('editor.info.created'), format.date(card.createdAt, { dateStyle: 'medium' })],
   ]

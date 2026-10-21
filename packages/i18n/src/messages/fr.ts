@@ -137,7 +137,7 @@ export const fr: Catalog = {
   'home.greeting':
     '{time, select, morning {Bonjour} afternoon {Bon après-midi} other {Bonsoir}}{name, select, none {.} other {, {name}.}}',
   'home.summary':
-    '{reviews, plural, one {# carte} other {# cartes}} dans {decks, plural, one {# deck} other {# decks}} aujourd’hui — environ {minutes, plural, one {# minute} other {# minutes}}.',
+    '{reviews, plural, one {# carte} other {# cartes}} dans {decks, plural, one {# deck} other {# decks}} aujourd’hui - environ {minutes, plural, one {# minute} other {# minutes}}.',
   'home.summaryNothing': 'Rien à réviser aujourd’hui.',
   'home.dueToday': 'À réviser aujourd’hui',
   'home.dueTotal': '{cards, plural, one {carte} other {cartes}} · ~{minutes} min',

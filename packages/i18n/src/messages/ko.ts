@@ -130,7 +130,7 @@ export const ko: Catalog = {
   'error.failed': '잘 되지 않았어요. 다시 시도하세요.',
   'home.greeting':
     '{time, select, morning {좋은 아침이에요} afternoon {좋은 오후예요} other {좋은 저녁이에요}}{name, select, none {.} other {, {name}님.}}',
-  'home.summary': '오늘 덱 {decks}개에 카드 {reviews}장 — 약 {minutes}분.',
+  'home.summary': '오늘 덱 {decks}개에 카드 {reviews}장 - 약 {minutes}분.',
   'home.summaryNothing': '오늘은 복습할 카드가 없어요.',
   'home.dueToday': '오늘 복습',
   'home.dueTotal': '장 · 약 {minutes}분',

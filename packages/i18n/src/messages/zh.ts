@@ -125,7 +125,7 @@ export const zh: Catalog = {
   'error.failed': '操作未成功，请重试。',
   'home.greeting':
     '{time, select, morning {早上好} afternoon {下午好} other {晚上好}}{name, select, none {。} other {，{name}。}}',
-  'home.summary': '今天 {decks} 个卡组中有 {reviews} 张卡片 — 约 {minutes} 分钟。',
+  'home.summary': '今天 {decks} 个卡组中有 {reviews} 张卡片 - 约 {minutes} 分钟。',
   'home.summaryNothing': '今天没有待复习的卡片。',
   'home.dueToday': '今日待复习',
   'home.dueTotal': '张卡片 · 约 {minutes} 分钟',

@@ -131,7 +131,7 @@ export const ja: Catalog = {
   'error.failed': 'うまくいきませんでした。もう一度お試しください。',
   'home.greeting':
     '{time, select, morning {おはようございます} afternoon {こんにちは} other {こんばんは}}{name, select, none {。} other {、{name}さん。}}',
-  'home.summary': '今日は{decks}個のデッキで{reviews}枚 — 約{minutes}分。',
+  'home.summary': '今日は{decks}個のデッキで{reviews}枚 - 約{minutes}分。',
   'home.summaryNothing': '今日の復習はありません。',
   'home.dueToday': '今日の復習',
   'home.dueTotal': '枚 · 約{minutes}分',

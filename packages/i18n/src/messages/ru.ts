@@ -41,7 +41,7 @@ export const ru: Catalog = {
   'startup.elsewhereBody':
     'Keiko работает только в одной вкладке, чтобы ваши изменения не разделялись между двумя.',
   'startup.useHere': 'Открыть здесь',
-  'signIn.headline': 'Учите что угодно — и запоминайте.',
+  'signIn.headline': 'Учите что угодно - и запоминайте.',
   'signIn.promise': 'Интервальное повторение, которое работает офлайн, на всех ваших устройствах.',
   'signIn.title': 'Войдите для синхронизации',
   'signIn.body': 'Войдите, чтобы эта библиотека была на всех ваших устройствах.',
@@ -80,7 +80,7 @@ export const ru: Catalog = {
     'Не удалось сохранить имя. Попробуйте ещё раз или измените его позже в настройках.',
   'recoveryKey.title': 'Сохраните ключ восстановления',
   'recoveryKey.body':
-    'Если вы потеряете ключ доступа, этот ключ — единственный способ вернуться в аккаунт. Keiko показывает его только один раз.',
+    'Если вы потеряете ключ доступа, этот ключ - единственный способ вернуться в аккаунт. Keiko показывает его только один раз.',
   'recoveryKey.copy': 'Копировать',
   'recoveryKey.copied': 'Скопировано',
   'recoveryKey.download': 'Скачать',
@@ -137,7 +137,7 @@ export const ru: Catalog = {
   'home.greeting':
     '{time, select, morning {Доброе утро} afternoon {Добрый день} other {Добрый вечер}}{name, select, none {.} other {, {name}.}}',
   'home.summary':
-    'Сегодня {reviews, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}} в {decks, plural, one {# колоде} few {# колодах} many {# колодах} other {# колодах}} — около {minutes, plural, one {# минуты} few {# минут} many {# минут} other {# минуты}}.',
+    'Сегодня {reviews, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}} в {decks, plural, one {# колоде} few {# колодах} many {# колодах} other {# колодах}} - около {minutes, plural, one {# минуты} few {# минут} many {# минут} other {# минуты}}.',
   'home.summaryNothing': 'Сегодня повторять нечего.',
   'home.dueToday': 'На сегодня',
   'home.dueTotal':
@@ -326,7 +326,7 @@ export const ru: Catalog = {
   'newDeck.create': 'Создать колоду',
   'newDeck.createShort': 'Создать',
   'newTopic.title': 'Новая тема',
-  'newTopic.body': 'Тема — это тег: все колоды с ним делят её материалы.',
+  'newTopic.body': 'Тема - это тег: все колоды с ним делят её материалы.',
   'newTopic.parent': 'Родитель',
   'newTopic.noParent': 'Без родителя',
   'newTopic.name': 'Название',
@@ -568,7 +568,7 @@ export const ru: Catalog = {
   'topics.placeholder': 'Добавить темы…',
   'topics.remove': 'Убрать {topic}',
   'topics.subtitle':
-    'Каждый тег — это тема. Здесь хранятся материалы, общие для всех колод с этим тегом.',
+    'Каждый тег - это тема. Здесь хранятся материалы, общие для всех колод с этим тегом.',
   'topics.countTopics': '{count, plural, one {# тема} few {# темы} many {# тем} other {# темы}}',
   'topics.topicsLabel': '{count, plural, one {тема} few {темы} many {тем} other {темы}}',
   'topics.countWithMaterial': 'с материалами',
@@ -775,7 +775,7 @@ export const ru: Catalog = {
   'noteTypes.renameTitle': 'Переименовать тип записи',
   'noteTypes.cards': 'Карточки',
   'noteTypes.cardsCaption':
-    'Каждая запись даёт по одной карточке на шаблон карточки. В просмотре — та, которую вы редактируете.',
+    'Каждая запись даёт по одной карточке на шаблон карточки. В просмотре - та, которую вы редактируете.',
   'noteTypes.addCard': 'Добавить карточку',
   'noteTypes.addCardTitle': 'Добавить карточку',
   'noteTypes.addCardBody':
@@ -897,8 +897,8 @@ export const ru: Catalog = {
   'settings.resumeSessionBody': 'Предлагать продолжить сессию повторения, прерванную сегодня.',
   'settings.group.scheduling': 'Планирование',
   'settings.group.schedulingBody': 'Как считаются интервалы',
-  'settings.schedulerBody': 'FSRS подстраивается под вашу память. SM-2 — как в классическом Anki.',
-  'settings.retentionBody': 'Выше — больше повторений и меньше забытых карточек.',
+  'settings.schedulerBody': 'FSRS подстраивается под вашу память. SM-2 - как в классическом Anki.',
+  'settings.retentionBody': 'Выше - больше повторений и меньше забытых карточек.',
   'settings.learningStepsBody':
     'Интервалы, прежде чем новая карточка будет выучена, например 1m 10m.',
   'settings.maxIntervalBody': 'Ни одна карточка не ждёт дольше.',
@@ -914,7 +914,7 @@ export const ru: Catalog = {
   'settings.showIntervalsBody': 'Например, «Хорошо · 6 дн.».',
   'settings.autoplayAudio': 'Воспроизводить аудио автоматически',
   'settings.autoplayAudioBody':
-    'Звуки карточки играют при её показе, а звуки ответа — после того как он открыт, один за другим.',
+    'Звуки карточки играют при её показе, а звуки ответа - после того как он открыт, один за другим.',
   'settings.sidePanel': 'Боковая панель',
   'settings.sidePanelBody': 'Панели выезжают поверх поля. Карточка никогда не сдвигается.',
   'settings.overlay': 'Поверх',
@@ -965,7 +965,7 @@ export const ru: Catalog = {
     'Поддерживает постоянное соединение с сервером: изменения с других ваших устройств и подключённых приложений приходят сразу, а ваши отправляются по мере внесения.',
   'settings.syncNeedsAccount':
     'Эти переключатели начнут действовать, когда библиотека войдёт в аккаунт.',
-  'settings.mediaBody': 'PDF и изображения тем, медиа карточек — на каждом устройстве.',
+  'settings.mediaBody': 'PDF и изображения тем, медиа карточек - на каждом устройстве.',
   'settings.group.devices': 'Устройства',
   'settings.devicesCount':
     '{count, plural, one {# в сети} few {# в сети} many {# в сети} other {# в сети}}',
@@ -1011,9 +1011,9 @@ export const ru: Catalog = {
   'settings.exportHistory': 'Включить историю повторений',
   'settings.exportHistoryBody': 'Anki сохранит ваши ответы и покажет их в статистике.',
   'settings.exportRun': 'Экспортировать',
-  'export.body': 'Копия вашей библиотеки, колоды или темы — чтобы сохранить её или открыть в Anki.',
+  'export.body': 'Копия вашей библиотеки, колоды или темы - чтобы сохранить её или открыть в Anki.',
   'settings.exporting': 'Экспорт…',
-  'settings.exported': '{name}: заметок — {notes}',
+  'settings.exported': '{name}: заметок - {notes}',
   'settings.cleanUpBody': 'Освобождает место, которое ещё занимают удалённые элементы.',
   'settings.cleanUp': 'Окончательно удалить удалённое',
   'settings.cleanUpTitle': 'Окончательно удалить удалённое?',
@@ -1021,7 +1021,7 @@ export const ru: Catalog = {
     'Каждая удалённая карточка удаляется окончательно вместе с повторениями и изменениями расписания, а также опустевшие заметки и колоды и медиафайлы, которые больше не использует ни одна заметка. Статистика перестанет их учитывать. Это нельзя отменить.',
   'settings.cleanUpNothing': 'Удалять нечего: удалённых элементов не осталось.',
   'settings.cleanedUp':
-    'Удалено окончательно: карточек — {cards}, повторений — {reviews}, медиафайлов — {media}.',
+    'Удалено окончательно: карточек - {cards}, повторений - {reviews}, медиафайлов - {media}.',
   'settings.libraryFileBody':
     'Вся ваша библиотека в одном файле: чтобы сохранить или открыть на другом устройстве или в другом аккаунте.',
   'settings.libraryMedia': 'Включить медиафайлы',
@@ -1087,7 +1087,7 @@ export const ru: Catalog = {
   'shortcuts.cardEditor': 'Редактор карточки',
   'shortcuts.documentViewer': 'Просмотр документов',
   'shortcuts.custom': 'Своё',
-  'shortcuts.pressKeys': 'Нажмите клавиши… (Esc — отмена)',
+  'shortcuts.pressKeys': 'Нажмите клавиши… (Esc - отмена)',
   'shortcuts.record': 'Изменить сочетание для «{command}»',
   'shortcuts.reset': 'Сбросить сочетание для «{command}»',
   'shortcuts.resetAll': 'Сбросить все',
@@ -1124,7 +1124,7 @@ export const ru: Catalog = {
   'import.starting': 'Запуск…',
   'import.progress': '{done} из {total}',
   'import.keepUsing':
-    'Можно продолжать пользоваться Keiko. Если закрыть приложение, импорт приостановится — его можно будет продолжить.',
+    'Можно продолжать пользоваться Keiko. Если закрыть приложение, импорт приостановится - его можно будет продолжить.',
   'import.finished': '{name} импортирован',
   'import.figureDecks':
     '{count, plural, one {Колода создана} few {Колоды созданы} many {Колод создано} other {Колоды создано}}',
@@ -1238,7 +1238,7 @@ export const ru: Catalog = {
   'palette.invalidValue': 'Это значение недопустимо для этой настройки.',
   'palette.range': 'От {min} до {max}.',
   'palette.recording':
-    'Нажмите новые клавиши для «{command}». Esc — отмена, Backspace — вернуть по умолчанию.',
+    'Нажмите новые клавиши для «{command}». Esc - отмена, Backspace - вернуть по умолчанию.',
   'palette.shortcutSaved': '«{command}»: сочетание сохранено.',
   'palette.shortcutTaken': 'Эти клавиши уже заняты: «{command}».',
   'palette.askAi': 'Спросить ИИ: {query}',
@@ -1254,7 +1254,7 @@ export const ru: Catalog = {
   'palette.on': 'Вкл.',
   'palette.off': 'Выкл.',
   'palette.current': 'текущее',
-  'palette.previewing': 'Предпросмотр: {option}. Enter — применить, Esc — оставить {current}.',
+  'palette.previewing': 'Предпросмотр: {option}. Enter - применить, Esc - оставить {current}.',
   'palette.nothing': 'Нет подходящих команд.',
   'palette.unavailable': 'Это недоступно на этом экране.',
   'palette.run': 'Выполнить',
@@ -1311,7 +1311,7 @@ export const ru: Catalog = {
     'Включает или выключает везде «Объяснить», «Спросить ИИ» и черновики ИИ. Ваши карточки и материалы не затрагиваются.',
   'settings.aiNoticeTitle': 'Включить ИИ?',
   'settings.aiNotice':
-    'Когда ИИ включён, он может искать и читать всё в вашей библиотеке (колоды, карточки, темы, материалы и историю повторений), чтобы помочь вам. Прочитанное отправляется подключённому провайдеру — от вашего аккаунта и на его условиях. Ничего не отправляется, пока вы ни о чём не попросите.',
+    'Когда ИИ включён, он может искать и читать всё в вашей библиотеке (колоды, карточки, темы, материалы и историю повторений), чтобы помочь вам. Прочитанное отправляется подключённому провайдеру - от вашего аккаунта и на его условиях. Ничего не отправляется, пока вы ни о чём не попросите.',
   'settings.aiTurnOn': 'Включить',
   'settings.group.providers': 'Провайдеры',
   'settings.providersBody':
@@ -1341,11 +1341,11 @@ export const ru: Catalog = {
     'ИИ готовит правки, новые карточки и метки как предложения. Ничего не сохраняется без вашего согласия.',
   'settings.stepLimit': 'Шагов до паузы в ответе',
   'settings.stepLimitBody':
-    'Сколько кругов чтения и предложений делает ответ, прежде чем остановиться, чтобы вы его продолжили. Больше — длинные задачи (колода) продвигаются дальше сами; каждый шаг — это запрос.',
+    'Сколько кругов чтения и предложений делает ответ, прежде чем остановиться, чтобы вы его продолжили. Больше - длинные задачи (колода) продвигаются дальше сами; каждый шаг - это запрос.',
   'settings.steps': 'шагов',
   'settings.group.usage': 'Использование',
   'settings.usageBody':
-    'На этом устройстве, по данным провайдеров. Расходы — в панели вашего провайдера.',
+    'На этом устройстве, по данным провайдеров. Расходы - в панели вашего провайдера.',
   'settings.usageLast30': 'Последние 30 дней',
   'settings.usageSummary':
     '{requests, plural, one {# запрос} few {# запроса} other {# запросов}} · {input} токенов на входе · {output} на выходе',
@@ -1378,7 +1378,7 @@ export const ru: Catalog = {
   'settings.logCacheExpired': 'Кэш истёк ({minutes} мин после прошлого запроса)',
   'settings.logCost': 'Стоимость',
   'settings.costTotal': 'Оценка расходов',
-  'settings.costBody': 'По прейскурантам провайдеров на {date}. Счёт — в панели вашего провайдера.',
+  'settings.costBody': 'По прейскурантам провайдеров на {date}. Счёт - в панели вашего провайдера.',
   'settings.costUnpriced': 'Не учтено запросов к моделям без цены: {count}.',
   'settings.costInput': 'Вход',
   'settings.costWrite': 'Запись в кэш',
@@ -1607,7 +1607,7 @@ export const ru: Catalog = {
   'command.settings.ai.effort.set': 'Усилие для функции',
   'ask.model': 'Модель',
   'ask.modelTitle': 'Модель для «Спросить ИИ» на этом устройстве',
-  'ask.effortHint': 'Сколько модель думает перед ответом: больше — медленнее и больше токенов.',
+  'ask.effortHint': 'Сколько модель думает перед ответом: больше - медленнее и больше токенов.',
   'settings.logCacheRead': 'Чтение из кэша',
   'settings.logCacheWritten': 'Запись в кэш',
   'ask.level.low': 'Низкое',

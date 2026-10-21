@@ -227,7 +227,7 @@ function Summary({ summary }: { summary: SessionSummary }) {
       <div className="flex">
         <Stat
           label={t('review.retention')}
-          value={summary.retention === null ? '—' : format.percent(summary.retention, 1)}
+          value={summary.retention === null ? '-' : format.percent(summary.retention, 1)}
           tone={
             summary.retention !== null && goal !== undefined && summary.retention >= goal
               ? 'text-green'
@@ -244,7 +244,7 @@ function Summary({ summary }: { summary: SessionSummary }) {
         />
         <Stat
           label={t('review.streak')}
-          value={streak ? t('review.streakDays', { count: streak.current }) : '—'}
+          value={streak ? t('review.streakDays', { count: streak.current }) : '-'}
         />
       </div>
       {graded > 0 && (

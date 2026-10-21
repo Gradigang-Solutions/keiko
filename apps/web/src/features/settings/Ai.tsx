@@ -391,7 +391,7 @@ export function AiLogSettings() {
   const usage = useAiQuery(() => bus.query('ai.usage.get', { days }), days ?? 0)
   // Output is never cached.
   const hit = ({ input, cached }: { input: number; cached: number }) =>
-    input > 0 ? format.percent(cached / input) : '—'
+    input > 0 ? format.percent(cached / input) : '-'
   const cacheNote = (note: NonNullable<RequestRow['cacheNote']>) => {
     switch (note.part) {
       case 'tools':
@@ -649,7 +649,7 @@ export function AiLogSettings() {
                           {format.number(request.usage.output)}
                         </td>
                         <td className="px-4 py-1.5 text-end text-ink-3 tabular-nums">
-                          {request.cost === null ? '—' : format.usd(request.cost)}
+                          {request.cost === null ? '-' : format.usd(request.cost)}
                         </td>
                       </tr>
                     ))}

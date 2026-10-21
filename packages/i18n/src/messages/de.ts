@@ -136,7 +136,7 @@ export const de: Catalog = {
   'home.greeting':
     '{time, select, morning {Guten Morgen} afternoon {Guten Tag} other {Guten Abend}}{name, select, none {.} other {, {name}.}}',
   'home.summary':
-    '{reviews, plural, one {# Karte} other {# Karten}} in {decks, plural, one {# Stapel} other {# Stapeln}} heute — etwa {minutes, plural, one {# Minute} other {# Minuten}}.',
+    '{reviews, plural, one {# Karte} other {# Karten}} in {decks, plural, one {# Stapel} other {# Stapeln}} heute - etwa {minutes, plural, one {# Minute} other {# Minuten}}.',
   'home.summaryNothing': 'Heute ist nichts fällig.',
   'home.dueToday': 'Heute fällig',
   'home.dueTotal': '{cards, plural, one {Karte} other {Karten}} · ~{minutes} Min.',

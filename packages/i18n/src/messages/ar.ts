@@ -133,7 +133,7 @@ export const ar: Catalog = {
   'home.greeting':
     '{time, select, morning {صباح الخير} afternoon {مساء الخير} other {مساء الخير}}{name, select, none {.} other {، {name}.}}',
   'home.summary':
-    '{reviews, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتان} few {# بطاقات} many {# بطاقة} other {# بطاقة}} في {decks, plural, zero {لا رزم} one {رزمة واحدة} two {رزمتين} few {# رزم} many {# رزمة} other {# رزمة}} اليوم — نحو {minutes, plural, zero {# دقيقة} one {دقيقة واحدة} two {دقيقتين} few {# دقائق} many {# دقيقة} other {# دقيقة}}.',
+    '{reviews, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتان} few {# بطاقات} many {# بطاقة} other {# بطاقة}} في {decks, plural, zero {لا رزم} one {رزمة واحدة} two {رزمتين} few {# رزم} many {# رزمة} other {# رزمة}} اليوم - نحو {minutes, plural, zero {# دقيقة} one {دقيقة واحدة} two {دقيقتين} few {# دقائق} many {# دقيقة} other {# دقيقة}}.',
   'home.summaryNothing': 'لا شيء مستحق اليوم.',
   'home.dueToday': 'المستحق اليوم',
   'home.dueTotal': 'بطاقة · ~{minutes} د',

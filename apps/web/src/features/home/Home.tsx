@@ -354,7 +354,7 @@ function Retention() {
         <div className="text-[13px] font-medium text-ink-3">{t('home.retention')}</div>
         <div className="flex items-baseline gap-2">
           <div className="text-[26px] leading-none font-medium tracking-[-0.02em]">
-            {current === null ? '—' : format.percent(current, 1)}
+            {current === null ? '-' : format.percent(current, 1)}
           </div>
           {change !== null && (
             <div

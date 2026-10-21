@@ -34,7 +34,7 @@ Notes:
 | `nav.settings.open` | Open Settings (a section) | ai: never | ⌘, |
 | `nav.back` | Go back | ai: never | ⌘[ |
 
-## ui — global
+## ui - global
 
 | Command | Title | Properties | Keys |
 |---|---|---|---|
@@ -63,13 +63,13 @@ Notes:
 | `ui.export.open` | Export… | ai: never | |
 | `ui.editor.preview.set` | Set field preview | ai: never | ⌘⇧P |
 
-## ui — Home
+## ui - Home
 
 | Command | Title | Properties | Keys |
 |---|---|---|---|
 | `ui.home.deckSort.set` | Sort decks | ai: never | |
 
-## ui — Review
+## ui - Review
 
 | Command | Title | Properties | Keys |
 |---|---|---|---|
@@ -79,7 +79,7 @@ Notes:
 | `ui.review.panel.set` | Show or hide review panel | ai: never | R |
 | `ui.review.panel.close` | Close panel | ai: never | Esc |
 
-## ui — Topics & topic tree
+## ui - Topics & topic tree
 
 | Command | Title | Properties | Keys |
 |---|---|---|---|
@@ -89,7 +89,7 @@ Notes:
 | `ui.topics.view.set` | Topics view | ai: never | |
 | `ui.topicTree.node.set` | Expand/collapse topic | ai: never | |
 
-## ui — Document viewer
+## ui - Document viewer
 
 | Command | Title | Properties | Keys |
 |---|---|---|---|
@@ -98,13 +98,13 @@ Notes:
 | `ui.doc.search.set` | Find in document | ai: never | ⌘F |
 | `ui.doc.highlights.set` | Show or hide highlights panel | ai: never | |
 
-## ui — Decks
+## ui - Decks
 
 | Command | Title | Properties | Keys |
 |---|---|---|---|
 | `ui.decks.filter.set` | Filter decks | ai: never | |
 
-## ui — Browse
+## ui - Browse
 
 | Command | Title | Properties | Keys |
 |---|---|---|---|
@@ -122,21 +122,21 @@ Notes:
 | `ui.browse.editor.resize` | Resize card editor | ai: never | |
 | `ui.browse.editor.maximize` | Card editor full screen | ai: never | |
 
-## ui — Stats
+## ui - Stats
 
 | Command | Title | Properties | Keys |
 |---|---|---|---|
 | `ui.stats.range.set` | Stats range | ai: never | |
 | `ui.stats.scope.set` | Stats scope | ai: never | |
 
-## ui — Ask AI
+## ui - Ask AI
 
 | Command | Title | Properties | Keys |
 |---|---|---|---|
 | `ui.chats.filter.set` | Filter chats | ai: never | |
 | `ui.contextPicker.open` | Add context… | ai: never | |
 
-## ui — Settings
+## ui - Settings
 
 | Command | Title | Properties | Keys |
 |---|---|---|---|

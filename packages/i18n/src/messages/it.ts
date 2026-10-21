@@ -136,7 +136,7 @@ export const it: Catalog = {
   'home.greeting':
     '{time, select, morning {Buongiorno} afternoon {Buon pomeriggio} other {Buonasera}}{name, select, none {.} other {, {name}.}}',
   'home.summary':
-    '{reviews, plural, one {# scheda} other {# schede}} in {decks, plural, one {# mazzo} other {# mazzi}} oggi — circa {minutes, plural, one {# minuto} other {# minuti}}.',
+    '{reviews, plural, one {# scheda} other {# schede}} in {decks, plural, one {# mazzo} other {# mazzi}} oggi - circa {minutes, plural, one {# minuto} other {# minuti}}.',
   'home.summaryNothing': 'Oggi non c’è niente da ripassare.',
   'home.dueToday': 'Da ripassare oggi',
   'home.dueTotal': '{cards, plural, one {scheda} other {schede}} · ~{minutes} min',

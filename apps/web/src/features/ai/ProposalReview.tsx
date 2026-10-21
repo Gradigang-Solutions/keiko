@@ -47,7 +47,7 @@ const tagOf = (item: ItemImpact): MessageKey => {
 }
 
 function shown(value: JsonValue | null, t?: (key: MessageKey) => string): string {
-  if (value === null) return '—'
+  if (value === null) return '-'
   if (typeof value === 'boolean' && t) return t(value ? 'ask.valueOn' : 'ask.valueOff')
   if (Array.isArray(value)) return value.map((v) => shown(v)).join(', ')
   if (typeof value === 'object') return '…'
@@ -192,7 +192,7 @@ function CardTable({ item, onBrowse }: { item: ItemImpact; onBrowse: (query: str
                 dir="auto"
                 className="max-w-[300px] px-4 py-2 font-serif text-[14.5px] text-ink-1"
               >
-                {questionOf({ id: line.cardId, front: line.front }) || '—'}
+                {questionOf({ id: line.cardId, front: line.front }) || '-'}
               </td>
               {!moving && (
                 <td dir="auto" className="px-4 py-2 text-ink-3 max-sm:hidden">
@@ -253,7 +253,7 @@ function NoteTags({ item }: { item: ItemImpact }) {
           className="flex flex-wrap items-baseline gap-2 border-b border-line-soft px-4 py-2 last:border-b-0"
         >
           <span dir="auto" className="me-2 font-serif text-[14.5px] text-ink-1">
-            {questionOf({ id: line.noteId, front: line.front }) || '—'}
+            {questionOf({ id: line.noteId, front: line.front }) || '-'}
           </span>
           {line.added.map((tag) => (
             <span
