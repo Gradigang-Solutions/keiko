@@ -5,7 +5,9 @@ import { addDays } from '@keiko/core'
 import { CommandError } from '../../src/index.ts'
 import { createTestApp, type TestApp } from '../../src/testing/index.ts'
 import { libraryOf } from './suite.ts'
+import { BLOB, call, DOC, HIGHLIGHT, NOTE, PRESET, SESSION, targets, type Call } from '../calls.ts'
 import { seed } from '../fixture.ts'
+import { DROPPED, through } from './network.ts'
 import type { SyncSuiteBackend } from './backend.ts'
 
 type Ids = Awaited<ReturnType<typeof seed>>
@@ -21,28 +23,15 @@ type Step =
 // '' covers params a schema cleans up (an empty title becomes null).
 const text = fc.constantFrom('one', 'two', 'three', '')
 
-const call = (id: string, params: fc.Arbitrary<unknown>) => params.map((p) => ({ id, params: p }))
-
-/** Fixed ids, so a call on one device can name what a call on another created. */
-const SESSION = '0199b000-0000-7000-8000-000000000001'
-const NOTE = '0199b000-0000-7000-8000-000000000002'
-const DOC = '0199b000-0000-7000-8000-000000000003'
-const HIGHLIGHT = '0199b000-0000-7000-8000-000000000004'
-const BLOB = 'blob-paper'
-const PRESET = '0199b000-0000-7000-8000-000000000005'
-
-function proposable(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
-  const cards = fc.subarray([ids.cards.krebs, ...ids.cards.acid, ...ids.cards.cloze], {
-    minLength: 1,
-  })
-  const topic = fc.constantFrom(...Object.values(ids.topics))
+function proposable(ids: Ids): fc.Arbitrary<Call> {
+  const { cards, deck, topic } = targets(ids)
   return fc.oneof(
     call('card.flag', fc.record({ cardIds: cards, flag: fc.constantFrom('red', null) })),
     call('topic.update', fc.record({ topicId: topic, title: text })),
     call(
       'note.create',
       fc.record({
-        deckId: fc.constantFrom(...Object.values(ids.decks)),
+        deckId: deck,
         noteTypeId: fc.constant('basic'),
         fields: fc.record({ Front: fc.constantFrom('one', 'two'), Back: text }),
         tags: fc.constant(['ai']),
@@ -51,15 +40,8 @@ function proposable(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
   )
 }
 
-function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
-  const card = fc.constantFrom(ids.cards.krebs, ...ids.cards.acid, ...ids.cards.cloze)
-  const cards = fc.subarray([ids.cards.krebs, ...ids.cards.acid, ...ids.cards.cloze], {
-    minLength: 1,
-  })
-  const deck = fc.constantFrom(...Object.values(ids.decks))
-  const topic = fc.constantFrom(...Object.values(ids.topics))
-  const note = fc.constantFrom(...Object.values(ids.notes))
-  const notes = fc.subarray(Object.values(ids.notes), { minLength: 1 })
+function commands(ids: Ids): fc.Arbitrary<Call> {
+  const { card, cards, deck, topic, note, notes } = targets(ids)
   return fc.oneof(
     call('note.update', fc.record({ noteId: note, fields: fc.record({ Back: text }) })),
     call('card.flag', fc.record({ cardIds: cards, flag: fc.constantFrom('red', 'blue', null) })),
@@ -166,36 +148,27 @@ function commands(ids: Ids): fc.Arbitrary<{ id: string; params: unknown }> {
   )
 }
 
-const LOST = 'The connection dropped'
-
 type Delivery = 'delivered' | 'lostBefore' | 'lostReply'
 
 async function deliver<R>(delivery: Delivery, request: () => Promise<R>): Promise<R> {
-  if (delivery === 'lostBefore') throw new Error(LOST)
+  if (delivery === 'lostBefore') throw new Error(DROPPED)
   const result = await request()
-  if (delivery === 'lostReply') throw new Error(LOST)
+  if (delivery === 'lostReply') throw new Error(DROPPED)
   return result
 }
 
 function flakyNetwork(server: TestSyncServer, next: () => Delivery): TestSyncServer {
   const send = <R>(request: () => Promise<R>) => deliver(next(), request)
-  return {
-    ...server,
-    forUser(userId) {
-      const inner = server.forUser(userId)
-      return {
-        ...inner,
-        pull: (after, generation, options) => send(() => inner.pull(after, generation, options)),
-        push: (request) => send(() => inner.push(request)),
-        upload: (request) => send(() => inner.upload(request)),
-      }
-    },
-  }
+  return through(server, (inner) => ({
+    pull: (after, generation, options) => send(() => inner.pull(after, generation, options)),
+    push: (request) => send(() => inner.push(request)),
+    upload: (request) => send(() => inner.upload(request)),
+  }))
 }
 
 /** A refusal or a lost reply is an outcome, not a test failure. */
 const tolerate = (error: unknown) => {
-  if (!(error instanceof CommandError) && !(error instanceof Error && error.message === LOST))
+  if (!(error instanceof CommandError) && !(error instanceof Error && error.message === DROPPED))
     throw error
 }
 

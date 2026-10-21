@@ -14,23 +14,7 @@ import { createTestApp, restart, type TestApp } from '../../src/testing/index.ts
 import { seed } from '../fixture.ts'
 import { DAY, HOUR, grade } from '../study.ts'
 import type { SyncSuiteBackend } from './backend.ts'
-
-const DROPPED = 'The connection dropped'
-
-function through(
-  server: TestSyncServer,
-  wrap: (
-    inner: ReturnType<TestSyncServer['forUser']>,
-  ) => Partial<ReturnType<TestSyncServer['forUser']>>,
-): TestSyncServer {
-  return {
-    ...server,
-    forUser(userId) {
-      const inner = server.forUser(userId)
-      return { ...inner, ...wrap(inner) }
-    },
-  }
-}
+import { DROPPED, through } from './network.ts'
 
 /** Every table but the device's own, each sorted by id. */
 export async function libraryOf(store: Pick<Store, 'all'>) {

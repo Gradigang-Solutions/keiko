@@ -9,37 +9,24 @@ import {
   restart,
   type TestApp,
 } from '../src/testing/index.ts'
+import { BLOB, call, NOTE_TYPE, PRESET, refusals, targets, type Call } from './calls.ts'
 import { seed, seededApp } from './fixture.ts'
 
 type Ids = Awaited<ReturnType<typeof seededApp>>['ids'] & { material: string; highlight: string }
-interface Call {
-  id: string
-  params: unknown
-}
 
 const tags = fc.subarray(['biology::krebs-cycle', 'biology::cell', 'physics::optics', 'chemistry'])
 const text = fc.constantFrom('Edited', 'Q', 'Another question')
 
-const call = (id: string, params: fc.Arbitrary<unknown>) =>
-  params.map((p): Call => ({ id, params: p }))
-
 /** Some are meant to fail (name clashes, cycles…). */
 function calls(ids: Ids): fc.Arbitrary<Call> {
-  const deck = fc.constantFrom(...Object.values(ids.decks))
-  const card = fc.constantFrom(ids.cards.krebs, ...ids.cards.acid, ...ids.cards.cloze)
-  const cards = fc.subarray([ids.cards.krebs, ...ids.cards.acid, ...ids.cards.cloze], {
-    minLength: 1,
-  })
-  const topic = fc.constantFrom(...Object.values(ids.topics))
-  const note = fc.constantFrom(...Object.values(ids.notes))
-  const notes = fc.subarray(Object.values(ids.notes), { minLength: 1 })
+  const { deck, card, cards, topic, note, notes } = targets(ids)
   return fc.oneof(
     call(
       'note.create',
       fc
         .record({
           deckId: deck,
-          noteTypeId: fc.constantFrom('basic', 'basicReverse', 'cloze', CUSTOM),
+          noteTypeId: fc.constantFrom('basic', 'basicReverse', 'cloze', NOTE_TYPE),
           back: text,
           tags,
         })
@@ -63,7 +50,7 @@ function calls(ids: Ids): fc.Arbitrary<Call> {
       'note.type.set',
       fc.record({
         noteIds: note.map((id) => [id]),
-        noteTypeId: fc.constantFrom('basic', 'basicReverse', CUSTOM),
+        noteTypeId: fc.constantFrom('basic', 'basicReverse', NOTE_TYPE),
       }),
     ),
     call('note.tags.update', fc.record({ noteIds: notes, add: tags, remove: tags })),
@@ -71,25 +58,28 @@ function calls(ids: Ids): fc.Arbitrary<Call> {
     call('note.delete', fc.record({ noteIds: notes })),
     call(
       'noteType.create',
-      fc.constant({ name: 'Custom', from: 'basicReverse', noteTypeId: CUSTOM }),
+      fc.constant({ name: 'Custom', from: 'basicReverse', noteTypeId: NOTE_TYPE }),
     ),
-    call('noteType.rename', fc.record({ noteTypeId: fc.constant(CUSTOM), name: text })),
+    call('noteType.rename', fc.record({ noteTypeId: fc.constant(NOTE_TYPE), name: text })),
     call(
       'noteType.update',
-      fc.constant({ noteTypeId: CUSTOM, templates: [{ template: 'Card 2', front: '{{Front}}' }] }),
+      fc.constant({
+        noteTypeId: NOTE_TYPE,
+        templates: [{ template: 'Card 2', front: '{{Front}}' }],
+      }),
     ),
-    call('noteType.field.add', fc.constant({ noteTypeId: CUSTOM, name: 'Notes' })),
+    call('noteType.field.add', fc.constant({ noteTypeId: NOTE_TYPE, name: 'Notes' })),
     call(
       'noteType.field.rename',
-      fc.constant({ noteTypeId: CUSTOM, field: 'Back', name: 'Answer' }),
+      fc.constant({ noteTypeId: NOTE_TYPE, field: 'Back', name: 'Answer' }),
     ),
-    call('noteType.field.remove', fc.constant({ noteTypeId: CUSTOM, field: 'Notes' })),
+    call('noteType.field.remove', fc.constant({ noteTypeId: NOTE_TYPE, field: 'Notes' })),
     call(
       'noteType.template.add',
-      fc.constant({ noteTypeId: CUSTOM, name: 'Extra', front: '{{Back}}?', back: '{{Front}}' }),
+      fc.constant({ noteTypeId: NOTE_TYPE, name: 'Extra', front: '{{Back}}?', back: '{{Front}}' }),
     ),
-    call('noteType.template.remove', fc.constant({ noteTypeId: CUSTOM, template: 'Card 1' })),
-    call('noteType.delete', fc.constant({ noteTypeId: CUSTOM })),
+    call('noteType.template.remove', fc.constant({ noteTypeId: NOTE_TYPE, template: 'Card 1' })),
+    call('noteType.delete', fc.constant({ noteTypeId: NOTE_TYPE })),
     call('card.move', fc.record({ cardIds: cards, deckId: deck })),
     call('card.deck.set', fc.record({ cardId: card, deckId: deck })),
     call('card.delete', fc.record({ cardIds: cards })),
@@ -206,12 +196,6 @@ function calls(ids: Ids): fc.Arbitrary<Call> {
   )
 }
 
-/** Fixed, so later calls can name it. */
-const PRESET = '0199c000-0000-7000-8000-000000000002'
-
-/** Fixed, so later calls can name it. */
-const CUSTOM = '0199c000-0000-7000-8000-000000000001'
-
 async function visibleState({ store }: TestApp) {
   const live = async (
     table:
@@ -246,11 +230,11 @@ async function visibleState({ store }: TestApp) {
 
 async function libraryApp() {
   const app = await seededApp()
-  app.files.upload('blob-1', ['one', 'two', 'three'])
+  app.files.upload(BLOB, ['one', 'two', 'three'])
   const { materialId } = await app.bus.execute('topic.material.add', {
     topicId: app.ids.topics.krebs,
     kind: 'document',
-    blobId: 'blob-1',
+    blobId: BLOB,
   })
   const { highlightId } = await app.bus.execute('doc.highlight.create', {
     materialId,
@@ -260,9 +244,6 @@ async function libraryApp() {
   })
   return { ...app, ids: { ...app.ids, material: materialId, highlight: highlightId } }
 }
-
-/** Refusals by the data (a name clash, a deleted target): outcomes, not failures. */
-const refusals = new Set(['failed', 'notFound'])
 
 describe('undo', () => {
   test('any sequence of content commands leaves state unchanged on failure and is fully undone', async () => {

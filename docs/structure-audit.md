@@ -76,10 +76,6 @@ A read of the apps and packages for structural problems, duplicated logic and ha
 
 The zod schemas are in `apps/server/src/sync/routes.ts`; the matching interfaces are hand-written in `packages/data/src/sync/types.ts`, bridged with `as unknown as` casts. Move the schemas into `packages/data` and derive the types from them.
 
-### S11. Test generators written three times
-
-`packages/commands/test/undo.test.ts`, `idempotency.test.ts` and `sync/convergence.ts` each build their own fast-check generator of command calls over the same seeded library, with their own fixed ids; `sync/suite.ts` (`through`, `DROPPED`) and `convergence.ts` (`flakyNetwork`, `LOST`) each fake a dropped connection. Share one generator and one network fake. Check whether `scheduling.test.ts` ("any arrival order") and `schedules.test.ts` ("projection = replay") test what the convergence suite already covers. Per CLAUDE.md, don't weaken or delete a test to make this fit: say so instead.
-
 ### S12. Exports nothing else uses
 
 About 85 exports in `commands` and `core` are used only in their own file (for example `csvValue`, `csvRow`, `deleteNote`, `valuesById`, `requireMaterial`, `parseTemplate`, `isEmptyField`, `SM2_DEFAULTS`, `sessionCards`, several schemas in `schemas/content.ts`, row types in `tables.ts`), and `ui-web`'s `badge.tsx` and `separator.tsx` are unused. Add **knip** to `pnpm lint` and clear what it reports.

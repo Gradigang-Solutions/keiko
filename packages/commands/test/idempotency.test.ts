@@ -1,6 +1,22 @@
 import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
 import { CommandError } from '../src/index.ts'
+import {
+  BLOB,
+  call,
+  DOC,
+  DUE,
+  FORGET,
+  HIGHLIGHT,
+  INTERACTION,
+  NOTE,
+  PRESET,
+  refusals,
+  REVIEW,
+  SESSION,
+  targets,
+  TOPIC,
+} from './calls.ts'
 import { seededApp } from './fixture.ts'
 
 async function setUp() {
@@ -18,31 +34,10 @@ async function setUp() {
 }
 
 type Ids = Awaited<ReturnType<typeof setUp>>['ids']
-const call = (id: string, params: fc.Arbitrary<unknown>) => params.map((p) => ({ id, params: p }))
 const uuid = fc.uuid({ version: 7 })
 
-/** Fixed ids, so one call can create something a later call in the sequence works on. */
-const NOTE = '0199a000-0000-7000-8000-000000000001'
-const DOC = '0199a000-0000-7000-8000-000000000002'
-const HIGHLIGHT = '0199a000-0000-7000-8000-000000000003'
-const SESSION = '0199a000-0000-7000-8000-000000000004'
-const REVIEW = '0199a000-0000-7000-8000-000000000005'
-const INTERACTION = '0199a000-0000-7000-8000-000000000006'
-const TOPIC = '0199a000-0000-7000-8000-000000000007'
-const PRESET = '0199a000-0000-7000-8000-000000000008'
-const FORGET = '0199a000-0000-7000-8000-000000000009'
-const DUE = '0199a000-0000-7000-8000-00000000000a'
-const BLOB = 'blob-doc'
-
 function repeatable(ids: Ids) {
-  const card = fc.constantFrom(ids.cards.krebs, ...ids.cards.acid, ...ids.cards.cloze)
-  const cards = fc.subarray([ids.cards.krebs, ...ids.cards.acid, ...ids.cards.cloze], {
-    minLength: 1,
-  })
-  const deck = fc.constantFrom(...Object.values(ids.decks))
-  const topic = fc.constantFrom(...Object.values(ids.topics))
-  const note = fc.constantFrom(...Object.values(ids.notes))
-  const notes = fc.subarray(Object.values(ids.notes), { minLength: 1 })
+  const { card, cards, deck, topic, note, notes } = targets(ids)
   return fc.oneof(
     call('card.delete', fc.record({ cardIds: cards })),
     call('deck.delete', fc.record({ deckId: deck, cards: fc.constant('delete') })),
@@ -206,9 +201,6 @@ function repeatable(ids: Ids) {
     call('proposal.discard', fc.constant({ proposalId: ids.proposal.proposalId })),
   )
 }
-
-/** Refusals by the data (a name clash, a deleted target): outcomes, not failures. */
-const refusals = new Set(['failed', 'notFound'])
 
 describe('idempotency', () => {
   test('a repeated call is accepted and changes nothing the second time', async () => {
