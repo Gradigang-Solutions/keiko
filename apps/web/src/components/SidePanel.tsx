@@ -104,9 +104,7 @@ export function SidePanel({
     <aside
       className={cn(
         'flex h-full flex-col border-e border-line-soft',
-        overlay
-          ? 'absolute inset-y-0 start-0 animate-in bg-surface shadow-lg duration-200 ease-out fade-in slide-in-from-start-4'
-          : 'bg-pane/60',
+        overlay ? 'absolute inset-y-0 start-0 bg-surface shadow-lg' : 'bg-pane/60',
       )}
       {...(overlay && { style: { width } })}
     >

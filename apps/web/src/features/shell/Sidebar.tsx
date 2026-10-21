@@ -88,7 +88,7 @@ export function Sidebar() {
     <nav
       aria-label={t('shell.primaryNav')}
       className={cn(
-        'group/nav flex shrink-0 flex-col gap-[18px] overflow-x-hidden overflow-y-auto bg-sidebar py-3.5 whitespace-nowrap transition-[width] duration-200 ease-out',
+        'group/nav flex shrink-0 flex-col gap-[18px] overflow-x-hidden overflow-y-auto bg-sidebar py-3.5',
         expanded ? 'w-sidebar px-2.5' : 'w-14 items-center px-2',
       )}
     >
