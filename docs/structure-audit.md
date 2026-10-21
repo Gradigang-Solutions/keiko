@@ -95,7 +95,6 @@ About 85 exports in `commands` and `core` are used only in their own file (for e
 ## Optional
 
 - `@noble/hashes` (synchronous, audited, pure JS, runs on React Native) instead of the hand-written SHA-256 in `packages/core/src/hash.ts`, with `TextEncoder` for UTF-8. `derivedId`'s byte layout must stay exactly as it is: released ids depend on it.
-- `eventsource-parser` instead of the hand-written SSE parsing in `packages/ai/src/sse.ts`.
 - Comlink for messaging between the page and the worker (`app/host.ts`, `app/device.ts`, `lib/remote.ts`), only when that code is next changed. It needs a transfer handler for `CommandError` and the abort path; keep the change batching and the de-duplication of identical queries.
 
 ## Looked at and kept as they are
