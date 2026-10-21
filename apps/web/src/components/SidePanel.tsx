@@ -1,10 +1,80 @@
 import { cn } from 'cn'
 import { PanelLeft } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 
 const MIN_WIDTH = 200
 const MAX_WIDTH = 480
+const UNPEEK_DELAY = 50
+const FADE = 120
+
+export interface Peek {
+  shown: boolean
+  leaving: boolean
+  hold: (event: PointerEvent) => void
+  release: (event: PointerEvent) => void
+  hide: () => void
+}
+
+export function usePeek(): Peek {
+  const [state, setState] = useState<'hidden' | 'shown' | 'leaving'>('hidden')
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const schedule = (run: () => void, delay: number) => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(run, delay)
+  }
+  const leave = () => {
+    setState('leaving')
+    schedule(() => setState('hidden'), FADE)
+  }
+  return {
+    shown: state !== 'hidden',
+    leaving: state === 'leaving',
+    hold: (event) => {
+      if (event.pointerType !== 'mouse') return
+      clearTimeout(timer.current)
+      setState('shown')
+    },
+    release: (event) => {
+      if (event.pointerType === 'mouse') schedule(leave, UNPEEK_DELAY)
+    },
+    hide: () => {
+      if (state === 'hidden') clearTimeout(timer.current)
+      else leave()
+    },
+  }
+}
+
+export function SidePanelToggle({
+  label,
+  open = false,
+  peek,
+  className,
+}: {
+  label: string
+  open?: boolean
+  peek?: Peek
+  className?: string
+}) {
+  const { bus } = useDevice()
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={open}
+      title={label}
+      className={cn(
+        'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-pane hover:text-ink-1',
+        className,
+      )}
+      {...(peek && { onPointerEnter: peek.hold, onPointerLeave: peek.release })}
+      onClick={() => void bus.execute('ui.sidePanel.set').catch(console.error)}
+    >
+      <PanelLeft className="size-4 rtl:-scale-x-100" />
+    </button>
+  )
+}
 
 export function SidePanel({
   open,
@@ -13,7 +83,8 @@ export function SidePanel({
   toggleLabel,
   resizeLabel,
   actions,
-  wideOnly = false,
+  peek,
+  toggleInPage = false,
   className,
   children,
 }: {
@@ -23,7 +94,8 @@ export function SidePanel({
   toggleLabel: string
   resizeLabel: string
   actions?: ReactNode
-  wideOnly?: boolean
+  peek?: Peek
+  toggleInPage?: boolean
   className?: string
   children: ReactNode
 }) {
@@ -33,7 +105,7 @@ export function SidePanel({
   useEffect(() => {
     if (dragging === null) return
     const rtl = document.documentElement.dir === 'rtl'
-    const move = (event: PointerEvent) => {
+    const move = (event: globalThis.PointerEvent) => {
       const rect = panel.current?.getBoundingClientRect()
       if (!rect) return
       const next = rtl ? rect.right - event.clientX : event.clientX - rect.left
@@ -52,44 +124,60 @@ export function SidePanel({
     }
   }, [dragging, bus])
 
-  const toggle = (floating: boolean) => (
-    <button
-      type="button"
-      aria-label={toggleLabel}
-      aria-pressed={open}
-      title={toggleLabel}
-      className={cn(
-        'flex size-8 shrink-0 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1',
-        floating && 'absolute start-3 top-3 border border-line bg-surface shadow-sm',
-      )}
-      onClick={() => void bus.execute('ui.sidePanel.set').catch(console.error)}
-    >
-      <PanelLeft className="size-4 rtl:-scale-x-100" />
-    </button>
-  )
+  const peeking = !open && peek?.shown === true
+  useEffect(() => {
+    if (!peeking) return
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') peek?.hide()
+    }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [peeking, peek])
 
-  if (!open)
-    return (
-      <div className={cn('relative z-20 w-0 shrink-0', wideOnly && 'max-lg:hidden')}>
-        {toggle(true)}
+  if (!open && !peeking)
+    return toggleInPage ? null : (
+      <div className="relative z-20 w-0 shrink-0">
+        <SidePanelToggle
+          label={toggleLabel}
+          className="absolute start-2 top-2 border border-line bg-surface shadow-sm"
+        />
       </div>
     )
+  const aside = (
+    <aside
+      className={cn(
+        'flex h-full flex-col border-e border-line-soft',
+        peeking
+          ? 'absolute inset-y-0 start-0 bg-[color-mix(in_srgb,var(--color-pane)_60%,var(--color-paper))] shadow-lg duration-120'
+          : 'bg-pane/60',
+        peeking &&
+          (peek?.leaving ? 'animate-out fade-out fill-mode-forwards' : 'animate-in fade-in'),
+      )}
+      {...(peeking &&
+        peek && {
+          style: { width },
+          onPointerEnter: peek.hold,
+          onPointerLeave: peek.release,
+        })}
+    >
+      <div className="flex h-12 shrink-0 items-center gap-1 px-2">
+        <SidePanelToggle label={toggleLabel} open={open} />
+        <h2 className="ms-1 min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink-1">
+          {title}
+        </h2>
+        {actions}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">{children}</div>
+    </aside>
+  )
+  if (peeking) return <div className={cn('relative z-30 w-0 shrink-0', className)}>{aside}</div>
   return (
     <div
       ref={panel}
-      className={cn('relative shrink-0', wideOnly && 'max-lg:hidden', className)}
+      className={cn('relative shrink-0', className)}
       style={{ width: dragging ?? width }}
     >
-      <aside className="flex h-full flex-col border-e border-line-soft bg-pane/60">
-        <div className="flex h-12 shrink-0 items-center gap-1 ps-4 pe-2">
-          <h2 className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink-1">
-            {title}
-          </h2>
-          {actions}
-          {toggle(false)}
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">{children}</div>
-      </aside>
+      {aside}
       <div
         role="separator"
         aria-orientation="vertical"

@@ -25,7 +25,7 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
 import { Placeholder } from '@/components/Placeholder'
-import { SidePanel } from '@/components/SidePanel'
+import { type Peek, SidePanel, SidePanelToggle, usePeek } from '@/components/SidePanel'
 import { saveView, useView } from '@/lib/views'
 import {
   AddLinkForm,
@@ -55,12 +55,22 @@ function useTopic(topicId: string) {
   return useQueryOrNull('topic.get', { topicId }, [useMinute()])
 }
 
-export function useSidePanel(): { open: boolean; width: number } {
+interface TreePanel {
+  open: boolean
+  width: number
+  peek: Peek
+}
+
+export function useSidePanel(): TreePanel {
   const open = useView('topic.sidePanel')
   const width = useView('topic.sidePanelWidth')
-  useUiAction('sidePanel.set', ({ open: wanted }) => saveView('topic.sidePanel', wanted ?? !open))
+  const peek = usePeek()
+  useUiAction('sidePanel.set', ({ open: wanted }) => {
+    peek.hide()
+    saveView('topic.sidePanel', wanted ?? !open)
+  })
   useUiAction('sidePanel.resize', ({ width: next }) => saveView('topic.sidePanelWidth', next))
-  return { open, width }
+  return { open, width, peek }
 }
 
 export function TopicTreePanel({
@@ -69,7 +79,7 @@ export function TopicTreePanel({
   className,
 }: {
   currentId: string
-  panel: { open: boolean; width: number }
+  panel: TreePanel
   className?: string
 }) {
   const t = useT()
@@ -81,7 +91,8 @@ export function TopicTreePanel({
       title={t('screen.topics')}
       toggleLabel={t('topic.showTree')}
       resizeLabel={t('topic.resizeTree')}
-      wideOnly
+      peek={panel.peek}
+      toggleInPage
       {...(className ? { className } : {})}
       actions={
         <button
@@ -97,7 +108,7 @@ export function TopicTreePanel({
         </button>
       }
     >
-      <TopicTree currentId={currentId} />
+      <TopicTree currentId={currentId} onOpen={panel.peek.hide} />
     </SidePanel>
   )
 }
@@ -106,6 +117,7 @@ export function TopicPage({ topicId }: { topicId: string }) {
   const phone = usePhone()
   const topic = useTopic(topicId)
   const panel = useSidePanel()
+  const t = useT()
   if (topic === undefined) return null
   if (topic === null) return <Placeholder title="screen.notFound" />
   if (phone) return <PhoneTopic topic={topic} />
@@ -116,21 +128,30 @@ export function TopicPage({ topicId }: { topicId: string }) {
         panel={panel}
         className="sticky top-0 h-dvh self-start"
       />
-      <div
-        className={cn('mx-auto flex w-full max-w-content min-w-0 flex-col gap-6 px-7 pt-7 pb-7')}
-      >
-        <TopicHeader topic={topic} />
-        <StatsStrip topic={topic} />
-        <div className="flex flex-wrap items-start gap-6">
-          <div className="flex min-w-0 flex-[2_1_560px] flex-col gap-8">
-            <Summary topic={topic} />
-            <MaterialSections topicId={topic.id} />
-            <TopicCards topic={topic} />
-          </div>
-          <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
-            <WeakSpots topic={topic} />
-            <InDecks topic={topic} />
-            <ReviewBars topicId={topic.id} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div
+          className={cn(
+            'sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b border-line-soft bg-paper pe-4',
+            panel.open ? 'ps-4' : 'ps-2',
+          )}
+        >
+          {!panel.open && <SidePanelToggle label={t('topic.showTree')} peek={panel.peek} />}
+          <TopicMeta topic={topic} />
+        </div>
+        <div className="mx-auto flex w-full max-w-content min-w-0 flex-col gap-6 px-7 pt-7 pb-7">
+          <TopicHeader topic={topic} meta={false} />
+          <StatsStrip topic={topic} />
+          <div className="flex flex-wrap items-start gap-6">
+            <div className="flex min-w-0 flex-[2_1_560px] flex-col gap-8">
+              <Summary topic={topic} />
+              <MaterialSections topicId={topic.id} />
+              <TopicCards topic={topic} />
+            </div>
+            <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
+              <WeakSpots topic={topic} />
+              <InDecks topic={topic} />
+              <ReviewBars topicId={topic.id} />
+            </div>
           </div>
         </div>
       </div>
@@ -138,39 +159,52 @@ export function TopicPage({ topicId }: { topicId: string }) {
   )
 }
 
+function TopicMeta({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
+  const t = useT()
+  const format = useFormat()
+  return (
+    <>
+      <span className="flex min-w-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-0.5">
+        <TopicDot path={topic.path} />
+        <span dir="auto" className="truncate font-mono text-[12px]">
+          {topic.path}
+        </span>
+      </span>
+      <PinToggle topic={topic} className="size-7 [&_svg]:size-3.5" />
+      {!phone && <TopicMenu topic={topic} />}
+      <span className="min-w-0 truncate text-[12.5px] text-ink-4">
+        {[
+          ...(topic.subtopics.length > 0
+            ? [t('topic.subtopicCount', { count: topic.subtopics.length })]
+            : []),
+          t('topic.updated', { when: format.daysAgo(topic.updatedAt, Date.now()) }),
+        ].join(' · ')}
+      </span>
+    </>
+  )
+}
+
 function TopicHeader({
   topic,
   phone = false,
+  meta = true,
   actions,
 }: {
   topic: Topic
   phone?: boolean
+  meta?: boolean
   actions?: ReactNode
 }) {
   const t = useT()
-  const format = useFormat()
   const [editing, setEditing] = useState(false)
   return (
     <header className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="flex items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-0.5">
-          <TopicDot path={topic.path} />
-          <span dir="auto" className="font-mono text-[12px]">
-            {topic.path}
-          </span>
-        </span>
-        <PinToggle topic={topic} className="size-7 [&_svg]:size-3.5" />
-        {!phone && <TopicMenu topic={topic} />}
-        <span className="text-[12.5px] text-ink-4">
-          {[
-            ...(topic.subtopics.length > 0
-              ? [t('topic.subtopicCount', { count: topic.subtopics.length })]
-              : []),
-            t('topic.updated', { when: format.daysAgo(topic.updatedAt, Date.now()) }),
-          ].join(' · ')}
-        </span>
-        {actions && <div className="ms-auto flex items-center">{actions}</div>}
-      </div>
+      {meta && (
+        <div className="flex flex-wrap items-center gap-2">
+          <TopicMeta topic={topic} phone={phone} />
+          {actions && <div className="ms-auto flex items-center">{actions}</div>}
+        </div>
+      )}
       <div className="group flex items-start gap-2">
         <h1
           dir="auto"
