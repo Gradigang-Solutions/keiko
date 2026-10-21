@@ -8,21 +8,6 @@ A read of the apps and packages for structural problems, duplicated logic and ha
 
 ## Bugs
 
-### B1. Korean messages print their placeholders
-
-`packages/i18n/src/messages/ko.ts` lines 360, 393, 431 and 463 put single quotes around a placeholder (`"'{deck}'을(를) 삭제할까요?"`). In ICU message syntax a single quote before `{` starts a literal, so users see `{deck}`, `{preset}` or `{filter}` instead of the name. Use other quotation marks (`‘{deck}’` or `「{deck}」`) or none.
-
-### B2. Nothing checks the catalogs against English
-
-`Catalog` is `Partial` (`packages/i18n/src/index.ts`), so a missing message silently falls back to English. 45 keys exist only in `en.ts` (for example `confirm.discardTitle`, `browse.queryPlaceholder`). Add a small helper that runs with the tests (`packages/i18n/test/catalogs.test.ts`, picked up by `pnpm test`, which is what CI runs) and fails, naming the language and keys, when a catalog:
-
-- misses a key `en` has, or has one `en` doesn't;
-- has a message whose argument names differ from English's, which catches B1. Parse with `@formatjs/icu-messageformat-parser`: it's already in the lockfile through `@formatjs/intl`, but add it to `@keiko/i18n`'s devDependencies, since pnpm only lets a package import what it declares.
-
-Optionally, it also lists keys no source file uses (for example `ask.effortLevel`).
-
-In the same change, translate the 45 missing keys and fix B1, so the check passes from the start.
-
 ### B3. Failed actions are only logged to the console
 
 133 call sites in `apps/web/src` end with `.catch(console.error)`: when the command fails, the user sees nothing. About 8 features also wrap `bus.execute` in a `run` of their own (`Browse.tsx`, `Search.tsx`, `NoteTypeEditor.tsx`, `fresh.tsx`…), some with `bus.execute as (...)` casts. Add one hook in `lib/` that executes a command and reports a failure the way `reportFailure` does, and use it everywhere.
