@@ -75,24 +75,17 @@ function argsOf(input: unknown): string {
   return text.length > 60 ? `${text.slice(0, 59)}…` : text
 }
 
-/**
- * What a tool's result is (its `info`). A chat kept before results carried it tells by the call:
- * a read verb's name, or the words a proposed change's result began with.
- */
-function infoOf(name: string, result: NonNullable<ToolView['result']>): ToolResultInfo {
-  if (result.info) return result.info
-  if (result.content.startsWith('Proposed to the user')) return { kind: 'proposed' }
-  return { kind: /_(list|get|search|count)$/.test(name) ? 'read' : 'applied' }
-}
+/** What a tool's result is (`info`; a result without it reads as applied). */
+const infoOf = (result: NonNullable<ToolView['result']>): ToolResultInfo =>
+  result.info ?? { kind: 'applied' }
 
 /** What a tool answered, in a few words. */
 function useResultSummary() {
   const t = useT()
-  return (tool: ToolView): string => {
-    const { result } = tool
+  return (result: ToolView['result']): string => {
     if (!result) return t('ask.toolRunning')
     if (result.error) return t('ask.toolSentBack')
-    const info = infoOf(tool.name, result)
+    const info = infoOf(result)
     if (info.kind === 'proposed') return t('ask.toolProposed')
     if (info.count !== undefined) return t('ask.toolResults', { count: info.count })
     return t('ask.toolDone')
@@ -123,7 +116,7 @@ function ToolRow({ tool }: { tool: ToolView }) {
             ) : (
               <Check className="size-3.5" />
             ))}
-          <span className={cn(!tool.result && 'ai-shimmer')}>{summary(tool)}</span>
+          <span className={cn(!tool.result && 'ai-shimmer')}>{summary(tool.result)}</span>
         </span>
         <ChevronDown className="size-3.5 shrink-0 text-ink-4 transition-transform group-data-[state=open]:rotate-180" />
       </CollapsibleTrigger>
@@ -206,8 +199,8 @@ function tallyOf(pieces: readonly Piece[]) {
   for (const piece of pieces) {
     if (piece.kind === 'search') tally.searches++
     if (piece.kind !== 'tool' || !piece.tool.result) continue
-    const { name, result } = piece.tool
-    const kind = result.error ? null : infoOf(name, result).kind
+    const { result } = piece.tool
+    const kind = result.error ? null : infoOf(result).kind
     if (kind === null) tally.refused++
     else if (kind === 'proposed') tally.proposed++
     else if (kind === 'read') tally.reads++

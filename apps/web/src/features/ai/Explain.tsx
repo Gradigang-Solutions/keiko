@@ -9,37 +9,14 @@ import { useChatDraft } from './draft'
 import { useLiveAnswer } from './live'
 import { Timeline, type StoredMessage } from './Messages'
 
-/**
- * The material an explanation read (results that were material, `info.material`): what it's
- * grounded in. An explanation kept before results said so names the `topic.material.get` calls'
- * titles, read from their results.
- */
+/** The material an explanation read (results that were material): what it's grounded in. */
 function sourcesOf(messages: readonly StoredMessage[]): { id: string; title: string }[] {
-  const asked = new Map<string, string>()
   const found = new Map<string, string>()
-  for (const { entry } of messages) {
-    if (entry.role === 'assistant')
-      for (const part of entry.parts)
-        if (part.type === 'toolCall' && part.name === 'topic_material_get') {
-          const materialId = (part.input as { materialId?: unknown } | null)?.materialId
-          if (typeof materialId === 'string') asked.set(part.id, materialId)
-        }
+  for (const { entry } of messages)
     if (entry.role === 'user')
-      for (const part of entry.parts) {
-        if (part.type !== 'toolResult' || part.error) continue
-        if (part.info) {
-          if (part.info.material) found.set(part.info.material.id, part.info.material.title)
-          continue
-        }
-        if (!asked.has(part.id)) continue
-        try {
-          const title = (JSON.parse(part.content) as { title?: unknown }).title
-          if (typeof title === 'string') found.set(asked.get(part.id)!, title)
-        } catch {
-          // A result cut short: no title to show.
-        }
-      }
-  }
+      for (const part of entry.parts)
+        if (part.type === 'toolResult' && !part.error && part.info?.material)
+          found.set(part.info.material.id, part.info.material.title)
   return [...found].map(([id, title]) => ({ id, title }))
 }
 
